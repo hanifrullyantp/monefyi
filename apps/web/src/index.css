@@ -1,4 +1,76 @@
 @import "tailwindcss";
+@source "../../../modul-rab-arena/src";
+
+@theme {
+  --color-canvas: #f4f7f5;
+  --color-card: #ffffff;
+  --color-line: #e5eae8;
+  --color-ink: #0f172a;
+  --color-muted: #5b6b7a;
+  --color-label: #8a99a6;
+  --color-accent: #157f5f;
+  --color-accent-deep: #064e3b;
+  --color-finance: #1d4ed8;
+  --color-ai: #7c3aed;
+  --color-ai-soft: #f5f3ff;
+  --color-ai-line: #ddd6fe;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-success: #10b981;
+  --radius-card: 18px;
+}
+
+[data-module="estimator-rab"] {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+[data-module="estimator-rab"] .soft-shadow {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.18);
+}
+
+[data-module="estimator-rab"] .hero-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+[data-module="estimator-rab"] .blueprint-grid {
+  background-image:
+    linear-gradient(rgba(21, 127, 95, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21, 127, 95, 0.07) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+[data-module="estimator-rab"] .no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+[data-module="estimator-rab"] .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+[data-module="estimator-rab"] .skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #e8eeeb;
+}
+
+[data-module="estimator-rab"] .room-focusable:focus,
+[data-module="estimator-rab"] .room-focusable:focus-visible {
+  outline: none;
+}
+
+[data-module="estimator-rab"] .room-focusable:focus-visible polygon {
+  stroke: #0f766e;
+}
+
+[data-module="estimator-rab"] [role="application"] .room-focusable:focus-visible polygon {
+  stroke-width: 0.14;
+  stroke-dasharray: 0.22 0.12;
+}
 
 * {
   font-family: 'Inter', sans-serif;

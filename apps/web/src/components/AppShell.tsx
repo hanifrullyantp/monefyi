@@ -13,6 +13,7 @@ import WorkerDashboard from '../pages/WorkerDashboard';
 import EstimatorRoutes from '../pages/estimator/EstimatorRoutes';
 import RabGuard from './rab/RabGuard';
 import RabPage from '../pages/rab/RabPage';
+import AdminRoute from './AdminRoute';
 import OnboardingChecklist from './OnboardingChecklist';
 import { useAppStore } from '../store/appStore';
 import { isSandboxFinance } from '../lib/financeVersion';
@@ -233,11 +234,13 @@ function SettingsShell() {
 
 function RabShell() {
   return (
-    <Layout>
-      <RabGuard>
-        <RabPage />
-      </RabGuard>
-    </Layout>
+    <AdminRoute>
+      <Layout>
+        <RabGuard>
+          <RabPage />
+        </RabGuard>
+      </Layout>
+    </AdminRoute>
   );
 }
 

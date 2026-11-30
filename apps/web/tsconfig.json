@@ -31,6 +31,18 @@
       "@agent-core/*": [
         "../../agent-core/src/*"
       ],
+      "@rab-module/*": [
+        "../../modul-rab-arena/src/*"
+      ],
+      "@rab-repo-ahsp": [
+        "../../data/katalog/se-47-2026/katalog.json"
+      ],
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ],
       "@supabase/supabase-js": [
         "./node_modules/@supabase/supabase-js"
       ]
