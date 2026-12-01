@@ -278,16 +278,16 @@ export function PlanSymbolsLayer({
             <g>
               <line
                 x1={tx(fpBox.x)}
-                y1={ty(fpBox.y - 0.34)}
+                y1={ty(fpBox.y - 0.18)}
                 x2={tx(fpBox.x + fpBox.w)}
-                y2={ty(fpBox.y - 0.34)}
+                y2={ty(fpBox.y - 0.18)}
                 stroke="#94A3B8"
                 strokeWidth={Math.max(0.025 * s, 0.7)}
                 strokeDasharray={`${0.18 * s} ${0.12 * s}`}
               />
               <text
                 x={tx(fpBox.x + fpBox.w / 2)}
-                y={ty(fpBox.y - 0.44)}
+                y={ty(fpBox.y - 0.34)}
                 textAnchor="middle"
                 fontSize={Math.max(0.22 * s, 7)}
                 fontWeight="700"

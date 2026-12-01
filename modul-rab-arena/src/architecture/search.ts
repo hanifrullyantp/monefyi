@@ -17,6 +17,7 @@ import {
   boundingBox,
   centroid,
   ensureCCW,
+  orthogonalPieces,
   polygonArea,
   rectToPolygon,
   round2,
@@ -1520,7 +1521,26 @@ export function buildArchitecturalOpenings(
 }
 
 /**
- * Bangun 1 kandidat denah lengkap (L1 + L2 jika bertingkat), lalu ukur skor arsitektur dua lapis.
+ * Dekomposisi footprint poligon ke kotak penyusun (`parts`) untuk `fixedLevels` (termasuk poligon cekung L/split/courtyard).
+ */
+function partsForFootprint(fp: Polygon): { parts: Rect[]; effectiveTypology?: LayoutTypology } {
+  if (fp.length <= 4) return { parts: [boundingBox(fp)] };
+  const pieces = orthogonalPieces(fp).map(boundingBox);
+  if (pieces.length === 2) {
+    return { parts: pieces, effectiveTypology: "L" };
+  }
+  if (pieces.length === 3) {
+    // U-shape memiliki dua sayap belakang dengan y awal sama
+    if (Math.abs(pieces[1].y - pieces[2].y) < 0.05) {
+      return { parts: pieces, effectiveTypology: "courtyard" };
+    }
+    return { parts: pieces, effectiveTypology: "split" };
+  }
+  return { parts: pieces.length > 0 ? [boundingBox(fp)] : [] };
+}
+
+/**
+ * Bangun 1 kandidat denah lengkap (L1 + L2..Ln jika bertingkat), lalu ukur skor arsitektur dua lapis.
  */
 function buildAndScoreCandidate(
   brief: LayoutBrief,
@@ -1539,13 +1559,15 @@ function buildAndScoreCandidate(
 
   const fpGeom1 = buildFootprintGeometry(typology, levelArea, aspect, rand, mirror);
   const footprintL1 = fixedLevels?.[0]?.footprint.points ?? fpGeom1.polygon;
-  const partsL1 = fixedLevels?.[0] ? [boundingBox(footprintL1)] : fpGeom1.parts;
+  const fixedParts1 = fixedLevels?.[0] ? partsForFootprint(footprintL1) : null;
+  const partsL1 = fixedParts1 ? fixedParts1.parts : fpGeom1.parts;
+  const l1Typology = fixedParts1?.effectiveTypology ?? typology;
 
   const reqsL1 = buildRequirements(brief);
   const l1Layout =
     partsL1.length === 1
       ? layoutGroundRectangle(partsL1[0], reqsL1, feasibility.feasible, mirror, variantIdx, floors)
-      : layoutGroundMultiPart(partsL1, reqsL1, typology, feasibility.feasible, mirror, floors);
+      : layoutGroundMultiPart(partsL1, reqsL1, l1Typology, feasibility.feasible, mirror, floors);
 
   // Pastikan rooms[0] adalah teras/tamu (bukan carport) demi kompatibilitas editor tests
   const orderedL1 = [...l1Layout.placed].sort((a, b) => {
@@ -1568,29 +1590,37 @@ function buildAndScoreCandidate(
     });
   }
 
-  let footprintL2 = footprintL1;
-  let partsL2 = partsL1;
+  const levelFootprints: Polygon[] = [footprintL1];
+  let prevStairRect = l1Layout.stairRect;
   if (floors > 1) {
-    footprintL2 = fixedLevels?.[1]?.footprint.points ?? footprintL1;
-    partsL2 = fixedLevels?.[1] ? [boundingBox(footprintL2)] : partsL1;
-    const reqsL2 = buildUpperRequirements(brief);
-    const placedL2 = layoutUpperFloor(footprintL2, partsL2, reqsL2, l1Layout.stairRect, feasibility.feasible);
-    for (const p of placedL2) {
-      roomCounter++;
-      rooms.push({
-        id: `r-${seed}-${roomCounter}`,
-        name: p.req.label,
-        fungsi: p.req.fungsi,
-        level: 1,
-        polygon: rectToPolygon(p.rect),
-        wet: p.req.wet,
-        zone: p.req.zone,
-      });
+    const reqsUpperBase = buildUpperRequirements(brief);
+    for (let lv = 1; lv < floors; lv++) {
+      const footprintLv = fixedLevels?.[lv]?.footprint.points ?? footprintL1;
+      levelFootprints.push(footprintLv);
+      const partsLv = fixedLevels?.[lv] ? partsForFootprint(footprintLv).parts : partsL1;
+      const reqsLv =
+        lv === 1
+          ? reqsUpperBase
+          : reqsUpperBase.map((r) => ({ ...r, label: `${r.label.replace(" (atas)", "")} L${lv + 1}` }));
+      const placedLv = layoutUpperFloor(footprintLv, partsLv, reqsLv, prevStairRect, feasibility.feasible);
+      for (const p of placedLv) {
+        roomCounter++;
+        rooms.push({
+          id: `r-${seed}-${roomCounter}`,
+          name: p.req.label,
+          fungsi: p.req.fungsi,
+          level: lv,
+          polygon: rectToPolygon(p.rect),
+          wet: p.req.wet,
+          zone: p.req.zone,
+        });
+      }
+      prevStairRect = placedLv.find((p) => p.req.fungsi === "tangga")?.rect ?? prevStairRect;
     }
   }
 
   const levels: Level[] = Array.from({ length: floors }, (_, index) => {
-    const fp = index === 0 ? footprintL1 : footprintL2;
+    const fp = levelFootprints[index] ?? footprintL1;
     const bx = boundingBox(fp);
     return {
       index,
@@ -1757,6 +1787,11 @@ function buildArchitectNotes(
   return notes;
 }
 
+export interface SearchLayoutOptions {
+  /** Sertakan penempatan furnitur skala (default true; `false` untuk jalur cepat `buildAutoRooms`). */
+  includeFurniture?: boolean;
+}
+
 /**
  * Mesin Pencari Denah Arsitektur:
  * - Menilai kelayakan fisik (`assessFeasibility`)
@@ -1768,10 +1803,14 @@ export function searchArchitecturalLayouts(
   brief: LayoutBrief,
   count = 3,
   fixedLevels?: readonly Level[],
+  options?: SearchLayoutOptions,
 ): LayoutAlternative[] {
   const feasibility = assessFeasibility(brief);
   const roadBearing = normalizeRoadBearing(brief.roadDirection);
   const site = buildSiteEnvelope(brief);
+  const hasFixedLevels = Boolean(fixedLevels && fixedLevels.length > 0);
+  const fastFixedMode = hasFixedLevels && count <= 1;
+  const includeFurniture = options?.includeFurniture ?? true;
 
   // Susun prioritas tipologi yang akan dicari
   const typologies: LayoutTypology[] = [];
@@ -1780,8 +1819,11 @@ export function searchArchitecturalLayouts(
     if (!typologies.includes(t)) typologies.push(t);
   }
   const targetCount = Math.max(1, count);
-  const searchTypologies =
-    brief.typologyHint && targetCount === 1 ? [brief.typologyHint] : typologies;
+  const searchTypologies = fastFixedMode
+    ? [brief.typologyHint ?? "linear"]
+    : brief.typologyHint && targetCount === 1
+      ? [brief.typologyHint]
+      : typologies;
 
   const bestByTypology: CandidatePlan[] = [];
   const levelArea = brief.area / Math.max(1, brief.floors);
@@ -1797,17 +1839,19 @@ export function searchArchitecturalLayouts(
     const baseSeed = brief.seed + ti * 7919;
     let bestForTypology: CandidatePlan | null = null;
 
-    // Local search deterministik: uji variasi rasio aspek (termasuk 0.69 untuk 4KT 90m² & 0.92 untuk 70m²)
-    const aspectCandidates =
-      levelArea >= 65
+    // Saat `fixedLevels` diberikan, `aspectCandidates` tidak mengubah bentuk footprint sehingga cukup 1 aspek.
+    const aspectCandidates = hasFixedLevels
+      ? [1.0]
+      : levelArea >= 65
         ? brief.bedrooms >= 4
           ? [0.69, 0.72, 0.78]
           : [0.92, 0.96, clamp(landRatioHint, 0.86, 1.25)]
         : [0.92, 1.04, 1.16];
+    const mirrorCandidates = fastFixedMode ? [false] : [false, true];
 
     let iter = 0;
     outer: for (const aspect of aspectCandidates) {
-      for (const mirror of [false, true]) {
+      for (const mirror of mirrorCandidates) {
         const variantIdx = iter % 2;
         iter++;
         const candSeed = baseSeed + iter * 97;
@@ -1831,10 +1875,11 @@ export function searchArchitecturalLayouts(
         }
         // Berhenti cepat bila sudah bebas pelanggaran keras, bebas kamar hadap barat, & KM >= 2.0 m²
         if (
-          bestForTypology.evalResult.passedHard &&
-          bestForTypology.westBedrooms === 0 &&
-          bestForTypology.evalResult.metrics.permenkesKmCompliant &&
-          iter >= 2
+          fastFixedMode ||
+          (bestForTypology.evalResult.passedHard &&
+            bestForTypology.westBedrooms === 0 &&
+            bestForTypology.evalResult.metrics.permenkesKmCompliant &&
+            iter >= 2)
         ) {
           break outer;
         }
@@ -1877,7 +1922,9 @@ export function searchArchitecturalLayouts(
   }
 
   return picked.map((cand) => {
-    const furniture: FurnitureItem[] = generateFurnitureForLayout(cand.rooms, cand.openings);
+    const furniture: FurnitureItem[] | undefined = includeFurniture
+      ? generateFurnitureForLayout(cand.rooms, cand.openings)
+      : undefined;
     return {
       id: `alt-${cand.seed}`,
       typology: cand.typology,
@@ -1892,7 +1939,7 @@ export function searchArchitecturalLayouts(
       feasibilityReasons: feasibility.reasons,
       roadBearing,
       openings: cand.openings,
-      furniture,
+      ...(furniture ? { furniture } : {}),
     };
   });
 }

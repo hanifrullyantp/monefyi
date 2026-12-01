@@ -24,6 +24,7 @@ export function buildAutoRooms(model: BuildingModel): Room[] {
     },
     1,
     model.levels,
+    { includeFurniture: false },
   );
   return alts[0]?.rooms ?? [];
 }

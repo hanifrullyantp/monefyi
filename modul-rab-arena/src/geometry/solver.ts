@@ -2,7 +2,7 @@ import type { LayoutAlternative, LayoutBrief, LayoutScore, LayoutTypology, Level
 import { mulberry32 } from "../engine/prng";
 import { boundingBox, centroid, ensureCCW, polygonArea, polygonPerimeter, rectToPolygon, round2, sharedEdgeLength, type Polygon, type Rect } from "./polygon";
 import { BASE_ROOM_RULES, calculateBuildingDensityScale, getEffectiveRule } from "./rules";
-import { searchArchitecturalLayouts } from "../architecture/search";
+import { searchArchitecturalLayouts, type SearchLayoutOptions } from "../architecture/search";
 
 export const ROOM_MIN = Object.fromEntries(
   Object.entries(BASE_ROOM_RULES).map(([k, v]) => [k, { area: v.minArea, side: v.minSide, label: v.label, wet: v.wet, zone: v.zone, exterior: v.needsExterior }])
@@ -491,8 +491,13 @@ export function generateLayoutsLegacy(brief: LayoutBrief, count = 3, fixedLevels
  * Generator Denah Arsitektur (Fase 1A+1B):
  * Menggunakan modul pengetahuan arsitektur & search multi-tipologi (`searchArchitecturalLayouts`).
  */
-export function generateLayouts(brief: LayoutBrief, count = 3, fixedLevels?: readonly Level[]): LayoutAlternative[] {
-  return searchArchitecturalLayouts(brief, count, fixedLevels);
+export function generateLayouts(
+  brief: LayoutBrief,
+  count = 3,
+  fixedLevels?: readonly Level[],
+  options?: SearchLayoutOptions,
+): LayoutAlternative[] {
+  return searchArchitecturalLayouts(brief, count, fixedLevels, options);
 }
 
 export function neighborSummary(rooms: Room[], roomId: string): string[] {

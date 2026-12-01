@@ -112,6 +112,8 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
 
   // Generator & Validasi
   const [alternatives, setAlternatives] = useState<LayoutAlternative[]>([]);
+  const [activeAlt, setActiveAlt] = useState<LayoutAlternative | null>(null);
+  const [showArchNotes, setShowArchNotes] = useState(false);
   const [genLoading, setGenLoading] = useState(false);
   const [issues, setIssues] = useState<LayoutIssue[]>([]);
   const [ignoredIssues, setIgnoredIssues] = useState<Set<string>>(new Set());
@@ -783,6 +785,69 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                   <text x="0" y="10" textAnchor="middle" fontSize="7" fontWeight="700" fill="#5B6B7A">U</text>
                 </svg>
               </div>
+              {/* Catatan Arsitektur & Kelayakan di dalam area kanvas containerRef (tercover mask) */}
+              {(() => {
+                const shownAlt =
+                  activeAlt ?? alternatives.find((a) => a.typology === draft.typology) ?? alternatives[0] ?? null;
+                if (!shownAlt) return null;
+                if (!showArchNotes) {
+                  return (
+                    <div
+                      className="absolute bottom-2.5 left-3 z-10 flex items-center gap-1.5"
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setShowArchNotes(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/95 px-2.5 py-1 text-[10px] font-bold text-ink shadow-sm hover:border-[#A7D7C6]"
+                      >
+                        Catatan Arsitek
+                        {shownAlt.feasible === false && (
+                          <span className="rounded-full bg-[#FEF3C7] px-1.5 py-0.5 text-[9px] font-bold text-[#92400E]">
+                            Luas Padat
+                          </span>
+                        )}
+                      </button>
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    className="absolute bottom-2.5 left-3 right-3 z-10 max-h-[156px] overflow-y-auto rounded-xl border border-line bg-white/95 p-2.5 text-[10.5px] shadow-md backdrop-blur"
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-extrabold capitalize text-ink">
+                          Tipologi {shownAlt.typology}
+                        </span>
+                        {shownAlt.feasible === false && <Badge tone="amber">Luas Padat</Badge>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowArchNotes(false)}
+                        className="rounded-md px-1.5 py-0.5 text-[10px] font-bold text-muted hover:text-ink"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                    {shownAlt.architectNotes && shownAlt.architectNotes.length > 0 && (
+                      <ul className="space-y-0.5 text-muted leading-snug">
+                        {shownAlt.architectNotes.map((note, idx) => (
+                          <li key={idx}>• {note}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {shownAlt.feasible === false && shownAlt.feasibilityReasons && shownAlt.feasibilityReasons.length > 0 && (
+                      <div className="mt-1.5 rounded-lg bg-[#FFFBEB] px-2 py-1 text-[10px] font-medium text-[#92400E]">
+                        {shownAlt.feasibilityReasons.map((reason, idx) => (
+                          <p key={idx}>{reason}</p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               <svg
                 ref={svgRef}
                 viewBox={`${box.x - 1.5 - pan.x} ${box.y - 1.5 - pan.y} ${(box.w + 3) / zoom} ${(box.h + 3) / zoom}`}
@@ -1122,6 +1187,8 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                       openings: alt.openings,
                       furniture: alt.furniture,
                     });
+                    setActiveAlt(alt);
+                    setShowArchNotes(true);
                     setSelectedId(null);
                     toast(`Denah ${alt.typology} dipilih`, "Tekan 'Terapkan' untuk menyimpan ke proyek.");
                   }}
@@ -1166,18 +1233,7 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                   <div className="mt-2 flex flex-wrap gap-1 text-[10px]">
                     <Badge tone="neutral">{alt.rooms.length} Ruang</Badge>
                     <Badge tone="neutral">{numberId(alt.area, 1)} m²</Badge>
-                    {alt.feasible === false && <Badge tone="amber">Luas Padat</Badge>}
                   </div>
-                  {alt.architectNotes && alt.architectNotes.length > 0 && (
-                    <p className="mt-2 line-clamp-3 text-[10.5px] leading-snug text-muted">
-                      {alt.architectNotes[0]}
-                    </p>
-                  )}
-                  {alt.feasible === false && alt.feasibilityReasons && alt.feasibilityReasons.length > 0 && (
-                    <p className="mt-1 line-clamp-2 text-[10px] font-medium leading-snug text-amber-700">
-                      {alt.feasibilityReasons[0]}
-                    </p>
-                  )}
                 </button>
               ))}
             </div>

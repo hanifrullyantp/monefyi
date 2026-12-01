@@ -1,13 +1,13 @@
 {
   "summary": {
     "generator": "new",
-    "generatedAt": "2026-12-01T14:44:08.190Z",
+    "generatedAt": "2026-12-01T15:13:12.383Z",
     "notes": [
       "Generator baru (Fase 1A–1C) menilai kelayakan fisik, membaca roadBearing, dan menyertakan openings + furniture."
     ],
     "totalBriefs": 2520,
     "sampleSvgCount": 126,
-    "elapsedMs": 345104,
+    "elapsedMs": 318334,
     "feasibleBriefs": 1120,
     "feasiblePassedHard": 1120,
     "feasiblePassRatePercent": 100,

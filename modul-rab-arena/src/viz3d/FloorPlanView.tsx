@@ -69,7 +69,6 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
             const isSelected = selectedId === room.id;
             const bad = badIds.has(room.id);
             const warn = warnIds.has(room.id);
-            const c = centroid(room.polygon);
             const area = polygonArea(room.polygon);
             return (
               <g
@@ -89,8 +88,6 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
                   strokeWidth={isSelected ? 3.5 : bad || warn ? 2.5 : 1.3}
                   strokeLinejoin="round"
                 />
-                <text x={(c.x - box.x) * scale} y={(c.y - box.y) * scale - 2} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#22382F" style={{ pointerEvents: "none" }}>{room.name}</text>
-                <text x={(c.x - box.x) * scale} y={(c.y - box.y) * scale + 11} textAnchor="middle" fontSize="8.5" fill="#6C7D75" style={{ pointerEvents: "none" }}>{area.toFixed(1)} m²</text>
               </g>
             );
           })}
@@ -119,7 +116,7 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
               </g>
             );
           })}
-          <text x={(box.w * scale) / 2} y={-18} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A">{box.w.toFixed(1)} m</text>
+          <text x={(box.w * scale) / 2} y={showSymbols ? box.h * scale + 16 : -14} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A">{box.w.toFixed(1)} m</text>
           <text x={-14} y={(box.h * scale) / 2} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A" transform={`rotate(-90 ${-14} ${(box.h * scale) / 2})`}>{box.h.toFixed(1)} m</text>
         </g>
         <g transform={`translate(${width - 46}, 22)`} aria-hidden>
