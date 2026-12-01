@@ -171,7 +171,7 @@ export default function Layout({ children }: LayoutProps) {
       { id: 'database', label: 'Database', icon: Database },
       ...(hasEstimatorAccess ? [{ id: 'estimator', label: 'Estimator', icon: Receipt }] : []),
         { id: 'finance', label: 'Keuangan Bisnis', icon: Wallet },
-        ...(isRabEnabled() && isRabSuperAdmin(user?.email, emailVerified)
+        ...(isPlatformAdmin(platformRole, user?.email) && isRabEnabled() && isRabSuperAdmin(user?.email, emailVerified)
           ? [{ id: 'rab', label: 'RAB', icon: ClipboardList }]
           : []),
         ...(canAccessHr

@@ -1,14 +1,18 @@
 import { Navigate } from 'react-router-dom';
 import { useAppStore } from '../../store/appStore';
 import { isRabEnabled, isRabSuperAdmin } from '../../lib/rab';
+import { isPlatformAdmin } from '../../services/adminService';
 
 interface RabGuardProps {
   children: React.ReactNode;
 }
 
 export default function RabGuard({ children }: RabGuardProps) {
-  const { user, emailVerified } = useAppStore();
-  const allowed = isRabEnabled() && isRabSuperAdmin(user?.email, emailVerified);
+  const { user, emailVerified, platformRole } = useAppStore();
+  const allowed =
+    isPlatformAdmin(platformRole, user?.email) &&
+    isRabEnabled() &&
+    isRabSuperAdmin(user?.email, emailVerified);
 
   if (!allowed) {
     return (

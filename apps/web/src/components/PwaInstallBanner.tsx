@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import {
   isStandalonePwa,
@@ -14,20 +15,22 @@ const DISMISS_KEY_PLANNER = 'monefyi_planner_pwa_install_dismissed';
 const DISMISS_KEY_ESTIMATOR = 'monefyi_estimator_pwa_install_dismissed';
 
 export default function PwaInstallBanner() {
+  const location = useLocation();
+  const isRabRoute = location.pathname.startsWith('/app/rab');
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [hidden, setHidden] = useState(true);
   const isEstimator = isEstimatorBrandContext();
   const dismissKey = isEstimator ? DISMISS_KEY_ESTIMATOR : DISMISS_KEY_PLANNER;
 
   useEffect(() => {
-    if (isStandalonePwa() || localStorage.getItem(dismissKey) === '1') return;
+    if (isRabRoute || isStandalonePwa() || localStorage.getItem(dismissKey) === '1') return;
     return listenForInstallPrompt((p) => {
       setPrompt(p);
       setHidden(false);
     });
-  }, [dismissKey]);
+  }, [dismissKey, isRabRoute]);
 
-  if (isDemoEmbedActive() || hidden || !prompt) return null;
+  if (isRabRoute || isDemoEmbedActive() || hidden || !prompt) return null;
 
   const dismiss = () => {
     localStorage.setItem(dismissKey, '1');
