@@ -31,7 +31,7 @@ export function buildDoorConnectivityGraph(
 
   const roomIds = new Set(levelRooms.map((r) => r.id));
   const doors = (openings ?? []).filter(
-    (op) => op.kind === "pintu" || op.kind === "door",
+    (op) => op.type === "pintu" || op.type === "pintu_geser" || op.kind === "pintu" || op.kind === "door",
   );
 
   if (doors.length > 0) {

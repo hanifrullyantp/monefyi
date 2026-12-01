@@ -18,8 +18,11 @@ import {
   WandSparkles,
   Zap,
 } from "lucide-react";
-import type { LayoutAlternative, LayoutIssue, Level, Project, Room, RoomFunction } from "../../data/types";
+import type { FurnitureItem, LayoutAlternative, LayoutIssue, Level, Opening, Project, Room, RoomFunction } from "../../data/types";
 import { ROOM_MIN, neighborSummary } from "../../geometry/solver";
+import { buildArchitecturalOpenings } from "../../architecture/search";
+import { generateFurnitureForLayout } from "../../architecture/furniture";
+import { PlanSymbolsLayer } from "../../viz3d/planSymbols";
 import {
   boundingBox,
   centroid,
@@ -65,6 +68,8 @@ interface Draft {
   levels: Level[];
   seed?: number;
   typology?: LayoutAlternative["typology"];
+  openings?: Opening[];
+  furniture?: FurnitureItem[];
 }
 
 const cloneDraft = (d: Draft): Draft => ({
@@ -75,6 +80,8 @@ const cloneDraft = (d: Draft): Draft => ({
   })),
   seed: d.seed,
   typology: d.typology,
+  openings: d.openings?.map((o) => ({ ...o, roomIds: [...o.roomIds], wallSegment: { ...o.wallSegment } })),
+  furniture: d.furniture?.map((f) => ({ ...f })),
 });
 
 export function LayoutEditorScreen({ project }: { project: Project }) {
@@ -86,6 +93,8 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
     levels: project.model.levels,
     seed: project.model.layoutSeed,
     typology: project.model.layoutTypology,
+    openings: project.model.openings,
+    furniture: project.model.furniture,
   }));
 
   const [past, setPast] = useState<Draft[]>([]);
@@ -94,6 +103,8 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [snapGrid, setSnapGrid] = useState(true);
   const [vertexMode, setVertexMode] = useState(false);
+  const [showSymbols, setShowSymbols] = useState(true);
+  const [showFurniture, setShowFurniture] = useState(true);
 
   // Pan & Zoom
   const [zoom, setZoom] = useState(1);
@@ -151,8 +162,20 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
   const rooms = draft.rooms.filter((r) => r.level === level);
   const selected = rooms.find((r) => r.id === selectedId) ?? null;
   const dirty = useMemo(
-    () => JSON.stringify(draft.rooms) !== JSON.stringify(project.model.rooms),
-    [draft.rooms, project.model.rooms]
+    () =>
+      JSON.stringify(draft.rooms) !== JSON.stringify(project.model.rooms) ||
+      JSON.stringify(draft.levels) !== JSON.stringify(project.model.levels) ||
+      JSON.stringify(draft.openings) !== JSON.stringify(project.model.openings),
+    [draft.rooms, draft.levels, draft.openings, project.model.rooms, project.model.levels, project.model.openings]
+  );
+
+  const effectiveOpenings = useMemo(
+    () => (draft.openings?.length ? draft.openings : buildArchitecturalOpenings(draft.rooms, draft.levels)),
+    [draft.openings, draft.rooms, draft.levels],
+  );
+  const effectiveFurniture = useMemo(
+    () => (draft.furniture?.length ? draft.furniture : generateFurnitureForLayout(draft.rooms, effectiveOpenings)),
+    [draft.furniture, draft.rooms, effectiveOpenings],
   );
 
   // Undo / Redo Stacks (Limit 100)
@@ -160,7 +183,12 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
     (next: Draft) => {
       setPast((p) => [...p.slice(-99), cloneDraft(draft)]);
       setFuture([]);
-      setDraft(next);
+      if (draft.openings && next.openings === draft.openings && next.rooms !== draft.rooms) {
+        const nextOps = buildArchitecturalOpenings(next.rooms, next.levels);
+        setDraft({ ...next, openings: nextOps, furniture: generateFurnitureForLayout(next.rooms, nextOps) });
+      } else {
+        setDraft(next);
+      }
     },
     [draft]
   );
@@ -719,6 +747,42 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
               onPointerCancel={handlePointerUp}
               style={{ touchAction: "none" }}
             >
+              {/* Toggle Simbol & Furnitur + Panah Utara di dalam area kanvas */}
+              <div
+                className="absolute left-3 top-3 z-10 flex items-center gap-1.5"
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowSymbols((v) => !v)}
+                  aria-pressed={showSymbols}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-[10px] font-bold shadow-sm transition-colors",
+                    showSymbols ? "border-[#A7D7C6] bg-[#E9F6F0] text-accent" : "border-white/80 bg-white/90 text-muted",
+                  )}
+                >
+                  Simbol
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFurniture((v) => !v)}
+                  aria-pressed={showFurniture}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-[10px] font-bold shadow-sm transition-colors",
+                    showFurniture ? "border-[#A7D7C6] bg-[#E9F6F0] text-accent" : "border-white/80 bg-white/90 text-muted",
+                  )}
+                >
+                  Furnitur
+                </button>
+              </div>
+              <div className="pointer-events-none absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#D7E1DC] bg-white/90 shadow-sm" aria-hidden>
+                <svg viewBox="-14 -14 28 28" className="h-6 w-6">
+                  <g transform={`rotate(${-(project.model.roadDirection ?? 0)})`}>
+                    <path d="M0 -10 L3.5 1 L0 -1.5 L-3.5 1 Z" fill="#157F5F" />
+                  </g>
+                  <text x="0" y="10" textAnchor="middle" fontSize="7" fontWeight="700" fill="#5B6B7A">U</text>
+                </svg>
+              </div>
               <svg
                 ref={svgRef}
                 viewBox={`${box.x - 1.5 - pan.x} ${box.y - 1.5 - pan.y} ${(box.w + 3) / zoom} ${(box.h + 3) / zoom}`}
@@ -816,6 +880,23 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                     </g>
                   );
                 })}
+
+                {/* Simbol Gambar Kerja & Furnitur */}
+                {(showSymbols || showFurniture) && (
+                  <PlanSymbolsLayer
+                    rooms={draft.rooms}
+                    footprint={fp}
+                    openings={effectiveOpenings}
+                    furniture={effectiveFurniture}
+                    level={level}
+                    roadBearing={project.model.roadDirection ?? 0}
+                    showSymbols={showSymbols}
+                    showFurniture={showFurniture}
+                    unitPerMeter={1}
+                    offsetX={0}
+                    offsetY={0}
+                  />
+                )}
 
                 {/* Handle resize & sudut di layer teratas agar tidak tertimpa poligon tetangga */}
                 {selected && (
@@ -992,6 +1073,8 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                       levels: project.model.levels,
                       seed: project.model.layoutSeed,
                       typology: project.model.layoutTypology,
+                      openings: project.model.openings,
+                      furniture: project.model.furniture,
                     });
                     setPast([]);
                     setFuture([]);
@@ -1036,6 +1119,8 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                       levels: alt.levels,
                       seed: alt.seed,
                       typology: alt.typology,
+                      openings: alt.openings,
+                      furniture: alt.furniture,
                     });
                     setSelectedId(null);
                     toast(`Denah ${alt.typology} dipilih`, "Tekan 'Terapkan' untuk menyimpan ke proyek.");
@@ -1448,6 +1533,8 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                 applyLayout(project.id, draft.rooms, draft.levels, {
                   seed: draft.seed,
                   typology: draft.typology,
+                  openings: draft.openings,
+                  furniture: draft.furniture,
                 });
                 setConfirmApply(false);
                 toast("Denah berhasil diterapkan", "RAB dan 3D telah diperbarui.");

@@ -30,3 +30,4 @@ MacFyi/.build/
 monefyi-autonomous-ads*
 *.zip
 **/google-services.json
+docs/audit/layout-after-phase1/svg/

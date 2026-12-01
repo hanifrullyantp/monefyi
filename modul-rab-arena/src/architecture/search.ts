@@ -1,10 +1,12 @@
 import type {
+  FurnitureItem,
   LayoutAlternative,
   LayoutBrief,
-  LayoutOpening,
   LayoutScore,
   LayoutTypology,
   Level,
+  Opening,
+  OpeningType,
   Pt,
   Room,
   RoomFunction,
@@ -19,6 +21,7 @@ import {
   rectToPolygon,
   round2,
   sharedEdgeLength,
+  sharedEdges,
   simplifyPolygon,
   type Polygon,
   type Rect,
@@ -29,6 +32,7 @@ import { buildDoorConnectivityGraph, estimateAverageCirculationPathM } from "./c
 import { evaluateDaylightAndOrientation } from "./daylight";
 import { evaluateLayout, type EvaluationResult } from "./evaluate";
 import { assessFeasibility, type FeasibilityReport } from "./feasibility";
+import { generateFurnitureForLayout } from "./furniture";
 import { buildSiteEnvelope, normalizeRoadBearing } from "./site";
 import { EVALUATE_THRESHOLDS } from "./standards";
 import { evaluateZoningScore } from "./zoning";
@@ -53,7 +57,7 @@ interface CandidatePlan {
   seed: number;
   rooms: Room[];
   levels: Level[];
-  openings: LayoutOpening[];
+  openings: Opening[];
   evalResult: EvaluationResult;
   zoningScore: number;
   adjacencyScore: number;
@@ -137,7 +141,21 @@ function sliceRectBand(
 
   for (let i = 0; i < reqs.length; i++) {
     const isLast = i === reqs.length - 1;
-    const span = isLast ? endLimit - cursor : Math.max(0.4, Math.round(spans[i] * 20) / 20);
+    let span: number;
+    if (isLast) {
+      span = endLimit - cursor;
+    } else if (minSum <= totalSpan + 1e-4) {
+      const remMinSum = minSpans.slice(i + 1).reduce((s, v) => s + v, 0);
+      const minAllowed = Math.ceil(minSpans[i] * 100) / 100;
+      const maxAllowed = Math.max(minAllowed, round2(endLimit - cursor - remMinSum));
+      const tight = totalSpan - minSum < 0.3;
+      const snapped = tight
+        ? Math.round(spans[i] * 100) / 100
+        : Math.round(spans[i] * 20) / 20;
+      span = Math.min(maxAllowed, Math.max(minAllowed, snapped));
+    } else {
+      span = Math.max(0.4, Math.round(spans[i] * 20) / 20);
+    }
     const clampedSpan = isLast ? span : Math.min(span, endLimit - cursor - 0.4 * (reqs.length - 1 - i));
     const r: Rect =
       axis === "x"
@@ -536,7 +554,7 @@ function layoutGroundRectangle(
     }
 
     // Jika rightQueue atau leftQueue butuh lebar ekstra, geser kelonggaran dari kolom yang berlebih
-    const leftMinWForArea = Math.max(minCpW, round2((leftNeedArea + 0.4) / D));
+    const leftMinWForArea = Math.max(minCpW, round2((leftNeedArea + 0.12) / D));
     const rightMinWForArea = rightReqs.some((r) => isBedroomFunction(r.fungsi))
       ? Math.max(minRightW, round2((rightNeedArea + 0.85) / D))
       : minRightW;
@@ -570,7 +588,9 @@ function layoutGroundRectangle(
         ? minColumnHeight([backLeft[0]], cpW, feasible) + 1.45
         : minColumnHeight(backLeft, cpW, feasible);
       const maxCarportH = backLeft.length === 0 ? D : Math.max(3.6, D - minLeftBack);
-      const idealCarportH = Math.max(4.0, Math.ceil((minAreaOf(carport, feasible) / cpW) * 20) / 20);
+      const exactCarportH = Math.max(4.0, Math.ceil((minAreaOf(carport, feasible) / cpW) * 100) / 100);
+      const stepCarportH = Math.max(4.0, Math.ceil((minAreaOf(carport, feasible) / cpW) * 20) / 20);
+      const idealCarportH = maxCarportH - stepCarportH >= 0.05 ? stepCarportH : exactCarportH;
       const hCarport = backLeft.length === 0 ? D : clamp(round2(idealCarportH), 3.6, maxCarportH);
 
       placed.push({ req: carport, rect: { x: leftX, y: y0, w: cpW, h: round2(hCarport) } });
@@ -1231,14 +1251,41 @@ function layoutUpperFloor(
   return placed;
 }
 
+function subSegmentOnEdge(
+  edge: { a: Pt; b: Pt; length: number },
+  targetWidth: number,
+  anchor: "center" | "corner" = "center",
+): { x1: number; y1: number; x2: number; y2: number; width: number } {
+  const len = Math.max(0.1, edge.length);
+  const clamped = Math.min(targetWidth, Math.max(0.4, len - 0.08));
+  const actualW = round2(clamped > len ? len * 0.85 : clamped);
+  let t0: number;
+  let t1: number;
+  if (anchor === "corner" && len >= actualW + 0.35) {
+    const off = 0.15;
+    t0 = off / len;
+    t1 = (off + actualW) / len;
+  } else {
+    t0 = Math.max(0, (len - actualW) / (2 * len));
+    t1 = Math.min(1, (len + actualW) / (2 * len));
+  }
+  return {
+    x1: round2(edge.a.x + (edge.b.x - edge.a.x) * t0),
+    y1: round2(edge.a.y + (edge.b.y - edge.a.y) * t0),
+    x2: round2(edge.a.x + (edge.b.x - edge.a.x) * t1),
+    y2: round2(edge.a.y + (edge.b.y - edge.a.y) * t1),
+    width: actualW,
+  };
+}
+
 /**
- * Bangkitkan `openings` (pintu + jendela) berbasis graf terhubung tanpa passthrough kamar tidur.
+ * Bangkitkan `openings` (pintu, pintu geser, jendela, bouvenlight) berbasis graf terhubung tanpa passthrough kamar tidur.
  */
-function buildArchitecturalOpenings(
+export function buildArchitecturalOpenings(
   rooms: readonly Room[],
   levels: readonly Level[],
-): LayoutOpening[] {
-  const openings: LayoutOpening[] = [];
+): Opening[] {
+  const openings: Opening[] = [];
   let opCounter = 0;
 
   for (const lv of levels) {
@@ -1254,27 +1301,34 @@ function buildArchitecturalOpenings(
       const entryRoom = teras ?? tamu ?? lvRooms[0];
       if (entryRoom) {
         entryIds = [entryRoom.id];
+        const extEdges = fp.length >= 3 ? sharedEdges(entryRoom.polygon, fp) : [];
+        const frontEdges = extEdges.filter(
+          (e) => Math.abs(e.a.y - fpBox.y) < 0.08 && Math.abs(e.b.y - fpBox.y) < 0.08,
+        );
+        const bestEntryEdge =
+          frontEdges.sort((a, b) => b.length - a.length)[0] ??
+          extEdges.sort((a, b) => b.length - a.length)[0];
+        const eb = boundingBox(entryRoom.polygon);
+        const seg = bestEntryEdge
+          ? subSegmentOnEdge(bestEntryEdge, 0.9, "center")
+          : subSegmentOnEdge(
+              { a: { x: eb.x, y: eb.y }, b: { x: eb.x + eb.w, y: eb.y }, length: eb.w },
+              0.9,
+              "center",
+            );
         opCounter++;
         openings.push({
           id: `op-${lv.index}-${opCounter}`,
+          type: "pintu",
           kind: "pintu",
           level: lv.index,
           roomIds: [entryRoom.id],
+          wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
+          width: seg.width,
+          height: 2.0,
+          swing: "in",
           toExterior: true,
           isEntry: true,
-          width: 0.9,
-        });
-      }
-      // Jika carport ada di depan, boleh terhubung ke teras bila berbatasan
-      const carport = lvRooms.find((r) => r.fungsi === "carport");
-      if (carport && teras && sharedEdgeLength(carport.polygon, teras.polygon) >= 0.45) {
-        opCounter++;
-        openings.push({
-          id: `op-${lv.index}-${opCounter}`,
-          kind: "pintu",
-          level: lv.index,
-          roomIds: [carport.id, teras.id],
-          width: 0.9,
         });
       }
     } else {
@@ -1295,13 +1349,37 @@ function buildArchitecturalOpenings(
       const k = pairKey(a.id, b.id);
       if (linkedPairs.has(k)) return;
       linkedPairs.add(k);
+      const edges = sharedEdges(a.polygon, b.polygon).sort((x, y) => y.length - x.length);
+      const edge = edges[0];
+      const targetWidth =
+        a.fungsi === "kamar_mandi" || b.fungsi === "kamar_mandi"
+          ? 0.7
+          : (a.fungsi === "teras" && b.fungsi === "ruang_tamu") || (b.fungsi === "teras" && a.fungsi === "ruang_tamu")
+            ? 0.9
+            : 0.85;
+      const ab = boundingBox(a.polygon);
+      const seg = edge
+        ? subSegmentOnEdge(edge, targetWidth, "corner")
+        : subSegmentOnEdge(
+            { a: { x: ab.x, y: ab.y }, b: { x: ab.x + Math.min(ab.w, 1), y: ab.y }, length: Math.min(ab.w, 1) },
+            targetWidth,
+            "center",
+          );
+      const isCompactWet =
+        (a.fungsi === "kamar_mandi" || b.fungsi === "kamar_mandi" || a.fungsi === "cuci" || b.fungsi === "cuci") &&
+        (edge?.length ?? 1) < 1.1;
+      const doorType: OpeningType = isCompactWet ? "pintu_geser" : "pintu";
       opCounter++;
       openings.push({
         id: `op-${lv.index}-${opCounter}`,
+        type: doorType,
         kind: "pintu",
         level: lv.index,
         roomIds: [a.id, b.id],
-        width: a.fungsi === "kamar_mandi" || b.fungsi === "kamar_mandi" ? 0.7 : 0.85,
+        wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
+        width: seg.width,
+        height: 2.0,
+        swing: doorType === "pintu_geser" ? "none" : "in",
       });
       connected.add(a.id);
       connected.add(b.id);
@@ -1387,22 +1465,52 @@ function buildArchitecturalOpenings(
       }
     }
 
-    // 3. Jendela eksterior pada ruang huni yang menyentuh tepi footprint
+    // 3. Jendela eksterior pada ruang huni & bouvenlight untuk KM yang menyentuh tepi footprint
     for (const r of lvRooms) {
       if (r.fungsi === "carport" || r.fungsi === "teras" || r.fungsi === "tangga" || r.fungsi === "koridor") continue;
-      const extLen = fp.length >= 3 ? sharedEdgeLength(r.polygon, fp) : 0;
-      if (extLen >= EVALUATE_THRESHOLDS.minExteriorWallLengthM) {
-        const box = boundingBox(r.polygon);
-        const touchFront = Math.abs(box.y - fpBox.y) < 0.08;
+      const extEdges = fp.length >= 3 ? sharedEdges(r.polygon, fp).sort((a, b) => b.length - a.length) : [];
+      const extLen = extEdges.reduce((s, e) => s + e.length, 0);
+      const bestEdge = extEdges[0];
+      if (!bestEdge) continue;
+
+      if (r.fungsi === "kamar_mandi") {
+        if (bestEdge.length >= 0.55) {
+          const targetW = Math.min(0.6, Math.max(0.45, round2(bestEdge.length * 0.45)));
+          const seg = subSegmentOnEdge(bestEdge, targetW, "center");
+          opCounter++;
+          openings.push({
+            id: `op-bvn-${lv.index}-${opCounter}`,
+            type: "bouvenlight",
+            kind: "jendela",
+            level: lv.index,
+            roomIds: [r.id],
+            wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
+            width: seg.width,
+            height: 0.5,
+            swing: "none",
+            toExterior: true,
+          });
+        }
+        continue;
+      }
+
+      if (extLen >= EVALUATE_THRESHOLDS.minExteriorWallLengthM && bestEdge.length >= 0.6) {
+        const targetW = Math.min(1.5, Math.max(0.8, round2(bestEdge.length * 0.45)));
+        const seg = subSegmentOnEdge(bestEdge, targetW, "center");
         opCounter++;
         openings.push({
           id: `op-win-${lv.index}-${opCounter}`,
+          type: "jendela",
           kind: "jendela",
           level: lv.index,
           roomIds: [r.id],
+          wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
+          width: seg.width,
+          height: 1.2,
+          swing: "none",
           toExterior: true,
-          width: r.fungsi === "kamar_mandi" ? 0.5 : Math.min(1.5, Math.max(0.8, round2(extLen * 0.45))),
-          a: touchFront ? { x: round2(box.x + box.w * 0.3), y: fpBox.y } : undefined,
+          a: { x: seg.x1, y: seg.y1 },
+          b: { x: seg.x2, y: seg.y2 },
         });
       }
     }
@@ -1768,19 +1876,23 @@ export function searchArchitecturalLayouts(
     }
   }
 
-  return picked.map((cand) => ({
-    id: `alt-${cand.seed}`,
-    typology: cand.typology,
-    label: TYPOLOGY_LABEL[cand.typology],
-    rooms: cand.rooms,
-    levels: cand.levels,
-    score: cand.score,
-    seed: cand.seed,
-    area: round2(cand.rooms.reduce((s, r) => s + polygonArea(r.polygon), 0)),
-    architectNotes: buildArchitectNotes(cand, brief, feasibility),
-    feasible: feasibility.feasible,
-    feasibilityReasons: feasibility.reasons,
-    roadBearing,
-    openings: cand.openings,
-  }));
+  return picked.map((cand) => {
+    const furniture: FurnitureItem[] = generateFurnitureForLayout(cand.rooms, cand.openings);
+    return {
+      id: `alt-${cand.seed}`,
+      typology: cand.typology,
+      label: TYPOLOGY_LABEL[cand.typology],
+      rooms: cand.rooms,
+      levels: cand.levels,
+      score: cand.score,
+      seed: cand.seed,
+      area: round2(cand.rooms.reduce((s, r) => s + polygonArea(r.polygon), 0)),
+      architectNotes: buildArchitectNotes(cand, brief, feasibility),
+      feasible: feasibility.feasible,
+      feasibilityReasons: feasibility.reasons,
+      roadBearing,
+      openings: cand.openings,
+      furniture,
+    };
+  });
 }

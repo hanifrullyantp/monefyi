@@ -3,7 +3,7 @@ import path from "node:path";
 import type { LayoutAlternative, LayoutBrief, Room } from "../src/data/types";
 import { generateLayouts, generateLayoutsLegacy } from "../src/geometry/solver";
 import { assessFeasibility } from "../src/architecture/feasibility";
-import { boundingBox, centroid, polygonArea } from "../src/geometry/polygon";
+import { boundingBox, centroid, pointInPolygon, polygonArea } from "../src/geometry/polygon";
 import { evaluateLayout, type EvaluationResult, type HardViolationCode } from "../src/architecture/evaluate";
 
 const AREAS = [36, 45, 54, 70, 90, 120, 150] as const;
@@ -63,23 +63,70 @@ function renderAlternativeSvg(alt: LayoutAlternative, brief: LayoutBrief, evalRe
         .map((p) => `${(ox + (p.x - b.x) * scale).toFixed(1)},${(oy + (p.y - b.y) * scale).toFixed(1)}`)
         .join(" ");
       const lvRooms: Room[] = alt.rooms.filter((r) => r.level === lv.index);
+      const roomMap = new Map(lvRooms.map((r) => [r.id, r]));
       const roomsMarkup = lvRooms
         .map((r, idx) => {
-          const c = centroid(r.polygon);
-          const area = polygonArea(r.polygon);
           const isBad = badIds.has(r.id);
           const fill = isBad ? "#FEE2E2" : r.wet ? "#DBEAFE" : roomColors[idx % roomColors.length];
-          const stroke = isBad ? "#DC2626" : "#0F172A";
+          const stroke = isBad ? "#DC2626" : "#334155";
           const pts = r.polygon
             .map((p) => `${(ox + (p.x - b.x) * scale).toFixed(1)},${(oy + (p.y - b.y) * scale).toFixed(1)}`)
             .join(" ");
-          const cx = (ox + (c.x - b.x) * scale).toFixed(1);
-          const cy = (oy + (c.y - b.y) * scale).toFixed(1);
-          return `<g><polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${isBad ? 2 : 1.3}"/><text x="${cx}" y="${Number(cy) - 2}" text-anchor="middle" font-family="Arial,sans-serif" font-size="9.5" font-weight="700" fill="#1E293B">${escapeXml(r.name)}</text><text x="${cx}" y="${Number(cy) + 9}" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" fill="#475569">${area.toFixed(1)}m²</text></g>`;
+          return `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${isBad ? 2 : 1.5}"/>`;
         })
         .join("");
 
-      return `<g><polygon points="${fpPts}" fill="#FFFFFF" stroke="#157F5F" stroke-width="3"/>${roomsMarkup}<text x="${ox}" y="${oy - 5}" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#0F172A">L${lv.index + 1} (${b.w.toFixed(1)}×${b.h.toFixed(1)}m)</text></g>`;
+      const furnMarkup = (alt.furniture ?? [])
+        .filter((f) => (f.level ?? 0) === lv.index)
+        .map((f) => {
+          const fx = (ox + (f.x - b.x) * scale).toFixed(1);
+          const fy = (oy + (f.y - b.y) * scale).toFixed(1);
+          const fw = (f.w * scale).toFixed(1);
+          const fd = (f.d * scale).toFixed(1);
+          return `<rect x="${fx}" y="${fy}" width="${fw}" height="${fd}" rx="1.5" fill="#FFFFFF" fill-opacity="0.72" stroke="#64748B" stroke-width="0.75"/>`;
+        })
+        .join("");
+
+      const openingsMarkup = (alt.openings ?? [])
+        .filter((op) => (op.level ?? 0) === lv.index && op.wallSegment)
+        .map((op) => {
+          const { x1, y1, x2, y2 } = op.wallSegment;
+          const ax = ox + (x1 - b.x) * scale;
+          const ay = oy + (y1 - b.y) * scale;
+          const bx = ox + (x2 - b.x) * scale;
+          const by = oy + (y2 - b.y) * scale;
+          const len = Math.hypot(bx - ax, by - ay);
+          if (len < 1) return "";
+          if (op.type === "jendela" || op.type === "bouvenlight") {
+            const col = op.type === "bouvenlight" ? "#0284C7" : "#1D4ED8";
+            return `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#FFFFFF" stroke-width="4"/><line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${col}" stroke-width="1.8"/>`;
+          }
+          const ux = (bx - ax) / len;
+          const uy = (by - ay) / len;
+          const mx = (x1 + x2) / 2;
+          const my = (y1 + y2) / 2;
+          const n1 = { x: -uy, y: ux };
+          const n2 = { x: uy, y: -ux };
+          const r0 = roomMap.get(op.roomIds[0]);
+          const inward = r0 && pointInPolygon({ x: mx + n1.x * 0.25, y: my + n1.y * 0.25 }, r0.polygon) ? n1 : n2;
+          const lx = ax + inward.x * len;
+          const ly = ay + inward.y * len;
+          const sweep = ux * inward.y - uy * inward.x > 0 ? 1 : 0;
+          return `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#FFFFFF" stroke-width="4"/><path d="M ${bx.toFixed(1)} ${by.toFixed(1)} A ${len.toFixed(1)} ${len.toFixed(1)} 0 0 ${sweep} ${lx.toFixed(1)} ${ly.toFixed(1)}" fill="none" stroke="#0F766E" stroke-width="0.9" stroke-dasharray="2 1.5"/><line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0F766E" stroke-width="1.4"/>`;
+        })
+        .join("");
+
+      const labelsMarkup = lvRooms
+        .map((r) => {
+          const c = centroid(r.polygon);
+          const area = polygonArea(r.polygon);
+          const cx = (ox + (c.x - b.x) * scale).toFixed(1);
+          const cy = (oy + (c.y - b.y) * scale).toFixed(1);
+          return `<text x="${cx}" y="${Number(cy) - 2}" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="#1E293B" stroke="#FFFFFF" stroke-width="2" paint-order="stroke">${escapeXml(r.name)}</text><text x="${cx}" y="${Number(cy) + 8.5}" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.5" fill="#475569" stroke="#FFFFFF" stroke-width="1.8" paint-order="stroke">${area.toFixed(1)}m²</text>`;
+        })
+        .join("");
+
+      return `<g><polygon points="${fpPts}" fill="#FFFFFF" stroke="#157F5F" stroke-width="3.5"/>${roomsMarkup}${furnMarkup}${openingsMarkup}${labelsMarkup}<text x="${ox}" y="${oy - 5}" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#0F172A">L${lv.index + 1} (${b.w.toFixed(1)}×${b.h.toFixed(1)}m)</text></g>`;
     })
     .join("");
 
@@ -240,7 +287,7 @@ async function main() {
             "Generator legacy tidak menyimpan openings eksplisit sehingga graf pintu memakai inferensi optimistis (tepi bersama >= 0.90 m).",
           ]
         : [
-            "Generator baru (Fase 1A+1B) menilai kelayakan fisik, membaca roadBearing, dan menyertakan openings eksplisit.",
+            "Generator baru (Fase 1A–1C) menilai kelayakan fisik, membaca roadBearing, dan menyertakan openings + furniture.",
           ],
     totalBriefs,
     sampleSvgCount: sampleCount,

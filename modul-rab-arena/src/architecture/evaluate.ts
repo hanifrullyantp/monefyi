@@ -61,7 +61,7 @@ export interface LayoutMetrics {
   hardViolationCount: number;
 }
 
-export type EvaluatableLayout = LayoutAlternative & {
+export type EvaluatableLayout = Omit<LayoutAlternative, "openings"> & {
   openings?: LayoutOpening[];
 };
 
@@ -85,7 +85,12 @@ const BEDROOM_FUNCS = new Set<RoomFunction>(["kamar_utama", "kamar_tidur"]);
 const HABITABLE_EXTERIOR_SET = new Set<RoomFunction>(EVALUATE_THRESHOLDS.habitableExteriorFunctions);
 
 function isDoorOpening(op: LayoutOpening): boolean {
-  return op.kind === "pintu" || op.kind === "door";
+  return (
+    op.type === "pintu" ||
+    op.type === "pintu_geser" ||
+    op.kind === "pintu" ||
+    op.kind === "door"
+  );
 }
 
 function clamp100(n: number): number {

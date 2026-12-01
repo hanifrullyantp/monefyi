@@ -1,4 +1,4 @@
-import type { BuildingModel, Room } from "../data/types";
+import type { BuildingModel, Opening, OpeningType, Room } from "../data/types";
 import { generateLayout } from "./layout";
 import { boundingBox, polygonArea, polygonPerimeter, round2, sharedEdgeLength, type Polygon } from "./polygon";
 
@@ -38,11 +38,40 @@ export interface DerivedGeometry {
 export const DOOR_AREA = 1.9;
 export const WINDOW_AREA = 1.2;
 
+const DEFAULT_OPENING_HEIGHT: Record<OpeningType, number> = {
+  pintu: 2.0,
+  pintu_geser: 2.0,
+  jendela: 1.2,
+  bouvenlight: 0.5,
+};
+
+function summarizeOpenings(openings: readonly Opening[]): {
+  doorCount: number;
+  windowCount: number;
+  openingArea: number;
+} {
+  let doorCount = 0;
+  let windowCount = 0;
+  let openingArea = 0;
+  for (const op of openings) {
+    const t: OpeningType =
+      op.type ??
+      (op.kind === "jendela" || op.kind === "window" ? "jendela" : "pintu");
+    const isDoor = t === "pintu" || t === "pintu_geser";
+    if (isDoor) doorCount++;
+    else if (t === "jendela" || t === "bouvenlight") windowCount++;
+    const w = Math.max(0, Number.isFinite(op.width) ? op.width : isDoor ? 0.9 : 1.0);
+    const h = Math.max(0, op.height ?? DEFAULT_OPENING_HEIGHT[t] ?? 1.2);
+    openingArea += w * h;
+  }
+  return { doorCount, windowCount, openingArea };
+}
+
 /**
  * Geometri murni dari BuildingModel berbasis poligon.
  * - dinding luar = keliling footprint per lantai
  * - dinding dalam = Σ bidang bersama antar ruangan (dihitung sekali) + sisa perimeter ruangan yang tidak di batas footprint
- * - luas bukaan = pintu × 1,9 + jendela × 1,2
+ * - luas bukaan = dari `model.openings` jika ada (pintu/pintu_geser/jendela/bouvenlight), atau rumus lama `doors × 1,9 + windows × 1,2`
  */
 export function deriveGeometry(model: BuildingModel): DerivedGeometry {
   const rooms = generateLayout(model);
@@ -87,7 +116,15 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
     totalHeight += level.height;
   });
 
-  const openingArea = model.doors * DOOR_AREA + model.windows * WINDOW_AREA;
+  const hasExplicitOpenings = Array.isArray(model.openings) && model.openings.length > 0;
+  const openingSummary = hasExplicitOpenings
+    ? summarizeOpenings(model.openings!)
+    : {
+        doorCount: model.doors,
+        windowCount: model.windows,
+        openingArea: model.doors * DOOR_AREA + model.windows * WINDOW_AREA,
+      };
+  const openingArea = openingSummary.openingArea;
   const overhang = model.roof.overhang;
   const roofW = box0.w + overhang * 2;
   const roofD = box0.h + overhang * 2;
@@ -120,8 +157,8 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
     totalHeight: round2(totalHeight),
     roomsByLevel: model.levels.map((level) => rooms.filter((room) => room.level === level.index)),
     roomCount: rooms.length,
-    doorCount: model.doors,
-    windowCount: model.windows,
+    doorCount: openingSummary.doorCount,
+    windowCount: openingSummary.windowCount,
     exteriorByRoom,
     sharedWallLength: round2(shared),
   };
@@ -153,8 +190,8 @@ export function formulaVariables(model: BuildingModel): Record<string, number> {
     tinggi_total: g.totalHeight,
     lantai: model.floors,
     jumlah_km: model.bathrooms,
-    jumlah_pintu: model.doors,
-    jumlah_jendela: model.windows,
+    jumlah_pintu: g.doorCount,
+    jumlah_jendela: g.windowCount,
     jumlah_titik_listrik: model.electricalPoints,
     jumlah_titik_air: model.waterPoints,
   };

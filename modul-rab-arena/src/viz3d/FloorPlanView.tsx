@@ -1,7 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { BuildingModel, LayoutIssue, Room } from "../data/types";
 import { generateLayout } from "../geometry/layout";
 import { boundingBox, centroid, polygonArea, type Polygon } from "../geometry/polygon";
+import { buildArchitecturalOpenings } from "../architecture/search";
+import { generateFurnitureForLayout } from "../architecture/furniture";
+import { PlanSymbolsLayer } from "./planSymbols";
 import { cn } from "../utils/cn";
 
 const roomColors = ["#E4F1E9", "#E6EEF8", "#F6EEDF", "#EEE9FA", "#FAE9F0", "#E2F0F1", "#F0F2E4", "#EDE7E1"];
@@ -14,9 +17,21 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
   onSwap?: (a: Room, b: Room) => void;
   issues?: LayoutIssue[];
 }) {
+  const [showSymbols, setShowSymbols] = useState(true);
+  const [showFurniture, setShowFurniture] = useState(true);
   const fp: Polygon = model.levels[level]?.footprint.points ?? model.levels[0]?.footprint.points ?? [];
   const box = boundingBox(fp.length ? fp : [{ x: 0, y: 0 }, { x: 8, y: 8 }]);
-  const rooms = useMemo(() => generateLayout(model).filter((room) => room.level === level), [model, level]);
+  const allRooms = useMemo(() => generateLayout(model), [model]);
+  const rooms = useMemo(() => allRooms.filter((room) => room.level === level), [allRooms, level]);
+  const openings = useMemo(
+    () => (model.openings?.length ? model.openings : buildArchitecturalOpenings(allRooms, model.levels)),
+    [model.openings, allRooms, model.levels],
+  );
+  const furniture = useMemo(
+    () => (model.furniture?.length ? model.furniture : generateFurnitureForLayout(allRooms, openings)),
+    [model.furniture, allRooms, openings],
+  );
+  const roadBearing = model.roadDirection ?? 0;
   const pad = 34;
   const scale = Math.min(72, 520 / Math.max(1, box.w));
   const width = box.w * scale + pad * 2;
@@ -79,17 +94,68 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
               </g>
             );
           })}
-          <text x={(box.w * scale) / 2} y={-14} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A">{box.w.toFixed(1)} m</text>
+          {(showSymbols || showFurniture) && (
+            <PlanSymbolsLayer
+              rooms={allRooms}
+              footprint={fp}
+              openings={openings}
+              furniture={furniture}
+              level={level}
+              roadBearing={roadBearing}
+              showSymbols={showSymbols}
+              showFurniture={showFurniture}
+              unitPerMeter={scale}
+              offsetX={box.x}
+              offsetY={box.y}
+            />
+          )}
+          {rooms.map((room) => {
+            const c = centroid(room.polygon);
+            const area = polygonArea(room.polygon);
+            return (
+              <g key={`lbl-${room.id}`} style={{ pointerEvents: "none" }}>
+                <text x={(c.x - box.x) * scale} y={(c.y - box.y) * scale - 2} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#22382F" stroke="#FFFFFF" strokeWidth="2.4" paintOrder="stroke">{room.name}</text>
+                <text x={(c.x - box.x) * scale} y={(c.y - box.y) * scale + 11} textAnchor="middle" fontSize="8.5" fill="#475569" stroke="#FFFFFF" strokeWidth="2" paintOrder="stroke">{area.toFixed(1)} m²</text>
+              </g>
+            );
+          })}
+          <text x={(box.w * scale) / 2} y={-18} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A">{box.w.toFixed(1)} m</text>
           <text x={-14} y={(box.h * scale) / 2} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A" transform={`rotate(-90 ${-14} ${(box.h * scale) / 2})`}>{box.h.toFixed(1)} m</text>
         </g>
         <g transform={`translate(${width - 46}, 22)`} aria-hidden>
           <circle r="15" cx="0" cy="0" fill="#fff" stroke="#D7E1DC" />
-          <path d="M0 -11 L4 1 L0 -2 L-4 1 Z" fill="#157F5F" />
+          <g transform={`rotate(${-roadBearing})`}>
+            <path d="M0 -11 L4 1 L0 -2 L-4 1 Z" fill="#157F5F" />
+          </g>
           <text x="0" y="11" textAnchor="middle" fontSize="7" fontWeight="700" fill="#5B6B7A">U</text>
         </g>
       </svg>
       <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-[10px] font-bold text-muted shadow-sm">
         DENAH · LANTAI {level + 1}
+      </div>
+      <div className="absolute left-3 top-10 z-10 flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setShowSymbols((v) => !v)}
+          aria-pressed={showSymbols}
+          className={cn(
+            "rounded-full border px-2.5 py-0.5 text-[10px] font-bold shadow-sm transition-colors",
+            showSymbols ? "border-[#A7D7C6] bg-[#E9F6F0] text-accent" : "border-white/80 bg-white/90 text-muted",
+          )}
+        >
+          Simbol
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowFurniture((v) => !v)}
+          aria-pressed={showFurniture}
+          className={cn(
+            "rounded-full border px-2.5 py-0.5 text-[10px] font-bold shadow-sm transition-colors",
+            showFurniture ? "border-[#A7D7C6] bg-[#E9F6F0] text-accent" : "border-white/80 bg-white/90 text-muted",
+          )}
+        >
+          Furnitur
+        </button>
       </div>
       {onSelect && (
         <div className={cn("pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-white/95 px-3 py-1 text-[10px] font-semibold shadow-sm", selected ? "border-[#a7d7c6] text-accent" : "border-line text-muted")}>
