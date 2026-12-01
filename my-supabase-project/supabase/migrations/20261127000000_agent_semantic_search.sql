@@ -44,8 +44,7 @@ CREATE POLICY agent_embeddings_update ON public.agent_embeddings
 DROP POLICY IF EXISTS agent_embeddings_delete ON public.agent_embeddings;
 CREATE POLICY agent_embeddings_delete ON public.agent_embeddings
   FOR DELETE TO authenticated
-  USING (public.is_org_member(org_id, 'owner'))
-  WITH CHECK (public.is_org_member(org_id, 'owner'));
+  USING (public.is_org_member(org_id, 'owner'));
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.agent_embeddings TO authenticated;
 
@@ -120,6 +119,7 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS trigger_agent_embeddings_updated_at ON public.agent_embeddings;
 CREATE TRIGGER trigger_agent_embeddings_updated_at
 BEFORE UPDATE ON public.agent_embeddings
 FOR EACH ROW
