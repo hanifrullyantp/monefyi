@@ -1,0 +1,32 @@
+# Baseline Ukuran Bundle (`apps/web` & `modul-rab-arena`)
+
+Pengukuran dilakukan pada cabang `feat/rab-denah-arsitek-3d--f0` sebelum perubahan kode produksi di Fase 1+.
+
+## 1. Bundle `apps/web` (`vite-plugin-singlefile`)
+
+Perintah:
+```bash
+cd apps/web && npm run build
+wc -c dist/index.html
+gzip -9 -c dist/index.html | wc -c
+```
+
+| Berkas | Raw (bytes) | Raw (KB / MiB) | `gzip -9` (bytes) | Vite gzip report |
+|--------|------------:|---------------:|------------------:|-----------------:|
+| `apps/web/dist/index.html` | `10,863,307` | `10,863.31 kB` (`10.36 MiB`) | `3,383,478` | `3,400.52 kB` |
+
+- Total modul tertransformasi: **3.638 modul** (`vite v7.3.2`, waktu build `2m 11s`).
+- Catatan: `apps/web` membundel seluruh host app + `@rab-module` (`modul-rab-arena/src`) + `three` + `ag-grid` + `recharts` + `xlsx` + `pdfjs-dist` + `pdfmake` dalam satu berkas `dist/index.html` via `viteSingleFile()`.
+
+## 2. Bundle Standalone `modul-rab-arena`
+
+Perintah:
+```bash
+cd modul-rab-arena && npm run build
+```
+
+| Berkas | Raw (bytes) | Raw (Vite) | `gzip -9` (bytes) | Vite gzip Report |
+|--------|------------:|-----------:|------------------:|-----------------:|
+| `modul-rab-arena/dist/index.html` | `1,555,041` | `1,555.04 kB` | `436,925` | `440.28 kB` |
+
+- Total modul tertransformasi: **2.334 modul** (`vite v7.3.7`).
