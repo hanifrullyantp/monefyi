@@ -1,0 +1,148 @@
+import { clearActiveProject, getActiveProject, getSession, rememberLocalCloud, setActiveProject } from '../../lib/account';
+import { saveCloudProject } from '../../lib/cloud-projects';
+import { applyEstimatorWizard } from '../../engine/commit-layout';
+import { isFroyekStudioMode } from '../../lib/froyekBrand';
+import {
+  exportImage,
+  exportObj,
+  exportSketchUpFallback,
+  normalizeProjectData,
+  openInteroDocument,
+  saveFroyek3dFile,
+  saveHouseSceneDraft,
+  saveInteroFile,
+  saveLocalProject,
+} from '../../lib/persistence';
+import { forgetShareUrl, getOpenShare, updateProjectShare } from '../../lib/share-link';
+import { useStore } from '../../store';
+import type { ProjectData } from '../../types';
+import { toast } from '../ui';
+import { sceneRef } from './Viewport';
+
+export function applyOpenedProject(data: ProjectData, active: { cloudId: string | null; localId: string | null }) {
+  const normalized = normalizeProjectData(data) ?? data;
+  const st = useStore.getState();
+  st.setDesignDomain('interior');
+  st.loadProject(normalized);
+  st.ui({ shareMode: null, resetViewRequest: st.resetViewRequest + 1 });
+  setActiveProject(active);
+  if (active.localId) rememberLocalCloud(active.localId, active.cloudId);
+  forgetShareUrl();
+  st.markSaved();
+  window.dispatchEvent(new Event('intero:projectLoaded'));
+}
+
+async function persist(as: boolean) {
+  const s = useStore.getState();
+  if (s.shareMode === 'view') { toast('Mode lihat saja. Unduh file jika ingin salinan.', 'warning'); return; }
+  if (s.designDomain === 'architecture' && s.houseScene) {
+    let scene = s.houseScene;
+    if (as) {
+      const n = window.prompt('Nama proyek:', scene.meta.projectName);
+      if (!n?.trim()) return;
+      scene = { ...scene, meta: { ...scene.meta, projectName: n.trim(), updatedAt: new Date().toISOString() } };
+      s.loadHouseScene(scene, { pushHistory: false, resetCamera: false });
+    }
+    await saveHouseSceneDraft(scene, as ? crypto.randomUUID() : 'draft');
+    s.markSaved();
+    toast(`"${scene.meta.projectName}" tersimpan di perangkat ini`, 'success');
+    return;
+  }
+  if (s.shareMode === 'edit') {
+    const open = getOpenShare();
+    if (!open) { toast('Tautan ini tidak menyimpan balik ke cloud.', 'warning'); return; }
+    try {
+      await updateProjectShare(open.id, useStore.getState().toProjectData());
+      useStore.getState().markSaved();
+      toast('Tersimpan ke tautan dan ke akun pemilik. Perangkat lain melihat versi ini.', 'success');
+    } catch (e) { toast((e as Error).message, 'error'); }
+    return;
+  }
+  let name = s.projectName;
+  const prev = getActiveProject();
+  if (as) {
+    const n = window.prompt('Nama proyek:', s.projectName);
+    if (!n?.trim()) return;
+    name = n.trim();
+    s.setProjectName(name);
+  }
+  const data = useStore.getState().toProjectData();
+  const localId = await saveLocalProject(as ? null : prev.localId, data);
+  const cloudId = as ? null : prev.cloudId;
+  setActiveProject({ localId, cloudId });
+  rememberLocalCloud(localId, cloudId);
+  const session = getSession();
+  if (!session) {
+    s.markSaved();
+    toast(
+      isFroyekStudioMode()
+        ? `"${name}" tersimpan di perangkat ini.`
+        : `"${name}" tersimpan di perangkat ini. Masuk agar ikut tersimpan di akun.`,
+      'info',
+    );
+    return;
+  }
+  try {
+    const row = await saveCloudProject({ id: as ? null : prev.cloudId, name, project: data });
+    setActiveProject({ cloudId: row.id, localId });
+    rememberLocalCloud(localId, row.id);
+    useStore.getState().markSaved();
+    toast(`"${name}" tersimpan di akun dan di perangkat ini`, 'success');
+  } catch (e) {
+    useStore.getState().markSaved();
+    toast(`Tersimpan di perangkat. Akun gagal: ${(e as Error).message}`, 'warning');
+  }
+}
+
+export const fileActions = {
+  save(as = false) { void persist(as); },
+  download() {
+    const s = useStore.getState();
+    if (s.designDomain === 'architecture' && s.houseScene) {
+      saveFroyek3dFile(s.houseScene, s.houseScene.meta.projectName);
+      toast(`File "${s.houseScene.meta.projectName}.froyek3d.json" diunduh`, 'success');
+      return;
+    }
+    saveInteroFile(s.toProjectData(), s.projectName);
+    toast(`File "${s.projectName}.intero" diunduh`, 'success');
+  },
+  async openFile() {
+    try {
+      const opened = await openInteroDocument();
+      if (!opened) return;
+      if (opened.kind === 'house_scene') {
+        clearActiveProject();
+        forgetShareUrl();
+        await saveHouseSceneDraft(opened.scene, 'draft');
+        const st = useStore.getState();
+        st.loadHouseScene(opened.scene, { pushHistory: false, resetCamera: true });
+        st.ui({ shareMode: null });
+        window.dispatchEvent(new Event('intero:projectLoaded'));
+        toast(`"${opened.scene.meta.projectName}" dibuka (.froyek3d.json)`, 'success');
+        return;
+      }
+      if (opened.kind === 'wizard') applyEstimatorWizard(opened.launch);
+      const data = opened.kind === 'wizard' ? useStore.getState().toProjectData() : opened.project;
+      const localId = await saveLocalProject(null, data);
+      applyOpenedProject(data, { cloudId: null, localId });
+      toast(`"${data.projectName}" dibuka dari file (${data.cabinets.length} komponen)`, 'success');
+    } catch (e) { toast((e as Error).message, 'error'); }
+  },
+  browse() { window.dispatchEvent(new Event('intero:openProjects')); },
+  open() { this.browse(); },
+  newProject() {
+    const s = useStore.getState();
+    const go = () => { clearActiveProject(); s.newProject(); s.ui({ showWizard: true }); };
+    if (s.items.length && s.dirty) s.ui({ dialog: { kind: 'confirm', title: 'Buat proyek baru?', message: 'Perubahan yang belum disimpan ke perangkat akan hilang.', onConfirm: go } });
+    else go();
+  },
+  export(kind: 'png' | 'jpg' | 'obj' | 'skp') {
+    const ctl = sceneRef.current;
+    const s = useStore.getState();
+    if (!ctl) return;
+    if (kind === 'png' || kind === 'jpg') { exportImage(ctl.screenshot(kind), s.projectName, kind); toast(`Gambar ${kind.toUpperCase()} diunduh`, 'success'); return; }
+    const obj = ctl.exportOBJ();
+    if (kind === 'obj') { exportObj(obj, s.projectName); toast('File OBJ diunduh (unit meter)', 'success'); }
+    else { exportSketchUpFallback(obj, s.projectName); toast('Format .skp proprietary — diunduh sebagai OBJ untuk diimpor ke SketchUp (File > Import).', 'info'); }
+  },
+};

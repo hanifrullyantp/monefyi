@@ -5,18 +5,5 @@
   "installCommand": "npm install",
   "regions": [
     "sin1"
-  ],
-  "redirects": [
-    {
-      "source": "/:splat*",
-      "has": [
-        {
-          "type": "host",
-          "value": "3d.froyek.com"
-        }
-      ],
-      "destination": "https://3d.intero.id/:splat*",
-      "permanent": true
-    }
   ]
 }
