@@ -1,5 +1,11 @@
 # Changelog — `modul-rab-arena`
 
+## 2026-12-01 (Lanjutan) — Sinkronisasi Remote, Kebersihan Repo, & Rilis PR #19
+- **Edge Function `rab-api` (`supabase/functions/rab-api/index.ts`, v6)**: Memperbaiki `parseRabPath` untuk menerima prefix `/rab-api` dari Supabase Edge Runtime serta menegakkan verifikasi Bearer/JWT/super-admin sebelum `404` (`401` tanpa auth & anon JWT terverifikasi).
+- **Supabase Remote (`rab_app_state` RLS)**: Mengaktifkan RLS `rab_app_state` + policy `rab_super_admin_only` via Management API (GET anon `[]`, POST anon ditolak `401`/`42501`); `db push` dilewati karena 15 migrasi G0–G10 pending dan bentrok versi `20261127000000`.
+- **Kebersihan Repo**: Folder yatim `modul-estimator-rab-rumah (7)/` dihapus dari Git pada commit terpisah `0e0b90fe` (arsip `.zip` lokal dipertahankan).
+- **Status QA Live**: PR #19 dibuka (`fix/rab-audit-2026-12-01` → `main`) dan Preview `monefyi-planner` siap, namun uji E2E browser + cek `200`/`403` masih tertunda karena `chrome_devtools` MCP tidak tersedia di sesi.
+
 ## 2026-12-01 — Perbaikan Audit Keterhubungan & Pengalaman Kontraktor
 - **Persistensi & Fallback (`src/ui/context.tsx`)**: Jika `host.loadPersistedState()` mengembalikan `null` atau gagal, hidrasi jatuh kembali ke `projectRepository.load()` (IndexedDB) agar data proyek tidak hilang saat refresh; kegagalan sync host pada debounce save tercatat lewat `console.warn` tanpa menimpa UI.
 - **Jembatan Katalog AHSP SE 47/2026 (`src/ui/context.tsx`, `src/ui/Shell.tsx`)**: Sinkronisasi kontrak `rab_ahsp_catalog_v1` dan `rab_ahsp_verified_v1` menerapkan `analisis` + `workItems` terverifikasi (serta komponen aditif), mendengar perubahan `storage`/`focus`, menonaktifkan `sampleMode` otomatis ketika 100% katalog terverifikasi, dan menambah pintasan `Verifikasi AHSP SE 47/2026` di Menu modul.
