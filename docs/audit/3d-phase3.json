@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-01T18:06:12.848Z",
+  "measuredAt": "2026-12-01T19:48:05.808Z",
   "glInfo": {
     "renderer": "WebKit WebGL",
     "vendor": "WebKit",
@@ -49,66 +49,66 @@
       "name": "Rumah Bapak Andi",
       "area": 45,
       "floors": 1,
-      "warmupMs": 82.8,
+      "warmupMs": 50,
       "runsMs": [
-        70.1,
-        82.5,
-        174.9,
-        54.6,
-        60,
-        59.4,
-        128,
-        57.3,
-        60.5,
-        48.6
+        61.5,
+        53.6,
+        39.8,
+        46.7,
+        32.3,
+        31.5,
+        26.6,
+        28.1,
+        27.5,
+        30.5
       ],
-      "medianMs": 60.25,
-      "minMs": 48.6,
-      "maxMs": 174.9
+      "medianMs": 31.9,
+      "minMs": 26.6,
+      "maxMs": 61.5
     },
     {
       "id": "proj-sampel-70",
       "name": "Rumah Keluarga Sari",
       "area": 70.2,
       "floors": 2,
-      "warmupMs": 51.7,
+      "warmupMs": 44.3,
       "runsMs": [
-        43.9,
-        42.1,
-        59.8,
-        106.7,
-        83.6,
-        58.1,
-        175.8,
-        99.6,
-        57.2,
-        150.9
+        30.8,
+        31.7,
+        30.2,
+        31.6,
+        40.7,
+        30.7,
+        30.4,
+        36.7,
+        36.3,
+        30.1
       ],
-      "medianMs": 71.7,
-      "minMs": 42.1,
-      "maxMs": 175.8
+      "medianMs": 31.2,
+      "minMs": 30.1,
+      "maxMs": 40.7
     },
     {
       "id": "demo-120-2l",
       "name": "Rumah Demo 120",
       "area": 120.6,
       "floors": 2,
-      "warmupMs": 52.6,
+      "warmupMs": 54.9,
       "runsMs": [
-        39.8,
-        31.5,
-        37.6,
-        91,
-        117,
-        104.7,
-        68.6,
-        53.1,
-        59.5,
-        153.7
+        94.1,
+        67.7,
+        54.9,
+        66.4,
+        51.6,
+        82.8,
+        65.9,
+        76.4,
+        79.8,
+        73.4
       ],
-      "medianMs": 64.05,
-      "minMs": 31.5,
-      "maxMs": 153.7
+      "medianMs": 70.55,
+      "minMs": 51.6,
+      "maxMs": 94.1
     }
   ],
   "memoryAndIdle": {
@@ -121,22 +121,22 @@
     "switches": 20,
     "baseline": {
       "cycle": 0,
-      "jsHeapMB": 10.65,
+      "jsHeapMB": 10.02,
       "geometries": 0,
       "textures": 0,
-      "programs": 1,
+      "programs": 0,
       "disposeCalls": 8
     },
     "finalSample": {
       "cycle": 20,
-      "jsHeapMB": 12.07,
+      "jsHeapMB": 11.38,
       "geometries": 0,
       "textures": 0,
-      "programs": 1,
+      "programs": 0,
       "disposeCalls": 48,
       "phase": "unmounted"
     },
-    "heapDeltaMB": 1.42,
+    "heapDeltaMB": 1.36,
     "geoReturned": true,
     "texReturned": true,
     "mountedGeosBounded": true,
@@ -145,81 +145,81 @@
     "samples": [
       {
         "cycle": 0,
-        "jsHeapMB": 10.65,
+        "jsHeapMB": 10.02,
         "geometries": 0,
         "textures": 0,
-        "programs": 1,
+        "programs": 0,
         "disposeCalls": 8
       },
       {
         "cycle": 5,
-        "jsHeapMB": 12.41,
-        "geometries": 101,
-        "textures": 14,
-        "programs": 9,
+        "jsHeapMB": 11.33,
+        "geometries": 39,
+        "textures": 2,
+        "programs": 6,
         "disposeCalls": 17,
         "phase": "mounted"
       },
       {
         "cycle": 5,
-        "jsHeapMB": 11.5,
+        "jsHeapMB": 10.8,
         "geometries": 0,
         "textures": 0,
-        "programs": 1,
+        "programs": 0,
         "disposeCalls": 18,
         "phase": "unmounted"
       },
       {
         "cycle": 10,
-        "jsHeapMB": 12.77,
-        "geometries": 70,
-        "textures": 15,
-        "programs": 9,
+        "jsHeapMB": 11.77,
+        "geometries": 26,
+        "textures": 2,
+        "programs": 6,
         "disposeCalls": 27,
         "phase": "mounted"
       },
       {
         "cycle": 10,
-        "jsHeapMB": 11.89,
+        "jsHeapMB": 11.23,
         "geometries": 0,
         "textures": 0,
-        "programs": 1,
+        "programs": 0,
         "disposeCalls": 28,
         "phase": "unmounted"
       },
       {
         "cycle": 15,
-        "jsHeapMB": 13.02,
-        "geometries": 101,
-        "textures": 14,
-        "programs": 9,
+        "jsHeapMB": 11.83,
+        "geometries": 39,
+        "textures": 2,
+        "programs": 6,
         "disposeCalls": 37,
         "phase": "mounted"
       },
       {
         "cycle": 15,
-        "jsHeapMB": 11.99,
+        "jsHeapMB": 11.3,
         "geometries": 0,
         "textures": 0,
-        "programs": 1,
+        "programs": 0,
         "disposeCalls": 38,
         "phase": "unmounted"
       },
       {
         "cycle": 20,
-        "jsHeapMB": 12.93,
-        "geometries": 70,
-        "textures": 15,
-        "programs": 9,
+        "jsHeapMB": 11.82,
+        "geometries": 26,
+        "textures": 2,
+        "programs": 6,
         "disposeCalls": 47,
         "phase": "mounted"
       },
       {
         "cycle": 20,
-        "jsHeapMB": 12.07,
+        "jsHeapMB": 11.38,
         "geometries": 0,
         "textures": 0,
-        "programs": 1,
+        "programs": 0,
         "disposeCalls": 48,
         "phase": "unmounted"
       }
@@ -239,10 +239,10 @@
         "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "unmaskedVendor": "Google Inc. (Google)"
       },
-      "frames": 6,
-      "elapsedMs": 5676.9,
-      "fps": 1.06,
-      "medianFrameMs": 1049.9
+      "frames": 58,
+      "elapsedMs": 5013.5,
+      "fps": 11.57,
+      "medianFrameMs": 83.3
     },
     "modeB": {
       "cpuThrottleRate": 4,
@@ -257,10 +257,51 @@
         "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
         "unmaskedVendor": "Google Inc. (Intel Inc.)"
       },
-      "frames": 21,
-      "elapsedMs": 5684.5,
-      "fps": 3.69,
-      "medianFrameMs": 50
+      "frames": 217,
+      "elapsedMs": 5005.7,
+      "fps": 43.35,
+      "medianFrameMs": 16.7
+    }
+  },
+  "fpsComparison": {
+    "baselineCommit": "3e6589e3",
+    "headBranch": "feat/rab-denah-arsitek-3d--f3fix",
+    "criterion": "headFps >= 0.9 * baselineFps (modeA & modeB)",
+    "modeA": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "cpuThrottleRate": 1,
+      "baseline3e6589e3": {
+        "fps": 7.52,
+        "frames": 39,
+        "elapsedMs": 5182.9,
+        "medianFrameMs": 133.4
+      },
+      "head": {
+        "fps": 10.85,
+        "frames": 55,
+        "elapsedMs": 5068.5,
+        "medianFrameMs": 83.3
+      },
+      "ratio": 1.443,
+      "passed": true
+    },
+    "modeB": {
+      "renderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
+      "cpuThrottleRate": 4,
+      "baseline3e6589e3": {
+        "fps": 36.4,
+        "frames": 182,
+        "elapsedMs": 5000.2,
+        "medianFrameMs": 16.7
+      },
+      "head": {
+        "fps": 45.48,
+        "frames": 228,
+        "elapsedMs": 5013.7,
+        "medianFrameMs": 16.7
+      },
+      "ratio": 1.249,
+      "passed": true
     }
   }
 }

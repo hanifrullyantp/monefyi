@@ -65,7 +65,13 @@ export async function launchBrowser(args = ["--no-sandbox", "--enable-unsafe-swi
 export async function withPreviewApp(fn) {
   const app = await preview({ configFile: false, logLevel: "silent", preview: { host: "127.0.0.1", port: 0 } });
   const port = app.httpServer.address().port;
-  const browser = await launchBrowser(["--no-sandbox", "--enable-unsafe-swiftshader"]);
+  const browser = await launchBrowser([
+    "--no-sandbox",
+    "--enable-unsafe-swiftshader",
+    ...(process.platform === "darwin" ? ["--use-gl=angle", "--use-angle=gl"] : []),
+    "--disable-features=SkiaGraphite",
+    "--disable-accelerated-2d-canvas",
+  ]);
   try {
     return await fn({ port, browser });
   } finally {
@@ -89,6 +95,9 @@ export async function captureAllScreens({ port, browser, outDir, fullPage = true
       deviceScaleFactor: 1,
     });
     page.setDefaultTimeout(15000);
+    // Kunci jam ke tanggal baseline (2026-12-01) agar label tanggal kartu stabil tanpa mengubah seed.ts;
+    // pasang setFixedTime sebelum addInitScript agar wrapper setInterval tetap aktif.
+    await page.clock.setFixedTime(new Date("2026-12-01T22:00:00+07:00"));
     // Bekukan rotasi placeholder kosmetik 3800ms di HomeScreen & cegah artifact IntersectionObserver saat fullPage screenshot
     await page.addInitScript(() => {
       const origSetInterval = window.setInterval.bind(window);
