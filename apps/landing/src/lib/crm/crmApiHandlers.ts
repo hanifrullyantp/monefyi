@@ -1,6 +1,67 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { validateCrmPassword, verifyCrmAdmin } from "@/lib/auth/crmAdminGuard";
+import {
+  extractBearerToken,
+  getSupabaseAnonServerClient,
+  isInvalidSupabaseKeyError,
+} from "@/lib/supabase/server";
+import { resolveSupabaseEnv } from "@/lib/supabase/env";
+
+async function fetchCustomerTelemetryFallback(
+  accessToken: string | null,
+  emailParam: string,
+): Promise<Record<string, any> | null> {
+  if (!accessToken || !emailParam) return null;
+  const { url: supabaseUrl, anonKey } = resolveSupabaseEnv();
+  if (!supabaseUrl || !anonKey) return null;
+  try {
+    const res = await fetch(
+      `${supabaseUrl.replace(/\/$/, "")}/functions/v1/planner-admin-crm-telemetry`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          apikey: anonKey,
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => null);
+    const t = json?.telemetryByEmail?.[emailParam.toLowerCase().trim()];
+    if (!t) return null;
+    return {
+      existsInAuth: Boolean(t.existsInAuth),
+      userExists: Boolean(t.existsInAuth),
+      userId: t.userId || null,
+      email: emailParam.toLowerCase().trim(),
+      name: t.orgName || emailParam,
+      orgId: t.orgId || null,
+      orgName: t.orgName || "Workspace",
+      planTier: t.subVariant || t.orgPlanType || "standard",
+      lastSignInAt: t.lastSignInAt || null,
+      lastSignIn: t.lastSignInAt || null,
+      lastActiveAt: t.lastActiveAt || t.lastSignInAt || null,
+      userCreatedAt: t.authCreatedAt || null,
+      totalEstimations: Number(t.estimationsCount || 0),
+      estimationsCount: Number(t.estimationsCount || 0),
+      totalEstValue: Number(t.totalEstValue || 0),
+      totalEstimationValue: Number(t.totalEstValue || 0),
+      sentViaWa: Number(t.sentViaWaCount || 0),
+      acceptedEst: Number(t.acceptedCount || 0),
+      totalProjects: Number(t.projectsCount || 0),
+      projectsCount: Number(t.projectsCount || 0),
+      teamMembers: [],
+      orgMembers: [],
+      recentEstimations: [],
+      recentProjects: [],
+    };
+  } catch {
+    return null;
+  }
+}
 
 export function getSupabaseAdmin(): SupabaseClient {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "";
@@ -23,10 +84,38 @@ function stripPasswordFromPayload(raw: unknown): Record<string, unknown> {
 
 export async function handleCustomerGet(
   req: NextRequest,
-  supabaseAdmin: SupabaseClient = getSupabaseAdmin(),
+  injectedSupabaseAdmin?: SupabaseClient,
 ) {
   try {
-    const auth = await verifyCrmAdmin(req, supabaseAdmin);
+    const token = extractBearerToken(req);
+    const useFallbackAwareAuth = !injectedSupabaseAdmin;
+    let supabaseAdmin = injectedSupabaseAdmin;
+    if (!supabaseAdmin) {
+      try {
+        supabaseAdmin = getSupabaseAdmin();
+      } catch {
+        const anonClient = getSupabaseAnonServerClient(token);
+        if (!anonClient) {
+          return NextResponse.json(
+            { ok: false, error: "Supabase belum dikonfigurasi." },
+            { status: 500 },
+          );
+        }
+        supabaseAdmin = anonClient;
+      }
+    }
+
+    let auth = await verifyCrmAdmin(req, supabaseAdmin);
+    if (!auth.ok && useFallbackAwareAuth && token) {
+      const anonClient = getSupabaseAnonServerClient(token);
+      if (anonClient) {
+        const anonAuth = await verifyCrmAdmin(req, anonClient);
+        if (anonAuth.ok) {
+          auth = anonAuth;
+          supabaseAdmin = anonClient;
+        }
+      }
+    }
     if (!auth.ok) {
       return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
     }
@@ -38,6 +127,12 @@ export async function handleCustomerGet(
     // 1. Dapatkan user auth
     let targetUser: any = null;
     const { data: usersData, error: userErr } = await supabaseAdmin.auth.admin.listUsers();
+    if (userErr && useFallbackAwareAuth && emailParam) {
+      const fallbackData = await fetchCustomerTelemetryFallback(token, emailParam);
+      if (fallbackData) {
+        return NextResponse.json({ ok: true, data: fallbackData });
+      }
+    }
     if (!userErr && usersData?.users) {
       targetUser = usersData.users.find(
         (u) =>
@@ -47,6 +142,12 @@ export async function handleCustomerGet(
     }
 
     if (!targetUser) {
+      if (useFallbackAwareAuth && isInvalidSupabaseKeyError(userErr) && emailParam) {
+        const fallbackData = await fetchCustomerTelemetryFallback(token, emailParam);
+        if (fallbackData) {
+          return NextResponse.json({ ok: true, data: fallbackData });
+        }
+      }
       let orderQuery = supabaseAdmin.from("orders").select("*");
       if (emailParam) orderQuery = orderQuery.ilike("email", emailParam);
       if (idParam) orderQuery = orderQuery.eq("id", idParam);

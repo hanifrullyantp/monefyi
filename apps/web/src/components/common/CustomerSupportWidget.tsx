@@ -8,6 +8,8 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import {
+  ADMIN_CS_WHATSAPP_DISPLAY,
+  ADMIN_CS_WHATSAPP_NUMBER,
   CSMessage,
   CS_AGENT_PROFILE,
   POPULAR_CS_QUESTIONS,
@@ -202,10 +204,10 @@ export default function CustomerSupportWidget() {
                 payload: 'Bisa dipakai mandor dan tukang lapangan?',
               },
               {
-                label: '📲 Tanya Langsung via WhatsApp',
+                label: `📲 Hubungi Admin CS (${ADMIN_CS_WHATSAPP_DISPLAY})`,
                 action: 'link_whatsapp',
                 payload:
-                  'https://wa.me/6281234567890?text=Halo%20Mbak%20Esti,%20mau%20tanya%20seputar%20Froyek',
+                  `https://wa.me/${ADMIN_CS_WHATSAPP_NUMBER}?text=Halo%20Admin%20CS%20Froyek,%20mau%20tanya%20seputar%20Froyek`,
               },
             ],
           },
@@ -283,9 +285,9 @@ export default function CustomerSupportWidget() {
             timestamp: new Date(),
             suggestedActions: [
               {
-                label: '💬 Chat WhatsApp Owner Sekarang',
+                label: `💬 Chat Admin CS (${ADMIN_CS_WHATSAPP_DISPLAY})`,
                 action: 'link_whatsapp',
-                payload: `https://wa.me/6281234567890?text=${encodeURIComponent(`Halo Owner, saya mau tanya: "${action.payload}"`)}`,
+                payload: `https://wa.me/${ADMIN_CS_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Halo Admin CS Froyek, saya mau tanya: "${action.payload}"`)}`,
               },
             ],
           },
@@ -307,9 +309,9 @@ export default function CustomerSupportWidget() {
           timestamp: new Date(),
           suggestedActions: [
             {
-              label: '💬 Chat WhatsApp Owner Sekarang',
+              label: `💬 Chat Admin CS (${ADMIN_CS_WHATSAPP_DISPLAY})`,
               action: 'link_whatsapp',
-              payload: `https://wa.me/6281234567890?text=${encodeURIComponent(`Halo Owner Froyek, saya mau follow up pertanyaan: "${action.payload}"`)}`,
+              payload: `https://wa.me/${ADMIN_CS_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Halo Admin CS Froyek, saya mau follow up pertanyaan: "${action.payload}"`)}`,
             },
           ],
         },

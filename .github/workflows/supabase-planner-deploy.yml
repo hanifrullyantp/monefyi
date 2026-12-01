@@ -78,7 +78,7 @@ jobs:
             for nv in $NO_VERIFY_JWT; do
               if [ "$fn" = "$nv" ]; then extra="--no-verify-jwt"; break; fi
             done
-            supabase functions deploy "$fn" $extra
+            supabase functions deploy "$fn" $extra --yes
           done
 
       - name: Deploy Planner Edge Functions
@@ -110,10 +110,10 @@ jobs:
             lynk-webhook
           do
             echo "Deploying $fn..."
-            if [ "$fn" = "planner-lynk-webhook" ] || [ "$fn" = "planner-mayar-webhook" ] || [ "$fn" = "planner-checkout" ] || [ "$fn" = "lynk-webhook" ]; then
-              supabase functions deploy "$fn" --no-verify-jwt
+            if [ "$fn" = "planner-lynk-webhook" ] || [ "$fn" = "planner-mayar-webhook" ] || [ "$fn" = "planner-checkout" ] || [ "$fn" = "lynk-webhook" ] || [ "$fn" = "planner-admin-crm-telemetry" ]; then
+              supabase functions deploy "$fn" --no-verify-jwt --yes
             else
-              supabase functions deploy "$fn"
+              supabase functions deploy "$fn" --yes
             fi
           done
 

@@ -10,6 +10,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import {
+  ADMIN_CS_WHATSAPP_DISPLAY,
+  ADMIN_CS_WHATSAPP_NUMBER,
   CSMessage,
   CS_AGENT_PROFILE,
   POPULAR_CS_QUESTIONS,
@@ -25,16 +27,19 @@ export function LiveChatWidget() {
   const customAgentNames = useMarketingStore((s) => s.customAgentNames);
   const agentName = customAgentNames?.cs || CS_AGENT_PROFILE.name || "Mbak Esti";
 
-  const rawWaNumber =
+  const configuredWaNumber =
     (settings as unknown as { whatsappNumber?: string }).whatsappNumber ||
     settings.waNumber ||
     (content.footer as unknown as { contactPhone?: string })?.contactPhone ||
     content.footer?.whatsapp ||
     "";
-  const cleanWaDigits = rawWaNumber.replace(/[^0-9]/g, "");
-  const normalizedWaPhone = cleanWaDigits.startsWith("0")
-    ? `62${cleanWaDigits.slice(1)}`
-    : cleanWaDigits;
+  const configuredDigits = configuredWaNumber.replace(/[^0-9]/g, "");
+  const normalizedWaPhone =
+    !configuredDigits || configuredDigits === "6281234567890"
+      ? ADMIN_CS_WHATSAPP_NUMBER
+      : configuredDigits.startsWith("0")
+        ? `62${configuredDigits.slice(1)}`
+        : configuredDigits;
 
   const buildWaUrl = (text: string) => {
     if (!normalizedWaPhone) return "#harga";
@@ -69,9 +74,9 @@ export function LiveChatWidget() {
         ];
         if (normalizedWaPhone) {
           actions.push({
-            label: "📲 Chat WhatsApp Langsung",
+            label: `📲 Hubungi Admin CS (${ADMIN_CS_WHATSAPP_DISPLAY})`,
             action: "link_whatsapp",
-            payload: buildWaUrl(`Halo ${agentName}, mau tanya seputar Froyek Estimator`),
+            payload: buildWaUrl(`Halo ${agentName} / Admin CS, mau tanya seputar Froyek Estimator`),
           });
         }
         setMessages([
@@ -117,7 +122,7 @@ export function LiveChatWidget() {
           return {
             ...act,
             payload: normalizedWaPhone
-              ? act.payload.replace("6281234567890", normalizedWaPhone)
+              ? act.payload.replace(ADMIN_CS_WHATSAPP_NUMBER, normalizedWaPhone)
               : "#harga",
           };
         }
@@ -156,7 +161,7 @@ export function LiveChatWidget() {
       handleSendMessage(action.payload);
     } else if (action.action === "link_whatsapp") {
       if (normalizedWaPhone) {
-        const targetUrl = action.payload.replace("6281234567890", normalizedWaPhone);
+        const targetUrl = action.payload.replace(ADMIN_CS_WHATSAPP_NUMBER, normalizedWaPhone);
         window.open(targetUrl, "_blank");
       }
     } else if (action.action === "link_upgrade" || action.action === "navigate") {

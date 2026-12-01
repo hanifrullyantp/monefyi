@@ -1,3 +1,6 @@
+export const ADMIN_CS_WHATSAPP_NUMBER = "6282112345163";
+export const ADMIN_CS_WHATSAPP_DISPLAY = "082112345163";
+
 export interface CSMessage {
   id: string;
   sender: 'user' | 'cs';
@@ -48,10 +51,10 @@ export function getCustomerSupportReply(query: string): {
     q.includes('ganti kata sandi')
   ) {
     return {
-      text: `Bisa banget Mas/Mbak! Untuk urusan **password / kata sandi**, caranya ada dua tergantung kondisi Anda:\n\n🔑 **Jika Anda Sedang Login di Aplikasi:**\n1. Buka menu **Pengaturan (Settings)** di menu samping/bawah.\n2. Pilih tab **Profil / Akun** (atau klik ikon profil Anda).\n3. Cari bagian **Keamanan & Kata Sandi**, lalu klik **Ubah Password**.\n4. Masukkan password lama, lalu ketik password baru (minimal 6 karakter) dan klik **Simpan**.\n\n❓ **Jika Anda Lupa Password Saat Mau Login:**\n1. Di halaman login (\`froyek.com/login\`), klik tombol tulisan biru: **"Lupa password?"**.\n2. Masukkan alamat email akun Froyek Anda, lalu klik **Kirim Link Reset**.\n3. Buka kotak masuk (atau folder Spam/Promosi) email Anda, lalu klik tautan reset untuk membuat sandi baru.\n\nAda kendala saat menerima emailnya? Esti bisa sambungkan ke tim teknis langsung ya!`,
+      text: `Bisa banget Mas/Mbak! Untuk urusan **password / kata sandi**, caranya ada dua tergantung kondisi Anda:\n\n🔑 **Jika Anda Sedang Login di Aplikasi:**\n1. Buka menu **Pengaturan (Settings)** di menu samping/bawah.\n2. Pilih tab **Profil / Akun** (atau klik ikon profil Anda).\n3. Cari bagian **Keamanan & Kata Sandi**, lalu klik **Ubah Password**.\n4. Masukkan password lama, lalu ketik password baru (minimal 6 karakter) dan klik **Simpan**.\n\n❓ **Jika Anda Lupa Password Saat Mau Login:**\n1. Di halaman login (\`froyek.com/login\`), klik tombol tulisan biru: **"Lupa password?"**.\n2. Masukkan alamat email akun Froyek Anda, lalu klik **Kirim Link Reset**.\n3. Buka kotak masuk (atau folder Spam/Promosi) email Anda, lalu klik tautan reset untuk membuat sandi baru.\n\nAda kendala saat menerima emailnya? Hubungi Admin CS kami langsung via WhatsApp **${ADMIN_CS_WHATSAPP_DISPLAY}** ya!`,
       suggestedActions: [
         { label: '⚙️ Buka Pengaturan Akun', action: 'navigate', payload: '/app?tab=settings&st=profil' },
-        { label: '💬 Butuh Bantuan via WhatsApp', action: 'link_whatsapp', payload: 'https://wa.me/6281234567890?text=Halo%20Mbak%20Esti,%20saya%20butuh%20bantuan%20reset%20password%20Froyek' },
+        { label: `💬 Hubungi Admin CS (${ADMIN_CS_WHATSAPP_DISPLAY})`, action: 'link_whatsapp', payload: `https://wa.me/${ADMIN_CS_WHATSAPP_NUMBER}?text=Halo%20Admin%20CS%20Froyek,%20saya%20butuh%20bantuan%20reset%20password%20Froyek` },
       ],
     };
   }
@@ -72,10 +75,10 @@ export function getCustomerSupportReply(query: string): {
       };
     }
     return {
-      text: `Untuk masuk (login) ke aplikasi Froyek:\n\n• Buka halaman login di browser Anda.\n• Masukkan email dan kata sandi yang sudah didaftarkan, lalu klik **Masuk**.\n• Anda juga bisa langsung klik **"Masuk dengan Google"** jika akun Anda terhubung dengan Gmail.\n\nJika belum punya akun, klik tombol **Daftar / Buat Akun Baru**.`,
+      text: `Untuk masuk (login) ke aplikasi Froyek:\n\n• Buka halaman login di browser Anda.\n• Masukkan email dan kata sandi yang sudah didaftarkan, lalu klik **Masuk**.\n• Anda juga bisa langsung klik **"Masuk dengan Google"** jika akun Anda terhubung dengan Gmail.\n\nJika kesulitan login atau belum punya akun, hubungi Admin CS kami di WhatsApp **${ADMIN_CS_WHATSAPP_DISPLAY}** atau klik tombol di bawah.`,
       suggestedActions: [
         { label: 'Lupa Password?', action: 'ask', payload: 'Saya lupa password akun Froyek' },
-        { label: 'Hubungi CS via WhatsApp', action: 'link_whatsapp', payload: 'https://wa.me/6281234567890?text=Halo%20Mbak%20Esti,%20saya%20ada%20kendala%20login' },
+        { label: `Hubungi Admin CS (${ADMIN_CS_WHATSAPP_DISPLAY})`, action: 'link_whatsapp', payload: `https://wa.me/${ADMIN_CS_WHATSAPP_NUMBER}?text=Halo%20Admin%20CS%20Froyek,%20saya%20ada%20kendala%20login` },
       ],
     };
   }
@@ -102,7 +105,7 @@ export function getCustomerSupportReply(query: string): {
       text: `Soal paket di Froyek simpel banget kok Mas/Mbak, ga ada biaya tersembunyi:\n\n✨ **Paket Standard:**\n• Cocok untuk Anda yang fokus hitung HPP cepat di HP dan kirim PDF penawaran resmi berlogo sendiri saat survei lokasi.\n• Proyek & penawaran unlimited tanpa batas.\n\n🚀 **Paket Pro (Paling Favorit Kontraktor):**\n• Semua fitur Standard + akses multi-user untuk staf, mandor, dan tukang lapangan.\n• Manajemen kasbon tukang, absensi GPS, dan kurva S progres proyek.\n• Laporan Keuangan Bisnis lengkap (neraca, laba/rugi, arus kas).\n\n💳 **Cara Upgradenya:**\nBisa langsung lewat menu Akun/Pricing di aplikasi atau klik checkout di landing page. Pembayaran otomatis via QRIS (Gopay/OVO/BCA), Virtual Account, atau Kartu. Langsung aktif detik itu juga!`,
       suggestedActions: [
         { label: '🚀 Lihat Halaman Upgrade / Checkout', action: 'link_upgrade', payload: '/checkout' },
-        { label: '💬 Tanya Detail via WhatsApp', action: 'link_whatsapp', payload: 'https://wa.me/6281234567890?text=Halo%20Mbak%20Esti,%20mau%20tanya%20detail%20upgrade%20paket%20Pro' },
+        { label: `💬 Tanya Admin CS (${ADMIN_CS_WHATSAPP_DISPLAY})`, action: 'link_whatsapp', payload: `https://wa.me/${ADMIN_CS_WHATSAPP_NUMBER}?text=Halo%20Admin%20CS%20Froyek,%20mau%20tanya%20detail%20upgrade%20paket%20Pro` },
       ],
     };
   }
@@ -146,23 +149,23 @@ export function getCustomerSupportReply(query: string): {
   }
 
   // 8. Hubungkan ke WhatsApp
-  if (/\b(wa|whatsapp|kontak|cs|admin|manusia|bicara)\b/i.test(q)) {
+  if (/\b(wa|whatsapp|kontak|cs|admin|manusia|bicara|nomor|telp|telepon|hp)\b/i.test(q)) {
     return {
-      text: `Siap Mas/Mbak! Kalau mau ngobrol langsung atau butuh panduan via WhatsApp, tim support Froyek siap menyambut:\n\n📲 Jam Operasional: Setiap Hari (08.00 - 21.00 WIB)\nSilakan klik tombol di bawah untuk langsung terhubung ke WhatsApp resmi kami ya!`,
+      text: `Siap Mas/Mbak! Kalau mau menghubungi **Admin CS Froyek**, silakan langsung chat ke nomor resmi kami:\n\n📞 **WhatsApp Admin CS:** **${ADMIN_CS_WHATSAPP_DISPLAY}**\n📲 **Jam Operasional:** Setiap Hari (08.00 - 21.00 WIB)\n\nSilakan klik tombol di bawah untuk langsung membuka chat WhatsApp Admin CS ya!`,
       suggestedActions: [
-        { label: '📲 Buka WhatsApp Support Sekarang', action: 'link_whatsapp', payload: 'https://wa.me/6281234567890?text=Halo%20Froyek%20Support,%20saya%20mau%20tanya-tanya%20seputar%20aplikasi' },
+        { label: `📲 Chat Admin CS (${ADMIN_CS_WHATSAPP_DISPLAY})`, action: 'link_whatsapp', payload: `https://wa.me/${ADMIN_CS_WHATSAPP_NUMBER}?text=Halo%20Admin%20CS%20Froyek,%20saya%20mau%20tanya-tanya%20seputar%20aplikasi` },
       ],
     };
   }
 
   // 9. Pertanyaan Umum Lainnya (Fallback Cerdas — Tidak Mengulang Promosi Fitur secara Kaku)
   return {
-    text: `Maaf ya Mas/Mbak, Esti belum begitu menangkap maksud pertanyaan Anda soal: *"${query}"*.\n\nBiar ga salah paham, apakah maksud Mas/Mbak salah satu dari topik berikut ini?\n\n1. **Akun & Akses:** Cara ganti password, lupa login, atau tambah anggota tim.\n2. **RAB & Penawaran:** Cara input volume saat survei dan kirim PDF berlogo sendiri.\n3. **Paket & Pembayaran:** Info upgrade Standard/Pro atau kendala invoice.\n\nAtau jika Mas/Mbak butuh bantuan langsung dari Owner/Tim Support kami, silakan pilih tombol di bawah ya!`,
+    text: `Maaf ya Mas/Mbak, Esti belum begitu menangkap maksud pertanyaan Anda soal: *"${query}"*.\n\nBiar ga salah paham, apakah maksud Mas/Mbak salah satu dari topik berikut ini?\n\n1. **Akun & Akses:** Cara ganti password, lupa login, atau tambah anggota tim.\n2. **RAB & Penawaran:** Cara input volume saat survei dan kirim PDF berlogo sendiri.\n3. **Paket & Pembayaran:** Info upgrade Standard/Pro atau kendala invoice.\n\nAtau Mas/Mbak bisa langsung hubungi **Admin CS kami di WhatsApp ${ADMIN_CS_WHATSAPP_DISPLAY}** via tombol di bawah ya!`,
     suggestedActions: [
       { label: '🔑 Cara Ganti Password', action: 'ask', payload: 'Bagaimana cara ganti password?' },
       { label: '📄 Cara Buat RAB & PDF', action: 'ask', payload: 'Cara bikin PDF penawaran di HP' },
       { label: '🚀 Info Upgrade Paket Pro', action: 'ask', payload: 'Apa keuntungan upgrade ke Pro?' },
-      { label: '💬 Hubungkan ke WhatsApp Support', action: 'link_whatsapp', payload: `https://wa.me/6281234567890?text=Halo%20Froyek%20Support,%20saya%20mau%20tanya:%20${encodeURIComponent(query)}` },
+      { label: `💬 Hubungi Admin CS (${ADMIN_CS_WHATSAPP_DISPLAY})`, action: 'link_whatsapp', payload: `https://wa.me/${ADMIN_CS_WHATSAPP_NUMBER}?text=Halo%20Admin%20CS%20Froyek,%20saya%20mau%20tanya:%20${encodeURIComponent(query)}` },
     ],
   };
 }
