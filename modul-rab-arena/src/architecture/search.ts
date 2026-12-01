@@ -1542,7 +1542,7 @@ function partsForFootprint(fp: Polygon): { parts: Rect[]; effectiveTypology?: La
 /**
  * Bangun 1 kandidat denah lengkap (L1 + L2..Ln jika bertingkat), lalu ukur skor arsitektur dua lapis.
  */
-function buildAndScoreCandidate(
+function buildCandidateRooms(
   brief: LayoutBrief,
   typology: LayoutTypology,
   seed: number,
@@ -1551,11 +1551,10 @@ function buildAndScoreCandidate(
   mirror: boolean,
   variantIdx: number,
   fixedLevels?: readonly Level[],
-): CandidatePlan {
+): { rooms: Room[]; levels: Level[]; footprintL1: Polygon } {
   const rand = mulberry32(seed);
   const floors = Math.max(1, brief.floors);
   const levelArea = brief.area / floors;
-  const roadBearing = normalizeRoadBearing(brief.roadDirection);
 
   const fpGeom1 = buildFootprintGeometry(typology, levelArea, aspect, rand, mirror);
   const footprintL1 = fixedLevels?.[0]?.footprint.points ?? fpGeom1.polygon;
@@ -1633,6 +1632,32 @@ function buildAndScoreCandidate(
       },
     };
   });
+
+  return { rooms, levels, footprintL1 };
+}
+
+function buildAndScoreCandidate(
+  brief: LayoutBrief,
+  typology: LayoutTypology,
+  seed: number,
+  feasibility: FeasibilityReport,
+  aspect: number,
+  mirror: boolean,
+  variantIdx: number,
+  fixedLevels?: readonly Level[],
+): CandidatePlan {
+  const floors = Math.max(1, brief.floors);
+  const roadBearing = normalizeRoadBearing(brief.roadDirection);
+  const { rooms, levels, footprintL1 } = buildCandidateRooms(
+    brief,
+    typology,
+    seed,
+    feasibility,
+    aspect,
+    mirror,
+    variantIdx,
+    fixedLevels,
+  );
 
   const openings = buildArchitecturalOpenings(rooms, levels);
   const totalRoomArea = round2(rooms.reduce((s, r) => s + polygonArea(r.polygon), 0));
@@ -1790,6 +1815,8 @@ function buildArchitectNotes(
 export interface SearchLayoutOptions {
   /** Sertakan penempatan furnitur skala (default true; `false` untuk jalur cepat `buildAutoRooms`). */
   includeFurniture?: boolean;
+  /** Hanya kembalikan `rooms` dan `levels` tanpa evaluasi/bukaan/catatan saat mode 1 kandidat `fixedLevels`. */
+  roomsOnly?: boolean;
 }
 
 /**
@@ -1807,9 +1834,27 @@ export function searchArchitecturalLayouts(
 ): LayoutAlternative[] {
   const feasibility = assessFeasibility(brief);
   const roadBearing = normalizeRoadBearing(brief.roadDirection);
-  const site = buildSiteEnvelope(brief);
   const hasFixedLevels = Boolean(fixedLevels && fixedLevels.length > 0);
   const fastFixedMode = hasFixedLevels && count <= 1;
+  if (fastFixedMode && options?.roomsOnly) {
+    const typology = brief.typologyHint ?? "linear";
+    const candSeed = brief.seed + 97;
+    const { rooms, levels } = buildCandidateRooms(brief, typology, candSeed, feasibility, 1.0, false, 0, fixedLevels);
+    return [
+      {
+        id: `alt-${candSeed}`,
+        typology,
+        label: TYPOLOGY_LABEL[typology],
+        rooms,
+        levels,
+        score: { total: 100, areaFit: 100, circulation: 100, plumbing: 100, daylight: 100, notes: [] },
+        seed: candSeed,
+        area: round2(rooms.reduce((s, r) => s + polygonArea(r.polygon), 0)),
+        roadBearing,
+      },
+    ];
+  }
+  const site = buildSiteEnvelope(brief);
   const includeFurniture = options?.includeFurniture ?? true;
 
   // Susun prioritas tipologi yang akan dicari
