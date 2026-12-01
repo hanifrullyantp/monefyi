@@ -1,5 +1,15 @@
 # Changelog — `modul-rab-arena`
 
+## 2026-12-02 (Fase 2 Editor Denah Inline & Fase 3 Mesin 3D Terpadu)
+- **Fase 2 — Editor Denah Inline & Dampak RAB Real-time (`src/ui/plan/usePlanEditor.ts`, `src/ui/plan/PlanEditor.tsx`, `src/viz3d/Viewer.tsx`, `src/ui/screens/Project.tsx`, `src/ui/screens/LayoutEditor.tsx`)**:
+  - Mengekstrak inti editor menjadi `PlanEditor` (`variant: "inline" | "full"`) & `usePlanEditor` tanpa duplikasi logika; tombol **"Editor denah"** di header proyek dipertahankan sebagai mode layar penuh (`variant="full"`).
+  - Tab **Denah** di `ModelViewer` kini menggunakan mode **DRAFT** (`Terapkan` & `Batal`) dengan guard konfirmasi in-app saat pindah tab/rute + `beforeunload`, toolbar responsif 360 px (target sentuh ≥ 44×44 px), serta hitung ulang RAB debounced 200 ms melalui `EngineClient` (menampilkan chip `Total Rp …`, `Δ ±Rp …`, dan 3–5 delta material BOQ yang identik dengan `RabDetail` setelah diterapkan).
+  - Diuji oleh `src/ui/plan/planEditor.test.tsx` (5/5) dan `scripts/check-plan-inline.mjs` (`0` overflow di 1366 & 360 px).
+- **Fase 3 — Mesin 3D Terpadu & Perbaikan `V-01..V-06` (`src/viz3d/scene/createHouseScene.ts`, `materials.ts`, `buildingMesh.ts`, `House3D.tsx`, `thumbnail.ts`, `previewStudio.ts`)**:
+  - Menyatukan pipeline 3D antara `thumbnail.ts` dan `House3D.tsx` dengan `RoomEnvironment` + `PMREMGenerator`, `ACESFilmicToneMapping`, `SRGBColorSpace`, dan `PCFSoftShadowMap` (0% selisih piksel `House3D` frame 1 vs thumbnail pada 3 model demo).
+  - Menambahkan material PBR prosedural runtime, detail arsitektur (`V-01` bukaan dari `model.openings`, `V-02` void lubang tangga & tangga sesuai ruang `tangga`, `V-03` cegah duplikasi carport, `V-05` loop render idle `0`, `V-06` warna atap sesuai facade/spec, lisplang, talang, pagar, mobil, pohon, mode `cutaway` furnitur), preset kualitas otomatis + fallback SVG, serta dispose penuh tanpa kebocoran memori (20× pindah proyek).
+  - Status verifikasi awal Fase 2+3: 224/224 tes unit/integrasi & `check-3d.mjs` lulus; stabilisasi uji piksel non-target (`workspace-*` tanggal & 5 px `project-3d-mobile`) serta benchmark ulang FPS secara adil saat idle ditindaklanjuti di fase stabilisasi (`--f3fix`).
+
 ## 2026-12-01 (Fase 1 Denah Arsitektur, Bukaan, Furnitur, & Gambar Kerja SVG)
 - **Standar & Evaluator Arsitektur (`src/architecture/standards.ts`, `feasibility.ts`, `evaluate.ts`, `site.ts`, `zoning.ts`, `adjacency.ts`, `circulation.ts`, `daylight.ts`)**: Memformalkan standar resmi (`Permenkes 2/2023`, `Kepmen Kimpraswil 403/2002`, `Permen PUPR 14/2017`, `Permen PU 29/2006`) vs aturan praktis, menilai kelayakan fisik brief, dan menyediakan evaluator independen 9 hard constraints + 5 soft metrics.
 - **Mesin Pencari Denah Multi-Tipologi (`src/architecture/search.ts`)**: Menggantikan generator utama (`generateLayouts`) dengan pencarian terzonasi (`linear`, `L`, `split`, `courtyard`), dukungan 2 lantai dengan tangga sejajar L1–L2, `roadBearing`, `openings` bersegmen dinding eksak (`pintu`, `pintu_geser`, `jendela`, `bouvenlight`), serta kelulusan **100% (1.120/1.120)** pada seluruh brief layak uji 2.520 brief.

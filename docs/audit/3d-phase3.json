@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-01T17:40:15.899Z",
+  "measuredAt": "2026-12-01T18:06:12.848Z",
   "glInfo": {
     "renderer": "WebKit WebGL",
     "vendor": "WebKit",
@@ -49,66 +49,66 @@
       "name": "Rumah Bapak Andi",
       "area": 45,
       "floors": 1,
-      "warmupMs": 51.6,
+      "warmupMs": 82.8,
       "runsMs": [
-        208,
-        207.2,
-        248.9,
-        73.3,
-        184.6,
-        259.9,
-        141.7,
-        34.9,
-        336.4,
-        136.2
+        70.1,
+        82.5,
+        174.9,
+        54.6,
+        60,
+        59.4,
+        128,
+        57.3,
+        60.5,
+        48.6
       ],
-      "medianMs": 195.9,
-      "minMs": 34.9,
-      "maxMs": 336.4
+      "medianMs": 60.25,
+      "minMs": 48.6,
+      "maxMs": 174.9
     },
     {
       "id": "proj-sampel-70",
       "name": "Rumah Keluarga Sari",
       "area": 70.2,
       "floors": 2,
-      "warmupMs": 139,
+      "warmupMs": 51.7,
       "runsMs": [
-        495.1,
-        163,
-        311.3,
-        217.7,
-        479.7,
-        263.6,
-        467.5,
-        154.1,
-        349.6,
-        400.3
+        43.9,
+        42.1,
+        59.8,
+        106.7,
+        83.6,
+        58.1,
+        175.8,
+        99.6,
+        57.2,
+        150.9
       ],
-      "medianMs": 330.45,
-      "minMs": 154.1,
-      "maxMs": 495.1
+      "medianMs": 71.7,
+      "minMs": 42.1,
+      "maxMs": 175.8
     },
     {
       "id": "demo-120-2l",
       "name": "Rumah Demo 120",
       "area": 120.6,
       "floors": 2,
-      "warmupMs": 248.7,
+      "warmupMs": 52.6,
       "runsMs": [
-        134,
-        261.8,
-        483.5,
-        180.3,
-        173,
-        242.3,
-        348.6,
-        194.3,
-        229.8,
-        120.9
+        39.8,
+        31.5,
+        37.6,
+        91,
+        117,
+        104.7,
+        68.6,
+        53.1,
+        59.5,
+        153.7
       ],
-      "medianMs": 212.05,
-      "minMs": 120.9,
-      "maxMs": 483.5
+      "medianMs": 64.05,
+      "minMs": 31.5,
+      "maxMs": 153.7
     }
   ],
   "memoryAndIdle": {
@@ -121,7 +121,7 @@
     "switches": 20,
     "baseline": {
       "cycle": 0,
-      "jsHeapMB": 10.63,
+      "jsHeapMB": 10.65,
       "geometries": 0,
       "textures": 0,
       "programs": 1,
@@ -129,14 +129,14 @@
     },
     "finalSample": {
       "cycle": 20,
-      "jsHeapMB": 12.08,
+      "jsHeapMB": 12.07,
       "geometries": 0,
       "textures": 0,
       "programs": 1,
       "disposeCalls": 48,
       "phase": "unmounted"
     },
-    "heapDeltaMB": 1.45,
+    "heapDeltaMB": 1.42,
     "geoReturned": true,
     "texReturned": true,
     "mountedGeosBounded": true,
@@ -145,7 +145,7 @@
     "samples": [
       {
         "cycle": 0,
-        "jsHeapMB": 10.63,
+        "jsHeapMB": 10.65,
         "geometries": 0,
         "textures": 0,
         "programs": 1,
@@ -153,7 +153,7 @@
       },
       {
         "cycle": 5,
-        "jsHeapMB": 12.35,
+        "jsHeapMB": 12.41,
         "geometries": 101,
         "textures": 14,
         "programs": 9,
@@ -162,7 +162,7 @@
       },
       {
         "cycle": 5,
-        "jsHeapMB": 11.45,
+        "jsHeapMB": 11.5,
         "geometries": 0,
         "textures": 0,
         "programs": 1,
@@ -171,7 +171,7 @@
       },
       {
         "cycle": 10,
-        "jsHeapMB": 12.74,
+        "jsHeapMB": 12.77,
         "geometries": 70,
         "textures": 15,
         "programs": 9,
@@ -180,7 +180,7 @@
       },
       {
         "cycle": 10,
-        "jsHeapMB": 11.84,
+        "jsHeapMB": 11.89,
         "geometries": 0,
         "textures": 0,
         "programs": 1,
@@ -189,7 +189,7 @@
       },
       {
         "cycle": 15,
-        "jsHeapMB": 13.01,
+        "jsHeapMB": 13.02,
         "geometries": 101,
         "textures": 14,
         "programs": 9,
@@ -198,7 +198,7 @@
       },
       {
         "cycle": 15,
-        "jsHeapMB": 11.93,
+        "jsHeapMB": 11.99,
         "geometries": 0,
         "textures": 0,
         "programs": 1,
@@ -216,7 +216,7 @@
       },
       {
         "cycle": 20,
-        "jsHeapMB": 12.08,
+        "jsHeapMB": 12.07,
         "geometries": 0,
         "textures": 0,
         "programs": 1,
@@ -230,27 +230,19 @@
       "cpuThrottleRate": 1,
       "launchArgs": [
         "--no-sandbox",
-        "--enable-unsafe-swiftshader"
+        "--use-angle=metal"
       ],
       "glInfo": {
         "available": true,
         "renderer": "WebKit WebGL",
         "vendor": "WebKit",
-        "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
-        "unmaskedVendor": "Google Inc. (Intel Inc.)"
+        "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "unmaskedVendor": "Google Inc. (Google)"
       },
-      "frames": 28,
-      "elapsedMs": 5060.7,
-      "fps": 5.53,
-      "medianFrameMs": 16.7,
-      "metalAttempt": {
-        "error": "TimeoutError: locator.click: Timeout 35000ms exceeded.\nCall log:\n  - waiting for locator('.studio-project .project-information').first()\n    - locator resolved to <button class=\"project-information\">…</button>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - performing click action\n",
-        "launchArgs": [
-          "--no-sandbox",
-          "--use-angle=metal"
-        ],
-        "cpuThrottleRate": 1
-      }
+      "frames": 6,
+      "elapsedMs": 5676.9,
+      "fps": 1.06,
+      "medianFrameMs": 1049.9
     },
     "modeB": {
       "cpuThrottleRate": 4,
@@ -265,10 +257,10 @@
         "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
         "unmaskedVendor": "Google Inc. (Intel Inc.)"
       },
-      "frames": 13,
-      "elapsedMs": 8905.6,
-      "fps": 1.46,
-      "medianFrameMs": 200
+      "frames": 21,
+      "elapsedMs": 5684.5,
+      "fps": 3.69,
+      "medianFrameMs": 50
     }
   }
 }
