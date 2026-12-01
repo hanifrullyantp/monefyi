@@ -1,13 +1,35 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
+
+const SYSTEM_CHROME_PATHS = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium-browser',
+];
+
+async function launchWithFallback(args) {
+  if (existsSync(chromium.executablePath())) {
+    try {
+      return await chromium.launch({ args });
+    } catch {
+      // Fallback to system Chrome below if bundled Chromium fails to launch
+    }
+  }
+  const systemChrome = SYSTEM_CHROME_PATHS.find(p => existsSync(p));
+  if (systemChrome) {
+    return chromium.launch({ executablePath: systemChrome, args });
+  }
+  return chromium.launch({ channel: 'chrome', args });
+}
 
 const dir = 'reports/phase-1';
 await mkdir(dir, { recursive: true });
 const app = await preview({ configFile: false, logLevel: 'silent', preview: { host: '127.0.0.1', port: 0 } });
 const port = app.httpServer.address().port;
-const browser = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
+const browser = await launchWithFallback(['--no-sandbox', '--enable-unsafe-swiftshader']);
 const results = [];
 try {
   for (const size of [{ width: 1366, height: 900 }, { width: 360, height: 800 }]) {
