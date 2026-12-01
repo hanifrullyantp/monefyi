@@ -46,6 +46,9 @@ const RAB_TABLES = new Set([
   'rab_audit_log',
 ]);
 
+const TABLES_WITH_CREATED_BY = new Set(['rab_projects', 'rab_corrections', 'rab_calibrations']);
+const TABLES_WITH_ACTOR_EMAIL = new Set(['rab_audit_log']);
+
 function parseRabPath(pathname: string): { table: string; id: string | null } | null {
   let rest = pathname;
   for (const prefix of ['/functions/v1/rab-api', '/rab-api']) {
@@ -132,7 +135,10 @@ serve(async (req) => {
 
     if (req.method === 'POST') {
       const body = await req.json();
-      const actor = { created_by: user.id, actor_email: user.email };
+      const actor: Record<string, unknown> = {
+        ...(TABLES_WITH_CREATED_BY.has(table) ? { created_by: user.id } : {}),
+        ...(TABLES_WITH_ACTOR_EMAIL.has(table) ? { actor_email: user.email } : {}),
+      };
       const payload = { ...body, ...actor };
       const { data, error } = await serviceClient.from(table).insert(payload).select().single();
       if (error) return json({ error: error.message }, 400);
