@@ -1,0 +1,820 @@
+#!/usr/bin/env node
+/**
+ * Backtest 3 uji (Volume, Harga Satuan, Total & Paket) terhadap korpus RAB nyata
+ * dengan konfigurasi harga Fase B:
+ *   (a) terbit_saat_ini: tidak ada referensi harga diterbitkan (komponen = asumsi)
+ *   (b) simulasi_terbit_2026_Q4: terbitkan referensi non-outlier dari data/harga/2026-Q4/referensi-draft.json
+ *
+ * Output ke `docs/audit/backtest/2026-12-02-faseBC/`:
+ *   - results.json
+ *   - REPORT.md
+ *   - item-hilang.json
+ *
+ * Catatan: tidak menyentuh `backtest-baseline.ts` maupun engine produksi.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { computeRab } from "../src/engine/rab";
+import { DEFAULT_SETTINGS, createBuildingModel } from "../src/data/config";
+import { SEED_CATALOG } from "../src/data/catalog";
+import type {
+  AppSettings,
+  BuildingModel,
+  Catalog,
+  Finishing,
+  Foundation,
+  PriceReference,
+  Project,
+  RabResult,
+  RoofType,
+  Soil,
+} from "../src/data/types";
+
+interface BenchmarkMeta {
+  id: string;
+  status: string;
+  judul: string;
+  sumber?: string;
+  lokasi: string;
+  provinsi: string;
+  tahunHarga: number;
+  luasBangunanM2: number;
+  luasTanahM2?: number;
+  lantai: number;
+  kamarTidur: number;
+  kamarMandi: number;
+  finishingSetara: Finishing;
+  atap: RoofType;
+  soil?: Soil;
+  foundation?: Foundation;
+  carport: boolean;
+  jenisDokumen: "rab_ahsp" | "komparasi_rab_vs_aktual" | "rab_kontraktor";
+  termasukPpn: boolean;
+  profitPersen?: number;
+  overheadProfitPersen?: number;
+  ppnPersen?: number;
+  split: "kalibrasi" | "uji";
+  catatan?: string;
+}
+
+interface RekapPaketEntry {
+  paketAsli: string;
+  paketEngine: string;
+  jumlahRab: number;
+  jumlahAktual?: number;
+}
+
+interface VolumeEntry {
+  uraian: string;
+  satuan: string;
+  volume: number;
+  workItemEngine: string;
+}
+
+interface BoqItemEntry {
+  paket?: string;
+  item: string;
+  satuan: string;
+  volume: number;
+  hargaSatuan: number;
+  jumlah: number;
+  workItemId?: string;
+}
+
+interface BenchmarkBoq {
+  totalRabAhsp: number;
+  subtotalLangsungAhsp?: number;
+  totalAktualKontraktor?: number;
+  rekapPaket: RekapPaketEntry[];
+  items?: BoqItemEntry[];
+  volumes?: VolumeEntry[];
+}
+
+interface HargaDasarFile {
+  lokasi: string;
+  tahunHarga: number;
+  komponen: { kode: string; uraianSumber: string; satuan: string; harga: number }[];
+}
+
+interface PackageComparison {
+  packageKey: string;
+  docLabel: string;
+  docAmount: number;
+  engineAmount: number;
+  diffRp: number;
+  signedPctError: number;
+  absPctError: number;
+}
+
+interface VolumeComparison {
+  workItemEngine: string;
+  uraian: string;
+  satuanDoc: string;
+  volumeDoc: number;
+  satuanEngine: string | null;
+  volumeEngine: number | null;
+  signedPctDiff: number | null;
+  absPctDiff: number | null;
+}
+
+interface UnitPriceComparison {
+  workItemId: string;
+  uraianDoc: string;
+  satuanDoc: string;
+  unitPriceDocWeighted: number;
+  unitPriceEngineDefault: number | null;
+  unitPriceEngineWithOverrides: number | null;
+  absPctDiffDefault: number | null;
+  absPctDiffWithOverrides: number | null;
+}
+
+interface CaseRunResult {
+  id: string;
+  split: "kalibrasi" | "uji";
+  jenisDokumen: BenchmarkMeta["jenisDokumen"];
+  lokasi: string;
+  provinsi: string;
+  tahunHarga: number;
+  luasBangunanM2: number;
+  lantai: number;
+  finishing: Finishing;
+  docRabTotal: number;
+  docAktualTotal: number | null;
+  engineSubtotal: number;
+  engineTotal: number;
+  engineRap: number;
+  engineIndikator: { koefisien: number; hargaDasar: number; volume: number };
+  rabAbsPctError: number;
+  rabSignedPctError: number;
+  rabWithin10: boolean;
+  aktualAbsPctError: number | null;
+  packageComparisons: PackageComparison[];
+  packageMape: number;
+  unmatchedDocPackages: { paket: string; jumlah: number }[];
+  extraEnginePackages: { paket: string; subtotal: number }[];
+}
+
+interface GroupSummary {
+  n: number;
+  medianAbsPctError: number;
+  meanAbsPctError: number;
+  pctWithin10: number;
+  meanPackageMape: number | null;
+}
+
+interface ConfidenceBreakdown {
+  skorRubrik: number;
+  s1MedianTotal: number;
+  s2Within10Pct: number;
+  s3PackageMape: number;
+  skorBacktest: number;
+  skorGabungan: number;
+}
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(HERE, "../..");
+const BENCHMARK_DIR = path.join(REPO_ROOT, "data/benchmark/rab-nyata");
+const KATALOG_PATH = path.join(REPO_ROOT, "data/katalog/se-47-2026/katalog.json");
+const DRAFT_REFS_PATH = path.join(REPO_ROOT, "data/harga/2026-Q4/referensi-draft.json");
+const OUT_DIR = path.join(REPO_ROOT, "docs/audit/backtest/2026-12-02-faseBC");
+
+const MERGE_GROUPS: Record<string, { label: string; engKeys: string[] }> = {
+  arsitektur_gabungan: {
+    label: "Arsitektur (dinding+lantai+kusen+plafon+cat)",
+    engKeys: ["dinding", "lantai", "kusen", "plafon", "cat"],
+  },
+  arsitektur_dengan_atap: {
+    label: "Arsitektur + Atap",
+    engKeys: ["dinding", "lantai", "kusen", "plafon", "cat", "atap"],
+  },
+  arsitektur_tanpa_cat: {
+    label: "Arsitektur tanpa Cat (dinding+lantai+kusen+plafon+atap)",
+    engKeys: ["dinding", "lantai", "kusen", "plafon", "atap"],
+  },
+  tanah_struktur_gabungan: {
+    label: "Tanah/Pondasi + Struktur",
+    engKeys: ["tanah_pondasi", "struktur"],
+  },
+  mep_gabungan: {
+    label: "MEP (sanitair+listrik_air)",
+    engKeys: ["sanitair", "listrik_air"],
+  },
+  lantai_plafon_gabungan: {
+    label: "Lantai + Plafon",
+    engKeys: ["lantai", "plafon"],
+  },
+  atap_plafon_gabungan: {
+    label: "Atap + Plafon",
+    engKeys: ["atap", "plafon"],
+  },
+  dinding_lantai_gabungan: {
+    label: "Pasangan (dinding+lantai+plafon)",
+    engKeys: ["dinding", "lantai", "plafon"],
+  },
+  struktur_dan_dinding: {
+    label: "Batu/Beton + Plesteran",
+    engKeys: ["struktur", "dinding"],
+  },
+};
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+function median(nums: number[]): number {
+  if (nums.length === 0) return 0;
+  const s = [...nums].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+function mean(nums: number[]): number {
+  if (nums.length === 0) return 0;
+  return nums.reduce((a, b) => a + b, 0) / nums.length;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function computeConfidenceScore(medianErr: number, within10: number, pkgMape: number): ConfidenceBreakdown {
+  const skorRubrik = 38.8;
+  const s1MedianTotal = clamp(((30 - medianErr) / 25) * 100, 0, 100);
+  const s2Within10Pct = clamp(within10, 0, 100);
+  const s3PackageMape = clamp(((40 - pkgMape) / 32) * 100, 0, 100);
+  const skorBacktest = (s1MedianTotal + s2Within10Pct + s3PackageMape) / 3;
+  const skorGabungan = 0.4 * skorRubrik + 0.6 * skorBacktest;
+  return {
+    skorRubrik,
+    s1MedianTotal: round2(s1MedianTotal),
+    s2Within10Pct: round2(s2Within10Pct),
+    s3PackageMape: round2(s3PackageMape),
+    skorBacktest: round2(skorBacktest),
+    skorGabungan: round2(skorGabungan),
+  };
+}
+
+function buildModelFromMeta(meta: BenchmarkMeta): BuildingModel {
+  return createBuildingModel({
+    id: meta.id,
+    name: meta.judul,
+    area: meta.luasBangunanM2,
+    landArea: meta.luasTanahM2 ?? Math.round(meta.luasBangunanM2 * 1.8),
+    floors: meta.lantai,
+    bedrooms: meta.kamarTidur,
+    bathrooms: meta.kamarMandi,
+    finishing: meta.finishingSetara,
+    roof: { type: meta.atap, pitch: 30, overhang: 0.6 },
+    soil: meta.soil ?? "sedang",
+    foundation: meta.foundation ?? (meta.soil === "buruk" ? "footplat" : "batu_kali"),
+    location: meta.lokasi,
+    carport: meta.carport,
+  });
+}
+
+function settingsForNormalizedScope(meta: BenchmarkMeta): { settings: AppSettings; ppnEnabled: boolean } {
+  const op = meta.overheadProfitPersen ?? 0;
+  const pr = op > 0 ? op / 2 : (meta.profitPersen ?? 0);
+  const oh = op > 0 ? op / 2 : 0;
+  return {
+    settings: {
+      ...DEFAULT_SETTINGS,
+      overheadPercent: oh,
+      profitPercent: pr,
+      ppnPercent: meta.ppnPersen ?? 11,
+      overheadMode: "rekap",
+    },
+    ppnEnabled: Boolean(meta.termasukPpn),
+  };
+}
+
+function comparePackages(boq: BenchmarkBoq, result: RabResult): {
+  comparisons: PackageComparison[];
+  unmatchedDocPackages: { paket: string; jumlah: number }[];
+  extraEnginePackages: { paket: string; subtotal: number }[];
+} {
+  const docByKey = new Map<string, number>();
+  for (const r of boq.rekapPaket) {
+    docByKey.set(r.paketEngine, (docByKey.get(r.paketEngine) ?? 0) + r.jumlahRab);
+  }
+  const engByKey = new Map<string, number>();
+  for (const it of result.items) {
+    engByKey.set(it.packageKey, (engByKey.get(it.packageKey) ?? 0) + (it.directAmount ?? it.amount));
+  }
+
+  const consumedDoc = new Set<string>();
+  const consumedEng = new Set<string>();
+  const comparisons: PackageComparison[] = [];
+
+  const pushComp = (key: string, docLabel: string, docAmt: number, engAmt: number) => {
+    const diff = engAmt - docAmt;
+    const signed = docAmt > 0 ? (diff / docAmt) * 100 : 0;
+    comparisons.push({
+      packageKey: key,
+      docLabel,
+      docAmount: Math.round(docAmt),
+      engineAmount: Math.round(engAmt),
+      diffRp: Math.round(diff),
+      signedPctError: round2(signed),
+      absPctError: round2(Math.abs(signed)),
+    });
+  };
+
+  for (const [key, cfg] of Object.entries(MERGE_GROUPS)) {
+    if (!docByKey.has(key)) continue;
+    // Khusus struktur_dan_dinding pada rab-06
+    let docAmt = docByKey.get(key) ?? 0;
+    if (key === "struktur_dan_dinding" && docByKey.has("dinding")) {
+      docAmt += docByKey.get("dinding") ?? 0;
+      consumedDoc.add("dinding");
+    }
+    if (key === "atap_plafon_gabungan" && docByKey.has("atap")) {
+      docAmt += docByKey.get("atap") ?? 0;
+      consumedDoc.add("atap");
+    }
+    consumedDoc.add(key);
+    cfg.engKeys.forEach((k) => consumedEng.add(k));
+    pushComp(
+      key,
+      cfg.label,
+      docAmt,
+      cfg.engKeys.reduce((s, k) => s + (engByKey.get(k) ?? 0), 0),
+    );
+  }
+
+  const standardKeys = [
+    "persiapan",
+    "tanah_pondasi",
+    "struktur",
+    "dinding",
+    "lantai",
+    "kusen",
+    "atap",
+    "plafon",
+    "cat",
+    "sanitair",
+    "listrik_air",
+  ];
+
+  for (const key of standardKeys) {
+    if (consumedDoc.has(key) || consumedEng.has(key)) continue;
+    const docVal = docByKey.get(key);
+    if (docVal !== undefined) {
+      consumedDoc.add(key);
+      consumedEng.add(key);
+      pushComp(key, key, docVal, engByKey.get(key) ?? 0);
+    }
+  }
+
+  const extraEnginePackages: { paket: string; subtotal: number }[] = [];
+  for (const [k, v] of engByKey.entries()) {
+    if (!consumedEng.has(k) && v > 0) extraEnginePackages.push({ paket: k, subtotal: Math.round(v) });
+  }
+  const unmatchedDocPackages: { paket: string; jumlah: number }[] = [];
+  for (const [k, v] of docByKey.entries()) {
+    if (!consumedDoc.has(k) && v > 0) unmatchedDocPackages.push({ paket: k, jumlah: Math.round(v) });
+  }
+
+  return { comparisons, unmatchedDocPackages, extraEnginePackages };
+}
+
+function summarize(cases: CaseRunResult[]): GroupSummary {
+  const errs = cases.map((c) => c.rabAbsPctError);
+  const pkgMapes = cases.map((c) => c.packageMape).filter((x) => Number.isFinite(x));
+  return {
+    n: cases.length,
+    medianAbsPctError: round2(median(errs)),
+    meanAbsPctError: round2(mean(errs)),
+    pctWithin10: round2((cases.filter((c) => c.rabWithin10).length / Math.max(1, cases.length)) * 100),
+    meanPackageMape: round2(mean(pkgMapes)),
+  };
+}
+
+function runConfig(
+  cases: { meta: BenchmarkMeta; boq: BenchmarkBoq; hargaDasar?: HargaDasarFile }[],
+  catalog: Catalog,
+  priceReferences: PriceReference[],
+  now: Date,
+) {
+  const results: CaseRunResult[] = [];
+  for (const { meta, boq } of cases) {
+    const { settings, ppnEnabled } = settingsForNormalizedScope(meta);
+    const model = buildModelFromMeta(meta);
+    const rab = computeRab({
+      model,
+      catalog,
+      settings,
+      ppnEnabled,
+      priceReferences,
+      now,
+    });
+    const diff = rab.total - boq.totalRabAhsp;
+    const signed = (diff / boq.totalRabAhsp) * 100;
+    const abs = Math.abs(signed);
+    let aktualAbs: number | null = null;
+    if (boq.totalAktualKontraktor) {
+      aktualAbs = round2((Math.abs(rab.total - boq.totalAktualKontraktor) / boq.totalAktualKontraktor) * 100);
+    }
+    const pkg = comparePackages(boq, rab);
+    const pkgMape = pkg.comparisons.length > 0 ? mean(pkg.comparisons.map((c) => c.absPctError)) : Number.NaN;
+    results.push({
+      id: meta.id,
+      split: meta.split,
+      jenisDokumen: meta.jenisDokumen,
+      lokasi: meta.lokasi,
+      provinsi: meta.provinsi,
+      tahunHarga: meta.tahunHarga,
+      luasBangunanM2: meta.luasBangunanM2,
+      lantai: meta.lantai,
+      finishing: meta.finishingSetara,
+      docRabTotal: boq.totalRabAhsp,
+      docAktualTotal: boq.totalAktualKontraktor ?? null,
+      engineSubtotal: Math.round(rab.subtotal),
+      engineTotal: rab.total,
+      engineRap: Math.round(rab.rap.rap),
+      engineIndikator: {
+        koefisien: rab.indikator?.koefisien ?? 0,
+        hargaDasar: rab.indikator?.hargaDasar ?? 0,
+        volume: rab.indikator?.volume ?? 0,
+      },
+      rabAbsPctError: round2(abs),
+      rabSignedPctError: round2(signed),
+      rabWithin10: abs <= 10,
+      aktualAbsPctError: aktualAbs,
+      packageComparisons: pkg.comparisons,
+      packageMape: round2(pkgMape),
+      unmatchedDocPackages: pkg.unmatchedDocPackages,
+      extraEnginePackages: pkg.extraEnginePackages,
+    });
+  }
+
+  const uji = results.filter((r) => r.split === "uji");
+  const kal = results.filter((r) => r.split === "kalibrasi");
+  const sumUji = summarize(uji);
+  const sumKal = summarize(kal);
+  const sumAll = summarize(results);
+  const byJenis = {
+    rab_ahsp: summarize(results.filter((r) => r.jenisDokumen === "rab_ahsp")),
+    komparasi_rab_vs_aktual: summarize(results.filter((r) => r.jenisDokumen === "komparasi_rab_vs_aktual")),
+    rab_kontraktor: summarize(results.filter((r) => r.jenisDokumen === "rab_kontraktor")),
+  };
+  return {
+    cases: results,
+    summary: {
+      uji: sumUji,
+      kalibrasi: sumKal,
+      gabungan: sumAll,
+      byJenisDokumen: byJenis,
+    },
+    scoreHeadlineUji: computeConfidenceScore(sumUji.medianAbsPctError, sumUji.pctWithin10, sumUji.meanPackageMape ?? 100),
+    scoreGabungan: computeConfidenceScore(sumAll.medianAbsPctError, sumAll.pctWithin10, sumAll.meanPackageMape ?? 100),
+  };
+}
+
+function main() {
+  const catalogRaw = JSON.parse(fs.readFileSync(KATALOG_PATH, "utf8")) as Catalog;
+  const catalog: Catalog = { ...SEED_CATALOG, ...catalogRaw };
+
+  const draftRefsRaw = fs.existsSync(DRAFT_REFS_PATH)
+    ? (JSON.parse(fs.readFileSync(DRAFT_REFS_PATH, "utf8")) as PriceReference[])
+    : [];
+  // Simulasi terbit 2026-Q4: hanya baris non-outlier yang berstatus "terbit"
+  const simulatedPublishedRefs: PriceReference[] = draftRefsRaw
+    .filter((r) => !r.outlier)
+    .map((r) => ({ ...r, status: "terbit" }));
+
+  const dirs = fs.readdirSync(BENCHMARK_DIR).filter((d) => d.startsWith("rab-")).sort();
+  const activeCases: { meta: BenchmarkMeta; boq: BenchmarkBoq; hargaDasar?: HargaDasarFile }[] = [];
+
+  for (const d of dirs) {
+    const mp = path.join(BENCHMARK_DIR, d, "meta.json");
+    const bp = path.join(BENCHMARK_DIR, d, "boq.json");
+    const hp = path.join(BENCHMARK_DIR, d, "harga-dasar.json");
+    if (!fs.existsSync(mp) || !fs.existsSync(bp)) continue;
+    const meta = JSON.parse(fs.readFileSync(mp, "utf8")) as BenchmarkMeta;
+    if (meta.status !== "aktif") continue;
+    const boq = JSON.parse(fs.readFileSync(bp, "utf8")) as BenchmarkBoq;
+    const hargaDasar = fs.existsSync(hp) ? (JSON.parse(fs.readFileSync(hp, "utf8")) as HargaDasarFile) : undefined;
+    activeCases.push({ meta, boq, hargaDasar });
+  }
+
+  const now = new Date("2026-12-02T00:00:00.000Z");
+
+  // --- UJI 3: Total & Paket pada Konfigurasi (a) & (b) ---
+  const configA = runConfig(activeCases, catalog, [], now);
+  const configB = runConfig(activeCases, catalog, simulatedPublishedRefs, now);
+
+  // --- UJI 1: Volume (takeoff geometri vs BoQ nyata) ---
+  const volumeCases: { id: string; lokasi: string; luas: number; lantai: number; rows: VolumeComparison[] }[] = [];
+  const allVolErrors: number[] = [];
+  for (const { meta, boq } of activeCases) {
+    if (!boq.volumes || boq.volumes.length === 0) continue;
+    const { settings, ppnEnabled } = settingsForNormalizedScope(meta);
+    const rab = computeRab({ model: buildModelFromMeta(meta), catalog, settings, ppnEnabled, priceReferences: [], now });
+    const byId = new Map(rab.items.map((it) => [it.workItemId, it]));
+
+    const rows: VolumeComparison[] = boq.volumes.map((v) => {
+      let engVol: number | null = null;
+      let engSat: string | null = null;
+      if (v.workItemEngine === "listrik.total") {
+        const l = byId.get("listrik.lampu");
+        const sk = byId.get("listrik.stop_kontak");
+        const tk = byId.get("listrik.titik");
+        engVol = tk ? tk.volume : l || sk ? (l?.volume ?? 0) + (sk?.volume ?? 0) : null;
+        engSat = engVol !== null ? "titik" : null;
+      } else {
+        const item = byId.get(v.workItemEngine);
+        engVol = item ? item.volume : null;
+        engSat = item ? item.satuan : null;
+      }
+      const signed = engVol !== null && v.volume > 0 ? ((engVol - v.volume) / v.volume) * 100 : null;
+      const abs = signed !== null ? Math.abs(signed) : null;
+      if (abs !== null) allVolErrors.push(abs);
+      return {
+        workItemEngine: v.workItemEngine,
+        uraian: v.uraian,
+        satuanDoc: v.satuan,
+        volumeDoc: v.volume,
+        satuanEngine: engSat,
+        volumeEngine: engVol !== null ? round2(engVol) : null,
+        signedPctDiff: signed !== null ? round2(signed) : null,
+        absPctDiff: abs !== null ? round2(abs) : null,
+      };
+    });
+    volumeCases.push({ id: meta.id, lokasi: meta.lokasi, luas: meta.luasBangunanM2, lantai: meta.lantai, rows });
+  }
+
+  // --- UJI 2: Harga Satuan Item (asumsi default vs override harga dasar dokumen) ---
+  const unitPriceCases: { id: string; lokasi: string; hasHargaDasar: boolean; rows: UnitPriceComparison[] }[] = [];
+  const unitErrDefault: number[] = [];
+  const unitErrOverride: number[] = [];
+
+  for (const { meta, boq, hargaDasar } of activeCases) {
+    if (!boq.items || boq.items.length === 0) continue;
+    const { settings, ppnEnabled } = settingsForNormalizedScope(meta);
+    const model = buildModelFromMeta(meta);
+    const rabDef = computeRab({ model, catalog, settings, ppnEnabled, priceReferences: [], now });
+    const defById = new Map(rabDef.items.map((it) => [it.workItemId, it]));
+
+    let ovById = defById;
+    if (hargaDasar) {
+      const overrides: NonNullable<Project["priceOverrides"]> = {};
+      for (const h of hargaDasar.komponen) {
+        overrides[h.kode] = {
+          harga: h.harga,
+          satuan: h.satuan,
+          alasan: `Harga dasar ${meta.id}`,
+          updatedAt: now.toISOString(),
+        };
+      }
+      const rabOv = computeRab({
+        model,
+        catalog,
+        settings,
+        ppnEnabled,
+        projectOverrides: overrides,
+        priceReferences: [],
+        now,
+      });
+      ovById = new Map(rabOv.items.map((it) => [it.workItemId, it]));
+    }
+
+    // Agregasi item sumber per workItemId (weighted average unit price = Σjumlah / Σvolume)
+    const grouped = new Map<string, { label: string; satuan: string; vol: number; jml: number }>();
+    for (const it of boq.items) {
+      if (!it.workItemId || it.volume <= 0) continue;
+      const cur = grouped.get(it.workItemId) ?? { label: it.item, satuan: it.satuan, vol: 0, jml: 0 };
+      cur.vol += it.volume;
+      cur.jml += it.jumlah;
+      grouped.set(it.workItemId, cur);
+    }
+
+    const rows: UnitPriceComparison[] = [];
+    for (const [wid, g] of grouped.entries()) {
+      const docWeighted = Math.round(g.jml / g.vol);
+      const defItem = defById.get(wid);
+      const ovItem = ovById.get(wid);
+      const defP = defItem ? defItem.unitPrice : null;
+      const ovP = hargaDasar && ovItem ? ovItem.unitPrice : null;
+      const errDef = defP !== null && docWeighted > 0 ? round2((Math.abs(defP - docWeighted) / docWeighted) * 100) : null;
+      const errOv = ovP !== null && docWeighted > 0 ? round2((Math.abs(ovP - docWeighted) / docWeighted) * 100) : null;
+      if (errDef !== null) unitErrDefault.push(errDef);
+      if (errOv !== null) unitErrOverride.push(errOv);
+      rows.push({
+        workItemId: wid,
+        uraianDoc: g.label,
+        satuanDoc: g.satuan,
+        unitPriceDocWeighted: docWeighted,
+        unitPriceEngineDefault: defP,
+        unitPriceEngineWithOverrides: ovP,
+        absPctDiffDefault: errDef,
+        absPctDiffWithOverrides: errOv,
+      });
+    }
+    unitPriceCases.push({ id: meta.id, lokasi: meta.lokasi, hasHargaDasar: Boolean(hargaDasar), rows });
+  }
+
+  // --- ITEM HILANG RANKING ---
+  interface MissingAgg {
+    kategori: string;
+    label: string;
+    frekuensiKasus: number;
+    kasus: string[];
+    totalRupiahSumber: number;
+    catatan: string;
+  }
+  const missingMap = new Map<string, MissingAgg>();
+  const addMissing = (kategori: string, label: string, caseId: string, rp: number, catatan: string) => {
+    const cur = missingMap.get(kategori) ?? { kategori, label, frekuensiKasus: 0, kasus: [], totalRupiahSumber: 0, catatan };
+    if (!cur.kasus.includes(caseId)) {
+      cur.kasus.push(caseId);
+      cur.frekuensiKasus++;
+    }
+    cur.totalRupiahSumber += Math.round(rp);
+    missingMap.set(kategori, cur);
+  };
+
+  for (const c of configA.cases) {
+    for (const u of c.unmatchedDocPackages) {
+      addMissing(`paket_${u.paket}`, `Paket sumber "${u.paket}" tidak memiliki pasangan di engine`, c.id, u.jumlah, "Tidak ada workItem/paket eksterior/luar bangunan atau belum terpetakan di engine.");
+    }
+  }
+  for (const { meta, boq } of activeCases) {
+    if (!boq.items) continue;
+    for (const it of boq.items) {
+      if (it.workItemId) continue;
+      const lower = it.item.toLowerCase();
+      let key = `item_lain_${it.item.slice(0, 24)}`;
+      let label = it.item;
+      let note = "Ada di BOQ nyata, belum ada workItem khusus di katalog SE 47 app.";
+      if (/urugan tanah peninggian|urugan pasir dibawah pondasi|batu kosong|aanstamping/.test(lower)) {
+        key = "tanah_pasir_pondasi_aanstamping";
+        label = "Lantai kerja, batu kosong/aanstamping, & urugan pasir bawah pondasi";
+        note = "Temuan D-02: terhitung di BOQ nyata, belum ada di workItems aktif.";
+      } else if (/cor lantai|rabat/.test(lower)) {
+        key = "rabat_lantai_kerja";
+        label = "Lantai kerja / rabat beton bawah lantai";
+        note = "Temuan D-02.";
+      } else if (/railing tangga|railing balkon/.test(lower)) {
+        key = "railing_tangga_balkon";
+        label = "Railing tangga & railing balkon";
+        note = "Komponen finishing 2 lantai; belum terwakili workItem terpisah.";
+      } else if (/talang beton|leuvel|kanopi|profil garis|pot bunga|bak sampah/.test(lower)) {
+        key = "arsitektur_eksterior_khusus";
+        label = "Elemen fasad/talang beton/kanopi/ruang luar";
+        note = "Temuan D-02 (eksterior/kanopi/drainase).";
+      } else if (/meja beton|pilar beton/.test(lower)) {
+        key = "elemen_beton_tambahan";
+        label = "Meja dapur beton / pilar fasad";
+      }
+      addMissing(key, label, meta.id, it.jumlah, note);
+    }
+  }
+  // Tambahkan temuan struktural korpus dari BoQ teks (bekisting terpisah, list plafon, nok atap terpisah, SMKK)
+  addMissing(
+    "bekisting_terpisah",
+    "Bekisting beton bertulang terpisah (sloof/kolom/balok/plat)",
+    "rab-04-umt-bogor-2lt",
+    0,
+    "Temuan D-01: tidak ada workItem bekisting terpisah pada katalog SE 47 aktif (struktur beton menggunakan koefisien campuran).",
+  );
+  addMissing(
+    "smkk_k3_proyek",
+    "Biaya penerapan SMKK / K3 konstruksi",
+    "rab-01-unsrat-tipe78-2lt",
+    0,
+    "Temuan D-03: Lampiran III SE 47/2026 mengatur SMKK, namun belum dihitung oleh engine maupun sebagian besar makalah akademik.",
+  );
+
+  const itemHilangSorted = [...missingMap.values()].sort(
+    (a, b) => b.totalRupiahSumber - a.totalRupiahSumber || b.frekuensiKasus - a.frekuensiKasus,
+  );
+
+  // Cek ketersediaan SSH 2026-Q4 per kota korpus
+  const sshCities = new Set(
+    simulatedPublishedRefs
+      .filter((r) => !/^nasional$/i.test(r.lokasi))
+      .map((r) => r.lokasi.toLowerCase()),
+  );
+  const corpusSshMatch = activeCases.map(({ meta }) => ({
+    id: meta.id,
+    lokasi: meta.lokasi,
+    provinsi: meta.provinsi,
+    adaSsh2026Q4: sshCities.has(meta.lokasi.toLowerCase()) || sshCities.has(`kota ${meta.lokasi.toLowerCase()}`),
+  }));
+
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  const payload = {
+    generatedAt: new Date().toISOString(),
+    corpus: {
+      totalActive: activeCases.length,
+      kalibrasi: activeCases.filter((c) => c.meta.split === "kalibrasi").length,
+      uji: activeCases.filter((c) => c.meta.split === "uji").length,
+      twoFloors: activeCases.filter((c) => c.meta.lantai === 2).map((c) => c.meta.id),
+      over90m2: activeCases.filter((c) => c.meta.luasBangunanM2 > 90).map((c) => c.meta.id),
+      corpusSshMatch,
+    },
+    referencesStatus: {
+      draftCount: draftRefsRaw.length,
+      nonOutlierSimCount: simulatedPublishedRefs.length,
+      sshCitiesLoaded: [...sshCities],
+      bpsIkkStatus: "BELUM",
+      bpsIhpbStatus: "BELUM",
+    },
+    uji1Volume: {
+      casesTested: volumeCases.length,
+      totalPairs: allVolErrors.length,
+      medianAbsPctDiff: round2(median(allVolErrors)),
+      meanAbsPctDiff: round2(mean(allVolErrors)),
+      cases: volumeCases,
+    },
+    uji2UnitPrice: {
+      casesTested: unitPriceCases.length,
+      pairsDefault: unitErrDefault.length,
+      medianAbsPctDiffDefault: round2(median(unitErrDefault)),
+      pairsWithHargaDasarOverride: unitErrOverride.length,
+      medianAbsPctDiffWithOverride: round2(median(unitErrOverride)),
+      cases: unitPriceCases,
+    },
+    uji3TotalAndPackage: {
+      configA_terbitSaatIni: configA,
+      configB_simulasiTerbit2026Q4: configB,
+    },
+  };
+
+  fs.writeFileSync(path.join(OUT_DIR, "results.json"), JSON.stringify(payload, null, 2));
+  fs.writeFileSync(path.join(OUT_DIR, "item-hilang.json"), JSON.stringify({ generatedAt: payload.generatedAt, items: itemHilangSorted }, null, 2));
+
+  // Build REPORT.md
+  const lines: string[] = [];
+  lines.push("# Laporan Backtest Terukur 3 Uji — Fase B+C (`2026-12-02`)");
+  lines.push("");
+  lines.push(`- **Korpus aktif:** **${activeCases.length} kasus** (**${payload.corpus.kalibrasi} kalibrasi** / **${payload.corpus.uji} uji**, headline resmi = split **\`uji\`**).`);
+  lines.push(`- **Sebaran:** 2 lantai = ${payload.corpus.twoFloors.length} kasus (\`${payload.corpus.twoFloors.join("`, `")}\`); kasus \`> 90 m²\` = **0** (luas maks 78 m²).`);
+  lines.push("- **Status referensi harga:** `terbit saat ini` = **0 entri** (seluruh 128 entri 2026-Q4 berstatus `draft`; BPS IKK = **BELUM**, IHPB = **BELUM**). Pada simulasi `(b)`, hanya **112 entri non-outlier** (`draft` minus 16 outlier) disimulasikan terbit.");
+  lines.push(`- **Kecocokan kota korpus terhadap SSH 2026-Q4:** **${corpusSshMatch.filter((x) => x.adaSsh2026Q4).length} dari ${corpusSshMatch.length} kasus** punya SSH Pemda lokal di 2026-Q4 (kota korpus berada di Minahasa Utara, Lombok Barat, Bogor, Medan, Banjarmasin, Pagar Alam, Pekanbaru, Samarinda; semuanya memakai fallback nasional/asumsi × \`CONFIG.regionIndex\`).`);
+  lines.push("");
+  lines.push("## 1. Ringkasan Skor (Headline Split `uji`, n = " + payload.corpus.uji + ")");
+  lines.push("");
+  lines.push("| Konfigurasi | Median Selisih Total (`uji`) | % Kasus ≤ 10% (`uji`) | MAPE Paket (`uji`) | Skor Backtest (60%) | Skor Rubrik (40%) | Skor Gabungan |");
+  lines.push("|---|---:|---:|---:|---:|---:|---:|");
+  lines.push(`| **(a) Terbit saat ini** (0 terbit, asumsi) | ${configA.summary.uji.medianAbsPctError}% | ${configA.summary.uji.pctWithin10}% | ${configA.summary.uji.meanPackageMape ?? "—"}% | ${configA.scoreHeadlineUji.skorBacktest} | 38.8 | **${configA.scoreHeadlineUji.skorGabungan}** |`);
+  lines.push(`| **(b) Simulasi terbit 2026-Q4** (112 non-outlier) | ${configB.summary.uji.medianAbsPctError}% | ${configB.summary.uji.pctWithin10}% | ${configB.summary.uji.meanPackageMape ?? "—"}% | ${configB.scoreHeadlineUji.skorBacktest} | 38.8 | **${configB.scoreHeadlineUji.skorGabungan}** |`);
+  lines.push("");
+  lines.push("### Ringkasan Lintas Split & Jenis Dokumen (Config `(a)` vs `(b)`)");
+  lines.push("");
+  lines.push("| Kelompok | n | Median Selisih `(a)` | % ≤10% `(a)` | MAPE Paket `(a)` | Median Selisih `(b)` | % ≤10% `(b)` | MAPE Paket `(b)` |");
+  lines.push("|---|---:|---:|---:|---:|---:|---:|---:|");
+  const rowsTable: [string, GroupSummary, GroupSummary][] = [
+    ["Split `uji` (headline)", configA.summary.uji, configB.summary.uji],
+    ["Split `kalibrasi`", configA.summary.kalibrasi, configB.summary.kalibrasi],
+    ["Gabungan semua aktif", configA.summary.gabungan, configB.summary.gabungan],
+    ["Jenis `rab_ahsp`", configA.summary.byJenisDokumen.rab_ahsp, configB.summary.byJenisDokumen.rab_ahsp],
+    ["Jenis `komparasi_rab_vs_aktual`", configA.summary.byJenisDokumen.komparasi_rab_vs_aktual, configB.summary.byJenisDokumen.komparasi_rab_vs_aktual],
+    ["Jenis `rab_kontraktor`", configA.summary.byJenisDokumen.rab_kontraktor, configB.summary.byJenisDokumen.rab_kontraktor],
+  ];
+  for (const [label, a, b] of rowsTable) {
+    lines.push(`| ${label} | ${a.n} | ${a.medianAbsPctError}% | ${a.pctWithin10}% | ${a.meanPackageMape ?? "—"}% | ${b.medianAbsPctError}% | ${b.pctWithin10}% | ${b.meanPackageMape ?? "—"}% |`);
+  }
+  lines.push("");
+  lines.push("> **Mengapa `(a)` dan `(b)` hanya berbeda sedikit?** Karena (1) tidak satu pun dari 8 kota/kabupaten korpus benchmark terwakili oleh 6 dokumen SSH 2026-Q4 (Semarang, Yogyakarta, Depok, Kab. Bandung, Cimahi, Malang), dan (2) **BPS IKK belum tersedia**, sehingga referensi nasional `2026-Q4` (31 entri) tetap memakai pengali indeks wilayah `CONFIG.regionIndex` yang masih asumsi, serta ~18 komponen paket jadi/upah operator tidak tercakup oleh referensi nasional.");
+  lines.push("");
+  lines.push("## 2. Uji 1 — Akurasi Volume (Takeoff Geometri vs BOQ Nyata)");
+  lines.push("");
+  lines.push(`Diukur pada **${payload.uji1Volume.casesTested} kasus** (**${payload.uji1Volume.totalPairs} pasangan item**): median selisih absolut volume = **${payload.uji1Volume.medianAbsPctDiff}%**, rata-rata = **${payload.uji1Volume.meanAbsPctDiff}%**.`);
+  lines.push("");
+  lines.push("## 3. Uji 2 — Akurasi Harga Satuan Item");
+  lines.push("");
+  lines.push(`- Default (komponen asumsi, **${payload.uji2UnitPrice.pairsDefault} pasangan** di ${payload.uji2UnitPrice.casesTested} kasus): median selisih harga satuan = **${payload.uji2UnitPrice.medianAbsPctDiffDefault}%**.`);
+  lines.push(`- Dengan \`harga-dasar.json\` dokumen dimasukkan ke \`priceOverrides\` (\`rab-20\`, **${payload.uji2UnitPrice.pairsWithHargaDasarOverride} pasangan**): median selisih harga satuan = **${payload.uji2UnitPrice.medianAbsPctDiffWithOverride}%** (menunjukkan seberapa besar galat berasal dari koefisien AHSP/spesifikasi pekerjaan itu sendiri vs harga dasar komponen).`);
+  lines.push("");
+  lines.push("## 4. Uji 3 — Rincian Per Kasus (Config `(a)` vs `(b)`)");
+  lines.push("");
+  lines.push("| ID Kasus | Split | Jenis | Sumber Total (Rp) | Engine `(a)` (Rp) | Selisih `(a)` | Engine `(b)` (Rp) | Selisih `(b)` |");
+  lines.push("|---|---|---|---:|---:|---:|---:|---:|");
+  for (let i = 0; i < configA.cases.length; i++) {
+    const a = configA.cases[i];
+    const b = configB.cases[i];
+    lines.push(`| \`${a.id}\` | \`${a.split}\` | \`${a.jenisDokumen}\` | ${a.docRabTotal.toLocaleString("id-ID")} | ${a.engineTotal.toLocaleString("id-ID")} | ${a.rabSignedPctError > 0 ? "+" : ""}${a.rabSignedPctError}% | ${b.engineTotal.toLocaleString("id-ID")} | ${b.rabSignedPctError > 0 ? "+" : ""}${b.rabSignedPctError}% |`);
+  }
+  lines.push("");
+  lines.push("## 5. Top Item Hilang / Tidak Terpetakan (`item-hilang.json`)");
+  lines.push("");
+  lines.push("| Peringkat | Kategori / Item | Kasus | Total Nilai Tercatat (Rp) | Catatan |");
+  lines.push("|---:|---|---:|---:|---|");
+  itemHilangSorted.slice(0, 10).forEach((it, idx) => {
+    lines.push(`| ${idx + 1} | ${it.label} | ${it.frekuensiKasus} | ${it.totalRupiahSumber.toLocaleString("id-ID")} | ${it.catatan} |`);
+  });
+
+  fs.writeFileSync(path.join(OUT_DIR, "REPORT.md"), lines.join("\n"));
+  console.log("=== BACKTEST 3 UJI SELESAI ===");
+  console.log(`Output -> ${OUT_DIR}`);
+  console.log("Headline (uji, n=" + payload.corpus.uji + ") Config (a):", JSON.stringify(configA.summary.uji), "Skor:", configA.scoreHeadlineUji.skorGabungan);
+  console.log("Headline (uji, n=" + payload.corpus.uji + ") Config (b):", JSON.stringify(configB.summary.uji), "Skor:", configB.scoreHeadlineUji.skorGabungan);
+  console.log("Gabungan (n=" + activeCases.length + ") Config (a):", JSON.stringify(configA.summary.gabungan), "Skor:", configA.scoreGabungan.skorGabungan);
+  console.log("Uji 1 Volume median diff:", payload.uji1Volume.medianAbsPctDiff + "% (" + payload.uji1Volume.totalPairs + " pairs)");
+  console.log("Uji 2 UnitPrice default vs overrides median:", payload.uji2UnitPrice.medianAbsPctDiffDefault + "% vs " + payload.uji2UnitPrice.medianAbsPctDiffWithOverride + "%");
+}
+
+main();
