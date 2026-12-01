@@ -288,7 +288,8 @@ export function ArchInspectorPanel() {
               step={0.02}
               value={selOpening.t}
               onChange={(e) => {
-                const t = parseFloat(e.target.value);
+                const rawT = parseFloat(e.target.value);
+                const t = Math.min(0.98, Math.max(0.02, Number.isFinite(rawT) ? rawT : selOpening.t));
                 s.updateHouseScene((prev) => ({
                   ...prev,
                   meta: { ...prev.meta, revision: prev.meta.revision + 1 },
@@ -305,11 +306,12 @@ export function ArchInspectorPanel() {
                 className="input w-full mt-1"
                 type="number"
                 step="0.1"
-                min="0.4"
-                max="3.5"
+                min="0.35"
+                max="4.5"
                 value={selOpening.widthM}
                 onChange={(e) => {
-                  const widthM = Math.max(0.4, parseFloat(e.target.value) || 0.9);
+                  const parsedW = parseFloat(e.target.value);
+                  const widthM = Math.min(4.5, Math.max(0.35, Number.isFinite(parsedW) ? parsedW : 0.9));
                   s.updateHouseScene((prev) => ({
                     ...prev,
                     meta: { ...prev.meta, revision: prev.meta.revision + 1 },
@@ -324,11 +326,12 @@ export function ArchInspectorPanel() {
                 className="input w-full mt-1"
                 type="number"
                 step="0.1"
-                min="0.4"
-                max="3.2"
+                min="0.35"
+                max="3.5"
                 value={selOpening.heightM}
                 onChange={(e) => {
-                  const heightM = Math.max(0.4, parseFloat(e.target.value) || 2.1);
+                  const parsedH = parseFloat(e.target.value);
+                  const heightM = Math.min(3.5, Math.max(0.35, Number.isFinite(parsedH) ? parsedH : 2.1));
                   s.updateHouseScene((prev) => ({
                     ...prev,
                     meta: { ...prev.meta, revision: prev.meta.revision + 1 },

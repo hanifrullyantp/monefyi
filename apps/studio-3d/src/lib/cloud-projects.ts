@@ -55,6 +55,7 @@ export async function listCloudProjects(): Promise<CloudProjectMeta[]> {
 }
 
 export async function fetchCloudProject(id: string): Promise<ProjectData> {
+  if (isFroyekStudioMode()) throw new Error('Penyimpanan akun Intero dinonaktifkan pada Froyek 3D Studio.');
   const res = await api(`/api/3d/projects/${encodeURIComponent(id)}`);
   if (!res.ok) throw new Error(await readError(res));
   const body = (await res.json()) as { project?: unknown };
@@ -68,6 +69,7 @@ export async function fetchCloudProject(id: string): Promise<ProjectData> {
 }
 
 export async function saveCloudProject(input: { id?: string | null; name: string; project: ProjectData }): Promise<CloudProjectMeta> {
+  if (isFroyekStudioMode()) throw new Error('Penyimpanan akun Intero dinonaktifkan pada Froyek 3D Studio.');
   const res = await api('/api/3d/projects', { method: 'POST', body: JSON.stringify({ id: input.id || undefined, name: input.name, project: input.project }) });
   if (!res.ok) throw new Error(await readError(res));
   const body = (await res.json()) as CloudProjectMeta;
@@ -76,6 +78,7 @@ export async function saveCloudProject(input: { id?: string | null; name: string
 }
 
 export async function deleteCloudProject(id: string): Promise<void> {
+  if (isFroyekStudioMode()) throw new Error('Penyimpanan akun Intero dinonaktifkan pada Froyek 3D Studio.');
   const res = await api(`/api/3d/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(await readError(res));
 }

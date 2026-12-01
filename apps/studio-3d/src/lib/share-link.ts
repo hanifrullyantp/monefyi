@@ -6,6 +6,7 @@ import { parseEstimatorWizard } from './estimator-launch';
 import type { ProjectData } from '../types';
 import { getActiveProject, getSession, setActiveProject } from './account';
 import { saveCloudProject } from './cloud-projects';
+import { isFroyekStudioMode } from './froyekBrand';
 import { normalizeProjectData } from './persistence';
 
 const SHARE_PATH = /^\/(?:3d\/)?(?:s|v)\/([A-Za-z0-9_-]{6,64})\/?$/;
@@ -22,7 +23,20 @@ export function extractShareId(loc: { pathname: string; search: string; hash: st
   if (loc.search) {
     try {
       const searchParams = new URLSearchParams(loc.search);
-      const s = searchParams.get('s') || searchParams.get('share') || searchParams.get('v') || searchParams.get('id');
+      if (
+        searchParams.has('bridge') ||
+        searchParams.has('sync') ||
+        searchParams.has('embed') ||
+        searchParams.has('nonce') ||
+        searchParams.has('sessionNonce')
+      ) {
+        return null;
+      }
+      const s =
+        searchParams.get('s') ||
+        searchParams.get('share') ||
+        searchParams.get('v') ||
+        (!isFroyekStudioMode() ? searchParams.get('id') : null);
       if (s && /^[A-Za-z0-9_-]{6,64}$/.test(s)) return s;
     } catch { /* ignore */ }
   }

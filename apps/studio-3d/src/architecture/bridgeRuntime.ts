@@ -43,7 +43,7 @@ export function extractOriginFromUrl(rawUrl: string | null | undefined): string 
  * - `window.location.origin` (atau `currentOrigin` eksplisit)
  * - `https://froyek.com` & subdomain `https://*.froyek.com`
  * - preview Vercel `https://*.vercel.app`
- * - dev lokal `http://localhost:*` & `http://127.0.0.1:*`
+ * - dev lokal `http://localhost:*`, `https://localhost:*`, `http://127.0.0.1:*`, `https://127.0.0.1:*`
  */
 export function isTrustedFroyekOrigin(origin: string, currentOrigin?: string | null): boolean {
   if (!origin || typeof origin !== 'string') return false;
@@ -72,18 +72,15 @@ export function isTrustedFroyekOrigin(origin: string, currentOrigin?: string | n
     return true;
   }
 
+  if ((u.protocol === 'http:' || u.protocol === 'https:') && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) {
+    return true;
+  }
+
   if (u.protocol === 'https:') {
     if (u.hostname === 'froyek.com' || u.hostname.endsWith('.froyek.com')) {
       return true;
     }
     if (u.hostname.endsWith('.vercel.app') && u.hostname.length > '.vercel.app'.length) {
-      return true;
-    }
-    return false;
-  }
-
-  if (u.protocol === 'http:') {
-    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') {
       return true;
     }
   }
@@ -124,6 +121,7 @@ export function resolveReadyTargetOrigin(opts?: {
 
 export interface FroyekLaunchParams {
   embed: boolean;
+  bridge: boolean;
   syncFroyek: boolean;
   nonce: string | null;
   hostOrigin: string | null;
@@ -151,9 +149,12 @@ export function parseFroyekLaunchParams(
   currentOrigin?: string | null,
 ): FroyekLaunchParams {
   const qs = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
-  const embed = qs.get('embed') === '1' || qs.get('embed') === 'true';
+  const embedParam = (qs.get('embed') ?? '').trim().toLowerCase();
+  const embed = embedParam === '1' || embedParam === 'true';
+  const bridgeParam = (qs.get('bridge') ?? '').trim().toLowerCase();
+  const bridge = bridgeParam === '1' || bridgeParam === 'true';
   const syncParam = (qs.get('sync') ?? '').trim().toLowerCase();
-  const syncFroyek = syncParam === 'froyek' || syncParam === '1';
+  const syncFroyek = syncParam === 'froyek' || syncParam === '1' || bridge;
   const rawNonce = (qs.get('nonce') ?? qs.get('sessionNonce') ?? '').trim();
   const nonce = rawNonce ? rawNonce : null;
 
@@ -168,10 +169,11 @@ export function parseFroyekLaunchParams(
   });
 
   const archScene = parseArchFromHash(hash);
-  const shouldEnterEditorImmediately = embed || syncFroyek || Boolean(archScene);
+  const shouldEnterEditorImmediately = embed || bridge || syncFroyek || Boolean(archScene);
 
   return {
     embed,
+    bridge,
     syncFroyek,
     nonce,
     hostOrigin: validHostOrigin,
@@ -188,6 +190,11 @@ export interface PostBridgeOptions {
     parent?: { postMessage: (msg: unknown, targetOrigin: string) => void } | null;
     opener?: { postMessage: (msg: unknown, targetOrigin: string) => void } | null;
   };
+}
+
+function withNonceFields(nonce?: string | null): { nonce: string; sessionNonce: string } | Record<string, never> {
+  const clean = typeof nonce === 'string' && nonce.trim().length > 0 ? nonce.trim() : null;
+  return clean ? { nonce: clean, sessionNonce: clean } : {};
 }
 
 export function postBridgeToHost(msg: unknown, opts?: PostBridgeOptions): string | null {
@@ -239,7 +246,7 @@ export function postBridgeToHost(msg: unknown, opts?: PostBridgeOptions): string
 
 export interface BridgeHandleResult {
   accepted: boolean;
-  reason?: 'ignored' | 'untrusted_origin' | 'nonce_mismatch' | 'invalid_payload';
+  reason?: 'ignored' | 'untrusted_origin' | 'missing_nonce' | 'nonce_mismatch' | 'invalid_payload';
   type?: string;
   replyTargetOrigin?: string | null;
 }
@@ -293,11 +300,24 @@ export function handleFroyekMessageEvent(
 
   const errorReplyOrigin = lastTrustedOrigin ?? event.origin;
 
+  if (rec.type === 'FROYEK_3D_INIT' && !rawNonce) {
+    postBridgeToHost(
+      {
+        type: 'FROYEK_3D_ERROR',
+        ...withNonceFields(expectedNonce),
+        code: 'MISSING_NONCE',
+        message: 'FROYEK_3D_INIT wajib menyertakan nonce atau sessionNonce non-kosong.',
+      },
+      { targetOrigin: errorReplyOrigin, postTarget: opts?.postTarget },
+    );
+    return { accepted: false, reason: 'missing_nonce', replyTargetOrigin: errorReplyOrigin };
+  }
+
   if (expectedNonce && rawNonce !== expectedNonce) {
     postBridgeToHost(
       {
         type: 'FROYEK_3D_ERROR',
-        ...(expectedNonce ? { nonce: expectedNonce, sessionNonce: expectedNonce } : {}),
+        ...withNonceFields(expectedNonce),
         code: 'NONCE_MISMATCH',
         message: 'Nonce sesi sinkronisasi Froyek 3D tidak cocok.',
       },
@@ -311,7 +331,7 @@ export function handleFroyekMessageEvent(
     postBridgeToHost(
       {
         type: 'FROYEK_3D_ERROR',
-        ...(expectedNonce ? { nonce: expectedNonce, sessionNonce: expectedNonce } : {}),
+        ...withNonceFields(expectedNonce ?? rawNonce),
         code: 'INVALID_PAYLOAD',
         message: 'Payload pesan Froyek 3D tidak memenuhi skema HouseSceneV1.',
       },
@@ -324,11 +344,11 @@ export function handleFroyekMessageEvent(
 
   if (msg.type === 'FROYEK_3D_INIT') {
     const incomingScene = msg.scene ?? msg.payload;
-    if (!incomingScene) {
+    if (!incomingScene || !rawNonce) {
       postBridgeToHost(
         {
           type: 'FROYEK_3D_ERROR',
-          ...(expectedNonce ? { nonce: expectedNonce, sessionNonce: expectedNonce } : {}),
+          ...withNonceFields(expectedNonce ?? rawNonce),
           code: 'MISSING_SCENE',
           message: 'FROYEK_3D_INIT tidak menyertakan objek scene HouseSceneV1.',
         },
@@ -339,7 +359,7 @@ export function handleFroyekMessageEvent(
 
     const ensured = ensureHouseSceneV1(incomingScene);
     lastTrustedOrigin = event.origin;
-    const effectiveNonce = rawNonce ?? expectedNonce ?? null;
+    const effectiveNonce = rawNonce;
     activeExpectedNonce = effectiveNonce;
 
     st.loadHouseScene(ensured, { pushHistory: false, resetCamera: true });
@@ -360,7 +380,7 @@ export function handleFroyekMessageEvent(
     postBridgeToHost(
       {
         type: 'FROYEK_3D_ACK',
-        ...(effectiveNonce ? { nonce: effectiveNonce, sessionNonce: effectiveNonce } : {}),
+        ...withNonceFields(effectiveNonce),
         projectId: ensured.meta.projectId,
         revision: ensured.meta.revision,
         modelVersion: ensured.meta.modelVersion,
@@ -374,11 +394,12 @@ export function handleFroyekMessageEvent(
 
   if (msg.type === 'FROYEK_3D_RAB_SNAPSHOT') {
     const snap = msg.rabSnapshot ?? msg.payload;
+    const replyNonce = expectedNonce ?? rawNonce;
     if (!snap) {
       postBridgeToHost(
         {
           type: 'FROYEK_3D_ERROR',
-          ...(expectedNonce ? { nonce: expectedNonce, sessionNonce: expectedNonce } : {}),
+          ...withNonceFields(replyNonce),
           code: 'MISSING_RAB_SNAPSHOT',
           message: 'FROYEK_3D_RAB_SNAPSHOT tidak menyertakan rabSnapshot.',
         },
@@ -414,7 +435,7 @@ export function sendFroyekReady(opts?: {
       type: 'FROYEK_3D_READY',
       supportsArchitecture: true,
       schemaVersion: HOUSE_SCENE_SCHEMA_VERSION,
-      ...(nonce ? { nonce, sessionNonce: nonce } : {}),
+      ...withNonceFields(nonce),
     },
     { targetOrigin, postTarget: opts?.postTarget },
   );
@@ -431,11 +452,11 @@ export function triggerFroyekSave(
     return false;
   }
   const ensured = ensureHouseSceneV1(s.houseScene);
-  const nonce = activeExpectedNonce ?? s.froyekSession.sessionNonce ?? undefined;
+  const nonce = activeExpectedNonce ?? s.froyekSession.sessionNonce ?? null;
   postBridgeToHost(
     {
       type: 'FROYEK_3D_SAVE',
-      ...(nonce ? { nonce, sessionNonce: nonce } : {}),
+      ...withNonceFields(nonce),
       target,
       scene: ensured,
       payload: ensured,
@@ -544,12 +565,12 @@ export function useFroyekBridgeRuntime(opts?: { onEnterEditor?: () => void }) {
           if (!cur.houseScene || !lastTrustedOrigin) return;
           const ensured = ensureHouseSceneV1(cur.houseScene);
           lastRevSent.current = ensured.meta.revision;
-          const nonce = activeExpectedNonce ?? cur.froyekSession.sessionNonce ?? undefined;
+          const nonce = activeExpectedNonce ?? cur.froyekSession.sessionNonce ?? null;
           cur.ui({ froyekSession: { ...cur.froyekSession, rabLoading: true } });
           postBridgeToHost(
             {
               type: 'FROYEK_3D_SCENE_PATCH',
-              ...(nonce ? { nonce, sessionNonce: nonce } : {}),
+              ...withNonceFields(nonce),
               revision: nextRev,
               scene: ensured,
               payload: ensured,

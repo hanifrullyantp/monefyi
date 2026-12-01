@@ -41,7 +41,7 @@
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!.*\\.(?:js|css|svg|png|jpg|jpeg|webp|gif|ico|json|webmanifest|txt|map|xml|woff|woff2|ttf|glb|gltf|obj)$).*)",
       "destination": "/index.html"
     }
   ]

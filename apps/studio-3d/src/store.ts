@@ -14,7 +14,7 @@ import type { HistoryEntry } from './projectdoc/history';
 import { beginDocPreview, endDocPreview } from './projectdoc/preview';
 import type { ProjectDoc } from './projectdoc/schema';
 import { armDocHistory, cancelDocArm, redoDocHistory, undoDocHistory } from './projectdoc/session';
-import type { HouseSceneV1, RabSnapshot } from './architecture/contract';
+import { ensureHouseSceneV1, type HouseSceneV1, type RabSnapshot } from './architecture/contract';
 import { applyArchCommands, type ArchCommand } from './architecture/commands';
 
 export type DesignDomain = 'interior' | 'architecture';
@@ -770,21 +770,25 @@ export const useStore = create<EditorStore>()((set, get) => ({
   setCustomComponents: (c) => set({ customComponents: c }),
 
   setDesignDomain: (designDomain) => set({ designDomain }),
-  loadHouseScene: (scene, opts) => set((s) => ({
-    designDomain: 'architecture',
-    houseScene: scene,
-    projectName: scene.meta.projectName,
-    activeLevel: Math.min(s.activeLevel, Math.max(0, scene.levels.length - 1)),
-    archPast: opts?.pushHistory && s.houseScene ? [...s.archPast.slice(-39), s.houseScene] : [],
-    archFuture: opts?.pushHistory ? [] : [],
-    selectedArchIds: [],
-    dirty: Boolean(opts?.pushHistory),
-    ...(opts?.resetCamera !== false ? { resetViewRequest: s.resetViewRequest + 1 } : {}),
-  })),
+  loadHouseScene: (scene, opts) => set((s) => {
+    const ensured = ensureHouseSceneV1(scene);
+    return {
+      designDomain: 'architecture',
+      houseScene: ensured,
+      projectName: ensured.meta.projectName,
+      activeLevel: Math.min(s.activeLevel, Math.max(0, ensured.levels.length - 1)),
+      archPast: opts?.pushHistory && s.houseScene ? [...s.archPast.slice(-39), s.houseScene] : [],
+      archFuture: opts?.pushHistory ? [] : [],
+      selectedArchIds: [],
+      dirty: Boolean(opts?.pushHistory),
+      ...(opts?.resetCamera !== false ? { resetViewRequest: s.resetViewRequest + 1 } : {}),
+    };
+  }),
   updateHouseScene: (updater, pushHistory = true) => set((s) => {
     if (!s.houseScene) return {};
-    const next = updater(s.houseScene);
-    if (next === s.houseScene) return {};
+    const rawNext = updater(s.houseScene);
+    if (rawNext === s.houseScene) return {};
+    const next = ensureHouseSceneV1(rawNext);
     return {
       houseScene: next,
       projectName: next.meta.projectName,
@@ -798,10 +802,11 @@ export const useStore = create<EditorStore>()((set, get) => ({
     const s = get();
     if (!s.houseScene || !commands.length) return { lines: [], violations: [] };
     const res = applyArchCommands(s.houseScene, commands);
+    const next = ensureHouseSceneV1(res.scene);
     set({
-      houseScene: res.scene,
-      projectName: res.scene.meta.projectName,
-      activeLevel: Math.min(s.activeLevel, Math.max(0, res.scene.levels.length - 1)),
+      houseScene: next,
+      projectName: next.meta.projectName,
+      activeLevel: Math.min(s.activeLevel, Math.max(0, next.levels.length - 1)),
       archPast: [...s.archPast.slice(-39), s.houseScene],
       archFuture: [],
       dirty: true,

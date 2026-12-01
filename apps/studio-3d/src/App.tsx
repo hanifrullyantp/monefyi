@@ -15,6 +15,19 @@ import { getStudioDocumentTitle, isFroyekStudioMode } from './lib/froyekBrand';
 import { SuperAdmin } from './components/SuperAdmin';
 import { parseFroyekLaunchParams, useFroyekBridgeRuntime } from './architecture/bridgeRuntime';
 
+function shouldShowOpeningShare(loc: Location): boolean {
+  const launch = parseFroyekLaunchParams(
+    loc.search,
+    loc.hash,
+    typeof document !== 'undefined' ? document.referrer : '',
+    loc.origin,
+  );
+  if (launch.shouldEnterEditorImmediately) return false;
+  if (loc.hash.startsWith('#s=') && loc.hash.includes('.')) return true;
+  if (isFroyekStudioMode()) return false;
+  return Boolean(extractShareId(loc));
+}
+
 export default function App() {
   const [view, setView] = useState<'landing' | 'editor' | 'viewer'>(() => {
     const launch = parseFroyekLaunchParams(
@@ -27,9 +40,7 @@ export default function App() {
   });
   const [authOpen, setAuthOpen] = useState(false);
   const theme = useStore((s) => s.theme);
-  const [openingShare, setOpeningShare] = useState(() =>
-    Boolean(extractShareId(window.location) || (window.location.hash.startsWith('#s=') && window.location.hash.includes('.'))),
-  );
+  const [openingShare, setOpeningShare] = useState(() => shouldShowOpeningShare(window.location));
 
   useFroyekBridgeRuntime({ onEnterEditor: () => setView('editor') });
 
@@ -81,18 +92,20 @@ export default function App() {
         return;
       }
       if (window.location.hash === '#viewer') { useStore.getState().ui({ shareMode: 'view' }); setView('viewer'); return; }
-      const id = extractShareId(window.location);
-      if (id) {
-        try {
-          const opened = await fetchProjectShare(id);
-          clearActiveProject();
-          setOpenShare({ id, docId: opened.docId, cloudId: opened.cloudId, mode: opened.mode });
-          const st = useStore.getState();
-          st.loadProject(opened.project);
-          st.ui({ shareMode: opened.mode, resetViewRequest: st.resetViewRequest + 1 });
-          apply(opened.mode, opened.project.projectName);
-        } catch (e) { fail((e as Error).message || 'Tautan berbagi tidak dapat dibuka'); }
-        return;
+      if (!isFroyekStudioMode()) {
+        const id = extractShareId(window.location);
+        if (id) {
+          try {
+            const opened = await fetchProjectShare(id);
+            clearActiveProject();
+            setOpenShare({ id, docId: opened.docId, cloudId: opened.cloudId, mode: opened.mode });
+            const st = useStore.getState();
+            st.loadProject(opened.project);
+            st.ui({ shareMode: opened.mode, resetViewRequest: st.resetViewRequest + 1 });
+            apply(opened.mode, opened.project.projectName);
+          } catch (e) { fail((e as Error).message || 'Tautan berbagi tidak dapat dibuka'); }
+          return;
+        }
       }
       if (!window.location.hash.startsWith('#s=')) return;
       try {

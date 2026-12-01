@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const HOUSE_SCENE_VERSION = 1 as const;
 export const HOUSE_SCENE_SCHEMA_VERSION = 'HouseSceneV1' as const;
+export const GEOMETRY_HASH_REGEX = /^[0-9a-f]{16}$/;
 
 export const ROOM_FUNCTIONS = [
   'kamar_utama',
@@ -46,6 +47,14 @@ export const WALL_MATERIALS = [
 ] as const;
 export type ArchWallMaterial = (typeof WALL_MATERIALS)[number];
 
+export const ROOF_MATERIALS = [
+  'genteng_beton',
+  'genteng_keramik',
+  'metal_pasir',
+  'dak_beton',
+] as const;
+export type ArchRoofMaterial = (typeof ROOF_MATERIALS)[number];
+
 export const OPENING_KINDS = [
   'pintu',
   'pintu_ganda',
@@ -77,6 +86,26 @@ export const ARCH_FURNITURE_KINDS = [
   'tanaman_pot',
 ] as const;
 export type ArchFurnitureKind = (typeof ARCH_FURNITURE_KINDS)[number];
+
+const FACADE_PALETTES_BY_ID: Record<
+  string,
+  { id: string; wall: string; accent: string; roof: string; trim: string }
+> = {
+  'putih-kayu': { id: 'putih-kayu', wall: '#F5F1E8', accent: '#A9754F', roof: '#4A4E4B', trim: '#2F3733' },
+  'abu-beton': { id: 'abu-beton', wall: '#DDD9D2', accent: '#5B6360', roof: '#33383A', trim: '#22262A' },
+  'krem-terakota': { id: 'krem-terakota', wall: '#F1E4CE', accent: '#B4533C', roof: '#8C4A34', trim: '#5A382C' },
+  'hijau-tropis': { id: 'hijau-tropis', wall: '#E9EDE4', accent: '#3F6B52', roof: '#38493F', trim: '#25332B' },
+  'putih-klasik': { id: 'putih-klasik', wall: '#FBF7EF', accent: '#C9A227', roof: '#5A4632', trim: '#3B3126' },
+  'gelap-modern': { id: 'gelap-modern', wall: '#3B4145', accent: '#C1794A', roof: '#23282B', trim: '#14181A' },
+};
+
+export function resolveFacadePalette(paletteId?: string | null) {
+  if (paletteId && FACADE_PALETTES_BY_ID[paletteId]) {
+    return FACADE_PALETTES_BY_ID[paletteId];
+  }
+  const cleanId = paletteId?.trim() || 'putih-kayu';
+  return { ...FACADE_PALETTES_BY_ID['putih-kayu'], id: cleanId };
+}
 
 export const archLevelSchema = z.object({
   index: z.number().int().min(0).max(5),
@@ -162,7 +191,7 @@ export const archRoofSchema = z.object({
   type: z.enum(['pelana', 'perisai', 'limasan', 'datar']).default('pelana'),
   pitchDeg: z.number().min(0).max(55).default(28),
   overhangM: z.number().min(0).max(2).default(0.6),
-  material: z.enum(['genteng_beton', 'genteng_keramik', 'metal_pasir', 'dak_beton']).default('genteng_beton'),
+  material: z.enum(ROOF_MATERIALS).default('genteng_beton'),
   color: z.string().default('#5A463C'),
 });
 export type ArchRoof = z.infer<typeof archRoofSchema>;
@@ -190,25 +219,41 @@ export const archFacadeSchema = z.object({
 export type ArchFacade = z.infer<typeof archFacadeSchema>;
 
 /**
- * Skema map & override material arsitektural `HouseSceneV1`.
- * Menerima properti palet kanonik maupun map/overrides kustom per elemen atau paket.
+ * Skema kanonik `materials` yang 100% kompatibel dengan `modul-rab-arena` (`archMaterialsSchema`)
+ * sekaligus mempertahankan properti tambahan / `overrides`.
  */
 export const archMaterialsSchema = z
   .object({
-    paletteId: z.string().optional(),
-    exteriorWall: z.enum(WALL_MATERIALS).optional(),
-    exteriorWallColor: z.string().optional(),
-    interiorWallColor: z.string().optional(),
-    defaultFloor: z.enum(FLOOR_MATERIALS).optional(),
-    wetFloor: z.enum(FLOOR_MATERIALS).optional(),
-    roofMaterial: z.enum(['genteng_beton', 'genteng_keramik', 'metal_pasir', 'dak_beton']).optional(),
-    roofColor: z.string().optional(),
-    frameColor: z.string().optional(),
-    accentColor: z.string().optional(),
+    paletteId: z.string().min(1),
+    exteriorWall: z.enum(WALL_MATERIALS).default('plester_cat'),
+    exteriorWallColor: z.string().min(1),
+    interiorWallColor: z.string().min(1),
+    defaultFloor: z.enum(FLOOR_MATERIALS).default('keramik'),
+    wetFloor: z.enum(FLOOR_MATERIALS).default('keramik'),
+    roofMaterial: z.enum(ROOF_MATERIALS).default('genteng_beton'),
+    roofColor: z.string().min(1),
+    frameColor: z.string().min(1),
+    accentColor: z.string().min(1),
     overrides: z.record(z.string(), z.unknown()).optional(),
   })
   .catchall(z.unknown());
 export type ArchMaterials = z.infer<typeof archMaterialsSchema>;
+
+const archMaterialsInputSchema = z
+  .object({
+    paletteId: z.string().min(1).optional(),
+    exteriorWall: z.enum(WALL_MATERIALS).optional(),
+    exteriorWallColor: z.string().min(1).optional(),
+    interiorWallColor: z.string().min(1).optional(),
+    defaultFloor: z.enum(FLOOR_MATERIALS).optional(),
+    wetFloor: z.enum(FLOOR_MATERIALS).optional(),
+    roofMaterial: z.enum(ROOF_MATERIALS).optional(),
+    roofColor: z.string().min(1).optional(),
+    frameColor: z.string().min(1).optional(),
+    accentColor: z.string().min(1).optional(),
+    overrides: z.record(z.string(), z.unknown()).optional(),
+  })
+  .catchall(z.unknown());
 
 export const archFurnitureSchema = z.object({
   id: z.string().min(1),
@@ -247,61 +292,6 @@ export const rabSnapshotSchema = z.object({
 });
 export type RabSnapshot = z.infer<typeof rabSnapshotSchema>;
 
-export const houseSceneV1Schema = z.object({
-  schemaVersion: z.literal(HOUSE_SCENE_SCHEMA_VERSION).default(HOUSE_SCENE_SCHEMA_VERSION),
-  app: z.literal('froyek-3d').default('froyek-3d'),
-  kind: z.literal('house_scene').default('house_scene'),
-  version: z.literal(HOUSE_SCENE_VERSION).default(HOUSE_SCENE_VERSION),
-  meta: z
-    .object({
-      projectId: z.string().min(1),
-      rabProjectId: z.string().optional(),
-      plannerProjectId: z.string().optional(),
-      estimationId: z.string().optional(),
-      projectName: z.string().min(1),
-      clientName: z.string().optional(),
-      location: z.string().default('Yogyakarta'),
-      createdAt: z.string(),
-      updatedAt: z.string(),
-      revision: z.number().int().min(1).default(1),
-      modelVersion: z.number().int().min(1).default(1),
-      geometryHash: z.string().min(1).optional(),
-      budgetTargetRp: z.number().nonnegative().optional(),
-    })
-    .passthrough(),
-  site: z.object({
-    landWidthM: z.number().min(3).max(80).default(8),
-    landDepthM: z.number().min(4).max(100).default(15),
-    landAreaM2: z.number().positive().optional(),
-    roadDirection: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0),
-    setbackFrontM: z.number().min(0).max(20).default(3),
-    kdbLimit: z.number().min(0.1).max(1).default(0.6),
-  }),
-  levels: z.array(archLevelSchema).min(1),
-  rooms: z.array(archRoomSchema),
-  archWalls: z.array(archWallSchema),
-  openings: z.array(archOpeningSchema),
-  stairs: z.array(archStairSchema),
-  columns: z.array(archColumnSchema),
-  roof: archRoofSchema,
-  facade: archFacadeSchema,
-  materials: archMaterialsSchema.optional(),
-  furniture: z.array(archFurnitureSchema),
-  spec: z.object({
-    finishing: z.enum(['standar', 'menengah', 'premium']).default('menengah'),
-    foundation: z.enum(['batu_kali', 'footplat', 'cerucuk']).default('batu_kali'),
-    soil: z.enum(['baik', 'sedang', 'buruk']).default('sedang'),
-    ceilingHeightM: z.number().min(2).max(6).optional(),
-    electricalPoints: z.number().int().nonnegative().optional(),
-    waterPoints: z.number().int().nonnegative().optional(),
-    carport: z.boolean().optional(),
-    specGroups: z.record(z.string(), z.string()).optional(),
-  }),
-  rabSnapshot: rabSnapshotSchema.optional(),
-  interiorData: z.unknown().optional(),
-});
-export type HouseSceneV1 = z.infer<typeof houseSceneV1Schema>;
-
 const round4 = (v: number): number => Math.round(v * 10000) / 10000;
 
 function canonicalSortValue(value: unknown): unknown {
@@ -328,8 +318,8 @@ function fnv1a32(str: string, seed: number): number {
 }
 
 /**
- * Menghitung hash deterministik 16-hex dari geometri struktural (`levels`, `rooms`, `openings`),
- * selaras 100% dengan `computeGeometryHash` di `modul-rab-arena`.
+ * Menghitung hash deterministik 16-hex lowercase (`/^[0-9a-f]{16}$/`) dari geometri struktural
+ * (`levels`, `rooms`, `openings`), selaras 100% dengan `computeGeometryHash` di `modul-rab-arena`.
  */
 export function computeGeometryHash(input: {
   levels: Pick<ArchLevel, 'index' | 'elevationM' | 'heightM' | 'slabThicknessM' | 'footprint'>[];
@@ -375,8 +365,120 @@ export function computeGeometryHash(input: {
   return `${hi}${lo}`;
 }
 
-export function ensureHouseSceneV1(scene: HouseSceneV1): HouseSceneV1 {
-  const geometryHash = scene.meta.geometryHash || computeGeometryHash(scene);
+export function resolveCanonicalMaterials(input: {
+  materials?: Record<string, unknown> | null;
+  facade: Pick<ArchFacade, 'palette'>;
+  roof: Pick<ArchRoof, 'material' | 'color'>;
+  spec?: { finishing?: 'standar' | 'menengah' | 'premium' };
+  archWalls?: Pick<ArchWall, 'interior' | 'material' | 'color'>[];
+  openings?: Pick<ArchOpening, 'frameColor'>[];
+}): ArchMaterials {
+  const raw = (input.materials && typeof input.materials === 'object' ? input.materials : {}) as Record<string, unknown>;
+  const pal = resolveFacadePalette(
+    typeof raw.paletteId === 'string' && raw.paletteId.trim() ? raw.paletteId.trim() : input.facade.palette,
+  );
+  const extWall = input.archWalls?.find((w) => !w.interior);
+  const intWall = input.archWalls?.find((w) => w.interior);
+
+  const isWallMat = (v: unknown): v is ArchWallMaterial =>
+    typeof v === 'string' && (WALL_MATERIALS as readonly string[]).includes(v);
+  const isFloorMat = (v: unknown): v is ArchFloorMaterial =>
+    typeof v === 'string' && (FLOOR_MATERIALS as readonly string[]).includes(v);
+  const isRoofMat = (v: unknown): v is ArchRoofMaterial =>
+    typeof v === 'string' && (ROOF_MATERIALS as readonly string[]).includes(v);
+  const nonEmptyStr = (v: unknown, fallback: string): string =>
+    typeof v === 'string' && v.trim().length > 0 ? v.trim() : fallback;
+
+  const fallbackFloor: ArchFloorMaterial = input.spec?.finishing === 'premium' ? 'granit' : 'keramik';
+
+  return archMaterialsSchema.parse({
+    ...raw,
+    paletteId: nonEmptyStr(raw.paletteId, pal.id),
+    exteriorWall: isWallMat(raw.exteriorWall) ? raw.exteriorWall : (extWall?.material ?? 'plester_cat'),
+    exteriorWallColor: nonEmptyStr(raw.exteriorWallColor, extWall?.color || pal.wall),
+    interiorWallColor: nonEmptyStr(raw.interiorWallColor, intWall?.color || '#FAF8F5'),
+    defaultFloor: isFloorMat(raw.defaultFloor) ? raw.defaultFloor : fallbackFloor,
+    wetFloor: isFloorMat(raw.wetFloor) ? raw.wetFloor : 'keramik',
+    roofMaterial: isRoofMat(raw.roofMaterial) ? raw.roofMaterial : (input.roof.material ?? 'genteng_beton'),
+    roofColor: nonEmptyStr(raw.roofColor, input.roof.color || pal.roof),
+    frameColor: nonEmptyStr(raw.frameColor, input.openings?.[0]?.frameColor || pal.trim),
+    accentColor: nonEmptyStr(raw.accentColor, pal.accent),
+  });
+}
+
+const rawHouseSceneV1Schema = z.object({
+  schemaVersion: z.literal(HOUSE_SCENE_SCHEMA_VERSION).default(HOUSE_SCENE_SCHEMA_VERSION),
+  app: z.literal('froyek-3d').default('froyek-3d'),
+  kind: z.literal('house_scene').default('house_scene'),
+  version: z.literal(HOUSE_SCENE_VERSION).default(HOUSE_SCENE_VERSION),
+  meta: z.object({
+    projectId: z.string().min(1),
+    rabProjectId: z.string().optional(),
+    plannerProjectId: z.string().optional(),
+    estimationId: z.string().optional(),
+    projectName: z.string().min(1),
+    clientName: z.string().optional(),
+    location: z.string().default('Yogyakarta'),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+    revision: z.number().int().min(1).default(1),
+    modelVersion: z.number().int().min(1).default(1),
+    geometryHash: z.string().regex(GEOMETRY_HASH_REGEX).optional(),
+    budgetTargetRp: z.number().nonnegative().optional(),
+  }),
+  site: z.object({
+    landWidthM: z.number().min(3).max(80).default(8),
+    landDepthM: z.number().min(4).max(100).default(15),
+    landAreaM2: z.number().positive().optional(),
+    roadDirection: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0),
+    setbackFrontM: z.number().min(0).max(20).default(3),
+    kdbLimit: z.number().min(0.1).max(1).default(0.6),
+  }),
+  levels: z.array(archLevelSchema).min(1),
+  rooms: z.array(archRoomSchema),
+  archWalls: z.array(archWallSchema),
+  openings: z.array(archOpeningSchema),
+  stairs: z.array(archStairSchema),
+  columns: z.array(archColumnSchema),
+  roof: archRoofSchema,
+  facade: archFacadeSchema,
+  materials: archMaterialsInputSchema.optional(),
+  furniture: z.array(archFurnitureSchema),
+  spec: z.object({
+    finishing: z.enum(['standar', 'menengah', 'premium']).default('menengah'),
+    foundation: z.enum(['batu_kali', 'footplat', 'cerucuk']).default('batu_kali'),
+    soil: z.enum(['baik', 'sedang', 'buruk']).default('sedang'),
+    ceilingHeightM: z.number().min(2).max(6).optional(),
+    electricalPoints: z.number().int().nonnegative().optional(),
+    waterPoints: z.number().int().nonnegative().optional(),
+    carport: z.boolean().optional(),
+    specGroups: z.record(z.string(), z.string()).optional(),
+  }),
+  rabSnapshot: rabSnapshotSchema.optional(),
+  interiorData: z.unknown().optional(),
+});
+
+type RawHouseSceneV1 = z.infer<typeof rawHouseSceneV1Schema>;
+
+export interface HouseSceneV1 extends Omit<RawHouseSceneV1, 'materials' | 'meta'> {
+  meta: Omit<RawHouseSceneV1['meta'], 'geometryHash'> & {
+    geometryHash: string;
+  };
+  materials: ArchMaterials;
+}
+
+export type HouseSceneV1Input = z.input<typeof rawHouseSceneV1Schema>;
+
+export function ensureHouseSceneV1(scene: RawHouseSceneV1 | HouseSceneV1): HouseSceneV1 {
+  const geometryHash = computeGeometryHash(scene);
+  const materials = resolveCanonicalMaterials({
+    materials: scene.materials as Record<string, unknown> | undefined,
+    facade: scene.facade,
+    roof: scene.roof,
+    spec: scene.spec,
+    archWalls: scene.archWalls,
+    openings: scene.openings,
+  });
   return {
     ...scene,
     schemaVersion: HOUSE_SCENE_SCHEMA_VERSION,
@@ -388,65 +490,91 @@ export function ensureHouseSceneV1(scene: HouseSceneV1): HouseSceneV1 {
       modelVersion: scene.meta.modelVersion ?? 1,
       geometryHash,
     },
+    materials,
   };
 }
 
-export const froyekBridgeMessageSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('FROYEK_3D_READY'),
-    nonce: z.string().optional(),
-    sessionNonce: z.string().optional(),
-    supportsArchitecture: z.literal(true).default(true),
-  }),
-  z.object({
-    type: z.literal('FROYEK_3D_INIT'),
-    nonce: z.string().min(1).optional(),
-    sessionNonce: z.string().min(1).optional(),
-    readOnly: z.boolean().default(false),
-    scene: houseSceneV1Schema.optional(),
-    payload: houseSceneV1Schema.optional(),
-  }),
-  z.object({
-    type: z.literal('FROYEK_3D_ACK'),
-    nonce: z.string().optional(),
-    sessionNonce: z.string().optional(),
-    projectId: z.string().optional(),
-    revision: z.number().int().min(1).optional(),
-    modelVersion: z.number().int().min(1).optional(),
-    geometryHash: z.string().optional(),
-  }),
-  z.object({
-    type: z.literal('FROYEK_3D_SCENE_PATCH'),
-    nonce: z.string().min(1).optional(),
-    sessionNonce: z.string().min(1).optional(),
-    revision: z.number().int().min(1),
-    scene: houseSceneV1Schema.optional(),
-    payload: houseSceneV1Schema.optional(),
-  }),
-  z.object({
-    type: z.literal('FROYEK_3D_RAB_SNAPSHOT'),
-    nonce: z.string().min(1).optional(),
-    sessionNonce: z.string().min(1).optional(),
-    revision: z.number().int().min(1).optional(),
-    rabSnapshot: rabSnapshotSchema.optional(),
-    payload: rabSnapshotSchema.optional(),
-  }),
-  z.object({
-    type: z.literal('FROYEK_3D_SAVE'),
-    nonce: z.string().min(1).optional(),
-    sessionNonce: z.string().min(1).optional(),
-    target: z.enum(['rab_project', 'estimator_quotation', 'both']).default('both'),
-    scene: houseSceneV1Schema.optional(),
-    payload: houseSceneV1Schema.optional(),
-  }),
-  z.object({
-    type: z.literal('FROYEK_3D_ERROR'),
-    nonce: z.string().optional(),
-    sessionNonce: z.string().optional(),
-    code: z.string().min(1),
-    message: z.string().min(1),
-  }),
-]);
+export const houseSceneV1Schema: z.ZodType<HouseSceneV1, z.ZodTypeDef, HouseSceneV1Input> =
+  rawHouseSceneV1Schema.transform((parsed) => ensureHouseSceneV1(parsed));
+
+export const froyekBridgeMessageSchema = z
+  .discriminatedUnion('type', [
+    z.object({
+      type: z.literal('FROYEK_3D_READY'),
+      nonce: z.string().optional(),
+      sessionNonce: z.string().optional(),
+      supportsArchitecture: z.literal(true).default(true),
+    }),
+    z.object({
+      type: z.literal('FROYEK_3D_INIT'),
+      nonce: z.string().min(1).optional(),
+      sessionNonce: z.string().min(1).optional(),
+      readOnly: z.boolean().default(false),
+      scene: rawHouseSceneV1Schema.optional(),
+      payload: rawHouseSceneV1Schema.optional(),
+    }),
+    z.object({
+      type: z.literal('FROYEK_3D_ACK'),
+      nonce: z.string().optional(),
+      sessionNonce: z.string().optional(),
+      projectId: z.string().optional(),
+      revision: z.number().int().min(1).optional(),
+      modelVersion: z.number().int().min(1).optional(),
+      geometryHash: z.string().regex(GEOMETRY_HASH_REGEX).optional(),
+    }),
+    z.object({
+      type: z.literal('FROYEK_3D_SCENE_PATCH'),
+      nonce: z.string().min(1).optional(),
+      sessionNonce: z.string().min(1).optional(),
+      revision: z.number().int().min(1),
+      scene: rawHouseSceneV1Schema.optional(),
+      payload: rawHouseSceneV1Schema.optional(),
+    }),
+    z.object({
+      type: z.literal('FROYEK_3D_RAB_SNAPSHOT'),
+      nonce: z.string().min(1).optional(),
+      sessionNonce: z.string().min(1).optional(),
+      revision: z.number().int().min(1).optional(),
+      rabSnapshot: rabSnapshotSchema.optional(),
+      payload: rabSnapshotSchema.optional(),
+    }),
+    z.object({
+      type: z.literal('FROYEK_3D_SAVE'),
+      nonce: z.string().min(1).optional(),
+      sessionNonce: z.string().min(1).optional(),
+      target: z.enum(['rab_project', 'estimator_quotation', 'both']).default('both'),
+      scene: rawHouseSceneV1Schema.optional(),
+      payload: rawHouseSceneV1Schema.optional(),
+    }),
+    z.object({
+      type: z.literal('FROYEK_3D_ERROR'),
+      nonce: z.string().optional(),
+      sessionNonce: z.string().optional(),
+      code: z.string().min(1),
+      message: z.string().min(1),
+    }),
+  ])
+  .superRefine((msg, ctx) => {
+    if (msg.type === 'FROYEK_3D_INIT') {
+      const hasNonce =
+        (typeof msg.nonce === 'string' && msg.nonce.trim().length > 0) ||
+        (typeof msg.sessionNonce === 'string' && msg.sessionNonce.trim().length > 0);
+      if (!hasNonce) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['nonce'],
+          message: 'FROYEK_3D_INIT wajib menyertakan nonce atau sessionNonce non-kosong.',
+        });
+      }
+      if (!msg.scene && !msg.payload) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['scene'],
+          message: 'FROYEK_3D_INIT wajib menyertakan scene atau payload HouseSceneV1.',
+        });
+      }
+    }
+  });
 export type FroyekBridgeMessage = z.infer<typeof froyekBridgeMessageSchema>;
 
 export function isHouseSceneCandidate(input: unknown): boolean {
@@ -470,6 +598,5 @@ export function parseHouseSceneV1(input: unknown): HouseSceneV1 | null {
   }
   if (!target || typeof target !== 'object') return null;
   const parsed = houseSceneV1Schema.safeParse(target);
-  if (!parsed.success) return null;
-  return ensureHouseSceneV1(parsed.data);
+  return parsed.success ? parsed.data : null;
 }

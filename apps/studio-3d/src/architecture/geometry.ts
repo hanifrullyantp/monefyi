@@ -14,7 +14,13 @@ import type {
   Pt2D,
   RoomFunction,
 } from './contract';
-import { computeGeometryHash, HOUSE_SCENE_SCHEMA_VERSION, HOUSE_SCENE_VERSION } from './contract';
+import {
+  computeGeometryHash,
+  ensureHouseSceneV1,
+  HOUSE_SCENE_SCHEMA_VERSION,
+  HOUSE_SCENE_VERSION,
+  resolveCanonicalMaterials,
+} from './contract';
 
 export const round2 = (n: number): number => Math.round(n * 100) / 100;
 export const snapM = (n: number, grid = 0.1): number => round2(Math.round(n / grid) * grid);
@@ -796,6 +802,35 @@ export function generateArchitecturalHouse(brief: HouseGeneratorBrief): HouseSce
     }
   }
 
+  const roofObj: ArchRoof = {
+    type: roofType,
+    pitchDeg: roofType === 'datar' ? 2 : 28,
+    overhangM: 0.65,
+    material: roofType === 'datar' ? 'dak_beton' : 'genteng_beton',
+    color: roofType === 'datar' ? '#6B7280' : style === 'tropis' ? '#8C4A34' : '#4A4E4B',
+  };
+  const facadeObj: ArchFacade = {
+    style,
+    cantilever: floors > 1 ? 0.45 : 0,
+    splitLevel: false,
+    roofType,
+    roofPitch: roofType === 'datar' ? 2 : 28,
+    overhang: 0.65,
+    canopy: true,
+    windows: style === 'minimalis' ? 'panjang' : 'standar',
+    louvre: style === 'tropis',
+    columns: style === 'klasik_modern' ? 2 : 0,
+    secondarySkin: style === 'tropis' && floors > 1,
+    balcony: floors > 1,
+    carport: 'terbuka',
+    fence: false,
+    accentWall: true,
+    planter: true,
+    frontStairs: true,
+    palette: paletteByStyle[style],
+  };
+  const finishing = brief.finishing ?? 'menengah';
+
   const baseScene: HouseSceneV1 = {
     schemaVersion: HOUSE_SCENE_SCHEMA_VERSION,
     app: 'froyek-3d',
@@ -809,6 +844,7 @@ export function generateArchitecturalHouse(brief: HouseGeneratorBrief): HouseSce
       updatedAt: now,
       revision: 1,
       modelVersion: 1,
+      geometryHash: computeGeometryHash({ levels, rooms, openings: [] }),
       ...(brief.budgetTargetRp ? { budgetTargetRp: brief.budgetTargetRp } : {}),
     },
     site: {
@@ -824,36 +860,16 @@ export function generateArchitecturalHouse(brief: HouseGeneratorBrief): HouseSce
     openings: [],
     stairs,
     columns: [],
-    roof: {
-      type: roofType,
-      pitchDeg: roofType === 'datar' ? 2 : 28,
-      overhangM: 0.65,
-      material: roofType === 'datar' ? 'dak_beton' : 'genteng_beton',
-      color: roofType === 'datar' ? '#6B7280' : style === 'tropis' ? '#8C4A34' : '#4A4E4B',
-    },
-    facade: {
-      style,
-      cantilever: floors > 1 ? 0.45 : 0,
-      splitLevel: false,
-      roofType,
-      roofPitch: roofType === 'datar' ? 2 : 28,
-      overhang: 0.65,
-      canopy: true,
-      windows: style === 'minimalis' ? 'panjang' : 'standar',
-      louvre: style === 'tropis',
-      columns: style === 'klasik_modern' ? 2 : 0,
-      secondarySkin: style === 'tropis' && floors > 1,
-      balcony: floors > 1,
-      carport: 'terbuka',
-      fence: false,
-      accentWall: true,
-      planter: true,
-      frontStairs: true,
-      palette: paletteByStyle[style],
-    },
+    roof: roofObj,
+    facade: facadeObj,
+    materials: resolveCanonicalMaterials({
+      facade: facadeObj,
+      roof: roofObj,
+      spec: { finishing },
+    }),
     furniture: [],
     spec: {
-      finishing: brief.finishing ?? 'menengah',
+      finishing,
       foundation: 'batu_kali',
       soil: 'sedang',
     },
@@ -877,5 +893,5 @@ export function generateArchitecturalHouse(brief: HouseGeneratorBrief): HouseSce
     }
   }
 
-  return autoFurnishScene(withWalls);
+  return ensureHouseSceneV1(autoFurnishScene(withWalls));
 }

@@ -10,6 +10,10 @@ type Tab = 'login' | 'register' | 'forgot';
 
 export function AuthModal({ onClose }: { onClose: () => void }) {
   if (isFroyekStudioMode()) return null;
+  return <InteroAuthModalInner onClose={onClose} />;
+}
+
+function InteroAuthModalInner({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('login');
   const [showPw, setShowPw] = useState(false);
   const [sent, setSent] = useState(false);
