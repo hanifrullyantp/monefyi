@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
+import type { Project } from '@rab-module/data/types';
 import { useAppStore } from '../../store/appStore';
 import { isRabEnabled, isRabSuperAdmin } from '../../lib/rab';
 import { EstimatorModule } from '@rab-module/EstimatorModule';
 import '@rab-module/ui/workspace.css';
 import AhspImport from './AhspImport';
+import Froyek3DStudioModal from '../../components/studio3d/Froyek3DStudioModal';
 import { rabAppState, rabProjectToEstimationDraft, type RabAppState, type RabCatalogItem } from '../../services/rabService';
 import { createEstimation } from '../../services/estimatorService';
 
@@ -28,6 +30,10 @@ function RabWorkspace() {
   const { user } = useAppStore();
   const navigate = useNavigate();
   const [lastQuotationCreated, setLastQuotationCreated] = useState<string | null>(null);
+  const [studioSession, setStudioSession] = useState<{
+    project: Project;
+    applyBack: (scene: unknown) => void;
+  } | null>(null);
   const ahspSummary = readAhspBadgeSummary();
 
   return (
@@ -70,6 +76,7 @@ function RabWorkspace() {
           },
           onNavigateBack: () => navigate('/app'),
           onOpenAhspCatalog: () => navigate('/app/rab/ahsp-import'),
+          onOpen3DStudio: (project, applyBack) => setStudioSession({ project, applyBack }),
           theme: {
             accent: '#157F5F',
             surface: '#F4F7F5',
@@ -99,6 +106,43 @@ function RabWorkspace() {
           },
         }}
       />
+
+      {studioSession && (
+        <Froyek3DStudioModal
+          open={Boolean(studioSession)}
+          onClose={() => setStudioSession(null)}
+          project={studioSession.project}
+          onApplyProject={(_updatedProject, scene) => {
+            studioSession.applyBack(scene);
+          }}
+          onCreateQuotation={async (updatedProject, rab) => {
+            studioSession.applyBack(updatedProject.houseScene);
+            if (!user) throw new Error('Pengguna belum masuk.');
+            const items = rab.items.map((it) => ({
+              kode: it.workItemId || it.analisisId || 'AHSP',
+              uraian: it.uraian,
+              jenis: 'bahan' as const,
+              satuan: it.satuan,
+              harga: it.unitPrice,
+              wilayah: updatedProject.location,
+              volume: it.volume,
+              paket: it.packageKey,
+            }));
+            const draft = rabProjectToEstimationDraft(
+              {
+                id: updatedProject.id,
+                name: updatedProject.name,
+                customerName: null,
+                location: updatedProject.location,
+              },
+              items as unknown as RabCatalogItem[],
+            );
+            await createEstimation(user.tenant_id, user.id, draft);
+            setLastQuotationCreated(updatedProject.name);
+            setStudioSession(null);
+          }}
+        />
+      )}
     </div>
   );
 }

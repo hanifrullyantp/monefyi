@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "apps/landing/**"
+      - "data/readiness/**"
+      - "docs/readiness/**"
+      - "scripts/sync-readiness.mjs"
       - ".github/workflows/planner-lp2-deploy.yml"
   workflow_dispatch:
 

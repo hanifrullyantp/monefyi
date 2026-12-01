@@ -17,6 +17,7 @@ import { interpretAnswer, type InterviewQuestion } from "../ai/interviewer";
 import { applyApprovedDefaults, correctionFromEdit, derivePatterns, matchingPatterns } from "../ai/learner";
 import { projectRepository, type PersistedState } from "../integration/repository";
 import { createEngineClient, type EngineClient } from "../integration/engineClient";
+import { applyHouseSceneToProject, houseSceneV1Schema } from "../integration/houseSceneContract";
 
 export type ScreenName = "home" | "project" | "rab" | "prices" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
 export interface Route { name: ScreenName; projectId?: string }
@@ -71,6 +72,10 @@ interface Store {
   revertCalibration: (id: string) => void;
   /** Terapkan denah hasil editor/generator (draf -> proyek). */
   applyLayout: (projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology }) => void;
+  /** Terapkan desain HouseSceneV1 dari Studio 3D Arsitek & AI ke proyek RAB. */
+  applyHouseScene: (projectId: string, rawScene: unknown) => boolean;
+  /** Buka Studio 3D Arsitek & AI yang terintegrasi dengan Froyek host. */
+  open3DStudio: (projectId: string) => void;
   /** Ubah tingkat spesifikasi satu kelompok (realtime). */
   setSpecLevel: (projectId: string, group: SpecGroupKey, level: SpecLevel) => { ok: boolean; reason?: string };
   setSpec: (projectId: string, spec: SpecState) => void;
@@ -542,6 +547,31 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     emit("layout_applied", { projectId, rooms: rooms.length });
   }, [emit, updateProject]);
 
+  const applyHouseScene = useCallback((projectId: string, rawScene: unknown): boolean => {
+    const parsed = houseSceneV1Schema.safeParse(rawScene);
+    if (!parsed.success) {
+      toast("Desain 3D tidak valid", "Struktur HouseSceneV1 gagal divalidasi.", "warning");
+      return false;
+    }
+    updateProject(projectId, (p) => applyHouseSceneToProject(p, parsed.data));
+    emit("house_scene_applied", { projectId, revision: parsed.data.meta.revision, rooms: parsed.data.rooms.length });
+    toast("Desain Studio 3D & RAB diperbarui", `${parsed.data.rooms.length} ruang · revisi #${parsed.data.meta.revision}`, "info");
+    return true;
+  }, [emit, toast, updateProject]);
+
+  const open3DStudio = useCallback((projectId: string) => {
+    const project = stateRef.current.projects.find((p) => p.id === projectId);
+    if (!project) return;
+    const cb = hostRef.current.onOpen3DStudio;
+    if (!cb) {
+      toast("Studio 3D eksternal belum tersambung", "Buka lewat aplikasi Froyek untuk sinkronisasi live, atau ekspor .froyek3d.json.", "warning");
+      return;
+    }
+    cb(project, (rawScene) => {
+      applyHouseScene(projectId, rawScene);
+    });
+  }, [applyHouseScene, toast]);
+
   const setSpecLevel = useCallback((projectId: string, group: SpecGroupKey, level: SpecLevel) => {
     const project = stateRef.current.projects.find((p) => p.id === projectId);
     if (!project) return { ok: false, reason: "Proyek tidak ditemukan." };
@@ -771,10 +801,10 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus,
     deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen,
     deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual,
-    applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation,
+    applyCalibration, revertCalibration, applyLayout, applyHouseScene, open3DStudio, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation,
     scenarios: state.scenarios, saveScenario, deleteScenario, applyScenario, undoLastVersion,
     dataset: state.dataset, setDataset, importAhsp,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp]);
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, applyHouseScene, open3DStudio, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

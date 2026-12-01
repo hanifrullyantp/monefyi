@@ -24,4 +24,6 @@ jobs:
       - name: Jalankan unit test docs-gate
         working-directory: apps/web
         run: npx vitest run src/lib/docsGateCheck.test.ts
+      - name: Periksa sinkronisasi Helicopter Readiness Ledger
+        run: node scripts/sync-readiness.mjs --check
 

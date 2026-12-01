@@ -44,7 +44,7 @@ export function MiniHouse({ model, facade, spec, className, badge = true, thumbn
 
 type ViewMode = "3d" | "denah" | "potongan";
 
-export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false, issues = [] }: {
+export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false, issues = [], onOpenStudio }: {
   model: BuildingModel;
   rab: RabResult;
   facade?: FacadeSpec;
@@ -52,6 +52,7 @@ export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false,
   onSwap?: (a: string, b: string) => void;
   compact?: boolean;
   issues?: LayoutIssue[];
+  onOpenStudio?: () => void;
 }) {
   const [mode, setMode] = useState<ViewMode>("3d");
   const [level, setLevel] = useState(0);
@@ -156,6 +157,11 @@ export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false,
             {model.floors > 1 && (
               <button onClick={() => setExploded((v) => !v)} aria-pressed={exploded} className={cn("flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold", exploded ? "border-[#A7D7C6] bg-[#E9F6F0] text-accent" : "border-line bg-white text-muted")}>
                 <Layers className="h-3.5 w-3.5" /> {exploded ? "Tutup lantai" : "Buka lantai atas"}
+              </button>
+            )}
+            {onOpenStudio && (
+              <button onClick={onOpenStudio} className="flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#A7D7C6] bg-[#E9F6F0] px-3 text-[11px] font-extrabold text-[#064E3B] hover:bg-[#D7EFE4]">
+                <Box className="h-3.5 w-3.5" /> Edit di Studio 3D + AI
               </button>
             )}
             <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-label"><Sparkles className="h-3 w-3 text-[#7C3AED]" /> Kualitas {quality}</span>

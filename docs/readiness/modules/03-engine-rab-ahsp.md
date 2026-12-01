@@ -1,0 +1,35 @@
+# 03 · Engine RAB Deterministik & Katalog AHSP
+
+- **Route / Permukaan:** `/app/rab` · `modul-rab-arena`
+- **Lokasi Kode:** `modul-rab-arena/src/engine/`, `modul-rab-arena/src/geometry/`, `modul-rab-arena/src/data/`, `data/katalog/se-47-2026/`
+- **Bobot Ekosistem:** `20%`
+- **Skor Terkini:** **52 / 100** (raw `65`, dibatasi `4` blocker KRITIS akurasi) · Target: `88 / 100`
+- **Status:** `INDIKATIF_BETA`
+- **Sumber Bukti:** `docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md` · `docs/audit/RAB-AUDIT-2026-12-01.md` · `docs/prompts/ORCH-RAB-ENGINE-AKURASI.md`
+
+## Rincian Rubrik
+| Dimensi | Nilai |
+|---|---:|
+| Stabilitas | 84 |
+| Akurasi Data | 32 |
+| Kelengkapan Fitur | 60 |
+| Keamanan & Deploy | 75 |
+| Pengujian Otomatis | 86 |
+
+## Sudah Selesai & Terbukti
+- **`03-D1` Fase A Kejujuran Label Keyakinan & Blokir Verifikasi Massal Palsu (`F-01`, `F-02`):** `komponenSource.ts` memisahkan asumsi nasional vs harga daerah terverifikasi; `engine.test.ts` + `geometry.test.ts` + `auditFixes.test.tsx` (64/64) dan `upgrade.test.ts` (31/31) lulus.
+- **`03-D2` Kalkulator RAP/Overhead/Margin/PPN, P10–P90 Monte Carlo, Optimizer, & Bridge 3D:** Sinkron real-time dengan `HouseSceneV1`.
+- **`03-D3` Fase B+C Infrastruktur Riset Harga (`draft`) & Alat Ukur Backtest 15 Kasus Nyata (bukan peningkatan akurasi):** Resolver harga deterministik (`priceResolver.ts`), UI *Harga Saya* (`PriceBook.tsx`, impor **CSV**), 128 draf `2026-Q4` (112 non-outlier dari 6 SSH daerah + 31 nasional), korpus **15 RAB nyata** (`9 kalibrasi / 6 uji`, `validasi-benchmark.ts` **LULUS**), dan `backtest.ts` 3 uji: headline `uji` Config `(a)` & `(b)` identik **39,94/100** (median selisih total **11,97%**, `<= 10%` sebanyak **50%**, MAPE paket **115,48%**; gabungan 15 kasus median **53,16%**), **Uji 1** volume median **28,35%** (77 pasangan), **Uji 2** harga satuan median **67,85%** (default) vs **59,29%** (`priceOverrides` `harga-dasar.json` `rab-20`).
+
+## Belum Selesai / Blocker Terbuka (Penghalang Akurasi Kontrak)
+- **`03-R1` [KRITIS] `A-01` & `A-02` BPS IKK & IHPB `BELUM`, `0` Referensi Terbit, `0` Kota Korpus Punya SSH Lokal:** Seluruh 128 entri `2026-Q4` masih berstatus `draft` (`0` terbit), **BPS IKK & IHPB BELUM** (IKK terhalang Cloudflare Turnstile), migrasi SQL harga belum diterapkan live (RLS belum diuji live), dan `0 dari 15` kota korpus benchmark tercakup oleh 6 SSH daerah sehingga `regionIndex` masih asumsi (`ORCH-RAB-ENGINE-AKURASI.md` Fase B).
+- **`03-R2` [KRITIS] `B-01..B-04` Bersihkan 18 Analisis Komposit & Pemetaan Salah (Terbuka Fase D):** Memetakan ulang `struktur.beton` (saat ini pemadatan), `cat.dinding` (tembok lama eksterior), & review `needsReview` Lampiran VI.
+- **`03-R3` [KRITIS] `C-01..D-03` & `E-01` Takeoff Struktur Per Elemen + Bekisting + SMKK + Item Wajib (Terbuka Fase E–F):** Memecah sloof/kolom/balok/plat dari rumus heuristik (Uji 1 volume median `28,35%`), menambah bekisting, railing, lantai kerja/aanstamping, SMKK SE 47, serta mencegah hitung ganda biaya (`1,39x`).
+- **`03-R4` [KRITIS] Fase C Lanjutan & G: `0` Kasus `> 90 m²` & Kalibrasi Aktual Terbuka:** Alat ukur 15 kasus sudah ada (`uji` skor `39,94`, Uji 2 override `59,29%`), namun korpus masih `0` kasus `> 90 m²` dan kalibrasi empiris pasca-perbaikan Fase D–F masih harus dijalankan di Fase G hingga skor T1/T2 terpenuhi.
+- **`03-R5` [SEDANG] Upgrade Denah Arsitektur (1.120/1.120 layak = 100%), Editor Inline `PlanEditor` + Delta RAB Real-time, & Sinkronisasi Volume `Opening` (`derived.ts`):** Terbukti di cabang `feat/rab-denah-arsitek-3d` (`fa42e9aa` / `4235bda5`: `230/230` tes `modul-rab-arena`, `10/10` tes `apps/web`, `totalDiff: 0` di 8/8 layar non-target, `check-plan-inline.mjs` 360px 0 overflow, Preview <https://estimator-7s70gebkd-interoproject.vercel.app>), **belum merge ke `main` dan belum deploy produksi** (terdapat risiko rekonsiliasi konflik area engine/harga vs cabang `ORCH-RAB-ENGINE-AKURASI`, serta temuan `E-02` `carport`/`teras` menunggu keputusan pemilik produk).
+
+## Riwayat Update Agent
+- **2026-12-02 — Upgrade Denah Arsitektur & Editor Inline RAB (`52/100` tetap):** Menambahkan item `03-R5` untuk hasil Fase 0–4 pada cabang `feat/rab-denah-arsitek-3d` (`fa42e9aa` / `4235bda5`). Skor tetap ditahan `52` karena perubahan belum di-merge ke `main`/produksi dan blocker akurasi harga/koefisien (`03-R1..03-R4`) masih terbuka.
+- **2026-12-02 — Fase B & Fase C (`52/100` tetap):** Menambahkan resolver harga + buku *Harga Saya* + 128 draf `2026-Q4` (Fase B) serta korpus 15 RAB nyata (`9 kalibrasi / 6 uji`), `validasi-benchmark.ts` LULUS, dan backtest 3 uji (skor headline `uji` `39,94`; Uji 1 volume `28,35%`; Uji 2 `67,85%` vs `59,29%`). Belum ada kenaikan skor karena `0` referensi terbit, BPS IKK/IHPB `BELUM`, `0` kota korpus punya SSH lokal, temuan `B/C/D/E` masih terbuka, dan `0` kasus `> 90 m²`.
+- **2026-12-01 — Audit Akurasi RAB + Fase A (`52/100`):** Audit baseline memberi skor 39/100; Fase A menutup manipulasi label (`F-01`/`F-02`). Skor tetap dibatasi di `INDIKATIF_BETA` hingga Fase B–G diselesaikan.
+

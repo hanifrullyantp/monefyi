@@ -373,6 +373,8 @@ export interface Project {
   answers: ConversationStep[];
   qualityFlag?: string;
   completed?: boolean;
+  /** Model 3D arsitektur kanonik (HouseSceneV1) hasil sinkronisasi Studio 3D. */
+  houseScene?: unknown;
 }
 
 export interface ConversationStep {
@@ -467,6 +469,8 @@ export interface EstimatorModuleProps {
   onCreateQuotation?: (payload: QuotationRequest) => void | Promise<void>;
   /** Buka halaman impor & verifikasi AHSP milik host (jika tersedia). */
   onOpenAhspCatalog?: () => void;
+  /** Buka Studio 3D Arsitek & AI (2-way live sync dengan engine RAB). */
+  onOpen3DStudio?: (project: Project, applyBack: (scene: unknown) => void) => void;
 }
 
 /* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */

@@ -37,6 +37,12 @@
       "@rab-repo-ahsp": [
         "../../data/katalog/se-47-2026/katalog.json"
       ],
+      "@froyek-readiness": [
+        "../../data/readiness/froyek-readiness.json"
+      ],
+      "@froyek-docs-bundle": [
+        "../../data/readiness/froyek-docs-bundle.generated.json"
+      ],
       "react": [
         "./node_modules/@types/react"
       ],

@@ -16,6 +16,7 @@ import {
   Sun,
   Moon,
   PanelsTopLeft,
+  Compass,
 } from "lucide-react";
 import { EstimatorLogo } from "@/components/brand/EstimatorLogo";
 import { cn } from "@/lib/utils/cn";
@@ -35,6 +36,11 @@ const mainNavItems = [
     icon: LayoutDashboard,
     label: "Dashboard",
     exact: true,
+  },
+  {
+    href: "/admin/readiness",
+    icon: Compass,
+    label: "Helicopter & Kesiapan",
   },
   {
     href: "/admin/marketing",
