@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkMayarHealth } from "@/lib/services/mayarHealthService";
-import { extractBearerToken, getSupabaseServerClient } from "@/lib/supabase/server";
+import { extractBearerToken, runWithSupabaseFallback } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,19 +15,18 @@ export async function GET(req: NextRequest) {
     timestamp: new Date().toISOString(),
   };
 
-  const supabase = getSupabaseServerClient(token);
   let dbConfig: Record<string, any> | null = null;
-  if (supabase) {
-    try {
-      const { data } = await supabase
+  try {
+    const { data } = await runWithSupabaseFallback(token, (sb) =>
+      sb
         .from("winning_engine_config")
         .select("*")
         .eq("id", "default")
-        .maybeSingle();
-      dbConfig = data;
-    } catch (e) {
-      console.warn("Could not load winning_engine_config:", e);
-    }
+        .maybeSingle(),
+    );
+    dbConfig = data;
+  } catch (e) {
+    console.warn("Could not load winning_engine_config:", e);
   }
 
   // 1. Cek Mayar (delegasi tunggal ke checkMayarHealth)

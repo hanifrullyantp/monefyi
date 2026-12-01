@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseClient } from "@/lib/supabase/client";
-import { extractBearerToken, getSupabaseServerClient } from "@/lib/supabase/server";
+import { extractBearerToken, runWithSupabaseFallback } from "@/lib/supabase/server";
 import {
   getActiveMayarApiKey,
   getActiveMayarApiUrl,
@@ -112,15 +111,17 @@ export async function POST(req: NextRequest) {
     });
 
     // 2. Simpan ke Supabase orders table
-    const supabase = getSupabaseServerClient(extractBearerToken(req)) || getSupabaseClient();
-    if (supabase) {
-      try {
-        const { data: existing } = await supabase
+    try {
+      const token = extractBearerToken(req);
+      const { data: existing, client: supabase } = await runWithSupabaseFallback(token, (sb) =>
+        sb
           .from("orders")
           .select("id, raw_payload")
           .contains("raw_payload", { sessionId })
-          .limit(1);
+          .limit(1),
+      );
 
+      if (supabase) {
         const productTitle = isFree
           ? "Froyek Estimator Free"
           : planTier === "pro"
@@ -170,9 +171,9 @@ export async function POST(req: NextRequest) {
             },
           ]);
         }
-      } catch (dbErr) {
-        console.warn("Could not sync to Supabase orders table:", dbErr);
       }
+    } catch (dbErr) {
+      console.warn("Could not sync to Supabase orders table:", dbErr);
     }
 
     return NextResponse.json({
@@ -196,7 +197,7 @@ export async function GET(req: NextRequest) {
     const orderLimit = Number.isFinite(requestedLimit)
       ? Math.min(500, Math.max(1, Math.floor(requestedLimit)))
       : 500;
-    const supabase = getSupabaseServerClient(token) || getSupabaseClient();
+    let supabase: Awaited<ReturnType<typeof runWithSupabaseFallback>>["client"] = null;
     const leadsMap: Map<string, any> = new Map();
 
     const mayarApiKey = await getActiveMayarApiKey(token);
@@ -213,16 +214,21 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // 2. Query dari Supabase orders
-    if (supabase) {
-      try {
-        const { data: rows } = await supabase
+    // 2. Query dari Supabase orders (fallback otomatis ke anon client bila service_role invalid)
+    try {
+      const { data: rows, error: rowsErr, client: activeClient } = await runWithSupabaseFallback(token, (sb) =>
+        sb
           .from("orders")
           .select("id, email, full_name, phone, status, grand_total, product_title, created_at, raw_payload")
           .order("created_at", { ascending: false })
-          .limit(orderLimit);
+          .limit(orderLimit),
+      );
+      supabase = activeClient;
+      if (rowsErr) {
+        console.warn("Supabase orders query warning:", rowsErr.message);
+      }
 
-        if (rows) {
+      if (activeClient && rows) {
           for (const r of rows) {
             const raw = r.raw_payload || {};
             const sid = raw.sessionId || r.id;
@@ -287,7 +293,7 @@ export async function GET(req: NextRequest) {
                     let capiSent = Boolean(raw.capiPurchaseSent);
                     const paidAmount = Number(r.grand_total || raw.amount || checkJson?.data?.amount || 0);
                     if (!capiSent && paidAmount > 0) {
-                      const capiRes = await sendPurchaseCapiToAllConfiguredPixels(supabase, {
+                      const capiRes = await sendPurchaseCapiToAllConfiguredPixels(activeClient, {
                         orderId: String(raw.paymentId || r.id),
                         amount: paidAmount,
                         email: r.email || raw.email,
@@ -299,7 +305,7 @@ export async function GET(req: NextRequest) {
                       if (capiRes.sent > 0) capiSent = true;
                     }
                     // Update ke database Supabase
-                    await supabase
+                    await activeClient
                       .from("orders")
                       .update({
                         status: "paid",
@@ -362,7 +368,6 @@ export async function GET(req: NextRequest) {
       } catch (sbErr) {
         console.warn("Could not load from Supabase:", sbErr);
       }
-    }
 
     // 3. Sinkronisasi Mayar: lunas dan belum lunas sama-sama masuk.
     // Filter "Semua" di dashboard/CRM menampilkan semuanya. Filter bayar tetap hanya yang lunas.
@@ -621,20 +626,25 @@ export async function DELETE(req: NextRequest) {
     }
 
     // 2. Hapus dari Supabase orders table
-    const supabase = getSupabaseServerClient(extractBearerToken(req)) || getSupabaseClient();
+    const token = extractBearerToken(req);
     let deletedCount = 0;
-    if (supabase) {
-      try {
-        if (ids.length > 0) {
-          const { count, error } = await supabase
+    try {
+      let supabase: Awaited<ReturnType<typeof runWithSupabaseFallback>>["client"] = null;
+      if (ids.length > 0) {
+        const { data: count, error, client: activeClient } = await runWithSupabaseFallback(token, async (sb) => {
+          const r = await sb
             .from("orders")
             .delete({ count: "exact" })
             .in("id", ids);
+          return { data: r.count ?? 0, error: r.error };
+        });
+        supabase = activeClient;
 
-          if (!error && count) {
-            deletedCount += count;
-          }
+        if (!error && count) {
+          deletedCount += count;
+        }
 
+        if (supabase) {
           // Cek juga jika ada id yang tersimpan sebagai sessionId di raw_payload
           for (const idItem of ids) {
             const { count: c } = await supabase
@@ -644,9 +654,22 @@ export async function DELETE(req: NextRequest) {
             if (c) deletedCount += c;
           }
         }
+      }
 
-        if (sessionIds.length > 0) {
-          for (const sid of sessionIds) {
+      if (sessionIds.length > 0) {
+        for (let idx = 0; idx < sessionIds.length; idx += 1) {
+          const sid = sessionIds[idx];
+          if (!supabase && idx === 0) {
+            const { data: c, client: activeClient } = await runWithSupabaseFallback(token, async (sb) => {
+              const r = await sb
+                .from("orders")
+                .delete({ count: "exact" })
+                .contains("raw_payload", { sessionId: sid });
+              return { data: r.count ?? 0, error: r.error };
+            });
+            supabase = activeClient;
+            if (c) deletedCount += c;
+          } else if (supabase) {
             const { count: c } = await supabase
               .from("orders")
               .delete({ count: "exact" })
@@ -654,9 +677,9 @@ export async function DELETE(req: NextRequest) {
             if (c) deletedCount += c;
           }
         }
-      } catch (dbErr) {
-        console.warn("Supabase orders delete warning:", dbErr);
       }
+    } catch (dbErr) {
+      console.warn("Supabase orders delete warning:", dbErr);
     }
 
     return NextResponse.json({
@@ -705,50 +728,50 @@ export async function PATCH(req: NextRequest) {
     }
 
     // 2. Update Supabase orders table
-    const supabase = getSupabaseServerClient(extractBearerToken(req)) || getSupabaseClient();
-    if (supabase) {
-      try {
-        const orderStatus =
-          status === "won"
-            ? "paid"
-            : status === "pending_payment"
-              ? "pending"
-              : status === "free_active"
-                ? "free_active"
-                : status === "abandoned_checkout"
-                  ? "abandoned"
-                  : status || "pending";
+    const token = extractBearerToken(req);
+    try {
+      const orderStatus =
+        status === "won"
+          ? "paid"
+          : status === "pending_payment"
+            ? "pending"
+            : status === "free_active"
+              ? "free_active"
+              : status === "abandoned_checkout"
+                ? "abandoned"
+                : status || "pending";
 
-        let query = supabase.from("orders").select("id, raw_payload");
+      const { data: matched, client: supabase } = await runWithSupabaseFallback(token, (sb) => {
+        let query = sb.from("orders").select("id, raw_payload");
         if (id) {
           query = query.eq("id", id);
         } else if (sessionId) {
           query = query.contains("raw_payload", { sessionId });
         }
+        return query.limit(1);
+      });
 
-        const { data: matched } = await query.limit(1);
-        if (matched && matched.length > 0) {
-          const row = matched[0];
-          const raw = row.raw_payload || {};
-          const { accountPassword: _removedRawPwd, ...safeRaw } = raw;
-          await supabase
-            .from("orders")
-            .update({
-              status: orderStatus,
-              raw_payload: {
-                ...safeRaw,
-                ...(status ? { status } : {}),
-                ...(notes !== undefined ? { notes } : {}),
-                ...(usedEstimations !== undefined ? { usedEstimations } : {}),
-                ...(estimatorActivity !== undefined ? { estimatorActivity } : {}),
-                updatedAt: new Date().toISOString(),
-              },
-            })
-            .eq("id", row.id);
-        }
-      } catch (dbErr) {
-        console.warn("Could not patch Supabase orders:", dbErr);
+      if (supabase && matched && matched.length > 0) {
+        const row = matched[0];
+        const raw = row.raw_payload || {};
+        const { accountPassword: _removedRawPwd, ...safeRaw } = raw;
+        await supabase
+          .from("orders")
+          .update({
+            status: orderStatus,
+            raw_payload: {
+              ...safeRaw,
+              ...(status ? { status } : {}),
+              ...(notes !== undefined ? { notes } : {}),
+              ...(usedEstimations !== undefined ? { usedEstimations } : {}),
+              ...(estimatorActivity !== undefined ? { estimatorActivity } : {}),
+              updatedAt: new Date().toISOString(),
+            },
+          })
+          .eq("id", row.id);
       }
+    } catch (dbErr) {
+      console.warn("Could not patch Supabase orders:", dbErr);
     }
 
     return NextResponse.json({ ok: true, status, usedEstimations });

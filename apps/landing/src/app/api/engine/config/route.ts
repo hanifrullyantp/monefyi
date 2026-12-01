@@ -1,6 +1,6 @@
 import { requireEngineAuth } from "@/lib/auth/adminGuard";
 import { NextRequest, NextResponse } from "next/server";
-import { extractBearerToken, getSupabaseServerClient } from "@/lib/supabase/server";
+import { extractBearerToken, runWithSupabaseFallback } from "@/lib/supabase/server";
 
 function maskSecret(token?: string | null): string {
   const val = String(token || "").trim();
@@ -22,15 +22,16 @@ export async function GET(req: NextRequest) {
       req.nextUrl.searchParams.get("full") === "1" ||
       req.headers.get("x-admin-config") === "1";
 
-    const supabase = getSupabaseServerClient(extractBearerToken(req));
-    if (!supabase) {
+    const { data, error, client } = await runWithSupabaseFallback(extractBearerToken(req), (sb) =>
+      sb
+        .from("winning_engine_config")
+        .select("*")
+        .eq("id", "default")
+        .maybeSingle(),
+    );
+    if (!client) {
       return NextResponse.json({ ok: false, error: "Konfigurasi Supabase belum lengkap di server." }, { status: 500 });
     }
-    const { data, error } = await supabase
-      .from("winning_engine_config")
-      .select("*")
-      .eq("id", "default")
-      .maybeSingle();
 
     if (error) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
@@ -142,11 +143,9 @@ export async function POST(req: NextRequest) {
   const auth = await requireEngineAuth(req);
   if (!auth.ok) return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
   try {
+    const token = extractBearerToken(req);
     const body = await req.json().catch(() => ({}));
-    const supabase = getSupabaseServerClient(extractBearerToken(req));
-    if (!supabase) {
-      return NextResponse.json({ ok: false, error: "Konfigurasi Supabase belum lengkap di server." }, { status: 500 });
-    }
+    let activeSupabase: Awaited<ReturnType<typeof runWithSupabaseFallback>>["client"] = null;
 
     const payload: Record<string, any> = {
       id: "default",
@@ -176,11 +175,14 @@ export async function POST(req: NextRequest) {
     const isUnmasked = (v: unknown) => typeof v === "string" && !v.includes("••••");
     const hasMetaAccountsUpdate = Array.isArray(body.metaAccounts) || body.activeMetaAccountId !== undefined;
     if (advKeys.some((k) => body[k] !== undefined) || hasMetaAccountsUpdate) {
-      const { data: existing } = await supabase
-        .from("winning_engine_config")
-        .select("advanced_params, ad_account_id, meta_pixel_id, meta_access_token, meta_capi_token")
-        .eq("id", "default")
-        .maybeSingle();
+      const { data: existing, client: selectClient } = await runWithSupabaseFallback(token, (sb) =>
+        sb
+          .from("winning_engine_config")
+          .select("advanced_params, ad_account_id, meta_pixel_id, meta_access_token, meta_capi_token")
+          .eq("id", "default")
+          .maybeSingle(),
+      );
+      activeSupabase = selectClient;
       const existingAdv =
         existing?.advanced_params && typeof existing.advanced_params === "object" && !Array.isArray(existing.advanced_params)
           ? (existing.advanced_params as Record<string, any>)
@@ -256,11 +258,23 @@ export async function POST(req: NextRequest) {
     if (isUnmasked(body.telegramBotToken)) payload.telegram_bot_token = String(body.telegramBotToken).trim();
     if (body.telegramChatId !== undefined) payload.telegram_chat_id = String(body.telegramChatId).trim();
 
-    const { data, error } = await supabase
-      .from("winning_engine_config")
-      .upsert(payload, { onConflict: "id" })
-      .select()
-      .single();
+    const upsertResult = activeSupabase
+      ? await activeSupabase
+          .from("winning_engine_config")
+          .upsert(payload, { onConflict: "id" })
+          .select()
+          .single()
+      : await runWithSupabaseFallback(token, (sb) =>
+          sb
+            .from("winning_engine_config")
+            .upsert(payload, { onConflict: "id" })
+            .select()
+            .single(),
+        );
+    const { data, error } = upsertResult;
+    if (!activeSupabase && "client" in upsertResult && !upsertResult.client) {
+      return NextResponse.json({ ok: false, error: "Konfigurasi Supabase belum lengkap di server." }, { status: 500 });
+    }
 
     if (error) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 500 });

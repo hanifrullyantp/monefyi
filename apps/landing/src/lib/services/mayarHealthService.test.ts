@@ -6,7 +6,12 @@ import {
   normalizeMayarApiUrl,
   parseMayarBalances,
 } from "./mayarHealthService";
-import { extractBearerToken } from "../supabase/server";
+import {
+  extractBearerToken,
+  isInvalidSupabaseKeyError,
+  resetServiceRoleKeyCache,
+  runWithSupabaseFallback,
+} from "../supabase/server";
 
 test("parseMayarBalances supports Mayar V2 wallet and balanceActive shape", () => {
   const parsed = parseMayarBalances({
@@ -100,6 +105,48 @@ test("checkMayarHealth with customKey does not overwrite global getCachedMayarHe
     assert.deepEqual(afterCache, beforeCache);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test("isInvalidSupabaseKeyError detects invalid key/JWT messages", () => {
+  assert.equal(isInvalidSupabaseKeyError({ message: "Invalid API key" }), true);
+  assert.equal(isInvalidSupabaseKeyError({ message: "Invalid JWT" }), true);
+  assert.equal(isInvalidSupabaseKeyError({ message: "permission denied for table orders" }), false);
+  assert.equal(isInvalidSupabaseKeyError(null), false);
+});
+
+test("runWithSupabaseFallback retries with anon client when service_role returns Invalid API key", async () => {
+  const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const prevAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const prevSvc = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  resetServiceRoleKeyCache();
+
+  try {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon_test_key";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "bad_service_role_key";
+
+    let callCount = 0;
+    const result = await runWithSupabaseFallback(null, async () => {
+      callCount += 1;
+      if (callCount === 1) {
+        return { data: null, error: { message: "Invalid API key" } };
+      }
+      return { data: [{ id: "ord_1" }], error: null };
+    });
+
+    assert.equal(callCount, 2);
+    assert.equal(result.usedFallback, true);
+    assert.equal(result.error, null);
+    assert.deepEqual(result.data, [{ id: "ord_1" }]);
+  } finally {
+    resetServiceRoleKeyCache();
+    if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+    if (prevAnon === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
+    if (prevSvc === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = prevSvc;
   }
 });
 

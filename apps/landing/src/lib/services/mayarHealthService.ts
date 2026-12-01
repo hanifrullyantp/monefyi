@@ -1,5 +1,5 @@
 import { dispatchEngineNotification } from "./telegramBotService";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { runWithSupabaseFallback } from "@/lib/supabase/server";
 
 export interface MayarHealthStatus {
   ok: boolean;
@@ -76,29 +76,28 @@ export async function resolveMayarCredentials(accessToken?: string | null): Prom
 }> {
   let dbUrl = "";
   try {
-    const supabase = getSupabaseServerClient(accessToken);
-    if (supabase) {
-      const { data } = await supabase
+    const { data } = await runWithSupabaseFallback(accessToken, (sb) =>
+      sb
         .from("winning_engine_config")
         .select("batch_diagnostics_snapshot")
         .eq("id", "default")
-        .maybeSingle();
+        .maybeSingle(),
+    );
 
-      const snapshot = data?.batch_diagnostics_snapshot as Record<string, any> | null;
-      const dbKey = snapshot?.mayar_config?.apiKey;
-      const rawDbUrl = snapshot?.mayar_config?.apiUrl;
-      if (rawDbUrl && typeof rawDbUrl === "string" && rawDbUrl.trim().length > 5) {
-        dbUrl = normalizeMayarApiUrl(rawDbUrl);
-      }
-      if (dbKey && typeof dbKey === "string" && dbKey.trim().length > 5) {
-        const cleanKey = dbKey.trim();
-        return {
-          apiKey: cleanKey,
-          apiUrl: dbUrl || normalizeMayarApiUrl(process.env.MAYAR_API_URL),
-          source: "database",
-          keyHint: maskMayarKeyHint(cleanKey),
-        };
-      }
+    const snapshot = data?.batch_diagnostics_snapshot as Record<string, any> | null;
+    const dbKey = snapshot?.mayar_config?.apiKey;
+    const rawDbUrl = snapshot?.mayar_config?.apiUrl;
+    if (rawDbUrl && typeof rawDbUrl === "string" && rawDbUrl.trim().length > 5) {
+      dbUrl = normalizeMayarApiUrl(rawDbUrl);
+    }
+    if (dbKey && typeof dbKey === "string" && dbKey.trim().length > 5) {
+      const cleanKey = dbKey.trim();
+      return {
+        apiKey: cleanKey,
+        apiUrl: dbUrl || normalizeMayarApiUrl(process.env.MAYAR_API_URL),
+        source: "database",
+        keyHint: maskMayarKeyHint(cleanKey),
+      };
     }
   } catch (err) {
     console.warn("[MayarHealth] Supabase fetch error, fallback to env:", err);
@@ -154,22 +153,27 @@ export async function saveMayarConfig(
   verifiedHealth?: MayarHealthStatus
 ): Promise<{ ok: boolean; message: string }> {
   try {
-    const supabase = getSupabaseServerClient(accessToken);
+    const {
+      data: existing,
+      error: selectErr,
+      client: supabase,
+    } = await runWithSupabaseFallback(accessToken, (sb) =>
+      sb
+        .from("winning_engine_config")
+        .select("batch_diagnostics_snapshot")
+        .eq("id", "default")
+        .maybeSingle(),
+    );
+
     if (!supabase) {
       return { ok: false, message: "Supabase client belum terkonfigurasi" };
     }
-
-    const { data: existing, error: selectErr } = await supabase
-      .from("winning_engine_config")
-      .select("batch_diagnostics_snapshot")
-      .eq("id", "default")
-      .maybeSingle();
 
     if (selectErr) {
       return {
         ok: false,
         message:
-          "Tidak punya izin akses konfigurasi di Supabase (pastikan login sebagai admin atau set SUPABASE_SERVICE_ROLE_KEY).",
+          "Tidak punya izin akses konfigurasi di Supabase (pastikan login sebagai admin atau perbarui SUPABASE_SERVICE_ROLE_KEY).",
       };
     }
 
@@ -231,14 +235,15 @@ export async function saveMayarConfig(
  */
 async function getAdminAlertConfig(accessToken?: string | null) {
   try {
-    const supabase = getSupabaseServerClient(accessToken);
-    if (supabase) {
-      const { data } = await supabase
+    const { data } = await runWithSupabaseFallback(accessToken, (sb) =>
+      sb
         .from("winning_engine_config")
         .select("whatsapp_admin_phone, telegram_chat_id, telegram_bot_token, whatsapp_api_key")
         .eq("id", "default")
-        .maybeSingle();
+        .maybeSingle(),
+    );
 
+    if (data) {
       return {
         whatsappAdminPhone:
           data?.whatsapp_admin_phone || process.env.WHATSAPP_ADMIN_PHONE || "",
