@@ -59,16 +59,17 @@ serve(async (req) => {
     });
   }
 
-  if (!isLynkPaymentSuccess(payload as Record<string, unknown>)) {
+  const supa = createClient(SUPABASE_URL, SERVICE_ROLE);
+  const isPlanner = looksLikePlannerLynkPurchase(payload as Record<string, unknown>);
+
+  if (!isPlanner && !isLynkPaymentSuccess(payload as Record<string, unknown>)) {
     return new Response(JSON.stringify({ ok: true, ignored: true }), {
       status: 200,
       headers: { ...corsHeaders, ...jsonHeaders },
     });
   }
 
-  const supa = createClient(SUPABASE_URL, SERVICE_ROLE);
-
-  const result = looksLikePlannerLynkPurchase(payload as Record<string, unknown>)
+  const result = isPlanner
     ? await processPlannerLynkPurchase(supa, payload as Record<string, unknown>)
     : await processFinanceLynkPurchase(supa, payload as Record<string, unknown>);
 

@@ -42,7 +42,7 @@ import {
 import { FollowUpPaymentWaModal } from "@/components/admin/crm/FollowUpPaymentWaModal";
 import { EditCustomerModal } from "@/components/admin/crm/EditCustomerModal";
 import Link from "next/link";
-import { formatCurrency, formatDate } from "@/lib/utils/format";
+import { formatCurrency, formatDate, formatDateTimeWib, formatRelativeTime } from "@/lib/utils/format";
 import {
   Lead,
   LeadStatus,
@@ -699,8 +699,19 @@ import { MayarPayoutGuideModal } from "@/components/admin/MayarPayoutGuideModal"
 export default function CRMPage() {
   const { leads, addLead, updateLead, deleteLead, deleteLeads, updateLeadStatus, addActivity } = useLeadsStore();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<LeadStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<LeadStatus | "all" | "needs_attention">("all");
   const [planFilter, setPlanFilter] = useState<"all" | "free" | "standard" | "pro">("all");
+  const [healthFilter, setHealthFilter] = useState<
+    "all" | "needs_attention" | "struggling_login" | "zero_usage" | "active_user"
+  >("all");
+  const [telemetryAvailable, setTelemetryAvailable] = useState(false);
+  const [strugglingSummary, setStrugglingSummary] = useState<{
+    totalNeedsAttention: number;
+    paidStrugglingLogin: number;
+    paidZeroUsage: number;
+    freeStrugglingLogin: number;
+    freeZeroUsage: number;
+  } | null>(null);
   const [view, setView] = useState<"table" | "pipeline">("table");
   const [mainTab, setMainTab] = useState<"leads" | "evergreen_funnel">("leads");
   const [showAddModal, setShowAddModal] = useState(false);
@@ -754,7 +765,7 @@ export default function CRMPage() {
   const fetchMayarStats = async (verifyPending: boolean = false) => {
     try {
       setIsLoadingMayarStats(true);
-      const res = await fetch(`/api/crm/mayar-stats?verifyPending=${verifyPending ? "true" : "false"}`);
+      const res = await authedFetch(`/api/crm/mayar-stats?verifyPending=${verifyPending ? "true" : "false"}`);
       const data = await res.json();
       if (data?.ok) {
         setMayarStats({
@@ -791,7 +802,7 @@ export default function CRMPage() {
 
     setVerifyingLeadId(lead.id);
     try {
-      const res = await fetch(`/api/checkout/mayar?id=${payId}`);
+      const res = await authedFetch(`/api/checkout/mayar?id=${payId}`);
       const data = await res.json();
       if (data?.isPaid) {
         updateLeadStatus(lead.id, "won");
@@ -811,7 +822,7 @@ export default function CRMPage() {
   // Update Penggunaan Kuota Estimasi (0 s/d 3) langsung ke API & Supabase
   const handleUpdateLeadQuota = async (leadId: string, usedQuota: number) => {
     try {
-      const res = await fetch("/api/crm/lead", {
+      const res = await authedFetch("/api/crm/lead", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -845,8 +856,16 @@ export default function CRMPage() {
   const syncServerLeads = async (verifyMayar: boolean = false) => {
     try {
       setIsSyncing(true);
-      const res = await fetch(`/api/crm/lead${verifyMayar ? "?verifyMayar=true" : ""}`);
+      const res = await authedFetch(`/api/crm/lead?limit=2000${verifyMayar ? "&verifyMayar=true" : ""}`, {
+        cache: "no-store",
+      });
       const data = await res.json();
+      if (typeof data?.telemetryAvailable === "boolean") {
+        setTelemetryAvailable(data.telemetryAvailable);
+      }
+      if (data?.strugglingSummary) {
+        setStrugglingSummary(data.strugglingSummary);
+      }
       if (data?.ok && Array.isArray(data.leads)) {
         const store = useLeadsStore.getState();
         data.leads.forEach((remote: any) => {
@@ -873,13 +892,20 @@ export default function CRMPage() {
               planTier: remote.planTier,
               bumpTaken: remote.bumpTaken,
               paymentMethod: remote.paymentMethod,
+              paymentProvider: remote.paymentProvider,
+              verifiedViaMayar: remote.verifiedViaMayar,
+              verifiedViaLynk: remote.verifiedViaLynk,
+              lynkRef: remote.lynkRef,
+              lynkStatus: remote.lynkStatus,
               amount: remote.amount,
               estimatedValue: remote.amount ?? remote.estimatedValue,
               paymentId: remote.paymentId,
+              notes: remote.notes,
               emails: Array.isArray(remote.emails) ? remote.emails : [],
               createdAt: remote.createdAt,
               updatedAt: remote.updatedAt,
               estimatorActivity: remote.estimatorActivity,
+              userTelemetry: remote.userTelemetry ?? null,
             });
           } else {
             store.updateLead(exists.id, {
@@ -889,13 +915,21 @@ export default function CRMPage() {
               status: remote.status || exists.status,
               bumpTaken: remote.bumpTaken ?? exists.bumpTaken,
               paymentMethod: remote.paymentMethod || exists.paymentMethod,
+              paymentProvider: remote.paymentProvider || exists.paymentProvider,
+              verifiedViaMayar: remote.verifiedViaMayar ?? exists.verifiedViaMayar,
+              verifiedViaLynk: remote.verifiedViaLynk ?? exists.verifiedViaLynk,
+              lynkRef: remote.lynkRef ?? exists.lynkRef,
+              lynkStatus: remote.lynkStatus ?? exists.lynkStatus,
               amount: remote.amount ?? exists.amount,
               estimatedValue: remote.amount ?? exists.estimatedValue ?? exists.amount,
               paymentId: remote.paymentId || exists.paymentId,
               checkoutStep: remote.checkoutStep ?? exists.checkoutStep,
               planTier: remote.planTier || exists.planTier,
+              notes: remote.notes ?? exists.notes,
+              createdAt: remote.createdAt || exists.createdAt,
               emails: Array.isArray(remote.emails) && remote.emails.length > 0 ? remote.emails : exists.emails,
               estimatorActivity: remote.estimatorActivity ?? exists.estimatorActivity,
+              userTelemetry: remote.userTelemetry ?? exists.userTelemetry ?? null,
             });
           }
         });
@@ -929,25 +963,46 @@ export default function CRMPage() {
     .filter((l) => (l.status === "abandoned_checkout" || l.status === "pending_payment") && l.planTier !== "free")
     .reduce((sum, l) => sum + (l.amount || 99000), 0);
 
+  const needsAttentionCount = leads.filter((l) => Boolean(l.userTelemetry?.needsAttention)).length;
+
   const filtered = leads.filter((l) => {
     const matchSearch =
       l.name.toLowerCase().includes(search.toLowerCase()) ||
       (l.phone || "").toLowerCase().includes(search.toLowerCase()) ||
       (l.email || "").toLowerCase().includes(search.toLowerCase()) ||
       (l.paymentId || "").toLowerCase().includes(search.toLowerCase()) ||
+      (l.lynkRef || "").toLowerCase().includes(search.toLowerCase()) ||
       (l.id || "").toLowerCase().includes(search.toLowerCase()) ||
       (l.productId || "").toLowerCase().includes(search.toLowerCase()) ||
       (l.sessionId || "").toLowerCase().includes(search.toLowerCase()) ||
       l.projectType.toLowerCase().includes(search.toLowerCase()) ||
       (l.city || "").toLowerCase().includes(search.toLowerCase());
 
-    const matchStatus = statusFilter === "all" || l.status === statusFilter;
+    const matchStatus =
+      statusFilter === "all"
+        ? true
+        : statusFilter === "needs_attention"
+          ? Boolean(l.userTelemetry?.needsAttention)
+          : l.status === statusFilter;
     const matchPlan =
       planFilter === "all" ||
       l.planTier === planFilter ||
       l.projectType?.toLowerCase().includes(planFilter);
 
-    return matchSearch && matchStatus && matchPlan;
+    const tel = l.userTelemetry;
+    const matchHealth =
+      healthFilter === "all"
+        ? true
+        : healthFilter === "needs_attention"
+          ? Boolean(tel?.needsAttention)
+          : healthFilter === "struggling_login"
+            ? tel?.onboardingStatus === "struggling_no_account" ||
+              tel?.onboardingStatus === "struggling_never_logged_in"
+            : healthFilter === "zero_usage"
+              ? tel?.onboardingStatus === "logged_in_no_usage"
+              : tel?.onboardingStatus === "active_user";
+
+    return matchSearch && matchStatus && matchPlan && matchHealth;
   });
 
   // Checklist Selection Logic
@@ -996,7 +1051,7 @@ export default function CRMPage() {
 
     setIsDeleting(true);
     try {
-      const res = await fetch("/api/crm/lead", {
+      const res = await authedFetch("/api/crm/lead", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1035,7 +1090,7 @@ export default function CRMPage() {
       const ids = selectedLeads.map((l) => l.id);
       const sessionIds = selectedLeads.map((l) => l.sessionId).filter(Boolean) as string[];
 
-      const res = await fetch("/api/crm/lead", {
+      const res = await authedFetch("/api/crm/lead", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids, sessionIds }),
@@ -1062,7 +1117,7 @@ export default function CRMPage() {
 
     for (const l of selectedLeads) {
       updateLeadStatus(l.id, "contacted");
-      fetch("/api/crm/lead", {
+      authedFetch("/api/crm/lead", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: l.id, sessionId: l.sessionId, status: "contacted" }),
@@ -1077,7 +1132,7 @@ export default function CRMPage() {
   const handleStatusChange = async (lead: Lead, newStatus: LeadStatus) => {
     updateLeadStatus(lead.id, newStatus);
     try {
-      await fetch("/api/crm/lead", {
+      await authedFetch("/api/crm/lead", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1094,9 +1149,25 @@ export default function CRMPage() {
 
   const exportCSV = () => {
     const rows = [
-      ["ID", "Nama", "No WA", "Email", "Paket", "Order Bump", "Metode Bayar", "Nominal", "Status", "Email Resend Sent", "Tanggal"],
+      [
+        "ID",
+        "Tanggal (WIB)",
+        "Nama",
+        "No WA",
+        "Email",
+        "Paket",
+        "Order Bump",
+        "Metode Bayar",
+        "Nominal",
+        "Status",
+        "Status Login & App",
+        "Jumlah RAB",
+        "Jumlah Proyek",
+        "Email Resend Sent",
+      ],
       ...filtered.map((l) => [
         l.id,
+        formatDateTimeWib(l.createdAt).full,
         l.name,
         l.phone,
         l.email || "",
@@ -1105,8 +1176,10 @@ export default function CRMPage() {
         l.paymentMethod || "-",
         l.amount || 0,
         LEAD_STATUS_LABELS[l.status] || l.status,
+        l.userTelemetry?.onboardingLabel || "-",
+        l.userTelemetry?.estimationsCount ?? l.estimatorActivity?.usedEstimations ?? 0,
+        l.userTelemetry?.projectsCount ?? 0,
         l.emails ? `${l.emails.length} email` : "0",
-        formatDate(l.createdAt),
       ]),
     ];
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -1140,6 +1213,22 @@ export default function CRMPage() {
     } else {
       msg += `Terima kasih sudah tertarik dengan Froyek Estimator. Kami siap membantu jika Kakak butuh konsultasi kebutuhan estimasi proyek Anda.`;
     }
+
+    return `https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`;
+  };
+
+  const generateHelpLoginWaLink = (lead: Lead) => {
+    const cleanPhone = (lead.phone || "").replace(/[^0-9]/g, "");
+    const formattedPhone = cleanPhone.startsWith("62")
+      ? cleanPhone
+      : cleanPhone.startsWith("0")
+      ? `62${cleanPhone.slice(1)}`
+      : `62${cleanPhone}`;
+
+    const isZeroUsage = lead.userTelemetry?.onboardingStatus === "logged_in_no_usage";
+    const msg = isZeroUsage
+      ? `Halo Kak ${lead.name}, saya admin CS Froyek Estimator (0821-1234-5163) 🙌\n\nKami lihat akun Kakak sudah aktif & berhasil login, tapi belum sempat membuat RAB pertama.\n\nApakah ada kendala saat input ukuran atau export PDF? Balas chat ini atau buka langsung https://estimator.froyek.com/app/estimator — tim kami siap pandu sampai jadi RAB pertamanya!`
+      : `Halo Kak ${lead.name}, saya admin CS Froyek Estimator (0821-1234-5163) 🙌\n\nKami pantau akun Kakak sudah aktif tapi belum tercatat login ke aplikasi Estimator.\n\nJika kesulitan masuk atau lupa password, Kakak bisa langsung login di:\n🌐 https://estimator.froyek.com/app/estimator\n📧 Email: ${lead.email || "-"}\n\nKalau belum terima email aktivasi atau butuh kami bantu resetkan password sekarang, balas chat ini saja ya Kak!`;
 
     return `https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`;
   };
@@ -1555,6 +1644,92 @@ export default function CRMPage() {
         </div>
       </div>
 
+      {/* Monitor User Kesulitan Login & Pemakaian App */}
+      {strugglingSummary && (
+        <div className="bg-white rounded-[24px] p-5 mb-8 border border-slate-200 shadow-sm">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-black text-slate-900">
+                  Pantau User Kesulitan Login &amp; Pemakaian App
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Deteksi otomatis akun lunas / free yang belum pernah login atau sudah login tapi belum buat RAB (0 RAB).
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMainTab("leads");
+                setStatusFilter("needs_attention");
+                setHealthFilter("all");
+              }}
+              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black text-xs transition-all cursor-pointer shrink-0 shadow-sm"
+            >
+              Tampilkan Semua ({strugglingSummary.totalNeedsAttention}) →
+            </button>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setMainTab("leads");
+                setStatusFilter("won");
+                setHealthFilter("struggling_login");
+              }}
+              className="text-left p-3 rounded-xl bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200/80 transition-colors cursor-pointer"
+            >
+              <p className="text-[10px] font-black uppercase text-rose-700">Paid Belum Login</p>
+              <p className="text-xl font-black text-rose-800 mt-0.5">{strugglingSummary.paidStrugglingLogin}</p>
+              <p className="text-[10px] text-rose-600">Prioritas bantu akses</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMainTab("leads");
+                setStatusFilter("won");
+                setHealthFilter("zero_usage");
+              }}
+              className="text-left p-3 rounded-xl bg-amber-50/70 hover:bg-amber-100/80 border border-amber-200/80 transition-colors cursor-pointer"
+            >
+              <p className="text-[10px] font-black uppercase text-amber-800">Paid 0 RAB</p>
+              <p className="text-xl font-black text-amber-900 mt-0.5">{strugglingSummary.paidZeroUsage}</p>
+              <p className="text-[10px] text-amber-700">Sudah login, belum pakai</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMainTab("leads");
+                setStatusFilter("free_active");
+                setHealthFilter("struggling_login");
+              }}
+              className="text-left p-3 rounded-xl bg-orange-50/70 hover:bg-orange-100/80 border border-orange-200/80 transition-colors cursor-pointer"
+            >
+              <p className="text-[10px] font-black uppercase text-orange-800">Free Belum Login</p>
+              <p className="text-xl font-black text-orange-900 mt-0.5">{strugglingSummary.freeStrugglingLogin}</p>
+              <p className="text-[10px] text-orange-700">Belum buka app</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMainTab("leads");
+                setStatusFilter("free_active");
+                setHealthFilter("zero_usage");
+              }}
+              className="text-left p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+            >
+              <p className="text-[10px] font-black uppercase text-slate-600">Free 0 RAB</p>
+              <p className="text-xl font-black text-slate-800 mt-0.5">{strugglingSummary.freeZeroUsage}</p>
+              <p className="text-[10px] text-slate-500">Perlu bimbingan awal</p>
+            </button>
+          </div>
+        </div>
+      )}
+
       {mainTab === "leads" ? (
         <>
           {/* Main Filter & Action Bar */}
@@ -1567,6 +1742,9 @@ export default function CRMPage() {
             { id: "abandoned_checkout", label: "Tertunda", count: abandonedCount },
             { id: "pending_payment", label: "Menunggu Bayar", count: pendingCount },
             { id: "won", label: "Deal / Paid", count: wonCount },
+            ...(telemetryAvailable
+              ? [{ id: "needs_attention", label: "Kesulitan Login / 0 RAB", count: needsAttentionCount }]
+              : []),
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1574,7 +1752,9 @@ export default function CRMPage() {
               className={cn(
                 "px-4 py-2 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer flex items-center gap-1.5",
                 statusFilter === tab.id
-                  ? "bg-slate-900 text-white shadow-md"
+                  ? tab.id === "needs_attention"
+                    ? "bg-rose-600 text-white shadow-md"
+                    : "bg-slate-900 text-white shadow-md"
                   : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
               )}
             >
@@ -1582,7 +1762,7 @@ export default function CRMPage() {
               <span
                 className={cn(
                   "text-[10px] px-1.5 py-0.2 rounded-full",
-                  statusFilter === tab.id ? "bg-slate-800 text-slate-200" : "bg-slate-100 text-slate-500"
+                  statusFilter === tab.id ? "bg-black/20 text-white" : "bg-slate-100 text-slate-500"
                 )}
               >
                 {tab.count}
@@ -1592,6 +1772,21 @@ export default function CRMPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {/* Health / Usage Filter */}
+          {telemetryAvailable && (
+            <select
+              value={healthFilter}
+              onChange={(e) => setHealthFilter(e.target.value as any)}
+              className="bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-black text-slate-700 shadow-sm"
+            >
+              <option value="all">Semua Aktivitas App</option>
+              <option value="needs_attention">Perlu Bantuan (Login / 0 RAB)</option>
+              <option value="struggling_login">Belum Ada Akun / Belum Login</option>
+              <option value="zero_usage">Sudah Login, 0 RAB</option>
+              <option value="active_user">Aktif Pakai App</option>
+            </select>
+          )}
+
           {/* Plan Filter */}
           <select
             value={planFilter}
@@ -1736,9 +1931,10 @@ export default function CRMPage() {
                       title={isAllSelected ? "Batalkan semua pilihan" : "Pilih semua data di tabel"}
                     />
                   </th>
+                  <th className="py-4 px-4 text-left whitespace-nowrap">TANGGAL</th>
                   <th className="py-4 px-4 text-left">PROSPEK & KONTAK</th>
                   <th className="py-4 px-4 text-left">PAKET & BUMP</th>
-                  <th className="py-4 px-4 text-left">KEAKTIFAN ESTIMATOR (3 KUOTA)</th>
+                  <th className="py-4 px-4 text-left">LOGIN & PEMAKAIAN APP</th>
                   <th className="py-4 px-4 text-left">STATUS CHECKOUT</th>
                   <th className="py-4 px-4 text-left">TOTAL & METODE</th>
                   <th className="py-4 px-4 text-left">STATUS EMAIL RESEND</th>
@@ -1754,6 +1950,12 @@ export default function CRMPage() {
                   const isFree = lead.planTier === "free" || lead.amount === 0;
                   const emailsSent = lead.emails || [];
                   const pixelInfo = getLeadPixelStage(lead);
+                  const dtInfo = formatDateTimeWib(lead.createdAt);
+                  const tel = lead.userTelemetry;
+                  const isLynk =
+                    lead.verifiedViaLynk ||
+                    lead.paymentProvider === "lynk" ||
+                    String(lead.paymentMethod || "").includes("lynk");
 
                   return (
                     <tr
@@ -1762,7 +1964,9 @@ export default function CRMPage() {
                         "transition-colors group",
                         selectedIds.has(lead.id)
                           ? "bg-emerald-50/70 hover:bg-emerald-50/90"
-                          : "hover:bg-slate-50/90"
+                          : tel?.needsAttention
+                            ? "bg-rose-50/20 hover:bg-rose-50/40"
+                            : "hover:bg-slate-50/90"
                       )}
                     >
                       <td className="py-4 px-5">
@@ -1772,6 +1976,15 @@ export default function CRMPage() {
                           onChange={() => toggleSelect(lead.id)}
                           className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
                         />
+                      </td>
+
+                      {/* Tanggal */}
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <div className="space-y-0.5">
+                          <p className="font-bold text-slate-800 text-xs">{dtInfo.date}</p>
+                          <p className="text-[11px] font-mono text-slate-500">{dtInfo.time}</p>
+                          <p className="text-[10px] text-slate-400">{formatRelativeTime(lead.createdAt)}</p>
+                        </div>
                       </td>
 
                       {/* Prospek & Kontak */}
@@ -1855,72 +2068,150 @@ export default function CRMPage() {
                         </div>
                       </td>
 
-                      {/* Keaktifan Estimator (3 Kuota) */}
+                      {/* Login & Pemakaian App */}
                       <td className="py-4 px-4">
-                        {isFree ? (
-                          <div className="space-y-1.5 min-w-[140px]">
-                            <div className="flex items-center justify-between text-[11px] font-black">
-                              <span
-                                className={cn(
-                                  (lead.estimatorActivity?.usedEstimations ?? 0) >= 3
-                                    ? "text-amber-800"
-                                    : (lead.estimatorActivity?.usedEstimations ?? 0) > 0
-                                    ? "text-blue-800"
-                                    : "text-slate-600"
-                                )}
-                              >
-                                {lead.estimatorActivity?.usedEstimations ?? 0}/3 Kuota
-                              </span>
-                              <span className="text-[10px] text-slate-400 font-bold">
-                                {(lead.estimatorActivity?.usedEstimations ?? 0) >= 3 ? "Habis" : "Aktif"}
-                              </span>
-                            </div>
-                            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                              <div
-                                className={cn(
-                                  "h-full rounded-full transition-all",
-                                  (lead.estimatorActivity?.usedEstimations ?? 0) >= 3
-                                    ? "bg-amber-500"
-                                    : (lead.estimatorActivity?.usedEstimations ?? 0) > 0
-                                    ? "bg-blue-600"
-                                    : "bg-slate-300"
-                                )}
-                                style={{
-                                  width: `${Math.min(
-                                    100,
-                                    Math.round(((lead.estimatorActivity?.usedEstimations ?? 0) / 3) * 100)
-                                  )}%`,
-                                }}
-                              />
-                            </div>
-                            <div className="flex items-center gap-1 pt-0.5">
-                              <span className="text-[9px] text-slate-400 font-bold">Ubah:</span>
-                              {[0, 1, 2, 3].map((val) => (
-                                <button
-                                  key={val}
-                                  type="button"
-                                  onClick={() => handleUpdateLeadQuota(lead.id, val)}
+                        <div className="space-y-1.5 min-w-[190px]">
+                          {tel ? (
+                            <>
+                              {/* Status Akun & Login */}
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
                                   className={cn(
-                                    "w-4 h-4 rounded text-[9px] font-black flex items-center justify-center transition-all cursor-pointer",
-                                    (lead.estimatorActivity?.usedEstimations ?? 0) === val
-                                      ? "bg-slate-900 text-white"
-                                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                    "inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full border",
+                                    !tel.existsInAuth
+                                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                                      : !tel.hasEverLoggedIn
+                                        ? "bg-orange-50 text-orange-800 border-orange-200"
+                                        : "bg-emerald-50 text-emerald-800 border-emerald-200"
                                   )}
-                                  title={`Set kuota ke ${val}/3`}
                                 >
-                                  {val}
-                                </button>
-                              ))}
+                                  <span
+                                    className={cn(
+                                      "w-1.5 h-1.5 rounded-full",
+                                      !tel.existsInAuth
+                                        ? "bg-rose-500"
+                                        : !tel.hasEverLoggedIn
+                                          ? "bg-orange-500"
+                                          : "bg-emerald-500"
+                                    )}
+                                  />
+                                  <span>
+                                    {!tel.existsInAuth
+                                      ? "Belum Ada Akun"
+                                      : !tel.hasEverLoggedIn
+                                        ? "Belum Pernah Login"
+                                        : "Sudah Login"}
+                                  </span>
+                                </span>
+                                {tel.needsAttention && (
+                                  <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-rose-600 text-white">
+                                    {tel.onboardingStatus === "logged_in_no_usage" ? "0 RAB" : "Kesulitan Login"}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Metrik Pemakaian RAB & Proyek */}
+                              <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-bold text-slate-700">
+                                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800">
+                                  {isFree ? `${tel.estimationsCount}/3 RAB` : `${tel.estimationsCount} RAB`}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                                  {tel.projectsCount} Proyek
+                                </span>
+                                {tel.sentViaWaCount > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                                    {tel.sentViaWaCount} WA
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="text-[10px] text-slate-500 font-medium">
+                                {tel.lastActiveAt
+                                  ? `Aktif ${formatRelativeTime(tel.lastActiveAt)}`
+                                  : tel.existsInAuth
+                                    ? "Akun ada, belum buka app"
+                                    : "Belum terdaftar di Supabase Auth"}
+                              </p>
+
+                              {tel.needsAttention && hasWa && (
+                                <a
+                                  href={generateHelpLoginWaLink(lead)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black transition-colors"
+                                >
+                                  <MessageCircle className="w-3 h-3" />
+                                  <span>Bantu Login (WA)</span>
+                                </a>
+                              )}
+                            </>
+                          ) : isFree ? (
+                            <div className="space-y-1.5 min-w-[140px]">
+                              <div className="flex items-center justify-between text-[11px] font-black">
+                                <span
+                                  className={cn(
+                                    (lead.estimatorActivity?.usedEstimations ?? 0) >= 3
+                                      ? "text-amber-800"
+                                      : (lead.estimatorActivity?.usedEstimations ?? 0) > 0
+                                      ? "text-blue-800"
+                                      : "text-slate-600"
+                                  )}
+                                >
+                                  {lead.estimatorActivity?.usedEstimations ?? 0}/3 Kuota
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-bold">
+                                  {(lead.estimatorActivity?.usedEstimations ?? 0) >= 3 ? "Habis" : "Aktif"}
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                  className={cn(
+                                    "h-full rounded-full transition-all",
+                                    (lead.estimatorActivity?.usedEstimations ?? 0) >= 3
+                                      ? "bg-amber-500"
+                                      : (lead.estimatorActivity?.usedEstimations ?? 0) > 0
+                                      ? "bg-blue-600"
+                                      : "bg-slate-300"
+                                  )}
+                                  style={{
+                                    width: `${Math.min(
+                                      100,
+                                      Math.round(((lead.estimatorActivity?.usedEstimations ?? 0) / 3) * 100)
+                                    )}%`,
+                                  }}
+                                />
+                              </div>
+                              <div className="flex items-center gap-1 pt-0.5">
+                                <span className="text-[9px] text-slate-400 font-bold">Ubah:</span>
+                                {[0, 1, 2, 3].map((val) => (
+                                  <button
+                                    key={val}
+                                    type="button"
+                                    onClick={() => handleUpdateLeadQuota(lead.id, val)}
+                                    className={cn(
+                                      "w-4 h-4 rounded text-[9px] font-black flex items-center justify-center transition-all cursor-pointer",
+                                      (lead.estimatorActivity?.usedEstimations ?? 0) === val
+                                        ? "bg-slate-900 text-white"
+                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                    )}
+                                    title={`Set kuota ke ${val}/3`}
+                                  >
+                                    {val}
+                                  </button>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        ) : (
-                          <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                              Unlimited (Paid)
-                            </span>
-                            <span className="text-[9px] text-slate-400 block font-semibold">Tanpa Batas Kuota</span>
-                          </div>
-                        )}
+                          ) : (
+                            <div className="space-y-0.5">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                                Unlimited (Paid)
+                              </span>
+                              <span className="text-[9px] text-slate-400 block font-semibold">
+                                Telemetry login butuh sesi admin
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </td>
 
                       {/* Status */}
@@ -1943,16 +2234,23 @@ export default function CRMPage() {
                             </select>
                             {lead.status === "won" && (
                               <span
-                                className="text-[9px] font-black px-2 py-0.5 rounded-full bg-blue-600 text-white shadow-2xs inline-flex items-center gap-0.5"
-                                title="Status pembayaran lunas di Mayar"
+                                className={cn(
+                                  "text-[9px] font-black px-2 py-0.5 rounded-full text-white shadow-2xs inline-flex items-center gap-0.5",
+                                  isLynk ? "bg-indigo-600" : "bg-blue-600"
+                                )}
+                                title={
+                                  isLynk
+                                    ? "Status pembayaran lunas via Lynk.id"
+                                    : "Status pembayaran lunas di Mayar"
+                                }
                               >
-                                Paid
+                                {isLynk ? "Paid • Lynk.id" : "Paid • Mayar"}
                               </span>
                             )}
                           </div>
 
-                          {/* Quick 1-Click Mayar Payment Verifier (Kasus Abe) */}
-                          {lead.status === "pending_payment" && (
+                          {/* Quick 1-Click Mayar Payment Verifier */}
+                          {lead.status === "pending_payment" && !isLynk && (
                             <button
                               type="button"
                               onClick={() => handleVerifyMayarSingle(lead)}
@@ -1963,6 +2261,12 @@ export default function CRMPage() {
                               <RefreshCw className={cn("w-2.5 h-2.5", verifyingLeadId === lead.id && "animate-spin text-emerald-600")} />
                               <span>{verifyingLeadId === lead.id ? "Memeriksa..." : "Cek Status Mayar"}</span>
                             </button>
+                          )}
+
+                          {lead.status === "pending_payment" && isLynk && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                              Checkout via Fallback Lynk.id
+                            </span>
                           )}
 
                           {lead.checkoutStep && (
@@ -1993,8 +2297,21 @@ export default function CRMPage() {
                           <span className="font-black text-slate-900 text-sm block">
                             {isFree ? "Rp 0 (Free)" : formatCurrency(lead.amount || 99000)}
                           </span>
-                          <span className="text-[10px] font-bold uppercase text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                            {isFree ? "GRATIS" : lead.paymentMethod || "QRIS"}
+                          <span
+                            className={cn(
+                              "text-[10px] font-bold uppercase px-2 py-0.5 rounded inline-block",
+                              isFree
+                                ? "text-emerald-700 bg-emerald-50"
+                                : isLynk
+                                  ? "text-indigo-700 bg-indigo-50 border border-indigo-200"
+                                  : "text-slate-600 bg-slate-100"
+                            )}
+                          >
+                            {isFree
+                              ? "GRATIS"
+                              : isLynk
+                                ? "LYNK.ID"
+                                : lead.paymentMethod || "MAYAR"}
                           </span>
                         </div>
                       </td>
@@ -2116,7 +2433,7 @@ export default function CRMPage() {
 
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="py-12 text-center text-slate-400 font-medium">
+                    <td colSpan={11} className="py-12 text-center text-slate-400 font-medium">
                       Belum ada data lead yang cocok dengan filter.
                     </td>
                   </tr>
@@ -2172,8 +2489,30 @@ export default function CRMPage() {
 
                         <div>
                           <p className="font-black text-slate-900 text-base leading-tight">{lead.name}</p>
+                          <p className="text-[10px] font-semibold text-slate-400 mt-0.5">
+                            {formatDateTimeWib(lead.createdAt).full}
+                          </p>
                           <p className="text-xs font-bold text-emerald-700 mt-0.5">{lead.phone || "-"}</p>
                           {lead.email && <p className="text-[11px] text-slate-400 truncate">{lead.email}</p>}
+                          {lead.userTelemetry && (
+                            <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                              <span
+                                className={cn(
+                                  "text-[10px] font-black px-2 py-0.5 rounded-full border",
+                                  lead.userTelemetry.needsAttention
+                                    ? "bg-rose-50 text-rose-700 border-rose-200"
+                                    : lead.userTelemetry.hasEverLoggedIn
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      : "bg-slate-100 text-slate-600 border-slate-200"
+                                )}
+                              >
+                                {lead.userTelemetry.onboardingLabel}
+                              </span>
+                              <span className="text-[10px] font-bold text-slate-600">
+                                {lead.userTelemetry.estimationsCount} RAB • {lead.userTelemetry.projectsCount} Proyek
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         {/* Status Email Resend Badge */}

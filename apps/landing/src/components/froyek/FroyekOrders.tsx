@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authedFetch } from "@/lib/auth/authedFetch";
+import { formatDateTimeWib } from "@/lib/utils/format";
 
 interface Lead {
   id?: string;
@@ -24,7 +25,7 @@ export function FroyekOrders() {
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    void authedFetch("/api/crm/lead?limit=200", { cache: "no-store" })
+    void authedFetch("/api/crm/lead?limit=2000", { cache: "no-store" })
       .then((res) => res.json())
       .then((json) => {
         if (!json?.ok || !Array.isArray(json.leads)) {
@@ -87,6 +88,7 @@ export function FroyekOrders() {
         <table className="w-full text-left text-sm text-slate-800 dark:text-slate-200">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
+              <th className="p-3">Tanggal</th>
               <th className="p-3">Email</th>
               <th className="p-3">Status</th>
               <th className="p-3">Paket</th>
@@ -94,11 +96,14 @@ export function FroyekOrders() {
             </tr>
           </thead>
           <tbody>
-            {leads.slice(0, 50).map((lead, idx) => (
+            {leads.map((lead, idx) => (
               <tr
                 key={lead.id || `${lead.email || "lead"}-${lead.createdAt || lead.created_at || idx}`}
                 className="border-b border-slate-100 dark:border-slate-800/70 last:border-b-0"
               >
+                <td className="p-3 whitespace-nowrap text-xs text-slate-500">
+                  {formatDateTimeWib(lead.createdAt || lead.created_at).full}
+                </td>
                 <td className="p-3 break-all">{lead.email || "-"}</td>
                 <td className="p-3">{lead.status}</td>
                 <td className="p-3">{lead.planTier || lead.product_title}</td>

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { runWithSupabaseFallback } from "@/lib/supabase/server";
 import {
   getActiveMayarApiKey,
   getActiveMayarApiUrl,
@@ -181,13 +183,26 @@ export async function POST(req: NextRequest) {
 
     // URLs Fallback Cadangan Resmi
     const lynkUrls = defaultContent.pricing.lynkCheckoutUrls || {};
-    const fallbackLynkUrl = froyekMeta
+    const rawFallbackLynkUrl = froyekMeta
       ? froyekMeta.lynkUrl
       : product === "pro" || (product === "standard" && bumpTaken)
         ? lynkUrls.estimator_pro || "http://lynk.id/asfin-ai/qynky6065k37/checkout"
         : lynkUrls.estimator_standard || "http://lynk.id/asfin-ai/16w36xe7z3v1/checkout";
 
-    const waFallbackUrl = `https://wa.me/6281234567890?text=${encodeURIComponent(
+    let fallbackLynkUrl = rawFallbackLynkUrl;
+    if (rawFallbackLynkUrl) {
+      try {
+        const u = new URL(rawFallbackLynkUrl);
+        if (email?.trim()) u.searchParams.set("customer_email", email.trim().toLowerCase());
+        if (lynkProductKey) u.searchParams.set("product", lynkProductKey);
+        if (numericAmount > 0) u.searchParams.set("amount", String(numericAmount));
+        fallbackLynkUrl = u.toString();
+      } catch {
+        fallbackLynkUrl = rawFallbackLynkUrl;
+      }
+    }
+
+    const waFallbackUrl = `https://wa.me/6282112345163?text=${encodeURIComponent(
       `Halo Tim Froyek, saya ingin konfirmasi pesanan Estimator ${product.toUpperCase()} seharga Rp ${numericAmount.toLocaleString("id-ID")} atas nama ${customerName.trim()} (${formattedMobile}). Mohon instruksi pembayaran & aktivasi.`
     )}`;
 
@@ -197,39 +212,38 @@ export async function POST(req: NextRequest) {
     // Helper untuk menyimpan pesanan fallback ke CRM orders agar admin tetap punya data
     const saveFallbackLeadToDatabase = async () => {
       try {
-        const supabase = getSupabaseClient();
-        if (supabase) {
-          const fallbackId = `fb_${Date.now()}`;
-          await supabase.from("orders").insert([
-            {
-              id: fallbackId,
-              email: email.trim().toLowerCase(),
-              full_name: customerName.trim(),
-              phone: formattedMobile,
-              product_title: froyekMeta
-                ? `froyek ${froyekMeta.planId}`
-                : `Froyek Estimator ${product.toUpperCase()} (Fallback Lynk)`,
-              grand_total: numericAmount,
-              status: "pending_payment",
-              raw_payload: {
-                name: customerName.trim(),
-                email: email.trim().toLowerCase(),
-                phone: formattedMobile,
-                amount: numericAmount,
-                planTier: product,
-                bumpTaken,
-                paymentMethod: "fallback_lynk",
-                checkoutStep: 5,
-                redirectUrl: fallbackLynkUrl,
-                status: "pending_payment",
-                isFallback: true,
-                brand: froyekMeta ? "froyek" : "estimator",
-                froyekPlan: froyekMeta?.planId,
-                createdAt: new Date().toISOString(),
-              },
-            },
-          ]);
-        }
+        const fallbackId = randomUUID();
+        const orderRow = {
+          id: fallbackId,
+          email: email.trim().toLowerCase(),
+          full_name: customerName.trim(),
+          phone: formattedMobile,
+          product_title: froyekMeta
+            ? `froyek ${froyekMeta.planId}`
+            : `Froyek Estimator ${product.toUpperCase()} (Fallback Lynk)`,
+          grand_total: numericAmount,
+          status: "pending_payment",
+          raw_payload: {
+            id: fallbackId,
+            sessionId: fallbackId,
+            name: customerName.trim(),
+            email: email.trim().toLowerCase(),
+            phone: formattedMobile,
+            amount: numericAmount,
+            planTier: product,
+            bumpTaken,
+            paymentMethod: "fallback_lynk",
+            paymentProvider: "lynk",
+            checkoutStep: 5,
+            redirectUrl: fallbackLynkUrl,
+            status: "pending_payment",
+            isFallback: true,
+            brand: froyekMeta ? "froyek" : "estimator",
+            froyekPlan: froyekMeta?.planId,
+            createdAt: new Date().toISOString(),
+          },
+        };
+        await runWithSupabaseFallback(null, (sb) => sb.from("orders").insert([orderRow]));
       } catch (err) {
         console.warn("Could not save fallback order to Supabase:", err);
       }

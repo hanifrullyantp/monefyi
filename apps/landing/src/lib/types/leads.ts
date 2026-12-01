@@ -52,6 +52,39 @@ export interface EstimatorUserActivity {
   activityLevel: "not_started" | "trying" | "quota_exhausted";
 }
 
+export type OnboardingHealthStatus =
+  | "struggling_no_account"
+  | "struggling_never_logged_in"
+  | "logged_in_no_usage"
+  | "active_user"
+  | "free_quota_exhausted"
+  | "unpaid";
+
+export interface LeadUserTelemetry {
+  existsInAuth: boolean;
+  hasEverLoggedIn: boolean;
+  emailConfirmed?: boolean;
+  lastSignInAt?: string | null;
+  lastActiveAt?: string | null;
+  authCreatedAt?: string | null;
+  orgName?: string | null;
+  orgPlanType?: string | null;
+  subTier?: string | null;
+  subVariant?: string | null;
+  subProvider?: string | null;
+  subStatus?: string | null;
+  estimationsCount: number;
+  projectsCount: number;
+  sentViaWaCount: number;
+  acceptedCount: number;
+  totalEstValue: number;
+  lastEstAt?: string | null;
+  teamMembersCount: number;
+  onboardingStatus: OnboardingHealthStatus;
+  onboardingLabel: string;
+  needsAttention: boolean;
+}
+
 export interface Lead {
   id: string;
   name: string;
@@ -82,10 +115,16 @@ export interface Lead {
   productId?: string;
   paymentName?: string;
   verifiedViaMayar?: boolean;
+  verifiedViaLynk?: boolean;
+  paymentProvider?: "mayar" | "lynk" | "free" | "manual" | string;
+  lynkRef?: string | null;
+  lynkStatus?: string | null;
   // Resend Email Logs
   emails?: LeadEmailLog[];
   // Estimator in-app usage activity
   estimatorActivity?: EstimatorUserActivity;
+  // Telemetry login auth, organisasi, RAB & proyek
+  userTelemetry?: LeadUserTelemetry | null;
 }
 
 export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
