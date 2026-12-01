@@ -1,0 +1,94 @@
+# phase-1-proof-legacy.log
+# Temporary checkout: rules.ts & solver.ts from 3e6589e3 (pre-Fase-1, + alias generateLayoutsLegacy=generateLayouts), all UI/SVG/context/derived/schema files kept at Fase 1 (HEAD)
+
+> react-vite-tailwind@0.0.0 build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+
+./assets/inter-latin.woff2 referenced in ./assets/inter-latin.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+../../../../../../Documents/GitHub/monefyi/modul-rab-arena/node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "../../../../../../Documents/GitHub/monefyi/modul-rab-arena/node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+../../../../../../Documents/GitHub/monefyi/modul-rab-arena/node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "../../../../../../Documents/GitHub/monefyi/modul-rab-arena/node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 2345 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-B48uS6Nf.js
+[plugin vite:singlefile] Inlining: style-Co2PxUag.css
+computing gzip size...
+dist/index.html  1,585.33 kB │ gzip: 449.11 kB
+✓ built in 59.42s
+{
+  "baselineDir": "/Users/user/.gemini/antigravity/worktrees/c9c00e77-b5a4-48b8-b501-d03143c5b7b0/subagent-Fase-1-Closure-Worker-self-3ea7544d/docs/audit/screens/baseline-nontarget",
+  "totalDiff": 0,
+  "results": [
+    {
+      "key": "workspace-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 1174,
+      "masks": 2
+    },
+    {
+      "key": "project-3d-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 5185,
+      "masks": 2
+    },
+    {
+      "key": "project-denah-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 5185,
+      "masks": 1
+    },
+    {
+      "key": "layout-editor-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 1621,
+      "masks": 4
+    },
+    {
+      "key": "workspace-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 2326,
+      "masks": 2
+    },
+    {
+      "key": "project-3d-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 6005,
+      "masks": 2
+    },
+    {
+      "key": "project-denah-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 5950,
+      "masks": 1
+    },
+    {
+      "key": "layout-editor-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 2802,
+      "masks": 4
+    }
+  ]
+}
+EXIT_CODE=0
