@@ -1,7 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { LayoutAlternative, LayoutBrief, Room } from "../src/data/types";
-import { generateLayouts } from "../src/geometry/solver";
+import { generateLayouts, generateLayoutsLegacy } from "../src/geometry/solver";
+import { assessFeasibility } from "../src/architecture/feasibility";
 import { boundingBox, centroid, polygonArea } from "../src/geometry/polygon";
 import { evaluateLayout, type EvaluationResult, type HardViolationCode } from "../src/architecture/evaluate";
 
@@ -92,9 +93,6 @@ function renderAlternativeSvg(alt: LayoutAlternative, brief: LayoutBrief, evalRe
 
 async function main() {
   const { gen, outDir } = parseArgs(process.argv.slice(2));
-  if (gen === "new") {
-    throw new Error("Generator 'new' belum tersedia di Fase 0 (akan diimplementasikan di Fase 1).");
-  }
 
   const svgDir = path.join(outDir, "svg");
   const svgSampleDir = path.join(outDir, "svg-sample");
@@ -129,6 +127,10 @@ async function main() {
   const briefsWithViolationByCode: Record<HardViolationCode, number> = { ...violationsByCode };
 
   let passCount = 0;
+  let feasibleCount = 0;
+  let feasiblePassCount = 0;
+  let infeasibleCount = 0;
+  let infeasiblePassCount = 0;
   let permenkesKmCount = 0;
   let solverScoreSum = 0;
   let circRatioSum = 0;
@@ -157,11 +159,19 @@ async function main() {
                 roadDirection: roadBearing,
                 seed,
               };
-              const alts = generateLayouts(brief, 3);
+              const feasibility = assessFeasibility(brief);
+              const alts = gen === "legacy" ? generateLayoutsLegacy(brief, 3) : generateLayouts(brief, 3);
               const best = alts[0];
               const evalRes = evaluateLayout(best, brief);
               const key = `a${area}-f${floors}-kt${bedrooms}-km${bathrooms}-r${roadBearing}-s${seed}`;
 
+              if (feasibility.feasible) {
+                feasibleCount++;
+                if (evalRes.passedHard) feasiblePassCount++;
+              } else {
+                infeasibleCount++;
+                if (evalRes.passedHard) infeasiblePassCount++;
+              }
               if (evalRes.passedHard) passCount++;
               if (evalRes.metrics.permenkesKmCompliant) permenkesKmCount++;
               solverScoreSum += best.score.total;
@@ -223,13 +233,23 @@ async function main() {
   const summary = {
     generator: gen,
     generatedAt: new Date().toISOString(),
-    notes: [
-      "Generator legacy belum membaca roadBearing (roadDirection); hasil 0/90/180/270 identik per seed.",
-      "Generator legacy tidak menyimpan openings eksplisit sehingga graf pintu memakai inferensi optimistis (tepi bersama >= 0.90 m).",
-    ],
+    notes:
+      gen === "legacy"
+        ? [
+            "Generator legacy belum membaca roadBearing (roadDirection); hasil 0/90/180/270 identik per seed.",
+            "Generator legacy tidak menyimpan openings eksplisit sehingga graf pintu memakai inferensi optimistis (tepi bersama >= 0.90 m).",
+          ]
+        : [
+            "Generator baru (Fase 1A+1B) menilai kelayakan fisik, membaca roadBearing, dan menyertakan openings eksplisit.",
+          ],
     totalBriefs,
     sampleSvgCount: sampleCount,
     elapsedMs,
+    feasibleBriefs: feasibleCount,
+    feasiblePassedHard: feasiblePassCount,
+    feasiblePassRatePercent: feasibleCount > 0 ? round2((feasiblePassCount / feasibleCount) * 100) : 0,
+    infeasibleBriefs: infeasibleCount,
+    infeasiblePassedHard: infeasiblePassCount,
     hardPassCount: passCount,
     hardPassRatePercent: round2((passCount / totalBriefs) * 100),
     permenkesKmPassRatePercent: round2((permenkesKmCount / totalBriefs) * 100),

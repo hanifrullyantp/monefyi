@@ -1081,7 +1081,18 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                   <div className="mt-2 flex flex-wrap gap-1 text-[10px]">
                     <Badge tone="neutral">{alt.rooms.length} Ruang</Badge>
                     <Badge tone="neutral">{numberId(alt.area, 1)} m²</Badge>
+                    {alt.feasible === false && <Badge tone="amber">Luas Padat</Badge>}
                   </div>
+                  {alt.architectNotes && alt.architectNotes.length > 0 && (
+                    <p className="mt-2 line-clamp-3 text-[10.5px] leading-snug text-muted">
+                      {alt.architectNotes[0]}
+                    </p>
+                  )}
+                  {alt.feasible === false && alt.feasibilityReasons && alt.feasibilityReasons.length > 0 && (
+                    <p className="mt-1 line-clamp-2 text-[10px] font-medium leading-snug text-amber-700">
+                      {alt.feasibilityReasons[0]}
+                    </p>
+                  )}
                 </button>
               ))}
             </div>

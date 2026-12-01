@@ -135,6 +135,20 @@ export interface LayoutScore {
   notes: string[];
 }
 
+export interface LayoutOpening {
+  id?: string;
+  kind: "pintu" | "jendela" | "kaca_mati" | "door" | "window" | string;
+  level?: number;
+  roomIds?: string[];
+  roomA?: string;
+  roomB?: string;
+  toExterior?: boolean;
+  isEntry?: boolean;
+  width?: number;
+  a?: Pt;
+  b?: Pt;
+}
+
 export interface LayoutAlternative {
   id: string;
   typology: LayoutTypology;
@@ -144,6 +158,11 @@ export interface LayoutAlternative {
   score: LayoutScore;
   seed: number;
   area: number;
+  architectNotes?: string[];
+  feasible?: boolean;
+  feasibilityReasons?: string[];
+  roadBearing?: number;
+  openings?: LayoutOpening[];
 }
 
 export interface LayoutIssue {
