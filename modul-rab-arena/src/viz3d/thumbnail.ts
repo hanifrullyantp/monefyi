@@ -29,7 +29,7 @@ export function thumbnailKey(
   spec?: SpecState,
   quality?: QualityInput,
 ) {
-  const q = normalizeQuality(quality ?? "sedang");
+  const q = normalizeQuality(quality ?? "auto");
   const s = JSON.stringify([
     model.levels,
     model.rooms,
@@ -107,7 +107,7 @@ export function renderThumbnail(
   const width = opts.width ?? 840;
   const height = opts.height ?? 400;
   const preset = opts.preset ?? "isometrik";
-  const quality = normalizeQuality(opts.quality ?? "sedang");
+  const quality = normalizeQuality(opts.quality ?? "auto");
   const key = `${thumbnailKey(model, facade, spec, quality)}-${width}x${height}-${preset}-${opts.exploded ? 1 : 0}-${opts.cutaway ? 1 : 0}`;
 
   if (!opts.bypassCache) {
@@ -121,12 +121,13 @@ export function renderThumbnail(
         const r = getRenderer(width, height, quality);
         if (!r) return resolve(null);
 
-        const envTexture = acquireSharedEnvironment(r);
+        const resolvedQ = normalizeQuality(opts.quality ?? "auto", r.capabilities, r.getContext());
+        const envTexture = resolvedQ !== "rendah" ? acquireSharedEnvironment(r) : null;
         const built = createHouseScene({
           model,
           facade,
           spec,
-          quality,
+          quality: resolvedQ,
           size: { width, height },
           preset,
           exploded: opts.exploded,
@@ -139,13 +140,13 @@ export function renderThumbnail(
           r.render(built.scene, built.camera);
           const url = r.domElement.toDataURL("image/png");
           if (!opts.bypassCache) cache.set(key, url);
-          updateDebug3dStats(r, { rendered: true, quality });
+          updateDebug3dStats(r, { rendered: true, quality: resolvedQ });
           resolve(url);
         } catch {
           resolve(null);
         } finally {
           built.dispose();
-          updateDebug3dStats(r, { disposed: true, quality });
+          updateDebug3dStats(r, { disposed: true, quality: resolvedQ });
         }
       }),
   );

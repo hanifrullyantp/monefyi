@@ -73,8 +73,8 @@ const FOV_DEG = 35;
 /** Konfigurasi renderer seragam antara House3D interaktif dan thumbnail offscreen. */
 export function configureStudioRenderer(renderer: THREE.WebGLRenderer, quality: SceneQuality) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMapping = quality === "rendah" ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = quality === "rendah" ? 1.0 : 1.08;
   renderer.shadowMap.enabled = quality !== "rendah";
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x000000, 0);
@@ -212,7 +212,7 @@ export function createHouseScene(opts: CreateHouseSceneOptions): HouseSceneResul
     envTexture,
   } = opts;
 
-  const quality = normalizeQuality(opts.quality, renderer?.capabilities);
+  const quality = normalizeQuality(opts.quality, renderer?.capabilities, renderer?.getContext());
   const shadows = quality !== "rendah";
   const aspect = Math.max(0.2, size.width / Math.max(1, size.height));
 
@@ -240,27 +240,29 @@ export function createHouseScene(opts: CreateHouseSceneOptions): HouseSceneResul
   const scene = new THREE.Scene();
   scene.add(built.group);
 
-  // Environment map prosedural (RoomEnvironment + PMREMGenerator, tanpa file HDR eksternal)
+  // Environment map prosedural (skip di preset rendah demi FPS maksimum di software/low-end GPU)
   let ownedEnvRT: THREE.WebGLRenderTarget | null = null;
-  if (envTexture) {
-    scene.environment = envTexture;
-    scene.environmentIntensity = quality === "rendah" ? 0.45 : 0.65;
-  } else if (renderer) {
-    try {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envScene = new RoomEnvironment();
-      ownedEnvRT = pmrem.fromScene(envScene, 0.04);
-      envScene.dispose();
-      pmrem.dispose();
-      scene.environment = ownedEnvRT.texture;
-      scene.environmentIntensity = quality === "rendah" ? 0.45 : 0.65;
-    } catch {
-      ownedEnvRT = null;
+  if (quality !== "rendah") {
+    if (envTexture) {
+      scene.environment = envTexture;
+      scene.environmentIntensity = 0.65;
+    } else if (renderer) {
+      try {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const envScene = new RoomEnvironment();
+        ownedEnvRT = pmrem.fromScene(envScene, 0.04);
+        envScene.dispose();
+        pmrem.dispose();
+        scene.environment = ownedEnvRT.texture;
+        scene.environmentIntensity = 0.65;
+      } catch {
+        ownedEnvRT = null;
+      }
     }
   }
 
   // Pencahayaan identik untuk House3D & thumbnail
-  const hemi = new THREE.HemisphereLight("#FBFFFD", "#859D8E", 1.28);
+  const hemi = new THREE.HemisphereLight("#FBFFFD", "#859D8E", quality === "rendah" ? 1.85 : 1.28);
   scene.add(hemi);
 
   const sun = new THREE.DirectionalLight("#FFF5E0", 2.15);

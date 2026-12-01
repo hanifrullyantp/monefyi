@@ -14,6 +14,7 @@ import {
   type CameraPreset,
   type HouseSceneResult,
   type QualityInput,
+  type SceneQuality,
 } from "./scene/createHouseScene";
 import { isometricSvg } from "../geometry/svg";
 import { cn } from "../utils/cn";
@@ -78,7 +79,9 @@ export function House3D({
   onWarnRef.current = onWarnings;
 
   const effectiveCutaway = cutaway ?? internalCutaway;
-  const resolvedQuality = useMemo(() => normalizeQuality(quality), [quality]);
+  const baseQuality = useMemo(() => normalizeQuality(quality), [quality]);
+  const [capsQuality, setCapsQuality] = useState<{ forInput: QualityInput; value: SceneQuality } | null>(null);
+  const resolvedQuality = capsQuality && capsQuality.forInput === quality ? capsQuality.value : baseQuality;
 
   const geoKey = useMemo(
     () =>
@@ -122,10 +125,11 @@ export function House3D({
     const container = containerRef.current;
     if (!container) return;
 
+    const initialQuality = normalizeQuality(quality);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: resolvedQuality !== "rendah",
+        antialias: initialQuality !== "rendah",
         alpha: true,
         preserveDrawingBuffer: true,
         powerPreference: "high-performance",
@@ -135,7 +139,8 @@ export function House3D({
       return;
     }
 
-    const q = normalizeQuality(quality, renderer.capabilities);
+    const q = normalizeQuality(quality, renderer.capabilities, renderer.getContext());
+    setCapsQuality({ forInput: quality, value: q });
     const dprCap = q === "rendah" ? 1 : q === "tinggi" ? 2 : 1.5;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     const initW = Math.max(1, container.clientWidth);
@@ -149,7 +154,7 @@ export function House3D({
     renderer.domElement.setAttribute("aria-label", "Model 3D rumah. Seret untuk memutar, cubit atau scroll untuk zoom.");
     rendererRef.current = renderer;
 
-    envTexRef.current = acquireSharedEnvironment(renderer);
+    envTexRef.current = q !== "rendah" ? acquireSharedEnvironment(renderer) : null;
 
     const camera = new THREE.PerspectiveCamera(35, Math.max(0.2, initW / initH), 0.1, 240);
     cameraRef.current = camera;
@@ -165,22 +170,26 @@ export function House3D({
     controlsRef.current = controls;
 
     // V-05: Render loop on-demand sejati — benar-benar berhenti menjadwalkan rAF saat idle
+    // dan mencegah duplikasi rAF saat OrbitControls memicu "change" di dalam controls.update().
+    let inTick = false;
     const tick = () => {
       frameRef.current = null;
       const bundle = sceneBundleRef.current;
       if (!bundle || (!dirtyRef.current && !interactingRef.current)) return;
+      inTick = true;
       dirtyRef.current = false;
       const moved = controls.update();
       renderer.render(bundle.scene, camera);
       updateDebug3dStats(renderer, { rendered: true, quality: q });
-      if (moved || interactingRef.current || dirtyRef.current) {
+      inTick = false;
+      if ((moved || interactingRef.current || dirtyRef.current) && frameRef.current === null) {
         frameRef.current = requestAnimationFrame(tick);
       }
     };
 
     const requestRender = () => {
       dirtyRef.current = true;
-      if (frameRef.current === null) {
+      if (!inTick && frameRef.current === null) {
         frameRef.current = requestAnimationFrame(tick);
       }
     };
@@ -275,7 +284,7 @@ export function House3D({
       rendererRef.current = null;
       mountedGeoRef.current = null;
     };
-  }, [quality, resolvedQuality]);
+  }, [quality]);
 
   // Bangun scene lewat pipeline terpadu saat model/spec/facade/cutaway/exploded berubah
   useEffect(() => {

@@ -13,7 +13,12 @@ import {
   type Polygon,
   type Pt,
 } from "../geometry/polygon";
-import { createHouseMaterials, type HouseMaterials, type SceneQuality } from "./scene/materials";
+import {
+  createHouseMaterials,
+  resolveHousePalette,
+  type HouseMaterials,
+  type SceneQuality,
+} from "./scene/materials";
 
 export type PartKind =
   | "wall"
@@ -302,7 +307,7 @@ export interface MeshPalette {
 }
 
 export function paletteFromSpec(facade: FacadeSpec | undefined, spec: SpecState | undefined): MeshPalette {
-  return createHouseMaterials({ facade, spec, quality: "rendah" }).palette;
+  return resolveHousePalette(facade, spec);
 }
 
 export interface BuildOptions {
@@ -468,19 +473,30 @@ export function buildHouse(
       });
     }
 
-    // Dinding + Bukaan (V-01)
+    // Dinding + Bukaan (V-01): gabungkan geometri statis per material per lantai untuk mengurangi draw calls
     const walls = deriveWalls(model, rooms, li, base + SLAB_T, facade);
+    const levelWallBuckets: WallGeoBuckets = {
+      outerWallGeos: [],
+      innerWallGeos: [],
+      outerWallArea: 0,
+      innerWallArea: 0,
+      doorFrameGeos: [],
+      windowFrameGeos: [],
+      doorGeos: [],
+      doorGlassGeos: [],
+      glassGeos: [],
+      sillGeos: [],
+    };
     for (const seg of walls) {
       buildWall(
         { ...seg, height: effectiveWallH },
-        seg.interior ? mats.innerWall : mats.wall,
         seg.interior ? INNER_T : WALL_T,
-        mats,
-        addHouse,
-        centerOffset,
         cutaway,
+        centerOffset,
+        levelWallBuckets,
       );
     }
+    flushWallBuckets(levelWallBuckets, mats, addHouse);
 
     // Tangga nyata pada posisi ruang `tangga` (V-02)
     if (li < model.floors - 1) {
@@ -690,15 +706,57 @@ function buildStaircase(
   if (mergedBase) addHouse(mergedBase, mats.concrete, "stair");
 }
 
-/** Dinding dengan lubang bukaan (pier, sill, header di-merge per segmen) + kusen, daun, kaca reflektif. */
+interface WallGeoBuckets {
+  outerWallGeos: THREE.BufferGeometry[];
+  innerWallGeos: THREE.BufferGeometry[];
+  outerWallArea: number;
+  innerWallArea: number;
+  doorFrameGeos: THREE.BufferGeometry[];
+  windowFrameGeos: THREE.BufferGeometry[];
+  doorGeos: THREE.BufferGeometry[];
+  doorGlassGeos: THREE.BufferGeometry[];
+  glassGeos: THREE.BufferGeometry[];
+  sillGeos: THREE.BufferGeometry[];
+}
+
+function flushWallBuckets(b: WallGeoBuckets, mats: HouseMaterials, addHouse: AddHouseFn) {
+  const mergedOuter = safeMerge(b.outerWallGeos);
+  if (mergedOuter) {
+    addHouse(mergedOuter, mats.wall, "wall", {
+      kind: "wall",
+      name: "Dinding luar",
+      area: Math.round(b.outerWallArea * 10) / 10,
+    });
+  }
+  const mergedInner = safeMerge(b.innerWallGeos);
+  if (mergedInner) {
+    addHouse(mergedInner, mats.innerWall, "wall", {
+      kind: "wall",
+      name: "Dinding dalam",
+      area: Math.round(b.innerWallArea * 10) / 10,
+    });
+  }
+  const mergedDoorFrames = safeMerge(b.doorFrameGeos);
+  if (mergedDoorFrames) addHouse(mergedDoorFrames, mats.frame, "door");
+  const mergedWindowFrames = safeMerge(b.windowFrameGeos);
+  if (mergedWindowFrames) addHouse(mergedWindowFrames, mats.frame, "window");
+  const mergedDoors = safeMerge(b.doorGeos);
+  if (mergedDoors) addHouse(mergedDoors, mats.doorLeaf, "door");
+  const mergedDoorGlass = safeMerge(b.doorGlassGeos);
+  if (mergedDoorGlass) addHouse(mergedDoorGlass, mats.glass, "door");
+  const mergedGlass = safeMerge(b.glassGeos);
+  if (mergedGlass) addHouse(mergedGlass, mats.glass, "window");
+  const mergedSills = safeMerge(b.sillGeos);
+  if (mergedSills) addHouse(mergedSills, mats.sill, "window");
+}
+
+/** Dinding dengan lubang bukaan (pier, sill, header) + kusen, daun, kaca reflektif ke bucket per lantai. */
 function buildWall(
   seg: WallSegment,
-  material: THREE.Material,
   thickness: number,
-  mats: HouseMaterials,
-  addHouse: AddHouseFn,
-  offset: { x: number; z: number },
   cutaway: boolean,
+  offset: { x: number; z: number },
+  buckets: WallGeoBuckets,
 ) {
   const dx = seg.b.x - seg.a.x;
   const dy = seg.b.y - seg.a.y;
@@ -717,18 +775,12 @@ function buildWall(
   const box = (w: number, h: number, t: number) =>
     new THREE.BoxGeometry(Math.max(0.01, w), Math.max(0.01, h), Math.max(0.01, t));
 
-  const wallGeos: THREE.BufferGeometry[] = [];
-  const doorFrameGeos: THREE.BufferGeometry[] = [];
-  const windowFrameGeos: THREE.BufferGeometry[] = [];
-  const doorGeos: THREE.BufferGeometry[] = [];
-  const doorGlassGeos: THREE.BufferGeometry[] = [];
-  const glassGeos: THREE.BufferGeometry[] = [];
-  const sillGeos: THREE.BufferGeometry[] = [];
+  const wallGeos = seg.interior ? buckets.innerWallGeos : buckets.outerWallGeos;
+  const { doorFrameGeos, windowFrameGeos, doorGeos, doorGlassGeos, glassGeos, sillGeos } = buckets;
 
   const sorted = [...seg.openings].sort((a, b) => a.t - b.t);
   let cursor = 0;
   let totalWallArea = 0;
-  const partName = seg.interior ? "Dinding dalam" : "Dinding luar";
 
   for (const op of sorted) {
     const centerAlong = op.t * len;
@@ -816,26 +868,8 @@ function buildWall(
     totalWallArea += w * seg.height;
   }
 
-  const mergedWall = safeMerge(wallGeos);
-  if (mergedWall) {
-    addHouse(mergedWall, material, "wall", {
-      kind: "wall",
-      name: partName,
-      area: Math.round(totalWallArea * 10) / 10,
-    });
-  }
-  const mergedDoorFrames = safeMerge(doorFrameGeos);
-  if (mergedDoorFrames) addHouse(mergedDoorFrames, mats.frame, "door");
-  const mergedWindowFrames = safeMerge(windowFrameGeos);
-  if (mergedWindowFrames) addHouse(mergedWindowFrames, mats.frame, "window");
-  const mergedDoors = safeMerge(doorGeos);
-  if (mergedDoors) addHouse(mergedDoors, mats.doorLeaf, "door");
-  const mergedDoorGlass = safeMerge(doorGlassGeos);
-  if (mergedDoorGlass) addHouse(mergedDoorGlass, mats.glass, "door");
-  const mergedGlass = safeMerge(glassGeos);
-  if (mergedGlass) addHouse(mergedGlass, mats.glass, "window");
-  const mergedSills = safeMerge(sillGeos);
-  if (mergedSills) addHouse(mergedSills, mats.sill, "window");
+  if (seg.interior) buckets.innerWallArea += totalWallArea;
+  else buckets.outerWallArea += totalWallArea;
 }
 
 function buildRoof(
@@ -1404,25 +1438,35 @@ function buildScenery(
     const g = baseIco.clone();
     g.scale(rx, ry, rz);
     g.translate(x, y, z);
-    leafBuckets[matIdx % leafBuckets.length].push(g);
+    const bucketIdx = quality === "rendah" ? 0 : matIdx % leafBuckets.length;
+    leafBuckets[bucketIdx].push(g);
   };
 
+  const trunkSegs = quality === "rendah" ? 5 : 7;
   const addTree = (x: number, z: number, h: number, crown: number) => {
-    const trunk = new THREE.CylinderGeometry(0.055, 0.1, h * 0.7, 7);
+    const trunk = new THREE.CylinderGeometry(0.055, 0.1, h * 0.7, trunkSegs);
     trunk.translate(x, h * 0.35 - 0.08, z);
     trunkGeos.push(trunk);
 
-    const branch = new THREE.CylinderGeometry(0.03, 0.06, h * 0.35, 6);
-    branch.rotateZ(-0.28);
-    branch.translate(x + 0.14, h * 0.54 - 0.08, z);
-    trunkGeos.push(branch);
+    if (quality !== "rendah") {
+      const branch = new THREE.CylinderGeometry(0.03, 0.06, h * 0.35, 6);
+      branch.rotateZ(-0.28);
+      branch.translate(x + 0.14, h * 0.54 - 0.08, z);
+      trunkGeos.push(branch);
+    }
 
-    const clusters: [number, number, number, number][] = [
-      [-0.32, -0.02, 0.12, 0.88],
-      [0.38, 0.02, 0.04, 0.78],
-      [-0.06, 0.4, -0.16, 0.82],
-      [0.08, 0.14, 0.34, 0.72],
-    ];
+    const clusters: [number, number, number, number][] =
+      quality === "rendah"
+        ? [
+            [-0.18, 0.04, 0.06, 0.96],
+            [0.24, 0.12, -0.08, 0.86],
+          ]
+        : [
+            [-0.32, -0.02, 0.12, 0.88],
+            [0.38, 0.02, 0.04, 0.78],
+            [-0.06, 0.4, -0.16, 0.82],
+            [0.08, 0.14, 0.34, 0.72],
+          ];
     clusters.forEach(([dx, dy, dz, r], i) => {
       addFoliage(x + dx * crown, h * 0.7 + dy * crown, z + dz * crown, r * crown, r * crown * 1.08, r * crown, i);
     });

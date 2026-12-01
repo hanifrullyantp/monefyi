@@ -101,7 +101,9 @@ export function ModelViewer({
   const [level, setLevel] = useState(0);
   const [exploded, setExploded] = useState(false);
   const [preset, setPreset] = useState<CameraPreset>("isometrik");
-  const [quality, setQuality] = useState<"hemat" | "standar" | "tinggi">("standar");
+  const [userQuality, setUserQuality] = useState<"hemat" | "standar" | "tinggi" | null>(null);
+  const displayQuality = userQuality ?? "standar";
+  const houseQuality = userQuality ?? "auto";
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [selectedPart, setSelectedPart] = useState<SelectedPart | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -206,7 +208,7 @@ export function ModelViewer({
       </div>
 
       <div ref={canvasWrapRef} className={cn("relative w-full bg-gradient-to-b from-[#E6F1EA] via-[#EDF5F0] to-[#DAEADF]", compact ? "h-[262px]" : "h-[300px] sm:h-[380px]")}>
-        {mode === "3d" && <House3D model={model} facade={facade} spec={spec} exploded={exploded} preset={preset} quality={quality} onSelect={(p) => { setSelectedRoom(null); setSelectedPart(p); }} onWarnings={setWarnings} />}
+        {mode === "3d" && <House3D model={model} facade={facade} spec={spec} exploded={exploded} preset={preset} quality={houseQuality} onSelect={(p) => { setSelectedRoom(null); setSelectedPart(p); }} onWarnings={setWarnings} />}
         {mode === "denah" && (
           inlinePlanEnabled ? (
             <PlanEditor
@@ -234,7 +236,7 @@ export function ModelViewer({
             </div>
             <div className="absolute right-3 top-3 flex flex-col gap-1.5">
               <button onClick={exportPng} aria-label="Unduh gambar tampilan ini (PNG)" className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/70 bg-white/90 text-[#4B635A] shadow-sm hover:text-ink"><Download className="h-4 w-4" /></button>
-              <button onClick={() => setQuality((q) => (q === "hemat" ? "standar" : q === "standar" ? "tinggi" : "hemat"))} aria-label={`Kualitas render: ${quality}. Ketuk untuk mengubah.`} className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/70 bg-white/90 text-[#4B635A] shadow-sm hover:text-ink"><Sun className="h-4 w-4" /></button>
+              <button onClick={() => setUserQuality((q) => { const cur = q ?? "standar"; return cur === "hemat" ? "standar" : cur === "standar" ? "tinggi" : "hemat"; })} aria-label={`Kualitas render: ${displayQuality}. Ketuk untuk mengubah.`} className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/70 bg-white/90 text-[#4B635A] shadow-sm hover:text-ink"><Sun className="h-4 w-4" /></button>
             </div>
             {warnings.length > 0 && (
               <p className="absolute bottom-3 left-3 right-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB]/95 px-2.5 py-1.5 text-[10px] font-semibold leading-4 text-[#92400E]">{warnings[0]}</p>
@@ -264,7 +266,7 @@ export function ModelViewer({
                 <Layers className="h-3.5 w-3.5" /> {exploded ? "Tutup lantai" : "Buka lantai atas"}
               </button>
             )}
-            <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-label"><Sparkles className="h-3 w-3 text-[#7C3AED]" /> Kualitas {quality}</span>
+            <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-label"><Sparkles className="h-3 w-3 text-[#7C3AED]" /> Kualitas {displayQuality}</span>
           </>
         ) : (
           <span className="text-[10.5px] font-semibold text-label">

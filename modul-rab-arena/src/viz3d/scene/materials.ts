@@ -6,20 +6,65 @@ export type SceneQuality = "rendah" | "sedang" | "tinggi";
 export type LegacyQuality = "hemat" | "standar" | "tinggi";
 export type QualityInput = SceneQuality | LegacyQuality | "auto";
 
+let cachedSoftwareRenderer: boolean | null = null;
+
+/** Deteksi software WebGL (SwiftShader / llvmpipe / softpipe) sekali per sesi agar preset otomatis turun ke rendah. */
+export function isSoftwareWebGLRenderer(gl?: WebGLRenderingContext | WebGL2RenderingContext | null): boolean {
+  const inspect = (ctx: WebGLRenderingContext | WebGL2RenderingContext | null | undefined): boolean | null => {
+    if (!ctx) return null;
+    try {
+      const dbg = ctx.getExtension("WEBGL_debug_renderer_info");
+      const unmasked = dbg ? String(ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? "") : "";
+      const rendererName = String(ctx.getParameter(ctx.RENDERER) ?? "");
+      const combined = `${unmasked} ${rendererName}`;
+      return /swiftshader|llvmpipe|softpipe|software|mesa offscreen|microsoft basic render/i.test(combined);
+    } catch {
+      return null;
+    }
+  };
+
+  if (gl) {
+    const res = inspect(gl);
+    if (res !== null) return res;
+  }
+  if (cachedSoftwareRenderer !== null) return cachedSoftwareRenderer;
+  if (typeof document === "undefined") return false;
+  try {
+    const probe = document.createElement("canvas");
+    const probeGl = probe.getContext("webgl2") || probe.getContext("webgl");
+    const res = inspect(probeGl);
+    cachedSoftwareRenderer = res ?? false;
+    return cachedSoftwareRenderer;
+  } catch {
+    cachedSoftwareRenderer = false;
+    return false;
+  }
+}
+
 export function normalizeQuality(
   q?: QualityInput,
   caps?: { maxTextureSize?: number },
+  gl?: WebGLRenderingContext | WebGL2RenderingContext | null,
 ): SceneQuality {
   if (q === "rendah" || q === "hemat") return "rendah";
   if (q === "sedang" || q === "standar") return "sedang";
   if (q === "tinggi") return "tinggi";
-  // Auto-detect dari kapasitas perangkat
+  // Auto-detect dari kapasitas perangkat & tipe renderer WebGL
   if (typeof navigator === "undefined" || typeof window === "undefined") return "sedang";
   const cores = navigator.hardwareConcurrency ?? 4;
   const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 4;
   const width = window.innerWidth || 1280;
   const maxTex = caps?.maxTextureSize ?? 4096;
-  if (cores <= 2 || mem <= 2 || maxTex < 2048 || width < 420) return "rendah";
+  if (
+    cores <= 2 ||
+    mem <= 2 ||
+    (cores <= 4 && mem <= 4) ||
+    maxTex < 2048 ||
+    width < 420 ||
+    isSoftwareWebGLRenderer(gl)
+  ) {
+    return "rendah";
+  }
   if (cores >= 8 && mem >= 8 && width >= 1024 && maxTex >= 4096) return "tinggi";
   return "sedang";
 }
@@ -177,6 +222,7 @@ export function createHouseMaterials(opts: {
   const texSize = quality === "tinggi" ? 128 : 64;
   const aniso = quality === "tinggi" ? 4 : quality === "sedang" ? 2 : 1;
   const useBump = quality !== "rendah";
+  const useSurfaceTex = quality !== "rendah";
 
   const trackTex = (t: THREE.Texture) => {
     textures.push(t);
@@ -204,19 +250,21 @@ export function createHouseMaterials(opts: {
       )
     : undefined;
 
-  const plasterTint = trackTex(
-    buildPixelTexture(
-      64,
-      (_x, _y, rand) => {
-        const v = 247 + Math.round((rand() - 0.5) * 12);
-        return [v, v, v, 255];
-      },
-      102,
-      [3, 3],
-      true,
-      aniso,
-    ),
-  );
+  const plasterTint = useSurfaceTex
+    ? trackTex(
+        buildPixelTexture(
+          64,
+          (_x, _y, rand) => {
+            const v = 247 + Math.round((rand() - 0.5) * 12);
+            return [v, v, v, 255];
+          },
+          102,
+          [3, 3],
+          true,
+          aniso,
+        ),
+      )
+    : undefined;
 
   const catSpec = spec?.cat ?? "standar";
   const wallRoughness = catSpec === "premium" ? 0.8 : catSpec === "ekonomis" ? 0.96 : 0.89;
@@ -224,7 +272,7 @@ export function createHouseMaterials(opts: {
   const wall = trackMat(
     new THREE.MeshStandardMaterial({
       color: palette.wall,
-      map: plasterTint,
+      ...(plasterTint ? { map: plasterTint } : {}),
       ...(plasterBump ? { bumpMap: plasterBump, bumpScale: 0.012 } : {}),
       roughness: wallRoughness,
       metalness: 0.02,
@@ -237,7 +285,7 @@ export function createHouseMaterials(opts: {
   const innerWall = trackMat(
     new THREE.MeshStandardMaterial({
       color: "#F8F5EE",
-      map: plasterTint,
+      ...(plasterTint ? { map: plasterTint } : {}),
       ...(plasterBump ? { bumpMap: plasterBump, bumpScale: 0.008 } : {}),
       roughness: 0.9,
       metalness: 0.01,
@@ -250,7 +298,7 @@ export function createHouseMaterials(opts: {
   const accent = trackMat(
     new THREE.MeshStandardMaterial({
       color: palette.accent,
-      map: plasterTint,
+      ...(plasterTint ? { map: plasterTint } : {}),
       ...(plasterBump ? { bumpMap: plasterBump, bumpScale: 0.018 } : {}),
       roughness: 0.78,
       metalness: 0.05,
@@ -265,41 +313,43 @@ export function createHouseMaterials(opts: {
   const isFlatRoof = roofType === "datar";
   const isStandingSeam = !isFlatRoof && atapSpec === "ekonomis";
 
-  const roofTex = trackTex(
-    buildPixelTexture(
-      texSize,
-      (x, y, rand) => {
-        const noise = (rand() - 0.5) * 10;
-        if (isFlatRoof) {
-          const v = 236 + noise * 1.4;
-          return [v, v, v, 255];
-        }
-        if (isStandingSeam) {
-          // Alur spandek/galvalum vertikal
-          const period = Math.max(8, Math.round(texSize / 6));
-          const px = x % period;
-          const seam = px === 0 ? -42 : px === 1 ? 22 : 0;
-          const v = 238 + seam + noise * 0.5;
-          return [v, v, v, 255];
-        }
-        // Genteng beralur (bergelombang + baris horizontal berselang)
-        const colW = Math.max(8, Math.round(texSize / 8));
-        const rowH = Math.max(10, Math.round(texSize / 6));
-        const row = Math.floor(y / rowH);
-        const shift = (row % 2) * (colW / 2);
-        const u = ((x + shift) % colW) / colW;
-        const vRow = (y % rowH) / rowH;
-        const wave = Math.sin(u * Math.PI * 2) * 16;
-        const lip = vRow < 0.14 ? -32 : vRow < 0.22 ? 12 : 0;
-        const shade = 235 + wave + lip + noise * 0.6;
-        return [shade, shade, shade, 255];
-      },
-      201,
-      isFlatRoof ? [2, 2] : [4, 4],
-      true,
-      aniso,
-    ),
-  );
+  const roofTex = useSurfaceTex
+    ? trackTex(
+        buildPixelTexture(
+          texSize,
+          (x, y, rand) => {
+            const noise = (rand() - 0.5) * 10;
+            if (isFlatRoof) {
+              const v = 236 + noise * 1.4;
+              return [v, v, v, 255];
+            }
+            if (isStandingSeam) {
+              // Alur spandek/galvalum vertikal
+              const period = Math.max(8, Math.round(texSize / 6));
+              const px = x % period;
+              const seam = px === 0 ? -42 : px === 1 ? 22 : 0;
+              const v = 238 + seam + noise * 0.5;
+              return [v, v, v, 255];
+            }
+            // Genteng beralur (bergelombang + baris horizontal berselang)
+            const colW = Math.max(8, Math.round(texSize / 8));
+            const rowH = Math.max(10, Math.round(texSize / 6));
+            const row = Math.floor(y / rowH);
+            const shift = (row % 2) * (colW / 2);
+            const u = ((x + shift) % colW) / colW;
+            const vRow = (y % rowH) / rowH;
+            const wave = Math.sin(u * Math.PI * 2) * 16;
+            const lip = vRow < 0.14 ? -32 : vRow < 0.22 ? 12 : 0;
+            const shade = 235 + wave + lip + noise * 0.6;
+            return [shade, shade, shade, 255];
+          },
+          201,
+          isFlatRoof ? [2, 2] : [4, 4],
+          true,
+          aniso,
+        ),
+      )
+    : undefined;
 
   const roofBump = useBump
     ? trackTex(
@@ -332,7 +382,7 @@ export function createHouseMaterials(opts: {
   const roof = trackMat(
     new THREE.MeshStandardMaterial({
       color: palette.roof,
-      map: roofTex,
+      ...(roofTex ? { map: roofTex } : {}),
       ...(roofBump ? { bumpMap: roofBump, bumpScale: 0.045 } : {}),
       roughness: atapSpec === "premium" ? 0.45 : isStandingSeam ? 0.55 : 0.78,
       metalness: isStandingSeam ? 0.24 : atapSpec === "premium" ? 0.08 : 0.04,
@@ -346,25 +396,27 @@ export function createHouseMaterials(opts: {
   );
 
   // 3. Beton / batu / lisplang
-  const concreteTex = trackTex(
-    buildPixelTexture(
-      64,
-      (x, y, rand) => {
-        const speck = ((x * 13 + y * 29) % 17 === 0 ? -12 : 0) + (rand() - 0.5) * 18;
-        const v = 238 + speck;
-        return [v, v, v, 255];
-      },
-      301,
-      [3, 3],
-      true,
-      aniso,
-    ),
-  );
+  const concreteTex = useSurfaceTex
+    ? trackTex(
+        buildPixelTexture(
+          64,
+          (x, y, rand) => {
+            const speck = ((x * 13 + y * 29) % 17 === 0 ? -12 : 0) + (rand() - 0.5) * 18;
+            const v = 238 + speck;
+            return [v, v, v, 255];
+          },
+          301,
+          [3, 3],
+          true,
+          aniso,
+        ),
+      )
+    : undefined;
 
   const concrete = trackMat(
     new THREE.MeshStandardMaterial({
       color: "#CFD4CC",
-      map: concreteTex,
+      ...(concreteTex ? { map: concreteTex } : {}),
       roughness: 0.92,
       metalness: 0.02,
       wireframe,
@@ -385,7 +437,7 @@ export function createHouseMaterials(opts: {
   const sill = trackMat(
     new THREE.MeshStandardMaterial({
       color: "#D7D2C6",
-      map: concreteTex,
+      ...(concreteTex ? { map: concreteTex } : {}),
       roughness: 0.85,
       metalness: 0.02,
       wireframe,
@@ -409,21 +461,23 @@ export function createHouseMaterials(opts: {
   // 5. Kusen kayu / aluminium & daun pintu sesuai spec.kusen
   const kusenSpec = spec?.kusen ?? "standar";
   const isAluminium = kusenSpec === "premium";
-  const woodGrain = trackTex(
-    buildPixelTexture(
-      64,
-      (x, y, rand) => {
-        const ring = Math.sin(x * 0.45 + Math.sin(y * 0.14) * 2.2) * 14;
-        const grain = (rand() - 0.5) * 10;
-        const v = isAluminium ? 240 + (rand() - 0.5) * 6 : 228 + ring + grain;
-        return [v, v * 0.98, v * 0.95, 255];
-      },
-      401,
-      [1, 2],
-      true,
-      aniso,
-    ),
-  );
+  const woodGrain = useSurfaceTex
+    ? trackTex(
+        buildPixelTexture(
+          64,
+          (x, y, rand) => {
+            const ring = Math.sin(x * 0.45 + Math.sin(y * 0.14) * 2.2) * 14;
+            const grain = (rand() - 0.5) * 10;
+            const v = isAluminium ? 240 + (rand() - 0.5) * 6 : 228 + ring + grain;
+            return [v, v * 0.98, v * 0.95, 255];
+          },
+          401,
+          [1, 2],
+          true,
+          aniso,
+        ),
+      )
+    : undefined;
 
   const frameColor =
     kusenSpec === "premium"
@@ -437,7 +491,7 @@ export function createHouseMaterials(opts: {
   const frame = trackMat(
     new THREE.MeshStandardMaterial({
       color: frameColor,
-      map: woodGrain,
+      ...(woodGrain ? { map: woodGrain } : {}),
       roughness: isAluminium ? 0.34 : 0.62,
       metalness: isAluminium ? 0.55 : 0.06,
       wireframe,
@@ -448,7 +502,7 @@ export function createHouseMaterials(opts: {
   const doorLeaf = trackMat(
     new THREE.MeshStandardMaterial({
       color: kusenSpec === "premium" ? "#5A3F2B" : "#8D6D4F",
-      map: woodGrain,
+      ...(woodGrain ? { map: woodGrain } : {}),
       roughness: kusenSpec === "premium" ? 0.42 : 0.58,
       metalness: 0.05,
       wireframe,
@@ -458,27 +512,29 @@ export function createHouseMaterials(opts: {
 
   // 6. Lantai ruangan & area basah sesuai spec.lantai
   const lantaiSpec = spec?.lantai ?? "standar";
-  const tileTex = trackTex(
-    buildPixelTexture(
-      64,
-      (x, y, rand) => {
-        const step = lantaiSpec === "ekonomis" ? 16 : 32;
-        const grout = x % step === 0 || y % step === 0;
-        const n = (rand() - 0.5) * 8;
-        const v = grout ? 196 : 246 + n;
-        return [v, v, v, 255];
-      },
-      501,
-      [4, 4],
-      true,
-      aniso,
-    ),
-  );
+  const tileTex = useSurfaceTex
+    ? trackTex(
+        buildPixelTexture(
+          64,
+          (x, y, rand) => {
+            const step = lantaiSpec === "ekonomis" ? 16 : 32;
+            const grout = x % step === 0 || y % step === 0;
+            const n = (rand() - 0.5) * 8;
+            const v = grout ? 196 : 246 + n;
+            return [v, v, v, 255];
+          },
+          501,
+          [4, 4],
+          true,
+          aniso,
+        ),
+      )
+    : undefined;
 
   const floor = trackMat(
     new THREE.MeshStandardMaterial({
       color: palette.floor,
-      map: tileTex,
+      ...(tileTex ? { map: tileTex } : {}),
       roughness: lantaiSpec === "premium" ? 0.24 : lantaiSpec === "menengah" ? 0.38 : 0.55,
       metalness: lantaiSpec === "premium" ? 0.06 : 0.02,
       wireframe,
@@ -486,25 +542,27 @@ export function createHouseMaterials(opts: {
     }),
   );
 
-  const wetTileTex = trackTex(
-    buildPixelTexture(
-      64,
-      (x, y, rand) => {
-        const grout = x % 16 === 0 || y % 16 === 0;
-        const v = grout ? 198 : 244 + (rand() - 0.5) * 8;
-        return [v, v, v, 255];
-      },
-      502,
-      [4, 4],
-      true,
-      aniso,
-    ),
-  );
+  const wetTileTex = useSurfaceTex
+    ? trackTex(
+        buildPixelTexture(
+          64,
+          (x, y, rand) => {
+            const grout = x % 16 === 0 || y % 16 === 0;
+            const v = grout ? 198 : 244 + (rand() - 0.5) * 8;
+            return [v, v, v, 255];
+          },
+          502,
+          [4, 4],
+          true,
+          aniso,
+        ),
+      )
+    : undefined;
 
   const wetFloor = trackMat(
     new THREE.MeshStandardMaterial({
       color: palette.wet,
-      map: wetTileTex,
+      ...(wetTileTex ? { map: wetTileTex } : {}),
       roughness: 0.58,
       metalness: 0.04,
       wireframe,
@@ -513,29 +571,31 @@ export function createHouseMaterials(opts: {
   );
 
   // 7. Paving carport
-  const pavingTex = trackTex(
-    buildPixelTexture(
-      64,
-      (x, y, rand) => {
-        const row = Math.floor(y / 16);
-        const shift = (row % 2) * 16;
-        const u = (x + shift) % 32;
-        const v = y % 16;
-        const mortar = u < 2 || v < 2;
-        const tone = mortar ? 175 : 226 + ((row + Math.floor((x + shift) / 32)) % 3) * 8 + (rand() - 0.5) * 10;
-        return [tone, tone, tone * 0.98, 255];
-      },
-      601,
-      [4, 6],
-      true,
-      aniso,
-    ),
-  );
+  const pavingTex = useSurfaceTex
+    ? trackTex(
+        buildPixelTexture(
+          64,
+          (x, y, rand) => {
+            const row = Math.floor(y / 16);
+            const shift = (row % 2) * 16;
+            const u = (x + shift) % 32;
+            const v = y % 16;
+            const mortar = u < 2 || v < 2;
+            const tone = mortar ? 175 : 226 + ((row + Math.floor((x + shift) / 32)) % 3) * 8 + (rand() - 0.5) * 10;
+            return [tone, tone, tone * 0.98, 255];
+          },
+          601,
+          [4, 6],
+          true,
+          aniso,
+        ),
+      )
+    : undefined;
 
   const carport = trackMat(
     new THREE.MeshStandardMaterial({
       color: "#C4C6BE",
-      map: pavingTex,
+      ...(pavingTex ? { map: pavingTex } : {}),
       roughness: 0.94,
       metalness: 0.02,
       wireframe,
@@ -544,25 +604,27 @@ export function createHouseMaterials(opts: {
   );
 
   // 8. Rumput & platform dasar studio
-  const grassTex = trackTex(
-    buildPixelTexture(
-      texSize,
-      (_x, _y, rand) => {
-        const base = hexToRgb("#9BB585");
-        const delta = (rand() - 0.5) * 28;
-        return [base[0] + delta * 0.7, base[1] + delta, base[2] + delta * 0.5, 255];
-      },
-      701,
-      [5, 5],
-      true,
-      aniso,
-    ),
-  );
+  const grassTex = useSurfaceTex
+    ? trackTex(
+        buildPixelTexture(
+          texSize,
+          (_x, _y, rand) => {
+            const base = hexToRgb("#9BB585");
+            const delta = (rand() - 0.5) * 28;
+            return [base[0] + delta * 0.7, base[1] + delta, base[2] + delta * 0.5, 255];
+          },
+          701,
+          [5, 5],
+          true,
+          aniso,
+        ),
+      )
+    : undefined;
 
   const grass = trackMat(
     new THREE.MeshStandardMaterial({
-      color: "#FFFFFF",
-      map: grassTex,
+      color: grassTex ? "#FFFFFF" : "#9BB585",
+      ...(grassTex ? { map: grassTex } : {}),
       roughness: 0.98,
       metalness: 0.0,
       wireframe,
@@ -582,7 +644,7 @@ export function createHouseMaterials(opts: {
   const plinth = trackMat(
     new THREE.MeshStandardMaterial({
       color: "#D5D1C4",
-      map: concreteTex,
+      ...(concreteTex ? { map: concreteTex } : {}),
       roughness: 0.95,
       metalness: 0.02,
       wireframe,
@@ -630,7 +692,7 @@ export function createHouseMaterials(opts: {
   const treeTrunk = trackMat(
     new THREE.MeshStandardMaterial({
       color: "#7D6B54",
-      map: woodGrain,
+      ...(woodGrain ? { map: woodGrain } : {}),
       roughness: 0.92,
       metalness: 0.0,
       wireframe,
@@ -651,7 +713,7 @@ export function createHouseMaterials(opts: {
   const furnitureWood = trackMat(
     new THREE.MeshStandardMaterial({
       color: "#A47E58",
-      map: woodGrain,
+      ...(woodGrain ? { map: woodGrain } : {}),
       roughness: 0.65,
       metalness: 0.04,
       wireframe,
