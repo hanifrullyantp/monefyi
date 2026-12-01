@@ -1,0 +1,274 @@
+{
+  "measuredAt": "2026-12-01T17:40:15.899Z",
+  "glInfo": {
+    "renderer": "WebKit WebGL",
+    "vendor": "WebKit",
+    "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
+    "unmaskedVendor": "Google Inc. (Intel Inc.)"
+  },
+  "snapshotFiles": [
+    "docs/audit/screens/3d-snapshots/proj-sampel-45.png",
+    "docs/audit/screens/3d-snapshots/proj-sampel-70.png",
+    "docs/audit/screens/3d-snapshots/demo-120-2l.png"
+  ],
+  "consistency": [
+    {
+      "id": "proj-sampel-45",
+      "name": "Rumah Bapak Andi",
+      "width": 840,
+      "height": 400,
+      "diffPixels": 0,
+      "totalPixels": 336000,
+      "diffPercent": 0,
+      "passed": true
+    },
+    {
+      "id": "proj-sampel-70",
+      "name": "Rumah Keluarga Sari",
+      "width": 840,
+      "height": 400,
+      "diffPixels": 0,
+      "totalPixels": 336000,
+      "diffPercent": 0,
+      "passed": true
+    },
+    {
+      "id": "demo-120-2l",
+      "name": "Rumah Demo 120",
+      "width": 840,
+      "height": 400,
+      "diffPixels": 0,
+      "totalPixels": 336000,
+      "diffPercent": 0,
+      "passed": true
+    }
+  ],
+  "thumbnails": [
+    {
+      "id": "proj-sampel-45",
+      "name": "Rumah Bapak Andi",
+      "area": 45,
+      "floors": 1,
+      "warmupMs": 51.6,
+      "runsMs": [
+        208,
+        207.2,
+        248.9,
+        73.3,
+        184.6,
+        259.9,
+        141.7,
+        34.9,
+        336.4,
+        136.2
+      ],
+      "medianMs": 195.9,
+      "minMs": 34.9,
+      "maxMs": 336.4
+    },
+    {
+      "id": "proj-sampel-70",
+      "name": "Rumah Keluarga Sari",
+      "area": 70.2,
+      "floors": 2,
+      "warmupMs": 139,
+      "runsMs": [
+        495.1,
+        163,
+        311.3,
+        217.7,
+        479.7,
+        263.6,
+        467.5,
+        154.1,
+        349.6,
+        400.3
+      ],
+      "medianMs": 330.45,
+      "minMs": 154.1,
+      "maxMs": 495.1
+    },
+    {
+      "id": "demo-120-2l",
+      "name": "Rumah Demo 120",
+      "area": 120.6,
+      "floors": 2,
+      "warmupMs": 248.7,
+      "runsMs": [
+        134,
+        261.8,
+        483.5,
+        180.3,
+        173,
+        242.3,
+        348.6,
+        194.3,
+        229.8,
+        120.9
+      ],
+      "medianMs": 212.05,
+      "minMs": 120.9,
+      "maxMs": 483.5
+    }
+  ],
+  "memoryAndIdle": {
+    "idleCheck": {
+      "renderCallsBefore": 5,
+      "renderCallsAfter1200ms": 5,
+      "idleRendersDelta": 0,
+      "passed": true
+    },
+    "switches": 20,
+    "baseline": {
+      "cycle": 0,
+      "jsHeapMB": 10.63,
+      "geometries": 0,
+      "textures": 0,
+      "programs": 1,
+      "disposeCalls": 8
+    },
+    "finalSample": {
+      "cycle": 20,
+      "jsHeapMB": 12.08,
+      "geometries": 0,
+      "textures": 0,
+      "programs": 1,
+      "disposeCalls": 48,
+      "phase": "unmounted"
+    },
+    "heapDeltaMB": 1.45,
+    "geoReturned": true,
+    "texReturned": true,
+    "mountedGeosBounded": true,
+    "heapBounded": true,
+    "passed": true,
+    "samples": [
+      {
+        "cycle": 0,
+        "jsHeapMB": 10.63,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 1,
+        "disposeCalls": 8
+      },
+      {
+        "cycle": 5,
+        "jsHeapMB": 12.35,
+        "geometries": 101,
+        "textures": 14,
+        "programs": 9,
+        "disposeCalls": 17,
+        "phase": "mounted"
+      },
+      {
+        "cycle": 5,
+        "jsHeapMB": 11.45,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 1,
+        "disposeCalls": 18,
+        "phase": "unmounted"
+      },
+      {
+        "cycle": 10,
+        "jsHeapMB": 12.74,
+        "geometries": 70,
+        "textures": 15,
+        "programs": 9,
+        "disposeCalls": 27,
+        "phase": "mounted"
+      },
+      {
+        "cycle": 10,
+        "jsHeapMB": 11.84,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 1,
+        "disposeCalls": 28,
+        "phase": "unmounted"
+      },
+      {
+        "cycle": 15,
+        "jsHeapMB": 13.01,
+        "geometries": 101,
+        "textures": 14,
+        "programs": 9,
+        "disposeCalls": 37,
+        "phase": "mounted"
+      },
+      {
+        "cycle": 15,
+        "jsHeapMB": 11.93,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 1,
+        "disposeCalls": 38,
+        "phase": "unmounted"
+      },
+      {
+        "cycle": 20,
+        "jsHeapMB": 12.93,
+        "geometries": 70,
+        "textures": 15,
+        "programs": 9,
+        "disposeCalls": 47,
+        "phase": "mounted"
+      },
+      {
+        "cycle": 20,
+        "jsHeapMB": 12.08,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 1,
+        "disposeCalls": 48,
+        "phase": "unmounted"
+      }
+    ]
+  },
+  "orbitFps": {
+    "modeA": {
+      "cpuThrottleRate": 1,
+      "launchArgs": [
+        "--no-sandbox",
+        "--enable-unsafe-swiftshader"
+      ],
+      "glInfo": {
+        "available": true,
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
+        "unmaskedVendor": "Google Inc. (Intel Inc.)"
+      },
+      "frames": 28,
+      "elapsedMs": 5060.7,
+      "fps": 5.53,
+      "medianFrameMs": 16.7,
+      "metalAttempt": {
+        "error": "TimeoutError: locator.click: Timeout 35000ms exceeded.\nCall log:\n  - waiting for locator('.studio-project .project-information').first()\n    - locator resolved to <button class=\"project-information\">…</button>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - performing click action\n",
+        "launchArgs": [
+          "--no-sandbox",
+          "--use-angle=metal"
+        ],
+        "cpuThrottleRate": 1
+      }
+    },
+    "modeB": {
+      "cpuThrottleRate": 4,
+      "launchArgs": [
+        "--no-sandbox",
+        "--enable-unsafe-swiftshader"
+      ],
+      "glInfo": {
+        "available": true,
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
+        "unmaskedVendor": "Google Inc. (Intel Inc.)"
+      },
+      "frames": 13,
+      "elapsedMs": 8905.6,
+      "fps": 1.46,
+      "medianFrameMs": 200
+    }
+  }
+}
