@@ -1,0 +1,33 @@
+{
+  "id": "rab-08-poliban-45-banjarmasin",
+  "status": "aktif",
+  "judul": "Rumah Tipe 45 Rangka Beton Komplek Alfath Premiere Banjarmasin",
+  "sumber": "Cahyani, Rafik, & Rahmawati (2022), Jurnal Gradasi Teknik Sipil Vol. 6 No. 1, Poliban",
+  "url": "https://ejurnal.poliban.ac.id/index.php/Teknik_Sipil/article/download/1237/916",
+  "filePdf": "source.pdf",
+  "sha256": "79f0c024e359487a9a9f8f888faf497565e0cda60788b6edb6ec6e6926aa6d79",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Banjarmasin",
+  "provinsi": "Kalimantan Selatan",
+  "tahunHarga": 2020,
+  "luasBangunanM2": 45,
+  "luasTanahM2": 90,
+  "lantai": 1,
+  "kamarTidur": 2,
+  "kamarMandi": 1,
+  "finishingSetara": "menengah",
+  "atap": "pelana",
+  "soil": "buruk",
+  "foundation": "footplat",
+  "carport": false,
+  "jenisDokumen": "rab_ahsp",
+  "termasukPpn": false,
+  "split": "uji",
+  "kelengkapan": {
+    "adaGambar": true,
+    "adaBoqDetail": true,
+    "adaRekapPaket": true,
+    "adaHargaDasar": true
+  },
+  "catatan": "Tabel 1 (volume detail 29 item, hlm. 69-70) & Tabel 5 (hlm. 71): HSBU Banjarmasin 2020 + SNI 2016. Lahan rawa menggunakan pondasi footplat + pancangan galam 224 btg."
+}

@@ -164,6 +164,18 @@ export interface ValidationResult {
 
 /* ---------- Katalog (komponen, analisis, mapping pekerjaan) ---------- */
 
+export type SumberJenis =
+  | "riset_resmi"
+  | "ssh_daerah"
+  | "input_pengguna"
+  | "kalibrasi"
+  | "eskalasi"
+  | "asumsi"
+  | "contoh";
+
+export type AnalisisJenis = "se47" | "se47_diubah" | "komposit";
+export type VerifikasiMetode = "per_analisis" | "massal" | "belum";
+
 export interface Komponen {
   kode: string;
   uraian: string;
@@ -173,6 +185,9 @@ export interface Komponen {
   wilayah: string;
   tanggalBerlaku: string;
   sumber: string;
+  sumberJenis?: SumberJenis;
+  lokasi?: string;
+  sumberUrl?: string;
 }
 
 export interface AnalisisKomponen {
@@ -189,6 +204,8 @@ export interface Analisis {
   komponen: AnalisisKomponen[];
   sumber: { regulasi: string; tahun: number | null; halaman: string | null };
   keyakinan: "terverifikasi" | "belum";
+  jenisAnalisis?: AnalisisJenis;
+  verifikasiMetode?: VerifikasiMetode;
 }
 
 export interface WorkItem {
@@ -237,6 +254,9 @@ export interface AuditKomponen {
   indeks: number;
   tanggalBerlaku: string;
   sumber: string;
+  sumberJenis?: SumberJenis;
+  lokasi?: string;
+  sumberUrl?: string;
   subtotal: number;
   specFactor?: number;
   directAmount?: number;
@@ -302,6 +322,11 @@ export interface RabResult {
   terms: { label: string; percent: number; amount: number; note: string }[];
   verifiedPercent: number;
   priceConfidence: number;
+  indikator: {
+    koefisien: number;
+    hargaDasar: number;
+    volume: number;
+  };
   /** Rencana anggaran proyek (biaya riil kontraktor) & margin. */
   rap: RapBreakdown;
   /** Item pekerjaan yang tidak punya analisis (tidak dihitung diam-diam). */
@@ -373,6 +398,8 @@ export interface Project {
   answers: ConversationStep[];
   qualityFlag?: string;
   completed?: boolean;
+  /** Model 3D arsitektur kanonik (HouseSceneV1) hasil sinkronisasi Studio 3D. */
+  houseScene?: unknown;
 }
 
 export interface ConversationStep {
@@ -467,6 +494,8 @@ export interface EstimatorModuleProps {
   onCreateQuotation?: (payload: QuotationRequest) => void | Promise<void>;
   /** Buka halaman impor & verifikasi AHSP milik host (jika tersedia). */
   onOpenAhspCatalog?: () => void;
+  /** Buka Studio 3D Arsitek & AI (2-way live sync dengan engine RAB). */
+  onOpen3DStudio?: (project: Project, applyBack: (scene: unknown) => void) => void;
 }
 
 /* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */

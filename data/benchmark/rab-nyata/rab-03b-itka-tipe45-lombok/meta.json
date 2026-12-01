@@ -1,0 +1,31 @@
+{
+  "id": "rab-03b-itka-tipe45-lombok",
+  "status": "aktif",
+  "judul": "Rumah Komersial Tipe 45 Perumahan Bumi Anaya Lombok Barat",
+  "sumber": "Mujahadah & Fiana (2026), SAINTEKES Vol. 05 No. 03, ITKA",
+  "url": "https://ejournal.itka.ac.id/index.php/saintekes/article/download/487/377",
+  "filePdf": "../rab-03-itka-anaya-lombok/source.pdf",
+  "sha256": "0340642525a1f8d9c7c566ddbb0a5e294a121bff6570747dab21c92eab6e4dd2",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Lombok Barat",
+  "provinsi": "Nusa Tenggara Barat",
+  "tahunHarga": 2026,
+  "luasBangunanM2": 45,
+  "luasTanahM2": 90,
+  "lantai": 1,
+  "kamarTidur": 2,
+  "kamarMandi": 1,
+  "finishingSetara": "menengah",
+  "atap": "pelana",
+  "carport": true,
+  "jenisDokumen": "komparasi_rab_vs_aktual",
+  "termasukPpn": false,
+  "split": "uji",
+  "kelengkapan": {
+    "adaGambar": false,
+    "adaBoqDetail": false,
+    "adaRekapPaket": true,
+    "adaHargaDasar": true
+  },
+  "catatan": "Tabel 5 (hlm. 118): AHSP 2026 NTB vs biaya aktual lapangan rumah komersial tipe 45."
+}

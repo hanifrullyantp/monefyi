@@ -1,0 +1,161 @@
+{
+  "totalRabAhsp": 158276526,
+  "rekapPaket": [
+    {
+      "paketAsli": "I Pekerjaan Persiapan",
+      "paketEngine": "persiapan",
+      "jumlahRab": 3348415
+    },
+    {
+      "paketAsli": "II Pekerjaan Tanah",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 1329479
+    },
+    {
+      "paketAsli": "III Pekerjaan Pancangan",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 8387814
+    },
+    {
+      "paketAsli": "IV Pekerjaan Beton",
+      "paketEngine": "struktur",
+      "jumlahRab": 58644202
+    },
+    {
+      "paketAsli": "V Pekerjaan Pasangan",
+      "paketEngine": "dinding_lantai_gabungan",
+      "jumlahRab": 48118236
+    },
+    {
+      "paketAsli": "VI Pekerjaan Pengecatan",
+      "paketEngine": "cat",
+      "jumlahRab": 4167862
+    },
+    {
+      "paketAsli": "VII Pekerjaan Atap",
+      "paketEngine": "atap",
+      "jumlahRab": 20419227
+    },
+    {
+      "paketAsli": "VIII Pekerjaan Pintu dan Jendela",
+      "paketEngine": "kusen",
+      "jumlahRab": 6409730
+    },
+    {
+      "paketAsli": "IX Pekerjaan Sanitasi",
+      "paketEngine": "sanitair",
+      "jumlahRab": 5918530
+    },
+    {
+      "paketAsli": "X Pekerjaan Instalasi Listrik",
+      "paketEngine": "listrik_air",
+      "jumlahRab": 1533030
+    }
+  ],
+  "volumes": [
+    {
+      "uraian": "Pembersihan Lahan",
+      "satuan": "m²",
+      "volume": 72,
+      "workItemEngine": "persiapan.bersih"
+    },
+    {
+      "uraian": "Pekerjaan Bouwplank",
+      "satuan": "m",
+      "volume": 31,
+      "workItemEngine": "persiapan.ukur"
+    },
+    {
+      "uraian": "Galian Tanah Pondasi",
+      "satuan": "m³",
+      "volume": 7,
+      "workItemEngine": "tanah.galian"
+    },
+    {
+      "uraian": "Urugan Pasir",
+      "satuan": "m³",
+      "volume": 1.4,
+      "workItemEngine": "tanah.urug_pasir"
+    },
+    {
+      "uraian": "Urugan Tanah Kembali",
+      "satuan": "m³",
+      "volume": 2.8,
+      "workItemEngine": "tanah.urug"
+    },
+    {
+      "uraian": "Sloof + Kolom + Ringbalk + Plat + Footplat (beton total)",
+      "satuan": "m³",
+      "volume": 12.60325,
+      "workItemEngine": "struktur.beton"
+    },
+    {
+      "uraian": "Pemasangan Bata Ringan",
+      "satuan": "m²",
+      "volume": 145.395,
+      "workItemEngine": "dinding.pasangan"
+    },
+    {
+      "uraian": "Pekerjaan Plesteran Dinding",
+      "satuan": "m²",
+      "volume": 307.11,
+      "workItemEngine": "dinding.plester"
+    },
+    {
+      "uraian": "Pekerjaan Acian",
+      "satuan": "m²",
+      "volume": 290.235,
+      "workItemEngine": "dinding.acian"
+    },
+    {
+      "uraian": "Pasangan Keramik 30x30 + 60x60",
+      "satuan": "m²",
+      "volume": 47,
+      "workItemEngine": "lantai.keramik"
+    },
+    {
+      "uraian": "Pengecatan",
+      "satuan": "m²",
+      "volume": 290.235,
+      "workItemEngine": "cat.dinding"
+    },
+    {
+      "uraian": "Rangka & Penutup Plafon",
+      "satuan": "m²",
+      "volume": 53.2,
+      "workItemEngine": "plafon.gipsum"
+    },
+    {
+      "uraian": "Rangka Atap",
+      "satuan": "m²",
+      "volume": 53.2,
+      "workItemEngine": "atap.rangka"
+    },
+    {
+      "uraian": "Atap Genteng",
+      "satuan": "m²",
+      "volume": 53.2,
+      "workItemEngine": "atap.penutup"
+    },
+    {
+      "uraian": "Lisplang",
+      "satuan": "m",
+      "volume": 14.3,
+      "workItemEngine": "atap.lisplang"
+    },
+    {
+      "uraian": "Pintu",
+      "satuan": "buah",
+      "volume": 4,
+      "workItemEngine": "kusen.pintu"
+    },
+    {
+      "uraian": "Titik Lampu + Stop Kontak",
+      "satuan": "buah",
+      "volume": 12,
+      "workItemEngine": "listrik.total"
+    }
+  ],
+  "jumlahRekapRab": 158276525,
+  "selisihAritmetikaRab": -1
+}

@@ -1,0 +1,147 @@
+{
+  "totalRabAhsp": 223359226,
+  "subtotalLangsungAhsp": 201224528,
+  "ppnPersen": 11,
+  "rekapPaket": [
+    {
+      "paketAsli": "1 PEKERJAAN PERSIAPAN",
+      "paketEngine": "persiapan",
+      "jumlahRab": 3499133
+    },
+    {
+      "paketAsli": "2 PEKERJAAN TANAH DAN PASIR",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 7362727
+    },
+    {
+      "paketAsli": "3 PEK. BATU DAN BETON",
+      "paketEngine": "struktur_dan_dinding",
+      "jumlahRab": 87759029
+    },
+    {
+      "paketAsli": "4 PEK. PLESTERAN",
+      "paketEngine": "dinding",
+      "jumlahRab": 17514317
+    },
+    {
+      "paketAsli": "5 PEK. KUSEN PINTU, JENDELA, PINTU JENDELA",
+      "paketEngine": "kusen",
+      "jumlahRab": 37473504
+    },
+    {
+      "paketAsli": "6 PEK ATAP",
+      "paketEngine": "atap",
+      "jumlahRab": 14888143
+    },
+    {
+      "paketAsli": "7 PEK RANGKA DAN PLAFOND",
+      "paketEngine": "plafon",
+      "jumlahRab": 9520094
+    },
+    {
+      "paketAsli": "8 PEK LANTAI KERAMIK",
+      "paketEngine": "lantai",
+      "jumlahRab": 9246399
+    },
+    {
+      "paketAsli": "9 PEK PENGECATAN DAN FINISHING",
+      "paketEngine": "cat",
+      "jumlahRab": 13961180
+    }
+  ],
+  "volumes": [
+    {
+      "uraian": "Pembersihan Lokasi",
+      "satuan": "m²",
+      "volume": 100,
+      "workItemEngine": "persiapan.bersih"
+    },
+    {
+      "uraian": "Pengukuran dan Pasangan Bowplank",
+      "satuan": "m",
+      "volume": 34,
+      "workItemEngine": "persiapan.ukur"
+    },
+    {
+      "uraian": "Pek. Galian Tanah Pondasi",
+      "satuan": "m³",
+      "volume": 91,
+      "workItemEngine": "tanah.galian"
+    },
+    {
+      "uraian": "Pek. Urugan Pasir (total bawah pondasi+lantai kerja+lantai)",
+      "satuan": "m³",
+      "volume": 6.66,
+      "workItemEngine": "tanah.urug_pasir"
+    },
+    {
+      "uraian": "Pek. Urugan Tanah Kembali",
+      "satuan": "m³",
+      "volume": 7.01,
+      "workItemEngine": "tanah.urug"
+    },
+    {
+      "uraian": "Pek. Pondasi Bt. Gunung 1:5",
+      "satuan": "m³",
+      "volume": 32.76,
+      "workItemEngine": "pondasi.batu"
+    },
+    {
+      "uraian": "Pek. Dinding Tembok (trasram 25.43 + biasa 39.30)",
+      "satuan": "m²",
+      "volume": 64.73,
+      "workItemEngine": "dinding.pasangan"
+    },
+    {
+      "uraian": "Pek. Sloof + Kolom + Balok (beton)",
+      "satuan": "m³",
+      "volume": 4.42,
+      "workItemEngine": "struktur.beton"
+    },
+    {
+      "uraian": "Pek. Plesteran Dinding (trasram 25.43 + biasa 137.45)",
+      "satuan": "m²",
+      "volume": 162.88,
+      "workItemEngine": "dinding.plester"
+    },
+    {
+      "uraian": "Pek. Rangka Atap Baja Ringan",
+      "satuan": "m²",
+      "volume": 68.69,
+      "workItemEngine": "atap.rangka"
+    },
+    {
+      "uraian": "Pek. Penutup Atap",
+      "paketEngine": "atap",
+      "satuan": "m²",
+      "volume": 68.69,
+      "workItemEngine": "atap.penutup"
+    },
+    {
+      "uraian": "Pek. Plafond Gipsumboard",
+      "satuan": "m²",
+      "volume": 42,
+      "workItemEngine": "plafon.gipsum"
+    },
+    {
+      "uraian": "Pas. Lantai 30x30",
+      "satuan": "m²",
+      "volume": 42,
+      "workItemEngine": "lantai.keramik"
+    },
+    {
+      "uraian": "Pas. Tegel Dinding KM/WC Keramik",
+      "satuan": "m²",
+      "volume": 10.76,
+      "workItemEngine": "dinding.keramik_basah"
+    },
+    {
+      "uraian": "Pek. Plamir & Pengecatan Tembok",
+      "satuan": "m²",
+      "volume": 355.5,
+      "workItemEngine": "cat.dinding"
+    }
+  ],
+  "jumlahRekapRab": 201224526,
+  "selisihAritmetikaRab": -2
+}

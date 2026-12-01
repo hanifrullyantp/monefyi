@@ -141,6 +141,11 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
               <div className="flex items-center justify-between"><span className="text-[10px] font-bold text-[#c6eedf]">Kelengkapan data</span><span className="text-[15px] font-extrabold">{rab.completeness}%</span></div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/20"><div className={cn("meter-fill h-full rounded-full bg-white")} style={{ width: `${rab.completeness}%` }} /></div>
               <p className="mt-1.5 text-[11px] text-[#b9e9d7]">{`${rab.items.length} baris BOQ · ${rab.completenessDetail.filter((d) => d.confirmed).length}/${rab.completenessDetail.length} variabel dikonfirmasi`}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-white">Koefisien {rab.indikator.koefisien}%</span>
+                <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-white">Harga dasar {rab.indikator.hargaDasar}%</span>
+                <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-white">Volume {rab.indikator.volume}%</span>
+              </div>
             </div>
             <div className="flex gap-2">
               <button onClick={() => setReportOpen(true)} className="inline-flex min-h-[32px] flex-1 items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 text-[10px] font-bold text-white hover:bg-white/15"><Flag className="h-3 w-3" /> Laporkan salah</button>

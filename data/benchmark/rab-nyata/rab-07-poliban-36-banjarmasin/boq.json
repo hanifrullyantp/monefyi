@@ -1,0 +1,84 @@
+{
+  "totalRabAhsp": 131620366,
+  "subtotalLangsungAhsp": 119654878,
+  "overheadProfitPersen": 10,
+  "rekapPaket": [
+    {
+      "paketAsli": "I PEKERJAAN PERSIAPAN",
+      "paketEngine": "persiapan",
+      "jumlahRab": 4890184
+    },
+    {
+      "paketAsli": "II PEKERJAAN TANAH",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 7550726
+    },
+    {
+      "paketAsli": "III PEKERJAAN PONDASI",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 10596105
+    },
+    {
+      "paketAsli": "IV PEKERJAAN BETON BERTULANG",
+      "paketEngine": "struktur",
+      "jumlahRab": 34183233
+    },
+    {
+      "paketAsli": "V PEKERJAAN DINDING",
+      "paketEngine": "dinding",
+      "jumlahRab": 6853477
+    },
+    {
+      "paketAsli": "VI PEKERJAAN PLESTERAN",
+      "paketEngine": "dinding",
+      "jumlahRab": 3994686
+    },
+    {
+      "paketAsli": "VII PEKERJAAN PENUTUP LANTAI DAN DINDING",
+      "paketEngine": "lantai",
+      "jumlahRab": 5898750
+    },
+    {
+      "paketAsli": "VIII PEKERJAAN PENUTUP LANGIT-LANGIT (PLAFON)",
+      "paketEngine": "plafon",
+      "jumlahRab": 2336917
+    },
+    {
+      "paketAsli": "IX PEKERJAAN PENUTUP ATAP",
+      "paketEngine": "atap",
+      "jumlahRab": 22384220
+    },
+    {
+      "paketAsli": "X PEKERJAAN KUSEN, PINTU & JENDELA",
+      "paketEngine": "kusen",
+      "jumlahRab": 6580688
+    },
+    {
+      "paketAsli": "XI PEKERJAAN KUNCI / PENGGANTUNG",
+      "paketEngine": "kusen",
+      "jumlahRab": 3532931
+    },
+    {
+      "paketAsli": "XII PEKERJAAN INSTALASI LISTRIK",
+      "paketEngine": "listrik_air",
+      "jumlahRab": 3078394
+    },
+    {
+      "paketAsli": "XIII PEKERJAAN SANITAIR",
+      "paketEngine": "sanitair",
+      "jumlahRab": 6910731
+    },
+    {
+      "paketAsli": "XIV PEKERJAAN PENGECATAN",
+      "paketEngine": "cat",
+      "jumlahRab": 838359
+    },
+    {
+      "paketAsli": "XV PEKERJAAN PEMBERSIHAN",
+      "paketEngine": "persiapan",
+      "jumlahRab": 25478
+    }
+  ],
+  "jumlahRekapRab": 119654879,
+  "selisihAritmetikaRab": 1
+}

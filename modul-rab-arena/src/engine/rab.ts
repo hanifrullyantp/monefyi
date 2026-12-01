@@ -4,6 +4,7 @@ import type {
   Komponen, KomponenJenis, PackageBreakdown, Project, RabResult, RekapRow, ScenarioVersion, WorkItem,
 } from "../data/types";
 import { SPEC_GROUPS, materialFactorsFor, facadeCostElements } from "../data/spec";
+import { hargaBersumber, jenisAnalisisOf, normalizeKomponen } from "../data/komponenSource";
 import type { FacadeSpec, SpecGroupKey, SpecState } from "../data/types";
 import { formulaVariables } from "../geometry/derived";
 import { computePricing, computeRap, type PricingPolicy, type RapConfig } from "./pricing";
@@ -32,7 +33,14 @@ export function isStale(tanggal: string, months: number, now: Date = new Date())
   return now.getTime() - t > months * 30.44 * 24 * 3600 * 1000;
 }
 
-export const isContoh = (sumber: string) => /contoh/i.test(sumber);
+export function koefTerverifikasi(analysis?: Analisis): boolean {
+  if (!analysis) return false;
+  if (analysis.keyakinan !== "terverifikasi") return false;
+  if (analysis.verifikasiMetode !== "per_analisis") return false;
+  if (jenisAnalisisOf(analysis) === "komposit") return false;
+  const hal = analysis.sumber?.halaman;
+  return typeof hal === "string" ? hal.trim().length > 0 : Boolean(hal);
+}
 
 /**
  * Harga satuan = round( Σ(koefisien × (1+waste) × harga komponen × indeks wilayah[jenis]) × faktor × uplift ).
@@ -67,7 +75,7 @@ export function unitPriceFromAnalysis(analysis: Analisis, komponen: Map<string, 
     const indeks = indexForJenis(opts.location, k.jenis) * (k.jenis === 'tenaga' ? opts.tenagaFactor ?? 1 : 1);
     const specFactor = k.jenis === 'bahan' ? opts.materialFactor ?? 1 : 1;
     const subtotal = row.koefisien * (1 + waste) * k.harga * indeks * specFactor * (opts.factor ?? 1);
-    audit.push({ ...k, koefisien: row.koefisien, waste, indeks, specFactor, subtotal });
+    audit.push({ ...normalizeKomponen(k), koefisien: row.koefisien, waste, indeks, specFactor, subtotal });
   }
   const raw = audit.reduce((sum, row) => sum + row.subtotal, 0);
   const netUnitPrice = Math.round(raw);
@@ -121,6 +129,8 @@ interface PreparedItem {
   byJenis: Record<KomponenJenis, number>;
   cvVolume: number;
   cvKoef: number;
+  koefOk: boolean;
+  slotsOk: boolean;
 }
 
 function prepare(input: EngineInput) {
@@ -200,8 +210,10 @@ function prepare(input: EngineInput) {
     if (override?.unitPrice !== undefined) faktor.push({ nama: 'Harga langsung kustom', nilai: directUnitPrice, sumber: 'pengguna' });
 
     const slotsOk = item.slots.every((slot) => isConfirmed(model, slot));
+    const koefOk = koefTerverifikasi(analysis);
     const fresh = audit.length > 0 && audit.every((row) => !isStale(row.tanggalBerlaku, settings.priceStaleMonths, now));
-    const verified = Boolean(analysis && analysis.keyakinan === "terverifikasi" && audit.every((row) => !isContoh(row.sumber)) && fresh && !priced?.missing.length && (materialFactor === 1 || factorRow?.calibrated));
+    const sourcedPrices = audit.length > 0 && audit.every((row) => hargaBersumber(row, model.location, now, settings.priceStaleMonths));
+    const verified = Boolean(koefOk && sourcedPrices && fresh && !priced?.missing.length && (materialFactor === 1 || factorRow?.calibrated));
     const keyakinan: ConfidenceLabel = !analysis
       ? "Tidak lengkap"
       : item.kelasSumber === "estimasi_struktur"
@@ -239,6 +251,8 @@ function prepare(input: EngineInput) {
       byJenis,
       cvVolume: slotsOk ? CONFIG.uncertainty.volumeTerkonfirmasi : item.cvVolume,
       cvKoef: analysisVerified ? CONFIG.uncertainty.koefisienTerverifikasi : CONFIG.uncertainty.koefisienBelum,
+      koefOk,
+      slotsOk,
     });
   }
 
@@ -248,7 +262,7 @@ function prepare(input: EngineInput) {
     const directAmount = lineAmount(volume, directUnitPrice);
     const unitPrice = Math.round(directUnitPrice * uplift);
     prepared.push({ boq: { ...extra, volume, unitPrice, directUnitPrice, directAmount, amount: lineAmount(volume, unitPrice), custom: true, keyakinan: 'Perlu cek' },
-      byJenis: { tenaga: 0, bahan: directAmount, alat: 0 }, cvVolume: 0.05, cvKoef: 0.05 });
+      byJenis: { tenaga: 0, bahan: directAmount, alat: 0 }, cvVolume: 0.05, cvKoef: 0.05, koefOk: false, slotsOk: true });
   }
 
   // Ketidakpastian harga pasar per jenis, dibobot biaya.
@@ -260,7 +274,7 @@ function prepare(input: EngineInput) {
     for (const row of p.boq.komponen) {
       const cost = row.directAmount ?? 0;
       const stale = isStale(row.tanggalBerlaku, settings.priceStaleMonths, now);
-      const verifiedPrice = !isContoh(row.sumber);
+      const verifiedPrice = hargaBersumber(row, model.location, now, settings.priceStaleMonths);
       const cv = (verifiedPrice ? CONFIG.uncertainty.hargaTerverifikasi : CONFIG.uncertainty.hargaBelum) + (stale ? CONFIG.uncertainty.hargaBasiTambahan : 0);
       priceCv[row.jenis] += cv * cost;
       weight[row.jenis] += cost;
@@ -271,7 +285,20 @@ function prepare(input: EngineInput) {
   }
   (Object.keys(priceCv) as KomponenJenis[]).forEach((j) => (priceCv[j] = weight[j] > 0 ? priceCv[j] / weight[j] : CONFIG.uncertainty.hargaBelum));
 
-  return { prepared, priceCv, warnings, priceConfidence: totalCost > 0 ? freshCost / totalCost : 0, staleCount: usedStale.size, vars };
+  let itemDirectTotal = 0, koefCost = 0, volCost = 0, koefCount = 0, volCount = 0;
+  for (const p of prepared) {
+    const dc = p.boq.directAmount ?? 0;
+    itemDirectTotal += dc;
+    if (p.koefOk) { koefCost += dc; koefCount++; }
+    if (p.slotsOk) { volCost += dc; volCount++; }
+  }
+  const indikator = {
+    koefisien: itemDirectTotal > 0 ? Math.round((koefCost / itemDirectTotal) * 100) : (prepared.length ? Math.round((koefCount / prepared.length) * 100) : 0),
+    hargaDasar: totalCost > 0 ? Math.round((freshCost / totalCost) * 100) : 0,
+    volume: itemDirectTotal > 0 ? Math.round((volCost / itemDirectTotal) * 100) : (prepared.length ? Math.round((volCount / prepared.length) * 100) : 0),
+  };
+
+  return { prepared, priceCv, warnings, priceConfidence: totalCost > 0 ? freshCost / totalCost : 0, staleCount: usedStale.size, vars, indikator };
 }
 
 function pickVariables(rumus: string, vars: Record<string, number>) {
@@ -333,7 +360,7 @@ export function completenessOf(model: BuildingModel) {
 export function computeRab(input: EngineInput): RabResult {
   const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
   const { model, settings } = input;
-  const { prepared, priceCv, warnings, priceConfidence, staleCount, vars } = prepare(input);
+  const { prepared, priceCv, warnings, priceConfidence, staleCount, vars, indikator } = prepare(input);
   const items = prepared.map((p) => p.boq);
   const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
   const policy: PricingPolicy = { settings, ppnEnabled: input.ppnEnabled ?? true, rap: input.rapConfig ?? settings.rapConfig };
@@ -357,7 +384,7 @@ export function computeRab(input: EngineInput): RabResult {
   if (scope.level !== "ok" && scope.reason) warnings.push(scope.reason);
   const base = CONFIG.baseM2[model.finishing];
   if (perM2 < base * CONFIG.reasonableness.min || perM2 > base * CONFIG.reasonableness.max) {
-    warnings.push(`Biaya ${perM2.toLocaleString("id-ID")}/m² di luar rentang kewajaran contoh untuk finishing ${model.finishing}.`);
+    warnings.push(`Biaya ${perM2.toLocaleString("id-ID")}/m² di luar rentang baseline contoh (belum HSBGN) untuk finishing ${model.finishing}.`);
   }
   if (staleCount > 0) warnings.push(`${staleCount} harga komponen melewati batas ${settings.priceStaleMonths} bulan sejak tanggal berlaku.`);
   const missingList = prepared.filter((p) => !p.boq.custom && !p.boq.analisisId).map((p) => p.boq.uraian);
@@ -390,6 +417,7 @@ export function computeRab(input: EngineInput): RabResult {
     terms: buildTerms(packages, total),
     verifiedPercent,
     priceConfidence: Math.round(priceConfidence * 100) / 100,
+    indikator,
     stalePrices: staleCount,
     rap: pricing,
     missingAnalysis: missingList,

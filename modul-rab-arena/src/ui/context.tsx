@@ -4,6 +4,7 @@ import { polygonArea, round2 } from "../geometry/polygon";
 import { defaultFacade, defaultSpec } from "../data/spec";
 import { SEED_CORRECTIONS, SEED_PROJECTS } from "../data/seed";
 import { cloneCatalog } from "../data/catalog";
+import { isSourcedJenis, normalizeKomponen } from "../data/komponenSource";
 import { SCHEMA_VERSION } from "../data/schema";
 import type {
   ActualRecord, AhspDataset, Analisis, AppSettings, BoqItem, BuildingModel, CalibrationFactors, CalibrationVersion, Correction,
@@ -17,6 +18,7 @@ import { interpretAnswer, type InterviewQuestion } from "../ai/interviewer";
 import { applyApprovedDefaults, correctionFromEdit, derivePatterns, matchingPatterns } from "../ai/learner";
 import { projectRepository, type PersistedState } from "../integration/repository";
 import { createEngineClient, type EngineClient } from "../integration/engineClient";
+import { applyHouseSceneToProject, houseSceneV1Schema } from "../integration/houseSceneContract";
 
 export type ScreenName = "home" | "project" | "rab" | "prices" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
 export interface Route { name: ScreenName; projectId?: string }
@@ -71,6 +73,10 @@ interface Store {
   revertCalibration: (id: string) => void;
   /** Terapkan denah hasil editor/generator (draf -> proyek). */
   applyLayout: (projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology }) => void;
+  /** Terapkan desain HouseSceneV1 dari Studio 3D Arsitek & AI ke proyek RAB. */
+  applyHouseScene: (projectId: string, rawScene: unknown) => boolean;
+  /** Buka Studio 3D Arsitek & AI yang terintegrasi dengan Froyek host. */
+  open3DStudio: (projectId: string) => void;
   /** Ubah tingkat spesifikasi satu kelompok (realtime). */
   setSpecLevel: (projectId: string, group: SpecGroupKey, level: SpecLevel) => { ok: boolean; reason?: string };
   setSpec: (projectId: string, spec: SpecState) => void;
@@ -154,13 +160,25 @@ export function readAhspCatalogContract(): AhspCatalogContract | null {
   }
 }
 
-/** Peta verifikasi host (rab_ahsp_verified_v1). */
+/** Peta verifikasi host (rab_ahsp_verified_v1). Membuang __v & non-string; status lama tanpa __v dipetakan ke massal. */
 export function readAhspVerifiedMap(): Record<string, string> {
   if (typeof window === "undefined") return {};
   try {
     const raw = window.localStorage.getItem(AHSP_VERIFIED_KEY);
     const parsed = raw ? JSON.parse(raw) as unknown : {};
-    return parsed && typeof parsed === "object" ? parsed as Record<string, string> : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const rec = parsed as Record<string, unknown>;
+    const isV2 = rec.__v === 2;
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rec)) {
+      if (k === "__v" || typeof v !== "string") continue;
+      if (!isV2 && v === "terverifikasi") {
+        out[k] = "terverifikasi_massal";
+      } else {
+        out[k] = v;
+      }
+    }
+    return out;
   } catch {
     return {};
   }
@@ -204,7 +222,7 @@ function sanitize(saved: PersistedState): PersistedState {
     ...base,
     ...saved,
     schemaVersion: SCHEMA_VERSION,
-    catalog: catalogOk ? { ...saved.catalog, workItems: saved.catalog.workItems.map(w =>
+    catalog: catalogOk ? { ...saved.catalog, komponen: saved.catalog.komponen.map(normalizeKomponen), workItems: saved.catalog.workItems.map(w =>
       w.id === 'struktur.plat' && w.analisisId === 'A.STR.PLAT' && w.rumus === 'luas_dasar * (lantai - 1)'
         ? { ...w, rumus: 'luas_lantai_atas' } : w) } : base.catalog,
     settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}) },
@@ -473,8 +491,9 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   const resetBoq = useCallback((projectId: string) => updateProject(projectId, (p) => ({ ...p, boqOverrides: {}, extraItems: [] })), [updateProject]);
 
   const upsertKomponen = useCallback((k: Komponen, originalKode?: string) => {
-    if (originalKode && originalKode !== k.kode) setState((prev) => ({ ...prev, catalog: { ...prev.catalog, komponen: prev.catalog.komponen.filter((x) => x.kode !== originalKode) } }));
-    void engine.catalog.upsertPrice(k);
+    const normalized = normalizeKomponen(k);
+    if (originalKode && originalKode !== normalized.kode) setState((prev) => ({ ...prev, catalog: { ...prev.catalog, komponen: prev.catalog.komponen.filter((x) => x.kode !== originalKode) } }));
+    void engine.catalog.upsertPrice(normalized);
     toast("Harga komponen disimpan", "RAB semua proyek yang tidak terkunci dihitung ulang.");
   }, [engine, toast]);
   const deleteKomponen = useCallback((kode: string) => {
@@ -491,7 +510,7 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   const applyImport = useCallback((payload: { projects?: Project[]; komponen?: Komponen[] }, mode: "gabung" | "ganti") => {
     setState((prev) => {
       const { importHistory: _h, ...previous } = prev; void _h;
-      const ip = payload.projects ?? []; const ik = payload.komponen ?? [];
+      const ip = payload.projects ?? []; const ik = (payload.komponen ?? []).map(normalizeKomponen);
       const projects = mode === "gabung" ? [...ip, ...prev.projects.filter((p) => !ip.some((x) => x.id === p.id))] : ip.length ? ip : prev.projects;
       const komponen = mode === "gabung" ? [...ik, ...prev.catalog.komponen.filter((k) => !ik.some((x) => x.kode === k.kode))] : ik.length ? ik : prev.catalog.komponen;
       return { ...prev, projects, catalog: { ...prev.catalog, komponen }, importHistory: [{ id: `imp-${Date.now()}`, at: new Date().toISOString(), mode, projects: ip.length, prices: ik.length, previous: JSON.parse(JSON.stringify(previous)) }, ...prev.importHistory].slice(0, 10) };
@@ -541,6 +560,31 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     });
     emit("layout_applied", { projectId, rooms: rooms.length });
   }, [emit, updateProject]);
+
+  const applyHouseScene = useCallback((projectId: string, rawScene: unknown): boolean => {
+    const parsed = houseSceneV1Schema.safeParse(rawScene);
+    if (!parsed.success) {
+      toast("Desain 3D tidak valid", "Struktur HouseSceneV1 gagal divalidasi.", "warning");
+      return false;
+    }
+    updateProject(projectId, (p) => applyHouseSceneToProject(p, parsed.data));
+    emit("house_scene_applied", { projectId, revision: parsed.data.meta.revision, rooms: parsed.data.rooms.length });
+    toast("Desain Studio 3D & RAB diperbarui", `${parsed.data.rooms.length} ruang · revisi #${parsed.data.meta.revision}`, "info");
+    return true;
+  }, [emit, toast, updateProject]);
+
+  const open3DStudio = useCallback((projectId: string) => {
+    const project = stateRef.current.projects.find((p) => p.id === projectId);
+    if (!project) return;
+    const cb = hostRef.current.onOpen3DStudio;
+    if (!cb) {
+      toast("Studio 3D eksternal belum tersambung", "Buka lewat aplikasi Froyek untuk sinkronisasi live, atau ekspor .froyek3d.json.", "warning");
+      return;
+    }
+    cb(project, (rawScene) => {
+      applyHouseScene(projectId, rawScene);
+    });
+  }, [applyHouseScene, toast]);
 
   const setSpecLevel = useCallback((projectId: string, group: SpecGroupKey, level: SpecLevel) => {
     const project = stateRef.current.projects.find((p) => p.id === projectId);
@@ -678,16 +722,19 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
         for (const item of newArr) map.set(keyOf(item), item);
         return [...map.values()];
       };
+      const normalizedKomponen = payload.komponen?.map(normalizeKomponen);
+      const mergedKomponen = merge(cat.komponen, normalizedKomponen, (x) => x.kode);
+      const allSourced = mergedKomponen.length > 0 && mergedKomponen.every((k) => isSourcedJenis(normalizeKomponen(k).sumberJenis));
       return {
         ...prev,
         catalog: {
-          komponen: merge(cat.komponen, payload.komponen, (x) => x.kode),
+          komponen: mergedKomponen,
           analisis: merge(cat.analisis, payload.analisis, (x) => x.id),
           workItems: merge(cat.workItems, payload.workItems, (x) => x.id),
         },
         minRoom: payload.minRoom ? { ...(prev.minRoom ?? {}), ...payload.minRoom } : prev.minRoom,
         dataset,
-        settings: !dataset.sample && dataset.verifiedPercent >= 100 ? { ...prev.settings, sampleMode: false } : prev.settings,
+        settings: !dataset.sample && dataset.verifiedPercent >= 100 && allSourced ? { ...prev.settings, sampleMode: false } : prev.settings,
         importHistory: [{ id: `imp-${Date.now()}`, at: new Date().toISOString(), mode, projects: 0, prices: payload.komponen?.length ?? 0, previous: JSON.parse(JSON.stringify(previous)) }, ...prev.importHistory].slice(0, 10),
       };
     });
@@ -705,11 +752,20 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     const syncAhspFromHost = () => {
       const contract = readAhspCatalogContract();
       if (!contract) return;
-      const verified = new Set(Object.entries(readAhspVerifiedMap()).filter(([, v]) => v === "terverifikasi").map(([k]) => k));
+      const verifiedMap = readAhspVerifiedMap();
+      const verified = new Map<string, "per_analisis" | "massal">();
+      for (const [id, st] of Object.entries(verifiedMap)) {
+        if (st === "terverifikasi") verified.set(id, "per_analisis");
+        else if (st === "terverifikasi_massal") verified.set(id, "massal");
+      }
       const allAnalisis = contract.payload.analisis ?? [];
       const verifiedAnalisis = allAnalisis
         .filter((a) => a && typeof a.id === "string" && verified.has(a.id))
-        .map((a) => ({ ...a, keyakinan: "terverifikasi" as const }));
+        .map((a) => ({
+          ...a,
+          keyakinan: "terverifikasi" as const,
+          verifikasiMetode: verified.get(a.id),
+        }));
       if (!verifiedAnalisis.length) return;
 
       const existing = new Map(stateRef.current.catalog.analisis.map((a) => [a.id, a]));
@@ -771,10 +827,10 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus,
     deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen,
     deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual,
-    applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation,
+    applyCalibration, revertCalibration, applyLayout, applyHouseScene, open3DStudio, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation,
     scenarios: state.scenarios, saveScenario, deleteScenario, applyScenario, undoLastVersion,
     dataset: state.dataset, setDataset, importAhsp,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp]);
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, applyHouseScene, open3DStudio, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

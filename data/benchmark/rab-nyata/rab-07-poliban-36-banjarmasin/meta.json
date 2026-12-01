@@ -1,0 +1,32 @@
+{
+  "id": "rab-07-poliban-36-banjarmasin",
+  "status": "aktif",
+  "judul": "Rumah Tipe 36 Konvensional Perumahan Pondok Rabbani 2 Banjarbaru/Banjarmasin",
+  "sumber": "Rafik, Cahyani, & Kiswanto (2024), Jurnal Gradasi Teknik Sipil Vol. 8 No. 1, Poliban",
+  "url": "https://ejurnal.poliban.ac.id/index.php/Teknik_Sipil/article/download/1408/1505",
+  "filePdf": "source.pdf",
+  "sha256": "8322f9c1b030dd5ca180921f4bd3e01e76511828096192b3459f7ecf1bcdfc2a",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Banjarmasin",
+  "provinsi": "Kalimantan Selatan",
+  "tahunHarga": 2022,
+  "luasBangunanM2": 36,
+  "luasTanahM2": 72,
+  "lantai": 1,
+  "kamarTidur": 2,
+  "kamarMandi": 1,
+  "finishingSetara": "standar",
+  "atap": "pelana",
+  "carport": false,
+  "jenisDokumen": "rab_ahsp",
+  "termasukPpn": false,
+  "overheadProfitPersen": 10,
+  "split": "kalibrasi",
+  "kelengkapan": {
+    "adaGambar": true,
+    "adaBoqDetail": false,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "catatan": "Tabel 1 (hlm. 19) + Denah Gambar 10 (hlm. 18). Harga satuan Kota Banjarmasin 2022 + Overhead & Profit 10%, tanpa PPN."
+}

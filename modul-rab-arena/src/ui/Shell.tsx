@@ -6,6 +6,7 @@ import {
 import { useEstimator, type ScreenName } from "./context";
 import type { EstimatorModuleProps } from "../data/types";
 import { Button, DataBanner, IconButton, ToastStack } from "./components";
+import { isSourcedJenis, jenisAnalisisOf, normalizeKomponen } from "../data/komponenSource";
 import { cn } from "../utils/cn";
 
 function useFocusEventSearch() {
@@ -108,7 +109,21 @@ export function ModuleShell({ children, host }: { children: ReactNode; host: Est
         <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line py-5 text-[10px] text-label">
           <span>froyek / Estimator RAB Rumah</span>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1"><span className={cn("h-1.5 w-1.5 rounded-full", state.settings.sampleMode ? "bg-warning" : "bg-success")} />{state.settings.sampleMode ? "Mode data contoh" : "Data terverifikasi"}</span>
+            {(() => {
+              const analisis = state.catalog.analisis;
+              const komponen = state.catalog.komponen;
+              const koefOk = analisis.filter((a) => a.verifikasiMetode === "per_analisis" || (a.keyakinan === "terverifikasi" && !a.verifikasiMetode && jenisAnalisisOf(a) !== "komposit")).length;
+              const hargaOk = komponen.filter((k) => isSourcedJenis(normalizeKomponen(k).sumberJenis)).length;
+              const koefPct = analisis.length ? Math.round((koefOk / analisis.length) * 100) : 0;
+              const hargaPct = komponen.length ? Math.round((hargaOk / komponen.length) * 100) : 0;
+              const allOk = analisis.length > 0 && komponen.length > 0 && koefPct === 100 && hargaPct === 100;
+              return (
+                <span className="inline-flex items-center gap-1">
+                  <span className={cn("h-1.5 w-1.5 rounded-full", allOk ? "bg-success" : "bg-warning")} />
+                  {`Koefisien ${koefPct}% · Harga dasar ${hargaPct}%`}
+                </span>
+              );
+            })()}
             <span>Perhitungan deterministik</span>
             <span className="inline-flex items-center gap-1"><Command className="h-3 w-3" /> K untuk perintah</span>
           </div>

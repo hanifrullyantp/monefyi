@@ -1,0 +1,51 @@
+{
+  "totalRabAhsp": 684714694,
+  "totalAktualKontraktor": 474724502,
+  "rekapPaket": [
+    {
+      "paketAsli": "1 Pekerjaan Persiapan",
+      "paketEngine": "persiapan",
+      "jumlahRab": 23552822,
+      "jumlahAktual": 18098610
+    },
+    {
+      "paketAsli": "2 Pekerjaan Galian Tanah dan Pondasi",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 20851613,
+      "jumlahAktual": 17290645
+    },
+    {
+      "paketAsli": "3 Pekerjaan Struktur",
+      "paketEngine": "struktur",
+      "jumlahRab": 202536330,
+      "jumlahAktual": 184841906
+    },
+    {
+      "paketAsli": "4 Pekerjaan Arsitektur",
+      "paketEngine": "arsitektur_gabungan",
+      "jumlahRab": 316861720,
+      "jumlahAktual": 161530077
+    },
+    {
+      "paketAsli": "5 Pekerjaan Elektrikal dan Pemipaan",
+      "paketEngine": "mep_gabungan",
+      "jumlahRab": 38432097,
+      "jumlahAktual": 25300510
+    },
+    {
+      "paketAsli": "6 Pekerjaan Eksternal",
+      "paketEngine": "eksternal",
+      "jumlahRab": 60719695,
+      "jumlahAktual": 45991355
+    },
+    {
+      "paketAsli": "7 Pekerjaan Lain-Lain",
+      "paketEngine": "lain_lain",
+      "jumlahRab": 21760400,
+      "jumlahAktual": 21171400
+    }
+  ],
+  "jumlahRekapRab": 684714677,
+  "jumlahRekapAktual": 474224503,
+  "selisihAritmetikaRab": -17
+}

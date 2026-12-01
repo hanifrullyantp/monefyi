@@ -13,7 +13,9 @@
       "harga": 185000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "L.03",
@@ -23,7 +25,9 @@
       "harga": 180000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "L.02",
@@ -33,7 +37,9 @@
       "harga": 160000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "L.01",
@@ -43,7 +49,9 @@
       "harga": 135000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "L.06",
@@ -53,7 +61,9 @@
       "harga": 190000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "L.05",
@@ -63,7 +73,9 @@
       "harga": 170000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "L.12c",
@@ -73,7 +85,9 @@
       "harga": 150000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.SMN",
@@ -83,7 +97,9 @@
       "harga": 78000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.PSR",
@@ -93,7 +109,9 @@
       "harga": 320000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.KRK",
@@ -103,7 +121,9 @@
       "harga": 380000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.BTK",
@@ -113,7 +133,9 @@
       "harga": 300000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.BSI",
@@ -123,7 +145,9 @@
       "harga": 16000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.WMS",
@@ -133,7 +157,9 @@
       "harga": 17500,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.BRG",
@@ -143,7 +169,9 @@
       "harga": 780000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.MRT",
@@ -153,7 +181,9 @@
       "harga": 3200,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.BTR",
@@ -163,7 +193,9 @@
       "harga": 950000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.KRM",
@@ -173,7 +205,9 @@
       "harga": 95000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.KRD",
@@ -183,7 +217,9 @@
       "harga": 105000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.PVG",
@@ -193,7 +229,9 @@
       "harga": 115000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.WPF",
@@ -203,7 +241,9 @@
       "harga": 42000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.BJR",
@@ -213,7 +253,9 @@
       "harga": 135000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.GTG",
@@ -223,7 +265,9 @@
       "harga": 95000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.LSP",
@@ -233,7 +277,9 @@
       "harga": 70000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.GPS",
@@ -243,7 +289,9 @@
       "harga": 105000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.CAT",
@@ -253,7 +301,9 @@
       "harga": 32000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.PTU",
@@ -263,7 +313,9 @@
       "harga": 1650000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.JDL",
@@ -273,7 +325,9 @@
       "harga": 950000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.SNT",
@@ -283,7 +337,9 @@
       "harga": 3400000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.SPT",
@@ -293,7 +349,9 @@
       "harga": 3600000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.PIP",
@@ -303,7 +361,9 @@
       "harga": 185000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.KBL",
@@ -313,7 +373,9 @@
       "harga": 195000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.KRN",
@@ -323,7 +385,9 @@
       "harga": 95000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.PNL",
@@ -333,7 +397,9 @@
       "harga": 1650000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.GRD",
@@ -343,7 +409,9 @@
       "harga": 385000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.PTK",
@@ -353,7 +421,9 @@
       "harga": 20000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.PPN",
@@ -363,7 +433,9 @@
       "harga": 250000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.KNP",
@@ -373,7 +445,9 @@
       "harga": 450000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.BLK",
@@ -383,7 +457,9 @@
       "harga": 720000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.SKN",
@@ -393,7 +469,9 @@
       "harga": 420000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.KLD",
@@ -403,7 +481,9 @@
       "harga": 1350000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.PGR",
@@ -413,7 +493,9 @@
       "harga": 820000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.AKS",
@@ -423,7 +505,9 @@
       "harga": 300000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.PLT",
@@ -433,7 +517,9 @@
       "harga": 450000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.CPT",
@@ -443,7 +529,9 @@
       "harga": 330000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.TGD",
@@ -453,7 +541,9 @@
       "harga": 560000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.LVR",
@@ -463,7 +553,9 @@
       "harga": 350000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "B.KTS",
@@ -473,7 +565,9 @@
       "harga": 2500000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "A.VIB",
@@ -483,7 +577,9 @@
       "harga": 60000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     },
     {
       "kode": "A.SCF",
@@ -493,7 +589,9 @@
       "harga": 30000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah",
+      "sumberJenis": "asumsi",
+      "lokasi": "nasional"
     }
   ],
   "analisis": [
@@ -529,7 +627,8 @@
         "tahun": 2026,
         "halaman": "5250"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "1.1.2.2",
@@ -567,7 +666,8 @@
         "tahun": 2026,
         "halaman": "5255"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "1.3.1.2",
@@ -594,7 +694,8 @@
         "tahun": 2026,
         "halaman": "5293"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "1.3.1.1",
@@ -616,7 +717,8 @@
         "tahun": 2026,
         "halaman": "5293"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "1.5.3",
@@ -642,7 +744,8 @@
         "tahun": 2026,
         "halaman": "5306"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "1.5.2",
@@ -668,7 +771,8 @@
         "tahun": 2026,
         "halaman": "5306"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "1.5.5",
@@ -694,7 +798,8 @@
         "tahun": 2026,
         "halaman": "5307"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "1.5.4",
@@ -724,7 +829,8 @@
         "tahun": 2026,
         "halaman": "5307"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "1.5.7",
@@ -750,7 +856,8 @@
         "tahun": 2026,
         "halaman": "5308"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "1.5.6",
@@ -784,7 +891,8 @@
         "tahun": 2026,
         "halaman": "5308"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "1.5.8",
@@ -806,7 +914,8 @@
         "tahun": 2026,
         "halaman": "5309"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.1.1.4",
@@ -841,7 +950,8 @@
         "tahun": 2026,
         "halaman": "5339"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "2.2.1.1.8",
@@ -863,7 +973,8 @@
         "tahun": 2026,
         "halaman": "5343"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.1.1.7",
@@ -909,7 +1020,8 @@
         "tahun": 2026,
         "halaman": "5343"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.1.1.11",
@@ -939,7 +1051,8 @@
         "tahun": 2026,
         "halaman": "5344"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.1.1.10",
@@ -970,7 +1083,8 @@
         "tahun": 2026,
         "halaman": "5344"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "2.2.1.1.9",
@@ -1000,7 +1114,8 @@
         "tahun": 2026,
         "halaman": "5344"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.1.8.2",
@@ -1041,7 +1156,8 @@
         "tahun": 2026,
         "halaman": "5372"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "2.2.1.8.1",
@@ -1063,7 +1179,8 @@
         "tahun": 2026,
         "halaman": "5372"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.1.11.2",
@@ -1093,7 +1210,8 @@
         "tahun": 2026,
         "halaman": "5376"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.1.11.1",
@@ -1123,7 +1241,8 @@
         "tahun": 2026,
         "halaman": "5376"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.1.4",
@@ -1164,7 +1283,8 @@
         "tahun": 2026,
         "halaman": "5378"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "2.2.2.1.3",
@@ -1190,7 +1310,8 @@
         "tahun": 2026,
         "halaman": "5378"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.1.2",
@@ -1216,7 +1337,8 @@
         "tahun": 2026,
         "halaman": "5378"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.1.6",
@@ -1242,7 +1364,8 @@
         "tahun": 2026,
         "halaman": "5379"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.1.5",
@@ -1268,7 +1391,8 @@
         "tahun": 2026,
         "halaman": "5379"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.1.8",
@@ -1294,7 +1418,8 @@
         "tahun": 2026,
         "halaman": "5380"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.1.7",
@@ -1320,7 +1445,8 @@
         "tahun": 2026,
         "halaman": "5380"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.1.10",
@@ -1346,7 +1472,8 @@
         "tahun": 2026,
         "halaman": "5381"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.1.9",
@@ -1372,7 +1499,8 @@
         "tahun": 2026,
         "halaman": "5381"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.1.11",
@@ -1398,7 +1526,8 @@
         "tahun": 2026,
         "halaman": "5382"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.2.3",
@@ -1424,7 +1553,8 @@
         "tahun": 2026,
         "halaman": "5383"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.2.2",
@@ -1450,7 +1580,8 @@
         "tahun": 2026,
         "halaman": "5383"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.2.5",
@@ -1476,7 +1607,8 @@
         "tahun": 2026,
         "halaman": "5384"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.2.2.2.4",
@@ -1498,7 +1630,8 @@
         "tahun": 2026,
         "halaman": "5384"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.3.1.2",
@@ -1528,7 +1661,8 @@
         "tahun": 2026,
         "halaman": "5404"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.3.1.1",
@@ -1558,7 +1692,8 @@
         "tahun": 2026,
         "halaman": "5404"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.3.1.4",
@@ -1588,7 +1723,8 @@
         "tahun": 2026,
         "halaman": "5405"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.3.1.3",
@@ -1610,7 +1746,8 @@
         "tahun": 2026,
         "halaman": "5405"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.3.1.7",
@@ -1640,7 +1777,8 @@
         "tahun": 2026,
         "halaman": "5406"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.3.1.6",
@@ -1670,7 +1808,8 @@
         "tahun": 2026,
         "halaman": "5406"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.3.1.5",
@@ -1700,7 +1839,8 @@
         "tahun": 2026,
         "halaman": "5406"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.1.4",
@@ -1730,7 +1870,8 @@
         "tahun": 2026,
         "halaman": "5409"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.2.3",
@@ -1760,7 +1901,8 @@
         "tahun": 2026,
         "halaman": "5410"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.2.2",
@@ -1790,7 +1932,8 @@
         "tahun": 2026,
         "halaman": "5410"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.3.2",
@@ -1820,7 +1963,8 @@
         "tahun": 2026,
         "halaman": "5411"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.4.2",
@@ -1846,7 +1990,8 @@
         "tahun": 2026,
         "halaman": "5412"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.3.3",
@@ -1880,7 +2025,8 @@
         "tahun": 2026,
         "halaman": "5412"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.4.3",
@@ -1914,7 +2060,8 @@
         "tahun": 2026,
         "halaman": "5413"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.5.4",
@@ -1948,7 +2095,8 @@
         "tahun": 2026,
         "halaman": "5414"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.5.3",
@@ -1982,7 +2130,8 @@
         "tahun": 2026,
         "halaman": "5414"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.5.2",
@@ -2012,7 +2161,8 @@
         "tahun": 2026,
         "halaman": "5414"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.5.7",
@@ -2038,7 +2188,8 @@
         "tahun": 2026,
         "halaman": "5415"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.5.6",
@@ -2072,7 +2223,8 @@
         "tahun": 2026,
         "halaman": "5415"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.4.5.5",
@@ -2102,7 +2254,8 @@
         "tahun": 2026,
         "halaman": "5415"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.6.2.3",
@@ -2132,7 +2285,8 @@
         "tahun": 2026,
         "halaman": "5420"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.4",
@@ -2154,7 +2308,8 @@
         "tahun": 2026,
         "halaman": "5421"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.3",
@@ -2176,7 +2331,8 @@
         "tahun": 2026,
         "halaman": "5421"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.6",
@@ -2202,7 +2358,8 @@
         "tahun": 2026,
         "halaman": "5422"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.5",
@@ -2228,7 +2385,8 @@
         "tahun": 2026,
         "halaman": "5422"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.8",
@@ -2254,7 +2412,8 @@
         "tahun": 2026,
         "halaman": "5423"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.7",
@@ -2280,7 +2439,8 @@
         "tahun": 2026,
         "halaman": "5423"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.10",
@@ -2306,7 +2466,8 @@
         "tahun": 2026,
         "halaman": "5424"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.9",
@@ -2332,7 +2493,8 @@
         "tahun": 2026,
         "halaman": "5424"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.12",
@@ -2358,7 +2520,8 @@
         "tahun": 2026,
         "halaman": "5425"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.11",
@@ -2384,7 +2547,8 @@
         "tahun": 2026,
         "halaman": "5425"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.15",
@@ -2410,7 +2574,8 @@
         "tahun": 2026,
         "halaman": "5426"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.14",
@@ -2436,7 +2601,8 @@
         "tahun": 2026,
         "halaman": "5426"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.13",
@@ -2462,7 +2628,8 @@
         "tahun": 2026,
         "halaman": "5426"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "2.7.16",
@@ -2492,7 +2659,8 @@
         "tahun": 2026,
         "halaman": "5427"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.1.3.9.2",
@@ -2522,7 +2690,8 @@
         "tahun": 2026,
         "halaman": "5448"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.1.3.9.1",
@@ -2552,7 +2721,8 @@
         "tahun": 2026,
         "halaman": "5448"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.1.3.9.3",
@@ -2582,7 +2752,8 @@
         "tahun": 2026,
         "halaman": "5449"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.8.11.2",
@@ -2617,7 +2788,8 @@
         "tahun": 2026,
         "halaman": "5495"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "3.8.20.1",
@@ -2652,7 +2824,8 @@
         "tahun": 2026,
         "halaman": "5499"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "3.9.8.8",
@@ -2682,7 +2855,8 @@
         "tahun": 2026,
         "halaman": "5533"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.9.8.7",
@@ -2726,7 +2900,8 @@
         "tahun": 2026,
         "halaman": "5533"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "3.9.8.16",
@@ -2756,7 +2931,8 @@
         "tahun": 2026,
         "halaman": "5537"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.9.8.15",
@@ -2786,7 +2962,8 @@
         "tahun": 2026,
         "halaman": "5537"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.1.14",
@@ -2820,7 +2997,8 @@
         "tahun": 2026,
         "halaman": "5567"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "3.11.1.16",
@@ -2850,7 +3028,8 @@
         "tahun": 2026,
         "halaman": "5568"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.1.18",
@@ -2880,7 +3059,8 @@
         "tahun": 2026,
         "halaman": "5569"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.1.19",
@@ -2910,7 +3090,8 @@
         "tahun": 2026,
         "halaman": "5570"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.2.3",
@@ -2940,7 +3121,8 @@
         "tahun": 2026,
         "halaman": "5571"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.2.4",
@@ -2974,7 +3156,8 @@
         "tahun": 2026,
         "halaman": "5572"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "3.11.3.7",
@@ -3004,7 +3187,8 @@
         "tahun": 2026,
         "halaman": "5575"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.3.6",
@@ -3034,7 +3218,8 @@
         "tahun": 2026,
         "halaman": "5575"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.3.8",
@@ -3064,7 +3249,8 @@
         "tahun": 2026,
         "halaman": "5576"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.4",
@@ -3094,7 +3280,8 @@
         "tahun": 2026,
         "halaman": "5577"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.3",
@@ -3124,7 +3311,8 @@
         "tahun": 2026,
         "halaman": "5577"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.2",
@@ -3154,7 +3342,8 @@
         "tahun": 2026,
         "halaman": "5577"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.7",
@@ -3184,7 +3373,8 @@
         "tahun": 2026,
         "halaman": "5578"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.6",
@@ -3214,7 +3404,8 @@
         "tahun": 2026,
         "halaman": "5578"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.5",
@@ -3244,7 +3435,8 @@
         "tahun": 2026,
         "halaman": "5578"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.9",
@@ -3274,7 +3466,8 @@
         "tahun": 2026,
         "halaman": "5579"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.8",
@@ -3304,7 +3497,8 @@
         "tahun": 2026,
         "halaman": "5579"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.12",
@@ -3334,7 +3528,8 @@
         "tahun": 2026,
         "halaman": "5580"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.11",
@@ -3356,7 +3551,8 @@
         "tahun": 2026,
         "halaman": "5580"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.13.1",
@@ -3374,7 +3570,8 @@
         "tahun": 2026,
         "halaman": "5581"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.13",
@@ -3404,7 +3601,8 @@
         "tahun": 2026,
         "halaman": "5581"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.15",
@@ -3434,7 +3632,8 @@
         "tahun": 2026,
         "halaman": "5582"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.14",
@@ -3464,7 +3663,8 @@
         "tahun": 2026,
         "halaman": "5582"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.18",
@@ -3494,7 +3694,8 @@
         "tahun": 2026,
         "halaman": "5583"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.17",
@@ -3524,7 +3725,8 @@
         "tahun": 2026,
         "halaman": "5583"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.16",
@@ -3554,7 +3756,8 @@
         "tahun": 2026,
         "halaman": "5583"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.21",
@@ -3584,7 +3787,8 @@
         "tahun": 2026,
         "halaman": "5584"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.20",
@@ -3614,7 +3818,8 @@
         "tahun": 2026,
         "halaman": "5584"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.19",
@@ -3644,7 +3849,8 @@
         "tahun": 2026,
         "halaman": "5584"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.11.4.22",
@@ -3674,7 +3880,8 @@
         "tahun": 2026,
         "halaman": "5585"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.13.6",
@@ -3704,7 +3911,8 @@
         "tahun": 2026,
         "halaman": "5595"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.15.1",
@@ -3734,7 +3942,8 @@
         "tahun": 2026,
         "halaman": "5596"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.16.6",
@@ -3764,7 +3973,8 @@
         "tahun": 2026,
         "halaman": "5600"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.16.7",
@@ -3794,7 +4004,8 @@
         "tahun": 2026,
         "halaman": "5601"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.18.4.2",
@@ -3824,7 +4035,8 @@
         "tahun": 2026,
         "halaman": "5605"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.18.5.2",
@@ -3872,7 +4084,8 @@
         "tahun": 2026,
         "halaman": "5606"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "3.18.5.5",
@@ -3902,7 +4115,8 @@
         "tahun": 2026,
         "halaman": "5607"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.18.6.2.2",
@@ -3932,7 +4146,8 @@
         "tahun": 2026,
         "halaman": "5609"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.18.6.2.1",
@@ -3966,7 +4181,8 @@
         "tahun": 2026,
         "halaman": "5609"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "3.18.6.4",
@@ -3996,7 +4212,8 @@
         "tahun": 2026,
         "halaman": "5610"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.18.6.3",
@@ -4026,7 +4243,8 @@
         "tahun": 2026,
         "halaman": "5610"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.18.6.6",
@@ -4056,7 +4274,8 @@
         "tahun": 2026,
         "halaman": "5611"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.18.6.5",
@@ -4086,7 +4305,8 @@
         "tahun": 2026,
         "halaman": "5611"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "3.18.6.8",
@@ -4116,7 +4336,8 @@
         "tahun": 2026,
         "halaman": "5612"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.2",
@@ -4142,7 +4363,8 @@
         "tahun": 2026,
         "halaman": "5665"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.3",
@@ -4168,7 +4390,8 @@
         "tahun": 2026,
         "halaman": "5666"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.4",
@@ -4194,7 +4417,8 @@
         "tahun": 2026,
         "halaman": "5667"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.5",
@@ -4220,7 +4444,8 @@
         "tahun": 2026,
         "halaman": "5668"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.6",
@@ -4246,7 +4471,8 @@
         "tahun": 2026,
         "halaman": "5669"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.7",
@@ -4272,7 +4498,8 @@
         "tahun": 2026,
         "halaman": "5670"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.8",
@@ -4298,7 +4525,8 @@
         "tahun": 2026,
         "halaman": "5671"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.9",
@@ -4324,7 +4552,8 @@
         "tahun": 2026,
         "halaman": "5672"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.10",
@@ -4350,7 +4579,8 @@
         "tahun": 2026,
         "halaman": "5673"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.11",
@@ -4376,7 +4606,8 @@
         "tahun": 2026,
         "halaman": "5674"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.12",
@@ -4402,7 +4633,8 @@
         "tahun": 2026,
         "halaman": "5675"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.13",
@@ -4428,7 +4660,8 @@
         "tahun": 2026,
         "halaman": "5676"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.14",
@@ -4454,7 +4687,8 @@
         "tahun": 2026,
         "halaman": "5677"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.15",
@@ -4480,7 +4714,8 @@
         "tahun": 2026,
         "halaman": "5678"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.2.1.16",
@@ -4506,7 +4741,8 @@
         "tahun": 2026,
         "halaman": "5679"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.3.1.3",
@@ -4532,7 +4768,8 @@
         "tahun": 2026,
         "halaman": "5767"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.3.2.2",
@@ -4558,7 +4795,8 @@
         "tahun": 2026,
         "halaman": "5769"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.4.2.5",
@@ -4584,7 +4822,8 @@
         "tahun": 2026,
         "halaman": "5809"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.4.2.7",
@@ -4610,7 +4849,8 @@
         "tahun": 2026,
         "halaman": "5810"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.4.2.15",
@@ -4636,7 +4876,8 @@
         "tahun": 2026,
         "halaman": "5814"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.4.2.18",
@@ -4662,7 +4903,8 @@
         "tahun": 2026,
         "halaman": "5815"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.1.4.2.24",
@@ -4688,7 +4930,8 @@
         "tahun": 2026,
         "halaman": "5818"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.2.1.2",
@@ -4710,7 +4953,8 @@
         "tahun": 2026,
         "halaman": "5870"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.2.2.1",
@@ -4732,7 +4976,8 @@
         "tahun": 2026,
         "halaman": "5871"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.2.3.4",
@@ -4758,7 +5003,8 @@
         "tahun": 2026,
         "halaman": "5873"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.2.4.2",
@@ -4784,7 +5030,8 @@
         "tahun": 2026,
         "halaman": "5874"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "4.2.4.4",
@@ -4810,7 +5057,8 @@
         "tahun": 2026,
         "halaman": "5875"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.1.7.3",
@@ -4840,7 +5088,8 @@
         "tahun": 2026,
         "halaman": "5930"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.1.7.2",
@@ -4870,7 +5119,8 @@
         "tahun": 2026,
         "halaman": "5930"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.1.7.1",
@@ -4900,7 +5150,8 @@
         "tahun": 2026,
         "halaman": "5930"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.1.7.6",
@@ -4930,7 +5181,8 @@
         "tahun": 2026,
         "halaman": "5931"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.1.7.5",
@@ -4960,7 +5212,8 @@
         "tahun": 2026,
         "halaman": "5931"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.1.7.4",
@@ -4990,7 +5243,8 @@
         "tahun": 2026,
         "halaman": "5931"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.1.7.9",
@@ -5020,7 +5274,8 @@
         "tahun": 2026,
         "halaman": "5932"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.1.7.8",
@@ -5050,7 +5305,8 @@
         "tahun": 2026,
         "halaman": "5932"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.3.5",
@@ -5080,7 +5336,8 @@
         "tahun": 2026,
         "halaman": "6013"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.5.14",
@@ -5110,7 +5367,8 @@
         "tahun": 2026,
         "halaman": "6023"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.1.5.13",
@@ -5140,7 +5398,8 @@
         "tahun": 2026,
         "halaman": "6023"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "5.1.8.2",
@@ -5170,7 +5429,8 @@
         "tahun": 2026,
         "halaman": "6028"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "5.2.18",
@@ -5196,7 +5456,8 @@
         "tahun": 2026,
         "halaman": "6040"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.2.21",
@@ -5222,7 +5483,8 @@
         "tahun": 2026,
         "halaman": "6041"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.2.20",
@@ -5248,7 +5510,8 @@
         "tahun": 2026,
         "halaman": "6041"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.2.19",
@@ -5274,7 +5537,8 @@
         "tahun": 2026,
         "halaman": "6041"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.2.23",
@@ -5300,7 +5564,8 @@
         "tahun": 2026,
         "halaman": "6042"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.2",
@@ -5330,7 +5595,8 @@
         "tahun": 2026,
         "halaman": "6044"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.1",
@@ -5364,7 +5630,8 @@
         "tahun": 2026,
         "halaman": "6044"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "5.3.1.32",
@@ -5390,7 +5657,8 @@
         "tahun": 2026,
         "halaman": "6058"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.34",
@@ -5420,7 +5688,8 @@
         "tahun": 2026,
         "halaman": "6059"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.33",
@@ -5450,7 +5719,8 @@
         "tahun": 2026,
         "halaman": "6059"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.36",
@@ -5480,7 +5750,8 @@
         "tahun": 2026,
         "halaman": "6060"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.35",
@@ -5510,7 +5781,8 @@
         "tahun": 2026,
         "halaman": "6060"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.38",
@@ -5540,7 +5812,8 @@
         "tahun": 2026,
         "halaman": "6061"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.37",
@@ -5566,7 +5839,8 @@
         "tahun": 2026,
         "halaman": "6061"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.40",
@@ -5592,7 +5866,8 @@
         "tahun": 2026,
         "halaman": "6062"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.43",
@@ -5618,7 +5893,8 @@
         "tahun": 2026,
         "halaman": "6063"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.3.1.41",
@@ -5644,7 +5920,8 @@
         "tahun": 2026,
         "halaman": "6063"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.19",
@@ -5674,7 +5951,8 @@
         "tahun": 2026,
         "halaman": "6084"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.18",
@@ -5704,7 +5982,8 @@
         "tahun": 2026,
         "halaman": "6084"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.21",
@@ -5734,7 +6013,8 @@
         "tahun": 2026,
         "halaman": "6085"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.20",
@@ -5764,7 +6044,8 @@
         "tahun": 2026,
         "halaman": "6085"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.23",
@@ -5794,7 +6075,8 @@
         "tahun": 2026,
         "halaman": "6086"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.22",
@@ -5824,7 +6106,8 @@
         "tahun": 2026,
         "halaman": "6086"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.25",
@@ -5854,7 +6137,8 @@
         "tahun": 2026,
         "halaman": "6087"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.24",
@@ -5880,7 +6164,8 @@
         "tahun": 2026,
         "halaman": "6087"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.28",
@@ -5906,7 +6191,8 @@
         "tahun": 2026,
         "halaman": "6088"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.27",
@@ -5932,7 +6218,8 @@
         "tahun": 2026,
         "halaman": "6088"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.26",
@@ -5958,7 +6245,8 @@
         "tahun": 2026,
         "halaman": "6088"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.30",
@@ -5984,7 +6272,8 @@
         "tahun": 2026,
         "halaman": "6089"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.29",
@@ -6010,7 +6299,8 @@
         "tahun": 2026,
         "halaman": "6089"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.1.42",
@@ -6036,7 +6326,8 @@
         "tahun": 2026,
         "halaman": "6094"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.2.11",
@@ -6062,7 +6353,8 @@
         "tahun": 2026,
         "halaman": "6099"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.3.19",
@@ -6092,7 +6384,8 @@
         "tahun": 2026,
         "halaman": "6108"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.3.18",
@@ -6122,7 +6415,8 @@
         "tahun": 2026,
         "halaman": "6108"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.3.28",
@@ -6152,7 +6446,8 @@
         "tahun": 2026,
         "halaman": "6112"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.4.7",
@@ -6182,7 +6477,8 @@
         "tahun": 2026,
         "halaman": "6116"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.5.7",
@@ -6212,7 +6508,8 @@
         "tahun": 2026,
         "halaman": "6119"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.6.1",
@@ -6242,7 +6539,8 @@
         "tahun": 2026,
         "halaman": "6125"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.4.7.8",
@@ -6272,7 +6570,8 @@
         "tahun": 2026,
         "halaman": "6130"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.5.1.9",
@@ -6302,7 +6601,8 @@
         "tahun": 2026,
         "halaman": "6135"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.5.1.8",
@@ -6328,7 +6628,8 @@
         "tahun": 2026,
         "halaman": "6135"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.5.2.45",
@@ -6354,7 +6655,8 @@
         "tahun": 2026,
         "halaman": "6159"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.5.2.46",
@@ -6384,7 +6686,8 @@
         "tahun": 2026,
         "halaman": "6160"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.5.2.49",
@@ -6414,7 +6717,8 @@
         "tahun": 2026,
         "halaman": "6161"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.3",
@@ -6444,7 +6748,8 @@
         "tahun": 2026,
         "halaman": "6187"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.2",
@@ -6474,7 +6779,8 @@
         "tahun": 2026,
         "halaman": "6187"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.1",
@@ -6504,7 +6810,8 @@
         "tahun": 2026,
         "halaman": "6187"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.6",
@@ -6534,7 +6841,8 @@
         "tahun": 2026,
         "halaman": "6188"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.5",
@@ -6564,7 +6872,8 @@
         "tahun": 2026,
         "halaman": "6188"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.4",
@@ -6594,7 +6903,8 @@
         "tahun": 2026,
         "halaman": "6188"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.9",
@@ -6624,7 +6934,8 @@
         "tahun": 2026,
         "halaman": "6189"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.8",
@@ -6654,7 +6965,8 @@
         "tahun": 2026,
         "halaman": "6189"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.7",
@@ -6684,7 +6996,8 @@
         "tahun": 2026,
         "halaman": "6189"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.12",
@@ -6714,7 +7027,8 @@
         "tahun": 2026,
         "halaman": "6190"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.11",
@@ -6744,7 +7058,8 @@
         "tahun": 2026,
         "halaman": "6190"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.10",
@@ -6774,7 +7089,8 @@
         "tahun": 2026,
         "halaman": "6190"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.14",
@@ -6804,7 +7120,8 @@
         "tahun": 2026,
         "halaman": "6191"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.1.13",
@@ -6834,7 +7151,8 @@
         "tahun": 2026,
         "halaman": "6191"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.2.7",
@@ -6864,7 +7182,8 @@
         "tahun": 2026,
         "halaman": "6196"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.3.2",
@@ -6890,7 +7209,8 @@
         "tahun": 2026,
         "halaman": "6197"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.3.4",
@@ -6916,7 +7236,8 @@
         "tahun": 2026,
         "halaman": "6198"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "5.6.3.3",
@@ -6946,7 +7267,8 @@
         "tahun": 2026,
         "halaman": "6198"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.1.3.7",
@@ -6976,7 +7298,8 @@
         "tahun": 2026,
         "halaman": "6224"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.1.4.3",
@@ -7006,7 +7329,8 @@
         "tahun": 2026,
         "halaman": "6225"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.1.4.2",
@@ -7036,7 +7360,8 @@
         "tahun": 2026,
         "halaman": "6225"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.1.4.5",
@@ -7066,7 +7391,8 @@
         "tahun": 2026,
         "halaman": "6226"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.1.4.4",
@@ -7096,7 +7422,8 @@
         "tahun": 2026,
         "halaman": "6226"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.25.3",
@@ -7122,7 +7449,8 @@
         "tahun": 2026,
         "halaman": "6418"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.25.2",
@@ -7148,7 +7476,8 @@
         "tahun": 2026,
         "halaman": "6418"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.4",
@@ -7174,7 +7503,8 @@
         "tahun": 2026,
         "halaman": "6420"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.3",
@@ -7200,7 +7530,8 @@
         "tahun": 2026,
         "halaman": "6420"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.2",
@@ -7226,7 +7557,8 @@
         "tahun": 2026,
         "halaman": "6420"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.7",
@@ -7252,7 +7584,8 @@
         "tahun": 2026,
         "halaman": "6421"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.6",
@@ -7278,7 +7611,8 @@
         "tahun": 2026,
         "halaman": "6421"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.5",
@@ -7304,7 +7638,8 @@
         "tahun": 2026,
         "halaman": "6421"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.10",
@@ -7330,7 +7665,8 @@
         "tahun": 2026,
         "halaman": "6422"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.9",
@@ -7356,7 +7692,8 @@
         "tahun": 2026,
         "halaman": "6422"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.8",
@@ -7382,7 +7719,8 @@
         "tahun": 2026,
         "halaman": "6422"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.30.2",
@@ -7408,7 +7746,8 @@
         "tahun": 2026,
         "halaman": "6423"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.29.11",
@@ -7430,7 +7769,8 @@
         "tahun": 2026,
         "halaman": "6423"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.30.3",
@@ -7456,7 +7796,8 @@
         "tahun": 2026,
         "halaman": "6424"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.2",
@@ -7482,7 +7823,8 @@
         "tahun": 2026,
         "halaman": "6425"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.5",
@@ -7508,7 +7850,8 @@
         "tahun": 2026,
         "halaman": "6426"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.4",
@@ -7534,7 +7877,8 @@
         "tahun": 2026,
         "halaman": "6426"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.3",
@@ -7560,7 +7904,8 @@
         "tahun": 2026,
         "halaman": "6426"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.8",
@@ -7586,7 +7931,8 @@
         "tahun": 2026,
         "halaman": "6427"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.7",
@@ -7612,7 +7958,8 @@
         "tahun": 2026,
         "halaman": "6427"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.6",
@@ -7638,7 +7985,8 @@
         "tahun": 2026,
         "halaman": "6427"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.11",
@@ -7664,7 +8012,8 @@
         "tahun": 2026,
         "halaman": "6428"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.10",
@@ -7690,7 +8039,8 @@
         "tahun": 2026,
         "halaman": "6428"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.9",
@@ -7712,7 +8062,8 @@
         "tahun": 2026,
         "halaman": "6428"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.14",
@@ -7738,7 +8089,8 @@
         "tahun": 2026,
         "halaman": "6429"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.13",
@@ -7764,7 +8116,8 @@
         "tahun": 2026,
         "halaman": "6429"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.12",
@@ -7782,7 +8135,8 @@
         "tahun": 2026,
         "halaman": "6429"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.17",
@@ -7808,7 +8162,8 @@
         "tahun": 2026,
         "halaman": "6430"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.16",
@@ -7834,7 +8189,8 @@
         "tahun": 2026,
         "halaman": "6430"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.15",
@@ -7860,7 +8216,8 @@
         "tahun": 2026,
         "halaman": "6430"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.20",
@@ -7886,7 +8243,8 @@
         "tahun": 2026,
         "halaman": "6431"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.19",
@@ -7912,7 +8270,8 @@
         "tahun": 2026,
         "halaman": "6431"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.18",
@@ -7938,7 +8297,8 @@
         "tahun": 2026,
         "halaman": "6431"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.23",
@@ -7964,7 +8324,8 @@
         "tahun": 2026,
         "halaman": "6432"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.22",
@@ -7990,7 +8351,8 @@
         "tahun": 2026,
         "halaman": "6432"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.21",
@@ -8016,7 +8378,8 @@
         "tahun": 2026,
         "halaman": "6432"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.26",
@@ -8042,7 +8405,8 @@
         "tahun": 2026,
         "halaman": "6433"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.25",
@@ -8068,7 +8432,8 @@
         "tahun": 2026,
         "halaman": "6433"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.24",
@@ -8094,7 +8459,8 @@
         "tahun": 2026,
         "halaman": "6433"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.28",
@@ -8120,7 +8486,8 @@
         "tahun": 2026,
         "halaman": "6434"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.34.27",
@@ -8146,7 +8513,8 @@
         "tahun": 2026,
         "halaman": "6434"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.4",
@@ -8172,7 +8540,8 @@
         "tahun": 2026,
         "halaman": "6435"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.2",
@@ -8198,7 +8567,8 @@
         "tahun": 2026,
         "halaman": "6435"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.7",
@@ -8224,7 +8594,8 @@
         "tahun": 2026,
         "halaman": "6436"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.6",
@@ -8250,7 +8621,8 @@
         "tahun": 2026,
         "halaman": "6436"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.5",
@@ -8276,7 +8648,8 @@
         "tahun": 2026,
         "halaman": "6436"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.10",
@@ -8298,7 +8671,8 @@
         "tahun": 2026,
         "halaman": "6437"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.9",
@@ -8324,7 +8698,8 @@
         "tahun": 2026,
         "halaman": "6437"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.8",
@@ -8350,7 +8725,8 @@
         "tahun": 2026,
         "halaman": "6437"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.13",
@@ -8376,7 +8752,8 @@
         "tahun": 2026,
         "halaman": "6438"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.12",
@@ -8402,7 +8779,8 @@
         "tahun": 2026,
         "halaman": "6438"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.11",
@@ -8428,7 +8806,8 @@
         "tahun": 2026,
         "halaman": "6438"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.16",
@@ -8454,7 +8833,8 @@
         "tahun": 2026,
         "halaman": "6439"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.15",
@@ -8480,7 +8860,8 @@
         "tahun": 2026,
         "halaman": "6439"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.14",
@@ -8506,7 +8887,8 @@
         "tahun": 2026,
         "halaman": "6439"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.19",
@@ -8532,7 +8914,8 @@
         "tahun": 2026,
         "halaman": "6440"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.18",
@@ -8558,7 +8941,8 @@
         "tahun": 2026,
         "halaman": "6440"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.17",
@@ -8584,7 +8968,8 @@
         "tahun": 2026,
         "halaman": "6440"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.21",
@@ -8610,7 +8995,8 @@
         "tahun": 2026,
         "halaman": "6441"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.20",
@@ -8636,7 +9022,8 @@
         "tahun": 2026,
         "halaman": "6441"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.23",
@@ -8662,7 +9049,8 @@
         "tahun": 2026,
         "halaman": "6442"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.22",
@@ -8688,7 +9076,8 @@
         "tahun": 2026,
         "halaman": "6442"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.25",
@@ -8714,7 +9103,8 @@
         "tahun": 2026,
         "halaman": "6443"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.24",
@@ -8740,7 +9130,8 @@
         "tahun": 2026,
         "halaman": "6443"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.28",
@@ -8766,7 +9157,8 @@
         "tahun": 2026,
         "halaman": "6444"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.27",
@@ -8792,7 +9184,8 @@
         "tahun": 2026,
         "halaman": "6444"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.26",
@@ -8818,7 +9211,8 @@
         "tahun": 2026,
         "halaman": "6444"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.29",
@@ -8844,7 +9238,8 @@
         "tahun": 2026,
         "halaman": "6445"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.35.32",
@@ -8870,7 +9265,8 @@
         "tahun": 2026,
         "halaman": "6446"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.37.2",
@@ -8896,7 +9292,8 @@
         "tahun": 2026,
         "halaman": "6447"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.37.5",
@@ -8922,7 +9319,8 @@
         "tahun": 2026,
         "halaman": "6448"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.37.4",
@@ -8948,7 +9346,8 @@
         "tahun": 2026,
         "halaman": "6448"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.37.3",
@@ -8974,7 +9373,8 @@
         "tahun": 2026,
         "halaman": "6448"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.37.8",
@@ -9000,7 +9400,8 @@
         "tahun": 2026,
         "halaman": "6449"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.37.7",
@@ -9026,7 +9427,8 @@
         "tahun": 2026,
         "halaman": "6449"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.37.6",
@@ -9052,7 +9454,8 @@
         "tahun": 2026,
         "halaman": "6449"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.37.9",
@@ -9078,7 +9481,8 @@
         "tahun": 2026,
         "halaman": "6450"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.2",
@@ -9104,7 +9508,8 @@
         "tahun": 2026,
         "halaman": "6452"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.5",
@@ -9130,7 +9535,8 @@
         "tahun": 2026,
         "halaman": "6453"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.4",
@@ -9156,7 +9562,8 @@
         "tahun": 2026,
         "halaman": "6453"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.3",
@@ -9182,7 +9589,8 @@
         "tahun": 2026,
         "halaman": "6453"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.8",
@@ -9208,7 +9616,8 @@
         "tahun": 2026,
         "halaman": "6454"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.7",
@@ -9234,7 +9643,8 @@
         "tahun": 2026,
         "halaman": "6454"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.6",
@@ -9260,7 +9670,8 @@
         "tahun": 2026,
         "halaman": "6454"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.11",
@@ -9286,7 +9697,8 @@
         "tahun": 2026,
         "halaman": "6455"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.10",
@@ -9312,7 +9724,8 @@
         "tahun": 2026,
         "halaman": "6455"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.9",
@@ -9338,7 +9751,8 @@
         "tahun": 2026,
         "halaman": "6455"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.14",
@@ -9364,7 +9778,8 @@
         "tahun": 2026,
         "halaman": "6456"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.13",
@@ -9390,7 +9805,8 @@
         "tahun": 2026,
         "halaman": "6456"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.42.12",
@@ -9416,7 +9832,8 @@
         "tahun": 2026,
         "halaman": "6456"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.3",
@@ -9442,7 +9859,8 @@
         "tahun": 2026,
         "halaman": "6457"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.2",
@@ -9468,7 +9886,8 @@
         "tahun": 2026,
         "halaman": "6457"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.6",
@@ -9494,7 +9913,8 @@
         "tahun": 2026,
         "halaman": "6458"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.5",
@@ -9520,7 +9940,8 @@
         "tahun": 2026,
         "halaman": "6458"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.4",
@@ -9546,7 +9967,8 @@
         "tahun": 2026,
         "halaman": "6458"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.9",
@@ -9572,7 +9994,8 @@
         "tahun": 2026,
         "halaman": "6459"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.8",
@@ -9598,7 +10021,8 @@
         "tahun": 2026,
         "halaman": "6459"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.7",
@@ -9624,7 +10048,8 @@
         "tahun": 2026,
         "halaman": "6459"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.12",
@@ -9650,7 +10075,8 @@
         "tahun": 2026,
         "halaman": "6460"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.11",
@@ -9676,7 +10102,8 @@
         "tahun": 2026,
         "halaman": "6460"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.43.10",
@@ -9702,7 +10129,8 @@
         "tahun": 2026,
         "halaman": "6460"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.3",
@@ -9728,7 +10156,8 @@
         "tahun": 2026,
         "halaman": "6461"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.2",
@@ -9754,7 +10183,8 @@
         "tahun": 2026,
         "halaman": "6461"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.6",
@@ -9780,7 +10210,8 @@
         "tahun": 2026,
         "halaman": "6462"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.5",
@@ -9806,7 +10237,8 @@
         "tahun": 2026,
         "halaman": "6462"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.4",
@@ -9832,7 +10264,8 @@
         "tahun": 2026,
         "halaman": "6462"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.9",
@@ -9858,7 +10291,8 @@
         "tahun": 2026,
         "halaman": "6463"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.8",
@@ -9884,7 +10318,8 @@
         "tahun": 2026,
         "halaman": "6463"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.7",
@@ -9910,7 +10345,8 @@
         "tahun": 2026,
         "halaman": "6463"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.12",
@@ -9936,7 +10372,8 @@
         "tahun": 2026,
         "halaman": "6464"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.11",
@@ -9962,7 +10399,8 @@
         "tahun": 2026,
         "halaman": "6464"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.44.10",
@@ -9988,7 +10426,8 @@
         "tahun": 2026,
         "halaman": "6464"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.3",
@@ -10014,7 +10453,8 @@
         "tahun": 2026,
         "halaman": "6465"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.2",
@@ -10040,7 +10480,8 @@
         "tahun": 2026,
         "halaman": "6465"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.6",
@@ -10066,7 +10507,8 @@
         "tahun": 2026,
         "halaman": "6466"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.5",
@@ -10092,7 +10534,8 @@
         "tahun": 2026,
         "halaman": "6466"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.4",
@@ -10118,7 +10561,8 @@
         "tahun": 2026,
         "halaman": "6466"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.9",
@@ -10144,7 +10588,8 @@
         "tahun": 2026,
         "halaman": "6467"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.8",
@@ -10170,7 +10615,8 @@
         "tahun": 2026,
         "halaman": "6467"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.7",
@@ -10196,7 +10642,8 @@
         "tahun": 2026,
         "halaman": "6467"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.12",
@@ -10222,7 +10669,8 @@
         "tahun": 2026,
         "halaman": "6468"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.11",
@@ -10248,7 +10696,8 @@
         "tahun": 2026,
         "halaman": "6468"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.45.10",
@@ -10274,7 +10723,8 @@
         "tahun": 2026,
         "halaman": "6468"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.46.3",
@@ -10300,7 +10750,8 @@
         "tahun": 2026,
         "halaman": "6469"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "6.5.46.2",
@@ -10326,7 +10777,8 @@
         "tahun": 2026,
         "halaman": "6469"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "7.1.1.1",
@@ -10370,7 +10822,8 @@
         "tahun": 2026,
         "halaman": "6478"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47_diubah"
     },
     {
       "id": "7.1.1.4",
@@ -10400,7 +10853,8 @@
         "tahun": 2026,
         "halaman": "6479"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "7.1.1.3",
@@ -10430,7 +10884,8 @@
         "tahun": 2026,
         "halaman": "6479"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "7.2.1.2",
@@ -10460,7 +10915,8 @@
         "tahun": 2026,
         "halaman": "6486"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "7.2.2.2",
@@ -10490,7 +10946,8 @@
         "tahun": 2026,
         "halaman": "6489"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.1.2.4",
@@ -10516,7 +10973,8 @@
         "tahun": 2026,
         "halaman": "6546"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.1.2.7",
@@ -10542,7 +11000,8 @@
         "tahun": 2026,
         "halaman": "6547"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.2.2.6",
@@ -10564,7 +11023,8 @@
         "tahun": 2026,
         "halaman": "6562"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.2.2.11",
@@ -10582,7 +11042,8 @@
         "tahun": 2026,
         "halaman": "6563"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.2.2.10",
@@ -10600,7 +11061,8 @@
         "tahun": 2026,
         "halaman": "6563"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.2.2.9",
@@ -10622,7 +11084,8 @@
         "tahun": 2026,
         "halaman": "6563"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.2.2.14",
@@ -10644,7 +11107,8 @@
         "tahun": 2026,
         "halaman": "6564"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.2.2.13",
@@ -10666,7 +11130,8 @@
         "tahun": 2026,
         "halaman": "6564"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.2.2.16",
@@ -10688,7 +11153,8 @@
         "tahun": 2026,
         "halaman": "6565"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.2.2.15",
@@ -10714,7 +11180,8 @@
         "tahun": 2026,
         "halaman": "6565"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.5",
@@ -10740,7 +11207,8 @@
         "tahun": 2026,
         "halaman": "6576"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.4",
@@ -10766,7 +11234,8 @@
         "tahun": 2026,
         "halaman": "6576"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.3",
@@ -10792,7 +11261,8 @@
         "tahun": 2026,
         "halaman": "6576"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.8",
@@ -10818,7 +11288,8 @@
         "tahun": 2026,
         "halaman": "6577"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.7",
@@ -10844,7 +11315,8 @@
         "tahun": 2026,
         "halaman": "6577"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.6",
@@ -10866,7 +11338,8 @@
         "tahun": 2026,
         "halaman": "6577"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.11",
@@ -10888,7 +11361,8 @@
         "tahun": 2026,
         "halaman": "6578"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.10",
@@ -10910,7 +11384,8 @@
         "tahun": 2026,
         "halaman": "6578"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.9",
@@ -10932,7 +11407,8 @@
         "tahun": 2026,
         "halaman": "6578"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.14",
@@ -10950,7 +11426,8 @@
         "tahun": 2026,
         "halaman": "6579"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.13",
@@ -10968,7 +11445,8 @@
         "tahun": 2026,
         "halaman": "6579"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.3.2.16",
@@ -10990,7 +11468,8 @@
         "tahun": 2026,
         "halaman": "6580"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.2",
@@ -11016,7 +11495,8 @@
         "tahun": 2026,
         "halaman": "6599"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.5",
@@ -11038,7 +11518,8 @@
         "tahun": 2026,
         "halaman": "6600"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.4",
@@ -11064,7 +11545,8 @@
         "tahun": 2026,
         "halaman": "6600"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.3",
@@ -11086,7 +11568,8 @@
         "tahun": 2026,
         "halaman": "6600"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.8",
@@ -11108,7 +11591,8 @@
         "tahun": 2026,
         "halaman": "6601"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.7",
@@ -11130,7 +11614,8 @@
         "tahun": 2026,
         "halaman": "6601"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.6",
@@ -11148,7 +11633,8 @@
         "tahun": 2026,
         "halaman": "6601"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.11",
@@ -11170,7 +11656,8 @@
         "tahun": 2026,
         "halaman": "6602"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.10",
@@ -11192,7 +11679,8 @@
         "tahun": 2026,
         "halaman": "6602"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.9",
@@ -11210,7 +11698,8 @@
         "tahun": 2026,
         "halaman": "6602"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.14",
@@ -11228,7 +11717,8 @@
         "tahun": 2026,
         "halaman": "6603"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.4.2.13",
@@ -11246,7 +11736,8 @@
         "tahun": 2026,
         "halaman": "6603"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.2",
@@ -11268,7 +11759,8 @@
         "tahun": 2026,
         "halaman": "6627"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.1.19",
@@ -11290,7 +11782,8 @@
         "tahun": 2026,
         "halaman": "6627"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.4",
@@ -11312,7 +11805,8 @@
         "tahun": 2026,
         "halaman": "6628"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.3",
@@ -11334,7 +11828,8 @@
         "tahun": 2026,
         "halaman": "6628"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.8",
@@ -11356,7 +11851,8 @@
         "tahun": 2026,
         "halaman": "6629"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.6",
@@ -11378,7 +11874,8 @@
         "tahun": 2026,
         "halaman": "6629"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.11",
@@ -11400,7 +11897,8 @@
         "tahun": 2026,
         "halaman": "6630"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.9",
@@ -11422,7 +11920,8 @@
         "tahun": 2026,
         "halaman": "6630"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.14",
@@ -11444,7 +11943,8 @@
         "tahun": 2026,
         "halaman": "6631"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.13",
@@ -11466,7 +11966,8 @@
         "tahun": 2026,
         "halaman": "6631"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.12",
@@ -11492,7 +11993,8 @@
         "tahun": 2026,
         "halaman": "6631"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.17",
@@ -11518,7 +12020,8 @@
         "tahun": 2026,
         "halaman": "6632"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.16",
@@ -11544,7 +12047,8 @@
         "tahun": 2026,
         "halaman": "6632"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.15",
@@ -11570,7 +12074,8 @@
         "tahun": 2026,
         "halaman": "6632"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.20",
@@ -11596,7 +12101,8 @@
         "tahun": 2026,
         "halaman": "6633"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.19",
@@ -11622,7 +12128,8 @@
         "tahun": 2026,
         "halaman": "6633"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.18",
@@ -11648,7 +12155,8 @@
         "tahun": 2026,
         "halaman": "6633"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.23",
@@ -11674,7 +12182,8 @@
         "tahun": 2026,
         "halaman": "6634"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.22",
@@ -11700,7 +12209,8 @@
         "tahun": 2026,
         "halaman": "6634"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.21",
@@ -11722,7 +12232,8 @@
         "tahun": 2026,
         "halaman": "6634"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.3.2",
@@ -11748,7 +12259,8 @@
         "tahun": 2026,
         "halaman": "6635"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.2.24",
@@ -11766,7 +12278,8 @@
         "tahun": 2026,
         "halaman": "6635"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.3.5",
@@ -11784,7 +12297,8 @@
         "tahun": 2026,
         "halaman": "6636"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.3.4",
@@ -11806,7 +12320,8 @@
         "tahun": 2026,
         "halaman": "6636"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.3.3",
@@ -11828,7 +12343,8 @@
         "tahun": 2026,
         "halaman": "6636"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.3.8",
@@ -11850,7 +12366,8 @@
         "tahun": 2026,
         "halaman": "6637"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.3.7",
@@ -11872,7 +12389,8 @@
         "tahun": 2026,
         "halaman": "6637"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.3.11",
@@ -11894,7 +12412,8 @@
         "tahun": 2026,
         "halaman": "6638"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "9.7.3.10",
@@ -11916,7 +12435,8 @@
         "tahun": 2026,
         "halaman": "6638"
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "10.1.2",
@@ -11946,7 +12466,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "10.1.1",
@@ -11972,7 +12493,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "10.1.4",
@@ -12002,7 +12524,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "10.1.3",
@@ -12028,7 +12551,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "10.1.6",
@@ -12054,7 +12578,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "10.2.2",
@@ -12076,7 +12601,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "10.2.1",
@@ -12106,7 +12632,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "se47"
     },
     {
       "id": "A.PSP.BERSIH",
@@ -12128,7 +12655,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.PSP.UKUR",
@@ -12158,7 +12686,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TNH.GALI",
@@ -12180,7 +12709,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.DND.PSG",
@@ -12216,7 +12746,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.DND.PLS",
@@ -12247,7 +12778,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.DND.ACI",
@@ -12278,7 +12810,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.DND.WPF",
@@ -12309,7 +12842,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.DND.KRD",
@@ -12344,7 +12878,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.ATP.RANGKA",
@@ -12375,7 +12910,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.ATP.PENUTUP",
@@ -12406,7 +12942,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.ATP.LSP",
@@ -12437,7 +12974,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.PLF.GPS",
@@ -12472,7 +13010,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.SNT.SET",
@@ -12502,7 +13041,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.SNT.SPT",
@@ -12532,7 +13072,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.SNT.AIR",
@@ -12562,7 +13103,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.LST.PANEL",
@@ -12592,7 +13134,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.KTC.SET",
@@ -12622,7 +13165,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.KANOPI",
@@ -12653,7 +13197,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.BALKON",
@@ -12688,7 +13233,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.SKIN",
@@ -12719,7 +13265,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.KOLOM",
@@ -12753,7 +13300,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.PAGAR",
@@ -12784,7 +13332,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.AKSEN",
@@ -12815,7 +13364,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.PLANTER",
@@ -12845,7 +13395,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.CARPORT",
@@ -12876,7 +13427,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.TANGGA",
@@ -12911,7 +13463,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     },
     {
       "id": "A.TMP.LOUVRE",
@@ -12942,7 +13495,8 @@
         "tahun": 2026,
         "halaman": null
       },
-      "keyakinan": "belum"
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit"
     }
   ],
   "workItems": [

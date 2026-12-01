@@ -4,6 +4,15 @@ import { Upload, Download, Search, CheckCircle2, ChevronDown, CheckCheck, Rotate
 import { useAppStore } from '../../store/appStore';
 import { rabService } from '../../services/rabService';
 import { isRabSuperAdmin } from '../../lib/rab';
+import {
+  isVerifiedStatus,
+  planBulkVerify,
+  readVerifiedMap,
+  serializeVerifiedMap,
+  type BulkVerifyPlan,
+  type VerifiedMap,
+  type VerifyStatus,
+} from '../../lib/ahspVerify';
 import repoAhspCatalog from '@rab-repo-ahsp';
 
 interface RepoKomponenJson {
@@ -33,6 +42,7 @@ interface RepoAnalisisJson {
   items?: Array<{ kodeKomponen?: string; koefisien?: number; waste?: number }>;
   sumber?: { regulasi?: string; tahun?: number | null; halaman?: string | null } | string;
   keyakinan?: 'terverifikasi' | 'belum';
+  jenisAnalisis?: 'se47' | 'se47_diubah' | 'komposit';
 }
 
 interface RepoWorkItemJson {
@@ -80,6 +90,7 @@ interface CatalogAnalysis {
   component?: CatalogComponent;
   source?: string;
   sumberDetail?: { regulasi: string; tahun: number | null; halaman: string | null };
+  jenisAnalisis?: 'se47' | 'se47_diubah' | 'komposit';
   rawKomponen: RepoAnalisisKomponen[];
 }
 
@@ -88,9 +99,7 @@ interface CatalogPayloadExtras {
   workItems: RepoWorkItemJson[];
 }
 
-interface VerifiedState {
-  [analysisId: string]: 'draft' | 'terverifikasi';
-}
+type VerifiedState = VerifiedMap;
 
 const STORAGE_KEY = 'rab_ahsp_catalog_v1';
 const VERIFIED_KEY = 'rab_ahsp_verified_v1';
@@ -165,6 +174,7 @@ function mapRepoCatalogToAnalyses(raw: RepoCatalogJson): CatalogAnalysis[] {
       created_at: createdAt,
       source: sumberObj.regulasi,
       sumberDetail: sumberObj,
+      ...(item.jenisAnalisis ? { jenisAnalisis: item.jenisAnalisis } : {}),
       rawKomponen,
       component: {
         id: pekerjaanId,
@@ -227,14 +237,14 @@ export default function AhspImport() {
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [verified, setVerified] = useState<VerifiedState>(() => {
     try {
-      const saved = localStorage.getItem(VERIFIED_KEY);
-      return saved ? (JSON.parse(saved) as VerifiedState) : {};
+      return readVerifiedMap(localStorage.getItem(VERIFIED_KEY));
     } catch {
       return {};
     }
   });
   const [verifying, setVerifying] = useState<string | null>(null);
   const [bulkVerifying, setBulkVerifying] = useState(false);
+  const [bulkConfirmPlan, setBulkConfirmPlan] = useState<BulkVerifyPlan | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'terverifikasi'>('all');
   const [query, setQuery] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
@@ -246,7 +256,7 @@ export default function AhspImport() {
 
   const buildContract = useCallback(
     (rows: CatalogAnalysis[], nextExtras: CatalogPayloadExtras, verifiedMap: VerifiedState, sourceLabel = 'SE 47/SE/Dk/2026 Lampiran VI', datasetId = 'ds-se-47-2026') => {
-      const verifiedCount = rows.filter((r) => verifiedMap[r.id] === 'terverifikasi').length;
+      const verifiedCount = rows.filter((r) => isVerifiedStatus(verifiedMap[r.id])).length;
       const verifiedPercent = rows.length > 0 ? Math.round((verifiedCount / rows.length) * 100) : 0;
       const dataset = {
         id: datasetId,
@@ -266,15 +276,25 @@ export default function AhspImport() {
         savedAt: new Date().toISOString(),
         dataset,
         payload: {
-          analisis: rows.map((a) => ({
-            id: a.id,
-            pekerjaanId: a.component_id,
-            uraian: a.name,
-            satuan: a.uom || 'm²',
-            komponen: a.rawKomponen,
-            sumber: a.sumberDetail ?? { regulasi: a.source || 'SE 47/SE/Dk/2026', tahun: 2026, halaman: null },
-            keyakinan: verifiedMap[a.id] === 'terverifikasi' ? ('terverifikasi' as const) : ('belum' as const),
-          })),
+          analisis: rows.map((a) => {
+            const st = verifiedMap[a.id];
+            return {
+              id: a.id,
+              pekerjaanId: a.component_id,
+              uraian: a.name,
+              satuan: a.uom || 'm²',
+              komponen: a.rawKomponen,
+              sumber: a.sumberDetail ?? { regulasi: a.source || 'SE 47/SE/Dk/2026', tahun: 2026, halaman: null },
+              ...(a.jenisAnalisis ? { jenisAnalisis: a.jenisAnalisis } : {}),
+              keyakinan: isVerifiedStatus(st) ? ('terverifikasi' as const) : ('belum' as const),
+              verifikasiMetode:
+                st === 'terverifikasi'
+                  ? ('per_analisis' as const)
+                  : st === 'terverifikasi_massal'
+                    ? ('massal' as const)
+                    : ('belum' as const),
+            };
+          }),
           komponen: nextExtras.komponen,
           workItems: nextExtras.workItems,
         },
@@ -440,7 +460,7 @@ export default function AhspImport() {
   const persistVerifiedMap = useCallback(
     (nextVerified: VerifiedState, rows: CatalogAnalysis[]) => {
       try {
-        localStorage.setItem(VERIFIED_KEY, JSON.stringify(nextVerified));
+        localStorage.setItem(VERIFIED_KEY, serializeVerifiedMap(nextVerified));
         const contract = buildContract(rows, extras, nextVerified);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(contract));
       } catch {
@@ -483,7 +503,10 @@ export default function AhspImport() {
 
   const q = query.trim().toLowerCase();
   const filtered = analyses.filter((a) => {
-    const statusOk = statusFilter === 'all' || (verified[a.id] ?? 'draft') === statusFilter;
+    const isVerified = isVerifiedStatus(verified[a.id]);
+    const statusOk =
+      statusFilter === 'all' ||
+      (statusFilter === 'draft' ? !isVerified : isVerified);
     if (!statusOk) return false;
     if (!q) return true;
     return (
@@ -493,9 +516,24 @@ export default function AhspImport() {
     );
   });
 
-  const handleVerifyFiltered = useCallback(async () => {
-    const targetRows = filtered.filter((a) => verified[a.id] !== 'terverifikasi');
-    if (targetRows.length === 0) return;
+  const handleOpenBulkConfirm = useCallback(() => {
+    const plan = planBulkVerify(
+      filtered.map((a) => ({
+        id: a.id,
+        jenisAnalisis: a.jenisAnalisis,
+        halaman: a.sumberDetail?.halaman ?? null,
+      })),
+      verified,
+    );
+    setBulkConfirmPlan(plan);
+  }, [filtered, verified]);
+
+  const handleConfirmBulkVerify = useCallback(async () => {
+    const plan = bulkConfirmPlan;
+    if (!plan || plan.eligible.length === 0) {
+      setBulkConfirmPlan(null);
+      return;
+    }
     setBulkVerifying(true);
     try {
       const actorEmail = user?.email ?? 'unknown';
@@ -505,9 +543,12 @@ export default function AhspImport() {
           action: 'verify_ahsp_bulk',
           table_name: 'rab_catalog_analyses',
           meta: {
-            bulk_count: targetRows.length,
+            bulk_count: plan.eligible.length,
+            metode: 'massal',
+            jumlah: plan.eligible.length,
+            dikecualikan: plan.excluded,
             verified_at: new Date().toISOString(),
-            count: targetRows.length,
+            count: plan.eligible.length,
             source: 'SE 47/SE/Dk/2026 Lampiran VI',
             actor: actorEmail,
           },
@@ -516,15 +557,18 @@ export default function AhspImport() {
 
       setVerified((prev) => {
         const next: VerifiedState = { ...prev };
-        for (const r of targetRows) next[r.id] = 'terverifikasi';
+        for (const id of plan.eligible) next[id] = 'terverifikasi_massal';
         persistVerifiedMap(next, analyses);
         return next;
       });
-      setImportMessage(`${targetRows.length} analisis AHSP berhasil diverifikasi dan siap diterapkan di workspace RAB.`);
+      setImportMessage(
+        `${plan.eligible.length} analisis ditandai terverifikasi massal (komposit & tanpa halaman dikecualikan).`,
+      );
+      setBulkConfirmPlan(null);
     } finally {
       setBulkVerifying(false);
     }
-  }, [filtered, verified, user, analyses, persistVerifiedMap]);
+  }, [bulkConfirmPlan, user, analyses, persistVerifiedMap]);
 
   const handleResetVerified = useCallback(() => {
     setVerified({});
@@ -533,9 +577,9 @@ export default function AhspImport() {
   }, [analyses, persistVerifiedMap]);
 
   const total = analyses.length;
-  const verifiedCount = analyses.filter((a) => verified[a.id] === 'terverifikasi').length;
+  const verifiedCount = analyses.filter((a) => isVerifiedStatus(verified[a.id])).length;
   const draftCount = total - verifiedCount;
-  const filteredDraftCount = filtered.filter((a) => verified[a.id] !== 'terverifikasi').length;
+  const filteredDraftCount = filtered.filter((a) => !isVerifiedStatus(verified[a.id])).length;
 
   if (loading) {
     return (
@@ -573,7 +617,7 @@ export default function AhspImport() {
               <button
                 type="button"
                 disabled={bulkVerifying}
-                onClick={handleVerifyFiltered}
+                onClick={handleOpenBulkConfirm}
                 className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#064E3B] text-white rounded-lg text-sm font-semibold hover:bg-[#047857] disabled:opacity-50 transition"
               >
                 <CheckCheck className="w-4 h-4" />
@@ -694,8 +738,9 @@ export default function AhspImport() {
             </thead>
             <tbody>
               {filtered.slice(0, visibleLimit).map((a) => {
-                const status = verified[a.id] ?? 'draft';
-                const isVerified = status === 'terverifikasi';
+                const status: VerifyStatus = verified[a.id] ?? 'draft';
+                const isVerified = isVerifiedStatus(status);
+                const isPerAnalisis = status === 'terverifikasi';
                 const isExpanded = expandedRow === a.id;
                 return (
                   <tr key={a.id} className="border-b border-[#E5EAE8] hover:bg-[#F8FAF9] transition last:border-0 align-top">
@@ -737,24 +782,26 @@ export default function AhspImport() {
                     </td>
                     <td className="px-4 py-3 text-center whitespace-nowrap">
                       <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
-                        isVerified
+                        isPerAnalisis
                           ? 'bg-[#E3F7EC] text-[#157F5F] border border-[#157F5F]/30'
-                          : 'bg-[#FEF3E5] text-[#B4533C] border border-[#B4533C]/30'
+                          : isVerified
+                            ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                            : 'bg-[#FEF3E5] text-[#B4533C] border border-[#B4533C]/30'
                       }`}>
                         {isVerified ? '●' : '○'} {status}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center whitespace-nowrap">
-                      {!isVerified ? (
+                      {!isPerAnalisis ? (
                         <button
                           disabled={verifying === a.id}
                           onClick={() => handleVerify(a.id)}
                           className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#157F5F] text-white text-xs rounded-md hover:bg-[#0E6B4E] disabled:opacity-50 disabled:cursor-not-allowed transition"
                         >
-                          {verifying === a.id ? 'Menyimpan…' : 'Verifikasi'}
+                          {verifying === a.id ? 'Menyimpan…' : isVerified ? 'Verifikasi per-analisis' : 'Verifikasi'}
                         </button>
                       ) : (
-                        <span className="text-[11px] text-[#157F5F] font-medium">Sudah diverifikasi</span>
+                        <span className="text-[11px] text-[#157F5F] font-medium">Terverifikasi per-analisis</span>
                       )}
                     </td>
                   </tr>
@@ -799,11 +846,68 @@ export default function AhspImport() {
           <p className="font-semibold text-[#B4533C] mb-2">Penting:</p>
           <ul className="list-disc list-inside space-y-1 text-sm">
             <li>AHSP menyimpan koefisien tenaga &amp; bahan resmi; harga dasar daerah tetap dapat diubah di menu Database Harga di modul RAB.</li>
-            <li>Hanya analisis berstatus &ldquo;terverifikasi&rdquo; yang diaktifkan menggantikan katalog contoh saat Anda membuka kembali workspace RAB.</li>
+            <li>Hanya analisis berstatus &ldquo;terverifikasi&rdquo; (per-analisis) atau &ldquo;terverifikasi_massal&rdquo; yang diaktifkan ke workspace RAB; verifikasi massal tidak menaikkan label item ke &ldquo;Akurat&rdquo;.</li>
             <li>Hanya super admin terverifikasi ({user?.email}) yang dapat mengakses halaman ini.</li>
           </ul>
         </div>
       </div>
+
+      {bulkConfirmPlan && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-verify-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]"
+        >
+          <div className="w-full max-w-md rounded-xl border border-[#DCE5E0] bg-white p-5 shadow-xl">
+            <h2 id="bulk-verify-title" className="text-base font-bold text-slate-900">
+              Konfirmasi Verifikasi Massal
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              Analisis terpilih akan ditandai sebagai <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">terverifikasi_massal</code> (bukan verifikasi per-analisis).
+            </p>
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <strong>Peringatan:</strong> Verifikasi massal <strong>tidak menaikkan label item ke &ldquo;Akurat&rdquo;</strong> sebelum diperiksa per analisis dan memakai harga dasar bersumber daerah.
+            </div>
+            <dl className="mt-3 space-y-1.5 rounded-lg border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-600">Memenuhi syarat (SE 47 berhalaman)</dt>
+                <dd className="font-bold text-[#157F5F]">{bulkConfirmPlan.eligible.length}</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-600">Dikecualikan — komposit (A.*)</dt>
+                <dd className="font-semibold text-slate-700">{bulkConfirmPlan.excluded.komposit}</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-600">Dikecualikan — tanpa nomor halaman</dt>
+                <dd className="font-semibold text-slate-700">{bulkConfirmPlan.excluded.tanpaHalaman}</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-600">Sudah terverifikasi</dt>
+                <dd className="font-semibold text-slate-700">{bulkConfirmPlan.excluded.sudah}</dd>
+              </div>
+            </dl>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={bulkVerifying}
+                onClick={() => setBulkConfirmPlan(null)}
+                className="rounded-lg border border-[#E5EAE8] bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-[#F0F4F2]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={bulkVerifying || bulkConfirmPlan.eligible.length === 0}
+                onClick={handleConfirmBulkVerify}
+                className="rounded-lg bg-[#064E3B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#047857] disabled:opacity-50"
+              >
+                {bulkVerifying ? 'Menyimpan…' : `Konfirmasi Massal (${bulkConfirmPlan.eligible.length})`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

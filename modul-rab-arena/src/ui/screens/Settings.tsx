@@ -7,6 +7,7 @@ import { AIProviderGuardNote } from "./parts";
 import { Badge, Button, Card, Field, Modal, inputClass } from "../components";
 import { ScreenTitle } from "../Shell";
 import { useEstimator, useRab } from "../context";
+import { isSourcedJenis, normalizeKomponen } from "../../data/komponenSource";
 import { cn } from "../../utils/cn";
 
 export function SettingsScreen() {
@@ -52,7 +53,7 @@ export function SettingsScreen() {
           <div className="mt-3 space-y-2">
             <div className={cn("flex items-start gap-2 rounded-xl border px-3 py-2.5", settings.sampleMode ? "border-[#f5dfb0] bg-[#fffaf0]" : "border-[#c9e7da] bg-[#f4fbf7]")}>
               <AlertTriangle className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", settings.sampleMode ? "text-warning" : "text-accent")} />
-              <div className="min-w-0 flex-1"><p className="text-[10px] font-bold text-ink">Mode data contoh {settings.sampleMode ? "aktif" : "nonaktif"}</p><p className="mt-0.5 text-[8.5px] leading-4 text-muted">Banner wajib tetap tampil selama belum ada harga terverifikasi. Saat ini {state.catalog.komponen.filter((k) => !/contoh/i.test(k.sumber)).length} dari {state.catalog.komponen.length} komponen bersumber non-contoh; {state.catalog.analisis.filter((a) => a.keyakinan === "terverifikasi").length} analisis terverifikasi.</p></div>
+              <div className="min-w-0 flex-1"><p className="text-[10px] font-bold text-ink">Mode data contoh {settings.sampleMode ? "aktif" : "nonaktif"}</p><p className="mt-0.5 text-[8.5px] leading-4 text-muted">Banner wajib tetap tampil selama belum ada harga bersumber. Saat ini {state.catalog.komponen.filter((k) => isSourcedJenis(normalizeKomponen(k).sumberJenis)).length} dari {state.catalog.komponen.length} komponen bersumber (riset/SSH/pengguna/kalibrasi); {state.catalog.analisis.filter((a) => a.keyakinan === "terverifikasi").length} analisis terverifikasi.</p></div>
               <button disabled aria-label="Mode data contoh terkunci sampai ada sumber terverifikasi" className="mt-0.5 text-label"><Lock className="h-3.5 w-3.5" /></button>
             </div>
             <div className="flex items-center justify-between rounded-xl border border-line bg-[#fbfdfc] px-3 py-2.5 text-[9px]"><span className="text-muted">Katalog</span><strong className="text-ink">{state.catalog.komponen.length} komponen · {state.catalog.analisis.length} analisis</strong></div>

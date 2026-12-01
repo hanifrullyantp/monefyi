@@ -1,0 +1,75 @@
+{
+  "totalRabAhsp": 63058358,
+  "totalAktualKontraktor": 53382054,
+  "rekapPaket": [
+    {
+      "paketAsli": "I Pekerjaan Persiapan",
+      "paketEngine": "persiapan",
+      "jumlahRab": 375778,
+      "jumlahAktual": 742851
+    },
+    {
+      "paketAsli": "II Pekerjaan Pondasi",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 1124803,
+      "jumlahAktual": 1617618
+    },
+    {
+      "paketAsli": "III Pekerjaan Dinding",
+      "paketEngine": "dinding",
+      "jumlahRab": 23850784,
+      "jumlahAktual": 21285305
+    },
+    {
+      "paketAsli": "IV Pekerjaan Kusen, Pintu & Jendela",
+      "paketEngine": "kusen",
+      "jumlahRab": 7638607,
+      "jumlahAktual": 7283000
+    },
+    {
+      "paketAsli": "V Pekerjaan Rangka Atap",
+      "paketEngine": "atap",
+      "jumlahRab": 7611398,
+      "jumlahAktual": 5096243
+    },
+    {
+      "paketAsli": "VII Pekerjaan Penutup Atap & Plafond",
+      "paketEngine": "atap_plafon_gabungan",
+      "jumlahRab": 7895929,
+      "jumlahAktual": 6897227
+    },
+    {
+      "paketAsli": "VI Pekerjaan Instalasi Listrik",
+      "paketEngine": "listrik_air",
+      "jumlahRab": 1751061,
+      "jumlahAktual": 1390079
+    },
+    {
+      "paketAsli": "VII Pekerjaan Lantai",
+      "paketEngine": "lantai",
+      "jumlahRab": 2880995,
+      "jumlahAktual": 2954451
+    },
+    {
+      "paketAsli": "VIII Pekerjaan Sanitair",
+      "paketEngine": "sanitair",
+      "jumlahRab": 2536005,
+      "jumlahAktual": 1666651
+    },
+    {
+      "paketAsli": "IX Pekerjaan Pengecatan",
+      "paketEngine": "cat",
+      "jumlahRab": 6404581,
+      "jumlahAktual": 4365209
+    },
+    {
+      "paketAsli": "X Pekerjaan Lain-Lain",
+      "paketEngine": "lain_lain",
+      "jumlahRab": 988418,
+      "jumlahAktual": 662257
+    }
+  ],
+  "jumlahRekapRab": 63058359,
+  "jumlahRekapAktual": 53960891,
+  "selisihAritmetikaRab": 1
+}

@@ -86,6 +86,7 @@ export const projectSchema = z.object({
   facade: z.record(z.string(), z.unknown()).optional(),
   scope: z.object({ carport: z.boolean(), canopy: z.boolean(), balcony: z.boolean(), secondarySkin: z.boolean() }).optional(),
   ppnEnabled: z.boolean().optional(),
+  houseScene: z.unknown().optional(),
 });
 
 export const importEnvelopeSchema = z.object({
@@ -209,12 +210,17 @@ export const buildingModelJsonSchema = {
 export const komponenSchema = z.object({
   kode: z.string().min(1), uraian: z.string().min(1), jenis: z.enum(["tenaga", "bahan", "alat"]), satuan: z.string().min(1),
   harga: z.number().int().nonnegative(), wilayah: z.string().min(1), tanggalBerlaku: z.string().regex(/^\d{4}-\d{2}-\d{2}/), sumber: z.string().min(1),
+  sumberJenis: z.enum(["riset_resmi", "ssh_daerah", "input_pengguna", "kalibrasi", "eskalasi", "asumsi", "contoh"]).optional(),
+  lokasi: z.string().min(1).optional(),
+  sumberUrl: z.string().url().optional(),
 });
 export const analisisSchema = z.object({
   id: z.string().min(1), pekerjaanId: z.string().min(1), uraian: z.string().min(1), satuan: z.string().min(1),
   komponen: z.array(z.object({ komponenId: z.string().min(1), koefisien: z.number().positive(), waste: z.number().min(0).max(1).optional() })).min(1),
   sumber: z.object({ regulasi: z.string().min(1), tahun: z.number().int().nullable(), halaman: z.string().nullable() }),
   keyakinan: z.enum(["terverifikasi", "belum"]),
+  jenisAnalisis: z.enum(["se47", "se47_diubah", "komposit"]).optional(),
+  verifikasiMetode: z.enum(["per_analisis", "massal", "belum"]).optional(),
 });
 export const workItemSchema = z.object({
   id: z.string().min(1), paket: z.string().min(1), uraian: z.string().min(1), satuan: z.string().min(1), rumus: z.string().min(1),

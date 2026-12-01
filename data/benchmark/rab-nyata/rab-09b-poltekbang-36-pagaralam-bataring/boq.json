@@ -1,0 +1,54 @@
+{
+  "totalRabAhsp": 214963281,
+  "subtotalLangsungAhsp": 193660613,
+  "ppnPersen": 11,
+  "rekapPaket": [
+    {
+      "paketAsli": "1 PEKERJAAN PERSIAPAN",
+      "paketEngine": "persiapan",
+      "jumlahRab": 3499133
+    },
+    {
+      "paketAsli": "2 PEKERJAAN TANAH DAN PASIR",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 7362727
+    },
+    {
+      "paketAsli": "3 PEK. BATU DAN BETON",
+      "paketEngine": "struktur_dan_dinding",
+      "jumlahRab": 80195114
+    },
+    {
+      "paketAsli": "4 PEK. PLESTERAN",
+      "paketEngine": "dinding",
+      "jumlahRab": 17514317
+    },
+    {
+      "paketAsli": "5 PEK. KUSEN PINTU, JENDELA, PINTU JENDELA",
+      "paketEngine": "kusen",
+      "jumlahRab": 37473504
+    },
+    {
+      "paketAsli": "6 PEK ATAP",
+      "paketEngine": "atap",
+      "jumlahRab": 14888143
+    },
+    {
+      "paketAsli": "7 PEK RANGKA DAN PLAFOND",
+      "paketEngine": "plafon",
+      "jumlahRab": 9520094
+    },
+    {
+      "paketAsli": "8 PEK LANTAI KERAMIK",
+      "paketEngine": "lantai",
+      "jumlahRab": 9246399
+    },
+    {
+      "paketAsli": "9 PEK PENGECATAN DAN FINISHING",
+      "paketEngine": "cat",
+      "jumlahRab": 13961180
+    }
+  ],
+  "jumlahRekapRab": 193660611,
+  "selisihAritmetikaRab": -2
+}
