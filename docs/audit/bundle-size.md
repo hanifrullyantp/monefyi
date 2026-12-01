@@ -14,6 +14,7 @@ gzip -9 -c dist/index.html | wc -c
 | Berkas | Raw (bytes) | Raw (KB / MiB) | `gzip -9` (bytes) | Vite gzip report |
 |--------|------------:|---------------:|------------------:|-----------------:|
 | `apps/web/dist/index.html` | `10,863,307` | `10,863.31 kB` (`10.36 MiB`) | `3,383,478` | `3,400.52 kB` |
+| `apps/web/dist/index.html` (Fase 1, `f7a7f34`) | `10,935,797` | `10,935.80 kB` (`10.43 MiB`) | `3,406,523` | `3,423.94 kB` |
 
 - Total modul tertransformasi: **3.638 modul** (`vite v7.3.2`, waktu build `2m 11s`).
 - Catatan: `apps/web` membundel seluruh host app + `@rab-module` (`modul-rab-arena/src`) + `three` + `ag-grid` + `recharts` + `xlsx` + `pdfjs-dist` + `pdfmake` dalam satu berkas `dist/index.html` via `viteSingleFile()`.
