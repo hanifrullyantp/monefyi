@@ -1,29 +1,65 @@
+import { useState } from 'react';
 import { Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../store/appStore';
 import { isRabEnabled, isRabSuperAdmin } from '../../lib/rab';
 import { EstimatorModule } from '@rab-module/EstimatorModule';
 import '@rab-module/ui/workspace.css';
 import AhspImport from './AhspImport';
+import { rabAppState, rabProjectToEstimationDraft, type RabAppState, type RabCatalogItem } from '../../services/rabService';
+import { createEstimation } from '../../services/estimatorService';
+
+function readAhspBadgeSummary(): { total: number; verified: number } | null {
+  try {
+    const rawCatalog = localStorage.getItem('rab_ahsp_catalog_v1');
+    const rawVerified = localStorage.getItem('rab_ahsp_verified_v1');
+    if (!rawCatalog) return null;
+    const parsed = JSON.parse(rawCatalog) as { payload?: { analisis?: Array<{ id?: string }> } };
+    const list = parsed?.payload?.analisis ?? [];
+    if (list.length === 0) return null;
+    const vMap = rawVerified ? (JSON.parse(rawVerified) as Record<string, string>) : {};
+    const verified = list.filter((a) => a?.id && vMap[a.id] === 'terverifikasi').length;
+    return { total: list.length, verified };
+  } catch {
+    return null;
+  }
+}
 
 function RabWorkspace() {
   const { user } = useAppStore();
   const navigate = useNavigate();
+  const [lastQuotationCreated, setLastQuotationCreated] = useState<string | null>(null);
+  const ahspSummary = readAhspBadgeSummary();
 
   return (
-    <div className="min-h-screen bg-[#F4F7F5]">
-      <div className="border-b border-[#E5EAE8] bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs text-slate-600">
+    <div className="min-h-full bg-[#F4F7F5]">
+      <div className="border-b border-[#E5EAE8] bg-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F7EC] px-2.5 py-0.5 font-semibold text-[#157F5F]">
-            Estimator RAB Rumah
+            Mode Super Admin
           </span>
-          <span>Super Admin: {user?.email}</span>
+          <span className="hidden sm:inline text-slate-500">{user?.email}</span>
+          {ahspSummary && (
+            <span className="inline-flex items-center rounded-full border border-[#E5EAE8] bg-[#F8FAF9] px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+              AHSP SE 47/2026: {ahspSummary.verified}/{ahspSummary.total} terverifikasi
+            </span>
+          )}
         </div>
-        <Link
-          to="/app/rab/ahsp-import"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#157F5F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0E6B4E] transition"
-        >
-          Impor &amp; Verifikasi AHSP →
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {lastQuotationCreated && (
+            <Link
+              to="/app/estimator"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#A7D7C6] bg-[#E9F6F0] px-3 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#D7EFE4] transition"
+            >
+              Penawaran &ldquo;{lastQuotationCreated}&rdquo; siap · Buka Estimator →
+            </Link>
+          )}
+          <Link
+            to="/app/rab/ahsp-import"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#157F5F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0E6B4E] transition"
+          >
+            Impor &amp; Verifikasi AHSP →
+          </Link>
+        </div>
       </div>
 
       <EstimatorModule
@@ -33,9 +69,33 @@ function RabWorkspace() {
             email: user?.email || '',
           },
           onNavigateBack: () => navigate('/app'),
+          onOpenAhspCatalog: () => navigate('/app/rab/ahsp-import'),
           theme: {
             accent: '#157F5F',
             surface: '#F4F7F5',
+          },
+          /** GAP-01: penyimpanan proyek RAB ke host (Supabase rab_app_state). */
+          loadPersistedState: () => rabAppState.load(),
+          persistState: (state) => rabAppState.save(state as RabAppState),
+          /** GAP-01: jembatan "Buat Penawaran" — proyek RAB -> draft estimasi host. */
+          onCreateQuotation: async (payload) => {
+            if (!user) throw new Error('Pengguna belum masuk.');
+            const draft = rabProjectToEstimationDraft(
+              {
+                id: payload.project.id,
+                name: payload.project.name,
+                customerName: payload.project.customerName ?? null,
+                location: payload.project.location ?? null,
+              },
+              payload.items as unknown as RabCatalogItem[],
+            );
+            try {
+              await createEstimation(user.tenant_id, user.id, draft);
+              setLastQuotationCreated(payload.project.name);
+            } catch (err) {
+              console.error('[RAB] gagal membuat penawaran', err);
+              throw err instanceof Error ? err : new Error('Gagal menyimpan penawaran ke Estimator.');
+            }
           },
         }}
       />

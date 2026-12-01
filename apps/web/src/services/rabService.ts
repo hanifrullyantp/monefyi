@@ -59,18 +59,32 @@ export interface RabAppState {
 
 export const rabAppState = {
   load: async (): Promise<RabAppState | null> => {
-    const { data, error } = await supabase
-      .from("rab_app_state")
-      .select("state")
-      .eq("app_key", "app-state")
-      .maybeSingle();
-    if (error || !data) return null;
-    return (data.state as RabAppState) ?? null;
+    try {
+      const { data, error } = await supabase
+        .from("rab_app_state")
+        .select("state")
+        .eq("app_key", "app-state")
+        .maybeSingle();
+      if (error || !data) return null;
+      return (data.state as RabAppState) ?? null;
+    } catch {
+      return null;
+    }
   },
   save: async (state: RabAppState): Promise<void> => {
-    await supabase
-      .from("rab_app_state")
-      .upsert({ app_key: "app-state", state, updated_at: new Date().toISOString() });
+    try {
+      const { error } = await supabase
+        .from("rab_app_state")
+        .upsert(
+          { app_key: "app-state", state, updated_at: new Date().toISOString() },
+          { onConflict: "app_key" },
+        );
+      if (error) {
+        console.warn("[RAB] rab_app_state belum siap:", error.message);
+      }
+    } catch (e) {
+      console.warn("[RAB] gagal simpan host state:", e);
+    }
   },
 };
 
@@ -83,6 +97,8 @@ export interface RabCatalogItem {
   satuan: string;
   harga: number;
   wilayah?: string;
+  volume?: number;
+  paket?: string;
 }
 
 export interface RabPackageItem {
@@ -152,12 +168,15 @@ export function rabProjectToEstimationDraft(project: RabProjectSummary, items: R
 export function rabCatalogItemsToEstimationDrafts(items: RabCatalogItem[], marginPct = DEFAULT_MARGIN_PCT): EstimationItemDraft[] {
   return items.map((it, i) => {
     const hpp = money(it.harga);
+    const qty = it.volume !== undefined && Number.isFinite(it.volume) && it.volume > 0 ? money(it.volume) : 1;
     const selling = money(hpp * (1 + marginPct));
+    const totalHpp = money(hpp * qty);
+    const totalSelling = money(selling * qty);
     return {
       name: it.uraian,
-      category: it.jenis,
+      category: it.paket || it.jenis,
       unit: it.satuan,
-      qty: 1,
+      qty,
       hpp_per_unit: hpp,
       margin_pct: marginPct,
       selling_price_per_unit: selling,
@@ -165,9 +184,9 @@ export function rabCatalogItemsToEstimationDrafts(items: RabCatalogItem[], margi
       item_discount_amount: 0,
       is_bonus: false,
       included: true,
-      total_hpp: hpp,
-      total_selling: selling,
-      total_profit: money(selling - hpp),
+      total_hpp: totalHpp,
+      total_selling: totalSelling,
+      total_profit: money(totalSelling - totalHpp),
       sort_order: i,
       notes: `RAB paket: ${it.kode}` + (it.wilayah ? ` (${it.wilayah})` : ""),
     };

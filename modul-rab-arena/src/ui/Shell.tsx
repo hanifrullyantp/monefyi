@@ -101,7 +101,7 @@ export function ModuleShell({ children, host }: { children: ReactNode; host: Est
   }, [menuOpen]);
 
   return (
-    <div className="relative min-h-[100dvh] bg-canvas pb-28">
+    <div className="relative min-h-full bg-canvas pb-24 sm:pb-12">
       <div className="estimator-container mx-auto w-full max-w-[1380px] px-4 pt-3 sm:px-8 lg:px-12">
         {route.name !== "home" && <DataBanner />}
         <main>{children}</main>
@@ -115,7 +115,7 @@ export function ModuleShell({ children, host }: { children: ReactNode; host: Est
         </footer>
       </div>
 
-      <div ref={menuRef} className="fixed bottom-4 right-4 z-[70] sm:bottom-6 sm:right-6">
+      <div ref={menuRef} className="fixed bottom-20 right-4 z-[70] sm:bottom-6 sm:right-6">
         {menuOpen && (
           <>
             <div className="fixed inset-0 -z-10 bg-[#0f172a]/20 backdrop-blur-[1px] sm:hidden" onClick={() => setMenuOpen(false)} aria-hidden />
@@ -166,6 +166,11 @@ export function ModuleShell({ children, host }: { children: ReactNode; host: Est
                   Pengaturan penyimpanan dan data contoh
                 </button>
               </div>
+              {host.onOpenAhspCatalog && (
+                <button onClick={() => { setMenuOpen(false); host.onOpenAhspCatalog?.(); }} className="mt-1.5 flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#a7d7c6] bg-[#eef8f2] text-[10.5px] font-bold text-accent hover:bg-[#e3f7ec]">
+                  <Database className="h-3.5 w-3.5" /> Verifikasi AHSP SE 47/2026
+                </button>
+              )}
               {host.onNavigateBack && (
                 <button onClick={() => { setMenuOpen(false); host.onNavigateBack?.(); }} className="mt-1 flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg border border-line text-[10px] font-bold text-muted hover:text-ink">
                   <ChevronLeft className="h-3.5 w-3.5" /> Kembali ke aplikasi utama

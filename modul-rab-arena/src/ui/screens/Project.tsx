@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, Check, CheckCircle2, ChevronRight, FileText, Flag, LayoutGrid, MapPin, MessageSquare, Mic, MicOff, Pencil, Percent, Save, Send, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingDown, TrendingUp, WandSparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, ChevronRight, Download, FileJson, FileSpreadsheet, FileText, Flag, LayoutGrid, MapPin, MessageCircle, MessageSquare, Mic, MicOff, Pencil, Percent, Printer, Save, Send, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingDown, TrendingUp, WandSparkles } from "lucide-react";
 import type { BuildingModel, Project, Provenance, RabResult } from "../../data/types";
 import { CONFIG, FINISHING_LABEL, ROOF_LABEL } from "../../data/config";
 import { questionCounts, type InterviewQuestion } from "../../ai/interviewer";
@@ -9,6 +9,7 @@ import { SpecPanel } from "./SpecPanel";
 import { FacadePanel } from "./FacadePanel";
 import { AiChat, AiChatSheet } from "../AiChat";
 import { validateLayout } from "../../geometry/validate";
+import { downloadText, printRab, projectJson, rabCsv, whatsappSummary } from "../../integration/exporters";
 import { ModelViewer } from "../../viz3d/Viewer";
 import { numberId, rupiah, shortRupiah } from "../format";
 import { cn } from "../../utils/cn";
@@ -55,10 +56,11 @@ const ASSUMPTIONS: Record<string, AssumptionDef> = {
 const SOURCE_LABEL: Record<Provenance, string> = { pengguna: "dari kamu", usulan_ai: "usulan AI", aturan_parametrik: "aturan otomatis", default_config: "default" };
 
 export function ProjectScreen({ project }: { project: Project }) {
-  const { editAssumption, saveProject, navigate, swapProjectRooms, addCorrection, setPpnEnabled, state } = useEstimator();
+  const { editAssumption, navigate, swapProjectRooms, addCorrection, setPpnEnabled, state, toast } = useEstimator();
   const { rab, error } = useRab(project);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [condensed, setCondensed] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -94,7 +96,7 @@ export function ProjectScreen({ project }: { project: Project }) {
           <Button variant="secondary" onClick={() => navigate({ name: "layout", projectId: project.id })}><LayoutGrid className="h-4 w-4" /> Editor denah</Button>
           <Button variant="secondary" onClick={() => navigate({ name: "planner", projectId: project.id })}><Target className="h-4 w-4" /> Planner harga</Button>
           <Button onClick={() => navigate({ name: "rab", projectId: project.id })}><FileText className="h-4 w-4" /> RAB lengkap</Button>
-          <Button variant="secondary" onClick={() => saveProject(project.id)} aria-label="Simpan proyek"><Save className="h-4 w-4" /></Button>
+          <Button variant="secondary" onClick={() => setExportOpen(true)} disabled={!rab}><Download className="h-4 w-4" /> Ekspor</Button>
         </div>
       </div>
 
@@ -145,17 +147,28 @@ export function ProjectScreen({ project }: { project: Project }) {
         </div>
       </div>
 
-      <button onClick={() => setChatOpen(true)} aria-label="Buka asisten AI" className="fixed bottom-24 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-ai text-white shadow-[0_12px_30px_-10px_rgba(124,58,237,.7)] lg:hidden">
+      <button onClick={() => setChatOpen(true)} aria-label="Buka asisten AI" className="fixed bottom-32 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-ai text-white shadow-[0_12px_30px_-10px_rgba(124,58,237,.7)] lg:hidden">
         <MessageSquare className="h-5 w-5" />
       </button>
       <AiChatSheet project={project} rab={rab} open={chatOpen} onClose={() => setChatOpen(false)} />
 
-      <AssumptionSheet sheetKey={sheetKey} project={project} onClose={() => setSheetKey(null)} onChange={(k, v) => { editAssumption(project.id, k, v); setSheetKey(null); }} onReport={() => { setSheetKey(null); setReportOpen(true); }} />
+      <AssumptionSheet sheetKey={sheetKey} project={project} onClose={() => setSheetKey(null)} onChange={(k, v) => { editAssumption(project.id, k, v); setSheetKey(null); }} onReport={() => { setSheetKey(null); setReportOpen(true); }} onChip={setSheetKey} />
       {rab && <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} rab={rab} onSubmit={(value, note) => {
         const numeric = Number(value.replace(/[^\d]/g, ""));
         addCorrection({ id: `corr-${Date.now()}`, projectId: project.id, context: { type: m.type, area: m.area, floors: m.floors, location: m.location, finishing: m.finishing }, field: "laporan_total", proposed: rab.total, corrected: numeric > 0 ? numeric : value, at: new Date().toISOString(), approval: "pending", source: "pengguna", total: numeric > 0 ? numeric - rab.total : undefined, perPackage: note ? { catatan: 1 } : undefined });
         setReportOpen(false);
       }} />}
+      {rab && (
+        <Modal open={exportOpen} onClose={() => setExportOpen(false)} title="Ekspor RAB" description="Hanya ekspor yang memakai layout lebar. Di layar, semua data disajikan responsif.">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <ExportOption icon={<Printer className="h-4 w-4" />} title="PDF / cetak A4" description="Kop, 3D, denah, rincian, asumsi, tanda tangan" onClick={() => { printRab(project, rab); toast("Menyiapkan cetak A4", "Gunakan Simpan sebagai PDF di dialog browser.", "info"); }} />
+            <ExportOption icon={<FileSpreadsheet className="h-4 w-4" />} title="Excel / CSV" description="Rincian per baris, rekap, disclaimer" onClick={() => { downloadText(`rab-${project.name.toLowerCase().replace(/\s+/g, "-")}.csv`, rabCsv(project, rab), "text/csv;charset=utf-8"); toast("CSV diunduh", "Pemisah titik koma untuk Excel Indonesia."); }} />
+            <ExportOption icon={<FileJson className="h-4 w-4" />} title="JSON proyek" description="Project + BuildingModel + hasil RAB" onClick={() => { downloadText(`proyek-${project.id}.json`, projectJson(project, rab), "application/json"); toast("JSON diunduh", "Dapat diimpor kembali lewat Menu → Impor/Ekspor."); }} />
+            <ExportOption icon={<MessageCircle className="h-4 w-4" />} title="Teks WhatsApp" description="Ringkas, kisaran, disclaimer" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(whatsappSummary(project, rab))}`, "_blank", "noopener,noreferrer"); }} />
+          </div>
+          <p className="mt-3 flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-[9.5px] leading-4 text-[#92400e]"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> RAB indikatif bukan penawaran mengikat; hitung ulang bila gambar kerja berbeda. Data contoh belum terverifikasi.</p>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -350,7 +363,7 @@ function Packages({ rab, onOpen }: { rab: RabResult; onOpen: () => void }) {
   );
 }
 
-function AssumptionSheet({ sheetKey, project, onClose, onChange, onReport }: { sheetKey: string | null; project: Project; onClose: () => void; onChange: (k: string, v: string | number) => void; onReport: () => void }) {
+function AssumptionSheet({ sheetKey, project, onClose, onChange, onReport, onChip }: { sheetKey: string | null; project: Project; onClose: () => void; onChange: (k: string, v: string | number) => void; onReport: () => void; onChip: (k: string) => void }) {
   const def = sheetKey ? ASSUMPTIONS[sheetKey] : undefined;
   const [custom, setCustom] = useState("");
   const m = project.model;
@@ -381,8 +394,8 @@ function AssumptionSheet({ sheetKey, project, onClose, onChange, onReport }: { s
         </div>
       )}
       <div className="mt-4 border-t border-line pt-3">
-        <p className="mb-1.5 text-[11px] font-bold text-label">Asumsi lain</p>
-        <div className="flex flex-wrap gap-1.5">{otherKeys.map((k) => <span key={k} className="rounded-full border border-line px-2 py-1 text-[10px] text-muted">{ASSUMPTIONS[k].title}{m.assumptions[k]?.confirmed ? " ✓" : ""}</span>)}</div>
+        <p className="mb-1.5 text-[11px] font-bold text-label">Asumsi lain · ketuk untuk isi</p>
+        <div className="flex flex-wrap gap-1.5">{otherKeys.map((k) => <button key={k} onClick={() => onChip(k)} aria-label={`Isi asumsi ${ASSUMPTIONS[k].title}`} className="inline-flex min-h-[32px] items-center rounded-full border border-line px-2.5 text-[10px] text-muted transition-colors hover:border-[#a7d7c6] hover:bg-[#f6fbf8] hover:text-ink">{ASSUMPTIONS[k].title}{m.assumptions[k]?.confirmed ? " ✓" : ""}</button>)}</div>
       </div>
       <p className="mt-3 flex items-start gap-2 rounded-xl bg-[#f8faf9] px-3 py-2 text-[11px] leading-4 text-muted"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" /> Mengubah nilai usulan AI/default dicatat sebagai koreksi. RAB, denah, dan 3D dihitung ulang dari model yang sama.</p>
     </Modal>
@@ -402,4 +415,8 @@ function ReportModal({ open, onClose, rab, onSubmit }: { open: boolean; onClose:
       <p className="mt-2 flex items-center gap-1 text-[11px] text-[#92400e]"><AlertTriangle className="h-3 w-3" /> Disimpan lokal di perangkat ini.</p>
     </Modal>
   );
+}
+
+function ExportOption({ icon, title, description, onClick }: { icon: ReactNode; title: string; description: string; onClick: () => void }) {
+  return <button onClick={onClick} className="flex min-h-[76px] items-start gap-3 rounded-xl border border-line bg-white p-3 text-left transition-colors hover:border-[#a7d7c6] hover:bg-[#f8fcfa]"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eef7f2] text-accent">{icon}</span><span><span className="block text-[11px] font-extrabold text-ink">{title}</span><span className="mt-0.5 block text-[9px] leading-4 text-label">{description}</span></span></button>;
 }

@@ -158,7 +158,9 @@ export function HomeScreen({ host }: { host: EstimatorModuleProps }) {
         <div className="workspace-tools">
           <span className="local-status"><i/>{engine.mode === 'local' ? 'Workspace lokal' : 'Engine remote'}</span>
           <button className="command-trigger" aria-label="Buka palet perintah" onClick={() => window.dispatchEvent(new Event('estimator:commands'))}><Command size={15}/><span>Perintah</span><kbd>Ctrl K</kbd></button>
-          <button className="user-monogram" onClick={() => navigate({ name: 'settings' })} aria-label="Buka pengaturan workspace" title={host.currentUser?.name ?? 'Pengaturan'}>{(host.currentUser?.name ?? 'R').slice(0,1).toUpperCase()}</button>
+          {!host.currentUser && (
+            <button className="user-monogram" onClick={() => navigate({ name: 'settings' })} aria-label="Buka pengaturan workspace" title="Pengaturan">R</button>
+          )}
         </div>
       </div>
 

@@ -13,6 +13,7 @@ import {
   Send,
   Sliders,
   BookOpen,
+  ClipboardList,
 } from 'lucide-react';
 import { PlannerLogo } from '../MonefyiLogo';
 
@@ -22,6 +23,7 @@ export type AccountMenuTab =
   | 'database'
   | 'estimator'
   | 'finance'
+  | 'rab'
   | 'hr';
 
 type Props = {
@@ -44,6 +46,7 @@ type Props = {
   isEstimator?: boolean;
   estimatorOnly?: boolean;
   showEstimator?: boolean;
+  showRab?: boolean;
 };
 
 export default function AccountMenu({
@@ -66,6 +69,7 @@ export default function AccountMenu({
   isEstimator = false,
   estimatorOnly = false,
   showEstimator = false,
+  showRab = false,
 }: Props) {
   const initial = userName.charAt(0).toLowerCase() || 'u';
 
@@ -80,6 +84,7 @@ export default function AccountMenu({
         { id: 'database' as const, label: 'Database', icon: Database },
         ...(showEstimator ? [{ id: 'estimator' as const, label: 'Estimator', icon: Receipt }] : []),
         { id: 'finance' as const, label: 'Keuangan Bisnis', icon: Wallet },
+        ...(showRab ? [{ id: 'rab' as const, label: 'RAB', icon: ClipboardList }] : []),
         { id: 'hr' as const, label: 'HR & Karyawan', icon: Users },
       ];
 

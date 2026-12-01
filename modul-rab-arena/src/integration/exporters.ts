@@ -58,10 +58,13 @@ export function whatsappSummary(project: Project, rab: RabResult): string {
   ].join("\n");
 }
 
-export function printRab(project: Project, rab: RabResult) {
+export function printRab(project: Project, rab: RabResult, options: { sampleMode?: boolean } = {}) {
   const rows = rab.items.length
     ? rab.items.map((item, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(item.uraian)}<small>${escapeHtml(item.packageLabel)} · ${escapeHtml(item.kelasSumber)}</small></td><td>${item.satuan}</td><td style="text-align:right">${item.volume.toLocaleString("id-ID")}</td><td style="text-align:right">${rupiah(item.unitPrice)}</td><td style="text-align:right">${rupiah(item.amount)}</td></tr>`).join("")
     : rab.packages.map((pkg, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(pkg.label)}<small>paket</small></td><td>paket</td><td style="text-align:right">1</td><td style="text-align:right">${pkg.percent}%</td><td style="text-align:right">${rupiah(pkg.amount)}</td></tr>`).join("");
+  const sampleNotice = options.sampleMode
+    ? `<div class="warning"><b>DATA CONTOH — belum untuk RAB nyata.</b> ${DISCLAIMER}</div>`
+    : `<div class="warning">${DISCLAIMER}</div>`;
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>RAB ${escapeHtml(project.name)}</title>
   <style>
   @page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#0F172A;font-size:11px;line-height:1.5}
@@ -80,7 +83,7 @@ export function printRab(project: Project, rab: RabResult) {
   <div class="grid"><div class="card"><div class="muted">Total ${rab.label}</div><div class="total">${rupiah(rab.total)}</div>
   <div class="muted">Kisaran P10–P90: ${rupiah(rab.p10)} – ${rupiah(rab.p90)}<br>Kelengkapan data: ${rab.completeness}% · ${rab.confidence} · ${rab.perM2.toLocaleString("id-ID")}/m²</div></div>
   <div class="card"><b>Terbilang</b><div>${terbilangRupiah(rab.total)}</div><div class="muted" style="margin-top:8px">Tanggal berlaku harga tertua: ${formatDate(rab.items.map((i) => i.priceDate).filter(Boolean).sort()[0] ?? new Date().toISOString())} · ${rab.verifiedPercent}% item terverifikasi</div></div></div>
-  <div class="warning"><b>DATA CONTOH — belum untuk RAB nyata.</b> ${DISCLAIMER}</div>
+  ${sampleNotice}
   <div class="imgs" style="margin-top:12px"><div>${isometricSvg(project.model, 500)}</div><div>${floorPlanSvg(project.model, 0, 500)}</div></div>
   <h2>Rincian pekerjaan</h2><table><thead><tr><th>#</th><th>Uraian</th><th>Sat.</th><th style="text-align:right">Volume</th><th style="text-align:right">Harga</th><th style="text-align:right">Jumlah</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="split"><div><h2>Rekap</h2>${rab.packages.map((pkg) => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid #EEF2F0;padding:4px 0"><span>${escapeHtml(pkg.label)}</span><b>${rupiah(pkg.amount)}</b></div>`).join("")}

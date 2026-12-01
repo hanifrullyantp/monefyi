@@ -459,6 +459,39 @@ export interface EstimatorModuleProps {
   initialProjectId?: string;
   engineMode?: "local" | "remote";
   remoteUrl?: string;
+  /** Muat state tersimpan dari host (mis. Supabase `rab_app_state`). Fallback: IndexedDB modul. */
+  loadPersistedState?: () => Promise<unknown | null>;
+  /** Simpan state ke host (dipanggil ter-debounce berdampingan dengan IndexedDB). */
+  persistState?: (state: unknown) => Promise<void>;
+  /** Jembatan "Buat Penawaran": proyek RAB -> draft estimasi/penawaran host. */
+  onCreateQuotation?: (payload: QuotationRequest) => void | Promise<void>;
+  /** Buka halaman impor & verifikasi AHSP milik host (jika tersedia). */
+  onOpenAhspCatalog?: () => void;
+}
+
+/* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */
+
+export interface QuotationProjectSummary {
+  id: string;
+  name: string;
+  customerName?: string;
+  location?: string;
+}
+
+export interface QuotationItem {
+  kode: string;
+  uraian: string;
+  jenis: KomponenJenis;
+  satuan: string;
+  harga: number;
+  wilayah?: string;
+  volume?: number;
+  paket?: string;
+}
+
+export interface QuotationRequest {
+  project: QuotationProjectSummary;
+  items: QuotationItem[];
 }
 
 /* ---------- Spesifikasi (tingkat geser) ---------- */
@@ -600,6 +633,8 @@ export interface PricingScenario {
   ppn?: number;
   margin: number;
   marginPercent: number;
+  /** Target harga saat skenario disusun; dipakai ulang saat diterapkan ke proyek. */
+  targets?: PricingTargets;
 }
 
 export interface StructureRule {

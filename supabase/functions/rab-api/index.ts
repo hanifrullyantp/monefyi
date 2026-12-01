@@ -46,10 +46,17 @@ const RAB_TABLES = new Set([
   'rab_audit_log',
 ]);
 
+const TABLES_WITH_CREATED_BY = new Set(['rab_projects', 'rab_corrections', 'rab_calibrations']);
+const TABLES_WITH_ACTOR_EMAIL = new Set(['rab_audit_log']);
+
 function parseRabPath(pathname: string): { table: string; id: string | null } | null {
-  const base = '/functions/v1/rab-api';
   let rest = pathname;
-  if (rest.startsWith(base)) rest = rest.slice(base.length);
+  for (const prefix of ['/functions/v1/rab-api', '/rab-api']) {
+    if (rest.startsWith(prefix)) {
+      rest = rest.slice(prefix.length);
+      break;
+    }
+  }
   if (!rest.startsWith('/rab/')) return null;
   const segments = rest.slice(1).split('/'); // ['rab', table, id?]
   if (segments.length < 2 || segments[0] !== 'rab') return null;
@@ -69,12 +76,6 @@ function superAdminEmails(): string[] {
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders() });
-  }
-
-  const url = new URL(req.url);
-  const parsed = parseRabPath(url.pathname);
-  if (!parsed) {
-    return json({ error: 'Not found' }, 404);
   }
 
   const authHeader = req.headers.get('Authorization') || '';
@@ -106,6 +107,12 @@ serve(async (req) => {
     return json({ error: 'Forbidden: RAB hanya untuk super admin terverifikasi' }, 403);
   }
 
+  const url = new URL(req.url);
+  const parsed = parseRabPath(url.pathname);
+  if (!parsed) {
+    return json({ error: 'Not found' }, 404);
+  }
+
   // 2. Klien service role untuk operasi DB (RLS diabaikan server sisa; penegakan di sini)
   const serviceClient = createClient(supabaseUrl, serviceRoleKey);
   const { table, id } = parsed;
@@ -128,7 +135,10 @@ serve(async (req) => {
 
     if (req.method === 'POST') {
       const body = await req.json();
-      const actor = { created_by: user.id, actor_email: user.email };
+      const actor: Record<string, unknown> = {
+        ...(TABLES_WITH_CREATED_BY.has(table) ? { created_by: user.id } : {}),
+        ...(TABLES_WITH_ACTOR_EMAIL.has(table) ? { actor_email: user.email } : {}),
+      };
       const payload = { ...body, ...actor };
       const { data, error } = await serviceClient.from(table).insert(payload).select().single();
       if (error) return json({ error: error.message }, 400);

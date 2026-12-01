@@ -94,6 +94,7 @@ export default function CustomerSupportWidget() {
       tabParam === 'team' ||
       (!tabParam && (activeTab === 'hr' || activeTab === 'team')));
   const isEstimatorRoute = location.pathname.startsWith('/app/estimator');
+  const isRabRoute = location.pathname.startsWith('/app/rab');
   const isGanttDetailMobile =
     (location.pathname.startsWith('/app/projects') ||
       (location.pathname === '/app' && (tabParam === 'projects' || activeTab === 'projects'))) &&
@@ -320,7 +321,7 @@ export default function CustomerSupportWidget() {
     <>
       {/* Floating Button */}
       <AnimatePresence>
-        {!isOpen && (
+        {!isOpen && !isRabRoute && (
           <motion.button
             type="button"
             initial={{ scale: 0, opacity: 0 }}

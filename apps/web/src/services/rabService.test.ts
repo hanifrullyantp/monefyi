@@ -90,4 +90,23 @@ describe('services/rabService — 3 kasus akses RAB', () => {
     const init = fetchMock.mock.calls[fetchMock.mock.calls.length - 1][1] as RequestInit | undefined;
     expect(init?.headers).toMatchObject({ Authorization: 'Bearer token-superadmin' });
   });
+
+  it('rabProjectToEstimationDraft mempertahankan volume BOQ dan fallback qty=1 bila tanpa volume', async () => {
+    const { rabProjectToEstimationDraft } = await import('./rabService');
+    const draft = rabProjectToEstimationDraft(
+      { id: 'proj-12345678', name: 'Rumah Tipe 45', location: 'Yogyakarta' },
+      [
+        { kode: 'dinding.pasangan', uraian: 'Pasangan dinding bata ringan', jenis: 'bahan', paket: 'Dinding', satuan: 'm²', volume: 112.5, harga: 180000, wilayah: 'Yogyakarta' },
+        { kode: 'B.SMN', uraian: 'Semen portland', jenis: 'bahan', satuan: 'sak', harga: 78000 },
+      ],
+    );
+
+    expect(draft.title).toBe('Rumah Tipe 45');
+    expect(draft.items).toHaveLength(2);
+    expect(draft.items[0].qty).toBe(112.5);
+    expect(draft.items[0].category).toBe('Dinding');
+    expect(draft.items[0].total_hpp).toBe(112.5 * 180000);
+    expect(draft.items[1].qty).toBe(1);
+    expect(draft.items[1].total_hpp).toBe(78000);
+  });
 });

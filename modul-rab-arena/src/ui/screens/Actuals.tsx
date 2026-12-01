@@ -52,7 +52,7 @@ export function ActualsScreen({ projectId }: { projectId?: string }) {
                   const v = Number((values[p.key] ?? "").replace(/[^\d]/g, ""));
                   const diff = v > 0 ? Math.round(((v - est) / est) * 1000) / 10 : null;
                   return (
-                    <div key={p.key} className="grid grid-cols-[1fr_140px] items-center gap-2">
+                    <div key={p.key} className="grid grid-cols-1 items-center gap-1.5 sm:grid-cols-[1fr_140px] sm:gap-2">
                       <label htmlFor={`act-${p.key}`} className="text-[12px] text-[#405160]">{PACKAGE_LABELS[p.key]}<span className="block text-[10px] text-label">estimasi {shortRupiah(est)}{diff !== null && <span className={cn("ml-1 font-bold", diff > 0 ? "text-[#b45309]" : "text-accent")}>{diff > 0 ? "+" : ""}{diff}%</span>}</span></label>
                       <input id={`act-${p.key}`} inputMode="numeric" value={values[p.key] ?? ""} onChange={(e) => setValues((prev) => ({ ...prev, [p.key]: e.target.value }))} placeholder="Rp aktual" className={inputClass} />
                     </div>

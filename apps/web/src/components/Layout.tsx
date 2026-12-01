@@ -98,7 +98,7 @@ export default function Layout({ children }: LayoutProps) {
   const defaultSettingsTab = canEditOrg ? 'organisasi' : 'profil';
   const canAccessHr = canAccessManagerFeatures(user?.role, platformRole, user?.email, uiViewMode);
   const isEstimatorShell = location.pathname.startsWith('/app/estimator');
-  const hideMobileProductNav = estimatorOnly;
+  const hideMobileProductNav = estimatorOnly || location.pathname.startsWith('/app/rab');
   const hasEstimatorAccess = hasEstimatorLicenseAccess(entitlement, adminFullAccess);
   const showEstimatorBrand =
     !adminFullAccess && shouldShowEstimatorProductBrand(entitlement);
@@ -361,6 +361,8 @@ export default function Layout({ children }: LayoutProps) {
     }
     if (location.pathname.startsWith('/app/finance-v2')) return 'Keuangan Bisnis';
     if (location.pathname.startsWith('/app/database')) return 'Database Master';
+    if (location.pathname.startsWith('/app/rab/ahsp-import')) return 'Katalog AHSP SE 47/2026';
+    if (location.pathname.startsWith('/app/rab')) return 'Estimator RAB Rumah';
     const title = activeTab === 'home' ? 'Dashboard'
       : activeTab === 'projects' ? 'Manajemen Proyek'
         : activeTab === 'estimator' ? 'Estimator'
@@ -518,7 +520,7 @@ export default function Layout({ children }: LayoutProps) {
       <AccountMenu
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
-        activeTab={activeTab}
+        activeTab={location.pathname.startsWith('/app/rab') ? 'rab' : activeTab}
         onSelectTab={(tab) => {
           handleNav(tab);
           setSidebarOpen(false);
@@ -567,6 +569,7 @@ export default function Layout({ children }: LayoutProps) {
         isEstimator={showEstimatorBrand}
         estimatorOnly={estimatorOnly}
         showEstimator={hasEstimatorAccess}
+        showRab={isPlatformAdmin(platformRole, user?.email) && isRabEnabled() && isRabSuperAdmin(user?.email, emailVerified)}
       />
 
       {/* Main Content Area */}

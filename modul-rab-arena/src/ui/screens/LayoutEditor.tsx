@@ -191,6 +191,21 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
       const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
 
+      if (e.key === "Escape") {
+        if (gesture.current.active) {
+          gesture.current.active = false;
+          setSnapGuides(null);
+          setGhostBox(null);
+          setDropTarget(null);
+          setDraft(cloneDraft(gesture.current.originDraft));
+        } else if (vertexMode) {
+          setVertexMode(false);
+        } else if (selectedId) {
+          setSelectedId(null);
+        }
+        return;
+      }
+
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) redo();
@@ -243,7 +258,7 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
 
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [draft, fp, level, selected, undo, redo, pushDraft, toast]);
+  }, [draft, fp, level, selected, selectedId, vertexMode, undo, redo, pushDraft, toast]);
 
   // Validasi sinkron debounced 150 ms (U11)
   useEffect(() => {
@@ -416,9 +431,14 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
     g.hasMoved = true;
 
     if (g.mode === "pan") {
-      // Pan kanvas
-      const dx = (e.clientX - g.startScreen.x) / (zoom * 20);
-      const dy = (e.clientY - g.startScreen.y) / (zoom * 20);
+      // Pan kanvas mengikuti skala 1:1 terhadap viewBox SVG saat ini
+      const rect = svgRef.current?.getBoundingClientRect();
+      const vw = (box.w + 3) / zoom;
+      const vh = (box.h + 3) / zoom;
+      const meterPerPxX = rect && rect.width > 0 ? vw / rect.width : 1 / (zoom * 40);
+      const meterPerPxY = rect && rect.height > 0 ? vh / rect.height : 1 / (zoom * 40);
+      const dx = (e.clientX - g.startScreen.x) * meterPerPxX;
+      const dy = (e.clientY - g.startScreen.y) * meterPerPxY;
       setPan({ x: g.startPan.x + dx, y: g.startPan.y + dy });
       return;
     }
@@ -507,7 +527,8 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
 
     if (g.mode === "move" && g.id) {
       const curWorld = screenToWorld(e.clientX, e.clientY);
-      const res = reflowMoveRoom(g.originDraft.rooms, fp, level, g.id, curWorld);
+      const { snapped } = applySnap(curWorld, g.id);
+      const res = reflowMoveRoom(g.originDraft.rooms, fp, level, g.id, snapped);
       pushDraft({ ...draft, rooms: res.rooms });
     } else if (g.mode === "resize" || g.mode === "vertex") {
       // Simpan perubahan ke riwayat undo (U10: 1 drag = 1 history entry)
@@ -746,7 +767,6 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                 {rooms.map((room) => {
                   const isSel = room.id === selectedId;
                   const c = centroid(room.polygon);
-                  const rb = boundingBox(room.polygon);
                   const area = polygonArea(room.polygon);
 
                   return (
@@ -793,77 +813,76 @@ export function LayoutEditorScreen({ project }: { project: Project }) {
                       >
                         {area.toFixed(1)} m²
                       </text>
-
-                      {/* U4: Resize Handles Sisi & Sudut (Touch target >= 44px layar) */}
-                      {isSel && !vertexMode && (
-                        <>
-                          {(["kanan", "kiri", "atas", "bawah"] as const).map((side) => {
-                            const hx =
-                              side === "kanan"
-                                ? rb.x + rb.w
-                                : side === "kiri"
-                                ? rb.x
-                                : rb.x + rb.w / 2;
-                            const hy =
-                              side === "bawah"
-                                ? rb.y + rb.h
-                                : side === "atas"
-                                ? rb.y
-                                : rb.y + rb.h / 2;
-
-                            return (
-                              <g
-                                key={side}
-                                onPointerDown={(e) =>
-                                  handlePointerDown(e, "resize", room.id, side)
-                                }
-                                style={{
-                                  cursor:
-                                    side === "kanan" || side === "kiri" ? "ew-resize" : "ns-resize",
-                                }}
-                              >
-                                {/* Invisible touch target (besar) */}
-                                <circle cx={hx} cy={hy} r="0.45" fill="transparent" />
-                                {/* Visible handle dot */}
-                                <circle
-                                  cx={hx}
-                                  cy={hy}
-                                  r="0.14"
-                                  fill="#FFFFFF"
-                                  stroke="#157F5F"
-                                  strokeWidth="0.06"
-                                />
-                              </g>
-                            );
-                          })}
-                        </>
-                      )}
-
-                      {/* Mode Edit Sudut (M3 Vertex Mode) */}
-                      {isSel &&
-                        vertexMode &&
-                        room.polygon.map((p, i) => (
-                          <g
-                            key={i}
-                            onPointerDown={(e) =>
-                              handlePointerDown(e, "vertex", room.id, undefined, i)
-                            }
-                            style={{ cursor: "move" }}
-                          >
-                            <circle cx={p.x} cy={p.y} r="0.45" fill="transparent" />
-                            <circle
-                              cx={p.x}
-                              cy={p.y}
-                              r="0.16"
-                              fill="#7C3AED"
-                              stroke="#FFFFFF"
-                              strokeWidth="0.06"
-                            />
-                          </g>
-                        ))}
                     </g>
                   );
                 })}
+
+                {/* Handle resize & sudut di layer teratas agar tidak tertimpa poligon tetangga */}
+                {selected && (
+                  <g data-layer="selected-room-handles">
+                    {!vertexMode && (() => {
+                      const rb = boundingBox(selected.polygon);
+                      return (["kanan", "kiri", "atas", "bawah"] as const).map((side) => {
+                        const hx =
+                          side === "kanan"
+                            ? rb.x + rb.w
+                            : side === "kiri"
+                            ? rb.x
+                            : rb.x + rb.w / 2;
+                        const hy =
+                          side === "bawah"
+                            ? rb.y + rb.h
+                            : side === "atas"
+                            ? rb.y
+                            : rb.y + rb.h / 2;
+
+                        return (
+                          <g
+                            key={side}
+                            onPointerDown={(e) =>
+                              handlePointerDown(e, "resize", selected.id, side)
+                            }
+                            style={{
+                              cursor:
+                                side === "kanan" || side === "kiri" ? "ew-resize" : "ns-resize",
+                            }}
+                          >
+                            <circle cx={hx} cy={hy} r="0.45" fill="transparent" />
+                            <circle
+                              cx={hx}
+                              cy={hy}
+                              r="0.14"
+                              fill="#FFFFFF"
+                              stroke="#157F5F"
+                              strokeWidth="0.06"
+                            />
+                          </g>
+                        );
+                      });
+                    })()}
+
+                    {vertexMode &&
+                      selected.polygon.map((p, i) => (
+                        <g
+                          key={i}
+                          onPointerDown={(e) =>
+                            handlePointerDown(e, "vertex", selected.id, undefined, i)
+                          }
+                          style={{ cursor: "move" }}
+                        >
+                          <circle cx={p.x} cy={p.y} r="0.45" fill="transparent" />
+                          <circle
+                            cx={p.x}
+                            cy={p.y}
+                            r="0.16"
+                            fill="#7C3AED"
+                            stroke="#FFFFFF"
+                            strokeWidth="0.06"
+                          />
+                        </g>
+                      ))}
+                  </g>
+                )}
 
                 {/* Candidate Drop Target Indicator */}
                 {dropTarget && (
