@@ -12,7 +12,7 @@ async function main() {
   const outDir = path.resolve(process.cwd(), parseOutArg(process.argv.slice(2)));
   buildArena();
   const captured = await withPreviewApp(({ port, browser }) =>
-    captureAllScreens({ port, browser, outDir, fullPage: false }),
+    captureAllScreens({ port, browser, outDir, fullPage: true }),
   );
   console.log(
     JSON.stringify(

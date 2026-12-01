@@ -53,7 +53,7 @@ async function main() {
   if (!noBuild) buildArena();
 
   const captured = await withPreviewApp(({ port, browser }) =>
-    captureAllScreens({ port, browser, outDir: null, fullPage: false }),
+    captureAllScreens({ port, browser, outDir: null, fullPage: true }),
   );
 
   const report = [];

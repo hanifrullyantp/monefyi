@@ -138,18 +138,18 @@ Sumber data: [`docs/audit/3d-baseline.json`](./3d-baseline.json) (diukur via [`m
 
 | Model Demo | Luas / Lantai | Warm-up (ms) | Median 10× (ms) | Min (ms) | Max (ms) |
 |------------|---------------|-------------:|----------------:|---------:|---------:|
-| Rumah Bapak Andi (`seed.ts`) | 45 m² · 1L | 443,00 | **419,05** | 399,20 | 462,60 |
-| Rumah Keluarga Sari (`seed.ts`) | 70,2 m² · 2L | 409,30 | **426,15** | 408,80 | 671,10 |
-| Rumah Demo 120 | 120,6 m² · 2L | 1.026,00 | **449,10** | 407,90 | 808,90 |
+| Rumah Bapak Andi (`seed.ts`) | 45 m² · 1L | 461,40 | **476,65** | 452,50 | 757,30 |
+| Rumah Keluarga Sari (`seed.ts`) | 70,2 m² · 2L | 439,70 | **527,15** | 447,20 | 887,30 |
+| Rumah Demo 120 | 120,6 m² · 2L | 547,00 | **539,20** | 494,70 | 692,90 |
 
 ### B. FPS Orbit Interaktif 5 Detik (Tab 3D Proyek)
 
 | Mode Pengukuran | Flag Chrome / CDP | `WEBGL_debug_renderer_info` (`UNMASKED_RENDERER_WEBGL`) | Frame (5 dtk) | FPS | Median Frame Time |
 |-----------------|-------------------|---------------------------------------------------------|--------------:|----:|------------------:|
-| **Mode (a)** Metal headless | `--no-sandbox --use-angle=metal` | `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)` | 43 / 5.077,1 ms | **8,47 FPS** | 116,70 ms |
-| **Mode (b)** CPU Throttle 4× | `--no-sandbox --enable-unsafe-swiftshader` + `CPUThrottlingRate(4)` | `ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)` | 182 / 5.005,4 ms | **36,36 FPS** | 16,70 ms |
+| **Mode (a)** Metal headless | `--no-sandbox --use-angle=metal` | `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)` | 36 / 5.200,5 ms | **6,92 FPS** | 133,40 ms |
+| **Mode (b)** CPU Throttle 4× | `--no-sandbox --enable-unsafe-swiftshader` + `CPUThrottlingRate(4)` | `ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)` | 72 / 5.084,1 ms | **14,16 FPS** | 50,00 ms |
 
-*(Observasi: pada macOS 12 dengan Chrome 150 headless, flag `--use-angle=metal` jatuh ke driver CPU SwiftShader Vulkan di dalam ANGLE sehingga menghasilkan 8,47 FPS, sedangkan mode default `--enable-unsafe-swiftshader` memakai GPU Intel Iris 6100 dan tetap mencapai 36,36 FPS meski dengan throttling CPU 4×).*
+*(Observasi: pada macOS 12 dengan Chrome 150 headless, flag `--use-angle=metal` jatuh ke driver CPU SwiftShader Vulkan di dalam ANGLE sehingga menghasilkan 6,92 FPS, sedangkan mode default `--enable-unsafe-swiftshader` memakai GPU Intel Iris 6100 dan mencapai 14,16 FPS dengan throttling CPU 4×).*
 
 ### C. Ukuran Bundle
 

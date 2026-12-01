@@ -89,28 +89,45 @@ export async function captureAllScreens({ port, browser, outDir, fullPage = true
       deviceScaleFactor: 1,
     });
     page.setDefaultTimeout(15000);
-    // Bekukan rotasi placeholder kosmetik 3800ms di HomeScreen agar uji piksel deterministik
+    // Bekukan rotasi placeholder kosmetik 3800ms di HomeScreen & cegah artifact IntersectionObserver saat fullPage screenshot
     await page.addInitScript(() => {
       const origSetInterval = window.setInterval.bind(window);
       window.setInterval = (fn, delay, ...rest) => {
         if (delay === 3800) return 0;
         return origSetInterval(fn, delay, ...rest);
       };
+      const OrigIO = window.IntersectionObserver;
+      window.IntersectionObserver = class extends OrigIO {
+        constructor(cb, opts) {
+          super((entries, obs) => {
+            if (!window.__freezeIO) cb(entries, obs);
+          }, opts);
+        }
+      };
     });
 
     try {
+      const snap = async (key, screen) => {
+        const masks = await collectTargetRects(page, screen);
+        await page.evaluate(() => { window.__freezeIO = true; });
+        try {
+          const buffer = await page.screenshot({
+            path: outDir ? path.join(outDir, `${key}.png`) : undefined,
+            fullPage,
+          });
+          results.push({ key, buffer, masks, viewport: vp });
+        } finally {
+          await page.evaluate(() => { window.__freezeIO = false; });
+        }
+      };
+
       // 1. workspace
       await page.goto(`http://127.0.0.1:${port}`, { waitUntil: "domcontentloaded" });
       await page.locator(".studio-model img").first().waitFor();
       await page.locator(".card-price").first().waitFor();
       await waitNoSkeleton(page);
       await waitStable(page);
-      const workspaceMasks = await collectTargetRects(page, "workspace");
-      const workspaceBuf = await page.screenshot({
-        path: outDir ? path.join(outDir, `workspace-${vp.name}.png`) : undefined,
-        fullPage,
-      });
-      results.push({ key: `workspace-${vp.name}`, buffer: workspaceBuf, masks: workspaceMasks, viewport: vp });
+      await snap(`workspace-${vp.name}`, "workspace");
 
       // 2. project-3d (buka proyek pertama: Rumah Bapak Andi)
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -119,24 +136,14 @@ export async function captureAllScreens({ port, browser, outDir, fullPage = true
       await page.locator("canvas").first().waitFor();
       await waitNoSkeleton(page);
       await waitStable(page);
-      const p3dMasks = await collectTargetRects(page, "project-3d");
-      const p3dBuf = await page.screenshot({
-        path: outDir ? path.join(outDir, `project-3d-${vp.name}.png`) : undefined,
-        fullPage,
-      });
-      results.push({ key: `project-3d-${vp.name}`, buffer: p3dBuf, masks: p3dMasks, viewport: vp });
+      await snap(`project-3d-${vp.name}`, "project-3d");
 
       // 3. project-denah (tab Denah: tab ke-2 di tablist Tampilan model, karena label teks hidden di mobile <640px)
       await page.getByRole("tablist", { name: "Tampilan model" }).getByRole("tab").nth(1).click();
       await page.locator('svg[aria-label^="Denah lantai"]').waitFor();
       await waitNoSkeleton(page);
       await waitStable(page);
-      const pDenahMasks = await collectTargetRects(page, "project-denah");
-      const pDenahBuf = await page.screenshot({
-        path: outDir ? path.join(outDir, `project-denah-${vp.name}.png`) : undefined,
-        fullPage,
-      });
-      results.push({ key: `project-denah-${vp.name}`, buffer: pDenahBuf, masks: pDenahMasks, viewport: vp });
+      await snap(`project-denah-${vp.name}`, "project-denah");
 
       // 4. layout-editor
       await page.getByRole("button", { name: /Editor denah/ }).first().click();
@@ -144,12 +151,7 @@ export async function captureAllScreens({ port, browser, outDir, fullPage = true
       await page.locator('svg[viewBox="0 0 100 80"]').first().waitFor();
       await waitNoSkeleton(page);
       await waitStable(page);
-      const editorMasks = await collectTargetRects(page, "layout-editor");
-      const editorBuf = await page.screenshot({
-        path: outDir ? path.join(outDir, `layout-editor-${vp.name}.png`) : undefined,
-        fullPage,
-      });
-      results.push({ key: `layout-editor-${vp.name}`, buffer: editorBuf, masks: editorMasks, viewport: vp });
+      await snap(`layout-editor-${vp.name}`, "layout-editor");
     } finally {
       await page.close();
     }

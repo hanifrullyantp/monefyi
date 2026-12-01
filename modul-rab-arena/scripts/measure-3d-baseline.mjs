@@ -172,11 +172,19 @@ async function runOrbitFpsMode(port, launchArgs, cpuThrottleRate) {
             last = now;
             if (now - start >= durationMs) {
               const elapsed = now - start;
+              const sortedDeltas = deltas.slice(1).sort((a, b) => a - b);
+              const mid = Math.floor(sortedDeltas.length / 2);
+              const med =
+                sortedDeltas.length === 0
+                  ? 0
+                  : sortedDeltas.length % 2 === 0
+                    ? (sortedDeltas[mid - 1] + sortedDeltas[mid]) / 2
+                    : sortedDeltas[mid];
               resolve({
                 frames,
                 elapsedMs: Math.round(elapsed * 100) / 100,
                 fps: Math.round((frames / (elapsed / 1000)) * 100) / 100,
-                medianFrameMs: Math.round(([...deltas.slice(1)].sort((a, b) => a - b)[Math.floor(deltas.length / 2)] ?? 0) * 100) / 100,
+                medianFrameMs: Math.round(med * 100) / 100,
               });
               return;
             }
