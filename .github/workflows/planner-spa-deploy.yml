@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - "apps/web/**"
+      - "data/readiness/**"
+      - "docs/readiness/**"
+      - "modul-rab-arena/src/**"
+      - "scripts/sync-readiness.mjs"
       - ".github/workflows/planner-spa-deploy.yml"
   workflow_dispatch:
 

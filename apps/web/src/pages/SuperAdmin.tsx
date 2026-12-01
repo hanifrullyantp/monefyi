@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   Users, Building2, Settings, LayoutDashboard, Loader2, RefreshCw,
   Plus, Trash2, Save, ArrowLeft, Search, Activity, AlertTriangle, Archive, RotateCcw,
-  CreditCard, ShieldCheck, Download,
+  CreditCard, ShieldCheck, Download, Compass,
 } from 'lucide-react';
 import PricingPlansAdmin from '../components/admin/PricingPlansAdmin';
 import AdminRefundsPanel from '../components/admin/AdminRefundsPanel';
+import AdminHelicopterReadinessTab from '../components/admin/AdminHelicopterReadinessTab';
 import {
   loadArchivedProjects,
   restoreArchivedProject,
@@ -22,7 +23,7 @@ import {
 import { showToast } from '../store/uiStore';
 import { fetchRuntimeTraces, type RuntimeTraceRow } from '../services/runtimeTracer';
 
-type Tab = 'overview' | 'users' | 'organizations' | 'company-types' | 'platform' | 'monitoring' | 'archives' | 'pricing' | 'refunds';
+type Tab = 'overview' | 'helicopter' | 'users' | 'organizations' | 'company-types' | 'platform' | 'monitoring' | 'archives' | 'pricing' | 'refunds';
 
 export default function SuperAdmin() {
   const [tab, setTab] = useState<Tab>('overview');
@@ -225,6 +226,7 @@ export default function SuperAdmin() {
 
   const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
     { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
+    { id: 'helicopter', label: 'Helicopter & Kesiapan', icon: Compass },
     { id: 'users', label: 'Pengguna', icon: Users },
     { id: 'organizations', label: 'Organisasi', icon: Building2 },
     { id: 'pricing', label: 'Paket Harga', icon: CreditCard },
@@ -270,6 +272,8 @@ export default function SuperAdmin() {
             </button>
           ))}
         </div>
+
+        {tab === 'helicopter' && <AdminHelicopterReadinessTab />}
 
         {tab === 'overview' && stats && (
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">

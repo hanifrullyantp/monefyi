@@ -1,0 +1,30 @@
+# 01 · Akuisisi Klien, CRM & Onboarding
+
+- **Route / Permukaan:** `froyek.com` · `/login` · `/signup` · `/join` · `/onboarding`
+- **Lokasi Kode:** `apps/landing/src/app/`, `apps/landing/src/app/api/crm/`, `apps/web/src/pages/auth/`, `apps/web/src/pages/onboarding/`, `apps/web/src/pages/join/`
+- **Bobot Ekosistem:** `12%`
+- **Skor Terkini:** **77 / 100** (`SIAP_TERBATAS`) · Target: `92 / 100`
+- **Sumber Bukti:** `FIX_FINAL_REPORT.md` · `OPEN-DECISIONS.md` · `docs/migration/orch/FINAL.md`
+
+## Rincian Rubrik
+| Dimensi | Nilai |
+|---|---:|
+| Stabilitas | 80 |
+| Akurasi Data | 78 |
+| Kelengkapan Fitur | 72 |
+| Keamanan & Deploy | 76 |
+| Pengujian Otomatis | 78 |
+
+## Sudah Selesai & Terbukti
+- **`01-D1` Kunci endpoint CRM & hapus password default bawaan:** `/api/crm/customer` & `/api/crm/provision` wajib Bearer admin (`curl` produksi tanpa token mengembalikan `401`; `crmAuth.test.ts` 3/3 lulus).
+- **`01-D2` Migrasi brand Froyek, rute `/reset-password`, & alur `/join-by-code`:** `PlannerLP2` (`apps/landing`) & `apps/web` bebas kebocoran label publik lama dan CTA undangan berfungsi.
+- **`01-D3` Checkout Midtrans Snap / Mayar & deploy produksi:** Workflow deploy Landing & SPA lulus; `https://froyek.com/app` merespons `HTTP 200`.
+
+## Belum Selesai / Blocker Terbuka
+- **`01-R1` [TINGGI] `OwnerWizard` langkah 2 & 3 masih placeholder:** Pemilik baru belum langsung membuat proyek & mengundang anggota pertama di wizard (`apps/web/src/pages/onboarding/OwnerWizard.tsx`).
+- **`01-R2` [SEDANG] Verifikasi SPF/DKIM Resend `@froyek.com` & signature webhook LP2:** Email transaksional masih fallback `@support.monefyi.com`; route `/api/crm/lead` & webhook perlu rate-limit/HMAC lebih ketat.
+- **`01-R3` [SEDANG] Keputusan kuota `Free Plan` (`F-04`):** Perlu keputusan apakah user gratis dibuka 1 proyek trial atau tetap diwajibkan Froyek Pro.
+
+## Riwayat Update Agent
+- **2026-12-01 — Audit Ekosistem Awal (`77/100`):** Rekonsiliasi `FIX_FINAL_REPORT.md` & `docs/migration/orch/FINAL.md`.
+

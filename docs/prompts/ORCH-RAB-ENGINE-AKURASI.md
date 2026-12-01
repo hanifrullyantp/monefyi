@@ -241,7 +241,8 @@ Simpan hasil di `docs/audit/backtest/<tanggal>/`: tabel per item, per paket, dan
   2. `cd apps/web && npm run typecheck && npx vitest run src/lib/rab.test.ts src/services/rabService.test.ts && npm run build` lulus,
   3. backtest dijalankan ulang (setelah Fase C ada) dan selisihnya dijelaskan,
   4. `docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md` diperbarui dengan status **SUDAH / SEBAGIAN / BELUM** per temuan beserta bukti,
-  5. `modul-rab-arena/CHANGELOG.md` diperbarui.
+  5. `modul-rab-arena/CHANGELOG.md` diperbarui,
+  6. `docs/readiness/modules/03-engine-rab-ahsp.md` dan `data/readiness/froyek-readiness.json` diperbarui secara jujur, lalu jalankan `node scripts/sync-readiness.mjs && node scripts/sync-readiness.mjs --check` agar tab Admin Helicopter & Kesiapan ikut ter-update otomatis.
 - Katalog dan referensi harga wajib berversi. Versi lama tidak dihapus.
 
 ## LAPORAN AKHIR (format wajib)

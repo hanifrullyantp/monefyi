@@ -49,6 +49,8 @@ export default defineConfig(({ mode }) => {
         "@rab-module": path.resolve(__dirname, "../../modul-rab-arena/src"),
         "@rab-repo-ahsp": path.resolve(__dirname, "../../data/katalog/se-47-2026/katalog.json"),
         "@rab-repo-harga": path.resolve(__dirname, "../../data/harga/2026-Q4/referensi-draft.json"),
+        "@froyek-readiness": path.resolve(__dirname, "../../data/readiness/froyek-readiness.json"),
+        "@froyek-docs-bundle": path.resolve(__dirname, "../../data/readiness/froyek-docs-bundle.generated.json"),
         "react": path.resolve(__dirname, "node_modules/react"),
         "react-dom": path.resolve(__dirname, "node_modules/react-dom"),
         "lucide-react": path.resolve(__dirname, "node_modules/lucide-react"),
