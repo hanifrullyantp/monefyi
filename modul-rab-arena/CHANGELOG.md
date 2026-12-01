@@ -1,5 +1,13 @@
 # Changelog — `modul-rab-arena`
 
+## 2026-12-02 (Stabilisasi `--f3fix` & Fase 4 Rencana + Spike Jembatan Intero 3D)
+- **Stabilisasi `--f3fix` (`c510365d` / `3c9ea752`) — SUDAH**:
+  - Uji piksel non-target (`check-pixels-nontarget.mjs` vs `baseline-nontarget-p1`) lulus **`totalDiff: 0` di 8/8 layar**, serta benchmark orbit 3D (`3d-phase3.json`) mencatat **`14.66` fps** (Mode A `--use-angle=metal`, CPU 1×) / **`45` fps** (Mode B `--enable-unsafe-swiftshader`, CPU 4×).
+- **Fase 4 — Dokumen Rencana & Spike Jembatan Intero 3D (`docs/plans/RAB-3D-INTERO-BRIDGE.md`, `src/integration/houseScene.ts`, `src/ui/screens/RabDetail.tsx`) — SUDAH**:
+  - Memfinalkan arsitektur jembatan Froyek RAB ↔ `3d-intero-app` (`HouseSceneV1`), keputusan transport M1 (`<slug>.froyek3d.json`, menolak `#arch=` karena `120 m²` = `9.597` karakter > batas aman 8 KB), dan 4 keputusan terbuka untuk pemilik produk.
+  - Menambahkan adapter murni `exportHouseScene(project)` + skema Zod lokal `houseSceneV1Schema` (kompatibel 100% dengan `3d-intero-app/src/architecture/contract.ts`), konversi pusat furnitur `(x + w/2, y + d/2)`, pemetaan `openings` → `(wallId, t)`, `stairs`, `materials`, `site`, serta `meta.geometryHash` deterministik.
+  - Menambahkan tombol **"Buka di Editor 3D"** di `RabDetail.tsx` yang hanya aktif saat `import.meta.env.VITE_RAB_3D_BRIDGE === "true"` (default mati) untuk mengunduh `<slug>.froyek3d.json`, dilengkapi tes `houseScene.test.ts` & `houseSceneBridge.test.tsx`.
+
 ## 2026-12-02 (Fase 2 Editor Denah Inline & Fase 3 Mesin 3D Terpadu)
 - **Fase 2 — Editor Denah Inline & Dampak RAB Real-time (`src/ui/plan/usePlanEditor.ts`, `src/ui/plan/PlanEditor.tsx`, `src/viz3d/Viewer.tsx`, `src/ui/screens/Project.tsx`, `src/ui/screens/LayoutEditor.tsx`)**:
   - Mengekstrak inti editor menjadi `PlanEditor` (`variant: "inline" | "full"`) & `usePlanEditor` tanpa duplikasi logika; tombol **"Editor denah"** di header proyek dipertahankan sebagai mode layar penuh (`variant="full"`).

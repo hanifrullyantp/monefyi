@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  AlertTriangle, ArrowUpRight, ChevronDown, Download, FileJson, FileSpreadsheet,
+  AlertTriangle, ArrowUpRight, Box, ChevronDown, Download, FileJson, FileSpreadsheet,
   FileText, Flag, History, Lock, MessageCircle, PackageOpen, Pencil, Plus, Printer, RotateCcw,
   ShieldCheck, Sparkles, Trash2, TrendingUp, Wallet,
 } from "lucide-react";
@@ -12,6 +12,7 @@ import {
   AIInsightCard, Badge, Button, Card, ConfidenceBadge, EmptyState, Eyebrow, Field, Modal, inputClass,
 } from "../components";
 import { priceRows } from "../../integration/pricePresentation";
+import { exportHouseScene, houseSceneFilename } from "../../integration/houseScene";
 import { printRab, downloadText, rabCsv, projectJson, whatsappSummary } from "../../integration/exporters";
 import { cn } from "../../utils/cn";
 import { BackChip } from "../Shell";
@@ -54,6 +55,14 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
   const [reportValue, setReportValue] = useState("");
   const [reportNote, setReportNote] = useState("");
   const comparison = versions.length >= 2 ? { diff: versions[0].total - versions[1].total, percent: versions[1].total ? Math.round(((versions[0].total - versions[1].total) / versions[1].total) * 1000) / 10 : 0 } : null;
+  const show3dBridge = import.meta.env.VITE_RAB_3D_BRIDGE === "true";
+
+  const handleExport3dScene = () => {
+    const scene = exportHouseScene(project);
+    const filename = houseSceneFilename(project);
+    downloadText(filename, JSON.stringify(scene, null, 2), "application/json");
+    toast("File 3D diunduh", `${filename} siap dibuka di Editor 3D Intero (File → Buka).`, "success");
+  };
 
   const scrollTo = (id: string) => {
     document.getElementById(`rab-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -121,6 +130,7 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
         <div className="flex flex-wrap gap-1.5 pt-1">
           <Button variant="secondary" size="sm" onClick={() => setVersionOpen(true)}><History className="h-3.5 w-3.5" /><span className="hidden sm:inline">Simpan versi</span></Button>
           <Button variant="secondary" size="sm" disabled={creatingQuote || rab.items.length === 0} onClick={() => void handleCreateQuotation()}><ArrowUpRight className="h-3.5 w-3.5" /><span>{creatingQuote ? "Mengirim…" : "Buat penawaran"}</span></Button>
+          {show3dBridge && <Button variant="secondary" size="sm" onClick={handleExport3dScene}><Box className="h-3.5 w-3.5" /><span>Buka di Editor 3D</span></Button>}
           <Button size="sm" onClick={() => setExportOpen(true)}><Download className="h-3.5 w-3.5" /> Ekspor</Button>
         </div>
       </div>
@@ -341,6 +351,7 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
           <ExportButton icon={<FileJson className="h-4 w-4" />} title="JSON proyek" description="Project + BuildingModel + hasil RAB" onClick={() => { downloadText(`proyek-${project.id}.json`, projectJson(project, rab), "application/json"); toast("JSON diunduh", "Dapat diimpor kembali lewat Menu → Impor/Ekspor."); }} />
           <ExportButton icon={<MessageCircle className="h-4 w-4" />} title="Teks WhatsApp" description="Ringkas, kisaran, disclaimer" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(whatsappSummary(project, rab))}`, "_blank", "noopener,noreferrer"); }} />
           <ExportButton icon={<ArrowUpRight className="h-4 w-4" />} title="Kirim ke Estimator Froyek" description="Simpan rincian BOQ jadi draft penawaran klien" onClick={() => { setExportOpen(false); void handleCreateQuotation(); }} />
+          {show3dBridge && <ExportButton icon={<Box className="h-4 w-4" />} title="Ekspor 3D (.froyek3d.json)" description="Model arsitektur HouseSceneV1 untuk Editor 3D Intero" onClick={() => { setExportOpen(false); handleExport3dScene(); }} />}
         </div>
         <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-[10px] leading-4 text-[#92400e]"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> RAB indikatif bukan penawaran mengikat; hitung ulang bila gambar kerja berbeda.{state.settings.sampleMode ? " Data contoh belum terverifikasi." : ""}</div>
       </Modal>
