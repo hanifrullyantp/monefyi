@@ -1,0 +1,994 @@
+import { z } from "zod";
+import { defaultFacade, paletteFor } from "../data/spec";
+import type { BuildingModel, FacadeSpec, FurnitureItem, Opening, Project, Pt, Room } from "../data/types";
+import { generateLayout } from "../geometry/layout";
+import { boundingBox, polygonEdges, round2, sharedEdgeLength, type Polygon } from "../geometry/polygon";
+
+export const HOUSE_SCENE_VERSION = 1 as const;
+
+export const ROOM_FUNCTIONS = [
+  "kamar_utama",
+  "kamar_tidur",
+  "kamar_mandi",
+  "dapur",
+  "ruang_tamu",
+  "ruang_makan",
+  "ruang_keluarga",
+  "teras",
+  "carport",
+  "cuci",
+  "gudang",
+  "tangga",
+  "koridor",
+  "kerja",
+] as const;
+export type ArchRoomFunction = (typeof ROOM_FUNCTIONS)[number];
+
+export const FLOOR_MATERIALS = [
+  "keramik",
+  "granit",
+  "parket_kayu",
+  "beton_ekspos",
+  "batu_alam",
+] as const;
+export type ArchFloorMaterial = (typeof FLOOR_MATERIALS)[number];
+
+export const WALL_MATERIALS = [
+  "plester_cat",
+  "bata_ekspos",
+  "batu_alam",
+  "beton_ekspos",
+  "kayu_wpc",
+] as const;
+export type ArchWallMaterial = (typeof WALL_MATERIALS)[number];
+
+export const OPENING_KINDS = [
+  "pintu",
+  "pintu_ganda",
+  "pintu_geser",
+  "jendela",
+  "jendela_panjang",
+  "kaca_mati",
+  "bouvenlight",
+] as const;
+export type ArchOpeningKind = (typeof OPENING_KINDS)[number];
+
+export const ARCH_FURNITURE_KINDS = [
+  "sofa_3",
+  "meja_tamu",
+  "meja_makan_4",
+  "meja_makan_6",
+  "kasur_queen",
+  "kasur_single",
+  "lemari_pakaian",
+  "meja_kerja",
+  "kloset",
+  "wastafel_km",
+  "shower_screen",
+  "kitchen_set_i",
+  "kitchen_set_l",
+  "kulkas_2p",
+  "mobil_mpv",
+  "pohon_tropis",
+  "tanaman_pot",
+] as const;
+export type ArchFurnitureKind = (typeof ARCH_FURNITURE_KINDS)[number];
+
+export const pt2dSchema = z.object({
+  x: z.number().finite(),
+  z: z.number().finite(),
+});
+export type Pt2D = z.infer<typeof pt2dSchema>;
+
+export const archLevelSchema = z.object({
+  index: z.number().int().min(0).max(5),
+  name: z.string().min(1),
+  elevationM: z.number().min(0),
+  heightM: z.number().min(2.2).max(6),
+  slabThicknessM: z.number().min(0.08).max(0.4).default(0.14),
+  footprint: z.array(pt2dSchema).min(3),
+});
+export type ArchLevel = z.infer<typeof archLevelSchema>;
+
+export const archRoomSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  fungsi: z.enum(ROOM_FUNCTIONS),
+  level: z.number().int().min(0).max(5),
+  polygon: z.array(pt2dSchema).min(3),
+  wet: z.boolean(),
+  zone: z.enum(["depan", "tengah", "belakang"]).optional(),
+  floorMaterial: z.enum(FLOOR_MATERIALS).default("keramik"),
+  wallColor: z.string().default("#F5F2EB"),
+  locked: z.boolean().optional(),
+});
+export type ArchRoom = z.infer<typeof archRoomSchema>;
+
+export const archWallSchema = z.object({
+  id: z.string().min(1),
+  level: z.number().int().min(0).max(5),
+  start: pt2dSchema,
+  end: pt2dSchema,
+  thicknessM: z.number().min(0.06).max(0.5).default(0.15),
+  heightM: z.number().min(0.8).max(6),
+  interior: z.boolean(),
+  color: z.string().default("#F4F1EA"),
+  material: z.enum(WALL_MATERIALS).default("plester_cat"),
+  custom: z.boolean().optional(),
+});
+export type ArchWall = z.infer<typeof archWallSchema>;
+
+export const archOpeningSchema = z.object({
+  id: z.string().min(1),
+  level: z.number().int().min(0).max(5),
+  wallId: z.string().min(1),
+  kind: z.enum(OPENING_KINDS),
+  t: z.number().min(0.02).max(0.98),
+  widthM: z.number().min(0.35).max(4.5),
+  heightM: z.number().min(0.35).max(3.5),
+  sillM: z.number().min(0).max(2.6),
+  swing: z.enum(["left", "right", "sliding", "fixed"]).default("left"),
+  frameColor: z.string().default("#3A2E26"),
+  roomIds: z.array(z.string()).optional(),
+  toExterior: z.boolean().optional(),
+  isEntry: z.boolean().optional(),
+});
+export type ArchOpening = z.infer<typeof archOpeningSchema>;
+
+export const archStairSchema = z.object({
+  id: z.string().min(1),
+  fromLevel: z.number().int().min(0).max(4),
+  toLevel: z.number().int().min(1).max(5),
+  shape: z.enum(["lurus", "L", "U"]).default("lurus"),
+  xM: z.number().finite(),
+  zM: z.number().finite(),
+  widthM: z.number().min(0.8).max(2.2).default(1.0),
+  lengthM: z.number().min(2.0).max(6.0).default(3.2),
+  rotationDeg: z.number().finite().default(0),
+});
+export type ArchStair = z.infer<typeof archStairSchema>;
+
+export const archColumnSchema = z.object({
+  id: z.string().min(1),
+  level: z.number().int().min(0).max(5),
+  xM: z.number().finite(),
+  zM: z.number().finite(),
+  widthM: z.number().min(0.12).max(0.8).default(0.25),
+  depthM: z.number().min(0.12).max(0.8).default(0.25),
+  heightM: z.number().min(1.5).max(6).default(3.2),
+  style: z.enum(["struktural", "dekoratif"]).default("struktural"),
+});
+export type ArchColumn = z.infer<typeof archColumnSchema>;
+
+export const archRoofSchema = z.object({
+  type: z.enum(["pelana", "perisai", "limasan", "datar"]).default("pelana"),
+  pitchDeg: z.number().min(0).max(55).default(28),
+  overhangM: z.number().min(0).max(2).default(0.6),
+  material: z.enum(["genteng_beton", "genteng_keramik", "metal_pasir", "dak_beton"]).default("genteng_beton"),
+  color: z.string().default("#5A463C"),
+});
+export type ArchRoof = z.infer<typeof archRoofSchema>;
+
+export const archFacadeSchema = z.object({
+  style: z.enum(["minimalis", "tropis", "skandinavia", "klasik_modern", "industrial"]).default("minimalis"),
+  cantilever: z.number().min(0).max(2).default(0),
+  splitLevel: z.boolean().default(false),
+  roofType: z.enum(["pelana", "perisai", "limasan", "datar"]).default("pelana"),
+  roofPitch: z.number().min(0).max(55).default(28),
+  overhang: z.number().min(0).max(2).default(0.6),
+  canopy: z.boolean().default(true),
+  windows: z.enum(["standar", "panjang", "kaca_mati"]).default("standar"),
+  louvre: z.boolean().default(false),
+  columns: z.number().int().min(0).max(8).default(2),
+  secondarySkin: z.boolean().default(false),
+  balcony: z.boolean().default(false),
+  carport: z.enum(["tidak", "terbuka", "tertutup"]).default("terbuka"),
+  fence: z.boolean().default(false),
+  accentWall: z.boolean().default(true),
+  planter: z.boolean().default(true),
+  frontStairs: z.boolean().default(true),
+  palette: z.string().default("putih-kayu"),
+});
+export type ArchFacade = z.infer<typeof archFacadeSchema>;
+
+export const archMaterialsSchema = z.object({
+  paletteId: z.string().min(1),
+  exteriorWall: z.enum(WALL_MATERIALS).default("plester_cat"),
+  exteriorWallColor: z.string().min(1),
+  interiorWallColor: z.string().min(1),
+  defaultFloor: z.enum(FLOOR_MATERIALS).default("keramik"),
+  wetFloor: z.enum(FLOOR_MATERIALS).default("keramik"),
+  roofMaterial: z.enum(["genteng_beton", "genteng_keramik", "metal_pasir", "dak_beton"]).default("genteng_beton"),
+  roofColor: z.string().min(1),
+  frameColor: z.string().min(1),
+  accentColor: z.string().min(1),
+});
+export type ArchMaterials = z.infer<typeof archMaterialsSchema>;
+
+export const archFurnitureSchema = z.object({
+  id: z.string().min(1),
+  level: z.number().int().min(0).max(5),
+  roomId: z.string().nullable(),
+  kind: z.enum(ARCH_FURNITURE_KINDS),
+  label: z.string().min(1),
+  xM: z.number().finite(),
+  yM: z.number().finite().default(0),
+  zM: z.number().finite(),
+  wM: z.number().positive(),
+  hM: z.number().positive(),
+  dM: z.number().positive(),
+  rotationDeg: z.number().finite().default(0),
+  color: z.string().default("#C9A97A"),
+});
+export type ArchFurniture = z.infer<typeof archFurnitureSchema>;
+
+export const rabSnapshotSchema = z.object({
+  totalRp: z.number().nonnegative(),
+  rapRp: z.number().nonnegative(),
+  directRp: z.number().nonnegative(),
+  perM2Rp: z.number().nonnegative(),
+  marginRp: z.number(),
+  baselineTotalRp: z.number().nonnegative().optional(),
+  packages: z.record(z.string(), z.number()),
+  keyVolumes: z.object({
+    wallM2: z.number().nonnegative(),
+    floorM2: z.number().nonnegative(),
+    roofM2: z.number().nonnegative(),
+    doors: z.number().int().nonnegative(),
+    windows: z.number().int().nonnegative(),
+  }),
+  warnings: z.array(z.string()),
+  computedAt: z.string(),
+});
+export type RabSnapshot = z.infer<typeof rabSnapshotSchema>;
+
+export const houseSceneV1Schema = z.object({
+  schemaVersion: z.literal("HouseSceneV1"),
+  app: z.literal("froyek-3d"),
+  kind: z.literal("house_scene"),
+  version: z.literal(HOUSE_SCENE_VERSION),
+  meta: z.object({
+    projectId: z.string().min(1),
+    rabProjectId: z.string().optional(),
+    plannerProjectId: z.string().optional(),
+    estimationId: z.string().optional(),
+    projectName: z.string().min(1),
+    clientName: z.string().optional(),
+    location: z.string().default("Yogyakarta"),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+    revision: z.number().int().min(1).default(1),
+    modelVersion: z.number().int().min(1).default(1),
+    geometryHash: z.string().regex(/^[0-9a-f]{16}$/),
+    budgetTargetRp: z.number().nonnegative().optional(),
+  }),
+  site: z.object({
+    landWidthM: z.number().min(3).max(80).default(8),
+    landDepthM: z.number().min(4).max(100).default(15),
+    landAreaM2: z.number().positive().optional(),
+    roadDirection: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0),
+    setbackFrontM: z.number().min(0).max(20).default(3),
+    kdbLimit: z.number().min(0.1).max(1).default(0.6),
+  }),
+  levels: z.array(archLevelSchema).min(1),
+  rooms: z.array(archRoomSchema),
+  archWalls: z.array(archWallSchema),
+  openings: z.array(archOpeningSchema),
+  stairs: z.array(archStairSchema),
+  columns: z.array(archColumnSchema),
+  roof: archRoofSchema,
+  facade: archFacadeSchema,
+  materials: archMaterialsSchema,
+  furniture: z.array(archFurnitureSchema),
+  spec: z.object({
+    finishing: z.enum(["standar", "menengah", "premium"]).default("menengah"),
+    foundation: z.enum(["batu_kali", "footplat", "cerucuk"]).default("batu_kali"),
+    soil: z.enum(["baik", "sedang", "buruk"]).default("sedang"),
+    ceilingHeightM: z.number().min(2).max(6).optional(),
+    electricalPoints: z.number().int().nonnegative().optional(),
+    waterPoints: z.number().int().nonnegative().optional(),
+    carport: z.boolean().optional(),
+    specGroups: z.record(z.string(), z.string()).optional(),
+  }),
+  rabSnapshot: rabSnapshotSchema.optional(),
+  interiorData: z.unknown().optional(),
+});
+export type HouseSceneV1 = z.infer<typeof houseSceneV1Schema>;
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const round4 = (value: number) => Math.round(value * 10000) / 10000;
+
+const FURNITURE_KIND_MAP: Record<string, ArchFurnitureKind> = {
+  sofa: "sofa_3",
+  sofa_3: "sofa_3",
+  meja_tamu: "meja_tamu",
+  meja_makan: "meja_makan_4",
+  meja_makan_4: "meja_makan_4",
+  meja_makan_6: "meja_makan_6",
+  kasur_queen: "kasur_queen",
+  kasur_king: "kasur_queen",
+  kasur_single: "kasur_single",
+  lemari: "lemari_pakaian",
+  lemari_pakaian: "lemari_pakaian",
+  meja_kerja: "meja_kerja",
+  kursi: "meja_kerja",
+  kloset: "kloset",
+  wastafel: "wastafel_km",
+  wastafel_km: "wastafel_km",
+  shower: "shower_screen",
+  shower_screen: "shower_screen",
+  bak_mandi: "shower_screen",
+  kitchen_set_i: "kitchen_set_i",
+  kitchen_set_l: "kitchen_set_l",
+  kulkas: "kulkas_2p",
+  kulkas_2p: "kulkas_2p",
+  mobil: "mobil_mpv",
+  mobil_mpv: "mobil_mpv",
+  pohon: "pohon_tropis",
+  pohon_tropis: "pohon_tropis",
+  tanaman: "tanaman_pot",
+  tanaman_pot: "tanaman_pot",
+  paving: "tanaman_pot",
+};
+
+const FURNITURE_LABELS: Record<ArchFurnitureKind, string> = {
+  sofa_3: "Sofa 3 Dudukan",
+  meja_tamu: "Meja Tamu",
+  meja_makan_4: "Meja Makan 4 Kursi",
+  meja_makan_6: "Meja Makan 6 Kursi",
+  kasur_queen: "Kasur Queen",
+  kasur_single: "Kasur Single",
+  lemari_pakaian: "Lemari Pakaian",
+  meja_kerja: "Meja Kerja",
+  kloset: "Kloset",
+  wastafel_km: "Wastafel",
+  shower_screen: "Shower Screen",
+  kitchen_set_i: "Kitchen Set I",
+  kitchen_set_l: "Kitchen Set L",
+  kulkas_2p: "Kulkas 2 Pintu",
+  mobil_mpv: "Mobil MPV",
+  pohon_tropis: "Pohon Tropis",
+  tanaman_pot: "Tanaman Pot",
+};
+
+const FURNITURE_HEIGHT_M: Record<ArchFurnitureKind, number> = {
+  sofa_3: 0.82,
+  meja_tamu: 0.42,
+  meja_makan_4: 0.75,
+  meja_makan_6: 0.75,
+  kasur_queen: 0.55,
+  kasur_single: 0.55,
+  lemari_pakaian: 2.0,
+  meja_kerja: 0.75,
+  kloset: 0.78,
+  wastafel_km: 0.85,
+  shower_screen: 2.0,
+  kitchen_set_i: 0.88,
+  kitchen_set_l: 0.88,
+  kulkas_2p: 1.75,
+  mobil_mpv: 1.65,
+  pohon_tropis: 2.6,
+  tanaman_pot: 0.85,
+};
+
+const FURNITURE_COLORS: Partial<Record<ArchFurnitureKind, string>> = {
+  sofa_3: "#62736D",
+  mobil_mpv: "#64748B",
+  pohon_tropis: "#3F7D4C",
+  tanaman_pot: "#4D8B55",
+  kloset: "#F8FAFC",
+  wastafel_km: "#F8FAFC",
+  shower_screen: "#BAE6FD",
+  kulkas_2p: "#CBD5E1",
+};
+
+/** Peta `kind` furnitur dari Fase 1 ke enum aman `ARCH_FURNITURE_KINDS` Intero 3D. */
+export function mapFurnitureKind(kind: string): ArchFurnitureKind {
+  return FURNITURE_KIND_MAP[kind] ?? "meja_tamu";
+}
+
+/** Nama berkas ekspor standar `<slug>.froyek3d.json` yang didukung `3d-intero-app`. */
+export function houseSceneFilename(project: Pick<Project, "name">): string {
+  const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "proyek";
+  return `${slug}.froyek3d.json`;
+}
+
+function normalizeRoadDirection(deg?: number): 0 | 90 | 180 | 270 {
+  if (deg === 90 || deg === 180 || deg === 270) return deg;
+  const normalized = ((Math.round((deg ?? 0) / 90) * 90) % 360 + 360) % 360;
+  if (normalized === 90 || normalized === 180 || normalized === 270) return normalized;
+  return 0;
+}
+
+function overlapOnEdge(a1: Pt, a2: Pt, b1: Pt, b2: Pt, tol = 0.08): { a: Pt; b: Pt; length: number } | null {
+  const dx = a2.x - a1.x;
+  const dy = a2.y - a1.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return null;
+  const ux = dx / len;
+  const uy = dy / len;
+  const off = (p: Pt) => Math.abs((p.x - a1.x) * uy - (p.y - a1.y) * ux);
+  if (off(b1) > tol || off(b2) > tol) return null;
+  const proj = (p: Pt) => (p.x - a1.x) * ux + (p.y - a1.y) * uy;
+  const lo = Math.max(0, Math.min(proj(b1), proj(b2)));
+  const hi = Math.min(len, Math.max(proj(b1), proj(b2)));
+  if (hi - lo < 0.05) return null;
+  return {
+    a: { x: a1.x + ux * lo, y: a1.y + uy * lo },
+    b: { x: a1.x + ux * hi, y: a1.y + uy * hi },
+    length: hi - lo,
+  };
+}
+
+function buildArchWalls(
+  levels: ArchLevel[],
+  rooms: Room[],
+  exteriorWallColor: string,
+  interiorWallColor: string,
+): ArchWall[] {
+  const walls: ArchWall[] = [];
+
+  for (const level of levels) {
+    const fp2d: Polygon = level.footprint.map((p) => ({ x: p.x, y: p.z }));
+    const edges = polygonEdges(fp2d);
+    edges.forEach((edge, idx) => {
+      if (edge.length < 0.05) return;
+      walls.push({
+        id: `w-ext-${level.index}-${idx}`,
+        level: level.index,
+        start: { x: round4(edge.a.x), z: round4(edge.a.y) },
+        end: { x: round4(edge.b.x), z: round4(edge.b.y) },
+        thicknessM: 0.15,
+        heightM: clamp(round4(level.heightM), 0.8, 6),
+        interior: false,
+        color: exteriorWallColor,
+        material: "plester_cat",
+        custom: false,
+      });
+    });
+
+    const levelRooms = rooms.filter((r) => r.level === level.index);
+    const seen = new Set<string>();
+    let intIdx = 0;
+    for (let i = 0; i < levelRooms.length; i++) {
+      for (let j = i + 1; j < levelRooms.length; j++) {
+        const A = levelRooms[i];
+        const B = levelRooms[j];
+        if (sharedEdgeLength(A.polygon, B.polygon) < 0.35) continue;
+        for (const ea of polygonEdges(A.polygon)) {
+          for (const eb of polygonEdges(B.polygon)) {
+            const ov = overlapOnEdge(ea.a, ea.b, eb.a, eb.b);
+            if (!ov || ov.length < 0.35) continue;
+            const key = `${ov.a.x.toFixed(2)},${ov.a.y.toFixed(2)}-${ov.b.x.toFixed(2)},${ov.b.y.toFixed(2)}`;
+            const rev = `${ov.b.x.toFixed(2)},${ov.b.y.toFixed(2)}-${ov.a.x.toFixed(2)},${ov.a.y.toFixed(2)}`;
+            if (seen.has(key) || seen.has(rev)) continue;
+            seen.add(key);
+            walls.push({
+              id: `w-int-${level.index}-${intIdx++}`,
+              level: level.index,
+              start: { x: round4(ov.a.x), z: round4(ov.a.y) },
+              end: { x: round4(ov.b.x), z: round4(ov.b.y) },
+              thicknessM: 0.12,
+              heightM: clamp(round4(level.heightM), 0.8, 6),
+              interior: true,
+              color: interiorWallColor,
+              material: "plester_cat",
+              custom: false,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return walls;
+}
+
+function projectPointToWall(
+  pt: { x: number; z: number },
+  wall: ArchWall,
+): { dist: number; t: number; len: number } {
+  const dx = wall.end.x - wall.start.x;
+  const dz = wall.end.z - wall.start.z;
+  const len2 = dx * dx + dz * dz;
+  if (len2 < 1e-8) return { dist: Infinity, t: 0.5, len: 0 };
+  const len = Math.sqrt(len2);
+  const rawT = ((pt.x - wall.start.x) * dx + (pt.z - wall.start.z) * dz) / len2;
+  const clampedT = clamp(rawT, 0.02, 0.98);
+  const px = wall.start.x + rawT * dx;
+  const pz = wall.start.z + rawT * dz;
+  return { dist: Math.hypot(pt.x - px, pt.z - pz), t: round4(clampedT), len };
+}
+
+function resolveOpeningKind(op: Opening, facade: FacadeSpec): ArchOpeningKind {
+  if (op.kind === "kaca_mati") return "kaca_mati";
+  if (op.type === "pintu_geser") return "pintu_geser";
+  if (op.type === "bouvenlight") return "bouvenlight";
+  if (op.type === "jendela" || op.kind === "jendela" || op.kind === "window") {
+    if (facade.windows === "panjang") return "jendela_panjang";
+    if (facade.windows === "kaca_mati") return "kaca_mati";
+    return "jendela";
+  }
+  return "pintu";
+}
+
+function mapExplicitOpenings(
+  modelOpenings: readonly Opening[],
+  archWalls: readonly ArchWall[],
+  facade: FacadeSpec,
+  frameColor: string,
+): ArchOpening[] {
+  const result: ArchOpening[] = [];
+
+  for (const op of modelOpenings) {
+    const level = clamp(Math.round(op.level ?? 0), 0, 5);
+    const seg = op.wallSegment ?? (op.a && op.b ? { x1: op.a.x, y1: op.a.y, x2: op.b.x, y2: op.b.y } : null);
+    const levelWalls = archWalls.filter((w) => w.level === level);
+    const candidates = levelWalls.length > 0 ? levelWalls : archWalls;
+    if (!seg || candidates.length === 0) continue;
+
+    const mid = { x: (seg.x1 + seg.x2) / 2, z: (seg.y1 + seg.y2) / 2 };
+    const segLen = Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1);
+    const segUx = segLen > 1e-6 ? (seg.x2 - seg.x1) / segLen : 1;
+    const segUz = segLen > 1e-6 ? (seg.y2 - seg.y1) / segLen : 0;
+
+    let bestWall = candidates[0];
+    let bestScore = Infinity;
+    let bestT = 0.5;
+
+    for (const wall of candidates) {
+      const proj = projectPointToWall(mid, wall);
+      if (proj.len < 0.05) continue;
+      const wUx = (wall.end.x - wall.start.x) / proj.len;
+      const wUz = (wall.end.z - wall.start.z) / proj.len;
+      const parallelPenalty = segLen > 1e-6 ? (1 - Math.abs(segUx * wUx + segUz * wUz)) * 0.5 : 0;
+      const exteriorBias = op.toExterior !== undefined && op.toExterior === wall.interior ? 0.25 : 0;
+      const score = proj.dist + parallelPenalty + exteriorBias;
+      if (score < bestScore) {
+        bestScore = score;
+        bestWall = wall;
+        bestT = proj.t;
+      }
+    }
+
+    const kind = resolveOpeningKind(op, facade);
+    const isWindow = kind === "jendela" || kind === "jendela_panjang" || kind === "kaca_mati" || kind === "bouvenlight";
+    const defaultW = isWindow ? 1.1 : 0.9;
+    const widthM = clamp(round4(Number.isFinite(op.width) && op.width > 0 ? op.width : segLen || defaultW), 0.35, 4.5);
+    const defaultH =
+      kind === "bouvenlight" ? 0.45 : kind === "jendela_panjang" ? 1.85 : kind === "jendela" || kind === "kaca_mati" ? 1.25 : 2.1;
+    const heightM = clamp(round4(op.height && op.height > 0 ? op.height : defaultH), 0.35, 3.5);
+    const sillM = kind === "bouvenlight" ? 1.85 : kind === "jendela" ? 0.88 : kind === "jendela_panjang" || kind === "kaca_mati" ? 0.35 : 0;
+    const swing =
+      kind === "pintu_geser"
+        ? "sliding"
+        : op.swing === "right"
+          ? "right"
+          : op.swing === "none" || isWindow
+            ? "fixed"
+            : "left";
+
+    result.push({
+      id: op.id,
+      level,
+      wallId: bestWall.id,
+      kind,
+      t: bestT,
+      widthM,
+      heightM,
+      sillM,
+      swing,
+      frameColor,
+      ...(op.roomIds?.length ? { roomIds: [...op.roomIds] } : {}),
+      ...(op.toExterior !== undefined ? { toExterior: op.toExterior } : {}),
+      ...(op.isEntry !== undefined ? { isEntry: op.isEntry } : {}),
+    });
+  }
+
+  return result;
+}
+
+function synthesizeFallbackOpenings(
+  archWalls: readonly ArchWall[],
+  facade: FacadeSpec,
+  frameColor: string,
+): ArchOpening[] {
+  const openings: ArchOpening[] = [];
+  let seq = 1;
+
+  const wallsByLevel = new Map<number, ArchWall[]>();
+  for (const w of archWalls) {
+    const list = wallsByLevel.get(w.level) ?? [];
+    list.push(w);
+    wallsByLevel.set(w.level, list);
+  }
+
+  for (const [level, walls] of wallsByLevel.entries()) {
+    const extWalls = walls.filter((w) => !w.interior);
+    const frontWall = extWalls.reduce<ArchWall | null>((best, w) => {
+      if (!best) return w;
+      const midZ = (w.start.z + w.end.z) / 2;
+      const bestZ = (best.start.z + best.end.z) / 2;
+      return midZ < bestZ ? w : best;
+    }, null);
+
+    for (const w of extWalls) {
+      const len = Math.hypot(w.end.x - w.start.x, w.end.z - w.start.z);
+      if (w === frontWall && level === 0) {
+        openings.push({
+          id: `op-auto-${seq++}`,
+          level,
+          wallId: w.id,
+          kind: "pintu",
+          t: 0.28,
+          widthM: clamp(round4(Math.min(1.0, len * 0.25)), 0.35, 4.5),
+          heightM: 2.1,
+          sillM: 0,
+          swing: "left",
+          frameColor,
+          toExterior: true,
+          isEntry: true,
+        });
+        if (len > 3.2) {
+          const wKind = facade.windows === "panjang" ? "jendela_panjang" : facade.windows === "kaca_mati" ? "kaca_mati" : "jendela";
+          openings.push({
+            id: `op-auto-${seq++}`,
+            level,
+            wallId: w.id,
+            kind: wKind,
+            t: 0.7,
+            widthM: clamp(round4(Math.min(1.6, len * 0.3)), 0.35, 4.5),
+            heightM: wKind === "jendela_panjang" ? 1.85 : 1.25,
+            sillM: wKind === "jendela" ? 0.88 : 0.35,
+            swing: "fixed",
+            frameColor,
+            toExterior: true,
+          });
+        }
+      } else if (len >= 1.6) {
+        const count = len > 5 ? 2 : 1;
+        const wKind = facade.windows === "panjang" ? "jendela_panjang" : facade.windows === "kaca_mati" ? "kaca_mati" : "jendela";
+        for (let k = 0; k < count; k++) {
+          openings.push({
+            id: `op-auto-${seq++}`,
+            level,
+            wallId: w.id,
+            kind: wKind,
+            t: round4((k + 1) / (count + 1)),
+            widthM: clamp(round4(Math.min(1.3, (len / (count + 1)) * 0.55)), 0.35, 4.5),
+            heightM: wKind === "jendela_panjang" ? 1.85 : 1.25,
+            sillM: wKind === "jendela" ? 0.88 : 0.35,
+            swing: "fixed",
+            frameColor,
+            toExterior: true,
+          });
+        }
+      }
+    }
+
+    for (const w of walls.filter((wall) => wall.interior)) {
+      const len = Math.hypot(w.end.x - w.start.x, w.end.z - w.start.z);
+      if (len >= 1.2) {
+        openings.push({
+          id: `op-auto-${seq++}`,
+          level,
+          wallId: w.id,
+          kind: "pintu",
+          t: 0.5,
+          widthM: clamp(round4(Math.min(0.9, len * 0.6)), 0.35, 4.5),
+          heightM: 2.05,
+          sillM: 0,
+          swing: "left",
+          frameColor,
+          toExterior: false,
+        });
+      }
+    }
+  }
+
+  return openings;
+}
+
+function buildStairs(levels: ArchLevel[], rooms: Room[]): ArchStair[] {
+  if (levels.length <= 1) return [];
+  const stairs: ArchStair[] = [];
+  const maxFrom = Math.min(4, levels.length - 2);
+
+  for (let fromLevel = 0; fromLevel <= maxFrom; fromLevel++) {
+    const toLevel = fromLevel + 1;
+    const stairRoom =
+      rooms.find((r) => r.level === fromLevel && r.fungsi === "tangga") ??
+      rooms.find((r) => r.fungsi === "tangga");
+
+    if (stairRoom) {
+      const box = boundingBox(stairRoom.polygon);
+      stairs.push({
+        id: `stair-${fromLevel + 1}`,
+        fromLevel,
+        toLevel,
+        shape: Math.min(box.w, box.h) >= 1.8 ? "L" : "lurus",
+        xM: round4(box.x + box.w / 2),
+        zM: round4(box.y + box.h / 2),
+        widthM: clamp(round4(Math.min(box.w, box.h)), 0.8, 2.2),
+        lengthM: clamp(round4(Math.max(box.w, box.h)), 2.0, 6.0),
+        rotationDeg: box.w > box.h ? 90 : 0,
+      });
+    } else {
+      const fp2d: Polygon = levels[fromLevel].footprint.map((p) => ({ x: p.x, y: p.z }));
+      const box = boundingBox(fp2d);
+      stairs.push({
+        id: `stair-${fromLevel + 1}`,
+        fromLevel,
+        toLevel,
+        shape: "lurus",
+        xM: round4(box.x + box.w * 0.65),
+        zM: round4(box.y + box.h * 0.5),
+        widthM: 1.0,
+        lengthM: clamp(round4(Math.min(3.2, Math.max(2.0, box.h * 0.45))), 2.0, 6.0),
+        rotationDeg: 0,
+      });
+    }
+  }
+
+  return stairs;
+}
+
+function mapFurniture(
+  items: readonly FurnitureItem[],
+  roomLevelMap: ReadonlyMap<string, number>,
+): ArchFurniture[] {
+  return items.map((item) => {
+    const kind = mapFurnitureKind(item.kind);
+    const wM = Math.max(0.1, round4(item.w));
+    const dM = Math.max(0.1, round4(item.d));
+    const level = clamp(Math.round(item.level ?? roomLevelMap.get(item.roomId) ?? 0), 0, 5);
+    return {
+      id: item.id,
+      level,
+      roomId: item.roomId || null,
+      kind,
+      label: FURNITURE_LABELS[kind],
+      xM: round4(item.x + item.w / 2),
+      yM: 0,
+      zM: round4(item.y + item.d / 2),
+      wM,
+      hM: FURNITURE_HEIGHT_M[kind],
+      dM,
+      rotationDeg: Number.isFinite(item.rotation) ? round4(item.rotation) : 0,
+      color: FURNITURE_COLORS[kind] ?? "#C9A97A",
+    };
+  });
+}
+
+function canonicalSortValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonicalSortValue);
+  }
+  if (value !== null && typeof value === "object") {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      const entry = (value as Record<string, unknown>)[key];
+      if (entry !== undefined) sorted[key] = canonicalSortValue(entry);
+    }
+    return sorted;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return round4(value);
+  }
+  return value;
+}
+
+function fnv1a32(str: string, seed: number): number {
+  let h = seed >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Menghitung hash deterministik 16-hex dari elemen geometri struktural
+ * (`levels`, `rooms`, `openings`) memakai serialisasi JSON kanonik terurut kunci.
+ * Tidak terpengaruh oleh perubahan furnitur dekoratif maupun warna cat/material.
+ */
+export function computeGeometryHash(input: {
+  levels: Pick<ArchLevel, "index" | "elevationM" | "heightM" | "slabThicknessM" | "footprint">[];
+  rooms: Pick<ArchRoom, "id" | "fungsi" | "level" | "polygon" | "wet">[];
+  openings: Pick<ArchOpening, "id" | "level" | "wallId" | "kind" | "t" | "widthM" | "heightM" | "sillM">[];
+}): string {
+  const payload = {
+    levels: [...input.levels]
+      .sort((a, b) => a.index - b.index)
+      .map((l) => ({
+        index: l.index,
+        elevationM: l.elevationM,
+        heightM: l.heightM,
+        slabThicknessM: l.slabThicknessM,
+        footprint: l.footprint.map((p) => ({ x: p.x, z: p.z })),
+      })),
+    rooms: [...input.rooms]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((r) => ({
+        id: r.id,
+        fungsi: r.fungsi,
+        level: r.level,
+        polygon: r.polygon.map((p) => ({ x: p.x, z: p.z })),
+        wet: r.wet,
+      })),
+    openings: [...input.openings]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((o) => ({
+        id: o.id,
+        level: o.level,
+        wallId: o.wallId,
+        kind: o.kind,
+        t: o.t,
+        widthM: o.widthM,
+        heightM: o.heightM,
+        sillM: o.sillM,
+      })),
+  };
+
+  const canonical = JSON.stringify(canonicalSortValue(payload));
+  const hi = fnv1a32(canonical, 0x811c9dc5).toString(16).padStart(8, "0");
+  const lo = fnv1a32(`${canonical.length}:${canonical}`, 0x9e3779b9).toString(16).padStart(8, "0");
+  return `${hi}${lo}`;
+}
+
+function normalizeFacade(model: BuildingModel, facade?: FacadeSpec): ArchFacade {
+  const base = facade ?? defaultFacade("minimalis", model.floors);
+  return {
+    ...base,
+    cantilever: clamp(base.cantilever, 0, 2),
+    roofPitch: clamp(base.roofPitch, 0, 55),
+    overhang: clamp(base.overhang, 0, 2),
+    columns: clamp(Math.round(base.columns), 0, 8),
+  };
+}
+
+/**
+ * Mengonversi proyek RAB (`Project` + `BuildingModel`) menjadi payload kanonik `HouseSceneV1`
+ * yang kompatibel penuh dengan skema `contract.ts` pada `3d-intero-app`.
+ */
+export function exportHouseScene(project: Project): HouseSceneV1 {
+  const { model } = project;
+  const facade = normalizeFacade(model, project.facade);
+  const palette = paletteFor(facade.palette);
+  const defaultFloor: ArchFloorMaterial = model.finishing === "premium" ? "granit" : "keramik";
+  const roofMaterial =
+    model.roof.type === "datar"
+      ? "dak_beton"
+      : model.finishing === "premium"
+        ? "genteng_keramik"
+        : "genteng_beton";
+
+  const sortedModelLevels = [...model.levels].sort((a, b) => a.index - b.index);
+  let cumulativeElevation = 0;
+  const levels: ArchLevel[] = sortedModelLevels.map((lvl, idx) => {
+    const heightM = clamp(round4(lvl.height), 2.2, 6);
+    const elevationM = round4(cumulativeElevation);
+    cumulativeElevation += heightM;
+    const pts = lvl.footprint.points?.length >= 3
+      ? lvl.footprint.points
+      : [
+          { x: 0, y: 0 },
+          { x: lvl.footprint.width || 6, y: 0 },
+          { x: lvl.footprint.width || 6, y: lvl.footprint.depth || 7 },
+          { x: 0, y: lvl.footprint.depth || 7 },
+        ];
+    return {
+      index: clamp(lvl.index ?? idx, 0, 5),
+      name: `Lantai ${(lvl.index ?? idx) + 1}`,
+      elevationM,
+      heightM,
+      slabThicknessM: 0.14,
+      footprint: pts.map((p) => ({ x: round4(p.x), z: round4(p.y) })),
+    };
+  });
+
+  const resolvedRooms = generateLayout(model);
+  const rooms: ArchRoom[] = resolvedRooms.map((r) => ({
+    id: r.id,
+    name: r.name,
+    fungsi: r.fungsi,
+    level: clamp(r.level, 0, 5),
+    polygon: r.polygon.map((p) => ({ x: round4(p.x), z: round4(p.y) })),
+    wet: Boolean(r.wet),
+    ...(r.zone ? { zone: r.zone } : {}),
+    floorMaterial: r.wet ? "keramik" : defaultFloor,
+    wallColor: palette.wall,
+    ...(r.locked !== undefined ? { locked: r.locked } : {}),
+  }));
+
+  const archWalls = buildArchWalls(levels, resolvedRooms, palette.wall, "#FAF8F5");
+
+  const openings =
+    Array.isArray(model.openings) && model.openings.length > 0
+      ? mapExplicitOpenings(model.openings, archWalls, facade, palette.trim)
+      : synthesizeFallbackOpenings(archWalls, facade, palette.trim);
+
+  const stairs = buildStairs(levels, resolvedRooms);
+
+  const roomLevelMap = new Map(resolvedRooms.map((r) => [r.id, r.level]));
+  const furniture = mapFurniture(model.furniture ?? [], roomLevelMap);
+
+  const fp0: Polygon = levels[0].footprint.map((p) => ({ x: p.x, y: p.z }));
+  const box0 = boundingBox(fp0);
+  const landAreaM2 = Math.max(12, round2(model.landArea));
+  const landWidthM = clamp(round2(Math.max(box0.w + 1, Math.sqrt(landAreaM2 * 0.68))), 3, 80);
+  const landDepthM = clamp(round2(Math.max(box0.h + 3, landAreaM2 / landWidthM)), 4, 100);
+
+  const geometryHash = computeGeometryHash({ levels, rooms, openings });
+  const roofType = facade.roofType ?? model.roof.type;
+  const roofPitchDeg = clamp(round4(facade.roofPitch ?? model.roof.pitch), 0, 55);
+  const roofOverhangM = clamp(round4(facade.overhang ?? model.roof.overhang), 0, 2);
+
+  const scene: HouseSceneV1 = {
+    schemaVersion: "HouseSceneV1",
+    app: "froyek-3d",
+    kind: "house_scene",
+    version: HOUSE_SCENE_VERSION,
+    meta: {
+      projectId: project.id,
+      rabProjectId: project.id,
+      projectName: project.name || model.name || "Proyek RAB",
+      location: project.location || model.location || "Yogyakarta",
+      createdAt: project.createdAt || model.created,
+      updatedAt: project.updatedAt || model.updated,
+      revision: 1,
+      modelVersion: 1,
+      geometryHash,
+      ...(typeof project.targets?.sellingPrice === "number" && project.targets.sellingPrice > 0
+        ? { budgetTargetRp: project.targets.sellingPrice }
+        : {}),
+    },
+    site: {
+      landWidthM,
+      landDepthM,
+      landAreaM2,
+      roadDirection: normalizeRoadDirection(model.roadDirection),
+      setbackFrontM: 3,
+      kdbLimit: 0.6,
+    },
+    levels,
+    rooms,
+    archWalls,
+    openings,
+    stairs,
+    columns: [],
+    roof: {
+      type: roofType,
+      pitchDeg: roofPitchDeg,
+      overhangM: roofOverhangM,
+      material: roofMaterial,
+      color: palette.roof,
+    },
+    facade,
+    materials: {
+      paletteId: palette.id,
+      exteriorWall: "plester_cat",
+      exteriorWallColor: palette.wall,
+      interiorWallColor: "#FAF8F5",
+      defaultFloor,
+      wetFloor: "keramik",
+      roofMaterial,
+      roofColor: palette.roof,
+      frameColor: palette.trim,
+      accentColor: palette.accent,
+    },
+    furniture,
+    spec: {
+      finishing: model.finishing,
+      foundation: model.foundation,
+      soil: model.soil,
+      ceilingHeightM: model.ceilingHeight,
+      electricalPoints: model.electricalPoints,
+      waterPoints: model.waterPoints,
+      carport: model.carport,
+      ...(project.spec ? { specGroups: { ...project.spec } } : {}),
+    },
+  };
+
+  return houseSceneV1Schema.parse(scene);
+}
