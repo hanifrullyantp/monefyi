@@ -246,4 +246,54 @@ describe("Fase 2: Editor Denah Inline & Dampak RAB Real-time", () => {
     fireEvent.click(within(dialog2).getByRole("button", { name: "Buang perubahan" }));
     expect(tabPotongan.getAttribute("aria-selected")).toBe("true");
   }, 30000);
+
+  it("6. guardedNavigate di ProjectScreen saat draft kotor memicu dialog konfirmasi in-app dan Terapkan & Lanjut menyimpan perubahan", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockImplementation(() => true);
+
+    render(
+      <EstimatorProvider host={{}}>
+        <InlinePlanHarness />
+      </EstimatorProvider>,
+    );
+
+    const { canvas } = await openDenahTab();
+    const chip = await screen.findByTestId("plan-rab-chip");
+    await waitFor(() => expect(chip.textContent).toMatch(/Total Rp\s*[\d.]+/));
+    const initialTotal = parseRupiah(chip.textContent?.match(/Total\s+(Rp\s*[\d.]+)/)?.[1]);
+
+    // Ubah denah di inline agar draft menjadi kotor
+    fireEvent.click(screen.getByRole("button", { name: "Pasang pintu atau jendela" }));
+    const wallTargets = canvas.querySelectorAll('g[data-layer="opening-targets"] line[role="button"]');
+    expect(wallTargets.length).toBeGreaterThan(0);
+    fireEvent.click(wallTargets[0]);
+
+    let editedTotal = initialTotal;
+    await waitFor(
+      () => {
+        editedTotal = parseRupiah(chip.textContent?.match(/Total\s+(Rp\s*[\d.]+)/)?.[1]);
+        expect(editedTotal).not.toBe(initialTotal);
+      },
+      { timeout: 4000 },
+    );
+
+    // Klik tombol navigasi keluar halaman di header ProjectScreen ("RAB lengkap") saat draft kotor
+    fireEvent.click(screen.getByRole("button", { name: /RAB lengkap/i }));
+
+    // Dialog konfirmasi in-app muncul (bukan window.confirm)
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/Perubahan denah belum diterapkan/i)).toBeTruthy();
+    expect(confirmSpy).not.toHaveBeenCalled();
+
+    // Klik "Terapkan & Lanjut" -> menyimpan draft dan berpindah ke RabDetail dengan total identik
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Terapkan & Lanjut" }));
+    });
+
+    await screen.findByRole("heading", { level: 1, name: /RAB lengkap/i });
+    const summarySection = document.getElementById("rab-ringkasan");
+    expect(summarySection).toBeTruthy();
+    const row = within(summarySection!).getByText("Total dibayar pembeli").closest("div");
+    const rabDetailTotal = parseRupiah(row?.querySelector("dd")?.textContent);
+    expect(rabDetailTotal).toBe(editedTotal);
+  }, 30000);
 });

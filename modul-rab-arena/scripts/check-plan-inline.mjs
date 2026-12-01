@@ -112,12 +112,15 @@ async function main() {
         const overflowAlt = await assertNoOverflow("inline-alternatif");
         await page.screenshot({ path: path.join(outDir, `inline-alternatif-${vp.name}.png`) });
 
-        // Pilih alternatif kedua agar RAB & Catatan Arsitek diperbarui
+        // Pilih alternatif kedua agar RAB diperbarui tanpa menutup kanvas dengan overlay Catatan Arsitek
         await altDialog.locator("button", { hasText: /Tipologi/i }).nth(1).click();
         await page.waitForFunction(
           () => !document.querySelector('[role="dialog"]'),
         );
         await page.waitForTimeout(300);
+        // Pastikan kanvas tidak tertutup overlay Catatan Arsitek dan tombol Catatan tersedia di bar atas
+        const catatanBtn = page.getByRole("button", { name: "Buka catatan arsitek" });
+        await catatanBtn.waitFor();
         const overflowEdited = await assertNoOverflow("inline-edited");
         await page.screenshot({ path: path.join(outDir, `inline-edited-${vp.name}.png`) });
 

@@ -241,6 +241,8 @@ export interface UsePlanEditorOptions {
   ) => void;
   toast?: (title: string, detail?: string, tone?: ToastMessage["tone"]) => void;
   initialRab?: RabResult | null;
+  /** Otomatis buka panel catatan arsitek saat memilih alternatif (aktif di mode full, nonaktif di inline). */
+  autoOpenArchNotes?: boolean;
 }
 
 export function usePlanEditor({
@@ -249,6 +251,7 @@ export function usePlanEditor({
   onApplyLayout,
   toast,
   initialRab = null,
+  autoOpenArchNotes = true,
 }: UsePlanEditorOptions) {
   const savedBaseline = useMemo(() => buildBaselineDraft(project), [project]);
   const [draft, setDraft] = useState<PlanDraft>(() => cloneDraft(savedBaseline));
@@ -339,10 +342,14 @@ export function usePlanEditor({
   dirtyRef.current = dirty;
   const baselineRabRef = useRef(baselineRab);
   baselineRabRef.current = baselineRab;
+  const draftRabRef = useRef(draftRab);
+  draftRabRef.current = draftRab;
+  const justAppliedRef = useRef(false);
 
   // Hitung baseline RAB dari project tersimpan
   useEffect(() => {
     if (initialRab) {
+      justAppliedRef.current = false;
       setBaselineRab(initialRab);
       if (!dirtyRef.current) setDraftRab(initialRab);
       return;
@@ -351,6 +358,7 @@ export function usePlanEditor({
     let alive = true;
     void engine.computeRab(project).then((res) => {
       if (!alive) return;
+      justAppliedRef.current = false;
       setBaselineRab(res);
       if (!dirtyRef.current) setDraftRab(res);
     });
@@ -363,10 +371,14 @@ export function usePlanEditor({
   useEffect(() => {
     if (!engine) return;
     if (!dirty) {
-      if (baselineRabRef.current) setDraftRab(baselineRabRef.current);
+      // Hindari kilas balik ke angka lama tepat setelah klik Terapkan sebelum initialRab selesai dihitung ulang
+      if (!justAppliedRef.current && baselineRabRef.current) {
+        setDraftRab(baselineRabRef.current);
+      }
       setRabComputing(false);
       return;
     }
+    justAppliedRef.current = false;
     let alive = true;
     setRabComputing(true);
     const timer = setTimeout(() => {
@@ -474,6 +486,7 @@ export function usePlanEditor({
   }, [draft]);
 
   const resetDraft = useCallback(() => {
+    justAppliedRef.current = false;
     setDraft(cloneDraft(savedBaseline));
     setPast([]);
     setFuture([]);
@@ -482,6 +495,10 @@ export function usePlanEditor({
   }, [savedBaseline]);
 
   const applyDraft = useCallback(() => {
+    justAppliedRef.current = true;
+    if (draftRabRef.current) {
+      setBaselineRab(draftRabRef.current);
+    }
     onApplyLayout(draft.rooms, draft.levels, {
       seed: draft.seed,
       typology: draft.typology,
@@ -987,11 +1004,13 @@ export function usePlanEditor({
         furniture: alt.furniture,
       });
       setActiveAlt(alt);
-      setShowArchNotes(true);
+      if (autoOpenArchNotes) {
+        setShowArchNotes(true);
+      }
       setSelectedId(null);
       toast?.(`Denah ${alt.typology} dipilih`, "Tekan 'Terapkan' untuk menyimpan ke proyek.");
     },
-    [pushDraft, toast],
+    [autoOpenArchNotes, pushDraft, toast],
   );
 
   const handleApplySuggestion = useCallback(

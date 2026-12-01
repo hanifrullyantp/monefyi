@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import type {
   FurnitureItem,
+  LayoutAlternative,
   LayoutTypology,
   Level,
   Opening,
@@ -86,6 +87,88 @@ function formatDeltaVolume(m: MaterialDelta): string {
   return `${sign}${numberId(Math.abs(m.deltaVolume), decimals)} ${m.unit}`;
 }
 
+function AlternativesGrid({
+  alternatives,
+  onSelect,
+  showNotes,
+}: {
+  alternatives: LayoutAlternative[];
+  onSelect: (alt: LayoutAlternative) => void;
+  showNotes: boolean;
+}) {
+  return (
+    <div className={cn("grid gap-2.5 sm:grid-cols-3", !showNotes && "gap-2")}>
+      {alternatives.map((alt) => (
+        <button
+          key={alt.id}
+          type="button"
+          onClick={() => onSelect(alt)}
+          className="group flex flex-col rounded-xl border border-line bg-white p-2.5 text-left transition-all hover:border-[#A7D7C6] hover:bg-[#F7FCF9]"
+        >
+          <div className="relative mb-2 h-24 w-full overflow-hidden rounded-lg bg-[#F5F8F6]">
+            <svg viewBox="0 0 100 80" className="h-full w-full">
+              {alt.levels[0]?.footprint.points && (
+                <polygon
+                  points={alt.levels[0].footprint.points
+                    .map((p) => `${p.x * 6 + 10},${p.y * 6 + 10}`)
+                    .join(" ")}
+                  fill="#FFFFFF"
+                  stroke="#157F5F"
+                  strokeWidth="1.5"
+                />
+              )}
+              {alt.rooms
+                .filter((r) => r.level === 0)
+                .map((r) => (
+                  <polygon
+                    key={r.id}
+                    points={r.polygon.map((p) => `${p.x * 6 + 10},${p.y * 6 + 10}`).join(" ")}
+                    fill={r.wet ? "#DCEEF6" : "#EAF4EE"}
+                    stroke="#5F7068"
+                    strokeWidth="0.8"
+                  />
+                ))}
+            </svg>
+            <span className="absolute bottom-1 right-1 rounded-md bg-white/90 px-1.5 py-0.5 text-[9px] font-bold text-ink">
+              Skor {alt.score.total}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="font-extrabold capitalize text-ink group-hover:text-accent">
+              Tipologi {alt.typology}
+            </p>
+            {showNotes && alt.feasible === false && <Badge tone="amber">Luas Padat</Badge>}
+          </div>
+          <p className="mt-0.5 text-[11px] text-label">{alt.label}</p>
+          {showNotes ? (
+            <>
+              {alt.architectNotes && alt.architectNotes.length > 0 && (
+                <ul className="mt-1.5 space-y-0.5 text-[10px] leading-snug text-muted">
+                  {alt.architectNotes.slice(0, 3).map((note, idx) => (
+                    <li key={idx}>• {note}</li>
+                  ))}
+                </ul>
+              )}
+              {alt.feasible === false && alt.feasibilityReasons && alt.feasibilityReasons.length > 0 && (
+                <div className="mt-1.5 rounded-lg bg-[#FFFBEB] px-2 py-1 text-[9.5px] font-medium text-[#92400E]">
+                  {alt.feasibilityReasons.map((reason, idx) => (
+                    <p key={idx}>{reason}</p>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-1 text-[10px]">
+              <Badge tone="neutral">{alt.rooms.length} Ruang</Badge>
+              <Badge tone="neutral">{numberId(alt.area, 1)} m²</Badge>
+            </div>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PlanEditor({
   project,
   variant,
@@ -99,22 +182,24 @@ export function PlanEditor({
   level: controlledLevel,
   onLevelChange,
 }: PlanEditorProps) {
+  const isInline = variant === "inline";
   const editor = usePlanEditor({
     project,
     engine,
     onApplyLayout,
     toast,
     initialRab,
+    autoOpenArchNotes: !isInline,
   });
 
   const patternBaseId = useId().replace(/:/g, "");
   const [addOpen, setAddOpen] = useState(false);
   const [altModalOpen, setAltModalOpen] = useState(false);
+  const [archNotesModalOpen, setArchNotesModalOpen] = useState(false);
   const [roomSheetOpen, setRoomSheetOpen] = useState(false);
   const [confirmApply, setConfirmApply] = useState(false);
   const [popoverCollapsed, setPopoverCollapsed] = useState(false);
 
-  const isInline = variant === "inline";
   const activeLevel = controlledLevel !== undefined ? Math.min(controlledLevel, Math.max(0, editor.draft.levels.length - 1)) : editor.level;
 
   useEffect(() => {
@@ -259,7 +344,7 @@ export function PlanEditor({
                   onClick={() => setLevelSynced(idx)}
                   aria-pressed={activeLevel === idx}
                   className={cn(
-                    "min-h-[30px] rounded-md px-2 text-[10.5px] font-bold",
+                    "min-h-[36px] min-w-[36px] rounded-md px-2 text-[10.5px] font-bold sm:min-h-[30px] sm:min-w-[30px]",
                     activeLevel === idx ? "bg-ink text-white" : "text-muted hover:bg-[#EEF3F0]",
                   )}
                 >
@@ -301,7 +386,7 @@ export function PlanEditor({
               onClick={() => editor.setOpeningKind(ot.id)}
               aria-pressed={editor.openingKind === ot.id}
               className={cn(
-                "rounded-lg px-2 py-1 text-[10px] font-bold",
+                "min-h-[36px] rounded-lg px-2.5 py-1 text-[10.5px] font-bold sm:min-h-[26px] sm:px-2 sm:text-[10px]",
                 editor.openingKind === ot.id
                   ? "bg-accent text-white"
                   : "bg-[#F1F6F3] text-muted hover:text-ink",
@@ -328,7 +413,7 @@ export function PlanEditor({
             type="button"
             aria-label="Detail ukuran ruangan"
             onClick={() => setRoomSheetOpen(true)}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-[#F8FAF9] px-1.5 text-[10px] font-bold text-ink hover:border-[#A7D7C6]"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-line bg-[#F8FAF9] px-2 text-[10px] font-bold text-ink hover:border-[#A7D7C6] sm:min-h-[28px] sm:px-1.5"
           >
             <SlidersHorizontal className="h-3 w-3" /> Ukuran
           </button>
@@ -336,15 +421,15 @@ export function PlanEditor({
             type="button"
             aria-label="Hapus ruangan terpilih"
             onClick={() => editor.removeRoom(selected.id)}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#FEF2F2] text-danger hover:bg-[#FEE2E2]"
+            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md bg-[#FEF2F2] text-danger hover:bg-[#FEE2E2] sm:min-h-[28px] sm:min-w-[28px]"
           >
             <Trash2 className="h-3 w-3" />
           </button>
         </div>
       )}
 
-      {/* Catatan Arsitektur & Kelayakan */}
-      {shownAlt && (
+      {/* Catatan Arsitektur & Kelayakan (hanya overlay di kanvas mode full; di inline tampil lewat modal dari bar atas agar tidak menutupi kanvas 360px) */}
+      {!isInline && shownAlt && (
         !editor.showArchNotes ? (
           <div
             className="absolute bottom-2 left-2 z-10 flex items-center gap-1.5"
@@ -823,69 +908,52 @@ export function PlanEditor({
           </div>
         }
       >
-        <div className="grid gap-2.5 sm:grid-cols-3">
-          {editor.alternatives.map((alt) => (
-            <button
-              key={alt.id}
-              type="button"
-              onClick={() => {
-                editor.selectAlternative(alt);
-                setAltModalOpen(false);
-              }}
-              className="group flex flex-col rounded-xl border border-line bg-white p-2.5 text-left transition-all hover:border-[#A7D7C6] hover:bg-[#F7FCF9]"
-            >
-              <div className="relative mb-2 h-24 w-full overflow-hidden rounded-lg bg-[#F5F8F6]">
-                <svg viewBox="0 0 100 80" className="h-full w-full">
-                  {alt.levels[0]?.footprint.points && (
-                    <polygon
-                      points={alt.levels[0].footprint.points
-                        .map((p) => `${p.x * 6 + 10},${p.y * 6 + 10}`)
-                        .join(" ")}
-                      fill="#FFFFFF"
-                      stroke="#157F5F"
-                      strokeWidth="1.5"
-                    />
-                  )}
-                  {alt.rooms
-                    .filter((r) => r.level === 0)
-                    .map((r) => (
-                      <polygon
-                        key={r.id}
-                        points={r.polygon.map((p) => `${p.x * 6 + 10},${p.y * 6 + 10}`).join(" ")}
-                        fill={r.wet ? "#DCEEF6" : "#EAF4EE"}
-                        stroke="#5F7068"
-                        strokeWidth="0.8"
-                      />
-                    ))}
-                </svg>
-                <span className="absolute bottom-1 right-1 rounded-md bg-white/90 px-1.5 py-0.5 text-[9px] font-bold text-ink">
-                  Skor {alt.score.total}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <p className="font-extrabold capitalize text-ink group-hover:text-accent">
-                  Tipologi {alt.typology}
-                </p>
-                {alt.feasible === false && <Badge tone="amber">Luas Padat</Badge>}
-              </div>
-              <p className="mt-0.5 text-[11px] text-label">{alt.label}</p>
-              {alt.architectNotes && alt.architectNotes.length > 0 && (
-                <ul className="mt-1.5 space-y-0.5 text-[10px] leading-snug text-muted">
-                  {alt.architectNotes.slice(0, 3).map((note, idx) => (
-                    <li key={idx}>• {note}</li>
-                  ))}
-                </ul>
-              )}
-              {alt.feasible === false && alt.feasibilityReasons && alt.feasibilityReasons.length > 0 && (
-                <div className="mt-1.5 rounded-lg bg-[#FFFBEB] px-2 py-1 text-[9.5px] font-medium text-[#92400E]">
-                  {alt.feasibilityReasons.map((reason, idx) => (
+        <AlternativesGrid
+          alternatives={editor.alternatives}
+          showNotes={true}
+          onSelect={(alt) => {
+            editor.selectAlternative(alt);
+            setAltModalOpen(false);
+          }}
+        />
+      </Modal>
+
+      {/* Modal Catatan Arsitek (Inline - tidak menutupi kanvas) */}
+      <Modal
+        open={archNotesModalOpen && isInline && Boolean(shownAlt)}
+        onClose={() => setArchNotesModalOpen(false)}
+        title={shownAlt ? `Catatan Arsitek · Tipologi ${shownAlt.typology}` : "Catatan Arsitek"}
+        description={shownAlt?.label}
+        size="sm"
+        footer={
+          <div className="flex justify-end">
+            <Button variant="secondary" size="sm" onClick={() => setArchNotesModalOpen(false)}>
+              Tutup
+            </Button>
+          </div>
+        }
+      >
+        {shownAlt && (
+          <div className="space-y-2.5 text-[12px]">
+            {shownAlt.feasible === false && <Badge tone="amber">Luas Padat</Badge>}
+            {shownAlt.architectNotes && shownAlt.architectNotes.length > 0 && (
+              <ul className="space-y-1 leading-relaxed text-muted">
+                {shownAlt.architectNotes.map((note, idx) => (
+                  <li key={idx}>• {note}</li>
+                ))}
+              </ul>
+            )}
+            {shownAlt.feasible === false &&
+              shownAlt.feasibilityReasons &&
+              shownAlt.feasibilityReasons.length > 0 && (
+                <div className="rounded-xl bg-[#FFFBEB] px-3 py-2 text-[11px] font-medium text-[#92400E]">
+                  {shownAlt.feasibilityReasons.map((reason, idx) => (
                     <p key={idx}>{reason}</p>
                   ))}
                 </div>
               )}
-            </button>
-          ))}
-        </div>
+          </div>
+        )}
       </Modal>
 
       {/* Bottom Sheet Detail Ruangan Terpilih (Inline) */}
@@ -1156,50 +1224,68 @@ export function PlanEditor({
               )}
             </div>
 
-            {editor.dirty && (
-              <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1">
+              {shownAlt && (
                 <button
                   type="button"
-                  onClick={() => {
-                    editor.applyDraft();
-                    toast?.("Denah diterapkan", "RAB & 3D telah diperbarui.");
-                  }}
-                  className="inline-flex min-h-[26px] items-center gap-1 rounded-lg bg-accent px-2 text-[10px] font-bold text-white hover:bg-[#11694f]"
+                  aria-label="Buka catatan arsitek"
+                  onClick={() => setArchNotesModalOpen(true)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-line bg-[#F8FAF9] px-2 text-[10px] font-bold text-ink hover:border-[#A7D7C6] sm:min-h-[26px]"
                 >
-                  <Check className="h-3 w-3" /> Terapkan
+                  <span>Catatan</span>
+                  {shownAlt.feasible === false && (
+                    <span className="rounded-full bg-[#FEF3C7] px-1 text-[9px] font-bold text-[#92400E]">
+                      Padat
+                    </span>
+                  )}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => editor.resetDraft()}
-                  className="inline-flex min-h-[26px] items-center rounded-lg border border-line bg-white px-2 text-[10px] font-bold text-muted hover:text-ink"
-                >
-                  Batal
-                </button>
-              </div>
-            )}
+              )}
+              {editor.dirty && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editor.applyDraft();
+                      toast?.("Denah diterapkan", "RAB & 3D telah diperbarui.");
+                    }}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-accent px-2.5 text-[10.5px] font-bold text-white hover:bg-[#11694f] sm:min-h-[26px] sm:px-2 sm:text-[10px]"
+                  >
+                    <Check className="h-3 w-3" /> Terapkan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => editor.resetDraft()}
+                    className="inline-flex min-h-[36px] items-center rounded-lg border border-line bg-white px-2.5 text-[10.5px] font-bold text-muted hover:text-ink sm:min-h-[26px] sm:px-2 sm:text-[10px]"
+                  >
+                    Batal
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
-          {materialDeltas.length > 0 && (
-            <div
-              data-testid="plan-material-deltas"
-              className="no-scrollbar mt-1 flex flex-nowrap gap-1 overflow-x-auto sm:flex-wrap"
-            >
-              {materialDeltas.map((m) => (
-                <span
-                  key={m.workItemId}
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9.5px] font-semibold",
-                    Math.abs(m.deltaVolume) > 0.01
-                      ? "border-[#A7D7C6] bg-[#EEF8F2] text-[#065F46]"
-                      : "border-[#E5ECE8] bg-[#F8FAF9] text-muted",
-                  )}
-                >
-                  <span>{m.label}</span>
-                  <span className="font-bold">{formatDeltaVolume(m)}</span>
-                </span>
-              ))}
-            </div>
-          )}
+          {(editor.dirty || materialDeltas.some((m) => Math.abs(m.deltaVolume) > 0.01 || m.deltaAmount !== 0)) &&
+            materialDeltas.length > 0 && (
+              <div
+                data-testid="plan-material-deltas"
+                className="no-scrollbar mt-1 flex flex-nowrap gap-1 overflow-x-auto sm:flex-wrap"
+              >
+                {materialDeltas.map((m) => (
+                  <span
+                    key={m.workItemId}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9.5px] font-semibold",
+                      Math.abs(m.deltaVolume) > 0.01
+                        ? "border-[#A7D7C6] bg-[#EEF8F2] text-[#065F46]"
+                        : "border-[#E5ECE8] bg-[#F8FAF9] text-muted",
+                    )}
+                  >
+                    <span>{m.label}</span>
+                    <span className="font-bold">{formatDeltaVolume(m)}</span>
+                  </span>
+                ))}
+              </div>
+            )}
         </div>
 
         {renderCanvas()}
@@ -1380,53 +1466,11 @@ export function PlanEditor({
               Solver deterministik menghasilkan denah dengan semua kebutuhan ruang terpasang utuh.
             </p>
 
-            <div className="grid gap-2 sm:grid-cols-3">
-              {editor.alternatives.map((alt) => (
-                <button
-                  key={alt.id}
-                  onClick={() => editor.selectAlternative(alt)}
-                  className="group flex flex-col rounded-xl border border-line bg-white p-2.5 text-left transition-all hover:border-[#A7D7C6] hover:bg-[#F7FCF9]"
-                >
-                  <div className="relative mb-2 h-24 w-full overflow-hidden rounded-lg bg-[#F5F8F6]">
-                    <svg viewBox="0 0 100 80" className="h-full w-full">
-                      {alt.levels[0]?.footprint.points && (
-                        <polygon
-                          points={alt.levels[0].footprint.points
-                            .map((p) => `${p.x * 6 + 10},${p.y * 6 + 10}`)
-                            .join(" ")}
-                          fill="#FFFFFF"
-                          stroke="#157F5F"
-                          strokeWidth="1.5"
-                        />
-                      )}
-                      {alt.rooms
-                        .filter((r) => r.level === 0)
-                        .map((r) => (
-                          <polygon
-                            key={r.id}
-                            points={r.polygon.map((p) => `${p.x * 6 + 10},${p.y * 6 + 10}`).join(" ")}
-                            fill={r.wet ? "#DCEEF6" : "#EAF4EE"}
-                            stroke="#5F7068"
-                            strokeWidth="0.8"
-                          />
-                        ))}
-                    </svg>
-                    <span className="absolute bottom-1 right-1 rounded-md bg-white/90 px-1.5 py-0.5 text-[9px] font-bold text-ink">
-                      Skor {alt.score.total}
-                    </span>
-                  </div>
-
-                  <p className="font-extrabold capitalize text-ink group-hover:text-accent">
-                    Tipologi {alt.typology}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-label">{alt.label}</p>
-                  <div className="mt-2 flex flex-wrap gap-1 text-[10px]">
-                    <Badge tone="neutral">{alt.rooms.length} Ruang</Badge>
-                    <Badge tone="neutral">{numberId(alt.area, 1)} m²</Badge>
-                  </div>
-                </button>
-              ))}
-            </div>
+            <AlternativesGrid
+              alternatives={editor.alternatives}
+              showNotes={false}
+              onSelect={editor.selectAlternative}
+            />
           </Card>
         </div>
 
