@@ -35,12 +35,12 @@ export const BASE_ROOM_RULES: Record<RoomFunction, RoomRule> = {
     zone: "belakang",
     needsExterior: true,
     hardMinSide: 2.0,
-    hardMinArea: 5.5,
+    hardMinArea: 9.0,
   },
   kamar_tidur: {
     fungsi: "kamar_tidur",
     label: "Kamar tidur",
-    minArea: 6.75,
+    minArea: 9.0,
     minSide: 2.4,
     preferredArea: 9.0,
     flexibility: 0.45,
@@ -48,20 +48,20 @@ export const BASE_ROOM_RULES: Record<RoomFunction, RoomRule> = {
     zone: "belakang",
     needsExterior: true,
     hardMinSide: 1.8,
-    hardMinArea: 4.5,
+    hardMinArea: 9.0,
   },
   kamar_mandi: {
     fungsi: "kamar_mandi",
     label: "Kamar mandi",
-    minArea: 2.25,
+    minArea: 2.0,
     minSide: 1.2,
     preferredArea: 3.0,
     flexibility: 0.15, // kaku
     wet: true,
     zone: "belakang",
     needsExterior: false,
-    hardMinSide: 0.9,
-    hardMinArea: 1.3,
+    hardMinSide: 1.2,
+    hardMinArea: 1.8,
   },
   dapur: {
     fungsi: "dapur",
@@ -232,8 +232,8 @@ export function calculateBuildingDensityScale(brief: {
   const levelArea = brief.area / Math.max(1, brief.floors);
   // Perkiraan kebutuhan area dasar
   let requiredSum = 8.0 + 4.5 + 3.0; // tamu + dapur + teras
-  requiredSum += brief.bedrooms > 0 ? 9.0 + Math.max(0, brief.bedrooms - 1) * 6.75 : 0;
-  requiredSum += Math.max(1, brief.bathrooms) * 2.25;
+  requiredSum += brief.bedrooms > 0 ? brief.bedrooms * 9.0 : 0;
+  requiredSum += Math.max(1, brief.bathrooms) * 2.0;
   if (levelArea >= 45) requiredSum += 12.5; // carport
   if (levelArea >= 45) requiredSum += 5.5; // makan
   if (levelArea >= 60) requiredSum += 8.0; // keluarga

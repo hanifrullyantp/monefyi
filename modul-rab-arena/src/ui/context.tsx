@@ -7,7 +7,7 @@ import { cloneCatalog } from "../data/catalog";
 import { SCHEMA_VERSION } from "../data/schema";
 import type {
   ActualRecord, AhspDataset, Analisis, AppSettings, BoqItem, BuildingModel, CalibrationFactors, CalibrationVersion, Correction,
-  EstimatorModuleProps, FacadeSpec, Finishing, Komponen, LayoutTypology, LearnedPattern, Level, PricingScenario, PricingTargets,
+  EstimatorModuleProps, FacadeSpec, Finishing, FurnitureItem, Komponen, LayoutTypology, LearnedPattern, Level, Opening, PricingScenario, PricingTargets,
   Project, QuotationRequest, RabResult, RoofType, Room, ScenarioVersion, SpecGroupKey, SpecLevel, SpecState, ToastMessage, WorkItem,
 } from "../data/types";
 import { resolveSpec, specOptionBlocked } from "../data/spec";
@@ -70,7 +70,7 @@ interface Store {
   applyCalibration: (factors: CalibrationFactors, basis: string) => void;
   revertCalibration: (id: string) => void;
   /** Terapkan denah hasil editor/generator (draf -> proyek). */
-  applyLayout: (projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology }) => void;
+  applyLayout: (projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology; openings?: Opening[]; furniture?: FurnitureItem[] }) => void;
   /** Ubah tingkat spesifikasi satu kelompok (realtime). */
   setSpecLevel: (projectId: string, group: SpecGroupKey, level: SpecLevel) => { ok: boolean; reason?: string };
   setSpec: (projectId: string, spec: SpecState) => void;
@@ -518,12 +518,20 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   }, [toast]);
 
 
-  const applyLayout = useCallback((projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology }) => {
+  const applyLayout = useCallback((projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology; openings?: Opening[]; furniture?: FurnitureItem[] }) => {
     updateProject(projectId, (p) => {
       const nextLevels = levels.length ? levels : p.model.levels;
       // BLK-04: luas bangunan diturunkan dari footprint level, bukan angka lama.
       const footprintArea = nextLevels.reduce((sum, lv) => sum + polygonArea(lv.footprint.points), 0);
       const newArea = nextLevels.length && footprintArea > 0 ? round2(footprintArea) : p.model.area;
+      const nextOpenings = meta?.openings !== undefined ? meta.openings : p.model.openings;
+      const nextFurniture = meta?.furniture !== undefined ? meta.furniture : p.model.furniture;
+      let nextDoors = p.model.doors;
+      let nextWindows = p.model.windows;
+      if (Array.isArray(nextOpenings) && nextOpenings.length > 0) {
+        nextDoors = Math.max(1, nextOpenings.filter((o) => o.type === "pintu" || o.type === "pintu_geser").length);
+        nextWindows = Math.max(1, nextOpenings.filter((o) => o.type === "jendela" || o.type === "bouvenlight").length);
+      }
       return {
         ...p,
         model: {
@@ -533,6 +541,10 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
           floors: nextLevels.length ? nextLevels.length : p.model.floors,
           area: newArea,
           type: String(Math.round(newArea)),
+          doors: nextDoors,
+          windows: nextWindows,
+          openings: nextOpenings,
+          furniture: nextFurniture,
           layoutSeed: meta?.seed ?? p.model.layoutSeed,
           layoutTypology: meta?.typology ?? p.model.layoutTypology,
           updated: new Date().toISOString(),

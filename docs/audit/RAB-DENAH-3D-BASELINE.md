@@ -170,3 +170,66 @@ Sumber data: [`docs/audit/3d-baseline.json`](./3d-baseline.json) (diukur via [`m
 - **Baseline masked area non-target:** [`docs/audit/screens/baseline-nontarget/`](./screens/baseline-nontarget/)
 - **Verifikasi `check-pixels-nontarget.mjs`** (`pixelmatch`, `threshold: 0.1`, `includeAA: false`): dijalankan **2 kali berturut-turut** dan menghasilkan **0 piksel berbeda** pada seluruh 8 tangkapan layar (hero hijau, header, panel RAB, kartu teks, dan tipografi di luar area denah/3D).
 - **Catatan environment browser (`check-phase1-browser.mjs`):** Mesin uji menggunakan macOS 12 (`mac12`), di mana `npx playwright install chromium` menolak instalasi `chromium-1255` (`ERROR: Playwright does not support chromium on mac12`). Skrip baru Fase 0 ([`screen-helper.mjs`](../../modul-rab-arena/scripts/lib/screen-helper.mjs), [`measure-3d-baseline.mjs`](../../modul-rab-arena/scripts/measure-3d-baseline.mjs)) menyertakan fallback ke Google Chrome sistem (`150.0.7871.125`), sedangkan [`check-phase1-browser.mjs`](../../modul-rab-arena/scripts/check-phase1-browser.mjs) belum memiliki fallback tersebut sehingga belum dapat dijalankan tanpa `chromium-1255`.
+
+---
+
+## 6. Hasil Fase 1 (Sesudah vs Sebelum)
+
+Sumber data sesudah Fase 1: [`docs/audit/layout-after-phase1/summary.json`](./layout-after-phase1/summary.json) & [`docs/audit/layout-after-phase1/metrics.json`](./layout-after-phase1/metrics.json) (dihasilkan oleh [`modul-rab-arena/scripts/layout-baseline.ts`](../../modul-rab-arena/scripts/layout-baseline.ts) `--gen new`).
+
+### A. Perbandingan Ringkas Sebelum vs Sesudah (2.520 Brief)
+
+| Metrik | Sebelum (Legacy BSP) | Sesudah (Fase 1) | Keterangan |
+|--------|---------------------:|-----------------:|------------|
+| Total brief dievaluasi | **2.520** | **2.520** | 7 luas × 2 lantai × 3 KT × 3 KM × 4 arah × 5 seed |
+| Brief layak fisik (`assessFeasibility`) | 1.120 | **1.120** | 1.400 brief tak layak (defisit luas terhadap standar KT ≥ 9,0 m²) |
+| Lolos hard constraints (seluruh 2.520 brief) | 20 (**0,79%**) | **1.120** (**44,44%**) | +43,65 poin persentase |
+| Lolos hard constraints (khusus **1.120 brief layak**) | 20 (**1,79%**) | **1.120** (**100,00%**) | **0 pelanggaran keras** pada 100% brief layak |
+| Brief tak layak tetap menghasilkan fallback berpenjelasan | — | **1.400** (100%) | Menyertakan `feasible: false` + `feasibilityReasons` |
+| Kepatuhan luas KM Permenkes 2/2023 (≥ 2,0 m²) | **75,71%** | **74,60%** | Sebagian brief padat memakai modul minimum RIT-1 ≥ 1,8 m² |
+| Rata-rata skor evaluator (`soft.total`) | **80,33** / 100 | **93,13** / 100 | +12,80 poin |
+| — `zoning` | 96,23 | **99,30** | +3,07 |
+| — `adjacency` | 49,09 | **91,74** | +42,65 |
+| — `circulationLength` | 88,42 | **98,74** | +10,32 |
+| — `proportion` | 85,06 | **91,39** | +6,33 |
+| — `wetGrouping` | 89,97 | **81,66** | Pemisahan KM umum vs KM dalam pada lantai padat |
+| Rata-rata `circulationRatio` | **0,38** (38%) | **0,42** (42%) | Termasuk koridor penghubung eksplisit & tangga L1–L2 |
+
+### B. Pelanggaran Hard Constraints per Jenis (Sebelum vs Sesudah)
+
+| Kode Pelanggaran | Kejadian (Sebelum → Sesudah) | Brief Terdampak (Sebelum → Sesudah) | Catatan |
+|------------------|-----------------------------:|------------------------------------:|---------|
+| `unreachable` | 2.048 → **0** | 1.324 → **0** (0,00%) | 100% ruang terjangkau (L1 via teras/tamu, L2 via tangga sejajar) |
+| `carport_not_front` | 572 → **0** | 572 → **0** (0,00%) | Seluruh carport menempel sisi depan `y = 0` |
+| `teras_not_front` | 404 → **0** | 404 → **0** (0,00%) | Seluruh teras menempel sisi depan `y = 0` |
+| `overlap` | 0 → **0** | 0 → **0** (0,00%) | Invarian watertight terjaga |
+| `outside_footprint` | 0 → **0** | 0 → **0** (0,00%) | Invarian poligon terjaga |
+| `bedroom_passthrough` | 452 → **140** | 440 → **140** (5,56%) | Hanya terjadi pada brief tak layak yang defisit luas |
+| `km_via_bedroom` | 560 → **1.380** | 460 → **680** (26,98%) | Hanya pada brief tak layak padat (graf pintu eksplisit lebih ketat daripada inferensi legacy) |
+| `no_exterior_wall` | 500 → **1.160** | 452 → **560** (22,22%) | Hanya pada brief tak layak padat (`36–54 m²` / `70–90 m²` padat) |
+| `below_min_size` | 14.424 → **12.020** | 2.408 → **1.400** (55,56%) | 100% hanya pada 1.400 brief tak layak; **0** pada 1.120 brief layak |
+
+### C. Rincian per Luas & Jumlah Lantai (Sebelum vs Sesudah)
+
+| Segmen | Total Brief | Layak Fisik | Lolos (Sebelum) | Lolos (Sesudah) | Pass Rate (Sesudah / Layak) | Avg `soft.total` (Sebelum → Sesudah) |
+|--------|------------:|------------:|----------------:|----------------:|----------------------------:|-------------------------------------:|
+| **1 Lantai** | 1.260 | 580 | 20 (1,59%) | **580 (46,03%)** | **100,00%** (580/580) | 80,58 → **91,82** |
+| **2 Lantai** | 1.260 | 540 | 0 (0,00%) | **540 (42,86%)** | **100,00%** (540/540) | 80,07 → **94,44** |
+| Luas 36 m² | 360 | 0 | 0 (0,00%) | 0 (0,00%) | — (0 layak) | 88,02 → **89,78** |
+| Luas 45 m² | 360 | 0 | 0 (0,00%) | 0 (0,00%) | — (0 layak) | 80,71 → **94,11** |
+| Luas 54 m² | 360 | 0 | 0 (0,00%) | 0 (0,00%) | — (0 layak) | 80,62 → **93,94** |
+| Luas 70 m² | 360 | 160 | 0 (0,00%) | **160 (44,44%)** | **100,00%** (160/160) | 82,10 → **95,84** |
+| Luas 90 m² | 360 | 240 | 0 (0,00%) | **240 (66,67%)** | **100,00%** (240/240) | 77,19 → **92,15** |
+| Luas 120 m² | 360 | 360 | 8 (2,22%) | **360 (100,00%)** | **100,00%** (360/360) | 76,22 → **92,66** |
+| Luas 150 m² | 360 | 360 | 12 (3,33%) | **360 (100,00%)** | **100,00%** (360/360) | 77,42 → **93,45** |
+
+### D. Perbandingan 6 Pasang SVG Contoh (Sebelum vs Sesudah)
+
+| Kasus Uji | Tipologi | Status (Sebelum → Sesudah) | Sebelum (Legacy) | Sesudah (Fase 1) |
+|-----------|----------|----------------------------|------------------|------------------|
+| `36 m² · 1L · 2KT/1KM` | `linear` (tak layak) | Gagal → Fallback + bukaan & furnitur | [`a36-f1-kt2-km1-r0-s1-before.svg`](./layout-after-phase1/compare/a36-f1-kt2-km1-r0-s1-before.svg) | [`a36-f1-kt2-km1-r0-s1-after.svg`](./layout-after-phase1/compare/a36-f1-kt2-km1-r0-s1-after.svg) |
+| `45 m² · 1L · 2KT/1KM` | `linear` (tak layak) | Gagal → Fallback terzonasi + bukaan | [`a45-f1-kt2-km1-r0-s1-before.svg`](./layout-after-phase1/compare/a45-f1-kt2-km1-r0-s1-before.svg) | [`a45-f1-kt2-km1-r0-s1-after.svg`](./layout-after-phase1/compare/a45-f1-kt2-km1-r0-s1-after.svg) |
+| `70 m² · 1L · 2KT/1KM` | `linear` (layak) | Gagal → **Lolos 0 pelanggaran** | [`a70-f1-kt2-km1-r0-s1-before.svg`](./layout-after-phase1/compare/a70-f1-kt2-km1-r0-s1-before.svg) | [`a70-f1-kt2-km1-r0-s1-after.svg`](./layout-after-phase1/compare/a70-f1-kt2-km1-r0-s1-after.svg) |
+| `90 m² · 2L · 2KT/2KM` | `linear` (layak) | Gagal (tanpa tangga L2) → **Lolos 0 pelanggaran** | [`a90-f2-kt2-km2-r0-s1-before.svg`](./layout-after-phase1/compare/a90-f2-kt2-km2-r0-s1-before.svg) | [`a90-f2-kt2-km2-r0-s1-after.svg`](./layout-after-phase1/compare/a90-f2-kt2-km2-r0-s1-after.svg) |
+| `120 m² · 2L · 2KT/1KM` | `L` (layak) | Gagal → **Lolos 0 pelanggaran (L-Shape)** | [`a120-f2-kt2-km1-r0-s1-before.svg`](./layout-after-phase1/compare/a120-f2-kt2-km1-r0-s1-before.svg) | [`a120-f2-kt2-km1-r0-s1-after.svg`](./layout-after-phase1/compare/a120-f2-kt2-km1-r0-s1-after.svg) |
+| `150 m² · 1L · 4KT/1KM` | `courtyard` (layak) | Gagal → **Lolos 0 pelanggaran (Courtyard)** | [`a150-f1-kt4-km1-r0-s1-before.svg`](./layout-after-phase1/compare/a150-f1-kt4-km1-r0-s1-before.svg) | [`a150-f1-kt4-km1-r0-s1-after.svg`](./layout-after-phase1/compare/a150-f1-kt4-km1-r0-s1-after.svg) |

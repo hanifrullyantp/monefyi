@@ -1,4 +1,4 @@
-import type { LayoutAlternative, LayoutBrief, Pt, Room, RoomFunction } from "../data/types";
+import type { LayoutAlternative, LayoutBrief, LayoutOpening, Room, RoomFunction } from "../data/types";
 import {
   boundingBox,
   centroid,
@@ -10,130 +10,9 @@ import {
   type Polygon,
 } from "../geometry/polygon";
 import { BASE_ROOM_RULES } from "../geometry/rules";
+import { EVALUATE_THRESHOLDS, type ThresholdRuleMeta } from "./standards";
 
-export interface ThresholdRuleMeta {
-  minArea: number;
-  minSide: number;
-  source: string;
-}
-
-/**
- * Konstanta ambang evaluasi arsitektur (Fase 0).
- * Di Fase 1 akan dipindahkan ke `standards.ts` tanpa mengubah angka.
- * Setiap ambang memisahkan angka regulasi resmi (`RINGKASAN-ACUAN.md`) dan
- * `"aturan praktis (tidak diatur eksplisit di regulasi)"`.
- */
-export const EVALUATE_THRESHOLDS = {
-  /** Toleransi posisi tepi depan y ≈ 0 (meter) — aturan praktis (tidak diatur eksplisit di regulasi). */
-  frontEdgeToleranceM: 0.05,
-  /** Panjang kontak minimal ke tepi depan agar carport/teras/entri dianggap menempel depan (meter) — aturan praktis (tidak diatur eksplisit di regulasi). */
-  frontMinContactM: 0.9,
-  /** Toleransi luas tumpang tindih atau keluar footprint (m²) — aturan praktis (tidak diatur eksplisit di regulasi). */
-  geometryOverlapToleranceM2: 0.02,
-  /** Lebar tepi bersama minimal untuk inferensi pintu otomatis pada denah legacy tanpa `openings` (meter). Merujuk lebar efektif pintu utama ≥ 0,90 m (Permen PUPR 14/PRT/M/2017 Lamp. II.A.1.a.1). */
-  inferredDoorMinSharedEdgeM: 0.9,
-  /** Panjang tepi luar minimal untuk ruang huni wajib pencahayaan/penghawaan alami (meter) — aturan praktis (tidak diatur eksplisit di regulasi); kewajiban bukaan alami merujuk Permen PU 29/PRT/M/2006 hlm. PDF 88 & Permenkes 2/2023 Lamp. II.E.2.l.2. */
-  minExteriorWallLengthM: 1.2,
-  /** Batas jarak/toleransi sejajar tangga L1-L2 (meter) — aturan praktis (tidak diatur eksplisit di regulasi). */
-  tanggaAlignmentMaxDistM: 1.5,
-  /** Rasio sisi maksimal ruang huni sebelum dikenai penalti proporsi — aturan praktis (tidak diatur eksplisit di regulasi). */
-  maxRoomAspectRatio: 2.5,
-  /** Rasio sisi maksimal ruang servis/sirkulasi — aturan praktis (tidak diatur eksplisit di regulasi). */
-  maxServiceAspectRatio: 3.2,
-  /** Luas KM/WC minimum menurut Permenkes 2/2023 Lamp. II.E.2.i.2.b (hlm. 67). */
-  kmMinAreaPermenkesM2: 2.0,
-  /** Luas KM/WC minimum modul RIT-1 menurut Kepmen Kimpraswil 403/KPTS/M/2002 Bab VI (hlm. PDF 17). */
-  kmMinAreaRit1M2: 1.8,
-
-  roomMin: {
-    kamar_utama: {
-      minArea: 9.0,
-      minSide: 2.4,
-      source:
-        "minArea 9,0 m² resmi: Permenkes 2/2023 Lamp. II.E.2.d.4 & Kepmen Kimpraswil 403/KPTS/M/2002 Bab VI (RIT-1 3,00×3,00 m); minSide 2,4 m: aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-    kamar_tidur: {
-      minArea: 9.0,
-      minSide: 2.4,
-      source:
-        "minArea 9,0 m² resmi: Permenkes 2/2023 Lamp. II.E.2.d.4 & Kepmen Kimpraswil 403/KPTS/M/2002 Bab VI (RIT-1 3,00×3,00 m); minSide 2,4 m: aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-    kamar_mandi: {
-      minArea: 1.8,
-      minSide: 1.2,
-      source:
-        "minArea 1,8 m² (1,20×1,50 m) resmi RIT-1: Kepmen Kimpraswil 403/KPTS/M/2002 Bab VI (catatan: Permenkes 2/2023 mensyaratkan min. 2,0 m²); minSide 1,2 m: modul RIT-1 Kepmen 403/2002",
-    },
-    ruang_tamu: {
-      minArea: 8.0,
-      minSide: 2.4,
-      source:
-        "aturan praktis (tidak diatur eksplisit di regulasi) — catatan: ruang serbaguna inti RIT-1 Kepmen 403/2002 adalah 9,0 m² (3,00×3,00 m)",
-    },
-    ruang_keluarga: {
-      minArea: 8.0,
-      minSide: 2.4,
-      source:
-        "aturan praktis (tidak diatur eksplisit di regulasi) — catatan: ruang serbaguna inti RIT-1 Kepmen 403/2002 adalah 9,0 m² (3,00×3,00 m)",
-    },
-    ruang_makan: {
-      minArea: 5.5,
-      minSide: 2.0,
-      source: "aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-    dapur: {
-      minArea: 4.5,
-      minSide: 1.8,
-      source: "aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-    carport: {
-      minArea: 12.5,
-      minSide: 2.5,
-      source:
-        "panjang parkir 5,00 m resmi: Permen PUPR 14/PRT/M/2017 Lamp. III.15.a.1; lebar 2,50 m (luas 12,5 m²): aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-    teras: {
-      minArea: 2.5,
-      minSide: 1.2,
-      source: "aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-    tangga: {
-      minArea: 2.7,
-      minSide: 0.9,
-      source:
-        "aturan praktis (tidak diatur eksplisit di regulasi) — Permenkes 2/2023 menetapkan ≥1,50 m untuk sarana umum; tangga privat rumah tinggal tidak diatur eksplisit",
-    },
-    koridor: {
-      minArea: 1.5,
-      minSide: 0.92,
-      source:
-        "minSide 0,92 m resmi (1 pengguna kursi roda): Permen PUPR 14/PRT/M/2017 Lamp. II.A.3.a.1; minArea 1,5 m²: aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-    cuci: {
-      minArea: 2.0,
-      minSide: 1.2,
-      source: "aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-    gudang: {
-      minArea: 2.0,
-      minSide: 1.2,
-      source: "aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-    kerja: {
-      minArea: 5.0,
-      minSide: 2.0,
-      source: "aturan praktis (tidak diatur eksplisit di regulasi)",
-    },
-  } satisfies Record<RoomFunction, ThresholdRuleMeta>,
-
-  habitableExteriorFunctions: [
-    "kamar_utama",
-    "kamar_tidur",
-    "ruang_keluarga",
-    "ruang_tamu",
-    "dapur",
-  ] as readonly RoomFunction[],
-} as const;
+export { EVALUATE_THRESHOLDS, type ThresholdRuleMeta, type LayoutOpening };
 
 export type HardViolationCode =
   | "unreachable"
@@ -182,20 +61,7 @@ export interface LayoutMetrics {
   hardViolationCount: number;
 }
 
-export interface LayoutOpening {
-  kind: "pintu" | "jendela" | "kaca_mati" | "door" | "window" | string;
-  level?: number;
-  roomIds?: string[];
-  roomA?: string;
-  roomB?: string;
-  toExterior?: boolean;
-  isEntry?: boolean;
-  width?: number;
-  a?: Pt;
-  b?: Pt;
-}
-
-export type EvaluatableLayout = LayoutAlternative & {
+export type EvaluatableLayout = Omit<LayoutAlternative, "openings"> & {
   openings?: LayoutOpening[];
 };
 
@@ -219,7 +85,12 @@ const BEDROOM_FUNCS = new Set<RoomFunction>(["kamar_utama", "kamar_tidur"]);
 const HABITABLE_EXTERIOR_SET = new Set<RoomFunction>(EVALUATE_THRESHOLDS.habitableExteriorFunctions);
 
 function isDoorOpening(op: LayoutOpening): boolean {
-  return op.kind === "pintu" || op.kind === "door";
+  return (
+    op.type === "pintu" ||
+    op.type === "pintu_geser" ||
+    op.kind === "pintu" ||
+    op.kind === "door"
+  );
 }
 
 function clamp100(n: number): number {
