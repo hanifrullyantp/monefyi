@@ -188,6 +188,7 @@ export interface Komponen {
   sumberJenis?: SumberJenis;
   lokasi?: string;
   sumberUrl?: string;
+  indeksTermasuk?: boolean;
 }
 
 export interface AnalisisKomponen {
@@ -257,6 +258,7 @@ export interface AuditKomponen {
   sumberJenis?: SumberJenis;
   lokasi?: string;
   sumberUrl?: string;
+  indeksTermasuk?: boolean;
   subtotal: number;
   specFactor?: number;
   directAmount?: number;
@@ -380,6 +382,8 @@ export interface Project {
   /** Snapshot harga komponen saat "Kunci harga" diaktifkan. */
   priceSnapshot?: Komponen[];
   boqOverrides?: Record<string, { volume?: number; unitPrice?: number; removed?: boolean; uraian?: string; formula?: string }>;
+  /** Override harga komponen khusus proyek ini (Fase B3). */
+  priceOverrides?: Record<string, { harga: number; satuan: string; alasan?: string; updatedAt?: string }>;
   /** Tingkat spesifikasi per kelompok (sumber kebenaran mutu). */
   spec?: SpecState;
   /** Spesifikasi tampak depan. */
@@ -496,6 +500,8 @@ export interface EstimatorModuleProps {
   onOpenAhspCatalog?: () => void;
   /** Buka Studio 3D Arsitek & AI (2-way live sync dengan engine RAB). */
   onOpen3DStudio?: (project: Project, applyBack: (scene: unknown) => void) => void;
+  /** Muat draf referensi harga resmi dari host (mis. @rab-repo-harga JSON). */
+  loadPriceReferenceDraft?: () => Promise<PriceReference[]>;
 }
 
 /* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */
@@ -685,4 +691,70 @@ export interface AhspDataset {
   verifiedPercent: number;
   importedAt: string;
   sample: boolean;
+}
+
+/* ---------- Fase B1: Riset harga & buku harga pengguna ---------- */
+
+export type PriceSourceJenis =
+  | "bps_ikk"
+  | "bps_indeks"
+  | "ssh_daerah"
+  | "hsbgn"
+  | "ekatalog"
+  | "marketplace"
+  | "input_pengguna";
+
+export interface PriceSource {
+  id: string;
+  nama: string;
+  jenis: PriceSourceJenis;
+  url: string;
+  tanggalTerbit: string | null;
+  filePath: string;
+  sha256: string;
+}
+
+export interface PriceReference {
+  id?: string;
+  komponenKode: string;
+  lokasi: string;
+  harga: number;
+  satuan: string;
+  satuanSumber?: string;
+  sourceId: string;
+  halaman?: string | null;
+  uraianAsli?: string;
+  tanggalBerlaku: string;
+  status: "draft" | "terbit" | "arsip";
+  periode: string;
+  outlier?: boolean;
+  catatanTinjau?: string;
+}
+
+export interface RegionIndexEntry {
+  kodeWilayah: string;
+  nama: string;
+  provinsi?: string;
+  ikk: number;
+  tahun: number;
+  sourceId?: string;
+}
+
+export interface PriceBookEntry {
+  kode: string;
+  lokasi: string;
+  harga: number;
+  satuan: string;
+  catatan?: string;
+  alasan?: string;
+  versi: number;
+  updatedAt: string;
+  history: { harga: number; at: string; alasan?: string }[];
+}
+
+export interface MaterialPriceIndexPoint {
+  periode: string; // "YYYY-MM" atau "YYYY-MM-DD"
+  indeks: number;
+  basis?: string;
+  sumber?: string;
 }

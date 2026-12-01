@@ -55,6 +55,7 @@ const menuItems: { id: ScreenName | "home" | "new" | "exit"; label: string; desc
   { id: "new", label: "Proyek baru", description: "Mulai dari satu kalimat", icon: FilePlus2, tone: "bg-[#eaf7f1] text-accent", shortcut: "N" },
   { id: "home", label: "Cari proyek", description: "Semua draf & RAB", icon: FolderSearch, tone: "bg-[#eff6ff] text-finance", shortcut: "F" },
   { id: "prices", label: "Database harga", description: "Harga & analisis contoh", icon: Database, tone: "bg-[#f5f3ff] text-[#6d28d9]" },
+  { id: "pricebook", label: "Harga Saya", description: "Buku harga pengguna & SSH", icon: Database, tone: "bg-[#ecfdf5] text-[#047857]" },
   { id: "transfer", label: "Impor / Ekspor", description: "JSON, CSV, cadangan", icon: Import, tone: "bg-[#fff7ed] text-[#c2410c]" },
   { id: "settings", label: "Pengaturan", description: "Overhead, PPN, AI", icon: SettingsIcon, tone: "bg-[#f1f5f9] text-[#475569]" },
   { id: "lessons", label: "Pelajaran AI", description: "Pola dari koreksimu", icon: BookOpen, tone: "bg-[#fdf2f8] text-[#be185d]" },

@@ -1,0 +1,45 @@
+name: RAB Riset Harga Triwulanan (Draft)
+
+on:
+  schedule:
+    # Triwulanan: tanggal 1 Januari, April, Juli, Oktober pukul 02:00 UTC
+    - cron: '0 2 1 1,4,7,10 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-price-drafts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: modul-rab-arena/package-lock.json
+
+      - name: Install dependencies (modul-rab-arena)
+        working-directory: modul-rab-arena
+        run: npm ci
+
+      - name: Generate draft price references (never auto-publish)
+        working-directory: modul-rab-arena
+        run: |
+          if ls ../data/staging/harga/2026-Q4/*.pages.json >/dev/null 2>&1; then
+            npx tsx scripts/harga/jalankan-riset.ts --draft-only
+          else
+            echo "Dump teks PDF belum tersedia di runner; unggah dump atau unduh dokumen resmi untuk membangun draft."
+          fi
+
+      - name: Upload draft artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rab-harga-draft
+          path: data/harga/2026-Q4/
+          if-no-files-found: warn
+

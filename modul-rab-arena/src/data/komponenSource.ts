@@ -48,13 +48,16 @@ function normalizeCityName(raw: string): string {
   return raw
     .toLowerCase()
     .trim()
-    .replace(/^(kota|kab\.?|kabupaten)\s+/i, "")
+    .replace(/^kabupaten\s+/i, "kab. ")
+    .replace(/^kota\s+/i, "")
     .replace(/\s+/g, " ");
 }
 
 /**
  * Apakah lokasi sumber komponen cocok dengan lokasi proyek?
- * Lokasi "nasional" / "Indonesia" / kosong selalu mengembalikan `false` karena belum spesifik daerah.
+ * Lokasi "nasional" / "Indonesia" / kosong selalu mengembalikan `false`.
+ * Awalan "Kota " dilucuti, sedangkan "Kab. " / "Kabupaten " dipertahankan sebagai "kab. "
+ * sehingga sumber kabupaten hanya cocok dengan lokasi proyek kabupaten tersebut (mis. "Kab. Bandung" != "Bandung").
  */
 export function lokasiCocok(lokasiSumber: string | undefined, lokasiProyek: string | undefined): boolean {
   const src = normalizeCityName(lokasiSumber ?? "");

@@ -1,0 +1,68 @@
+[
+  {
+    "komponenKode": "B.GTG",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Genteng metal berpasir tebal 0.25 mm",
+    "satuanSumber": "Buah",
+    "satuanTarget": "m²",
+    "hargaSumber": 70000,
+    "halaman": 5,
+    "alasan": "Satuan sumber \"Buah\" tidak cocok dengan satuan target \"m²\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.GTG",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Genteng metal berpasir tebal 0.25 mm",
+    "satuanSumber": "Buah",
+    "satuanTarget": "m²",
+    "hargaSumber": 70000,
+    "halaman": 5,
+    "alasan": "Satuan sumber \"Buah\" tidak cocok dengan satuan target \"m²\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.GTG",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Bahan Bangunan dan Wuwung Genteng metal berpasir Konstruksi tebal 0.25 mm",
+    "satuanSumber": "Buah",
+    "satuanTarget": "m²",
+    "hargaSumber": 78000,
+    "halaman": 5,
+    "alasan": "Satuan sumber \"Buah\" tidak cocok dengan satuan target \"m²\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Cat Tembok exterior -",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 175000,
+    "halaman": 5,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok exterior -\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Cat Tembok exterior -",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 175000,
+    "halaman": 5,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok exterior -\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Cat Tembok interior -",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 120000,
+    "halaman": 5,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok interior -\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  }
+]

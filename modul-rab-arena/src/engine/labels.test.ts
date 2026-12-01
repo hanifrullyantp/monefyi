@@ -228,9 +228,11 @@ describe("Fase A — Kejujuran label keyakinan & sumber komponen", () => {
     expect(r1.items.map((x) => x.unitPrice)).toEqual(r2.items.map((x) => x.unitPrice));
   });
 
-  it("lokasiCocok mencocokkan Kota/Kab dan menolak nasional", () => {
+  it("lokasiCocok mencocokkan Kota vs bare dan membedakan Kab. dengan Kota", () => {
     expect(lokasiCocok("Kota Yogyakarta", "Yogyakarta")).toBe(true);
-    expect(lokasiCocok("Kab. Sleman", "Sleman")).toBe(true);
+    expect(lokasiCocok("Kabupaten Bandung", "Kab. Bandung")).toBe(true);
+    expect(lokasiCocok("Kab. Bandung", "Bandung")).toBe(false);
+    expect(lokasiCocok("Kab. Sleman", "Sleman")).toBe(false);
     expect(lokasiCocok("nasional", "Yogyakarta")).toBe(false);
     expect(lokasiCocok("Indonesia", "Jakarta")).toBe(false);
   });

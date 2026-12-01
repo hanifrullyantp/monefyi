@@ -1,0 +1,581 @@
+{
+  "versi": "2026-Q4",
+  "catatan": "Aturan pencocokan 49 komponen SE 47/2026 terhadap SSH/SHS Pemda. Konversi satuan dicatat eksplisit bersama alasannya; item komposit/per-paket tanpa padanan langsung atau konversi ambigu masuk status perlu_tinjau.",
+  "items": [
+    {
+      "komponenKode": "L.01",
+      "uraianKatalog": "Pekerja",
+      "satuanKatalog": "OH",
+      "semarangKode": ["L.01.01"],
+      "pola": ["^pekerja(?:\\s+(?:biasa|kontruksi|konstruksi|sipil|bangunan|umum))(?:\\s+1\\s*hari.*)?$|^pekerja$"],
+      "exclude": ["alat", "peralatan", "helm", "sepatu", "sarung", "jasa", "memantau", "penganyam"],
+      "allowedUnits": ["oh", "orang/hari", "orang / hari", "oh/hari", "hari"],
+      "faktorKonversi": 1,
+      "catatan": "Upah harian orang/hari (OH) langsung 1:1; OJ (per jam) masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "L.02",
+      "uraianKatalog": "Tukang",
+      "satuanKatalog": "OH",
+      "semarangKode": ["L.02.01", "L.02.03", "L.02.04"],
+      "pola": ["^tukang(?:\\s+(?:batu|kayu|besi|cat|pipa|listrik|tembok|bangunan|umum))?(?:\\s+1\\s*hari.*)?$"],
+      "exclude": ["kepala tukang", "alat", "peralatan", "meteran", "baju", "rompi"],
+      "allowedUnits": ["oh", "orang/hari", "orang / hari", "hari"],
+      "faktorKonversi": 1,
+      "catatan": "Upah tukang harian OH 1:1."
+    },
+    {
+      "komponenKode": "L.03",
+      "uraianKatalog": "Kepala tukang",
+      "satuanKatalog": "OH",
+      "semarangKode": ["L.03.01"],
+      "pola": ["^kepala\\s+tukang(?:\\s+(?:batu|kayu|besi|cat|listrik))?$"],
+      "exclude": ["alat"],
+      "allowedUnits": ["oh", "orang/hari", "orang / hari", "hari"],
+      "faktorKonversi": 1,
+      "catatan": "Upah kepala tukang OH 1:1."
+    },
+    {
+      "komponenKode": "L.04",
+      "uraianKatalog": "Mandor",
+      "satuanKatalog": "OH",
+      "semarangKode": ["L.04.01"],
+      "pola": ["^mandor(?:\\s+(?:lapangan|proyek|konstruksi|kebun|penilik))?(?:\\s+1\\s*hari.*)?$"],
+      "exclude": ["alat", "penganyam"],
+      "allowedUnits": ["oh", "orang/hari", "orang / hari", "hari"],
+      "faktorKonversi": 1,
+      "catatan": "Upah mandor OH 1:1."
+    },
+    {
+      "komponenKode": "L.05",
+      "uraianKatalog": "Operator",
+      "satuanKatalog": "OH",
+      "semarangKode": ["L.08.01", "L.14.02"],
+      "pola": ["^operator(?:\\s+alat\\s+berat)?$"],
+      "exclude": ["pembantu", "cad", "komputer", "telepon"],
+      "allowedUnits": ["oh", "orang/hari", "orang / hari"],
+      "faktorKonversi": 1,
+      "catatan": "Upah operator alat berat OH 1:1."
+    },
+    {
+      "komponenKode": "L.06",
+      "uraianKatalog": "Kepala operator",
+      "satuanKatalog": "OH",
+      "semarangKode": [],
+      "pola": ["^kepala\\s+operator$"],
+      "exclude": [],
+      "allowedUnits": ["oh", "orang/hari", "orang / hari"],
+      "faktorKonversi": 1,
+      "catatan": "Jarang berdiri sendiri di SSH; bila tidak ada masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "L.12c",
+      "uraianKatalog": "Tenaga L.12c (peran belum teridentifikasi)",
+      "satuanKatalog": "OH",
+      "semarangKode": [],
+      "pola": ["tenaga\\s+l\\.12c"],
+      "exclude": [],
+      "allowedUnits": ["oh"],
+      "faktorKonversi": 1,
+      "catatan": "Peran L.12c belum teridentifikasi; sengaja tidak dipadankan sembarangan."
+    },
+    {
+      "komponenKode": "B.SMN",
+      "uraianKatalog": "Semen portland 50 kg",
+      "satuanKatalog": "sak",
+      "semarangKode": ["M.48", "M.49"],
+      "pola": ["semen\\s*(?:portland|\\(pc\\)|pc|pcc|gresik|tiga\\s*roda|holcim|dynamix)"],
+      "exclude": ["putih", "warna", "grout", "mortar", "instan", "serat", "ekspos", "stucco", "acian", "perekat"],
+      "unitRules": [
+        { "unit": "sak", "requirePattern": "50\\s*kg|portland", "excludePattern": "40\\s*kg", "faktorKonversi": 1, "alasan": "Langsung per sak 50 kg" },
+        { "unit": "zak", "requirePattern": "50\\s*kg", "excludePattern": "40\\s*kg", "faktorKonversi": 1, "alasan": "Langsung per zak 50 kg" },
+        { "unit": "sak", "requirePattern": "40\\s*kg", "faktorKonversi": 1.25, "alasan": "Konversi sak 40 kg -> 50 kg (× 50/40 = 1,25)" },
+        { "unit": "zak", "requirePattern": "40\\s*kg", "faktorKonversi": 1.25, "alasan": "Konversi zak 40 kg -> 50 kg (× 50/40 = 1,25)" },
+        { "unit": "kg", "excludePattern": "(?:40|50)\\s*kg", "faktorKonversi": 50, "alasan": "Konversi harga per kg Semen Portland -> sak 50 kg (× 50)" }
+      ],
+      "catatan": "Semen portland 50 kg."
+    },
+    {
+      "komponenKode": "B.PSR",
+      "uraianKatalog": "Pasir pasang/urug",
+      "satuanKatalog": "m³",
+      "semarangKode": ["M.43", "M.41"],
+      "pola": ["^pasir\\s+(?:pasang|beton|urug|kali|merapi|progo|proo|bangunan)"],
+      "exclude": ["saringan", "ayakan", "kertas", "amplas", "filter", "kucing", "kuarsa", "genteng", "filling", "kg"],
+      "allowedUnits": ["m3", "m³"],
+      "faktorKonversi": 1,
+      "catatan": "Harga per m³ pasir konstruksi langsung 1:1."
+    },
+    {
+      "komponenKode": "B.KRK",
+      "uraianKatalog": "Split/kerikil beton",
+      "satuanKatalog": "m³",
+      "semarangKode": ["M.3", "M.5"],
+      "pola": ["(?:batu\\s+)?(?:split|kerikil|pecah\\s*(?:1\\s*[-/]\\s*2|2\\s*[-/]\\s*3|mesin)|agregat\\s+kasar)"],
+      "exclude": ["sewa", "truk", "sirtu", "pondasi", "kg", "\\bac\\b", "pendingin"],
+      "allowedUnits": ["m3", "m³"],
+      "faktorKonversi": 1,
+      "catatan": "Harga batu pecah / split beton per m³."
+    },
+    {
+      "komponenKode": "B.BTK",
+      "uraianKatalog": "Batu belah",
+      "satuanKatalog": "m³",
+      "semarangKode": ["M.30"],
+      "pola": ["^batu\\s+(?:belah|kali)(?:\\s|$|/|\\()"],
+      "exclude": ["pasang", "saluran", "pondasi", "pecah", "split", "alam", "tempel", "m'"],
+      "allowedUnits": ["m3", "m³"],
+      "faktorKonversi": 1,
+      "catatan": "Batu belah/kali pondasi per m³."
+    },
+    {
+      "komponenKode": "B.BSI",
+      "uraianKatalog": "Besi beton (polos & ulir) + bendrat",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.420", "M.421", "M.422"],
+      "pola": ["(?:besi\\s+beton|baja\\s+tulangan)(?:\\s+polos|\\s+ulir|\\s+sirip|\\s+anyaman|\\s|$)"],
+      "exclude": ["bendrat", "potong", "kunci", "plat", "hollow", "siku", "kanal", "cat"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg besi beton" },
+        { "unit": "batang", "requirePattern": "(?:12\\s*mm|ø\\s*12|dia\\.?\\s*12)", "faktorKonversi": 0.09386, "alasan": "1 batang 12 m Ø12 mm = 10,654 kg SNI (1/10,654 = 0,09386)" },
+        { "unit": "batang", "requirePattern": "(?:10\\s*mm|ø\\s*10|dia\\.?\\s*10)", "faktorKonversi": 0.13514, "alasan": "1 batang 12 m Ø10 mm = 7,40 kg SNI (1/7,40 = 0,13514)" }
+      ],
+      "catatan": "Preferensi baris bersatuan Kg; batang 12m Ø10/Ø12 dikonversi via berat jenis baja 7850 kg/m³."
+    },
+    {
+      "komponenKode": "B.WMS",
+      "uraianKatalog": "Wiremesh M12 lembaran",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.436"],
+      "pola": ["wire\\s*mesh"],
+      "exclude": ["pagar", "dinding"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg wiremesh" }
+      ],
+      "catatan": "Wiremesh lembaran tanpa konversi kg masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.BRG",
+      "uraianKatalog": "Bata ringan AAC",
+      "satuanKatalog": "m³",
+      "semarangKode": ["M.59", "M.58"],
+      "pola": ["bata\\s+ringan|hebel|celcon"],
+      "exclude": ["mortar", "perekat", "plester", "acian", "semen"],
+      "unitRules": [
+        { "unit": "m3", "faktorKonversi": 1, "alasan": "Langsung per m³ bata ringan" },
+        { "unit": "m³", "faktorKonversi": 1, "alasan": "Langsung per m³ bata ringan" },
+        { "unit": "buah", "requirePattern": "10\\s*cm|60\\s*x\\s*20\\s*x\\s*10", "faktorKonversi": 83.3333, "alasan": "1 buah 60×20×10 cm = 0,012 m³ -> 83,33 buah/m³" },
+        { "unit": "buah", "requirePattern": "7[.,]5\\s*cm|60\\s*x\\s*20\\s*x\\s*7", "faktorKonversi": 111.1111, "alasan": "1 buah 60×20×7,5 cm = 0,009 m³ -> 111,11 buah/m³" }
+      ],
+      "catatan": "Bata ringan per m³ atau konversi dimensi 60×20×(7.5|10) cm."
+    },
+    {
+      "komponenKode": "B.MRT",
+      "uraianKatalog": "Mortar instan (perekat/plester/aci)",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.392"],
+      "pola": ["mortar\\s*(?:perekat|plester|acian|instan)|semen\\s+instan|perekat\\s+bata\\s+ringan|perekat\\s+keramik"],
+      "exclude": ["pasangan"],
+      "unitRules": [
+        { "unit": "kg", "excludePattern": "perekat\\s+keramik,\\s*(?:20|25|40)", "faktorKonversi": 1, "alasan": "Langsung per kg mortar instan" },
+        { "unit": "zak", "requirePattern": "40\\s*(?:kg)?", "faktorKonversi": 0.025, "alasan": "1 zak = 40 kg (× 1/40 = 0,025)" },
+        { "unit": "zak", "requirePattern": "25\\s*(?:kg)?", "faktorKonversi": 0.04, "alasan": "1 zak = 25 kg (× 1/25 = 0,04)" },
+        { "unit": "sak", "requirePattern": "40\\s*(?:kg)?", "faktorKonversi": 0.025, "alasan": "1 sak = 40 kg (× 1/40 = 0,025)" }
+      ],
+      "catatan": "Mortar instan per kg atau zak bermassa eksplisit."
+    },
+    {
+      "komponenKode": "B.BTR",
+      "uraianKatalog": "Bata merah",
+      "satuanKatalog": "ribu",
+      "semarangKode": ["M.55"],
+      "pola": ["^bata\\s+merah"],
+      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "m2", "m3"],
+      "unitRules": [
+        { "unit": "ribu", "faktorKonversi": 1, "alasan": "Langsung per 1000 buah" },
+        { "unit": "buah", "faktorKonversi": 1000, "alasan": "Konversi per buah -> 1000 buah (1 ribu)" },
+        { "unit": "biji", "faktorKonversi": 1000, "alasan": "Konversi per biji -> 1000 biji (1 ribu)" },
+        { "unit": "bh", "faktorKonversi": 1000, "alasan": "Konversi per bh -> 1000 bh (1 ribu)" }
+      ],
+      "catatan": "Bata merah lokal."
+    },
+    {
+      "komponenKode": "B.KRM",
+      "uraianKatalog": "Keramik lantai 30×30 cm",
+      "satuanKatalog": "m²",
+      "semarangKode": ["M.194"],
+      "pola": ["keramik(?:\\s+lantai)?\\s*(?:uk\\.?|ukuran)?\\s*30\\s*[x×]\\s*30|keramik\\s+lantai\\s+polos"],
+      "exclude": ["plint", "artistik", "border", "pasang", "pemasangan", "granit", "homogeneous"],
+      "unitRules": [
+        { "unit": "m2", "faktorKonversi": 1, "alasan": "Langsung per m²" },
+        { "unit": "m²", "faktorKonversi": 1, "alasan": "Langsung per m²" },
+        { "unit": "buah", "requirePattern": "30\\s*[x×]\\s*30", "faktorKonversi": 11.1111, "alasan": "1 keping 30×30 cm = 0,09 m² -> 11,11 keping/m²" },
+        { "unit": "dus", "requirePattern": "30\\s*[x×]\\s*30.*1\\s*m2|1\\s*m2", "faktorKonversi": 1, "alasan": "1 dus = 1 m² tertera eksplisit" }
+      ],
+      "catatan": "Keramik lantai 30×30 cm per m² atau keping 30×30."
+    },
+    {
+      "komponenKode": "B.KRD",
+      "uraianKatalog": "Keramik dinding area basah",
+      "satuanKatalog": "m²",
+      "semarangKode": ["M.193"],
+      "pola": ["keramik(?:\\s+dinding)?\\s*(?:uk\\.?|ukuran)?\\s*(?:20\\s*[x×]\\s*20|20\\s*[x×]\\s*25|25\\s*[x×]\\s*40)"],
+      "exclude": ["plint", "artistik", "pasang", "pemasangan"],
+      "unitRules": [
+        { "unit": "m2", "faktorKonversi": 1, "alasan": "Langsung per m²" },
+        { "unit": "m²", "faktorKonversi": 1, "alasan": "Langsung per m²" },
+        { "unit": "buah", "requirePattern": "20\\s*[x×]\\s*20", "faktorKonversi": 25, "alasan": "1 keping 20×20 cm = 0,04 m² -> 25 keping/m²" }
+      ],
+      "catatan": "Keramik dinding 20×20 / 20×25 / 25×40."
+    },
+    {
+      "komponenKode": "B.PVG",
+      "uraianKatalog": "Paving block tebal 6 cm",
+      "satuanKatalog": "m²",
+      "semarangKode": ["M.218"],
+      "pola": ["paving\\s*(?:block|blok).*(?:6\\s*cm|t\\s*=?\\s*6)"],
+      "exclude": ["pasang", "pemasangan", "8\\s*cm"],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Paving block tebal 6 cm per m²."
+    },
+    {
+      "komponenKode": "B.WPF",
+      "uraianKatalog": "Pelapis kedap air (waterproofing)",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.316", "M.319"],
+      "pola": ["water\\s*proofing|pelapis\\s+kedap\\s+air|pelapis\\s+anti\\s+bocor"],
+      "exclude": ["membran", "pasang", "pekerjaan"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg waterproofing" }
+      ],
+      "catatan": "Waterproofing berbahan kg."
+    },
+    {
+      "komponenKode": "B.BJR",
+      "uraianKatalog": "Rangka atap baja ringan",
+      "satuanKatalog": "m²",
+      "semarangKode": [],
+      "pola": ["rangka\\s+atap\\s+baja\\s+ringan|pasang\\s+rangka\\s+atap\\s+baja\\s+ringan"],
+      "exclude": ["batang", "btg", "m1", "kg", "reng", "canal", "kanal"],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Hanya cocok jika SSH mencantumkan harga per m² rangka atap; profil per batang masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.GTG",
+      "uraianKatalog": "Penutup atap metal pasir",
+      "satuanKatalog": "m²",
+      "semarangKode": ["M.154"],
+      "pola": ["(?:atap|genteng)\\s+metal\\s+(?:ber)?pasir"],
+      "exclude": ["nok", "bubung", "pasang", "lembar", "buah"],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Penutup atap metal berpasir per m²."
+    },
+    {
+      "komponenKode": "B.LSP",
+      "uraianKatalog": "Lisplang & talang",
+      "satuanKatalog": "m",
+      "semarangKode": ["M.282"],
+      "pola": ["lisplang|list\\s*plang|serat\\s+semen\\s+lebar\\s+20\\s*cm"],
+      "exclude": ["pasang", "cat"],
+      "unitRules": [
+        { "unit": "m", "faktorKonversi": 1, "alasan": "Langsung per m" },
+        { "unit": "m1", "faktorKonversi": 1, "alasan": "Langsung per m1" },
+        { "unit": "m'", "faktorKonversi": 1, "alasan": "Langsung per m'" },
+        { "unit": "batang", "requirePattern": "(?:2[.,]4\\s*m|3\\s*m|4\\s*m)", "faktorKonversi": 0.25, "alasan": "Lisplang 4 m -> 1/4 = 0,25 per m (hanya jika 4 m)", "dynamicLengthMeter": true }
+      ],
+      "catatan": "Lisplang serat semen / GRC per m1 atau batang panjang tertera."
+    },
+    {
+      "komponenKode": "B.GPS",
+      "uraianKatalog": "Papan gipsum + rangka hollow galvanis",
+      "satuanKatalog": "m²",
+      "semarangKode": [],
+      "pola": ["(?:plafon|plafond)\\s+(?:gypsum|gipsum).*(?:hollow|rangka)"],
+      "exclude": ["list", "lis", "lembar", "lbr", "tepung"],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Komponen gabungan papan + rangka hollow per m²; lembaran gipsum polos masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.CAT",
+      "uraianKatalog": "Cat tembok (cat dasar + cat finish)",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.70", "M.66"],
+      "pola": ["cat\\s+(?:tembok|dinding|penutup\\s+interior|dasar\\s+tembok|eksterior|interior)"],
+      "exclude": ["kayu", "besi", "genteng", "pilox", "minyak", "epoxy", "marka", "coating", "tempa", "liter", "ltr"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat tembok" },
+        { "unit": "kaleng", "requirePattern": "@?\\s*(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kaleng N kg -> dibagi N menjadi per kg" },
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> dibagi N menjadi per kg" }
+      ],
+      "catatan": "Cat tembok per kg atau kaleng/pail bermassa kg eksplisit; satuan liter masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.PTU",
+      "uraianKatalog": "Set pintu panel kayu lengkap (kusen, daun, kunci, engsel)",
+      "satuanKatalog": "buah",
+      "semarangKode": ["M.624"],
+      "pola": ["set\\s+pintu|pintu\\s+panel\\s+kayu"],
+      "exclude": ["engsel", "rel", "pegangan", "handel", "kunci\\s+saja", "lipat", "besi", "tahan\\s+api", "kubikel"],
+      "allowedUnits": ["unit", "set", "buah"],
+      "faktorKonversi": 1,
+      "catatan": "Set pintu panel kayu; bila hanya aksesoris/per m² masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.JDL",
+      "uraianKatalog": "Set jendela kaca uPVC 1 daun 0,79×1,30 m (kusen, kaca, kunci)",
+      "satuanKatalog": "buah",
+      "semarangKode": [],
+      "pola": ["set\\s+jendela|jendela\\s+(?:upvc|aluminium).*kaca"],
+      "exclude": ["engsel", "grendel", "nako", "kunci"],
+      "allowedUnits": ["unit", "set", "buah"],
+      "faktorKonversi": 1,
+      "catatan": "Set jendela lengkap; komponen parsial masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.SNT",
+      "uraianKatalog": "Set sanitair kamar mandi (kloset, shower set, wastafel)",
+      "satuanKatalog": "set",
+      "semarangKode": [],
+      "pola": ["set\\s+sanitair|paket\\s+sanitair"],
+      "exclude": [],
+      "allowedUnits": ["set"],
+      "faktorKonversi": 1,
+      "catatan": "Paket gabungan kloset+shower+wastafel jarang ada sebagai 1 baris di SSH; bila hanya kloset terpisah masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.SPT",
+      "uraianKatalog": "Septic tank fabrikasi + sumur resapan",
+      "satuanKatalog": "unit",
+      "semarangKode": ["M.1350"],
+      "pola": ["septic\\s*tank|septictank|bio\\s*tank"],
+      "exclude": ["pipa", "sedot", "batang", "m1"],
+      "allowedUnits": ["unit", "set", "buah"],
+      "faktorKonversi": 1,
+      "catatan": "Septic tank fabrikasi/biotank per unit."
+    },
+    {
+      "komponenKode": "B.PIP",
+      "uraianKatalog": "Pipa air bersih/buangan & fitting per titik",
+      "satuanKatalog": "titik",
+      "semarangKode": [],
+      "pola": ["instalasi\\s+pipa.*titik|titik\\s+air"],
+      "exclude": ["pipa\\s+pvc"],
+      "allowedUnits": ["titik", "ttk"],
+      "faktorKonversi": 1,
+      "catatan": "Harga instalasi air per titik; harga pipa per m/batang masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.KBL",
+      "uraianKatalog": "Kabel, saklar, stop kontak & fitting per titik",
+      "satuanKatalog": "titik",
+      "semarangKode": [],
+      "pola": ["instalasi\\s+(?:titik\\s+)?(?:lampu|listrik|stop\\s*kontak)"],
+      "exclude": [],
+      "allowedUnits": ["titik", "ttk"],
+      "faktorKonversi": 1,
+      "catatan": "Harga instalasi listrik per titik; kabel per m masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.KRN",
+      "uraianKatalog": "Kran air ½\" + fitting",
+      "satuanKatalog": "buah",
+      "semarangKode": ["M.1336"],
+      "pola": ["^(?:kran|keran)\\s+air"],
+      "exclude": ["wastafel", "otomatis", "sensor", "pvc", "stop\\s+kran"],
+      "allowedUnits": ["buah", "bh", "unit"],
+      "faktorKonversi": 1,
+      "catatan": "Kran air per buah."
+    },
+    {
+      "komponenKode": "B.PNL",
+      "uraianKatalog": "Panel listrik + MCB",
+      "satuanKatalog": "unit",
+      "semarangKode": ["M.712"],
+      "pola": ["(?:box|bok)\\s+(?:panel|mcb)|mcb\\s+box|panel\\s+listrik"],
+      "exclude": ["tiang", "kwh", "kubikel", "sdp", "mdp"],
+      "allowedUnits": ["unit", "buah", "set"],
+      "faktorKonversi": 1,
+      "catatan": "Panel listrik / MCB box rumah."
+    },
+    {
+      "komponenKode": "B.GRD",
+      "uraianKatalog": "Set pembumian (batang grounding, kabel, klem)",
+      "satuanKatalog": "unit",
+      "semarangKode": ["M.687"],
+      "pola": ["grounding|pembumian|penangkal\\s+petir"],
+      "exclude": ["tes", "pengujian"],
+      "allowedUnits": ["unit", "set", "titik", "buah"],
+      "faktorKonversi": 1,
+      "catatan": "Set grounding/pembumian."
+    },
+    {
+      "komponenKode": "B.PTK",
+      "uraianKatalog": "Patok & papan ukur",
+      "satuanKatalog": "m",
+      "semarangKode": [],
+      "pola": ["bouwplank|bowplank|patok.*papan\\s+ukur"],
+      "exclude": [],
+      "allowedUnits": ["m", "m1", "m'"],
+      "faktorKonversi": 1,
+      "catatan": "Bouwplank/papan ukur per m."
+    },
+    {
+      "komponenKode": "B.PPN",
+      "uraianKatalog": "Papan nama pekerjaan (aluminium + tiang)",
+      "satuanKatalog": "buah",
+      "semarangKode": [],
+      "pola": ["papan\\s+nama\\s+(?:proyek|pekerjaan|kegiatan)"],
+      "exclude": [],
+      "allowedUnits": ["buah", "unit", "bh"],
+      "faktorKonversi": 1,
+      "catatan": "Papan nama proyek."
+    },
+    {
+      "komponenKode": "B.KNP",
+      "uraianKatalog": "Kanopi baja ringan + penutup atap",
+      "satuanKatalog": "m²",
+      "semarangKode": [],
+      "pola": ["kanopi\\s+baja\\s+ringan|canopy"],
+      "exclude": [],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke fasad/eksterior."
+    },
+    {
+      "komponenKode": "B.BLK",
+      "uraianKatalog": "Plat & railing balkon",
+      "satuanKatalog": "m²",
+      "semarangKode": [],
+      "pola": ["railing\\s+balkon"],
+      "exclude": [],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke fasad."
+    },
+    {
+      "komponenKode": "B.SKN",
+      "uraianKatalog": "Secondary skin (roster/kisi)",
+      "satuanKatalog": "m²",
+      "semarangKode": [],
+      "pola": ["secondary\\s+skin"],
+      "exclude": [],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke fasad."
+    },
+    {
+      "komponenKode": "B.KLD",
+      "uraianKatalog": "Kolom dekoratif",
+      "satuanKatalog": "unit",
+      "semarangKode": [],
+      "pola": ["kolom\\s+dekoratif"],
+      "exclude": [],
+      "allowedUnits": ["unit", "buah"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke fasad."
+    },
+    {
+      "komponenKode": "B.PGR",
+      "uraianKatalog": "Pagar besi + pondasi",
+      "satuanKatalog": "m",
+      "semarangKode": [],
+      "pola": ["pagar\\s+besi.*pondasi"],
+      "exclude": [],
+      "allowedUnits": ["m", "m1"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke eksterior."
+    },
+    {
+      "komponenKode": "B.AKS",
+      "uraianKatalog": "Dinding aksen (bata ekspos/batu alam)",
+      "satuanKatalog": "m²",
+      "semarangKode": [],
+      "pola": ["batu\\s+alam\\s+andesit|bata\\s+ekspos"],
+      "exclude": [],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke fasad."
+    },
+    {
+      "komponenKode": "B.PLT",
+      "uraianKatalog": "Planter box beton",
+      "satuanKatalog": "unit",
+      "semarangKode": [],
+      "pola": ["planter\\s+box"],
+      "exclude": [],
+      "allowedUnits": ["unit", "buah"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke eksterior."
+    },
+    {
+      "komponenKode": "B.CPT",
+      "uraianKatalog": "Perkerasan & rangka carport",
+      "satuanKatalog": "m²",
+      "semarangKode": [],
+      "pola": ["perkerasan\\s+carport"],
+      "exclude": [],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke eksterior."
+    },
+    {
+      "komponenKode": "B.TGD",
+      "uraianKatalog": "Tangga & bordes depan",
+      "satuanKatalog": "m²",
+      "semarangKode": [],
+      "pola": ["bordes\\s+depan"],
+      "exclude": [],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke eksterior."
+    },
+    {
+      "komponenKode": "B.LVR",
+      "uraianKatalog": "Roster / louvre terpasang",
+      "satuanKatalog": "m²",
+      "semarangKode": [],
+      "pola": ["roster\\s+terpasang|louvre"],
+      "exclude": [],
+      "allowedUnits": ["m2", "m²"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke fasad."
+    },
+    {
+      "komponenKode": "B.KTS",
+      "uraianKatalog": "Kitchen set (lemari bawah & atas)",
+      "satuanKatalog": "m",
+      "semarangKode": [],
+      "pola": ["kitchen\\s+set"],
+      "exclude": [],
+      "allowedUnits": ["m", "m1"],
+      "faktorKonversi": 1,
+      "catatan": "Item bespoke interior."
+    },
+    {
+      "komponenKode": "A.VIB",
+      "uraianKatalog": "Sewa vibrator beton",
+      "satuanKatalog": "hari",
+      "semarangKode": [],
+      "pola": ["(?:sewa\\s+)?(?:concrete\\s+)?vibrator"],
+      "exclude": ["tukang", "pembantu"],
+      "allowedUnits": ["hari", "oh", "unit/hari"],
+      "faktorKonversi": 1,
+      "catatan": "Sewa vibrator harian; bila per jam masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "A.SCF",
+      "uraianKatalog": "Sewa perancah (scaffolding)",
+      "satuanKatalog": "set·hari",
+      "semarangKode": [],
+      "pola": ["sewa\\s+(?:scaffolding|perancah)"],
+      "exclude": ["kayu"],
+      "allowedUnits": ["set·hari", "set/hari", "hari"],
+      "faktorKonversi": 1,
+      "catatan": "Sewa scaffolding harian per set; bila sewa bulanan atau pembelian set masuk perlu_tinjau."
+    }
+  ]
+}

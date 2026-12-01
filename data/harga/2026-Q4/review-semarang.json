@@ -1,0 +1,134 @@
+[
+  {
+    "komponenKode": "L.01",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Pekerja",
+    "satuanSumber": "OJ",
+    "satuanTarget": "OH",
+    "hargaSumber": 19741,
+    "halaman": 21,
+    "alasan": "Satuan sumber \"OJ\" tidak cocok dengan satuan target \"OH\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "L.02",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Tukang",
+    "satuanSumber": "OJ",
+    "satuanTarget": "OH",
+    "hargaSumber": 22143,
+    "halaman": 21,
+    "alasan": "Satuan sumber \"OJ\" tidak cocok dengan satuan target \"OH\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "L.02",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Tukang Batu",
+    "satuanSumber": "OJ",
+    "satuanTarget": "OH",
+    "hargaSumber": 22143,
+    "halaman": 21,
+    "alasan": "Satuan sumber \"OJ\" tidak cocok dengan satuan target \"OH\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "L.02",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Tukang Kayu",
+    "satuanSumber": "OJ",
+    "satuanTarget": "OH",
+    "hargaSumber": 22143,
+    "halaman": 21,
+    "alasan": "Satuan sumber \"OJ\" tidak cocok dengan satuan target \"OH\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "L.03",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Kepala Tukang",
+    "satuanSumber": "OJ",
+    "satuanTarget": "OH",
+    "hargaSumber": 23571,
+    "halaman": 21,
+    "alasan": "Satuan sumber \"OJ\" tidak cocok dengan satuan target \"OH\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "L.04",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Mandor",
+    "satuanSumber": "OJ",
+    "satuanTarget": "OH",
+    "hargaSumber": 22143,
+    "halaman": 21,
+    "alasan": "Satuan sumber \"OJ\" tidak cocok dengan satuan target \"OH\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "L.05",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Operator Alat Berat",
+    "satuanSumber": "OJ",
+    "satuanTarget": "OH",
+    "hargaSumber": 38571,
+    "halaman": 21,
+    "alasan": "Satuan sumber \"OJ\" tidak cocok dengan satuan target \"OH\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "L.05",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Tenaga Terampil Operator",
+    "satuanSumber": "OJ",
+    "satuanTarget": "OH",
+    "hargaSumber": 38571,
+    "halaman": 22,
+    "alasan": "Satuan sumber \"OJ\" tidak cocok dengan satuan target \"OH\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.WMS",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Gantungan/Hanger Panjang 2.5m",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 35000,
+    "halaman": 27,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Gantungan/Hanger Panjang 2.5m\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.LVR",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Intake Louvre 700 x 400 mm dan Aksesoris",
+    "satuanSumber": "Unit",
+    "satuanTarget": "m²",
+    "hargaSumber": 588000,
+    "halaman": 35,
+    "alasan": "Satuan sumber \"Unit\" tidak cocok dengan satuan target \"m²\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.LVR",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Fan Louvre 750 x 400 mm dan Aksesoris",
+    "satuanSumber": "Unit",
+    "satuanTarget": "m²",
+    "hargaSumber": 630000,
+    "halaman": 36,
+    "alasan": "Satuan sumber \"Unit\" tidak cocok dengan satuan target \"m²\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.LVR",
+    "lokasi": "Kota Semarang",
+    "uraianAsli": "Fan Louvre 900 x 500 mm dan Aksesoris",
+    "satuanSumber": "Unit",
+    "satuanTarget": "m²",
+    "hargaSumber": 945000,
+    "halaman": 36,
+    "alasan": "Satuan sumber \"Unit\" tidak cocok dengan satuan target \"m²\".",
+    "status": "perlu_tinjau"
+  }
+]

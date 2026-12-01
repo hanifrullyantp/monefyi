@@ -1,0 +1,5 @@
+# Abaikan berkas PDF > 10 MB (SHA256 & URL tercatat di SOURCES.md)
+2026-Q4/harga-jateng-hsd-hspk-2024.pdf
+2026-Q4/harga-semarang-perwali-6-2025.pdf
+2026-Q4/harga-kab-bandung-shs-2026.pdf
+**/*.pages.json

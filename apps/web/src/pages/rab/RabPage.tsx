@@ -4,6 +4,7 @@ import type { Project } from '@rab-module/data/types';
 import { useAppStore } from '../../store/appStore';
 import { isRabEnabled, isRabSuperAdmin } from '../../lib/rab';
 import { EstimatorModule } from '@rab-module/EstimatorModule';
+import type { PriceReference } from '@rab-module/data/types';
 import '@rab-module/ui/workspace.css';
 import AhspImport from './AhspImport';
 import Froyek3DStudioModal from '../../components/studio3d/Froyek3DStudioModal';
@@ -91,6 +92,10 @@ function RabWorkspace() {
           /** GAP-01: penyimpanan proyek RAB ke host (Supabase rab_app_state). */
           loadPersistedState: () => rabAppState.load(),
           persistState: (state) => rabAppState.save(state as RabAppState),
+          loadPriceReferenceDraft: async () => {
+            const mod = await import('@rab-repo-harga');
+            return (mod.default ?? []) as PriceReference[];
+          },
           /** GAP-01: jembatan "Buat Penawaran" — proyek RAB -> draft estimasi host. */
           onCreateQuotation: async (payload) => {
             if (!user) throw new Error('Pengguna belum masuk.');

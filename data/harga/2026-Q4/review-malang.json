@@ -1,0 +1,178 @@
+[
+  {
+    "komponenKode": "B.SMN",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Semen Portland 40 kg 40 Kg",
+    "satuanSumber": "Kg",
+    "satuanTarget": "sak",
+    "hargaSumber": 68350,
+    "halaman": 326,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Semen Portland 40 kg 40 Kg\" (Kg → sak).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.SMN",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Semen Portland 50 kg 50 Kg",
+    "satuanSumber": "Kg",
+    "satuanTarget": "sak",
+    "hargaSumber": 111800,
+    "halaman": 326,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Semen Portland 50 kg 50 Kg\" (Kg → sak).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.PSR",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Pasir Beton -",
+    "satuanSumber": "Kg",
+    "satuanTarget": "m³",
+    "hargaSumber": 3050,
+    "halaman": 287,
+    "alasan": "Satuan sumber \"Kg\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Kerikil/Koral -",
+    "satuanSumber": "Kg",
+    "satuanTarget": "m³",
+    "hargaSumber": 850,
+    "halaman": 234,
+    "alasan": "Satuan sumber \"Kg\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Splitter Antena TV 4 Port Listrik",
+    "satuanSumber": "Buah",
+    "satuanTarget": "m³",
+    "hargaSumber": 44500,
+    "halaman": 339,
+    "alasan": "Satuan sumber \"Buah\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Splitter HDMI 4 port -",
+    "satuanSumber": "Buah",
+    "satuanTarget": "m³",
+    "hargaSumber": 164400,
+    "halaman": 339,
+    "alasan": "Satuan sumber \"Buah\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BTK",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Batu belah Wire mesh 5 mm - ulir",
+    "satuanSumber": "Kg",
+    "satuanTarget": "m³",
+    "hargaSumber": 360700,
+    "halaman": 154,
+    "alasan": "Satuan sumber \"Kg\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Besi Beton Polos SNI Diameter 10 mm, 12 Buah",
+    "satuanSumber": "m",
+    "satuanTarget": "kg",
+    "hargaSumber": 81900,
+    "halaman": 160,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos SNI Diameter 10 mm, 12 Buah\" (m → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Besi Beton Polos SNI Diameter 14 mm, 12 Buah",
+    "satuanSumber": "m",
+    "satuanTarget": "kg",
+    "hargaSumber": 259800,
+    "halaman": 160,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos SNI Diameter 14 mm, 12 Buah\" (m → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Besi Beton Polos SNI Diameter 16 mm, 12 Buah",
+    "satuanSumber": "m",
+    "satuanTarget": "kg",
+    "hargaSumber": 337300,
+    "halaman": 160,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos SNI Diameter 16 mm, 12 Buah\" (m → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.WMS",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Batu belah Wire mesh 5 mm - ulir",
+    "satuanSumber": "M3",
+    "satuanTarget": "kg",
+    "hargaSumber": 360700,
+    "halaman": 154,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Batu belah Wire mesh 5 mm - ulir\" (M3 → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.WMS",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Wire Mesh M10",
+    "satuanSumber": "M2",
+    "satuanTarget": "kg",
+    "hargaSumber": 1590000,
+    "halaman": 374,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Wire Mesh M10\" (M2 → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.WMS",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Wire Mesh M10 - 9,1 mm",
+    "satuanSumber": "Lembar",
+    "satuanTarget": "kg",
+    "hargaSumber": 1152200,
+    "halaman": 374,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Wire Mesh M10 - 9,1 mm\" (Lembar → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BTR",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Bata Merah -",
+    "satuanSumber": "M3",
+    "satuanTarget": "ribu",
+    "hargaSumber": 347000,
+    "halaman": 153,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Bata Merah -\" (M3 → ribu).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Cat tembok exterior 5 kg",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 188500,
+    "halaman": 172,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok exterior 5 kg\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Cat tembok interior 5kg",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 145300,
+    "halaman": 172,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok interior 5kg\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  }
+]

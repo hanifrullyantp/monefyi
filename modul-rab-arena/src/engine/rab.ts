@@ -1,8 +1,10 @@
 import { CONFIG, PACKAGE_LABELS, PACKAGE_SCHEDULE, indexForJenis } from "../data/config";
 import type {
   Analisis, AppSettings, AuditKomponen, BoqItem, BuildingModel, CalibrationFactors, Catalog, ConfidenceLabel,
-  Komponen, KomponenJenis, PackageBreakdown, Project, RabResult, RekapRow, ScenarioVersion, WorkItem,
+  Komponen, KomponenJenis, MaterialPriceIndexPoint, PackageBreakdown, PriceBookEntry, PriceReference, Project,
+  RabResult, RegionIndexEntry, RekapRow, ScenarioVersion, WorkItem,
 } from "../data/types";
+import { resolveKomponen } from "./priceResolver";
 import { SPEC_GROUPS, materialFactorsFor, facadeCostElements } from "../data/spec";
 import { hargaBersumber, jenisAnalisisOf, normalizeKomponen } from "../data/komponenSource";
 import type { FacadeSpec, SpecGroupKey, SpecState } from "../data/types";
@@ -72,7 +74,8 @@ export function unitPriceFromAnalysis(analysis: Analisis, komponen: Map<string, 
     const k = komponen.get(row.komponenId);
     if (!k) { missing.push(row.komponenId); continue; }
     const waste = row.waste ?? 0;
-    const indeks = indexForJenis(opts.location, k.jenis) * (k.jenis === 'tenaga' ? opts.tenagaFactor ?? 1 : 1);
+    const regionIdx = k.indeksTermasuk ? 1 : indexForJenis(opts.location, k.jenis);
+    const indeks = regionIdx * (k.jenis === 'tenaga' ? opts.tenagaFactor ?? 1 : 1);
     const specFactor = k.jenis === 'bahan' ? opts.materialFactor ?? 1 : 1;
     const subtotal = row.koefisien * (1 + waste) * k.harga * indeks * specFactor * (opts.factor ?? 1);
     audit.push({ ...normalizeKomponen(k), koefisien: row.koefisien, waste, indeks, specFactor, subtotal });
@@ -110,6 +113,16 @@ export interface EngineInput {
   rapConfig?: Partial<RapConfig>;
   /** Aturan struktur minimum yang diimpor (override config bawaan). */
   minSpecLevelOverride?: number;
+  /** Override harga per komponen khusus proyek (Fase B3). */
+  projectOverrides?: Project["priceOverrides"];
+  /** Buku harga pengguna ("Harga Saya", Fase B3). */
+  priceBook?: PriceBookEntry[];
+  /** Referensi harga resmi daerah / nasional (hanya status "terbit" yang dipakai resolver). */
+  priceReferences?: PriceReference[];
+  /** Tabel IKK BPS untuk normalisasi referensi nasional. */
+  regionIkk?: RegionIndexEntry[];
+  /** Seri indeks harga bahan bangunan BPS untuk eskalasi. */
+  materialIndices?: MaterialPriceIndexPoint[];
 }
 
 export function specGroupForItem(pkg: string, workId: string): SpecGroupKey | null {
@@ -137,7 +150,21 @@ function prepare(input: EngineInput) {
   const { model, settings, catalog } = input;
   const now = input.now ?? new Date();
   const vars = formulaVariables(model);
-  const komponen = new Map(catalog.komponen.map((k) => [k.kode, k]));
+  const komponen = new Map(
+    catalog.komponen.map((raw) => {
+      const resolved = resolveKomponen(raw, {
+        location: model.location,
+        now,
+        staleMonths: settings.priceStaleMonths,
+        projectOverrides: input.projectOverrides,
+        priceBook: input.priceBook,
+        references: input.priceReferences,
+        regionIkk: input.regionIkk,
+        materialIndices: input.materialIndices,
+      });
+      return [resolved.kode, resolved];
+    }),
+  );
   const analisis = new Map(catalog.analisis.map((a) => [a.id, a]));
   const uplift = settings.overheadMode === "dalam_harga" ? 1 + (settings.overheadPercent + settings.profitPercent) / 100 : 1;
   const cal = input.calibration;

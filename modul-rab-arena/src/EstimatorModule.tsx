@@ -6,6 +6,7 @@ import { HomeScreen } from "./ui/screens/Home";
 import { ProjectScreen } from "./ui/screens/Project";
 import { RabDetailScreen } from "./ui/screens/RabDetail";
 import { PricesScreen } from "./ui/screens/Prices";
+import { PriceBookScreen } from "./ui/screens/PriceBook";
 import { TransferScreen } from "./ui/screens/Transfer";
 import { SettingsScreen } from "./ui/screens/Settings";
 import { LessonsScreen } from "./ui/screens/Lessons";
@@ -29,6 +30,7 @@ function Router({ host }: { host: EstimatorModuleProps }) {
     return <RabDetailScreen project={activeProject} />;
   }
   if (route.name === "prices") return <PricesScreen />;
+  if (route.name === "pricebook") return <PriceBookScreen loadPriceReferenceDraft={host.loadPriceReferenceDraft} />;
   if (route.name === "transfer") return <TransferScreen />;
   if (route.name === "settings") return <SettingsScreen />;
   if (route.name === "lessons") return <LessonsScreen />;

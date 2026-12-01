@@ -1,7 +1,7 @@
 import type {
   ActualRecord, Analisis, AppSettings, BuildingModel, CalibrationFactors, CalibrationVersion, Catalog, Correction, EfficiencyRow,
-  FacadeSpec, Komponen, LayoutAlternative, LayoutBrief, OptimizerResult, Project, RabResult, Room, SpecGroupKey, SpecLevel, SpecState,
-  ValidationResult, WorkItem, RapBreakdown,
+  FacadeSpec, Komponen, LayoutAlternative, LayoutBrief, MaterialPriceIndexPoint, OptimizerResult, PriceBookEntry, PriceReference,
+  Project, RabResult, RegionIndexEntry, Room, SpecGroupKey, SpecLevel, SpecState, ValidationResult, WorkItem, RapBreakdown,
 } from "../data/types";
 import { generateLayouts as solveLayouts } from "../geometry/solver";
 import { checkRoomPlacement as checkPlacement, validateLayout as validateRooms } from "../geometry/validate";
@@ -71,6 +71,10 @@ export interface LocalEngineStore {
   getSettings(): AppSettings;
   getActiveCalibration(): CalibrationVersion | null;
   getActuals(): ActualRecord[];
+  getPriceBook?: () => PriceBookEntry[];
+  getPriceReferences?: () => PriceReference[];
+  getRegionIkk?: () => RegionIndexEntry[];
+  getMaterialIndices?: () => MaterialPriceIndexPoint[];
   onCorrection(c: Correction): void;
   onActuals(a: ActualRecord): void;
   onUpsertPrice(k: Komponen): void;
@@ -100,6 +104,11 @@ export class LocalEngineAdapter implements EngineClient {
       facade: project.facade,
       scope: project.scope,
       ppnEnabled: project.ppnEnabled ?? true,
+      projectOverrides: project.priceOverrides,
+      priceBook: this.store.getPriceBook?.(),
+      priceReferences: this.store.getPriceReferences?.(),
+      regionIkk: this.store.getRegionIkk?.(),
+      materialIndices: this.store.getMaterialIndices?.(),
     };
   }
 
