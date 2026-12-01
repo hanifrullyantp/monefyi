@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowRight, Check, CheckCircle2, ChevronRight, Download,
 import type { BuildingModel, Project, Provenance, RabResult } from "../../data/types";
 import { CONFIG, FINISHING_LABEL, ROOF_LABEL } from "../../data/config";
 import { questionCounts, type InterviewQuestion } from "../../ai/interviewer";
-import { useEstimator, useNextQuestion, useRab } from "../context";
+import { useEstimator, useNextQuestion, useRab, type Route } from "../context";
 import { AIInsightCard, Badge, Button, Card, Eyebrow, Modal, SourceTag, inputClass } from "../components";
 import { SpecPanel } from "./SpecPanel";
 import { FacadePanel } from "./FacadePanel";
@@ -56,16 +56,27 @@ const ASSUMPTIONS: Record<string, AssumptionDef> = {
 const SOURCE_LABEL: Record<Provenance, string> = { pengguna: "dari kamu", usulan_ai: "usulan AI", aturan_parametrik: "aturan otomatis", default_config: "default" };
 
 export function ProjectScreen({ project }: { project: Project }) {
-  const { editAssumption, navigate, swapProjectRooms, addCorrection, setPpnEnabled, state, toast } = useEstimator();
+  const { editAssumption, navigate, swapProjectRooms, applyLayout, engine, addCorrection, setPpnEnabled, state, toast } = useEstimator();
   const { rab, error } = useRab(project);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [condensed, setCondensed] = useState(false);
+  const [inlinePlanDirty, setInlinePlanDirty] = useState(false);
+  const [pendingRoute, setPendingRoute] = useState<Route | null>(null);
+  const planActionsRef = useRef<{ apply: () => void; reset: () => void } | null>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const m = project.model;
   const layoutIssues = useMemo(() => validateLayout(m, m.rooms).issues, [m]);
+
+  const guardedNavigate = (next: Route) => {
+    if (inlinePlanDirty) {
+      setPendingRoute(next);
+      return;
+    }
+    navigate(next);
+  };
 
   useEffect(() => {
     const el = heroRef.current;
@@ -84,7 +95,7 @@ export function ProjectScreen({ project }: { project: Project }) {
     <div className="pb-2">
       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 pt-2">
         <div className="min-w-0">
-          <BackChip label="Proyek" />
+          <BackChip label="Proyek" onClick={() => guardedNavigate({ name: "home" })} />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <h1 className="max-w-full truncate text-[22px] font-extrabold leading-tight tracking-[-0.035em] text-ink sm:text-[26px]">{project.name}</h1>
             {rab && <Badge tone={rab.label === "RAB DETAIL" ? "blue" : "green"}>{rab.label}</Badge>}
@@ -93,9 +104,9 @@ export function ProjectScreen({ project }: { project: Project }) {
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] font-medium text-muted"><MapPin className="h-3.5 w-3.5" /> {m.location} · {numberId(m.area, 1)} m² · {m.floors} lantai <span className="text-accent">· tersimpan otomatis</span></p>
         </div>
         <div className="flex flex-wrap gap-2 pt-1">
-          <Button variant="secondary" onClick={() => navigate({ name: "layout", projectId: project.id })}><LayoutGrid className="h-4 w-4" /> Editor denah</Button>
-          <Button variant="secondary" onClick={() => navigate({ name: "planner", projectId: project.id })}><Target className="h-4 w-4" /> Planner harga</Button>
-          <Button onClick={() => navigate({ name: "rab", projectId: project.id })}><FileText className="h-4 w-4" /> RAB lengkap</Button>
+          <Button variant="secondary" onClick={() => guardedNavigate({ name: "layout", projectId: project.id })}><LayoutGrid className="h-4 w-4" /> Editor denah</Button>
+          <Button variant="secondary" onClick={() => guardedNavigate({ name: "planner", projectId: project.id })}><Target className="h-4 w-4" /> Planner harga</Button>
+          <Button onClick={() => guardedNavigate({ name: "rab", projectId: project.id })}><FileText className="h-4 w-4" /> RAB lengkap</Button>
           <Button variant="secondary" onClick={() => setExportOpen(true)} disabled={!rab}><Download className="h-4 w-4" /> Ekspor</Button>
         </div>
       </div>
@@ -122,7 +133,22 @@ export function ProjectScreen({ project }: { project: Project }) {
 
         {/* 3D sticky kiri di desktop */}
         <div className="order-2 min-w-0 space-y-3 lg:sticky lg:top-3 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:self-start">
-          {rab ? <ModelViewer model={m} rab={rab} facade={project.facade} spec={project.spec} onSwap={(a, b) => swapProjectRooms(project.id, a, b)} issues={layoutIssues} /> : <div className="skeleton h-[360px] rounded-[18px]" />}
+          {rab ? (
+            <ModelViewer
+              model={m}
+              rab={rab}
+              facade={project.facade}
+              spec={project.spec}
+              onSwap={(a, b) => swapProjectRooms(project.id, a, b)}
+              issues={layoutIssues}
+              project={project}
+              engine={engine}
+              onApplyLayout={(rooms, levels, meta) => applyLayout(project.id, rooms, levels, meta)}
+              toast={toast}
+              onPlanDirtyChange={setInlinePlanDirty}
+              planActionsRef={planActionsRef}
+            />
+          ) : <div className="skeleton h-[360px] rounded-[18px]" />}
           {project.qualityFlag && <p className="flex items-start gap-1.5 rounded-xl bg-ai-soft px-3 py-2 text-[11px] leading-4 text-[#6d28d9]"><WandSparkles className="mt-0.5 h-3 w-3 shrink-0" /> {project.qualityFlag}</p>}
         </div>
 
@@ -134,8 +160,8 @@ export function ProjectScreen({ project }: { project: Project }) {
             </div>
           )}
           {rab && <Wizard project={project} rab={rab} onEdit={setSheetKey} />}
-          {rab && <Packages rab={rab} onOpen={() => navigate({ name: "rab", projectId: project.id })} />}
-          <SpecPanel project={project} onOpenPlanner={() => navigate({ name: "planner", projectId: project.id })} />
+          {rab && <Packages rab={rab} onOpen={() => guardedNavigate({ name: "rab", projectId: project.id })} />}
+          <SpecPanel project={project} onOpenPlanner={() => guardedNavigate({ name: "planner", projectId: project.id })} />
           <FacadePanel project={project} />
           <div className="hidden lg:block"><AiChat project={project} rab={rab} /></div>
           {rab && (
@@ -169,6 +195,49 @@ export function ProjectScreen({ project }: { project: Project }) {
           <p className="mt-3 flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-[9.5px] leading-4 text-[#92400e]"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> RAB indikatif bukan penawaran mengikat; hitung ulang bila gambar kerja berbeda. Data contoh belum terverifikasi.</p>
         </Modal>
       )}
+      <Modal
+        open={pendingRoute !== null}
+        onClose={() => setPendingRoute(null)}
+        title="Perubahan denah belum diterapkan"
+        description="Draf denah inline memiliki perubahan yang belum disimpan ke proyek."
+        size="sm"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setPendingRoute(null)}>
+              Kembali edit
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                planActionsRef.current?.reset();
+                setInlinePlanDirty(false);
+                const next = pendingRoute;
+                setPendingRoute(null);
+                if (next) navigate(next);
+              }}
+            >
+              Buang perubahan
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                planActionsRef.current?.apply();
+                setInlinePlanDirty(false);
+                const next = pendingRoute;
+                setPendingRoute(null);
+                if (next) navigate(next);
+              }}
+            >
+              Terapkan & Lanjut
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-[12px] text-muted">
+          Terapkan perubahan untuk memperbarui RAB & 3D sebelum berpindah halaman, atau buang perubahan draf.
+        </p>
+      </Modal>
     </div>
   );
 }

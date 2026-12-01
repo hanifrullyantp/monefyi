@@ -180,8 +180,7 @@ async function collectTargetRects(page, screen) {
     if (scr === "workspace") {
       document.querySelectorAll(".studio-model").forEach((el) => addRect(el));
     } else if (scr === "project-3d" || scr === "project-denah") {
-      const tablist = document.querySelector('[role="tablist"][aria-label="Tampilan model"]');
-      const viewerCard = tablist?.parentElement?.parentElement;
+      const viewerCard = document.querySelector('[data-testid="model-viewer-card"]');
       const contentArea = viewerCard?.children?.[1];
       addRect(contentArea, 2);
     } else if (scr === "layout-editor") {
