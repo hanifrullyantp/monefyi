@@ -18,6 +18,7 @@ import {
 import { Sparkles, AlertTriangle, RefreshCw, Clock, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { FroyekBehaviorCard } from "@/components/froyek/FroyekBehaviorCard";
+import { authedFetch } from "@/lib/auth/authedFetch";
 
 const COLORS = ["#059669", "#3b82f6", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4", "#10b981", "#6366f1"];
 const PLAN_COLORS: Record<string, string> = {
@@ -54,8 +55,8 @@ export default function AnalyticsPage() {
       setIsLoading(true);
       setError(null);
       const [leadRes, mayarRes] = await Promise.all([
-        fetch("/api/crm/lead?limit=500&verifyMayar=true"),
-        fetch("/api/crm/mayar-stats"),
+        authedFetch("/api/crm/lead?limit=500&verifyMayar=true", { cache: "no-store" }),
+        authedFetch("/api/crm/mayar-stats", { cache: "no-store" }),
       ]);
       const leadData = await leadRes.json().catch(() => null);
       if (!leadRes.ok || !leadData?.ok || !Array.isArray(leadData.leads)) {
@@ -94,17 +95,17 @@ export default function AnalyticsPage() {
   const hasLeads = Boolean(snapshot && snapshot.totalVisitors > 0);
 
   return (
-    <div className="p-6 md:p-10 bg-slate-50 min-h-screen font-sans">
+    <div className="p-4 sm:p-6 md:p-10 bg-slate-50 dark:bg-slate-950 min-h-screen font-sans">
       <FroyekBehaviorCard />
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-3xl font-black text-slate-900 tracking-tight">Analytics & Funnel</h1>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Analytics &amp; Funnel</h1>
             <span className="text-xs font-black px-2.5 py-0.5 bg-emerald-100 text-[#065f46] rounded-full border border-emerald-200">
               Data CRM
             </span>
           </div>
-          <p className="text-slate-500 font-medium mt-1">
+          <p className="text-slate-500 dark:text-slate-400 font-medium mt-1 text-sm">
             Funnel, paket, dan pendapatan dari pesanan CRM serta omzet Mayar
           </p>
         </div>

@@ -30,6 +30,10 @@ jobs:
         working-directory: apps/landing
         run: npm run typecheck
 
+      - name: Unit tests
+        working-directory: apps/landing
+        run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts
+
       - name: Vercel production build (includes bonus mini → public/bonus/mini)
         working-directory: apps/landing
         run: npx vercel build --prod --yes --token "$VERCEL_TOKEN"
@@ -55,13 +59,14 @@ jobs:
           sync_env() {
             local name="$1"
             local value="$2"
+            [[ -z "$value" ]] && return 0
             local type_flag=(--type config)
             if [[ "$name" != NEXT_PUBLIC_* ]]; then
               type_flag=(--type secret)
             fi
             for env in production preview development; do
-              printf '%s' "$value" | npx vercel env add "$name" "$env" --force --yes "${type_flag[@]}" \
-                --token "$VERCEL_TOKEN" 2>/dev/null || true
+              printf '%s' "$value" | npx vercel env add "$name" --environment "$env" --force --yes "${type_flag[@]}" \
+                --token "$VERCEL_TOKEN" >/dev/null 2>&1 || true
             done
           }
           sync_env ESTIMATOR_STANDALONE "true"
@@ -72,10 +77,15 @@ jobs:
           sync_env NEXT_PUBLIC_SUPABASE_URL "${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}"
           sync_env NEXT_PUBLIC_SUPABASE_ANON_KEY "${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}"
           sync_env SUPABASE_SERVICE_ROLE_KEY "${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}"
+          sync_env MAYAR_API_URL "https://api.mayar.id"
+          if [[ -n "${MAYAR_API_KEY:-}" ]]; then
+            sync_env MAYAR_API_KEY "${MAYAR_API_KEY}"
+          fi
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_ESTIMATOR_LP_PROJECT_ID }}
+          MAYAR_API_KEY: ${{ secrets.MAYAR_API_KEY }}
 
       - name: Deploy to Vercel (estimator.froyek.com)
         if: github.ref == 'refs/heads/main'

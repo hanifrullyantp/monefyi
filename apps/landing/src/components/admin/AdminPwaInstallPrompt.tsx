@@ -28,13 +28,6 @@ export function AdminPwaInstallPrompt() {
     const isAppleMobile = /iphone|ipad|ipod/.test(ua) && !((window as unknown as { MSStream?: unknown }).MSStream);
     setIsIOS(isAppleMobile);
 
-    // Register Service Worker untuk Admin PWA scoped ke /admin/
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/admin-sw.js", { scope: "/admin/" }).catch(() => {
-        // Toleransi jika SW registration terbatas
-      });
-    }
-
     // 1. Ambil prompt khusus admin yang ditangkap di head
     const preCaptured = (window as any).__pwaPrompts?.admin || null;
     if (preCaptured) {

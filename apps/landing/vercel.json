@@ -6,6 +6,12 @@
   "regions": [
     "sin1"
   ],
+  "crons": [
+    {
+      "path": "/api/cron/mayar-health",
+      "schedule": "0 1 * * *"
+    }
+  ],
   "redirects": [
     {
       "source": "/:splat*",

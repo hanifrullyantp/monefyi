@@ -41,6 +41,7 @@ import {
 import { MayarPayoutGuideModal } from "@/components/admin/MayarPayoutGuideModal";
 import { isTestAdminLead } from "@/lib/config/admin";
 import { cn } from "@/lib/utils/cn";
+import { authedFetch } from "@/lib/auth/authedFetch";
 
 // Filter Waktu Preset
 type TimeFilterPreset =
@@ -265,7 +266,7 @@ export default function AdminDashboard() {
   const fetchMayarStats = async () => {
     try {
       setMayarStats((prev) => ({ ...prev, loading: true }));
-      const res = await fetch("/api/crm/mayar-stats");
+      const res = await authedFetch("/api/crm/mayar-stats", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setMayarStats({
@@ -287,7 +288,9 @@ export default function AdminDashboard() {
   const syncServerLeads = async (verifyMayar: boolean = false) => {
     try {
       setIsSyncing(true);
-      const res = await fetch(`/api/crm/lead${verifyMayar ? "?verifyMayar=true" : ""}`);
+      const res = await authedFetch(`/api/crm/lead${verifyMayar ? "?verifyMayar=true" : ""}`, {
+        cache: "no-store",
+      });
       const data = await res.json();
       if (data?.ok && Array.isArray(data.leads)) {
         const store = useLeadsStore.getState();
@@ -356,6 +359,17 @@ export default function AdminDashboard() {
     syncServerLeads(true);
     fetchMayarStats();
   }, []);
+
+  useEffect(() => {
+    if (!activeWaDropdownLeadId) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.("[data-wa-dropdown]")) return;
+      setActiveWaDropdownLeadId(null);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [activeWaDropdownLeadId]);
 
   // Format WhatsApp Link
   const formatPhoneForWA = (phone: string): string => {
@@ -517,7 +531,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Atas Kanan: Dropdown Filter Waktu */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold shadow-xs">
               <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <select
@@ -536,7 +550,7 @@ export default function AdminDashboard() {
             </div>
 
             {timePreset === "custom" && (
-              <div className="flex items-center gap-1 text-xs">
+              <div className="flex flex-wrap items-center gap-1 text-xs">
                 <input
                   type="date"
                   value={customStartDate}
@@ -791,7 +805,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* DASHBOARD TABLE: SEMUA DATA MUNCUL DENGAN HIGHLIGHT HARI INI & BORDER NEON BERHASIL BAYAR */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs transition-colors">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xs transition-colors">
         {/* Table Filter & Search Controls */}
         <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -941,7 +955,7 @@ export default function AdminDashboard() {
                 {/* Sisi Kanan: Tombol Chat WA dengan Dropdown Template Pesan */}
                 <div className="flex items-center gap-2 self-end md:self-center shrink-0 relative">
                   {/* TOMBOL CHAT WA DENGAN DROPDOWN TEMPLATE */}
-                  <div className="relative">
+                  <div className="relative" data-wa-dropdown>
                     <button
                       type="button"
                       onClick={() =>
@@ -989,7 +1003,19 @@ export default function AdminDashboard() {
                   {/* Status Dropdown */}
                   <select
                     value={lead.status}
-                    onChange={(e) => updateLeadStatus(lead.id, e.target.value as LeadStatus)}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value as LeadStatus;
+                      updateLeadStatus(lead.id, nextStatus);
+                      void authedFetch("/api/crm/lead", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          id: lead.id,
+                          sessionId: lead.sessionId,
+                          status: nextStatus,
+                        }),
+                      }).catch(() => undefined);
+                    }}
                     className="text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 dark:text-slate-300 outline-none cursor-pointer"
                   >
                     <option value="won">Won (Deal)</option>

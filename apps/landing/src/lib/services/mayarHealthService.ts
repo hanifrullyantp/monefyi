@@ -1,5 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
 import { dispatchEngineNotification } from "./telegramBotService";
+import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface MayarHealthStatus {
   ok: boolean;
@@ -11,6 +11,9 @@ export interface MayarHealthStatus {
   lastAlertSent?: string | null;
   apiUrl: string;
   isFallbackActive: boolean;
+  source?: "database" | "env" | "none";
+  keyHint?: string;
+  checkedAtMs?: number;
 }
 
 // In-memory cache for fast access & rate-limiting alerts
@@ -22,31 +25,58 @@ let cachedHealthStatus: MayarHealthStatus = {
   lastAlertSent: null,
   apiUrl: "https://api.mayar.id",
   isFallbackActive: false,
+  source: "none",
+  keyHint: "",
+  checkedAtMs: 0,
 };
 
 let lastAlertTimestamp = 0;
 const ALERT_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutes cooldown to avoid spamming admin
 
-function getSupabaseServerClient() {
-  const supabaseUrl =
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    "https://zzwqfmdyncxbolestkqp.supabase.co";
-  const supabaseKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    "";
-  if (!supabaseKey) return null;
-  return createClient(supabaseUrl, supabaseKey);
+export function maskMayarKeyHint(apiKey?: string | null): string {
+  const clean = String(apiKey || "").trim();
+  if (!clean) return "";
+  if (clean.length <= 10) return "••••";
+  return `${clean.slice(0, 6)}••••${clean.slice(-4)}`;
+}
+
+export function normalizeMayarApiUrl(rawUrl?: string | null): string {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) return "https://api.mayar.id";
+  const withoutTrailingSlash = trimmed.replace(/\/+$/, "");
+  const withoutPath = withoutTrailingSlash.replace(/\/hl\/v[12]$/i, "");
+  return withoutPath || "https://api.mayar.id";
+}
+
+export function parseMayarBalances(json: any): {
+  activeBalance: number;
+  pendingBalance: number;
+  totalBalance: number;
+} {
+  const d = (json && typeof json === "object" ? json.data ?? json : {}) as Record<string, unknown>;
+  const activeBalance = Number(d.balanceActive ?? d.activeBalance ?? d.wallet ?? d.balance ?? 0) || 0;
+  const pendingBalance = Number(d.balancePending ?? d.pendingBalance ?? 0) || 0;
+  const totalBalance = Number(d.wallet ?? d.balance ?? activeBalance + pendingBalance) || 0;
+  return { activeBalance, pendingBalance, totalBalance };
+}
+
+export function isMayarHealthCacheFresh(ttlMs = 60_000): boolean {
+  if (!cachedHealthStatus.checkedAtMs) return false;
+  return Date.now() - cachedHealthStatus.checkedAtMs < ttlMs;
 }
 
 /**
- * Mengambil Mayar API Key aktif (Prioritas: Supabase -> ENV)
+ * Mengambil kredensial Mayar aktif beserta sumbernya (Prioritas: Supabase -> ENV)
  */
-export async function getActiveMayarApiKey(): Promise<string> {
+export async function resolveMayarCredentials(accessToken?: string | null): Promise<{
+  apiKey: string;
+  apiUrl: string;
+  source: "database" | "env" | "none";
+  keyHint: string;
+}> {
+  let dbUrl = "";
   try {
-    const supabase = getSupabaseServerClient();
+    const supabase = getSupabaseServerClient(accessToken);
     if (supabase) {
       const { data } = await supabase
         .from("winning_engine_config")
@@ -56,50 +86,62 @@ export async function getActiveMayarApiKey(): Promise<string> {
 
       const snapshot = data?.batch_diagnostics_snapshot as Record<string, any> | null;
       const dbKey = snapshot?.mayar_config?.apiKey;
+      const rawDbUrl = snapshot?.mayar_config?.apiUrl;
+      if (rawDbUrl && typeof rawDbUrl === "string" && rawDbUrl.trim().length > 5) {
+        dbUrl = normalizeMayarApiUrl(rawDbUrl);
+      }
       if (dbKey && typeof dbKey === "string" && dbKey.trim().length > 5) {
-        return dbKey.trim();
+        const cleanKey = dbKey.trim();
+        return {
+          apiKey: cleanKey,
+          apiUrl: dbUrl || normalizeMayarApiUrl(process.env.MAYAR_API_URL),
+          source: "database",
+          keyHint: maskMayarKeyHint(cleanKey),
+        };
       }
     }
   } catch (err) {
     console.warn("[MayarHealth] Supabase fetch error, fallback to env:", err);
   }
 
-  return (
+  const envKey = (
     process.env.MAYAR_API_KEY ||
     process.env.MAYAR_API_KEY_SANDBOX ||
     ""
   ).trim();
+  const envUrl = normalizeMayarApiUrl(process.env.MAYAR_API_URL);
+
+  if (envKey) {
+    return {
+      apiKey: envKey,
+      apiUrl: dbUrl || envUrl,
+      source: "env",
+      keyHint: maskMayarKeyHint(envKey),
+    };
+  }
+
+  return {
+    apiKey: "",
+    apiUrl: dbUrl || envUrl,
+    source: "none",
+    keyHint: "",
+  };
+}
+
+/**
+ * Mengambil Mayar API Key aktif (Prioritas: Supabase -> ENV)
+ */
+export async function getActiveMayarApiKey(accessToken?: string | null): Promise<string> {
+  const creds = await resolveMayarCredentials(accessToken);
+  return creds.apiKey;
 }
 
 /**
  * Mengambil Mayar API URL aktif (Prioritas: Supabase -> ENV -> Default Production)
  */
-export async function getActiveMayarApiUrl(): Promise<string> {
-  try {
-    const supabase = getSupabaseServerClient();
-    if (supabase) {
-      const { data } = await supabase
-        .from("winning_engine_config")
-        .select("batch_diagnostics_snapshot")
-        .eq("id", "default")
-        .maybeSingle();
-
-      const snapshot = data?.batch_diagnostics_snapshot as Record<string, any> | null;
-      const dbUrl = snapshot?.mayar_config?.apiUrl;
-      if (dbUrl && typeof dbUrl === "string" && dbUrl.trim().length > 5) {
-        return dbUrl.trim().replace(/\/$/, "");
-      }
-    }
-  } catch {
-    // fallback
-  }
-
-  const envUrl = process.env.MAYAR_API_URL;
-  if (envUrl && envUrl.trim().length > 5) {
-    return envUrl.trim().replace(/\/$/, "");
-  }
-
-  return "https://api.mayar.id";
+export async function getActiveMayarApiUrl(accessToken?: string | null): Promise<string> {
+  const creds = await resolveMayarCredentials(accessToken);
+  return creds.apiUrl;
 }
 
 /**
@@ -107,42 +149,75 @@ export async function getActiveMayarApiUrl(): Promise<string> {
  */
 export async function saveMayarConfig(
   apiKey: string,
-  apiUrl: string = "https://api.mayar.id"
+  apiUrl: string = "https://api.mayar.id",
+  accessToken?: string | null,
+  verifiedHealth?: MayarHealthStatus
 ): Promise<{ ok: boolean; message: string }> {
   try {
-    const supabase = getSupabaseServerClient();
+    const supabase = getSupabaseServerClient(accessToken);
     if (!supabase) {
       return { ok: false, message: "Supabase client belum terkonfigurasi" };
     }
 
-    const { data: existing } = await supabase
+    const { data: existing, error: selectErr } = await supabase
       .from("winning_engine_config")
       .select("batch_diagnostics_snapshot")
       .eq("id", "default")
       .maybeSingle();
 
+    if (selectErr) {
+      return {
+        ok: false,
+        message:
+          "Tidak punya izin akses konfigurasi di Supabase (pastikan login sebagai admin atau set SUPABASE_SERVICE_ROLE_KEY).",
+      };
+    }
+
     const prevSnapshot =
       (existing?.batch_diagnostics_snapshot as Record<string, any>) || {};
+    const cleanKey = apiKey.trim();
+    const cleanUrl = normalizeMayarApiUrl(apiUrl);
 
     const updatedSnapshot = {
       ...prevSnapshot,
       mayar_config: {
-        apiKey: apiKey.trim(),
-        apiUrl: apiUrl.trim().replace(/\/$/, ""),
+        apiKey: cleanKey,
+        apiUrl: cleanUrl,
         updatedAt: new Date().toISOString(),
       },
     };
 
     const { error } = await supabase
       .from("winning_engine_config")
-      .update({
-        batch_diagnostics_snapshot: updatedSnapshot,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", "default");
+      .upsert(
+        {
+          id: "default",
+          batch_diagnostics_snapshot: updatedSnapshot,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      );
 
     if (error) {
       return { ok: false, message: `Gagal menyimpan ke database: ${error.message}` };
+    }
+
+    if (verifiedHealth) {
+      cachedHealthStatus = {
+        ...verifiedHealth,
+        apiUrl: cleanUrl,
+        source: "database",
+        keyHint: maskMayarKeyHint(cleanKey),
+        checkedAtMs: Date.now(),
+      };
+    } else {
+      cachedHealthStatus = {
+        ...cachedHealthStatus,
+        checkedAtMs: 0,
+        apiUrl: cleanUrl,
+        source: "database",
+        keyHint: maskMayarKeyHint(cleanKey),
+      };
     }
 
     return { ok: true, message: "Kredensial Mayar berhasil disimpan." };
@@ -154,9 +229,9 @@ export async function saveMayarConfig(
 /**
  * Mengambil nomor telepon admin & bot token untuk pengiriman alert
  */
-async function getAdminAlertConfig() {
+async function getAdminAlertConfig(accessToken?: string | null) {
   try {
-    const supabase = getSupabaseServerClient();
+    const supabase = getSupabaseServerClient(accessToken);
     if (supabase) {
       const { data } = await supabase
         .from("winning_engine_config")
@@ -196,6 +271,7 @@ export async function sendMayarAlert(params: {
   reason: string;
   context?: string;
   forceSend?: boolean;
+  accessToken?: string | null;
 }): Promise<{ sent: boolean; reason: string }> {
   const now = Date.now();
   if (!params.forceSend && now - lastAlertTimestamp < ALERT_COOLDOWN_MS) {
@@ -206,7 +282,7 @@ export async function sendMayarAlert(params: {
     };
   }
 
-  const config = await getAdminAlertConfig();
+  const config = await getAdminAlertConfig(params.accessToken);
   const timeStr = new Date().toLocaleString("id-ID", {
     timeZone: "Asia/Jakarta",
     dateStyle: "full",
@@ -227,8 +303,8 @@ export async function sendMayarAlert(params: {
     `👉 *Langkah Penyelesaian Segera:*`,
     `1. Login ke dashboard Mayar (https://dashboard.mayar.id).`,
     `2. Salin API Key aktif yang baru.`,
-    `3. Masuk ke Admin Froyek -> Pengaturan -> Pembayaran Mayar.`,
-    `4. Tempel API Key baru & klik "Test & Simpan".`,
+    `3. Masuk ke Admin Froyek -> Page Setup -> Pembayaran Mayar.`,
+    `4. Tempel API Key baru & klik "Simpan Kunci".`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -259,20 +335,39 @@ export async function checkMayarHealth(options?: {
   customKey?: string;
   customUrl?: string;
   triggerAlertOnFail?: boolean;
+  accessToken?: string | null;
 }): Promise<MayarHealthStatus> {
-  const apiKey = (options?.customKey || (await getActiveMayarApiKey())).trim();
-  const apiUrl = (options?.customUrl || (await getActiveMayarApiUrl())).trim();
+  const isCustomTest = Boolean(options?.customKey);
+  const creds = isCustomTest
+    ? {
+        apiKey: String(options?.customKey || "").trim(),
+        apiUrl: normalizeMayarApiUrl(options?.customUrl),
+        source: "none" as const,
+        keyHint: maskMayarKeyHint(options?.customKey),
+      }
+    : await resolveMayarCredentials(options?.accessToken);
+
+  const apiKey = creds.apiKey;
+  const apiUrl = options?.customUrl
+    ? normalizeMayarApiUrl(options.customUrl)
+    : creds.apiUrl;
 
   if (!apiKey) {
-    cachedHealthStatus = {
+    const statusResult: MayarHealthStatus = {
       ok: false,
       status: "unconfigured",
       message: "API Key Mayar belum dikonfigurasi.",
       lastChecked: new Date().toISOString(),
       apiUrl,
       isFallbackActive: true,
+      source: creds.source,
+      keyHint: "",
+      checkedAtMs: Date.now(),
     };
-    return cachedHealthStatus;
+    if (!isCustomTest) {
+      cachedHealthStatus = statusResult;
+    }
+    return statusResult;
   }
 
   try {
@@ -285,6 +380,7 @@ export async function checkMayarHealth(options?: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
+      cache: "no-store",
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
@@ -292,28 +388,28 @@ export async function checkMayarHealth(options?: {
     const json = await res.json().catch(() => ({}));
 
     if (res.ok) {
-      const balanceAmount =
-        typeof json?.data?.balance === "number"
-          ? json.data.balance
-          : typeof json?.balance === "number"
-          ? json.balance
-          : 0;
-
-      cachedHealthStatus = {
+      const balances = parseMayarBalances(json);
+      const statusResult: MayarHealthStatus = {
         ok: true,
         status: "healthy",
         httpStatusCode: 200,
         message: "Koneksi Mayar aktif dan terverifikasi.",
-        balance: balanceAmount,
+        balance: balances.activeBalance,
         lastChecked: new Date().toISOString(),
         apiUrl,
         isFallbackActive: false,
+        source: creds.source,
+        keyHint: creds.keyHint,
+        checkedAtMs: Date.now(),
       };
-      return cachedHealthStatus;
+      if (!isCustomTest) {
+        cachedHealthStatus = statusResult;
+      }
+      return statusResult;
     }
 
     if (res.status === 401) {
-      cachedHealthStatus = {
+      const statusResult: MayarHealthStatus = {
         ok: false,
         status: "unauthorized",
         httpStatusCode: 401,
@@ -321,19 +417,27 @@ export async function checkMayarHealth(options?: {
         lastChecked: new Date().toISOString(),
         apiUrl,
         isFallbackActive: true,
+        source: creds.source,
+        keyHint: creds.keyHint,
+        checkedAtMs: Date.now(),
       };
 
-      if (options?.triggerAlertOnFail !== false) {
-        await sendMayarAlert({
-          status: 401,
-          reason: "Kredensial API Key Mayar ditolak (Unauthorized 401). Mohon perbarui di dashboard Froyek.",
-        });
+      if (!isCustomTest) {
+        cachedHealthStatus = statusResult;
+        if (options?.triggerAlertOnFail !== false) {
+          await sendMayarAlert({
+            status: 401,
+            reason: "Kredensial API Key Mayar ditolak (Unauthorized 401). Mohon perbarui di dashboard Froyek.",
+            accessToken: options?.accessToken,
+          });
+          statusResult.lastAlertSent = cachedHealthStatus.lastAlertSent;
+        }
       }
 
-      return cachedHealthStatus;
+      return statusResult;
     }
 
-    cachedHealthStatus = {
+    const statusResult: MayarHealthStatus = {
       ok: false,
       status: "error",
       httpStatusCode: res.status,
@@ -341,18 +445,30 @@ export async function checkMayarHealth(options?: {
       lastChecked: new Date().toISOString(),
       apiUrl,
       isFallbackActive: true,
+      source: creds.source,
+      keyHint: creds.keyHint,
+      checkedAtMs: Date.now(),
     };
-    return cachedHealthStatus;
+    if (!isCustomTest) {
+      cachedHealthStatus = statusResult;
+    }
+    return statusResult;
   } catch (err: any) {
-    cachedHealthStatus = {
+    const statusResult: MayarHealthStatus = {
       ok: false,
       status: "error",
       message: err?.name === "AbortError" ? "Koneksi Mayar timeout (> 8 detik)" : err?.message || "Gagal menghubungi Mayar API",
       lastChecked: new Date().toISOString(),
       apiUrl,
       isFallbackActive: true,
+      source: creds.source,
+      keyHint: creds.keyHint,
+      checkedAtMs: Date.now(),
     };
-    return cachedHealthStatus;
+    if (!isCustomTest) {
+      cachedHealthStatus = statusResult;
+    }
+    return statusResult;
   }
 }
 

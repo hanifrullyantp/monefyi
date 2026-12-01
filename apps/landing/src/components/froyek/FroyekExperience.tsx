@@ -46,6 +46,15 @@ export function FroyekExperience({ initial }: { initial: FroyekContent }) {
   const [publishError, setPublishError] = useState("");
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const next = params.get("next") || "";
+    if (params.get("login") === "1" && next.startsWith("/admin")) {
+      window.location.replace(`/admin/login?next=${encodeURIComponent(next)}`);
+    }
+  }, []);
+
+  useEffect(() => {
     hydrate(initial);
   }, [hydrate, initial]);
 

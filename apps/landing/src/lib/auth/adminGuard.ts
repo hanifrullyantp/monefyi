@@ -45,6 +45,7 @@ export async function requireEngineAuth(
     return { ok: false, status: 500, error: "Konfigurasi Supabase belum lengkap di server." };
   }
 
+  let userId = "";
   let email = "";
   try {
     const res = await fetchImpl(`${supabaseUrl}/auth/v1/user`, {
@@ -53,6 +54,7 @@ export async function requireEngineAuth(
     } as RequestInit);
     if (!res.ok) return { ok: false, status: 401, error: "Sesi tidak valid atau sudah kedaluwarsa." };
     const user = await res.json();
+    userId = String(user?.id || "").trim();
     email = String(user?.email || "").trim().toLowerCase();
   } catch {
     return { ok: false, status: 503, error: "Gagal memverifikasi sesi. Coba lagi." };
@@ -62,7 +64,29 @@ export async function requireEngineAuth(
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  const isAllowed = !!email && (admins.includes(email) || isAdminEmail(email));
+  let isAllowed = !!email && (admins.includes(email) || isAdminEmail(email));
+
+  if (!isAllowed && userId) {
+    try {
+      const profileRes = await fetchImpl(
+        `${supabaseUrl.replace(/\/$/, "")}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=role`,
+        {
+          headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        } as RequestInit,
+      );
+      if (profileRes.ok) {
+        const rows = await profileRes.json().catch(() => []);
+        const role = Array.isArray(rows) ? rows[0]?.role : rows?.role;
+        if (String(role || "").trim().toLowerCase() === "admin") {
+          isAllowed = true;
+        }
+      }
+    } catch {
+      // Abaikan error lookup profile; tetap fail closed bila email tidak termasuk allowlist.
+    }
+  }
+
   if (!isAllowed) {
     return { ok: false, status: 403, error: "Akun ini tidak punya akses admin Ads." };
   }

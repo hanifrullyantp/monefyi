@@ -1,15 +1,6 @@
 import { requireEngineAuth } from "@/lib/auth/adminGuard";
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-function getSupabaseServerClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://zzwqfmdyncxbolestkqp.supabase.co";
-  const supabaseKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    "";
-  return createClient(supabaseUrl, supabaseKey);
-}
+import { extractBearerToken, getSupabaseServerClient } from "@/lib/supabase/server";
 
 function maskSecret(token?: string | null): string {
   const val = String(token || "").trim();
@@ -31,7 +22,10 @@ export async function GET(req: NextRequest) {
       req.nextUrl.searchParams.get("full") === "1" ||
       req.headers.get("x-admin-config") === "1";
 
-    const supabase = getSupabaseServerClient();
+    const supabase = getSupabaseServerClient(extractBearerToken(req));
+    if (!supabase) {
+      return NextResponse.json({ ok: false, error: "Konfigurasi Supabase belum lengkap di server." }, { status: 500 });
+    }
     const { data, error } = await supabase
       .from("winning_engine_config")
       .select("*")
@@ -149,7 +143,10 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
   try {
     const body = await req.json().catch(() => ({}));
-    const supabase = getSupabaseServerClient();
+    const supabase = getSupabaseServerClient(extractBearerToken(req));
+    if (!supabase) {
+      return NextResponse.json({ ok: false, error: "Konfigurasi Supabase belum lengkap di server." }, { status: 500 });
+    }
 
     const payload: Record<string, any> = {
       id: "default",

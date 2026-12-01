@@ -4,7 +4,7 @@
   "short_name": "Admin CRM",
   "description": "Panel Admin & CRM Froyek untuk kelola leads, transaksi Mayar, notifikasi iklan, dan closing langsung dari HP.",
   "start_url": "/admin",
-  "scope": "/admin/",
+  "scope": "/admin",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "portrait-primary",

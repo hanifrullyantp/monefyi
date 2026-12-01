@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { defaultFroyekContent } from "@/lib/froyek/defaultContent";
 import { froyekContentSchema, type FroyekContent } from "@/lib/froyek/schema";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -65,19 +66,19 @@ export function FroyekAdminEditor() {
     : [];
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-4 sm:p-6 max-w-5xl mx-auto">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Landing Froyek</h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Landing Froyek</h1>
+        <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
           Panel ini satu tempat dengan admin Estimator. Konten Estimator tetap di menu yang sudah ada. Halaman ini menyimpan slug froyek.
           Alamat kanonis admin adalah froyek.com/admin.
         </p>
       </div>
       {parsed.success ? (
-        <fieldset className="grid gap-2 text-sm">
-          <legend className="font-semibold">Section</legend>
+        <fieldset className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-sm text-slate-800 dark:text-slate-200">
+          <legend className="font-semibold mb-2">Section</legend>
           {parsed.data.sectionOrder.map((id) => (
-            <label key={id} className="flex gap-2">
+            <label key={id} className="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer">
               <input
                 type="checkbox"
                 checked={parsed.data.sectionVisibility[id] !== false}
@@ -89,25 +90,56 @@ export function FroyekAdminEditor() {
                   edit(JSON.stringify(next, null, 2));
                 }}
               />
-              {id}
+              <span className="truncate">{id}</span>
             </label>
           ))}
         </fieldset>
       ) : (
-        <p className="text-sm text-rose-700">JSON belum valid.</p>
+        <p className="text-sm text-rose-700 dark:text-rose-400">JSON belum valid.</p>
       )}
-      <label className="block text-sm font-semibold text-slate-800">JSON
-        <textarea className="mt-2 h-96 w-full rounded-xl border border-slate-300 p-3 font-mono text-xs" value={draft} onChange={(event) => edit(event.target.value)} />
+      <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200">JSON
+        <textarea
+          className="mt-2 h-80 sm:h-96 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-3 font-mono text-xs"
+          value={draft}
+          onChange={(event) => edit(event.target.value)}
+        />
       </label>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="rounded-lg border px-3 py-2" onClick={() => { const prev = history.at(-1); if (!prev) return; setHistory((items) => items.slice(0, -1)); setDraft(prev); }}>Urungkan</button>
-        <button type="button" className="rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white" onClick={publish}>Terbitkan</button>
-        <a className="rounded-lg border px-3 py-2" href="/admin/froyek/pesanan">Pesanan</a>
-        <a className="rounded-lg border px-3 py-2" href="/admin/konten">Konten Estimator</a>
+      <div className="flex flex-wrap gap-2 text-sm">
+        <button
+          type="button"
+          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 px-3 py-2 cursor-pointer"
+          onClick={() => {
+            const prev = history.at(-1);
+            if (!prev) return;
+            setHistory((items) => items.slice(0, -1));
+            setDraft(prev);
+          }}
+        >
+          Urungkan
+        </button>
+        <button
+          type="button"
+          className="rounded-lg bg-emerald-700 hover:bg-emerald-600 px-3 py-2 font-semibold text-white cursor-pointer"
+          onClick={publish}
+        >
+          Terbitkan
+        </button>
+        <Link
+          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 px-3 py-2"
+          href="/admin/froyek/pesanan"
+        >
+          Pesanan
+        </Link>
+        <Link
+          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 px-3 py-2"
+          href="/admin/konten"
+        >
+          Konten Estimator
+        </Link>
       </div>
-      {diff.length > 0 ? <p className="text-sm text-slate-600">Berbeda dari yang terbit: {diff.join(", ")}</p> : null}
-      {error ? <p className="text-sm text-rose-700">{error}</p> : null}
-      {info ? <p className="text-sm text-emerald-800">{info}</p> : null}
+      {diff.length > 0 ? <p className="text-sm text-slate-600 dark:text-slate-400">Berbeda dari yang terbit: {diff.join(", ")}</p> : null}
+      {error ? <p className="text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}
+      {info ? <p className="text-sm text-emerald-800 dark:text-emerald-400">{info}</p> : null}
     </div>
   );
 }

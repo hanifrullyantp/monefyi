@@ -71,12 +71,12 @@ export function AdminNotificationCenter() {
         type="button"
         onClick={handleOpenPanel}
         aria-label="Pusat Notifikasi Admin"
-        className="relative p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
+        className="relative p-1.5 sm:p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         title="Pusat Notifikasi HP & Laptop"
       >
-        <Bell className="w-5 h-5" />
+        <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-black text-slate-950 bg-emerald-400 rounded-full border-2 border-slate-900 shadow-sm animate-pulse">
+          <span className="absolute top-0.5 right-0.5 flex items-center justify-center min-w-[16px] h-[16px] px-1 text-[9px] font-black text-slate-950 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-900 shadow-sm animate-pulse">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -84,7 +84,7 @@ export function AdminNotificationCenter() {
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl z-50 text-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl z-50 text-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           {/* Header */}
           <div className="px-4 py-3 bg-slate-950/80 border-b border-slate-800/80 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -148,9 +148,9 @@ export function AdminNotificationCenter() {
           )}
 
           {/* Test Action Bar */}
-          <div className="px-3 py-2 bg-slate-950/40 border-b border-slate-800/40 flex items-center justify-between text-[11px]">
+          <div className="px-3 py-2 bg-slate-950/40 border-b border-slate-800/40 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
             <span className="text-slate-400 font-medium">Uji Coba Notif:</span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={testClosing}

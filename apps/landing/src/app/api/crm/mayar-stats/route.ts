@@ -1,8 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { getActiveMayarApiKey, getActiveMayarApiUrl } from "@/lib/services/mayarHealthService";
+import { extractBearerToken, getSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  getActiveMayarApiKey,
+  getActiveMayarApiUrl,
+  parseMayarBalances,
+} from "@/lib/services/mayarHealthService";
 import { sendPurchaseCapiToAllConfiguredPixels } from "@/lib/services/metaCapiService";
 import { isTestAdminLead } from "@/lib/config/admin";
+
+export const dynamic = "force-dynamic";
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 8000,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 /**
  * Endpoint untuk Ringkasan Finansial Mayar:
@@ -11,11 +32,12 @@ import { isTestAdminLead } from "@/lib/config/admin";
  */
 export async function GET(req: NextRequest) {
   try {
+    const token = extractBearerToken(req);
     const { searchParams } = new URL(req.url);
     const shouldVerifyPending = searchParams.get("verifyPending") === "true";
 
-    const mayarApiKey = await getActiveMayarApiKey();
-    const mayarApiUrl = await getActiveMayarApiUrl();
+    const mayarApiKey = await getActiveMayarApiKey(token);
+    const mayarApiUrl = await getActiveMayarApiUrl(token);
 
     let activeBalance = 0;
     let pendingBalance = 0;
@@ -25,19 +47,19 @@ export async function GET(req: NextRequest) {
     // 1. Ambil saldo live dari Mayar Headless API V2 (/hl/v2/balances)
     if (mayarApiKey) {
       try {
-        const balRes = await fetch(`${mayarApiUrl}/hl/v2/balances`, {
+        const balRes = await fetchWithTimeout(`${mayarApiUrl}/hl/v2/balances`, {
           headers: {
             Authorization: `Bearer ${mayarApiKey}`,
           },
-          next: { revalidate: 0 },
+          cache: "no-store",
         });
 
         if (balRes.ok) {
           const balJson = await balRes.json();
-          const d = balJson?.data || {};
-          activeBalance = Number(d.activeBalance ?? d.balance ?? 0);
-          pendingBalance = Number(d.pendingBalance ?? 0);
-          totalBalance = Number(d.balance ?? (activeBalance + pendingBalance));
+          const parsed = parseMayarBalances(balJson);
+          activeBalance = parsed.activeBalance;
+          pendingBalance = parsed.pendingBalance;
+          totalBalance = parsed.totalBalance;
           isMayarConnected = true;
         }
       } catch (balErr) {
@@ -46,7 +68,7 @@ export async function GET(req: NextRequest) {
     }
 
     // 2. Hitung Lifetime Revenue & Order Stats dari Supabase orders
-    const supabase = getSupabaseClient();
+    const supabase = getSupabaseServerClient(token) || getSupabaseClient();
     let lifetimeRevenue = 0;
     let totalPaidOrders = 0;
     let todayRevenue = 0;
@@ -55,11 +77,15 @@ export async function GET(req: NextRequest) {
 
     if (supabase) {
       try {
-        // Ambil semua orders untuk kalkulasi finansial
-        const { data: rows } = await supabase
+        // Ambil semua orders untuk kalkulasi finansial (gunakan kolom tabel yang valid: email, full_name)
+        const { data: rows, error: rowsErr } = await supabase
           .from("orders")
-          .select("id, status, grand_total, created_at, customer_email, customer_name, raw_payload")
+          .select("id, status, grand_total, created_at, email, full_name, raw_payload")
           .order("created_at", { ascending: false });
+
+        if (rowsErr) {
+          console.warn("Orders query warning in mayar-stats:", rowsErr.message);
+        }
 
         if (rows) {
           const startOfToday = new Date();
@@ -71,8 +97,8 @@ export async function GET(req: NextRequest) {
             const raw = r.raw_payload || {};
 
             // Exclude super admin / test leads
-            const email = r.customer_email || raw.customerEmail || raw.email || raw.customer?.email;
-            const name = r.customer_name || raw.customerName || raw.name || raw.customer?.name;
+            const email = r.email || raw.customerEmail || raw.email || raw.customer?.email;
+            const name = r.full_name || raw.customerName || raw.name || raw.customer?.name;
             if (isTestAdminLead({ email, name, tags: raw.tags })) {
               continue;
             }
@@ -91,37 +117,36 @@ export async function GET(req: NextRequest) {
               }
             } else if (!isFree) {
               pendingRevenue += amt;
-              if (raw.paymentId && (r.status === "pending" || raw.status === "pending_payment")) {
+              if (raw.paymentId && (r.status === "pending" || r.status === "pending_payment")) {
                 pendingRowsToCheck.push(r);
               }
             }
           }
 
-          // 3. Verifikasi Otomatis Status Pembayaran Mayar untuk Order yang Pending (misal kasus Abe)
+          // 3. Verifikasi Otomatis Status Pembayaran Mayar untuk Order yang Pending
           if ((shouldVerifyPending || pendingRowsToCheck.length > 0) && mayarApiKey) {
-            // Cek maksimal 10 pending order terbaru ke API Mayar
             const batchToCheck = pendingRowsToCheck.slice(0, 10);
             for (const orderRow of batchToCheck) {
               const payId = orderRow.raw_payload?.paymentId;
               if (!payId) continue;
 
               try {
-                const checkRes = await fetch(`${mayarApiUrl}/hl/v2/payments/${payId}`, {
+                const checkRes = await fetchWithTimeout(`${mayarApiUrl}/hl/v2/payments/${payId}`, {
                   headers: { Authorization: `Bearer ${mayarApiKey}` },
+                  cache: "no-store",
                 });
 
                 if (checkRes.ok) {
                   const checkJson = await checkRes.json();
                   const mayarStatus = String(checkJson?.data?.status ?? "unpaid").toLowerCase();
                   if (mayarStatus === "paid" || mayarStatus === "settled" || mayarStatus === "success") {
-                    // Update order di Supabase
                     const amt = Number(orderRow.grand_total || orderRow.raw_payload?.amount || 0);
                     let capiSent = Boolean(orderRow.raw_payload?.capiPurchaseSent);
                     if (!capiSent && amt > 0) {
                       const capiRes = await sendPurchaseCapiToAllConfiguredPixels(supabase, {
                         orderId: String(payId || orderRow.id),
                         amount: amt,
-                        email: orderRow.customer_email || orderRow.raw_payload?.email,
+                        email: orderRow.email || orderRow.raw_payload?.email,
                         phone: orderRow.raw_payload?.phone,
                         contentName: `Estimator ${String(orderRow.raw_payload?.planTier || "standard").toUpperCase()}`,
                         contentIds: [String(orderRow.raw_payload?.planTier || "estimator")],
@@ -160,9 +185,6 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // CATATAN PENTING: Jangan menimpa activeBalance dengan lifetimeRevenue saat activeBalance === 0!
-    // Ketika user menarik saldo dari Mayar, activeBalance live Mayar memang menjadi 0 atau berkurang.
-
     return NextResponse.json({
       ok: true,
       activeBalance,
@@ -183,4 +205,3 @@ export async function GET(req: NextRequest) {
     );
   }
 }
-

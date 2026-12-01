@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { extractBearerToken, getSupabaseServerClient } from "@/lib/supabase/server";
 import {
   getActiveMayarApiKey,
   getActiveMayarApiUrl,
@@ -7,6 +8,20 @@ import {
 import { randomUUID } from "crypto";
 import { mapMayarTransactionStatus } from "@/lib/crm/mayarTransactionStatus";
 import { sendPurchaseCapiToAllConfiguredPixels } from "@/lib/services/metaCapiService";
+
+async function fetchMayarWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 8000,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 export interface CrmLeadPayload {
   sessionId: string;
@@ -97,7 +112,7 @@ export async function POST(req: NextRequest) {
     });
 
     // 2. Simpan ke Supabase orders table
-    const supabase = getSupabaseClient();
+    const supabase = getSupabaseServerClient(extractBearerToken(req)) || getSupabaseClient();
     if (supabase) {
       try {
         const { data: existing } = await supabase
@@ -175,16 +190,17 @@ export async function POST(req: NextRequest) {
 // GET: Ambil daftar leads dari Supabase orders & memory cache
 export async function GET(req: NextRequest) {
   try {
+    const token = extractBearerToken(req);
     const shouldVerifyMayar = req?.nextUrl?.searchParams?.get("verifyMayar") === "true";
     const requestedLimit = Number(req?.nextUrl?.searchParams?.get("limit"));
     const orderLimit = Number.isFinite(requestedLimit)
       ? Math.min(500, Math.max(1, Math.floor(requestedLimit)))
       : 500;
-    const supabase = getSupabaseClient();
+    const supabase = getSupabaseServerClient(token) || getSupabaseClient();
     const leadsMap: Map<string, any> = new Map();
 
-    const mayarApiKey = await getActiveMayarApiKey();
-    const mayarApiUrl = await getActiveMayarApiUrl();
+    const mayarApiKey = await getActiveMayarApiKey(token);
+    const mayarApiUrl = await getActiveMayarApiUrl(token);
 
     // 1. Masukkan memory leads dulu
     for (const [sid, item] of memoryLeads.entries()) {
@@ -260,7 +276,7 @@ export async function GET(req: NextRequest) {
             // Verifikasi real-time ke Mayar jika status masih pending_payment dan memiliki paymentId
             if (shouldVerifyMayar && mayarApiKey && raw.paymentId && currentStatus === "pending_payment") {
               try {
-                const checkRes = await fetch(`${mayarApiUrl}/hl/v2/payments/${raw.paymentId}`, {
+                const checkRes = await fetchMayarWithTimeout(`${mayarApiUrl}/hl/v2/payments/${raw.paymentId}`, {
                   headers: { Authorization: `Bearer ${mayarApiKey}` },
                 });
                 if (checkRes.ok) {
@@ -355,7 +371,7 @@ export async function GET(req: NextRequest) {
         const txList: any[] = [];
         const seenTxIds = new Set<string>();
         for (let page = 1; page <= 5; page += 1) {
-          const mayarTxRes = await fetch(`${mayarApiUrl}/hl/v2/transactions?page=${page}&pageSize=100`, {
+          const mayarTxRes = await fetchMayarWithTimeout(`${mayarApiUrl}/hl/v2/transactions?page=${page}&pageSize=100`, {
             headers: {
               Authorization: `Bearer ${mayarApiKey}`,
               "Content-Type": "application/json",
@@ -605,7 +621,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     // 2. Hapus dari Supabase orders table
-    const supabase = getSupabaseClient();
+    const supabase = getSupabaseServerClient(extractBearerToken(req)) || getSupabaseClient();
     let deletedCount = 0;
     if (supabase) {
       try {
@@ -689,7 +705,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     // 2. Update Supabase orders table
-    const supabase = getSupabaseClient();
+    const supabase = getSupabaseServerClient(extractBearerToken(req)) || getSupabaseClient();
     if (supabase) {
       try {
         const orderStatus =

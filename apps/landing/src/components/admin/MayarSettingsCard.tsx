@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   CreditCard,
   CheckCircle2,
@@ -15,12 +15,16 @@ import {
   Zap,
   Info,
 } from "lucide-react";
+import { authedFetch } from "@/lib/auth/authedFetch";
 
 export function MayarSettingsCard() {
   const [apiKey, setApiKey] = useState("");
   const [apiUrl, setApiUrl] = useState("https://api.mayar.id");
   const [showKey, setShowKey] = useState(false);
   const [status, setStatus] = useState<"healthy" | "unauthorized" | "error" | "unconfigured" | "loading">("loading");
+  const [statusMessage, setStatusMessage] = useState<string>("");
+  const [keySource, setKeySource] = useState<"database" | "env" | "none">("none");
+  const [keyHint, setKeyHint] = useState<string>("");
   const [balance, setBalance] = useState<number | null>(null);
   const [lastChecked, setLastChecked] = useState<string>("");
   const [feedback, setFeedback] = useState<{ type: "success" | "error" | "info"; message: string } | null>(null);
@@ -30,29 +34,35 @@ export function MayarSettingsCard() {
   const [isTestingAlert, setIsTestingAlert] = useState(false);
 
   // Fetch current status
-  const loadStatus = async (forceCheck = false) => {
+  const loadStatus = useCallback(async (forceCheck = false) => {
     try {
       setIsChecking(true);
-      const res = await fetch(`/api/health/mayar${forceCheck ? "?check=1" : ""}`);
-      const data = await res.json();
+      const res = await authedFetch(`/api/health/mayar${forceCheck ? "?check=1" : ""}`, {
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => null);
       if (data) {
         setStatus(data.status || "unconfigured");
+        setStatusMessage(typeof data.message === "string" ? data.message : "");
+        setKeySource(data.source || "none");
+        setKeyHint(typeof data.keyHint === "string" ? data.keyHint : "");
         setBalance(typeof data.balance === "number" ? data.balance : null);
         setLastChecked(data.lastChecked || new Date().toISOString());
         if (data.apiUrl) setApiUrl(data.apiUrl);
       }
     } catch {
       setStatus("error");
+      setStatusMessage("Gagal memeriksa status koneksi Mayar.");
     } finally {
       setIsChecking(false);
     }
-  };
-
-  useEffect(() => {
-    loadStatus();
   }, []);
 
-  // Test API Key typed in the input
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
+
+  // Test API Key typed in the input via POST (never put API key in URL query params)
   const handleTestKey = async () => {
     if (!apiKey.trim()) {
       setFeedback({ type: "error", message: "Masukkan API Key Mayar terlebih dahulu untuk diuji." });
@@ -62,26 +72,36 @@ export function MayarSettingsCard() {
     try {
       setIsChecking(true);
       setFeedback(null);
-      const res = await fetch(`/api/health/mayar?test_key=${encodeURIComponent(apiKey.trim())}&test_url=${encodeURIComponent(apiUrl)}`);
-      const data = await res.json();
+      const res = await authedFetch("/api/health/mayar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          testOnly: true,
+          apiKey: apiKey.trim(),
+          apiUrl,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
 
       if (data.ok && data.status === "healthy") {
         setFeedback({
           type: "success",
-          message: `Kunci Valid & Aktif! Saldo Mayar terdeteksi: Rp ${(data.balance || 0).toLocaleString("id-ID")}. Silakan klik 'Simpan Kunci Baru' agar aktif permanen.`,
+          message: `Kunci Valid & Aktif! Saldo Mayar terdeteksi: Rp ${(data.balance || 0).toLocaleString("id-ID")}. Silakan klik 'Simpan Kunci' agar aktif permanen.`,
         });
         setStatus("healthy");
+        setStatusMessage(data.message || "Koneksi Mayar aktif.");
         setBalance(data.balance || 0);
       } else if (data.status === "unauthorized") {
         setFeedback({
           type: "error",
-          message: "API Key DITOLAK oleh Mayar (401 Unauthorized). Pastikan Anda menyalin API Key yang valid dari Dashboard Mayar.",
+          message: "API Key DITOLAK oleh Mayar (401 Unauthorized). Pastikan API Key valid dan environment sesuai (Production / Sandbox).",
         });
         setStatus("unauthorized");
+        setStatusMessage(data.message || "Unauthorized (401)");
       } else {
         setFeedback({
           type: "error",
-          message: data.message || "Gagal menghubungi Mayar API.",
+          message: data.message || data.error || "Gagal menghubungi Mayar API.",
         });
       }
     } catch (err: any) {
@@ -101,13 +121,13 @@ export function MayarSettingsCard() {
     try {
       setIsSaving(true);
       setFeedback(null);
-      const res = await fetch("/api/health/mayar", {
+      const res = await authedFetch("/api/health/mayar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ apiKey: apiKey.trim(), apiUrl }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.ok) {
         setFeedback({
@@ -115,14 +135,20 @@ export function MayarSettingsCard() {
           message: "API Key Mayar berhasil disimpan dan diverifikasi aktif di server cloud!",
         });
         setStatus("healthy");
+        setStatusMessage(data?.health?.message || "Koneksi Mayar aktif dan terverifikasi.");
+        setKeySource(data?.health?.source || "database");
+        setKeyHint(data?.health?.keyHint || "");
         if (typeof data?.health?.balance === "number") {
           setBalance(data.health.balance);
         }
         setApiKey("");
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("mayar-health-updated"));
+        }
       } else {
         setFeedback({
           type: "error",
-          message: data.message || "Gagal menyimpan API Key Mayar.",
+          message: data.message || data.error || "Gagal menyimpan API Key Mayar.",
         });
       }
     } catch (err: any) {
@@ -137,12 +163,12 @@ export function MayarSettingsCard() {
     try {
       setIsTestingAlert(true);
       setFeedback(null);
-      const res = await fetch("/api/health/mayar", {
+      const res = await authedFetch("/api/health/mayar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sendTestAlert: true }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (data.ok) {
         setFeedback({
           type: "success",
@@ -151,7 +177,7 @@ export function MayarSettingsCard() {
       } else {
         setFeedback({
           type: "error",
-          message: `Peringatan: ${data.message}. Pastikan nomor WhatsApp Admin atau Bot Telegram sudah dikonfigurasi di Pengaturan.`,
+          message: `Peringatan: ${data.message || data.error}. Pastikan nomor WhatsApp Admin atau Bot Telegram sudah dikonfigurasi di Pengaturan.`,
         });
       }
     } catch (err: any) {
@@ -161,18 +187,25 @@ export function MayarSettingsCard() {
     }
   };
 
+  const sourceLabel =
+    keySource === "database"
+      ? "Database Supabase"
+      : keySource === "env"
+        ? "Environment Server"
+        : "Belum dikonfigurasi";
+
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-5 sm:p-7 space-y-6 shadow-xs">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-7 space-y-6 shadow-xs">
       {/* Header & Status Indicator */}
       <div className="border-b border-slate-100 dark:border-slate-800 pb-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0">
               <CreditCard className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <span>Koneksi Payment Gateway Mayar (QRIS & VA)</span>
+                <span>Koneksi Payment Gateway Mayar (QRIS &amp; VA)</span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Pusat kontrol integrasi Mayar, pemantauan status token, dan sistem alert otomatis anti-gagal.
@@ -182,11 +215,11 @@ export function MayarSettingsCard() {
         </div>
 
         {/* Live Status Pill */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
           {status === "healthy" ? (
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-black">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>TERHUBUNG & AKTIF</span>
+              <span>TERHUBUNG &amp; AKTIF</span>
               {balance !== null && (
                 <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                   (Saldo: Rp {balance.toLocaleString("id-ID")})
@@ -206,19 +239,47 @@ export function MayarSettingsCard() {
           ) : (
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-black">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
-              <span>BELUM TERHUBUNG</span>
+              <span>{status === "unconfigured" ? "BELUM TERKONFIGURASI" : "TERPUTUS / ERROR"}</span>
             </div>
           )}
 
           <button
             type="button"
-            onClick={() => loadStatus(true)}
+            onClick={() => void loadStatus(true)}
             disabled={isChecking}
             title="Cek ulang koneksi Mayar"
             className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isChecking ? "animate-spin" : ""}`} />
           </button>
+        </div>
+      </div>
+
+      {/* Ringkasan Diagnostik Koneksi Saat Ini */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            Sumber API Key
+          </span>
+          <span className="font-bold text-slate-800 dark:text-slate-200 mt-0.5 block">
+            {sourceLabel}
+          </span>
+        </div>
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            Hint Kunci Aktif
+          </span>
+          <span className="font-mono font-bold text-slate-800 dark:text-slate-200 mt-0.5 block truncate">
+            {keyHint || "Belum ada kunci"}
+          </span>
+        </div>
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            Detail Status
+          </span>
+          <span className="font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block truncate" title={statusMessage}>
+            {statusMessage || (lastChecked ? "Siap" : "Menunggu")}
+          </span>
         </div>
       </div>
 
@@ -281,14 +342,15 @@ export function MayarSettingsCard() {
               className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 text-xs text-slate-900 dark:text-white"
             >
               <option value="https://api.mayar.id">Production Resmi (api.mayar.id)</option>
-              <option value="https://api.mayar.club">Sandbox Testing (api.mayar.club)</option>
+              <option value="https://api.mayar.io">Sandbox V2 (api.mayar.io)</option>
+              <option value="https://api.mayar.club">Sandbox Legacy (api.mayar.club)</option>
             </select>
           </div>
 
           <div className="flex items-end gap-2">
             <button
               type="button"
-              onClick={handleTestKey}
+              onClick={() => void handleTestKey()}
               disabled={isChecking || !apiKey.trim()}
               className="flex-1 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
@@ -298,7 +360,7 @@ export function MayarSettingsCard() {
 
             <button
               type="button"
-              onClick={handleSaveKey}
+              onClick={() => void handleSaveKey()}
               disabled={isSaving || !apiKey.trim()}
               className="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-md shadow-emerald-900/20 transition-all active:scale-95 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
@@ -348,7 +410,7 @@ export function MayarSettingsCard() {
 
         <button
           type="button"
-          onClick={handleTestAlert}
+          onClick={() => void handleTestAlert()}
           disabled={isTestingAlert}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-50"
         >
@@ -359,13 +421,13 @@ export function MayarSettingsCard() {
 
       {/* Tutorial Singkat Mengambil Kunci Mayar */}
       <div className="bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
-        <div className="font-bold flex items-center justify-between">
+        <div className="font-bold flex items-center justify-between flex-wrap gap-2">
           <span className="flex items-center gap-1.5">
             <Info className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             <span>Cara Mengambil API Key Baru di Mayar:</span>
           </span>
           <a
-            href="https://dashboard.mayar.id"
+            href="https://web.mayar.id"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 underline hover:no-underline"
@@ -375,7 +437,7 @@ export function MayarSettingsCard() {
           </a>
         </div>
         <p className="text-[11px] text-amber-800/90 dark:text-amber-300/80">
-          1. Buka <strong>dashboard.mayar.id</strong> &rarr; Masuk ke menu <strong>Integrasi / API</strong>.<br />
+          1. Buka <strong>web.mayar.id</strong> &rarr; Masuk ke menu <strong>Integrasi / API</strong>.<br />
           2. Klik <strong>Generate API Key</strong> baru (Pilih scope pembayaran penuh).<br />
           3. Salin API Key dan tempel di formulir di atas, lalu klik <strong>Simpan Kunci</strong>.
         </p>
@@ -383,4 +445,3 @@ export function MayarSettingsCard() {
     </div>
   );
 }
-

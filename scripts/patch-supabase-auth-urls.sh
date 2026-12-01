@@ -11,6 +11,9 @@ if [[ -z "${SUPABASE_ACCESS_TOKEN:-}" ]]; then
 fi
 
 REDIRECT_URLS=(
+  "https://froyek.com/**"
+  "https://www.froyek.com/**"
+  "https://estimator.froyek.com/**"
   "https://planner.monefyi.com/**"
   "https://estimator.monefyi.com/**"
   "https://monefyi-planner.vercel.app/**"
@@ -33,7 +36,7 @@ HTTP_ERR=$(echo "$CURRENT" | node -e "let d='';process.stdin.on('data',c=>d+=c);
 PATCH_BODY=$(URI_ALLOW_LIST="$URI_ALLOW_LIST" node <<'NODE'
 const urls = process.env.URI_ALLOW_LIST.split(",");
 const body = {
-  site_url: "https://estimator.monefyi.com",
+  site_url: "https://froyek.com",
   uri_allow_list: urls.join(","),
   rate_limit_email_sent: 30,
 };
