@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check, GitCompareArrows, Lock, LockOpen, RotateCcw, Save, Search, Sparkles, Target, Trash2, TrendingDown } from "lucide-react";
-import type { EfficiencyRow, OptimizerResult, PricingScenario, Project, SpecGroupKey, SpecLevel, SpecState } from "../../data/types";
+import type { EfficiencyRow, OptimizerResult, PricingScenario, PricingTargets, Project, SpecGroupKey, SpecLevel, SpecState } from "../../data/types";
 import { SPEC_GROUPS, SPEC_LABEL, SPEC_ORDER, defaultSpec } from "../../data/spec";
 import { useEstimator, useRab } from "../context";
 import { Badge, Button, Card, Eyebrow, Modal, inputClass } from "../components";
@@ -11,16 +11,20 @@ import { cn } from "../../utils/cn";
 type LockKey = "sellingPrice" | "margin" | "rap" | null;
 
 export function PlannerScreen({ project }: { project: Project }) {
-  const { engine, applyScenario, saveScenario, deleteScenario, scenarios, undoLastVersion, navigate, toast } = useEstimator();
+  const { engine, applyScenario, saveScenario, deleteScenario, scenarios, undoLastVersion, navigate, toast, setTargets } = useEstimator();
   const { rab } = useRab(project);
   const baseSpec = useMemo(() => project.spec ?? defaultSpec(project.model), [project.spec, project.model]);
   const [draftSpec, setDraftSpec] = useState<SpecState | null>(null);
   const [scope, setScope] = useState(() => project.scope ?? { carport: project.model.carport, canopy: true, balcony: project.model.floors > 1, secondarySkin: false });
-  const [targets, setTargets] = useState<{ sellingPrice: string; margin: string; rap: string }>({ sellingPrice: "", margin: "", rap: "" });
+  const [targetDraft, setTargetDraft] = useState<{ sellingPrice: string; margin: string; rap: string }>(() => ({
+    sellingPrice: project.targets?.sellingPrice != null ? String(project.targets.sellingPrice) : "",
+    margin: project.targets?.margin != null ? String(project.targets.margin) : "",
+    rap: project.targets?.rap != null ? String(project.targets.rap) : "",
+  }));
   const [targetError, setTargetError] = useState('');
   const [targetBusy, setTargetBusy] = useState(false);
   const targetSequence = useRef(0);
-  const [lock, setLock] = useState<LockKey>(null);
+  const [lock, setLock] = useState<LockKey>(project.targets?.locked ?? null);
   const [result, setResult] = useState<OptimizerResult | null>(null);
   const [rows, setRows] = useState<(EfficiencyRow & { specAtFloor: SpecState })[]>([]);
   const [portions, setPortions] = useState<Partial<Record<SpecGroupKey, number>>>({});
@@ -31,12 +35,32 @@ export function PlannerScreen({ project }: { project: Project }) {
 
   const draftProject = useMemo<Project>(() => ({ ...project, spec: draftSpec ?? project.spec, scope }), [project, draftSpec, scope]);
   const { rab: draftRab } = useRab(draftProject);
-  const dirty = useMemo(() => JSON.stringify(draftSpec ?? project.spec) !== JSON.stringify(project.spec) || JSON.stringify(scope) !== JSON.stringify(project.scope ?? {}), [draftSpec, project.spec, scope, project.scope]);
+
+  /** GAP-03: target (harga jual / margin / RAP) ikut draf; dipakai sebagai PricingTargets proyek. */
+  const pricingTargets = useMemo<PricingTargets | undefined>(() => {
+    if (!targetDraft.sellingPrice && !targetDraft.margin && !targetDraft.rap) return undefined;
+    const num = (v: string) => (v ? Number(v.replace(/[^\d]/g, "")) : null);
+    return {
+      sellingPrice: num(targetDraft.sellingPrice),
+      margin: num(targetDraft.margin),
+      rap: num(targetDraft.rap),
+      locked: lock,
+      ppnEnabled: project.ppnEnabled ?? true,
+    };
+  }, [targetDraft, lock, project.ppnEnabled]);
+
+  const dirty = useMemo(
+    () =>
+      JSON.stringify(draftSpec ?? project.spec) !== JSON.stringify(project.spec) ||
+      JSON.stringify(scope) !== JSON.stringify(project.scope ?? {}) ||
+      JSON.stringify(pricingTargets ?? null) !== JSON.stringify(project.targets ?? null),
+    [draftSpec, project.spec, scope, project.scope, pricingTargets, project.targets]
+  );
 
   const goal = useMemo(() => ({
-    targetRap: !targetBusy && !targetError && targets.rap ? Number(targets.rap) : null,
+    targetRap: !targetBusy && !targetError && targetDraft.rap ? Number(targetDraft.rap) : null,
     floorPerGroup: {} as Partial<Record<SpecGroupKey, SpecLevel>>,
-  }), [targets.rap, targetBusy, targetError]);
+  }), [targetDraft.rap, targetBusy, targetError]);
 
   const loadEfficiency = useCallback(async () => {
     setBusy(true);
@@ -53,14 +77,14 @@ export function PlannerScreen({ project }: { project: Project }) {
     const seq = ++targetSequence.current;
     const value = raw.replace(/[^0-9]/g, '');
     setTargetError('');
-    if (!value) { setTargets({ sellingPrice: '', margin: '', rap: '' }); setTargetBusy(false); return; }
-    setTargets(t => ({ ...t, [key]: value }));
+    if (!value) { setTargetDraft({ sellingPrice: '', margin: '', rap: '' }); setTargetBusy(false); return; }
+    setTargetDraft(t => ({ ...t, [key]: value }));
     setTargetBusy(true);
     const asBasis = (k: Exclude<LockKey, null>) => k === 'sellingPrice' ? 'total' : k;
     try {
       const plan = await engine.planTarget(project, { amount: Number(value), basis: asBasis(key),
-        lock: lock && lock !== key && targets[lock] ? { basis: asBasis(lock), amount: Number(targets[lock]) } : undefined });
-      if (seq === targetSequence.current) setTargets({ sellingPrice: String(plan.total), margin: String(plan.margin), rap: String(plan.rap), [key]: value });
+        lock: lock && lock !== key && targetDraft[lock] ? { basis: asBasis(lock), amount: Number(targetDraft[lock]) } : undefined });
+      if (seq === targetSequence.current) setTargetDraft({ sellingPrice: String(plan.total), margin: String(plan.margin), rap: String(plan.rap), [key]: value });
     } catch (e) {
       if (seq === targetSequence.current) setTargetError(e instanceof Error ? e.message : 'Target tidak tersedia.');
     } finally { if (seq === targetSequence.current) setTargetBusy(false); }
@@ -107,7 +131,28 @@ export function PlannerScreen({ project }: { project: Project }) {
     total: current.total, ppn: current.ppn,
     margin: current.rap.margin,
     marginPercent: current.rap.marginPercent,
+    targets: pricingTargets,
   } : null;
+
+  const discardDraft = () => {
+    setDraftSpec(null);
+    setScope(project.scope ?? scope);
+    setPortions({});
+    setResult(null);
+    setLock(project.targets?.locked ?? null);
+    setTargetDraft({
+      sellingPrice: project.targets?.sellingPrice != null ? String(project.targets.sellingPrice) : "",
+      margin: project.targets?.margin != null ? String(project.targets.margin) : "",
+      rap: project.targets?.rap != null ? String(project.targets.rap) : "",
+    });
+  };
+
+  const applyToProject = () => {
+    if (!scenario) return;
+    // GAP-03: target harga ikut dipersist saat skenario diterapkan.
+    setTargets(project.id, pricingTargets);
+    applyScenario(project.id, scenario);
+  };
 
   const compareScenario = scenarios.find((s) => s.id === compare) ?? null;
 
@@ -118,9 +163,9 @@ export function PlannerScreen({ project }: { project: Project }) {
         subtitle="Bekerja pada salinan draf. Proyek tidak berubah sampai kamu menekan Terapkan. Semua angka dihitung engine; AI hanya menjelaskan."
         backLabel="Proyek"
         right={<>
-          <Button variant="ghost" onClick={() => { setDraftSpec(null); setScope(project.scope ?? scope); setPortions({}); setResult(null); }} disabled={!dirty}><RotateCcw className="h-4 w-4" /> Buang draf</Button>
+          <Button variant="ghost" onClick={discardDraft} disabled={!dirty}><RotateCcw className="h-4 w-4" /> Buang draf</Button>
           <Button variant="secondary" onClick={() => scenario && saveScenario(scenario)} disabled={!scenario}><Save className="h-4 w-4" /> Simpan skenario</Button>
-          <Button onClick={() => scenario && applyScenario(project.id, scenario)} disabled={!dirty || !scenario}><Check className="h-4 w-4" /> Terapkan ke proyek</Button>
+          <Button onClick={applyToProject} disabled={!dirty || !scenario}><Check className="h-4 w-4" /> Terapkan ke proyek</Button>
         </>}
       />
 
@@ -149,13 +194,13 @@ export function PlannerScreen({ project }: { project: Project }) {
                 <div key={key}>
                   <label htmlFor={`t-${key}`} className="mb-1 flex items-center justify-between text-[11px] font-bold text-[#405160]">
                     {label}
-                    <button disabled={!targets[key]} onClick={() => setLock(lock === key ? null : key)} aria-label={lock === key ? `Buka kunci ${label}` : `Kunci ${label}`} className={cn("flex h-8 w-8 items-center justify-center rounded-md", lock === key ? "bg-[#EEF8F2] text-accent" : "text-label hover:text-ink")}>
+                    <button disabled={!targetDraft[key]} onClick={() => setLock(lock === key ? null : key)} aria-label={lock === key ? `Buka kunci ${label}` : `Kunci ${label}`} className={cn("flex h-8 w-8 items-center justify-center rounded-md", lock === key ? "bg-[#EEF8F2] text-accent" : "text-label hover:text-ink")}>
                       {lock === key ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
                     </button>
                   </label>
-                  <input id={`t-${key}`} value={targets[key]} disabled={lock === key} onChange={(e) => void editTarget(key, e.target.value)} inputMode="numeric" placeholder="Rp" className={cn(inputClass, lock === key && "border-accent bg-[#F6FBF8]")} />
+                  <input id={`t-${key}`} value={targetDraft[key]} disabled={lock === key} onChange={(e) => void editTarget(key, e.target.value)} inputMode="numeric" placeholder="Rp" className={cn(inputClass, lock === key && "border-accent bg-[#F6FBF8]")} />
                   <input type="range" min={0} max={key === "margin" ? 300_000_000 : 2_000_000_000} step={key === "margin" ? 5_000_000 : 25_000_000}
-                    value={Number(targets[key].replace(/[^\d]/g, "")) || 0}
+                    value={Number(targetDraft[key].replace(/[^\d]/g, "")) || 0}
                     disabled={lock === key} onChange={(e) => void editTarget(key, e.target.value)}
                     aria-label={`Geser ${label}`} className="mt-1.5 h-2 w-full accent-[#157F5F]" />
                 </div>

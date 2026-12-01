@@ -8,7 +8,7 @@ import { SCHEMA_VERSION } from "../data/schema";
 import type {
   ActualRecord, AhspDataset, Analisis, AppSettings, BoqItem, BuildingModel, CalibrationFactors, CalibrationVersion, Correction,
   EstimatorModuleProps, FacadeSpec, Finishing, Komponen, LayoutTypology, LearnedPattern, Level, PricingScenario, PricingTargets,
-  Project, RabResult, RoofType, Room, ScenarioVersion, SpecGroupKey, SpecLevel, SpecState, ToastMessage, WorkItem,
+  Project, QuotationRequest, RabResult, RoofType, Room, ScenarioVersion, SpecGroupKey, SpecLevel, SpecState, ToastMessage, WorkItem,
 } from "../data/types";
 import { resolveSpec, specOptionBlocked } from "../data/spec";
 import { buildAutoRooms, repairLegacyRoomCopies, swapRooms } from "../geometry/layout";
@@ -78,6 +78,8 @@ interface Store {
   setScope: (projectId: string, scope: NonNullable<Project["scope"]>) => void;
   setPpnEnabled: (projectId: string, enabled: boolean) => void;
   setTargets: (projectId: string, targets: PricingTargets | undefined) => void;
+  /** Bridge host "Buat Penawaran" (host.onCreateQuotation); dipakai layar RAB detail. */
+  createQuotation: (payload: QuotationRequest) => Promise<boolean>;
   /** Planner harga: skenario tersimpan. */
   scenarios: PricingScenario[];
   saveScenario: (scenario: PricingScenario) => void;
@@ -109,6 +111,60 @@ const freshState = (): PersistedState => ({
 });
 
 const assumption = (source: Source, confirmed: boolean, note?: string, answered?: boolean) => ({ source, confirmed, confidence: confirmed ? 0.92 : 0.4, note, answered });
+
+/* ---------- Kontrak AHSP host <-> modul via localStorage (BLK-01) ----------
+ * Kunci & bentuk JSON yang ditulis apps/web/src/pages/rab/AhspImport.tsx dan
+ * wizard impor modul ini; dibaca kembali saat mount agar dataset SE 47/2026
+ * yang sudah diverifikasi benar-benar masuk ke katalog engine.
+ * rab_ahsp_catalog_v1:
+ *   { schema: "rab_ahsp_catalog_v1", savedAt, dataset: AhspDataset,
+ *     payload: { komponen?: Komponen[]; analisis?: Analisis[]; workItems?: WorkItem[];
+ *                minRoom?: Record<string, { area: number; side: number }> } }
+ * rab_ahsp_verified_v1: Record<analisisId, "draft" | "terverifikasi">
+ */
+export const AHSP_CATALOG_KEY = "rab_ahsp_catalog_v1";
+export const AHSP_VERIFIED_KEY = "rab_ahsp_verified_v1";
+export const AHSP_CATALOG_SCHEMA = "rab_ahsp_catalog_v1";
+
+export interface AhspCatalogContract {
+  schema: string;
+  savedAt: string;
+  dataset: AhspDataset;
+  payload: {
+    komponen?: Komponen[];
+    analisis?: Analisis[];
+    workItems?: WorkItem[];
+    minRoom?: Record<string, { area: number; side: number }>;
+  };
+}
+
+/** Baca kontrak katalog AHSP dari host; null bila tidak ada / rusak / bukan milik kontrak ini. */
+export function readAhspCatalogContract(): AhspCatalogContract | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(AHSP_CATALOG_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return null;
+    const contract = parsed as AhspCatalogContract;
+    if (contract.schema !== AHSP_CATALOG_SCHEMA || !contract.dataset || !Array.isArray(contract.payload?.analisis)) return null;
+    return contract;
+  } catch {
+    return null;
+  }
+}
+
+/** Peta verifikasi host (rab_ahsp_verified_v1). */
+export function readAhspVerifiedMap(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(AHSP_VERIFIED_KEY);
+    const parsed = raw ? JSON.parse(raw) as unknown : {};
+    return parsed && typeof parsed === "object" ? parsed as Record<string, string> : {};
+  } catch {
+    return {};
+  }
+}
 
 function reshape(model: BuildingModel, area: number, floors: number): BuildingModel {
   const safeFloors = Math.max(1, Math.min(CONFIG.reviewFloors, Math.round(floors)));
@@ -172,12 +228,26 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const stateRef = useRef(state);
   stateRef.current = state;
+  /** Host props bisa berganti identitas tiap render (objek inline di host); simpan via ref agar efek mount/debounce stabil. */
+  const hostRef = useRef(host);
+  hostRef.current = host;
   const emit = useCallback((type: string, payload?: unknown) => host.onEvent?.({ type, payload }), [host]);
 
   useEffect(() => {
     let alive = true;
-    projectRepository.load()
-      .then((saved) => { if (alive && saved) setState(sanitize(saved)); })
+    // Preferensi: penyimpanan host (Supabase) bila tersedia; jika null/gagal, jatuh ke IndexedDB lokal.
+    const hostLoad = hostRef.current.loadPersistedState;
+    const load = hostLoad
+      ? hostLoad()
+          .catch(() => null)
+          .then((saved) =>
+            saved
+              ? sanitize(saved as PersistedState)
+              : projectRepository.load().then((local) => (local ? sanitize(local) : null))
+          )
+      : projectRepository.load().then((saved) => (saved ? sanitize(saved) : null));
+    load
+      .then((saved) => { if (alive && saved) setState(saved); })
       .catch(() => alive && setError("Penyimpanan lokal tidak tersedia. Perubahan hanya bertahan selama sesi ini."))
       .finally(() => alive && setHydrated(true));
     return () => { alive = false; };
@@ -185,7 +255,15 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
 
   useEffect(() => {
     if (!hydrated) return;
-    const t = setTimeout(() => projectRepository.save(state).catch(() => setError("Gagal menyimpan ke IndexedDB. Ekspor cadangan JSON.")), 400);
+    const t = setTimeout(() => {
+      projectRepository.save(state).catch(() => setError("Gagal menyimpan ke IndexedDB. Ekspor cadangan JSON."));
+      const persist = hostRef.current.persistState;
+      if (persist) {
+        Promise.resolve(persist(state)).catch((err) => {
+          console.warn("[RAB] gagal menyimpan ke penyimpanan host, data tetap aman di IndexedDB:", err);
+        });
+      }
+    }, 400);
     return () => clearTimeout(t);
   }, [state, hydrated]);
 
@@ -297,6 +375,7 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     if (!project) return;
     const m = project.model;
     const patch: Partial<BuildingModel> = {};
+    let facadePatch: Partial<FacadeSpec> | null = null;
     let proposed: string | number = "";
     const num = Number(value);
     switch (key) {
@@ -304,7 +383,13 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
       case "floors": proposed = m.floors; patch.floors = Math.max(1, Math.min(CONFIG.reviewFloors, num)); break;
       case "bedrooms": proposed = m.bedrooms; patch.bedrooms = Math.max(1, Math.min(8, num)); break;
       case "bathrooms": proposed = m.bathrooms; patch.bathrooms = Math.max(1, Math.min(6, num)); break;
-      case "roof": proposed = m.roof.type; patch.roof = { ...m.roof, type: value as RoofType, pitch: value === "datar" ? 2 : 30 }; break;
+      case "roof": {
+        proposed = m.roof.type;
+        patch.roof = { ...m.roof, type: value as RoofType, pitch: value === "datar" ? 2 : 30 };
+        // GAP-02: asumsi atap juga menulis facade agar panel tampak-depan tetap sinkron.
+        facadePatch = { roofType: patch.roof.type, roofPitch: patch.roof.pitch };
+        break;
+      }
       case "finishing": proposed = m.finishing; patch.finishing = value as Finishing; break;
       case "foundation": proposed = m.foundation; patch.foundation = value as BuildingModel["foundation"]; patch.soil = value === "cerucuk" ? "buruk" : m.soil; break;
       case "landArea": proposed = m.landArea; patch.landArea = Math.max(18, num); break;
@@ -321,7 +406,11 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
       void engine.recordCorrection(c);
     }
     updateModel(projectId, patch);
-  }, [engine, toast, updateModel]);
+    const facadeSync = facadePatch;
+    if (facadeSync && project.facade) {
+      updateProject(projectId, (p) => (p.facade ? { ...p, facade: { ...p.facade, ...facadeSync } } : p), false);
+    }
+  }, [engine, toast, updateModel, updateProject]);
 
   const answerQuestion = useCallback((projectId: string, question: InterviewQuestion, raw: string, useDefault = false) => {
     const project = stateRef.current.projects.find((p) => p.id === projectId);
@@ -430,17 +519,26 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
 
 
   const applyLayout = useCallback((projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology }) => {
-    updateProject(projectId, (p) => ({
-      ...p,
-      model: {
-        ...p.model,
-        rooms,
-        levels: levels.length ? levels : p.model.levels,
-        layoutSeed: meta?.seed ?? p.model.layoutSeed,
-        layoutTypology: meta?.typology ?? p.model.layoutTypology,
-        updated: new Date().toISOString(),
-      },
-    }));
+    updateProject(projectId, (p) => {
+      const nextLevels = levels.length ? levels : p.model.levels;
+      // BLK-04: luas bangunan diturunkan dari footprint level, bukan angka lama.
+      const footprintArea = nextLevels.reduce((sum, lv) => sum + polygonArea(lv.footprint.points), 0);
+      const newArea = nextLevels.length && footprintArea > 0 ? round2(footprintArea) : p.model.area;
+      return {
+        ...p,
+        model: {
+          ...p.model,
+          rooms,
+          levels: nextLevels,
+          floors: nextLevels.length ? nextLevels.length : p.model.floors,
+          area: newArea,
+          type: String(Math.round(newArea)),
+          layoutSeed: meta?.seed ?? p.model.layoutSeed,
+          layoutTypology: meta?.typology ?? p.model.layoutTypology,
+          updated: new Date().toISOString(),
+        },
+      };
+    });
     emit("layout_applied", { projectId, rooms: rooms.length });
   }, [emit, updateProject]);
 
@@ -462,12 +560,42 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     updateProject(projectId, (p) => ({ ...p, spec: resolveSpec({ floors: p.model.floors, soil: p.model.soil }, spec).spec }));
   }, [updateProject]);
 
+  /** GAP-02: facade jadi sumber kebenaran tampak-depan — sinkron ke model.roof, scope, dan model.carport. */
   const setFacade = useCallback((projectId: string, facade: FacadeSpec) => {
-    updateProject(projectId, (p) => ({ ...p, facade }));
+    updateProject(projectId, (p) => ({
+      ...p,
+      facade,
+      scope: {
+        ...(p.scope ?? { carport: p.model.carport, canopy: true, balcony: p.model.floors > 1, secondarySkin: false }),
+        carport: facade.carport !== "tidak",
+        canopy: facade.canopy,
+        balcony: facade.balcony,
+        secondarySkin: facade.secondarySkin,
+      },
+      model: {
+        ...p.model,
+        carport: facade.carport !== "tidak",
+        roof: { type: facade.roofType, pitch: facade.roofPitch, overhang: facade.overhang },
+      },
+    }));
   }, [updateProject]);
 
+  /** GAP-02: scope menulis balik ke facade agar kedua pandangan tetap sama. */
   const setScope = useCallback((projectId: string, scope: NonNullable<Project["scope"]>) => {
-    updateProject(projectId, (p) => ({ ...p, scope, model: { ...p.model, carport: scope.carport } }));
+    updateProject(projectId, (p) => ({
+      ...p,
+      scope,
+      facade: p.facade
+        ? {
+          ...p.facade,
+          carport: scope.carport ? (p.facade.carport === "tidak" ? "terbuka" : p.facade.carport) : "tidak",
+          canopy: scope.canopy,
+          balcony: scope.balcony,
+          secondarySkin: scope.secondarySkin,
+        }
+        : p.facade,
+      model: { ...p.model, carport: scope.carport },
+    }));
   }, [updateProject]);
 
   const setPpnEnabled = useCallback((projectId: string, enabled: boolean) => {
@@ -510,7 +638,14 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
         margin: rab.rap.margin,
       };
       setState((prev) => ({ ...prev, versions: [version, ...prev.versions] }));
-      updateProject(projectId, (p) => ({ ...p, spec: scenario.spec, scope: scenario.scope }));
+      // GAP-03: skenario membawa spec + scope + target; target lama dipertahankan bila skenario tanpa target.
+      updateProject(projectId, (p) => ({
+        ...p,
+        spec: scenario.spec,
+        scope: scenario.scope,
+        targets: scenario.targets ?? p.targets,
+        model: { ...p.model, carport: scenario.scope.carport },
+      }));
       toast("Skenario diterapkan", `${scenario.name} · versi sebelumnya disimpan untuk undo.`);
       emit("scenario_applied", { projectId, scenario: scenario.id });
     });
@@ -552,11 +687,82 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
         },
         minRoom: payload.minRoom ? { ...(prev.minRoom ?? {}), ...payload.minRoom } : prev.minRoom,
         dataset,
+        settings: !dataset.sample && dataset.verifiedPercent >= 100 ? { ...prev.settings, sampleMode: false } : prev.settings,
         importHistory: [{ id: `imp-${Date.now()}`, at: new Date().toISOString(), mode, projects: 0, prices: payload.komponen?.length ?? 0, previous: JSON.parse(JSON.stringify(previous)) }, ...prev.importHistory].slice(0, 10),
       };
     });
     toast("Dataset diterapkan", `${dataset.name} · ${dataset.analysisCount} analisis.`);
     emit("ahsp_imported", { dataset: dataset.name });
+  }, [emit, toast]);
+
+  /* BLK-01: setelah hidrasi, terapkan katalog AHSP host yang sudah diverifikasi
+   * (SE 47/2026) ke katalog engine. Hanya analisis berstatus "terverifikasi"
+   * dan workItems yang merujuk analisis terverifikasi yang masuk; komponen
+   * bersifat aditif agar tidak menimpa harga yang sudah diisi pengguna;
+   * idempoten — item identik tidak diimpor ulang. */
+  useEffect(() => {
+    if (!hydrated) return;
+    const syncAhspFromHost = () => {
+      const contract = readAhspCatalogContract();
+      if (!contract) return;
+      const verified = new Set(Object.entries(readAhspVerifiedMap()).filter(([, v]) => v === "terverifikasi").map(([k]) => k));
+      const allAnalisis = contract.payload.analisis ?? [];
+      const verifiedAnalisis = allAnalisis
+        .filter((a) => a && typeof a.id === "string" && verified.has(a.id))
+        .map((a) => ({ ...a, keyakinan: "terverifikasi" as const }));
+      if (!verifiedAnalisis.length) return;
+
+      const existing = new Map(stateRef.current.catalog.analisis.map((a) => [a.id, a]));
+      const fresh = verifiedAnalisis.filter((a) => {
+        const cur = existing.get(a.id);
+        return !cur || cur.keyakinan !== "terverifikasi" || JSON.stringify(cur) !== JSON.stringify(a);
+      });
+
+      const verifiedWorkItems = (contract.payload.workItems ?? []).filter((w) => w && verified.has(w.analisisId));
+      const existingWorkItems = new Map(stateRef.current.catalog.workItems.map((w) => [w.id, w]));
+      const freshWorkItems = verifiedWorkItems.filter((w) => {
+        const cur = existingWorkItems.get(w.id);
+        return !cur || JSON.stringify(cur) !== JSON.stringify(w);
+      });
+
+      const existingKodes = new Set(stateRef.current.catalog.komponen.map((k) => k.kode));
+      const freshKomponen = (contract.payload.komponen ?? []).filter((k) => k && !existingKodes.has(k.kode));
+
+      if (!fresh.length && !freshWorkItems.length && !freshKomponen.length) return;
+      const verifiedPercent = Math.round((verifiedAnalisis.length / Math.max(1, allAnalisis.length)) * 100);
+      importAhsp({
+        komponen: freshKomponen,
+        analisis: fresh,
+        workItems: freshWorkItems,
+        minRoom: contract.payload.minRoom,
+      }, "gabung", { ...contract.dataset, verifiedPercent, sample: verifiedAnalisis.length === 0 });
+    };
+
+    syncAhspFromHost();
+    window.addEventListener("storage", syncAhspFromHost);
+    window.addEventListener("focus", syncAhspFromHost);
+    return () => {
+      window.removeEventListener("storage", syncAhspFromHost);
+      window.removeEventListener("focus", syncAhspFromHost);
+    };
+  }, [hydrated, importAhsp]);
+
+  /** Bridge host "Buat Penawaran" (GAP-01); dipakai layar RAB detail via useEstimator(). */
+  const createQuotation = useCallback(async (payload: QuotationRequest): Promise<boolean> => {
+    const cb = hostRef.current.onCreateQuotation;
+    if (!cb) {
+      toast("Bridge penawaran tidak tersedia", "Host belum menyediakan onCreateQuotation.", "warning");
+      return false;
+    }
+    try {
+      await Promise.resolve(cb(payload));
+      toast("Draft penawaran dibuat", `${payload.project.name} tersimpan di menu Estimator Froyek.`, "info");
+      emit("quotation_created", { projectId: payload.project.id, itemCount: payload.items.length });
+      return true;
+    } catch (e: unknown) {
+      toast("Gagal membuat penawaran", e instanceof Error ? e.message : "Coba lagi nanti.", "danger");
+      return false;
+    }
   }, [emit, toast]);
 
   const value = useMemo<Store>(() => ({
@@ -565,10 +771,10 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus,
     deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen,
     deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual,
-    applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets,
+    applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation,
     scenarios: state.scenarios, saveScenario, deleteScenario, applyScenario, undoLastVersion,
     dataset: state.dataset, setDataset, importAhsp,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp]);
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

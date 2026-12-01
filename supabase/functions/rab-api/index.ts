@@ -47,9 +47,13 @@ const RAB_TABLES = new Set([
 ]);
 
 function parseRabPath(pathname: string): { table: string; id: string | null } | null {
-  const base = '/functions/v1/rab-api';
   let rest = pathname;
-  if (rest.startsWith(base)) rest = rest.slice(base.length);
+  for (const prefix of ['/functions/v1/rab-api', '/rab-api']) {
+    if (rest.startsWith(prefix)) {
+      rest = rest.slice(prefix.length);
+      break;
+    }
+  }
   if (!rest.startsWith('/rab/')) return null;
   const segments = rest.slice(1).split('/'); // ['rab', table, id?]
   if (segments.length < 2 || segments[0] !== 'rab') return null;
@@ -69,12 +73,6 @@ function superAdminEmails(): string[] {
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders() });
-  }
-
-  const url = new URL(req.url);
-  const parsed = parseRabPath(url.pathname);
-  if (!parsed) {
-    return json({ error: 'Not found' }, 404);
   }
 
   const authHeader = req.headers.get('Authorization') || '';
@@ -104,6 +102,12 @@ serve(async (req) => {
   const allowed = superAdminEmails().includes(email);
   if (!allowed || !emailVerified) {
     return json({ error: 'Forbidden: RAB hanya untuk super admin terverifikasi' }, 403);
+  }
+
+  const url = new URL(req.url);
+  const parsed = parseRabPath(url.pathname);
+  if (!parsed) {
+    return json({ error: 'Not found' }, 404);
   }
 
   // 2. Klien service role untuk operasi DB (RLS diabaikan server sisa; penegakan di sini)

@@ -116,11 +116,11 @@ function AnalisisEditor({ value, komponen, onClose, onSave }: { value: Analisis;
     <Modal open onClose={onClose} size="lg" title={`Koefisien ${a.uraian}`} description="Koefisien hanya diubah oleh pengguna — tidak pernah oleh AI." footer={<div className="flex items-center justify-between gap-2"><span className="text-[12px] text-muted">Harga satuan dasar (indeks 1,0): <strong className="text-ink">{rupiah(Math.round(raw))}</strong></span><div className="flex gap-2"><Button variant="secondary" onClick={onClose}>Batal</Button><Button disabled={!valid} onClick={() => onSave(a)}>Simpan</Button></div></div>}>
       <div className="space-y-2">
         {a.komponen.map((r, i) => (
-          <div key={i} className="grid grid-cols-[1fr_90px_80px_44px] items-end gap-2">
-            <Field label={i === 0 ? "Komponen" : ""} htmlFor={`a-k-${i}`}><select id={`a-k-${i}`} value={r.komponenId} onChange={(e) => setRow(i, { komponenId: e.target.value })} className={inputClass}>{komponen.map((k) => <option key={k.kode} value={k.kode}>{k.uraian} ({k.satuan})</option>)}</select></Field>
+          <div key={i} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_90px_80px_44px]">
+            <div className="col-span-2 sm:col-span-1"><Field label={i === 0 ? "Komponen" : ""} htmlFor={`a-k-${i}`}><select id={`a-k-${i}`} value={r.komponenId} onChange={(e) => setRow(i, { komponenId: e.target.value })} className={inputClass}>{komponen.map((k) => <option key={k.kode} value={k.kode}>{k.uraian} ({k.satuan})</option>)}</select></Field></div>
             <Field label={i === 0 ? "Koefisien" : ""} htmlFor={`a-c-${i}`}><input id={`a-c-${i}`} type="number" step="0.0001" value={r.koefisien} onChange={(e) => setRow(i, { koefisien: Number(e.target.value) })} className={inputClass} /></Field>
             <Field label={i === 0 ? "Waste %" : ""} htmlFor={`a-w-${i}`}><input id={`a-w-${i}`} type="number" value={Math.round((r.waste ?? 0) * 100)} onChange={(e) => setRow(i, { waste: Number(e.target.value) / 100 })} className={inputClass} /></Field>
-            <button aria-label="Hapus baris" onClick={() => setA((prev) => ({ ...prev, komponen: prev.komponen.filter((_, j) => j !== i) }))} className="flex h-11 w-11 items-center justify-center rounded-lg border border-line text-muted hover:text-danger"><Trash2 className="h-4 w-4" /></button>
+            <button aria-label="Hapus baris" onClick={() => setA((prev) => ({ ...prev, komponen: prev.komponen.filter((_, j) => j !== i) }))} className="col-span-2 flex h-11 w-11 items-center justify-center justify-self-end rounded-lg border border-line text-muted hover:text-danger sm:col-span-1"><Trash2 className="h-4 w-4" /></button>
           </div>
         ))}
         <Button variant="ghost" onClick={() => setA((prev) => ({ ...prev, komponen: [...prev.komponen, { komponenId: komponen[0]?.kode ?? "", koefisien: 0.1 }] }))}><Plus className="h-4 w-4" /> Tambah komponen</Button>

@@ -3,77 +3,497 @@
   "status": "draft",
   "sumber": "SE 47/SE/Dk/2026 Lampiran VI",
   "importedAt": "2026-11-27",
-  "catatan": "AHSP hanya menyimpan koefisien. Harga komponen = 0 (belum diisi); wajib diisi dari input pengguna/HSD sebelum pakai. Katalog lama (CONTOH) tidak dihapus; versi berdampingan.",
+  "catatan": "AHSP SE 47/2026 Lampiran VI hanya memuat koefisien tenaga; harga komponen (upah tenaga, bahan, alat) adalah ASUMSI 2026 tingkat nasional — belum diverifikasi, wajib diganti dengan HSD daerah sebelum dipakai kontraktif. Analisis berkode A.* adalah komposit modul untuk pekerjaan rumah tanpa padanan di Lampiran VI yang terbaca (lihat pemetaan-katalog.json). Analisis SE yang dipakai workItems telah ditambah baris bahan agar harga satuan realistis. Semua keyakinan 'belum' (draft) — verifikasi super admin diperlukan. Katalog CONTOH modul tidak dihapus; versi berdampingan.",
   "komponen": [
     {
       "kode": "L.04",
-      "uraian": "L.04",
+      "uraian": "Mandor",
       "jenis": "tenaga",
       "satuan": "OH",
-      "harga": 0,
+      "harga": 185000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP; harga dari pengguna/HSD)"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
     },
     {
       "kode": "L.03",
-      "uraian": "L.03",
+      "uraian": "Kepala tukang",
       "jenis": "tenaga",
       "satuan": "OH",
-      "harga": 0,
+      "harga": 180000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP; harga dari pengguna/HSD)"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
     },
     {
       "kode": "L.02",
-      "uraian": "L.02",
+      "uraian": "Tukang",
       "jenis": "tenaga",
       "satuan": "OH",
-      "harga": 0,
+      "harga": 160000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP; harga dari pengguna/HSD)"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
     },
     {
       "kode": "L.01",
-      "uraian": "L.01",
+      "uraian": "Pekerja",
       "jenis": "tenaga",
       "satuan": "OH",
-      "harga": 0,
+      "harga": 135000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP; harga dari pengguna/HSD)"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
     },
     {
       "kode": "L.06",
-      "uraian": "L.06",
+      "uraian": "Kepala operator",
       "jenis": "tenaga",
       "satuan": "OH",
-      "harga": 0,
+      "harga": 190000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP; harga dari pengguna/HSD)"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
     },
     {
       "kode": "L.05",
-      "uraian": "L.05",
+      "uraian": "Operator",
       "jenis": "tenaga",
       "satuan": "OH",
-      "harga": 0,
+      "harga": 170000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP; harga dari pengguna/HSD)"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
     },
     {
       "kode": "L.12c",
-      "uraian": "L.12c",
+      "uraian": "Tenaga L.12c (peran belum teridentifikasi)",
       "jenis": "tenaga",
       "satuan": "OH",
-      "harga": 0,
+      "harga": 150000,
       "wilayah": "Indonesia",
       "tanggalBerlaku": "2026-11-27",
-      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP; harga dari pengguna/HSD)"
+      "sumber": "SE 47/SE/Dk/2026 Lampiran VI (koefisien AHSP); upah asumsi nasional 2026 — belum diverifikasi"
+    },
+    {
+      "kode": "B.SMN",
+      "uraian": "Semen portland 50 kg",
+      "jenis": "bahan",
+      "satuan": "sak",
+      "harga": 78000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.PSR",
+      "uraian": "Pasir pasang/urug",
+      "jenis": "bahan",
+      "satuan": "m³",
+      "harga": 320000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.KRK",
+      "uraian": "Split/kerikil beton",
+      "jenis": "bahan",
+      "satuan": "m³",
+      "harga": 380000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.BTK",
+      "uraian": "Batu belah",
+      "jenis": "bahan",
+      "satuan": "m³",
+      "harga": 300000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.BSI",
+      "uraian": "Besi beton (polos & ulir) + bendrat",
+      "jenis": "bahan",
+      "satuan": "kg",
+      "harga": 16000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.WMS",
+      "uraian": "Wiremesh M12 lembaran",
+      "jenis": "bahan",
+      "satuan": "kg",
+      "harga": 17500,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.BRG",
+      "uraian": "Bata ringan AAC",
+      "jenis": "bahan",
+      "satuan": "m³",
+      "harga": 780000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.MRT",
+      "uraian": "Mortar instan (perekat/plester/aci)",
+      "jenis": "bahan",
+      "satuan": "kg",
+      "harga": 3200,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.BTR",
+      "uraian": "Bata merah",
+      "jenis": "bahan",
+      "satuan": "ribu",
+      "harga": 950000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.KRM",
+      "uraian": "Keramik lantai 30×30 cm",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 95000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.KRD",
+      "uraian": "Keramik dinding area basah",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 105000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.PVG",
+      "uraian": "Paving block tebal 6 cm",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 115000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.WPF",
+      "uraian": "Pelapis kedap air (waterproofing)",
+      "jenis": "bahan",
+      "satuan": "kg",
+      "harga": 42000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.BJR",
+      "uraian": "Rangka atap baja ringan",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 135000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.GTG",
+      "uraian": "Penutup atap metal pasir",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 95000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.LSP",
+      "uraian": "Lisplang & talang",
+      "jenis": "bahan",
+      "satuan": "m",
+      "harga": 70000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.GPS",
+      "uraian": "Papan gipsum + rangka hollow galvanis",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 105000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.CAT",
+      "uraian": "Cat tembok (cat dasar + cat finish)",
+      "jenis": "bahan",
+      "satuan": "kg",
+      "harga": 32000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.PTU",
+      "uraian": "Set pintu panel kayu lengkap (kusen, daun, kunci, engsel)",
+      "jenis": "bahan",
+      "satuan": "buah",
+      "harga": 1650000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.JDL",
+      "uraian": "Set jendela kaca uPVC 1 daun 0,79×1,30 m (kusen, kaca, kunci)",
+      "jenis": "bahan",
+      "satuan": "buah",
+      "harga": 950000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.SNT",
+      "uraian": "Set sanitair kamar mandi (kloset, shower set, wastafel)",
+      "jenis": "bahan",
+      "satuan": "set",
+      "harga": 3400000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.SPT",
+      "uraian": "Septic tank fabrikasi + sumur resapan",
+      "jenis": "bahan",
+      "satuan": "unit",
+      "harga": 3600000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.PIP",
+      "uraian": "Pipa air bersih/buangan & fitting per titik",
+      "jenis": "bahan",
+      "satuan": "titik",
+      "harga": 185000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.KBL",
+      "uraian": "Kabel, saklar, stop kontak & fitting per titik",
+      "jenis": "bahan",
+      "satuan": "titik",
+      "harga": 195000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.KRN",
+      "uraian": "Kran air ½\" + fitting",
+      "jenis": "bahan",
+      "satuan": "buah",
+      "harga": 95000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.PNL",
+      "uraian": "Panel listrik + MCB",
+      "jenis": "bahan",
+      "satuan": "unit",
+      "harga": 1650000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.GRD",
+      "uraian": "Set pembumian (batang grounding, kabel, klem)",
+      "jenis": "bahan",
+      "satuan": "unit",
+      "harga": 385000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.PTK",
+      "uraian": "Patok & papan ukur",
+      "jenis": "bahan",
+      "satuan": "m",
+      "harga": 20000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.PPN",
+      "uraian": "Papan nama pekerjaan (aluminium + tiang)",
+      "jenis": "bahan",
+      "satuan": "buah",
+      "harga": 250000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.KNP",
+      "uraian": "Kanopi baja ringan + penutup atap",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 450000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.BLK",
+      "uraian": "Plat & railing balkon",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 720000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.SKN",
+      "uraian": "Secondary skin (roster/kisi)",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 420000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.KLD",
+      "uraian": "Kolom dekoratif",
+      "jenis": "bahan",
+      "satuan": "unit",
+      "harga": 1350000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.PGR",
+      "uraian": "Pagar besi + pondasi",
+      "jenis": "bahan",
+      "satuan": "m",
+      "harga": 820000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.AKS",
+      "uraian": "Dinding aksen (bata ekspos/batu alam)",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 300000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.PLT",
+      "uraian": "Planter box beton",
+      "jenis": "bahan",
+      "satuan": "unit",
+      "harga": 450000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.CPT",
+      "uraian": "Perkerasan & rangka carport",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 330000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.TGD",
+      "uraian": "Tangga & bordes depan",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 560000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.LVR",
+      "uraian": "Roster / louvre terpasang",
+      "jenis": "bahan",
+      "satuan": "m²",
+      "harga": 350000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "B.KTS",
+      "uraian": "Kitchen set (lemari bawah & atas)",
+      "jenis": "bahan",
+      "satuan": "m",
+      "harga": 2500000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "A.VIB",
+      "uraian": "Sewa vibrator beton",
+      "jenis": "alat",
+      "satuan": "hari",
+      "harga": 60000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
+    },
+    {
+      "kode": "A.SCF",
+      "uraian": "Sewa perancah (scaffolding)",
+      "jenis": "alat",
+      "satuan": "set·hari",
+      "harga": 30000,
+      "wilayah": "Indonesia",
+      "tanggalBerlaku": "2026-11-27",
+      "sumber": "Harga asumsi nasional 2026 (modul RAB Arena) — belum diverifikasi; ganti dengan HSD daerah"
     }
   ],
   "analisis": [
@@ -136,6 +556,10 @@
         {
           "komponenId": "L.01",
           "koefisien": 2
+        },
+        {
+          "komponenId": "B.PPN",
+          "koefisien": 1
         }
       ],
       "sumber": {
@@ -158,6 +582,11 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.5
+        },
+        {
+          "komponenId": "B.PSR",
+          "koefisien": 1.2,
+          "waste": 0.05
         }
       ],
       "sumber": {
@@ -400,6 +829,11 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.0025
+        },
+        {
+          "komponenId": "B.BSI",
+          "koefisien": 1.04,
+          "waste": 0.03
         }
       ],
       "sumber": {
@@ -524,6 +958,11 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.002
+        },
+        {
+          "komponenId": "B.WMS",
+          "koefisien": 1.02,
+          "waste": 0.03
         }
       ],
       "sumber": {
@@ -576,6 +1015,25 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.2
+        },
+        {
+          "komponenId": "B.SMN",
+          "koefisien": 7,
+          "waste": 0.02
+        },
+        {
+          "komponenId": "B.PSR",
+          "koefisien": 0.45,
+          "waste": 0.05
+        },
+        {
+          "komponenId": "B.KRK",
+          "koefisien": 0.75,
+          "waste": 0.03
+        },
+        {
+          "komponenId": "A.VIB",
+          "koefisien": 0.1
         }
       ],
       "sumber": {
@@ -684,6 +1142,21 @@
         {
           "komponenId": "L.01",
           "koefisien": 1
+        },
+        {
+          "komponenId": "B.BTK",
+          "koefisien": 1.2,
+          "waste": 0.03
+        },
+        {
+          "komponenId": "B.SMN",
+          "koefisien": 3.3,
+          "waste": 0.03
+        },
+        {
+          "komponenId": "B.PSR",
+          "koefisien": 0.55,
+          "waste": 0.05
         }
       ],
       "sumber": {
@@ -2132,6 +2605,11 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.2
+        },
+        {
+          "komponenId": "B.CAT",
+          "koefisien": 0.3,
+          "waste": 0.05
         }
       ],
       "sumber": {
@@ -2162,6 +2640,11 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.06
+        },
+        {
+          "komponenId": "B.CAT",
+          "koefisien": 0.28,
+          "waste": 0.05
         }
       ],
       "sumber": {
@@ -2222,6 +2705,20 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.1379
+        },
+        {
+          "komponenId": "B.KRM",
+          "koefisien": 1.05,
+          "waste": 0.06
+        },
+        {
+          "komponenId": "B.SMN",
+          "koefisien": 0.2
+        },
+        {
+          "komponenId": "B.PSR",
+          "koefisien": 0.03,
+          "waste": 0.05
         }
       ],
       "sumber": {
@@ -2312,6 +2809,10 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.8
+        },
+        {
+          "komponenId": "B.PTU",
+          "koefisien": 1
         }
       ],
       "sumber": {
@@ -2462,6 +2963,10 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.2857
+        },
+        {
+          "komponenId": "B.JDL",
+          "koefisien": 1
         }
       ],
       "sumber": {
@@ -3342,6 +3847,24 @@
         {
           "komponenId": "L.01",
           "koefisien": 3.5
+        },
+        {
+          "komponenId": "B.BTR",
+          "koefisien": 0.15
+        },
+        {
+          "komponenId": "B.SMN",
+          "koefisien": 2
+        },
+        {
+          "komponenId": "B.PSR",
+          "koefisien": 0.1,
+          "waste": 0.05
+        },
+        {
+          "komponenId": "B.WPF",
+          "koefisien": 1,
+          "waste": 0.05
         }
       ],
       "sumber": {
@@ -3432,6 +3955,10 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.01
+        },
+        {
+          "komponenId": "B.KRN",
+          "koefisien": 1
         }
       ],
       "sumber": {
@@ -4602,6 +5129,10 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.205
+        },
+        {
+          "komponenId": "B.KBL",
+          "koefisien": 1
         }
       ],
       "sumber": {
@@ -4628,6 +5159,10 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.845
+        },
+        {
+          "komponenId": "B.GRD",
+          "koefisien": 1
         }
       ],
       "sumber": {
@@ -4818,6 +5353,10 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.064
+        },
+        {
+          "komponenId": "B.KBL",
+          "koefisien": 1
         }
       ],
       "sumber": {
@@ -9810,6 +10349,20 @@
         {
           "komponenId": "L.01",
           "koefisien": 0.1
+        },
+        {
+          "komponenId": "B.PVG",
+          "koefisien": 1.05,
+          "waste": 0.05
+        },
+        {
+          "komponenId": "B.SMN",
+          "koefisien": 0.15
+        },
+        {
+          "komponenId": "B.PSR",
+          "koefisien": 0.06,
+          "waste": 0.05
         }
       ],
       "sumber": {
@@ -11554,7 +12107,1363 @@
         "halaman": null
       },
       "keyakinan": "belum"
+    },
+    {
+      "id": "A.PSP.BERSIH",
+      "pekerjaanId": "P.PSP.BERSIH",
+      "uraian": "Pembersihan lahan & perataan",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.005
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.05
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.PSP.UKUR",
+      "pekerjaanId": "P.PSP.UKUR",
+      "uraian": "Pengukuran & papan ukur",
+      "satuan": "m",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.01
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.1
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.1
+        },
+        {
+          "komponenId": "B.PTK",
+          "koefisien": 1.1
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TNH.GALI",
+      "pekerjaanId": "P.TNH.GALI",
+      "uraian": "Galian tanah pondasi",
+      "satuan": "m³",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.025
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.75
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.DND.PSG",
+      "pekerjaanId": "P.DND.PSG",
+      "uraian": "Pasangan dinding bata ringan dengan mortar instan",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.015
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.1
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.3
+        },
+        {
+          "komponenId": "B.BRG",
+          "koefisien": 0.077,
+          "waste": 0.05
+        },
+        {
+          "komponenId": "B.MRT",
+          "koefisien": 8.5,
+          "waste": 0.05
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.DND.PLS",
+      "pekerjaanId": "P.DND.PLS",
+      "uraian": "Plesteran dinding (satu sisi)",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.01
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.09
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.18
+        },
+        {
+          "komponenId": "B.MRT",
+          "koefisien": 10,
+          "waste": 0.05
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.DND.ACI",
+      "pekerjaanId": "P.DND.ACI",
+      "uraian": "Acian dinding (satu sisi)",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.008
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.08
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.15
+        },
+        {
+          "komponenId": "B.MRT",
+          "koefisien": 2.5,
+          "waste": 0.05
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.DND.WPF",
+      "pekerjaanId": "P.DND.WPF",
+      "uraian": "Pelapis kedap air area basah",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.005
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.05
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.1
+        },
+        {
+          "komponenId": "B.WPF",
+          "koefisien": 1.6,
+          "waste": 0.05
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.DND.KRD",
+      "pekerjaanId": "P.DND.KRD",
+      "uraian": "Keramik dinding area basah",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.01
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.3
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.45
+        },
+        {
+          "komponenId": "B.KRD",
+          "koefisien": 1,
+          "waste": 0.08
+        },
+        {
+          "komponenId": "B.SMN",
+          "koefisien": 0.25
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.ATP.RANGKA",
+      "pekerjaanId": "P.ATP.RANGKA",
+      "uraian": "Rangka atap baja ringan",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.006
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.12
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.06
+        },
+        {
+          "komponenId": "B.BJR",
+          "koefisien": 1,
+          "waste": 0.03
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.ATP.PENUTUP",
+      "pekerjaanId": "P.ATP.PENUTUP",
+      "uraian": "Penutup atap metal pasir",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.004
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.08
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.04
+        },
+        {
+          "komponenId": "B.GTG",
+          "koefisien": 1,
+          "waste": 0.08
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.ATP.LSP",
+      "pekerjaanId": "P.ATP.LSP",
+      "uraian": "Lisplang & talang",
+      "satuan": "m",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.005
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.1
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.05
+        },
+        {
+          "komponenId": "B.LSP",
+          "koefisien": 1,
+          "waste": 0.05
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.PLF.GPS",
+      "pekerjaanId": "P.PLF.GPS",
+      "uraian": "Plafon gipsum + rangka hollow",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.01
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.2
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.1
+        },
+        {
+          "komponenId": "B.GPS",
+          "koefisien": 1,
+          "waste": 0.05
+        },
+        {
+          "komponenId": "A.SCF",
+          "koefisien": 0.05
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.SNT.SET",
+      "pekerjaanId": "P.SNT.SET",
+      "uraian": "Set sanitair kamar mandi (kloset, shower, wastafel)",
+      "satuan": "set",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.1
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 2
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 1
+        },
+        {
+          "komponenId": "B.SNT",
+          "koefisien": 1
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.SNT.SPT",
+      "pekerjaanId": "P.SNT.SPT",
+      "uraian": "Septic tank & sumur resapan",
+      "satuan": "unit",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.15
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 1
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 3
+        },
+        {
+          "komponenId": "B.SPT",
+          "koefisien": 1
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.SNT.AIR",
+      "pekerjaanId": "P.SNT.AIR",
+      "uraian": "Titik air bersih & buangan",
+      "satuan": "titik",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.0125
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.5
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.25
+        },
+        {
+          "komponenId": "B.PIP",
+          "koefisien": 1
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.LST.PANEL",
+      "pekerjaanId": "P.LST.PANEL",
+      "uraian": "Panel listrik & MCB",
+      "satuan": "unit",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.05
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 1
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.5
+        },
+        {
+          "komponenId": "B.PNL",
+          "koefisien": 1
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.KTC.SET",
+      "pekerjaanId": "P.KTC.SET",
+      "uraian": "Kitchen set bawah & atas",
+      "satuan": "m",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.04
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.8
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.4
+        },
+        {
+          "komponenId": "B.KTS",
+          "koefisien": 1
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.KANOPI",
+      "pekerjaanId": "P.TMP.KANOPI",
+      "uraian": "Kanopi baja ringan + penutup atap",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.0075
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.3
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.15
+        },
+        {
+          "komponenId": "B.KNP",
+          "koefisien": 1,
+          "waste": 0.04
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.BALKON",
+      "pekerjaanId": "P.TMP.BALKON",
+      "uraian": "Balkon + railing",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.015
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.5
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.3
+        },
+        {
+          "komponenId": "B.BLK",
+          "koefisien": 1,
+          "waste": 0.05
+        },
+        {
+          "komponenId": "B.SMN",
+          "koefisien": 1.4
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.SKIN",
+      "pekerjaanId": "P.TMP.SKIN",
+      "uraian": "Secondary skin (roster/kisi)",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.007
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.28
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.14
+        },
+        {
+          "komponenId": "B.SKN",
+          "koefisien": 1,
+          "waste": 0.06
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.KOLOM",
+      "pekerjaanId": "P.TMP.KOLOM",
+      "uraian": "Kolom dekoratif",
+      "satuan": "unit",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.06
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 1.2
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.6
+        },
+        {
+          "komponenId": "B.KLD",
+          "koefisien": 1
+        },
+        {
+          "komponenId": "B.SMN",
+          "koefisien": 1.5
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.PAGAR",
+      "pekerjaanId": "P.TMP.PAGAR",
+      "uraian": "Pagar besi + pondasi",
+      "satuan": "m",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.01
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.4
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.2
+        },
+        {
+          "komponenId": "B.PGR",
+          "koefisien": 1,
+          "waste": 0.03
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.AKSEN",
+      "pekerjaanId": "P.TMP.AKSEN",
+      "uraian": "Dinding aksen (bata ekspos/batu)",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.009
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.35
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.18
+        },
+        {
+          "komponenId": "B.AKS",
+          "koefisien": 1,
+          "waste": 0.07
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.PLANTER",
+      "pekerjaanId": "P.TMP.PLANTER",
+      "uraian": "Planter box beton",
+      "satuan": "unit",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.0125
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.5
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.25
+        },
+        {
+          "komponenId": "B.PLT",
+          "koefisien": 1
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.CARPORT",
+      "pekerjaanId": "P.TMP.CARPORT",
+      "uraian": "Perkerasan & rangka carport",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.0055
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.22
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.11
+        },
+        {
+          "komponenId": "B.CPT",
+          "koefisien": 1,
+          "waste": 0.05
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.TANGGA",
+      "pekerjaanId": "P.TMP.TANGGA",
+      "uraian": "Tangga & bordes depan",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.015
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.6
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.3
+        },
+        {
+          "komponenId": "B.TGD",
+          "koefisien": 1,
+          "waste": 0.05
+        },
+        {
+          "komponenId": "B.SMN",
+          "koefisien": 1.2
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
+    },
+    {
+      "id": "A.TMP.LOUVRE",
+      "pekerjaanId": "P.TMP.LOUVRE",
+      "uraian": "Roster / louvre terpasang",
+      "satuan": "m²",
+      "komponen": [
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.006
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.25
+        },
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.12
+        },
+        {
+          "komponenId": "B.LVR",
+          "koefisien": 1,
+          "waste": 0.06
+        }
+      ],
+      "sumber": {
+        "regulasi": "SE 47/SE/Dk/2026 — komposit modul (tidak ada padanan di Lampiran VI yang terbaca)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum"
     }
   ],
-  "workItems": []
+  "workItems": [
+    {
+      "id": "persiapan.bersih",
+      "paket": "persiapan",
+      "uraian": "Pembersihan lahan & perataan",
+      "satuan": "m²",
+      "rumus": "luas_tanah",
+      "analisisId": "A.PSP.BERSIH",
+      "kelasSumber": "turunan",
+      "slots": [
+        "landArea"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "umum"
+    },
+    {
+      "id": "persiapan.papan_nama",
+      "paket": "persiapan",
+      "uraian": "Papan nama pekerjaan",
+      "satuan": "buah",
+      "rumus": "1",
+      "analisisId": "1.1.2.2",
+      "kelasSumber": "terukur",
+      "slots": [],
+      "cvVolume": 0.05,
+      "relasi": "umum"
+    },
+    {
+      "id": "persiapan.ukur",
+      "paket": "persiapan",
+      "uraian": "Pengukuran & papan ukur",
+      "satuan": "m",
+      "rumus": "keliling_dasar + 4",
+      "analisisId": "A.PSP.UKUR",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area"
+      ],
+      "cvVolume": 0.1,
+      "relasi": "umum"
+    },
+    {
+      "id": "tanah.galian",
+      "paket": "tanah_pondasi",
+      "uraian": "Galian tanah pondasi",
+      "satuan": "m³",
+      "rumus": "panjang_pondasi * 0.6 * dalam_galian",
+      "analisisId": "A.TNH.GALI",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area",
+        "foundation"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "struktur"
+    },
+    {
+      "id": "tanah.urug",
+      "paket": "tanah_pondasi",
+      "uraian": "Urugan kembali tanah bawah lantai",
+      "satuan": "m³",
+      "rumus": "luas_dasar * 0.15",
+      "analisisId": "1.3.1.1",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "lantai"
+    },
+    {
+      "id": "tanah.urug_pasir",
+      "paket": "tanah_pondasi",
+      "uraian": "Urugan pasir bawah lantai",
+      "satuan": "m³",
+      "rumus": "luas_dasar * 0.1",
+      "analisisId": "1.3.1.2",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "lantai"
+    },
+    {
+      "id": "pondasi.batu",
+      "paket": "tanah_pondasi",
+      "uraian": "Pondasi batu belah mortar",
+      "satuan": "m³",
+      "rumus": "panjang_pondasi * penampang_pondasi",
+      "analisisId": "2.2.2.1.4",
+      "kelasSumber": "estimasi_struktur",
+      "slots": [
+        "area",
+        "foundation",
+        "floors"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "struktur"
+    },
+    {
+      "id": "struktur.tulangan",
+      "paket": "struktur",
+      "uraian": "Penulangan sloof, balok & kolom",
+      "satuan": "kg",
+      "rumus": "panjang_pondasi * 7.5 + (keliling_luar + panjang_dinding_dalam) * 8 + jumlah_kolom * tinggi_total * 6",
+      "analisisId": "2.2.1.1.4",
+      "kelasSumber": "estimasi_struktur",
+      "slots": [
+        "area",
+        "floors"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "struktur"
+    },
+    {
+      "id": "struktur.beton",
+      "paket": "struktur",
+      "uraian": "Pengecoran beton sloof, balok & kolom",
+      "satuan": "m³",
+      "rumus": "panjang_pondasi * 0.035 + (keliling_luar + panjang_dinding_dalam) * 0.03 + jumlah_kolom * tinggi_total * 0.025",
+      "analisisId": "2.2.1.8.2",
+      "kelasSumber": "estimasi_struktur",
+      "slots": [
+        "area",
+        "floors"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "struktur"
+    },
+    {
+      "id": "struktur.plat_tulangan",
+      "paket": "struktur",
+      "uraian": "Wiremesh plat lantai beton",
+      "satuan": "kg",
+      "rumus": "luas_lantai_atas * 8",
+      "analisisId": "2.2.1.1.10",
+      "kelasSumber": "estimasi_struktur",
+      "slots": [
+        "floors"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "struktur",
+      "syaratAktif": "lantai - 1"
+    },
+    {
+      "id": "struktur.plat_beton",
+      "paket": "struktur",
+      "uraian": "Pengecoran plat lantai beton",
+      "satuan": "m³",
+      "rumus": "luas_lantai_atas * 0.12",
+      "analisisId": "2.2.1.8.2",
+      "kelasSumber": "estimasi_struktur",
+      "slots": [
+        "floors"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "struktur",
+      "syaratAktif": "lantai - 1"
+    },
+    {
+      "id": "dinding.pasangan",
+      "paket": "dinding",
+      "uraian": "Pasangan dinding bata ringan",
+      "satuan": "m²",
+      "rumus": "luas_dinding_bersih",
+      "analisisId": "A.DND.PSG",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area",
+        "bedrooms",
+        "openings"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "dinding"
+    },
+    {
+      "id": "dinding.plester",
+      "paket": "dinding",
+      "uraian": "Plesteran dua sisi",
+      "satuan": "m²",
+      "rumus": "luas_dinding_bersih * 2",
+      "analisisId": "A.DND.PLS",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area",
+        "bedrooms",
+        "openings"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "dinding"
+    },
+    {
+      "id": "dinding.acian",
+      "paket": "dinding",
+      "uraian": "Acian dua sisi",
+      "satuan": "m²",
+      "rumus": "luas_dinding_bersih * 2",
+      "analisisId": "A.DND.ACI",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area",
+        "bedrooms",
+        "openings"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "dinding"
+    },
+    {
+      "id": "dinding.waterproof",
+      "paket": "dinding",
+      "uraian": "Pelapis kedap air area basah",
+      "satuan": "m²",
+      "rumus": "luas_basah + keliling_basah * 1.8",
+      "analisisId": "A.DND.WPF",
+      "kelasSumber": "terukur",
+      "slots": [
+        "bathrooms"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "basah"
+    },
+    {
+      "id": "dinding.keramik_basah",
+      "paket": "dinding",
+      "uraian": "Keramik dinding area basah",
+      "satuan": "m²",
+      "rumus": "keliling_basah * 1.8",
+      "analisisId": "A.DND.KRD",
+      "kelasSumber": "terukur",
+      "slots": [
+        "bathrooms"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "basah"
+    },
+    {
+      "id": "lantai.keramik",
+      "paket": "lantai",
+      "uraian": "Keramik lantai 30×30",
+      "satuan": "m²",
+      "rumus": "luas_lantai",
+      "analisisId": "3.9.8.7",
+      "kelasSumber": "terukur",
+      "slots": [
+        "area"
+      ],
+      "cvVolume": 0.12,
+      "relasi": "lantai",
+      "finishingSensitive": true
+    },
+    {
+      "id": "lantai.paving",
+      "paket": "lantai",
+      "uraian": "Paving block teras & carport",
+      "satuan": "m²",
+      "rumus": "luas_luar",
+      "analisisId": "7.1.1.1",
+      "kelasSumber": "terukur",
+      "slots": [
+        "landArea"
+      ],
+      "cvVolume": 0.25,
+      "relasi": "umum",
+      "syaratAktif": "luas_luar"
+    },
+    {
+      "id": "kusen.pintu",
+      "paket": "kusen",
+      "uraian": "Pintu panel kayu lengkap",
+      "satuan": "buah",
+      "rumus": "jumlah_pintu",
+      "analisisId": "3.11.1.14",
+      "kelasSumber": "terukur",
+      "slots": [
+        "openings"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "bukaan"
+    },
+    {
+      "id": "kusen.jendela",
+      "paket": "kusen",
+      "uraian": "Jendela kaca uPVC 1 daun",
+      "satuan": "buah",
+      "rumus": "jumlah_jendela",
+      "analisisId": "3.11.2.4",
+      "kelasSumber": "terukur",
+      "slots": [
+        "openings"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "bukaan"
+    },
+    {
+      "id": "atap.rangka",
+      "paket": "atap",
+      "uraian": "Rangka atap baja ringan",
+      "satuan": "m²",
+      "rumus": "luas_atap",
+      "analisisId": "A.ATP.RANGKA",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area",
+        "roof"
+      ],
+      "cvVolume": 0.12,
+      "relasi": "atap"
+    },
+    {
+      "id": "atap.penutup",
+      "paket": "atap",
+      "uraian": "Penutup atap",
+      "satuan": "m²",
+      "rumus": "luas_atap",
+      "analisisId": "A.ATP.PENUTUP",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area",
+        "roof"
+      ],
+      "cvVolume": 0.12,
+      "relasi": "atap"
+    },
+    {
+      "id": "atap.lisplang",
+      "paket": "atap",
+      "uraian": "Lisplang & talang",
+      "satuan": "m",
+      "rumus": "keliling_atap",
+      "analisisId": "A.ATP.LSP",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area",
+        "roof"
+      ],
+      "cvVolume": 0.1,
+      "relasi": "atap"
+    },
+    {
+      "id": "plafon.gipsum",
+      "paket": "plafon",
+      "uraian": "Plafon gipsum",
+      "satuan": "m²",
+      "rumus": "luas_lantai",
+      "analisisId": "A.PLF.GPS",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area"
+      ],
+      "cvVolume": 0.12,
+      "relasi": "plafon"
+    },
+    {
+      "id": "cat.dinding",
+      "paket": "cat",
+      "uraian": "Pengecatan dinding (dalam & luar)",
+      "satuan": "m²",
+      "rumus": "luas_dinding_bersih * 2",
+      "analisisId": "3.8.11.2",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area",
+        "openings"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "dinding",
+      "finishingSensitive": true
+    },
+    {
+      "id": "cat.plafon",
+      "paket": "cat",
+      "uraian": "Pengecatan plafon",
+      "satuan": "m²",
+      "rumus": "luas_lantai",
+      "analisisId": "3.8.20.1",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area"
+      ],
+      "cvVolume": 0.12,
+      "relasi": "plafon",
+      "finishingSensitive": true
+    },
+    {
+      "id": "sanitair.set",
+      "paket": "sanitair",
+      "uraian": "Set sanitair kamar mandi",
+      "satuan": "set",
+      "rumus": "jumlah_km",
+      "analisisId": "A.SNT.SET",
+      "kelasSumber": "terukur",
+      "slots": [
+        "bathrooms"
+      ],
+      "cvVolume": 0.1,
+      "relasi": "basah",
+      "finishingSensitive": true
+    },
+    {
+      "id": "sanitair.bak_mandi",
+      "paket": "sanitair",
+      "uraian": "Bak mandi pasangan bata",
+      "satuan": "buah",
+      "rumus": "jumlah_km",
+      "analisisId": "3.18.5.2",
+      "kelasSumber": "terukur",
+      "slots": [
+        "bathrooms"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "basah"
+    },
+    {
+      "id": "sanitair.kran",
+      "paket": "sanitair",
+      "uraian": "Kran air ½\"",
+      "satuan": "buah",
+      "rumus": "jumlah_km",
+      "analisisId": "3.18.6.2.1",
+      "kelasSumber": "terukur",
+      "slots": [
+        "bathrooms"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "mep"
+    },
+    {
+      "id": "sanitair.septictank",
+      "paket": "sanitair",
+      "uraian": "Septic tank & resapan",
+      "satuan": "unit",
+      "rumus": "1",
+      "analisisId": "A.SNT.SPT",
+      "kelasSumber": "terukur",
+      "slots": [],
+      "cvVolume": 0.05,
+      "relasi": "basah"
+    },
+    {
+      "id": "sanitair.air",
+      "paket": "sanitair",
+      "uraian": "Titik air bersih & buangan",
+      "satuan": "titik",
+      "rumus": "jumlah_titik_air",
+      "analisisId": "A.SNT.AIR",
+      "kelasSumber": "terukur",
+      "slots": [
+        "water"
+      ],
+      "cvVolume": 0.25,
+      "relasi": "mep"
+    },
+    {
+      "id": "listrik.lampu",
+      "paket": "listrik_air",
+      "uraian": "Titik instalasi lampu",
+      "satuan": "titik",
+      "rumus": "ceil(jumlah_titik_listrik * 0.6)",
+      "analisisId": "5.3.1.1",
+      "kelasSumber": "terukur",
+      "slots": [
+        "electrical"
+      ],
+      "cvVolume": 0.25,
+      "relasi": "mep"
+    },
+    {
+      "id": "listrik.stop_kontak",
+      "paket": "listrik_air",
+      "uraian": "Titik instalasi stop kontak",
+      "satuan": "titik",
+      "rumus": "floor(jumlah_titik_listrik * 0.4)",
+      "analisisId": "5.1.5.13",
+      "kelasSumber": "terukur",
+      "slots": [
+        "electrical"
+      ],
+      "cvVolume": 0.25,
+      "relasi": "mep"
+    },
+    {
+      "id": "listrik.panel",
+      "paket": "listrik_air",
+      "uraian": "Panel listrik & MCB",
+      "satuan": "unit",
+      "rumus": "1",
+      "analisisId": "A.LST.PANEL",
+      "kelasSumber": "terukur",
+      "slots": [],
+      "cvVolume": 0.05,
+      "relasi": "mep"
+    },
+    {
+      "id": "listrik.pembumian",
+      "paket": "listrik_air",
+      "uraian": "Pembumian sistem elektrikal",
+      "satuan": "set",
+      "rumus": "1",
+      "analisisId": "5.1.8.2",
+      "kelasSumber": "terukur",
+      "slots": [],
+      "cvVolume": 0.05,
+      "relasi": "mep"
+    },
+    {
+      "id": "kitchen.set",
+      "paket": "kitchen",
+      "uraian": "Kitchen set bawah & atas",
+      "satuan": "m",
+      "rumus": "min(6, max(2, keliling_basah * 0.6))",
+      "analisisId": "A.KTC.SET",
+      "kelasSumber": "terukur",
+      "slots": [
+        "bathrooms"
+      ],
+      "cvVolume": 0.2,
+      "relasi": "umum",
+      "finishingSensitive": true
+    }
+  ]
 }
