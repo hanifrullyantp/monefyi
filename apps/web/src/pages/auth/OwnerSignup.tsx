@@ -185,15 +185,15 @@ export function OwnerSignupPage() {
   const canProceed = step === 1 ? step1Ready : step === 2 ? step2Ready : true;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#F4F7F5] blueprint-grid flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <Link to="/signup" className="text-slate-200 hover:text-white text-sm mb-8 inline-flex items-center gap-1 transition-colors">
+        <Link to="/signup" className="text-[#5B6B7A] hover:text-[#162B23] font-semibold text-sm mb-6 inline-flex items-center gap-1 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Kembali
         </Link>
-        <div className="bg-white rounded-3xl p-8 shadow-2xl">
+        <div className="bg-white rounded-[20px] border border-[#E5EAE8] p-7 sm:p-8 soft-shadow">
           <div className="flex gap-1 mb-6">
             {[1, 2, 3].map(s => (
-              <div key={s} className={`h-1.5 flex-1 rounded-full ${s <= Math.min(step, 3) ? 'bg-emerald-600' : 'bg-slate-200'}`} />
+              <div key={s} className={`h-1.5 flex-1 rounded-full ${s <= Math.min(step, 3) ? 'bg-[#157F5F]' : 'bg-[#E5EAE8]'}`} />
             ))}
           </div>
 
@@ -318,16 +318,16 @@ export function OwnerSignupPage() {
                 {resendLoading ? 'Mengirim...' : 'Kirim ulang email verifikasi'}
               </button>
               {resendMsg && <p className="text-sm text-emerald-700">{resendMsg}</p>}
-              <Link to="/login" className="inline-block py-2 px-4 bg-emerald-600 text-white rounded-xl text-sm font-bold">Ke halaman masuk</Link>
+              <Link to="/login" className="inline-block py-2 px-4 bg-[#157F5F] hover:bg-[#11694F] text-white rounded-xl text-sm font-bold">Ke halaman masuk</Link>
             </div>
           )}
 
-          {error && <p className="text-sm text-rose-600 mt-4">{error}</p>}
+          {error && <p className="text-sm text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3 py-2 mt-4">{error}</p>}
 
           {step < 4 && (
             <div className="flex gap-3 mt-8">
               {step > 1 && (
-                <button type="button" aria-label="Langkah sebelumnya" onClick={() => { setError(''); setStep((step - 1) as Step); }} className="px-4 py-3 border border-slate-200 rounded-xl">
+                <button type="button" aria-label="Langkah sebelumnya" onClick={() => { setError(''); setStep((step - 1) as Step); }} className="min-h-[44px] px-4 py-3 border border-[#E5EAE8] rounded-xl hover:bg-[#FAFCFB]">
                   <ArrowLeft className="w-4 h-4" />
                 </button>
               )}
@@ -336,12 +336,12 @@ export function OwnerSignupPage() {
                   type="button"
                   onClick={handleNext}
                   disabled={!canProceed}
-                  className="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[44px] py-3 bg-[#157F5F] hover:bg-[#11694F] text-white font-bold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Lanjut <ArrowRight className="w-4 h-4 inline ml-1" />
                 </button>
               ) : (
-                <button type="button" onClick={handleSignup} disabled={loading} className="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl disabled:opacity-60">
+                <button type="button" onClick={handleSignup} disabled={loading} className="flex-1 min-h-[44px] py-3 bg-[#157F5F] hover:bg-[#11694F] text-white font-bold rounded-xl disabled:opacity-60 transition-colors">
                   {loading ? 'Membuat...' : 'Buat Perusahaan'}
                 </button>
               )}

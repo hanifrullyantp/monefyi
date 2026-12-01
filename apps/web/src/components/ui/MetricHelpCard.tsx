@@ -26,17 +26,17 @@ export default function MetricHelpCard({ metric, value, ok = true }: Props) {
   }, [open]);
 
   return (
-    <div ref={ref} className="relative bg-white rounded-xl p-3 border text-center">
+    <div ref={ref} className="relative bg-white rounded-[14px] p-3 border border-[#E5EAE8] soft-shadow text-center">
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="absolute top-2 right-2 p-1 rounded-lg text-slate-600 hover:text-emerald-600 hover:bg-emerald-50"
+        className="absolute top-2 right-2 p-1 rounded-lg text-[#8A99A6] hover:text-[#157F5F] hover:bg-[#EAF7F1]"
         aria-label={`Info ${metric.label}`}
       >
         <Info className="w-3.5 h-3.5" />
       </button>
-      <div className={`text-lg font-black pr-4 ${ok ? 'text-emerald-600' : 'text-rose-600'}`}>{value}</div>
-      <div className="text-[10px] font-bold text-slate-500 uppercase">{metric.label}</div>
+      <div className={`text-lg font-extrabold tabular-nums pr-4 ${ok ? 'text-[#157F5F]' : 'text-[#B91C1C]'}`}>{value}</div>
+      <div className="text-[10px] font-extrabold text-[#71847A] uppercase tracking-[0.08em]">{metric.label}</div>
 
       {open && (
         <div className="absolute left-0 right-0 top-full mt-1 z-30 p-3 bg-slate-900 text-white text-left rounded-xl shadow-xl text-xs leading-relaxed">

@@ -271,17 +271,18 @@ export default function Dashboard({
         {/* Top greeting + Alert button */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0">
-            <div className="text-xs font-bold text-[#5B6B7A] tracking-[0.05em] uppercase">
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#71847A] tracking-[0.14em] uppercase">
+              <span className="h-[2px] w-3.5 rounded-full bg-[#68A485]" aria-hidden="true" />
               {new Date().toLocaleDateString('id-ID', {
                 weekday: 'long',
                 day: 'numeric',
                 month: 'long',
               })}
             </div>
-            <h1 className="text-[22px] font-extrabold text-[#0F172A] mt-0.5 leading-tight truncate">
+            <h1 className="text-[22px] font-extrabold tracking-[-0.03em] text-[#162B23] mt-0.5 leading-tight truncate">
               {getGreeting()}, {user?.name?.split(' ')[0] || 'User'}
             </h1>
-            <div className="text-xs text-[#5B6B7A] mt-0.5">
+            <div className="text-xs text-[#5B6B7A] mt-0.5 tabular-nums">
               Rata-rata progress {Math.round(stats.avgProgress)}%
             </div>
           </div>
@@ -291,9 +292,9 @@ export default function Dashboard({
               type="button"
               onClick={goAtRiskProjects}
               aria-label={`${stats.atRisk} alert, tampilkan proyek yang perlu perhatian`}
-              className="shrink-0 h-11 px-3.5 rounded-[14px] border border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239] font-extrabold text-xs flex items-center gap-1.5 active:scale-95 transition-transform"
+              className="shrink-0 h-11 px-3.5 rounded-full border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-transform"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#E11D48]" />
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#EF4444]" />
               <span>{stats.atRisk} alert</span>
             </button>
           )}
@@ -344,15 +345,17 @@ export default function Dashboard({
         </div>
 
         {/* Kartu Agen Hari Ini */}
-        <div className="bg-[#F5F3FF] border border-[#DDD6FE] rounded-2xl p-3.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#6D28D9] tracking-[0.06em]">
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+        <div className="bg-[#F5F3FF] border border-[#DDD6FE] rounded-[16px] p-4">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold text-[#6D28D9] tracking-[0.13em] uppercase">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#EDE9FE] text-[#6D28D9]">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
             AGEN HARI INI
           </div>
-          <div className="text-[13px] font-semibold text-[#0F172A] mt-1.5 leading-snug">
+          <div className="text-[13px] font-semibold text-[#162B23] mt-2 leading-snug">
             {getAgentBriefingLead()} antrean persetujuan dan proyek aktif.
           </div>
-          <div className="text-xs text-[#5B6B7A] mt-1">
+          <div className="text-xs text-[#4C3E68] mt-1">
             {stats.atRisk > 0
               ? `${stats.atRisk} proyek memerlukan perhatian dan konfirmasi status.`
               : 'Semua proyek berjalan sesuai rencana. Antrean persetujuan kosong.'}
@@ -468,7 +471,7 @@ export default function Dashboard({
                           e.stopPropagation();
                           handleOpenProject(proj.id);
                         }}
-                        className="flex-1 h-11 rounded-xl bg-[#059669] text-white font-bold text-xs flex items-center justify-center active:scale-95 transition-transform"
+                        className="flex-1 h-11 rounded-xl bg-[#157F5F] hover:bg-[#11694F] text-white font-bold text-xs flex items-center justify-center active:scale-95 transition-all"
                       >
                         Buka proyek
                       </button>
@@ -482,7 +485,7 @@ export default function Dashboard({
                           }
                           setTxModal({ open: true, kind: 'cost', project: proj });
                         }}
-                        className="flex-1 h-11 rounded-xl border border-[#D5DDDA] bg-white text-[#0F172A] font-semibold text-xs flex items-center justify-center active:scale-95 transition-transform"
+                        className="flex-1 h-11 rounded-xl border border-[#E5EAE8] hover:border-[#CBD7D2] bg-white text-[#0F172A] font-semibold text-xs flex items-center justify-center active:scale-95 transition-all"
                       >
                         Catat biaya
                       </button>
@@ -492,7 +495,7 @@ export default function Dashboard({
                           e.stopPropagation();
                           setLogModalProj(proj);
                         }}
-                        className="flex-1 h-11 rounded-xl border border-[#D5DDDA] bg-white text-[#0F172A] font-semibold text-xs flex items-center justify-center active:scale-95 transition-transform"
+                        className="flex-1 h-11 rounded-xl border border-[#E5EAE8] hover:border-[#CBD7D2] bg-white text-[#0F172A] font-semibold text-xs flex items-center justify-center active:scale-95 transition-all"
                       >
                         Log harian
                       </button>
@@ -523,10 +526,14 @@ export default function Dashboard({
           className="flex items-center justify-between gap-3"
         >
           <div>
-            <h1 className="text-2xl font-black text-[#0F172A]">
-              {getGreeting()}, {user?.name?.split(' ')[0]} 👋
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#71847A] tracking-[0.14em] uppercase mb-1">
+              <span className="h-[2px] w-4 rounded-full bg-[#68A485]" aria-hidden="true" />
+              FROYEK · RUANG KERJA
+            </div>
+            <h1 className="text-[26px] font-extrabold tracking-[-0.035em] text-[#162B23]">
+              {getGreeting()}, {user?.name?.split(' ')[0]}
             </h1>
-            <p className="text-sm text-[#5B6B7A] mt-0.5">
+            <p className="text-[13px] text-[#5B6B7A] mt-0.5 tabular-nums">
               {new Date().toLocaleDateString('id-ID', {
                 weekday: 'long',
                 day: 'numeric',
@@ -547,10 +554,10 @@ export default function Dashboard({
                 setProjectsListFilter('at_risk');
                 navigateToTab('projects');
               }}
-              className="flex items-center gap-2 px-4 h-11 bg-rose-50 border border-rose-200 rounded-full hover:bg-rose-100 transition-colors"
+              className="flex items-center gap-2 px-4 h-11 bg-[#FEF2F2] border border-[#FECACA] rounded-full hover:bg-[#FEE2E2] transition-colors"
             >
-              <AlertCircle className="w-4 h-4 text-rose-500" />
-              <span className="text-xs font-bold text-rose-700">{stats.atRisk} alert</span>
+              <AlertCircle className="w-4 h-4 text-[#EF4444]" />
+              <span className="text-xs font-bold text-[#B91C1C]">{stats.atRisk} alert</span>
             </button>
           )}
         </motion.div>
@@ -593,15 +600,17 @@ export default function Dashboard({
         </div>
 
         {/* Kartu Agen Hari Ini */}
-        <div className="bg-[#F5F3FF] border border-[#DDD6FE] rounded-2xl p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[#6D28D9] tracking-wider">
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
+        <div className="bg-[#F5F3FF] border border-[#DDD6FE] rounded-[16px] p-4">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold text-[#6D28D9] tracking-[0.13em] uppercase">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#EDE9FE] text-[#6D28D9]">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
             AGEN HARI INI
           </div>
-          <div className="text-sm font-bold text-[#0F172A] mt-1.5 leading-snug">
+          <div className="text-sm font-bold text-[#162B23] mt-2 leading-snug">
             {getAgentBriefingLead()} antrean persetujuan dan proyek aktif.
           </div>
-          <div className="text-xs text-[#5B6B7A] mt-1">
+          <div className="text-xs text-[#4C3E68] mt-1">
             {stats.atRisk > 0
               ? `${stats.atRisk} proyek memerlukan perhatian dan konfirmasi status.`
               : 'Semua proyek berjalan sesuai rencana. Antrean persetujuan kosong.'}
@@ -628,9 +637,9 @@ export default function Dashboard({
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <section className="bg-white rounded-2xl p-5 border border-[#E5EAE8] shadow-sm">
+          <section className="bg-white rounded-[18px] p-5 border border-[#E5EAE8] soft-shadow">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-[#0F172A] text-sm">Arus Kas 30 Hari</h2>
+              <h2 className="font-bold text-[#162B23] text-sm tracking-[-0.015em]">Arus Kas 30 Hari</h2>
               <span className="text-[11px] text-[#5B6B7A] font-medium">jt Rp</span>
             </div>
             <ResponsiveContainer width="100%" height={170}>
@@ -647,8 +656,8 @@ export default function Dashboard({
                 <Area
                   type="monotone"
                   dataKey="inflow"
-                  stroke="#059669"
-                  fill="#05966918"
+                  stroke="#157F5F"
+                  fill="#157F5F18"
                   strokeWidth={2}
                 />
                 <Area
@@ -662,12 +671,12 @@ export default function Dashboard({
             </ResponsiveContainer>
           </section>
 
-          <section className="bg-white rounded-2xl p-5 border border-[#E5EAE8] shadow-sm">
+          <section className="bg-white rounded-[18px] p-5 border border-[#E5EAE8] soft-shadow">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-[#0F172A] text-sm flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#059669]" /> Log Terbaru
+              <h2 className="font-bold text-[#162B23] text-sm tracking-[-0.015em] flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[#157F5F]" /> Log Terbaru
               </h2>
-              <span className="text-xs text-[#5B6B7A] flex items-center gap-1 font-medium">
+              <span className="text-xs text-[#5B6B7A] flex items-center gap-1 font-medium tabular-nums">
                 <Calendar className="w-3.5 h-3.5" />
                 {recentLogs.length}
               </span>
@@ -679,10 +688,10 @@ export default function Dashboard({
                 recentLogs.slice(0, 6).map((log, i) => (
                   <div
                     key={i}
-                    className="text-xs text-[#0F172A] py-2 border-b border-[#E5EAE8] last:border-0 flex justify-between gap-2"
+                    className="text-xs text-[#0F172A] py-2 border-b border-[#EEF2F0] last:border-0 flex justify-between gap-2"
                   >
                     <span className="truncate">{log.description}</span>
-                    <span className="text-[#5B6B7A] shrink-0 font-medium">{log.date}</span>
+                    <span className="text-[#5B6B7A] shrink-0 font-medium tabular-nums">{log.date}</span>
                   </div>
                 ))
               )}
@@ -691,11 +700,11 @@ export default function Dashboard({
         </div>
 
         {firstActive && (
-          <section className="bg-white rounded-2xl p-5 border border-[#E5EAE8] shadow-sm">
+          <section className="bg-white rounded-[18px] p-5 border border-[#E5EAE8] soft-shadow">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#059669]" />
-                <h2 className="font-bold text-[#0F172A] text-sm">
+                <Sparkles className="w-4 h-4 text-[#157F5F]" />
+                <h2 className="font-bold text-[#162B23] text-sm tracking-[-0.015em]">
                   Rekomendasi AI ({firstActive.name})
                 </h2>
               </div>
@@ -703,7 +712,7 @@ export default function Dashboard({
                 type="button"
                 onClick={handleLoadAiRecommendations}
                 disabled={aiLoading}
-                className="text-xs font-bold px-3.5 h-9 rounded-xl bg-emerald-50 text-[#059669] border border-emerald-200 hover:bg-emerald-100 disabled:opacity-50"
+                className="text-xs font-bold px-3.5 min-h-[38px] rounded-xl bg-[#EAF7F1] text-[#0D6B50] border border-[#A7D7C6] hover:bg-[#DCF3E9] disabled:opacity-50 transition-colors"
               >
                 {aiLoading
                   ? 'Menganalisa...'

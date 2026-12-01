@@ -854,16 +854,16 @@ export default function EstimatorListPage() {
       )}
 
       {/* Banner Panduan Penggunaan Estimator & Trik Anti-Boncos */}
-      <div className="mx-4 mt-3 mb-1 rounded-2xl bg-white border border-slate-200/90 p-3 shadow-2xs flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
+      <div className="mx-4 mt-3 mb-1 rounded-[18px] bg-white border border-[#E5EAE8] p-3.5 soft-shadow flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-[#EAF7F1] text-[#157F5F] flex items-center justify-center shrink-0 border border-[#A7D7C6]/60">
             <BookOpen className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-black text-slate-900 truncate">
+            <div className="text-xs font-extrabold text-[#162B23] truncate">
               Panduan Aplikasi Froyek Estimator Resmi
             </div>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-[11px] text-[#5B6B7A] truncate">
               Kalkulator margin, rumus waste 8%, kop surat kustom, &amp; kirim WA
             </p>
           </div>
@@ -871,10 +871,10 @@ export default function EstimatorListPage() {
         <button
           type="button"
           onClick={() => navigate('/app/estimator/guide')}
-          className="shrink-0 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-xl transition-all shadow-xs flex items-center gap-1.5"
+          className="shrink-0 text-xs font-semibold bg-[#157F5F] hover:bg-[#11694F] text-white px-3.5 min-h-[38px] rounded-xl transition-all shadow-[0_1px_2px_rgba(6,78,59,0.2)] flex items-center gap-1.5"
         >
           <span>Buka Panduan</span>
-          <ChevronRight className="w-3.5 h-3.5 text-emerald-400" />
+          <ChevronRight className="w-3.5 h-3.5 text-[#C5E3CE]" />
         </button>
       </div>
 

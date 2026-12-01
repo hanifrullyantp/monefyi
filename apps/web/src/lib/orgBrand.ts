@@ -1,8 +1,8 @@
 /** Warna identitas platform Froyek — tidak boleh di-override owner */
 export const MONEFYI_BRAND = {
-  primary: '#10b981',
-  accent: '#34d399',
-  dark: '#059669',
+  primary: '#157f5f',
+  accent: '#1c7453',
+  dark: '#064e3b',
 } as const;
 
 export const DEFAULT_ORG_BRAND = '#059669';

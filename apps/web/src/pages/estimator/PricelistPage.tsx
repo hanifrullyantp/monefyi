@@ -281,13 +281,17 @@ export default function PricelistPage({ embedded = false }: PricelistPageProps) 
             </button>
           )}
           <div className="flex-1 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900">Pricelist</h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#71847A] tracking-[0.14em] uppercase mb-1">
+              <span className="h-[2px] w-4 rounded-full bg-[#68A485]" aria-hidden="true" />
+              ESTIMATOR · KATALOG HARGA
+            </div>
+            <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-[-0.03em] text-[#162B23]">Pricelist</h1>
+            <p className="text-xs sm:text-sm text-[#5B6B7A] mt-0.5 tabular-nums">
               {rows.length} item · {new Set(rows.map(r => r.category).filter(Boolean)).size} kategori
             </p>
           </div>
           {hasUnsaved && (
-            <span className="shrink-0 text-[10px] sm:text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-1 rounded-full">
+            <span className="shrink-0 text-[10px] sm:text-xs font-semibold text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] px-2.5 py-1 rounded-full">
               {dirtyIds.length}
               <span className="hidden sm:inline"> belum disimpan</span>
             </span>
@@ -299,7 +303,7 @@ export default function PricelistPage({ embedded = false }: PricelistPageProps) 
             type="button"
             onClick={saveDirtyRows}
             disabled={!hasUnsaved || saving}
-            className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-bold disabled:opacity-40 min-w-[2.75rem]"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 bg-[#157F5F] hover:bg-[#11694F] text-white rounded-xl text-sm font-bold disabled:opacity-40 min-w-[2.75rem] shadow-[0_1px_2px_rgba(6,78,59,0.2)] transition-colors"
             title="Simpan perubahan"
             aria-label="Simpan perubahan pricelist"
           >
@@ -315,7 +319,7 @@ export default function PricelistPage({ embedded = false }: PricelistPageProps) 
               }
               setTemplateModalOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 border border-emerald-200 text-emerald-700 rounded-xl text-sm font-semibold hover:bg-emerald-50 min-w-[2.75rem]"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 border border-[#A7D7C6] bg-[#EAF7F1] text-[#0D6B50] rounded-xl text-sm font-semibold hover:bg-[#DCF3E9] min-w-[2.75rem] transition-colors"
             title="Muat template pricelist"
           >
             <span className="hidden sm:inline">Muat Template</span>
@@ -330,7 +334,7 @@ export default function PricelistPage({ embedded = false }: PricelistPageProps) 
               }
               setCsvOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 min-w-[2.75rem]"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 border border-[#E5EAE8] bg-white rounded-xl text-sm font-medium text-[#5B6B7A] hover:border-[#CBD7D2] hover:text-[#162B23] min-w-[2.75rem] transition-colors"
             title="Import CSV"
             aria-label="Import pricelist dari CSV"
           >
@@ -340,7 +344,7 @@ export default function PricelistPage({ embedded = false }: PricelistPageProps) 
           <button
             type="button"
             onClick={handleAdd}
-            className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 border border-emerald-200 text-emerald-700 rounded-xl text-sm font-bold hover:bg-emerald-50 min-w-[2.75rem]"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 border border-[#A7D7C6] bg-white text-[#157F5F] rounded-xl text-sm font-bold hover:bg-[#EAF7F1] min-w-[2.75rem] transition-colors"
             title="Tambah item"
             aria-label="Tambah item pricelist"
           >
@@ -355,7 +359,7 @@ export default function PricelistPage({ embedded = false }: PricelistPageProps) 
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Cari item atau produk..."
-          className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm"
+          className="flex-1 min-h-[44px] px-4 py-2.5 border border-[#E5EAE8] bg-white rounded-xl text-sm focus:border-[#A7D7C6] focus:outline-none focus:ring-3 focus:ring-[#DCF3E9]"
         />
         <select
           value={categoryFilter}

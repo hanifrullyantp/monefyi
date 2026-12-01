@@ -339,16 +339,16 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#F4F7F5] blueprint-grid flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <Link to="/" className="flex items-center gap-2 text-slate-200 hover:text-white transition-colors mb-8 text-sm">
+        <Link to="/" className="inline-flex items-center gap-2 text-[#5B6B7A] hover:text-[#162B23] font-semibold transition-colors mb-6 text-sm">
           <ArrowLeft className="w-4 h-4" /> Kembali ke beranda
         </Link>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-3xl p-8 shadow-2xl"
+          className="bg-white rounded-[20px] border border-[#E5EAE8] p-7 sm:p-8 soft-shadow"
         >
           <div className="mb-8">
             {estimatorBrand ? (
@@ -417,14 +417,14 @@ export function LoginPage() {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="kamu@bisnis.com"
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-[#E5EAE8] focus:border-[#A7D7C6] focus:ring-3 focus:ring-[#DCF3E9] outline-none text-sm"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="login-password" className="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+              <label htmlFor="login-password" className="block text-xs font-bold text-[#405160] mb-1.5">Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8A99A6]" />
                 <input
                   id="login-password"
                   name="password"
@@ -433,13 +433,13 @@ export function LoginPage() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm"
+                  className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-xl border border-[#E5EAE8] focus:border-[#A7D7C6] focus:ring-3 focus:ring-[#DCF3E9] outline-none text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPw(!showPw)}
                   aria-label={showPw ? 'Sembunyikan password' : 'Tampilkan password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-800"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5B6B7A] hover:text-[#162B23]"
                 >
                   {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -447,25 +447,25 @@ export function LoginPage() {
             </div>
 
             <div className="flex justify-end">
-              <button type="button" onClick={handleForgotPassword} className="text-xs text-emerald-700 font-semibold hover:underline">
+              <button type="button" onClick={handleForgotPassword} className="text-xs text-[#157F5F] font-semibold hover:underline">
                 Lupa password?
               </button>
             </div>
 
             {resetSent && (
-              <p className="text-sm text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2">
+              <p className="text-sm text-[#047857] bg-[#ECFDF5] border border-[#BBF7D0] rounded-xl px-3 py-2">
                 Tautan reset dikirim. Buka email, lalu isi password baru di halaman yang terbuka.
               </p>
             )}
 
             {error && (
-              <p className="text-sm text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">{error}</p>
+              <p className="text-sm text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3 py-2">{error}</p>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-200 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full min-h-[46px] py-3 bg-[#157F5F] hover:bg-[#11694F] text-white font-bold rounded-xl transition-all shadow-[0_1px_2px_rgba(6,78,59,0.2)] disabled:opacity-60 flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>
@@ -622,16 +622,16 @@ export function SignupPage() {
   const canProceed = step === 1 ? step1Ready : step === 2 ? step2Ready : true;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#F4F7F5] blueprint-grid flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <Link to="/" className="flex items-center gap-2 text-slate-200 hover:text-white transition-colors mb-8 text-sm">
+        <Link to="/" className="inline-flex items-center gap-2 text-[#5B6B7A] hover:text-[#162B23] font-semibold transition-colors mb-6 text-sm">
           <ArrowLeft className="w-4 h-4" /> Kembali
         </Link>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-3xl p-8 shadow-2xl">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-[20px] border border-[#E5EAE8] p-7 sm:p-8 soft-shadow">
           <div className="flex items-center gap-2 mb-2">
             {[1, 2, 3].map(s => (
-              <div key={s} className={`h-1.5 flex-1 rounded-full ${s <= step ? 'bg-emerald-600' : 'bg-slate-200'}`} />
+              <div key={s} className={`h-1.5 flex-1 rounded-full ${s <= step ? 'bg-[#157F5F]' : 'bg-[#E5EAE8]'}`} />
             ))}
           </div>
 
@@ -746,12 +746,12 @@ export function SignupPage() {
                 type="button"
                 onClick={handleNext}
                 disabled={!canProceed}
-                className="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 min-h-[44px] py-3 bg-[#157F5F] hover:bg-[#11694F] text-white font-bold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 Lanjut <ArrowRight className="w-4 h-4 inline ml-1" />
               </button>
             ) : (
-              <button type="button" onClick={handleSignup} disabled={loading} className="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl disabled:opacity-60">
+              <button type="button" onClick={handleSignup} disabled={loading} className="flex-1 min-h-[44px] py-3 bg-[#157F5F] hover:bg-[#11694F] text-white font-bold rounded-xl disabled:opacity-60 transition-colors">
                 {loading ? 'Membuat akun...' : 'Masuk ke Dashboard'}
               </button>
             )}

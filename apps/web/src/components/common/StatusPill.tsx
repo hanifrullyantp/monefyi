@@ -34,7 +34,7 @@ export default function StatusPill({ status, className = '' }: Props) {
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-[5px] text-[10px] font-extrabold shrink-0 ${className}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${className}`}
       style={{ backgroundColor: item.bg, color: item.color }}
     >
       {item.label}

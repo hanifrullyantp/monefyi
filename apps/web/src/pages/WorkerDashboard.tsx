@@ -728,15 +728,15 @@ export default function WorkerDashboard() {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-xs sm:text-sm text-[#5B6B7A]">Halo,</div>
-              <h1 className="text-2xl font-black text-[#0F172A]">{user?.name?.split(' ')[0]} 👷</h1>
+              <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#71847A]">FROYEK · LAPANGAN</div>
+              <h1 className="text-[24px] font-extrabold tracking-[-0.03em] text-[#162B23] mt-0.5">Halo, {user?.name?.split(' ')[0]}</h1>
               <div className="text-xs text-[#5B6B7A] mt-0.5">{dateStr}</div>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => { refreshStatus(); loadTasks(); }}
-                className="min-h-11 min-w-11 flex items-center justify-center border border-[#E5EAE8] bg-white rounded-xl hover:bg-slate-50 shadow-sm transition-colors"
+                className="min-h-11 min-w-11 flex items-center justify-center border border-[#E5EAE8] bg-white rounded-xl hover:border-[#C9D9CC] transition-colors"
                 aria-label="Refresh data"
               >
                 <RefreshCw className={`w-4 h-4 text-[#5B6B7A] ${loading || attendanceLoading ? 'animate-spin' : ''}`} />
@@ -744,7 +744,7 @@ export default function WorkerDashboard() {
               <button
                 type="button"
                 onClick={() => void handleWorkerLogout()}
-                className="min-h-11 px-3 flex items-center justify-center gap-1.5 border border-[#E5EAE8] bg-white text-rose-600 rounded-xl hover:bg-rose-50 shadow-sm transition-colors text-xs font-bold"
+                className="min-h-11 px-3 flex items-center justify-center gap-1.5 border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] rounded-xl hover:bg-[#FEE2E2] transition-colors text-xs font-bold"
                 aria-label={isDemo ? 'Keluar Demo' : 'Keluar'}
               >
                 <LogOut className="w-4 h-4" />
@@ -754,19 +754,19 @@ export default function WorkerDashboard() {
           </div>
         </motion.div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex gap-0.5 overflow-x-auto p-[3px] rounded-[10px] bg-[#E9EEEA] no-scrollbar">
           {[
-            { id: 'home', label: '🏠 Home' },
-            { id: 'attendance', label: '🕐 Absensi' },
-            { id: 'payroll', label: '💵 Gaji' },
-            { id: 'todos', label: '✅ Task' },
+            { id: 'home', label: 'Home' },
+            { id: 'attendance', label: 'Absensi' },
+            { id: 'payroll', label: 'Gaji' },
+            { id: 'todos', label: 'Task' },
           ].map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-11 flex-1 px-3 py-2 text-xs sm:text-sm font-bold rounded-full border transition-all ${workerTab === tab.id
-                  ? 'bg-[#059669] text-white border-[#059669] shadow-sm'
-                  : 'bg-white text-[#5B6B7A] border-[#E5EAE8] hover:bg-slate-50'
+              className={`min-h-[38px] flex-1 px-3 py-1.5 text-xs font-semibold rounded-[7px] border transition-all ${workerTab === tab.id
+                  ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                  : 'border-transparent text-[#64756B] hover:text-[#162B23]'
                 }`}
             >
               {tab.label}
@@ -777,14 +777,14 @@ export default function WorkerDashboard() {
         {workerTab === 'home' && (
           <div className="space-y-4">
             {projects.length > 0 && (
-              <div className="bg-white border border-[#E5EAE8] rounded-2xl p-3.5 space-y-1.5 shadow-sm">
+              <div className="bg-white border border-[#E5EAE8] rounded-[18px] p-3.5 space-y-1.5 soft-shadow">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#5B6B7A]">Lokasi Proyek Hari Ini</span>
                   <select
                     value={defaultProject?.id || ''}
                     onChange={e => setChosenProjectId(e.target.value)}
                     aria-label="Lokasi Proyek Hari Ini"
-                    className="min-h-11 text-xs font-bold border border-[#E5EAE8] rounded-xl px-3 bg-white text-[#0F172A] max-w-[65%] focus:border-[#059669] focus:outline-none"
+                    className="min-h-11 text-xs font-bold border border-[#E5EAE8] rounded-xl px-3 bg-white text-[#0F172A] max-w-[65%] focus:border-[#A7D7C6] focus:outline-none"
                   >
                     <option value="">-- Pilih Proyek Hari Ini --</option>
                     {projects.map(p => (
@@ -794,12 +794,12 @@ export default function WorkerDashboard() {
                 </div>
                 {initialProjectResolution.autoFilledFromPlan &&
                   (!chosenProjectId || chosenProjectId === initialProjectResolution.projectId) && (
-                    <p className="text-[11px] font-medium text-[#059669]">
+                    <p className="text-[11px] font-medium text-[#157F5F]">
                       Terisi otomatis dari jadwal tugas Anda hari ini
                     </p>
                   )}
                 {!defaultProject && (
-                  <p className="text-[11px] font-medium text-amber-700">
+                  <p className="text-[11px] font-medium text-[#B45309]">
                     Belum ada jadwal tugas hari ini — silakan pilih proyek terlebih dahulu
                   </p>
                 )}
@@ -820,12 +820,12 @@ export default function WorkerDashboard() {
             />
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-white border border-[#E5EAE8] rounded-2xl p-4 text-center shadow-sm">
-                <div className="text-2xl font-black text-[#059669]">{activeTasks.length}</div>
+              <div className="bg-white border border-[#E5EAE8] rounded-[18px] p-4 text-center soft-shadow">
+                <div className="text-2xl font-extrabold text-[#157F5F] tabular-nums">{activeTasks.length}</div>
                 <div className="text-xs text-[#5B6B7A] mt-0.5">Task Aktif</div>
               </div>
-              <div className="bg-white border border-[#E5EAE8] rounded-2xl p-4 text-center shadow-sm">
-                <div className="text-2xl font-black text-[#059669]">{monthDaysPresent}</div>
+              <div className="bg-white border border-[#E5EAE8] rounded-[18px] p-4 text-center soft-shadow">
+                <div className="text-2xl font-extrabold text-[#157F5F] tabular-nums">{monthDaysPresent}</div>
                 <div className="text-xs text-[#5B6B7A] mt-0.5">Hari Hadir (bulan ini)</div>
               </div>
             </div>

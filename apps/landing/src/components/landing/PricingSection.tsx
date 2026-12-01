@@ -175,10 +175,10 @@ function PricingPlanCard({
       viewport={{ once: true }}
       transition={{ delay: index * 0.08 }}
       className={cn(
-        "rounded-2xl p-6 md:p-8 flex flex-col relative",
+        "rounded-[18px] p-6 md:p-8 flex flex-col relative",
         highlighted
-          ? "bg-white text-[var(--ink)] border-2 border-[var(--brand-600)] shadow-2xl md:-translate-y-2"
-          : "bg-white/5 border border-white/10 text-white",
+          ? "bg-white text-[var(--ink)] border-2 border-[#A7D7C6] shadow-2xl md:-translate-y-2"
+          : "bg-white/8 border border-white/15 text-white",
       )}
     >
       {isAdmin && isEditMode && (
