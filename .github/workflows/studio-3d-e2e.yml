@@ -1,0 +1,43 @@
+name: Studio 3D WebGL Canvas E2E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/studio-3d/**"
+      - ".github/workflows/studio-3d-e2e.yml"
+  pull_request:
+    paths:
+      - "apps/studio-3d/**"
+      - ".github/workflows/studio-3d-e2e.yml"
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+jobs:
+  canvas-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/studio-3d/package-lock.json
+
+      - name: Install apps/studio-3d
+        working-directory: apps/studio-3d
+        run: npm ci
+
+      - name: Install Playwright runtime
+        working-directory: modul-rab-arena
+        run: npm ci && npx playwright install --with-deps chromium
+
+      - name: Typecheck, Vitest, & Build (Froyek brand)
+        working-directory: apps/studio-3d
+        run: npm run typecheck && npm test && VITE_STUDIO_BRAND=froyek npm run build
+
+      - name: Run 3D WebGL Canvas & glTF (.glb) E2E
+        run: node apps/studio-3d/scripts/check-3d-canvas-e2e.mjs --no-build
+

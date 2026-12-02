@@ -1,26 +1,34 @@
 # Sumber Korpus RAB Rumah Nyata (`data/benchmark/rab-nyata/`)
 
-Diambil tanggal: `2026-12-01`  
-Tujuan: Benchmark empiris untuk mengukur akurasi modul estimasi RAB rumah tinggal (`modul-rab-arena`) terhadap RAB AHSP dan biaya aktual/RAP lapangan yang dipublikasikan secara terbuka (open-access).
+Diambil & diperbarui tanggal: `2026-12-02`  
+Tujuan: Benchmark empiris untuk mengukur akurasi modul estimasi RAB rumah tinggal (`modul-rab-arena`) terhadap RAB AHSP, RAB kontraktor/pasar, dan biaya aktual/RAP lapangan yang dipublikasikan secara terbuka (*open-access*).
 
 ---
 
-## Ringkasan Split & Cakupan
+## Ringkasan Split & Cakupan (15 Kasus Aktif)
 
-- **Total kasus aktif**: **10 kasus** (berasal dari 7 artikel ilmiah open-access lintas 6 provinsi).
-  - **Set `kalibrasi` (5 kasus)**: `rab-03a`, `rab-04`, `rab-06a`, `rab-07`, `rab-09a`.
-  - **Set `uji` (5 kasus)**: `rab-01`, `rab-03b`, `rab-06b`, `rab-08`, `rab-09b`.
+- **Total kasus aktif**: **15 kasus** (dari **11 publikasi ilmiah / tugas akhir open-access** lintas **8 provinsi**: Sulawesi Utara, NTB, Jawa Barat, Sumatera Utara, Kalimantan Selatan, Sumatera Selatan, Riau, Kalimantan Timur).
+  - **Set `kalibrasi` (9 kasus / 60%)**: `rab-03a`, `rab-04`, `rab-06a`, `rab-07`, `rab-09a`, `rab-17`, `rab-18a`, `rab-19`, `rab-20`.
+  - **Set `uji` (6 kasus / 40%)**: `rab-01`, `rab-03b`, `rab-06b`, `rab-08`, `rab-09b`, `rab-18b`.
+- **Aturan split deterministik (ditetapkan `2026-12-02`)**: Split `5/5` pada 10 kasus awal dipertahankan. Lima kasus baru diurutkan menaik menurut `id` (`rab-17`, `rab-18a`, `rab-18b`, `rab-19`, `rab-20`, indeks `0..4`); indeks ke-`i` masuk ke `uji` apabila `i % 3 === 2` (`rab-18b`), dan sisanya ke `kalibrasi` (`rab-17`, `rab-18a`, `rab-19`, `rab-20`) sehingga total menjadi **9 kalibrasi / 6 uji (60% / 40%)**.
+- **Sebaran kelas ukuran & lantai**:
+  - `≤ 45 m²`: **11 kasus** (`28 m²`: 1; `30 m²`: 2; `36 m²`: 6; `45 m²`: 2).
+  - `46–90 m²`: **4 kasus** (`60 m²`: 1; `67 m²`: 1; `70 m²`: 1; `78 m²`: 1).
+  - **`> 90 m²`: 0 kasus** (luas maksimum di korpus aktif adalah `78 m²`).
+  - **2 lantai: 3 kasus** (`rab-01` 78 m², `rab-04` 67 m², `rab-20` 70 m²); **1 lantai: 12 kasus**.
 - **Jenis pembanding**:
-  - **10 kasus** memiliki nilai **RAB AHSP** (`totalRabAhsp`).
-  - **6 kasus** (`rab-01`, `rab-03a`, `rab-03b`, `rab-04`, `rab-06a`, `rab-06b`) sekaligus memiliki nilai **RAP / Biaya Aktual Kontraktor** (`totalAktualKontraktor`).
-  - **2 kasus** (`rab-08`, `rab-09a`) memiliki rincian **volume BoQ item-per-item** untuk audit akurasi *quantity takeoff* selain perbandingan harga per paket pekerjaan.
-- **Kasus dikecualikan**: **7 dokumen** disimpan sebagai catatan jejak verifikasi (`status: "dikecualikan"`).
+  - `komparasi_rab_vs_aktual`: **6 kasus** (`rab-01`, `rab-03a`, `rab-03b`, `rab-04`, `rab-06a`, `rab-06b`) — ada RAB AHSP sekaligus RAP/aktual kontraktor.
+  - `rab_ahsp`: **6 kasus** (`rab-07`, `rab-08`, `rab-09a`, `rab-09b`, `rab-18a`, `rab-18b`).
+  - `rab_kontraktor`: **3 kasus** (`rab-17`, `rab-19`, `rab-20`) — memakai harga pasar/kontraktor daerah (dengan catatan `rab-19` turut memuat biaya pelaksana `totalAktualKontraktor`).
+  - Rincian volume item (`volumes[]` / `items[]`): **6 kasus** (`rab-08`, `rab-09a`, `rab-18a`, `rab-18b`, `rab-19`, `rab-20`).
+  - Daftar harga dasar upah & bahan (`harga-dasar.json`): **1 kasus** (`rab-20`) ditambah harga satuan item terpasang (`rab-19`, `rab-20`).
+- **Kasus dikecualikan (`status: "dikecualikan"`, tersimpan sebagai folder)**: **7 dokumen** lama (`rab-02`, `rab-05`, `rab-11`, `rab-12`, `rab-13`, `rab-14`, `rab-16`).
 
 ---
 
-## A. Kasus Benchmark Aktif (10 Kasus)
+## A. Kasus Benchmark Aktif (15 Kasus)
 
-| ID Kasus | Split | Kota / Provinsi | Luas (m²) | Lantai | Jenis | Tahun Harga | RAB AHSP (Rp) | Aktual / RAP (Rp) | PDF & SHA-256 |
+| ID Kasus | Split | Kota / Provinsi | Luas (m²) | Lantai | Jenis | Tahun Harga | RAB Utama (Rp) | Aktual / Pelaksana (Rp) | PDF & SHA-256 |
 |---|---|---|---:|---:|---|---:|---:|---:|---|
 | `rab-01-unsrat-tipe78-2lt` | `uji` | Minahasa Utara, Sulawesi Utara | 78 | 2 | `komparasi_rab_vs_aktual` | 2025 | 497.395.000 | 407.724.000 | `rab-01-unsrat-tipe78-2lt/source.pdf` (9 hlm, 507.254 B)<br>`0222672f134d566fb3af6067021344279356af9d080fff5d46c62825653b95c4` |
 | `rab-03a-itka-tipe28-lombok` | `kalibrasi` | Lombok Barat, NTB | 28 | 1 | `komparasi_rab_vs_aktual` | 2026 | 106.240.000 | 76.480.000 | `rab-03-itka-anaya-lombok/source.pdf` (11 hlm, 585.725 B)<br>`0340642525a1f8d9c7c566ddbb0a5e294a121bff6570747dab21c92eab6e4dd2` |
@@ -32,44 +40,67 @@ Tujuan: Benchmark empiris untuk mengukur akurasi modul estimasi RAB rumah tingga
 | `rab-08-poliban-45-banjarmasin` | `uji` | Banjarmasin, Kalimantan Selatan | 45 | 1 | `rab_ahsp` | 2020 | 158.276.526 | — | `rab-08-poliban-45-banjarmasin/source.pdf` (13 hlm, 1.836.840 B)<br>`79f0c024e359487a9a9f8f888faf497565e0cda60788b6edb6ec6e6926aa6d79` |
 | `rab-09a-poltekbang-36-pagaralam-batamerah` | `kalibrasi` | Pagar Alam, Sumatera Selatan | 36 | 1 | `rab_ahsp` | 2024 | 223.359.226 | — | `rab-09-poltekbang-36-pagaralam/source.pdf` (8 hlm, 679.586 B)<br>`99ac55f9f8643c4ef6a89b3969279be95a7e9e9bad7e62849348d7e853046eb4` |
 | `rab-09b-poltekbang-36-pagaralam-bataring` | `uji` | Pagar Alam, Sumatera Selatan | 36 | 1 | `rab_ahsp` | 2024 | 214.963.281 | — | `rab-09-poltekbang-36-pagaralam/source.pdf` (8 hlm, 679.586 B)<br>`99ac55f9f8643c4ef6a89b3969279be95a7e9e9bad7e62849348d7e853046eb4` |
+| `rab-17-uir-36-pekanbaru` | `kalibrasi` | Pekanbaru, Riau | 36 | 1 | `rab_kontraktor` | 2017 | 108.066.655 | — | `rab-17-uir-36-pekanbaru/source.pdf` (92 hlm, 1.836.700 B)<br>`68ee68c0d7b0835d9e41690e78d57b4a411b7dd3af0329ba0b334f16dfd24e56` |
+| `rab-18a-poltekbang-36-samarinda-batamerah` | `kalibrasi` | Samarinda, Kalimantan Timur | 36 | 1 | `rab_ahsp` | 2025 | 234.145.073 | — | `rab-18-poltekbang-36-samarinda/source.pdf` (10 hlm, 1.489.929 B)<br>`e7cb3bedfebd564f8db3679a9ed21c2296b3299fd59d1e36dc31b53c453da3b7` |
+| `rab-18b-poltekbang-36-samarinda-batako` | `uji` | Samarinda, Kalimantan Timur | 36 | 1 | `rab_ahsp` | 2025 | 219.861.449 | — | `rab-18-poltekbang-36-samarinda/source.pdf` (10 hlm, 1.489.929 B)<br>`e7cb3bedfebd564f8db3679a9ed21c2296b3299fd59d1e36dc31b53c453da3b7` |
+| `rab-19-unsrat-60-greenhill-minut` | `kalibrasi` | Minahasa Utara, Sulawesi Utara | 60 | 1 | `rab_kontraktor` | 2014 | 182.190.442 | 197.919.261 | `rab-19-unsrat-60-greenhill-minut/source.pdf` (8 hlm, 551.979 B)<br>`e8b9c0c0710b75d4ebaf1197362d9a898dd0f58c7f455311b6e84f2fd004b809` |
+| `rab-20-unsrat-70-purikelapagading-minut` | `kalibrasi` | Minahasa Utara, Sulawesi Utara | 70 | 2 | `rab_kontraktor` | 2025 | 462.593.289 | — | `rab-20-unsrat-70-purikelapagading-minut/source.pdf` (13 hlm, 1.499.397 B)<br>`3f9f5fe069abba06c791e33bcd23ead4facfba33b440d52a6a8342995f5627f2` |
 
 ### Detail Sitasi & Catatan Per Sumber Aktif
 
-1. **`rab-01-unsrat-tipe78-2lt`** — Hengkelare, Tjakra, & Sumanti (2026), *TEKNO* Vol. 24 No. 97, Universitas Sam Ratulangi.  
-   - URL: https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/70558/54073  
-   - Catatan: Membandingkan AHSP Cipta Karya 2025 vs biaya aktual kontraktor. Struktur total = Subtotal langsung + Jasa/Profit 10% + PPN 11% dari subtotal langsung.
-2. **`rab-03a-itka-tipe28-lombok` & `rab-03b-itka-tipe45-lombok`** — Mujahadah & Fiana (2026), *SAINTEKES* Vol. 05 No. 03, ITKA.  
-   - URL: https://ejournal.itka.ac.id/index.php/saintekes/article/download/487/377  
-   - Catatan: Tabel 4 (hlm. 117, Tipe 28 subsidi) & Tabel 5 (hlm. 118, Tipe 45 komersial) membandingkan RAB AHSP 2026 NTB vs biaya aktual lapangan dalam 12 paket tanpa baris PPN terpisah.
-3. **`rab-04-umt-bogor-2lt`** — Husyain & Rossaty (2025), *STRUCTURE TEKNIK SIPIL* Vol. 7 No. 2, Universitas Muhammadiyah Tangerang.  
-   - URL: https://jurnal.umt.ac.id/index.php/structure/article/download/15713/6804  
-   - Catatan: Tabel 3.1 & 3.6 (hlm. 22–23), Pajak 0%. Luas bangunan ~67 m² diukur dari denah Gambar 3.9 (tapak 5×10 m: Lt.1 27,5 m² + Lt.2 39,3 m² + carport 22,5 m²). Pada Tabel 3.1 dua digit terakhir kolom RAB terpotong di PDF, tetapi grand total `Rp 684.714.694` dan RAP `Rp 474.724.502` terbaca utuh.
-4. **`rab-06a-polmed-tipe30-tunggal-medan` & `rab-06b-polmed-tipe30-kopel-medan`** — Ginting, Ginting, & Surbakti (2024), *Konferensi Nasional Social & Engineering*, Politeknik Negeri Medan.  
-   - URL: https://ojs.polmed.ac.id/index.php/KONSEP2021/article/download/1855/1083/6605  
-   - Catatan: Tabel 3 & Tabel 4 (hlm. 1131), hanya menghitung **biaya langsung** 1 unit rumah (tanpa biaya tak langsung/profit/PPN).
-5. **`rab-07-poliban-36-banjarmasin`** — Rafik, Cahyani, & Kiswanto (2024), *Jurnal Gradasi Teknik Sipil* Vol. 8 No. 1, Politeknik Negeri Banjarmasin.  
-   - URL: https://ejurnal.poliban.ac.id/index.php/Teknik_Sipil/article/download/1408/1505  
-   - Catatan: Tabel 1 (hlm. 19) + Gambar 10 (hlm. 18). Harga satuan Kota Banjarmasin 2022 + Overhead & Profit 10%, tanpa PPN.
-6. **`rab-08-poliban-45-banjarmasin`** — Cahyani, Rafik, & Rahmawati (2022), *Jurnal Gradasi Teknik Sipil* Vol. 6 No. 1, Politeknik Negeri Banjarmasin.  
-   - URL: https://ejurnal.poliban.ac.id/index.php/Teknik_Sipil/article/download/1237/916  
-   - Catatan: Lengkap dengan 29 item volume detail (Tabel 1, hlm. 69–70) & rekap (Tabel 5, hlm. 71) berbasis HSBU Banjarmasin 2020 + SNI 2016; kondisi tanah rawa memakai pondasi footplat + pancang galam 224 batang.
-7. **`rab-09a-poltekbang-36-pagaralam-batamerah` & `rab-09b-poltekbang-36-pagaralam-bataring`** — Jasdo, Fatimah, & Purwayudhaningsari (2023/2025), *Prosiding SNITP* Poltekbang Surabaya.  
-   - URL: https://ejournal.poltekbangsby.ac.id/index.php/SNITP/article/download/2485/2292/7261  
-   - Catatan: Denah 6×6 m (36 m²), lengkap 30 item volume detail (pada `rab-09a/boq.json`) & rekap 9 paket + PPN 11%. Makalah ini **tidak menghitung** paket MEP/sanitair.
+1–7. Kasus `rab-01` s.d. `rab-09b` — sitasi sama seperti baseline 2026-12-01.
+8. **`rab-17-uir-36-pekanbaru`** — Pangestu (2019), *Analisis Life Cycle Cost Pada Pembangunan Perumahan (Studi Kasus Perumahan Mutiara Garuda Sakti)*, Tugas Akhir Teknik Sipil Universitas Islam Riau.
+   - URL: https://repository.uir.ac.id/9279/1/133110492.pdf
+   - Catatan: Tabel 5.1 (hlm. 65 PDF) 5 paket berjumlah tepat Rp 108.066.655,19 tanpa PPN terpisah. Tabel 5.2–5.8 merinci sub-biaya awal arsitektur (atap, plafon, cat, keramik lantai, kusen & pintu/jendela).
+9. **`rab-18a-poltekbang-36-samarinda-batamerah` & `rab-18b-poltekbang-36-samarinda-batako`** — Saputra, Suryono, & Triyono (2025), *Analisis Perbandingan Pembangunan Rumah Dinas Type 36 dengan Menggunakan Bata Merah dan Batako di Bandar Udara APT Pranoto Samarinda*, *Prosiding SNITP* Poltekbang Surabaya.
+   - URL: https://ejournal.poltekbangsby.ac.id/index.php/SNITP/article/download/2506/2304/7285
+   - Catatan: Hlm. 7 mencantumkan 36 volume item pekerjaan (`volumes[]`); hlm. 8 memuat rekap 6 paket + PPN 11%. Pada varian `rab-18b` (batako), margin kanan PDF memotong 1 digit sen terakhir di kolom kanan (`Arsitektur 54.479.265,1_`; `Real cost(A) 198.073.377,8_`), dan baris PPn tercetak `21.778.907,5_` mengalami salah ketik sumber Rp 9.164 dibanding `11% × 198.073.377,81 = 21.788.071,56`, sedangkan `jumlah total` tercetak utuh `Rp 219.861.449,37` (`= 198.073.377,81 × 1,11`).
+10. **`rab-19-unsrat-60-greenhill-minut`** — Lantang, Sompie, & Malingkas (2014), *Perencanaan Biaya dengan Menggunakan Perhitungan Biaya Nyata Pada Proyek Perumahan (Studi Kasus Perumahan Green Hill Residence)*, *Jurnal Sipil Statik* Vol. 2 No. 2, UNSRAT.
+    - URL: https://ejournal.unsrat.ac.id/v3/index.php/jss/article/download/4679/4207
+    - Catatan: Memuat BoQ 15 paket beserta volume & harga satuan (`hlm. 75–79`) dengan biaya nyata Rp 182.190.442,12 dan biaya kontrak pelaksana Rp 197.919.260,58. Karena tabel Rekapitulasi sumber (`hlm. 79–80`) memiliki kesalahan salin di 4 baris paket sehingga jumlahnya berselisih `+Rp 1.636.339` (`Rp 183.826.781` vs `TOTAL` tercetak `Rp 182.190.442`), `rekapPaket` memakai **subtotal paket tabel BoQ** yang jumlahnya tepat sama dengan `TOTAL` tercetak (`selisihAritmetikaRab = 0`), sementara angka tabel Rekapitulasi asli disimpan utuh di `boq.rekapTabelSumber` (Opsi C).
+11. **`rab-20-unsrat-70-purikelapagading-minut`** — Pelealu, Tjakra, & Pratasis (2025), *Analisis Biaya dan Material Pembangunan Rumah Tipe 70/105 Pada Perumahan Puri Kelapa Gading, Minahasa Utara*, *TEKNO* Vol. 23 No. 91, UNSRAT.
+    - URL: https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/60974/48936/152973
+    - Catatan: Rumah 2 lantai; Tabel 1–2 (`hlm. 318–319`) menjadi `harga-dasar.json`; Tabel 6 (`hlm. 323–324`) menyediakan rincian `items[]` untuk Arsitektur (Lt.1, Lt.2, Atap) & MEP; Tabel 7 (`hlm. 324`) menyediakan rekap 5 paket: Subtotal 1 `Rp 382.308.503,41` + Profit 10% `Rp 38.230.850,34` = `Rp 420.539.353,75` + PPN `Rp 42.053.935,37` (label tertulis `"12% x (A)"`, angka aktual = `10% × Subtotal 2 = 11% × Subtotal 1`) = `Rp 462.593.289,12`.
 
 ---
 
-## B. Dokumen yang Dikecualikan (`status: "dikecualikan"`)
+## B. Dokumen yang Dikecualikan (`status: "dikecualikan"`, Tersimpan Folder)
 
-Disimpan untuk audit transparansi agar tidak terhitung ulang atau mencemari benchmark rumah tinggal:
+| Folder | Judul Singkat | URL Sumber | Alasan Pengecualian |
+|---|---|---|---|
+| `rab-02-unsrat-2lt-manado` | Rumah Kost 2 Lantai Kleak Manado | https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/44158/40300/99420 | Fungsi rumah kost 24 kamar (~442 m²), melebihi 300 m². |
+| `rab-05-unmas-tabanan` | Rumah Dinas Khusus Pejabat Polres Tabanan (374 m²) | https://e-journal.unmas.ac.id/index.php/jikt/article/download/13979/10880 | Luas 374 m² > 300 m² & fokus pembesian. |
+| `rab-11-unsur-struktur` | Gedung Perkuliahan Fak. Keperawatan Unsur Cianjur | https://jurnal.unsur.ac.id/index.php/semnastekunsur/article/download/5424/3587 | Gedung kuliah (bukan rumah), struktur atas saja. |
+| `rab-12-nusaputra-ahsp2022` | Rumah Tipe 42/98 Serpong Garden | https://repository.nusaputra.ac.id/id/eprint/613/1/Iman%20Nurfalah%20TS22.pdf | Hanya tanah/pondasi & dinding/plesteran. |
+| `rab-13-pnj-bim-36` | Perumahan Tipe 36 Konvensional vs BIM | https://repository.pnj.ac.id/id/eprint/19638/ | Lampiran perhitungan RAB memerlukan login (`401`). |
+| `rab-14-tridinanti-prita` | Rumah Subsidi Prita Residence 2 | http://repository.univ-tridinanti.ac.id/8605/ | Berkas BAB II–V memerlukan login (`401`). |
+| `rab-16-uajy-2lt` | Perancangan Bangunan Gedung (UAJY) | https://repository.uajy.ac.id/id/eprint/31489/ | Gedung perkantoran 3 lantai, bukan rumah tinggal. |
 
-| Folder | Judul Singkat | URL Sumber | Berkas & SHA-256 | Alasan Pengecualian |
-|---|---|---|---|---|
-| `rab-02-unsrat-2lt-manado` | Rumah Kost 2 Lantai Kleak Manado | https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/44158/40300/99420 | `source.pdf` (9 hlm, 518.319 B)<br>`1ce70e3e0adba99e95d0209a859f42356caa574bab0c0ee9d6fa408d8cfee9cf` | Fungsi rumah kost 24 kamar (~442 m² keramik lantai), melebihi `CONFIG.maxArea = 300 m²`. |
-| `rab-05-unmas-tabanan` | Rumah Dinas Khusus Pejabat Polres Tabanan (374 m²) | https://e-journal.unmas.ac.id/index.php/jikt/article/download/13979/10880 | `source.pdf` (15 hlm, 720.724 B)<br>`b90358f85a66bcfccc9462a814a0f54293442be516384b715b05b93c67b3f9fa` | Luas 374 m² > `CONFIG.maxArea = 300 m²` dan makalah hanya memfokuskan pembesian kolom/balok. |
-| `rab-11-unsur-struktur` | Gedung Perkuliahan Fak. Keperawatan Unsur Cianjur | https://jurnal.unsur.ac.id/index.php/semnastekunsur/article/download/5424/3587 | `source.pdf` (6 hlm, 314.789 B)<br>`394655172141f9d577cf8adbd4626d0a0bd0f4aee3403bcb7fdb0d3b8579fff9` | Bukan rumah tinggal (gedung kuliah) dan hanya menghitung struktur atas. |
-| `rab-12-nusaputra-ahsp2022` | Rumah Tipe 42/98 Serpong Garden (Iman Nurfalah) | https://repository.nusaputra.ac.id/id/eprint/613/1/Iman%20Nurfalah%20TS22.pdf | `source.pdf` (26 hlm, 649.728 B)<br>`646b783703d0a695619f2b647f339e1708a66ac356cdc790813b364d3307c485` | Hanya menghitung pekerjaan tanah/pondasi & dinding/plesteran, bukan RAB rumah utuh. |
-| `rab-13-pnj-bim-36` | Perumahan Tipe 36 Konvensional vs BIM (TA PNJ 2024) | https://repository.pnj.ac.id/id/eprint/19638/ | `Fadhil_Dzaky_A__Naskah_Bagian_1.pdf` (20 hlm, 6.584.842 B)<br>`cfae94c59a3a57c2122f9ae966593dbb09f3d4ecf3004109c7e6aca11b09434a` | Berkas bagian perhitungan RAB & lampiran memerlukan login (`401`) di repository PNJ. |
-| `rab-14-tridinanti-prita` | Rumah Subsidi Prita Residence 2 (Skripsi Tridinanti) | http://repository.univ-tridinanti.ac.id/8605/ | `BAB_I.pdf` (18 hlm, 352.164 B)<br>`55c379a18c80697bdad73485ae0a7edd22a0fd32224f65289d376fd705e792c9` | Berkas BAB II–V memerlukan login (`401`) di repository Tridinanti. |
-| `rab-16-uajy-2lt` | Perancangan Bangunan Gedung (TA UAJY 170216775) | https://repository.uajy.ac.id/id/eprint/31489/ | `170216775_Bab_5.pdf` (21 hlm, 811.323 B) + Bab 0, 1, 2<br>`0d48b0d0d9e275906084a1e7405a567d32405112d3d3974796d582ab6f703d5e` | Bab II menyatakan fungsi bangunan adalah perkantoran 3 lantai (213–768 m²), bukan rumah tinggal. |
+---
 
+## C. Kandidat Diperiksa & Ditolak / Tidak Bisa Diakses (Ronde 2026-12-02)
+
+| Kandidat | URL Sumber | Status & Alasan Penolakan |
+|---|---|---|
+| `ensiklopediaku_2934` | https://jurnal.ensiklopediaku.org/ojs-2.4.8-3/index.php/erw/article/viewFile/2934/3093 | Ditolak — hanya menghitung struktur rumah tipe 200 m², tidak mencakup arsitektur/MEP lengkap. |
+| `poliban_2541` | https://ejurnal.poliban.ac.id/index.php/Teknik_Sipil/article/download/2541/1814 | Ditolak — hanya menghitung perbandingan pelat lantai K-225 vs AAC pada rumah tipe 45. |
+| `poliban_14984` | https://ejurnal.poliban.ac.id/index.php/Teknik_Sipil/article/download/14984/1941 | Ditolak — hanya menghitung perbandingan pekerjaan dinding bata ringan vs sandwich panel EPS. |
+| `pelitabangsa_16358` | https://repository.pelitabangsa.ac.id/id/eprint/16358/9/Laporan%20KKP.pdf | Ditolak — proyek renovasi rumah tinggal (Cibitung, Bekasi), bukan pembangunan baru lengkap seluruh paket. |
+| `itn_4508` | http://eprints.itn.ac.id/4508/8/lampiran.pdf | Ditolak — bukan rumah tinggal (RSU Muhammadiyah Ponorogo). |
+| `upnyk` | https://ppid.upnyk.ac.id/public/assets/upload/02791264085417653983.pdf | Ditolak — bukan rumah tinggal (Gedung FTI UPN Veteran Yogyakarta). |
+| `usm_2014` | https://eskripsi.usm.ac.id/files/skripsi/C11A/2014/C.111.14.0098/C.111.14.0098-15-File-Komplit-20190222053021.pdf | Ditolak — bukan rumah tinggal (RSUD RAA Soewondo Pati). |
+| `uir_8805` | https://repository.uir.ac.id/8805/1/133110456.pdf | Ditolak — bukan rumah tinggal (gedung perkuliahan UIN Suska Riau). |
+| `umsu_29051` | https://repository.umsu.ac.id/bitstream/handle/123456789/29051/Al%20Qamalur%20Rahmad%20%282107210014%29%20TEKNIK%20SIPIL%20%20%281%29.pdf?sequence=1&isAllowed=y | Ditolak — bukan rumah tinggal (pondasi Masjid Islamic Center Medan). |
+| `umsu_28783` | https://repository.umsu.ac.id/bitstream/handle/123456789/28783/YOHAN%20PUTRA%20NANDA.pdf?sequence=1&isAllowed=y | Ditolak — bukan rumah tinggal (ruko 3 lantai Medan). |
+| `umsu_32227` | https://repository.umsu.ac.id/bitstream/handle/123456789/32227/SKRIPSI%20NURHALIMAH%202207210196.pdf?sequence=1&isAllowed=y | Ditolak — bangunan unit rumah kost (Banda Aceh). |
+| `uma_19917` | https://repositori.uma.ac.id/bitstream/123456789/19917/1/188110048%20-%20Dwi%20Febriana%20Sitompul%20Fulltext.pdf | Ditolak — proyek peningkatan jalan (bukan rumah tinggal). |
+| `ums_57978` | https://eprints.ums.ac.id/57978/1/publication.pdf | Ditolak — gedung kuliah 5 lantai UMS Surakarta. |
+| `ums_129729` | https://eprints.ums.ac.id/129729/14/NASKAH%20PUBLIKASI-LANGIT%20AJI%20MAHARDIKA-D100200189.pdf | Ditolak — struktur bawah Jembatan Kali Kemiri. |
+| `ubhara_1593` | http://eprints.ubhara.ac.id/1593/5/19.%20lampiran-dikompresi.pdf | Ditolak — proyek perkerasan jalan (Jl. Menganti Surabaya). |
+| `poltekbang_575` | https://ejournal.poltekbangsby.ac.id/index.php/approach/article/download/575/512/1294 | Ditolak — redesign toilet terminal Bandara Kalimarau Berau. |
+| `unbara_455` | http://repository.unbara.ac.id/id/eprint/455/ | Ditolak — berkas `SKRIPSI DARSI OKTAPIANI.pdf` & `BAB IV.pdf` mengembalikan HTML/redirect (`bukan PDF`), dan judul eprint adalah pasar tradisional. |
+| `unsrat_60279` | https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/60279/47953 | Tidak bisa diakses — URL unduhan mengembalikan `404` (`22 bytes`). |
+| `unsrat_44149` | https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/44149/40290 | Tidak bisa diakses — respons PDF kosong/HTML 157 B. |
+| Jurnal ITNY `equilib` | https://journal.itny.ac.id/index.php/equilib/article/view/1665/988 | Tidak bisa diakses — server mengembalikan HTTP `403`. |
+| Jurnal Untan, Polines, UMP | `jurnal.untan.ac.id`, `jurnal.polines.ac.id`, `repository.ump.ac.id` | Tidak bisa diakses — mengembalikan HTTP `403` saat diambil otomatis. |
+| Jurnal PNB `3909`, UM Metro `4312`, Poliban `783`/`801` | `jurnal.pnb.ac.id`, `jurnal.ummetro.ac.id`, `ejurnal.poliban.ac.id` | Gagal unduh / timeout / `404` saat diambil otomatis. |

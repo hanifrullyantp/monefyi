@@ -1,0 +1,31 @@
+{
+  "id": "rab-17-uir-36-pekanbaru",
+  "status": "aktif",
+  "judul": "Rumah Hunian Tipe 36/108 Perumahan Mutiara Garuda Sakti Pekanbaru",
+  "sumber": "Pangestu (2019), Tugas Akhir Teknik Sipil Universitas Islam Riau",
+  "url": "https://repository.uir.ac.id/9279/1/133110492.pdf",
+  "filePdf": "source.pdf",
+  "sha256": "68ee68c0d7b0835d9e41690e78d57b4a411b7dd3af0329ba0b334f16dfd24e56",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Pekanbaru",
+  "provinsi": "Riau",
+  "tahunHarga": 2017,
+  "luasBangunanM2": 36,
+  "luasTanahM2": 108,
+  "lantai": 1,
+  "kamarTidur": 2,
+  "kamarMandi": 1,
+  "finishingSetara": "standar",
+  "atap": "pelana",
+  "carport": false,
+  "jenisDokumen": "rab_kontraktor",
+  "termasukPpn": false,
+  "split": "kalibrasi",
+  "kelengkapan": {
+    "adaGambar": false,
+    "adaBoqDetail": false,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "catatan": "Tabel 5.1 hlm. 65 PDF (Initial Cost RAB kontraktor developer tahun pembangunan 2018 memakai AHS Pekanbaru 2017 sesuai Batasan Masalah #4): 5 paket berjumlah Rp 108.066.655,19 tanpa PPN terpisah. Sub-paket arsitektur di Tabel 5.2–5.8: Atap Rp 5.606.921,48; Plafond Rp 6.273.407,17; Cat Dinding Rp 5.217.187,50; Pelapis Lantai Rp 6.836.365,62 (prosa menyebut Rp 6.674.095,62); Kusen & Pintu Utama/Kamar Rp 7.784.649,46; Pintu KM Rp 265.000; Kusen & Jendela Rp 1.899.451,21."
+}

@@ -2,6 +2,7 @@
 .DS_Store
 .vercel/
 node_modules/
+node_modules
 *.log
 # Supabase CLI credentials (local only)
 my-supabase-project/.env
@@ -30,3 +31,4 @@ MacFyi/.build/
 monefyi-autonomous-ads*
 *.zip
 **/google-services.json
+docs/audit/layout-after-phase1/svg/

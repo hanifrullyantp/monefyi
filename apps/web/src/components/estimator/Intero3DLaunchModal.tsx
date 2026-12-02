@@ -1,5 +1,5 @@
 // monefyi_planner/src/components/estimator/Intero3DLaunchModal.tsx
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Box, Download, ExternalLink, Layers, Sparkles, X } from 'lucide-react';
 import type { EstimationFormDraft, EstimationItem, EstimationItemDraft } from '../../types/estimator';
 import {
@@ -12,6 +12,13 @@ import {
   type InteroDoorMaterial,
   type InteroKitchenShape,
 } from '../../services/intero3dService';
+import {
+  buildFroyek3dStudioUrl,
+  estimationDraftToHouseScene,
+  openFroyekStudioTab,
+  resolveFroyek3dBaseUrl,
+} from '../../services/froyek3dBridge';
+import Froyek3DStudioModal from '../studio3d/Froyek3DStudioModal';
 
 interface Props {
   open: boolean;
@@ -22,10 +29,17 @@ interface Props {
 
 export default function Intero3DLaunchModal({ open, onClose, draft, items }: Props) {
   const [proposal, setProposal] = useState<InteroDimensionProposal | null>(null);
-  const [targetDomain, setTargetDomain] = useState<'intero' | 'froyek' | 'local'>('intero');
+  const [targetDomain, setTargetDomain] = useState<'intero' | 'froyek' | 'local'>('froyek');
+  const [studioMode, setStudioMode] = useState<'kitchen' | 'architect'>('kitchen');
+  const [architectStudioOpen, setArchitectStudioOpen] = useState(false);
 
-  const interoDomain = (import.meta.env as Record<string, string | undefined> | undefined)?.VITE_INTERO_3D_DOMAIN?.trim() || 'https://3d.intero.id';
-  const froyekDomain = 'https://3d.froyek.com';
+  const archBundle = useMemo(
+    () => (open ? estimationDraftToHouseScene(draft, items) : null),
+    [open, draft, items],
+  );
+
+  const interoDomain = resolveFroyek3dBaseUrl('intero');
+  const froyekDomain = resolveFroyek3dBaseUrl('froyek');
 
   const cloudDomain = targetDomain === 'froyek' ? froyekDomain : interoDomain;
 
@@ -61,9 +75,13 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
 
   const handleLaunch3D = () => {
     const launch = buildInteroWizardLaunch(draft, proposal);
-    const domain = targetDomain === 'local' ? 'http://localhost:5173' : cloudDomain;
+    const domain = targetDomain === 'local' ? resolveFroyek3dBaseUrl('local') : cloudDomain;
     const url = generateInteroLaunchUrl(launch, domain);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    if (targetDomain === 'intero') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      openFroyekStudioTab(url);
+    }
     onClose();
   };
 
@@ -89,7 +107,7 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
                 </span>
               </div>
               <p className="text-xs text-emerald-200 mt-0.5">
-                Konversi otomatis hasil estimasi RAB menjadi visualisasi 3D di {interoDomain.replace(/^https?:\/\//, '')}
+                Konversi otomatis hasil estimasi RAB menjadi visualisasi 3D di {(targetDomain === 'local' ? resolveFroyek3dBaseUrl('local') : cloudDomain).replace(/^https?:\/\//, '')}
               </p>
             </div>
           </div>
@@ -102,6 +120,84 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
           </button>
         </div>
 
+        {/* Mode Selector: Kitchen vs Full Architect 3D */}
+        <div className="px-6 pt-3 pb-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => setStudioMode('kitchen')}
+            className={`px-3 py-1.5 rounded-xl font-bold transition-all ${studioMode === 'kitchen' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'}`}
+          >
+            Kabinet Dapur 3D
+          </button>
+          <button
+            type="button"
+            onClick={() => setStudioMode('architect')}
+            className={`px-3 py-1.5 rounded-xl font-bold transition-all ${studioMode === 'architect' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'}`}
+          >
+            Rumah &amp; Arsitek 3D (Live RAB + AI)
+          </button>
+        </div>
+
+        {studioMode === 'architect' && archBundle ? (
+          <>
+            <div className="p-6 space-y-4 overflow-y-auto flex-1 text-slate-700 text-xs">
+              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-1.5">
+                <p className="font-extrabold text-emerald-950 text-sm">
+                  {archBundle.scene.meta.projectName} · {archBundle.scene.levels.length} Lantai · {archBundle.scene.rooms.length} Ruang
+                </p>
+                <p className="text-emerald-800">
+                  Estimasi RAB Awal Engine: <strong>Rp {Math.round(archBundle.rab.total).toLocaleString('id-ID')}</strong> ({`Rp ${Math.round(archBundle.rab.perM2).toLocaleString('id-ID')}/m²`})
+                </p>
+                <p className="text-[11px] text-emerald-700">
+                  Anda dapat menggambar dinding, menambah lantai, mengatur bukaan, mengekspor Denah 2D &amp; .glb, atau memakai AI Co-pilot dengan kalkulasi RAB real-time.
+                </p>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setArchitectStudioOpen(true)}
+                  className="p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 text-left hover:bg-emerald-100/70 transition"
+                >
+                  <p className="font-extrabold text-emerald-950 text-sm">Buka Froyek 3D Studio</p>
+                  <p className="text-[11px] text-emerald-800 mt-1">Langsung di Froyek dengan sinkronisasi RAB 2 arah secara real-time.</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = buildFroyek3dStudioUrl(archBundle.scene, { mode: targetDomain === 'local' ? 'local' : targetDomain === 'froyek' ? 'froyek' : 'intero', embed: false });
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                  }}
+                  className="p-4 rounded-2xl border border-slate-200 bg-white text-left hover:border-slate-300 transition"
+                >
+                  <p className="font-extrabold text-slate-900 text-sm">Buka di Tab Baru ({targetDomain === 'local' ? 'localhost:5173' : targetDomain === 'froyek' ? '3d.froyek.com' : '3d.intero.id'})</p>
+                  <p className="text-[11px] text-slate-600 mt-1">Layar penuh di tab terpisah dengan sinkronisasi 2-arah postMessage.</p>
+                </button>
+              </div>
+            </div>
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const blob = new Blob([JSON.stringify(archBundle.scene, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${(draft.title || 'rumah_froyek').replace(/[^a-zA-Z0-9_-]/g, '_')}.froyek3d.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-100"
+              >
+                <Download className="w-3.5 h-3.5" /> Unduh .froyek3d.json
+              </button>
+              <button type="button" onClick={onClose} className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900">
+                Tutup
+              </button>
+            </div>
+          </>
+        ) : (
+        <>
         {/* Content */}
         <div className="p-6 space-y-5 overflow-y-auto flex-1 text-slate-700 text-xs">
           {/* Ringkasan RAB & Rekomendasi Sudut */}
@@ -344,21 +440,21 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
                 <input
                   type="radio"
                   name="domain"
-                  checked={targetDomain === 'intero'}
-                  onChange={() => setTargetDomain('intero')}
+                  checked={targetDomain === 'froyek'}
+                  onChange={() => setTargetDomain('froyek')}
                   className="accent-emerald-600"
                 />
-                <span>3d.intero.id (Cloud)</span>
+                <span>{froyekDomain.replace(/^https?:\/\//, '')} (Froyek 3D Studio · Utama)</span>
               </label>
               <label className="flex items-center gap-1 cursor-pointer ml-2">
                 <input
                   type="radio"
                   name="domain"
-                  checked={targetDomain === 'froyek'}
-                  onChange={() => setTargetDomain('froyek')}
+                  checked={targetDomain === 'intero'}
+                  onChange={() => setTargetDomain('intero')}
                   className="accent-emerald-600"
                 />
-                <span>3d.froyek.com (Cloud Froyek)</span>
+                <span>{interoDomain.replace(/^https?:\/\//, '')} (1 Arah)</span>
               </label>
               <label className="flex items-center gap-1 cursor-pointer ml-2">
                 <input
@@ -404,7 +500,19 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
             </button>
           </div>
         </div>
+        </>
+        )}
       </div>
+      {architectStudioOpen && archBundle && (
+        <Froyek3DStudioModal
+          open={architectStudioOpen}
+          onClose={() => setArchitectStudioOpen(false)}
+          project={archBundle.baseProject}
+          initialScene={archBundle.scene}
+          initialRab={archBundle.rab}
+          applyBack={() => {}}
+        />
+      )}
     </div>
   );
 }

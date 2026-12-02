@@ -2,8 +2,8 @@
   "periode": "2026-Q4",
   "perbandinganPeriodeLalu": "N/A (periode riset pertama)",
   "ambangAntardaerah": "rasio < 0.5 atau > 2.0 terhadap median",
-  "totalDiperiksa": 97,
-  "jumlahOutlier": 16,
+  "totalDiperiksa": 128,
+  "jumlahOutlier": 19,
   "outliers": [
     {
       "komponenKode": "B.SMN",
@@ -49,6 +49,24 @@
       "rasio": 2.1,
       "satuan": "kg",
       "alasan": "Di atas 2× median (2.1×)"
+    },
+    {
+      "komponenKode": "B.SMN.KG",
+      "lokasi": "Kota Malang",
+      "harga": 4050,
+      "median": 1698,
+      "rasio": 2.39,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (2.39×)"
+    },
+    {
+      "komponenKode": "B.CAT.EKS",
+      "lokasi": "Kota Depok",
+      "harga": 144900,
+      "median": 57000,
+      "rasio": 2.54,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (2.54×)"
     },
     {
       "komponenKode": "B.WMS",
@@ -130,6 +148,15 @@
       "rasio": 0.2,
       "satuan": "unit",
       "alasan": "Di bawah 0,5× median (0.2×)"
+    },
+    {
+      "komponenKode": "B.BTR.BH",
+      "lokasi": "Kota Semarang",
+      "harga": 690,
+      "median": 1850,
+      "rasio": 0.37,
+      "satuan": "buah",
+      "alasan": "Di bawah 0,5× median (0.37×)"
     },
     {
       "komponenKode": "B.LSP",

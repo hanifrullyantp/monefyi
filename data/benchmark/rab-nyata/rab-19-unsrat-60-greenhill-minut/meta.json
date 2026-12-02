@@ -1,0 +1,30 @@
+{
+  "id": "rab-19-unsrat-60-greenhill-minut",
+  "status": "aktif",
+  "judul": "Rumah Tinggal Tipe 60 Perumahan Green Hill Residence Minahasa Utara",
+  "sumber": "Lantang, Sompie, & Malingkas (2014), Jurnal Sipil Statik Vol. 2 No. 2, UNSRAT",
+  "url": "https://ejournal.unsrat.ac.id/v3/index.php/jss/article/download/4679/4207",
+  "filePdf": "source.pdf",
+  "sha256": "e8b9c0c0710b75d4ebaf1197362d9a898dd0f58c7f455311b6e84f2fd004b809",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Minahasa Utara",
+  "provinsi": "Sulawesi Utara",
+  "tahunHarga": 2014,
+  "luasBangunanM2": 60,
+  "lantai": 1,
+  "kamarTidur": 2,
+  "kamarMandi": 1,
+  "finishingSetara": "standar",
+  "atap": "pelana",
+  "carport": true,
+  "jenisDokumen": "rab_kontraktor",
+  "termasukPpn": false,
+  "split": "kalibrasi",
+  "kelengkapan": {
+    "adaGambar": false,
+    "adaBoqDetail": true,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "catatan": "Hlm. 75–80 (hlm. 3–8 PDF): BoQ 15 paket biaya nyata Rp 182.190.442,12 vs biaya pelaksana Rp 197.919.260,58 (selisih profit Rp 15.728.818,46). rekapPaket memakai subtotal paket tabel BoQ (Σ = TOTAL tercetak); tabel Rekapitulasi hlm. 79–80 berselisih +Rp 1.636.339 dan disimpan di boq.rekapTabelSumber. Rincian selisih BoQ vs tabel Rekapitulasi sumber: BoQ III Beton Rp 45.572.508,10 vs Rekap Rp 45.251.583,25; BoQ IV Pasangan Rp 49.094.020,40 vs Rekap Rp 51.371.260,40; BoQ VII Plafond Rp 5.743.117,50 vs Rekap Rp 5.743.117,00; BoQ VIII Pintu/Jendela Rp 18.829.336,00 vs Rekap Rp 18.701.336,00; BoQ IX Cat Rp 16.540.875,80 vs Rekap Rp 16.540.875,00; BoQ XI Plumbing Rp 3.852.125,00 vs Rekap Rp 3.660.150,00. BoQ XI mencantumkan 1 kloset duduk + 1 kloset jongkok + 2 shower."
+}

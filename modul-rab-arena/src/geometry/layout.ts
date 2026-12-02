@@ -1,5 +1,5 @@
 import type { BuildingModel, Pt, Room, RoomFunction } from "../data/types";
-import { generateLayouts } from "./solver";
+import { generateLayouts, generateLayoutsLegacy } from "./solver";
 import { boundingBox, ensureCCW, polygonArea, rectToPolygon, round2, sharedEdgeLength } from "./polygon";
 
 export interface Rect {
@@ -24,6 +24,7 @@ export function buildAutoRooms(model: BuildingModel): Room[] {
     },
     1,
     model.levels,
+    { includeFurniture: false, roomsOnly: true },
   );
   return alts[0]?.rooms ?? [];
 }
@@ -41,15 +42,22 @@ export function repairLegacyRoomCopies(model: BuildingModel): BuildingModel {
   });
   const wrongCoverage = model.levels.some(l => Math.abs(kept.filter(r => r.level === l.index).reduce((a,r) => a + polygonArea(r.polygon), 0) - polygonArea(l.footprint.points)) > 0.05);
   if (kept.length === model.rooms.length && !wrongCoverage) return model;
-  const original = generateLayouts({ area: model.area, floors: model.floors, bedrooms: model.bedrooms,
-    bathrooms: model.bathrooms, roadDirection: model.roadDirection ?? 0, seed: model.layoutSeed ?? 45,
-    typologyHint: model.layoutTypology ?? null }, 1)[0]?.rooms ?? [];
+  const brief = {
+    area: model.area,
+    floors: model.floors,
+    bedrooms: model.bedrooms,
+    bathrooms: model.bathrooms,
+    roadDirection: model.roadDirection ?? 0,
+    seed: model.layoutSeed ?? 45,
+    typologyHint: model.layoutTypology ?? null,
+  };
+  const original = generateLayoutsLegacy(brief, 1)[0]?.rooms ?? [];
   const untouched = original.length === kept.length && original.every(r => {
     const saved = parents.get(r.id);
     return saved && r.name === saved.name && JSON.stringify(r.polygon) === JSON.stringify(saved.polygon);
   });
   if (!untouched && kept.length === model.rooms.length) return model;
-  return { ...model, rooms: untouched ? buildAutoRooms(model) : kept };
+  return { ...model, rooms: untouched ? (generateLayoutsLegacy(brief, 1, model.levels)?.[0]?.rooms ?? kept) : kept };
 }
 
 export function generateLayout(model: BuildingModel): Room[] {

@@ -17,11 +17,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Periksa sinkronisasi Helicopter Readiness Ledger
+        run: node scripts/sync-readiness.mjs --check
       - name: Periksa gerbang dokumentasi keuangan
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: node scripts/docs-gate-check.mjs
-      - name: Jalankan unit test docs-gate
+      - name: Install dependencies (apps/web)
         working-directory: apps/web
-        run: npx vitest run src/lib/docsGateCheck.test.ts
+        run: npm ci
+      - name: Jalankan unit test docs-gate & readiness ledger
+        working-directory: apps/web
+        run: npx vitest run src/lib/docsGateCheck.test.ts src/components/admin/readinessLedger.test.ts
 

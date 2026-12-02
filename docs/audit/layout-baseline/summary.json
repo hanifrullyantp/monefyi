@@ -1,0 +1,113 @@
+{
+  "generator": "legacy",
+  "generatedAt": "2026-12-01T11:55:59.521Z",
+  "notes": [
+    "Generator legacy belum membaca roadBearing (roadDirection); hasil 0/90/180/270 identik per seed.",
+    "Generator legacy tidak menyimpan openings eksplisit sehingga graf pintu memakai inferensi optimistis (tepi bersama >= 0.90 m)."
+  ],
+  "totalBriefs": 2520,
+  "sampleSvgCount": 126,
+  "elapsedMs": 18210,
+  "hardPassCount": 20,
+  "hardPassRatePercent": 0.79,
+  "permenkesKmPassRatePercent": 75.71,
+  "avgSolverScore": 97.87,
+  "avgCirculationRatio": 0.38,
+  "avgSoft": {
+    "total": 80.33,
+    "zoning": 96.23,
+    "adjacency": 49.09,
+    "circulationLength": 88.42,
+    "proportion": 85.06,
+    "wetGrouping": 89.97
+  },
+  "violationsByCode": {
+    "unreachable": 2048,
+    "bedroom_passthrough": 452,
+    "km_via_bedroom": 560,
+    "no_exterior_wall": 500,
+    "below_min_size": 14424,
+    "overlap": 0,
+    "outside_footprint": 0,
+    "carport_not_front": 572,
+    "teras_not_front": 404
+  },
+  "briefsWithViolationByCode": {
+    "unreachable": 1324,
+    "bedroom_passthrough": 440,
+    "km_via_bedroom": 460,
+    "no_exterior_wall": 452,
+    "below_min_size": 2408,
+    "overlap": 0,
+    "outside_footprint": 0,
+    "carport_not_front": 572,
+    "teras_not_front": 404
+  },
+  "byFloors": {
+    "1": {
+      "total": 1260,
+      "passed": 20,
+      "passRatePercent": 1.59,
+      "avgSoftTotal": 80.58,
+      "avgCirculationRatio": 0.51
+    },
+    "2": {
+      "total": 1260,
+      "passed": 0,
+      "passRatePercent": 0,
+      "avgSoftTotal": 80.07,
+      "avgCirculationRatio": 0.26
+    }
+  },
+  "byArea": {
+    "36": {
+      "total": 360,
+      "passed": 0,
+      "passRatePercent": 0,
+      "avgSoftTotal": 88.02,
+      "avgCirculationRatio": 0.37
+    },
+    "45": {
+      "total": 360,
+      "passed": 0,
+      "passRatePercent": 0,
+      "avgSoftTotal": 80.71,
+      "avgCirculationRatio": 0.4
+    },
+    "54": {
+      "total": 360,
+      "passed": 0,
+      "passRatePercent": 0,
+      "avgSoftTotal": 80.62,
+      "avgCirculationRatio": 0.39
+    },
+    "70": {
+      "total": 360,
+      "passed": 0,
+      "passRatePercent": 0,
+      "avgSoftTotal": 82.1,
+      "avgCirculationRatio": 0.4
+    },
+    "90": {
+      "total": 360,
+      "passed": 0,
+      "passRatePercent": 0,
+      "avgSoftTotal": 77.19,
+      "avgCirculationRatio": 0.36
+    },
+    "120": {
+      "total": 360,
+      "passed": 8,
+      "passRatePercent": 2.22,
+      "avgSoftTotal": 76.22,
+      "avgCirculationRatio": 0.38
+    },
+    "150": {
+      "total": 360,
+      "passed": 12,
+      "passRatePercent": 3.33,
+      "avgSoftTotal": 77.42,
+      "avgCirculationRatio": 0.37
+    }
+  }
+}

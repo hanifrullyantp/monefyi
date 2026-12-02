@@ -35,6 +35,43 @@ const footprintSchema = z.object({
   points: z.array(ptSchema).min(3),
 });
 
+const openingSchema = z.object({
+  id: z.string().min(1),
+  roomIds: z.array(z.string()).optional(),
+  wallSegment: z.object({
+    x1: z.number(),
+    y1: z.number(),
+    x2: z.number(),
+    y2: z.number(),
+  }).optional(),
+  type: z.enum(["pintu", "jendela", "pintu_geser", "bouvenlight"]).optional(),
+  width: z.number().positive(),
+  swing: z.enum(["in", "out", "left", "right", "none"]).optional(),
+  level: z.number().int().min(0).max(3).optional(),
+  height: z.number().positive().optional(),
+  kind: z.string().optional(),
+  wall: z.enum(["luar", "dalam"]).optional(),
+  roomId: z.string().optional(),
+  roomA: z.string().optional(),
+  roomB: z.string().optional(),
+  toExterior: z.boolean().optional(),
+  isEntry: z.boolean().optional(),
+  a: ptSchema.optional(),
+  b: ptSchema.optional(),
+});
+
+const furnitureItemSchema = z.object({
+  id: z.string().min(1),
+  roomId: z.string().min(1),
+  kind: z.string().min(1),
+  x: z.number(),
+  y: z.number(),
+  rotation: z.number(),
+  w: z.number().positive(),
+  d: z.number().positive(),
+  level: z.number().int().min(0).max(3).optional(),
+});
+
 export const buildingModelSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -65,6 +102,8 @@ export const buildingModelSchema = z.object({
   layoutSeed: z.number().int().optional(),
   layoutTypology: z.enum(["linear", "L", "courtyard", "split", "U"]).optional(),
   roadDirection: z.number().optional(),
+  openings: z.array(openingSchema).optional(),
+  furniture: z.array(furnitureItemSchema).optional(),
 });
 
 export const projectSchema = z.object({
@@ -222,10 +261,18 @@ export const analisisSchema = z.object({
   keyakinan: z.enum(["terverifikasi", "belum"]),
   jenisAnalisis: z.enum(["se47", "se47_diubah", "komposit"]).optional(),
   verifikasiMetode: z.enum(["per_analisis", "massal", "belum"]).optional(),
+  penyusun: z.array(z.string()).optional(),
+  alasan: z.string().optional(),
 });
 export const workItemSchema = z.object({
   id: z.string().min(1), paket: z.string().min(1), uraian: z.string().min(1), satuan: z.string().min(1), rumus: z.string().min(1),
-  syaratAktif: z.string().optional(), analisisId: z.string().min(1), kelasSumber: z.enum(["terukur", "turunan", "estimasi_struktur", "persentase"]),
+  syaratAktif: z.string().optional(), analisisId: z.string().min(1),
+  analisisByFinishing: z.object({
+    standar: z.string().min(1).optional(),
+    menengah: z.string().min(1).optional(),
+    premium: z.string().min(1).optional(),
+  }).optional(),
+  kelasSumber: z.enum(["terukur", "turunan", "estimasi_struktur", "persentase"]),
   slots: z.array(z.string()), cvVolume: z.number().min(0).max(1), relasi: z.string().optional(), finishingSensitive: z.boolean().optional(),
 });
 
@@ -268,8 +315,9 @@ export function validateCatalog(input: unknown): { errors: string[] } {
   for (const a of analisis) for (const row of a.komponen) if (!kodes.has(row.komponenId)) errors.push(`Analisis ${a.id}: komponen ${row.komponenId} tidak ada.`);
   const vars = Object.fromEntries(VARIABLE_NAMES.map((n) => [n, 1]));
   for (const w of workItems) {
-    const targets = w.analisisId.includes("{finishing}") ? ["standar", "menengah", "premium"].map((f) => w.analisisId.replace("{finishing}", f)) : [w.analisisId];
-    for (const t of targets) if (!ids.has(t)) errors.push(`Pekerjaan ${w.id}: analisis ${t} tidak ada.`);
+    const finTargets = w.analisisByFinishing ? Object.values(w.analisisByFinishing).filter((x): x is string => Boolean(x)) : [];
+    const baseTargets = w.analisisId.includes("{finishing}") ? ["standar", "menengah", "premium"].map((f) => w.analisisId.replace("{finishing}", f)) : [w.analisisId];
+    for (const t of new Set([...baseTargets, ...finTargets])) if (!ids.has(t)) errors.push(`Pekerjaan ${w.id}: analisis ${t} tidak ada.`);
     for (const f of [w.rumus, w.syaratAktif].filter(Boolean) as string[]) {
       try { evaluateFormula(f, vars); } catch (e) { errors.push(`Pekerjaan ${w.id}: rumus "${f}" tidak valid — ${(e as Error).message}`); }
     }

@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractBearerToken, runWithSupabaseFallback } from "@/lib/supabase/server";
 import {
-  getActiveMayarApiKey,
-  getActiveMayarApiUrl,
   parseMayarBalances,
+  resolveMayarCredentials,
 } from "@/lib/services/mayarHealthService";
 import { sendPurchaseCapiToAllConfiguredPixels } from "@/lib/services/metaCapiService";
 import { isTestAdminLead } from "@/lib/config/admin";
 
 export const dynamic = "force-dynamic";
+
+const MAYAR_STATS_CACHE_TTL_MS = 45_000;
+let cachedMayarStats: {
+  expiresAtMs: number;
+  body: Record<string, unknown>;
+} | null = null;
 
 async function fetchWithTimeout(
   url: string,
@@ -35,8 +40,11 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const shouldVerifyPending = searchParams.get("verifyPending") === "true";
 
-    const mayarApiKey = await getActiveMayarApiKey(token);
-    const mayarApiUrl = await getActiveMayarApiUrl(token);
+    if (!shouldVerifyPending && cachedMayarStats && cachedMayarStats.expiresAtMs > Date.now()) {
+      return NextResponse.json(cachedMayarStats.body);
+    }
+
+    const { apiKey: mayarApiKey, apiUrl: mayarApiUrl } = await resolveMayarCredentials(token);
 
     let activeBalance = 0;
     let pendingBalance = 0;
@@ -83,7 +91,8 @@ export async function GET(req: NextRequest) {
         sb
           .from("orders")
           .select("id, status, grand_total, created_at, email, full_name, raw_payload")
-          .order("created_at", { ascending: false }),
+          .order("created_at", { ascending: false })
+          .limit(2000),
       );
 
       if (rowsErr) {
@@ -121,13 +130,17 @@ export async function GET(req: NextRequest) {
           } else if (!isFree) {
             pendingRevenue += amt;
             if (raw.paymentId && (r.status === "pending" || r.status === "pending_payment")) {
-              pendingRowsToCheck.push(r);
+              const rowCreatedMs = new Date(r.created_at || raw.createdAt || 0).getTime();
+              const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+              if (shouldVerifyPending || rowCreatedMs >= sevenDaysAgoMs) {
+                pendingRowsToCheck.push(r);
+              }
             }
           }
         }
 
-        // 3. Verifikasi Otomatis Status Pembayaran Mayar untuk Order yang Pending
-        if ((shouldVerifyPending || pendingRowsToCheck.length > 0) && mayarApiKey && activeSupabase) {
+        // 3. Verifikasi Otomatis Status Pembayaran Mayar untuk Order yang Pending (hanya saat diminta eksplisit verifyPending=true)
+        if (shouldVerifyPending && pendingRowsToCheck.length > 0 && mayarApiKey && activeSupabase) {
           const batchToCheck = pendingRowsToCheck.slice(0, 10);
           for (const orderRow of batchToCheck) {
             const payId = orderRow.raw_payload?.paymentId;
@@ -144,15 +157,16 @@ export async function GET(req: NextRequest) {
                 const mayarStatus = String(checkJson?.data?.status ?? "unpaid").toLowerCase();
                 if (mayarStatus === "paid" || mayarStatus === "settled" || mayarStatus === "success") {
                   const amt = Number(orderRow.grand_total || orderRow.raw_payload?.amount || 0);
-                  let capiSent = Boolean(orderRow.raw_payload?.capiPurchaseSent);
+                  const { _rawPayload: _droppedNested, ...cleanPrevRaw } = orderRow.raw_payload || {};
+                  let capiSent = Boolean(cleanPrevRaw.capiPurchaseSent);
                   if (!capiSent && amt > 0) {
                     const capiRes = await sendPurchaseCapiToAllConfiguredPixels(activeSupabase, {
                       orderId: String(payId || orderRow.id),
                       amount: amt,
-                      email: orderRow.email || orderRow.raw_payload?.email,
-                      phone: orderRow.raw_payload?.phone,
-                      contentName: `Estimator ${String(orderRow.raw_payload?.planTier || "standard").toUpperCase()}`,
-                      contentIds: [String(orderRow.raw_payload?.planTier || "estimator")],
+                      email: orderRow.email || cleanPrevRaw.email,
+                      phone: cleanPrevRaw.phone,
+                      contentName: `Estimator ${String(cleanPrevRaw.planTier || "standard").toUpperCase()}`,
+                      contentIds: [String(cleanPrevRaw.planTier || "estimator")],
                       eventSourceUrl: "https://froyek.com/checkout",
                     });
                     if (capiRes.sent > 0) capiSent = true;
@@ -162,9 +176,9 @@ export async function GET(req: NextRequest) {
                     .update({
                       status: "paid",
                       raw_payload: {
-                        ...(orderRow.raw_payload || {}),
+                        ...cleanPrevRaw,
                         status: "won",
-                        paidAt: orderRow.raw_payload?.paidAt || new Date().toISOString(),
+                        paidAt: cleanPrevRaw.paidAt || new Date().toISOString(),
                         verifiedViaMayarSync: true,
                         capiPurchaseSent: capiSent,
                       },
@@ -187,7 +201,7 @@ export async function GET(req: NextRequest) {
       console.warn("Could not query orders for financial stats:", dbErr);
     }
 
-    return NextResponse.json({
+    const responseBody = {
       ok: true,
       activeBalance,
       pendingBalance,
@@ -199,7 +213,13 @@ export async function GET(req: NextRequest) {
       updatedPaidCount,
       isMayarConnected,
       lastUpdated: new Date().toISOString(),
-    });
+    };
+    cachedMayarStats = {
+      expiresAtMs: Date.now() + MAYAR_STATS_CACHE_TTL_MS,
+      body: responseBody,
+    };
+
+    return NextResponse.json(responseBody);
   } catch (err: any) {
     return NextResponse.json(
       { ok: false, error: err?.message || "Internal server error" },

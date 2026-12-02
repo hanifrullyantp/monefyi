@@ -182,3 +182,10 @@ Always attach when:
 - Database work: @DB_SCHEMA.sql
 - Parser work: @GRAMMAR_RULES.ts
 ```
+
+## Froyek Helicopter Readiness Protocol (Wajib untuk Semua Agent)
+
+Setiap agent di chat baru yang mengerjakan perbaikan, fitur baru, audit, atau upgrade pada aplikasi Froyek wajib:
+1. **READ-FIRST (Sebelum Coding):** Baca `data/readiness/froyek-readiness.json` serta dokumen modul terkait di `docs/readiness/modules/01-*.md` s.d. `07-*.md` beserta `contextualDocs`.
+2. **EKSPANSI DINAMIS:** Jika menambah fitur di luar modul yang ada, relasi antar-modul baru, atau dokumen `.md` baru, daftarkan di `modules[]`, `relations[]`, dan `contextualDocs[]` / `globalDocs[]`.
+3. **HONEST UPDATE & SYNC:** Perbarui dokumen modul dan `data/readiness/froyek-readiness.json` secara jujur (kode/migrasi DB lokal yang belum dideploy wajib tetap di `remainingItems`; dilarang menggelembungkan skor), lalu jalankan `node scripts/sync-readiness.mjs && node scripts/sync-readiness.mjs --check`.

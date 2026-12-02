@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   CreditCard,
@@ -17,8 +18,11 @@ import {
   Sun,
   Moon,
   Activity,
+  Settings,
 } from "lucide-react";
 import { useUIStore } from "@/lib/store/uiStore";
+import { useContentStore } from "@/lib/store/contentStore";
+import { resolvePaymentProvider } from "@/lib/checkout/paymentProvider";
 import { cn } from "@/lib/utils/cn";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
 import { authedFetch } from "@/lib/auth/authedFetch";
@@ -52,6 +56,8 @@ export function AdminTopBar({
   const toggleAdminSidebar = useUIStore((s) => s.toggleAdminSidebar);
   const adminTheme = useUIStore((s) => s.adminTheme);
   const toggleAdminTheme = useUIStore((s) => s.toggleAdminTheme);
+  const plannerPaymentProvider = useContentStore((s) => s.content.pricing?.plannerPaymentProvider);
+  const activeGateway = resolvePaymentProvider(plannerPaymentProvider);
 
   const [loading, setLoading] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
@@ -186,6 +192,21 @@ export function AdminTopBar({
               <span>{connectedCount}/4</span>
             </button>
 
+            {/* Gateway Checkout Aktif */}
+            <Link
+              href="/admin/pricing"
+              className={cn(
+                "hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors",
+                activeGateway === "mayar"
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20"
+                  : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20"
+              )}
+              title={`Gateway checkout aktif saat ini: ${activeGateway === "mayar" ? "Mayar (Default)" : "Lynk.id"} (klik untuk ubah)`}
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>Gateway: {activeGateway === "mayar" ? "Mayar" : "Lynk.id"}</span>
+            </Link>
+
             {/* Indikator Status API Individual (Tablet & Desktop sm+) */}
             <div className="hidden sm:flex items-center gap-1.5 bg-slate-100/90 dark:bg-slate-800/90 px-2 py-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
               {/* Mayar */}
@@ -306,6 +327,21 @@ export function AdminTopBar({
                 <Moon className="w-4 h-4 text-slate-700" />
               )}
             </button>
+
+            {/* Page Setup */}
+            <Link
+              href="/admin/settings"
+              className={cn(
+                "p-1.5 rounded-xl transition-colors cursor-pointer",
+                pathname.startsWith("/admin/settings")
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+              )}
+              title="Page Setup"
+              aria-label="Page Setup"
+            >
+              <Settings className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </header>

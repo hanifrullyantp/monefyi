@@ -155,29 +155,46 @@ export function subscribeGanttRealtime(options: SubscribeGanttRealtimeOptions): 
     ? `gantt-realtime-project-${projectId}-${instanceId}`
     : `gantt-realtime-org-${effectiveOrgId}-${instanceId}`;
 
+  const rawScopedIds = getProjectIds ? getProjectIds() : projectIds;
+  const safeScopedIds = (rawScopedIds || []).filter(
+    id => typeof id === 'string' && /^[0-9a-zA-Z_-]{1,64}$/.test(id) && !isDemoIdentifier(id),
+  );
+  const workItemFilter = projectId
+    ? `project_id=eq.${projectId}`
+    : safeScopedIds.length === 1
+      ? `project_id=eq.${safeScopedIds[0]}`
+      : safeScopedIds.length > 1 && safeScopedIds.length <= 80
+        ? `project_id=in.(${safeScopedIds.join(',')})`
+        : undefined;
+
   let channel: RealtimeChannelLike;
   try {
-    channel = supabaseClient.channel(channelName).on(
-      'postgres_changes',
-      projectId
-        ? {
-            event: '*',
-            schema: 'public',
-            table: 'planner_work_items',
-            filter: `project_id=eq.${projectId}`,
+    channel = supabaseClient.channel(channelName);
+
+    // Hindari langganan planner_work_items tanpa filter pada organisasi kosong (hemat Disk IO WAL Realtime)
+    if (projectId || safeScopedIds.length > 0) {
+      channel = channel.on(
+        'postgres_changes',
+        workItemFilter
+          ? {
+              event: '*',
+              schema: 'public',
+              table: 'planner_work_items',
+              filter: workItemFilter,
+            }
+          : {
+              event: '*',
+              schema: 'public',
+              table: 'planner_work_items',
+            },
+        payload => {
+          const currentProjectIds = getProjectIds ? getProjectIds() : projectIds;
+          if (shouldHandleWorkItemRealtimePayload(payload, projectId, currentProjectIds)) {
+            scheduleRefresh();
           }
-        : {
-            event: '*',
-            schema: 'public',
-            table: 'planner_work_items',
-          },
-      payload => {
-        const currentProjectIds = getProjectIds ? getProjectIds() : projectIds;
-        if (shouldHandleWorkItemRealtimePayload(payload, projectId, currentProjectIds)) {
-          scheduleRefresh();
-        }
-      },
-    );
+        },
+      );
+    }
 
     if (projectId) {
       channel = channel.on(
@@ -242,6 +259,9 @@ export function useGanttRealtime(options: UseGanttRealtimeOptions): void {
 
   const projectIdsRef = useRef(options.projectIds);
   projectIdsRef.current = options.projectIds;
+  const scopedIdsKey = options.projectId
+    ? options.projectId
+    : (options.projectIds || []).slice(0, 80).sort().join(',');
 
   useEffect(() => {
     return subscribeGanttRealtime({
@@ -253,5 +273,5 @@ export function useGanttRealtime(options: UseGanttRealtimeOptions): void {
       debounceMs,
       onRefresh: () => onRefreshRef.current(),
     });
-  }, [effectiveOrgId, options.projectId, effectiveDemo, enabled, debounceMs]);
+  }, [effectiveOrgId, options.projectId, scopedIdsKey, effectiveDemo, enabled, debounceMs]);
 }

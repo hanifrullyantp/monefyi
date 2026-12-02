@@ -91,16 +91,18 @@ export function indexForJenis(location: string, jenis: KomponenJenis): number {
 
 export const PACKAGE_LABELS: Record<string, string> = {
   persiapan: "Persiapan",
+  smkk: "Biaya penerapan SMKK (SE 47 Lampiran III)",
   tanah_pondasi: "Pekerjaan tanah & pondasi",
-  struktur: "Struktur beton",
+  struktur: "Struktur beton & bekisting",
   dinding: "Dinding, plester & area basah",
   lantai: "Lantai",
   kusen: "Kusen, pintu & jendela",
-  atap: "Atap & lisplang",
-  plafon: "Plafon",
+  atap: "Atap, nok & talang",
+  plafon: "Plafon & list",
   cat: "Pengecatan",
   sanitair: "Sanitair & plumbing",
   listrik_air: "Listrik & air bersih",
+  eksterior: "Pekerjaan luar, carport & pagar",
   tampak: "Elemen tampak depan",
   kitchen: "Kitchen set",
 };
@@ -108,6 +110,7 @@ export const PACKAGE_LABELS: Record<string, string> = {
 /** Jadwal rencana (minggu relatif 0..1 dari durasi total) untuk kurva S. CONTOH. */
 export const PACKAGE_SCHEDULE: Record<string, { start: number; end: number }> = {
   persiapan: { start: 0, end: 0.1 },
+  smkk: { start: 0, end: 1 },
   tanah_pondasi: { start: 0.05, end: 0.22 },
   struktur: { start: 0.15, end: 0.5 },
   dinding: { start: 0.35, end: 0.65 },
@@ -118,6 +121,7 @@ export const PACKAGE_SCHEDULE: Record<string, { start: number; end: number }> = 
   plafon: { start: 0.65, end: 0.85 },
   lantai: { start: 0.7, end: 0.92 },
   cat: { start: 0.82, end: 1 },
+  eksterior: { start: 0.75, end: 0.98 },
   tampak: { start: 0.7, end: 0.98 },
   kitchen: { start: 0.85, end: 1 },
 };
@@ -130,6 +134,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   profitPercent: 7,
   ppnPercent: 11,
   overheadMode: "rekap",
+  markupBasis: "direct",
+  commercialProfile: "hps_pemerintah",
   priceStaleMonths: 6,
   aiProvider: "mock",
   aiKey: "",

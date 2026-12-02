@@ -32,6 +32,19 @@ let cachedHealthStatus: MayarHealthStatus = {
 
 let lastAlertTimestamp = 0;
 const ALERT_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutes cooldown to avoid spamming admin
+const CREDENTIALS_CACHE_TTL_MS = 60_000;
+
+let cachedCredentials: {
+  apiKey: string;
+  apiUrl: string;
+  source: "database" | "env" | "none";
+  keyHint: string;
+  cachedAtMs: number;
+} | null = null;
+
+export function invalidateMayarCredentialsCache(): void {
+  cachedCredentials = null;
+}
 
 export function maskMayarKeyHint(apiKey?: string | null): string {
   const clean = String(apiKey || "").trim();
@@ -74,6 +87,15 @@ export async function resolveMayarCredentials(accessToken?: string | null): Prom
   source: "database" | "env" | "none";
   keyHint: string;
 }> {
+  if (cachedCredentials && Date.now() - cachedCredentials.cachedAtMs < CREDENTIALS_CACHE_TTL_MS) {
+    return {
+      apiKey: cachedCredentials.apiKey,
+      apiUrl: cachedCredentials.apiUrl,
+      source: cachedCredentials.source,
+      keyHint: cachedCredentials.keyHint,
+    };
+  }
+
   let dbUrl = "";
   try {
     const { data } = await runWithSupabaseFallback(accessToken, (sb) =>
@@ -92,12 +114,14 @@ export async function resolveMayarCredentials(accessToken?: string | null): Prom
     }
     if (dbKey && typeof dbKey === "string" && dbKey.trim().length > 5) {
       const cleanKey = dbKey.trim();
-      return {
+      const resolved = {
         apiKey: cleanKey,
         apiUrl: dbUrl || normalizeMayarApiUrl(process.env.MAYAR_API_URL),
-        source: "database",
+        source: "database" as const,
         keyHint: maskMayarKeyHint(cleanKey),
       };
+      cachedCredentials = { ...resolved, cachedAtMs: Date.now() };
+      return resolved;
     }
   } catch (err) {
     console.warn("[MayarHealth] Supabase fetch error, fallback to env:", err);
@@ -111,20 +135,24 @@ export async function resolveMayarCredentials(accessToken?: string | null): Prom
   const envUrl = normalizeMayarApiUrl(process.env.MAYAR_API_URL);
 
   if (envKey) {
-    return {
+    const resolved = {
       apiKey: envKey,
       apiUrl: dbUrl || envUrl,
-      source: "env",
+      source: "env" as const,
       keyHint: maskMayarKeyHint(envKey),
     };
+    cachedCredentials = { ...resolved, cachedAtMs: Date.now() };
+    return resolved;
   }
 
-  return {
+  const emptyResolved = {
     apiKey: "",
     apiUrl: dbUrl || envUrl,
-    source: "none",
+    source: "none" as const,
     keyHint: "",
   };
+  cachedCredentials = { ...emptyResolved, cachedAtMs: Date.now() };
+  return emptyResolved;
 }
 
 /**
@@ -205,6 +233,8 @@ export async function saveMayarConfig(
     if (error) {
       return { ok: false, message: `Gagal menyimpan ke database: ${error.message}` };
     }
+
+    invalidateMayarCredentialsCache();
 
     if (verifiedHealth) {
       cachedHealthStatus = {

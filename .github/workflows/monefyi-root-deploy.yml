@@ -1,0 +1,42 @@
+name: Deploy Monefyi Root
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "landing page/**"
+      - "monefyi-marketing-landing-page/**"
+      - "stay/**"
+      - "shared/**"
+      - "scripts/build-marketing-landing.cjs"
+      - "scripts/build-stay.cjs"
+      - "scripts/generate-icons.cjs"
+      - "vite.app.config.js"
+      - "vercel.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/monefyi-root-deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-monefyi-root
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Deploy to Vercel (monefyi.com)
+        if: github.ref == 'refs/heads/main'
+        run: npx vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_MONEFYI_PROJECT_ID }}

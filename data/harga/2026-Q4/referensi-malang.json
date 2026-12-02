@@ -242,5 +242,63 @@
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4"
+  },
+  {
+    "id": "malang-B.SMN.KG",
+    "komponenKode": "B.SMN.KG",
+    "lokasi": "Kota Malang",
+    "harga": 4050,
+    "satuan": "kg",
+    "satuanSumber": "Kg",
+    "sourceId": "malang-perwali-14-2025",
+    "halaman": "326",
+    "uraianAsli": "Semen Portland - [Langsung per kg Semen Portland]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4",
+    "outlier": true,
+    "catatanTinjau": "Di atas 2× median (2.39×)"
+  },
+  {
+    "id": "malang-B.BTR.BH",
+    "komponenKode": "B.BTR.BH",
+    "lokasi": "Kota Malang",
+    "harga": 1850,
+    "satuan": "buah",
+    "satuanSumber": "Buah",
+    "sourceId": "malang-perwali-14-2025",
+    "halaman": "153",
+    "uraianAsli": "Bata Merah - [Langsung per buah]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
+  },
+  {
+    "id": "malang-B.CAT.INT",
+    "komponenKode": "B.CAT.INT",
+    "lokasi": "Kota Malang",
+    "harga": 46240,
+    "satuan": "kg",
+    "satuanSumber": "Kg",
+    "sourceId": "malang-perwali-14-2025",
+    "halaman": "172",
+    "uraianAsli": "Cat tembok - [Langsung per kg cat tembok interior]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
+  },
+  {
+    "id": "malang-B.PKU",
+    "komponenKode": "B.PKU",
+    "lokasi": "Kota Malang",
+    "harga": 23050,
+    "satuan": "kg",
+    "satuanSumber": "kg",
+    "sourceId": "malang-perwali-14-2025",
+    "halaman": "283",
+    "uraianAsli": "Paku 5 - 12 cm [Paku konstruksi per kg.]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
   }
 ]

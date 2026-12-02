@@ -1,3 +1,5 @@
+import type { HouseSceneV1 } from "../integration/houseScene";
+
 export type Provenance = "pengguna" | "usulan_ai" | "aturan_parametrik" | "default_config";
 export type Finishing = "standar" | "menengah" | "premium";
 export type RoofType = "pelana" | "perisai" | "limasan" | "datar";
@@ -62,6 +64,102 @@ export interface Assumption {
   note?: string;
 }
 
+export interface Opening {
+  id: string;
+  width: number;
+  type?: OpeningType;
+  roomIds?: string[];
+  wallSegment?: { x1: number; y1: number; x2: number; y2: number };
+  swing?: "in" | "out" | "left" | "right" | "none";
+  level?: number;
+  height?: number;
+  /** Kompatibilitas evaluator graf pintu Fase 1A+1B & Fase E bukaan denah. */
+  kind?: "pintu" | "jendela" | "kaca_mati" | "door" | "window" | string;
+  wall?: "luar" | "dalam";
+  roomId?: string;
+  roomA?: string;
+  roomB?: string;
+  toExterior?: boolean;
+  isEntry?: boolean;
+  a?: Pt;
+  b?: Pt;
+}
+
+export interface StructuralCrossSections {
+  sloofW: number;
+  sloofH: number;
+  sloofSteelKgM3: number;
+  kolomPraktisW: number;
+  kolomPraktisD: number;
+  kolomPraktisSteelKgM3: number;
+  kolomPraktisSpacingM: number;
+  kolomStrukturW: number;
+  kolomStrukturD: number;
+  kolomStrukturSteelKgM3: number;
+  ringBalokW: number;
+  ringBalokH: number;
+  ringBalokSteelKgM3: number;
+  balokW: number;
+  balokH: number;
+  balokSteelKgM3: number;
+  platTebal: number;
+  platSteelKgM3: number;
+  tanggaBetonPerLantai: number;
+  tanggaSteelKgM3: number;
+  tanggaBekistingPerLantai: number;
+}
+
+export interface ElementTakeoff {
+  count?: number;
+  length?: number;
+  area?: number;
+  betonM3: number;
+  besiKg: number;
+  bekistingM2: number;
+}
+
+export interface StructuralTakeoffResult {
+  status: "terkonfirmasi" | "asumsi_struktur";
+  kalibrasiSumber: string;
+  panjangPondasi: number;
+  sloof: ElementTakeoff;
+  kolomStruktur: ElementTakeoff;
+  kolomPraktis: ElementTakeoff;
+  kolom: ElementTakeoff;
+  ringBalok: ElementTakeoff;
+  balokInduk: ElementTakeoff;
+  balok: ElementTakeoff;
+  plat: ElementTakeoff;
+  tangga: ElementTakeoff;
+  pondasiTambahan: {
+    aanstampingM3: number;
+    urugPasirPondasiM3: number;
+    lantaiKerjaM3: number;
+  };
+  totalBetonM3: number;
+  totalBesiKg: number;
+  totalBekistingM2: number;
+}
+
+export interface SmkkLineItem {
+  kode: "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
+  uraian: string;
+  satuan: string;
+  volume: number;
+  hargaSatuan: number;
+  jumlah: number;
+  catatan: string;
+}
+
+export interface SmkkBreakdown {
+  total: number;
+  items: SmkkLineItem[];
+  citation: string;
+  excludedFromOverheadProfit: true;
+  workerCount: number;
+  durationMonths: number;
+}
+
 export interface BuildingModel {
   id: string;
   name: string;
@@ -83,6 +181,17 @@ export interface BuildingModel {
   ceilingHeight: number;
   doors: number;
   windows: number;
+  /** Bukaan detail dari denah (opsional). Jika kosong, fallback ke doors*1.9 + windows*1.2. */
+  openings?: Opening[];
+  /** Penampang & rasio besi tipikal (opsional). Berlabel "asumsi_struktur" bila !structureConfirmed. */
+  structuralSpec?: Partial<StructuralCrossSections>;
+  /** Lingkup pekerjaan tapak & utilitas (opsional). */
+  siteScope?: {
+    pagar?: boolean;
+    panjangPagar?: number;
+    sambunganUtilitas?: boolean;
+    torenPompa?: boolean;
+  };
   electricalPoints: number;
   waterPoints: number;
   carport: boolean;
@@ -95,6 +204,8 @@ export interface BuildingModel {
   layoutTypology?: LayoutTypology;
   /** Arah jalan relatif terhadap denah (derajat, 0 = dari depan/bawah). */
   roadDirection?: number;
+  /** Furnitur skala di dalam ruangan (visualisasi gambar kerja, tidak memengaruhi perhitungan RAB). */
+  furniture?: FurnitureItem[];
 }
 
 /* ---------- Denah: kebutuhan, alternatif, validasi ---------- */
@@ -135,6 +246,38 @@ export interface LayoutScore {
   notes: string[];
 }
 
+export type OpeningType = "pintu" | "jendela" | "pintu_geser" | "bouvenlight";
+
+export interface FurnitureItem {
+  id: string;
+  roomId: string;
+  kind: string;
+  x: number;
+  y: number;
+  rotation: number;
+  w: number;
+  d: number;
+  level?: number;
+}
+
+export interface LayoutOpening {
+  id?: string;
+  kind?: "pintu" | "jendela" | "kaca_mati" | "door" | "window" | string;
+  type?: OpeningType;
+  level?: number;
+  roomIds?: string[];
+  roomA?: string;
+  roomB?: string;
+  toExterior?: boolean;
+  isEntry?: boolean;
+  width?: number;
+  height?: number;
+  swing?: "in" | "out" | "left" | "right" | "none";
+  wallSegment?: { x1: number; y1: number; x2: number; y2: number };
+  a?: Pt;
+  b?: Pt;
+}
+
 export interface LayoutAlternative {
   id: string;
   typology: LayoutTypology;
@@ -144,6 +287,12 @@ export interface LayoutAlternative {
   score: LayoutScore;
   seed: number;
   area: number;
+  architectNotes?: string[];
+  feasible?: boolean;
+  feasibilityReasons?: string[];
+  roadBearing?: number;
+  openings?: Opening[];
+  furniture?: FurnitureItem[];
 }
 
 export interface LayoutIssue {
@@ -207,6 +356,9 @@ export interface Analisis {
   keyakinan: "terverifikasi" | "belum";
   jenisAnalisis?: AnalisisJenis;
   verifikasiMetode?: VerifikasiMetode;
+  /** Untuk analisis komposit non-SE47: daftar kode penyusun & alasan eksplisit. */
+  penyusun?: string[];
+  alasan?: string;
 }
 
 export interface WorkItem {
@@ -220,6 +372,8 @@ export interface WorkItem {
   syaratAktif?: string;
   /** Boleh berisi {finishing} untuk memilih analisis per kelas finishing. */
   analisisId: string;
+  /** Peta opsional per kelas finishing (lebih disukai dibanding template string). */
+  analisisByFinishing?: Partial<Record<Finishing, string>>;
   kelasSumber: KelasSumber;
   /** Variabel model (kunci asumsi) yang menentukan volume. */
   slots: string[];
@@ -291,6 +445,8 @@ export interface BoqItem {
   verified: boolean;
   custom?: boolean;
   isStructure?: boolean;
+  /** True bila item dikecualikan dari overhead/profit (mis. SMKK SE 47 Lampiran III hlm. 28). */
+  excludedFromOverheadProfit?: boolean;
 }
 
 export interface RekapRow {
@@ -339,6 +495,10 @@ export interface RabResult {
   checks: { id: string; severity: "error" | "warning" | "info"; title: string; detail: string; suggestion: string; action: "perbaiki" | "tambahkan" | "tinjau" }[];
   calibrationId?: string;
   computeMs: number;
+  /** Rincian penerapan SMKK per SE 47 Lampiran III (hlm. 2, 28, 30–38). */
+  smkk?: SmkkBreakdown;
+  /** Ringkasan takeoff struktur per elemen (sloof, kolom, balok, plat, tangga). */
+  structuralSummary?: StructuralTakeoffResult;
 }
 
 /* ---------- Proyek & state ---------- */
@@ -346,6 +506,8 @@ export interface RabResult {
 export interface ActualRecord {
   id: string;
   projectId: string;
+  /** Identitas pengguna/perusahaan opsional untuk kalibrasi per pengguna (Fase G). */
+  userId?: string;
   tanggal: string;
   perPaket: Record<string, number>;
   /** Progres kumulatif per minggu (%) — opsional, untuk kurva S aktual. */
@@ -357,7 +519,16 @@ export interface ActualRecord {
 export interface CalibrationFactors {
   finishing: Partial<Record<Finishing, number>>;
   wilayah: Record<string, number>;
+  perPaket?: Record<string, number>;
+  perPengguna?: Record<string, number>;
   produktivitas: number;
+  sampleCounts?: {
+    total: number;
+    wilayah: Record<string, number>;
+    perPaket: Record<string, number>;
+    finishing: Record<string, number>;
+    pengguna: Record<string, number>;
+  };
 }
 
 export interface CalibrationVersion {
@@ -458,8 +629,29 @@ export interface LearnedPattern {
   updatedAt: string;
 }
 
+export type MarkupBasis = "direct" | "rap";
+export type CommercialProfileId = "hps_pemerintah" | "kontraktor_swasta" | "borongan_tukang" | "kustom";
+
+export interface CommercialProfile {
+  id: CommercialProfileId;
+  label: string;
+  description: string;
+  citation: string;
+  indirectPercent: number;
+  contingencyPercent: number;
+  overheadPercent: number;
+  profitPercent: number;
+  ppnEnabled: boolean;
+  ppnPercent: number;
+  markupBasis: MarkupBasis;
+}
+
 export interface AppSettings {
   rapConfig?: { indirectPercent: number; contingencyPercent: number };
+  /** Basis perhitungan overhead & profit ("direct" = SE 47 biaya langsung bersih; "rap" = termasuk kontingensi/tak langsung). */
+  markupBasis?: MarkupBasis;
+  /** Profil struktur komersial aktif. */
+  commercialProfile?: CommercialProfileId;
   materialFactors?: Partial<Record<SpecGroupKey, MaterialFactorRow>>;
   overheadPercent: number;
   profitPercent: number;
@@ -498,7 +690,9 @@ export interface EstimatorModuleProps {
   onCreateQuotation?: (payload: QuotationRequest) => void | Promise<void>;
   /** Buka halaman impor & verifikasi AHSP milik host (jika tersedia). */
   onOpenAhspCatalog?: () => void;
-  /** Buka Studio 3D Arsitek & AI (2-way live sync dengan engine RAB). */
+  /** Buka Froyek 3D Studio milik host dan sinkronkan balik HouseSceneV1 ke proyek RAB. */
+  onOpen3dStudio?: (payload: { project: Project; scene: HouseSceneV1; applyBack: (scene: HouseSceneV1) => void }) => void;
+  /** Alias kompatibilitas launcher 3D Studio. */
   onOpen3DStudio?: (project: Project, applyBack: (scene: unknown) => void) => void;
   /** Muat draf referensi harga resmi dari host (mis. @rab-repo-harga JSON). */
   loadPriceReferenceDraft?: () => Promise<PriceReference[]>;
@@ -603,6 +797,12 @@ export interface RapBreakdown {
   profit: number;
   total: number;
   ppnEnabled: boolean;
+  /** Basis perhitungan overhead/profit yang diterapkan. */
+  markupBasis?: MarkupBasis;
+  /** Profil struktur komersial aktif. */
+  commercialProfile?: CommercialProfileId;
+  /** Kutipan aturan struktur harga. */
+  markupCitation?: string;
 }
 
 export interface PricingTargets {

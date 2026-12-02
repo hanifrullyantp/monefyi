@@ -11,18 +11,5 @@
       "path": "/api/cron/mayar-health",
       "schedule": "0 1 * * *"
     }
-  ],
-  "redirects": [
-    {
-      "source": "/:splat*",
-      "has": [
-        {
-          "type": "host",
-          "value": "3d.froyek.com"
-        }
-      ],
-      "destination": "https://3d.intero.id/:splat*",
-      "permanent": true
-    }
   ]
 }

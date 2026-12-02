@@ -1,0 +1,17 @@
+---
+description: Wajib baca kondisi kesiapan Froyek sebelum mengedit & update Helicopter Readiness Dashboard setelah selesai
+globs:
+  - "**/*"
+alwaysApply: true
+---
+
+# Froyek Read-First & Dynamic Readiness Rule
+
+1. **READ-FIRST:** Sebelum merencanakan atau mengubah kode di repositori ini, baca dahulu `data/readiness/froyek-readiness.json` serta dokumen modul relevan di `docs/readiness/modules/*.md`.
+2. **DYNAMIC GRAPH & DOCS:** Jika menambah fitur baru di luar modul `01..07`, hubungan antar-fitur baru, atau dokumen desain/audit `.md` baru:
+   - Tambahkan modul ke `modules[]` (`stageGroup`: `"extensions"` atau yang relevan),
+   - Tambahkan relasi ke `relations[]` (`from`, `to`, `kind`: `flow | sync_2way | feedback | foundation`),
+   - Daftarkan dokumen ke `contextualDocs[]` atau `globalDocs[]` agar muncul di Admin Document Viewer.
+3. **HONEST SCORING & SYNC:** Jangan menggelembungkan skor. Fitur/migrasi DB lokal yang belum dideploy tetap ditulis di `remainingItems`. Setelah selesai & teruji, update `docs/readiness/modules/*.md`, update `data/readiness/froyek-readiness.json`, dan jalankan:
+   `node scripts/sync-readiness.mjs && node scripts/sync-readiness.mjs --check`
+

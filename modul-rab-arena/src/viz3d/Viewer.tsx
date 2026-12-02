@@ -1,14 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Box, Camera, Download, Layers, Map, Ruler, Sparkles, Sun, X } from "lucide-react";
-import type { BuildingModel, FacadeSpec, LayoutIssue, RabResult, Room, SpecState } from "../data/types";
+import type {
+  BuildingModel,
+  FacadeSpec,
+  FurnitureItem,
+  LayoutIssue,
+  LayoutTypology,
+  Level,
+  Opening,
+  Project,
+  RabResult,
+  Room,
+  SpecState,
+  ToastMessage,
+} from "../data/types";
+import type { EngineClient } from "../integration/engineClient";
 import { House3D, type CameraPreset, type SelectedPart } from "./House3D";
 import { FloorPlanView, SectionView } from "./FloorPlanView";
+import { PlanEditor } from "../ui/plan/PlanEditor";
 import { isometricSvg } from "../geometry/svg";
 import { polygonArea } from "../geometry/polygon";
 import { renderThumbnail, thumbnailKey } from "./thumbnail";
 import { shortRupiah, numberId } from "../ui/format";
 import { cn } from "../utils/cn";
-import { Badge } from "../ui/components";
+import { Badge, Button, Modal } from "../ui/components";
 
 export function MiniHouse({ model, facade, spec, className, badge = true, thumbnail, thumbnailKey: storedKey, onRendered }: {
   model: BuildingModel; facade?: FacadeSpec; spec?: SpecState; className?: string; badge?: boolean; thumbnail?: string; thumbnailKey?: string; onRendered?: (key: string, url: string) => void;
@@ -44,7 +59,22 @@ export function MiniHouse({ model, facade, spec, className, badge = true, thumbn
 
 type ViewMode = "3d" | "denah" | "potongan";
 
-export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false, issues = [] }: {
+export function ModelViewer({
+  model,
+  rab,
+  facade,
+  spec,
+  onSwap,
+  compact = false,
+  issues = [],
+  project,
+  engine,
+  onApplyLayout,
+  toast,
+  onPlanDirtyChange,
+  planActionsRef,
+  onOpenStudio,
+}: {
   model: BuildingModel;
   rab: RabResult;
   facade?: FacadeSpec;
@@ -52,16 +82,67 @@ export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false,
   onSwap?: (a: string, b: string) => void;
   compact?: boolean;
   issues?: LayoutIssue[];
+  project?: Project;
+  engine?: EngineClient | null;
+  onApplyLayout?: (
+    rooms: Room[],
+    levels: Level[],
+    meta?: {
+      seed?: number;
+      typology?: LayoutTypology;
+      openings?: Opening[];
+      furniture?: FurnitureItem[];
+    },
+  ) => void;
+  toast?: (title: string, detail?: string, tone?: ToastMessage["tone"]) => void;
+  onPlanDirtyChange?: (dirty: boolean) => void;
+  planActionsRef?: MutableRefObject<{ apply: () => void; reset: () => void } | null>;
+  onOpenStudio?: () => void;
 }) {
   const [mode, setMode] = useState<ViewMode>("3d");
   const [level, setLevel] = useState(0);
   const [exploded, setExploded] = useState(false);
   const [preset, setPreset] = useState<CameraPreset>("isometrik");
-  const [quality, setQuality] = useState<"hemat" | "standar" | "tinggi">("standar");
+  const [userQuality, setUserQuality] = useState<"hemat" | "standar" | "tinggi" | null>(null);
+  const displayQuality = userQuality ?? "standar";
+  const houseQuality = userQuality ?? "auto";
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [selectedPart, setSelectedPart] = useState<SelectedPart | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [planDirty, setPlanDirty] = useState(false);
+  const [pendingTab, setPendingTab] = useState<ViewMode | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement>(null);
+  const localActionsRef = useRef<{ apply: () => void; reset: () => void } | null>(null);
+
+  const inlinePlanEnabled = Boolean(project && onApplyLayout);
+
+  useEffect(() => {
+    if (!planActionsRef) return;
+    planActionsRef.current = {
+      apply: () => localActionsRef.current?.apply(),
+      reset: () => localActionsRef.current?.reset(),
+    };
+    return () => {
+      planActionsRef.current = null;
+    };
+  }, [planActionsRef, inlinePlanEnabled, mode]);
+
+  const handleDirtyChange = useCallback(
+    (dirty: boolean) => {
+      setPlanDirty(dirty);
+      onPlanDirtyChange?.(dirty);
+    },
+    [onPlanDirtyChange],
+  );
+
+  const handleTabClick = (nextMode: ViewMode) => {
+    if (nextMode === mode) return;
+    if (mode === "denah" && inlinePlanEnabled && planDirty) {
+      setPendingTab(nextMode);
+      return;
+    }
+    setMode(nextMode);
+  };
 
   const tabs: { id: ViewMode; label: string; icon: typeof Box }[] = [
     { id: "3d", label: "3D", icon: Box },
@@ -95,7 +176,10 @@ export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false,
   };
 
   return (
-    <div className="overflow-hidden rounded-[18px] border border-line bg-card soft-shadow">
+    <div
+      data-testid="model-viewer-card"
+      className="overflow-hidden rounded-[18px] border border-line bg-card soft-shadow"
+    >
       <div className="flex items-center justify-between gap-2 border-b border-[#EEF2F0] px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E9F6F0] text-accent"><Layers className="h-4 w-4" /></span>
@@ -108,7 +192,16 @@ export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false,
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
-              <button key={tab.id} role="tab" aria-selected={mode === tab.id} onClick={() => setMode(tab.id)} className={cn("flex min-h-[44px] items-center gap-1 rounded-md px-2.5 text-[11px] font-bold transition-colors", mode === tab.id ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink")}>
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={mode === tab.id}
+                onClick={() => handleTabClick(tab.id)}
+                className={cn(
+                  "flex min-h-[44px] items-center gap-1 rounded-md px-2.5 text-[11px] font-bold transition-colors",
+                  mode === tab.id ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink",
+                )}
+              >
                 <Icon className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{tab.label}</span>
               </button>
             );
@@ -117,8 +210,25 @@ export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false,
       </div>
 
       <div ref={canvasWrapRef} className={cn("relative w-full bg-gradient-to-b from-[#E6F1EA] via-[#EDF5F0] to-[#DAEADF]", compact ? "h-[262px]" : "h-[300px] sm:h-[380px]")}>
-        {mode === "3d" && <House3D model={model} facade={facade} spec={spec} exploded={exploded} preset={preset} quality={quality} onSelect={(p) => { setSelectedRoom(null); setSelectedPart(p); }} onWarnings={setWarnings} />}
-        {mode === "denah" && <FloorPlanView model={model} level={Math.min(level, model.levels.length - 1)} selectedId={selectedRoom?.id} onSelect={handleSelectRoom} onSwap={(a, b) => onSwap?.(a.id, b.id)} issues={issues} />}
+        {mode === "3d" && <House3D model={model} facade={facade} spec={spec} exploded={exploded} preset={preset} quality={houseQuality} onSelect={(p) => { setSelectedRoom(null); setSelectedPart(p); }} onWarnings={setWarnings} />}
+        {mode === "denah" && (
+          inlinePlanEnabled ? (
+            <PlanEditor
+              project={project!}
+              variant="inline"
+              engine={engine ?? null}
+              onApplyLayout={onApplyLayout!}
+              toast={toast}
+              initialRab={rab}
+              onDirtyChange={handleDirtyChange}
+              editorActionsRef={localActionsRef}
+              level={level}
+              onLevelChange={setLevel}
+            />
+          ) : (
+            <FloorPlanView model={model} level={Math.min(level, model.levels.length - 1)} selectedId={selectedRoom?.id} onSelect={handleSelectRoom} onSwap={(a, b) => onSwap?.(a.id, b.id)} issues={issues} />
+          )
+        )}
         {mode === "potongan" && <SectionView model={model} level={Math.min(level, model.levels.length - 1)} />}
 
         {mode === "3d" && (
@@ -128,14 +238,14 @@ export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false,
             </div>
             <div className="absolute right-3 top-3 flex flex-col gap-1.5">
               <button onClick={exportPng} aria-label="Unduh gambar tampilan ini (PNG)" className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/70 bg-white/90 text-[#4B635A] shadow-sm hover:text-ink"><Download className="h-4 w-4" /></button>
-              <button onClick={() => setQuality((q) => (q === "hemat" ? "standar" : q === "standar" ? "tinggi" : "hemat"))} aria-label={`Kualitas render: ${quality}. Ketuk untuk mengubah.`} className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/70 bg-white/90 text-[#4B635A] shadow-sm hover:text-ink"><Sun className="h-4 w-4" /></button>
+              <button onClick={() => setUserQuality((q) => { const cur = q ?? "standar"; return cur === "hemat" ? "standar" : cur === "standar" ? "tinggi" : "hemat"; })} aria-label={`Kualitas render: ${displayQuality}. Ketuk untuk mengubah.`} className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/70 bg-white/90 text-[#4B635A] shadow-sm hover:text-ink"><Sun className="h-4 w-4" /></button>
             </div>
             {warnings.length > 0 && (
               <p className="absolute bottom-3 left-3 right-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB]/95 px-2.5 py-1.5 text-[10px] font-semibold leading-4 text-[#92400E]">{warnings[0]}</p>
             )}
           </>
         )}
-        {mode !== "3d" && model.levels.length > 1 && (
+        {(mode === "potongan" || (mode === "denah" && !inlinePlanEnabled)) && model.levels.length > 1 && (
           <div className="absolute right-3 top-3 flex gap-1 rounded-lg border border-white/80 bg-white/90 p-0.5 shadow-sm">
             {model.levels.map((_, index) => (
               <button key={index} onClick={() => setLevel(index)} className={cn("min-h-[44px] rounded-md px-3 text-[11px] font-bold", level === index ? "bg-ink text-white" : "text-muted hover:bg-[#EEF3F0]")}>L{index + 1}</button>
@@ -158,10 +268,21 @@ export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false,
                 <Layers className="h-3.5 w-3.5" /> {exploded ? "Tutup lantai" : "Buka lantai atas"}
               </button>
             )}
-            <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-label"><Sparkles className="h-3 w-3 text-[#7C3AED]" /> Kualitas {quality}</span>
+            {onOpenStudio && (
+              <button onClick={onOpenStudio} className="flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#A7D7C6] bg-[#E9F6F0] px-3 text-[11px] font-extrabold text-[#064E3B] hover:bg-[#D7EFE4]">
+                <Box className="h-3.5 w-3.5" /> Edit di Studio 3D + AI
+              </button>
+            )}
+            <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-label"><Sparkles className="h-3 w-3 text-[#7C3AED]" /> Kualitas {displayQuality}</span>
           </>
         ) : (
-          <span className="text-[10.5px] font-semibold text-label">{mode === "denah" ? "Ketuk 2 ruangan untuk tukar posisi" : "Potongan skematik dari model"}</span>
+          <span className="text-[10.5px] font-semibold text-label">
+            {mode === "denah"
+              ? planDirty
+                ? "Draf denah belum diterapkan — klik Terapkan atau Batal"
+                : "Ketuk 2 ruangan untuk tukar posisi"
+              : "Potongan skematik dari model"}
+          </span>
         )}
       </div>
 
@@ -180,6 +301,51 @@ export function ModelViewer({ model, rab, facade, spec, onSwap, compact = false,
           <button aria-label="Tutup detail elemen" onClick={() => { setSelectedPart(null); setSelectedRoom(null); }} className="flex h-11 w-11 items-center justify-center rounded-lg text-label hover:bg-white hover:text-ink"><X className="h-4 w-4" /></button>
         </div>
       )}
+
+      {/* Dialog konfirmasi in-app saat pindah tab dengan draf kotor */}
+      <Modal
+        open={pendingTab !== null}
+        onClose={() => setPendingTab(null)}
+        title="Perubahan denah belum diterapkan"
+        description="Draf denah memiliki perubahan yang belum disimpan ke proyek."
+        size="sm"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setPendingTab(null)}>
+              Kembali edit
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                localActionsRef.current?.reset();
+                handleDirtyChange(false);
+                const target = pendingTab;
+                setPendingTab(null);
+                if (target) setMode(target);
+              }}
+            >
+              Buang perubahan
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                localActionsRef.current?.apply();
+                handleDirtyChange(false);
+                const target = pendingTab;
+                setPendingTab(null);
+                if (target) setMode(target);
+              }}
+            >
+              Terapkan & Pindah
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-[12px] text-muted">
+          Pilih terapkan untuk memperbarui RAB & 3D sebelum berpindah tampilan, atau buang perubahan draf.
+        </p>
+      </Modal>
     </div>
   );
 }

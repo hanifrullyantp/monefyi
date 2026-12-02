@@ -251,5 +251,104 @@
     "halaman": 44,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 648 Kuas ukuran 2\"\" (Buah → kg).",
     "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Baja tulangan polos 98 Besi Beton Ø6 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 40000,
+    "halaman": 22,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Baja tulangan polos 98 Besi Beton Ø6 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Besi Beton Ø6 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 40000,
+    "halaman": 22,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Ø6 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Baja tulangan polos 99 Besi Beton Ø8 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 52000,
+    "halaman": 22,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Baja tulangan polos 99 Besi Beton Ø8 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.ULR",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Baja tulangan ulir 105 Besi Beton D10 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 92000,
+    "halaman": 22,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Baja tulangan ulir 105 Besi Beton D10 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.ULR",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Baja tulangan ulir 106 Besi Beton D13 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 154000,
+    "halaman": 22,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Baja tulangan ulir 106 Besi Beton D13 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.ULR",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Baja tulangan ulir 107 Besi Beton D16 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 223000,
+    "halaman": 22,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Baja tulangan ulir 107 Besi Beton D16 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.INT",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Kuas cat dinding 646 Kuas ukuran 1\"",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 5700,
+    "halaman": 44,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 646 Kuas ukuran 1\"\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.INT",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Kuas cat dinding 647 Kuas ukuran 1,5\"",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 6900,
+    "halaman": 44,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 647 Kuas ukuran 1,5\"\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.INT",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Kuas cat dinding 648 Kuas ukuran 2\"",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 12000,
+    "halaman": 44,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 648 Kuas ukuran 2\"\" (Buah → kg).",
+    "status": "perlu_tinjau"
   }
 ]

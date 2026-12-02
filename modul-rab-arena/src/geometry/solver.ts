@@ -2,6 +2,7 @@ import type { LayoutAlternative, LayoutBrief, LayoutScore, LayoutTypology, Level
 import { mulberry32 } from "../engine/prng";
 import { boundingBox, centroid, ensureCCW, polygonArea, polygonPerimeter, rectToPolygon, round2, sharedEdgeLength, type Polygon, type Rect } from "./polygon";
 import { BASE_ROOM_RULES, calculateBuildingDensityScale, getEffectiveRule } from "./rules";
+import { searchArchitecturalLayouts, type SearchLayoutOptions } from "../architecture/search";
 
 export const ROOM_MIN = Object.fromEntries(
   Object.entries(BASE_ROOM_RULES).map(([k, v]) => [k, { area: v.minArea, side: v.minSide, label: v.label, wet: v.wet, zone: v.zone, exterior: v.needsExterior }])
@@ -82,6 +83,7 @@ export function buildUpperRequirements(brief: LayoutBrief): RoomRequirement[] {
   push("kamar_tidur", upperBeds);
   if (brief.bathrooms >= 2) push("kamar_mandi", 1);
   push("ruang_keluarga", 1);
+  push("tangga", 1);
   const levelArea = brief.area / brief.floors;
   if (levelArea >= 50) push("cuci", 1);
 
@@ -372,15 +374,9 @@ const TYPOLOGY_LABEL: Record<LayoutTypology, string> = {
 };
 
 /**
- * Generator Denah:
- * Menghasilkan `count` alternatif denah (default 3) dengan tipologi berbeda.
- * Jaminan Invarian A5 & T1:
- * - Setiap kebutuhan ruang pasti terpasang (TIDAK PERNAH membuang ruangan).
- * - Total luas ruangan >= 95% dari luas footprint (dalam tiling presisi = 100%).
- * - Tanpa celah, tanpa tumpang tindih.
- * - Deterministik: input & seed sama -> hasil sama.
+ * Generator Denah Legacy (BSP Fase 0), dipertahankan untuk perbandingan regresi.
  */
-export function generateLayouts(brief: LayoutBrief, count = 3, fixedLevels?: readonly Level[]): LayoutAlternative[] {
+export function generateLayoutsLegacy(brief: LayoutBrief, count = 3, fixedLevels?: readonly Level[]): LayoutAlternative[] {
   const out: LayoutAlternative[] = [];
   const levelArea = brief.area / Math.max(1, brief.floors);
 
@@ -489,6 +485,19 @@ export function generateLayouts(brief: LayoutBrief, count = 3, fixedLevels?: rea
   }
 
   return out.sort((a, b) => b.score.total - a.score.total);
+}
+
+/**
+ * Generator Denah Arsitektur (Fase 1A+1B):
+ * Menggunakan modul pengetahuan arsitektur & search multi-tipologi (`searchArchitecturalLayouts`).
+ */
+export function generateLayouts(
+  brief: LayoutBrief,
+  count = 3,
+  fixedLevels?: readonly Level[],
+  options?: SearchLayoutOptions,
+): LayoutAlternative[] {
+  return searchArchitecturalLayouts(brief, count, fixedLevels, options);
 }
 
 export function neighborSummary(rooms: Room[], roomId: string): string[] {

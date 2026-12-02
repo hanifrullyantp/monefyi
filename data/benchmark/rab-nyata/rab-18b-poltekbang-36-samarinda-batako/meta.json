@@ -1,0 +1,32 @@
+{
+  "id": "rab-18b-poltekbang-36-samarinda-batako",
+  "status": "aktif",
+  "judul": "Rumah Dinas Type 36 (Batako) Bandara APT Pranoto Samarinda",
+  "sumber": "Saputra, Suryono, & Triyono (2025), Prosiding SNITP Poltekbang Surabaya",
+  "url": "https://ejournal.poltekbangsby.ac.id/index.php/SNITP/article/download/2506/2304/7285",
+  "filePdf": "../rab-18-poltekbang-36-samarinda/source.pdf",
+  "sha256": "e7cb3bedfebd564f8db3679a9ed21c2296b3299fd59d1e36dc31b53c453da3b7",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Samarinda",
+  "provinsi": "Kalimantan Timur",
+  "tahunHarga": 2025,
+  "luasBangunanM2": 36,
+  "luasTanahM2": 72,
+  "lantai": 1,
+  "kamarTidur": 2,
+  "kamarMandi": 1,
+  "finishingSetara": "standar",
+  "atap": "pelana",
+  "carport": false,
+  "jenisDokumen": "rab_ahsp",
+  "termasukPpn": true,
+  "ppnPersen": 11,
+  "split": "uji",
+  "kelengkapan": {
+    "adaGambar": true,
+    "adaBoqDetail": true,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "catatan": "Hlm. 7–8 (Olahan Penulis, 2025): varian batako. Digit desimal ke-2 kolom kanan pada PDF hlm. 8 terpotong margin kanan (Arsitektur Rp 54.479.265,1_; Real cost(A) Rp 198.073.377,8_; PPn Rp 21.778.907,5_), namun integer rupiah terbaca penuh dan jumlah total Rp 219.861.449,37 (= 198.073.377,81 × 1,11) terbaca utuh (dibulatkan Rp 220.000.000). Ketidaksesuaian tercetak di sumber: baris PPn tercetak 21.778.907,5_ vs 11% × A = 21.788.071,56 (selisih Rp 9.164). Hlm. 5 menyebut data sekunder daftar harga upah/material tahun 2024 (tabel bertanda Olahan Penulis, 2025)."
+}

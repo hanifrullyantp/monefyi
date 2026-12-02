@@ -84,5 +84,47 @@
     "periode": "2026-Q4",
     "outlier": true,
     "catatanTinjau": "Di bawah 0,5× median (0.29×)"
+  },
+  {
+    "id": "yogyakarta-B.SMN.KG",
+    "komponenKode": "B.SMN.KG",
+    "lokasi": "Kota Yogyakarta",
+    "harga": 1650,
+    "satuan": "kg",
+    "satuanSumber": "Kg",
+    "sourceId": "jogja-kepwal-270-2024",
+    "halaman": "7",
+    "uraianAsli": "Semen (PC) - [Langsung per kg Semen Portland]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
+  },
+  {
+    "id": "yogyakarta-B.BSI.PLS",
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Yogyakarta",
+    "harga": 13397,
+    "satuan": "kg",
+    "satuanSumber": "Kg",
+    "sourceId": "jogja-kepwal-270-2024",
+    "halaman": "4",
+    "uraianAsli": "Besi Beton Anyaman - [Langsung per kg besi polos]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
+  },
+  {
+    "id": "yogyakarta-B.CAT.INT",
+    "komponenKode": "B.CAT.INT",
+    "lokasi": "Kota Yogyakarta",
+    "harga": 35000,
+    "satuan": "kg",
+    "satuanSumber": "Kaleng",
+    "sourceId": "jogja-kepwal-270-2024",
+    "halaman": "4",
+    "uraianAsli": "Cat tembok @ 4 kg [Konversi kaleng N kg -> dibagi N per kg]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
   }
 ]

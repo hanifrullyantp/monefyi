@@ -1,0 +1,34 @@
+{
+  "id": "rab-20-unsrat-70-purikelapagading-minut",
+  "status": "aktif",
+  "judul": "Rumah Tinggal 2 Lantai New Lily Tipe 70/105 Puri Kelapa Gading Minahasa Utara",
+  "sumber": "Pelealu, Tjakra, & Pratasis (2025), TEKNO Vol. 23 No. 91, UNSRAT",
+  "url": "https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/60974/48936/152973",
+  "filePdf": "source.pdf",
+  "sha256": "3f9f5fe069abba06c791e33bcd23ead4facfba33b440d52a6a8342995f5627f2",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Minahasa Utara",
+  "provinsi": "Sulawesi Utara",
+  "tahunHarga": 2025,
+  "luasBangunanM2": 70,
+  "luasTanahM2": 105,
+  "lantai": 2,
+  "kamarTidur": 3,
+  "kamarMandi": 2,
+  "finishingSetara": "menengah",
+  "atap": "pelana",
+  "carport": true,
+  "jenisDokumen": "rab_kontraktor",
+  "termasukPpn": true,
+  "profitPersen": 10,
+  "ppnPersen": 11,
+  "split": "kalibrasi",
+  "kelengkapan": {
+    "adaGambar": false,
+    "adaBoqDetail": true,
+    "adaRekapPaket": true,
+    "adaHargaDasar": true
+  },
+  "catatan": "Tabel 1–2 hlm. 318–319: daftar harga upah & bahan pasar lokasi proyek (Minahasa Utara 2024/2025). Tabel 6 hlm. 323–324: rincian item Arsitektur (Lt.1 + Lt.2 + Atap) & Elektrikal/Plumbing; paket I/II/III pada Tabel 6 berbentuk gambar (nilai diambil dari Tabel 7 hlm. 324). Tabel 7: Subtotal 1 Rp 382.308.503,41 + Profit 10% Rp 38.230.850,34 = Rp 420.539.353,75 + PPN tercetak Rp 42.053.935,37 (label tertulis '12% x (A)', nilai hitung aktual = 10% × Subtotal 2 = 11% × Subtotal 1) = Rp 462.593.289,12 (dibulatkan Rp 462.594.000)."
+}
+

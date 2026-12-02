@@ -1,0 +1,969 @@
+{
+  "schemaVersion": 2,
+  "updatedAt": "2026-12-02T13:06:00+07:00",
+  "updatedBy": "Orkestrator Denah/3D & Studio 3D (Update Developer Admin: 02=90/100 + 02-D6, 03=52/100 raw 71)",
+  "rubricWeights": {
+    "stabilitas": 0.25,
+    "akurasiData": 0.25,
+    "kelengkapanFitur": 0.2,
+    "keamananDeploy": 0.15,
+    "pengujianOtomatis": 0.15
+  },
+  "stageGroups": [
+    {
+      "id": "row1",
+      "title": "Tahap Hulu: Akuisisi Klien, Desain 3D AI & Kalkulasi RAB",
+      "layout": "grid"
+    },
+    {
+      "id": "row2",
+      "title": "Tahap Hilir: Penawaran Sales, Eksekusi Lapangan & Keuangan CFO",
+      "layout": "grid"
+    },
+    {
+      "id": "extensions",
+      "title": "Modul Ekspansi & Integrasi Baru (Dinamis)",
+      "layout": "grid"
+    },
+    {
+      "id": "foundation",
+      "title": "Lapisan Fondasi Data Master, Standar AHSP & Infrastruktur Cloud",
+      "layout": "banner"
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel-01-02",
+      "from": "01-akuisisi-onboarding",
+      "to": "02-studio-3d-ai",
+      "kind": "flow",
+      "label": "Brief & Proyek Baru",
+      "protocol": "Workspace Tenant + Brief Klien -> HouseSceneV1",
+      "description": "Tenant aktif & proyek baru masuk ke Studio 3D untuk membuat model rumah atau kabinet."
+    },
+    {
+      "id": "rel-02-03",
+      "from": "02-studio-3d-ai",
+      "to": "03-engine-rab-ahsp",
+      "kind": "sync_2way",
+      "label": "HouseSceneV1 ⇄ RAB Live",
+      "protocol": "postMessage + BroadcastChannel('froyek-3d-sync') (±180ms)",
+      "description": "Setiap perubahan ruang, dinding, pintu/jendela, lantai, & material di Studio 3D memicu computeRab dan mengembalikan RabSnapshot real-time ke HUD 3D."
+    },
+    {
+      "id": "rel-02-04",
+      "from": "02-studio-3d-ai",
+      "to": "04-estimator-penawaran",
+      "kind": "flow",
+      "label": "3D Launcher ⇄ Penawaran",
+      "protocol": "Intero3DLaunchModal + Froyek3DStudioModal (#arch=)",
+      "description": "Dari Estimator dapat meluncurkan Studio 3D (Kabinet & Rumah Arsitek), dan dari Studio 3D dapat langsung memicu 'Buat Penawaran'."
+    },
+    {
+      "id": "rel-03-04",
+      "from": "03-engine-rab-ahsp",
+      "to": "04-estimator-penawaran",
+      "kind": "flow",
+      "label": "Buat Penawaran 1-Klik",
+      "protocol": "host.onCreateQuotation -> rabProjectToEstimationDraft",
+      "description": "Item BOQ, volume, & harga hasil kalkulasi RAB dikirim menjadi draft penawaran PDF di Estimator."
+    },
+    {
+      "id": "rel-04-05",
+      "from": "04-estimator-penawaran",
+      "to": "05-eksekusi-proyek-sdm",
+      "kind": "flow",
+      "label": "Closing -> RAP Proyek",
+      "protocol": "Status 'closing' -> Proyek Aktif + Modal RAP",
+      "description": "Penawaran yang disetujui klien dikonversi menjadi proyek aktif lengkap dengan target RAP & termin penagihan."
+    },
+    {
+      "id": "rel-05-06",
+      "from": "05-eksekusi-proyek-sdm",
+      "to": "06-keuangan-cfo",
+      "kind": "flow",
+      "label": "Jurnal, Kas & Realisasi",
+      "protocol": "Transaksi Proyek & Payroll -> Finance V2 Ledger",
+      "description": "Belanja material, upah tukang, piutang klien, & hutang vendor dari lapangan mengalir ke arus kas & laporan CFO."
+    },
+    {
+      "id": "rel-06-03",
+      "from": "06-keuangan-cfo",
+      "to": "03-engine-rab-ahsp",
+      "kind": "feedback",
+      "label": "Kalibrasi Harga & Realisasi",
+      "protocol": "ActualRecord -> calibration.ts & Pricelist Daerah",
+      "description": "Biaya aktual lapangan & perubahan harga pasar mengkalibrasi faktor akurasi Engine RAB berikutnya."
+    },
+    {
+      "id": "rel-07-03",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "03-engine-rab-ahsp",
+      "kind": "foundation",
+      "label": "Katalog AHSP & Harga",
+      "protocol": "katalog.json (SE 47/2026) + /app/rab/ahsp-import",
+      "description": "Engine RAB membaca koefisien AHSP terverifikasi dan harga komponen dari fondasi master."
+    },
+    {
+      "id": "rel-07-04",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "04-estimator-penawaran",
+      "kind": "foundation",
+      "label": "Pricelist & Auth Tenant",
+      "protocol": "DatabaseMaster + Supabase RLS",
+      "description": "Estimator memakai pricelist master perusahaan & isolasi tenant Supabase."
+    },
+    {
+      "id": "rel-07-05",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "05-eksekusi-proyek-sdm",
+      "kind": "foundation",
+      "label": "DB Proyek, Push & Offline",
+      "protocol": "Supabase + IndexedDB Dexie + FCM",
+      "description": "Proyek & tugas lapangan sinkron antar-perangkat melalui cloud dan antrean offline."
+    },
+    {
+      "id": "rel-07-06",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "06-keuangan-cfo",
+      "kind": "foundation",
+      "label": "Ledger Cloud & RLS",
+      "protocol": "Supabase Financial RPCs + Audit Logs",
+      "description": "Seluruh transaksi keuangan & laporan CFO dilindungi isolasi RLS tenant."
+    }
+  ],
+  "globalDocs": [
+    {
+      "path": "AGENTS.md",
+      "title": "Protokol Wajib Agent (Read-First & Readiness Sync)",
+      "category": "protokol"
+    },
+    {
+      "path": "docs/readiness/README.md",
+      "title": "SOP Penilaian Jujur & Rubrik Kesiapan Froyek",
+      "category": "protokol"
+    },
+    {
+      "path": "docs/readiness/READINESS-SUMMARY.md",
+      "title": "Ringkasan Kesiapan Ekosistem (Auto-Generated)",
+      "category": "ringkasan"
+    },
+    {
+      "path": "FIX_FINAL_REPORT.md",
+      "title": "Laporan Remediasi Audit Froyek (fix/audit-1)",
+      "category": "audit"
+    },
+    {
+      "path": "FROYEK_AUDIT_REPORT.md",
+      "title": "Laporan Audit Awal Produk, UX, QA & Teknis",
+      "category": "audit"
+    },
+    {
+      "path": "OPEN-DECISIONS.md",
+      "title": "Daftar Keputusan Produk Terbuka",
+      "category": "keputusan"
+    },
+    {
+      "path": "RUNBOOK.md",
+      "title": "Runbook Operasional Froyek",
+      "category": "panduan"
+    },
+    {
+      "path": "DEPENDENCY_MAP.md",
+      "title": "Peta Ketergantungan Antar-Aplikasi",
+      "category": "arsitektur"
+    }
+  ],
+  "overall": {
+    "score": 72,
+    "rawWeightedScore": 78,
+    "targetScore": 90,
+    "verdictCode": "BETA_TERKENDALI",
+    "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
+    "honestSummary": "Studio 3D Arsitek + AI kini sudah live di produksi 3d.intero.id (ef65a6c) dan terhubung ke main Froyek bersama Helicopter View dinamis. Namun aplikasi BELUM layak untuk penawaran RAB otomatis mengikat tanpa review estimator karena Engine RAB masih memakai 49 harga asumsi nasional & regionIndex contoh (skor audit awal 39/100, menunggu Fase B–G), dan beberapa migrasi DB/Edge Function produksi (CPM work_items, planner-ai-proxy, RLS Fase 6) masih menunggu eksekusi pada Supabase produksi.",
+    "readyToUseNow": [
+      "Studio 3D Arsitek, Kabinet Dapur & AI Co-pilot live di 3d.intero.id + terhubung dari Froyek",
+      "Penyusunan penawaran & invoice PDF multi-template memakai pricelist/input harga sendiri di Estimator (/app/estimator)",
+      "Kontrol proyek harian, Gantt timeline, pencatatan pemasukan/pengeluaran, dan pembukuan Finance V2"
+    ],
+    "notReadyYet": [
+      "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif -25% s.d. +40%, menunggu harga IKK BPS & AHSP SE 47 Fase B–G)",
+      "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
+    ],
+    "totalDone": 25,
+    "totalRemaining": 15,
+    "criticalBlockers": 5
+  },
+  "modules": [
+    {
+      "id": "01-akuisisi-onboarding",
+      "code": "01",
+      "stageGroup": "row1",
+      "name": "Akuisisi Klien, CRM & Onboarding",
+      "shortName": "Akuisisi & Onboarding",
+      "domainRoute": "froyek.com · /login · /signup · /join",
+      "repoPaths": [
+        "apps/landing/src/app/",
+        "apps/landing/src/app/api/crm/",
+        "apps/web/src/pages/auth/",
+        "apps/web/src/pages/onboarding/",
+        "apps/web/src/pages/join/"
+      ],
+      "docPath": "docs/readiness/modules/01-akuisisi-onboarding.md",
+      "relatedDocs": [
+        "FIX_FINAL_REPORT.md",
+        "OPEN-DECISIONS.md",
+        "docs/migration/orch/FINAL.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/01-akuisisi-onboarding.md",
+          "title": "Dokumen Modul 01 — Akuisisi & Onboarding",
+          "category": "modul"
+        },
+        {
+          "path": "docs/migration/orch/FINAL.md",
+          "title": "Laporan Hardening CRM Auth & APK (ORCH)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/ADMIN_RUNBOOK.md",
+          "title": "Admin Console & CRM Runbook",
+          "category": "panduan"
+        },
+        {
+          "path": "OPEN-DECISIONS.md",
+          "title": "Keputusan Kuota Free Plan (F-04) & Resend Domain",
+          "category": "keputusan"
+        }
+      ],
+      "weight": 0.12,
+      "subScores": {
+        "stabilitas": 80,
+        "akurasiData": 78,
+        "kelengkapanFitur": 72,
+        "keamananDeploy": 78,
+        "pengujianOtomatis": 78
+      },
+      "rawScore": 77,
+      "score": 77,
+      "targetScore": 92,
+      "status": "SIAP_TERBATAS",
+      "capReason": null,
+      "honestSummary": "Alur publik Landing Page, CRM Admin, registrasi owner, reset password, undangan anggota (/join-by-code), dan pembayaran Midtrans/Mayar sudah live. Masih ada PR minor pada OwnerWizard langkah 2–3, sender email @froyek.com, dan hardening webhook.",
+      "doneItems": [
+        {
+          "id": "01-D1",
+          "title": "Kunci endpoint CRM & hapus password default bawaan",
+          "evidence": "/api/crm/customer & /api/crm/provision wajib Bearer admin (curl produksi mengembalikan 401; crmAuth.test.ts 3/3 lulus)"
+        },
+        {
+          "id": "01-D2",
+          "title": "Migrasi brand Froyek, rute /reset-password, & alur /join-by-code",
+          "evidence": "FIX_FINAL_REPORT Fase 4 & 5: PlannerLP2 & apps/web bebas label publik lama, CTA /join-by-code terpasang"
+        },
+        {
+          "id": "01-D3",
+          "title": "Checkout Midtrans Snap / Mayar & deploy produksi froyek.com/app",
+          "evidence": "docs/migration/orch/T6.md & T7.md: Deploy Landing & SPA lulus, https://froyek.com/app mengembalikan HTTP 200"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "01-R1",
+          "severity": "TINGGI",
+          "title": "OwnerWizard langkah 2 & 3 masih berupa placeholder tanpa form input langsung",
+          "impact": "Pemilik baru tidak langsung membuat proyek & undang tim pertama di dalam wizard onboarding",
+          "nextAction": "Tambahkan form cepat proyek pertama & undang tim pada apps/web/src/pages/onboarding/OwnerWizard.tsx"
+        },
+        {
+          "id": "01-R2",
+          "severity": "SEDANG",
+          "title": "Verifikasi SPF/DKIM Resend untuk pengirim @froyek.com & signature webhook LP2",
+          "impact": "Email transaksional masih fallback @support.monefyi.com; route webhook & lead LP2 perlu proteksi rate-limit/signature lebih ketat",
+          "nextAction": "Verifikasi DNS froyek.com di Resend dan tambahkan HMAC/rate-limit di apps/landing/src/app/api/crm/lead/route.ts"
+        },
+        {
+          "id": "01-R3",
+          "severity": "SEDANG",
+          "title": "Keputusan kuota Free Plan (0 proyek aktif) vs trial 1 proyek (F-04)",
+          "impact": "User Free Plan langsung menemui paywall saat mencoba membuat proyek pertama",
+          "nextAction": "Putuskan kebijakan produk di OPEN-DECISIONS.md (buka 1 proyek trial atau pertahankan Froyek Pro)"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-01",
+          "agent": "Audit Ekosistem Awal",
+          "summary": "Rekonsiliasi hasil FIX_FINAL_REPORT (fix/audit-1) dan ORCH Security Hardening (T0–T7).",
+          "scoreAfter": 77
+        }
+      ]
+    },
+    {
+      "id": "02-studio-3d-ai",
+      "code": "02",
+      "stageGroup": "row1",
+      "name": "Studio 3D Arsitek, Kabinet & AI Co-pilot",
+      "shortName": "Studio 3D & AI",
+      "domainRoute": "3d.intero.id · 3d.froyek.com · ?embed=1",
+      "repoPaths": [
+        "apps/studio-3d/src/",
+        "intero/3d-intero-app/src/architecture/",
+        "intero/3d-intero-app/src/components/architecture/",
+        "intero/3d-intero-app/src/three/SceneController.ts",
+        "apps/web/src/services/froyek3dBridge.ts",
+        "apps/web/src/components/studio3d/Froyek3DStudioModal.tsx"
+      ],
+      "docPath": "docs/readiness/modules/02-studio-3d-ai.md",
+      "relatedDocs": [
+        "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/02-studio-3d-ai.md",
+          "title": "Dokumen Modul 02 — Studio 3D & AI",
+          "category": "modul"
+        },
+        {
+          "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+          "title": "Arsitektur Studio 3D Arsitek & Protokol Sync 2 Arah RAB",
+          "category": "arsitektur"
+        }
+      ],
+      "weight": 0.15,
+      "subScores": {
+        "stabilitas": 89,
+        "akurasiData": 89,
+        "kelengkapanFitur": 88,
+        "keamananDeploy": 91,
+        "pengujianOtomatis": 93
+      },
+      "rawScore": 90,
+      "score": 90,
+      "targetScore": 92,
+      "status": "SIAP_PAKAI",
+      "capReason": null,
+      "honestSummary": "Studio 3D Arsitek + AI Co-pilot aktif di 3d.intero.id (ef65a6c) dan mesin mandiri apps/studio-3d di 3d.froyek.com (218fc85f, HTTP/2 200). Pada commit main 38a06adb, export glTF (.glb) diperbaiki hingga mengunduh biner valid 532.796 B (magic 'glTF'), suite Playwright WebGL check-3d-canvas-e2e.mjs lulus lokal (draw_wall, sectionCut 2.5m, Denah 2D SVG, .glb, bridge 2-arah levels 2->3), dan CI .github/workflows/studio-3d-e2e.yml ditambahkan. Skor dinaikkan jujur menjadi 90/100 (ditahan di bawah 92 hingga 38a06adb terdeploy --prod ke 3d.froyek.com pasca-reset kuota Vercel api-deployments-free-per-day).",
+      "doneItems": [
+        {
+          "id": "02-D1",
+          "title": "Kontrak kanonik HouseSceneV1 & sinkronisasi 2 arah real-time ke Engine RAB",
+          "evidence": "contract.ts, houseSceneContract.ts (2/2 tes), bridgeRuntime.ts, froyek3dBridge.ts (7/7 tes)"
+        },
+        {
+          "id": "02-D2",
+          "title": "Toolset penuh arsitek mudah + pro, Denah 2D SVG, & ekspor glTF (.glb)/OBJ",
+          "evidence": "apps/studio-3d vitest 17 file / 79 tes lulus & vite build berhasil (3.089.85 kB raw)"
+        },
+        {
+          "id": "02-D3",
+          "title": "AI Co-pilot Arsitek (teks + suara id-ID + chip klik 3D + pratinjau diff + undo)",
+          "evidence": "aiArchitect.ts & commands.ts tervalidasi Zod; AiAssistant.tsx mempertahankan mode kitchen 100%"
+        },
+        {
+          "id": "02-D4",
+          "title": "Deploy produksi ke branch main intero -> live di https://3d.intero.id",
+          "evidence": "Commit ef65a6c di main intero -> Vercel deployment status=success & curl https://3d.intero.id HTTP/2 200"
+        },
+        {
+          "id": "02-D5",
+          "title": "Migrasi apps/studio-3d, isolasi Froyek, hapus redirect 308, & deploy --prod https://3d.froyek.com",
+          "evidence": "Merge main 218fc85f; apps/studio-3d 17/17 (79/79) + check-studio-bridge-e2e.mjs ok: true; Vercel estimator-ddailbhk6-interoproject.vercel.app aliased https://3d.froyek.com (curl HTTP/2 200, CSP frame-ancestors, Playwright ?bridge=1 title 'Froyek 3D Studio', pageErrors: [], authRequests: [])"
+        },
+        {
+          "id": "02-D6",
+          "title": "Perbaikan export glTF (.glb), suite E2E WebGL kanvas, & workflow CI berkala",
+          "evidence": "Commit 38a06adb di main: TopToolbar/file-actions/SceneController/persistence export .glb, test biner glTF 17/17 (79/79), apps/studio-3d/scripts/check-3d-canvas-e2e.mjs lulus lokal (draw_wall, sectionCut 2.5m, Denah 2D, 532.796 B magic glTF, bridge levels 2->3), & .github/workflows/studio-3d-e2e.yml"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "02-R2",
+          "severity": "SEDANG",
+          "title": "Redeploy --prod 38a06adb (fix download .glb) ke https://3d.froyek.com & jalankan E2E kanvas live pasca-reset kuota Vercel",
+          "impact": "Perbaikan export .glb & suite check-3d-canvas-e2e.mjs sudah masuk main (38a06adb) & lulus lokal, namun deploy --prod ke 3d.froyek.com tertahan limit Vercel api-deployments-free-per-day (100/24 jam)",
+          "nextAction": "Setelah kuota Vercel reset, deploy --prod apps/studio-3d lalu jalankan STUDIO_3D_URL=https://3d.froyek.com node apps/studio-3d/scripts/check-3d-canvas-e2e.mjs"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-01",
+          "agent": "Studio 3D Architect Builder",
+          "summary": "Menyelesaikan Studio 3D Arsitek, AI Co-pilot, Denah 2D SVG, & bridge 2 arah (68/68 tes). Skor ditahan 74 menunggu deploy.",
+          "scoreAfter": 74
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Release & Readiness Sync",
+          "summary": "Merge ke main (ef65a6c) dan deploy produksi 3d.intero.id sukses (Vercel success, HTTP 200). Blocker 02-R1 ditutup, skor naik menjadi 86.",
+          "scoreAfter": 86
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Pre-Release)",
+          "summary": "Migrasi apps/studio-3d/, hapus redirect 308, isolasi kitchen_users, perbaiki bug React #310 & StartChat saat ?bridge=1, & lulus uji E2E 2-arah check-studio-bridge-e2e.mjs. Skor ditahan 86 menunggu deploy --prod 3d.froyek.com.",
+          "scoreAfter": 86
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Rilis 3d.froyek.com)",
+          "summary": "Merge main (218fc85f), deploy --prod apps/studio-3d (estimator-ddailbhk6-interoproject.vercel.app) ke https://3d.froyek.com, lulus curl HTTP/2 200 & Playwright smoke (0 pageErrors, 0 authRequests). 02-R3 ditutup menjadi 02-D5; skor tetap 86/100.",
+          "scoreAfter": 86
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Fix .glb & E2E WebGL)",
+          "summary": "Memperbaiki download glTF .glb, meluluskan check-3d-canvas-e2e.mjs lokal (draw_wall, sectionCut 2.5m, 532.796 B magic glTF, bridge levels 2->3), & menambah CI studio-3d-e2e.yml (38a06adb). Redeploy --prod 3d.froyek.com tertahan kuota Vercel api-deployments-free-per-day; skor naik jujur ke 90/100 (target 92 menunggu verifikasi live 38a06adb).",
+          "scoreAfter": 90
+        }
+      ]
+    },
+    {
+      "id": "03-engine-rab-ahsp",
+      "code": "03",
+      "stageGroup": "row1",
+      "name": "Engine RAB Deterministik & Katalog AHSP",
+      "shortName": "Engine RAB & AHSP",
+      "domainRoute": "/app/rab · modul-rab-arena",
+      "repoPaths": [
+        "modul-rab-arena/src/engine/",
+        "modul-rab-arena/src/geometry/",
+        "modul-rab-arena/src/data/",
+        "data/katalog/se-47-2026/"
+      ],
+      "docPath": "docs/readiness/modules/03-engine-rab-ahsp.md",
+      "relatedDocs": [
+        "docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md",
+        "docs/audit/SE47-STRUKTUR-KOMERSIAL.md",
+        "docs/audit/RAB-AUDIT-2026-12-01.md",
+        "docs/prompts/ORCH-RAB-ENGINE-AKURASI.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/03-engine-rab-ahsp.md",
+          "title": "Dokumen Modul 03 — Engine RAB & AHSP",
+          "category": "modul"
+        },
+        {
+          "path": "docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md",
+          "title": "Audit Akurasi Otak Logika RAB (Skor 39/100 -> Target 80–95)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/SE47-STRUKTUR-KOMERSIAL.md",
+          "title": "Rujukan Struktur Komersial & O&P SE 47/SE/Dk/2026",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/RAB-AUDIT-2026-12-01.md",
+          "title": "Audit E2E Proyek Sampel 45m² Yogyakarta",
+          "category": "audit"
+        },
+        {
+          "path": "docs/prompts/ORCH-RAB-ENGINE-AKURASI.md",
+          "title": "Prompt Orkestrasi Upgrade Akurasi RAB (Fase A–G)",
+          "category": "prompt"
+        },
+        {
+          "path": "modul-rab-arena/CHANGELOG.md",
+          "title": "Changelog Engine RAB (modul-rab-arena)",
+          "category": "panduan"
+        }
+      ],
+      "weight": 0.2,
+      "subScores": {
+        "stabilitas": 88,
+        "akurasiData": 32,
+        "kelengkapanFitur": 78,
+        "keamananDeploy": 78,
+        "pengujianOtomatis": 92
+      },
+      "rawScore": 71,
+      "score": 52,
+      "targetScore": 88,
+      "status": "INDIKATIF_BETA",
+      "capReason": "Dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka.",
+      "honestSummary": "Mesin deterministik, katalog SE 47 v2.1 (168 komponen, 131 analisis dengan 0 se47_diubah, 64 workItems), takeoff struktur per elemen + bekisting SE 47 + SMKK 9 komponen tanpa O&P, struktur komersial SE 47 tanpa hitung ganda (DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis), kalibrasi per paket/pengguna/daerah, infrastruktur riset harga draft (166 entri 2026-Q4), dan alat ukur backtest 15 RAB nyata sudah aktif. Split uji Fase F+G mencatat median 19,14% (subset rab_ahsp 10,6%, P10-P90 50%, Skor 27,54, BELUM T1); akurasi T1/T2/T3 masih dibatasi 03-R1 (0 harga terbit, BPS IKK & IHPB belum) dan 03-R4 (0 kasus >90 m2 & belum ada realisasi terkalibrasi).",
+      "doneItems": [
+        {
+          "id": "03-D1",
+          "title": "Fase A Kejujuran Label Keyakinan & Blokir Verifikasi Massal Palsu (F-01, F-02)",
+          "evidence": "komponenSource.ts memisahkan asumsi vs terverifikasi; 49 harga nasional tidak lagi diklaim 'Akurat'; engine+geometry+auditFixes (64/64) & upgrade.test (31/31) lulus"
+        },
+        {
+          "id": "03-D2",
+          "title": "Kalkulator RAP/Overhead/Margin/PPN, P10–P90 Monte Carlo, Optimizer & Bridge 3D",
+          "evidence": "pricing.ts, optimizer.ts, rab.ts, houseSceneContract.ts sinkron deterministik dengan Studio 3D"
+        },
+        {
+          "id": "03-D3",
+          "title": "Fase B+C Infrastruktur Riset Harga (draft) & Alat Ukur Backtest 15 RAB Nyata",
+          "evidence": "priceResolver.ts, PriceBook.tsx (CSV import), validasi-benchmark.ts (15 kasus: 9 kalibrasi / 6 uji LULUS), dan backtest.ts (uji median 11,97%, skor gabungan 39,94)"
+        },
+        {
+          "id": "03-D4",
+          "title": "Fase D Re-ekstraksi Lampiran VI SE 47, Master Komponen Granular, & Katalog v2 (A-03, B-01..B-04)",
+          "evidence": "parse.mjs/validate.mjs (needsReview 2.094 -> 84, diterima 2.490); katalog SE-47-2026-v2 (159 komponen, 123 analisis, 0 se47_diubah, 38 workItems); se47Accuracy.test.ts (8/8); backtest Fase D uji median 11,79% (skor gabungan 40,09)"
+        },
+        {
+          "id": "03-D5",
+          "title": "Fase E Takeoff Struktur Per Elemen, Bekisting SE 47, Bukaan Denah, Item Wajib & SMKK (C-01..D-03)",
+          "evidence": "structuralTakeoff.ts, smkk.ts (exemptDirectCost), derived.ts (Opening[] & luas_plafon), katalog SE-47-2026-v2.1 (64 workItems); phaseE.test.ts (5/5) & apps/web (14/14 + build) lulus; backtest struktur 2 lt -1,7%..+4,9%, non-struktur vol 16,81%, gabungan 39,45%"
+        },
+        {
+          "id": "03-D6",
+          "title": "Fase F & G Struktur Komersial SE 47, Kalibrasi Per Paket/Daerah/Pengguna & Backtest Akhir (E-01, E-02)",
+          "evidence": "SE47-STRUKTUR-KOMERSIAL.md, DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis, calibration.ts perPaket/perPengguna/sampleCounts, Actuals.tsx; modul-rab-arena 17/17 (215/215) & apps/web 3/3 (14/14 + build 3654 modules); backtest Fase F+G uji median 19,14%, P10-P90 50%, rab_ahsp 10,6%, Skor 27,54, BELUM T1"
+        },
+        {
+          "id": "03-D7",
+          "title": "Merge main (218fc85f): Denah Arsitektur 100% Layak, Editor Inline, Mesin 3D Terpadu, E-02 Carport/Teras, & Bridge 2 Arah 3d.froyek.com",
+          "evidence": "docs/audit/gates/release-phase-5.log: modul-rab-arena 27/27 (272/272), apps/web 7/7 (35/35) + build 3.671 modul, check-studio-bridge-e2e.mjs ok: true (695.552.061 -> 1.221.917.543), check-phase1-browser & check-plan-inline & check-3d lulus, live di https://3d.froyek.com"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "03-R1",
+          "severity": "KRITIS",
+          "title": "A-01 & A-02: Riset Harga Nasional (HSD Daerah) & Integrasi IKK BPS Resmi",
+          "impact": "Komponen default masih asumsi nasional & regionIndex masih angka contoh sehingga total RAB dapat meleset jauh antarkota (0/166 entri terbit, BPS IKK/IHPB BELUM)",
+          "nextAction": "Selesaikan Fase B lanjutan: unduh BPS IKK & IHPB, terapkan migrasi SQL live, dan terbitkan referensi SSH daerah"
+        },
+        {
+          "id": "03-R4",
+          "severity": "KRITIS",
+          "title": "Fase C & G: Kumpulkan Korpus >=15 RAB Nyata (>90 m2) & Kalibrasi Realisasi Proyek",
+          "impact": "Backtest Fase F+G mencapai uji median 19,14% (Skor 27,54, BELUM T1), korpus masih 0 kasus >90 m2, dan belum ada realisasi proyek terkalibrasi per daerah/pengguna untuk T1/T2/T3",
+          "nextAction": "Tambahkan proyek nyata >90 m2 & data realisasi proyek per daerah/pengguna lalu jalankan ulang backtest & kalibrasi"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Update Developer Admin)",
+          "summary": "Memutakhirkan sub-skor non-akurasi berdasarkan bukti 03-D7 (rawScore 65 -> 71); akurasiData (32) dan skor efektif (52/100) tetap ditahan oleh blocker KRITIS 03-R1 & 03-R4.",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Rilis main 218fc85f)",
+          "summary": "Menutup 03-R5 menjadi 03-D7 setelah merge ke main (218fc85f), gerbang release-phase-5.log lulus penuh, dan 3d.froyek.com live (HTTP/2 200). Skor tetap 52/100 hingga blocker KRITIS akurasi 03-R1 & 03-R4 diselesaikan.",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Rekonsiliasi)",
+          "summary": "Merekonsiliasi origin/main (bbd2d9aa / Fase A–G) dengan feat/rab-denah-arsitek-3d (E-02 luas_carport/luas_teras, unifikasi Opening[], Studio 3D). Skor tetap 52 hingga blocker akurasi 03-R1 & 03-R4 selesai.",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase F & G",
+          "summary": "Menutup E-01 & E-02 (DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis sesuai SE47-STRUKTUR-KOMERSIAL.md), menambah kalibrasi perPaket/perPengguna + P10-P90 backtest, dan memverifikasi modul-rab-arena (17/17, 215/215) serta apps/web (3/3, 14/14 + vite build). Backtest 2026-12-02-faseFG: uji median turun 31,14% -> 19,14%, rab_ahsp 10,6%, P10-P90 50%, Skor 27,54 (BELUM T1). Skor tetap 52/100 (2 blocker KRITIS).",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase E",
+          "summary": "Menutup C-01..C-04 & D-01..D-03: takeoff struktur per elemen, bekisting SE 47, bukaan Opening[], plafon ruang berplafon, item wajib (katalog SE-47-2026-v2.1, 64 workItems), dan SMKK 9 komponen A–I tanpa O&P. phaseE.test.ts 5/5 & apps/web 14/14 + build lulus; struktur 2 lt -1,7%..+4,9%, non-struktur vol 16,81%, uji median 31,14% (paparan E-01 1,39x). Skor tetap 52/100.",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase D",
+          "summary": "Menutup A-03 & B-01..B-04 (03-R2): parse/validate Lampiran VI menekan needsReview 2.094 -> 84; katalog SE-47-2026-v2 (159 komponen, 123 analisis dengan 0 se47_diubah, 38 workItems); se47Accuracy.test.ts 8/8 lulus; backtest Fase D uji 40,09 (median 11,79%), gabungan 48,74%. Skor tetap 52/100 (3 blocker KRITIS).",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase B+C",
+          "summary": "Infrastruktur riset harga (priceResolver, PriceBook CSV, 128 draf 2026-Q4), korpus 15 RAB nyata, dan backtest 3 uji (uji 39,94). Skor tetap 52/100.",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-01",
+          "agent": "Audit Akurasi RAB + Fase A Executor",
+          "summary": "Audit awal memberi skor 39/100; Fase A menutup manipulasi label Akurat (F-01, F-02). Skor dibatasi 52 sampai Fase B–G menutup temuan harga, AHSP, & takeoff struktur.",
+          "scoreAfter": 52
+        }
+      ]
+    },
+    {
+      "id": "04-estimator-penawaran",
+      "code": "04",
+      "stageGroup": "row2",
+      "name": "Estimator Penawaran & Pipeline Sales",
+      "shortName": "Estimator & Sales",
+      "domainRoute": "/app/estimator",
+      "repoPaths": [
+        "apps/web/src/pages/estimator/",
+        "apps/web/src/components/estimator/",
+        "apps/web/src/services/estimatorService.ts",
+        "apps/web/src/services/rabService.ts"
+      ],
+      "docPath": "docs/readiness/modules/04-estimator-penawaran.md",
+      "relatedDocs": [
+        "FIX_FINAL_REPORT.md",
+        "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/04-estimator-penawaran.md",
+          "title": "Dokumen Modul 04 — Estimator Penawaran & Sales",
+          "category": "modul"
+        },
+        {
+          "path": "docs/PANDUAN_PENGGUNAAN_ESTIMATOR.md",
+          "title": "Panduan Operasional Estimator",
+          "category": "panduan"
+        },
+        {
+          "path": "docs/MONEFYI_PRODUCT_ENTITLEMENTS.md",
+          "title": "Kebijakan Paket & Entitlement Estimator",
+          "category": "keputusan"
+        },
+        {
+          "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+          "title": "Launcher Studio 3D dari Estimator",
+          "category": "arsitektur"
+        }
+      ],
+      "weight": 0.16,
+      "subScores": {
+        "stabilitas": 84,
+        "akurasiData": 80,
+        "kelengkapanFitur": 86,
+        "keamananDeploy": 80,
+        "pengujianOtomatis": 80
+      },
+      "rawScore": 82,
+      "score": 82,
+      "targetScore": 92,
+      "status": "SIAP_PAKAI",
+      "capReason": null,
+      "honestSummary": "Modul Estimator Penawaran sudah matang dan layak digunakan kontraktor/estimator untuk menyusun penawaran dengan pricelist sendiri, mengelola pipeline sales (WA → Survei → Closing → Selesai), mencetak 15+ template PDF + tanda tangan digital + termin pembayaran, serta meluncurkan Studio 3D. Catatan: jika item ditarik otomatis dari Engine RAB tanpa review harga, akurasinya tetap mengikuti status indikatif Engine RAB.",
+      "doneItems": [
+        {
+          "id": "04-D1",
+          "title": "Tabel BOQ Estimator, margin %, diskon/bonus, termin DP/1-3/Pelunasan & 15+ template PDF",
+          "evidence": "EstimatorForm.tsx, EstimatorListPage.tsx, quotationTemplateService, DigitalSignature"
+        },
+        {
+          "id": "04-D2",
+          "title": "Jembatan 1-klik RAB -> Estimator & Launcher Studio 3D (Kabinet + Rumah Arsitek)",
+          "evidence": "RabPage.tsx, Intero3DLaunchModal.tsx, rabService.test.ts (4/4), intero3dService.test.ts (7/7), froyek3dBridge.test.ts (2/2)"
+        },
+        {
+          "id": "04-D3",
+          "title": "Gating brand & akses Estimator aman bagi user tanpa lisensi",
+          "evidence": "FIX_FINAL_REPORT Fase 4: tidak ada kebocoran menu/teks Estimator ke user Free Plan"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "04-R1",
+          "severity": "SEDANG",
+          "title": "Portal persetujuan penawaran online oleh klien + kirim otomatis via WhatsApp/Email",
+          "impact": "Saat ini PDF masih diunduh lalu dikirim manual ke WhatsApp klien",
+          "nextAction": "Tambahkan portal link tanda tangan klien publik dengan token unik & histori persetujuan"
+        },
+        {
+          "id": "04-R2",
+          "severity": "SEDANG",
+          "title": "Banner pengingat indikatif otomatis bila baris penawaran berasal dari RAB yang belum terkalibrasi",
+          "impact": "Mencegah estimator langsung mengirim hasil generate awal sebagai kontrak mengikat tanpa mengecek harga satuan lokal",
+          "nextAction": "Tambahkan banner pengingat otomatis di EstimatorForm ketika draft berasal dari RAB indikatif"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-01",
+          "agent": "Estimator & Bridge Verifier",
+          "summary": "Lulus verifikasi bridge Estimator <-> Studio 3D & RAB serta gating UI.",
+          "scoreAfter": 82
+        }
+      ]
+    },
+    {
+      "id": "05-eksekusi-proyek-sdm",
+      "code": "05",
+      "stageGroup": "row2",
+      "name": "Eksekusi Proyek, RAP Control, Gantt & HR/SDM",
+      "shortName": "Proyek & SDM Lapangan",
+      "domainRoute": "/app/projects · /app?tab=hr",
+      "repoPaths": [
+        "apps/web/src/pages/Projects.tsx",
+        "apps/web/src/pages/HrEmployees.tsx",
+        "apps/web/src/pages/WorkerDashboard.tsx",
+        "apps/web/src/components/projects/"
+      ],
+      "docPath": "docs/readiness/modules/05-eksekusi-proyek-sdm.md",
+      "relatedDocs": [
+        "FIX_FINAL_REPORT.md",
+        "docs/migration/orch/FINAL.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/05-eksekusi-proyek-sdm.md",
+          "title": "Dokumen Modul 05 — Eksekusi Proyek & SDM",
+          "category": "modul"
+        },
+        {
+          "path": "FIX_FINAL_REPORT.md",
+          "title": "Laporan Remediasi Audit Proyek, Gantt, RAP & Worker",
+          "category": "audit"
+        },
+        {
+          "path": "docs/MONEFYI_PLANNER_MASTER.md",
+          "title": "Spesifikasi Master Planner Proyek & Worker",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/migration/orch/FINAL.md",
+          "title": "Status Build Android APK & FCM Push Draft",
+          "category": "panduan"
+        }
+      ],
+      "weight": 0.15,
+      "subScores": {
+        "stabilitas": 80,
+        "akurasiData": 78,
+        "kelengkapanFitur": 80,
+        "keamananDeploy": 48,
+        "pengujianOtomatis": 82
+      },
+      "rawScore": 75,
+      "score": 74,
+      "targetScore": 90,
+      "status": "SIAP_TERBATAS",
+      "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
+      "honestSummary": "Di codebase lokal, bug kritis sebelumnya (crash NotificationPanel, Worker terkunci tanpa logout, loop TabV2Rap & Step 3 Wizard, clamping laba Rp 0, health score terbalik) sudah diperbaiki dan teruji. Namun di level PRODUKSI masih ada 1 blocker deploy kritis: migrasi SQL lokal untuk kolom work_item CPM/assignee & audit log belum dijalankan di Supabase produksi.",
+      "doneItems": [
+        {
+          "id": "05-D1",
+          "title": "Perbaikan P0 Stabilitas Proyek: Crash Notif, Infinite Loop TabV2Rap & Wizard Step 3, Worker Logout",
+          "evidence": "FIX_FINAL_REPORT Fase 1: verifikasi live Chrome Desktop & Mobile 375px dengan 0 console/HTTP errors"
+        },
+        {
+          "id": "05-D2",
+          "title": "Engine CPM (criticalPath.ts), sub-tugas, hapus/duplikat work_item, konflik optimistik, & List-First Gantt 375px",
+          "evidence": "FIX_FINAL_REPORT Fase 3 & 5: workItemService memiliki fallback aman, CPM & Worker 'Tugas Saya' berjalan"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "05-R1",
+          "severity": "KRITIS",
+          "title": "Migrasi SQL work_item CPM/assignee & planner_audit_logs belum dijalankan di Supabase produksi",
+          "impact": "Penugasan pekerja (`assigned_member_id`), prioritas, lampiran, dan audit log masih bergantung fallback lokal di produksi",
+          "nextAction": "Review & eksekusi migrasi SQL lokal (20261116120000 & 20261121120000) pada staging/produksi dengan persetujuan owner"
+        },
+        {
+          "id": "05-R2",
+          "severity": "TINGGI",
+          "title": "Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens & perbaiki error TS Build Android APK di main",
+          "impact": "Notifikasi push native Android APK belum aktif dan workflow Build APK terbaru (#46566799989) gagal TS dari commit unrelated",
+          "nextAction": "Deploy draft FCM & bersihkan error TypeScript implicit any di workflow APK main"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-01",
+          "agent": "Audit Ekosistem Awal",
+          "summary": "Kode perbaikan Fase 1–7 sudah lulus; skor ditahan di 74 (SIAP_TERBATAS) sampai migrasi SQL produksi & APK main bersih.",
+          "scoreAfter": 74
+        }
+      ]
+    },
+    {
+      "id": "06-keuangan-cfo",
+      "code": "06",
+      "stageGroup": "row2",
+      "name": "Keuangan Terpadu, Stok, Budget & Analitik CFO",
+      "shortName": "Finance V2 & CFO",
+      "domainRoute": "/app/finance-v2",
+      "repoPaths": [
+        "apps/web/src/pages/finance-v2/",
+        "apps/web/src/services/financeV2/",
+        "packages/domain/src/cfoAnalytics.ts",
+        "packages/domain/src/revenueRecognition.ts"
+      ],
+      "docPath": "docs/readiness/modules/06-keuangan-cfo.md",
+      "relatedDocs": [
+        "FIX_FINAL_REPORT.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/06-keuangan-cfo.md",
+          "title": "Dokumen Modul 06 — Keuangan Terpadu & CFO",
+          "category": "modul"
+        },
+        {
+          "path": "docs/finance/CHANGELOG.md",
+          "title": "Changelog Perubahan Keuangan (Docs-Gate)",
+          "category": "audit"
+        },
+        {
+          "path": "FIX_FINAL_REPORT.md",
+          "title": "Perbaikan Clamping Laba & Health Score",
+          "category": "audit"
+        }
+      ],
+      "weight": 0.12,
+      "subScores": {
+        "stabilitas": 78,
+        "akurasiData": 76,
+        "kelengkapanFitur": 82,
+        "keamananDeploy": 74,
+        "pengujianOtomatis": 74
+      },
+      "rawScore": 77,
+      "score": 77,
+      "targetScore": 90,
+      "status": "SIAP_TERBATAS",
+      "capReason": null,
+      "honestSummary": "Fitur Finance V2 sangat lengkap (Kas, Budget, Opex, Stok, Aset, Pra-Bayar, Revenue Recognition, Dividen, Sandbox, dan Analitik CFO) dan bias manipulatif sebelumnya (clamping rugi Rp 0 & health score naik saat defisit) sudah dibereskan. Masih berstatus SIAP_TERBATAS karena perlu uji rekonsiliasi pembukuan multi-proyek nyata & dukungan impor mutasi bank.",
+      "doneItems": [
+        {
+          "id": "06-D1",
+          "title": "Kejujuran metrik profitabilitas & Health Score proyek (hapus Math.max(0, laba))",
+          "evidence": "FIX_FINAL_REPORT Fase 2: proyek rugi tampil merah dengan angka negatif sebenarnya; Health Score monotonik turun saat overbudget"
+        },
+        {
+          "id": "06-D2",
+          "title": "Suite lengkap Kas, Opex, Budget, Stok, Aset, Pra-Bayar, Laporan & Revenue Recognition",
+          "evidence": "Terintegrasi di FinanceV2Routes.tsx dengan label Aktiva/Pasiva yang sudah disederhanakan"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "06-R1",
+          "severity": "TINGGI",
+          "title": "Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2",
+          "impact": "Belum ada impor CSV/mutasi bank otomatis serta uji tutup buku multi-bulan pada akuntansi riil kontraktor",
+          "nextAction": "Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi"
+        },
+        {
+          "id": "06-R2",
+          "severity": "SEDANG",
+          "title": "Validasi langsung UX Sandbox & Laporan CFO di mobile 375px untuk tabel keuangan lebar",
+          "impact": "Tabel mutasi & neraca banyak kolom masih berpotensi sempit di layar ponsel",
+          "nextAction": "Tambahkan card view responsif khusus layar < 640px di KasPage & LaporanPage"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-01",
+          "agent": "Audit Ekosistem Awal",
+          "summary": "Kalkulasi jujur sudah beres; menunggu uji tutup buku & impor mutasi bank untuk naik ke SIAP_PAKAI >=85.",
+          "scoreAfter": 77
+        }
+      ]
+    },
+    {
+      "id": "07-fondasi-data-infrastruktur",
+      "code": "07",
+      "stageGroup": "foundation",
+      "name": "Fondasi Data Master, Keamanan RLS & Infrastruktur",
+      "shortName": "Database, RLS & Infra",
+      "domainRoute": "/app/database · Supabase · CI/CD",
+      "repoPaths": [
+        "apps/web/src/pages/DatabaseMaster.tsx",
+        "apps/web/src/pages/rab/AhspImport.tsx",
+        "my-supabase-project/supabase/",
+        ".github/workflows/"
+      ],
+      "docPath": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+      "relatedDocs": [
+        "FIX_FINAL_REPORT.md",
+        "PLAN_AGENT_100.md",
+        "docs/migration/orch/FINAL.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+          "title": "Dokumen Modul 07 — Database, RLS & Infra",
+          "category": "modul"
+        },
+        {
+          "path": "PLAN_AGENT_100.md",
+          "title": "Rencana Kesiapan Agent Otonom 100/100",
+          "category": "arsitektur"
+        },
+        {
+          "path": "EDGE_FUNCTION_AUDIT.md",
+          "title": "Audit Keamanan Supabase Edge Functions",
+          "category": "audit"
+        },
+        {
+          "path": "RISK_ANALYSIS.md",
+          "title": "Analisa Risiko & Strategi Mitigasi",
+          "category": "audit"
+        },
+        {
+          "path": "RUNBOOK.md",
+          "title": "Runbook Deploy & Troubleshooting",
+          "category": "panduan"
+        }
+      ],
+      "weight": 0.1,
+      "subScores": {
+        "stabilitas": 76,
+        "akurasiData": 72,
+        "kelengkapanFitur": 76,
+        "keamananDeploy": 40,
+        "pengujianOtomatis": 80
+      },
+      "rawScore": 70,
+      "score": 52,
+      "targetScore": 92,
+      "status": "INDIKATIF_BETA",
+      "capReason": "Dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka.",
+      "honestSummary": "Publishable/secret key Supabase baru sudah disinkronkan dan seluruh portal web + Studio 3D sudah terdeploy. Namun skor tetap ditahan keras oleh 2 blocker keamanan produksi: migrasi SQL lockdown RLS Fase 6 & Edge Function planner-ai-proxy baru siap lokal dan belum dipush ke Supabase produksi, serta legacy anon/service_role JWT keys belum dinonaktifkan.",
+      "doneItems": [
+        {
+          "id": "07-D1",
+          "title": "Rotasi & sinkronisasi secret key Supabase baru ke GitHub Secrets & Vercel (T5)",
+          "evidence": "docs/migration/orch/T5.md: publishable/secret key baru aktif tanpa menghentikan layanan berjalan"
+        },
+        {
+          "id": "07-D2",
+          "title": "Hardening storage AI key sisi klien + penulisan SQL Fase 6 & planner-ai-proxy lokal",
+          "evidence": "FIX_FINAL_REPORT Fase 6: AI key dipindah dari localStorage ke sessionStorage/memori; SQL migrasi & Edge Function tersedia di repo"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "07-R1",
+          "severity": "KRITIS",
+          "title": "Deploy migrasi SQL 20261121130000_phase6_rls_and_secrets_hardening.sql & Edge Function planner-ai-proxy ke produksi",
+          "impact": "Proteksi trigger kolom istimewa profiles/orgs & enkripsi AI key server-side belum aktif di database produksi",
+          "nextAction": "Uji di staging Supabase lalu push migrasi Fase 6, deploy planner-ai-proxy, & set VITE_AI_PROXY_ENABLED=true"
+        },
+        {
+          "id": "07-R2",
+          "severity": "KRITIS",
+          "title": "Nonaktifkan legacy JWT anon & service_role keys setelah validasi seluruh klien",
+          "impact": "Legacy JWT keys masih aktif di Supabase Dashboard sebagai masa transisi",
+          "nextAction": "Audit log penggunaan API lalu nonaktifkan legacy keys lewat Management API"
+        },
+        {
+          "id": "07-R3",
+          "severity": "TINGGI",
+          "title": "Perbaiki 1 tes gagal bawaan g10ChannelsAndProactiveSim.test.ts & merge sisa branch ke main",
+          "impact": "Terdapat tes regresi pra-eksisting di cabang fitur",
+          "nextAction": "Perbaiki tes g10, selesaikan PR review bertahap, & merge ke main"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-01",
+          "agent": "Security & Infra Auditor",
+          "summary": "Key baru sudah sinkron; skor dibatasi 52 karena RLS hardening & planner-ai-proxy masih lokal dan legacy keys masih aktif.",
+          "scoreAfter": 52
+        }
+      ]
+    }
+  ]
+}

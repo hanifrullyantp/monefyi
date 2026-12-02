@@ -1,0 +1,97 @@
+{
+  "totalRabAhsp": 462593289,
+  "subtotalLangsungAhsp": 382308503,
+  "profitPersen": 10,
+  "ppnPersen": 11,
+  "rekapPaket": [
+    {
+      "paketAsli": "I Pekerjaan Persiapan",
+      "paketEngine": "persiapan",
+      "jumlahRab": 2468056
+    },
+    {
+      "paketAsli": "II Pekerjaan Tanah",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 2211123
+    },
+    {
+      "paketAsli": "III Pekerjaan Struktur",
+      "paketEngine": "struktur",
+      "jumlahRab": 93161249
+    },
+    {
+      "paketAsli": "IV Pekerjaan Arsitektur",
+      "paketEngine": "arsitektur_dengan_atap",
+      "jumlahRab": 246628715
+    },
+    {
+      "paketAsli": "V Pekerjaan Elektrikal dan Plumbing",
+      "paketEngine": "mep_gabungan",
+      "jumlahRab": 37839360
+    }
+  ],
+  "jumlahRekapRab": 382308503,
+  "selisihAritmetikaRab": 0,
+  "items": [
+    { "paket": "IV.A", "item": "Pasangan dinding 1/2 Bata camp. 1:5 (Lt.1)", "satuan": "m²", "volume": 87.05, "hargaSatuan": 128859, "jumlah": 11217176, "workItemId": "dinding.pasangan" },
+    { "paket": "IV.A", "item": "Plesteran dinding camp. 1:5 (Lt.1)", "satuan": "m²", "volume": 174.10, "hargaSatuan": 45536, "jumlah": 7927734, "workItemId": "dinding.plester" },
+    { "paket": "IV.A", "item": "Acian Dinding (Lt.1)", "satuan": "m²", "volume": 174.10, "hargaSatuan": 19160, "jumlah": 3335756, "workItemId": "dinding.acian" },
+    { "paket": "IV.A", "item": "Pemasangan Rangka Plafon Besi Hollow 40.40 (Lt.1)", "satuan": "m²", "volume": 27.17, "hargaSatuan": 147500, "jumlah": 4007575, "workItemId": "plafon.gipsum" },
+    { "paket": "IV.A", "item": "Pemasangan Plafon Papan Gypsum (Lt.1)", "satuan": "m²", "volume": 27.17, "hargaSatuan": 53626, "jumlah": 1457018, "workItemId": "plafon.gipsum" },
+    { "paket": "IV.A", "item": "Keramik Lantai Dalam Granit 60x60 cm (Lt.1)", "satuan": "m²", "volume": 24.57, "hargaSatuan": 449124, "jumlah": 11034976, "workItemId": "lantai.keramik" },
+    { "paket": "IV.A", "item": "Keramik Lantai area KM/WC 30x30 cm (Lt.1)", "satuan": "m²", "volume": 2.60, "hargaSatuan": 1134529, "jumlah": 2949775, "workItemId": "lantai.keramik" },
+    { "paket": "IV.A", "item": "Keramik Dinding area KM/WC 30x30 cm (Lt.1)", "satuan": "m²", "volume": 17.16, "hargaSatuan": 1139904, "jumlah": 19560753, "workItemId": "dinding.keramik_basah" },
+    { "paket": "IV.A", "item": "Keramik lantai tangga 60/60", "satuan": "m²", "volume": 9.45, "hargaSatuan": 449124, "jumlah": 4244221, "workItemId": "lantai.keramik" },
+    { "paket": "IV.A", "item": "Cat Dinding Dalam (Lt.1)", "satuan": "m²", "volume": 84.78, "hargaSatuan": 25200, "jumlah": 2136506, "workItemId": "cat.dinding" },
+    { "paket": "IV.A", "item": "Cat Dinding Luar (Lt.1)", "satuan": "m²", "volume": 67.23, "hargaSatuan": 32950, "jumlah": 2215229, "workItemId": "cat.dinding" },
+    { "paket": "IV.A", "item": "Cat Plafond (Lt.1)", "satuan": "m²", "volume": 27.17, "hargaSatuan": 25200, "jumlah": 684684, "workItemId": "cat.plafon" },
+    { "paket": "IV.A", "item": "Pintu P1", "satuan": "unit", "volume": 1, "hargaSatuan": 3792000, "jumlah": 3792000, "workItemId": "kusen.pintu" },
+    { "paket": "IV.A", "item": "Pintu P2 (Lt.1)", "satuan": "unit", "volume": 1, "hargaSatuan": 3570000, "jumlah": 3570000, "workItemId": "kusen.pintu" },
+    { "paket": "IV.A", "item": "Pintu P3", "satuan": "unit", "volume": 1, "hargaSatuan": 6114456, "jumlah": 6114456, "workItemId": "kusen.pintu" },
+    { "paket": "IV.A", "item": "Pintu P4 (Lt.1)", "satuan": "unit", "volume": 1, "hargaSatuan": 1554000, "jumlah": 1554000, "workItemId": "kusen.pintu" },
+    { "paket": "IV.A", "item": "Jendela J1", "satuan": "unit", "volume": 2, "hargaSatuan": 3404000, "jumlah": 6808000, "workItemId": "kusen.jendela" },
+    { "paket": "IV.A", "item": "Jendela J3", "satuan": "unit", "volume": 1, "hargaSatuan": 6808000, "jumlah": 6808000, "workItemId": "kusen.jendela" },
+    { "paket": "IV.A", "item": "Railing tangga", "satuan": "m", "volume": 6, "hargaSatuan": 504250, "jumlah": 3025500 },
+    { "paket": "IV.B", "item": "Pasangan dinding 1/2 Bata camp. 1:5 (Lt.2)", "satuan": "m²", "volume": 120.80, "hargaSatuan": 128859, "jumlah": 15565523, "workItemId": "dinding.pasangan" },
+    { "paket": "IV.B", "item": "Plesteran dinding camp. 1:5 (Lt.2)", "satuan": "m²", "volume": 241.59, "hargaSatuan": 45536, "jumlah": 11000926, "workItemId": "dinding.plester" },
+    { "paket": "IV.B", "item": "Acian Dinding (Lt.2)", "satuan": "m²", "volume": 241.59, "hargaSatuan": 19160, "jumlah": 4628864, "workItemId": "dinding.acian" },
+    { "paket": "IV.B", "item": "Pemasangan Rangka Plafon Besi Hollow 40.40 (Lt.2)", "satuan": "m²", "volume": 38.45, "hargaSatuan": 147500, "jumlah": 5671965, "workItemId": "plafon.gipsum" },
+    { "paket": "IV.B", "item": "Pemasangan Plafon Papan Gypsum (Lt.2)", "satuan": "m²", "volume": 38.45, "hargaSatuan": 53626, "jumlah": 2062134, "workItemId": "plafon.gipsum" },
+    { "paket": "IV.B", "item": "Keramik Lantai Dalam Granit 60x60 cm (Lt.2)", "satuan": "m²", "volume": 35.68, "hargaSatuan": 449124, "jumlah": 16024294, "workItemId": "lantai.keramik" },
+    { "paket": "IV.B", "item": "Keramik Lantai area KM/WC 30x30 cm (Lt.2)", "satuan": "m²", "volume": 2.78, "hargaSatuan": 1134529, "jumlah": 3148318, "workItemId": "lantai.keramik" },
+    { "paket": "IV.B", "item": "Keramik Dinding area KM/WC 30x30 cm (Lt.2)", "satuan": "m²", "volume": 18.03, "hargaSatuan": 1139904, "jumlah": 20546770, "workItemId": "dinding.keramik_basah" },
+    { "paket": "IV.B", "item": "Cat Dinding Dalam (Lt.2)", "satuan": "m²", "volume": 141.69, "hargaSatuan": 25200, "jumlah": 3570588, "workItemId": "cat.dinding" },
+    { "paket": "IV.B", "item": "Cat Dinding Luar (Lt.2)", "satuan": "m²", "volume": 112.16, "hargaSatuan": 32950, "jumlah": 3695672, "workItemId": "cat.dinding" },
+    { "paket": "IV.B", "item": "Cat Plafond (Lt.2)", "satuan": "m²", "volume": 38.45, "hargaSatuan": 25200, "jumlah": 969041, "workItemId": "cat.plafon" },
+    { "paket": "IV.B", "item": "Pintu P2 (Lt.2)", "satuan": "unit", "volume": 2, "hargaSatuan": 3570000, "jumlah": 7140000, "workItemId": "kusen.pintu" },
+    { "paket": "IV.B", "item": "Pintu P4 (Lt.2)", "satuan": "unit", "volume": 1, "hargaSatuan": 1554000, "jumlah": 1554000, "workItemId": "kusen.pintu" },
+    { "paket": "IV.B", "item": "Pintu P5", "satuan": "unit", "volume": 1, "hargaSatuan": 2616000, "jumlah": 2616000, "workItemId": "kusen.pintu" },
+    { "paket": "IV.B", "item": "Jendela J2", "satuan": "unit", "volume": 4, "hargaSatuan": 7408000, "jumlah": 29632000, "workItemId": "kusen.jendela" },
+    { "paket": "IV.B", "item": "Railing balkon panel plat cutting laser", "satuan": "m²", "volume": 2.80, "hargaSatuan": 1750000, "jumlah": 4900000 },
+    { "paket": "IV.C", "item": "Rangka atap baja ringan ex C75 - 0,65", "satuan": "m²", "volume": 52.61, "hargaSatuan": 104324, "jumlah": 5488454, "workItemId": "atap.rangka" },
+    { "paket": "IV.C", "item": "Atap genteng metal ex. Union roof", "satuan": "m²", "volume": 52.61, "hargaSatuan": 68160, "jumlah": 3585877, "workItemId": "atap.penutup" },
+    { "paket": "IV.C", "item": "Nok genteng metal", "satuan": "m", "volume": 24.28, "hargaSatuan": 50100, "jumlah": 1216428 },
+    { "paket": "IV.C", "item": "Lisplank 20 cm polos", "satuan": "m", "volume": 27.08, "hargaSatuan": 43150, "jumlah": 1168502, "workItemId": "atap.lisplang" },
+    { "paket": "V.A", "item": "Pek. Saptictank dan Resapan", "satuan": "unit", "volume": 1, "hargaSatuan": 4500000, "jumlah": 4500000, "workItemId": "sanitair.septictank" },
+    { "paket": "V.A", "item": "Lampu Down Light LED 9 watt (Lt.1)", "satuan": "buah", "volume": 7, "hargaSatuan": 120000, "jumlah": 840000, "workItemId": "listrik.lampu" },
+    { "paket": "V.A", "item": "Box Induk", "satuan": "buah", "volume": 1, "hargaSatuan": 209500, "jumlah": 209500, "workItemId": "listrik.panel" },
+    { "paket": "V.B", "item": "Lampu Down Light LED 9 watt Philips (Lt.2)", "satuan": "buah", "volume": 6, "hargaSatuan": 120000, "jumlah": 720000, "workItemId": "listrik.lampu" }
+  ],
+  "volumes": [
+    { "uraian": "Pasangan dinding 1/2 Bata (Lt.1 87.05 + Lt.2 120.80)", "satuan": "m²", "volume": 207.85, "workItemEngine": "dinding.pasangan" },
+    { "uraian": "Plesteran dinding (Lt.1 174.10 + Lt.2 241.59)", "satuan": "m²", "volume": 415.69, "workItemEngine": "dinding.plester" },
+    { "uraian": "Acian Dinding (Lt.1 174.10 + Lt.2 241.59)", "satuan": "m²", "volume": 415.69, "workItemEngine": "dinding.acian" },
+    { "uraian": "Plafon Gipsum + Rangka Hollow (Lt.1 27.17 + Lt.2 38.45)", "satuan": "m²", "volume": 65.62, "workItemEngine": "plafon.gipsum" },
+    { "uraian": "Keramik Lantai Total (Granit 69.70 + KM/WC 5.38)", "satuan": "m²", "volume": 75.08, "workItemEngine": "lantai.keramik" },
+    { "uraian": "Keramik Dinding KM/WC (Lt.1 17.16 + Lt.2 18.03)", "satuan": "m²", "volume": 35.19, "workItemEngine": "dinding.keramik_basah" },
+    { "uraian": "Cat Dinding Dalam + Luar (Lt.1 152.01 + Lt.2 253.85)", "satuan": "m²", "volume": 405.86, "workItemEngine": "cat.dinding" },
+    { "uraian": "Cat Plafond (Lt.1 27.17 + Lt.2 38.45)", "satuan": "m²", "volume": 65.62, "workItemEngine": "cat.plafon" },
+    { "uraian": "Rangka atap baja ringan ex C75-0.65", "satuan": "m²", "volume": 52.61, "workItemEngine": "atap.rangka" },
+    { "uraian": "Atap genteng metal ex Union roof", "satuan": "m²", "volume": 52.61, "workItemEngine": "atap.penutup" },
+    { "uraian": "Lisplank 20 cm polos", "satuan": "m", "volume": 27.08, "workItemEngine": "atap.lisplang" },
+    { "uraian": "Pintu P1..P5 Total (Lt.1: 4 + Lt.2: 4)", "satuan": "unit", "volume": 8, "workItemEngine": "kusen.pintu" },
+    { "uraian": "Jendela J1..J3 Total (Lt.1: 3 + Lt.2: 4)", "satuan": "unit", "volume": 7, "workItemEngine": "kusen.jendela" },
+    { "uraian": "Lampu Down Light LED 9W (Lt.1: 7 + Lt.2: 6)", "satuan": "buah", "volume": 13, "workItemEngine": "listrik.lampu" },
+    { "uraian": "Stop Kontak Biasa (Lt.1: 4 + Lt.2: 3)", "satuan": "buah", "volume": 7, "workItemEngine": "listrik.stop_kontak" }
+  ]
+}

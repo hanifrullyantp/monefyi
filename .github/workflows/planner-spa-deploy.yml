@@ -5,8 +5,14 @@ on:
     branches: [main]
     paths:
       - "apps/web/**"
+      - "data/readiness/froyek-readiness.json"
+      - "modul-rab-arena/src/**"
       - ".github/workflows/planner-spa-deploy.yml"
   workflow_dispatch:
+
+concurrency:
+  group: deploy-planner-spa
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -36,6 +42,9 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          VITE_AI_PROXY_ENABLED: "true"
           VITE_INTERO_3D_DOMAIN: https://3d.intero.id
 
       - name: Deploy to Vercel
@@ -48,4 +57,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_MONEFYI_PLANNER_PROJECT_ID }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          VITE_AI_PROXY_ENABLED: "true"
           VITE_INTERO_3D_DOMAIN: https://3d.intero.id

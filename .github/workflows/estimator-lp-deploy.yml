@@ -5,10 +5,17 @@ on:
     branches: [main]
     paths:
       - "apps/landing/**"
+      - "!apps/landing/src/data/froyek-readiness.generated.json"
+      - "!apps/landing/src/data/froyek-docs-bundle.generated.json"
+      - "!apps/landing/public/readiness/**"
       - "Mini App Monefyi/**"
       - "EstimatorLP/**"
       - ".github/workflows/estimator-lp-deploy.yml"
   workflow_dispatch:
+
+concurrency:
+  group: deploy-estimator-lp
+  cancel-in-progress: true
 
 jobs:
   deploy:
