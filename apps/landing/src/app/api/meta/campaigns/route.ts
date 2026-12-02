@@ -906,7 +906,7 @@ export async function POST(req: NextRequest) {
     let billingDiagnostic = "";
     try {
       const billingUrl = buildGraphUrl(
-        `https://graph.facebook.com/v20.0/${selectedAcc.id}?fields=account_status,disable_reason,balance,amount_spent,spend_cap,currency,funding_source_details,is_prepay_account,min_billing_threshold,adspaymentcycle{threshold_amount,requested_threshold_amount,multiplier}`,
+        `https://graph.facebook.com/v20.0/${selectedAcc.id}?fields=account_status,disable_reason,balance,amount_spent,spend_cap,currency,funding_source_details,is_prepay_account,min_billing_threshold`,
         workingToken,
         appSecret
       );
@@ -921,11 +921,14 @@ export async function POST(req: NextRequest) {
       billingExtra = null;
     }
 
-    let cycleRow = billingExtra?.adspaymentcycle?.data?.[0] || null;
-    if (!cycleRow || (!cycleRow.threshold_amount && !cycleRow.requested_threshold_amount)) {
+    let cycleRow: any = null;
+    for (const cycleFields of [
+      "threshold_amount,multiplier",
+      "threshold_amount",
+    ]) {
       try {
         const cycleUrl = buildGraphUrl(
-          `https://graph.facebook.com/v20.0/${selectedAcc.id}/adspaymentcycle?fields=threshold_amount,requested_threshold_amount,multiplier&limit=1`,
+          `https://graph.facebook.com/v20.0/${selectedAcc.id}/adspaymentcycle?fields=${cycleFields}&limit=1`,
           workingToken,
           appSecret
         );
@@ -933,11 +936,13 @@ export async function POST(req: NextRequest) {
         const cycleJson = await cycleRes.json().catch(() => ({}));
         if (cycleRes.ok && Array.isArray(cycleJson?.data) && cycleJson.data.length > 0) {
           cycleRow = cycleJson.data[0];
-        } else if (!billingDiagnostic && cycleJson?.error?.message) {
+          break;
+        }
+        if (cycleJson?.error?.message && !billingDiagnostic) {
           billingDiagnostic = String(cycleJson.error.message);
         }
       } catch {
-        // Abaikan jika endpoint adspaymentcycle tidak tersedia
+        // Lanjut ke fallback fields berikutnya
       }
     }
 
@@ -951,9 +956,12 @@ export async function POST(req: NextRequest) {
     const isPrepayAccount = Boolean(billingExtra?.is_prepay_account);
     const rawThreshold =
       cycleRow?.threshold_amount ??
-      cycleRow?.requested_threshold_amount ??
       billingExtra?.min_billing_threshold?.amount ??
       0;
+    if (!rawThreshold && !isPrepayAccount && !billingDiagnostic) {
+      billingDiagnostic =
+        "Meta Graph API tidak mengembalikan adspaymentcycle/threshold (perlu izin ads_management atau jenis penagihan akun tidak mengekspos ambang via API)";
+    }
     const accountStatus = Number(billingExtra?.account_status ?? selectedAcc.account_status ?? 0);
     const disableReason = Number(billingExtra?.disable_reason ?? 0);
     const paymentFailed =

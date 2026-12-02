@@ -954,36 +954,45 @@ async function sendWebhookPurchaseCapi(
     const ph = cleanPhone ? await sha256Hex(cleanPhone) : undefined;
 
     for (const [pixelId, token] of targets.entries()) {
-      await fetch(`https://graph.facebook.com/v20.0/${pixelId}/events`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          data: [
-            {
-              event_name: "Purchase",
-              event_id: params.orderId,
-              event_time: Math.floor(Date.now() / 1000),
-              action_source: "website",
-              event_source_url: "https://froyek.com/checkout",
-              user_data: {
-                ...(em ? { em: [em] } : {}),
-                ...(ph ? { ph: [ph] } : {}),
+      try {
+        const res = await fetch(`https://graph.facebook.com/v20.0/${pixelId}/events`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            data: [
+              {
+                event_name: "Purchase",
+                event_id: params.orderId,
+                event_time: Math.floor(Date.now() / 1000),
+                action_source: "website",
+                event_source_url: "https://froyek.com/checkout",
+                user_data: {
+                  ...(em ? { em: [em] } : {}),
+                  ...(ph ? { ph: [ph] } : {}),
+                },
+                custom_data: {
+                  currency: "IDR",
+                  value: params.amount,
+                  content_name: params.productLabel,
+                  content_ids: [params.productKey],
+                  order_id: params.orderId,
+                },
               },
-              custom_data: {
-                currency: "IDR",
-                value: params.amount,
-                content_name: params.productLabel,
-                content_ids: [params.productKey],
-                order_id: params.orderId,
-              },
-            },
-          ],
-          access_token: token,
-        }),
-      }).catch(() => undefined);
+            ],
+            access_token: token,
+          }),
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          console.error(`sendWebhookPurchaseCapi HTTP ${res.status} (${pixelId}):`, errText.slice(0, 300));
+        }
+      } catch (capiErr) {
+        console.error(`sendWebhookPurchaseCapi fetch error (${pixelId}):`, capiErr);
+      }
     }
-  } catch {
+  } catch (err) {
     // Non-blocking: jangan menggagalkan aktivasi pembelian jika CAPI error
+    console.error("sendWebhookPurchaseCapi error:", err);
   }
 }
 

@@ -15,9 +15,14 @@ import {
   Zap,
   Info,
 } from "lucide-react";
+import Link from "next/link";
 import { authedFetch } from "@/lib/auth/authedFetch";
+import { useContentStore } from "@/lib/store/contentStore";
+import { resolvePaymentProvider } from "@/lib/checkout/paymentProvider";
 
 export function MayarSettingsCard() {
+  const plannerPaymentProvider = useContentStore((s) => s.content.pricing?.plannerPaymentProvider);
+  const activeGateway = resolvePaymentProvider(plannerPaymentProvider);
   const [apiKey, setApiKey] = useState("");
   const [apiUrl, setApiUrl] = useState("https://api.mayar.id");
   const [showKey, setShowKey] = useState(false);
@@ -198,7 +203,24 @@ export function MayarSettingsCard() {
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-7 space-y-6 shadow-xs">
       {/* Header & Status Indicator */}
       <div className="border-b border-slate-100 dark:border-slate-800 pb-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
+                activeGateway === "mayar"
+                  ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                  : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+              }`}
+            >
+              Gateway Checkout Aktif: {activeGateway === "mayar" ? "Mayar (Default)" : "Lynk.id"}
+            </span>
+            <Link
+              href="/admin/pricing"
+              className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+            >
+              Ubah di Pricing &amp; Gateway →
+            </Link>
+          </div>
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0">
               <CreditCard className="w-5 h-5" />

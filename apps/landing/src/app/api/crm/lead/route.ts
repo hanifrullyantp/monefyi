@@ -583,8 +583,30 @@ export async function GET(req: NextRequest) {
 
         if (matchedKey) {
           const existing = leadsMap.get(matchedKey);
+          const prevRaw = existing._rawPayload || {};
+          let capiSent = Boolean(prevRaw.capiPurchaseSent || existing.capiPurchaseSent);
+          const finalAmount = loAmount || existing.amount || 0;
+          if (!capiSent && finalAmount > 0 && supabase) {
+            try {
+              const capiRes = await sendPurchaseCapiToAllConfiguredPixels(supabase, {
+                orderId: String(loRef || existing.id),
+                amount: Number(finalAmount),
+                email: loEmail || existing.email,
+                phone: loPhone || existing.phone,
+                contentName: `Estimator ${String(loTier || existing.planTier || "standard").toUpperCase()}`,
+                contentIds: [String(loTier || existing.planTier || "estimator")],
+                eventSourceUrl: "https://froyek.com/checkout",
+              });
+              if (capiRes.sent > 0) capiSent = true;
+            } catch {
+              // Non-blocking
+            }
+          }
           const needsDbSync =
-            existing.status !== "won" || !existing.verifiedViaLynk || !existing.lynkRef;
+            existing.status !== "won" ||
+            !existing.verifiedViaLynk ||
+            !existing.lynkRef ||
+            capiSent !== Boolean(prevRaw.capiPurchaseSent);
           const updatedLead = {
             ...existing,
             status: "won",
@@ -593,15 +615,15 @@ export async function GET(req: NextRequest) {
             verifiedViaLynk: true,
             lynkRef: loRef || existing.lynkRef,
             lynkStatus: "paid",
-            amount: loAmount || existing.amount,
-            estimatedValue: loAmount || existing.estimatedValue,
+            capiPurchaseSent: capiSent,
+            amount: finalAmount,
+            estimatedValue: finalAmount,
             checkoutStep: 5,
             updatedAt: loCreatedAt,
           };
           leadsMap.set(matchedKey, updatedLead);
 
           if (needsDbSync && supabase && existing.id && !String(existing.id).startsWith("mem_")) {
-            const prevRaw = existing._rawPayload || {};
             await supabase
               .from("orders")
               .update({
@@ -615,6 +637,7 @@ export async function GET(req: NextRequest) {
                   verifiedViaLynk: true,
                   lynkRef: updatedLead.lynkRef,
                   lynkStatus: "paid",
+                  capiPurchaseSent: capiSent,
                   paidAt: prevRaw.paidAt || loCreatedAt,
                   updatedAt: new Date().toISOString(),
                 },
@@ -624,6 +647,55 @@ export async function GET(req: NextRequest) {
           }
         } else if (!alreadyHasPaidTwin) {
           const synthId = `lynk_${lo.id || loRef || loEmail}`;
+          let capiSent = false;
+          if (supabase && loAmount > 0) {
+            try {
+              const capiRes = await sendPurchaseCapiToAllConfiguredPixels(supabase, {
+                orderId: String(loRef || synthId),
+                amount: Number(loAmount),
+                email: loEmail,
+                phone: loPhone || undefined,
+                contentName: `Estimator ${String(loTier || "standard").toUpperCase()}`,
+                contentIds: [String(loTier || "estimator")],
+                eventSourceUrl: "https://froyek.com/checkout",
+              });
+              if (capiRes.sent > 0) capiSent = true;
+              await supabase.from("orders").upsert(
+                {
+                  id: synthId,
+                  session_id: loRef || synthId,
+                  customer_name: loName,
+                  customer_email: loEmail || null,
+                  customer_phone: loPhone || null,
+                  plan_tier: loTier,
+                  grand_total: loAmount,
+                  status: "paid",
+                  payment_method: "lynk",
+                  raw_payload: {
+                    id: synthId,
+                    sessionId: loRef || synthId,
+                    name: loName,
+                    email: loEmail,
+                    phone: loPhone || "-",
+                    planTier: loTier,
+                    paymentMethod: "lynk",
+                    paymentProvider: "lynk",
+                    verifiedViaLynk: true,
+                    lynkRef: loRef || null,
+                    lynkStatus: "paid",
+                    capiPurchaseSent: capiSent,
+                    paidAt: loCreatedAt,
+                    status: "won",
+                    createdAt: loCreatedAt,
+                    updatedAt: loCreatedAt,
+                  },
+                },
+                { onConflict: "id" }
+              );
+            } catch {
+              // Non-blocking
+            }
+          }
           leadsMap.set(synthId, {
             id: synthId,
             sessionId: loRef || synthId,
@@ -641,6 +713,7 @@ export async function GET(req: NextRequest) {
             verifiedViaLynk: true,
             lynkRef: loRef || null,
             lynkStatus: "paid",
+            capiPurchaseSent: capiSent,
             checkoutStep: 5,
             status: "won",
             emails: [],
