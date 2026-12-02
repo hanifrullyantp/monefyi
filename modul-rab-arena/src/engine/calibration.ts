@@ -13,7 +13,7 @@ export interface BacktestRow {
 }
 
 export interface FactorDetail {
-  group: "finishing" | "wilayah" | "produktivitas";
+  group: "finishing" | "wilayah" | "paket" | "pengguna" | "produktivitas";
   key: string;
   n: number;
   rawRatio: number;
@@ -126,10 +126,12 @@ export function runBacktest(rows: BacktestRow[], ctx: { settings: AppSettings; c
   };
 }
 
-/** Usulan kalibrasi dari data realisasi per paket. Tidak diterapkan sampai disetujui. */
+/** Usulan kalibrasi dari data realisasi per paket, daerah, & pengguna. Tidak diterapkan sampai disetujui. */
 export function proposeCalibration(actuals: ActualRecord[]): { factors: CalibrationFactors; details: FactorDetail[] } {
   const finLogs = new Map<string, number[]>();
   const locLogs = new Map<string, number[]>();
+  const pkgLogs = new Map<string, number[]>();
+  const userLogs = new Map<string, number[]>();
   const prodLogs: number[] = [];
   const sumOf = (rec: Record<string, number>, keys: string[]) => keys.reduce((s, k) => s + (rec[k] ?? 0), 0);
   for (const a of actuals) {
@@ -140,6 +142,14 @@ export function proposeCalibration(actuals: ActualRecord[]): { factors: Calibrat
       arr.push(Math.log(finA / finE));
       finLogs.set(a.context.finishing, arr);
     }
+    for (const [pkgKey, actVal] of Object.entries(a.perPaket)) {
+      const estVal = a.estimateAtRecord.perPaket[pkgKey] ?? 0;
+      if (actVal > 0 && estVal > 0) {
+        const arr = pkgLogs.get(pkgKey) ?? [];
+        arr.push(Math.log(actVal / estVal));
+        pkgLogs.set(pkgKey, arr);
+      }
+    }
     const totA = Object.values(a.perPaket).reduce((s, v) => s + v, 0);
     const keys = Object.keys(a.perPaket);
     const totE = sumOf(a.estimateAtRecord.perPaket, keys);
@@ -147,6 +157,11 @@ export function proposeCalibration(actuals: ActualRecord[]): { factors: Calibrat
       const arr = locLogs.get(a.context.location) ?? [];
       arr.push(Math.log(totA / totE));
       locLogs.set(a.context.location, arr);
+      if (a.userId) {
+        const uArr = userLogs.get(a.userId) ?? [];
+        uArr.push(Math.log(totA / totE));
+        userLogs.set(a.userId, uArr);
+      }
     }
     const tA = sumOf(a.perPaket, TENAGA_PAKET);
     const tE = sumOf(a.estimateAtRecord.perPaket, TENAGA_PAKET);
@@ -155,12 +170,29 @@ export function proposeCalibration(actuals: ActualRecord[]): { factors: Calibrat
   const details: FactorDetail[] = [
     ...[...finLogs.entries()].map(([k, v]) => detail("finishing", k, v)),
     ...[...locLogs.entries()].map(([k, v]) => detail("wilayah", k, v)),
+    ...[...pkgLogs.entries()].map(([k, v]) => detail("paket", k, v)),
+    ...[...userLogs.entries()].map(([k, v]) => detail("pengguna", k, v)),
     detail("produktivitas", "tenaga", prodLogs),
   ];
-  const factors: CalibrationFactors = { finishing: {}, wilayah: {}, produktivitas: 1 };
+  const factors: CalibrationFactors = {
+    finishing: {},
+    wilayah: {},
+    perPaket: {},
+    perPengguna: {},
+    produktivitas: 1,
+    sampleCounts: {
+      total: actuals.length,
+      wilayah: Object.fromEntries([...locLogs.entries()].map(([k, v]) => [k, v.length])),
+      perPaket: Object.fromEntries([...pkgLogs.entries()].map(([k, v]) => [k, v.length])),
+      finishing: Object.fromEntries([...finLogs.entries()].map(([k, v]) => [k, v.length])),
+      pengguna: Object.fromEntries([...userLogs.entries()].map(([k, v]) => [k, v.length])),
+    },
+  };
   for (const d of details) {
     if (d.group === "finishing") factors.finishing[d.key as Finishing] = d.proposed;
     if (d.group === "wilayah") factors.wilayah[d.key] = d.proposed;
+    if (d.group === "paket") factors.perPaket![d.key] = d.proposed;
+    if (d.group === "pengguna") factors.perPengguna![d.key] = d.proposed;
     if (d.group === "produktivitas") factors.produktivitas = d.proposed;
   }
   return { factors, details };

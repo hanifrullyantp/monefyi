@@ -2,10 +2,10 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-02T09:32:00+07:00 (Orkestrator Denah/3D & Studio 3D (Pre-Release Gate))
+- **Pembaruan Terakhir:** 2026-12-02T08:11:00+07:00 (RAB Engine Akurasi — Fase F & G (E-01, E-02, Kalibrasi & Backtest Akhir))
 - **Skor Keseluruhan Jujur:** **71 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 76/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 7 modul · 11 relasi · 18 selesai · 19 belum selesai (**7 blocker KRITIS**)
+- **Statistik:** 7 modul · 11 relasi · 22 selesai · 17 belum selesai (**5 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -13,7 +13,7 @@
 |---|---|---:|---:|---|---|---|
 | 01 | **Akuisisi & Onboarding** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 3 ✅ / 3 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/01-akuisisi-onboarding.md) |
 | 02 | **Studio 3D & AI** | 15% | **86/100** (raw 86) | `SIAP_PAKAI` | 4 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
-| 03 | **Engine RAB & AHSP** | 20% | **52/100** (raw 65) | `INDIKATIF_BETA` | 2 ✅ / 5 ⚠️ (4 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
+| 03 | **Engine RAB & AHSP** | 20% | **52/100** (raw 65) | `INDIKATIF_BETA` | 6 ✅ / 3 ⚠️ (2 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
 | 04 | **Estimator & Sales** | 16% | **82/100** (raw 82) | `SIAP_PAKAI` | 3 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
 | 05 | **Proyek & SDM Lapangan** | 15% | **74/100** (raw 75) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
@@ -38,10 +38,8 @@
 ## Blocker Kritis & Tinggi Terbuka Saat Ini
 
 - **[TINGGI] 01 · Akuisisi & Onboarding (01-R1)**: OwnerWizard langkah 2 & 3 masih berupa placeholder tanpa form input langsung — _Tambahkan form cepat proyek pertama & undang tim pada apps/web/src/pages/onboarding/OwnerWizard.tsx_
-- **[KRITIS] 03 · Engine RAB & AHSP (03-R1)**: A-01 & A-02: Riset Harga Nasional (HSD Daerah) & Integrasi IKK BPS Resmi — _Selesaikan Fase B di ORCH-RAB-ENGINE-AKURASI.md: integrasikan IKK BPS resmi + terbitkan HSD daerah terverifikasi_
-- **[KRITIS] 03 · Engine RAB & AHSP (03-R2)**: B-01..B-04: Bersihkan 18 Analisis Komposit & Pemetaan Salah (Beton=Pemadatan, Cat=Tembok Lama) — _Jalankan Fase D: review baris needsReview Lampiran VI & petakan ulang seluruh 36 workItems ke AHSP resmi murni_
-- **[KRITIS] 03 · Engine RAB & AHSP (03-R3)**: C-01..D-03: Model Takeoff Struktur Per Elemen + Bekisting + SMKK + Item Wajib Lengkap — _Jalankan Fase E & F: bangun model takeoff sloof/kolom/balok/plat, tambah bekisting & SMKK, serta hilangkan tumpuk biaya overhead (1,39x)_
-- **[KRITIS] 03 · Engine RAB & AHSP (03-R4)**: Fase C & G: Kumpulkan Korpus >=15 RAB Nyata & Jalankan Backtest + Kalibrasi Aktual — _Jalankan backtest pasca Fase D–F hingga skor kepercayaan terukur >= 80_
+- **[KRITIS] 03 · Engine RAB & AHSP (03-R1)**: A-01 & A-02: Riset Harga Nasional (HSD Daerah) & Integrasi IKK BPS Resmi — _Selesaikan Fase B lanjutan: unduh BPS IKK & IHPB, terapkan migrasi SQL live, dan terbitkan referensi SSH daerah_
+- **[KRITIS] 03 · Engine RAB & AHSP (03-R4)**: Fase C & G: Kumpulkan Korpus >=15 RAB Nyata (>90 m2) & Kalibrasi Realisasi Proyek — _Tambahkan proyek nyata >90 m2 & data realisasi proyek per daerah/pengguna lalu jalankan ulang backtest & kalibrasi_
 - **[KRITIS] 05 · Proyek & SDM Lapangan (05-R1)**: Migrasi SQL work_item CPM/assignee & planner_audit_logs belum dijalankan di Supabase produksi — _Review & eksekusi migrasi SQL lokal (20261116120000 & 20261121120000) pada staging/produksi dengan persetujuan owner_
 - **[TINGGI] 05 · Proyek & SDM Lapangan (05-R2)**: Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens & perbaiki error TS Build Android APK di main — _Deploy draft FCM & bersihkan error TypeScript implicit any di workflow APK main_
 - **[TINGGI] 06 · Finance V2 & CFO (06-R1)**: Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2 — _Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi_

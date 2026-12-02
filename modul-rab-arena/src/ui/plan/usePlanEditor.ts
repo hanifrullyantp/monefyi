@@ -96,8 +96,8 @@ export const cloneDraft = (d: PlanDraft): PlanDraft => ({
   typology: d.typology,
   openings: d.openings?.map((o) => ({
     ...o,
-    roomIds: [...o.roomIds],
-    wallSegment: { ...o.wallSegment },
+    roomIds: o.roomIds ? [...o.roomIds] : o.roomId ? [o.roomId] : [],
+    ...(o.wallSegment ? { wallSegment: { ...o.wallSegment } } : {}),
   })),
   furniture: d.furniture?.map((f) => ({ ...f })),
 });
@@ -114,8 +114,8 @@ export function buildBaselineDraft(project: Project): PlanDraft {
     typology: project.model.layoutTypology,
     openings: project.model.openings?.map((o) => ({
       ...o,
-      roomIds: [...o.roomIds],
-      wallSegment: { ...o.wallSegment },
+      roomIds: o.roomIds ? [...o.roomIds] : o.roomId ? [o.roomId] : [],
+      ...(o.wallSegment ? { wallSegment: { ...o.wallSegment } } : {}),
     })),
     furniture: project.model.furniture?.map((f) => ({ ...f })),
   };

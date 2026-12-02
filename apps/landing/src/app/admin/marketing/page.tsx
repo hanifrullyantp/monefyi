@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMarketingStore } from "@/lib/store/marketingStore";
 import { MarketingWarRoom } from "@/components/admin/marketing/MarketingWarRoom";
 import { MetaAdsCommanderTable } from "@/components/admin/marketing/MetaAdsCommanderTable";
+import { AdsFinanceAnalysisPanel } from "@/components/admin/marketing/AdsFinanceAnalysisPanel";
 import { MetaAdsDeepInsights } from "@/components/admin/marketing/MetaAdsDeepInsights";
 import { WinningAdCreator } from "@/components/admin/marketing/WinningAdCreator";
 import { VideoAdAuditor } from "@/components/admin/marketing/VideoAdAuditor";
@@ -29,6 +30,7 @@ import { cn } from "@/lib/utils/cn";
 export default function MarketingAdminPage() {
   const router = useRouter();
   // Single Tab Mode: Halaman Ads Manager langsung menampilkan tabel Meta Ads Commander
+  const [activeTab, setActiveTab] = useState<"campaigns" | "finance">("campaigns");
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isAdspertOpen, setIsAdspertOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
@@ -358,14 +360,46 @@ export default function MarketingAdminPage() {
         </div>
       )}
 
-      {/* 1. HANYA SATU TAB: LANGSUNG MENAMPILKAN TABEL META ADS COMMANDER */}
-      <MetaAdsCommanderTable
-        searchQuery={campaignSearch}
-        onOpenWinningEngine={() => router.push("/admin/winning-engine")}
-        onOpenInsights={() => setShowInsightsModal(true)}
-        onOpenCreative={() => setShowCreativeModal(true)}
-        onOpenConfig={() => setIsConfigOpen(true)}
-      />
+      {/* TAB SWITCHER: TABEL KAMPANYE VS ANALISA KEUANGAN & PROFIT */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab("campaigns")}
+          className={cn(
+            "px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer",
+            activeTab === "campaigns"
+              ? "bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600 shadow-xs"
+              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+          )}
+        >
+          Tabel Kampanye Meta
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("finance")}
+          className={cn(
+            "px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer flex items-center gap-1.5",
+            activeTab === "finance"
+              ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+          )}
+        >
+          <BarChart3 className="w-3.5 h-3.5" />
+          <span>Analisa Keuangan &amp; Profit Iklan</span>
+        </button>
+      </div>
+
+      {activeTab === "campaigns" ? (
+        <MetaAdsCommanderTable
+          searchQuery={campaignSearch}
+          onOpenWinningEngine={() => router.push("/admin/winning-engine")}
+          onOpenInsights={() => setShowInsightsModal(true)}
+          onOpenCreative={() => setShowCreativeModal(true)}
+          onOpenConfig={() => setIsConfigOpen(true)}
+        />
+      ) : (
+        <AdsFinanceAnalysisPanel />
+      )}
 
       {/* MODAL 2: ADS INSIGHT & DEMOGRAFI */}
       {showInsightsModal && (

@@ -1,0 +1,33 @@
+{
+  "id": "rab-01-unsrat-tipe78-2lt",
+  "status": "aktif",
+  "judul": "Rumah Tinggal 2 Lantai Tipe 78/170 Blok GH No. 1D Puri Kelapa Gading",
+  "sumber": "Hengkelare, Tjakra, & Sumanti (2026), TEKNO Vol. 24 No. 97, UNSRAT",
+  "url": "https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/70558/54073",
+  "filePdf": "source.pdf",
+  "sha256": "0222672f134d566fb3af6067021344279356af9d080fff5d46c62825653b95c4",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Minahasa Utara",
+  "provinsi": "Sulawesi Utara",
+  "tahunHarga": 2025,
+  "luasBangunanM2": 78,
+  "luasTanahM2": 170,
+  "lantai": 2,
+  "kamarTidur": 3,
+  "kamarMandi": 2,
+  "finishingSetara": "menengah",
+  "atap": "pelana",
+  "carport": true,
+  "jenisDokumen": "komparasi_rab_vs_aktual",
+  "termasukPpn": true,
+  "profitPersen": 10,
+  "ppnPersen": 11,
+  "split": "uji",
+  "kelengkapan": {
+    "adaGambar": false,
+    "adaBoqDetail": false,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "catatan": "AHSP Cipta Karya 2025 vs aktual kontraktor (volume & harga material disamakan; beda koefisien tenaga & alat). PPN 11% dihitung dari subtotal langsung A."
+}

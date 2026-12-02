@@ -159,7 +159,7 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
                   onClick={() => setArchitectStudioOpen(true)}
                   className="p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 text-left hover:bg-emerald-100/70 transition"
                 >
-                  <p className="font-extrabold text-emerald-950 text-sm">Buka Studio 3D Embedded</p>
+                  <p className="font-extrabold text-emerald-950 text-sm">Buka Froyek 3D Studio</p>
                   <p className="text-[11px] text-emerald-800 mt-1">Langsung di Froyek dengan sinkronisasi RAB 2 arah secara real-time.</p>
                 </button>
                 <button
@@ -171,7 +171,7 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
                   className="p-4 rounded-2xl border border-slate-200 bg-white text-left hover:border-slate-300 transition"
                 >
                   <p className="font-extrabold text-slate-900 text-sm">Buka di Tab Baru ({targetDomain === 'local' ? 'localhost:5173' : targetDomain === 'froyek' ? '3d.froyek.com' : '3d.intero.id'})</p>
-                  <p className="text-[11px] text-slate-600 mt-1">Layar penuh di tab terpisah dengan sinkronisasi BroadcastChannel.</p>
+                  <p className="text-[11px] text-slate-600 mt-1">Layar penuh di tab terpisah dengan sinkronisasi 2-arah postMessage.</p>
                 </button>
               </div>
             </div>

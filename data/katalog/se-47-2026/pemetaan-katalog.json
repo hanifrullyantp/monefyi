@@ -1,0 +1,560 @@
+{
+  "versiKatalog": "SE-47-2026-v2.1",
+  "sumber": "SE 47/SE/Dk/2026 Lampiran VI, Lampiran III, & analisis komposit transparan",
+  "tanggal": "2026-12-02",
+  "ringkasan": {
+    "totalWorkItems": 64,
+    "se47WorkItems": 56,
+    "kompositWorkItems": 8,
+    "se47AnalisisCount": 113,
+    "se47DiubahCount": 0,
+    "kompositAnalisisCount": 18
+  },
+  "pemetaan": [
+    {
+      "workItemId": "persiapan.bersih",
+      "uraian": "Pembersihan lahan & pengupasan awal",
+      "analisisId": "1.1.3.1",
+      "halaman": "5260",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5260 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "persiapan.papan_nama",
+      "uraian": "Papan nama pekerjaan",
+      "analisisId": "1.1.2.2",
+      "halaman": "5255",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5255 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "persiapan.ukur",
+      "uraian": "Pengukuran & pemasangan bouwplank",
+      "analisisId": "1.1.4.2",
+      "halaman": "5268",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5268 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "persiapan.air_listrik_kerja",
+      "uraian": "Air & listrik kerja konstruksi (selama durasi)",
+      "analisisId": "A.PRS.AIR_LISTRIK",
+      "halaman": null,
+      "jenis": "komposit",
+      "penyusun": [],
+      "alasan": "Biaya operasional air & listrik kerja konstruksi per bulan — tidak terdapat di Lampiran VI SE 47."
+    },
+    {
+      "workItemId": "persiapan.pembersihan_akhir",
+      "uraian": "Pembersihan akhir lokasi proyek",
+      "analisisId": "4.2.6.1",
+      "halaman": "5878",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5878 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "smkk.penerapan",
+      "uraian": "Biaya penerapan SMKK 9 komponen (SE 47 Lampiran III)",
+      "analisisId": "SMKK.LAMPIRAN.III",
+      "halaman": "2, 28, 30-38",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 2, 28, 30-38 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "tanah.galian",
+      "uraian": "Galian tanah pondasi",
+      "analisisId": "1.2.1.1.1",
+      "halaman": "5271",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5271 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "tanah.urug",
+      "uraian": "Urugan kembali galian tanah",
+      "analisisId": "1.3.1.1",
+      "halaman": "5293",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5293 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "tanah.urug_pasir_pondasi",
+      "uraian": "Urugan pasir bawah pondasi (tebal 5 cm)",
+      "analisisId": "1.3.1.2",
+      "halaman": "5293",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5293 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "tanah.urug_pasir",
+      "uraian": "Urugan pasir bawah lantai",
+      "analisisId": "1.3.1.2",
+      "halaman": "5293",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5293 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "pondasi.aanstamping",
+      "uraian": "Pasangan batu kosong (aanstamping) bawah pondasi",
+      "analisisId": "2.2.2.1.1",
+      "halaman": "5377",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5377 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "pondasi.batu",
+      "uraian": "Pasangan pondasi batu belah",
+      "analisisId": "2.2.2.1.4",
+      "halaman": "5378",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5378 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.sloof_beton",
+      "uraian": "Cor beton f'c 20 MPa sloof",
+      "analisisId": "2.2.1.5.4",
+      "halaman": "5361",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5361 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.sloof_besi",
+      "uraian": "Pembesian tulangan polos sloof",
+      "analisisId": "2.2.1.1.4",
+      "halaman": "5339",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5339 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.sloof_bekisting",
+      "uraian": "Bekisting sloof (3 kali pakai)",
+      "analisisId": "2.2.1.3.2",
+      "halaman": "5347",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5347 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.kolom_beton",
+      "uraian": "Cor beton f'c 20 MPa kolom struktur & praktis",
+      "analisisId": "2.2.1.5.4",
+      "halaman": "5361",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5361 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.kolom_besi",
+      "uraian": "Pembesian tulangan kolom struktur & praktis",
+      "analisisId": "2.2.1.1.4",
+      "halaman": "5339",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5339 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.kolom_bekisting",
+      "uraian": "Bekisting kolom (3 kali pakai)",
+      "analisisId": "2.2.1.3.3",
+      "halaman": "5347",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5347 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.balok_beton",
+      "uraian": "Cor beton f'c 20 MPa ring balok & balok",
+      "analisisId": "2.2.1.5.4",
+      "halaman": "5361",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5361 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.balok_besi",
+      "uraian": "Pembesian tulangan ring balok & balok",
+      "analisisId": "2.2.1.1.4",
+      "halaman": "5339",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5339 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.balok_bekisting",
+      "uraian": "Bekisting balok & ring balok (3 kali pakai)",
+      "analisisId": "2.2.1.3.4",
+      "halaman": "5347",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5347 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.plat_beton",
+      "uraian": "Cor beton f'c 20 MPa plat lantai atas",
+      "analisisId": "2.2.1.5.4",
+      "halaman": "5361",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5361 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.plat_tulangan",
+      "uraian": "Tulangan wiremesh plat lantai atas",
+      "analisisId": "2.2.1.1.10",
+      "halaman": "5344",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5344 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.plat_bekisting",
+      "uraian": "Bekisting plat lantai atas (3 kali pakai)",
+      "analisisId": "2.2.1.3.5",
+      "halaman": "5348",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5348 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.tangga_beton",
+      "uraian": "Cor beton f'c 20 MPa tangga lantai bertingkat",
+      "analisisId": "2.2.1.5.4",
+      "halaman": "5361",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5361 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.tangga_besi",
+      "uraian": "Pembesian tulangan tangga",
+      "analisisId": "2.2.1.1.4",
+      "halaman": "5339",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5339 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "struktur.tangga_bekisting",
+      "uraian": "Bekisting tangga (3 kali pakai)",
+      "analisisId": "2.2.1.3.7",
+      "halaman": "5349",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5349 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "dinding.pasangan",
+      "uraian": "Pasangan dinding bata ringan 10 cm",
+      "analisisId": "3.6.4.2",
+      "halaman": "5478",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5478 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "dinding.plester",
+      "uraian": "Plesteran dinding mortar siap pakai (dua sisi)",
+      "analisisId": "3.7.7",
+      "halaman": "5484",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5484 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "dinding.acian",
+      "uraian": "Acian dinding (dua sisi)",
+      "analisisId": "3.7.8",
+      "halaman": "5485",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5485 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "dinding.waterproof",
+      "uraian": "Pelapis kedap air kamar mandi & area basah",
+      "analisisId": "3.4.3",
+      "halaman": "5457",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5457 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "dinding.keramik_basah",
+      "uraian": "Keramik dinding 20×20 cm kamar mandi (t = 1,8 m)",
+      "analisisId": "3.10.1.4",
+      "halaman": "5548",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5548 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "lantai.rabat_kerja",
+      "uraian": "Lantai kerja / rabat beton f'c 10 MPa bawah lantai",
+      "analisisId": "2.2.1.5.1",
+      "halaman": "5360",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5360 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "lantai.keramik",
+      "uraian": "Pasangan lantai keramik / homogenous tile sesuai kelas finishing",
+      "analisisId": "3.9.8.6",
+      "analisisByFinishing": {
+        "standar": "3.9.8.4",
+        "menengah": "3.9.8.6",
+        "premium": "3.9.4.3"
+      },
+      "halaman": "5532",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5532 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "lantai.plin",
+      "uraian": "Pasangan plint dinding lantai (sesuai kelas finishing)",
+      "analisisId": "3.9.4.5",
+      "analisisByFinishing": {
+        "standar": "3.9.1.7",
+        "menengah": "3.9.4.4",
+        "premium": "3.9.4.6"
+      },
+      "halaman": "5515",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5515 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "lantai.paving",
+      "uraian": "Perkerasan paving apron & jalan setapak keliling bangunan",
+      "analisisId": "7.1.1.1",
+      "halaman": "6478",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 6478 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "eksterior.carport",
+      "uraian": "Perkerasan area carport rumah tinggal",
+      "analisisId": "7.1.1.1",
+      "halaman": "6478",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 6478 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "eksterior.pagar",
+      "uraian": "Pagar halaman rumah tinggal",
+      "analisisId": "A.EKS.PAGAR",
+      "halaman": null,
+      "jenis": "komposit",
+      "penyusun": [
+        "3.6.1.7",
+        "3.7.4"
+      ],
+      "alasan": "Paket pagar halaman permanen per m¹ — Lampiran VI SE 47 hanya memuat pagar sementara (1.1.1.x)."
+    },
+    {
+      "workItemId": "kusen.pintu",
+      "uraian": "Pintu uPVC 80 cm lengkap aksesoris",
+      "analisisId": "3.11.1.18",
+      "halaman": "5569",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5569 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "kusen.jendela",
+      "uraian": "Jendela kaca uPVC 1 daun lengkap aksesoris",
+      "analisisId": "3.11.2.4",
+      "halaman": "5572",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5572 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "tangga.railing",
+      "uraian": "Railing tangga & pengaman balkon besi (t = 0,85 m)",
+      "analisisId": "3.13.5",
+      "halaman": "5594",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5594 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "atap.rangka",
+      "uraian": "Rangka atap baja ringan profil C75",
+      "analisisId": "2.1.1.1",
+      "halaman": "5331",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5331 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "atap.penutup",
+      "uraian": "Penutup atap genteng beton",
+      "analisisId": "3.1.1.4",
+      "halaman": "5430",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5430 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "atap.nok",
+      "uraian": "Nok / bubungan atap genteng beton",
+      "analisisId": "3.1.1.8",
+      "halaman": "5432",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5432 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "atap.talang",
+      "uraian": "Talang datar / jurai seng BJLS 28 lebar 90 cm",
+      "analisisId": "3.3.1",
+      "halaman": "5453",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5453 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "atap.lisplang",
+      "uraian": "Lisplank GRC / serat semen lebar 20 cm",
+      "analisisId": "3.3.6",
+      "halaman": "5456",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5456 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "plafon.rangka",
+      "uraian": "Rangka plafon besi hollow galvanis 40.40 mm (area berplafon)",
+      "analisisId": "3.5.3.1",
+      "halaman": "5466",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5466 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "plafon.gipsum",
+      "uraian": "Plafon papan gypsum tebal 9 mm (area berplafon)",
+      "analisisId": "3.5.2.1",
+      "halaman": "5460",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5460 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "plafon.list",
+      "uraian": "List profil plafon gypsum",
+      "analisisId": "3.5.2.6",
+      "halaman": "5465",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5465 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "cat.dinding",
+      "uraian": "Cat tembok baru interior (1 cat dasar, 2 cat penutup)",
+      "analisisId": "3.8.10.1",
+      "halaman": "5493",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5493 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "cat.dinding_eksterior",
+      "uraian": "Cat tembok baru eksterior (1 cat dasar, 2 cat penutup)",
+      "analisisId": "3.8.10.2",
+      "halaman": "5494",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5494 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "cat.plafon",
+      "uraian": "Cat plafon interior (area berplafon)",
+      "analisisId": "3.8.20.1",
+      "halaman": "5499",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5499 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "sanitair.set",
+      "uraian": "Perlengkapan kamar mandi (kloset, shower, wastafel)",
+      "analisisId": "A.SNT.SET",
+      "halaman": null,
+      "jenis": "komposit",
+      "penyusun": [
+        "3.18.3.1",
+        "3.18.1.1"
+      ],
+      "alasan": "Paket 1 set sanitair kamar mandi (kloset duduk, shower set, wastafel, aksesoris) — SE 47 memisahkan per unit komponen."
+    },
+    {
+      "workItemId": "sanitair.bak_mandi",
+      "uraian": "Bak mandi / area shower pasangan",
+      "analisisId": "3.18.5.2",
+      "halaman": "5606",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5606 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "sanitair.kran",
+      "uraian": "Kran air & fitting",
+      "analisisId": "3.18.6.2.1",
+      "halaman": "5609",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 5609 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "sanitair.septictank",
+      "uraian": "Tangki septik / STP fiberglass kap. 2 m³",
+      "analisisId": "6.2.1.1",
+      "halaman": "6228",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 6228 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "sanitair.toren_pompa",
+      "uraian": "Toren air 700 L & pompa pendorong terpasang",
+      "analisisId": "A.SNT.TOREN",
+      "halaman": null,
+      "jenis": "komposit",
+      "penyusun": [
+        "6.1.1.7"
+      ],
+      "alasan": "Gabungan pemasangan tangki air 6.1.1.7 + pompa dorong & instalasi rumah tinggal."
+    },
+    {
+      "workItemId": "sanitair.air",
+      "uraian": "Pipa air bersih & buangan per titik",
+      "analisisId": "A.SNT.AIR",
+      "halaman": null,
+      "jenis": "komposit",
+      "penyusun": [
+        "6.4.x",
+        "3.18.6.2.1"
+      ],
+      "alasan": "Paket 1 titik jaringan air bersih & buangan per titik — SE 47 memakai satuan meter pipa per diameter."
+    },
+    {
+      "workItemId": "listrik.lampu",
+      "uraian": "Titik instalasi lampu",
+      "analisisId": "5.3.1.1",
+      "halaman": "6044",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 6044 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "listrik.stop_kontak",
+      "uraian": "Titik instalasi stop kontak",
+      "analisisId": "5.1.5.13",
+      "halaman": "6023",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 6023 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "listrik.panel",
+      "uraian": "Box MCB & panel listrik rumah",
+      "analisisId": "A.LST.PANEL",
+      "halaman": null,
+      "jenis": "komposit",
+      "penyusun": [
+        "5.1.9.x"
+      ],
+      "alasan": "Paket panel listrik & MCB rumah tinggal (unit terpasang lengkap) — SE 47 berfokus pada MCCB industri ≥50A."
+    },
+    {
+      "workItemId": "listrik.pembumian",
+      "uraian": "Sistem pembumian (grounding) rumah",
+      "analisisId": "5.1.8.2",
+      "halaman": "6028",
+      "jenis": "se47",
+      "alasan": "Dipetakan langsung ke AHSP resmi SE 47/SE/Dk/2026 Lampiran VI hlm. 6028 tanpa perubahan koefisien."
+    },
+    {
+      "workItemId": "listrik.sambungan_utilitas",
+      "uraian": "Biaya penyambungan baru PLN & meter PDAM",
+      "analisisId": "A.LST.SAMBUNG",
+      "halaman": null,
+      "jenis": "komposit",
+      "penyusun": [],
+      "alasan": "Biaya tarif penyambungan resmi utilitas (PLN/PDAM) — opsional tergantung scope proyek."
+    },
+    {
+      "workItemId": "kitchen.set",
+      "uraian": "Kitchen set (lemari bawah & atas)",
+      "analisisId": "A.KTC.SET",
+      "halaman": null,
+      "jenis": "komposit",
+      "penyusun": [
+        "3.18.2.1"
+      ],
+      "alasan": "Paket lemari dapur atas & bawah (per meter lari) — SE 47 tidak memuat analisis furnitur kabinet dapur."
+    }
+  ]
+}

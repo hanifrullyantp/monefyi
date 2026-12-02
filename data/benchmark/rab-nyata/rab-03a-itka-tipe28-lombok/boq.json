@@ -1,0 +1,84 @@
+{
+  "totalRabAhsp": 106240000,
+  "totalAktualKontraktor": 76480000,
+  "jumlahPresisiRab": 106230786,
+  "jumlahPresisiAktual": 76474584.48,
+  "rekapPaket": [
+    {
+      "paketAsli": "I Pekerjaan Pendahuluan",
+      "paketEngine": "persiapan",
+      "jumlahRab": 465952.63,
+      "jumlahAktual": 235853.98
+    },
+    {
+      "paketAsli": "II Pekerjaan Tanah dan Pasir",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 1757110.99,
+      "jumlahAktual": 2294236.88
+    },
+    {
+      "paketAsli": "III Pekerjaan Pasangan dan Plesteran",
+      "paketEngine": "dinding",
+      "jumlahRab": 37819825.93,
+      "jumlahAktual": 21829981.24
+    },
+    {
+      "paketAsli": "IV Pekerjaan Beton",
+      "paketEngine": "struktur",
+      "jumlahRab": 18108546.26,
+      "jumlahAktual": 13578988.75
+    },
+    {
+      "paketAsli": "V Pekerjaan Lantai dan Plafond",
+      "paketEngine": "lantai_plafon_gabungan",
+      "jumlahRab": 7627099.97,
+      "jumlahAktual": 5599789.41
+    },
+    {
+      "paketAsli": "VI Pekerjaan Atap",
+      "paketEngine": "atap",
+      "jumlahRab": 11942738.30,
+      "jumlahAktual": 7922679.82
+    },
+    {
+      "paketAsli": "VII Pekerjaan Plumbing",
+      "paketEngine": "sanitair",
+      "jumlahRab": 2745449.00,
+      "jumlahAktual": 2331312.50
+    },
+    {
+      "paketAsli": "VIII Pekerjaan Elektrikal",
+      "paketEngine": "listrik_air",
+      "jumlahRab": 5024170.00,
+      "jumlahAktual": 3054994.97
+    },
+    {
+      "paketAsli": "IX Pekerjaan Penutup Dinding",
+      "paketEngine": "dinding",
+      "jumlahRab": 3545827.08,
+      "jumlahAktual": 2608841.81
+    },
+    {
+      "paketAsli": "X Pekerjaan Bukaan (Pintu, Jendela, Kusen)",
+      "paketEngine": "kusen",
+      "jumlahRab": 9748525.12,
+      "jumlahAktual": 9749464.70
+    },
+    {
+      "paketAsli": "XI Pekerjaan Pengunci",
+      "paketEngine": "kusen",
+      "jumlahRab": 1254768.00,
+      "jumlahAktual": 1140000.00
+    },
+    {
+      "paketAsli": "XII Pekerjaan Pengecatan",
+      "paketEngine": "cat",
+      "jumlahRab": 6190772.72,
+      "jumlahAktual": 6128440.42
+    }
+  ],
+  "jumlahRekapRab": 106230786.00,
+  "jumlahRekapAktual": 76474584.48,
+  "selisihAritmetikaRab": 0,
+  "selisihAritmetikaAktual": 0
+}

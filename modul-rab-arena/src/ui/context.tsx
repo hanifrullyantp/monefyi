@@ -4,12 +4,15 @@ import { polygonArea, round2 } from "../geometry/polygon";
 import { defaultFacade, defaultSpec } from "../data/spec";
 import { SEED_CORRECTIONS, SEED_PROJECTS } from "../data/seed";
 import { cloneCatalog } from "../data/catalog";
+import { isSourcedJenis, normalizeKomponen } from "../data/komponenSource";
 import { SCHEMA_VERSION } from "../data/schema";
 import type {
   ActualRecord, AhspDataset, Analisis, AppSettings, BoqItem, BuildingModel, CalibrationFactors, CalibrationVersion, Correction,
-  EstimatorModuleProps, FacadeSpec, Finishing, FurnitureItem, Komponen, LayoutTypology, LearnedPattern, Level, Opening, PricingScenario, PricingTargets,
-  Project, QuotationRequest, RabResult, RoofType, Room, ScenarioVersion, SpecGroupKey, SpecLevel, SpecState, ToastMessage, WorkItem,
+  EstimatorModuleProps, FacadeSpec, Finishing, FurnitureItem, Komponen, LayoutTypology, LearnedPattern, Level, Opening,
+  PriceBookEntry, PriceReference, PricingScenario, PricingTargets, Project, QuotationRequest, RabResult, RoofType, Room,
+  ScenarioVersion, SpecGroupKey, SpecLevel, SpecState, ToastMessage, WorkItem,
 } from "../data/types";
+import { unitsMatch } from "../engine/priceResolver";
 import { resolveSpec, specOptionBlocked } from "../data/spec";
 import { buildAutoRooms, repairLegacyRoomCopies, swapRooms } from "../geometry/layout";
 import type { IntentResult } from "../ai/router";
@@ -19,7 +22,7 @@ import { projectRepository, type PersistedState } from "../integration/repositor
 import { createEngineClient, type EngineClient } from "../integration/engineClient";
 import { applyHouseSceneToProject, exportHouseScene, houseSceneV1Schema, type HouseSceneV1 } from "../integration/houseScene";
 
-export type ScreenName = "home" | "project" | "rab" | "prices" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
+export type ScreenName = "home" | "project" | "rab" | "prices" | "pricebook" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
 export interface Route { name: ScreenName; projectId?: string }
 type Source = "pengguna" | "usulan_ai" | "aturan_parametrik" | "default_config";
 
@@ -98,6 +101,14 @@ interface Store {
   dataset: AhspDataset | null;
   setDataset: (d: AhspDataset | null) => void;
   importAhsp: (payload: { komponen?: Komponen[]; analisis?: Analisis[]; workItems?: WorkItem[]; minRoom?: Record<string, { area: number; side: number }> }, mode: "gabung" | "ganti", dataset: AhspDataset) => void;
+  /** Buku harga pengguna ("Harga Saya") & referensi harga resmi (Fase B). */
+  priceBook: PriceBookEntry[];
+  priceReferences: PriceReference[];
+  upsertPriceBook: (input: { kode: string; lokasi: string; harga: number; satuan: string; catatan?: string; alasan?: string }) => { ok: boolean; error?: string };
+  importPriceBookCsv: (csvText: string) => { imported: number; errors: string[] };
+  resetPriceBookEntry: (kode: string, lokasi: string) => void;
+  setProjectPriceOverride: (projectId: string, kode: string, override: { harga: number; satuan: string; alasan?: string } | null) => { ok: boolean; error?: string };
+  publishPriceReferences: (periode: string, refs: PriceReference[]) => number;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -115,6 +126,8 @@ const freshState = (): PersistedState => ({
   calibrations: [],
   scenarios: [],
   dataset: null,
+  priceBook: [],
+  priceReferences: [],
 });
 
 const assumption = (source: Source, confirmed: boolean, note?: string, answered?: boolean) => ({ source, confirmed, confidence: confirmed ? 0.92 : 0.4, note, answered });
@@ -161,13 +174,25 @@ export function readAhspCatalogContract(): AhspCatalogContract | null {
   }
 }
 
-/** Peta verifikasi host (rab_ahsp_verified_v1). */
+/** Peta verifikasi host (rab_ahsp_verified_v1). Membuang __v & non-string; status lama tanpa __v dipetakan ke massal. */
 export function readAhspVerifiedMap(): Record<string, string> {
   if (typeof window === "undefined") return {};
   try {
     const raw = window.localStorage.getItem(AHSP_VERIFIED_KEY);
     const parsed = raw ? JSON.parse(raw) as unknown : {};
-    return parsed && typeof parsed === "object" ? parsed as Record<string, string> : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const rec = parsed as Record<string, unknown>;
+    const isV2 = rec.__v === 2;
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rec)) {
+      if (k === "__v" || typeof v !== "string") continue;
+      if (!isV2 && v === "terverifikasi") {
+        out[k] = "terverifikasi_massal";
+      } else {
+        out[k] = v;
+      }
+    }
+    return out;
   } catch {
     return {};
   }
@@ -211,7 +236,7 @@ function sanitize(saved: PersistedState): PersistedState {
     ...base,
     ...saved,
     schemaVersion: SCHEMA_VERSION,
-    catalog: catalogOk ? { ...saved.catalog, workItems: saved.catalog.workItems.map(w =>
+    catalog: catalogOk ? { ...saved.catalog, komponen: saved.catalog.komponen.map(normalizeKomponen), workItems: saved.catalog.workItems.map(w =>
       w.id === 'struktur.plat' && w.analisisId === 'A.STR.PLAT' && w.rumus === 'luas_dasar * (lantai - 1)'
         ? { ...w, rumus: 'luas_lantai_atas' } : w) } : base.catalog,
     settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}) },
@@ -219,6 +244,8 @@ function sanitize(saved: PersistedState): PersistedState {
     actuals: Array.isArray(saved.actuals) ? saved.actuals : [],
     calibrations: Array.isArray(saved.calibrations) ? saved.calibrations : [],
     importHistory: Array.isArray(saved.importHistory) ? saved.importHistory : [],
+    priceBook: Array.isArray(saved.priceBook) ? saved.priceBook : [],
+    priceReferences: Array.isArray(saved.priceReferences) ? saved.priceReferences : [],
   };
 }
 
@@ -281,6 +308,8 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     getSettings: () => stateRef.current.settings,
     getActiveCalibration: () => stateRef.current.calibrations.find((c) => c.status === "aktif") ?? null,
     getActuals: () => stateRef.current.actuals,
+    getPriceBook: () => stateRef.current.priceBook ?? [],
+    getPriceReferences: () => stateRef.current.priceReferences ?? [],
     onCorrection: (c) => setState((prev) => ({ ...prev, corrections: [c, ...prev.corrections] })),
     onActuals: (a) => setState((prev) => ({ ...prev, actuals: [...prev.actuals.filter((x) => x.id !== a.id), a] })),
     onUpsertPrice: (k) => setState((prev) => ({ ...prev, catalog: { ...prev.catalog, komponen: prev.catalog.komponen.some((x) => x.kode === k.kode) ? prev.catalog.komponen.map((x) => (x.kode === k.kode ? k : x)) : [k, ...prev.catalog.komponen] } })),
@@ -480,8 +509,9 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   const resetBoq = useCallback((projectId: string) => updateProject(projectId, (p) => ({ ...p, boqOverrides: {}, extraItems: [] })), [updateProject]);
 
   const upsertKomponen = useCallback((k: Komponen, originalKode?: string) => {
-    if (originalKode && originalKode !== k.kode) setState((prev) => ({ ...prev, catalog: { ...prev.catalog, komponen: prev.catalog.komponen.filter((x) => x.kode !== originalKode) } }));
-    void engine.catalog.upsertPrice(k);
+    const normalized = normalizeKomponen(k);
+    if (originalKode && originalKode !== normalized.kode) setState((prev) => ({ ...prev, catalog: { ...prev.catalog, komponen: prev.catalog.komponen.filter((x) => x.kode !== originalKode) } }));
+    void engine.catalog.upsertPrice(normalized);
     toast("Harga komponen disimpan", "RAB semua proyek yang tidak terkunci dihitung ulang.");
   }, [engine, toast]);
   const deleteKomponen = useCallback((kode: string) => {
@@ -498,7 +528,7 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   const applyImport = useCallback((payload: { projects?: Project[]; komponen?: Komponen[] }, mode: "gabung" | "ganti") => {
     setState((prev) => {
       const { importHistory: _h, ...previous } = prev; void _h;
-      const ip = payload.projects ?? []; const ik = payload.komponen ?? [];
+      const ip = payload.projects ?? []; const ik = (payload.komponen ?? []).map(normalizeKomponen);
       const projects = mode === "gabung" ? [...ip, ...prev.projects.filter((p) => !ip.some((x) => x.id === p.id))] : ip.length ? ip : prev.projects;
       const komponen = mode === "gabung" ? [...ik, ...prev.catalog.komponen.filter((k) => !ik.some((x) => x.kode === k.kode))] : ik.length ? ik : prev.catalog.komponen;
       return { ...prev, projects, catalog: { ...prev.catalog, komponen }, importHistory: [{ id: `imp-${Date.now()}`, at: new Date().toISOString(), mode, projects: ip.length, prices: ik.length, previous: JSON.parse(JSON.stringify(previous)) }, ...prev.importHistory].slice(0, 10) };
@@ -686,6 +716,146 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
 
   const setDataset = useCallback((d: AhspDataset | null) => setState((prev) => ({ ...prev, dataset: d })), []);
 
+  const upsertPriceBook = useCallback(
+    (input: { kode: string; lokasi: string; harga: number; satuan: string; catatan?: string; alasan?: string }): { ok: boolean; error?: string } => {
+      const k = stateRef.current.catalog.komponen.find((c) => c.kode === input.kode);
+      if (!k) return { ok: false, error: `Komponen ${input.kode} tidak ditemukan.` };
+      if (!unitsMatch(input.satuan, k.satuan)) {
+        return { ok: false, error: `Satuan "${input.satuan}" tidak cocok dengan satuan katalog "${k.satuan}".` };
+      }
+      if (!Number.isFinite(input.harga) || input.harga < 0) {
+        return { ok: false, error: "Harga harus bilangan bulat >= 0." };
+      }
+      const nowIso = new Date().toISOString();
+      const cleanHarga = Math.round(input.harga);
+      const lokasiClean = input.lokasi.trim() || "Yogyakarta";
+      setState((prev) => {
+        const list = prev.priceBook ?? [];
+        const idx = list.findIndex((e) => e.kode === input.kode && e.lokasi.toLowerCase() === lokasiClean.toLowerCase());
+        let nextList: PriceBookEntry[];
+        if (idx >= 0) {
+          const cur = list[idx];
+          const updated: PriceBookEntry = {
+            ...cur,
+            harga: cleanHarga,
+            satuan: k.satuan,
+            catatan: input.catatan ?? cur.catatan,
+            alasan: input.alasan ?? cur.alasan,
+            versi: cur.versi + 1,
+            updatedAt: nowIso,
+            history: [{ harga: cur.harga, at: cur.updatedAt, alasan: cur.alasan }, ...(cur.history ?? [])].slice(0, 20),
+          };
+          nextList = list.map((e, i) => (i === idx ? updated : e));
+        } else {
+          const created: PriceBookEntry = {
+            kode: input.kode,
+            lokasi: lokasiClean,
+            harga: cleanHarga,
+            satuan: k.satuan,
+            catatan: input.catatan,
+            alasan: input.alasan,
+            versi: 1,
+            updatedAt: nowIso,
+            history: [],
+          };
+          nextList = [created, ...list];
+        }
+        return { ...prev, priceBook: nextList };
+      });
+      toast("Harga buku diperbarui", `${input.kode} (${lokasiClean})`);
+      return { ok: true };
+    },
+    [toast],
+  );
+
+  const importPriceBookCsv = useCallback(
+    (csvText: string): { imported: number; errors: string[] } => {
+      const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length === 0) return { imported: 0, errors: ["CSV kosong."] };
+      const start = /^kode\s*[,;]/i.test(lines[0]) ? 1 : 0;
+      const errors: string[] = [];
+      let imported = 0;
+      for (let i = start; i < lines.length; i++) {
+        const sep = lines[i].includes(";") ? ";" : ",";
+        const cols = lines[i].split(sep).map((c) => c.replace(/^"|"$/g, "").trim());
+        const [kode, lokasi, rawHarga, satuan, catatan] = cols;
+        const harga = Number(String(rawHarga ?? "").replace(/[^\d.-]/g, ""));
+        if (!kode || !lokasi || !Number.isFinite(harga) || harga < 0 || !satuan) {
+          errors.push(`Baris ${i + 1}: format kolom tidak valid (${lines[i]}).`);
+          continue;
+        }
+        const res = upsertPriceBook({ kode, lokasi, harga, satuan, catatan });
+        if (!res.ok) errors.push(`Baris ${i + 1} (${kode}): ${res.error}`);
+        else imported++;
+      }
+      if (imported > 0) toast("Impor Harga Saya selesai", `${imported} entri diperbarui.`);
+      return { imported, errors };
+    },
+    [toast, upsertPriceBook],
+  );
+
+  const resetPriceBookEntry = useCallback((kode: string, lokasi: string) => {
+    setState((prev) => ({
+      ...prev,
+      priceBook: (prev.priceBook ?? []).filter(
+        (e) => !(e.kode === kode && e.lokasi.toLowerCase() === lokasi.toLowerCase()),
+      ),
+    }));
+    toast("Dikembalikan ke referensi", `${kode} (${lokasi})`);
+  }, [toast]);
+
+  const setProjectPriceOverride = useCallback(
+    (
+      projectId: string,
+      kode: string,
+      override: { harga: number; satuan: string; alasan?: string } | null,
+    ): { ok: boolean; error?: string } => {
+      if (override === null) {
+        updateProject(projectId, (p) => {
+          const next = { ...(p.priceOverrides ?? {}) };
+          delete next[kode];
+          return { ...p, priceOverrides: next };
+        });
+        toast("Harga khusus proyek dihapus", kode);
+        return { ok: true };
+      }
+      const k = stateRef.current.catalog.komponen.find((c) => c.kode === kode);
+      if (!k) return { ok: false, error: `Komponen ${kode} tidak ditemukan.` };
+      if (!unitsMatch(override.satuan, k.satuan)) {
+        return { ok: false, error: `Satuan "${override.satuan}" tidak cocok dengan satuan katalog "${k.satuan}".` };
+      }
+      updateProject(projectId, (p) => ({
+        ...p,
+        priceOverrides: {
+          ...(p.priceOverrides ?? {}),
+          [kode]: { harga: Math.round(override.harga), satuan: k.satuan, alasan: override.alasan, updatedAt: new Date().toISOString() },
+        },
+      }));
+      toast("Harga khusus proyek disimpan", kode);
+      return { ok: true };
+    },
+    [toast, updateProject],
+  );
+
+  const publishPriceReferences = useCallback(
+    (periode: string, refs: PriceReference[]): number => {
+      const clean = refs.map((r) => ({ ...r, periode, status: "terbit" as const }));
+      setState((prev) => {
+        const existing = (prev.priceReferences ?? []).map((r) =>
+          r.periode === periode ? { ...r, status: "arsip" as const } : r,
+        );
+        const keyOf = (r: PriceReference) => `${r.periode}::${r.lokasi}::${r.komponenKode}`;
+        const map = new Map(existing.map((r) => [keyOf(r), r]));
+        for (const r of clean) map.set(keyOf(r), r);
+        return { ...prev, priceReferences: [...map.values()] };
+      });
+      emit("price_published", { periode, count: clean.length });
+      toast("Referensi harga diterbitkan", `Periode ${periode} · ${clean.length} entri berstatus terbit.`);
+      return clean.length;
+    },
+    [emit, toast],
+  );
+
   const importAhsp = useCallback((payload: { komponen?: Komponen[]; analisis?: Analisis[]; workItems?: WorkItem[]; minRoom?: Record<string, { area: number; side: number }> }, mode: "gabung" | "ganti", dataset: AhspDataset) => {
     setState((prev) => {
       const { importHistory: _h, ...previous } = prev; void _h;
@@ -697,16 +867,19 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
         for (const item of newArr) map.set(keyOf(item), item);
         return [...map.values()];
       };
+      const normalizedKomponen = payload.komponen?.map(normalizeKomponen);
+      const mergedKomponen = merge(cat.komponen, normalizedKomponen, (x) => x.kode);
+      const allSourced = mergedKomponen.length > 0 && mergedKomponen.every((k) => isSourcedJenis(normalizeKomponen(k).sumberJenis));
       return {
         ...prev,
         catalog: {
-          komponen: merge(cat.komponen, payload.komponen, (x) => x.kode),
+          komponen: mergedKomponen,
           analisis: merge(cat.analisis, payload.analisis, (x) => x.id),
           workItems: merge(cat.workItems, payload.workItems, (x) => x.id),
         },
         minRoom: payload.minRoom ? { ...(prev.minRoom ?? {}), ...payload.minRoom } : prev.minRoom,
         dataset,
-        settings: !dataset.sample && dataset.verifiedPercent >= 100 ? { ...prev.settings, sampleMode: false } : prev.settings,
+        settings: !dataset.sample && dataset.verifiedPercent >= 100 && allSourced ? { ...prev.settings, sampleMode: false } : prev.settings,
         importHistory: [{ id: `imp-${Date.now()}`, at: new Date().toISOString(), mode, projects: 0, prices: payload.komponen?.length ?? 0, previous: JSON.parse(JSON.stringify(previous)) }, ...prev.importHistory].slice(0, 10),
       };
     });
@@ -724,11 +897,20 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     const syncAhspFromHost = () => {
       const contract = readAhspCatalogContract();
       if (!contract) return;
-      const verified = new Set(Object.entries(readAhspVerifiedMap()).filter(([, v]) => v === "terverifikasi").map(([k]) => k));
+      const verifiedMap = readAhspVerifiedMap();
+      const verified = new Map<string, "per_analisis" | "massal">();
+      for (const [id, st] of Object.entries(verifiedMap)) {
+        if (st === "terverifikasi") verified.set(id, "per_analisis");
+        else if (st === "terverifikasi_massal") verified.set(id, "massal");
+      }
       const allAnalisis = contract.payload.analisis ?? [];
       const verifiedAnalisis = allAnalisis
         .filter((a) => a && typeof a.id === "string" && verified.has(a.id))
-        .map((a) => ({ ...a, keyakinan: "terverifikasi" as const }));
+        .map((a) => ({
+          ...a,
+          keyakinan: "terverifikasi" as const,
+          verifikasiMetode: verified.get(a.id),
+        }));
       if (!verifiedAnalisis.length) return;
 
       const existing = new Map(stateRef.current.catalog.analisis.map((a) => [a.id, a]));
@@ -836,7 +1018,10 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     has3dStudio, applyHouseScene, open3dStudio,
     scenarios: state.scenarios, saveScenario, deleteScenario, applyScenario, undoLastVersion,
     dataset: state.dataset, setDataset, importAhsp,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp]);
+    priceBook: state.priceBook ?? [],
+    priceReferences: state.priceReferences ?? [],
+    upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences,
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
@@ -858,7 +1043,7 @@ export function useRab(project: Project | null | undefined) {
       .then((rab) => alive && setResult({ rab, error: null }))
       .catch((e: unknown) => alive && setResult({ rab: null, error: e instanceof Error ? e.message : "Engine gagal menghitung." }));
     return () => { alive = false; };
-  }, [engine, project, state.catalog, state.settings, state.calibrations, state.actuals]);
+  }, [engine, project, state.catalog, state.settings, state.calibrations, state.actuals, state.priceBook, state.priceReferences]);
   return result;
 }
 

@@ -1,0 +1,4 @@
+# Abaikan dump teks PDF mentah yang besar (bisa direkonstruksi dengan pdf-teks.mjs)
+**/*.pages.json
+!*.gitkeep
+

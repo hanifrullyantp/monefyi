@@ -37,6 +37,9 @@
       "@rab-repo-ahsp": [
         "../../data/katalog/se-47-2026/katalog.json"
       ],
+      "@rab-repo-harga": [
+        "../../data/harga/2026-Q4/referensi-draft.json"
+      ],
       "@froyek-readiness": [
         "../../data/readiness/froyek-readiness.json"
       ],

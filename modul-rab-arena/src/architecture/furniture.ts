@@ -161,6 +161,9 @@ export function getDoorClearanceZone(
   room: Room,
   depth = DOOR_CLEARANCE_STANDARDS.furnitureDoorClearanceM,
 ): Rect {
+  if (!door.wallSegment) {
+    return { x: 0, y: 0, w: 0, h: 0 };
+  }
   const { x1, y1, x2, y2 } = door.wallSegment;
   const mx = (x1 + x2) / 2;
   const my = (y1 + y2) / 2;
@@ -199,9 +202,10 @@ export function hasDoorClearanceViolation(
     (op) =>
       isDoorType(op) &&
       (op.level === undefined || op.level === room.level) &&
-      op.roomIds.includes(room.id),
+      (op.roomIds ?? (op.roomId ? [op.roomId] : [])).includes(room.id),
   );
   for (const door of roomDoors) {
+    if (!door.wallSegment) continue;
     const dist = distanceSegmentToRect(door.wallSegment, itemRect);
     if (dist + 1e-3 < minClearanceM) return true;
   }
@@ -304,6 +308,7 @@ function tryPlaceInRoom(
         let violatesHard = false;
         let violatesPrefZone = false;
         for (const door of roomDoors) {
+          if (!door.wallSegment) continue;
           const d = distanceSegmentToRect(door.wallSegment, rect);
           if (d < minDoorDist) minDoorDist = d;
           if (d + 1e-3 < DOOR_CLEARANCE_STANDARDS.furnitureDoorClearanceM) {
@@ -376,7 +381,7 @@ export function generateFurnitureForLayout(
       (op) =>
         isDoorType(op) &&
         (op.level === undefined || op.level === room.level) &&
-        op.roomIds.includes(room.id),
+        (op.roomIds ?? (op.roomId ? [op.roomId] : [])).includes(room.id),
     );
     const box = boundingBox(room.polygon);
     const area = box.w * box.h;

@@ -638,8 +638,9 @@ export function PlanEditor({
             {editor.effectiveOpenings
               .filter((op) => (op.level ?? 0) === activeLevel && op.wallSegment)
               .map((op) => {
-                const mx = (op.wallSegment.x1 + op.wallSegment.x2) / 2;
-                const my = (op.wallSegment.y1 + op.wallSegment.y2) / 2;
+                const seg = op.wallSegment!;
+                const mx = (seg.x1 + seg.x2) / 2;
+                const my = (seg.y1 + seg.y2) / 2;
                 return (
                   <g
                     key={`op-rm-${op.id}`}

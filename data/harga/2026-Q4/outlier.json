@@ -1,0 +1,180 @@
+{
+  "periode": "2026-Q4",
+  "perbandinganPeriodeLalu": "N/A (periode riset pertama)",
+  "ambangAntardaerah": "rasio < 0.5 atau > 2.0 terhadap median",
+  "totalDiperiksa": 128,
+  "jumlahOutlier": 19,
+  "outliers": [
+    {
+      "komponenKode": "B.SMN",
+      "lokasi": "Kota Malang",
+      "harga": 202500,
+      "median": 84875,
+      "rasio": 2.39,
+      "satuan": "sak",
+      "alasan": "Di atas 2× median (2.39×)"
+    },
+    {
+      "komponenKode": "B.MRT",
+      "lokasi": "Kota Cimahi",
+      "harga": 223000,
+      "median": 21400,
+      "rasio": 10.42,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (10.42×)"
+    },
+    {
+      "komponenKode": "B.MRT",
+      "lokasi": "Kab. Bandung",
+      "harga": 4900,
+      "median": 21400,
+      "rasio": 0.23,
+      "satuan": "kg",
+      "alasan": "Di bawah 0,5× median (0.23×)"
+    },
+    {
+      "komponenKode": "B.WPF",
+      "lokasi": "Kota Malang",
+      "harga": 260000,
+      "median": 64200,
+      "rasio": 4.05,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (4.05×)"
+    },
+    {
+      "komponenKode": "B.CAT",
+      "lokasi": "Kota Depok",
+      "harga": 100300,
+      "median": 47800,
+      "rasio": 2.1,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (2.1×)"
+    },
+    {
+      "komponenKode": "B.SMN.KG",
+      "lokasi": "Kota Malang",
+      "harga": 4050,
+      "median": 1698,
+      "rasio": 2.39,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (2.39×)"
+    },
+    {
+      "komponenKode": "B.CAT.EKS",
+      "lokasi": "Kota Depok",
+      "harga": 144900,
+      "median": 57000,
+      "rasio": 2.54,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (2.54×)"
+    },
+    {
+      "komponenKode": "B.WMS",
+      "lokasi": "Kota Depok",
+      "harga": 950000,
+      "median": 187600,
+      "rasio": 5.06,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (5.06×)"
+    },
+    {
+      "komponenKode": "B.WMS",
+      "lokasi": "Kab. Bandung",
+      "harga": 14500,
+      "median": 187600,
+      "rasio": 0.08,
+      "satuan": "kg",
+      "alasan": "Di bawah 0,5× median (0.08×)"
+    },
+    {
+      "komponenKode": "B.WMS",
+      "lokasi": "Kota Semarang",
+      "harga": 13200,
+      "median": 187600,
+      "rasio": 0.07,
+      "satuan": "kg",
+      "alasan": "Di bawah 0,5× median (0.07×)"
+    },
+    {
+      "komponenKode": "B.BTR",
+      "lokasi": "Kota Semarang",
+      "harga": 690000,
+      "median": 1850000,
+      "rasio": 0.37,
+      "satuan": "ribu",
+      "alasan": "Di bawah 0,5× median (0.37×)"
+    },
+    {
+      "komponenKode": "B.KRM",
+      "lokasi": "Kota Malang",
+      "harga": 649444,
+      "median": 85000,
+      "rasio": 7.64,
+      "satuan": "m²",
+      "alasan": "Di atas 2× median (7.64×)"
+    },
+    {
+      "komponenKode": "B.SPT",
+      "lokasi": "Kab. Bandung",
+      "harga": 13325500,
+      "median": 4510000,
+      "rasio": 2.95,
+      "satuan": "unit",
+      "alasan": "Di atas 2× median (2.95×)"
+    },
+    {
+      "komponenKode": "B.SPT",
+      "lokasi": "Kota Semarang",
+      "harga": 1500000,
+      "median": 4510000,
+      "rasio": 0.33,
+      "satuan": "unit",
+      "alasan": "Di bawah 0,5× median (0.33×)"
+    },
+    {
+      "komponenKode": "B.PNL",
+      "lokasi": "Kota Yogyakarta",
+      "harga": 97402,
+      "median": 334050,
+      "rasio": 0.29,
+      "satuan": "unit",
+      "alasan": "Di bawah 0,5× median (0.29×)"
+    },
+    {
+      "komponenKode": "B.GRD",
+      "lokasi": "Kab. Bandung",
+      "harga": 59500,
+      "median": 303000,
+      "rasio": 0.2,
+      "satuan": "unit",
+      "alasan": "Di bawah 0,5× median (0.2×)"
+    },
+    {
+      "komponenKode": "B.BTR.BH",
+      "lokasi": "Kota Semarang",
+      "harga": 690,
+      "median": 1850,
+      "rasio": 0.37,
+      "satuan": "buah",
+      "alasan": "Di bawah 0,5× median (0.37×)"
+    },
+    {
+      "komponenKode": "B.LSP",
+      "lokasi": "Kota Semarang",
+      "harga": 5800,
+      "median": 23750,
+      "rasio": 0.24,
+      "satuan": "m",
+      "alasan": "Di bawah 0,5× median (0.24×)"
+    },
+    {
+      "komponenKode": "B.PTU",
+      "lokasi": "Kota Semarang",
+      "harga": 400000,
+      "median": 1847800,
+      "rasio": 0.22,
+      "satuan": "buah",
+      "alasan": "Di bawah 0,5× median (0.22×)"
+    }
+  ]
+}

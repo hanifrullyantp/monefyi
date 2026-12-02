@@ -1,0 +1,138 @@
+{
+  "generatedAt": "2026-12-01T23:31:51.344Z",
+  "items": [
+    {
+      "kategori": "paket_eksternal",
+      "label": "Paket sumber \"eksternal\" tidak memiliki pasangan di engine",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-04-umt-bogor-2lt"
+      ],
+      "totalRupiahSumber": 60719695,
+      "catatan": "Tidak ada workItem/paket eksterior/luar bangunan atau belum terpetakan di engine."
+    },
+    {
+      "kategori": "paket_lain_lain",
+      "label": "Paket sumber \"lain_lain\" tidak memiliki pasangan di engine",
+      "frekuensiKasus": 3,
+      "kasus": [
+        "rab-04-umt-bogor-2lt",
+        "rab-06a-polmed-tipe30-tunggal-medan",
+        "rab-06b-polmed-tipe30-kopel-medan"
+      ],
+      "totalRupiahSumber": 23942278,
+      "catatan": "Tidak ada workItem/paket eksterior/luar bangunan atau belum terpetakan di engine."
+    },
+    {
+      "kategori": "railing_tangga_balkon",
+      "label": "Railing tangga & railing balkon",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-20-unsrat-70-purikelapagading-minut"
+      ],
+      "totalRupiahSumber": 7925500,
+      "catatan": "Komponen finishing 2 lantai; belum terwakili workItem terpisah."
+    },
+    {
+      "kategori": "paket_eksterior",
+      "label": "Paket sumber \"eksterior\" tidak memiliki pasangan di engine",
+      "frekuensiKasus": 2,
+      "kasus": [
+        "rab-17-uir-36-pekanbaru",
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 6265016,
+      "catatan": "Tidak ada workItem/paket eksterior/luar bangunan atau belum terpetakan di engine."
+    },
+    {
+      "kategori": "tanah_pasir_pondasi_aanstamping",
+      "label": "Lantai kerja, batu kosong/aanstamping, & urugan pasir bawah pondasi",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 4403556,
+      "catatan": "Temuan D-02: terhitung di BOQ nyata, belum ada di workItems aktif."
+    },
+    {
+      "kategori": "rabat_lantai_kerja",
+      "label": "Lantai kerja / rabat beton bawah lantai",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 2629601,
+      "catatan": "Temuan D-02."
+    },
+    {
+      "kategori": "elemen_beton_tambahan",
+      "label": "Meja dapur beton / pilar fasad",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 2069552,
+      "catatan": "Ada di BOQ nyata, belum ada workItem khusus di katalog SE 47 app."
+    },
+    {
+      "kategori": "arsitektur_eksterior_khusus",
+      "label": "Elemen fasad/talang beton/kanopi/ruang luar",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 1516226,
+      "catatan": "Temuan D-02 (eksterior/kanopi/drainase)."
+    },
+    {
+      "kategori": "item_lain_Nok genteng metal",
+      "label": "Nok genteng metal",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-20-unsrat-70-purikelapagading-minut"
+      ],
+      "totalRupiahSumber": 1216428,
+      "catatan": "Ada di BOQ nyata, belum ada workItem khusus di katalog SE 47 app."
+    },
+    {
+      "kategori": "item_lain_Pek. List Profil Gypsum",
+      "label": "Pek. List Profil Gypsum",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 1112618,
+      "catatan": "Ada di BOQ nyata, belum ada workItem khusus di katalog SE 47 app."
+    },
+    {
+      "kategori": "item_lain_Pek. Plat Beton tbl 7 cm",
+      "label": "Pek. Plat Beton tbl 7 cm camp 1:2:3",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 1010313,
+      "catatan": "Ada di BOQ nyata, belum ada workItem khusus di katalog SE 47 app."
+    },
+    {
+      "kategori": "bekisting_terpisah",
+      "label": "Bekisting beton bertulang terpisah (sloof/kolom/balok/plat)",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-04-umt-bogor-2lt"
+      ],
+      "totalRupiahSumber": 0,
+      "catatan": "Temuan D-01: tidak ada workItem bekisting terpisah pada katalog SE 47 aktif (struktur beton menggunakan koefisien campuran)."
+    },
+    {
+      "kategori": "smkk_k3_proyek",
+      "label": "Biaya penerapan SMKK / K3 konstruksi",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-01-unsrat-tipe78-2lt"
+      ],
+      "totalRupiahSumber": 0,
+      "catatan": "Temuan D-03: Lampiran III SE 47/2026 mengatur SMKK, namun belum dihitung oleh engine maupun sebagian besar makalah akademik."
+    }
+  ]
+}

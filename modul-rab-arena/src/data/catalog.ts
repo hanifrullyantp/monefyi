@@ -1,4 +1,5 @@
 import type { Analisis, Catalog, Komponen, KomponenJenis, WorkItem } from "./types";
+import { normalizeKomponen } from "./komponenSource";
 
 /**
  * KATALOG CONTOH – belum diverifikasi.
@@ -9,7 +10,7 @@ export const SUMBER_CONTOH = "CONTOH – belum diverifikasi";
 const TGL = "2025-06-01";
 
 const k = (kode: string, uraian: string, jenis: KomponenJenis, satuan: string, harga: number): Komponen => ({
-  kode, uraian, jenis, satuan, harga, wilayah: "Yogyakarta", tanggalBerlaku: TGL, sumber: SUMBER_CONTOH,
+  kode, uraian, jenis, satuan, harga, wilayah: "Yogyakarta", tanggalBerlaku: TGL, sumber: SUMBER_CONTOH, sumberJenis: "contoh", lokasi: "Yogyakarta",
 });
 
 export const SEED_KOMPONEN: Komponen[] = [
@@ -165,5 +166,9 @@ export const SEED_WORK_ITEMS: WorkItem[] = [
 export const SEED_CATALOG: Catalog = { komponen: SEED_KOMPONEN, analisis: SEED_ANALISIS, workItems: SEED_WORK_ITEMS };
 
 export function cloneCatalog(catalog: Catalog = SEED_CATALOG): Catalog {
-  return JSON.parse(JSON.stringify(catalog)) as Catalog;
+  const cloned = JSON.parse(JSON.stringify(catalog)) as Catalog;
+  return {
+    ...cloned,
+    komponen: (cloned.komponen ?? []).map((item) => normalizeKomponen(item)),
+  };
 }

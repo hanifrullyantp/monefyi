@@ -1,0 +1,84 @@
+{
+  "totalRabAhsp": 204430000,
+  "totalAktualKontraktor": 171840000,
+  "jumlahPresisiRab": 204427969.81,
+  "jumlahPresisiAktual": 171838165.89,
+  "rekapPaket": [
+    {
+      "paketAsli": "I Pekerjaan Pendahuluan",
+      "paketEngine": "persiapan",
+      "jumlahRab": 983936.45,
+      "jumlahAktual": 1294687.16
+    },
+    {
+      "paketAsli": "II Pekerjaan Tanah dan Pasir",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 4328571.70,
+      "jumlahAktual": 4914135.50
+    },
+    {
+      "paketAsli": "III Pekerjaan Pasangan dan Plesteran",
+      "paketEngine": "dinding",
+      "jumlahRab": 54791307.49,
+      "jumlahAktual": 42403320.78
+    },
+    {
+      "paketAsli": "IV Pekerjaan Beton",
+      "paketEngine": "struktur",
+      "jumlahRab": 42598304.21,
+      "jumlahAktual": 37844870.18
+    },
+    {
+      "paketAsli": "V Pekerjaan Lantai dan Plafond",
+      "paketEngine": "lantai_plafon_gabungan",
+      "jumlahRab": 23038404.51,
+      "jumlahAktual": 16997481.34
+    },
+    {
+      "paketAsli": "VI Pekerjaan Plumbing",
+      "paketEngine": "sanitair",
+      "jumlahRab": 11415274.50,
+      "jumlahAktual": 7925355.02
+    },
+    {
+      "paketAsli": "VII Pekerjaan Elektrikal",
+      "paketEngine": "listrik_air",
+      "jumlahRab": 7457000.00,
+      "jumlahAktual": 6342170.10
+    },
+    {
+      "paketAsli": "VIII Pekerjaan Penutup Dinding",
+      "paketEngine": "dinding",
+      "jumlahRab": 7429123.22,
+      "jumlahAktual": 5907416.94
+    },
+    {
+      "paketAsli": "IX Pekerjaan Bukaan (Pintu, Jendela, Kusen)",
+      "paketEngine": "kusen",
+      "jumlahRab": 24811181.88,
+      "jumlahAktual": 21298782.52
+    },
+    {
+      "paketAsli": "X Pekerjaan Pengunci",
+      "paketEngine": "kusen",
+      "jumlahRab": 6129168.00,
+      "jumlahAktual": 3539970.00
+    },
+    {
+      "paketAsli": "XI Pekerjaan Pengecatan",
+      "paketEngine": "cat",
+      "jumlahRab": 9062629.23,
+      "jumlahAktual": 11139531.36
+    },
+    {
+      "paketAsli": "XII Pekerjaan Atap",
+      "paketEngine": "atap",
+      "jumlahRab": 12383068.63,
+      "jumlahAktual": 12230445.00
+    }
+  ],
+  "jumlahRekapRab": 204427969.82,
+  "jumlahRekapAktual": 171838165.90,
+  "selisihAritmetikaRab": 0.01,
+  "selisihAritmetikaAktual": 0.01
+}

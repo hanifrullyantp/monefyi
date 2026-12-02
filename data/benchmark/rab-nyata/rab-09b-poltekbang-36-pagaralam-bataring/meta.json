@@ -1,0 +1,32 @@
+{
+  "id": "rab-09b-poltekbang-36-pagaralam-bataring",
+  "status": "aktif",
+  "judul": "Rumah Dinas Type 36 (Bata Ringan) Bandara Atung Bungsu Pagar Alam",
+  "sumber": "Jasdo, Fatimah, & Purwayudhaningsari (2023/2025), Prosiding SNITP Poltekbang Surabaya",
+  "url": "https://ejournal.poltekbangsby.ac.id/index.php/SNITP/article/download/2485/2292/7261",
+  "filePdf": "../rab-09-poltekbang-36-pagaralam/source.pdf",
+  "sha256": "99ac55f9f8643c4ef6a89b3969279be95a7e9e9bad7e62849348d7e853046eb4",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Pagar Alam",
+  "provinsi": "Sumatera Selatan",
+  "tahunHarga": 2024,
+  "luasBangunanM2": 36,
+  "luasTanahM2": 100,
+  "lantai": 1,
+  "kamarTidur": 2,
+  "kamarMandi": 1,
+  "finishingSetara": "standar",
+  "atap": "pelana",
+  "carport": false,
+  "jenisDokumen": "rab_ahsp",
+  "termasukPpn": true,
+  "ppnPersen": 11,
+  "split": "uji",
+  "kelengkapan": {
+    "adaGambar": true,
+    "adaBoqDetail": true,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "catatan": "Hlm. 5: Varian bata ringan (lebih dekat ke katalog modul yg memakai bata ringan AAC). Tanpa MEP/sanitair."
+}

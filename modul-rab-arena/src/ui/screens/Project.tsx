@@ -319,6 +319,11 @@ function Summary({ rab, project, chips, onChip, onReport, onTogglePpn, ppnPercen
           <div className="flex items-center justify-between text-[12px] font-bold text-white"><span>Kelengkapan data</span><span>{rab.completeness}%</span></div>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/25" role="progressbar" aria-valuenow={rab.completeness} aria-valuemin={0} aria-valuemax={100} aria-label="Kelengkapan data"><div className="meter-fill h-full rounded-full bg-white" style={{ width: `${Math.max(3, rab.completeness)}%` }} /></div>
           <p className="mt-1.5 text-[11px] leading-4 text-white">{confirmedCount} dari {rab.completenessDetail.length} variabel penting sudah kamu konfirmasi — ini ukuran data terisi, bukan peluang akurasi.</p>
+          <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
+            <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-white">Koefisien {rab.indikator.koefisien}%</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-white">Harga dasar {rab.indikator.hargaDasar}%</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-white">Volume {rab.indikator.volume}%</span>
+          </div>
         </div>
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-white">Asumsi · ketuk untuk ubah</span>

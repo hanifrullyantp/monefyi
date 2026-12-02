@@ -1,0 +1,5199 @@
+{
+  "generatedAt": "2026-12-02T00:58:19.968Z",
+  "tierEvaluation": {
+    "tierAchieved": "BELUM T1",
+    "p10p90TargetPct": 80,
+    "ujiPctInP10P90": 50,
+    "ujiMedianP10P90WidthPct": 40.89,
+    "gabunganPctInP10P90": 40,
+    "top3Causes": [
+      "1) Referensi harga resmi terbit = 0 entri (166 entri 2026-Q4 masih draft) dan BPS IKK + IHPB BELUM diunduh/diimpor sehingga seluruh kota memakai asumsi nasional × CONFIG.regionIndex (Uji 2 selisih harga satuan = 70.93%).",
+      "2) 0 dari 15 kota korpus benchmark punya SSH Pemda lokal dan 0 kasus rumah > 90 m² (luas maks 78 m²), serta diperlukan >= 5 proyek realisasi nyata per daerah untuk kalibrasi T3.",
+      "3) Selisih volume bawaan saat geometri proyek tidak memiliki denah/ketinggian ruang terkonfirmasi (Uji 1 non-struktur = 16.81% vs target <= 7%, struktur = 47.25%)."
+    ]
+  },
+  "corpus": {
+    "totalActive": 15,
+    "kalibrasi": 9,
+    "uji": 6,
+    "twoFloors": [
+      "rab-01-unsrat-tipe78-2lt",
+      "rab-04-umt-bogor-2lt",
+      "rab-20-unsrat-70-purikelapagading-minut"
+    ],
+    "over90m2": [],
+    "corpusSshMatch": [
+      {
+        "id": "rab-01-unsrat-tipe78-2lt",
+        "lokasi": "Minahasa Utara",
+        "provinsi": "Sulawesi Utara",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-03a-itka-tipe28-lombok",
+        "lokasi": "Lombok Barat",
+        "provinsi": "Nusa Tenggara Barat",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-03b-itka-tipe45-lombok",
+        "lokasi": "Lombok Barat",
+        "provinsi": "Nusa Tenggara Barat",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-04-umt-bogor-2lt",
+        "lokasi": "Bogor",
+        "provinsi": "Jawa Barat",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-06a-polmed-tipe30-tunggal-medan",
+        "lokasi": "Medan",
+        "provinsi": "Sumatera Utara",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-06b-polmed-tipe30-kopel-medan",
+        "lokasi": "Medan",
+        "provinsi": "Sumatera Utara",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-07-poliban-36-banjarmasin",
+        "lokasi": "Banjarmasin",
+        "provinsi": "Kalimantan Selatan",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-08-poliban-45-banjarmasin",
+        "lokasi": "Banjarmasin",
+        "provinsi": "Kalimantan Selatan",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-09a-poltekbang-36-pagaralam-batamerah",
+        "lokasi": "Pagar Alam",
+        "provinsi": "Sumatera Selatan",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-09b-poltekbang-36-pagaralam-bataring",
+        "lokasi": "Pagar Alam",
+        "provinsi": "Sumatera Selatan",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-17-uir-36-pekanbaru",
+        "lokasi": "Pekanbaru",
+        "provinsi": "Riau",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-18a-poltekbang-36-samarinda-batamerah",
+        "lokasi": "Samarinda",
+        "provinsi": "Kalimantan Timur",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-18b-poltekbang-36-samarinda-batako",
+        "lokasi": "Samarinda",
+        "provinsi": "Kalimantan Timur",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-19-unsrat-60-greenhill-minut",
+        "lokasi": "Minahasa Utara",
+        "provinsi": "Sulawesi Utara",
+        "adaSsh2026Q4": false
+      },
+      {
+        "id": "rab-20-unsrat-70-purikelapagading-minut",
+        "lokasi": "Minahasa Utara",
+        "provinsi": "Sulawesi Utara",
+        "adaSsh2026Q4": false
+      }
+    ]
+  },
+  "referencesStatus": {
+    "draftCount": 166,
+    "nonOutlierSimCount": 147,
+    "sshCitiesLoaded": [
+      "kota semarang",
+      "kota yogyakarta",
+      "kota depok",
+      "kab. bandung",
+      "kota cimahi",
+      "kota malang"
+    ],
+    "bpsIkkStatus": "BELUM",
+    "bpsIhpbStatus": "BELUM"
+  },
+  "uji1Volume": {
+    "casesTested": 5,
+    "totalPairs": 77,
+    "medianAbsPctDiff": 28.76,
+    "meanAbsPctDiff": 52.48,
+    "nonStruktur": {
+      "pairs": 58,
+      "medianAbsPctDiff": 16.81,
+      "meanAbsPctDiff": 45.86,
+      "ujiPairs": 23,
+      "ujiMedianAbsPctDiff": 25
+    },
+    "strukturDanTanah": {
+      "pairs": 19,
+      "medianAbsPctDiff": 47.25,
+      "meanAbsPctDiff": 72.69,
+      "ujiPairs": 9,
+      "ujiMedianAbsPctDiff": 57.95
+    },
+    "cases": [
+      {
+        "id": "rab-08-poliban-45-banjarmasin",
+        "split": "uji",
+        "lokasi": "Banjarmasin",
+        "luas": 45,
+        "lantai": 1,
+        "rows": [
+          {
+            "workItemEngine": "persiapan.bersih",
+            "uraian": "Pembersihan Lahan",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 72,
+            "satuanEngine": "m²",
+            "volumeEngine": 90,
+            "signedPctDiff": 25,
+            "absPctDiff": 25
+          },
+          {
+            "workItemEngine": "persiapan.ukur",
+            "uraian": "Pekerjaan Bouwplank",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m",
+            "volumeDoc": 31,
+            "satuanEngine": "m",
+            "volumeEngine": 31,
+            "signedPctDiff": 0,
+            "absPctDiff": 0
+          },
+          {
+            "workItemEngine": "tanah.galian",
+            "uraian": "Galian Tanah Pondasi",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 7,
+            "satuanEngine": "m³",
+            "volumeEngine": 26.44,
+            "signedPctDiff": 277.71,
+            "absPctDiff": 277.71
+          },
+          {
+            "workItemEngine": "tanah.urug_pasir",
+            "uraian": "Urugan Pasir",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 1.4,
+            "satuanEngine": "m³",
+            "volumeEngine": 4.14,
+            "signedPctDiff": 195.71,
+            "absPctDiff": 195.71
+          },
+          {
+            "workItemEngine": "tanah.urug",
+            "uraian": "Urugan Tanah Kembali",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 2.8,
+            "satuanEngine": "m³",
+            "volumeEngine": 9.25,
+            "signedPctDiff": 230.36,
+            "absPctDiff": 230.36
+          },
+          {
+            "workItemEngine": "struktur.beton",
+            "uraian": "Sloof + Kolom + Ringbalk + Plat + Footplat (beton total)",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 12.60325,
+            "satuanEngine": "m³",
+            "volumeEngine": 4.17,
+            "signedPctDiff": -66.91,
+            "absPctDiff": 66.91
+          },
+          {
+            "workItemEngine": "dinding.pasangan",
+            "uraian": "Pemasangan Bata Ringan",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 145.395,
+            "satuanEngine": "m²",
+            "volumeEngine": 155.97,
+            "signedPctDiff": 7.27,
+            "absPctDiff": 7.27
+          },
+          {
+            "workItemEngine": "dinding.plester",
+            "uraian": "Pekerjaan Plesteran Dinding",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 307.11,
+            "satuanEngine": "m²",
+            "volumeEngine": 311.94,
+            "signedPctDiff": 1.57,
+            "absPctDiff": 1.57
+          },
+          {
+            "workItemEngine": "dinding.acian",
+            "uraian": "Pekerjaan Acian",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 290.235,
+            "satuanEngine": "m²",
+            "volumeEngine": 311.94,
+            "signedPctDiff": 7.48,
+            "absPctDiff": 7.48
+          },
+          {
+            "workItemEngine": "lantai.keramik",
+            "uraian": "Pasangan Keramik 30x30 + 60x60",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 47,
+            "satuanEngine": "m²",
+            "volumeEngine": 45,
+            "signedPctDiff": -4.26,
+            "absPctDiff": 4.26
+          },
+          {
+            "workItemEngine": "cat.dinding",
+            "uraian": "Pengecatan",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 290.235,
+            "satuanEngine": "m²",
+            "volumeEngine": 311.94,
+            "signedPctDiff": 7.48,
+            "absPctDiff": 7.48
+          },
+          {
+            "workItemEngine": "plafon.gipsum",
+            "uraian": "Rangka & Penutup Plafon",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 53.2,
+            "satuanEngine": "m²",
+            "volumeEngine": 31.44,
+            "signedPctDiff": -40.9,
+            "absPctDiff": 40.9
+          },
+          {
+            "workItemEngine": "atap.rangka",
+            "uraian": "Rangka Atap",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 53.2,
+            "satuanEngine": "m²",
+            "volumeEngine": 71.97,
+            "signedPctDiff": 35.28,
+            "absPctDiff": 35.28
+          },
+          {
+            "workItemEngine": "atap.penutup",
+            "uraian": "Atap Genteng",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 53.2,
+            "satuanEngine": "m²",
+            "volumeEngine": 71.97,
+            "signedPctDiff": 35.28,
+            "absPctDiff": 35.28
+          },
+          {
+            "workItemEngine": "atap.lisplang",
+            "uraian": "Lisplang",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m",
+            "volumeDoc": 14.3,
+            "satuanEngine": "m",
+            "volumeEngine": 31.8,
+            "signedPctDiff": 122.38,
+            "absPctDiff": 122.38
+          },
+          {
+            "workItemEngine": "kusen.pintu",
+            "uraian": "Pintu",
+            "kelompok": "non_struktur",
+            "satuanDoc": "buah",
+            "volumeDoc": 4,
+            "satuanEngine": "buah",
+            "volumeEngine": 5,
+            "signedPctDiff": 25,
+            "absPctDiff": 25
+          },
+          {
+            "workItemEngine": "listrik.total",
+            "uraian": "Titik Lampu + Stop Kontak",
+            "kelompok": "non_struktur",
+            "satuanDoc": "buah",
+            "volumeDoc": 12,
+            "satuanEngine": "titik",
+            "volumeEngine": 7,
+            "signedPctDiff": -41.67,
+            "absPctDiff": 41.67
+          }
+        ]
+      },
+      {
+        "id": "rab-09a-poltekbang-36-pagaralam-batamerah",
+        "split": "kalibrasi",
+        "lokasi": "Pagar Alam",
+        "luas": 36,
+        "lantai": 1,
+        "rows": [
+          {
+            "workItemEngine": "persiapan.bersih",
+            "uraian": "Pembersihan Lokasi",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 100,
+            "satuanEngine": "m²",
+            "volumeEngine": 100,
+            "signedPctDiff": 0,
+            "absPctDiff": 0
+          },
+          {
+            "workItemEngine": "persiapan.ukur",
+            "uraian": "Pengukuran dan Pasangan Bowplank",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m",
+            "volumeDoc": 34,
+            "satuanEngine": "m",
+            "volumeEngine": 28.2,
+            "signedPctDiff": -17.06,
+            "absPctDiff": 17.06
+          },
+          {
+            "workItemEngine": "tanah.galian",
+            "uraian": "Pek. Galian Tanah Pondasi",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 91,
+            "satuanEngine": "m³",
+            "volumeEngine": 20.66,
+            "signedPctDiff": -77.3,
+            "absPctDiff": 77.3
+          },
+          {
+            "workItemEngine": "tanah.urug_pasir",
+            "uraian": "Pek. Urugan Pasir (total bawah pondasi+lantai kerja+lantai)",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 6.66,
+            "satuanEngine": "m³",
+            "volumeEngine": 3.27,
+            "signedPctDiff": -50.9,
+            "absPctDiff": 50.9
+          },
+          {
+            "workItemEngine": "tanah.urug",
+            "uraian": "Pek. Urugan Tanah Kembali",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 7.01,
+            "satuanEngine": "m³",
+            "volumeEngine": 7.23,
+            "signedPctDiff": 3.14,
+            "absPctDiff": 3.14
+          },
+          {
+            "workItemEngine": "pondasi.batu",
+            "uraian": "Pek. Pondasi Bt. Gunung 1:5",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 32.76,
+            "satuanEngine": "m³",
+            "volumeEngine": 8.43,
+            "signedPctDiff": -74.27,
+            "absPctDiff": 74.27
+          },
+          {
+            "workItemEngine": "dinding.pasangan",
+            "uraian": "Pek. Dinding Tembok (trasram 25.43 + biasa 39.30)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 64.73,
+            "satuanEngine": "m²",
+            "volumeEngine": 118.21,
+            "signedPctDiff": 82.62,
+            "absPctDiff": 82.62
+          },
+          {
+            "workItemEngine": "struktur.beton",
+            "uraian": "Pek. Sloof + Kolom + Balok (beton)",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 4.42,
+            "satuanEngine": "m³",
+            "volumeEngine": 3.26,
+            "signedPctDiff": -26.24,
+            "absPctDiff": 26.24
+          },
+          {
+            "workItemEngine": "dinding.plester",
+            "uraian": "Pek. Plesteran Dinding (trasram 25.43 + biasa 137.45)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 162.88,
+            "satuanEngine": "m²",
+            "volumeEngine": 236.42,
+            "signedPctDiff": 45.15,
+            "absPctDiff": 45.15
+          },
+          {
+            "workItemEngine": "atap.rangka",
+            "uraian": "Pek. Rangka Atap Baja Ringan",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 68.69,
+            "satuanEngine": "m²",
+            "volumeEngine": 59.29,
+            "signedPctDiff": -13.68,
+            "absPctDiff": 13.68
+          },
+          {
+            "workItemEngine": "atap.penutup",
+            "uraian": "Pek. Penutup Atap",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 68.69,
+            "satuanEngine": "m²",
+            "volumeEngine": 59.29,
+            "signedPctDiff": -13.68,
+            "absPctDiff": 13.68
+          },
+          {
+            "workItemEngine": "plafon.gipsum",
+            "uraian": "Pek. Plafond Gipsumboard",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 42,
+            "satuanEngine": "m²",
+            "volumeEngine": 29.82,
+            "signedPctDiff": -29,
+            "absPctDiff": 29
+          },
+          {
+            "workItemEngine": "lantai.keramik",
+            "uraian": "Pas. Lantai 30x30",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 42,
+            "satuanEngine": "m²",
+            "volumeEngine": 35.7,
+            "signedPctDiff": -15,
+            "absPctDiff": 15
+          },
+          {
+            "workItemEngine": "dinding.keramik_basah",
+            "uraian": "Pas. Tegel Dinding KM/WC Keramik",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 10.76,
+            "satuanEngine": "m²",
+            "volumeEngine": 30.85,
+            "signedPctDiff": 186.71,
+            "absPctDiff": 186.71
+          },
+          {
+            "workItemEngine": "cat.dinding",
+            "uraian": "Pek. Plamir & Pengecatan Tembok",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 355.5,
+            "satuanEngine": "m²",
+            "volumeEngine": 236.42,
+            "signedPctDiff": -33.5,
+            "absPctDiff": 33.5
+          }
+        ]
+      },
+      {
+        "id": "rab-18a-poltekbang-36-samarinda-batamerah",
+        "split": "kalibrasi",
+        "lokasi": "Samarinda",
+        "luas": 36,
+        "lantai": 1,
+        "rows": [
+          {
+            "workItemEngine": "persiapan.bersih",
+            "uraian": "Pembersihan Lokasi",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 103.02,
+            "satuanEngine": "m²",
+            "volumeEngine": 72,
+            "signedPctDiff": -30.11,
+            "absPctDiff": 30.11
+          },
+          {
+            "workItemEngine": "persiapan.ukur",
+            "uraian": "Pengukuran dan Pasangan Bowplank",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 24.6,
+            "satuanEngine": "m",
+            "volumeEngine": 28.2,
+            "signedPctDiff": 14.63,
+            "absPctDiff": 14.63
+          },
+          {
+            "workItemEngine": "tanah.galian",
+            "uraian": "Pek. Galian Tanah Pondasi",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 32.8,
+            "satuanEngine": "m³",
+            "volumeEngine": 20.66,
+            "signedPctDiff": -37.01,
+            "absPctDiff": 37.01
+          },
+          {
+            "workItemEngine": "tanah.urug_pasir",
+            "uraian": "Pek. Urugan Pasir Bawah Pondasi",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 3.52,
+            "satuanEngine": "m³",
+            "volumeEngine": 1.48,
+            "signedPctDiff": -57.95,
+            "absPctDiff": 57.95
+          },
+          {
+            "workItemEngine": "tanah.urug",
+            "uraian": "Pek. Urugan Tanah Kembali Alur Pondasi",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 13.3,
+            "satuanEngine": "m³",
+            "volumeEngine": 7.23,
+            "signedPctDiff": -45.64,
+            "absPctDiff": 45.64
+          },
+          {
+            "workItemEngine": "pondasi.batu",
+            "uraian": "Pek. Pondasi Bt. Gunung 1:5",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 15.98,
+            "satuanEngine": "m³",
+            "volumeEngine": 8.43,
+            "signedPctDiff": -47.25,
+            "absPctDiff": 47.25
+          },
+          {
+            "workItemEngine": "dinding.pasangan",
+            "uraian": "Dinding Tembok Bata Merah (Trasram 1:2 + 1:5)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 77.89,
+            "satuanEngine": "m²",
+            "volumeEngine": 118.21,
+            "signedPctDiff": 51.77,
+            "absPctDiff": 51.77
+          },
+          {
+            "workItemEngine": "struktur.beton",
+            "uraian": "Beton Struktur (Sloof 1.245 + Kolom 1.04 + Balok 0.93)",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 3.215,
+            "satuanEngine": "m³",
+            "volumeEngine": 3.26,
+            "signedPctDiff": 1.4,
+            "absPctDiff": 1.4
+          },
+          {
+            "workItemEngine": "dinding.plester",
+            "uraian": "Plesteran Dinding (Trasram 37.12 + Tembok 118.66)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 155.78,
+            "satuanEngine": "m²",
+            "volumeEngine": 236.42,
+            "signedPctDiff": 51.77,
+            "absPctDiff": 51.77
+          },
+          {
+            "workItemEngine": "atap.rangka",
+            "uraian": "Pek. Pas. Rangka Atap Baja Ringan (canai dingin)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 50.863,
+            "satuanEngine": "m²",
+            "volumeEngine": 59.29,
+            "signedPctDiff": 16.57,
+            "absPctDiff": 16.57
+          },
+          {
+            "workItemEngine": "atap.penutup",
+            "uraian": "Pek. Penutup Atap (spandek)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 50.863,
+            "satuanEngine": "m²",
+            "volumeEngine": 59.29,
+            "signedPctDiff": 16.57,
+            "absPctDiff": 16.57
+          },
+          {
+            "workItemEngine": "plafon.gipsum",
+            "uraian": "Pek. Pas. Rangka Plafond Besi Holo & Gipsumboard 9 mm",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 31.25,
+            "satuanEngine": "m²",
+            "volumeEngine": 29.82,
+            "signedPctDiff": -4.58,
+            "absPctDiff": 4.58
+          },
+          {
+            "workItemEngine": "lantai.keramik",
+            "uraian": "Pas. Lantai 30x30 (34.25 + KM/WC 2.43)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 36.68,
+            "satuanEngine": "m²",
+            "volumeEngine": 35.7,
+            "signedPctDiff": -2.67,
+            "absPctDiff": 2.67
+          },
+          {
+            "workItemEngine": "dinding.keramik_basah",
+            "uraian": "Pas. Tegel Dinding KM/WC Keramik",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 4.8,
+            "satuanEngine": "m²",
+            "volumeEngine": 30.85,
+            "signedPctDiff": 542.71,
+            "absPctDiff": 542.71
+          },
+          {
+            "workItemEngine": "cat.dinding",
+            "uraian": "Pek. Plamir Tembok dan Pengecatan Tembok",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 184.201,
+            "satuanEngine": "m²",
+            "volumeEngine": 236.42,
+            "signedPctDiff": 28.35,
+            "absPctDiff": 28.35
+          }
+        ]
+      },
+      {
+        "id": "rab-18b-poltekbang-36-samarinda-batako",
+        "split": "uji",
+        "lokasi": "Samarinda",
+        "luas": 36,
+        "lantai": 1,
+        "rows": [
+          {
+            "workItemEngine": "persiapan.bersih",
+            "uraian": "Pembersihan Lokasi",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 103.02,
+            "satuanEngine": "m²",
+            "volumeEngine": 72,
+            "signedPctDiff": -30.11,
+            "absPctDiff": 30.11
+          },
+          {
+            "workItemEngine": "persiapan.ukur",
+            "uraian": "Pengukuran dan Pasangan Bowplank",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 24.6,
+            "satuanEngine": "m",
+            "volumeEngine": 28.2,
+            "signedPctDiff": 14.63,
+            "absPctDiff": 14.63
+          },
+          {
+            "workItemEngine": "tanah.galian",
+            "uraian": "Pek. Galian Tanah Pondasi",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 32.8,
+            "satuanEngine": "m³",
+            "volumeEngine": 20.66,
+            "signedPctDiff": -37.01,
+            "absPctDiff": 37.01
+          },
+          {
+            "workItemEngine": "tanah.urug_pasir",
+            "uraian": "Pek. Urugan Pasir Bawah Pondasi",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 3.52,
+            "satuanEngine": "m³",
+            "volumeEngine": 1.48,
+            "signedPctDiff": -57.95,
+            "absPctDiff": 57.95
+          },
+          {
+            "workItemEngine": "tanah.urug",
+            "uraian": "Pek. Urugan Tanah Kembali Alur Pondasi",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 13.3,
+            "satuanEngine": "m³",
+            "volumeEngine": 7.23,
+            "signedPctDiff": -45.64,
+            "absPctDiff": 45.64
+          },
+          {
+            "workItemEngine": "pondasi.batu",
+            "uraian": "Pek. Pondasi Bt. Gunung 1:5",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 15.98,
+            "satuanEngine": "m³",
+            "volumeEngine": 8.43,
+            "signedPctDiff": -47.25,
+            "absPctDiff": 47.25
+          },
+          {
+            "workItemEngine": "dinding.pasangan",
+            "uraian": "Dinding Tembok Batako (Trasram 1:2 + 1:5)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 77.89,
+            "satuanEngine": "m²",
+            "volumeEngine": 118.21,
+            "signedPctDiff": 51.77,
+            "absPctDiff": 51.77
+          },
+          {
+            "workItemEngine": "struktur.beton",
+            "uraian": "Beton Struktur (Sloof 1.245 + Kolom 1.04 + Balok 0.93)",
+            "kelompok": "struktur_tanah",
+            "satuanDoc": "m³",
+            "volumeDoc": 3.215,
+            "satuanEngine": "m³",
+            "volumeEngine": 3.26,
+            "signedPctDiff": 1.4,
+            "absPctDiff": 1.4
+          },
+          {
+            "workItemEngine": "dinding.plester",
+            "uraian": "Plesteran Dinding (Trasram 37.12 + Tembok 118.66)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 155.78,
+            "satuanEngine": "m²",
+            "volumeEngine": 236.42,
+            "signedPctDiff": 51.77,
+            "absPctDiff": 51.77
+          },
+          {
+            "workItemEngine": "atap.rangka",
+            "uraian": "Pek. Pas. Rangka Atap Baja Ringan (canai dingin)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 50.863,
+            "satuanEngine": "m²",
+            "volumeEngine": 59.29,
+            "signedPctDiff": 16.57,
+            "absPctDiff": 16.57
+          },
+          {
+            "workItemEngine": "atap.penutup",
+            "uraian": "Pek. Penutup Atap (spandek)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 50.863,
+            "satuanEngine": "m²",
+            "volumeEngine": 59.29,
+            "signedPctDiff": 16.57,
+            "absPctDiff": 16.57
+          },
+          {
+            "workItemEngine": "plafon.gipsum",
+            "uraian": "Pek. Pas. Rangka Plafond Besi Holo & Gipsumboard 9 mm",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 31.25,
+            "satuanEngine": "m²",
+            "volumeEngine": 29.82,
+            "signedPctDiff": -4.58,
+            "absPctDiff": 4.58
+          },
+          {
+            "workItemEngine": "lantai.keramik",
+            "uraian": "Pas. Lantai 30x30 (34.25 + KM/WC 2.43)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 36.68,
+            "satuanEngine": "m²",
+            "volumeEngine": 35.7,
+            "signedPctDiff": -2.67,
+            "absPctDiff": 2.67
+          },
+          {
+            "workItemEngine": "dinding.keramik_basah",
+            "uraian": "Pas. Tegel Dinding KM/WC Keramik",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 4.8,
+            "satuanEngine": "m²",
+            "volumeEngine": 30.85,
+            "signedPctDiff": 542.71,
+            "absPctDiff": 542.71
+          },
+          {
+            "workItemEngine": "cat.dinding",
+            "uraian": "Pek. Plamir Tembok dan Pengecatan Tembok",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 184.201,
+            "satuanEngine": "m²",
+            "volumeEngine": 236.42,
+            "signedPctDiff": 28.35,
+            "absPctDiff": 28.35
+          }
+        ]
+      },
+      {
+        "id": "rab-20-unsrat-70-purikelapagading-minut",
+        "split": "kalibrasi",
+        "lokasi": "Minahasa Utara",
+        "luas": 70,
+        "lantai": 2,
+        "rows": [
+          {
+            "workItemEngine": "dinding.pasangan",
+            "uraian": "Pasangan dinding 1/2 Bata (Lt.1 87.05 + Lt.2 120.80)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 207.85,
+            "satuanEngine": "m²",
+            "volumeEngine": 267.63,
+            "signedPctDiff": 28.76,
+            "absPctDiff": 28.76
+          },
+          {
+            "workItemEngine": "dinding.plester",
+            "uraian": "Plesteran dinding (Lt.1 174.10 + Lt.2 241.59)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 415.69,
+            "satuanEngine": "m²",
+            "volumeEngine": 535.26,
+            "signedPctDiff": 28.76,
+            "absPctDiff": 28.76
+          },
+          {
+            "workItemEngine": "dinding.acian",
+            "uraian": "Acian Dinding (Lt.1 174.10 + Lt.2 241.59)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 415.69,
+            "satuanEngine": "m²",
+            "volumeEngine": 535.26,
+            "signedPctDiff": 28.76,
+            "absPctDiff": 28.76
+          },
+          {
+            "workItemEngine": "plafon.gipsum",
+            "uraian": "Plafon Gipsum + Rangka Hollow (Lt.1 27.17 + Lt.2 38.45)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 65.62,
+            "satuanEngine": "m²",
+            "volumeEngine": 63.25,
+            "signedPctDiff": -3.61,
+            "absPctDiff": 3.61
+          },
+          {
+            "workItemEngine": "lantai.keramik",
+            "uraian": "Keramik Lantai Total (Granit 69.70 + KM/WC 5.38)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 75.08,
+            "satuanEngine": "m²",
+            "volumeEngine": 70.2,
+            "signedPctDiff": -6.5,
+            "absPctDiff": 6.5
+          },
+          {
+            "workItemEngine": "dinding.keramik_basah",
+            "uraian": "Keramik Dinding KM/WC (Lt.1 17.16 + Lt.2 18.03)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 35.19,
+            "satuanEngine": "m²",
+            "volumeEngine": 73.01,
+            "signedPctDiff": 107.47,
+            "absPctDiff": 107.47
+          },
+          {
+            "workItemEngine": "cat.dinding",
+            "uraian": "Cat Dinding Dalam + Luar (Lt.1 152.01 + Lt.2 253.85)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 405.86,
+            "satuanEngine": "m²",
+            "volumeEngine": 394.95,
+            "signedPctDiff": -2.69,
+            "absPctDiff": 2.69
+          },
+          {
+            "workItemEngine": "cat.plafon",
+            "uraian": "Cat Plafond (Lt.1 27.17 + Lt.2 38.45)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 65.62,
+            "satuanEngine": "m²",
+            "volumeEngine": 63.25,
+            "signedPctDiff": -3.61,
+            "absPctDiff": 3.61
+          },
+          {
+            "workItemEngine": "atap.rangka",
+            "uraian": "Rangka atap baja ringan ex C75-0.65",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 52.61,
+            "satuanEngine": "m²",
+            "volumeEngine": 58.33,
+            "signedPctDiff": 10.87,
+            "absPctDiff": 10.87
+          },
+          {
+            "workItemEngine": "atap.penutup",
+            "uraian": "Atap genteng metal ex Union roof",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m²",
+            "volumeDoc": 52.61,
+            "satuanEngine": "m²",
+            "volumeEngine": 58.33,
+            "signedPctDiff": 10.87,
+            "absPctDiff": 10.87
+          },
+          {
+            "workItemEngine": "atap.lisplang",
+            "uraian": "Lisplank 20 cm polos",
+            "kelompok": "non_struktur",
+            "satuanDoc": "m",
+            "volumeDoc": 27.08,
+            "satuanEngine": "m",
+            "volumeEngine": 28.6,
+            "signedPctDiff": 5.61,
+            "absPctDiff": 5.61
+          },
+          {
+            "workItemEngine": "kusen.pintu",
+            "uraian": "Pintu P1..P5 Total (Lt.1: 4 + Lt.2: 4)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "unit",
+            "volumeDoc": 8,
+            "satuanEngine": "buah",
+            "volumeEngine": 7,
+            "signedPctDiff": -12.5,
+            "absPctDiff": 12.5
+          },
+          {
+            "workItemEngine": "kusen.jendela",
+            "uraian": "Jendela J1..J3 Total (Lt.1: 3 + Lt.2: 4)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "unit",
+            "volumeDoc": 7,
+            "satuanEngine": "buah",
+            "volumeEngine": 8,
+            "signedPctDiff": 14.29,
+            "absPctDiff": 14.29
+          },
+          {
+            "workItemEngine": "listrik.lampu",
+            "uraian": "Lampu Down Light LED 9W (Lt.1: 7 + Lt.2: 6)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "buah",
+            "volumeDoc": 13,
+            "satuanEngine": "titik",
+            "volumeEngine": 6.6,
+            "signedPctDiff": -49.23,
+            "absPctDiff": 49.23
+          },
+          {
+            "workItemEngine": "listrik.stop_kontak",
+            "uraian": "Stop Kontak Biasa (Lt.1: 4 + Lt.2: 3)",
+            "kelompok": "non_struktur",
+            "satuanDoc": "buah",
+            "volumeDoc": 7,
+            "satuanEngine": "titik",
+            "volumeEngine": 4.4,
+            "signedPctDiff": -37.14,
+            "absPctDiff": 37.14
+          }
+        ]
+      }
+    ]
+  },
+  "uji2UnitPrice": {
+    "casesTested": 2,
+    "pairsDefault": 36,
+    "medianAbsPctDiffDefault": 70.93,
+    "pairsWithHargaDasarOverride": 18,
+    "medianAbsPctDiffWithOverride": 61.89,
+    "cases": [
+      {
+        "id": "rab-19-unsrat-60-greenhill-minut",
+        "lokasi": "Minahasa Utara",
+        "hasHargaDasar": false,
+        "rows": [
+          {
+            "workItemId": "persiapan.ukur",
+            "uraianDoc": "Pasangan Bouwplank",
+            "satuanDoc": "m",
+            "unitPriceDocWeighted": 57470,
+            "unitPriceEngineDefault": 114740,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 99.65,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "tanah.galian",
+            "uraianDoc": "Pek. Galian Tanah Pondasi",
+            "satuanDoc": "m³",
+            "unitPriceDocWeighted": 45000,
+            "unitPriceEngineDefault": 108280,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 140.62,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "tanah.urug",
+            "uraianDoc": "Pek. Urugan Tanah Kembali",
+            "satuanDoc": "m³",
+            "unitPriceDocWeighted": 11520,
+            "unitPriceEngineDefault": 72125,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 526.09,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "tanah.urug_pasir",
+            "uraianDoc": "Pek. Urugan Pasir dibawah Lantai",
+            "satuanDoc": "m³",
+            "unitPriceDocWeighted": 123000,
+            "unitPriceEngineDefault": 427275,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 247.38,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "pondasi.batu",
+            "uraianDoc": "Pek. Pondasi Batu Kali campuran 1:4",
+            "satuanDoc": "m³",
+            "unitPriceDocWeighted": 685900,
+            "unitPriceEngineDefault": 1140570,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 66.29,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "struktur.beton",
+            "uraianDoc": "Pek. Sloof Beton 15/20 cm camp 1:2:3",
+            "satuanDoc": "m³",
+            "unitPriceDocWeighted": 2374932,
+            "unitPriceEngineDefault": 1266825,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 46.66,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "dinding.pasangan",
+            "uraianDoc": "Pek. Pasangan Batu Bata camp 1:4",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 97688,
+            "unitPriceEngineDefault": 132096,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 35.22,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "dinding.plester",
+            "uraianDoc": "Pek. Plesteran camp 1:4",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 33230,
+            "unitPriceEngineDefault": 87855,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 164.38,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "dinding.waterproof",
+            "uraianDoc": "Pek. Waterprofing",
+            "satuanDoc": "Ls",
+            "unitPriceDocWeighted": 89750,
+            "unitPriceEngineDefault": 90249,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 0.56,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "dinding.acian",
+            "uraianDoc": "Pek. Acian dinding",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 28040,
+            "unitPriceEngineDefault": 50481,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 80.03,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "lantai.keramik",
+            "uraianDoc": "Pek. Pasangan keramik 40/40",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 128690,
+            "unitPriceEngineDefault": 179513,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 39.49,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "dinding.keramik_basah",
+            "uraianDoc": "Pek. Pasangan Dinding Keramik 20x40",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 138770,
+            "unitPriceEngineDefault": 243643,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 75.57,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "atap.rangka",
+            "uraianDoc": "Pek. Rangka Atap Baja Ringan",
+            "satuanDoc": "Ls",
+            "unitPriceDocWeighted": 181680,
+            "unitPriceEngineDefault": 149079,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 17.94,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "atap.penutup",
+            "uraianDoc": "Pek. Penutup Atap",
+            "satuanDoc": "Ls",
+            "unitPriceDocWeighted": 59214,
+            "unitPriceEngineDefault": 150571,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 154.28,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "plafon.gipsum",
+            "uraianDoc": "Pek. Plafond Gypsum",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 94500,
+            "unitPriceEngineDefault": 277262,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 193.4,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "cat.dinding",
+            "uraianDoc": "Pek. Pengecatan Tembok",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 26770,
+            "unitPriceEngineDefault": 34828,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 30.1,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "cat.plafon",
+            "uraianDoc": "Pek. Pengecatan Plafond & List Profil",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 29250,
+            "unitPriceEngineDefault": 29440,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 0.65,
+            "absPctDiffWithOverrides": null
+          },
+          {
+            "workItemId": "listrik.panel",
+            "uraianDoc": "Box Panel",
+            "satuanDoc": "set",
+            "unitPriceDocWeighted": 140000,
+            "unitPriceEngineDefault": 1886750,
+            "unitPriceEngineWithOverrides": null,
+            "absPctDiffDefault": 1247.68,
+            "absPctDiffWithOverrides": null
+          }
+        ]
+      },
+      {
+        "id": "rab-20-unsrat-70-purikelapagading-minut",
+        "lokasi": "Minahasa Utara",
+        "hasHargaDasar": true,
+        "rows": [
+          {
+            "workItemId": "dinding.pasangan",
+            "uraianDoc": "Pasangan dinding 1/2 Bata camp. 1:5 (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 128856,
+            "unitPriceEngineDefault": 132096,
+            "unitPriceEngineWithOverrides": 125014,
+            "absPctDiffDefault": 2.51,
+            "absPctDiffWithOverrides": 2.98
+          },
+          {
+            "workItemId": "dinding.plester",
+            "uraianDoc": "Plesteran dinding camp. 1:5 (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 45536,
+            "unitPriceEngineDefault": 87855,
+            "unitPriceEngineWithOverrides": 80772,
+            "absPctDiffDefault": 92.94,
+            "absPctDiffWithOverrides": 77.38
+          },
+          {
+            "workItemId": "dinding.acian",
+            "uraianDoc": "Acian Dinding (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 19160,
+            "unitPriceEngineDefault": 50481,
+            "unitPriceEngineWithOverrides": 41070,
+            "absPctDiffDefault": 163.47,
+            "absPctDiffWithOverrides": 114.35
+          },
+          {
+            "workItemId": "plafon.rangka",
+            "uraianDoc": "Pemasangan Rangka Plafon Besi Hollow 40.40 (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 147509,
+            "unitPriceEngineDefault": 225615,
+            "unitPriceEngineWithOverrides": 204615,
+            "absPctDiffDefault": 52.95,
+            "absPctDiffWithOverrides": 38.71
+          },
+          {
+            "workItemId": "plafon.gipsum",
+            "uraianDoc": "Pemasangan Plafon Papan Gypsum (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 53629,
+            "unitPriceEngineDefault": 51647,
+            "unitPriceEngineWithOverrides": 47397,
+            "absPctDiffDefault": 3.7,
+            "absPctDiffWithOverrides": 11.62
+          },
+          {
+            "workItemId": "lantai.keramik",
+            "uraianDoc": "Keramik Lantai Dalam Granit 60x60 cm (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 498156,
+            "unitPriceEngineDefault": 193098,
+            "unitPriceEngineWithOverrides": 199157,
+            "absPctDiffDefault": 61.24,
+            "absPctDiffWithOverrides": 60.02
+          },
+          {
+            "workItemId": "dinding.keramik_basah",
+            "uraianDoc": "Keramik Dinding area KM/WC 30x30 cm (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 1139742,
+            "unitPriceEngineDefault": 243643,
+            "unitPriceEngineWithOverrides": 205384,
+            "absPctDiffDefault": 78.62,
+            "absPctDiffWithOverrides": 81.98
+          },
+          {
+            "workItemId": "cat.dinding",
+            "uraianDoc": "Cat Dinding Dalam (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 25200,
+            "unitPriceEngineDefault": 33110,
+            "unitPriceEngineWithOverrides": 29107,
+            "absPctDiffDefault": 31.39,
+            "absPctDiffWithOverrides": 15.5
+          },
+          {
+            "workItemId": "cat.dinding_eksterior",
+            "uraianDoc": "Cat Dinding Luar (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 32950,
+            "unitPriceEngineDefault": 40533,
+            "unitPriceEngineWithOverrides": 35919,
+            "absPctDiffDefault": 23.01,
+            "absPctDiffWithOverrides": 9.01
+          },
+          {
+            "workItemId": "cat.plafon",
+            "uraianDoc": "Cat Plafond (Lt.1)",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 25202,
+            "unitPriceEngineDefault": 29440,
+            "unitPriceEngineWithOverrides": 25690,
+            "absPctDiffDefault": 16.82,
+            "absPctDiffWithOverrides": 1.94
+          },
+          {
+            "workItemId": "kusen.pintu",
+            "uraianDoc": "Pintu P1",
+            "satuanDoc": "unit",
+            "unitPriceDocWeighted": 3292557,
+            "unitPriceEngineDefault": 1203435,
+            "unitPriceEngineWithOverrides": 1193420,
+            "absPctDiffDefault": 63.45,
+            "absPctDiffWithOverrides": 63.75
+          },
+          {
+            "workItemId": "kusen.jendela",
+            "uraianDoc": "Jendela J1",
+            "satuanDoc": "unit",
+            "unitPriceDocWeighted": 6178286,
+            "unitPriceEngineDefault": 976480,
+            "unitPriceEngineWithOverrides": 971505,
+            "absPctDiffDefault": 84.19,
+            "absPctDiffWithOverrides": 84.28
+          },
+          {
+            "workItemId": "atap.rangka",
+            "uraianDoc": "Rangka atap baja ringan ex C75 - 0,65",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 104323,
+            "unitPriceEngineDefault": 149079,
+            "unitPriceEngineWithOverrides": 146545,
+            "absPctDiffDefault": 42.9,
+            "absPctDiffWithOverrides": 40.47
+          },
+          {
+            "workItemId": "atap.penutup",
+            "uraianDoc": "Atap genteng metal ex. Union roof",
+            "satuanDoc": "m²",
+            "unitPriceDocWeighted": 68160,
+            "unitPriceEngineDefault": 150571,
+            "unitPriceEngineWithOverrides": 142070,
+            "absPctDiffDefault": 120.91,
+            "absPctDiffWithOverrides": 108.44
+          },
+          {
+            "workItemId": "atap.lisplang",
+            "uraianDoc": "Lisplank 20 cm polos",
+            "satuanDoc": "m",
+            "unitPriceDocWeighted": 43150,
+            "unitPriceEngineDefault": 91340,
+            "unitPriceEngineWithOverrides": 81840,
+            "absPctDiffDefault": 111.68,
+            "absPctDiffWithOverrides": 89.66
+          },
+          {
+            "workItemId": "sanitair.septictank",
+            "uraianDoc": "Pek. Saptictank dan Resapan",
+            "satuanDoc": "unit",
+            "unitPriceDocWeighted": 4500000,
+            "unitPriceEngineDefault": 5984490,
+            "unitPriceEngineWithOverrides": 5873890,
+            "absPctDiffDefault": 32.99,
+            "absPctDiffWithOverrides": 30.53
+          },
+          {
+            "workItemId": "listrik.lampu",
+            "uraianDoc": "Lampu Down Light LED 9 watt (Lt.1)",
+            "satuanDoc": "buah",
+            "unitPriceDocWeighted": 120000,
+            "unitPriceEngineDefault": 336525,
+            "unitPriceEngineWithOverrides": 320650,
+            "absPctDiffDefault": 180.44,
+            "absPctDiffWithOverrides": 167.21
+          },
+          {
+            "workItemId": "listrik.panel",
+            "uraianDoc": "Box Induk",
+            "satuanDoc": "buah",
+            "unitPriceDocWeighted": 209500,
+            "unitPriceEngineDefault": 1886750,
+            "unitPriceEngineWithOverrides": 1840000,
+            "absPctDiffDefault": 800.6,
+            "absPctDiffWithOverrides": 778.28
+          }
+        ]
+      }
+    ]
+  },
+  "uji3TotalAndPackage": {
+    "configA_terbitSaatIni": {
+      "cases": [
+        {
+          "id": "rab-01-unsrat-tipe78-2lt",
+          "split": "uji",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Minahasa Utara",
+          "provinsi": "Sulawesi Utara",
+          "tahunHarga": 2025,
+          "luasBangunanM2": 78,
+          "lantai": 2,
+          "finishing": "menengah",
+          "docRabTotal": 497395000,
+          "docAktualTotal": 407724000,
+          "engineSubtotal": 456799796,
+          "engineTotal": 557080446,
+          "engineRap": 456799796,
+          "p10": 443696384,
+          "p90": 672511436,
+          "p10p90WidthPct": 41.07,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 4
+          },
+          "rabAbsPctError": 12,
+          "rabSignedPctError": 12,
+          "rabWithin10": false,
+          "aktualAbsPctError": 36.63,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_gabungan",
+              "docLabel": "Arsitektur (dinding+lantai+kusen+plafon+cat)",
+              "docAmount": 243468830,
+              "engineAmount": 229720656,
+              "diffRp": -13748174,
+              "signedPctError": -5.65,
+              "absPctError": 5.65
+            },
+            {
+              "packageKey": "mep_gabungan",
+              "docLabel": "MEP (sanitair+listrik_air)",
+              "docAmount": 26059847,
+              "engineAmount": 38172918,
+              "diffRp": 12113071,
+              "signedPctError": 46.48,
+              "absPctError": 46.48
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3364014,
+              "engineAmount": 9098923,
+              "diffRp": 5734909,
+              "signedPctError": 170.48,
+              "absPctError": 170.48
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 2365343,
+              "engineAmount": 26479100,
+              "diffRp": 24113757,
+              "signedPctError": 1019.46,
+              "absPctError": 1019.46
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 105770088,
+              "engineAmount": 103954915,
+              "diffRp": -1815173,
+              "signedPctError": -1.72,
+              "absPctError": 1.72
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 30042760,
+              "engineAmount": 28543107,
+              "diffRp": -1499653,
+              "signedPctError": -4.99,
+              "absPctError": 4.99
+            }
+          ],
+          "packageMape": 208.13,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 6055000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 6169097
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-03a-itka-tipe28-lombok",
+          "split": "kalibrasi",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Lombok Barat",
+          "provinsi": "Nusa Tenggara Barat",
+          "tahunHarga": 2026,
+          "luasBangunanM2": 28,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 106240000,
+          "docAktualTotal": 76480000,
+          "engineSubtotal": 194020755,
+          "engineTotal": 194020755,
+          "engineRap": 194020755,
+          "p10": 154694426,
+          "p90": 234193951,
+          "p10p90WidthPct": 40.97,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 8
+          },
+          "rabAbsPctError": 82.62,
+          "rabSignedPctError": 82.62,
+          "rabWithin10": false,
+          "aktualAbsPctError": 153.69,
+          "packageComparisons": [
+            {
+              "packageKey": "lantai_plafon_gabungan",
+              "docLabel": "Lantai + Plafon",
+              "docAmount": 7627100,
+              "engineAmount": 16076259,
+              "diffRp": 8449159,
+              "signedPctError": 110.78,
+              "absPctError": 110.78
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 465953,
+              "engineAmount": 5418241,
+              "diffRp": 4952288,
+              "signedPctError": 1062.83,
+              "absPctError": 1062.83
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 1757111,
+              "engineAmount": 15618640,
+              "diffRp": 13861529,
+              "signedPctError": 788.88,
+              "absPctError": 788.88
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 18108546,
+              "engineAmount": 22179338,
+              "diffRp": 4070792,
+              "signedPctError": 22.48,
+              "absPctError": 22.48
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 41365653,
+              "engineAmount": 49455355,
+              "diffRp": 8089702,
+              "signedPctError": 19.56,
+              "absPctError": 19.56
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 11003293,
+              "engineAmount": 11876055,
+              "diffRp": 872762,
+              "signedPctError": 7.93,
+              "absPctError": 7.93
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 11942738,
+              "engineAmount": 22792517,
+              "diffRp": 10849779,
+              "signedPctError": 90.85,
+              "absPctError": 90.85
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 6190773,
+              "engineAmount": 7922858,
+              "diffRp": 1732085,
+              "signedPctError": 27.98,
+              "absPctError": 27.98
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 2745449,
+              "engineAmount": 16819934,
+              "diffRp": 14074485,
+              "signedPctError": 512.65,
+              "absPctError": 512.65
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 5024170,
+              "engineAmount": 11832835,
+              "diffRp": 6808665,
+              "signedPctError": 135.52,
+              "absPctError": 135.52
+            }
+          ],
+          "packageMape": 277.95,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2391643
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-03b-itka-tipe45-lombok",
+          "split": "uji",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Lombok Barat",
+          "provinsi": "Nusa Tenggara Barat",
+          "tahunHarga": 2026,
+          "luasBangunanM2": 45,
+          "lantai": 1,
+          "finishing": "menengah",
+          "docRabTotal": 204430000,
+          "docAktualTotal": 171840000,
+          "engineSubtotal": 258148278,
+          "engineTotal": 258148278,
+          "engineRap": 258148278,
+          "p10": 207400544,
+          "p90": 309139932,
+          "p10p90WidthPct": 39.41,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 6
+          },
+          "rabAbsPctError": 26.28,
+          "rabSignedPctError": 26.28,
+          "rabWithin10": false,
+          "aktualAbsPctError": 50.23,
+          "packageComparisons": [
+            {
+              "packageKey": "lantai_plafon_gabungan",
+              "docLabel": "Lantai + Plafon",
+              "docAmount": 23038405,
+              "engineAmount": 24883095,
+              "diffRp": 1844690,
+              "signedPctError": 8.01,
+              "absPctError": 8.01
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 983936,
+              "engineAmount": 7045695,
+              "diffRp": 6061759,
+              "signedPctError": 616.07,
+              "absPctError": 616.07
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 4328572,
+              "engineAmount": 22704754,
+              "diffRp": 18376182,
+              "signedPctError": 424.53,
+              "absPctError": 424.53
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 42598304,
+              "engineAmount": 31308605,
+              "diffRp": -11289699,
+              "signedPctError": -26.5,
+              "absPctError": 26.5
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 62220431,
+              "engineAmount": 71261847,
+              "diffRp": 9041416,
+              "signedPctError": 14.53,
+              "absPctError": 14.53
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 30940350,
+              "engineAmount": 11876055,
+              "diffRp": -19064295,
+              "signedPctError": -61.62,
+              "absPctError": 61.62
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 12383069,
+              "engineAmount": 31490175,
+              "diffRp": 19107106,
+              "signedPctError": 154.3,
+              "absPctError": 154.3
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 9062629,
+              "engineAmount": 11833218,
+              "diffRp": 2770589,
+              "signedPctError": 30.57,
+              "absPctError": 30.57
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 11415275,
+              "engineAmount": 16819934,
+              "diffRp": 5404660,
+              "signedPctError": 47.35,
+              "absPctError": 47.35
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 7457000,
+              "engineAmount": 12218450,
+              "diffRp": 4761450,
+              "signedPctError": 63.85,
+              "absPctError": 63.85
+            }
+          ],
+          "packageMape": 144.73,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3820000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 4280370
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-04-umt-bogor-2lt",
+          "split": "kalibrasi",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Bogor",
+          "provinsi": "Jawa Barat",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 67,
+          "lantai": 2,
+          "finishing": "menengah",
+          "docRabTotal": 684714694,
+          "docAktualTotal": 474724502,
+          "engineSubtotal": 376569049,
+          "engineTotal": 376569049,
+          "engineRap": 376569049,
+          "p10": 301485672,
+          "p90": 455009510,
+          "p10p90WidthPct": 40.77,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 4
+          },
+          "rabAbsPctError": 45,
+          "rabSignedPctError": -45,
+          "rabWithin10": false,
+          "aktualAbsPctError": 20.68,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_gabungan",
+              "docLabel": "Arsitektur (dinding+lantai+kusen+plafon+cat)",
+              "docAmount": 316861720,
+              "engineAmount": 183457727,
+              "diffRp": -133403993,
+              "signedPctError": -42.1,
+              "absPctError": 42.1
+            },
+            {
+              "packageKey": "mep_gabungan",
+              "docLabel": "MEP (sanitair+listrik_air)",
+              "docAmount": 38432097,
+              "engineAmount": 37401688,
+              "diffRp": -1030409,
+              "signedPctError": -2.68,
+              "absPctError": 2.68
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 23552822,
+              "engineAmount": 6602751,
+              "diffRp": -16950071,
+              "signedPctError": -71.97,
+              "absPctError": 71.97
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 20851613,
+              "engineAmount": 19460965,
+              "diffRp": -1390648,
+              "signedPctError": -6.67,
+              "absPctError": 6.67
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 202536330,
+              "engineAmount": 87132466,
+              "diffRp": -115403864,
+              "signedPctError": -56.98,
+              "absPctError": 56.98
+            }
+          ],
+          "packageMape": 36.08,
+          "unmatchedDocPackages": [
+            {
+              "paket": "eksternal",
+              "jumlah": 60719695
+            },
+            {
+              "paket": "lain_lain",
+              "jumlah": 21760400
+            }
+          ],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 5156000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 3017493
+            },
+            {
+              "paket": "atap",
+              "subtotal": 25733879
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-06a-polmed-tipe30-tunggal-medan",
+          "split": "kalibrasi",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Medan",
+          "provinsi": "Sumatera Utara",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 30,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 67507369,
+          "docAktualTotal": 57846150,
+          "engineSubtotal": 208001321,
+          "engineTotal": 208001321,
+          "engineRap": 208001321,
+          "p10": 165905332,
+          "p90": 250984323,
+          "p10p90WidthPct": 40.9,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 8
+          },
+          "rabAbsPctError": 208.12,
+          "rabSignedPctError": 208.12,
+          "rabWithin10": false,
+          "aktualAbsPctError": 259.58,
+          "packageComparisons": [
+            {
+              "packageKey": "atap_plafon_gabungan",
+              "docLabel": "Atap + Plafon",
+              "docAmount": 15507327,
+              "engineAmount": 33322734,
+              "diffRp": 17815407,
+              "signedPctError": 114.88,
+              "absPctError": 114.88
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 416027,
+              "engineAmount": 5975514,
+              "diffRp": 5559487,
+              "signedPctError": 1336.33,
+              "absPctError": 1336.33
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 1213754,
+              "engineAmount": 16820728,
+              "diffRp": 15606974,
+              "signedPctError": 1285.84,
+              "absPctError": 1285.84
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 27039640,
+              "engineAmount": 53322841,
+              "diffRp": 26283201,
+              "signedPctError": 97.2,
+              "absPctError": 97.2
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 2880995,
+              "engineAmount": 9179714,
+              "diffRp": 6298719,
+              "signedPctError": 218.63,
+              "absPctError": 218.63
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 7638607,
+              "engineAmount": 12465594,
+              "diffRp": 4826987,
+              "signedPctError": 63.19,
+              "absPctError": 63.19
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 7330494,
+              "engineAmount": 8559686,
+              "diffRp": 1229192,
+              "signedPctError": 16.77,
+              "absPctError": 16.77
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 2536005,
+              "engineAmount": 17627615,
+              "diffRp": 15091610,
+              "signedPctError": 595.09,
+              "absPctError": 595.09
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 1751061,
+              "engineAmount": 12407817,
+              "diffRp": 10656756,
+              "signedPctError": 608.59,
+              "absPctError": 608.59
+            }
+          ],
+          "packageMape": 481.84,
+          "unmatchedDocPackages": [
+            {
+              "paket": "lain_lain",
+              "jumlah": 1193460
+            }
+          ],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3164750
+            },
+            {
+              "paket": "struktur",
+              "subtotal": 23548355
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2575650
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 9030323
+            }
+          ]
+        },
+        {
+          "id": "rab-06b-polmed-tipe30-kopel-medan",
+          "split": "uji",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Medan",
+          "provinsi": "Sumatera Utara",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 30,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 63058358,
+          "docAktualTotal": 53382054,
+          "engineSubtotal": 208001321,
+          "engineTotal": 208001321,
+          "engineRap": 208001321,
+          "p10": 165905332,
+          "p90": 250984323,
+          "p10p90WidthPct": 40.9,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 8
+          },
+          "rabAbsPctError": 229.86,
+          "rabSignedPctError": 229.86,
+          "rabWithin10": false,
+          "aktualAbsPctError": 289.65,
+          "packageComparisons": [
+            {
+              "packageKey": "atap_plafon_gabungan",
+              "docLabel": "Atap + Plafon",
+              "docAmount": 15507327,
+              "engineAmount": 33322734,
+              "diffRp": 17815407,
+              "signedPctError": 114.88,
+              "absPctError": 114.88
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 375778,
+              "engineAmount": 5975514,
+              "diffRp": 5599736,
+              "signedPctError": 1490.17,
+              "absPctError": 1490.17
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 1124803,
+              "engineAmount": 16820728,
+              "diffRp": 15695925,
+              "signedPctError": 1395.44,
+              "absPctError": 1395.44
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 23850784,
+              "engineAmount": 53322841,
+              "diffRp": 29472057,
+              "signedPctError": 123.57,
+              "absPctError": 123.57
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 2880995,
+              "engineAmount": 9179714,
+              "diffRp": 6298719,
+              "signedPctError": 218.63,
+              "absPctError": 218.63
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 7638607,
+              "engineAmount": 12465594,
+              "diffRp": 4826987,
+              "signedPctError": 63.19,
+              "absPctError": 63.19
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 6404581,
+              "engineAmount": 8559686,
+              "diffRp": 2155105,
+              "signedPctError": 33.65,
+              "absPctError": 33.65
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 2536005,
+              "engineAmount": 17627615,
+              "diffRp": 15091610,
+              "signedPctError": 595.09,
+              "absPctError": 595.09
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 1751061,
+              "engineAmount": 12407817,
+              "diffRp": 10656756,
+              "signedPctError": 608.59,
+              "absPctError": 608.59
+            }
+          ],
+          "packageMape": 515.91,
+          "unmatchedDocPackages": [
+            {
+              "paket": "lain_lain",
+              "jumlah": 988418
+            }
+          ],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3164750
+            },
+            {
+              "paket": "struktur",
+              "subtotal": 23548355
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2575650
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 9030323
+            }
+          ]
+        },
+        {
+          "id": "rab-07-poliban-36-banjarmasin",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Banjarmasin",
+          "provinsi": "Kalimantan Selatan",
+          "tahunHarga": 2022,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 131620366,
+          "docAktualTotal": null,
+          "engineSubtotal": 216392375,
+          "engineTotal": 237728513,
+          "engineRap": 216392375,
+          "p10": 189798419,
+          "p90": 287075376,
+          "p10p90WidthPct": 40.92,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 80.62,
+          "rabSignedPctError": 80.62,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 4915662,
+              "engineAmount": 5913477,
+              "diffRp": 997815,
+              "signedPctError": 20.3,
+              "absPctError": 20.3
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 18146831,
+              "engineAmount": 17755377,
+              "diffRp": -391454,
+              "signedPctError": -2.16,
+              "absPctError": 2.16
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 34183233,
+              "engineAmount": 24696042,
+              "diffRp": -9487191,
+              "signedPctError": -27.75,
+              "absPctError": 27.75
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 10848163,
+              "engineAmount": 56947817,
+              "diffRp": 46099654,
+              "signedPctError": 424.95,
+              "absPctError": 424.95
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 5898750,
+              "engineAmount": 10288985,
+              "diffRp": 4390235,
+              "signedPctError": 74.43,
+              "absPctError": 74.43
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 10113619,
+              "engineAmount": 11876055,
+              "diffRp": 1762436,
+              "signedPctError": 17.43,
+              "absPctError": 17.43
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 22384220,
+              "engineAmount": 27031427,
+              "diffRp": 4647207,
+              "signedPctError": 20.76,
+              "absPctError": 20.76
+            },
+            {
+              "packageKey": "plafon",
+              "docLabel": "plafon",
+              "docAmount": 2336917,
+              "engineAmount": 9679360,
+              "diffRp": 7342443,
+              "signedPctError": 314.19,
+              "absPctError": 314.19
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 838359,
+              "engineAmount": 9209418,
+              "diffRp": 8371059,
+              "signedPctError": 998.51,
+              "absPctError": 998.51
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 6910731,
+              "engineAmount": 16819934,
+              "diffRp": 9909203,
+              "signedPctError": 143.39,
+              "absPctError": 143.39
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 3078394,
+              "engineAmount": 11832835,
+              "diffRp": 8754441,
+              "signedPctError": 284.38,
+              "absPctError": 284.38
+            }
+          ],
+          "packageMape": 211.66,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-08-poliban-45-banjarmasin",
+          "split": "uji",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Banjarmasin",
+          "provinsi": "Kalimantan Selatan",
+          "tahunHarga": 2020,
+          "luasBangunanM2": 45,
+          "lantai": 1,
+          "finishing": "menengah",
+          "docRabTotal": 158276526,
+          "docAktualTotal": null,
+          "engineSubtotal": 263075541,
+          "engineTotal": 263075541,
+          "engineRap": 263075541,
+          "p10": 211572228,
+          "p90": 315027656,
+          "p10p90WidthPct": 39.33,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 6
+          },
+          "rabAbsPctError": 66.21,
+          "rabSignedPctError": 66.21,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "dinding_lantai_gabungan",
+              "docLabel": "Pasangan (dinding+lantai+plafon)",
+              "docAmount": 48118236,
+              "engineAmount": 96144942,
+              "diffRp": 48026706,
+              "signedPctError": 99.81,
+              "absPctError": 99.81
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3348415,
+              "engineAmount": 7045695,
+              "diffRp": 3697280,
+              "signedPctError": 110.42,
+              "absPctError": 110.42
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 9717293,
+              "engineAmount": 27632017,
+              "diffRp": 17914724,
+              "signedPctError": 184.36,
+              "absPctError": 184.36
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 58644202,
+              "engineAmount": 31308605,
+              "diffRp": -27335597,
+              "signedPctError": -46.61,
+              "absPctError": 46.61
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 6409730,
+              "engineAmount": 11876055,
+              "diffRp": 5466325,
+              "signedPctError": 85.28,
+              "absPctError": 85.28
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 20419227,
+              "engineAmount": 31490175,
+              "diffRp": 11070948,
+              "signedPctError": 54.22,
+              "absPctError": 54.22
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 4167862,
+              "engineAmount": 11833218,
+              "diffRp": 7665356,
+              "signedPctError": 183.92,
+              "absPctError": 183.92
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 5918530,
+              "engineAmount": 16819934,
+              "diffRp": 10901404,
+              "signedPctError": 184.19,
+              "absPctError": 184.19
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 1533030,
+              "engineAmount": 12218450,
+              "diffRp": 10685420,
+              "signedPctError": 697.01,
+              "absPctError": 697.01
+            }
+          ],
+          "packageMape": 182.87,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3820000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 4280370
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-09a-poltekbang-36-pagaralam-batamerah",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Pagar Alam",
+          "provinsi": "Sumatera Selatan",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 223359226,
+          "docAktualTotal": null,
+          "engineSubtotal": 216798291,
+          "engineTotal": 240646103,
+          "engineRap": 216798291,
+          "p10": 192156907,
+          "p90": 290536997,
+          "p10p90WidthPct": 40.88,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 7.74,
+          "rabSignedPctError": 7.74,
+          "rabWithin10": true,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "struktur_dan_dinding",
+              "docLabel": "Batu/Beton + Plesteran",
+              "docAmount": 105273346,
+              "engineAmount": 81643859,
+              "diffRp": -23629487,
+              "signedPctError": -22.45,
+              "absPctError": 22.45
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3499133,
+              "engineAmount": 6319393,
+              "diffRp": 2820260,
+              "signedPctError": 80.6,
+              "absPctError": 80.6
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 7362727,
+              "engineAmount": 17755377,
+              "diffRp": 10392650,
+              "signedPctError": 141.15,
+              "absPctError": 141.15
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 9246399,
+              "engineAmount": 10288985,
+              "diffRp": 1042586,
+              "signedPctError": 11.28,
+              "absPctError": 11.28
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 37473504,
+              "engineAmount": 11876055,
+              "diffRp": -25597449,
+              "signedPctError": -68.31,
+              "absPctError": 68.31
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 14888143,
+              "engineAmount": 27031427,
+              "diffRp": 12143284,
+              "signedPctError": 81.56,
+              "absPctError": 81.56
+            },
+            {
+              "packageKey": "plafon",
+              "docLabel": "plafon",
+              "docAmount": 9520094,
+              "engineAmount": 9679360,
+              "diffRp": 159266,
+              "signedPctError": 1.67,
+              "absPctError": 1.67
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 13961180,
+              "engineAmount": 9209418,
+              "diffRp": -4751762,
+              "signedPctError": -34.04,
+              "absPctError": 34.04
+            }
+          ],
+          "packageMape": 55.13,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "sanitair",
+              "subtotal": 16819934
+            },
+            {
+              "paket": "listrik_air",
+              "subtotal": 11832835
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-09b-poltekbang-36-pagaralam-bataring",
+          "split": "uji",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Pagar Alam",
+          "provinsi": "Sumatera Selatan",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 214963281,
+          "docAktualTotal": null,
+          "engineSubtotal": 216798291,
+          "engineTotal": 240646103,
+          "engineRap": 216798291,
+          "p10": 192156907,
+          "p90": 290536997,
+          "p10p90WidthPct": 40.88,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 11.95,
+          "rabSignedPctError": 11.95,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "struktur_dan_dinding",
+              "docLabel": "Batu/Beton + Plesteran",
+              "docAmount": 97709431,
+              "engineAmount": 81643859,
+              "diffRp": -16065572,
+              "signedPctError": -16.44,
+              "absPctError": 16.44
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3499133,
+              "engineAmount": 6319393,
+              "diffRp": 2820260,
+              "signedPctError": 80.6,
+              "absPctError": 80.6
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 7362727,
+              "engineAmount": 17755377,
+              "diffRp": 10392650,
+              "signedPctError": 141.15,
+              "absPctError": 141.15
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 9246399,
+              "engineAmount": 10288985,
+              "diffRp": 1042586,
+              "signedPctError": 11.28,
+              "absPctError": 11.28
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 37473504,
+              "engineAmount": 11876055,
+              "diffRp": -25597449,
+              "signedPctError": -68.31,
+              "absPctError": 68.31
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 14888143,
+              "engineAmount": 27031427,
+              "diffRp": 12143284,
+              "signedPctError": 81.56,
+              "absPctError": 81.56
+            },
+            {
+              "packageKey": "plafon",
+              "docLabel": "plafon",
+              "docAmount": 9520094,
+              "engineAmount": 9679360,
+              "diffRp": 159266,
+              "signedPctError": 1.67,
+              "absPctError": 1.67
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 13961180,
+              "engineAmount": 9209418,
+              "diffRp": -4751762,
+              "signedPctError": -34.04,
+              "absPctError": 34.04
+            }
+          ],
+          "packageMape": 54.38,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "sanitair",
+              "subtotal": 16819934
+            },
+            {
+              "paket": "listrik_air",
+              "subtotal": 11832835
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-17-uir-36-pekanbaru",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_kontraktor",
+          "lokasi": "Pekanbaru",
+          "provinsi": "Riau",
+          "tahunHarga": 2017,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 108066655,
+          "docAktualTotal": null,
+          "engineSubtotal": 216914267,
+          "engineTotal": 216914267,
+          "engineRap": 216914267,
+          "p10": 173193873,
+          "p90": 261863653,
+          "p10p90WidthPct": 40.88,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 100.72,
+          "rabSignedPctError": 100.72,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_dengan_atap",
+              "docLabel": "Arsitektur + Atap",
+              "docAmount": 72071198,
+              "engineAmount": 125033062,
+              "diffRp": 52961864,
+              "signedPctError": 73.49,
+              "absPctError": 73.49
+            },
+            {
+              "packageKey": "tanah_struktur_gabungan",
+              "docLabel": "Tanah/Pondasi + Struktur",
+              "docAmount": 26225537,
+              "engineAmount": 42451419,
+              "diffRp": 16225882,
+              "signedPctError": 61.87,
+              "absPctError": 61.87
+            },
+            {
+              "packageKey": "mep_gabungan",
+              "docLabel": "MEP (sanitair+listrik_air)",
+              "docAmount": 3124920,
+              "engineAmount": 28652769,
+              "diffRp": 25527849,
+              "signedPctError": 816.91,
+              "absPctError": 816.91
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 4645000,
+              "engineAmount": 6435369,
+              "diffRp": 1790369,
+              "signedPctError": 38.54,
+              "absPctError": 38.54
+            },
+            {
+              "packageKey": "eksterior",
+              "docLabel": "eksterior",
+              "docAmount": 2000000,
+              "engineAmount": 2704568,
+              "diffRp": 704568,
+              "signedPctError": 35.23,
+              "absPctError": 35.23
+            }
+          ],
+          "packageMape": 205.21,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-18a-poltekbang-36-samarinda-batamerah",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Samarinda",
+          "provinsi": "Kalimantan Timur",
+          "tahunHarga": 2025,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 234145073,
+          "docAktualTotal": null,
+          "engineSubtotal": 216392375,
+          "engineTotal": 240195536,
+          "engineRap": 216392375,
+          "p10": 191847888,
+          "p90": 290076196,
+          "p10p90WidthPct": 40.9,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 2.58,
+          "rabSignedPctError": 2.58,
+          "rabWithin10": true,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_tanpa_cat",
+              "docLabel": "Arsitektur tanpa Cat (dinding+lantai+kusen+plafon+atap)",
+              "docAmount": 67347394,
+              "engineAmount": 115823644,
+              "diffRp": 48476250,
+              "signedPctError": 71.98,
+              "absPctError": 71.98
+            },
+            {
+              "packageKey": "tanah_struktur_gabungan",
+              "docLabel": "Tanah/Pondasi + Struktur",
+              "docAmount": 38581688,
+              "engineAmount": 42451419,
+              "diffRp": 3869731,
+              "signedPctError": 10.03,
+              "absPctError": 10.03
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 42255369,
+              "engineAmount": 5913477,
+              "diffRp": -36341892,
+              "signedPctError": -86.01,
+              "absPctError": 86.01
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 41934617,
+              "engineAmount": 9209418,
+              "diffRp": -32725199,
+              "signedPctError": -78.04,
+              "absPctError": 78.04
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 16569759,
+              "engineAmount": 16819934,
+              "diffRp": 250175,
+              "signedPctError": 1.51,
+              "absPctError": 1.51
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 4252680,
+              "engineAmount": 11832835,
+              "diffRp": 7580155,
+              "signedPctError": 178.24,
+              "absPctError": 178.24
+            }
+          ],
+          "packageMape": 70.97,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-18b-poltekbang-36-samarinda-batako",
+          "split": "uji",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Samarinda",
+          "provinsi": "Kalimantan Timur",
+          "tahunHarga": 2025,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 219861449,
+          "docAktualTotal": null,
+          "engineSubtotal": 216392375,
+          "engineTotal": 240195536,
+          "engineRap": 216392375,
+          "p10": 191847888,
+          "p90": 290076196,
+          "p10p90WidthPct": 40.9,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 9.25,
+          "rabSignedPctError": 9.25,
+          "rabWithin10": true,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_tanpa_cat",
+              "docLabel": "Arsitektur tanpa Cat (dinding+lantai+kusen+plafon+atap)",
+              "docAmount": 54479265,
+              "engineAmount": 115823644,
+              "diffRp": 61344379,
+              "signedPctError": 112.6,
+              "absPctError": 112.6
+            },
+            {
+              "packageKey": "tanah_struktur_gabungan",
+              "docLabel": "Tanah/Pondasi + Struktur",
+              "docAmount": 38581688,
+              "engineAmount": 42451419,
+              "diffRp": 3869731,
+              "signedPctError": 10.03,
+              "absPctError": 10.03
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 42255369,
+              "engineAmount": 5913477,
+              "diffRp": -36341892,
+              "signedPctError": -86.01,
+              "absPctError": 86.01
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 41934617,
+              "engineAmount": 9209418,
+              "diffRp": -32725199,
+              "signedPctError": -78.04,
+              "absPctError": 78.04
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 16569759,
+              "engineAmount": 16819934,
+              "diffRp": 250175,
+              "signedPctError": 1.51,
+              "absPctError": 1.51
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 4252680,
+              "engineAmount": 11832835,
+              "diffRp": 7580155,
+              "signedPctError": 178.24,
+              "absPctError": 178.24
+            }
+          ],
+          "packageMape": 77.74,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-19-unsrat-60-greenhill-minut",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_kontraktor",
+          "lokasi": "Minahasa Utara",
+          "provinsi": "Sulawesi Utara",
+          "tahunHarga": 2014,
+          "luasBangunanM2": 60,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 182190442,
+          "docAktualTotal": 197919261,
+          "engineSubtotal": 311344198,
+          "engineTotal": 311344198,
+          "engineRap": 311344198,
+          "p10": 250485409,
+          "p90": 372906951,
+          "p10p90WidthPct": 39.32,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 5
+          },
+          "rabAbsPctError": 70.89,
+          "rabSignedPctError": 70.89,
+          "rabWithin10": false,
+          "aktualAbsPctError": 57.31,
+          "packageComparisons": [
+            {
+              "packageKey": "tanah_struktur_gabungan",
+              "docLabel": "Tanah/Pondasi + Struktur",
+              "docAmount": 49904286,
+              "engineAmount": 66892847,
+              "diffRp": 16988561,
+              "signedPctError": 34.04,
+              "absPctError": 34.04
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3333260,
+              "engineAmount": 8361497,
+              "diffRp": 5028237,
+              "signedPctError": 150.85,
+              "absPctError": 150.85
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 49094020,
+              "engineAmount": 89421678,
+              "diffRp": 40327658,
+              "signedPctError": 82.14,
+              "absPctError": 82.14
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 10233110,
+              "engineAmount": 17244414,
+              "diffRp": 7011304,
+              "signedPctError": 68.52,
+              "absPctError": 68.52
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 18829336,
+              "engineAmount": 11876055,
+              "diffRp": -6953281,
+              "signedPctError": -36.93,
+              "absPctError": 36.93
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 10840240,
+              "engineAmount": 39311121,
+              "diffRp": 28470881,
+              "signedPctError": 262.64,
+              "absPctError": 262.64
+            },
+            {
+              "packageKey": "plafon",
+              "docLabel": "plafon",
+              "docAmount": 5743118,
+              "engineAmount": 14653419,
+              "diffRp": 8910301,
+              "signedPctError": 155.15,
+              "absPctError": 155.15
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 16540876,
+              "engineAmount": 15271922,
+              "diffRp": -1268954,
+              "signedPctError": -7.67,
+              "absPctError": 7.67
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 7884680,
+              "engineAmount": 16819934,
+              "diffRp": 8935254,
+              "signedPctError": 113.32,
+              "absPctError": 113.32
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 5522500,
+              "engineAmount": 12989680,
+              "diffRp": 7467180,
+              "signedPctError": 135.21,
+              "absPctError": 135.21
+            },
+            {
+              "packageKey": "eksterior",
+              "docLabel": "eksterior",
+              "docAmount": 4265016,
+              "engineAmount": 4969551,
+              "diffRp": 704535,
+              "signedPctError": 16.52,
+              "absPctError": 16.52
+            }
+          ],
+          "packageMape": 96.64,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 4926000
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-20-unsrat-70-purikelapagading-minut",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_kontraktor",
+          "lokasi": "Minahasa Utara",
+          "provinsi": "Sulawesi Utara",
+          "tahunHarga": 2025,
+          "luasBangunanM2": 70,
+          "lantai": 2,
+          "finishing": "menengah",
+          "docRabTotal": 462593289,
+          "docAktualTotal": null,
+          "engineSubtotal": 429224898,
+          "engineTotal": 523480982,
+          "engineRap": 429224898,
+          "p10": 416744126,
+          "p90": 631862118,
+          "p10p90WidthPct": 41.09,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 4
+          },
+          "rabAbsPctError": 13.16,
+          "rabSignedPctError": 13.16,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_dengan_atap",
+              "docLabel": "Arsitektur + Atap",
+              "docAmount": 246628715,
+              "engineAmount": 241413785,
+              "diffRp": -5214930,
+              "signedPctError": -2.11,
+              "absPctError": 2.11
+            },
+            {
+              "packageKey": "mep_gabungan",
+              "docLabel": "MEP (sanitair+listrik_air)",
+              "docAmount": 37839360,
+              "engineAmount": 37787303,
+              "diffRp": -52057,
+              "signedPctError": -0.14,
+              "absPctError": 0.14
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 2468056,
+              "engineAmount": 7445982,
+              "diffRp": 4977926,
+              "signedPctError": 201.69,
+              "absPctError": 201.69
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 2211123,
+              "engineAmount": 24788702,
+              "diffRp": 22577579,
+              "signedPctError": 1021.09,
+              "absPctError": 1021.09
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 93161249,
+              "engineAmount": 97741412,
+              "diffRp": 4580163,
+              "signedPctError": 4.92,
+              "absPctError": 4.92
+            }
+          ],
+          "packageMape": 245.99,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 5429000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 6012634
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "uji": {
+          "n": 6,
+          "medianAbsPctError": 19.14,
+          "meanAbsPctError": 59.26,
+          "pctWithin10": 16.67,
+          "meanPackageMape": 197.29,
+          "medianP10P90WidthPct": 40.89,
+          "pctInP10P90": 50
+        },
+        "kalibrasi": {
+          "n": 9,
+          "medianAbsPctError": 70.89,
+          "meanAbsPctError": 67.94,
+          "pctWithin10": 22.22,
+          "meanPackageMape": 186.83,
+          "medianP10P90WidthPct": 40.9,
+          "pctInP10P90": 33.33
+        },
+        "gabungan": {
+          "n": 15,
+          "medianAbsPctError": 45,
+          "meanAbsPctError": 64.47,
+          "pctWithin10": 20,
+          "meanPackageMape": 191.02,
+          "medianP10P90WidthPct": 40.9,
+          "pctInP10P90": 40
+        },
+        "byJenisDokumen": {
+          "rab_ahsp": {
+            "n": 6,
+            "medianAbsPctError": 10.6,
+            "meanAbsPctError": 29.73,
+            "pctWithin10": 50,
+            "meanPackageMape": 108.79,
+            "medianP10P90WidthPct": 40.89,
+            "pctInP10P90": 66.67
+          },
+          "komparasi_rab_vs_aktual": {
+            "n": 6,
+            "medianAbsPctError": 63.81,
+            "meanAbsPctError": 100.65,
+            "pctWithin10": 0,
+            "meanPackageMape": 277.44,
+            "medianP10P90WidthPct": 40.9,
+            "pctInP10P90": 16.67
+          },
+          "rab_kontraktor": {
+            "n": 3,
+            "medianAbsPctError": 70.89,
+            "meanAbsPctError": 61.59,
+            "pctWithin10": 0,
+            "meanPackageMape": 182.61,
+            "medianP10P90WidthPct": 40.88,
+            "pctInP10P90": 33.33
+          }
+        }
+      },
+      "scoreHeadlineUji": {
+        "skorRubrik": 38.8,
+        "s1MedianTotal": 43.44,
+        "s2Within10Pct": 16.67,
+        "s3PackageMape": 0,
+        "skorBacktest": 20.04,
+        "skorGabungan": 27.54
+      },
+      "scoreGabungan": {
+        "skorRubrik": 38.8,
+        "s1MedianTotal": 0,
+        "s2Within10Pct": 20,
+        "s3PackageMape": 0,
+        "skorBacktest": 6.67,
+        "skorGabungan": 19.52
+      }
+    },
+    "configB_simulasiTerbit2026Q4": {
+      "cases": [
+        {
+          "id": "rab-01-unsrat-tipe78-2lt",
+          "split": "uji",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Minahasa Utara",
+          "provinsi": "Sulawesi Utara",
+          "tahunHarga": 2025,
+          "luasBangunanM2": 78,
+          "lantai": 2,
+          "finishing": "menengah",
+          "docRabTotal": 497395000,
+          "docAktualTotal": 407724000,
+          "engineSubtotal": 456799796,
+          "engineTotal": 557080446,
+          "engineRap": 456799796,
+          "p10": 443696384,
+          "p90": 672511436,
+          "p10p90WidthPct": 41.07,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 4
+          },
+          "rabAbsPctError": 12,
+          "rabSignedPctError": 12,
+          "rabWithin10": false,
+          "aktualAbsPctError": 36.63,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_gabungan",
+              "docLabel": "Arsitektur (dinding+lantai+kusen+plafon+cat)",
+              "docAmount": 243468830,
+              "engineAmount": 229720656,
+              "diffRp": -13748174,
+              "signedPctError": -5.65,
+              "absPctError": 5.65
+            },
+            {
+              "packageKey": "mep_gabungan",
+              "docLabel": "MEP (sanitair+listrik_air)",
+              "docAmount": 26059847,
+              "engineAmount": 38172918,
+              "diffRp": 12113071,
+              "signedPctError": 46.48,
+              "absPctError": 46.48
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3364014,
+              "engineAmount": 9098923,
+              "diffRp": 5734909,
+              "signedPctError": 170.48,
+              "absPctError": 170.48
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 2365343,
+              "engineAmount": 26479100,
+              "diffRp": 24113757,
+              "signedPctError": 1019.46,
+              "absPctError": 1019.46
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 105770088,
+              "engineAmount": 103954915,
+              "diffRp": -1815173,
+              "signedPctError": -1.72,
+              "absPctError": 1.72
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 30042760,
+              "engineAmount": 28543107,
+              "diffRp": -1499653,
+              "signedPctError": -4.99,
+              "absPctError": 4.99
+            }
+          ],
+          "packageMape": 208.13,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 6055000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 6169097
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-03a-itka-tipe28-lombok",
+          "split": "kalibrasi",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Lombok Barat",
+          "provinsi": "Nusa Tenggara Barat",
+          "tahunHarga": 2026,
+          "luasBangunanM2": 28,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 106240000,
+          "docAktualTotal": 76480000,
+          "engineSubtotal": 194020755,
+          "engineTotal": 194020755,
+          "engineRap": 194020755,
+          "p10": 154694426,
+          "p90": 234193951,
+          "p10p90WidthPct": 40.97,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 8
+          },
+          "rabAbsPctError": 82.62,
+          "rabSignedPctError": 82.62,
+          "rabWithin10": false,
+          "aktualAbsPctError": 153.69,
+          "packageComparisons": [
+            {
+              "packageKey": "lantai_plafon_gabungan",
+              "docLabel": "Lantai + Plafon",
+              "docAmount": 7627100,
+              "engineAmount": 16076259,
+              "diffRp": 8449159,
+              "signedPctError": 110.78,
+              "absPctError": 110.78
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 465953,
+              "engineAmount": 5418241,
+              "diffRp": 4952288,
+              "signedPctError": 1062.83,
+              "absPctError": 1062.83
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 1757111,
+              "engineAmount": 15618640,
+              "diffRp": 13861529,
+              "signedPctError": 788.88,
+              "absPctError": 788.88
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 18108546,
+              "engineAmount": 22179338,
+              "diffRp": 4070792,
+              "signedPctError": 22.48,
+              "absPctError": 22.48
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 41365653,
+              "engineAmount": 49455355,
+              "diffRp": 8089702,
+              "signedPctError": 19.56,
+              "absPctError": 19.56
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 11003293,
+              "engineAmount": 11876055,
+              "diffRp": 872762,
+              "signedPctError": 7.93,
+              "absPctError": 7.93
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 11942738,
+              "engineAmount": 22792517,
+              "diffRp": 10849779,
+              "signedPctError": 90.85,
+              "absPctError": 90.85
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 6190773,
+              "engineAmount": 7922858,
+              "diffRp": 1732085,
+              "signedPctError": 27.98,
+              "absPctError": 27.98
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 2745449,
+              "engineAmount": 16819934,
+              "diffRp": 14074485,
+              "signedPctError": 512.65,
+              "absPctError": 512.65
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 5024170,
+              "engineAmount": 11832835,
+              "diffRp": 6808665,
+              "signedPctError": 135.52,
+              "absPctError": 135.52
+            }
+          ],
+          "packageMape": 277.95,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2391643
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-03b-itka-tipe45-lombok",
+          "split": "uji",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Lombok Barat",
+          "provinsi": "Nusa Tenggara Barat",
+          "tahunHarga": 2026,
+          "luasBangunanM2": 45,
+          "lantai": 1,
+          "finishing": "menengah",
+          "docRabTotal": 204430000,
+          "docAktualTotal": 171840000,
+          "engineSubtotal": 258148278,
+          "engineTotal": 258148278,
+          "engineRap": 258148278,
+          "p10": 207400544,
+          "p90": 309139932,
+          "p10p90WidthPct": 39.41,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 6
+          },
+          "rabAbsPctError": 26.28,
+          "rabSignedPctError": 26.28,
+          "rabWithin10": false,
+          "aktualAbsPctError": 50.23,
+          "packageComparisons": [
+            {
+              "packageKey": "lantai_plafon_gabungan",
+              "docLabel": "Lantai + Plafon",
+              "docAmount": 23038405,
+              "engineAmount": 24883095,
+              "diffRp": 1844690,
+              "signedPctError": 8.01,
+              "absPctError": 8.01
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 983936,
+              "engineAmount": 7045695,
+              "diffRp": 6061759,
+              "signedPctError": 616.07,
+              "absPctError": 616.07
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 4328572,
+              "engineAmount": 22704754,
+              "diffRp": 18376182,
+              "signedPctError": 424.53,
+              "absPctError": 424.53
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 42598304,
+              "engineAmount": 31308605,
+              "diffRp": -11289699,
+              "signedPctError": -26.5,
+              "absPctError": 26.5
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 62220431,
+              "engineAmount": 71261847,
+              "diffRp": 9041416,
+              "signedPctError": 14.53,
+              "absPctError": 14.53
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 30940350,
+              "engineAmount": 11876055,
+              "diffRp": -19064295,
+              "signedPctError": -61.62,
+              "absPctError": 61.62
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 12383069,
+              "engineAmount": 31490175,
+              "diffRp": 19107106,
+              "signedPctError": 154.3,
+              "absPctError": 154.3
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 9062629,
+              "engineAmount": 11833218,
+              "diffRp": 2770589,
+              "signedPctError": 30.57,
+              "absPctError": 30.57
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 11415275,
+              "engineAmount": 16819934,
+              "diffRp": 5404660,
+              "signedPctError": 47.35,
+              "absPctError": 47.35
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 7457000,
+              "engineAmount": 12218450,
+              "diffRp": 4761450,
+              "signedPctError": 63.85,
+              "absPctError": 63.85
+            }
+          ],
+          "packageMape": 144.73,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3820000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 4280370
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-04-umt-bogor-2lt",
+          "split": "kalibrasi",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Bogor",
+          "provinsi": "Jawa Barat",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 67,
+          "lantai": 2,
+          "finishing": "menengah",
+          "docRabTotal": 684714694,
+          "docAktualTotal": 474724502,
+          "engineSubtotal": 376569049,
+          "engineTotal": 376569049,
+          "engineRap": 376569049,
+          "p10": 301485672,
+          "p90": 455009510,
+          "p10p90WidthPct": 40.77,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 4
+          },
+          "rabAbsPctError": 45,
+          "rabSignedPctError": -45,
+          "rabWithin10": false,
+          "aktualAbsPctError": 20.68,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_gabungan",
+              "docLabel": "Arsitektur (dinding+lantai+kusen+plafon+cat)",
+              "docAmount": 316861720,
+              "engineAmount": 183457727,
+              "diffRp": -133403993,
+              "signedPctError": -42.1,
+              "absPctError": 42.1
+            },
+            {
+              "packageKey": "mep_gabungan",
+              "docLabel": "MEP (sanitair+listrik_air)",
+              "docAmount": 38432097,
+              "engineAmount": 37401688,
+              "diffRp": -1030409,
+              "signedPctError": -2.68,
+              "absPctError": 2.68
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 23552822,
+              "engineAmount": 6602751,
+              "diffRp": -16950071,
+              "signedPctError": -71.97,
+              "absPctError": 71.97
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 20851613,
+              "engineAmount": 19460965,
+              "diffRp": -1390648,
+              "signedPctError": -6.67,
+              "absPctError": 6.67
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 202536330,
+              "engineAmount": 87132466,
+              "diffRp": -115403864,
+              "signedPctError": -56.98,
+              "absPctError": 56.98
+            }
+          ],
+          "packageMape": 36.08,
+          "unmatchedDocPackages": [
+            {
+              "paket": "eksternal",
+              "jumlah": 60719695
+            },
+            {
+              "paket": "lain_lain",
+              "jumlah": 21760400
+            }
+          ],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 5156000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 3017493
+            },
+            {
+              "paket": "atap",
+              "subtotal": 25733879
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-06a-polmed-tipe30-tunggal-medan",
+          "split": "kalibrasi",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Medan",
+          "provinsi": "Sumatera Utara",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 30,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 67507369,
+          "docAktualTotal": 57846150,
+          "engineSubtotal": 208001321,
+          "engineTotal": 208001321,
+          "engineRap": 208001321,
+          "p10": 165905332,
+          "p90": 250984323,
+          "p10p90WidthPct": 40.9,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 8
+          },
+          "rabAbsPctError": 208.12,
+          "rabSignedPctError": 208.12,
+          "rabWithin10": false,
+          "aktualAbsPctError": 259.58,
+          "packageComparisons": [
+            {
+              "packageKey": "atap_plafon_gabungan",
+              "docLabel": "Atap + Plafon",
+              "docAmount": 15507327,
+              "engineAmount": 33322734,
+              "diffRp": 17815407,
+              "signedPctError": 114.88,
+              "absPctError": 114.88
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 416027,
+              "engineAmount": 5975514,
+              "diffRp": 5559487,
+              "signedPctError": 1336.33,
+              "absPctError": 1336.33
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 1213754,
+              "engineAmount": 16820728,
+              "diffRp": 15606974,
+              "signedPctError": 1285.84,
+              "absPctError": 1285.84
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 27039640,
+              "engineAmount": 53322841,
+              "diffRp": 26283201,
+              "signedPctError": 97.2,
+              "absPctError": 97.2
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 2880995,
+              "engineAmount": 9179714,
+              "diffRp": 6298719,
+              "signedPctError": 218.63,
+              "absPctError": 218.63
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 7638607,
+              "engineAmount": 12465594,
+              "diffRp": 4826987,
+              "signedPctError": 63.19,
+              "absPctError": 63.19
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 7330494,
+              "engineAmount": 8559686,
+              "diffRp": 1229192,
+              "signedPctError": 16.77,
+              "absPctError": 16.77
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 2536005,
+              "engineAmount": 17627615,
+              "diffRp": 15091610,
+              "signedPctError": 595.09,
+              "absPctError": 595.09
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 1751061,
+              "engineAmount": 12407817,
+              "diffRp": 10656756,
+              "signedPctError": 608.59,
+              "absPctError": 608.59
+            }
+          ],
+          "packageMape": 481.84,
+          "unmatchedDocPackages": [
+            {
+              "paket": "lain_lain",
+              "jumlah": 1193460
+            }
+          ],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3164750
+            },
+            {
+              "paket": "struktur",
+              "subtotal": 23548355
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2575650
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 9030323
+            }
+          ]
+        },
+        {
+          "id": "rab-06b-polmed-tipe30-kopel-medan",
+          "split": "uji",
+          "jenisDokumen": "komparasi_rab_vs_aktual",
+          "lokasi": "Medan",
+          "provinsi": "Sumatera Utara",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 30,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 63058358,
+          "docAktualTotal": 53382054,
+          "engineSubtotal": 208001321,
+          "engineTotal": 208001321,
+          "engineRap": 208001321,
+          "p10": 165905332,
+          "p90": 250984323,
+          "p10p90WidthPct": 40.9,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 8
+          },
+          "rabAbsPctError": 229.86,
+          "rabSignedPctError": 229.86,
+          "rabWithin10": false,
+          "aktualAbsPctError": 289.65,
+          "packageComparisons": [
+            {
+              "packageKey": "atap_plafon_gabungan",
+              "docLabel": "Atap + Plafon",
+              "docAmount": 15507327,
+              "engineAmount": 33322734,
+              "diffRp": 17815407,
+              "signedPctError": 114.88,
+              "absPctError": 114.88
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 375778,
+              "engineAmount": 5975514,
+              "diffRp": 5599736,
+              "signedPctError": 1490.17,
+              "absPctError": 1490.17
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 1124803,
+              "engineAmount": 16820728,
+              "diffRp": 15695925,
+              "signedPctError": 1395.44,
+              "absPctError": 1395.44
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 23850784,
+              "engineAmount": 53322841,
+              "diffRp": 29472057,
+              "signedPctError": 123.57,
+              "absPctError": 123.57
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 2880995,
+              "engineAmount": 9179714,
+              "diffRp": 6298719,
+              "signedPctError": 218.63,
+              "absPctError": 218.63
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 7638607,
+              "engineAmount": 12465594,
+              "diffRp": 4826987,
+              "signedPctError": 63.19,
+              "absPctError": 63.19
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 6404581,
+              "engineAmount": 8559686,
+              "diffRp": 2155105,
+              "signedPctError": 33.65,
+              "absPctError": 33.65
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 2536005,
+              "engineAmount": 17627615,
+              "diffRp": 15091610,
+              "signedPctError": 595.09,
+              "absPctError": 595.09
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 1751061,
+              "engineAmount": 12407817,
+              "diffRp": 10656756,
+              "signedPctError": 608.59,
+              "absPctError": 608.59
+            }
+          ],
+          "packageMape": 515.91,
+          "unmatchedDocPackages": [
+            {
+              "paket": "lain_lain",
+              "jumlah": 988418
+            }
+          ],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3164750
+            },
+            {
+              "paket": "struktur",
+              "subtotal": 23548355
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2575650
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 9030323
+            }
+          ]
+        },
+        {
+          "id": "rab-07-poliban-36-banjarmasin",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Banjarmasin",
+          "provinsi": "Kalimantan Selatan",
+          "tahunHarga": 2022,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 131620366,
+          "docAktualTotal": null,
+          "engineSubtotal": 216392375,
+          "engineTotal": 237728513,
+          "engineRap": 216392375,
+          "p10": 189798419,
+          "p90": 287075376,
+          "p10p90WidthPct": 40.92,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 80.62,
+          "rabSignedPctError": 80.62,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 4915662,
+              "engineAmount": 5913477,
+              "diffRp": 997815,
+              "signedPctError": 20.3,
+              "absPctError": 20.3
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 18146831,
+              "engineAmount": 17755377,
+              "diffRp": -391454,
+              "signedPctError": -2.16,
+              "absPctError": 2.16
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 34183233,
+              "engineAmount": 24696042,
+              "diffRp": -9487191,
+              "signedPctError": -27.75,
+              "absPctError": 27.75
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 10848163,
+              "engineAmount": 56947817,
+              "diffRp": 46099654,
+              "signedPctError": 424.95,
+              "absPctError": 424.95
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 5898750,
+              "engineAmount": 10288985,
+              "diffRp": 4390235,
+              "signedPctError": 74.43,
+              "absPctError": 74.43
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 10113619,
+              "engineAmount": 11876055,
+              "diffRp": 1762436,
+              "signedPctError": 17.43,
+              "absPctError": 17.43
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 22384220,
+              "engineAmount": 27031427,
+              "diffRp": 4647207,
+              "signedPctError": 20.76,
+              "absPctError": 20.76
+            },
+            {
+              "packageKey": "plafon",
+              "docLabel": "plafon",
+              "docAmount": 2336917,
+              "engineAmount": 9679360,
+              "diffRp": 7342443,
+              "signedPctError": 314.19,
+              "absPctError": 314.19
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 838359,
+              "engineAmount": 9209418,
+              "diffRp": 8371059,
+              "signedPctError": 998.51,
+              "absPctError": 998.51
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 6910731,
+              "engineAmount": 16819934,
+              "diffRp": 9909203,
+              "signedPctError": 143.39,
+              "absPctError": 143.39
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 3078394,
+              "engineAmount": 11832835,
+              "diffRp": 8754441,
+              "signedPctError": 284.38,
+              "absPctError": 284.38
+            }
+          ],
+          "packageMape": 211.66,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-08-poliban-45-banjarmasin",
+          "split": "uji",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Banjarmasin",
+          "provinsi": "Kalimantan Selatan",
+          "tahunHarga": 2020,
+          "luasBangunanM2": 45,
+          "lantai": 1,
+          "finishing": "menengah",
+          "docRabTotal": 158276526,
+          "docAktualTotal": null,
+          "engineSubtotal": 263075541,
+          "engineTotal": 263075541,
+          "engineRap": 263075541,
+          "p10": 211572228,
+          "p90": 315027656,
+          "p10p90WidthPct": 39.33,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 6
+          },
+          "rabAbsPctError": 66.21,
+          "rabSignedPctError": 66.21,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "dinding_lantai_gabungan",
+              "docLabel": "Pasangan (dinding+lantai+plafon)",
+              "docAmount": 48118236,
+              "engineAmount": 96144942,
+              "diffRp": 48026706,
+              "signedPctError": 99.81,
+              "absPctError": 99.81
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3348415,
+              "engineAmount": 7045695,
+              "diffRp": 3697280,
+              "signedPctError": 110.42,
+              "absPctError": 110.42
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 9717293,
+              "engineAmount": 27632017,
+              "diffRp": 17914724,
+              "signedPctError": 184.36,
+              "absPctError": 184.36
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 58644202,
+              "engineAmount": 31308605,
+              "diffRp": -27335597,
+              "signedPctError": -46.61,
+              "absPctError": 46.61
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 6409730,
+              "engineAmount": 11876055,
+              "diffRp": 5466325,
+              "signedPctError": 85.28,
+              "absPctError": 85.28
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 20419227,
+              "engineAmount": 31490175,
+              "diffRp": 11070948,
+              "signedPctError": 54.22,
+              "absPctError": 54.22
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 4167862,
+              "engineAmount": 11833218,
+              "diffRp": 7665356,
+              "signedPctError": 183.92,
+              "absPctError": 183.92
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 5918530,
+              "engineAmount": 16819934,
+              "diffRp": 10901404,
+              "signedPctError": 184.19,
+              "absPctError": 184.19
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 1533030,
+              "engineAmount": 12218450,
+              "diffRp": 10685420,
+              "signedPctError": 697.01,
+              "absPctError": 697.01
+            }
+          ],
+          "packageMape": 182.87,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3820000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 4280370
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-09a-poltekbang-36-pagaralam-batamerah",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Pagar Alam",
+          "provinsi": "Sumatera Selatan",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 223359226,
+          "docAktualTotal": null,
+          "engineSubtotal": 216798291,
+          "engineTotal": 240646103,
+          "engineRap": 216798291,
+          "p10": 192156907,
+          "p90": 290536997,
+          "p10p90WidthPct": 40.88,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 7.74,
+          "rabSignedPctError": 7.74,
+          "rabWithin10": true,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "struktur_dan_dinding",
+              "docLabel": "Batu/Beton + Plesteran",
+              "docAmount": 105273346,
+              "engineAmount": 81643859,
+              "diffRp": -23629487,
+              "signedPctError": -22.45,
+              "absPctError": 22.45
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3499133,
+              "engineAmount": 6319393,
+              "diffRp": 2820260,
+              "signedPctError": 80.6,
+              "absPctError": 80.6
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 7362727,
+              "engineAmount": 17755377,
+              "diffRp": 10392650,
+              "signedPctError": 141.15,
+              "absPctError": 141.15
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 9246399,
+              "engineAmount": 10288985,
+              "diffRp": 1042586,
+              "signedPctError": 11.28,
+              "absPctError": 11.28
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 37473504,
+              "engineAmount": 11876055,
+              "diffRp": -25597449,
+              "signedPctError": -68.31,
+              "absPctError": 68.31
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 14888143,
+              "engineAmount": 27031427,
+              "diffRp": 12143284,
+              "signedPctError": 81.56,
+              "absPctError": 81.56
+            },
+            {
+              "packageKey": "plafon",
+              "docLabel": "plafon",
+              "docAmount": 9520094,
+              "engineAmount": 9679360,
+              "diffRp": 159266,
+              "signedPctError": 1.67,
+              "absPctError": 1.67
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 13961180,
+              "engineAmount": 9209418,
+              "diffRp": -4751762,
+              "signedPctError": -34.04,
+              "absPctError": 34.04
+            }
+          ],
+          "packageMape": 55.13,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "sanitair",
+              "subtotal": 16819934
+            },
+            {
+              "paket": "listrik_air",
+              "subtotal": 11832835
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-09b-poltekbang-36-pagaralam-bataring",
+          "split": "uji",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Pagar Alam",
+          "provinsi": "Sumatera Selatan",
+          "tahunHarga": 2024,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 214963281,
+          "docAktualTotal": null,
+          "engineSubtotal": 216798291,
+          "engineTotal": 240646103,
+          "engineRap": 216798291,
+          "p10": 192156907,
+          "p90": 290536997,
+          "p10p90WidthPct": 40.88,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 11.95,
+          "rabSignedPctError": 11.95,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "struktur_dan_dinding",
+              "docLabel": "Batu/Beton + Plesteran",
+              "docAmount": 97709431,
+              "engineAmount": 81643859,
+              "diffRp": -16065572,
+              "signedPctError": -16.44,
+              "absPctError": 16.44
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3499133,
+              "engineAmount": 6319393,
+              "diffRp": 2820260,
+              "signedPctError": 80.6,
+              "absPctError": 80.6
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 7362727,
+              "engineAmount": 17755377,
+              "diffRp": 10392650,
+              "signedPctError": 141.15,
+              "absPctError": 141.15
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 9246399,
+              "engineAmount": 10288985,
+              "diffRp": 1042586,
+              "signedPctError": 11.28,
+              "absPctError": 11.28
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 37473504,
+              "engineAmount": 11876055,
+              "diffRp": -25597449,
+              "signedPctError": -68.31,
+              "absPctError": 68.31
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 14888143,
+              "engineAmount": 27031427,
+              "diffRp": 12143284,
+              "signedPctError": 81.56,
+              "absPctError": 81.56
+            },
+            {
+              "packageKey": "plafon",
+              "docLabel": "plafon",
+              "docAmount": 9520094,
+              "engineAmount": 9679360,
+              "diffRp": 159266,
+              "signedPctError": 1.67,
+              "absPctError": 1.67
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 13961180,
+              "engineAmount": 9209418,
+              "diffRp": -4751762,
+              "signedPctError": -34.04,
+              "absPctError": 34.04
+            }
+          ],
+          "packageMape": 54.38,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "sanitair",
+              "subtotal": 16819934
+            },
+            {
+              "paket": "listrik_air",
+              "subtotal": 11832835
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-17-uir-36-pekanbaru",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_kontraktor",
+          "lokasi": "Pekanbaru",
+          "provinsi": "Riau",
+          "tahunHarga": 2017,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 108066655,
+          "docAktualTotal": null,
+          "engineSubtotal": 216914267,
+          "engineTotal": 216914267,
+          "engineRap": 216914267,
+          "p10": 173193873,
+          "p90": 261863653,
+          "p10p90WidthPct": 40.88,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 100.72,
+          "rabSignedPctError": 100.72,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_dengan_atap",
+              "docLabel": "Arsitektur + Atap",
+              "docAmount": 72071198,
+              "engineAmount": 125033062,
+              "diffRp": 52961864,
+              "signedPctError": 73.49,
+              "absPctError": 73.49
+            },
+            {
+              "packageKey": "tanah_struktur_gabungan",
+              "docLabel": "Tanah/Pondasi + Struktur",
+              "docAmount": 26225537,
+              "engineAmount": 42451419,
+              "diffRp": 16225882,
+              "signedPctError": 61.87,
+              "absPctError": 61.87
+            },
+            {
+              "packageKey": "mep_gabungan",
+              "docLabel": "MEP (sanitair+listrik_air)",
+              "docAmount": 3124920,
+              "engineAmount": 28652769,
+              "diffRp": 25527849,
+              "signedPctError": 816.91,
+              "absPctError": 816.91
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 4645000,
+              "engineAmount": 6435369,
+              "diffRp": 1790369,
+              "signedPctError": 38.54,
+              "absPctError": 38.54
+            },
+            {
+              "packageKey": "eksterior",
+              "docLabel": "eksterior",
+              "docAmount": 2000000,
+              "engineAmount": 2704568,
+              "diffRp": 704568,
+              "signedPctError": 35.23,
+              "absPctError": 35.23
+            }
+          ],
+          "packageMape": 205.21,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-18a-poltekbang-36-samarinda-batamerah",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Samarinda",
+          "provinsi": "Kalimantan Timur",
+          "tahunHarga": 2025,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 234145073,
+          "docAktualTotal": null,
+          "engineSubtotal": 216392375,
+          "engineTotal": 240195536,
+          "engineRap": 216392375,
+          "p10": 191847888,
+          "p90": 290076196,
+          "p10p90WidthPct": 40.9,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 2.58,
+          "rabSignedPctError": 2.58,
+          "rabWithin10": true,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_tanpa_cat",
+              "docLabel": "Arsitektur tanpa Cat (dinding+lantai+kusen+plafon+atap)",
+              "docAmount": 67347394,
+              "engineAmount": 115823644,
+              "diffRp": 48476250,
+              "signedPctError": 71.98,
+              "absPctError": 71.98
+            },
+            {
+              "packageKey": "tanah_struktur_gabungan",
+              "docLabel": "Tanah/Pondasi + Struktur",
+              "docAmount": 38581688,
+              "engineAmount": 42451419,
+              "diffRp": 3869731,
+              "signedPctError": 10.03,
+              "absPctError": 10.03
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 42255369,
+              "engineAmount": 5913477,
+              "diffRp": -36341892,
+              "signedPctError": -86.01,
+              "absPctError": 86.01
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 41934617,
+              "engineAmount": 9209418,
+              "diffRp": -32725199,
+              "signedPctError": -78.04,
+              "absPctError": 78.04
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 16569759,
+              "engineAmount": 16819934,
+              "diffRp": 250175,
+              "signedPctError": 1.51,
+              "absPctError": 1.51
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 4252680,
+              "engineAmount": 11832835,
+              "diffRp": 7580155,
+              "signedPctError": 178.24,
+              "absPctError": 178.24
+            }
+          ],
+          "packageMape": 70.97,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-18b-poltekbang-36-samarinda-batako",
+          "split": "uji",
+          "jenisDokumen": "rab_ahsp",
+          "lokasi": "Samarinda",
+          "provinsi": "Kalimantan Timur",
+          "tahunHarga": 2025,
+          "luasBangunanM2": 36,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 219861449,
+          "docAktualTotal": null,
+          "engineSubtotal": 216392375,
+          "engineTotal": 240195536,
+          "engineRap": 216392375,
+          "p10": 191847888,
+          "p90": 290076196,
+          "p10p90WidthPct": 40.9,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 7
+          },
+          "rabAbsPctError": 9.25,
+          "rabSignedPctError": 9.25,
+          "rabWithin10": true,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_tanpa_cat",
+              "docLabel": "Arsitektur tanpa Cat (dinding+lantai+kusen+plafon+atap)",
+              "docAmount": 54479265,
+              "engineAmount": 115823644,
+              "diffRp": 61344379,
+              "signedPctError": 112.6,
+              "absPctError": 112.6
+            },
+            {
+              "packageKey": "tanah_struktur_gabungan",
+              "docLabel": "Tanah/Pondasi + Struktur",
+              "docAmount": 38581688,
+              "engineAmount": 42451419,
+              "diffRp": 3869731,
+              "signedPctError": 10.03,
+              "absPctError": 10.03
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 42255369,
+              "engineAmount": 5913477,
+              "diffRp": -36341892,
+              "signedPctError": -86.01,
+              "absPctError": 86.01
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 41934617,
+              "engineAmount": 9209418,
+              "diffRp": -32725199,
+              "signedPctError": -78.04,
+              "absPctError": 78.04
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 16569759,
+              "engineAmount": 16819934,
+              "diffRp": 250175,
+              "signedPctError": 1.51,
+              "absPctError": 1.51
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 4252680,
+              "engineAmount": 11832835,
+              "diffRp": 7580155,
+              "signedPctError": 178.24,
+              "absPctError": 178.24
+            }
+          ],
+          "packageMape": 77.74,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 3031000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 2704568
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-19-unsrat-60-greenhill-minut",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_kontraktor",
+          "lokasi": "Minahasa Utara",
+          "provinsi": "Sulawesi Utara",
+          "tahunHarga": 2014,
+          "luasBangunanM2": 60,
+          "lantai": 1,
+          "finishing": "standar",
+          "docRabTotal": 182190442,
+          "docAktualTotal": 197919261,
+          "engineSubtotal": 311344198,
+          "engineTotal": 311344198,
+          "engineRap": 311344198,
+          "p10": 250485409,
+          "p90": 372906951,
+          "p10p90WidthPct": 39.32,
+          "inP10P90": false,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 5
+          },
+          "rabAbsPctError": 70.89,
+          "rabSignedPctError": 70.89,
+          "rabWithin10": false,
+          "aktualAbsPctError": 57.31,
+          "packageComparisons": [
+            {
+              "packageKey": "tanah_struktur_gabungan",
+              "docLabel": "Tanah/Pondasi + Struktur",
+              "docAmount": 49904286,
+              "engineAmount": 66892847,
+              "diffRp": 16988561,
+              "signedPctError": 34.04,
+              "absPctError": 34.04
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 3333260,
+              "engineAmount": 8361497,
+              "diffRp": 5028237,
+              "signedPctError": 150.85,
+              "absPctError": 150.85
+            },
+            {
+              "packageKey": "dinding",
+              "docLabel": "dinding",
+              "docAmount": 49094020,
+              "engineAmount": 89421678,
+              "diffRp": 40327658,
+              "signedPctError": 82.14,
+              "absPctError": 82.14
+            },
+            {
+              "packageKey": "lantai",
+              "docLabel": "lantai",
+              "docAmount": 10233110,
+              "engineAmount": 17244414,
+              "diffRp": 7011304,
+              "signedPctError": 68.52,
+              "absPctError": 68.52
+            },
+            {
+              "packageKey": "kusen",
+              "docLabel": "kusen",
+              "docAmount": 18829336,
+              "engineAmount": 11876055,
+              "diffRp": -6953281,
+              "signedPctError": -36.93,
+              "absPctError": 36.93
+            },
+            {
+              "packageKey": "atap",
+              "docLabel": "atap",
+              "docAmount": 10840240,
+              "engineAmount": 39311121,
+              "diffRp": 28470881,
+              "signedPctError": 262.64,
+              "absPctError": 262.64
+            },
+            {
+              "packageKey": "plafon",
+              "docLabel": "plafon",
+              "docAmount": 5743118,
+              "engineAmount": 14653419,
+              "diffRp": 8910301,
+              "signedPctError": 155.15,
+              "absPctError": 155.15
+            },
+            {
+              "packageKey": "cat",
+              "docLabel": "cat",
+              "docAmount": 16540876,
+              "engineAmount": 15271922,
+              "diffRp": -1268954,
+              "signedPctError": -7.67,
+              "absPctError": 7.67
+            },
+            {
+              "packageKey": "sanitair",
+              "docLabel": "sanitair",
+              "docAmount": 7884680,
+              "engineAmount": 16819934,
+              "diffRp": 8935254,
+              "signedPctError": 113.32,
+              "absPctError": 113.32
+            },
+            {
+              "packageKey": "listrik_air",
+              "docLabel": "listrik_air",
+              "docAmount": 5522500,
+              "engineAmount": 12989680,
+              "diffRp": 7467180,
+              "signedPctError": 135.21,
+              "absPctError": 135.21
+            },
+            {
+              "packageKey": "eksterior",
+              "docLabel": "eksterior",
+              "docAmount": 4265016,
+              "engineAmount": 4969551,
+              "diffRp": 704535,
+              "signedPctError": 16.52,
+              "absPctError": 16.52
+            }
+          ],
+          "packageMape": 96.64,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 4926000
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        },
+        {
+          "id": "rab-20-unsrat-70-purikelapagading-minut",
+          "split": "kalibrasi",
+          "jenisDokumen": "rab_kontraktor",
+          "lokasi": "Minahasa Utara",
+          "provinsi": "Sulawesi Utara",
+          "tahunHarga": 2025,
+          "luasBangunanM2": 70,
+          "lantai": 2,
+          "finishing": "menengah",
+          "docRabTotal": 462593289,
+          "docAktualTotal": null,
+          "engineSubtotal": 429224898,
+          "engineTotal": 523480982,
+          "engineRap": 429224898,
+          "p10": 416744126,
+          "p90": 631862118,
+          "p10p90WidthPct": 41.09,
+          "inP10P90": true,
+          "engineIndikator": {
+            "koefisien": 0,
+            "hargaDasar": 0,
+            "volume": 4
+          },
+          "rabAbsPctError": 13.16,
+          "rabSignedPctError": 13.16,
+          "rabWithin10": false,
+          "aktualAbsPctError": null,
+          "packageComparisons": [
+            {
+              "packageKey": "arsitektur_dengan_atap",
+              "docLabel": "Arsitektur + Atap",
+              "docAmount": 246628715,
+              "engineAmount": 241413785,
+              "diffRp": -5214930,
+              "signedPctError": -2.11,
+              "absPctError": 2.11
+            },
+            {
+              "packageKey": "mep_gabungan",
+              "docLabel": "MEP (sanitair+listrik_air)",
+              "docAmount": 37839360,
+              "engineAmount": 37787303,
+              "diffRp": -52057,
+              "signedPctError": -0.14,
+              "absPctError": 0.14
+            },
+            {
+              "packageKey": "persiapan",
+              "docLabel": "persiapan",
+              "docAmount": 2468056,
+              "engineAmount": 7445982,
+              "diffRp": 4977926,
+              "signedPctError": 201.69,
+              "absPctError": 201.69
+            },
+            {
+              "packageKey": "tanah_pondasi",
+              "docLabel": "tanah_pondasi",
+              "docAmount": 2211123,
+              "engineAmount": 24788702,
+              "diffRp": 22577579,
+              "signedPctError": 1021.09,
+              "absPctError": 1021.09
+            },
+            {
+              "packageKey": "struktur",
+              "docLabel": "struktur",
+              "docAmount": 93161249,
+              "engineAmount": 97741412,
+              "diffRp": 4580163,
+              "signedPctError": 4.92,
+              "absPctError": 4.92
+            }
+          ],
+          "packageMape": 245.99,
+          "unmatchedDocPackages": [],
+          "extraEnginePackages": [
+            {
+              "paket": "smkk",
+              "subtotal": 5429000
+            },
+            {
+              "paket": "eksterior",
+              "subtotal": 6012634
+            },
+            {
+              "paket": "kitchen",
+              "subtotal": 8606080
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "uji": {
+          "n": 6,
+          "medianAbsPctError": 19.14,
+          "meanAbsPctError": 59.26,
+          "pctWithin10": 16.67,
+          "meanPackageMape": 197.29,
+          "medianP10P90WidthPct": 40.89,
+          "pctInP10P90": 50
+        },
+        "kalibrasi": {
+          "n": 9,
+          "medianAbsPctError": 70.89,
+          "meanAbsPctError": 67.94,
+          "pctWithin10": 22.22,
+          "meanPackageMape": 186.83,
+          "medianP10P90WidthPct": 40.9,
+          "pctInP10P90": 33.33
+        },
+        "gabungan": {
+          "n": 15,
+          "medianAbsPctError": 45,
+          "meanAbsPctError": 64.47,
+          "pctWithin10": 20,
+          "meanPackageMape": 191.02,
+          "medianP10P90WidthPct": 40.9,
+          "pctInP10P90": 40
+        },
+        "byJenisDokumen": {
+          "rab_ahsp": {
+            "n": 6,
+            "medianAbsPctError": 10.6,
+            "meanAbsPctError": 29.73,
+            "pctWithin10": 50,
+            "meanPackageMape": 108.79,
+            "medianP10P90WidthPct": 40.89,
+            "pctInP10P90": 66.67
+          },
+          "komparasi_rab_vs_aktual": {
+            "n": 6,
+            "medianAbsPctError": 63.81,
+            "meanAbsPctError": 100.65,
+            "pctWithin10": 0,
+            "meanPackageMape": 277.44,
+            "medianP10P90WidthPct": 40.9,
+            "pctInP10P90": 16.67
+          },
+          "rab_kontraktor": {
+            "n": 3,
+            "medianAbsPctError": 70.89,
+            "meanAbsPctError": 61.59,
+            "pctWithin10": 0,
+            "meanPackageMape": 182.61,
+            "medianP10P90WidthPct": 40.88,
+            "pctInP10P90": 33.33
+          }
+        }
+      },
+      "scoreHeadlineUji": {
+        "skorRubrik": 38.8,
+        "s1MedianTotal": 43.44,
+        "s2Within10Pct": 16.67,
+        "s3PackageMape": 0,
+        "skorBacktest": 20.04,
+        "skorGabungan": 27.54
+      },
+      "scoreGabungan": {
+        "skorRubrik": 38.8,
+        "s1MedianTotal": 0,
+        "s2Within10Pct": 20,
+        "s3PackageMape": 0,
+        "skorBacktest": 6.67,
+        "skorGabungan": 19.52
+      }
+    }
+  }
+}

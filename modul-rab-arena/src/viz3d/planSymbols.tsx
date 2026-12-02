@@ -300,6 +300,7 @@ export function PlanSymbolsLayer({
 
           {/* Bukaan pintu, pintu geser, jendela, & bouvenlight */}
           {levelOpenings.map((op) => {
+            if (!op.wallSegment) return null;
             const { x1, y1, x2, y2 } = op.wallSegment;
             const ax = tx(x1);
             const ay = ty(y1);
@@ -314,7 +315,8 @@ export function PlanSymbolsLayer({
             const my = (y1 + y2) / 2;
             const n1 = { x: -uy, y: ux };
             const n2 = { x: uy, y: -ux };
-            const r0 = roomMap.get(op.roomIds[0]);
+            const primaryRoomId = op.roomIds?.[0] ?? op.roomId ?? "";
+            const r0 = roomMap.get(primaryRoomId);
             const inward =
               r0 && pointInPolygon({ x: mx + n1.x * 0.25, y: my + n1.y * 0.25 }, r0.polygon)
                 ? n1

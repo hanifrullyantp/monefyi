@@ -1,0 +1,31 @@
+{
+  "id": "rab-06a-polmed-tipe30-tunggal-medan",
+  "status": "aktif",
+  "judul": "Rumah Tunggal Tipe 30/75 Perumahan Martubung III Medan",
+  "sumber": "Ginting, Ginting, & Surbakti (2024), Konferensi Nasional Social & Engineering Polmed",
+  "url": "https://ojs.polmed.ac.id/index.php/KONSEP2021/article/download/1855/1083/6605",
+  "filePdf": "../rab-06-polmed-30-75-medan/source.pdf",
+  "sha256": "637efb202e0f5ee79f3d0fd30c82733afd7aa75ff3a02268514f0ec1a33362ca",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Medan",
+  "provinsi": "Sumatera Utara",
+  "tahunHarga": 2024,
+  "luasBangunanM2": 30,
+  "luasTanahM2": 75,
+  "lantai": 1,
+  "kamarTidur": 2,
+  "kamarMandi": 1,
+  "finishingSetara": "standar",
+  "atap": "pelana",
+  "carport": false,
+  "jenisDokumen": "komparasi_rab_vs_aktual",
+  "termasukPpn": false,
+  "split": "kalibrasi",
+  "kelengkapan": {
+    "adaGambar": false,
+    "adaBoqDetail": false,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "catatan": "Tabel 3 (hlm. 1131): Biaya langsung 1 unit rumah tunggal tipe 30/75 (tanpa indirect cost/keuntungan/PPN)."
+}

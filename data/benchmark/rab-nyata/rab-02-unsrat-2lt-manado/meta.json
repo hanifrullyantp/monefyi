@@ -1,0 +1,10 @@
+{
+  "id": "rab-02-unsrat-2lt-manado",
+  "status": "dikecualikan",
+  "judul": "Rumah Kost 2 Lantai Kleak Manado (Rp 1.750.374.000)",
+  "url": "https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/44158/40300/99420",
+  "filePdf": "source.pdf",
+  "sha256": "1ce70e3e0adba99e95d0209a859f42356caa574bab0c0ee9d6fa408d8cfee9cf",
+  "tanggalAmbil": "2026-12-01",
+  "alasanPengecualian": "Fungsi rumah kost 24 kamar dengan luas keramik lantai ~442 m² melebihi batas modul rumah tinggal (CONFIG.maxArea = 300 m²)."
+}

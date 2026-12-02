@@ -1,0 +1,10 @@
+{
+  "id": "rab-05-unmas-tabanan",
+  "status": "dikecualikan",
+  "judul": "Rumah Dinas Khusus Pejabat Utama Polres Tabanan (374 m²)",
+  "url": "https://e-journal.unmas.ac.id/index.php/jikt/article/download/13979/10880",
+  "filePdf": "source.pdf",
+  "sha256": "b90358f85a66bcfccc9462a814a0f54293442be516384b715b05b93c67b3f9fa",
+  "tanggalAmbil": "2026-12-01",
+  "alasanPengecualian": "Luas bangunan 374 m² melebihi CONFIG.maxArea (300 m²), serta studi difokuskan pada pembesian kolom & balok."
+}

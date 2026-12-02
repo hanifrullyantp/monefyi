@@ -13,5 +13,5 @@ export function resolvePaymentProvider(
   if (PROVIDERS.includes(fromEnv as PlannerPaymentProvider)) {
     return fromEnv as PlannerPaymentProvider;
   }
-  return "lynk";
+  return "mayar";
 }

@@ -1,0 +1,32 @@
+{
+  "id": "rab-18a-poltekbang-36-samarinda-batamerah",
+  "status": "aktif",
+  "judul": "Rumah Dinas Type 36 (Bata Merah) Bandara APT Pranoto Samarinda",
+  "sumber": "Saputra, Suryono, & Triyono (2025), Prosiding SNITP Poltekbang Surabaya",
+  "url": "https://ejournal.poltekbangsby.ac.id/index.php/SNITP/article/download/2506/2304/7285",
+  "filePdf": "../rab-18-poltekbang-36-samarinda/source.pdf",
+  "sha256": "e7cb3bedfebd564f8db3679a9ed21c2296b3299fd59d1e36dc31b53c453da3b7",
+  "tanggalAmbil": "2026-12-01",
+  "lokasi": "Samarinda",
+  "provinsi": "Kalimantan Timur",
+  "tahunHarga": 2025,
+  "luasBangunanM2": 36,
+  "luasTanahM2": 72,
+  "lantai": 1,
+  "kamarTidur": 2,
+  "kamarMandi": 1,
+  "finishingSetara": "standar",
+  "atap": "pelana",
+  "carport": false,
+  "jenisDokumen": "rab_ahsp",
+  "termasukPpn": true,
+  "ppnPersen": 11,
+  "split": "kalibrasi",
+  "kelengkapan": {
+    "adaGambar": true,
+    "adaBoqDetail": true,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "catatan": "Hlm. 7–8 (Olahan Penulis, 2025): 36 volume item pekerjaan & rekap 6 paket bata merah Real cost(A) Rp 210.941.507,08 + PPN 11% Rp 23.203.565,78 = Rp 234.145.072,86 (dibulatkan Rp 234.150.000). Catatan sumber: header prosiding mencantumkan tahun 2023 namun tabel & jadwal penelitian bertahun 2025; hlm. 5 menyebut data sekunder daftar harga upah/material tahun 2024 (tabel bertanda Olahan Penulis, 2025)."
+}

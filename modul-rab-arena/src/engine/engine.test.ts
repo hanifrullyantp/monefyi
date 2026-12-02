@@ -195,8 +195,18 @@ describe("Kelengkapan & keyakinan dari data", () => {
     expect(computeRab({ model: m, settings, catalog: SEED_CATALOG }).verifiedPercent).toBe(0);
     const cat = cloneCatalog();
     const today = new Date().toISOString().slice(0, 10);
-    cat.komponen.forEach((k) => { k.sumber = "Survei toko 2026"; k.tanggalBerlaku = today; });
-    cat.analisis.forEach((a) => { a.keyakinan = "terverifikasi"; });
+    cat.komponen.forEach((k) => {
+      k.sumber = "Survei toko 2026";
+      k.sumberJenis = "riset_resmi";
+      k.lokasi = m.location;
+      k.tanggalBerlaku = today;
+    });
+    cat.analisis.forEach((a) => {
+      a.keyakinan = "terverifikasi";
+      a.verifikasiMetode = "per_analisis";
+      a.jenisAnalisis = "se47";
+      a.sumber = { regulasi: "SE 47/SE/Dk/2026", tahun: 2026, halaman: "42" };
+    });
     const r = computeRab({ model: m, settings, catalog: cat });
     expect(r.verifiedPercent).toBe(100);
     expect(r.items.filter((i) => !i.isStructure).every((i) => i.keyakinan === "Akurat")).toBe(true);

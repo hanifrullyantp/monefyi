@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T09:32:00+07:00",
-  "updatedBy": "Orkestrator Denah/3D & Studio 3D (Pre-Release Gate)",
+  "updatedAt": "2026-12-02T08:11:00+07:00",
+  "updatedBy": "RAB Engine Akurasi — Fase F & G (E-01, E-02, Kalibrasi & Backtest Akhir)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -190,9 +190,9 @@
       "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif -25% s.d. +40%, menunggu harga IKK BPS & AHSP SE 47 Fase B–G)",
       "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
     ],
-    "totalDone": 18,
-    "totalRemaining": 19,
-    "criticalBlockers": 7
+    "totalDone": 22,
+    "totalRemaining": 17,
+    "criticalBlockers": 5
   },
   "modules": [
     {
@@ -420,6 +420,7 @@
       "docPath": "docs/readiness/modules/03-engine-rab-ahsp.md",
       "relatedDocs": [
         "docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md",
+        "docs/audit/SE47-STRUKTUR-KOMERSIAL.md",
         "docs/audit/RAB-AUDIT-2026-12-01.md",
         "docs/prompts/ORCH-RAB-ENGINE-AKURASI.md"
       ],
@@ -432,6 +433,11 @@
         {
           "path": "docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md",
           "title": "Audit Akurasi Otak Logika RAB (Skor 39/100 -> Target 80–95)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/SE47-STRUKTUR-KOMERSIAL.md",
+          "title": "Rujukan Struktur Komersial & O&P SE 47/SE/Dk/2026",
           "category": "audit"
         },
         {
@@ -462,8 +468,8 @@
       "score": 52,
       "targetScore": 88,
       "status": "INDIKATIF_BETA",
-      "capReason": "Dibatasi maks. 52/100 karena masih ada 4 blocker KRITIS terbuka.",
-      "honestSummary": "Mesin deterministik (pembulatan rupiah, RAP, margin, Monte Carlo P10–P90, Kurva-S, label jujur Fase A) stabil dan lulus 95/95 tes. Namun berdasarkan Audit Akurasi RAB (skor awal 39/100) serta temuan A-01..D-03, akurasi harga & volume NYATA masih belum layak untuk penawaran mengikat sampai Fase B–G (riset harga daerah/IKK BPS, pemetaan SE 47, takeoff struktur, & backtest korpus) selesai dan ter-merge.",
+      "capReason": "Dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka.",
+      "honestSummary": "Mesin deterministik, katalog SE 47 v2.1 (168 komponen, 131 analisis dengan 0 se47_diubah, 64 workItems), takeoff struktur per elemen + bekisting SE 47 + SMKK 9 komponen tanpa O&P, struktur komersial SE 47 tanpa hitung ganda (DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis), kalibrasi per paket/pengguna/daerah, infrastruktur riset harga draft (166 entri 2026-Q4), dan alat ukur backtest 15 RAB nyata sudah aktif. Split uji Fase F+G mencatat median 19,14% (subset rab_ahsp 10,6%, P10-P90 50%, Skor 27,54, BELUM T1); akurasi T1/T2/T3 masih dibatasi 03-R1 (0 harga terbit, BPS IKK & IHPB belum) dan 03-R4 (0 kasus >90 m2 & belum ada realisasi terkalibrasi).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -474,6 +480,26 @@
           "id": "03-D2",
           "title": "Kalkulator RAP/Overhead/Margin/PPN, P10–P90 Monte Carlo, Optimizer & Bridge 3D",
           "evidence": "pricing.ts, optimizer.ts, rab.ts, houseSceneContract.ts sinkron deterministik dengan Studio 3D"
+        },
+        {
+          "id": "03-D3",
+          "title": "Fase B+C Infrastruktur Riset Harga (draft) & Alat Ukur Backtest 15 RAB Nyata",
+          "evidence": "priceResolver.ts, PriceBook.tsx (CSV import), validasi-benchmark.ts (15 kasus: 9 kalibrasi / 6 uji LULUS), dan backtest.ts (uji median 11,97%, skor gabungan 39,94)"
+        },
+        {
+          "id": "03-D4",
+          "title": "Fase D Re-ekstraksi Lampiran VI SE 47, Master Komponen Granular, & Katalog v2 (A-03, B-01..B-04)",
+          "evidence": "parse.mjs/validate.mjs (needsReview 2.094 -> 84, diterima 2.490); katalog SE-47-2026-v2 (159 komponen, 123 analisis, 0 se47_diubah, 38 workItems); se47Accuracy.test.ts (8/8); backtest Fase D uji median 11,79% (skor gabungan 40,09)"
+        },
+        {
+          "id": "03-D5",
+          "title": "Fase E Takeoff Struktur Per Elemen, Bekisting SE 47, Bukaan Denah, Item Wajib & SMKK (C-01..D-03)",
+          "evidence": "structuralTakeoff.ts, smkk.ts (exemptDirectCost), derived.ts (Opening[] & luas_plafon), katalog SE-47-2026-v2.1 (64 workItems); phaseE.test.ts (5/5) & apps/web (14/14 + build) lulus; backtest struktur 2 lt -1,7%..+4,9%, non-struktur vol 16,81%, gabungan 39,45%"
+        },
+        {
+          "id": "03-D6",
+          "title": "Fase F & G Struktur Komersial SE 47, Kalibrasi Per Paket/Daerah/Pengguna & Backtest Akhir (E-01, E-02)",
+          "evidence": "SE47-STRUKTUR-KOMERSIAL.md, DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis, calibration.ts perPaket/perPengguna/sampleCounts, Actuals.tsx; modul-rab-arena 17/17 (215/215) & apps/web 3/3 (14/14 + build 3654 modules); backtest Fase F+G uji median 19,14%, P10-P90 50%, rab_ahsp 10,6%, Skor 27,54, BELUM T1"
         }
       ],
       "remainingItems": [
@@ -481,49 +507,59 @@
           "id": "03-R1",
           "severity": "KRITIS",
           "title": "A-01 & A-02: Riset Harga Nasional (HSD Daerah) & Integrasi IKK BPS Resmi",
-          "impact": "Komponen default masih asumsi nasional & regionIndex masih angka contoh sehingga total RAB dapat meleset jauh antarkota",
-          "nextAction": "Selesaikan Fase B di ORCH-RAB-ENGINE-AKURASI.md: integrasikan IKK BPS resmi + terbitkan HSD daerah terverifikasi"
-        },
-        {
-          "id": "03-R2",
-          "severity": "KRITIS",
-          "title": "B-01..B-04: Bersihkan 18 Analisis Komposit & Pemetaan Salah (Beton=Pemadatan, Cat=Tembok Lama)",
-          "impact": "Koefisien beton, cat dinding, bata ringan, atap, dan keramik tidak sesuai analisis SE 47/2026 semestinya",
-          "nextAction": "Jalankan Fase D: review baris needsReview Lampiran VI & petakan ulang seluruh 36 workItems ke AHSP resmi murni"
-        },
-        {
-          "id": "03-R3",
-          "severity": "KRITIS",
-          "title": "C-01..D-03: Model Takeoff Struktur Per Elemen + Bekisting + SMKK + Item Wajib Lengkap",
-          "impact": "Beton/tulangan memakai rumus heuristik global; bekisting, tangga 2 lantai, plin, lantai kerja, air/listrik kerja, & SMKK SE 47 belum masuk BOQ",
-          "nextAction": "Jalankan Fase E & F: bangun model takeoff sloof/kolom/balok/plat, tambah bekisting & SMKK, serta hilangkan tumpuk biaya overhead (1,39x)"
+          "impact": "Komponen default masih asumsi nasional & regionIndex masih angka contoh sehingga total RAB dapat meleset jauh antarkota (0/166 entri terbit, BPS IKK/IHPB BELUM)",
+          "nextAction": "Selesaikan Fase B lanjutan: unduh BPS IKK & IHPB, terapkan migrasi SQL live, dan terbitkan referensi SSH daerah"
         },
         {
           "id": "03-R4",
           "severity": "KRITIS",
-          "title": "Fase C & G: Kumpulkan Korpus >=15 RAB Nyata & Jalankan Backtest + Kalibrasi Aktual",
-          "impact": "Belum tercapai median error <=10% terhadap proyek rumah nyata untuk tingkat T1/T2",
-          "nextAction": "Jalankan backtest pasca Fase D–F hingga skor kepercayaan terukur >= 80"
+          "title": "Fase C & G: Kumpulkan Korpus >=15 RAB Nyata (>90 m2) & Kalibrasi Realisasi Proyek",
+          "impact": "Backtest Fase F+G mencapai uji median 19,14% (Skor 27,54, BELUM T1), korpus masih 0 kasus >90 m2, dan belum ada realisasi proyek terkalibrasi per daerah/pengguna untuk T1/T2/T3",
+          "nextAction": "Tambahkan proyek nyata >90 m2 & data realisasi proyek per daerah/pengguna lalu jalankan ulang backtest & kalibrasi"
         },
         {
           "id": "03-R5",
           "severity": "SEDANG",
           "title": "Gerbang rilis penuh & merge feat/rab-denah-arsitek-3d (Denah 100% Layak, Editor Inline, 3D Terpadu, E-02, & E2E 3d.froyek.com) ke main",
-          "impact": "Rekonsiliasi main 53e75762 & uji E2E 2-arah lulus; tinggal gerbang rilis penuh & merge final ke main",
+          "impact": "Direkonsiliasi dengan origin/main bbd2d9aa; menunggu gerbang rilis penuh & merge final ke main",
           "nextAction": "Selesaikan gerbang release-phase-5 dan merge feat/rab-denah-arsitek-3d ke main"
         }
       ],
       "agentHistory": [
         {
-          "date": "2026-12-01",
-          "agent": "Audit Akurasi RAB + Fase A Executor",
-          "summary": "Audit awal memberi skor 39/100; Fase A menutup manipulasi label Akurat (F-01, F-02). Skor dibatasi 52 sampai Fase B–G menutup temuan harga, AHSP, & takeoff struktur.",
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Rekonsiliasi)",
+          "summary": "Merekonsiliasi origin/main (bbd2d9aa / Fase A–G) dengan feat/rab-denah-arsitek-3d (E-02 luas_carport/luas_teras, unifikasi Opening[], Studio 3D). Skor tetap 52 hingga blocker akurasi 03-R1 & 03-R4 selesai.",
           "scoreAfter": 52
         },
         {
           "date": "2026-12-02",
-          "agent": "Orkestrator Denah/3D & Studio 3D (Pre-Release)",
-          "summary": "Menutup E-02, merekonsiliasi origin/main 53e75762 ke feat/rab-denah-arsitek-3d, & meluluskan E2E 2-arah lintas origin check-studio-bridge-e2e.mjs. Skor tetap 52 hingga blocker akurasi 03-R1..03-R4 selesai.",
+          "agent": "RAB Engine Akurasi — Fase F & G",
+          "summary": "Menutup E-01 & E-02 (DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis sesuai SE47-STRUKTUR-KOMERSIAL.md), menambah kalibrasi perPaket/perPengguna + P10-P90 backtest, dan memverifikasi modul-rab-arena (17/17, 215/215) serta apps/web (3/3, 14/14 + vite build). Backtest 2026-12-02-faseFG: uji median turun 31,14% -> 19,14%, rab_ahsp 10,6%, P10-P90 50%, Skor 27,54 (BELUM T1). Skor tetap 52/100 (2 blocker KRITIS).",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase E",
+          "summary": "Menutup C-01..C-04 & D-01..D-03: takeoff struktur per elemen, bekisting SE 47, bukaan Opening[], plafon ruang berplafon, item wajib (katalog SE-47-2026-v2.1, 64 workItems), dan SMKK 9 komponen A–I tanpa O&P. phaseE.test.ts 5/5 & apps/web 14/14 + build lulus; struktur 2 lt -1,7%..+4,9%, non-struktur vol 16,81%, uji median 31,14% (paparan E-01 1,39x). Skor tetap 52/100.",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase D",
+          "summary": "Menutup A-03 & B-01..B-04 (03-R2): parse/validate Lampiran VI menekan needsReview 2.094 -> 84; katalog SE-47-2026-v2 (159 komponen, 123 analisis dengan 0 se47_diubah, 38 workItems); se47Accuracy.test.ts 8/8 lulus; backtest Fase D uji 40,09 (median 11,79%), gabungan 48,74%. Skor tetap 52/100 (3 blocker KRITIS).",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase B+C",
+          "summary": "Infrastruktur riset harga (priceResolver, PriceBook CSV, 128 draf 2026-Q4), korpus 15 RAB nyata, dan backtest 3 uji (uji 39,94). Skor tetap 52/100.",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-01",
+          "agent": "Audit Akurasi RAB + Fase A Executor",
+          "summary": "Audit awal memberi skor 39/100; Fase A menutup manipulasi label Akurat (F-01, F-02). Skor dibatasi 52 sampai Fase B–G menutup temuan harga, AHSP, & takeoff struktur.",
           "scoreAfter": 52
         }
       ]

@@ -1,0 +1,33 @@
+{
+  "totalRabAhsp": 108066655,
+  "subtotalLangsungAhsp": 108066655,
+  "rekapPaket": [
+    {
+      "paketAsli": "I PEKERJAAN PERSIAPAN",
+      "paketEngine": "persiapan",
+      "jumlahRab": 4645000
+    },
+    {
+      "paketAsli": "II PEKERJAAN STRUKTUR",
+      "paketEngine": "tanah_struktur_gabungan",
+      "jumlahRab": 26225537
+    },
+    {
+      "paketAsli": "III PEKERJAAN ARSITEKTUR",
+      "paketEngine": "arsitektur_dengan_atap",
+      "jumlahRab": 72071198
+    },
+    {
+      "paketAsli": "IV PEKERJAAN MEKANIKAL DAN ELEKTRIKAL",
+      "paketEngine": "mep_gabungan",
+      "jumlahRab": 3124920
+    },
+    {
+      "paketAsli": "V PEKERJAAN LUAR BANGUNAN",
+      "paketEngine": "eksterior",
+      "jumlahRab": 2000000
+    }
+  ],
+  "jumlahRekapRab": 108066655,
+  "selisihAritmetikaRab": 0
+}

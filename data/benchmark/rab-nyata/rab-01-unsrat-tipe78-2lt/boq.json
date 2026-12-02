@@ -1,0 +1,61 @@
+{
+  "totalRabAhsp": 497395000,
+  "subtotalLangsungAhsp": 411070883,
+  "totalAktualKontraktor": 407724000,
+  "subtotalLangsungAktual": 336962431,
+  "profitPersen": 10,
+  "ppnPersen": 11,
+  "rekapPaket": [
+    {
+      "paketAsli": "I Pekerjaan Persiapan",
+      "paketEngine": "persiapan",
+      "jumlahRab": 3364014,
+      "jumlahAktual": 1100000
+    },
+    {
+      "paketAsli": "II Pekerjaan Tanah",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 2365343,
+      "jumlahAktual": 1836701
+    },
+    {
+      "paketAsli": "III Pekerjaan Struktur Lantai 1",
+      "paketEngine": "struktur",
+      "jumlahRab": 92573926,
+      "jumlahAktual": 86916039
+    },
+    {
+      "paketAsli": "IV Pekerjaan Struktur Lantai 2",
+      "paketEngine": "struktur",
+      "jumlahRab": 13196162,
+      "jumlahAktual": 9616661
+    },
+    {
+      "paketAsli": "V Pekerjaan Arsitektur Lantai 1",
+      "paketEngine": "arsitektur_gabungan",
+      "jumlahRab": 121087634,
+      "jumlahAktual": 94865165
+    },
+    {
+      "paketAsli": "VI Pekerjaan Arsitektur Lantai 2",
+      "paketEngine": "arsitektur_gabungan",
+      "jumlahRab": 122381196,
+      "jumlahAktual": 106733484
+    },
+    {
+      "paketAsli": "VII Pekerjaan Atap",
+      "paketEngine": "atap",
+      "jumlahRab": 30042760,
+      "jumlahAktual": 16723263
+    },
+    {
+      "paketAsli": "VIII Pekerjaan Mekanikal Elektrikal",
+      "paketEngine": "mep_gabungan",
+      "jumlahRab": 26059847,
+      "jumlahAktual": 19171120
+    }
+  ],
+  "jumlahRekapRab": 411070882,
+  "jumlahRekapAktual": 336962433,
+  "selisihAritmetikaRab": -1
+}

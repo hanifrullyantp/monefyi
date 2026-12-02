@@ -1,0 +1,5838 @@
+{
+  "generatedAt": "2026-12-01T00:00:00.000Z",
+  "caseCount": 216,
+  "cases": [
+    {
+      "id": "a36-f1-standar-yogyakarta-belum",
+      "area": 36,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 256942675,
+      "p10": 205251662,
+      "p90": 310508885,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-standar-yogyakarta-terverifikasi",
+      "area": 36,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 256942675,
+      "p10": 206210708,
+      "p90": 310633351,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-standar-jakarta-belum",
+      "area": 36,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 299450886,
+      "p10": 239922785,
+      "p90": 361361876,
+      "directCost": 215406877,
+      "perM2": 8387980,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-standar-jakarta-terverifikasi",
+      "area": 36,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 299450886,
+      "p10": 240859124,
+      "p90": 361198529,
+      "directCost": 215406877,
+      "perM2": 8387980,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-standar-kupang-belum",
+      "area": 36,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 256942675,
+      "p10": 205251662,
+      "p90": 310508885,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-standar-kupang-terverifikasi",
+      "area": 36,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 256942675,
+      "p10": 206210708,
+      "p90": 310633351,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-menengah-yogyakarta-belum",
+      "area": 36,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 256942675,
+      "p10": 205251662,
+      "p90": 310508885,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-menengah-yogyakarta-terverifikasi",
+      "area": 36,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 256942675,
+      "p10": 206210708,
+      "p90": 310633351,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-menengah-jakarta-belum",
+      "area": 36,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 299450886,
+      "p10": 239922785,
+      "p90": 361361876,
+      "directCost": 215406877,
+      "perM2": 8387980,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-menengah-jakarta-terverifikasi",
+      "area": 36,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 299450886,
+      "p10": 240859124,
+      "p90": 361198529,
+      "directCost": 215406877,
+      "perM2": 8387980,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-menengah-kupang-belum",
+      "area": 36,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 256942675,
+      "p10": 205251662,
+      "p90": 310508885,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-menengah-kupang-terverifikasi",
+      "area": 36,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 256942675,
+      "p10": 206210708,
+      "p90": 310633351,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-premium-yogyakarta-belum",
+      "area": 36,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 256942675,
+      "p10": 205251662,
+      "p90": 310508885,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-premium-yogyakarta-terverifikasi",
+      "area": 36,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 256942675,
+      "p10": 206210708,
+      "p90": 310633351,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-premium-jakarta-belum",
+      "area": 36,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 299450886,
+      "p10": 239922785,
+      "p90": 361361876,
+      "directCost": 215406877,
+      "perM2": 8387980,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-premium-jakarta-terverifikasi",
+      "area": 36,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 299450886,
+      "p10": 240859124,
+      "p90": 361198529,
+      "directCost": 215406877,
+      "perM2": 8387980,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-premium-kupang-belum",
+      "area": 36,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 256942675,
+      "p10": 205251662,
+      "p90": 310508885,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f1-premium-kupang-terverifikasi",
+      "area": 36,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 256942675,
+      "p10": 206210708,
+      "p90": 310633351,
+      "directCost": 184829038,
+      "perM2": 7197274,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-standar-yogyakarta-belum",
+      "area": 36,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 276974972,
+      "p10": 220980569,
+      "p90": 334982770,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-standar-yogyakarta-terverifikasi",
+      "area": 36,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 276974972,
+      "p10": 221345606,
+      "p90": 335057125,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-standar-jakarta-belum",
+      "area": 36,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 323607399,
+      "p10": 257900656,
+      "p90": 390897223,
+      "directCost": 232783613,
+      "perM2": 8989094,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-standar-jakarta-terverifikasi",
+      "area": 36,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 323607399,
+      "p10": 259273427,
+      "p90": 390853989,
+      "directCost": 232783613,
+      "perM2": 8989094,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-standar-kupang-belum",
+      "area": 36,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 276974972,
+      "p10": 220980569,
+      "p90": 334982770,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-standar-kupang-terverifikasi",
+      "area": 36,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 276974972,
+      "p10": 221345606,
+      "p90": 335057125,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-menengah-yogyakarta-belum",
+      "area": 36,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 276974972,
+      "p10": 220980569,
+      "p90": 334982770,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-menengah-yogyakarta-terverifikasi",
+      "area": 36,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 276974972,
+      "p10": 221345606,
+      "p90": 335057125,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-menengah-jakarta-belum",
+      "area": 36,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 323607399,
+      "p10": 257900656,
+      "p90": 390897223,
+      "directCost": 232783613,
+      "perM2": 8989094,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-menengah-jakarta-terverifikasi",
+      "area": 36,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 323607399,
+      "p10": 259273427,
+      "p90": 390853989,
+      "directCost": 232783613,
+      "perM2": 8989094,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-menengah-kupang-belum",
+      "area": 36,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 276974972,
+      "p10": 220980569,
+      "p90": 334982770,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-menengah-kupang-terverifikasi",
+      "area": 36,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 276974972,
+      "p10": 221345606,
+      "p90": 335057125,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-premium-yogyakarta-belum",
+      "area": 36,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 276974972,
+      "p10": 220980569,
+      "p90": 334982770,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-premium-yogyakarta-terverifikasi",
+      "area": 36,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 276974972,
+      "p10": 221345606,
+      "p90": 335057125,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-premium-jakarta-belum",
+      "area": 36,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 323607399,
+      "p10": 257900656,
+      "p90": 390897223,
+      "directCost": 232783613,
+      "perM2": 8989094,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-premium-jakarta-terverifikasi",
+      "area": 36,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 323607399,
+      "p10": 259273427,
+      "p90": 390853989,
+      "directCost": 232783613,
+      "perM2": 8989094,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-premium-kupang-belum",
+      "area": 36,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 276974972,
+      "p10": 220980569,
+      "p90": 334982770,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a36-f2-premium-kupang-terverifikasi",
+      "area": 36,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 276974972,
+      "p10": 221345606,
+      "p90": 335057125,
+      "directCost": 199239063,
+      "perM2": 7693749,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 4
+      }
+    },
+    {
+      "id": "a45-f1-standar-yogyakarta-belum",
+      "area": 45,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 305448336,
+      "p10": 244007291,
+      "p90": 369554835,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-standar-yogyakarta-terverifikasi",
+      "area": 45,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 305448336,
+      "p10": 245572070,
+      "p90": 368589634,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-standar-jakarta-belum",
+      "area": 45,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 356645885,
+      "p10": 285476296,
+      "p90": 429912592,
+      "directCost": 256549505,
+      "perM2": 7925464,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-standar-jakarta-terverifikasi",
+      "area": 45,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 356645885,
+      "p10": 286305975,
+      "p90": 429330557,
+      "directCost": 256549505,
+      "perM2": 7925464,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-standar-kupang-belum",
+      "area": 45,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 305448336,
+      "p10": 244007291,
+      "p90": 369554835,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-standar-kupang-terverifikasi",
+      "area": 45,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 305448336,
+      "p10": 245572070,
+      "p90": 368589634,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-menengah-yogyakarta-belum",
+      "area": 45,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 305448336,
+      "p10": 244007291,
+      "p90": 369554835,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-menengah-yogyakarta-terverifikasi",
+      "area": 45,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 305448336,
+      "p10": 245572070,
+      "p90": 368589634,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-menengah-jakarta-belum",
+      "area": 45,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 356645885,
+      "p10": 285476296,
+      "p90": 429912592,
+      "directCost": 256549505,
+      "perM2": 7925464,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-menengah-jakarta-terverifikasi",
+      "area": 45,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 356645885,
+      "p10": 286305975,
+      "p90": 429330557,
+      "directCost": 256549505,
+      "perM2": 7925464,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-menengah-kupang-belum",
+      "area": 45,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 305448336,
+      "p10": 244007291,
+      "p90": 369554835,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-menengah-kupang-terverifikasi",
+      "area": 45,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 305448336,
+      "p10": 245572070,
+      "p90": 368589634,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-premium-yogyakarta-belum",
+      "area": 45,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 305448336,
+      "p10": 244007291,
+      "p90": 369554835,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-premium-yogyakarta-terverifikasi",
+      "area": 45,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 305448336,
+      "p10": 245572070,
+      "p90": 368589634,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-premium-jakarta-belum",
+      "area": 45,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 356645885,
+      "p10": 285476296,
+      "p90": 429912592,
+      "directCost": 256549505,
+      "perM2": 7925464,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-premium-jakarta-terverifikasi",
+      "area": 45,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 356645885,
+      "p10": 286305975,
+      "p90": 429330557,
+      "directCost": 256549505,
+      "perM2": 7925464,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-premium-kupang-belum",
+      "area": 45,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 305448336,
+      "p10": 244007291,
+      "p90": 369554835,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f1-premium-kupang-terverifikasi",
+      "area": 45,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 305448336,
+      "p10": 245572070,
+      "p90": 368589634,
+      "directCost": 219721080,
+      "perM2": 6787741,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-standar-yogyakarta-belum",
+      "area": 45,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 316702688,
+      "p10": 252593023,
+      "p90": 382507299,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-standar-yogyakarta-terverifikasi",
+      "area": 45,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 316702688,
+      "p10": 253503653,
+      "p90": 382118267,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-standar-jakarta-belum",
+      "area": 45,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 370249164,
+      "p10": 295160587,
+      "p90": 447319213,
+      "directCost": 266334881,
+      "perM2": 8209516,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-standar-jakarta-terverifikasi",
+      "area": 45,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 370249164,
+      "p10": 296926822,
+      "p90": 446110047,
+      "directCost": 266334881,
+      "perM2": 8209516,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-standar-kupang-belum",
+      "area": 45,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 316702688,
+      "p10": 252593023,
+      "p90": 382507299,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-standar-kupang-terverifikasi",
+      "area": 45,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 316702688,
+      "p10": 253503653,
+      "p90": 382118267,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-menengah-yogyakarta-belum",
+      "area": 45,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 316702688,
+      "p10": 252593023,
+      "p90": 382507299,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-menengah-yogyakarta-terverifikasi",
+      "area": 45,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 316702688,
+      "p10": 253503653,
+      "p90": 382118267,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-menengah-jakarta-belum",
+      "area": 45,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 370249164,
+      "p10": 295160587,
+      "p90": 447319213,
+      "directCost": 266334881,
+      "perM2": 8209516,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-menengah-jakarta-terverifikasi",
+      "area": 45,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 370249164,
+      "p10": 296926822,
+      "p90": 446110047,
+      "directCost": 266334881,
+      "perM2": 8209516,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-menengah-kupang-belum",
+      "area": 45,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 316702688,
+      "p10": 252593023,
+      "p90": 382507299,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-menengah-kupang-terverifikasi",
+      "area": 45,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 316702688,
+      "p10": 253503653,
+      "p90": 382118267,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-premium-yogyakarta-belum",
+      "area": 45,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 316702688,
+      "p10": 252593023,
+      "p90": 382507299,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-premium-yogyakarta-terverifikasi",
+      "area": 45,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 316702688,
+      "p10": 253503653,
+      "p90": 382118267,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-premium-jakarta-belum",
+      "area": 45,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 370249164,
+      "p10": 295160587,
+      "p90": 447319213,
+      "directCost": 266334881,
+      "perM2": 8209516,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-premium-jakarta-terverifikasi",
+      "area": 45,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 370249164,
+      "p10": 296926822,
+      "p90": 446110047,
+      "directCost": 266334881,
+      "perM2": 8209516,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-premium-kupang-belum",
+      "area": 45,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 316702688,
+      "p10": 252593023,
+      "p90": 382507299,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a45-f2-premium-kupang-terverifikasi",
+      "area": 45,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 316702688,
+      "p10": 253503653,
+      "p90": 382118267,
+      "directCost": 227816781,
+      "perM2": 7022233,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 3
+      }
+    },
+    {
+      "id": "a70-f1-standar-yogyakarta-belum",
+      "area": 70,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 428991804,
+      "p10": 342397917,
+      "p90": 517416130,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-standar-yogyakarta-terverifikasi",
+      "area": 70,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 428991804,
+      "p10": 345912421,
+      "p90": 517728005,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-standar-jakarta-belum",
+      "area": 70,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 501835836,
+      "p10": 401760577,
+      "p90": 604962029,
+      "directCost": 360990384,
+      "perM2": 7138490,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-standar-jakarta-terverifikasi",
+      "area": 70,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 501835836,
+      "p10": 403315594,
+      "p90": 605260062,
+      "directCost": 360990384,
+      "perM2": 7138490,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-standar-kupang-belum",
+      "area": 70,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 428991804,
+      "p10": 342397917,
+      "p90": 517416130,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-standar-kupang-terverifikasi",
+      "area": 70,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 428991804,
+      "p10": 345912421,
+      "p90": 517728005,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-menengah-yogyakarta-belum",
+      "area": 70,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 428991804,
+      "p10": 342397917,
+      "p90": 517416130,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-menengah-yogyakarta-terverifikasi",
+      "area": 70,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 428991804,
+      "p10": 345912421,
+      "p90": 517728005,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-menengah-jakarta-belum",
+      "area": 70,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 501835836,
+      "p10": 401760577,
+      "p90": 604962029,
+      "directCost": 360990384,
+      "perM2": 7138490,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-menengah-jakarta-terverifikasi",
+      "area": 70,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 501835836,
+      "p10": 403315594,
+      "p90": 605260062,
+      "directCost": 360990384,
+      "perM2": 7138490,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-menengah-kupang-belum",
+      "area": 70,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 428991804,
+      "p10": 342397917,
+      "p90": 517416130,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-menengah-kupang-terverifikasi",
+      "area": 70,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 428991804,
+      "p10": 345912421,
+      "p90": 517728005,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-premium-yogyakarta-belum",
+      "area": 70,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 428991804,
+      "p10": 342397917,
+      "p90": 517416130,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-premium-yogyakarta-terverifikasi",
+      "area": 70,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 428991804,
+      "p10": 345912421,
+      "p90": 517728005,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-premium-jakarta-belum",
+      "area": 70,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 501835836,
+      "p10": 401760577,
+      "p90": 604962029,
+      "directCost": 360990384,
+      "perM2": 7138490,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-premium-jakarta-terverifikasi",
+      "area": 70,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 501835836,
+      "p10": 403315594,
+      "p90": 605260062,
+      "directCost": 360990384,
+      "perM2": 7138490,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-premium-kupang-belum",
+      "area": 70,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 428991804,
+      "p10": 342397917,
+      "p90": 517416130,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f1-premium-kupang-terverifikasi",
+      "area": 70,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 428991804,
+      "p10": 345912421,
+      "p90": 517728005,
+      "directCost": 308590789,
+      "perM2": 6102302,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-standar-yogyakarta-belum",
+      "area": 70,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 457097229,
+      "p10": 365013992,
+      "p90": 551784625,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-standar-yogyakarta-terverifikasi",
+      "area": 70,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 457097229,
+      "p10": 366941194,
+      "p90": 550938608,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-standar-jakarta-belum",
+      "area": 70,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 535674679,
+      "p10": 428311707,
+      "p90": 645729081,
+      "directCost": 385332004,
+      "perM2": 7630693,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-standar-jakarta-terverifikasi",
+      "area": 70,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 535674679,
+      "p10": 430475885,
+      "p90": 645492955,
+      "directCost": 385332004,
+      "perM2": 7630693,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-standar-kupang-belum",
+      "area": 70,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 457097229,
+      "p10": 365013992,
+      "p90": 551784625,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-standar-kupang-terverifikasi",
+      "area": 70,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 457097229,
+      "p10": 366941194,
+      "p90": 550938608,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-menengah-yogyakarta-belum",
+      "area": 70,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 457097229,
+      "p10": 365013992,
+      "p90": 551784625,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-menengah-yogyakarta-terverifikasi",
+      "area": 70,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 457097229,
+      "p10": 366941194,
+      "p90": 550938608,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-menengah-jakarta-belum",
+      "area": 70,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 535674679,
+      "p10": 428311707,
+      "p90": 645729081,
+      "directCost": 385332004,
+      "perM2": 7630693,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-menengah-jakarta-terverifikasi",
+      "area": 70,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 535674679,
+      "p10": 430475885,
+      "p90": 645492955,
+      "directCost": 385332004,
+      "perM2": 7630693,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-menengah-kupang-belum",
+      "area": 70,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 457097229,
+      "p10": 365013992,
+      "p90": 551784625,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-menengah-kupang-terverifikasi",
+      "area": 70,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 457097229,
+      "p10": 366941194,
+      "p90": 550938608,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-premium-yogyakarta-belum",
+      "area": 70,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 457097229,
+      "p10": 365013992,
+      "p90": 551784625,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-premium-yogyakarta-terverifikasi",
+      "area": 70,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 457097229,
+      "p10": 366941194,
+      "p90": 550938608,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-premium-jakarta-belum",
+      "area": 70,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 535674679,
+      "p10": 428311707,
+      "p90": 645729081,
+      "directCost": 385332004,
+      "perM2": 7630693,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-premium-jakarta-terverifikasi",
+      "area": 70,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 535674679,
+      "p10": 430475885,
+      "p90": 645492955,
+      "directCost": 385332004,
+      "perM2": 7630693,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-premium-kupang-belum",
+      "area": 70,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 457097229,
+      "p10": 365013992,
+      "p90": 551784625,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a70-f2-premium-kupang-terverifikasi",
+      "area": 70,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 457097229,
+      "p10": 366941194,
+      "p90": 550938608,
+      "directCost": 328808132,
+      "perM2": 6511357,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-standar-yogyakarta-belum",
+      "area": 90,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 490508378,
+      "p10": 391754742,
+      "p90": 591771877,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-standar-yogyakarta-terverifikasi",
+      "area": 90,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 490508378,
+      "p10": 395593317,
+      "p90": 592038976,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-standar-jakarta-belum",
+      "area": 90,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 573882128,
+      "p10": 460480471,
+      "p90": 691377961,
+      "directCost": 412816134,
+      "perM2": 6355284,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-standar-jakarta-terverifikasi",
+      "area": 90,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 573882128,
+      "p10": 461637626,
+      "p90": 693018682,
+      "directCost": 412816134,
+      "perM2": 6355284,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-standar-kupang-belum",
+      "area": 90,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 490508378,
+      "p10": 391754742,
+      "p90": 591771877,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-standar-kupang-terverifikasi",
+      "area": 90,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 490508378,
+      "p10": 395593317,
+      "p90": 592038976,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-menengah-yogyakarta-belum",
+      "area": 90,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 490508378,
+      "p10": 391754742,
+      "p90": 591771877,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-menengah-yogyakarta-terverifikasi",
+      "area": 90,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 490508378,
+      "p10": 395593317,
+      "p90": 592038976,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-menengah-jakarta-belum",
+      "area": 90,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 573882128,
+      "p10": 460480471,
+      "p90": 691377961,
+      "directCost": 412816134,
+      "perM2": 6355284,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-menengah-jakarta-terverifikasi",
+      "area": 90,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 573882128,
+      "p10": 461637626,
+      "p90": 693018682,
+      "directCost": 412816134,
+      "perM2": 6355284,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-menengah-kupang-belum",
+      "area": 90,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 490508378,
+      "p10": 391754742,
+      "p90": 591771877,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-menengah-kupang-terverifikasi",
+      "area": 90,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 490508378,
+      "p10": 395593317,
+      "p90": 592038976,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-premium-yogyakarta-belum",
+      "area": 90,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 490508378,
+      "p10": 391754742,
+      "p90": 591771877,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-premium-yogyakarta-terverifikasi",
+      "area": 90,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 490508378,
+      "p10": 395593317,
+      "p90": 592038976,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-premium-jakarta-belum",
+      "area": 90,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 573882128,
+      "p10": 460480471,
+      "p90": 691377961,
+      "directCost": 412816134,
+      "perM2": 6355284,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-premium-jakarta-terverifikasi",
+      "area": 90,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 573882128,
+      "p10": 461637626,
+      "p90": 693018682,
+      "directCost": 412816134,
+      "perM2": 6355284,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-premium-kupang-belum",
+      "area": 90,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 490508378,
+      "p10": 391754742,
+      "p90": 591771877,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f1-premium-kupang-terverifikasi",
+      "area": 90,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 490508378,
+      "p10": 395593317,
+      "p90": 592038976,
+      "directCost": 352842094,
+      "perM2": 5431986,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-standar-yogyakarta-belum",
+      "area": 90,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 477196933,
+      "p10": 380630540,
+      "p90": 575136816,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-standar-yogyakarta-terverifikasi",
+      "area": 90,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 477196933,
+      "p10": 382541205,
+      "p90": 574727727,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-standar-jakarta-belum",
+      "area": 90,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 558880349,
+      "p10": 447039485,
+      "p90": 673442711,
+      "directCost": 402024760,
+      "perM2": 6209782,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-standar-jakarta-terverifikasi",
+      "area": 90,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 558880349,
+      "p10": 449012335,
+      "p90": 672929922,
+      "directCost": 402024760,
+      "perM2": 6209782,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-standar-kupang-belum",
+      "area": 90,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 477196933,
+      "p10": 380630540,
+      "p90": 575136816,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-standar-kupang-terverifikasi",
+      "area": 90,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 477196933,
+      "p10": 382541205,
+      "p90": 574727727,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-menengah-yogyakarta-belum",
+      "area": 90,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 477196933,
+      "p10": 380630540,
+      "p90": 575136816,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-menengah-yogyakarta-terverifikasi",
+      "area": 90,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 477196933,
+      "p10": 382541205,
+      "p90": 574727727,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-menengah-jakarta-belum",
+      "area": 90,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 558880349,
+      "p10": 447039485,
+      "p90": 673442711,
+      "directCost": 402024760,
+      "perM2": 6209782,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-menengah-jakarta-terverifikasi",
+      "area": 90,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 558880349,
+      "p10": 449012335,
+      "p90": 672929922,
+      "directCost": 402024760,
+      "perM2": 6209782,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-menengah-kupang-belum",
+      "area": 90,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 477196933,
+      "p10": 380630540,
+      "p90": 575136816,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-menengah-kupang-terverifikasi",
+      "area": 90,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 477196933,
+      "p10": 382541205,
+      "p90": 574727727,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-premium-yogyakarta-belum",
+      "area": 90,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 477196933,
+      "p10": 380630540,
+      "p90": 575136816,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-premium-yogyakarta-terverifikasi",
+      "area": 90,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 477196933,
+      "p10": 382541205,
+      "p90": 574727727,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-premium-jakarta-belum",
+      "area": 90,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 558880349,
+      "p10": 447039485,
+      "p90": 673442711,
+      "directCost": 402024760,
+      "perM2": 6209782,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-premium-jakarta-terverifikasi",
+      "area": 90,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 558880349,
+      "p10": 449012335,
+      "p90": 672929922,
+      "directCost": 402024760,
+      "perM2": 6209782,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-premium-kupang-belum",
+      "area": 90,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 477196933,
+      "p10": 380630540,
+      "p90": 575136816,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a90-f2-premium-kupang-terverifikasi",
+      "area": 90,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 477196933,
+      "p10": 382541205,
+      "p90": 574727727,
+      "directCost": 343266645,
+      "perM2": 5302188,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-standar-yogyakarta-belum",
+      "area": 120,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 572382122,
+      "p10": 457370502,
+      "p90": 690515630,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-standar-yogyakarta-terverifikasi",
+      "area": 120,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 572382122,
+      "p10": 461236652,
+      "p90": 689986365,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-standar-jakarta-belum",
+      "area": 120,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 669635545,
+      "p10": 536622328,
+      "p90": 807563508,
+      "directCost": 481695358,
+      "perM2": 5580296,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-standar-jakarta-terverifikasi",
+      "area": 120,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 669635545,
+      "p10": 539098096,
+      "p90": 807840358,
+      "directCost": 481695358,
+      "perM2": 5580296,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-standar-kupang-belum",
+      "area": 120,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 572382122,
+      "p10": 457370502,
+      "p90": 690515630,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-standar-kupang-terverifikasi",
+      "area": 120,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 572382122,
+      "p10": 461236652,
+      "p90": 689986365,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-menengah-yogyakarta-belum",
+      "area": 120,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 572382122,
+      "p10": 457370502,
+      "p90": 690515630,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-menengah-yogyakarta-terverifikasi",
+      "area": 120,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 572382122,
+      "p10": 461236652,
+      "p90": 689986365,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-menengah-jakarta-belum",
+      "area": 120,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 669635545,
+      "p10": 536622328,
+      "p90": 807563508,
+      "directCost": 481695358,
+      "perM2": 5580296,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-menengah-jakarta-terverifikasi",
+      "area": 120,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 669635545,
+      "p10": 539098096,
+      "p90": 807840358,
+      "directCost": 481695358,
+      "perM2": 5580296,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-menengah-kupang-belum",
+      "area": 120,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 572382122,
+      "p10": 457370502,
+      "p90": 690515630,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-menengah-kupang-terverifikasi",
+      "area": 120,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 572382122,
+      "p10": 461236652,
+      "p90": 689986365,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-premium-yogyakarta-belum",
+      "area": 120,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 572382122,
+      "p10": 457370502,
+      "p90": 690515630,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-premium-yogyakarta-terverifikasi",
+      "area": 120,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 572382122,
+      "p10": 461236652,
+      "p90": 689986365,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-premium-jakarta-belum",
+      "area": 120,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 669635545,
+      "p10": 536622328,
+      "p90": 807563508,
+      "directCost": 481695358,
+      "perM2": 5580296,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-premium-jakarta-terverifikasi",
+      "area": 120,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 669635545,
+      "p10": 539098096,
+      "p90": 807840358,
+      "directCost": 481695358,
+      "perM2": 5580296,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-premium-kupang-belum",
+      "area": 120,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 572382122,
+      "p10": 457370502,
+      "p90": 690515630,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f1-premium-kupang-terverifikasi",
+      "area": 120,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 572382122,
+      "p10": 461236652,
+      "p90": 689986365,
+      "directCost": 411737120,
+      "perM2": 4769851,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-standar-yogyakarta-belum",
+      "area": 120,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 572900930,
+      "p10": 457336516,
+      "p90": 690929564,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-standar-yogyakarta-terverifikasi",
+      "area": 120,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 572900930,
+      "p10": 460597541,
+      "p90": 690264157,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-standar-jakarta-belum",
+      "area": 120,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 671097810,
+      "p10": 536893169,
+      "p90": 808675373,
+      "directCost": 482747223,
+      "perM2": 5564658,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-standar-jakarta-terverifikasi",
+      "area": 120,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 671097810,
+      "p10": 539647895,
+      "p90": 808433447,
+      "directCost": 482747223,
+      "perM2": 5564658,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-standar-kupang-belum",
+      "area": 120,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 572900930,
+      "p10": 457336516,
+      "p90": 690929564,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-standar-kupang-terverifikasi",
+      "area": 120,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 572900930,
+      "p10": 460597541,
+      "p90": 690264157,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-menengah-yogyakarta-belum",
+      "area": 120,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 572900930,
+      "p10": 457336516,
+      "p90": 690929564,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-menengah-yogyakarta-terverifikasi",
+      "area": 120,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 572900930,
+      "p10": 460597541,
+      "p90": 690264157,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-menengah-jakarta-belum",
+      "area": 120,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 671097810,
+      "p10": 536893169,
+      "p90": 808675373,
+      "directCost": 482747223,
+      "perM2": 5564658,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-menengah-jakarta-terverifikasi",
+      "area": 120,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 671097810,
+      "p10": 539647895,
+      "p90": 808433447,
+      "directCost": 482747223,
+      "perM2": 5564658,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-menengah-kupang-belum",
+      "area": 120,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 572900930,
+      "p10": 457336516,
+      "p90": 690929564,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-menengah-kupang-terverifikasi",
+      "area": 120,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 572900930,
+      "p10": 460597541,
+      "p90": 690264157,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-premium-yogyakarta-belum",
+      "area": 120,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 572900930,
+      "p10": 457336516,
+      "p90": 690929564,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-premium-yogyakarta-terverifikasi",
+      "area": 120,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 572900930,
+      "p10": 460597541,
+      "p90": 690264157,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-premium-jakarta-belum",
+      "area": 120,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 671097810,
+      "p10": 536893169,
+      "p90": 808675373,
+      "directCost": 482747223,
+      "perM2": 5564658,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-premium-jakarta-terverifikasi",
+      "area": 120,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 671097810,
+      "p10": 539647895,
+      "p90": 808433447,
+      "directCost": 482747223,
+      "perM2": 5564658,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-premium-kupang-belum",
+      "area": 120,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 572900930,
+      "p10": 457336516,
+      "p90": 690929564,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a120-f2-premium-kupang-terverifikasi",
+      "area": 120,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 572900930,
+      "p10": 460597541,
+      "p90": 690264157,
+      "directCost": 412110319,
+      "perM2": 4750422,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-standar-yogyakarta-belum",
+      "area": 150,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 649448062,
+      "p10": 518918509,
+      "p90": 783089974,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-standar-yogyakarta-terverifikasi",
+      "area": 150,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 649448062,
+      "p10": 523044180,
+      "p90": 782539019,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-standar-jakarta-belum",
+      "area": 150,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 759712984,
+      "p10": 607402123,
+      "p90": 915680726,
+      "directCost": 546491625,
+      "perM2": 5071515,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-standar-jakarta-terverifikasi",
+      "area": 150,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 759712984,
+      "p10": 611753604,
+      "p90": 915818690,
+      "directCost": 546491625,
+      "perM2": 5071515,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-standar-kupang-belum",
+      "area": 150,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 649448062,
+      "p10": 518918509,
+      "p90": 783089974,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-standar-kupang-terverifikasi",
+      "area": 150,
+      "floors": 1,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 649448062,
+      "p10": 523044180,
+      "p90": 782539019,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-menengah-yogyakarta-belum",
+      "area": 150,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 649448062,
+      "p10": 518918509,
+      "p90": 783089974,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-menengah-yogyakarta-terverifikasi",
+      "area": 150,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 649448062,
+      "p10": 523044180,
+      "p90": 782539019,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-menengah-jakarta-belum",
+      "area": 150,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 759712984,
+      "p10": 607402123,
+      "p90": 915680726,
+      "directCost": 546491625,
+      "perM2": 5071515,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-menengah-jakarta-terverifikasi",
+      "area": 150,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 759712984,
+      "p10": 611753604,
+      "p90": 915818690,
+      "directCost": 546491625,
+      "perM2": 5071515,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-menengah-kupang-belum",
+      "area": 150,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 649448062,
+      "p10": 518918509,
+      "p90": 783089974,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-menengah-kupang-terverifikasi",
+      "area": 150,
+      "floors": 1,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 649448062,
+      "p10": 523044180,
+      "p90": 782539019,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-premium-yogyakarta-belum",
+      "area": 150,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 649448062,
+      "p10": 518918509,
+      "p90": 783089974,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-premium-yogyakarta-terverifikasi",
+      "area": 150,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 649448062,
+      "p10": 523044180,
+      "p90": 782539019,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-premium-jakarta-belum",
+      "area": 150,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 759712984,
+      "p10": 607402123,
+      "p90": 915680726,
+      "directCost": 546491625,
+      "perM2": 5071515,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-premium-jakarta-terverifikasi",
+      "area": 150,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 759712984,
+      "p10": 611753604,
+      "p90": 915818690,
+      "directCost": 546491625,
+      "perM2": 5071515,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-premium-kupang-belum",
+      "area": 150,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 649448062,
+      "p10": 518918509,
+      "p90": 783089974,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f1-premium-kupang-terverifikasi",
+      "area": 150,
+      "floors": 1,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 649448062,
+      "p10": 523044180,
+      "p90": 782539019,
+      "directCost": 467173702,
+      "perM2": 4335434,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 30
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-standar-yogyakarta-belum",
+      "area": 150,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 648382454,
+      "p10": 517796289,
+      "p90": 782287827,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-standar-yogyakarta-terverifikasi",
+      "area": 150,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 648382454,
+      "p10": 521405886,
+      "p90": 780678589,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-standar-jakarta-belum",
+      "area": 150,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 759369109,
+      "p10": 607721459,
+      "p90": 916062840,
+      "directCost": 546244262,
+      "perM2": 5062461,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-standar-jakarta-terverifikasi",
+      "area": 150,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 759369109,
+      "p10": 610541928,
+      "p90": 914626782,
+      "directCost": 546244262,
+      "perM2": 5062461,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-standar-kupang-belum",
+      "area": 150,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 648382454,
+      "p10": 517796289,
+      "p90": 782287827,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-standar-kupang-terverifikasi",
+      "area": 150,
+      "floors": 2,
+      "finishing": "standar",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 648382454,
+      "p10": 521405886,
+      "p90": 780678589,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-menengah-yogyakarta-belum",
+      "area": 150,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 648382454,
+      "p10": 517796289,
+      "p90": 782287827,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-menengah-yogyakarta-terverifikasi",
+      "area": 150,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 648382454,
+      "p10": 521405886,
+      "p90": 780678589,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-menengah-jakarta-belum",
+      "area": 150,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 759369109,
+      "p10": 607721459,
+      "p90": 916062840,
+      "directCost": 546244262,
+      "perM2": 5062461,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-menengah-jakarta-terverifikasi",
+      "area": 150,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 759369109,
+      "p10": 610541928,
+      "p90": 914626782,
+      "directCost": 546244262,
+      "perM2": 5062461,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-menengah-kupang-belum",
+      "area": 150,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 648382454,
+      "p10": 517796289,
+      "p90": 782287827,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-menengah-kupang-terverifikasi",
+      "area": 150,
+      "floors": 2,
+      "finishing": "menengah",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 648382454,
+      "p10": 521405886,
+      "p90": 780678589,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-premium-yogyakarta-belum",
+      "area": 150,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "belum",
+      "total": 648382454,
+      "p10": 517796289,
+      "p90": 782287827,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-premium-yogyakarta-terverifikasi",
+      "area": 150,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Yogyakarta",
+      "catalogMode": "terverifikasi",
+      "total": 648382454,
+      "p10": 521405886,
+      "p90": 780678589,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-premium-jakarta-belum",
+      "area": 150,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "belum",
+      "total": 759369109,
+      "p10": 607721459,
+      "p90": 916062840,
+      "directCost": 546244262,
+      "perM2": 5062461,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-premium-jakarta-terverifikasi",
+      "area": 150,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Jakarta",
+      "catalogMode": "terverifikasi",
+      "total": 759369109,
+      "p10": 610541928,
+      "p90": 914626782,
+      "directCost": 546244262,
+      "perM2": 5062461,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-premium-kupang-belum",
+      "area": 150,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "belum",
+      "total": 648382454,
+      "p10": 517796289,
+      "p90": 782287827,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    },
+    {
+      "id": "a150-f2-premium-kupang-terverifikasi",
+      "area": 150,
+      "floors": 2,
+      "finishing": "premium",
+      "location": "Kupang",
+      "catalogMode": "terverifikasi",
+      "total": 648382454,
+      "p10": 521405886,
+      "p90": 780678589,
+      "directCost": 466407168,
+      "perM2": 4322550,
+      "label": "INDIKATIF",
+      "confidence": "Tidak lengkap",
+      "verifiedPercent": 0,
+      "priceConfidence": 0,
+      "labelCounts": {
+        "Akurat": 0,
+        "Perlu cek": 4,
+        "Tidak lengkap": 32
+      },
+      "indikator": {
+        "koefisien": 0,
+        "hargaDasar": 0,
+        "volume": 2
+      }
+    }
+  ]
+}

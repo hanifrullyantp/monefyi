@@ -1,0 +1,22 @@
+{
+  "sumber": "Tabel 1 & Tabel 2, Pelealu, Tjakra, & Pratasis (2025), hlm. 318–319",
+  "lokasi": "Minahasa Utara",
+  "tahunHarga": 2024,
+  "komponen": [
+    { "kode": "L.01", "uraianSumber": "Pekerja", "satuan": "OH", "harga": 110000 },
+    { "kode": "L.02", "uraianSumber": "Tukang", "satuan": "OH", "harga": 125000 },
+    { "kode": "L.03", "uraianSumber": "Kepala Tukang", "satuan": "OH", "harga": 175000 },
+    { "kode": "L.04", "uraianSumber": "Mandor", "satuan": "OH", "harga": 200000 },
+    { "kode": "B.PSR", "uraianSumber": "Pasir Pasang", "satuan": "m³", "harga": 150000 },
+    { "kode": "B.KRK", "uraianSumber": "Kerikil Kali", "satuan": "m³", "harga": 360000 },
+    { "kode": "B.BTK", "uraianSumber": "Batu Kali/Batu Belah", "satuan": "m³", "harga": 150000 },
+    { "kode": "B.SMN", "uraianSumber": "Semen Conch (50 Kg/Zak @ Rp 1.280/kg)", "satuan": "sak", "harga": 64000 },
+    { "kode": "B.BTR", "uraianSumber": "Bata Merah Lokal (@ Rp 900/bh)", "satuan": "ribu", "harga": 900000 },
+    { "kode": "B.BSI", "uraianSumber": "Besi Polos", "satuan": "kg", "harga": 11500 },
+    { "kode": "B.WMS", "uraianSumber": "Wiremesh (Rp 19.014,75/kg)", "satuan": "kg", "harga": 19015 },
+    { "kode": "B.GTG", "uraianSumber": "Atap Genteng Metal", "satuan": "m²", "harga": 35000 },
+    { "kode": "B.KRM", "uraianSumber": "Keramik Lantai Dalam Granit 60x60 cm (KM/WC 30x30 = Rp 90.000)", "satuan": "m²", "harga": 125000 },
+    { "kode": "B.KRD", "uraianSumber": "Keramik Dinding wc/kamar mandi 30x30 cm", "satuan": "m²", "harga": 90000 }
+  ]
+}
+

@@ -37,19 +37,21 @@ const footprintSchema = z.object({
 
 const openingSchema = z.object({
   id: z.string().min(1),
-  roomIds: z.array(z.string()),
+  roomIds: z.array(z.string()).optional(),
   wallSegment: z.object({
     x1: z.number(),
     y1: z.number(),
     x2: z.number(),
     y2: z.number(),
-  }),
-  type: z.enum(["pintu", "jendela", "pintu_geser", "bouvenlight"]),
+  }).optional(),
+  type: z.enum(["pintu", "jendela", "pintu_geser", "bouvenlight"]).optional(),
   width: z.number().positive(),
   swing: z.enum(["in", "out", "left", "right", "none"]).optional(),
   level: z.number().int().min(0).max(3).optional(),
   height: z.number().positive().optional(),
   kind: z.string().optional(),
+  wall: z.enum(["luar", "dalam"]).optional(),
+  roomId: z.string().optional(),
   roomA: z.string().optional(),
   roomB: z.string().optional(),
   toExterior: z.boolean().optional(),
@@ -247,17 +249,60 @@ export const buildingModelJsonSchema = {
 export const komponenSchema = z.object({
   kode: z.string().min(1), uraian: z.string().min(1), jenis: z.enum(["tenaga", "bahan", "alat"]), satuan: z.string().min(1),
   harga: z.number().int().nonnegative(), wilayah: z.string().min(1), tanggalBerlaku: z.string().regex(/^\d{4}-\d{2}-\d{2}/), sumber: z.string().min(1),
+  sumberJenis: z.enum(["riset_resmi", "ssh_daerah", "input_pengguna", "kalibrasi", "eskalasi", "asumsi", "contoh"]).optional(),
+  lokasi: z.string().min(1).optional(),
+  sumberUrl: z.string().url().optional(),
+  indeksTermasuk: z.boolean().optional(),
 });
 export const analisisSchema = z.object({
   id: z.string().min(1), pekerjaanId: z.string().min(1), uraian: z.string().min(1), satuan: z.string().min(1),
   komponen: z.array(z.object({ komponenId: z.string().min(1), koefisien: z.number().positive(), waste: z.number().min(0).max(1).optional() })).min(1),
   sumber: z.object({ regulasi: z.string().min(1), tahun: z.number().int().nullable(), halaman: z.string().nullable() }),
   keyakinan: z.enum(["terverifikasi", "belum"]),
+  jenisAnalisis: z.enum(["se47", "se47_diubah", "komposit"]).optional(),
+  verifikasiMetode: z.enum(["per_analisis", "massal", "belum"]).optional(),
+  penyusun: z.array(z.string()).optional(),
+  alasan: z.string().optional(),
 });
 export const workItemSchema = z.object({
   id: z.string().min(1), paket: z.string().min(1), uraian: z.string().min(1), satuan: z.string().min(1), rumus: z.string().min(1),
-  syaratAktif: z.string().optional(), analisisId: z.string().min(1), kelasSumber: z.enum(["terukur", "turunan", "estimasi_struktur", "persentase"]),
+  syaratAktif: z.string().optional(), analisisId: z.string().min(1),
+  analisisByFinishing: z.object({
+    standar: z.string().min(1).optional(),
+    menengah: z.string().min(1).optional(),
+    premium: z.string().min(1).optional(),
+  }).optional(),
+  kelasSumber: z.enum(["terukur", "turunan", "estimasi_struktur", "persentase"]),
   slots: z.array(z.string()), cvVolume: z.number().min(0).max(1), relasi: z.string().optional(), finishingSensitive: z.boolean().optional(),
+});
+
+export const priceReferenceSchema = z.object({
+  id: z.string().optional(),
+  komponenKode: z.string().min(1),
+  lokasi: z.string().min(1),
+  harga: z.number().int().nonnegative(),
+  satuan: z.string().min(1),
+  satuanSumber: z.string().optional(),
+  sourceId: z.string().min(1),
+  halaman: z.string().nullable().optional(),
+  uraianAsli: z.string().optional(),
+  tanggalBerlaku: z.string().regex(/^\d{4}-\d{2}-\d{2}/),
+  status: z.enum(["draft", "terbit", "arsip"]),
+  periode: z.string().min(1),
+  outlier: z.boolean().optional(),
+  catatanTinjau: z.string().optional(),
+});
+
+export const priceBookEntrySchema = z.object({
+  kode: z.string().min(1),
+  lokasi: z.string().min(1),
+  harga: z.number().int().nonnegative(),
+  satuan: z.string().min(1),
+  catatan: z.string().optional(),
+  alasan: z.string().optional(),
+  versi: z.number().int().positive(),
+  updatedAt: z.string().min(1),
+  history: z.array(z.object({ harga: z.number().int().nonnegative(), at: z.string().min(1), alasan: z.string().optional() })),
 });
 
 export function validateCatalog(input: unknown): { errors: string[] } {
@@ -270,8 +315,9 @@ export function validateCatalog(input: unknown): { errors: string[] } {
   for (const a of analisis) for (const row of a.komponen) if (!kodes.has(row.komponenId)) errors.push(`Analisis ${a.id}: komponen ${row.komponenId} tidak ada.`);
   const vars = Object.fromEntries(VARIABLE_NAMES.map((n) => [n, 1]));
   for (const w of workItems) {
-    const targets = w.analisisId.includes("{finishing}") ? ["standar", "menengah", "premium"].map((f) => w.analisisId.replace("{finishing}", f)) : [w.analisisId];
-    for (const t of targets) if (!ids.has(t)) errors.push(`Pekerjaan ${w.id}: analisis ${t} tidak ada.`);
+    const finTargets = w.analisisByFinishing ? Object.values(w.analisisByFinishing).filter((x): x is string => Boolean(x)) : [];
+    const baseTargets = w.analisisId.includes("{finishing}") ? ["standar", "menengah", "premium"].map((f) => w.analisisId.replace("{finishing}", f)) : [w.analisisId];
+    for (const t of new Set([...baseTargets, ...finTargets])) if (!ids.has(t)) errors.push(`Pekerjaan ${w.id}: analisis ${t} tidak ada.`);
     for (const f of [w.rumus, w.syaratAktif].filter(Boolean) as string[]) {
       try { evaluateFormula(f, vars); } catch (e) { errors.push(`Pekerjaan ${w.id}: rumus "${f}" tidak valid — ${(e as Error).message}`); }
     }
