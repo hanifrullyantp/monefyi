@@ -73,8 +73,8 @@ try {
     await page.waitForFunction(value => Number(document.querySelector('#total-title')?.textContent.replace(/\D/g, '')) === value, grand);
     await checkWidth('proyek');
     await page.getByRole('button', { name: 'Planner harga', exact: true }).first().click();
-    await page.locator('#t-sellingPrice').fill('139016400');
-    await page.waitForFunction(() => document.querySelector('#t-rap')?.value === '110240000');
+    await page.locator('#t-sellingPrice').fill('127650000');
+    await page.waitForFunction(() => document.querySelector('#t-rap')?.value === '100000000');
     await checkWidth('planner');
     await page.getByRole('button', { name: 'Buka menu modul' }).click();
     await page.getByRole('menuitem', { name: /^Pengaturan/ }).click();
@@ -89,7 +89,7 @@ try {
     await page.waitForFunction(n => Number(document.querySelector('.card-price')?.textContent.replace(/\D/g, '')) > n, grand);
     const afterMaterialEdit = Number((await page.locator('.card-price').first().innerText()).replace(/\D/g, ''));
     assert.deepEqual(errors, []);
-    results.push({ viewport: size, overflow: widths, buyerTotal: grand, afterMaterialEdit, saleExTax: net, vat, targetRap: 110240000,
+    results.push({ viewport: size, overflow: widths, buyerTotal: grand, afterMaterialEdit, saleExTax: net, vat, targetRap: 100000000,
       filter: 'lulus', taxToggle: 'lulus', factorEditor: 'lulus', pageErrors: errors });
     console.log(JSON.stringify(results.at(-1)));
     await page.close();
