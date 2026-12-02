@@ -191,7 +191,7 @@
       "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
     ],
     "totalDone": 22,
-    "totalRemaining": 15,
+    "totalRemaining": 17,
     "criticalBlockers": 5
   },
   "modules": [
@@ -308,6 +308,7 @@
       "shortName": "Studio 3D & AI",
       "domainRoute": "3d.intero.id · 3d.froyek.com · ?embed=1",
       "repoPaths": [
+        "apps/studio-3d/src/",
         "intero/3d-intero-app/src/architecture/",
         "intero/3d-intero-app/src/components/architecture/",
         "intero/3d-intero-app/src/three/SceneController.ts",
@@ -373,6 +374,13 @@
           "title": "Uji E2E Playwright pada interaksi pointer kanvas 3D (draw_wall, section cut, glTF export)",
           "impact": "Verifikasi pointer & download .glb di Chromium otomatis belum masuk CI berkala",
           "nextAction": "Tambahkan smoke E2E Playwright pada Viewport 3D terhadap https://3d.intero.id"
+        },
+        {
+          "id": "02-R3",
+          "severity": "SEDANG",
+          "title": "Merge main & deploy produksi apps/studio-3d ke https://3d.froyek.com pasca penghapusan redirect 308",
+          "impact": "Mesin utama terisolasi Froyek lulus uji E2E 2-arah (check-studio-bridge-e2e.mjs ok: true) di cabang feat/rab-denah-arsitek-3d, belum di-deploy --prod ke 3d.froyek.com",
+          "nextAction": "Jalankan gerbang rilis, merge ke main, & deploy produksi apps/studio-3d ke https://3d.froyek.com"
         }
       ],
       "agentHistory": [
@@ -386,6 +394,12 @@
           "date": "2026-12-02",
           "agent": "Release & Readiness Sync",
           "summary": "Merge ke main (ef65a6c) dan deploy produksi 3d.intero.id sukses (Vercel success, HTTP 200). Blocker 02-R1 ditutup, skor naik menjadi 86.",
+          "scoreAfter": 86
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Pre-Release)",
+          "summary": "Migrasi apps/studio-3d/, hapus redirect 308, isolasi kitchen_users, perbaiki bug React #310 & StartChat saat ?bridge=1, & lulus uji E2E 2-arah check-studio-bridge-e2e.mjs. Skor ditahan 86 menunggu deploy --prod 3d.froyek.com.",
           "scoreAfter": 86
         }
       ]
@@ -502,9 +516,22 @@
           "title": "Fase C & G: Kumpulkan Korpus >=15 RAB Nyata (>90 m2) & Kalibrasi Realisasi Proyek",
           "impact": "Backtest Fase F+G mencapai uji median 19,14% (Skor 27,54, BELUM T1), korpus masih 0 kasus >90 m2, dan belum ada realisasi proyek terkalibrasi per daerah/pengguna untuk T1/T2/T3",
           "nextAction": "Tambahkan proyek nyata >90 m2 & data realisasi proyek per daerah/pengguna lalu jalankan ulang backtest & kalibrasi"
+        },
+        {
+          "id": "03-R5",
+          "severity": "SEDANG",
+          "title": "Gerbang rilis penuh & merge feat/rab-denah-arsitek-3d (Denah 100% Layak, Editor Inline, 3D Terpadu, E-02, & E2E 3d.froyek.com) ke main",
+          "impact": "Direkonsiliasi dengan origin/main bbd2d9aa; menunggu gerbang rilis penuh & merge final ke main",
+          "nextAction": "Selesaikan gerbang release-phase-5 dan merge feat/rab-denah-arsitek-3d ke main"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Rekonsiliasi)",
+          "summary": "Merekonsiliasi origin/main (bbd2d9aa / Fase A–G) dengan feat/rab-denah-arsitek-3d (E-02 luas_carport/luas_teras, unifikasi Opening[], Studio 3D). Skor tetap 52 hingga blocker akurasi 03-R1 & 03-R4 selesai.",
+          "scoreAfter": 52
+        },
         {
           "date": "2026-12-02",
           "agent": "RAB Engine Akurasi — Fase F & G",

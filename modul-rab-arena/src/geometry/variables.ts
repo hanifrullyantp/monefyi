@@ -1,8 +1,9 @@
 /** Nama variabel rumus yang disediakan formulaVariables(). Sinkron dengan DATA_SPEC.md. */
 export const VARIABLE_NAMES = [
-  "luas_lantai_atas", "luas_lantai", "luas_dasar", "keliling_dasar", "keliling_luar", "panjang_dinding_dalam", "luas_dinding_bersih", "luas_dinding_luar", "luas_dinding_dalam_cat", "luas_bukaan",
+  "luas_lantai_atas", "luas_lantai", "luas_dasar", "luas_carport", "luas_teras", "luas_bangunan_tertutup",
+  "keliling_dasar", "keliling_luar", "panjang_dinding_dalam", "luas_dinding_bersih", "luas_dinding_luar", "luas_dinding_dalam_cat", "luas_bukaan",
   "luas_basah", "keliling_basah", "luas_plafon", "keliling_plafon", "luas_atap", "keliling_atap", "panjang_nok", "panjang_talang", "panjang_railing",
-  "luas_tanah", "luas_luar", "luas_carport", "panjang_pagar", "durasi_proyek_bulan", "panjang_pondasi", "dalam_galian",
+  "luas_tanah", "luas_luar", "panjang_pagar", "durasi_proyek_bulan", "panjang_pondasi", "dalam_galian",
   "penampang_pondasi", "jumlah_kolom", "tinggi_total", "lantai", "jumlah_km", "jumlah_pintu", "jumlah_jendela",
   "jumlah_titik_listrik", "jumlah_titik_air", "sambungan_utilitas", "toren_pompa_aktif",
   "vol_sloof_beton", "vol_sloof_besi", "luas_bekisting_sloof",

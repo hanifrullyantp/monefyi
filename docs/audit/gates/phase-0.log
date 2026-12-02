@@ -1,0 +1,303 @@
+=== 1. Git Branch & HEAD ===
+$ cd /Users/user/Documents/GitHub/monefyi && git branch --show-current && git rev-parse HEAD
+feat/rab-denah-arsitek-3d
+d9732c7ed487866740d5c718b57a6fe81e0ff685
+[exit_code=0]
+
+=== 2. modul-rab-arena typecheck & vitest ===
+$ cd /Users/user/Documents/GitHub/monefyi/modul-rab-arena && npm run typecheck && npx vitest run
+
+> react-vite-tailwind@0.0.0 typecheck
+> tsc --noEmit
+
+
+ RUN  v4.1.12 /Users/user/Documents/GitHub/monefyi/modul-rab-arena
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/ui/ui.test.tsx > UI: alur proyek baru dari satu kalimat > membuat proyek, menampilkan total & satu pertanyaan, jawaban chip menambah kelengkapan
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+ ✓ src/ui/auditFixes.test.tsx (3 tests) 9683ms
+     ✓ jatuh kembali ke penyimpanan lokal (IndexedDB/Memory) bila hostLoad mengembalikan null  607ms
+     ✓ tombol 'Buat penawaran' di RabDetail mengirim payload BOQ beserta volume ke host.onCreateQuotation  9050ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/ui/ui.test.tsx > UI: alur proyek baru dari satu kalimat > membuat proyek, menampilkan total & satu pertanyaan, jawaban chip menambah kelengkapan
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+ ✓ src/engine/phase1.test.ts (18 tests) 3717ms
+     ✓ B1 | rumah 45 m2: satu partisi per lantai, tanpa salinan  497ms
+     ✓ B1 | rumah 200 m2: satu partisi per lantai, tanpa salinan  430ms
+     ✓ B2 | identitas harga dan toggle PPN: rekap  386ms
+     ✓ B2 | identitas harga dan toggle PPN: dalam_harga  364ms
+     ✓ B3 | kuantil mengikuti biaya masing-masing tingkat, bukan rentang lama yang dijepit  522ms
+ ❯ src/engine/upgrade.test.ts (31 tests | 1 failed) 35175ms
+     ✓ definisi konsisten pada PPN aktif & nonaktif 5ms
+     ✓ mode dalam_harga: RAP dihitung dari biaya tanpa uplift 1ms
+     ✓ solveTargets melengkapi variabel ketiga 1ms
+     ✓ saklar PPN di engine mengubah total, bukan margin 253ms
+     ✓ menggeser tingkat mengubah biaya kelompok sebesar selisih yang dilaporkan 19ms
+     ✓ dependensi memblokir posisi tidak valid dengan alasan teks 1ms
+     ✓ struktur tidak bisa di bawah aturan minimum (2 lantai, tanah buruk) 1ms
+     ✓ target layak tercapai & total sama dengan computeRab  1681ms
+     × property-based: kendala struktur tidak pernah dilanggar 29982ms
+     ✓ kasus tak layak memicu keputusan + batas aman  551ms
+     ✓ deterministik  1411ms
+     ✓ kelompok beku (frozen) tidak disentuh  301ms
+     ✓ rencana efisiensi & porsi menghasilkan spec sah  626ms
+     ✓ validasi zod & penolakan material di luar daftar 92ms
+     ✓ menghasilkan 3 variasi berbeda 2ms
+     ✓ sinkron dengan item RAB (elemen tampak jadi baris BOQ) 10ms
+     ✓ scope menonaktifkan elemen tampak terkait 75ms
+     ✓ naikkan lantai ke premium → ubah_spesifikasi 8ms
+     ✓ turunkan cat jadi ekonomis → ubah_spesifikasi 3ms
+     ✓ denah bentuk L → ubah_denah 2ms
+     ✓ coba denah lain → ubah_denah 0ms
+     ✓ tampak tropis atap limasan → ubah_tampak 1ms
+     ✓ target margin 60 juta → target_harga 1ms
+     ✓ jelaskan RAP itu apa → jelaskan 1ms
+     ✓ minta opsi lain → opsi_lain 1ms
+     ✓ asdf qwer → tidak_dipahami 2ms
+     ✓ balasan hanya memakai angka dari engine (facts) 2ms
+     ✓ guard menolak payload berisi rupiah/volume 1ms
+     ✓ ruangan x,y,w,h menjadi poligon persegi + fungsi terdeteksi 1ms
+     ✓ proyek lama lolos validasi setelah migrasi 24ms
+     ✓ 300 item hitung ulang < 200 ms 89ms
+ ✓ src/engine/engine.test.ts (41 tests) 2280ms
+     ✓ kelengkapan dihitung dari variabel terkonfirmasi  306ms
+ ✓ src/ui/ui.test.tsx (4 tests) 19998ms
+     ✓ membuat proyek, menampilkan total & satu pertanyaan, jawaban chip menambah kelengkapan  15494ms
+     ✓ tanpa navbar: tidak ada elemen nav global, ada tombol Menu mengambang  2695ms
+     ✓ total & rekap upah naik setelah harga pekerja diubah  362ms
+     ✓ drag ruangan memakai pointerDown/pointerMove/pointerUp mengubah posisi ruangan tanpa menggeser kanvas  1438ms
+ ✓ src/geometry/layout_operations.test.ts (12 tests) 1301ms
+     ✓ memuat SEMUA ruangan kebutuhan untuk 70m² (1 lantai, 3KT, 2KM)  312ms
+     ✓ invarian (luas = footprint, nol overlap, semua di dalam) terjaga setelah 200+ operasi acak  483ms
+ ✓ src/ai/ai.test.ts (47 tests) 712ms
+     ✓ urutan menurut dampak ke rentang (sensitivitas engine)  580ms
+ ✓ src/geometry/geometry.test.ts (18 tests) 704ms
+ ✓ src/architecture/evaluate.test.ts (7 tests) 86ms
+ ✓ src/data/data.test.ts (6 tests) 397ms
+ ✓ src/ui/phase1.ui.test.tsx (1 test) 1015ms
+   ✓ B4 | Planner mengubah target total pembeli menjadi RAP sesuai konfigurasi, bukan /1.18  1012ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/engine/upgrade.test.ts > Optimizer > property-based: kendala struktur tidak pernah dilanggar
+Error: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/engine/upgrade.test.ts:125:3
+    123|   });
+    124|
+    125|   it("property-based: kendala struktur tidak pernah dilanggar", () => {
+       |   ^
+    126|     for (const floors of [1, 2, 3]) {
+    127|       for (const soil of ["baik", "sedang", "buruk"] as const) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 187 passed (188)
+   Start at  19:40:51
+   Duration  56.37s (transform 10.85s, setup 1.54s, import 32.47s, tests 75.07s, environment 33.59s)
+
+[exit_code=1]
+
+=== 3. apps/web typecheck, vitest, build & size ===
+$ cd /Users/user/Documents/GitHub/monefyi/apps/web && npm run typecheck && npx vitest run src/lib/rab.test.ts src/services/rabService.test.ts && npm run build && wc -c dist/index.html && gzip -9 -c dist/index.html | wc -c
+
+> froyek-web@0.0.0 typecheck
+> tsc --noEmit
+
+
+ RUN  v3.2.6 /Users/user/Documents/GitHub/monefyi/apps/web
+
+ ✓ src/services/rabService.test.ts (4 tests) 551ms
+   ✓ services/rabService — 3 kasus akses RAB > kasus 1: anonim (tanpa login) → 401/403, tidak ada data  506ms
+ ✓ src/lib/rab.test.ts (6 tests) 149ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  19:46:41
+   Duration  5.87s (transform 1.08s, setup 0ms, collect 1.94s, tests 700ms, environment 2ms, prepare 2.24s)
+
+
+> froyek-web@0.0.0 build
+> vite build
+
+vite v7.3.2 building client environment for production...
+transforming...
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 3638 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-91EkAOem.js
+[plugin vite:singlefile] Inlining: style-BSznbF-q.css
+computing gzip size...
+dist/index.html  10,865.14 kB │ gzip: 3,400.96 kB
+✓ built in 3m 59s
+ 10865137 dist/index.html
+ 3384520
+[exit_code=0]
+
+=== 4. modul-rab-arena build & check-pixels-nontarget ===
+$ cd /Users/user/Documents/GitHub/monefyi/modul-rab-arena && npm run build && node scripts/check-pixels-nontarget.mjs
+
+> react-vite-tailwind@0.0.0 build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+
+./assets/inter-latin.woff2 referenced in ./assets/inter-latin.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 2334 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-jBOoXuBd.js
+[plugin vite:singlefile] Inlining: style-DXFlKGA1.css
+computing gzip size...
+dist/index.html  1,555.04 kB │ gzip: 440.28 kB
+✓ built in 40.10s
+
+> react-vite-tailwind@0.0.0 build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+
+./assets/inter-latin.woff2 referenced in ./assets/inter-latin.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 2334 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-jBOoXuBd.js
+[plugin vite:singlefile] Inlining: style-DXFlKGA1.css
+computing gzip size...
+dist/index.html  1,555.04 kB │ gzip: 440.28 kB
+✓ built in 42.20s
+{
+  "baselineDir": "/Users/user/Documents/GitHub/monefyi/docs/audit/screens/baseline-nontarget",
+  "totalDiff": 0,
+  "results": [
+    {
+      "key": "workspace-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 1174,
+      "masks": 2
+    },
+    {
+      "key": "project-3d-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 5185,
+      "masks": 2
+    },
+    {
+      "key": "project-denah-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 5185,
+      "masks": 1
+    },
+    {
+      "key": "layout-editor-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 1621,
+      "masks": 4
+    },
+    {
+      "key": "workspace-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 2326,
+      "masks": 2
+    },
+    {
+      "key": "project-3d-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 6005,
+      "masks": 2
+    },
+    {
+      "key": "project-denah-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 5950,
+      "masks": 1
+    },
+    {
+      "key": "layout-editor-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 2802,
+      "masks": 4
+    }
+  ]
+}
+[exit_code=0]
+
+=== 5. modul-rab-arena check-phase1-browser ===
+$ cd /Users/user/Documents/GitHub/monefyi/modul-rab-arena && node scripts/check-phase1-browser.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+browserType.launch: Executable doesn't exist at /Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-x64/chrome-headless-shell
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+    at /Users/user/Documents/GitHub/monefyi/modul-rab-arena/scripts/check-phase1-browser.mjs:10:32 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.16.0
+[exit_code=1]
+

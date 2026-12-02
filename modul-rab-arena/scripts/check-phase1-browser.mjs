@@ -1,13 +1,35 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
+
+const SYSTEM_CHROME_PATHS = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium-browser',
+];
+
+async function launchWithFallback(args) {
+  if (existsSync(chromium.executablePath())) {
+    try {
+      return await chromium.launch({ args });
+    } catch {
+      // Fallback to system Chrome below if bundled Chromium fails to launch
+    }
+  }
+  const systemChrome = SYSTEM_CHROME_PATHS.find(p => existsSync(p));
+  if (systemChrome) {
+    return chromium.launch({ executablePath: systemChrome, args });
+  }
+  return chromium.launch({ channel: 'chrome', args });
+}
 
 const dir = 'reports/phase-1';
 await mkdir(dir, { recursive: true });
 const app = await preview({ configFile: false, logLevel: 'silent', preview: { host: '127.0.0.1', port: 0 } });
 const port = app.httpServer.address().port;
-const browser = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
+const browser = await launchWithFallback(['--no-sandbox', '--enable-unsafe-swiftshader']);
 const results = [];
 try {
   for (const size of [{ width: 1366, height: 900 }, { width: 360, height: 800 }]) {
@@ -51,8 +73,8 @@ try {
     await page.waitForFunction(value => Number(document.querySelector('#total-title')?.textContent.replace(/\D/g, '')) === value, grand);
     await checkWidth('proyek');
     await page.getByRole('button', { name: 'Planner harga', exact: true }).first().click();
-    await page.locator('#t-sellingPrice').fill('139016400');
-    await page.waitForFunction(() => document.querySelector('#t-rap')?.value === '110240000');
+    await page.locator('#t-sellingPrice').fill('127650000');
+    await page.waitForFunction(() => document.querySelector('#t-rap')?.value === '100000000');
     await checkWidth('planner');
     await page.getByRole('button', { name: 'Buka menu modul' }).click();
     await page.getByRole('menuitem', { name: /^Pengaturan/ }).click();
@@ -67,7 +89,7 @@ try {
     await page.waitForFunction(n => Number(document.querySelector('.card-price')?.textContent.replace(/\D/g, '')) > n, grand);
     const afterMaterialEdit = Number((await page.locator('.card-price').first().innerText()).replace(/\D/g, ''));
     assert.deepEqual(errors, []);
-    results.push({ viewport: size, overflow: widths, buyerTotal: grand, afterMaterialEdit, saleExTax: net, vat, targetRap: 110240000,
+    results.push({ viewport: size, overflow: widths, buyerTotal: grand, afterMaterialEdit, saleExTax: net, vat, targetRap: 100000000,
       filter: 'lulus', taxToggle: 'lulus', factorEditor: 'lulus', pageErrors: errors });
     console.log(JSON.stringify(results.at(-1)));
     await page.close();

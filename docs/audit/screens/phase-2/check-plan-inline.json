@@ -1,0 +1,36 @@
+[
+  {
+    "viewport": {
+      "name": "desktop",
+      "width": 1366,
+      "height": 900
+    },
+    "overflowDefault": 0,
+    "overflowAlt": 0,
+    "overflowEdited": 0,
+    "touchTargetsOk": true,
+    "minTouchWidth": null,
+    "minTouchHeight": null,
+    "toolbarCoversCanvas": false,
+    "dragMovedRoom": true,
+    "dirtyTabGuardDialog": true,
+    "pageErrors": []
+  },
+  {
+    "viewport": {
+      "name": "mobile",
+      "width": 360,
+      "height": 800
+    },
+    "overflowDefault": 0,
+    "overflowAlt": 0,
+    "overflowEdited": 0,
+    "touchTargetsOk": true,
+    "minTouchWidth": 44,
+    "minTouchHeight": 44,
+    "toolbarCoversCanvas": false,
+    "dragMovedRoom": true,
+    "dirtyTabGuardDialog": true,
+    "pageErrors": []
+  }
+]

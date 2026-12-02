@@ -15,6 +15,8 @@ import {
 import {
   buildFroyek3dStudioUrl,
   estimationDraftToHouseScene,
+  openFroyekStudioTab,
+  resolveFroyek3dBaseUrl,
 } from '../../services/froyek3dBridge';
 import Froyek3DStudioModal from '../studio3d/Froyek3DStudioModal';
 
@@ -27,7 +29,7 @@ interface Props {
 
 export default function Intero3DLaunchModal({ open, onClose, draft, items }: Props) {
   const [proposal, setProposal] = useState<InteroDimensionProposal | null>(null);
-  const [targetDomain, setTargetDomain] = useState<'intero' | 'froyek' | 'local'>('intero');
+  const [targetDomain, setTargetDomain] = useState<'intero' | 'froyek' | 'local'>('froyek');
   const [studioMode, setStudioMode] = useState<'kitchen' | 'architect'>('kitchen');
   const [architectStudioOpen, setArchitectStudioOpen] = useState(false);
 
@@ -36,8 +38,8 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
     [open, draft, items],
   );
 
-  const interoDomain = (import.meta.env as Record<string, string | undefined> | undefined)?.VITE_INTERO_3D_DOMAIN?.trim() || 'https://3d.intero.id';
-  const froyekDomain = 'https://3d.froyek.com';
+  const interoDomain = resolveFroyek3dBaseUrl('intero');
+  const froyekDomain = resolveFroyek3dBaseUrl('froyek');
 
   const cloudDomain = targetDomain === 'froyek' ? froyekDomain : interoDomain;
 
@@ -73,9 +75,13 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
 
   const handleLaunch3D = () => {
     const launch = buildInteroWizardLaunch(draft, proposal);
-    const domain = targetDomain === 'local' ? 'http://localhost:5173' : cloudDomain;
+    const domain = targetDomain === 'local' ? resolveFroyek3dBaseUrl('local') : cloudDomain;
     const url = generateInteroLaunchUrl(launch, domain);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    if (targetDomain === 'intero') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      openFroyekStudioTab(url);
+    }
     onClose();
   };
 
@@ -101,7 +107,7 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
                 </span>
               </div>
               <p className="text-xs text-emerald-200 mt-0.5">
-                Konversi otomatis hasil estimasi RAB menjadi visualisasi 3D di {interoDomain.replace(/^https?:\/\//, '')}
+                Konversi otomatis hasil estimasi RAB menjadi visualisasi 3D di {(targetDomain === 'local' ? resolveFroyek3dBaseUrl('local') : cloudDomain).replace(/^https?:\/\//, '')}
               </p>
             </div>
           </div>
@@ -153,7 +159,7 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
                   onClick={() => setArchitectStudioOpen(true)}
                   className="p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 text-left hover:bg-emerald-100/70 transition"
                 >
-                  <p className="font-extrabold text-emerald-950 text-sm">Buka Studio 3D Embedded</p>
+                  <p className="font-extrabold text-emerald-950 text-sm">Buka Froyek 3D Studio</p>
                   <p className="text-[11px] text-emerald-800 mt-1">Langsung di Froyek dengan sinkronisasi RAB 2 arah secara real-time.</p>
                 </button>
                 <button
@@ -165,7 +171,7 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
                   className="p-4 rounded-2xl border border-slate-200 bg-white text-left hover:border-slate-300 transition"
                 >
                   <p className="font-extrabold text-slate-900 text-sm">Buka di Tab Baru ({targetDomain === 'local' ? 'localhost:5173' : targetDomain === 'froyek' ? '3d.froyek.com' : '3d.intero.id'})</p>
-                  <p className="text-[11px] text-slate-600 mt-1">Layar penuh di tab terpisah dengan sinkronisasi BroadcastChannel.</p>
+                  <p className="text-[11px] text-slate-600 mt-1">Layar penuh di tab terpisah dengan sinkronisasi 2-arah postMessage.</p>
                 </button>
               </div>
             </div>
@@ -434,21 +440,21 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
                 <input
                   type="radio"
                   name="domain"
-                  checked={targetDomain === 'intero'}
-                  onChange={() => setTargetDomain('intero')}
+                  checked={targetDomain === 'froyek'}
+                  onChange={() => setTargetDomain('froyek')}
                   className="accent-emerald-600"
                 />
-                <span>3d.intero.id (Cloud)</span>
+                <span>{froyekDomain.replace(/^https?:\/\//, '')} (Froyek 3D Studio · Utama)</span>
               </label>
               <label className="flex items-center gap-1 cursor-pointer ml-2">
                 <input
                   type="radio"
                   name="domain"
-                  checked={targetDomain === 'froyek'}
-                  onChange={() => setTargetDomain('froyek')}
+                  checked={targetDomain === 'intero'}
+                  onChange={() => setTargetDomain('intero')}
                   className="accent-emerald-600"
                 />
-                <span>3d.froyek.com (Cloud Froyek)</span>
+                <span>{interoDomain.replace(/^https?:\/\//, '')} (1 Arah)</span>
               </label>
               <label className="flex items-center gap-1 cursor-pointer ml-2">
                 <input
@@ -502,7 +508,9 @@ export default function Intero3DLaunchModal({ open, onClose, draft, items }: Pro
           open={architectStudioOpen}
           onClose={() => setArchitectStudioOpen(false)}
           project={archBundle.baseProject}
+          initialScene={archBundle.scene}
           initialRab={archBundle.rab}
+          applyBack={() => {}}
         />
       )}
     </div>

@@ -35,6 +35,43 @@ const footprintSchema = z.object({
   points: z.array(ptSchema).min(3),
 });
 
+const openingSchema = z.object({
+  id: z.string().min(1),
+  roomIds: z.array(z.string()).optional(),
+  wallSegment: z.object({
+    x1: z.number(),
+    y1: z.number(),
+    x2: z.number(),
+    y2: z.number(),
+  }).optional(),
+  type: z.enum(["pintu", "jendela", "pintu_geser", "bouvenlight"]).optional(),
+  width: z.number().positive(),
+  swing: z.enum(["in", "out", "left", "right", "none"]).optional(),
+  level: z.number().int().min(0).max(3).optional(),
+  height: z.number().positive().optional(),
+  kind: z.string().optional(),
+  wall: z.enum(["luar", "dalam"]).optional(),
+  roomId: z.string().optional(),
+  roomA: z.string().optional(),
+  roomB: z.string().optional(),
+  toExterior: z.boolean().optional(),
+  isEntry: z.boolean().optional(),
+  a: ptSchema.optional(),
+  b: ptSchema.optional(),
+});
+
+const furnitureItemSchema = z.object({
+  id: z.string().min(1),
+  roomId: z.string().min(1),
+  kind: z.string().min(1),
+  x: z.number(),
+  y: z.number(),
+  rotation: z.number(),
+  w: z.number().positive(),
+  d: z.number().positive(),
+  level: z.number().int().min(0).max(3).optional(),
+});
+
 export const buildingModelSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -65,6 +102,8 @@ export const buildingModelSchema = z.object({
   layoutSeed: z.number().int().optional(),
   layoutTypology: z.enum(["linear", "L", "courtyard", "split", "U"]).optional(),
   roadDirection: z.number().optional(),
+  openings: z.array(openingSchema).optional(),
+  furniture: z.array(furnitureItemSchema).optional(),
 });
 
 export const projectSchema = z.object({

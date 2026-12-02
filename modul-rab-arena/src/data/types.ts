@@ -1,3 +1,5 @@
+import type { HouseSceneV1 } from "../integration/houseScene";
+
 export type Provenance = "pengguna" | "usulan_ai" | "aturan_parametrik" | "default_config";
 export type Finishing = "standar" | "menengah" | "premium";
 export type RoofType = "pelana" | "perisai" | "limasan" | "datar";
@@ -64,11 +66,23 @@ export interface Assumption {
 
 export interface Opening {
   id: string;
-  kind: "pintu" | "jendela";
   width: number;
-  height: number;
-  wall: "luar" | "dalam";
+  type?: OpeningType;
+  roomIds?: string[];
+  wallSegment?: { x1: number; y1: number; x2: number; y2: number };
+  swing?: "in" | "out" | "left" | "right" | "none";
+  level?: number;
+  height?: number;
+  /** Kompatibilitas evaluator graf pintu Fase 1A+1B & Fase E bukaan denah. */
+  kind?: "pintu" | "jendela" | "kaca_mati" | "door" | "window" | string;
+  wall?: "luar" | "dalam";
   roomId?: string;
+  roomA?: string;
+  roomB?: string;
+  toExterior?: boolean;
+  isEntry?: boolean;
+  a?: Pt;
+  b?: Pt;
 }
 
 export interface StructuralCrossSections {
@@ -190,6 +204,8 @@ export interface BuildingModel {
   layoutTypology?: LayoutTypology;
   /** Arah jalan relatif terhadap denah (derajat, 0 = dari depan/bawah). */
   roadDirection?: number;
+  /** Furnitur skala di dalam ruangan (visualisasi gambar kerja, tidak memengaruhi perhitungan RAB). */
+  furniture?: FurnitureItem[];
 }
 
 /* ---------- Denah: kebutuhan, alternatif, validasi ---------- */
@@ -230,6 +246,38 @@ export interface LayoutScore {
   notes: string[];
 }
 
+export type OpeningType = "pintu" | "jendela" | "pintu_geser" | "bouvenlight";
+
+export interface FurnitureItem {
+  id: string;
+  roomId: string;
+  kind: string;
+  x: number;
+  y: number;
+  rotation: number;
+  w: number;
+  d: number;
+  level?: number;
+}
+
+export interface LayoutOpening {
+  id?: string;
+  kind?: "pintu" | "jendela" | "kaca_mati" | "door" | "window" | string;
+  type?: OpeningType;
+  level?: number;
+  roomIds?: string[];
+  roomA?: string;
+  roomB?: string;
+  toExterior?: boolean;
+  isEntry?: boolean;
+  width?: number;
+  height?: number;
+  swing?: "in" | "out" | "left" | "right" | "none";
+  wallSegment?: { x1: number; y1: number; x2: number; y2: number };
+  a?: Pt;
+  b?: Pt;
+}
+
 export interface LayoutAlternative {
   id: string;
   typology: LayoutTypology;
@@ -239,6 +287,12 @@ export interface LayoutAlternative {
   score: LayoutScore;
   seed: number;
   area: number;
+  architectNotes?: string[];
+  feasible?: boolean;
+  feasibilityReasons?: string[];
+  roadBearing?: number;
+  openings?: Opening[];
+  furniture?: FurnitureItem[];
 }
 
 export interface LayoutIssue {
@@ -636,7 +690,9 @@ export interface EstimatorModuleProps {
   onCreateQuotation?: (payload: QuotationRequest) => void | Promise<void>;
   /** Buka halaman impor & verifikasi AHSP milik host (jika tersedia). */
   onOpenAhspCatalog?: () => void;
-  /** Buka Studio 3D Arsitek & AI (2-way live sync dengan engine RAB). */
+  /** Buka Froyek 3D Studio milik host dan sinkronkan balik HouseSceneV1 ke proyek RAB. */
+  onOpen3dStudio?: (payload: { project: Project; scene: HouseSceneV1; applyBack: (scene: HouseSceneV1) => void }) => void;
+  /** Alias kompatibilitas launcher 3D Studio. */
   onOpen3DStudio?: (project: Project, applyBack: (scene: unknown) => void) => void;
   /** Muat draf referensi harga resmi dari host (mis. @rab-repo-harga JSON). */
   loadPriceReferenceDraft?: () => Promise<PriceReference[]>;

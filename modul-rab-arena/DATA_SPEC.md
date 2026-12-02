@@ -50,7 +50,11 @@ Dihitung secara deterministik dari denah poligon dan `BuildingModel`:
 | Nama Variabel | Definisi Fisik |
 |---|---|
 | `luas_lantai` | Total luas lantai seluruh tingkat ($\text{m}^2$) |
+| `luas_lantai_atas` | Total luas lantai tingkat atas selain dasar ($\text{m}^2$) |
 | `luas_dasar` | Luas tapak lantai dasar ($\text{m}^2$) |
+| `luas_carport` | Total luas ruang berfungsi `carport` di denah ($\text{m}^2$) |
+| `luas_teras` | Total luas ruang berfungsi `teras` di denah ($\text{m}^2$) |
+| `luas_bangunan_tertutup` | Luas lantai ruang tertutup selain `carport` & `teras` ($\text{m}^2$) |
 | `keliling_dasar` | Keliling footprint lantai dasar ($\text{m}$) |
 | `keliling_luar` | Total keliling dinding luar seluruh lantai ($\text{m}$) |
 | `panjang_dinding_dalam` | Total panjang bidang dinding bersama antar-ruangan ($\text{m}$) |

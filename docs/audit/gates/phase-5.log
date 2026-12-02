@@ -1,0 +1,661 @@
+=== STEP 1: git branch --show-current && git rev-parse HEAD && git status -sb ===
+feat/rab-denah-arsitek-3d
+52312f2bf3284c49bd667e3e948267f372a838ad
+## feat/rab-denah-arsitek-3d
+
+=== STEP 2: apps/studio-3d typecheck && test && build && bundle size ===
+
+> @froyek/studio-3d@0.0.0 typecheck
+> tsc --noEmit
+
+
+> @froyek/studio-3d@0.0.0 test
+> vitest run
+
+
+ RUN  v3.2.4 /Users/user/.gemini/antigravity/worktrees/c9c00e77-b5a4-48b8-b501-d03143c5b7b0/integration/apps/studio-3d
+
+ ✓ tests/projectdoc.test.ts (16 tests) 853ms
+   ✓ applyCommand > add_item berhasil dan menolak id ganda, tabrakan, serta lewat dinding  412ms
+ ✓ tests/projectdoc-history.test.ts (7 tests) 657ms
+ ✓ tests/superadmin.test.ts (4 tests) 2078ms
+   ✓ superadmin > menyimpan model dan audit tanpa mengirim kunci utuh  1400ms
+   ✓ superadmin > 2FA menolak kode yang salah dan menerima kode waktu ini  472ms
+ ✓ tests/ai-gateway.test.ts (7 tests) 146ms
+ ✓ tests/architecture-geometry-meshes.test.ts (3 tests) 803ms
+   ✓ Architecture geometry, 3D PBR builder & SVG blueprint > generateArchitecturalHouse menghasilkan denah 2 lantai lengkap dengan zoning, KM >= 2m2, tangga, bukaan, & furnitur  404ms
+   ✓ Architecture geometry, 3D PBR builder & SVG blueprint > buildHouseArchitectureGroup dan exportBlueprintSvg berjalan di Node tanpa error serta melepas resource saat dispose()  367ms
+ ✓ tests/froyek-studio-sync.test.ts (11 tests) 887ms
+ ✓ tests/production.test.ts (3 tests) 546ms
+   ✓ produksi > dapur L dengan island: papan tidak membeli hollow, rangka memakai batang, meja masuk RAB  539ms
+ ✓ tests/ai-architect.test.ts (2 tests) 302ms
+ ✓ tests/render-ai.test.ts (4 tests) 32ms
+ ✓ tests/room-brief.test.ts (5 tests) 461ms
+   ✓ popup awal > membaca bentuk L dan dua panjang dalam cm  337ms
+ ✓ tests/estimator-launch.test.ts (2 tests) 69ms
+ ✓ tests/share-doc.test.ts (4 tests) 180ms
+ ✓ tests/bar-front.test.ts (1 test) 5ms
+ ✓ tests/architecture-contract.test.ts (2 tests) 95ms
+ ✓ tests/mobile-ux.test.ts (3 tests) 10ms
+ ✓ tests/simple-shell.test.ts (3 tests) 7ms
+ ✓ tests/ai-context.test.ts (2 tests) 24ms
+
+ Test Files  17 passed (17)
+      Tests  79 passed (79)
+   Start at  07:53:40
+   Duration  25.47s (transform 5.33s, setup 0ms, collect 18.77s, tests 7.15s, environment 5ms, prepare 15.19s)
+
+
+> @froyek/studio-3d@0.0.0 build
+> vite build
+
+vite v7.3.2 building client environment for production...
+transforming...
+✓ 1966 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-CqoIgzSt.js
+[plugin vite:singlefile] Inlining: style-CiEniQFo.css
+computing gzip size...
+dist/index.html  3,088.98 kB │ gzip: 927.51 kB
+✓ built in 40.41s
+studio-3d raw bytes:
+3088976
+studio-3d gzip-9 bytes:
+919041
+
+=== STEP 3: modul-rab-arena typecheck && vitest ===
+
+> react-vite-tailwind@0.0.0 typecheck
+> tsc --noEmit
+
+
+ RUN  v4.1.12 /Users/user/.gemini/antigravity/worktrees/c9c00e77-b5a4-48b8-b501-d03143c5b7b0/integration/modul-rab-arena
+
+ ✓ src/architecture/architecture.test.ts (13 tests) 77817ms
+     ✓ properti 2.520 brief (luas 70 m²): semua brief layak lolos 0 pelanggaran keras & furnitur bebas pintu  10081ms
+     ✓ properti 2.520 brief (luas 90 m²): semua brief layak lolos 0 pelanggaran keras & furnitur bebas pintu  16982ms
+     ✓ properti 2.520 brief (luas 120 m²): semua brief layak lolos 0 pelanggaran keras & furnitur bebas pintu  26508ms
+     ✓ properti 2.520 brief (luas 150 m²): semua brief layak lolos 0 pelanggaran keras & furnitur bebas pintu  21032ms
+     ✓ determinisme: >= 20 brief dijalankan 2× menghasilkan JSON identik  2135ms
+     ✓ kasus spesifik: carport y=0, KM umum tidak lewat kamar tidur, KT dinding luar >= 1.2m, tangga L1-L2 sejajar, & furnitur bebas pintu  422ms
+ ✓ src/engine/upgrade.test.ts (31 tests) 7252ms
+     ✓ property-based: kendala struktur tidak pernah dilanggar  6399ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/ui/plan/planEditor.test.tsx > Fase 2: Editor Denah Inline & Dampak RAB Real-time > 1. drag ruang inline dengan fireEvent.pointerDown/Move/Up mengubah posisi ruang tanpa menggeser kanvas
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/ui/plan/planEditor.test.tsx > Fase 2: Editor Denah Inline & Dampak RAB Real-time > 2. resize mengubah total RAB dan delta material pada chip inline, dan 3. undo mengembalikan ke semula
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/ui/plan/planEditor.test.tsx > Fase 2: Editor Denah Inline & Dampak RAB Real-time > 4. setelah klik Terapkan, total chip identik dengan total yang dirender RabDetail
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/ui/plan/planEditor.test.tsx > Fase 2: Editor Denah Inline & Dampak RAB Real-time > 5. pindah tab saat draft kotor memicu dialog konfirmasi in-app (bukan window.confirm)
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/ui/plan/planEditor.test.tsx > Fase 2: Editor Denah Inline & Dampak RAB Real-time > 6. guardedNavigate di ProjectScreen saat draft kotor memicu dialog konfirmasi in-app dan Terapkan & Lanjut menyimpan perubahan
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+ ✓ src/ui/plan/planEditor.test.tsx (5 tests) 15962ms
+     ✓ 1. drag ruang inline dengan fireEvent.pointerDown/Move/Up mengubah posisi ruang tanpa menggeser kanvas  3194ms
+     ✓ 2. resize mengubah total RAB dan delta material pada chip inline, dan 3. undo mengembalikan ke semula  2285ms
+     ✓ 4. setelah klik Terapkan, total chip identik dengan total yang dirender RabDetail  3992ms
+     ✓ 5. pindah tab saat draft kotor memicu dialog konfirmasi in-app (bukan window.confirm)  2806ms
+     ✓ 6. guardedNavigate di ProjectScreen saat draft kotor memicu dialog konfirmasi in-app dan Terapkan & Lanjut menyimpan perubahan  3683ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/ui/ui.test.tsx > UI: alur proyek baru dari satu kalimat > membuat proyek, menampilkan total & satu pertanyaan, jawaban chip menambah kelengkapan
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/ui/ui.test.tsx > UI: alur proyek baru dari satu kalimat > membuat proyek, menampilkan total & satu pertanyaan, jawaban chip menambah kelengkapan
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+ ✓ src/ui/ui.test.tsx (4 tests) 6501ms
+     ✓ membuat proyek, menampilkan total & satu pertanyaan, jawaban chip menambah kelengkapan  4390ms
+     ✓ tanpa navbar: tidak ada elemen nav global, ada tombol Menu mengambang  878ms
+     ✓ drag ruangan memakai pointerDown/pointerMove/pointerUp mengubah posisi ruangan tanpa menggeser kanvas  1181ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/integration/houseSceneBridge.test.tsx > RabDetail & Project — Flag VITE_RAB_3D_BRIDGE & Hook host.onOpen3dStudio > menyembunyikan tombol 'Buka di Froyek 3D Studio' di ProjectScreen saat onOpen3dStudio undefined
+THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context.
+
+ ✓ src/integration/houseSceneBridge.test.tsx (4 tests) 8264ms
+     ✓ menyembunyikan tombol 3D Studio & Editor 3D saat VITE_RAB_3D_BRIDGE mati dan onOpen3dStudio undefined  2666ms
+     ✓ menyembunyikan tombol 'Buka di Froyek 3D Studio' di ProjectScreen saat onOpen3dStudio undefined  2784ms
+     ✓ menampilkan tombol 'Buka di Editor 3D' saat VITE_RAB_3D_BRIDGE='true' dan mengunduh .froyek3d.json valid HouseSceneV1  1300ms
+     ✓ menampilkan 'Buka di Froyek 3D Studio' saat host.onOpen3dStudio tersedia & applyBack memperbarui proyek RAB  1509ms
+ ✓ src/ui/auditFixes.test.tsx (3 tests) 2089ms
+     ✓ tombol 'Buat penawaran' di RabDetail mengirim payload BOQ beserta volume ke host.onCreateQuotation  1927ms
+ ✓ src/ui/phase1.ui.test.tsx (1 test) 2060ms
+   ✓ B4 | Planner mengubah target total pembeli menjadi RAP sesuai konfigurasi, bukan /1.18  2057ms
+ ✓ src/architecture/search.test.ts (4 tests) 1365ms
+     ✓ menghasilkan 0 pelanggaran keras pada brief layak 1 lantai & 2 lantai serta L1-L2 tangga sejajar  926ms
+ ✓ src/engine/engine.test.ts (41 tests) 1638ms
+ ✓ src/integration/houseScene.test.ts (6 tests) 1117ms
+     ✓ lolos validasi Zod houseSceneV1Schema untuk 3 proyek contoh (SEED[0], SEED[1], dan 120 m² 2 lantai)  532ms
+ ✓ src/engine/phase1.test.ts (18 tests) 2011ms
+     ✓ B1 | rumah 120 m2: satu partisi per lantai, tanpa salinan  303ms
+ ✓ src/viz3d/scene/createHouseScene.test.ts (7 tests) 2921ms
+     ✓ membangun semua kategori userData.kind yang diperlukan untuk rumah 2 lantai dengan bukaan & furnitur  977ms
+     ✓ V-06: perubahan facade.palette dan spec mengubah warna material tanpa menimpa warna atap  484ms
+     ✓ V-02 & V-03: slab lantai 2 melubangi void tangga dan carport tidak digambar ganda  566ms
+     ✓ menghasilkan pose kamera identik untuk ukuran dan preset yang sama  727ms
+ ✓ src/geometry/layout_operations.test.ts (12 tests) 5189ms
+     ✓ memuat SEMUA ruangan kebutuhan untuk 36m² (1 lantai, 2KT, 1KM)  1138ms
+     ✓ memuat SEMUA ruangan kebutuhan untuk 45m² (1 lantai, 2KT, 1KM)  882ms
+     ✓ memuat SEMUA ruangan kebutuhan untuk 70m² (1 lantai, 3KT, 2KM)  1463ms
+     ✓ memuat SEMUA ruangan kebutuhan untuk 100m² (2 lantai, 3KT, 2KM)  897ms
+     ✓ invarian (luas = footprint, nol overlap, semua di dalam) terjaga setelah 200+ operasi acak  501ms
+ ✓ src/geometry/geometry.test.ts (18 tests) 1378ms
+     ✓ menghasilkan 3 alternatif valid & berbeda tipologi  458ms
+     ✓ deterministik: seed sama → hasil sama  528ms
+ ✓ src/geometry/layout.repair.test.ts (2 tests) 431ms
+     ✓ mengembalikan model hasil generator baru (tanpa salinan -L1) apa adanya tanpa diubah  316ms
+ ✓ src/ai/ai.test.ts (47 tests) 471ms
+     ✓ urutan menurut dampak ke rentang (sensitivitas engine)  366ms
+ ✓ src/architecture/evaluate.test.ts (7 tests) 82ms
+ ✓ src/data/data.test.ts (6 tests) 168ms
+ ✓ src/engine/e02-carport.test.ts (4 tests) 292ms
+ ✓ src/architecture/feasibility.test.ts (5 tests) 33ms
+
+ Test Files  20 passed (20)
+      Tests  238 passed (238)
+   Start at  07:55:52
+   Duration  200.51s (transform 6.65s, setup 812ms, import 25.61s, tests 137.04s, environment 20.27s)
+
+
+=== STEP 4: apps/web typecheck && vitest && build && bundle size ===
+
+> froyek-web@0.0.0 typecheck
+> tsc --noEmit
+
+
+ RUN  v3.2.6 /Users/user/.gemini/antigravity/worktrees/c9c00e77-b5a4-48b8-b501-d03143c5b7b0/integration/apps/web
+
+ ✓ src/services/rabService.test.ts (4 tests) 308ms
+ ✓ src/services/intero3dService.test.ts (7 tests) 181ms
+ ✓ src/lib/rab.test.ts (6 tests) 17ms
+ ✓ src/services/froyek3dBridge.test.ts (5 tests) 539ms
+   ✓ services/froyek3dBridge > smart hybrid transport: <= 7500 char memakai #arch=<lz>, > 7500 char menghilangkan #arch= dan bebas token JWT  405ms
+
+ Test Files  4 passed (4)
+      Tests  22 passed (22)
+   Start at  08:02:28
+   Duration  5.94s (transform 3.19s, setup 0ms, collect 5.81s, tests 1.04s, environment 1ms, prepare 3.33s)
+
+
+> froyek-web@0.0.0 build
+> vite build
+
+vite v7.3.2 building client environment for production...
+transforming...
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 3658 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-DplbWWgU.js
+[plugin vite:singlefile] Inlining: style-BI2K1_9Y.css
+computing gzip size...
+dist/index.html  11,050.41 kB │ gzip: 3,458.87 kB
+✓ built in 1m 49s
+apps/web raw bytes:
+11050410
+apps/web gzip-9 bytes:
+3442410
+
+=== STEP 5a: modul-rab-arena build ===
+
+> react-vite-tailwind@0.0.0 build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+
+./assets/inter-latin.woff2 referenced in ./assets/inter-latin.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+../../../../../../Documents/GitHub/monefyi/modul-rab-arena/node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "../../../../../../Documents/GitHub/monefyi/modul-rab-arena/node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+../../../../../../Documents/GitHub/monefyi/modul-rab-arena/node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "../../../../../../Documents/GitHub/monefyi/modul-rab-arena/node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 2351 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-EGxgmXga.js
+[plugin vite:singlefile] Inlining: style-BkbmvtVw.css
+computing gzip size...
+dist/index.html  1,723.53 kB │ gzip: 493.05 kB
+✓ built in 33.58s
+modul-rab-arena raw bytes:
+1723530
+modul-rab-arena gzip-9 bytes:
+488952
+
+=== STEP 5b: check-pixels-nontarget.mjs ===
+{
+  "baselineDir": "/Users/user/.gemini/antigravity/worktrees/c9c00e77-b5a4-48b8-b501-d03143c5b7b0/integration/docs/audit/screens/baseline-nontarget-p1",
+  "totalDiff": 0,
+  "results": [
+    {
+      "key": "workspace-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 1174,
+      "masks": 2
+    },
+    {
+      "key": "project-3d-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 5185,
+      "masks": 2
+    },
+    {
+      "key": "project-denah-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 5185,
+      "masks": 1
+    },
+    {
+      "key": "layout-editor-desktop",
+      "diffPixels": 0,
+      "width": 1366,
+      "height": 1621,
+      "masks": 4
+    },
+    {
+      "key": "workspace-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 2326,
+      "masks": 2
+    },
+    {
+      "key": "project-3d-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 6023,
+      "masks": 2
+    },
+    {
+      "key": "project-denah-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 5968,
+      "masks": 1
+    },
+    {
+      "key": "layout-editor-mobile",
+      "diffPixels": 0,
+      "width": 360,
+      "height": 2802,
+      "masks": 4
+    }
+  ]
+}
+
+=== STEP 5c: check-phase1-browser.mjs ===
+{"viewport":{"width":1366,"height":900},"overflow":{"workspace":0,"rincian":0,"proyek":0,"planner":0,"faktorBahan":0},"buyerTotal":309511459,"afterMaterialEdit":310691474,"saleExTax":278839152,"vat":30672307,"targetRap":110240000,"filter":"lulus","taxToggle":"lulus","factorEditor":"lulus","pageErrors":[]}
+{"viewport":{"width":360,"height":800},"overflow":{"workspace":0,"rincian":0,"proyek":0,"planner":0,"faktorBahan":0},"buyerTotal":309511459,"afterMaterialEdit":310691474,"saleExTax":278839152,"vat":30672307,"targetRap":110240000,"filter":"lulus","taxToggle":"lulus","factorEditor":"lulus","pageErrors":[]}
+
+=== STEP 5d: check-plan-inline.mjs ===
+{
+  "ok": true,
+  "summary": [
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1366,
+        "height": 900
+      },
+      "overflowDefault": 0,
+      "overflowAlt": 0,
+      "overflowEdited": 0,
+      "touchTargetsOk": true,
+      "minTouchWidth": null,
+      "minTouchHeight": null,
+      "toolbarCoversCanvas": false,
+      "dragMovedRoom": true,
+      "dirtyTabGuardDialog": true,
+      "pageErrors": []
+    },
+    {
+      "viewport": {
+        "name": "mobile",
+        "width": 360,
+        "height": 800
+      },
+      "overflowDefault": 0,
+      "overflowAlt": 0,
+      "overflowEdited": 0,
+      "touchTargetsOk": true,
+      "minTouchWidth": 44,
+      "minTouchHeight": 44,
+      "toolbarCoversCanvas": false,
+      "dragMovedRoom": true,
+      "dirtyTabGuardDialog": true,
+      "pageErrors": []
+    }
+  ]
+}
+
+=== STEP 5e: check-3d.mjs ===
+[check-3d] navigating to dev server...
+[check-3d] evaluating harness...
+[page] Failed to load resource: the server responded with a status of 404 (Not Found)
+[page] [3d] starting case proj-sampel-45
+[page] [3d] rendered thumb proj-sampel-45
+[page] [3d] rendered House3D proj-sampel-45
+[page] [3d] starting case proj-sampel-70
+[page] [3d] rendered thumb proj-sampel-70
+[page] [3d] rendered House3D proj-sampel-70
+[page] [3d] starting case demo-120-2l
+[page] [3d] rendered thumb demo-120-2l
+[page] [3d] rendered House3D demo-120-2l
+[check-3d] starting memory leak & idle check...
+[check-3d] memory switch 5/20
+[check-3d] memory switch 10/20
+[check-3d] memory switch 15/20
+[check-3d] memory switch 20/20
+[check-3d] starting orbit FPS modeA (--use-angle=metal)...
+[check-3d] starting orbit FPS modeB (CPU 4x throttle)...
+[check-3d] finished orbit FPS modeB
+{
+  "measuredAt": "2026-12-02T01:11:12.706Z",
+  "glInfo": {
+    "renderer": "WebKit WebGL",
+    "vendor": "WebKit",
+    "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
+    "unmaskedVendor": "Google Inc. (Intel Inc.)"
+  },
+  "snapshotFiles": [
+    "docs/audit/screens/3d-snapshots/proj-sampel-45.png",
+    "docs/audit/screens/3d-snapshots/proj-sampel-70.png",
+    "docs/audit/screens/3d-snapshots/demo-120-2l.png"
+  ],
+  "consistency": [
+    {
+      "id": "proj-sampel-45",
+      "name": "Rumah Bapak Andi",
+      "width": 840,
+      "height": 400,
+      "diffPixels": 0,
+      "totalPixels": 336000,
+      "diffPercent": 0,
+      "passed": true
+    },
+    {
+      "id": "proj-sampel-70",
+      "name": "Rumah Keluarga Sari",
+      "width": 840,
+      "height": 400,
+      "diffPixels": 0,
+      "totalPixels": 336000,
+      "diffPercent": 0,
+      "passed": true
+    },
+    {
+      "id": "demo-120-2l",
+      "name": "Rumah Demo 120",
+      "width": 840,
+      "height": 400,
+      "diffPixels": 0,
+      "totalPixels": 336000,
+      "diffPercent": 0,
+      "passed": true
+    }
+  ],
+  "thumbnails": [
+    {
+      "id": "proj-sampel-45",
+      "name": "Rumah Bapak Andi",
+      "area": 45,
+      "floors": 1,
+      "warmupMs": 210.7,
+      "runsMs": [
+        192.4,
+        48.5,
+        250.1,
+        59.1,
+        81.7,
+        95,
+        101,
+        48.9,
+        72.8,
+        58.5
+      ],
+      "medianMs": 77.25,
+      "minMs": 48.5,
+      "maxMs": 250.1
+    },
+    {
+      "id": "proj-sampel-70",
+      "name": "Rumah Keluarga Sari",
+      "area": 70.2,
+      "floors": 2,
+      "warmupMs": 65.5,
+      "runsMs": [
+        218.6,
+        48.2,
+        137.3,
+        135.8,
+        62.1,
+        124.3,
+        250.4,
+        67.9,
+        66.8,
+        109
+      ],
+      "medianMs": 116.65,
+      "minMs": 48.2,
+      "maxMs": 250.4
+    },
+    {
+      "id": "demo-120-2l",
+      "name": "Rumah Demo 120",
+      "area": 120.6,
+      "floors": 2,
+      "warmupMs": 129.2,
+      "runsMs": [
+        49.1,
+        173.8,
+        69.5,
+        113.4,
+        144.9,
+        128.1,
+        61.8,
+        168.1,
+        313,
+        104.3
+      ],
+      "medianMs": 120.75,
+      "minMs": 49.1,
+      "maxMs": 313
+    }
+  ],
+  "memoryAndIdle": {
+    "idleCheck": {
+      "renderCallsBefore": 5,
+      "renderCallsAfter1200ms": 5,
+      "idleRendersDelta": 0,
+      "passed": true
+    },
+    "switches": 20,
+    "baseline": {
+      "cycle": 0,
+      "jsHeapMB": 10.33,
+      "geometries": 0,
+      "textures": 0,
+      "programs": 0,
+      "disposeCalls": 8
+    },
+    "finalSample": {
+      "cycle": 20,
+      "jsHeapMB": 11.69,
+      "geometries": 0,
+      "textures": 0,
+      "programs": 0,
+      "disposeCalls": 48,
+      "phase": "unmounted"
+    },
+    "heapDeltaMB": 1.36,
+    "geoReturned": true,
+    "texReturned": true,
+    "mountedGeosBounded": true,
+    "heapBounded": true,
+    "passed": true,
+    "samples": [
+      {
+        "cycle": 0,
+        "jsHeapMB": 10.33,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0,
+        "disposeCalls": 8
+      },
+      {
+        "cycle": 5,
+        "jsHeapMB": 11.65,
+        "geometries": 39,
+        "textures": 2,
+        "programs": 6,
+        "disposeCalls": 17,
+        "phase": "mounted"
+      },
+      {
+        "cycle": 5,
+        "jsHeapMB": 11.1,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0,
+        "disposeCalls": 18,
+        "phase": "unmounted"
+      },
+      {
+        "cycle": 10,
+        "jsHeapMB": 12.04,
+        "geometries": 26,
+        "textures": 2,
+        "programs": 6,
+        "disposeCalls": 27,
+        "phase": "mounted"
+      },
+      {
+        "cycle": 10,
+        "jsHeapMB": 11.55,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0,
+        "disposeCalls": 28,
+        "phase": "unmounted"
+      },
+      {
+        "cycle": 15,
+        "jsHeapMB": 12.15,
+        "geometries": 39,
+        "textures": 2,
+        "programs": 6,
+        "disposeCalls": 37,
+        "phase": "mounted"
+      },
+      {
+        "cycle": 15,
+        "jsHeapMB": 11.61,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0,
+        "disposeCalls": 38,
+        "phase": "unmounted"
+      },
+      {
+        "cycle": 20,
+        "jsHeapMB": 12.15,
+        "geometries": 26,
+        "textures": 2,
+        "programs": 6,
+        "disposeCalls": 47,
+        "phase": "mounted"
+      },
+      {
+        "cycle": 20,
+        "jsHeapMB": 11.69,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0,
+        "disposeCalls": 48,
+        "phase": "unmounted"
+      }
+    ]
+  },
+  "orbitFps": {
+    "modeA": {
+      "cpuThrottleRate": 1,
+      "launchArgs": [
+        "--no-sandbox",
+        "--use-angle=metal"
+      ],
+      "glInfo": {
+        "available": true,
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "unmaskedVendor": "Google Inc. (Google)"
+      },
+      "frames": 63,
+      "elapsedMs": 5082.4,
+      "fps": 12.4,
+      "medianFrameMs": 75
+    },
+    "modeB": {
+      "cpuThrottleRate": 4,
+      "launchArgs": [
+        "--no-sandbox",
+        "--enable-unsafe-swiftshader"
+      ],
+      "glInfo": {
+        "available": true,
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
+        "unmaskedVendor": "Google Inc. (Intel Inc.)"
+      },
+      "frames": 147,
+      "elapsedMs": 5010.1,
+      "fps": 29.34,
+      "medianFrameMs": 33.2
+    }
+  }
+}

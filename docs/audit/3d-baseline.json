@@ -1,0 +1,114 @@
+{
+  "measuredAt": "2026-12-01T12:32:16.522Z",
+  "thumbnails": {
+    "glInfo": {
+      "renderer": "WebKit WebGL",
+      "vendor": "WebKit",
+      "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
+      "unmaskedVendor": "Google Inc. (Intel Inc.)"
+    },
+    "perModel": [
+      {
+        "name": "Rumah Bapak Andi",
+        "area": 45,
+        "floors": 1,
+        "warmupMs": 461.4,
+        "runsMs": [
+          567.3,
+          757.3,
+          716.2,
+          542.3,
+          452.5,
+          474,
+          473.3,
+          460.9,
+          479.3,
+          458.8
+        ],
+        "medianMs": 476.65,
+        "minMs": 452.5,
+        "maxMs": 757.3
+      },
+      {
+        "name": "Rumah Keluarga Sari",
+        "area": 70.2,
+        "floors": 2,
+        "warmupMs": 439.7,
+        "runsMs": [
+          459.2,
+          474.5,
+          554.7,
+          499.6,
+          447.2,
+          841.8,
+          452.6,
+          887.3,
+          736.5,
+          576.4
+        ],
+        "medianMs": 527.15,
+        "minMs": 447.2,
+        "maxMs": 887.3
+      },
+      {
+        "name": "Rumah Demo 120",
+        "area": 120.6,
+        "floors": 2,
+        "warmupMs": 547,
+        "runsMs": [
+          623.9,
+          542.8,
+          692.9,
+          494.7,
+          655.7,
+          512,
+          526.7,
+          506.1,
+          535.6,
+          585.8
+        ],
+        "medianMs": 539.2,
+        "minMs": 494.7,
+        "maxMs": 692.9
+      }
+    ]
+  },
+  "orbitFps": {
+    "modeA": {
+      "cpuThrottleRate": 1,
+      "launchArgs": [
+        "--no-sandbox",
+        "--use-angle=metal"
+      ],
+      "glInfo": {
+        "available": true,
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "unmaskedVendor": "Google Inc. (Google)"
+      },
+      "frames": 36,
+      "elapsedMs": 5200.5,
+      "fps": 6.92,
+      "medianFrameMs": 133.4
+    },
+    "modeB": {
+      "cpuThrottleRate": 4,
+      "launchArgs": [
+        "--no-sandbox",
+        "--enable-unsafe-swiftshader"
+      ],
+      "glInfo": {
+        "available": true,
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)",
+        "unmaskedVendor": "Google Inc. (Intel Inc.)"
+      },
+      "frames": 72,
+      "elapsedMs": 5084.1,
+      "fps": 14.16,
+      "medianFrameMs": 50
+    }
+  }
+}
