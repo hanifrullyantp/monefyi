@@ -5,11 +5,14 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  BarChart2,
   Calculator,
+  Calendar,
   CheckCircle2,
   Coins,
   CreditCard,
   DollarSign,
+  Filter,
   Percent,
   RefreshCw,
   ShieldAlert,
@@ -27,14 +30,40 @@ interface PaidOrderRow {
   email?: string;
   amount?: number;
   planTier?: string;
+  productTitle?: string | null;
+  productLine?: string | null;
+  productKey?: string | null;
   paymentProvider?: string;
   paymentMethod?: string;
   verifiedViaMayar?: boolean;
   verifiedViaLynk?: boolean;
   capiPurchaseSent?: boolean;
   status?: string;
+  paidAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
+}
+
+interface DailyMetaPoint {
+  date: string; // YYYY-MM-DD
+  spend: number;
+  purchases: number;
+  leads: number;
+  conversionValue: number;
+}
+
+interface DailyFinanceRow {
+  date: string;
+  mayarCount: number;
+  lynkCount: number;
+  mayarRevenue: number;
+  lynkRevenue: number;
+  totalRevenue: number;
+  metaSpend: number;
+  metaCostWithTax: number;
+  gatewayAndCogs: number;
+  netProfit: number;
+  roas: number;
 }
 
 interface FinanceAssumptions {
@@ -57,39 +86,122 @@ function formatRp(value: number): string {
   return rounded < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
 }
 
-function presetToDays(preset: string): number | null {
-  switch (preset) {
+function formatCompactRp(value: number): string {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
+  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(1)}jt`;
+  if (abs >= 1_000) return `${sign}${Math.round(abs / 1_000)}rb`;
+  return `${sign}${Math.round(abs)}`;
+}
+
+function toWibDateKey(isoOrDate: string | null | undefined): string | null {
+  if (!isoOrDate) return null;
+  const trimmed = String(isoOrDate).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const ms = Date.parse(trimmed);
+  if (!Number.isFinite(ms)) return null;
+  // Konversi deterministik ke Asia/Jakarta (UTC+7)
+  const wib = new Date(ms + 7 * 60 * 60 * 1000);
+  return wib.toISOString().slice(0, 10);
+}
+
+function shiftWibDateKey(baseYmd: string, deltaDays: number): string {
+  const [y, m, d] = baseYmd.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+function resolveWibDateRange(
+  windowMode: "match_meta" | "all" | "today" | "yesterday" | "7d" | "30d",
+  datePreset: string
+): { start: string | null; end: string | null } {
+  const todayWib = toWibDateKey(new Date().toISOString())!;
+  const effective =
+    windowMode === "match_meta"
+      ? datePreset === "today"
+        ? "today"
+        : datePreset === "yesterday"
+          ? "yesterday"
+          : datePreset === "last_3d"
+            ? "3d"
+            : datePreset === "last_7d"
+              ? "7d"
+              : datePreset === "last_14d"
+                ? "14d"
+                : datePreset === "last_30d"
+                  ? "30d"
+                  : datePreset === "this_month"
+                    ? "this_month"
+                    : "all"
+      : windowMode;
+
+  switch (effective) {
     case "today":
-      return 1;
-    case "yesterday":
-      return 2;
-    case "last_3d":
-      return 3;
-    case "last_7d":
-      return 7;
-    case "last_14d":
-      return 14;
-    case "last_30d":
-      return 30;
+      return { start: todayWib, end: todayWib };
+    case "yesterday": {
+      const yest = shiftWibDateKey(todayWib, -1);
+      return { start: yest, end: yest };
+    }
+    case "3d":
+      return { start: shiftWibDateKey(todayWib, -2), end: todayWib };
+    case "7d":
+      return { start: shiftWibDateKey(todayWib, -6), end: todayWib };
+    case "14d":
+      return { start: shiftWibDateKey(todayWib, -13), end: todayWib };
+    case "30d":
+      return { start: shiftWibDateKey(todayWib, -29), end: todayWib };
     case "this_month":
-      return new Date().getDate();
+      return { start: `${todayWib.slice(0, 7)}-01`, end: todayWib };
     default:
-      return null;
+      return { start: null, end: null };
   }
 }
 
-function isWithinDays(iso: string | undefined, days: number | null): boolean {
-  if (!days || !iso) return true;
-  const ts = Date.parse(iso);
-  if (!Number.isFinite(ts)) return true;
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - (days - 1));
-  return ts >= start.getTime();
+function isPureEstimatorOrder(o: PaidOrderRow): boolean {
+  const line = String(o.productLine || "").toLowerCase();
+  const title = String(o.productTitle || "").toLowerCase();
+  const key = String(o.productKey || "").toLowerCase();
+  const tier = String(o.planTier || "").toLowerCase();
+
+  // Tolak eksplisit produk non-estimator (Monefyi Finance, Stay, Planner Pro bulanan jika bukan Estimator)
+  if (line === "finance" || line === "stay") return false;
+  if (
+    title.includes("monefyi") ||
+    title.includes("moneyfyi") ||
+    title.includes("finance") ||
+    title.includes("stay")
+  ) {
+    return false;
+  }
+  if ((key === "planner_pro" || title.includes("planner pro")) && !title.includes("estimator")) {
+    return false;
+  }
+  if (
+    title.includes("estimator") ||
+    key.includes("estimator") ||
+    tier === "standard" ||
+    tier === "pro" ||
+    tier === "estimator"
+  ) {
+    return true;
+  }
+  return line === "planner";
+}
+
+function formatDateIndo(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  if (!y || !m || !d) return ymd;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toLocaleDateString("id-ID", {
+    timeZone: "UTC",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export function AdsFinanceAnalysisPanel() {
-  const { campaigns, datePreset, isLiveMeta, metaAccountName, accountBilling } =
+  const { apiConfig, campaigns, datePreset, isLiveMeta, metaAccountName, accountBilling } =
     useMarketingStore();
 
   const [assumptions, setAssumptions] = useState<FinanceAssumptions>(() => {
@@ -117,12 +229,15 @@ export function AdsFinanceAnalysisPanel() {
   });
 
   const [paidOrders, setPaidOrders] = useState<PaidOrderRow[]>([]);
+  const [dailyMeta, setDailyMeta] = useState<DailyMetaPoint[]>([]);
   const [mayarBalance, setMayarBalance] = useState<number | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [ordersError, setOrdersError] = useState<string | null>(null);
-  const [windowMode, setWindowMode] = useState<"match_meta" | "all" | "today" | "7d" | "30d">(
-    "match_meta"
-  );
+  const [estimatorOnly, setEstimatorOnly] = useState(true);
+  const [hoveredDay, setHoveredDay] = useState<DailyFinanceRow | null>(null);
+  const [windowMode, setWindowMode] = useState<
+    "match_meta" | "all" | "today" | "yesterday" | "7d" | "30d"
+  >("match_meta");
 
   const updateAssumptions = (patch: Partial<FinanceAssumptions>) => {
     setAssumptions((prev) => {
@@ -138,9 +253,38 @@ export function AdsFinanceAnalysisPanel() {
     setLoadingOrders(true);
     setOrdersError(null);
     try {
-      const [leadRes, mayarRes] = await Promise.all([
+      const activeAccount =
+        (apiConfig.metaAccounts || []).find((a) => a.id === apiConfig.activeMetaAccountId) ||
+        (apiConfig.metaAccounts || [])[0];
+      const accessToken =
+        activeAccount?.metaAccessToken || apiConfig.metaAccessToken || "";
+      const adAccountId = activeAccount?.adAccountId || apiConfig.adAccountId || "";
+      const effectivePreset =
+        windowMode === "today"
+          ? "today"
+          : windowMode === "yesterday"
+            ? "yesterday"
+            : windowMode === "7d"
+              ? "last_7d"
+              : windowMode === "30d"
+                ? "last_30d"
+                : windowMode === "all"
+                  ? "maximum"
+                  : datePreset || "last_14d";
+
+      const [leadRes, mayarRes, dailyMetaRes] = await Promise.all([
         authedFetch("/api/crm/lead?limit=2000", { cache: "no-store" }),
         authedFetch("/api/crm/mayar-stats", { cache: "no-store" }).catch(() => null),
+        authedFetch("/api/meta/insights", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "daily",
+            accessToken,
+            adAccountId,
+            datePreset: effectivePreset,
+          }),
+        }).catch(() => null),
       ]);
 
       if (!leadRes.ok) {
@@ -161,41 +305,137 @@ export function AdsFinanceAnalysisPanel() {
           setMayarBalance(mayarJson.mayarBalance);
         }
       }
+
+      if (dailyMetaRes && dailyMetaRes.ok) {
+        const dmJson = await dailyMetaRes.json().catch(() => null);
+        if (dmJson?.ok && Array.isArray(dmJson.daily)) {
+          setDailyMeta(dmJson.daily);
+        }
+      }
     } catch (err) {
       setOrdersError(err instanceof Error ? err.message : "Gagal memuat data keuangan");
     } finally {
       setLoadingOrders(false);
     }
-  }, []);
+  }, [apiConfig, datePreset, windowMode]);
 
   useEffect(() => {
     void loadFinanceData();
   }, [loadFinanceData]);
 
-  const filterDays = useMemo(() => {
-    if (windowMode === "all") return null;
-    if (windowMode === "today") return 1;
-    if (windowMode === "7d") return 7;
-    if (windowMode === "30d") return 30;
-    return presetToDays(datePreset);
-  }, [windowMode, datePreset]);
-
-  const filteredOrders = useMemo(
-    () => paidOrders.filter((o) => isWithinDays(o.updatedAt || o.createdAt, filterDays)),
-    [paidOrders, filterDays]
+  const dateRange = useMemo(
+    () => resolveWibDateRange(windowMode, datePreset),
+    [windowMode, datePreset]
   );
 
+  const { filteredOrders, excludedNonEstimatorCount } = useMemo(() => {
+    const inDate = paidOrders.filter((o) => {
+      // Gunakan paidAt / createdAt transaksi asli (bukan updatedAt rekonsiliasi)
+      const day = toWibDateKey(o.paidAt || o.createdAt);
+      if (!day) return false;
+      if (dateRange.start && day < dateRange.start) return false;
+      if (dateRange.end && day > dateRange.end) return false;
+      return true;
+    });
+
+    if (!estimatorOnly) {
+      return { filteredOrders: inDate, excludedNonEstimatorCount: 0 };
+    }
+    const pure = inDate.filter(isPureEstimatorOrder);
+    return {
+      filteredOrders: pure,
+      excludedNonEstimatorCount: inDate.length - pure.length,
+    };
+  }, [paidOrders, dateRange, estimatorOnly]);
+
+  const filteredDailyMeta = useMemo(() => {
+    return dailyMeta.filter((d) => {
+      if (!d.date) return false;
+      if (dateRange.start && d.date < dateRange.start) return false;
+      if (dateRange.end && d.date > dateRange.end) return false;
+      return true;
+    });
+  }, [dailyMeta, dateRange]);
+
+  const dailyRows = useMemo<DailyFinanceRow[]>(() => {
+    const map = new Map<string, DailyFinanceRow>();
+    const ensure = (date: string): DailyFinanceRow => {
+      const existing = map.get(date);
+      if (existing) return existing;
+      const blank: DailyFinanceRow = {
+        date,
+        mayarCount: 0,
+        lynkCount: 0,
+        mayarRevenue: 0,
+        lynkRevenue: 0,
+        totalRevenue: 0,
+        metaSpend: 0,
+        metaCostWithTax: 0,
+        gatewayAndCogs: 0,
+        netProfit: 0,
+        roas: 0,
+      };
+      map.set(date, blank);
+      return blank;
+    };
+
+    for (const o of filteredOrders) {
+      const day = toWibDateKey(o.paidAt || o.createdAt);
+      if (!day) continue;
+      const row = ensure(day);
+      const amt = Number(o.amount || 0);
+      const isLynk =
+        Boolean(o.verifiedViaLynk) ||
+        o.paymentProvider === "lynk" ||
+        String(o.paymentMethod || "").toLowerCase().includes("lynk");
+      if (isLynk) {
+        row.lynkCount += 1;
+        row.lynkRevenue += amt;
+      } else {
+        row.mayarCount += 1;
+        row.mayarRevenue += amt;
+      }
+      row.totalRevenue += amt;
+    }
+
+    for (const dm of filteredDailyMeta) {
+      const row = ensure(dm.date);
+      row.metaSpend += Number(dm.spend || 0);
+    }
+
+    const list = Array.from(map.values()).map((r) => {
+      const metaCostWithTax = r.metaSpend * (1 + assumptions.metaTaxPercent / 100);
+      const gatewayAndCogs =
+        r.totalRevenue * ((assumptions.gatewayFeePercent + assumptions.cogsPercent) / 100);
+      const netProfit = r.totalRevenue - metaCostWithTax - gatewayAndCogs;
+      const roas = r.metaSpend > 0 ? r.totalRevenue / r.metaSpend : 0;
+      return {
+        ...r,
+        metaCostWithTax,
+        gatewayAndCogs,
+        netProfit,
+        roas,
+      };
+    });
+
+    return list.sort((a, b) => b.date.localeCompare(a.date));
+  }, [filteredOrders, filteredDailyMeta, assumptions]);
+
   const summary = useMemo(() => {
-    const baseAdSpend = campaigns.reduce((s, c) => s + Number(c.spend || 0), 0);
+    const dailySpendSum = filteredDailyMeta.reduce((s, d) => s + Number(d.spend || 0), 0);
+    const campaignSpendSum = campaigns.reduce((s, c) => s + Number(c.spend || 0), 0);
+    const baseAdSpend = filteredDailyMeta.length > 0 ? dailySpendSum : campaignSpendSum;
     const metaTaxAmount = baseAdSpend * (assumptions.metaTaxPercent / 100);
     const totalAdCost = baseAdSpend + metaTaxAmount;
 
-    const metaPurchases = campaigns.reduce((s, c) => s + Number(c.purchases || 0), 0);
-    const metaLeads = campaigns.reduce((s, c) => s + Number(c.leads || 0), 0);
-    const metaRevenue = campaigns.reduce(
-      (s, c) => s + Number(c.spend || 0) * Number(c.roas || 0),
-      0
-    );
+    const metaPurchases =
+      filteredDailyMeta.length > 0
+        ? filteredDailyMeta.reduce((s, d) => s + Number(d.purchases || 0), 0)
+        : campaigns.reduce((s, c) => s + Number(c.purchases || 0), 0);
+    const metaRevenue =
+      filteredDailyMeta.length > 0
+        ? filteredDailyMeta.reduce((s, d) => s + Number(d.conversionValue || 0), 0)
+        : campaigns.reduce((s, c) => s + Number(c.spend || 0) * Number(c.roas || 0), 0);
 
     let realRevenue = 0;
     let mayarRevenue = 0;
@@ -230,7 +470,6 @@ export function AdsFinanceAnalysisPanel() {
     const netMarginPercent = realRevenue > 0 ? (netProfit / realRevenue) * 100 : 0;
 
     const realRoas = baseAdSpend > 0 ? realRevenue / baseAdSpend : 0;
-    const realRoasAfterTax = totalAdCost > 0 ? realRevenue / totalAdCost : 0;
     const metaRoas = baseAdSpend > 0 ? metaRevenue / baseAdSpend : 0;
 
     const contributionRatio = Math.max(
@@ -250,7 +489,6 @@ export function AdsFinanceAnalysisPanel() {
       metaTaxAmount,
       totalAdCost,
       metaPurchases,
-      metaLeads,
       metaRevenue,
       realRevenue,
       realCount,
@@ -265,7 +503,6 @@ export function AdsFinanceAnalysisPanel() {
       netProfit,
       netMarginPercent,
       realRoas,
-      realRoasAfterTax,
       metaRoas,
       breakEvenRoas,
       aov,
@@ -273,7 +510,16 @@ export function AdsFinanceAnalysisPanel() {
       profitPerCustomer,
       trackingGap,
     };
-  }, [campaigns, filteredOrders, assumptions]);
+  }, [campaigns, filteredDailyMeta, filteredOrders, assumptions]);
+
+  const chartDays = useMemo(() => [...dailyRows].reverse().slice(-30), [dailyRows]);
+  const chartMaxVal = useMemo(() => {
+    let maxV = 100_000;
+    for (const r of chartDays) {
+      maxV = Math.max(maxV, r.totalRevenue, r.metaCostWithTax, Math.abs(r.netProfit));
+    }
+    return maxV;
+  }, [chartDays]);
 
   const campaignRows = useMemo(() => {
     return [...campaigns]
@@ -298,11 +544,9 @@ export function AdsFinanceAnalysisPanel() {
         return {
           id: c.id,
           name: c.name,
-          status: c.status,
           spend,
           spendWithTax,
           purchases: Number(c.purchases || 0),
-          leads: Number(c.leads || 0),
           roas,
           estRev,
           estNetProfit,
@@ -315,11 +559,11 @@ export function AdsFinanceAnalysisPanel() {
 
   return (
     <div className="space-y-4">
-      {/* Header + Filter Periode + Asumsi Biaya */}
+      {/* Header + Filter Periode + Filter Produk + Asumsi Biaya */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                 Analisa Keuangan &amp; Laba Bersih Iklan ({metaAccountName || "Meta Ads"})
@@ -340,22 +584,47 @@ export function AdsFinanceAnalysisPanel() {
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Menggabungkan biaya iklan riil Meta ({isLiveMeta ? "Live API" : "Belum sinkron"}) dengan omzet lunas riil dari Mayar &amp; Lynk.id.
+              Rentang WIB: <strong>{dateRange.start || "Awal"}</strong> s/d{" "}
+              <strong>{dateRange.end || "Sekarang"}</strong> · Meta API:{" "}
+              <strong>{isLiveMeta ? "Live" : "Offline"}</strong>
+              {excludedNonEstimatorCount > 0 && (
+                <>
+                  {" "}
+                  · <span className="text-amber-600 dark:text-amber-400">{excludedNonEstimatorCount} transaksi non-Estimator disaring</span>
+                </>
+              )}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEstimatorOnly((v) => !v)}
+              className={cn(
+                "px-2.5 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 cursor-pointer transition-colors",
+                estimatorOnly
+                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+              )}
+              title="Saring agar hanya menghitung penjualan produk Estimator (tidak tercampur Monefyi Finance / produk Lynk lain)"
+            >
+              <Filter className="w-3.5 h-3.5" />
+              <span>{estimatorOnly ? "Khusus Estimator" : "Semua Produk"}</span>
+            </button>
+
             <select
               value={windowMode}
               onChange={(e) => setWindowMode(e.target.value as typeof windowMode)}
               className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
             >
               <option value="match_meta">Ikuti Periode Meta ({datePreset})</option>
-              <option value="today">Hari Ini</option>
+              <option value="today">Hari Ini (WIB)</option>
+              <option value="yesterday">Kemarin (WIB)</option>
               <option value="7d">7 Hari Terakhir</option>
               <option value="30d">30 Hari Terakhir</option>
               <option value="all">Semua Waktu</option>
             </select>
+
             <button
               type="button"
               onClick={() => void loadFinanceData()}
@@ -363,7 +632,7 @@ export function AdsFinanceAnalysisPanel() {
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={cn("w-3.5 h-3.5", loadingOrders && "animate-spin")} />
-              <span>Sync Order Riil</span>
+              <span>Sync Order</span>
             </button>
           </div>
         </div>
@@ -439,7 +708,7 @@ export function AdsFinanceAnalysisPanel() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-bold">Omzet Riil Masuk</span>
+            <span className="font-bold">Omzet Riil {estimatorOnly ? "Estimator" : "Semua"}</span>
             <DollarSign className="w-4 h-4 text-emerald-500" />
           </div>
           <p className="text-xl font-black text-slate-900 dark:text-white mt-1.5">
@@ -490,8 +759,7 @@ export function AdsFinanceAnalysisPanel() {
             {formatRp(summary.netProfit)}
           </p>
           <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">
-            Margin bersih{" "}
-            <strong>{summary.netMarginPercent.toFixed(1)}%</strong> ·{" "}
+            Margin bersih <strong>{summary.netMarginPercent.toFixed(1)}%</strong> ·{" "}
             {formatRp(summary.profitPerCustomer)}/buyer
           </p>
         </div>
@@ -517,6 +785,215 @@ export function AdsFinanceAnalysisPanel() {
         </div>
       </div>
 
+      {/* GRAFIK TREN KEUANGAN HARIAN */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BarChart2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              Grafik Tren Harian: Omzet Estimator vs Biaya Iklan (+ PPN)
+            </h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" /> Omzet Mayar
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-xs bg-indigo-500" /> Omzet Lynk Estimator
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-xs bg-amber-500" /> Spend Meta + PPN
+            </span>
+          </div>
+        </div>
+
+        {chartDays.length === 0 ? (
+          <div className="py-10 text-center text-xs text-slate-400">
+            Belum ada data harian pada rentang tanggal ini.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="w-full overflow-x-auto">
+              <div className="min-w-[520px] flex items-end gap-2 h-48 pt-6 pb-2 px-2 border-b border-slate-100 dark:border-slate-800">
+                {chartDays.map((day) => {
+                  const mayarH = Math.round((day.mayarRevenue / chartMaxVal) * 140);
+                  const lynkH = Math.round((day.lynkRevenue / chartMaxVal) * 140);
+                  const spendH = Math.round((day.metaCostWithTax / chartMaxVal) * 140);
+                  return (
+                    <div
+                      key={day.date}
+                      onMouseEnter={() => setHoveredDay(day)}
+                      onMouseLeave={() => setHoveredDay(null)}
+                      className="flex-1 min-w-[26px] flex flex-col items-center gap-1 group cursor-pointer"
+                    >
+                      <div className="flex items-end gap-0.5 h-[144px]">
+                        {/* Stacked Bar Omzet (Mayar + Lynk) */}
+                        <div className="w-3 sm:w-4 flex flex-col justify-end h-full">
+                          {day.lynkRevenue > 0 && (
+                            <div
+                              style={{ height: `${Math.max(3, lynkH)}px` }}
+                              className="w-full bg-indigo-500 rounded-t-xs transition-all group-hover:opacity-85"
+                              title={`Lynk: ${formatRp(day.lynkRevenue)}`}
+                            />
+                          )}
+                          {day.mayarRevenue > 0 && (
+                            <div
+                              style={{ height: `${Math.max(3, mayarH)}px` }}
+                              className={cn(
+                                "w-full bg-emerald-500 transition-all group-hover:opacity-85",
+                                day.lynkRevenue === 0 && "rounded-t-xs"
+                              )}
+                              title={`Mayar: ${formatRp(day.mayarRevenue)}`}
+                            />
+                          )}
+                        </div>
+                        {/* Bar Biaya Iklan + PPN */}
+                        <div className="w-3 sm:w-4 flex flex-col justify-end h-full">
+                          {day.metaCostWithTax > 0 && (
+                            <div
+                              style={{ height: `${Math.max(3, spendH)}px` }}
+                              className="w-full bg-amber-500 rounded-t-xs transition-all group-hover:opacity-85"
+                              title={`Iklan+PPN: ${formatRp(day.metaCostWithTax)}`}
+                            />
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-[9px] font-semibold text-slate-400">
+                        {day.date.slice(5)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 px-1">
+              {hoveredDay ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <strong className="text-slate-800 dark:text-white">
+                    {formatDateIndo(hoveredDay.date)}:
+                  </strong>
+                  <span>Mayar {formatRp(hoveredDay.mayarRevenue)} ({hoveredDay.mayarCount}x)</span>
+                  <span>Lynk {formatRp(hoveredDay.lynkRevenue)} ({hoveredDay.lynkCount}x)</span>
+                  <span>Iklan+PPN {formatRp(hoveredDay.metaCostWithTax)}</span>
+                  <strong
+                    className={
+                      hoveredDay.netProfit >= 0 ? "text-emerald-600" : "text-rose-600"
+                    }
+                  >
+                    Net {formatRp(hoveredDay.netProfit)}
+                  </strong>
+                </div>
+              ) : (
+                <span>
+                  Arahkan kursor ke batang grafik untuk melihat detail harian ({chartDays.length} hari terakhir, skala maks {formatCompactRp(chartMaxVal)}).
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* TABEL LAPORAN KEUANGAN PER HARI */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-2">
+            <Calendar className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Laporan Keuangan Per Hari (WIB)</span>
+          </h3>
+          <span className="text-[11px] text-slate-400">{dailyRows.length} hari</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-800/70 text-[10px] uppercase text-slate-500 dark:text-slate-400">
+              <tr>
+                <th className="px-4 py-2.5">Tanggal</th>
+                <th className="px-3 py-2.5 text-center">Order (M/L)</th>
+                <th className="px-3 py-2.5 text-right">Omzet Mayar</th>
+                <th className="px-3 py-2.5 text-right">Omzet Lynk Est.</th>
+                <th className="px-3 py-2.5 text-right">Total Omzet</th>
+                <th className="px-3 py-2.5 text-right">Spend + PPN</th>
+                <th className="px-3 py-2.5 text-right">Laba Bersih</th>
+                <th className="px-4 py-2.5 text-right">ROAS</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {dailyRows.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-6 text-center text-slate-400">
+                    Belum ada transaksi atau spend harian pada rentang terpilih.
+                  </td>
+                </tr>
+              ) : (
+                dailyRows.map((row) => (
+                  <tr key={row.date} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="px-4 py-2.5 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+                      {formatDateIndo(row.date)}
+                    </td>
+                    <td className="px-3 py-2.5 text-center text-slate-600 dark:text-slate-300">
+                      {row.mayarCount + row.lynkCount}{" "}
+                      <span className="text-[10px] text-slate-400">
+                        ({row.mayarCount}/{row.lynkCount})
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-slate-700 dark:text-slate-200">
+                      {formatRp(row.mayarRevenue)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-indigo-600 dark:text-indigo-400 font-medium">
+                      {formatRp(row.lynkRevenue)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-bold text-slate-900 dark:text-white">
+                      {formatRp(row.totalRevenue)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-amber-600 dark:text-amber-400">
+                      {formatRp(row.metaCostWithTax)}
+                    </td>
+                    <td
+                      className={cn(
+                        "px-3 py-2.5 text-right font-black",
+                        row.netProfit >= 0
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      )}
+                    >
+                      {formatRp(row.netProfit)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-bold">
+                      {row.roas.toFixed(2)}x
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {dailyRows.length > 0 && (
+              <tfoot className="bg-slate-50 dark:bg-slate-800/70 font-black border-t border-slate-200 dark:border-slate-700">
+                <tr>
+                  <td className="px-4 py-2.5">TOTAL</td>
+                  <td className="px-3 py-2.5 text-center">
+                    {summary.realCount} ({summary.mayarCount}/{summary.lynkCount})
+                  </td>
+                  <td className="px-3 py-2.5 text-right">{formatRp(summary.mayarRevenue)}</td>
+                  <td className="px-3 py-2.5 text-right">{formatRp(summary.lynkRevenue)}</td>
+                  <td className="px-3 py-2.5 text-right">{formatRp(summary.realRevenue)}</td>
+                  <td className="px-3 py-2.5 text-right">{formatRp(summary.totalAdCost)}</td>
+                  <td
+                    className={cn(
+                      "px-3 py-2.5 text-right",
+                      isProfitable
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-600 dark:text-rose-400"
+                    )}
+                  >
+                    {formatRp(summary.netProfit)}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">{summary.realRoas.toFixed(2)}x</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </div>
+
       {/* Rekonsiliasi Gateway & Deteksi Kebocoran Pixel */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
@@ -534,7 +1011,7 @@ export function AdsFinanceAnalysisPanel() {
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-slate-600 dark:text-slate-300">
-                Omzet Lynk.id ({summary.lynkCount} transaksi)
+                Omzet Lynk.id {estimatorOnly ? "Estimator" : ""} ({summary.lynkCount} transaksi)
               </span>
               <span className="font-bold text-slate-900 dark:text-white">
                 {formatRp(summary.lynkRevenue)}
@@ -633,7 +1110,7 @@ export function AdsFinanceAnalysisPanel() {
             <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
-                Ditemukan <strong>{summary.missingCapiCount} transaksi lunas</strong> yang belum ditandai terkirim CAPI. Klik <strong>Sync Order Riil</strong> atau buka halaman CRM untuk backfill event Purchase ke Meta.
+                Ditemukan <strong>{summary.missingCapiCount} transaksi lunas</strong> yang belum ditandai terkirim CAPI. Klik <strong>Sync Order</strong> untuk backfill event Purchase ke Meta.
               </span>
             </div>
           ) : (

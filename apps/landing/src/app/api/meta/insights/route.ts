@@ -232,6 +232,43 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (body.mode === "daily") {
+      const url = buildGraphUrl(
+        `https://graph.facebook.com/v20.0/${targetActId}/insights?date_preset=${encodeURIComponent(datePreset)}&time_increment=1&fields=date_start,spend,actions,action_values&limit=100`,
+        token,
+        appSecret
+      );
+      const res = await fetch(url, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: data?.error?.message || "Gagal mengambil data harian Meta Graph API.",
+          },
+          { status: 400 }
+        );
+      }
+      const rows = Array.isArray(data.data) ? data.data : [];
+      const daily = rows.map((row: any) => {
+        const parsed = parseInsightRowMetrics(row, Number(row.spend || 0));
+        return {
+          date: String(row.date_start || ""),
+          spend: parsed.spend,
+          purchases: parsed.purchases,
+          leads: parsed.leads,
+          conversionValue: parsed.conversionValue,
+        };
+      });
+      return NextResponse.json({
+        ok: true,
+        isLive: true,
+        adAccountId: targetActId,
+        datePreset,
+        daily,
+      });
+    }
+
     const presets = Array.from(
       new Set([datePreset])
     );
