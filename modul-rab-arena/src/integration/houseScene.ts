@@ -17,6 +17,7 @@ import type {
   SpecLevel,
   SpecState,
 } from "../data/types";
+import { generateFurnitureForLayout } from "../architecture/furniture";
 import { generateLayout } from "../geometry/layout";
 import { boundingBox, polygonArea, polygonEdges, round2, sharedEdgeLength, type Polygon } from "../geometry/polygon";
 
@@ -1069,7 +1070,11 @@ export function exportHouseScene(project: Project, rab?: RabResult): HouseSceneV
   const stairs = buildStairs(levels, resolvedRooms);
 
   const roomLevelMap = new Map(resolvedRooms.map((r) => [r.id, r.level]));
-  const furniture = mapFurniture(model.furniture ?? [], roomLevelMap);
+  const resolvedFurniture =
+    Array.isArray(model.furniture) && model.furniture.length > 0
+      ? model.furniture
+      : generateFurnitureForLayout(resolvedRooms, model.openings ?? []);
+  const furniture = mapFurniture(resolvedFurniture, roomLevelMap);
 
   const fp0: Polygon = levels[0].footprint.map((p) => ({ x: p.x, y: p.z }));
   const box0 = boundingBox(fp0);

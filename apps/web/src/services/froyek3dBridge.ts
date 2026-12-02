@@ -219,7 +219,7 @@ export function buildFroyekStudioLaunchPlan(
  */
 export function buildFroyek3dStudioUrl(
   scene: HouseSceneV1,
-  opts?: { domain?: string; mode?: StudioDomainMode; embed?: boolean; nonce?: string; hostOrigin?: string },
+  opts?: { domain?: string; mode?: StudioDomainMode; embed?: boolean; nonce?: string; hostOrigin?: string; maxHashChars?: number },
 ): string {
   const validScene = houseSceneV1Schema.parse(scene);
   const base = (opts?.domain || resolveFroyek3dBaseUrl(opts?.mode ?? 'froyek')).replace(/\/+$/, '');
@@ -230,7 +230,8 @@ export function buildFroyek3dStudioUrl(
   const qs = params.toString();
   const query = qs ? `?${qs}` : '';
   const archFragment = `#arch=${encodeHouseSceneToArchParam(validScene)}`;
-  const url = archFragment.length <= MAX_ARCH_HASH_CHARS ? `${base}/${query}${archFragment}` : `${base}/${query}`;
+  const includeHash = opts?.maxHashChars === undefined || archFragment.length <= opts.maxHashChars;
+  const url = includeHash ? `${base}/${query}${archFragment}` : `${base}/${query}`;
   assertSafeLaunchUrl(url);
   return url;
 }
