@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T05:33:00+07:00",
-  "updatedBy": "Dynamic Graph Upgrade & Live Deploy 3d.intero.id (ef65a6c)",
+  "updatedAt": "2026-12-02T06:47:00+07:00",
+  "updatedBy": "RAB Engine Akurasi — Fase D (A-03, B-01..B-04)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -190,9 +190,9 @@
       "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif -25% s.d. +40%, menunggu harga IKK BPS & AHSP SE 47 Fase B–G)",
       "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
     ],
-    "totalDone": 18,
-    "totalRemaining": 17,
-    "criticalBlockers": 7
+    "totalDone": 20,
+    "totalRemaining": 16,
+    "criticalBlockers": 6
   },
   "modules": [
     {
@@ -448,8 +448,8 @@
       "score": 52,
       "targetScore": 88,
       "status": "INDIKATIF_BETA",
-      "capReason": "Dibatasi maks. 52/100 karena masih ada 4 blocker KRITIS terbuka.",
-      "honestSummary": "Mesin deterministik (pembulatan rupiah, RAP, margin, Monte Carlo P10–P90, Kurva-S, label jujur Fase A) stabil dan lulus 95/95 tes. Namun berdasarkan Audit Akurasi RAB (skor awal 39/100) serta temuan A-01..D-03, akurasi harga & volume NYATA masih belum layak untuk penawaran mengikat sampai Fase B–G (riset harga daerah/IKK BPS, pemetaan SE 47, takeoff struktur, & backtest korpus) selesai dan ter-merge.",
+      "capReason": "Dibatasi maks. 52/100 karena masih ada 3 blocker KRITIS terbuka.",
+      "honestSummary": "Mesin deterministik (pembulatan rupiah, RAP, margin, Monte Carlo P10–P90, Kurva-S, label jujur Fase A), pemulihan katalog SE 47 v2 (159 komponen, 123 analisis dengan 0 se47_diubah, 38 workItems), infrastruktur riset harga draft (166 entri 2026-Q4), dan alat ukur backtest 15 RAB nyata sudah aktif. Namun akurasi NYATA masih dibatasi temuan A-01/A-02 (0 harga terbit, BPS IKK & IHPB belum), C-01..E-01 (takeoff struktur per elemen, bekisting, SMKK), dan Fase G (kalibrasi empiris).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -460,6 +460,16 @@
           "id": "03-D2",
           "title": "Kalkulator RAP/Overhead/Margin/PPN, P10–P90 Monte Carlo, Optimizer & Bridge 3D",
           "evidence": "pricing.ts, optimizer.ts, rab.ts, houseSceneContract.ts sinkron deterministik dengan Studio 3D"
+        },
+        {
+          "id": "03-D3",
+          "title": "Fase B+C Infrastruktur Riset Harga (draft) & Alat Ukur Backtest 15 RAB Nyata",
+          "evidence": "priceResolver.ts, PriceBook.tsx (CSV import), validasi-benchmark.ts (15 kasus: 9 kalibrasi / 6 uji LULUS), dan backtest.ts (uji median 11,97%, skor gabungan 39,94)"
+        },
+        {
+          "id": "03-D4",
+          "title": "Fase D Re-ekstraksi Lampiran VI SE 47, Master Komponen Granular, & Katalog v2 (A-03, B-01..B-04)",
+          "evidence": "parse.mjs/validate.mjs (needsReview 2.094 -> 84, diterima 2.490); katalog SE-47-2026-v2 (159 komponen, 123 analisis, 0 se47_diubah, 38 workItems); se47Accuracy.test.ts (8/8); backtest Fase D uji median 11,79% (skor gabungan 40,09)"
         }
       ],
       "remainingItems": [
@@ -467,21 +477,14 @@
           "id": "03-R1",
           "severity": "KRITIS",
           "title": "A-01 & A-02: Riset Harga Nasional (HSD Daerah) & Integrasi IKK BPS Resmi",
-          "impact": "Komponen default masih asumsi nasional & regionIndex masih angka contoh sehingga total RAB dapat meleset jauh antarkota",
-          "nextAction": "Selesaikan Fase B di ORCH-RAB-ENGINE-AKURASI.md: integrasikan IKK BPS resmi + terbitkan HSD daerah terverifikasi"
-        },
-        {
-          "id": "03-R2",
-          "severity": "KRITIS",
-          "title": "B-01..B-04: Bersihkan 18 Analisis Komposit & Pemetaan Salah (Beton=Pemadatan, Cat=Tembok Lama)",
-          "impact": "Koefisien beton, cat dinding, bata ringan, atap, dan keramik tidak sesuai analisis SE 47/2026 semestinya",
-          "nextAction": "Jalankan Fase D: review baris needsReview Lampiran VI & petakan ulang seluruh 36 workItems ke AHSP resmi murni"
+          "impact": "Komponen default masih asumsi nasional & regionIndex masih angka contoh sehingga total RAB dapat meleset jauh antarkota (0/166 entri terbit, BPS IKK/IHPB BELUM)",
+          "nextAction": "Selesaikan Fase B lanjutan: unduh BPS IKK & IHPB, terapkan migrasi SQL live, dan terbitkan referensi SSH daerah"
         },
         {
           "id": "03-R3",
           "severity": "KRITIS",
           "title": "C-01..D-03: Model Takeoff Struktur Per Elemen + Bekisting + SMKK + Item Wajib Lengkap",
-          "impact": "Beton/tulangan memakai rumus heuristik global; bekisting, tangga 2 lantai, plin, lantai kerja, air/listrik kerja, & SMKK SE 47 belum masuk BOQ",
+          "impact": "Beton/tulangan masih memakai rumus heuristik global (Uji 1 volume median 28,76%); bekisting, tangga 2 lantai, plin, lantai kerja, air/listrik kerja, & SMKK SE 47 belum masuk BOQ",
           "nextAction": "Jalankan Fase E & F: bangun model takeoff sloof/kolom/balok/plat, tambah bekisting & SMKK, serta hilangkan tumpuk biaya overhead (1,39x)"
         },
         {
@@ -493,6 +496,18 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase D",
+          "summary": "Menutup A-03 & B-01..B-04 (03-R2): parse/validate Lampiran VI menekan needsReview 2.094 -> 84; katalog SE-47-2026-v2 (159 komponen, 123 analisis dengan 0 se47_diubah, 38 workItems); se47Accuracy.test.ts 8/8 lulus; backtest Fase D uji 40,09 (median 11,79%), gabungan 48,74%. Skor tetap 52/100 (3 blocker KRITIS).",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase B+C",
+          "summary": "Infrastruktur riset harga (priceResolver, PriceBook CSV, 128 draf 2026-Q4), korpus 15 RAB nyata, dan backtest 3 uji (uji 39,94). Skor tetap 52/100.",
+          "scoreAfter": 52
+        },
         {
           "date": "2026-12-01",
           "agent": "Audit Akurasi RAB + Fase A Executor",

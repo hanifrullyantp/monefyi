@@ -1,0 +1,331 @@
+{
+  "versiKatalog": "SE-47-2026",
+  "sumber": "SE 47/SE/Dk/2026 Lampiran VI",
+  "tanggal": "2026-11-27",
+  "konvensiAnalisisId": "workItems[].analisisId merujuk langsung analisis[].id (engine rab.ts memetakan via Map id→analisis). Kode numerik x.y.z = kutipan SE 47/2026 Lampiran VI. Kode A.* = komposit modul (bukan kutipan AHSP). Tidak ada prefiks/pencocokan kode lain di engine.",
+  "catatan": "Pemetaan kerja rumah tinggal ke analisis SE 47/2026 + komposit modul. Detail per item di bawah; status verifikasi tetap 'belum' sampai super admin mengonfirmasi.",
+  "pemetaan": [
+    {
+      "workItemId": "persiapan.bersih",
+      "uraian": "Pembersihan lahan & perataan",
+      "analisisId": "A.PSP.BERSIH",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "persiapan.papan_nama",
+      "uraian": "Papan nama pekerjaan",
+      "analisisId": "1.1.2.2",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "persiapan.ukur",
+      "uraian": "Pengukuran & papan ukur",
+      "analisisId": "A.PSP.UKUR",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "tanah.galian",
+      "uraian": "Galian tanah pondasi",
+      "analisisId": "A.TNH.GALI",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "tanah.urug",
+      "uraian": "Urugan kembali tanah bawah lantai",
+      "analisisId": "1.3.1.1",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "tanah.urug_pasir",
+      "uraian": "Urugan pasir bawah lantai",
+      "analisisId": "1.3.1.2",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "pondasi.batu",
+      "uraian": "Pondasi batu belah mortar",
+      "analisisId": "2.2.2.1.4",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "struktur.tulangan",
+      "uraian": "Penulangan sloof, balok & kolom",
+      "analisisId": "2.2.1.1.4",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "struktur.beton",
+      "uraian": "Pengecoran beton sloof, balok & kolom",
+      "analisisId": "2.2.1.8.2",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "struktur.plat_tulangan",
+      "uraian": "Wiremesh plat lantai beton",
+      "analisisId": "2.2.1.1.10",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "struktur.plat_beton",
+      "uraian": "Pengecoran plat lantai beton",
+      "analisisId": "2.2.1.8.2",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "dinding.pasangan",
+      "uraian": "Pasangan dinding bata ringan",
+      "analisisId": "A.DND.PSG",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "dinding.plester",
+      "uraian": "Plesteran dua sisi",
+      "analisisId": "A.DND.PLS",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "dinding.acian",
+      "uraian": "Acian dua sisi",
+      "analisisId": "A.DND.ACI",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "dinding.waterproof",
+      "uraian": "Pelapis kedap air area basah",
+      "analisisId": "A.DND.WPF",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "dinding.keramik_basah",
+      "uraian": "Keramik dinding area basah",
+      "analisisId": "A.DND.KRD",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "lantai.keramik",
+      "uraian": "Keramik lantai 30×30",
+      "analisisId": "3.9.8.7",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "lantai.paving",
+      "uraian": "Paving block teras & carport",
+      "analisisId": "7.1.1.1",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "kusen.pintu",
+      "uraian": "Pintu panel kayu lengkap",
+      "analisisId": "3.11.1.14",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "kusen.jendela",
+      "uraian": "Jendela kaca uPVC 1 daun",
+      "analisisId": "3.11.2.4",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "atap.rangka",
+      "uraian": "Rangka atap baja ringan",
+      "analisisId": "A.ATP.RANGKA",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "atap.penutup",
+      "uraian": "Penutup atap",
+      "analisisId": "A.ATP.PENUTUP",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "atap.lisplang",
+      "uraian": "Lisplang & talang",
+      "analisisId": "A.ATP.LSP",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "plafon.gipsum",
+      "uraian": "Plafon gipsum",
+      "analisisId": "A.PLF.GPS",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "cat.dinding",
+      "uraian": "Pengecatan dinding (dalam & luar)",
+      "analisisId": "3.8.11.2",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "cat.plafon",
+      "uraian": "Pengecatan plafon",
+      "analisisId": "3.8.20.1",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "sanitair.set",
+      "uraian": "Set sanitair kamar mandi",
+      "analisisId": "A.SNT.SET",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "sanitair.bak_mandi",
+      "uraian": "Bak mandi pasangan bata",
+      "analisisId": "3.18.5.2",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "sanitair.kran",
+      "uraian": "Kran air ½\"",
+      "analisisId": "3.18.6.2.1",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "sanitair.septictank",
+      "uraian": "Septic tank & resapan",
+      "analisisId": "A.SNT.SPT",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "sanitair.air",
+      "uraian": "Titik air bersih & buangan",
+      "analisisId": "A.SNT.AIR",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "listrik.lampu",
+      "uraian": "Titik instalasi lampu",
+      "analisisId": "5.3.1.1",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "listrik.stop_kontak",
+      "uraian": "Titik instalasi stop kontak",
+      "analisisId": "5.1.5.13",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "listrik.panel",
+      "uraian": "Panel listrik & MCB",
+      "analisisId": "A.LST.PANEL",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "listrik.pembumian",
+      "uraian": "Pembumian sistem elektrikal",
+      "analisisId": "5.1.8.2",
+      "sumber": "SE 47/2026",
+      "catatan": "Kode AHSP SE 47/2026 Lampiran VI; baris bahan/alat ditambahkan modul (koefisien tenaga SE dipertahankan)."
+    },
+    {
+      "workItemId": "kitchen.set",
+      "uraian": "Kitchen set bawah & atas",
+      "analisisId": "A.KTC.SET",
+      "sumber": "komposit modul",
+      "catatan": "Komposit modul — tidak ada padanan di Lampiran VI yang terbaca."
+    },
+    {
+      "workItemId": "facade:A.TMP.KANOPI",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Kanopi baja ringan + penutup atap",
+      "analisisId": "A.TMP.KANOPI",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    },
+    {
+      "workItemId": "facade:A.TMP.BALKON",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Balkon + railing",
+      "analisisId": "A.TMP.BALKON",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    },
+    {
+      "workItemId": "facade:A.TMP.SKIN",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Secondary skin (roster/kisi)",
+      "analisisId": "A.TMP.SKIN",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    },
+    {
+      "workItemId": "facade:A.TMP.KOLOM",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Kolom dekoratif",
+      "analisisId": "A.TMP.KOLOM",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    },
+    {
+      "workItemId": "facade:A.TMP.PAGAR",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Pagar besi + pondasi",
+      "analisisId": "A.TMP.PAGAR",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    },
+    {
+      "workItemId": "facade:A.TMP.AKSEN",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Dinding aksen (bata ekspos/batu)",
+      "analisisId": "A.TMP.AKSEN",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    },
+    {
+      "workItemId": "facade:A.TMP.PLANTER",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Planter box beton",
+      "analisisId": "A.TMP.PLANTER",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    },
+    {
+      "workItemId": "facade:A.TMP.CARPORT",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Perkerasan & rangka carport",
+      "analisisId": "A.TMP.CARPORT",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    },
+    {
+      "workItemId": "facade:A.TMP.TANGGA",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Tangga & bordes depan",
+      "analisisId": "A.TMP.TANGGA",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    },
+    {
+      "workItemId": "facade:A.TMP.LOUVRE",
+      "uraian": "Elemen tampak (dibuat otomatis dari spesifikasi tampak depan) — Roster / louvre terpasang",
+      "analisisId": "A.TMP.LOUVRE",
+      "sumber": "komposit modul",
+      "catatan": "Engine (rab.ts) membuat workItem facade dengan analisisId A.TMP.*; analisis komposit disediakan agar terpetakan."
+    }
+  ]
+}

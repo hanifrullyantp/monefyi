@@ -133,6 +133,8 @@ export function specGroupForItem(pkg: string, workId: string): SpecGroupKey | nu
 export const isConfirmed = (model: BuildingModel, slot: string) => model.assumptions[slot]?.confirmed === true;
 
 export function resolveAnalysisId(item: WorkItem, model: BuildingModel) {
+  const mapped = item.analisisByFinishing?.[model.finishing];
+  if (mapped) return mapped;
   return item.analisisId.replace("{finishing}", model.finishing);
 }
 

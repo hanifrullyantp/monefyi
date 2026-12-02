@@ -295,5 +295,93 @@
     "halaman": 191,
     "alasan": "Satuan sumber \"Unit\" tidak cocok dengan satuan target \"m\".",
     "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kab. Bandung",
+    "uraianAsli": "Besi Beton Polos Diameter 16 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 276400,
+    "halaman": 40,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos Diameter 16 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kab. Bandung",
+    "uraianAsli": "Besi Beton Polos Diameter 19 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 389400,
+    "halaman": 40,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos Diameter 19 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kab. Bandung",
+    "uraianAsli": "Besi Beton Polos Diameter 22 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 470700,
+    "halaman": 40,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos Diameter 22 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.ULR",
+    "lokasi": "Kab. Bandung",
+    "uraianAsli": "Besi Beton Ulir Diameter 10 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 101400,
+    "halaman": 41,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Ulir Diameter 10 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.ULR",
+    "lokasi": "Kab. Bandung",
+    "uraianAsli": "Besi Beton Ulir Diameter 12 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 149200,
+    "halaman": 41,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Ulir Diameter 12 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.ULR",
+    "lokasi": "Kab. Bandung",
+    "uraianAsli": "Besi Beton Ulir Diameter 16 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 257800,
+    "halaman": 41,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Ulir Diameter 16 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.INT",
+    "lokasi": "Kab. Bandung",
+    "uraianAsli": "Cat Cat tembok",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 42800,
+    "halaman": 45,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Cat tembok\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.PKU",
+    "lokasi": "Kab. Bandung",
+    "uraianAsli": "Paku 5 Lokal",
+    "satuanSumber": "Dus",
+    "satuanTarget": "kg",
+    "hargaSumber": 35100,
+    "halaman": 50,
+    "alasan": "Satuan sumber \"Dus\" tidak cocok dengan satuan target \"kg\".",
+    "status": "perlu_tinjau"
   }
 ]

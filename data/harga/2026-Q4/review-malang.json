@@ -174,5 +174,93 @@
     "halaman": 172,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok interior 5kg\" (Buah → kg).",
     "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.SMN.KG",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Semen Portland 40 kg 40 Kg",
+    "satuanSumber": "Kg",
+    "satuanTarget": "kg",
+    "hargaSumber": 68350,
+    "halaman": 326,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Semen Portland 40 kg 40 Kg\" (Kg → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.SMN.KG",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Semen Portland 50 kg 50 Kg",
+    "satuanSumber": "Kg",
+    "satuanTarget": "kg",
+    "hargaSumber": 111800,
+    "halaman": 326,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Semen Portland 50 kg 50 Kg\" (Kg → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BTR.BH",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Bata Merah -",
+    "satuanSumber": "M3",
+    "satuanTarget": "buah",
+    "hargaSumber": 347000,
+    "halaman": 153,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Bata Merah -\" (M3 → buah).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Besi Beton Polos SNI Diameter 10 mm, 12 Buah",
+    "satuanSumber": "m",
+    "satuanTarget": "kg",
+    "hargaSumber": 81900,
+    "halaman": 160,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos SNI Diameter 10 mm, 12 Buah\" (m → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Besi Beton Polos SNI Diameter 14 mm, 12 Buah",
+    "satuanSumber": "m",
+    "satuanTarget": "kg",
+    "hargaSumber": 259800,
+    "halaman": 160,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos SNI Diameter 14 mm, 12 Buah\" (m → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Besi Beton Polos SNI Diameter 16 mm, 12 Buah",
+    "satuanSumber": "m",
+    "satuanTarget": "kg",
+    "hargaSumber": 337300,
+    "halaman": 160,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos SNI Diameter 16 mm, 12 Buah\" (m → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.INT",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Cat tembok exterior 5 kg",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 188500,
+    "halaman": 172,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok exterior 5 kg\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.INT",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Cat tembok interior 5kg",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 145300,
+    "halaman": 172,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok interior 5kg\" (Buah → kg).",
+    "status": "perlu_tinjau"
   }
 ]

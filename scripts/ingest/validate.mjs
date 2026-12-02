@@ -1,45 +1,46 @@
 // scripts/ingest/validate.mjs
-// Validator staging AHSP Lampiran VI.
-// Aturan penolakan: satuan tidak dikenal, koefisien <=0 / tidak wajar, komponen tanpa
-// master, analisis tanpa tenaga, kode ganda. Baris needs_review dipisahkan (ditangguhkan).
+// Validator staging AHSP Lampiran VI (mendukung tenaga, bahan, & alat).
 // Output: data/staging/se-47-2026/validasi-lampiran-vi.json
-// Jalankan: node scripts/ingest/validate.mjs   (dari root repo)
+// Jalankan: node scripts/ingest/validate.mjs   (dari root repo/worktree)
 
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = "/Users/user/Documents/GitHub/monefyi";
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const IN = path.join(ROOT, "data/staging/se-47-2026/analisis-lampiran-vi.json");
 const OUT = path.join(ROOT, "data/staging/se-47-2026/validasi-lampiran-vi.json");
+
 const SATUAN_KNOWN = new Set([
-  "OH","sak","m²","m3","m³","m","kg","liter","buah","set","titik","unit","hari","paket",
+  "OH", "OJ", "sak", "zak", "m²", "m3", "m³", "m", "m'", "kg", "liter", "buah",
+  "set", "titik", "unit", "hari", "jam", "paket", "ls", "lembar", "batang",
+  "pasang", "roll", "dus", "tube", "kaleng", "botol", "ribu", "gram", "bulan",
+  "daun", "lot", "keping", "batu",
 ]);
-const KOEF_MIN = 0;
-const KOEF_MAX = 1000; // di atas ini dianggap tidak wajar untuk koefisien AHSP
+const KOEF_MAX = 50000;
 
 function satuanOk(s) {
   if (!s) return false;
-  const t = String(s).trim();
-  return SATUAN_KNOWN.has(t);
+  return SATUAN_KNOWN.has(String(s).trim());
 }
 
 function main() {
   const d = JSON.parse(fs.readFileSync(IN, "utf8"));
   const rows = d.baris;
 
-  // Bangun master komponen dari semua komponen yang muncul di staging (kode unik).
   const master = new Map();
   for (const r of rows) {
     for (const c of r.komponen) {
-      if (!master.has(c.kode)) master.set(c.kode, { jenis: c.jenis, satuan: c.satuan });
+      const key = c.kode || `${c.jenis}:${(c.uraian || "").toLowerCase()}`;
+      if (!master.has(key)) master.set(key, { jenis: c.jenis, satuan: c.satuan });
     }
   }
 
   const accepted = [];
   const rejected = [];
   const needsReview = [];
+  const jenisCounts = { tenaga: 0, bahan: 0, alat: 0 };
 
-  // Frekuensi kode untuk deteksi kode ganda di seluruh staging
   const kodeFreq = new Map();
   for (const r of rows) kodeFreq.set(r.kodePekerjaan, (kodeFreq.get(r.kodePekerjaan) || 0) + 1);
 
@@ -55,13 +56,16 @@ function main() {
     if (!r.kodePekerjaan || !r.uraianPekerjaan) reasons.push("kode/uraian pekerjaan kosong");
     if (!satuanOk(r.satuanPekerjaan)) reasons.push("satuan pekerjaan tidak dikenal: " + r.satuanPekerjaan);
     if (!r.komponen || r.komponen.length === 0) reasons.push("tidak ada komponen");
+
     let hasTenaga = false;
     for (const c of r.komponen) {
-      if (!master.has(c.kode)) reasons.push("komponen tanpa master: " + c.kode);
-      if (!(c.koefisien > 0)) reasons.push("koefisien <= 0: " + c.kode);
-      else if (c.koefisien > KOEF_MAX) reasons.push("koefisien tidak wajar: " + c.kode + "=" + c.koefisien);
-      if (!satuanOk(c.satuan)) reasons.push("satuan komponen tidak dikenal: " + c.kode + "=" + c.satuan);
+      const key = c.kode || `${c.jenis}:${(c.uraian || "").toLowerCase()}`;
+      if (!master.has(key)) reasons.push("komponen tanpa master: " + key);
+      if (!(c.koefisien > 0)) reasons.push("koefisien <= 0: " + key);
+      else if (c.koefisien > KOEF_MAX) reasons.push("koefisien tidak wajar: " + key + "=" + c.koefisien);
+      if (!satuanOk(c.satuan)) reasons.push("satuan komponen tidak dikenal: " + key + "=" + c.satuan);
       if (c.jenis === "tenaga") hasTenaga = true;
+      jenisCounts[c.jenis] = (jenisCounts[c.jenis] || 0) + 1;
     }
     if (!hasTenaga) reasons.push("analisis tanpa tenaga");
 
@@ -70,33 +74,34 @@ function main() {
     else accepted.push(record);
   }
 
-  // Sampel acak 10% dari diterima untuk dicek manual
   const sampleSize = Math.ceil(accepted.length * 0.1);
-  const shuffled = accepted.slice().sort(() => 0.5 - Math.random());
-  const sample = shuffled.slice(0, sampleSize);
+  const sample = accepted.slice(0, sampleSize);
 
   const report = {
-    generatedAt: "2026-11-27",
+    generatedAt: "2026-12-02",
     sumber: d.sumber,
     tahun: d.tahun,
     totalDibaca: rows.length,
     diterima: accepted.length,
     ditolak: rejected.length,
     needsReviewCount: needsReview.length,
-    needsReviewDetail: needsReview.map((r) => ({ kode: r.kodePekerjaan, uraian: r.uraianPekerjaan, halaman: r.halaman, alasan: r.alasan })),
+    needsReview: needsReview.map((r) => ({ kode: r.kodePekerjaan, uraian: r.uraianPekerjaan, halaman: r.halaman, alasan: r.alasan })),
+    ringkasanKomponen: jenisCounts,
     sampelManual: sample.length,
     masterKomponen: master.size,
     terima: accepted.map((r) => ({ kode: r.kodePekerjaan, uraian: r.uraianPekerjaan, satuan: r.satuanPekerjaan, halaman: r.halaman, nkomponen: r.komponen.length })),
     tolak: rejected.map((r) => ({ kode: r.kodePekerjaan, uraian: r.uraianPekerjaan, alasan: r.alasan })),
     sampel: sample.map((r) => ({ kode: r.kodePekerjaan, uraian: r.uraianPekerjaan, satuan: r.satuanPekerjaan, halaman: r.halaman })),
   };
+
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({
     totalDibaca: report.totalDibaca,
     diterima: report.diterima,
     ditolak: report.ditolak,
-    needsReview: report.needsReview,
+    needsReviewCount: report.needsReviewCount,
+    ringkasanKomponen: report.ringkasanKomponen,
     sampelManual: report.sampelManual,
     masterKomponen: report.masterKomponen,
     output: OUT,

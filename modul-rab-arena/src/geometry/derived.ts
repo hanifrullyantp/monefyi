@@ -131,6 +131,10 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
 export function formulaVariables(model: BuildingModel): Record<string, number> {
   const g = deriveGeometry(model);
   const luasLuar = Math.max(0, Math.min(model.landArea - g.groundArea, model.carport ? 24 : 8));
+  const totalWallGross = g.wallOuterArea + g.wallInnerArea;
+  const outerOpeningShare = totalWallGross > 0 ? g.openingArea * (g.wallOuterArea / totalWallGross) : 0;
+  const luasDindingLuar = round2(Math.max(0, g.wallOuterArea - outerOpeningShare));
+  const luasDindingDalamCat = round2(Math.max(0, round2(g.netWallArea * 2) - luasDindingLuar));
   return {
     luas_lantai: g.totalFloorArea,
     luas_lantai_atas: round2(g.totalFloorArea - g.footprintArea),
@@ -139,6 +143,8 @@ export function formulaVariables(model: BuildingModel): Record<string, number> {
     keliling_luar: g.outerWallLength,
     panjang_dinding_dalam: g.interiorWallLength,
     luas_dinding_bersih: g.netWallArea,
+    luas_dinding_luar: luasDindingLuar,
+    luas_dinding_dalam_cat: luasDindingDalamCat,
     luas_bukaan: g.openingArea,
     luas_basah: g.wetArea,
     keliling_basah: g.wetPerimeter,

@@ -240,5 +240,60 @@
     "halaman": 154,
     "alasan": "Satuan sumber \"Unit\" tidak cocok dengan satuan target \"hari\".",
     "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Ring Besi Beton 10 / 20 dia. 8 mm 10/20 100 pcs / ikat Ikat 365.400 267 Jerajak besi Bermotif",
+    "satuanSumber": "M2",
+    "satuanTarget": "kg",
+    "hargaSumber": 609000,
+    "halaman": 18,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Ring Besi Beton 10 / 20 dia. 8 mm 10/20 100 pcs / ikat Ikat 365.400 267 Jerajak besi Bermotif\" (M2 → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Besi beton biasa dia 10 mm",
+    "satuanSumber": "M",
+    "satuanTarget": "kg",
+    "hargaSumber": 6356,
+    "halaman": 33,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi beton biasa dia 10 mm\" (M → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Alat Tekuk Besi Beton OK05 4-10mm",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 353000,
+    "halaman": 113,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Alat Tekuk Besi Beton OK05 4-10mm\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.INT",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Cat Tembok ICI Interior ( Plafon Dan 1462",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 69300,
+    "halaman": 33,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok ICI Interior ( Plafon Dan 1462\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.EKS",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Cat Tembok ICI Eksterior ( Beton )",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 72500,
+    "halaman": 33,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok ICI Eksterior ( Beton )\" (Liter → kg).",
+    "status": "perlu_tinjau"
   }
 ]

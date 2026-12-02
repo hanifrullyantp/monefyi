@@ -207,6 +207,9 @@ export interface Analisis {
   keyakinan: "terverifikasi" | "belum";
   jenisAnalisis?: AnalisisJenis;
   verifikasiMetode?: VerifikasiMetode;
+  /** Untuk analisis komposit non-SE47: daftar kode penyusun & alasan eksplisit. */
+  penyusun?: string[];
+  alasan?: string;
 }
 
 export interface WorkItem {
@@ -220,6 +223,8 @@ export interface WorkItem {
   syaratAktif?: string;
   /** Boleh berisi {finishing} untuk memilih analisis per kelas finishing. */
   analisisId: string;
+  /** Peta opsional per kelas finishing (lebih disukai dibanding template string). */
+  analisisByFinishing?: Partial<Record<Finishing, string>>;
   kelasSumber: KelasSumber;
   /** Variabel model (kunci asumsi) yang menentukan volume. */
   slots: string[];

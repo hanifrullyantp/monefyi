@@ -3,7 +3,7 @@
   "metode": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia)",
   "ikkTersedia": false,
   "generatedAt": "2026-12-01",
-  "count": 31,
+  "count": 38,
   "items": [
     {
       "id": "nasional-A.SCF",
@@ -71,6 +71,32 @@
       "periode": "2026-Q4"
     },
     {
+      "id": "nasional-B.BSI.PLS",
+      "komponenKode": "B.BSI.PLS",
+      "lokasi": "nasional",
+      "harga": 13397,
+      "satuan": "kg",
+      "sourceId": "median-ssh-tanpa-ikk",
+      "halaman": null,
+      "uraianAsli": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia) (n=5 daerah: Kota Cimahi, Kota Depok, Kab. Bandung, Kota Semarang, Kota Yogyakarta)",
+      "tanggalBerlaku": "2026-01-01",
+      "status": "draft",
+      "periode": "2026-Q4"
+    },
+    {
+      "id": "nasional-B.BSI.ULR",
+      "komponenKode": "B.BSI.ULR",
+      "lokasi": "nasional",
+      "harga": 15800,
+      "satuan": "kg",
+      "sourceId": "median-ssh-tanpa-ikk",
+      "halaman": null,
+      "uraianAsli": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia) (n=3 daerah: Kota Depok, Kab. Bandung, Kota Semarang)",
+      "tanggalBerlaku": "2026-01-01",
+      "status": "draft",
+      "periode": "2026-Q4"
+    },
+    {
       "id": "nasional-B.BTK",
       "komponenKode": "B.BTK",
       "lokasi": "nasional",
@@ -97,6 +123,19 @@
       "periode": "2026-Q4"
     },
     {
+      "id": "nasional-B.BTR.BH",
+      "komponenKode": "B.BTR.BH",
+      "lokasi": "nasional",
+      "harga": 1925,
+      "satuan": "buah",
+      "sourceId": "median-ssh-tanpa-ikk",
+      "halaman": null,
+      "uraianAsli": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia) (n=2 daerah: Kota Depok, Kota Malang)",
+      "tanggalBerlaku": "2025-01-01",
+      "status": "draft",
+      "periode": "2026-Q4"
+    },
+    {
       "id": "nasional-B.CAT",
       "komponenKode": "B.CAT",
       "lokasi": "nasional",
@@ -105,6 +144,32 @@
       "sourceId": "median-ssh-tanpa-ikk",
       "halaman": null,
       "uraianAsli": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia) (n=5 daerah: Kota Cimahi, Kab. Bandung, Kota Malang, Kota Semarang, Kota Yogyakarta)",
+      "tanggalBerlaku": "2026-01-01",
+      "status": "draft",
+      "periode": "2026-Q4"
+    },
+    {
+      "id": "nasional-B.CAT.EKS",
+      "komponenKode": "B.CAT.EKS",
+      "lokasi": "nasional",
+      "harga": 52150,
+      "satuan": "kg",
+      "sourceId": "median-ssh-tanpa-ikk",
+      "halaman": null,
+      "uraianAsli": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia) (n=2 daerah: Kota Cimahi, Kota Semarang)",
+      "tanggalBerlaku": "2025-01-01",
+      "status": "draft",
+      "periode": "2026-Q4"
+    },
+    {
+      "id": "nasional-B.CAT.INT",
+      "komponenKode": "B.CAT.INT",
+      "lokasi": "nasional",
+      "harga": 46870,
+      "satuan": "kg",
+      "sourceId": "median-ssh-tanpa-ikk",
+      "halaman": null,
+      "uraianAsli": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia) (n=6 daerah: Kota Cimahi, Kota Depok, Kab. Bandung, Kota Malang, Kota Semarang, Kota Yogyakarta)",
       "tanggalBerlaku": "2026-01-01",
       "status": "draft",
       "periode": "2026-Q4"
@@ -227,6 +292,19 @@
       "periode": "2026-Q4"
     },
     {
+      "id": "nasional-B.PKU",
+      "komponenKode": "B.PKU",
+      "lokasi": "nasional",
+      "harga": 23000,
+      "satuan": "kg",
+      "sourceId": "median-ssh-tanpa-ikk",
+      "halaman": null,
+      "uraianAsli": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia) (n=5 daerah: Kota Cimahi, Kota Depok, Kab. Bandung, Kota Malang, Kota Semarang)",
+      "tanggalBerlaku": "2026-01-01",
+      "status": "draft",
+      "periode": "2026-Q4"
+    },
+    {
       "id": "nasional-B.PLT",
       "komponenKode": "B.PLT",
       "lokasi": "nasional",
@@ -297,6 +375,19 @@
       "lokasi": "nasional",
       "harga": 84750,
       "satuan": "sak",
+      "sourceId": "median-ssh-tanpa-ikk",
+      "halaman": null,
+      "uraianAsli": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia) (n=5 daerah: Kota Cimahi, Kota Depok, Kab. Bandung, Kota Semarang, Kota Yogyakarta)",
+      "tanggalBerlaku": "2026-01-01",
+      "status": "draft",
+      "periode": "2026-Q4"
+    },
+    {
+      "id": "nasional-B.SMN.KG",
+      "komponenKode": "B.SMN.KG",
+      "lokasi": "nasional",
+      "harga": 1695,
+      "satuan": "kg",
       "sourceId": "median-ssh-tanpa-ikk",
       "halaman": null,
       "uraianAsli": "median SSH daerah non-outlier (tanpa normalisasi IKK — data IKK BPS BELUM tersedia) (n=5 daerah: Kota Cimahi, Kota Depok, Kab. Bandung, Kota Semarang, Kota Yogyakarta)",

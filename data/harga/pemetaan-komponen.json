@@ -576,6 +576,113 @@
       "allowedUnits": ["set·hari", "set/hari", "hari"],
       "faktorKonversi": 1,
       "catatan": "Sewa scaffolding harian per set; bila sewa bulanan atau pembelian set masuk perlu_tinjau."
+    },
+    {
+      "komponenKode": "B.SMN.KG",
+      "uraianKatalog": "Semen Portland (eceran kg)",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.48", "M.49"],
+      "pola": ["semen\\s*(?:portland|\\(pc\\)|pc|pcc|gresik|tiga\\s*roda|holcim|dynamix)"],
+      "exclude": ["putih", "warna", "grout", "mortar", "instan", "serat", "ekspos", "stucco", "acian", "perekat"],
+      "unitRules": [
+        { "unit": "kg", "excludePattern": "(?:40|50)\\s*kg", "faktorKonversi": 1, "alasan": "Langsung per kg Semen Portland" },
+        { "unit": "sak", "requirePattern": "50\\s*kg|portland", "excludePattern": "40\\s*kg", "faktorKonversi": 0.02, "alasan": "Konversi sak 50 kg -> per kg (× 1/50)" },
+        { "unit": "zak", "requirePattern": "50\\s*kg", "excludePattern": "40\\s*kg", "faktorKonversi": 0.02, "alasan": "Konversi zak 50 kg -> per kg (× 1/50)" },
+        { "unit": "sak", "requirePattern": "40\\s*kg", "faktorKonversi": 0.025, "alasan": "Konversi sak 40 kg -> per kg (× 1/40)" },
+        { "unit": "zak", "requirePattern": "40\\s*kg", "faktorKonversi": 0.025, "alasan": "Konversi zak 40 kg -> per kg (× 1/40)" }
+      ],
+      "catatan": "Semen portland per kg sesuai koefisien kg SE 47 Lampiran VI."
+    },
+    {
+      "komponenKode": "B.BTR.BH",
+      "uraianKatalog": "Bata merah (satuan buah)",
+      "satuanKatalog": "buah",
+      "semarangKode": ["M.55"],
+      "pola": ["^bata\\s+merah"],
+      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "m2", "m3"],
+      "unitRules": [
+        { "unit": "buah", "faktorKonversi": 1, "alasan": "Langsung per buah" },
+        { "unit": "biji", "faktorKonversi": 1, "alasan": "Langsung per biji (1 buah)" },
+        { "unit": "bh", "faktorKonversi": 1, "alasan": "Langsung per bh" },
+        { "unit": "ribu", "faktorKonversi": 0.001, "alasan": "Konversi per 1000 buah -> per buah (× 0,001)" }
+      ],
+      "catatan": "Bata merah per buah sesuai koefisien buah SE 47."
+    },
+    {
+      "komponenKode": "B.BSI.PLS",
+      "uraianKatalog": "Besi beton polos (BjTP)",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.420", "M.421"],
+      "pola": ["(?:besi\\s+beton|baja\\s+tulangan)(?:\\s+polos|\\s|$)"],
+      "exclude": ["ulir", "sirip", "bjts", "bendrat", "potong", "kunci", "plat", "hollow", "siku", "kanal", "cat"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg besi polos" },
+        { "unit": "batang", "requirePattern": "(?:12\\s*mm|ø\\s*12|dia\\.?\\s*12)", "faktorKonversi": 0.09386, "alasan": "1 batang 12 m Ø12 mm = 10,654 kg" },
+        { "unit": "batang", "requirePattern": "(?:10\\s*mm|ø\\s*10|dia\\.?\\s*10)", "faktorKonversi": 0.13514, "alasan": "1 batang 12 m Ø10 mm = 7,40 kg" }
+      ],
+      "catatan": "Besi beton polos per kg."
+    },
+    {
+      "komponenKode": "B.BSI.ULR",
+      "uraianKatalog": "Besi beton ulir / sirip (BjTS)",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.422"],
+      "pola": ["(?:besi\\s+beton|baja\\s+tulangan)\\s+(?:ulir|sirip|bjts)"],
+      "exclude": ["polos", "bendrat", "potong", "kunci", "plat", "hollow", "siku"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg besi ulir" }
+      ],
+      "catatan": "Besi beton ulir / sirip per kg."
+    },
+    {
+      "komponenKode": "B.CAT.INT",
+      "uraianKatalog": "Cat tembok interior",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.70"],
+      "pola": ["cat\\s+(?:tembok|dinding)(?:.*interior)?|cat\\s+penutup\\s+interior"],
+      "exclude": ["eksterior", "luar", "dasar", "kayu", "besi", "genteng", "pilox", "minyak", "epoxy", "marka", "coating", "tempa", "liter", "ltr"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat tembok interior" },
+        { "unit": "kaleng", "requirePattern": "@?\\s*(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kaleng N kg -> dibagi N per kg" },
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> dibagi N per kg" }
+      ],
+      "catatan": "Cat tembok interior per kg."
+    },
+    {
+      "komponenKode": "B.CAT.EKS",
+      "uraianKatalog": "Cat tembok eksterior",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.66"],
+      "pola": ["cat\\s+(?:tembok|dinding).*eksterior|cat\\s+eksterior"],
+      "exclude": ["interior", "dasar", "kayu", "besi", "genteng", "pilox", "minyak", "epoxy", "marka", "coating", "liter", "ltr"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat tembok eksterior" },
+        { "unit": "kaleng", "requirePattern": "@?\\s*(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kaleng N kg -> dibagi N per kg" },
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> dibagi N per kg" }
+      ],
+      "catatan": "Cat tembok eksterior per kg."
+    },
+    {
+      "komponenKode": "B.PKU",
+      "uraianKatalog": "Paku biasa / campuran konstruksi",
+      "satuanKatalog": "kg",
+      "semarangKode": [],
+      "pola": ["^paku\\s+(?:biasa|kayu|campuran|usul|reng|\\d)"],
+      "exclude": ["tembak", "sekrup", "baja", "rivet", "beton", "seng", "payung", "dos", "kotak", "buah"],
+      "allowedUnits": ["kg"],
+      "faktorKonversi": 1,
+      "catatan": "Paku konstruksi per kg."
+    },
+    {
+      "komponenKode": "A.MOL",
+      "uraianKatalog": "Sewa molen / beton mixer 0,35 m³",
+      "satuanKatalog": "hari",
+      "semarangKode": [],
+      "pola": ["sewa\\s+(?:concrete\\s+mixer|molen)"],
+      "exclude": ["tukang", "operator"],
+      "allowedUnits": ["hari", "oh", "unit/hari"],
+      "faktorKonversi": 1,
+      "catatan": "Sewa molen beton harian."
     }
   ]
 }

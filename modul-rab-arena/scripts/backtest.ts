@@ -177,7 +177,15 @@ const REPO_ROOT = path.resolve(HERE, "../..");
 const BENCHMARK_DIR = path.join(REPO_ROOT, "data/benchmark/rab-nyata");
 const KATALOG_PATH = path.join(REPO_ROOT, "data/katalog/se-47-2026/katalog.json");
 const DRAFT_REFS_PATH = path.join(REPO_ROOT, "data/harga/2026-Q4/referensi-draft.json");
-const OUT_DIR = path.join(REPO_ROOT, "docs/audit/backtest/2026-12-02-faseBC");
+function resolveOutDir(): string {
+  const idx = process.argv.indexOf("--out");
+  if (idx !== -1 && process.argv[idx + 1]) {
+    const raw = process.argv[idx + 1];
+    return path.isAbsolute(raw) ? raw : path.join(REPO_ROOT, raw);
+  }
+  return path.join(REPO_ROOT, "docs/audit/backtest/2026-12-02-faseBC");
+}
+const OUT_DIR = resolveOutDir();
 
 const MERGE_GROUPS: Record<string, { label: string; engKeys: string[] }> = {
   arsitektur_gabungan: {
@@ -523,6 +531,11 @@ function main() {
         const tk = byId.get("listrik.titik");
         engVol = tk ? tk.volume : l || sk ? (l?.volume ?? 0) + (sk?.volume ?? 0) : null;
         engSat = engVol !== null ? "titik" : null;
+      } else if (v.workItemEngine === "cat.dinding" && /luar/i.test(v.uraian) && byId.has("cat.dinding_eksterior")) {
+        const dDalam = byId.get("cat.dinding");
+        const dLuar = byId.get("cat.dinding_eksterior");
+        engVol = round2((dDalam?.volume ?? 0) + (dLuar?.volume ?? 0));
+        engSat = dDalam?.satuan ?? dLuar?.satuan ?? null;
       } else {
         const item = byId.get(v.workItemEngine);
         engVol = item ? item.volume : null;
@@ -560,13 +573,32 @@ function main() {
     let ovById = defById;
     if (hargaDasar) {
       const overrides: NonNullable<Project["priceOverrides"]> = {};
-      for (const h of hargaDasar.komponen) {
-        overrides[h.kode] = {
-          harga: h.harga,
-          satuan: h.satuan,
-          alasan: `Harga dasar ${meta.id}`,
+      const putOv = (kode: string, harga: number, satuan: string, catatan = "") => {
+        overrides[kode] = {
+          harga: Math.round(harga),
+          satuan,
+          alasan: `Harga dasar ${meta.id}${catatan ? ` (${catatan})` : ""}`,
           updatedAt: now.toISOString(),
         };
+      };
+      for (const h of hargaDasar.komponen) {
+        putOv(h.kode, h.harga, h.satuan);
+        // Konversi deterministik ke kode komponen granular SE 47 v2
+        if (h.kode === "B.SMN") putOv("B.SMN.KG", h.harga / 50, "kg", "1 sak 50 kg -> kg");
+        else if (h.kode === "B.BTR") putOv("B.BTR.BH", h.harga / 1000, "buah", "1 ribu -> buah");
+        else if (h.kode === "B.PSR") putOv("B.PSR.BT.KG", h.harga / 1400, "kg", "densitas pasir 1400 kg/m3");
+        else if (h.kode === "B.KRK") putOv("B.KRK.KG", h.harga / 1350, "kg", "densitas kerikil 1350 kg/m3");
+        else if (h.kode === "B.BSI") {
+          putOv("B.BSI.PLS", h.harga, "kg", "besi polos");
+          putOv("B.BSI.ULR", h.harga, "kg", "besi ulir");
+        } else if (h.kode === "B.KRM") {
+          putOv("B.HT.60.BH", h.harga / (1 / (0.6 * 0.6)), "buah", "granit 60x60 ke buah");
+          putOv("B.KRM.40.BH", h.harga / (1 / (0.4 * 0.4)), "buah", "keramik 40x40 ke buah");
+          putOv("B.KRM.30.BH", h.harga / (1 / (0.3 * 0.3)), "buah", "keramik 30x30 ke buah");
+        } else if (h.kode === "B.KRD") {
+          putOv("B.KRD.20.BH", h.harga / 25, "buah", "keramik dinding 20x20 ke buah");
+          putOv("B.KRD.10X20.BH", h.harga / 50, "buah", "keramik dinding 10x20 ke buah");
+        }
       }
       const rabOv = computeRab({
         model,
@@ -580,23 +612,48 @@ function main() {
       ovById = new Map(rabOv.items.map((it) => [it.workItemId, it]));
     }
 
-    // Agregasi item sumber per workItemId (weighted average unit price = Σjumlah / Σvolume)
+    // Agregasi item sumber per workItemId efektif (pisahkan rangka/papan plafon & cat luar/dalam bila eksplisit di BOQ)
     const grouped = new Map<string, { label: string; satuan: string; vol: number; jml: number }>();
     for (const it of boq.items) {
       if (!it.workItemId || it.volume <= 0) continue;
-      const cur = grouped.get(it.workItemId) ?? { label: it.item, satuan: it.satuan, vol: 0, jml: 0 };
+      let effId = it.workItemId;
+      const lower = it.item.toLowerCase();
+      if (effId === "plafon.gipsum" && defById.has("plafon.rangka") && /rangka\s+plafon/i.test(lower)) {
+        effId = "plafon.rangka";
+      } else if (effId === "cat.dinding" && defById.has("cat.dinding_eksterior") && /cat\s+dinding\s+luar/i.test(lower)) {
+        effId = "cat.dinding_eksterior";
+      }
+      const cur = grouped.get(effId) ?? { label: it.item, satuan: it.satuan, vol: 0, jml: 0 };
       cur.vol += it.volume;
       cur.jml += it.jumlah;
-      grouped.set(it.workItemId, cur);
+      grouped.set(effId, cur);
     }
+
+    // Untuk kasus yg menggabungkan rangka+papan plafon dalam 1 baris (tidak ada item rangka terpisah di doc),
+    // atau menggabungkan cat dalam+luar dalam 1 baris, sejajarkan harga satuan gabungan engine.
+    const hasDocRangka = grouped.has("plafon.rangka");
+    const hasDocCatLuar = grouped.has("cat.dinding_eksterior");
+    const combinedUnitPrice = (byIdMap: Map<string, RabResult["items"][number]>, wid: string): number | null => {
+      if (wid === "plafon.gipsum" && !hasDocRangka && byIdMap.has("plafon.rangka")) {
+        const gip = byIdMap.get("plafon.gipsum");
+        const rng = byIdMap.get("plafon.rangka");
+        return gip || rng ? (gip?.unitPrice ?? 0) + (rng?.unitPrice ?? 0) : null;
+      }
+      if (wid === "cat.dinding" && !hasDocCatLuar && byIdMap.has("cat.dinding_eksterior")) {
+        const cIn = byIdMap.get("cat.dinding");
+        const cOut = byIdMap.get("cat.dinding_eksterior");
+        const totVol = (cIn?.volume ?? 0) + (cOut?.volume ?? 0);
+        const totAmt = (cIn?.amount ?? 0) + (cOut?.amount ?? 0);
+        return totVol > 0 ? Math.round(totAmt / totVol) : (cIn?.unitPrice ?? null);
+      }
+      return byIdMap.get(wid)?.unitPrice ?? null;
+    };
 
     const rows: UnitPriceComparison[] = [];
     for (const [wid, g] of grouped.entries()) {
       const docWeighted = Math.round(g.jml / g.vol);
-      const defItem = defById.get(wid);
-      const ovItem = ovById.get(wid);
-      const defP = defItem ? defItem.unitPrice : null;
-      const ovP = hargaDasar && ovItem ? ovItem.unitPrice : null;
+      const defP = combinedUnitPrice(defById, wid);
+      const ovP = hargaDasar ? combinedUnitPrice(ovById, wid) : null;
       const errDef = defP !== null && docWeighted > 0 ? round2((Math.abs(defP - docWeighted) / docWeighted) * 100) : null;
       const errOv = ovP !== null && docWeighted > 0 ? round2((Math.abs(ovP - docWeighted) / docWeighted) * 100) : null;
       if (errDef !== null) unitErrDefault.push(errDef);
@@ -748,11 +805,12 @@ function main() {
 
   // Build REPORT.md
   const lines: string[] = [];
-  lines.push("# Laporan Backtest Terukur 3 Uji — Fase B+C (`2026-12-02`)");
+  lines.push(`# Laporan Backtest Terukur 3 Uji — ${path.basename(OUT_DIR)} (\`2026-12-02\`)`);
   lines.push("");
   lines.push(`- **Korpus aktif:** **${activeCases.length} kasus** (**${payload.corpus.kalibrasi} kalibrasi** / **${payload.corpus.uji} uji**, headline resmi = split **\`uji\`**).`);
+  lines.push(`- **Katalog aktif:** \`${(catalogRaw as { versiKatalog?: string }).versiKatalog ?? "SE-47-2026"}\` (${catalog.analisis.length} analisis, ${catalog.workItems.length} workItems).`);
   lines.push(`- **Sebaran:** 2 lantai = ${payload.corpus.twoFloors.length} kasus (\`${payload.corpus.twoFloors.join("`, `")}\`); kasus \`> 90 m²\` = **0** (luas maks 78 m²).`);
-  lines.push("- **Status referensi harga:** `terbit saat ini` = **0 entri** (seluruh 128 entri 2026-Q4 berstatus `draft`; BPS IKK = **BELUM**, IHPB = **BELUM**). Pada simulasi `(b)`, hanya **112 entri non-outlier** (`draft` minus 16 outlier) disimulasikan terbit.");
+  lines.push(`- **Status referensi harga:** \`terbit saat ini\` = **0 entri** (seluruh ${draftRefsRaw.length} entri 2026-Q4 berstatus \`draft\`; BPS IKK = **BELUM**, IHPB = **BELUM**). Pada simulasi \`(b)\`, hanya **${simulatedPublishedRefs.length} entri non-outlier** disimulasikan terbit.`);
   lines.push(`- **Kecocokan kota korpus terhadap SSH 2026-Q4:** **${corpusSshMatch.filter((x) => x.adaSsh2026Q4).length} dari ${corpusSshMatch.length} kasus** punya SSH Pemda lokal di 2026-Q4 (kota korpus berada di Minahasa Utara, Lombok Barat, Bogor, Medan, Banjarmasin, Pagar Alam, Pekanbaru, Samarinda; semuanya memakai fallback nasional/asumsi × \`CONFIG.regionIndex\`).`);
   lines.push("");
   lines.push("## 1. Ringkasan Skor (Headline Split `uji`, n = " + payload.corpus.uji + ")");
