@@ -524,19 +524,30 @@ export default function DashboardAiCommandHero({
 
   return (
     <StudioHeroBanner className="p-5 sm:p-7">
-      {/* Subtle architectural line art on right side matching RAB hero */}
+      {/* Froyek logo in architectural line-art sketch on right side */}
       <svg
         aria-hidden="true"
-        viewBox="0 0 360 220"
+        viewBox="0 0 280 210"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.25"
-        className="pointer-events-none hidden lg:block absolute right-3 -top-2 h-[108%] w-[36%] text-[#C8E3CB]/25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="pointer-events-none hidden lg:block absolute right-4 top-1/2 -translate-y-1/2 h-[88%] w-[32%] text-[#C8E3CB]/35"
       >
-        <path d="M55 150 180 72l125 78-125 68z" />
-        <path d="M80 135v48l100 54 100-54v-48" />
-        <path d="M180 140v97M115 112l65-40 65 40M220 156v42l32-18v-42" />
-        <rect x="28" y="34" width="304" height="162" strokeDasharray="4 4" opacity="0.45" />
+        {/* Subtle blueprint construction axes */}
+        <line x1="20" y1="105" x2="260" y2="105" strokeWidth="0.7" strokeDasharray="3 4" opacity="0.5" />
+        <line x1="140" y1="16" x2="140" y2="196" strokeWidth="0.7" strokeDasharray="3 4" opacity="0.5" />
+        <circle cx="140" cy="105" r="76" strokeWidth="0.75" strokeDasharray="2 5" opacity="0.45" />
+        {/* Official Froyek Isometric House Mark scaled cleanly as sketch */}
+        <g transform="translate(56, 22) scale(4.2)" strokeWidth="0.7">
+          <path d="m6 18 14-10 14 10-14 8z" />
+          <path d="M9 20.1v9.2l11 6.1 11-6.1v-9.2" />
+          <path d="M20 26v9.4" />
+          <path d="M13.7 17l6.3-4.4 6.3 4.4" />
+          <path d="M16 24v5.1l-3.2-1.8v-5.1" />
+        </g>
+        {/* Sketch dimension ticks */}
+        <path d="M72 184h136M72 180v8M208 180v8" strokeWidth="0.8" opacity="0.55" />
       </svg>
 
       <div className="relative z-10 max-w-4xl space-y-4">

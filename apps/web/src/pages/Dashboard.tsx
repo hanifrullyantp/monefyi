@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, GitCompareArrows, Plus, RefreshCw, X } from 'lucide-react';
+import { ArrowRight, GitCompareArrows, Plus, X } from 'lucide-react';
 import { useAppStore, type Project } from '../store/appStore';
 import { showToast } from '../store/uiStore';
 import {
@@ -278,6 +278,8 @@ export default function Dashboard({
       id: `custom-todo-${Date.now()}`,
       title,
       detail: 'Tugas tambahan yang ditetapkan langsung oleh User di Dashboard.',
+      whyReason: 'Instruksi manual User pada ruang kendali Dashboard.',
+      resultSummary: 'Menunggu proses / konfirmasi.',
       status: 'waiting',
       collaborationTag,
       autoDerived: false,
@@ -549,33 +551,6 @@ export default function Dashboard({
   return (
     <div className="min-h-full pb-28 md:pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
-        {/* TOP HEADER + REFRESH */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <StudioEyebrow tone="muted" dash>
-              FROYEK · RUANG KENDALI KANTOR
-            </StudioEyebrow>
-            <p className="text-[12px] text-[#5B6B7A] mt-0.5 tabular-nums">
-              {tenant?.name || 'Workspace'} ·{' '}
-              {new Date().toLocaleDateString('id-ID', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void loadOffice()}
-            disabled={officeLoading}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xl border border-[#E5EAE8] bg-white hover:bg-[#F8FAF9] text-[11.5px] font-semibold text-[#5B6B7A] transition-colors disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${officeLoading ? 'animate-spin text-[#157F5F]' : ''}`} />
-            <span>{officeLoading ? 'Menyinkronkan...' : 'Segarkan Data'}</span>
-          </button>
-        </div>
-
         {/* 2A. TOP CARD GAYA RAB: INPUT PERINTAH AI & PARSER */}
         <DashboardAiCommandHero
           governance={officeSnapshot.governance}

@@ -20,6 +20,8 @@ export interface AgentChecklistItem {
   sopId?: string;
   title: string;
   detail: string;
+  whyReason: string;
+  resultSummary: string;
   status: CoreAgentStatus;
   collaborationTag?: string;
   autoDerived?: boolean;
@@ -515,6 +517,22 @@ export function buildCoreAgentsOverview(
           openReminderCount: openReminders.length,
           openTodoCount: openTodos.length,
         }),
+        whyReason: `${rule.detail} (${rule.schedule})`,
+        resultSummary:
+          status === 'done'
+            ? 'Selesai dijalankan & data sinkron.'
+            : status === 'proses'
+              ? decorateRuleDetail({
+                  rule,
+                  coordinatorName: cfg.coordinatorName,
+                  absentMemberNames: input.absentMemberNames,
+                  riskyProjectNames: riskyProjects.map(p => p.name),
+                  unlinkedEstCount,
+                  pendingBonCount: pendingBons.length,
+                  openReminderCount: openReminders.length,
+                  openTodoCount: openTodos.length,
+                })
+              : 'Menunggu giliran proses / konfirmasi.',
         status,
         collaborationTag:
           rule.id === 'pm-sop-coord' ? `PIC: ${cfg.coordinatorName}` : rule.collaborationTag,
@@ -540,8 +558,8 @@ export function buildCoreAgentsOverview(
   const projectCard: CoreAgentCardModel = {
     id: 'project',
     monogram: 'PM',
-    title: 'Agent Project Manager',
-    subtitle: `RAP, Progres Fisik & Estimator ⇄ Proyek · Koordinasi ${pmCoordName}`,
+    title: 'Agent Project',
+    subtitle: `RAP, Progres & Estimator ⇄ Proyek · ${pmCoordName}`,
     accentColor: '#157F5F',
     status: pmStatus,
     statusLabel: pmMeta.label,
@@ -580,7 +598,7 @@ export function buildCoreAgentsOverview(
           ];
         })
       : [['Belum ada proyek', '-', '-', '-', '-']],
-    shareText: `*AGENT PROJECT MANAGER — Froyek*\n• Proyek: ${activeProjects.length}/${liveProjects.length} aktif (avg ${avgProgress}%)\n• PIC Koordinasi: ${pmCoordName}\n• Checklist Selesai: ${pmDone}/${pmChecklist.length}`,
+    shareText: `*AGENT PROJECT — Froyek*\n• Proyek: ${activeProjects.length}/${liveProjects.length} aktif (avg ${avgProgress}%)\n• PIC Koordinasi: ${pmCoordName}\n• Checklist Selesai: ${pmDone}/${pmChecklist.length}`,
   };
 
   // 2. FINANCE
@@ -695,7 +713,7 @@ export function buildCoreAgentsOverview(
     {
       id: 'collab-est-pm',
       from: 'Estimator / RAB',
-      to: 'Agent Project Manager',
+      to: 'Agent Project',
       title: `Koneksi RAB ke RAP & Koordinasi ${pmCoordName}`,
       status: unlinkedEstCount > 0 || riskyProjects.length > 0 ? 'proses' : 'done',
       detail:
@@ -705,7 +723,7 @@ export function buildCoreAgentsOverview(
     },
     {
       id: 'collab-pm-fin',
-      from: 'Agent Project Manager',
+      from: 'Agent Project',
       to: 'Agent Finance',
       title: 'Validasi Realisasi Biaya Proyek vs Omzet & RAP',
       status: openReminders.length > 0 ? 'proses' : 'done',

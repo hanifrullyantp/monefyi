@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import {
-  ArrowRight,
+  ArrowUpRight,
   Check,
+  ChevronDown,
+  ChevronRight,
   Circle,
   Clock,
   SlidersHorizontal,
 } from 'lucide-react';
-import { StudioBadge, StudioCard, StudioEyebrow } from '../ui/StudioPrimitives';
 import type {
   CoreAgentCardModel,
   CoreAgentId,
@@ -36,172 +38,154 @@ export default function CoreAgentCardsGrid({
   onOpenDetail,
   onCycleChecklistStatus,
 }: CoreAgentCardsGridProps) {
-  const statusPillIcon = (st: CoreAgentStatus) => {
-    if (st === 'done') return <Check className="w-3 h-3 text-[#047857]" />;
-    if (st === 'proses') {
-      return <span className="h-2 w-2 rounded-full bg-[#1D4ED8] animate-pulse" />;
+  const [expandedTodoKey, setExpandedTodoKey] = useState<string | null>(null);
+
+  const statusPillStyle = (st: CoreAgentStatus) => {
+    if (st === 'done') {
+      return 'bg-[#E6F3E9] text-[#287E54] border-[#C5E3CE]';
     }
-    return <Clock className="w-3 h-3 text-[#B45309]" />;
+    if (st === 'proses') {
+      return 'bg-[#EFF6FF] text-[#1D4ED8] border-[#DBEAFE]';
+    }
+    return 'bg-[#FCF3DA] text-[#957020] border-[#F3DFA4]';
   };
 
-  const todoBadgeClass = (st: CoreAgentStatus) => {
-    if (st === 'done') return 'bg-[#ECFDF5] text-[#047857] border-[#BBF7D0]';
-    if (st === 'proses') return 'bg-[#EFF6FF] text-[#1D4ED8] border-[#DBEAFE]';
-    return 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]';
+  const statusDotStyle = (st: CoreAgentStatus) => {
+    if (st === 'done') return 'bg-[#488A5E]';
+    if (st === 'proses') return 'bg-[#1D4ED8] animate-pulse';
+    return 'bg-[#BF9238]';
+  };
+
+  const eyebrowLabel = (id: CoreAgentId) => {
+    if (id === 'project') return 'PORTOFOLIO PROYEK';
+    if (id === 'finance') return 'OMZET & ARUS KAS';
+    return 'KEHADIRAN KARYAWAN';
   };
 
   return (
-    <section aria-labelledby="core-agents-heading" className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <StudioEyebrow tone="muted" dash>
-            3 Agent Inti Kantor · Otonom &amp; Kolaboratif
-          </StudioEyebrow>
-          <h2
-            id="core-agents-heading"
-            className="text-[17px] sm:text-[18px] font-extrabold tracking-[-0.025em] text-[#162B23] mt-0.5"
+    <section aria-label="Agent Kantor Utama" className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+      {agents.map(agent => {
+        const isSelected = selectedAgentId === agent.id;
+
+        return (
+          <div
+            key={agent.id}
+            role="button"
+            tabIndex={0}
+            onClick={() => onOpenDetail(agent.id, 'checklist')}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onOpenDetail(agent.id, 'checklist');
+              }
+            }}
+            aria-label={`Buka detail & setting SOP ${agent.title}`}
+            className={cn(
+              'relative overflow-hidden rounded-[15px] border border-[#DFE7E2] bg-white text-left cursor-pointer transition-all duration-200',
+              'shadow-[0_2px_4px_rgba(32,57,41,0.03)] hover:border-[#C9D9CC] hover:shadow-[0_8px_24px_rgba(39,75,51,0.08)]',
+              'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#157F5F]',
+              isSelected && 'border-[#157F5F] ring-2 ring-[#157F5F]/20',
+            )}
           >
-            Project Manager · Finance · HRD
-          </h2>
-          <p className="text-[12px] text-[#5B6B7A]">
-            Pantau status kerja, angka kunci, &amp; checklist rencana progres ke bawah. Klik kartu untuk detail &amp; setting SOP tugas agent.
-          </p>
-        </div>
-        <StudioBadge tone="green" dot>
-          Klik status todo untuk ubah cepat · Klik kartu untuk Setting SOP
-        </StudioBadge>
-      </div>
+            {/* Top colored accent bar (token card lama + warna bidang) */}
+            <div
+              aria-hidden="true"
+              className="h-[3px] w-full"
+              style={{ backgroundColor: agent.accentColor }}
+            />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {agents.map(agent => {
-          const isSelected = selectedAgentId === agent.id;
-          return (
-            <StudioCard
-              key={agent.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => onOpenDetail(agent.id, 'checklist')}
-              onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onOpenDetail(agent.id, 'checklist');
-                }
-              }}
-              aria-label={`Buka detail & setting SOP ${agent.title}`}
-              className={cn(
-                'relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between gap-3.5 text-left cursor-pointer hover:border-[#C9D9CC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#157F5F] transition-all',
-                isSelected && 'border-[#157F5F] ring-2 ring-[#157F5F]/20',
-              )}
-            >
-              {/* Top 3px accent strip */}
-              <div
-                aria-hidden="true"
-                className="absolute top-0 left-0 right-0 h-[3px]"
-                style={{ backgroundColor: agent.accentColor }}
-              />
-
-              {/* Header: Identity + Waiting / Proses / Done Status */}
-              <div className="flex items-start justify-between gap-2.5 pt-0.5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#E7ECE2] text-[#425B46] border-2 border-white ring-1 ring-[#DBE3D9] flex items-center justify-center text-[12.5px] font-extrabold shrink-0">
-                    {agent.monogram}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[14.5px] font-extrabold text-[#162B23] tracking-[-0.02em] truncate">
-                      {agent.title}
-                    </div>
-                    <div className="text-[11px] text-[#5B6B7A] truncate">
-                      Koordinator: <strong className="text-[#162B23]">{agent.coordinatorName}</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <StudioBadge tone={agent.statusTone} className="shrink-0">
-                  {statusPillIcon(agent.status)}
+            <div className="p-4 sm:p-5 space-y-3.5">
+              {/* Row 1: Status badge like INDIKATIF + SOP Settings icon */}
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.09em]',
+                    statusPillStyle(agent.status),
+                  )}
+                >
+                  <span className={cn('w-1.5 h-1.5 rounded-full', statusDotStyle(agent.status))} />
                   <span>{agent.statusLabel}</span>
-                </StudioBadge>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={e => {
+                    e.stopPropagation();
+                    onOpenDetail(agent.id, 'sop');
+                  }}
+                  title={`Setting SOP ${agent.title}`}
+                  className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#758279] hover:text-[#157F5F] px-2 py-1 rounded-lg hover:bg-[#F4F7F5] transition-colors"
+                >
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>SOP</span>
+                </button>
               </div>
 
-              {/* Big Number Surface */}
-              <div className="rounded-[14px] border border-[#E5EAE8] bg-[#F8FAF9] p-3.5 space-y-1.5">
-                <div className="flex items-baseline gap-2 flex-wrap tabular-nums">
-                  <span
-                    className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.035em] leading-none"
-                    style={{ color: '#162B23' }}
-                  >
-                    {agent.bigNumber}
-                  </span>
-                  <span className="text-[12px] font-bold text-[#5B6B7A]">
-                    {agent.bigNumberUnit}
-                  </span>
+              {/* Row 2: Clean Title + 1-line metadata */}
+              <div>
+                <h3 className="text-[18px] font-bold tracking-[-0.03em] text-[#1C2F24] leading-snug">
+                  {agent.title}
+                </h3>
+                <p className="text-[11.5px] text-[#758279] mt-0.5 truncate">
+                  PIC: <span className="font-semibold text-[#405160]">{agent.coordinatorName}</span>
+                  {' · '}
+                  <span>{agent.moduleLabel.replace('Buka ', '')}</span>
+                </p>
+              </div>
+
+              {/* Hairline Divider */}
+              <div className="border-t border-[#E7ECE8]" />
+
+              {/* Row 3: Big Number block matching RAB Card (Gambar 2) */}
+              <div>
+                <div className="text-[9px] font-extrabold uppercase tracking-[0.11em] text-[#78867D]">
+                  {eyebrowLabel(agent.id)}
                 </div>
-                <div className="text-[11.5px] font-semibold text-[#405160] tabular-nums">
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <div className="flex items-baseline gap-1.5 flex-wrap tabular-nums">
+                    <span className="text-[24px] font-bold tracking-[-0.04em] text-[#203B2C] leading-tight">
+                      {agent.bigNumber}
+                    </span>
+                    <span className="text-[12px] font-semibold text-[#64756B]">
+                      {agent.bigNumberUnit}
+                    </span>
+                  </div>
+                  <ArrowUpRight className="w-4 h-4 text-[#698774] shrink-0" />
+                </div>
+                <p className="mt-0.5 text-[11px] text-[#7A877E] tabular-nums truncate">
                   {agent.bigNumberSub}
-                </div>
+                </p>
 
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E5EAE8] tabular-nums">
-                  {agent.secondaryMetrics.map(m => (
-                    <div key={m.label} className="min-w-0">
-                      <div className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-[#71847A] truncate">
-                        {m.label}
-                      </div>
-                      <div
-                        className={cn(
-                          'text-[11px] font-bold truncate',
-                          m.tone === 'green'
-                            ? 'text-[#047857]'
-                            : m.tone === 'amber'
-                              ? 'text-[#B45309]'
-                              : m.tone === 'red'
-                                ? 'text-[#B91C1C]'
-                                : m.tone === 'blue'
-                                  ? 'text-[#1D4ED8]'
-                                  : 'text-[#162B23]',
-                        )}
-                      >
-                        {m.value}
-                      </div>
-                    </div>
-                  ))}
+                {/* Slim Progress Bar matching Gambar 2 */}
+                <div className="mt-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-[10.5px] tabular-nums">
+                    <span className="text-[#6A7A70] font-medium">Progres proses</span>
+                    <span className="font-bold text-[#4D6E59]">
+                      {agent.doneCount}/{agent.totalCount} ({agent.progressPct}%)
+                    </span>
+                  </div>
+                  <div className="h-1 rounded-full bg-[#EDF1ED] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.max(5, agent.progressPct)}%`,
+                        backgroundColor: agent.accentColor,
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Dynamic Vertical Progress & Planning Checklist */}
-              <div className="space-y-2 flex-1">
-                <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                  <span className="font-extrabold uppercase tracking-[0.11em] text-[#71847A]">
-                    Checklist Proses &amp; Planning
-                  </span>
-                  <span className="font-bold text-[#157F5F] tabular-nums">
-                    {agent.doneCount}/{agent.totalCount} selesai ({agent.progressPct}%)
-                  </span>
-                </div>
+              {/* Row 4: Antigravity-style plain gray single-line todo checklist (expandable on click) */}
+              <div className="border-t border-[#E7ECE8] pt-2.5 space-y-1">
+                {agent.checklist.map(item => {
+                  const rowKey = `${agent.id}:${item.id}`;
+                  const isExpanded = expandedTodoKey === rowKey;
+                  const st = item.status;
 
-                <div className="h-1.5 rounded-full bg-[#E8EEEC] overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.max(5, agent.progressPct)}%`,
-                      backgroundColor: agent.accentColor,
-                    }}
-                  />
-                </div>
-
-                <div className="space-y-1.5 pt-0.5">
-                  {agent.checklist.map(item => {
-                    const st = item.status;
-                    return (
-                      <div
-                        key={item.id}
-                        className={cn(
-                          'rounded-[11px] border px-2.5 py-2 flex items-start gap-2 transition-colors',
-                          st === 'done'
-                            ? 'bg-[#F8FAF9]/80 border-[#E5EAE8]'
-                            : st === 'proses'
-                              ? 'bg-white border-[#CBD7D2]'
-                              : 'bg-[#FFFDF7] border-[#FDE68A]/70',
-                        )}
-                      >
+                  return (
+                    <div key={item.id} className="text-[11.5px]">
+                      <div className="flex items-center gap-2 py-1 group">
                         <button
                           type="button"
                           onClick={e => {
@@ -210,81 +194,88 @@ export default function CoreAgentCardsGrid({
                           }}
                           title="Klik untuk ubah status (Waiting → Proses → Done)"
                           aria-label={`Ubah status ${item.title}`}
-                          className={cn(
-                            'mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors',
-                            todoBadgeClass(st),
-                          )}
+                          className="shrink-0 text-[#8A99A6] hover:text-[#157F5F] transition-colors"
                         >
                           {st === 'done' ? (
-                            <Check className="w-3 h-3" />
+                            <Check className="w-3.5 h-3.5 text-[#157F5F]" />
                           ) : st === 'proses' ? (
-                            <Clock className="w-3 h-3" />
+                            <Clock className="w-3.5 h-3.5 text-[#1D4ED8]" />
                           ) : (
-                            <Circle className="w-2.5 h-2.5" />
+                            <Circle className="w-3.5 h-3.5 text-[#94A3B8]" />
                           )}
                         </button>
 
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-1.5">
-                            <span
-                              className={cn(
-                                'text-[11.5px] font-bold leading-snug',
-                                st === 'done'
-                                  ? 'text-[#5B6B7A] line-through decoration-[#A7D7C6]'
-                                  : 'text-[#162B23]',
-                              )}
-                            >
-                              {item.title}
-                            </span>
-                            <span
-                              className={cn(
-                                'text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded border shrink-0',
-                                todoBadgeClass(st),
-                              )}
-                            >
-                              {st}
-                            </span>
-                          </div>
-                          <p className="text-[10.5px] text-[#5B6B7A] leading-snug mt-0.5 line-clamp-2">
-                            {item.detail}
-                          </p>
-                          {item.collaborationTag && (
-                            <span className="inline-block mt-1 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#F5F3FF] text-[#6D28D9] border border-[#DDD6FE]">
-                              {item.collaborationTag}
-                            </span>
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            setExpandedTodoKey(prev => (prev === rowKey ? null : rowKey));
+                          }}
+                          className="flex-1 min-w-0 flex items-center justify-between gap-1.5 text-left"
+                        >
+                          <span
+                            className={cn(
+                              'truncate transition-colors',
+                              st === 'done'
+                                ? 'text-[#94A3B8] line-through'
+                                : st === 'proses'
+                                  ? 'text-[#475569] font-medium'
+                                  : 'text-[#64748B]',
+                              'group-hover:text-[#162B23]',
+                            )}
+                          >
+                            {item.title}
+                          </span>
+                          {isExpanded ? (
+                            <ChevronDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                          ) : (
+                            <ChevronRight className="w-3 h-3 text-[#CBD5E1] group-hover:text-[#64748B] shrink-0" />
                           )}
-                        </div>
+                        </button>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
 
-              {/* Footer */}
-              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#EEF2F0]">
-                <span className="inline-flex items-center gap-1 text-[11.5px] font-extrabold text-[#157F5F]">
-                  <span>Detail &amp; Laporan</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </span>
-                <button
-                  type="button"
-                  onClick={e => {
-                    e.stopPropagation();
-                    onOpenDetail(agent.id, 'sop');
-                  }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E5EAE8] bg-white hover:bg-[#EAF7F1] hover:border-[#A7D7C6] text-[10.5px] font-bold text-[#162B23] hover:text-[#0D6B50] transition-colors"
-                >
-                  <SlidersHorizontal className="w-3 h-3" />
-                  <span>Setting SOP</span>
-                </button>
+                      {isExpanded && (
+                        <div
+                          onClick={e => e.stopPropagation()}
+                          className="ml-5.5 mb-1.5 pl-2.5 border-l-2 border-[#E5EAE8] space-y-1 text-[10.5px] text-[#64748B] leading-relaxed"
+                        >
+                          <div>
+                            <span className="font-semibold text-[#475569]">Dikerjakan:</span>{' '}
+                            {item.detail}
+                          </div>
+                          <div>
+                            <span className="font-semibold text-[#475569]">Kenapa:</span>{' '}
+                            {item.whyReason}
+                          </div>
+                          <div>
+                            <span className="font-semibold text-[#475569]">Hasil:</span>{' '}
+                            {item.resultSummary}
+                          </div>
+                          <div className="flex items-center gap-2 pt-0.5">
+                            <span className="font-semibold text-[#475569]">Status:</span>
+                            <button
+                              type="button"
+                              onClick={() => onCycleChecklistStatus(agent.id, item.id, st)}
+                              className={cn(
+                                'px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase border',
+                                statusPillStyle(st),
+                              )}
+                            >
+                              {st} (klik ubah)
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            </StudioCard>
-          );
-        })}
-      </div>
+            </div>
+          </div>
+        );
+      })}
     </section>
   );
 }
 
 export { nextStatus };
-

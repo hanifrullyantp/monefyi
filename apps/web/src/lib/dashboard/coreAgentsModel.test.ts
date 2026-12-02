@@ -112,9 +112,12 @@ describe('coreAgentsModel', () => {
     expect(overview.agents.map(a => a.id)).toEqual(['project', 'finance', 'hr']);
 
     const [pm, fin, hr] = overview.agents;
+    expect(pm.title).toBe('Agent Project');
     expect(pm.bigNumber).toBe('3/7');
     expect(pm.bigNumberUnit).toBe('proyek aktif');
     expect(pm.coordinatorName).toBe('Indra');
+    expect(pm.checklist[0].whyReason.length).toBeGreaterThan(5);
+    expect(pm.checklist[0].resultSummary.length).toBeGreaterThan(5);
 
     expect(fin.bigNumber).toBe('Rp 141 jt');
     expect(fin.bigNumberUnit).toBe('omzet');
