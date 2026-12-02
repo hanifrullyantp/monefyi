@@ -408,7 +408,7 @@ export default function Layout({ children }: LayoutProps) {
               aria-label={navSidebarCollapsed ? 'Perluas menu navigasi' : 'Perkecil menu navigasi'}
             >
               <ChevronRight
-                className={`w-5 h-5 transition-transform duration-200 ${navSidebarCollapsed ? 'rotate-180' : ''
+                className={`w-5 h-5 transition-transform duration-200 ${navSidebarCollapsed ? '' : 'rotate-180'
                   }`}
               />
             </button>

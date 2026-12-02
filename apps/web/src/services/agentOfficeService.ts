@@ -12,6 +12,7 @@ import { getProjectStats } from './projectService';
 import { loadTodosForOrg } from './todoService';
 import { loadWorkItems } from './workItemService';
 import type { Project } from '../store/appStore';
+import type { OrgMember } from '../types/onboarding';
 import type {
   AgentActionDraftRow,
   AgentGovernanceState,
@@ -23,6 +24,13 @@ import type {
   FinanceReminderLite,
   ProactiveAuditLite,
 } from '../lib/dashboard/agentOfficeModel';
+import {
+  mergeSopConfigWithDefaults,
+  type AgentChecklistItem,
+  type CoreAgentId,
+  type CoreAgentStatus,
+  type OrgAgentSopConfig,
+} from '../lib/dashboard/coreAgentsModel';
 
 const DEFAULT_DAILY_RUN_LIMIT = 100;
 
@@ -40,6 +48,54 @@ function settledData<T>(
   return fallback;
 }
 
+export interface ExtendedAgentOfficeRawData extends AgentOfficeRawInput {
+  members: OrgMember[];
+  absentMemberNames: string[];
+}
+
+const DEMO_MEMBERS: OrgMember[] = [
+  {
+    id: 'demo-m-1',
+    org_id: 'demo',
+    user_id: 'demo-u-1',
+    role: 'manager',
+    status: 'active',
+    position: 'Project Manager',
+    department: 'Proyek',
+    profile: { name: 'Indra' },
+  },
+  {
+    id: 'demo-m-2',
+    org_id: 'demo',
+    user_id: 'demo-u-2',
+    role: 'worker',
+    status: 'active',
+    position: 'Mandor Lapangan',
+    department: 'Proyek',
+    profile: { name: 'Budi Santoso' },
+  },
+  {
+    id: 'demo-m-3',
+    org_id: 'demo',
+    user_id: 'demo-u-3',
+    role: 'worker',
+    status: 'active',
+    position: 'Tukang Struktur',
+    department: 'Lapangan',
+    profile: { name: 'Asep Suryana' },
+  },
+  {
+    id: 'demo-m-4',
+    org_id: 'demo',
+    user_id: 'demo-u-4',
+    role: 'worker',
+    status: 'active',
+    position: 'Tukang Finishing',
+    department: 'Lapangan',
+    profile: { name: 'Dedi Kurniawan' },
+  },
+];
+
 /**
  * Mengambil seluruh data lintas modul secara paralel dan fault-tolerant untuk Kantor Utama & Monitor Agen AI.
  * Pada mode demo, seluruh data diturunkan aman dari state proyek/transaksi lokal tanpa query UUID ke Supabase.
@@ -52,7 +108,7 @@ export async function fetchAgentOfficeRawData(params: {
   transactions?: Array<{ type: 'income' | 'expense' | 'transfer'; amount: number; date: string }>;
   todos?: Array<{ id: string; title: string; status: string; priority: string; due_date?: string }>;
   firstActiveProjectId?: string;
-}): Promise<AgentOfficeRawInput> {
+}): Promise<ExtendedAgentOfficeRawData> {
   const { orgId, orgName, demoActive, projects, firstActiveProjectId } = params;
   const liveProjects = (projects || []).filter(p => p.status !== 'archived');
 
@@ -101,7 +157,7 @@ export async function fetchAgentOfficeRawData(params: {
         atRisk,
         avgProgress,
       },
-      attendance: { present: 0, working: 0, checkedOut: 0, absent: 0, total: 0 },
+      attendance: { present: 2, working: 2, checkedOut: 0, absent: 2, total: 4 },
       cashflow30d,
       financeTotals: { totalInflow, totalOutflow: totalSpent, netCash: totalInflow - totalSpent },
       recentLogs: liveProjects.slice(0, 3).map(p => ({
@@ -126,6 +182,8 @@ export async function fetchAgentOfficeRawData(params: {
       financeReminders: [],
       proactiveAuditLogs: [],
       demoActive: true,
+      members: DEMO_MEMBERS,
+      absentMemberNames: ['Asep Suryana', 'Dedi Kurniawan'],
     };
   }
 
@@ -253,6 +311,11 @@ export async function fetchAgentOfficeRawData(params: {
   });
 
   const logs = settledValue(logsRes, []);
+  const membersList = (att.members || []) as OrgMember[];
+  const absentMemberNames = membersList
+    .filter(m => !att.grouped?.get(m.user_id)?.checkIn)
+    .map(m => m.profile?.name || m.position || 'Karyawan')
+    .filter(Boolean);
 
   return {
     orgName,
@@ -288,6 +351,8 @@ export async function fetchAgentOfficeRawData(params: {
     financeReminders: settledData<FinanceReminderLite[]>(remindersRes, []),
     proactiveAuditLogs: settledData<ProactiveAuditLite[]>(auditRes, []),
     demoActive: false,
+    members: membersList,
+    absentMemberNames,
   };
 }
 
@@ -382,5 +447,139 @@ export async function acknowledgeProactiveReminder(reminderId: string): Promise<
 
   if (error) return { ok: false, message: error.message };
   return { ok: true, message: 'Pengingat ditandai sudah ditinjau' };
+}
+
+const SOP_STORAGE_PREFIX = 'froyek_agent_sops_v1:';
+const OVERRIDE_STORAGE_PREFIX = 'froyek_agent_checklist_v1:';
+const CUSTOM_TODOS_STORAGE_PREFIX = 'froyek_agent_custom_todos_v1:';
+
+export async function loadAgentSopConfig(
+  orgId: string,
+  members: OrgMember[],
+  demoActive: boolean,
+): Promise<OrgAgentSopConfig> {
+  let localSaved: Partial<OrgAgentSopConfig> | null = null;
+  if (typeof localStorage !== 'undefined' && orgId) {
+    try {
+      const raw = localStorage.getItem(`${SOP_STORAGE_PREFIX}${orgId}`);
+      if (raw) localSaved = JSON.parse(raw) as Partial<OrgAgentSopConfig>;
+    } catch {
+      localSaved = null;
+    }
+  }
+
+  if (!demoActive && orgId && !isDemoOrInvalidUuid(orgId, false)) {
+    try {
+      const { data } = await supabase
+        .from('planner_company_profiles')
+        .select('document')
+        .eq('org_id', orgId)
+        .maybeSingle();
+      const doc = data?.document as { agentSops?: Partial<OrgAgentSopConfig> } | undefined;
+      if (doc?.agentSops) {
+        return mergeSopConfigWithDefaults(doc.agentSops, members, demoActive);
+      }
+    } catch {
+      /* fallback ke konfigurasi lokal */
+    }
+  }
+
+  return mergeSopConfigWithDefaults(localSaved, members, demoActive);
+}
+
+export async function saveAgentSopConfig(
+  orgId: string,
+  sopConfig: OrgAgentSopConfig,
+  demoActive: boolean,
+): Promise<{ ok: boolean; syncedRemote: boolean }> {
+  if (typeof localStorage !== 'undefined' && orgId) {
+    try {
+      localStorage.setItem(`${SOP_STORAGE_PREFIX}${orgId}`, JSON.stringify(sopConfig));
+    } catch {
+      /* ignore quota error */
+    }
+  }
+
+  if (demoActive || !orgId || isDemoOrInvalidUuid(orgId, demoActive)) {
+    return { ok: true, syncedRemote: false };
+  }
+
+  try {
+    const { data: current } = await supabase
+      .from('planner_company_profiles')
+      .select('version, document')
+      .eq('org_id', orgId)
+      .maybeSingle();
+
+    const baseDoc = (current?.document && typeof current.document === 'object'
+      ? current.document
+      : {}) as Record<string, unknown>;
+    const nextDoc = { ...baseDoc, agentSops: sopConfig };
+    const version = Number(current?.version || 1);
+
+    const { error } = await supabase
+      .from('planner_company_profiles')
+      .upsert(
+        {
+          org_id: orgId,
+          version,
+          document: nextDoc,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'org_id' },
+      );
+
+    return { ok: true, syncedRemote: !error };
+  } catch {
+    return { ok: true, syncedRemote: false };
+  }
+}
+
+export function loadChecklistOverrides(orgId: string): Record<string, CoreAgentStatus> {
+  if (typeof localStorage === 'undefined' || !orgId) return {};
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const raw = localStorage.getItem(`${OVERRIDE_STORAGE_PREFIX}${orgId}:${today}`);
+    return raw ? (JSON.parse(raw) as Record<string, CoreAgentStatus>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveChecklistOverrides(
+  orgId: string,
+  overrides: Record<string, CoreAgentStatus>,
+): void {
+  if (typeof localStorage === 'undefined' || !orgId) return;
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    localStorage.setItem(`${OVERRIDE_STORAGE_PREFIX}${orgId}:${today}`, JSON.stringify(overrides));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadCustomAgentTodos(
+  orgId: string,
+): Partial<Record<CoreAgentId, AgentChecklistItem[]>> {
+  if (typeof localStorage === 'undefined' || !orgId) return {};
+  try {
+    const raw = localStorage.getItem(`${CUSTOM_TODOS_STORAGE_PREFIX}${orgId}`);
+    return raw ? (JSON.parse(raw) as Partial<Record<CoreAgentId, AgentChecklistItem[]>>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveCustomAgentTodos(
+  orgId: string,
+  customTodos: Partial<Record<CoreAgentId, AgentChecklistItem[]>>,
+): void {
+  if (typeof localStorage === 'undefined' || !orgId) return;
+  try {
+    localStorage.setItem(`${CUSTOM_TODOS_STORAGE_PREFIX}${orgId}`, JSON.stringify(customTodos));
+  } catch {
+    /* ignore */
+  }
 }
 
