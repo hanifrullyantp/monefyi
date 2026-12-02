@@ -36,7 +36,13 @@ export default function App() {
       typeof document !== 'undefined' ? document.referrer : '',
       window.location.origin,
     );
-    return launch.shouldEnterEditorImmediately ? 'editor' : 'landing';
+    if (launch.shouldEnterEditorImmediately) {
+      if ((launch.bridge || launch.syncFroyek || launch.archScene) && useStore.getState().designDomain !== 'architecture') {
+        useStore.getState().setDesignDomain('architecture');
+      }
+      return 'editor';
+    }
+    return 'landing';
   });
   const [authOpen, setAuthOpen] = useState(false);
   const theme = useStore((s) => s.theme);

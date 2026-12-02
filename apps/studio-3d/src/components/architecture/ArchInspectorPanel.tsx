@@ -33,19 +33,11 @@ const STYLE_LABELS: Record<ArchFacade['style'], string> = {
 export function ArchInspectorPanel() {
   const s = useStore();
   const scene = s.houseScene;
-  if (!scene) {
-    return (
-      <div className="p-4 text-[12.5px]" style={{ color: 'var(--text-secondary)' }}>
-        Belum ada model rumah aktif. Klik <b>Wizard Rumah</b> untuk membuat rumah 3D dalam 10 detik.
-      </div>
-    );
-  }
-
   const selId = s.selectedArchIds[0] ?? null;
-  const selRoom = selId ? scene.rooms.find((r) => r.id === selId) : undefined;
-  const selWall = selId ? scene.archWalls.find((w) => w.id === selId) : undefined;
-  const selOpening = selId ? scene.openings.find((o) => o.id === selId) : undefined;
-  const selFurn = selId ? scene.furniture.find((f) => f.id === selId) : undefined;
+  const selRoom = selId && scene ? scene.rooms.find((r) => r.id === selId) : undefined;
+  const selWall = selId && scene ? scene.archWalls.find((w) => w.id === selId) : undefined;
+  const selOpening = selId && scene ? scene.openings.find((o) => o.id === selId) : undefined;
+  const selFurn = selId && scene ? scene.furniture.find((f) => f.id === selId) : undefined;
 
   const [wInput, setWInput] = useState('');
   const [dInput, setDInput] = useState('');
@@ -57,6 +49,14 @@ export function ArchInspectorPanel() {
       setDInput(bb.d.toFixed(1));
     }
   }, [selRoom?.id, selRoom?.polygon]);
+
+  if (!scene) {
+    return (
+      <div className="p-4 text-[12.5px]" style={{ color: 'var(--text-secondary)' }}>
+        Belum ada model rumah aktif. Klik <b>Wizard Rumah</b> untuk membuat rumah 3D dalam 10 detik.
+      </div>
+    );
+  }
 
   const totalArea = scene.rooms
     .filter((r) => r.fungsi !== 'carport')

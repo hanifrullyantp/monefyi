@@ -45,6 +45,7 @@ import { ArchInspectorPanel } from '../architecture/ArchInspectorPanel';
 import { RabLiveHud } from '../architecture/RabLiveHud';
 import { HouseWizardModal } from '../architecture/HouseWizardModal';
 import { Blueprint2DModal } from '../architecture/Blueprint2DModal';
+import { parseFroyekLaunchParams } from '../../architecture/bridgeRuntime';
 
 export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
   const s = useStore();
@@ -66,13 +67,25 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     listMyComponents().then((c) => { if (c.length) useStore.getState().setCustomComponents(c); });
     loadPrices().then((p) => { if (p) useStore.getState().ui({ prices: p }); });
     loadCatalog().then((c) => { useStore.getState().ui({ catalog: c }); if (!c.some((x) => x.id === PRESET_CATALOG[0].id)) void saveCatalog(PRESET_CATALOG); });
-    if (useStore.getState().shareMode || useStore.getState().houseScene || useStore.getState().designDomain === 'architecture') return;
+    const isArchBridgeLaunch = () => {
+      const st = useStore.getState();
+      if (st.shareMode || st.houseScene || st.designDomain === 'architecture' || st.froyekSession.connected || st.froyekSession.sessionNonce) {
+        return true;
+      }
+      if (typeof window !== 'undefined') {
+        return parseFroyekLaunchParams(window.location.search, window.location.hash).shouldEnterEditorImmediately;
+      }
+      return false;
+    };
+    if (isArchBridgeLaunch()) return;
     const offerLegacy = () => loadDraft().then((d) => {
+      if (isArchBridgeLaunch()) return;
       if (d && d.data.cabinets.length) setDraft({ savedAt: d.savedAt, name: d.data.projectName, count: d.data.cabinets.length });
       else if (!useStore.getState().items.length) setStartChat(true);
     });
     if (isProjectDocV1Enabled()) {
       loadProjectDocDraft().then((bundle) => {
+        if (isArchBridgeLaunch()) return;
         if (bundle && bundle.doc.items.length) setDraft({ savedAt: bundle.savedAt, name: bundle.doc.meta.nama, count: bundle.doc.items.length });
         else void offerLegacy();
       });
@@ -292,7 +305,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       {mobileV2 && !inProd && <MobileV2Bottom />}
       {mobileV2 && <MobileDrawers legacyActions={false} />}
       {isMobile && !mobileV2 && <MobileChrome />}
-      {startChat && <StartChat onClose={() => setStartChat(false)} onWizard={() => { if (isSimpleShellActive(useStore.getState().uiMode)) { toast('Wizard lengkap ada di Mode Advanced.', 'info'); return; } setStartChat(false); s.ui({ showWizard: true }); }} />}
+      {startChat && s.designDomain !== 'architecture' && !s.houseScene && !s.froyekSession.connected && <StartChat onClose={() => setStartChat(false)} onWizard={() => { if (isSimpleShellActive(useStore.getState().uiMode)) { toast('Wizard lengkap ada di Mode Advanced.', 'info'); return; } setStartChat(false); s.ui({ showWizard: true }); }} />}
       {s.showWizard && !shell && <Wizard onClose={() => s.ui({ showWizard: false })} />}
       <HouseWizardModal />
       <Blueprint2DModal />
@@ -305,7 +318,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       )}
       {s.dialog?.kind === 'mirror' && !shell && <MirrorDialog />}
       {s.dialog?.kind === 'array' && !shell && <ArrayDialog />}
-      {draft && (
+      {draft && s.designDomain !== 'architecture' && !s.houseScene && !s.froyekSession.connected && (
         <Modal width={440}><div className="p-6 flex flex-col gap-4"><h3 className="text-[16px] font-bold">Lanjutkan proyek terakhir?</h3><p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>Draft "<b>{draft.name}</b>" ({draft.count} komponen) tersimpan otomatis {timeAgo(draft.savedAt)} di browser ini.</p><div className="flex justify-end gap-2"><button className="btn btn-secondary" onClick={() => { setDraft(null); if (!useStore.getState().items.length) setStartChat(true); }}>Mulai baru</button><button className="btn btn-primary" onClick={restoreDraft}>Lanjutkan</button></div></div></Modal>
       )}
     </div>
