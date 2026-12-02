@@ -12,6 +12,8 @@ export const DEFAULT_RAP_CONFIG: RapConfig = { indirectPercent: 6, contingencyPe
 export interface PricingInput {
   /** Sum of net BOQ line amounts, before commercial markup, in both modes. */
   directCost: number;
+  /** Porsi biaya langsung yang dikecualikan dari biaya umum/overhead/profit (mis. SMKK SE 47 Lampiran III hlm. 28). */
+  exemptDirectCost?: number;
   settings: Pick<AppSettings, "overheadMode" | "overheadPercent" | "profitPercent" | "ppnPercent">;
   ppnEnabled: boolean;
   rap?: Partial<RapConfig>;
@@ -22,18 +24,23 @@ export interface PricingInput {
 export function computePricing(input: PricingInput): RapBreakdown {
   const cfg = { ...DEFAULT_RAP_CONFIG, ...(input.rap ?? {}) };
   const { settings, directCost: direct, ppnEnabled } = input;
+  const exempt = input.exemptDirectCost ?? 0;
   if (!Number.isSafeInteger(direct) || direct < 0) throw new Error('Biaya langsung harus berupa rupiah bulat nonnegatif.');
+  if (!Number.isSafeInteger(exempt) || exempt < 0 || exempt > direct) {
+    throw new Error('Biaya pengecualian SMKK harus berupa rupiah bulat nonnegatif <= biaya langsung.');
+  }
+  const markupBase = direct - exempt;
   for (const rate of [cfg.indirectPercent, cfg.contingencyPercent, settings.overheadPercent, settings.profitPercent, settings.ppnPercent]) {
     if (!Number.isFinite(rate) || rate < 0) throw new Error('Persentase biaya tidak valid.');
   }
-  const indirect = Math.round(direct * cfg.indirectPercent / 100);
-  const contingency = Math.round((direct + indirect) * cfg.contingencyPercent / 100);
+  const indirect = Math.round(markupBase * cfg.indirectPercent / 100);
+  const contingency = Math.round((markupBase + indirect) * cfg.contingencyPercent / 100);
   const rap = direct + indirect + contingency;
-  const overhead = Math.round(direct * settings.overheadPercent / 100);
+  const overhead = Math.round(markupBase * settings.overheadPercent / 100);
   if (input.fixedMargin !== undefined && (!Number.isSafeInteger(input.fixedMargin) || input.fixedMargin < 0)) {
     throw new Error('Target margin harus berupa rupiah bulat nonnegatif.');
   }
-  const profit = input.fixedMargin === undefined ? Math.round(direct * settings.profitPercent / 100) : input.fixedMargin - overhead;
+  const profit = input.fixedMargin === undefined ? Math.round(markupBase * settings.profitPercent / 100) : input.fixedMargin - overhead;
   const sellingPrice = rap + overhead + profit;
   const ppn = ppnEnabled ? Math.round(sellingPrice * settings.ppnPercent / 100) : 0;
   const total = sellingPrice + ppn;
@@ -95,9 +102,11 @@ export function resolvePricingTarget(request: TargetRequest, policy: PricingPoli
 
 /** Legacy aggregate input can include markup; computeRab itself always supplies net lines. */
 export function computeRap(input: PricingInput): RapBreakdown {
+  const exempt = input.exemptDirectCost ?? 0;
   const uplift = input.settings.overheadMode === 'dalam_harga'
     ? 1 + (input.settings.overheadPercent + input.settings.profitPercent) / 100 : 1;
-  return computePricing({ ...input, directCost: Math.round(input.directCost / uplift) });
+  const taxable = Math.max(0, input.directCost - exempt);
+  return computePricing({ ...input, directCost: Math.round(taxable / uplift) + exempt, exemptDirectCost: exempt });
 }
 
 export const grandTotal = (price: RapBreakdown) => price.total;

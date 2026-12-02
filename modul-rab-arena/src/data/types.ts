@@ -62,6 +62,90 @@ export interface Assumption {
   note?: string;
 }
 
+export interface Opening {
+  id: string;
+  kind: "pintu" | "jendela";
+  width: number;
+  height: number;
+  wall: "luar" | "dalam";
+  roomId?: string;
+}
+
+export interface StructuralCrossSections {
+  sloofW: number;
+  sloofH: number;
+  sloofSteelKgM3: number;
+  kolomPraktisW: number;
+  kolomPraktisD: number;
+  kolomPraktisSteelKgM3: number;
+  kolomPraktisSpacingM: number;
+  kolomStrukturW: number;
+  kolomStrukturD: number;
+  kolomStrukturSteelKgM3: number;
+  ringBalokW: number;
+  ringBalokH: number;
+  ringBalokSteelKgM3: number;
+  balokW: number;
+  balokH: number;
+  balokSteelKgM3: number;
+  platTebal: number;
+  platSteelKgM3: number;
+  tanggaBetonPerLantai: number;
+  tanggaSteelKgM3: number;
+  tanggaBekistingPerLantai: number;
+}
+
+export interface ElementTakeoff {
+  count?: number;
+  length?: number;
+  area?: number;
+  betonM3: number;
+  besiKg: number;
+  bekistingM2: number;
+}
+
+export interface StructuralTakeoffResult {
+  status: "terkonfirmasi" | "asumsi_struktur";
+  kalibrasiSumber: string;
+  panjangPondasi: number;
+  sloof: ElementTakeoff;
+  kolomStruktur: ElementTakeoff;
+  kolomPraktis: ElementTakeoff;
+  kolom: ElementTakeoff;
+  ringBalok: ElementTakeoff;
+  balokInduk: ElementTakeoff;
+  balok: ElementTakeoff;
+  plat: ElementTakeoff;
+  tangga: ElementTakeoff;
+  pondasiTambahan: {
+    aanstampingM3: number;
+    urugPasirPondasiM3: number;
+    lantaiKerjaM3: number;
+  };
+  totalBetonM3: number;
+  totalBesiKg: number;
+  totalBekistingM2: number;
+}
+
+export interface SmkkLineItem {
+  kode: "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
+  uraian: string;
+  satuan: string;
+  volume: number;
+  hargaSatuan: number;
+  jumlah: number;
+  catatan: string;
+}
+
+export interface SmkkBreakdown {
+  total: number;
+  items: SmkkLineItem[];
+  citation: string;
+  excludedFromOverheadProfit: true;
+  workerCount: number;
+  durationMonths: number;
+}
+
 export interface BuildingModel {
   id: string;
   name: string;
@@ -83,6 +167,17 @@ export interface BuildingModel {
   ceilingHeight: number;
   doors: number;
   windows: number;
+  /** Bukaan detail dari denah (opsional). Jika kosong, fallback ke doors*1.9 + windows*1.2. */
+  openings?: Opening[];
+  /** Penampang & rasio besi tipikal (opsional). Berlabel "asumsi_struktur" bila !structureConfirmed. */
+  structuralSpec?: Partial<StructuralCrossSections>;
+  /** Lingkup pekerjaan tapak & utilitas (opsional). */
+  siteScope?: {
+    pagar?: boolean;
+    panjangPagar?: number;
+    sambunganUtilitas?: boolean;
+    torenPompa?: boolean;
+  };
   electricalPoints: number;
   waterPoints: number;
   carport: boolean;
@@ -296,6 +391,8 @@ export interface BoqItem {
   verified: boolean;
   custom?: boolean;
   isStructure?: boolean;
+  /** True bila item dikecualikan dari overhead/profit (mis. SMKK SE 47 Lampiran III hlm. 28). */
+  excludedFromOverheadProfit?: boolean;
 }
 
 export interface RekapRow {
@@ -344,6 +441,10 @@ export interface RabResult {
   checks: { id: string; severity: "error" | "warning" | "info"; title: string; detail: string; suggestion: string; action: "perbaiki" | "tambahkan" | "tinjau" }[];
   calibrationId?: string;
   computeMs: number;
+  /** Rincian penerapan SMKK per SE 47 Lampiran III (hlm. 2, 28, 30–38). */
+  smkk?: SmkkBreakdown;
+  /** Ringkasan takeoff struktur per elemen (sloof, kolom, balok, plat, tangga). */
+  structuralSummary?: StructuralTakeoffResult;
 }
 
 /* ---------- Proyek & state ---------- */

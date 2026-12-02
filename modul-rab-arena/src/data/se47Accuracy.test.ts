@@ -31,9 +31,9 @@ function formatCoeffId(v: number): string[] {
   return [...candidates];
 }
 
-describe("SE 47/SE/Dk/2026 katalog v2 & akurasi pemetaan (Fase D)", () => {
-  it("katalog v2 lolos validateCatalog tanpa error dan berkode SE-47-2026-v2", () => {
-    expect(katalog.versiKatalog).toBe("SE-47-2026-v2");
+describe("SE 47/SE/Dk/2026 katalog v2.1 & akurasi pemetaan (Fase D + E)", () => {
+  it("katalog v2.1 lolos validateCatalog tanpa error dan berkode SE-47-2026-v2.1", () => {
+    expect(katalog.versiKatalog).toBe("SE-47-2026-v2.1");
     const { errors } = validateCatalog(katalog);
     expect(errors).toEqual([]);
   });
@@ -56,11 +56,21 @@ describe("SE 47/SE/Dk/2026 katalog v2 & akurasi pemetaan (Fase D)", () => {
     expect(ids).not.toContain("B.SMN");
     expect(ids).not.toContain("B.SMN.KG");
 
-    const wBeton = katalog.workItems.find((w) => w.id === "struktur.beton");
-    const wPlat = katalog.workItems.find((w) => w.id === "struktur.plat_beton");
     const model = createBuildingModel({ area: 45, floors: 2 });
-    expect(resolveAnalysisId(wBeton!, model)).toBe("2.2.1.5.4");
-    expect(resolveAnalysisId(wPlat!, model)).toBe("2.2.1.5.4");
+    for (const id of [
+      "struktur.sloof_beton",
+      "struktur.kolom_beton",
+      "struktur.balok_beton",
+      "struktur.plat_beton",
+      "struktur.tangga_beton",
+    ]) {
+      const w = katalog.workItems.find((x) => x.id === id);
+      expect(w, `${id} harus ada`).toBeDefined();
+      expect(resolveAnalysisId(w!, model)).toBe("2.2.1.5.4");
+    }
+    for (const bksCode of ["2.2.1.3.1", "2.2.1.3.2", "2.2.1.3.3", "2.2.1.3.4", "2.2.1.3.5", "2.2.1.3.7"]) {
+      expect(katalog.analisis.some((a) => a.id === bksCode && a.jenisAnalisis === "se47"), `Bekisting ${bksCode}`).toBe(true);
+    }
   });
 
   it("cat dinding memisahkan interior (3.8.10.1) & eksterior (3.8.10.2) dan melestarikan total luas cat", () => {

@@ -41,14 +41,17 @@ const TARGET_CODES = new Set([
   // Cat (baru interior/eksterior, lama eksterior dipulihkan murni, plafon)
   "3.8.10.1", "3.8.10.2", "3.8.11.2", "3.8.20.1",
   // Keramik lantai, homogenous tile, plin, keramik dinding
+  "3.9.1.7",
   "3.9.4.1", "3.9.4.2", "3.9.4.3", "3.9.4.4", "3.9.4.5", "3.9.4.6",
   "3.9.8.4", "3.9.8.5", "3.9.8.6", "3.9.8.7",
   "3.10.1.3", "3.10.1.4", "3.10.2.3",
-  // Kusen, pintu, jendela (termasuk 3.11.1.14 dipulihkan murni untuk integritas id)
+  // Kusen, pintu, jendela & railing (termasuk 3.11.1.14 dipulihkan murni untuk integritas id)
   "3.11.1.4", "3.11.1.5", "3.11.1.6", "3.11.1.9", "3.11.1.11",
   "3.11.1.14", "3.11.1.18", "3.11.1.19", "3.11.2.4",
-  // Sanitair, elektrikal, air/toren/stp, paving, lantai kerja
+  "3.13.5",
+  // Sanitair, elektrikal, air/toren/stp, pembersihan akhir, paving, lantai kerja
   "3.18.1.1", "3.18.2.1", "3.18.3.1", "3.18.3.2", "3.18.5.2", "3.18.6.2.1",
+  "4.2.6.1",
   "5.1.5.13", "5.1.8.2", "5.3.1.1",
   "6.1.1.7", "6.1.1.8", "6.2.1.1",
   "7.1.1.1", "7.2.1.1",
@@ -139,7 +142,7 @@ const KOMPOSIT_META = {
 function buildWorkItems() {
   return [
     {
-      id: "persiapan.bersih", paket: "persiapan", uraian: "Pembersihan lahan & perataan", satuan: "m²",
+      id: "persiapan.bersih", paket: "persiapan", uraian: "Pembersihan lahan & pengupasan awal", satuan: "m²",
       rumus: "luas_tanah", analisisId: "1.1.3.1", kelasSumber: "terukur", slots: ["landArea"], cvVolume: 0.05, relasi: "umum",
     },
     {
@@ -151,36 +154,101 @@ function buildWorkItems() {
       rumus: "keliling_dasar + 4", analisisId: "1.1.4.2", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.05, relasi: "umum",
     },
     {
+      id: "persiapan.air_listrik_kerja", paket: "persiapan", uraian: "Air & listrik kerja konstruksi (selama durasi)", satuan: "bulan",
+      rumus: "durasi_proyek_bulan", analisisId: "A.PRS.AIR_LISTRIK", kelasSumber: "turunan", slots: ["area"], cvVolume: 0.15, relasi: "umum",
+    },
+    {
+      id: "persiapan.pembersihan_akhir", paket: "persiapan", uraian: "Pembersihan akhir lokasi proyek", satuan: "m²",
+      rumus: "luas_tanah", analisisId: "4.2.6.1", kelasSumber: "terukur", slots: ["landArea"], cvVolume: 0.05, relasi: "umum",
+    },
+    {
+      id: "smkk.penerapan", paket: "smkk", uraian: "Biaya penerapan SMKK 9 komponen (SE 47 Lampiran III)", satuan: "ls",
+      rumus: "1", analisisId: "SMKK.LAMPIRAN.III", kelasSumber: "turunan", slots: ["area", "floors"], cvVolume: 0.10, relasi: "umum",
+    },
+    {
       id: "tanah.galian", paket: "tanah_pondasi", uraian: "Galian tanah pondasi", satuan: "m³",
       rumus: "panjang_pondasi * 0.7 * dalam_galian", analisisId: "1.2.1.1.1", kelasSumber: "estimasi_struktur", slots: ["area", "foundation"], cvVolume: 0.12, relasi: "struktur",
     },
     {
-      id: "tanah.urug", paket: "tanah_pondasi", uraian: "Urukan kembali galian tanah", satuan: "m³",
+      id: "tanah.urug", paket: "tanah_pondasi", uraian: "Urugan kembali galian tanah", satuan: "m³",
       rumus: "panjang_pondasi * 0.7 * dalam_galian * 0.35", analisisId: "1.3.1.1", kelasSumber: "turunan", slots: ["area"], cvVolume: 0.14, relasi: "lantai",
     },
     {
-      id: "tanah.urug_pasir", paket: "tanah_pondasi", uraian: "Urukan pasir bawah lantai & pondasi", satuan: "m³",
+      id: "tanah.urug_pasir_pondasi", paket: "tanah_pondasi", uraian: "Urugan pasir bawah pondasi (tebal 5 cm)", satuan: "m³",
+      rumus: "vol_urug_pasir_pondasi", analisisId: "1.3.1.2", kelasSumber: "estimasi_struktur", slots: ["area", "foundation"], cvVolume: 0.12, relasi: "struktur",
+    },
+    {
+      id: "tanah.urug_pasir", paket: "tanah_pondasi", uraian: "Urugan pasir bawah lantai", satuan: "m³",
       rumus: "luas_dasar * 0.05", analisisId: "1.3.1.2", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.08, relasi: "lantai",
+    },
+    {
+      id: "pondasi.aanstamping", paket: "tanah_pondasi", uraian: "Pasangan batu kosong (aanstamping) bawah pondasi", satuan: "m³",
+      rumus: "vol_aanstamping", analisisId: "2.2.2.1.1", kelasSumber: "estimasi_struktur", slots: ["area", "foundation"], cvVolume: 0.15, relasi: "struktur",
     },
     {
       id: "pondasi.batu", paket: "tanah_pondasi", uraian: "Pasangan pondasi batu belah", satuan: "m³",
       rumus: "panjang_pondasi * penampang_pondasi", analisisId: "2.2.2.1.4", kelasSumber: "estimasi_struktur", slots: ["area", "foundation", "floors"], cvVolume: 0.15, relasi: "struktur",
     },
+    // Struktur per elemen (sloof, kolom, balok+ring, plat, tangga) beserta bekisting terpisah
     {
-      id: "struktur.tulangan", paket: "struktur", uraian: "Besi beton bertulang (sloof, kolom, balok)", satuan: "kg",
-      rumus: "panjang_pondasi * 7.5 + keliling_luar * 8 + jumlah_kolom * tinggi_total * 6", analisisId: "2.2.1.1.4", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.20, relasi: "struktur",
+      id: "struktur.sloof_beton", paket: "struktur", uraian: "Cor beton f'c 20 MPa sloof", satuan: "m³",
+      rumus: "vol_sloof_beton", analisisId: "2.2.1.5.4", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.15, relasi: "struktur",
     },
     {
-      id: "struktur.beton", paket: "struktur", uraian: "Beton struktur f'c 20 MPa (sloof, kolom, balok)", satuan: "m³",
-      rumus: "panjang_pondasi * 0.035 + keliling_luar * 0.03 + jumlah_kolom * tinggi_total * 0.025", analisisId: "2.2.1.5.4", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.18, relasi: "struktur",
+      id: "struktur.sloof_besi", paket: "struktur", uraian: "Pembesian tulangan polos sloof", satuan: "kg",
+      rumus: "vol_sloof_besi", analisisId: "2.2.1.1.4", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.18, relasi: "struktur",
     },
     {
-      id: "struktur.plat_tulangan", paket: "struktur", uraian: "Tulangan wiremesh plat lantai atas", satuan: "kg",
-      rumus: "luas_lantai_atas * 10.5", syaratAktif: "lantai - 1", analisisId: "2.2.1.1.10", kelasSumber: "estimasi_struktur", slots: ["floors"], cvVolume: 0.18, relasi: "struktur",
+      id: "struktur.sloof_bekisting", paket: "struktur", uraian: "Bekisting sloof (3 kali pakai)", satuan: "m²",
+      rumus: "luas_bekisting_sloof", analisisId: "2.2.1.3.2", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.15, relasi: "struktur",
+    },
+    {
+      id: "struktur.kolom_beton", paket: "struktur", uraian: "Cor beton f'c 20 MPa kolom struktur & praktis", satuan: "m³",
+      rumus: "vol_kolom_beton", analisisId: "2.2.1.5.4", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.15, relasi: "struktur",
+    },
+    {
+      id: "struktur.kolom_besi", paket: "struktur", uraian: "Pembesian tulangan kolom struktur & praktis", satuan: "kg",
+      rumus: "vol_kolom_besi", analisisId: "2.2.1.1.4", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.18, relasi: "struktur",
+    },
+    {
+      id: "struktur.kolom_bekisting", paket: "struktur", uraian: "Bekisting kolom (3 kali pakai)", satuan: "m²",
+      rumus: "luas_bekisting_kolom", analisisId: "2.2.1.3.3", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.15, relasi: "struktur",
+    },
+    {
+      id: "struktur.balok_beton", paket: "struktur", uraian: "Cor beton f'c 20 MPa ring balok & balok", satuan: "m³",
+      rumus: "vol_balok_beton", analisisId: "2.2.1.5.4", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.15, relasi: "struktur",
+    },
+    {
+      id: "struktur.balok_besi", paket: "struktur", uraian: "Pembesian tulangan ring balok & balok", satuan: "kg",
+      rumus: "vol_balok_besi", analisisId: "2.2.1.1.4", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.18, relasi: "struktur",
+    },
+    {
+      id: "struktur.balok_bekisting", paket: "struktur", uraian: "Bekisting balok & ring balok (3 kali pakai)", satuan: "m²",
+      rumus: "luas_bekisting_balok", analisisId: "2.2.1.3.4", kelasSumber: "estimasi_struktur", slots: ["area", "floors"], cvVolume: 0.15, relasi: "struktur",
     },
     {
       id: "struktur.plat_beton", paket: "struktur", uraian: "Cor beton f'c 20 MPa plat lantai atas", satuan: "m³",
-      rumus: "luas_lantai_atas * 0.12", syaratAktif: "lantai - 1", analisisId: "2.2.1.5.4", kelasSumber: "estimasi_struktur", slots: ["floors"], cvVolume: 0.15, relasi: "struktur",
+      rumus: "vol_plat_beton", syaratAktif: "lantai - 1", analisisId: "2.2.1.5.4", kelasSumber: "estimasi_struktur", slots: ["floors"], cvVolume: 0.12, relasi: "struktur",
+    },
+    {
+      id: "struktur.plat_tulangan", paket: "struktur", uraian: "Tulangan wiremesh plat lantai atas", satuan: "kg",
+      rumus: "vol_plat_besi", syaratAktif: "lantai - 1", analisisId: "2.2.1.1.10", kelasSumber: "estimasi_struktur", slots: ["floors"], cvVolume: 0.15, relasi: "struktur",
+    },
+    {
+      id: "struktur.plat_bekisting", paket: "struktur", uraian: "Bekisting plat lantai atas (3 kali pakai)", satuan: "m²",
+      rumus: "luas_bekisting_plat", syaratAktif: "lantai - 1", analisisId: "2.2.1.3.5", kelasSumber: "estimasi_struktur", slots: ["floors"], cvVolume: 0.12, relasi: "struktur",
+    },
+    {
+      id: "struktur.tangga_beton", paket: "struktur", uraian: "Cor beton f'c 20 MPa tangga lantai bertingkat", satuan: "m³",
+      rumus: "vol_tangga_beton", syaratAktif: "lantai - 1", analisisId: "2.2.1.5.4", kelasSumber: "estimasi_struktur", slots: ["floors"], cvVolume: 0.15, relasi: "struktur",
+    },
+    {
+      id: "struktur.tangga_besi", paket: "struktur", uraian: "Pembesian tulangan tangga", satuan: "kg",
+      rumus: "vol_tangga_besi", syaratAktif: "lantai - 1", analisisId: "2.2.1.1.4", kelasSumber: "estimasi_struktur", slots: ["floors"], cvVolume: 0.18, relasi: "struktur",
+    },
+    {
+      id: "struktur.tangga_bekisting", paket: "struktur", uraian: "Bekisting tangga (3 kali pakai)", satuan: "m²",
+      rumus: "luas_bekisting_tangga", syaratAktif: "lantai - 1", analisisId: "2.2.1.3.7", kelasSumber: "estimasi_struktur", slots: ["floors"], cvVolume: 0.15, relasi: "struktur",
     },
     {
       id: "dinding.pasangan", paket: "dinding", uraian: "Pasangan dinding bata ringan 10 cm", satuan: "m²",
@@ -203,6 +271,10 @@ function buildWorkItems() {
       rumus: "keliling_basah * 1.8", analisisId: "3.10.1.4", kelasSumber: "terukur", slots: ["bathrooms"], cvVolume: 0.10, relasi: "basah", finishingSensitive: true,
     },
     {
+      id: "lantai.rabat_kerja", paket: "lantai", uraian: "Lantai kerja / rabat beton f'c 10 MPa bawah lantai", satuan: "m³",
+      rumus: "vol_lantai_kerja", analisisId: "2.2.1.5.1", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.08, relasi: "lantai",
+    },
+    {
       id: "lantai.keramik", paket: "lantai", uraian: "Pasangan lantai keramik / homogenous tile sesuai kelas finishing", satuan: "m²",
       rumus: "luas_lantai",
       analisisId: "3.9.8.6",
@@ -214,8 +286,27 @@ function buildWorkItems() {
       kelasSumber: "terukur", slots: ["area"], cvVolume: 0.05, relasi: "lantai", finishingSensitive: true,
     },
     {
-      id: "lantai.paving", paket: "lantai", uraian: "Perkerasan paving area luar & carport", satuan: "m²",
-      rumus: "luas_luar", syaratAktif: "luas_luar", analisisId: "7.1.1.1", kelasSumber: "terukur", slots: ["landArea"], cvVolume: 0.12, relasi: "umum", finishingSensitive: true,
+      id: "lantai.plin", paket: "lantai", uraian: "Pasangan plint dinding lantai (sesuai kelas finishing)", satuan: "m",
+      rumus: "keliling_plafon",
+      analisisId: "3.9.4.5",
+      analisisByFinishing: {
+        standar: "3.9.1.7",
+        menengah: "3.9.4.4",
+        premium: "3.9.4.6",
+      },
+      kelasSumber: "terukur", slots: ["area"], cvVolume: 0.08, relasi: "lantai", finishingSensitive: true,
+    },
+    {
+      id: "lantai.paving", paket: "eksterior", uraian: "Perkerasan paving apron & jalan setapak keliling bangunan", satuan: "m²",
+      rumus: "min(luas_luar, keliling_dasar * 0.6)", syaratAktif: "luas_luar", analisisId: "7.1.1.1", kelasSumber: "terukur", slots: ["landArea"], cvVolume: 0.12, relasi: "umum", finishingSensitive: true,
+    },
+    {
+      id: "eksterior.carport", paket: "eksterior", uraian: "Perkerasan area carport rumah tinggal", satuan: "m²",
+      rumus: "luas_carport", syaratAktif: "luas_carport", analisisId: "7.1.1.1", kelasSumber: "terukur", slots: ["landArea"], cvVolume: 0.10, relasi: "umum",
+    },
+    {
+      id: "eksterior.pagar", paket: "eksterior", uraian: "Pagar halaman rumah tinggal", satuan: "m",
+      rumus: "panjang_pagar", syaratAktif: "panjang_pagar", analisisId: "A.EKS.PAGAR", kelasSumber: "terukur", slots: ["landArea"], cvVolume: 0.15, relasi: "umum",
     },
     {
       id: "kusen.pintu", paket: "kusen", uraian: "Pintu uPVC 80 cm lengkap aksesoris", satuan: "buah",
@@ -226,6 +317,10 @@ function buildWorkItems() {
       rumus: "jumlah_jendela", analisisId: "3.11.2.4", kelasSumber: "terukur", slots: ["openings"], cvVolume: 0.08, relasi: "bukaan", finishingSensitive: true,
     },
     {
+      id: "tangga.railing", paket: "kusen", uraian: "Railing tangga & pengaman balkon besi (t = 0,85 m)", satuan: "m",
+      rumus: "panjang_railing", syaratAktif: "lantai - 1", analisisId: "3.13.5", kelasSumber: "turunan", slots: ["floors"], cvVolume: 0.15, relasi: "umum",
+    },
+    {
       id: "atap.rangka", paket: "atap", uraian: "Rangka atap baja ringan profil C75", satuan: "m²",
       rumus: "luas_atap", analisisId: "2.1.1.1", kelasSumber: "terukur", slots: ["area", "roof"], cvVolume: 0.08, relasi: "atap", finishingSensitive: true,
     },
@@ -234,16 +329,28 @@ function buildWorkItems() {
       rumus: "luas_atap", analisisId: "3.1.1.4", kelasSumber: "terukur", slots: ["area", "roof"], cvVolume: 0.08, relasi: "atap", finishingSensitive: true,
     },
     {
+      id: "atap.nok", paket: "atap", uraian: "Nok / bubungan atap genteng beton", satuan: "m",
+      rumus: "panjang_nok", syaratAktif: "panjang_nok", analisisId: "3.1.1.8", kelasSumber: "terukur", slots: ["area", "roof"], cvVolume: 0.10, relasi: "atap",
+    },
+    {
+      id: "atap.talang", paket: "atap", uraian: "Talang datar / jurai seng BJLS 28 lebar 90 cm", satuan: "m",
+      rumus: "panjang_talang", analisisId: "3.3.1", kelasSumber: "terukur", slots: ["area", "roof"], cvVolume: 0.10, relasi: "atap",
+    },
+    {
       id: "atap.lisplang", paket: "atap", uraian: "Lisplank GRC / serat semen lebar 20 cm", satuan: "m",
       rumus: "keliling_atap", analisisId: "3.3.6", kelasSumber: "terukur", slots: ["area", "roof"], cvVolume: 0.08, relasi: "atap",
     },
     {
-      id: "plafon.rangka", paket: "plafon", uraian: "Rangka plafon besi hollow galvanis 40.40 mm", satuan: "m²",
-      rumus: "luas_lantai", analisisId: "3.5.3.1", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.06, relasi: "plafon", finishingSensitive: true,
+      id: "plafon.rangka", paket: "plafon", uraian: "Rangka plafon besi hollow galvanis 40.40 mm (area berplafon)", satuan: "m²",
+      rumus: "luas_plafon", analisisId: "3.5.3.1", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.06, relasi: "plafon", finishingSensitive: true,
     },
     {
-      id: "plafon.gipsum", paket: "plafon", uraian: "Plafon papan gypsum tebal 9 mm", satuan: "m²",
-      rumus: "luas_lantai", analisisId: "3.5.2.1", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.06, relasi: "plafon", finishingSensitive: true,
+      id: "plafon.gipsum", paket: "plafon", uraian: "Plafon papan gypsum tebal 9 mm (area berplafon)", satuan: "m²",
+      rumus: "luas_plafon", analisisId: "3.5.2.1", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.06, relasi: "plafon", finishingSensitive: true,
+    },
+    {
+      id: "plafon.list", paket: "plafon", uraian: "List profil plafon gypsum", satuan: "m",
+      rumus: "keliling_plafon", analisisId: "3.5.2.6", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.08, relasi: "plafon",
     },
     {
       id: "cat.dinding", paket: "cat", uraian: "Cat tembok baru interior (1 cat dasar, 2 cat penutup)", satuan: "m²",
@@ -254,8 +361,8 @@ function buildWorkItems() {
       rumus: "luas_dinding_luar", analisisId: "3.8.10.2", kelasSumber: "terukur", slots: ["area", "openings"], cvVolume: 0.08, relasi: "dinding", finishingSensitive: true,
     },
     {
-      id: "cat.plafon", paket: "cat", uraian: "Cat plafon interior (1 cat dasar, 2 cat penutup)", satuan: "m²",
-      rumus: "luas_lantai", analisisId: "3.8.20.1", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.06, relasi: "plafon", finishingSensitive: true,
+      id: "cat.plafon", paket: "cat", uraian: "Cat plafon interior (area berplafon)", satuan: "m²",
+      rumus: "luas_plafon", analisisId: "3.8.20.1", kelasSumber: "terukur", slots: ["area"], cvVolume: 0.06, relasi: "plafon", finishingSensitive: true,
     },
     {
       id: "sanitair.set", paket: "sanitair", uraian: "Perlengkapan kamar mandi (kloset, shower, wastafel)", satuan: "set",
@@ -272,6 +379,10 @@ function buildWorkItems() {
     {
       id: "sanitair.septictank", paket: "sanitair", uraian: "Tangki septik / STP fiberglass kap. 2 m³", satuan: "unit",
       rumus: "1", analisisId: "6.2.1.1", kelasSumber: "terukur", slots: [], cvVolume: 0.10, relasi: "basah",
+    },
+    {
+      id: "sanitair.toren_pompa", paket: "sanitair", uraian: "Toren air 700 L & pompa pendorong terpasang", satuan: "set",
+      rumus: "1", syaratAktif: "toren_pompa_aktif", analisisId: "A.SNT.TOREN", kelasSumber: "terukur", slots: ["water"], cvVolume: 0.10, relasi: "mep",
     },
     {
       id: "sanitair.air", paket: "sanitair", uraian: "Pipa air bersih & buangan per titik", satuan: "titik",
@@ -292,6 +403,10 @@ function buildWorkItems() {
     {
       id: "listrik.pembumian", paket: "listrik_air", uraian: "Sistem pembumian (grounding) rumah", satuan: "set",
       rumus: "1", analisisId: "5.1.8.2", kelasSumber: "terukur", slots: [], cvVolume: 0.08, relasi: "mep",
+    },
+    {
+      id: "listrik.sambungan_utilitas", paket: "listrik_air", uraian: "Biaya penyambungan baru PLN & meter PDAM", satuan: "set",
+      rumus: "1", syaratAktif: "sambungan_utilitas", analisisId: "A.LST.SAMBUNG", kelasSumber: "terukur", slots: [], cvVolume: 0.10, relasi: "mep",
     },
     {
       id: "kitchen.set", paket: "kitchen", uraian: "Kitchen set (lemari bawah & atas)", satuan: "m",
@@ -399,6 +514,83 @@ function main() {
     });
   }
 
+  // Tambahkan analisis komposit Fase E (tanpa padanan di Lampiran VI) + SMKK Lampiran III
+  const extraAnalyses = [
+    {
+      id: "SMKK.LAMPIRAN.III",
+      pekerjaanId: "SMKK.LAMPIRAN.III",
+      uraian: "Biaya Penerapan SMKK 9 Komponen (dihitung deterministik oleh engine smkk.ts)",
+      satuan: "ls",
+      komponen: [{ komponenId: "L.01", koefisien: 1 }],
+      sumber: { regulasi: "SE 47/SE/Dk/2026 Lampiran III", tahun: 2026, halaman: "2, 28, 30-38" },
+      keyakinan: "belum",
+      jenisAnalisis: "se47",
+      verifikasiMetode: "belum",
+    },
+    {
+      id: "A.PRS.AIR_LISTRIK",
+      pekerjaanId: "PRS.AIR_LISTRIK",
+      uraian: "Penyediaan air & listrik kerja sementara konstruksi per bulan",
+      satuan: "bulan",
+      komponen: [{ komponenId: "B.AIR.LST.BLN", koefisien: 1 }],
+      sumber: { regulasi: "Komposit modul (bukan SE 47)", tahun: null, halaman: null },
+      keyakinan: "belum",
+      jenisAnalisis: "komposit",
+      verifikasiMetode: "belum",
+      penyusun: [],
+      alasan: "Biaya operasional air & listrik kerja konstruksi per bulan — tidak terdapat di Lampiran VI SE 47.",
+    },
+    {
+      id: "A.SNT.TOREN",
+      pekerjaanId: "SNT.TOREN",
+      uraian: "Pemasangan toren air 700 L & pompa air pendorong",
+      satuan: "set",
+      komponen: [
+        { komponenId: "B.TRN.700", koefisien: 1 },
+        { komponenId: "B.PMP.AIR", koefisien: 1 },
+        { komponenId: "L.02", koefisien: 0.75 },
+        { komponenId: "L.01", koefisien: 0.5 },
+      ],
+      sumber: { regulasi: "Komposit modul (bukan SE 47)", tahun: null, halaman: null },
+      keyakinan: "belum",
+      jenisAnalisis: "komposit",
+      verifikasiMetode: "belum",
+      penyusun: ["6.1.1.7"],
+      alasan: "Gabungan pemasangan tangki air 6.1.1.7 + pompa dorong & instalasi rumah tinggal.",
+    },
+    {
+      id: "A.LST.SAMBUNG",
+      pekerjaanId: "LST.SAMBUNG",
+      uraian: "Penyambungan baru daya PLN & sambungan air bersih PDAM",
+      satuan: "set",
+      komponen: [{ komponenId: "B.SMB.UTL", koefisien: 1 }],
+      sumber: { regulasi: "Komposit modul (bukan SE 47)", tahun: null, halaman: null },
+      keyakinan: "belum",
+      jenisAnalisis: "komposit",
+      verifikasiMetode: "belum",
+      penyusun: [],
+      alasan: "Biaya tarif penyambungan resmi utilitas (PLN/PDAM) — opsional tergantung scope proyek.",
+    },
+    {
+      id: "A.EKS.PAGAR",
+      pekerjaanId: "EKS.PAGAR",
+      uraian: "Pasangan pagar halaman rumah tinggal per m lari",
+      satuan: "m",
+      komponen: [
+        { komponenId: "B.PGR", koefisien: 1 },
+        { komponenId: "L.02", koefisien: 0.4 },
+        { komponenId: "L.01", koefisien: 0.2 },
+      ],
+      sumber: { regulasi: "Komposit modul (bukan SE 47)", tahun: null, halaman: null },
+      keyakinan: "belum",
+      jenisAnalisis: "komposit",
+      verifikasiMetode: "belum",
+      penyusun: ["3.6.1.7", "3.7.4"],
+      alasan: "Paket pagar halaman permanen per m¹ — Lampiran VI SE 47 hanya memuat pagar sementara (1.1.1.x).",
+    },
+  ];
+  analisis.push(...extraAnalyses);
+
   if (unmappedIssues.length > 0) {
     console.error("UNMAPPED ISSUES:\n" + unmappedIssues.join("\n"));
     process.exit(1);
@@ -430,19 +622,19 @@ function main() {
   const kompositCount = analisis.filter((a) => a.jenisAnalisis === "komposit").length;
 
   const katalog = {
-    versiKatalog: "SE-47-2026-v2",
+    versiKatalog: "SE-47-2026-v2.1",
     status: "draft",
-    sumber: "SE 47/SE/Dk/2026 Lampiran VI + Komposit Transparan Non-SE47",
+    sumber: "SE 47/SE/Dk/2026 Lampiran VI + Lampiran III (SMKK) + Komposit Transparan Non-SE47",
     importedAt: "2026-12-02",
-    catatan: "Katalog v2 (Fase D): seluruh analisis SE 47 memakai koefisien 100% asli Lampiran VI (tenaga, bahan, alat) tanpa modifikasi tersembunyi (se47_diubah=0). Analisis non-SE47 diberi label jenisAnalisis='komposit' beserta penyusun[] dan alasan. Seluruh harga komponen masih asumsi nasional.",
+    catatan: "Katalog v2.1 (Fase E): takeoff struktur per elemen (sloof, kolom, balok, plat, tangga) beserta bekisting SE 47, item wajib (aanstamping, lantai kerja, plint, list plafon, nok, talang, railing, air/listrik kerja, toren/pompa, pembersihan akhir), dan SMKK Lampiran III. se47_diubah=0; harga komponen tetap asumsi nasional.",
     komponen: [...komponenMap.values()],
     analisis,
     workItems,
   };
 
   const pemetaanDoc = {
-    versiKatalog: "SE-47-2026-v2",
-    sumber: "SE 47/SE/Dk/2026 Lampiran VI & analisis komposit transparan",
+    versiKatalog: "SE-47-2026-v2.1",
+    sumber: "SE 47/SE/Dk/2026 Lampiran VI, Lampiran III, & analisis komposit transparan",
     tanggal: "2026-12-02",
     ringkasan: {
       totalWorkItems: workItems.length,
@@ -456,12 +648,12 @@ function main() {
   };
 
   const metaDoc = {
-    id: "ds-se-47-2026-v2",
-    name: "AHSP SE 47/SE/Dk/2026 Lampiran VI (Cipta Karya) — v2 Granular",
+    id: "ds-se-47-2026-v2.1",
+    name: "AHSP SE 47/SE/Dk/2026 Lampiran VI + III — v2.1 Struktur & Item Wajib",
     year: 2026,
     region: "Indonesia",
     effectiveDate: "2026-12-02",
-    source: "SE 47/SE/Dk/2026 Lampiran VI",
+    source: "SE 47/SE/Dk/2026 Lampiran VI & III",
     analysisCount: analisis.length,
     se47Count,
     se47DiubahCount,
@@ -471,7 +663,7 @@ function main() {
     importedAt: "2026-12-02",
     sample: false,
     status: "draft",
-    versiKatalog: "SE-47-2026-v2",
+    versiKatalog: "SE-47-2026-v2.1",
     komponenCount: katalog.komponen.length,
     archivedV1: "data/katalog/se-47-2026/katalog.v1.json",
   };

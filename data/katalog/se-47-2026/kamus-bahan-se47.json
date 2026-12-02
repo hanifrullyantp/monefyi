@@ -121,9 +121,18 @@
     { "kode": "A.MOL", "uraian": "Sewa molen / beton mixer 0,35 m³", "jenis": "alat", "satuan": "hari", "harga": 350000 },
     { "kode": "A.CUT.BSI", "uraian": "Sewa cutter baja beton", "jenis": "alat", "satuan": "hari", "harga": 85000 },
     { "kode": "A.BND.BSI", "uraian": "Sewa bender baja beton", "jenis": "alat", "satuan": "hari", "harga": 85000 },
+    { "kode": "B.PIPA.BSI.3", "uraian": "Pipa besi hitam ø 3\"", "jenis": "bahan", "satuan": "m", "harga": 165000 },
+    { "kode": "B.PIPA.BSI.2", "uraian": "Pipa besi hitam ø 2\"", "jenis": "bahan", "satuan": "m", "harga": 115000 },
+    { "kode": "B.PIPA.BSI.15", "uraian": "Pipa besi hitam ø 1,5\"", "jenis": "bahan", "satuan": "m", "harga": 85000 },
+    { "kode": "B.CAT.ZNC", "uraian": "Cat zyncromate anti karat", "jenis": "bahan", "satuan": "kg", "harga": 78000 },
+    { "kode": "B.UBN.PLN.40", "uraian": "Plint ubin PC abu-abu 10–15×40 cm (buah)", "jenis": "bahan", "satuan": "buah", "harga": 6500 },
+    { "kode": "B.PMP.AIR", "uraian": "Pompa air listrik + otomatis (rumah tinggal)", "jenis": "bahan", "satuan": "unit", "harga": 1350000 },
+    { "kode": "B.AIR.LST.BLN", "uraian": "Air kerja & listrik kerja konstruksi (per bulan)", "jenis": "bahan", "satuan": "bulan", "harga": 550000 },
+    { "kode": "B.SMB.UTL", "uraian": "Biaya penyambungan daya PLN & meter PDAM standar", "jenis": "bahan", "satuan": "set", "harga": 4500000 },
     { "kode": "A.BOR.JAM", "uraian": "Sewa mesin bor listrik", "jenis": "alat", "satuan": "jam", "harga": 12000 },
     { "kode": "A.WTP", "uraian": "Sewa alat ukur waterpass", "jenis": "alat", "satuan": "hari", "harga": 65000 },
-    { "kode": "A.TND.AIR", "uraian": "Sewa tandon air kapasitas 2 m³", "jenis": "alat", "satuan": "hari", "harga": 45000 }
+    { "kode": "A.TND.AIR", "uraian": "Sewa tandon air kapasitas 2 m³", "jenis": "alat", "satuan": "hari", "harga": 45000 },
+    { "kode": "A.LAS", "uraian": "Sewa alat las listrik", "jenis": "alat", "satuan": "hari", "harga": 110000 }
   ],
   "pemetaanBahan": [
     { "uraianMatch": ["semen portland"], "satuan": "kg", "komponenId": "B.SMN.KG" },
@@ -249,12 +258,19 @@
     { "uraianMatch": ["pantek (kedalaman min. 12 m)"], "satuan": "lot", "komponenId": "B.PNT.LOT" },
     { "uraianMatch": ["material bantu"], "satuan": "lot", "komponenId": "B.BANTU.LOT" },
 
+    { "uraianMatch": ["abu uk. 10 s.d. 15 cm"], "satuan": "buah", "komponenId": "B.UBN.PLN.40", "kodeAnalisis": "3.9.1.7" },
+    { "uraianMatch": ["pipa besi hitam 3\""], "satuan": "m", "komponenId": "B.PIPA.BSI.3" },
+    { "uraianMatch": ["pipa besi hitam 2\""], "satuan": "m", "komponenId": "B.PIPA.BSI.2" },
+    { "uraianMatch": ["pipa besi hitam 1.5\""], "satuan": "m", "komponenId": "B.PIPA.BSI.15" },
+    { "uraianMatch": ["cat zyncromate"], "satuan": "kg", "komponenId": "B.CAT.ZNC" },
+
     { "uraianMatch": ["molen/beton mixer 0,35 m3", "molen 0,35 m3", "0,35 m3 dilengkapi"], "satuan": "hari", "komponenId": "A.MOL" },
     { "uraianMatch": ["vibrator"], "satuan": "hari", "komponenId": "A.VIB" },
     { "uraianMatch": ["cutter baja beton"], "satuan": "hari", "komponenId": "A.CUT.BSI" },
     { "uraianMatch": ["bender baja beton"], "satuan": "hari", "komponenId": "A.BND.BSI" },
     { "uraianMatch": ["mesin bor listrik"], "satuan": "jam", "komponenId": "A.BOR.JAM" },
     { "uraianMatch": ["waterpass"], "satuan": "hari", "komponenId": "A.WTP" },
-    { "uraianMatch": ["tandon air kap. 2 m3"], "satuan": "hari", "komponenId": "A.TND.AIR" }
+    { "uraianMatch": ["tandon air kap. 2 m3"], "satuan": "hari", "komponenId": "A.TND.AIR" },
+    { "uraianMatch": ["sewa alat las listrik"], "satuan": "hari", "komponenId": "A.LAS" }
   ]
 }

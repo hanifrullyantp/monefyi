@@ -110,6 +110,7 @@ interface PackageComparison {
 interface VolumeComparison {
   workItemEngine: string;
   uraian: string;
+  kelompok: "non_struktur" | "struktur_tanah";
   satuanDoc: string;
   volumeDoc: number;
   satuanEngine: string | null;
@@ -353,6 +354,7 @@ function comparePackages(boq: BenchmarkBoq, result: RabResult): {
 
   const standardKeys = [
     "persiapan",
+    "smkk",
     "tanah_pondasi",
     "struktur",
     "dinding",
@@ -363,6 +365,7 @@ function comparePackages(boq: BenchmarkBoq, result: RabResult): {
     "cat",
     "sanitair",
     "listrik_air",
+    "eksterior",
   ];
 
   for (const key of standardKeys) {
@@ -514,8 +517,13 @@ function main() {
   const configB = runConfig(activeCases, catalog, simulatedPublishedRefs, now);
 
   // --- UJI 1: Volume (takeoff geometri vs BoQ nyata) ---
-  const volumeCases: { id: string; lokasi: string; luas: number; lantai: number; rows: VolumeComparison[] }[] = [];
+  const volumeCases: { id: string; split: BenchmarkMeta["split"]; lokasi: string; luas: number; lantai: number; rows: VolumeComparison[] }[] = [];
   const allVolErrors: number[] = [];
+  const nonStrukturErrors: number[] = [];
+  const strukturErrors: number[] = [];
+  const ujiNonStrukturErrors: number[] = [];
+  const ujiStrukturErrors: number[] = [];
+
   for (const { meta, boq } of activeCases) {
     if (!boq.volumes || boq.volumes.length === 0) continue;
     const { settings, ppnEnabled } = settingsForNormalizedScope(meta);
@@ -525,13 +533,55 @@ function main() {
     const rows: VolumeComparison[] = boq.volumes.map((v) => {
       let engVol: number | null = null;
       let engSat: string | null = null;
+      const isStructOrEarth = /^(struktur\.|pondasi\.|tanah\.)/.test(v.workItemEngine);
+      const kelompok: VolumeComparison["kelompok"] = isStructOrEarth ? "struktur_tanah" : "non_struktur";
+
       if (v.workItemEngine === "listrik.total") {
         const l = byId.get("listrik.lampu");
         const sk = byId.get("listrik.stop_kontak");
         const tk = byId.get("listrik.titik");
         engVol = tk ? tk.volume : l || sk ? (l?.volume ?? 0) + (sk?.volume ?? 0) : null;
         engSat = engVol !== null ? "titik" : null;
-      } else if (v.workItemEngine === "cat.dinding" && /luar/i.test(v.uraian) && byId.has("cat.dinding_eksterior")) {
+      } else if (v.workItemEngine === "struktur.beton") {
+        const legacy = byId.get("struktur.beton");
+        const plat = byId.get("struktur.plat_beton");
+        const parts = ["struktur.sloof_beton", "struktur.kolom_beton", "struktur.balok_beton", "struktur.plat_beton", "struktur.tangga_beton"]
+          .map((id) => byId.get(id))
+          .filter(Boolean);
+        if (parts.length > 0) {
+          engVol = round2(parts.reduce((s, it) => s + (it?.volume ?? 0), 0));
+          engSat = "m³";
+        } else if (legacy) {
+          engVol = round2(legacy.volume + (plat?.volume ?? 0));
+          engSat = legacy.satuan;
+        }
+      } else if (v.workItemEngine === "struktur.tulangan") {
+        const legacy = byId.get("struktur.tulangan");
+        const plat = byId.get("struktur.plat_tulangan");
+        const parts = ["struktur.sloof_besi", "struktur.kolom_besi", "struktur.balok_besi", "struktur.plat_tulangan", "struktur.tangga_besi"]
+          .map((id) => byId.get(id))
+          .filter(Boolean);
+        if (parts.length > 0) {
+          engVol = round2(parts.reduce((s, it) => s + (it?.volume ?? 0), 0));
+          engSat = "kg";
+        } else if (legacy) {
+          engVol = round2(legacy.volume + (plat?.volume ?? 0));
+          engSat = legacy.satuan;
+        }
+      } else if (v.workItemEngine === "tanah.urug_pasir") {
+        const pPond = byId.get("tanah.urug_pasir_pondasi");
+        const pLnt = byId.get("tanah.urug_pasir");
+        if (/total/i.test(v.uraian) || (!/bawah pondasi/i.test(v.uraian) && pPond && pLnt)) {
+          engVol = round2((pPond?.volume ?? 0) + (pLnt?.volume ?? 0));
+          engSat = "m³";
+        } else if (/bawah pondasi/i.test(v.uraian) && pPond) {
+          engVol = pPond.volume;
+          engSat = pPond.satuan;
+        } else if (pLnt) {
+          engVol = pLnt.volume;
+          engSat = pLnt.satuan;
+        }
+      } else if (v.workItemEngine === "cat.dinding" && !/dalam|interior/i.test(v.uraian) && byId.has("cat.dinding_eksterior")) {
         const dDalam = byId.get("cat.dinding");
         const dLuar = byId.get("cat.dinding_eksterior");
         engVol = round2((dDalam?.volume ?? 0) + (dLuar?.volume ?? 0));
@@ -543,10 +593,20 @@ function main() {
       }
       const signed = engVol !== null && v.volume > 0 ? ((engVol - v.volume) / v.volume) * 100 : null;
       const abs = signed !== null ? Math.abs(signed) : null;
-      if (abs !== null) allVolErrors.push(abs);
+      if (abs !== null) {
+        allVolErrors.push(abs);
+        if (kelompok === "non_struktur") {
+          nonStrukturErrors.push(abs);
+          if (meta.split === "uji") ujiNonStrukturErrors.push(abs);
+        } else {
+          strukturErrors.push(abs);
+          if (meta.split === "uji") ujiStrukturErrors.push(abs);
+        }
+      }
       return {
         workItemEngine: v.workItemEngine,
         uraian: v.uraian,
+        kelompok,
         satuanDoc: v.satuan,
         volumeDoc: v.volume,
         satuanEngine: engSat,
@@ -555,7 +615,7 @@ function main() {
         absPctDiff: abs !== null ? round2(abs) : null,
       };
     });
-    volumeCases.push({ id: meta.id, lokasi: meta.lokasi, luas: meta.luasBangunanM2, lantai: meta.lantai, rows });
+    volumeCases.push({ id: meta.id, split: meta.split, lokasi: meta.lokasi, luas: meta.luasBangunanM2, lantai: meta.lantai, rows });
   }
 
   // --- UJI 2: Harga Satuan Item (asumsi default vs override harga dasar dokumen) ---
@@ -646,6 +706,16 @@ function main() {
         const totAmt = (cIn?.amount ?? 0) + (cOut?.amount ?? 0);
         return totVol > 0 ? Math.round(totAmt / totVol) : (cIn?.unitPrice ?? null);
       }
+      if (wid === "struktur.beton" && !byIdMap.has("struktur.beton")) {
+        const concreteIds = ["struktur.sloof_beton", "struktur.kolom_beton", "struktur.balok_beton", "struktur.plat_beton", "struktur.tangga_beton"];
+        const parts = concreteIds.map((id) => byIdMap.get(id)).filter(Boolean);
+        const totVol = parts.reduce((s, p) => s + (p?.volume ?? 0), 0);
+        const totAmt = parts.reduce((s, p) => s + (p?.amount ?? 0), 0);
+        return totVol > 0 ? Math.round(totAmt / totVol) : null;
+      }
+      if (wid === "tanah.urug_pasir" && byIdMap.has("tanah.urug_pasir_pondasi")) {
+        return byIdMap.get("tanah.urug_pasir")?.unitPrice ?? byIdMap.get("tanah.urug_pasir_pondasi")?.unitPrice ?? null;
+      }
       return byIdMap.get(wid)?.unitPrice ?? null;
     };
 
@@ -697,11 +767,18 @@ function main() {
       addMissing(`paket_${u.paket}`, `Paket sumber "${u.paket}" tidak memiliki pasangan di engine`, c.id, u.jumlah, "Tidak ada workItem/paket eksterior/luar bangunan atau belum terpetakan di engine.");
     }
   }
+  const catalogWorkIds = new Set(catalog.workItems.map((w) => w.id));
   for (const { meta, boq } of activeCases) {
     if (!boq.items) continue;
     for (const it of boq.items) {
       if (it.workItemId) continue;
       const lower = it.item.toLowerCase();
+      if (/batu kosong|aanstamping/.test(lower) && catalogWorkIds.has("pondasi.aanstamping")) continue;
+      if (/urugan pasir dibawah pondasi/.test(lower) && catalogWorkIds.has("tanah.urug_pasir_pondasi")) continue;
+      if (/cor lantai|rabat/.test(lower) && catalogWorkIds.has("lantai.rabat_kerja")) continue;
+      if (/railing tangga/.test(lower) && catalogWorkIds.has("tangga.railing")) continue;
+      if (/list profil gypsum/.test(lower) && catalogWorkIds.has("plafon.list")) continue;
+      if (/nok genteng/.test(lower) && catalogWorkIds.has("atap.nok")) continue;
       let key = `item_lain_${it.item.slice(0, 24)}`;
       let label = it.item;
       let note = "Ada di BOQ nyata, belum ada workItem khusus di katalog SE 47 app.";
@@ -728,21 +805,24 @@ function main() {
       addMissing(key, label, meta.id, it.jumlah, note);
     }
   }
-  // Tambahkan temuan struktural korpus dari BoQ teks (bekisting terpisah, list plafon, nok atap terpisah, SMKK)
-  addMissing(
-    "bekisting_terpisah",
-    "Bekisting beton bertulang terpisah (sloof/kolom/balok/plat)",
-    "rab-04-umt-bogor-2lt",
-    0,
-    "Temuan D-01: tidak ada workItem bekisting terpisah pada katalog SE 47 aktif (struktur beton menggunakan koefisien campuran).",
-  );
-  addMissing(
-    "smkk_k3_proyek",
-    "Biaya penerapan SMKK / K3 konstruksi",
-    "rab-01-unsrat-tipe78-2lt",
-    0,
-    "Temuan D-03: Lampiran III SE 47/2026 mengatur SMKK, namun belum dihitung oleh engine maupun sebagian besar makalah akademik.",
-  );
+  if (!catalogWorkIds.has("struktur.sloof_bekisting")) {
+    addMissing(
+      "bekisting_terpisah",
+      "Bekisting beton bertulang terpisah (sloof/kolom/balok/plat)",
+      "rab-04-umt-bogor-2lt",
+      0,
+      "Temuan D-01: tidak ada workItem bekisting terpisah pada katalog SE 47 aktif.",
+    );
+  }
+  if (!catalogWorkIds.has("smkk.penerapan")) {
+    addMissing(
+      "smkk_k3_proyek",
+      "Biaya penerapan SMKK / K3 konstruksi",
+      "rab-01-unsrat-tipe78-2lt",
+      0,
+      "Temuan D-03: Lampiran III SE 47/2026 mengatur SMKK, namun belum dihitung oleh engine.",
+    );
+  }
 
   const itemHilangSorted = [...missingMap.values()].sort(
     (a, b) => b.totalRupiahSumber - a.totalRupiahSumber || b.frekuensiKasus - a.frekuensiKasus,
@@ -784,6 +864,20 @@ function main() {
       totalPairs: allVolErrors.length,
       medianAbsPctDiff: round2(median(allVolErrors)),
       meanAbsPctDiff: round2(mean(allVolErrors)),
+      nonStruktur: {
+        pairs: nonStrukturErrors.length,
+        medianAbsPctDiff: round2(median(nonStrukturErrors)),
+        meanAbsPctDiff: round2(mean(nonStrukturErrors)),
+        ujiPairs: ujiNonStrukturErrors.length,
+        ujiMedianAbsPctDiff: round2(median(ujiNonStrukturErrors)),
+      },
+      strukturDanTanah: {
+        pairs: strukturErrors.length,
+        medianAbsPctDiff: round2(median(strukturErrors)),
+        meanAbsPctDiff: round2(mean(strukturErrors)),
+        ujiPairs: ujiStrukturErrors.length,
+        ujiMedianAbsPctDiff: round2(median(ujiStrukturErrors)),
+      },
       cases: volumeCases,
     },
     uji2UnitPrice: {
@@ -840,7 +934,9 @@ function main() {
   lines.push("");
   lines.push("## 2. Uji 1 — Akurasi Volume (Takeoff Geometri vs BOQ Nyata)");
   lines.push("");
-  lines.push(`Diukur pada **${payload.uji1Volume.casesTested} kasus** (**${payload.uji1Volume.totalPairs} pasangan item**): median selisih absolut volume = **${payload.uji1Volume.medianAbsPctDiff}%**, rata-rata = **${payload.uji1Volume.meanAbsPctDiff}%**.`);
+  lines.push(`Diukur pada **${payload.uji1Volume.casesTested} kasus** (**${payload.uji1Volume.totalPairs} pasangan item**): median selisih absolut volume keseluruhan = **${payload.uji1Volume.medianAbsPctDiff}%**, rata-rata = **${payload.uji1Volume.meanAbsPctDiff}%**.`);
+  lines.push(`- **Non-struktur** (${payload.uji1Volume.nonStruktur.pairs} pasangan; split \`uji\` ${payload.uji1Volume.nonStruktur.ujiPairs} pasangan): median keseluruhan = **${payload.uji1Volume.nonStruktur.medianAbsPctDiff}%** (split \`uji\` = **${payload.uji1Volume.nonStruktur.ujiMedianAbsPctDiff}%**).`);
+  lines.push(`- **Struktur & tanah** (${payload.uji1Volume.strukturDanTanah.pairs} pasangan; split \`uji\` ${payload.uji1Volume.strukturDanTanah.ujiPairs} pasangan): median keseluruhan = **${payload.uji1Volume.strukturDanTanah.medianAbsPctDiff}%** (split \`uji\` = **${payload.uji1Volume.strukturDanTanah.ujiMedianAbsPctDiff}%**).`);
   lines.push("");
   lines.push("## 3. Uji 2 — Akurasi Harga Satuan Item");
   lines.push("");

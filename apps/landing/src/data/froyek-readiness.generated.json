@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T06:47:00+07:00",
-  "updatedBy": "RAB Engine Akurasi — Fase D (A-03, B-01..B-04)",
+  "updatedAt": "2026-12-02T07:53:00+07:00",
+  "updatedBy": "RAB Engine Akurasi — Fase E (C-01..C-04, D-01..D-03)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -190,7 +190,7 @@
       "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif -25% s.d. +40%, menunggu harga IKK BPS & AHSP SE 47 Fase B–G)",
       "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
     ],
-    "totalDone": 20,
+    "totalDone": 21,
     "totalRemaining": 16,
     "criticalBlockers": 6
   },
@@ -449,7 +449,7 @@
       "targetScore": 88,
       "status": "INDIKATIF_BETA",
       "capReason": "Dibatasi maks. 52/100 karena masih ada 3 blocker KRITIS terbuka.",
-      "honestSummary": "Mesin deterministik (pembulatan rupiah, RAP, margin, Monte Carlo P10–P90, Kurva-S, label jujur Fase A), pemulihan katalog SE 47 v2 (159 komponen, 123 analisis dengan 0 se47_diubah, 38 workItems), infrastruktur riset harga draft (166 entri 2026-Q4), dan alat ukur backtest 15 RAB nyata sudah aktif. Namun akurasi NYATA masih dibatasi temuan A-01/A-02 (0 harga terbit, BPS IKK & IHPB belum), C-01..E-01 (takeoff struktur per elemen, bekisting, SMKK), dan Fase G (kalibrasi empiris).",
+      "honestSummary": "Mesin deterministik, katalog SE 47 v2.1 (168 komponen, 131 analisis dengan 0 se47_diubah, 64 workItems), takeoff struktur per elemen + bekisting SE 47 + SMKK 9 komponen tanpa O&P, infrastruktur riset harga draft (166 entri 2026-Q4), dan alat ukur backtest 15 RAB nyata sudah aktif. Struktur 2 lantai sudah mendekati BOQ nyata (-1,7% s.d. +4,9%), namun akurasi NYATA masih dibatasi temuan A-01/A-02 (0 harga terbit, BPS IKK & IHPB belum), E-01 (tumpuk biaya komersial 1,39x Fase F), dan Fase G (kalibrasi empiris).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -470,6 +470,11 @@
           "id": "03-D4",
           "title": "Fase D Re-ekstraksi Lampiran VI SE 47, Master Komponen Granular, & Katalog v2 (A-03, B-01..B-04)",
           "evidence": "parse.mjs/validate.mjs (needsReview 2.094 -> 84, diterima 2.490); katalog SE-47-2026-v2 (159 komponen, 123 analisis, 0 se47_diubah, 38 workItems); se47Accuracy.test.ts (8/8); backtest Fase D uji median 11,79% (skor gabungan 40,09)"
+        },
+        {
+          "id": "03-D5",
+          "title": "Fase E Takeoff Struktur Per Elemen, Bekisting SE 47, Bukaan Denah, Item Wajib & SMKK (C-01..D-03)",
+          "evidence": "structuralTakeoff.ts, smkk.ts (exemptDirectCost), derived.ts (Opening[] & luas_plafon), katalog SE-47-2026-v2.1 (64 workItems); phaseE.test.ts (5/5) & apps/web (14/14 + build) lulus; backtest struktur 2 lt -1,7%..+4,9%, non-struktur vol 16,81%, gabungan 39,45%"
         }
       ],
       "remainingItems": [
@@ -483,19 +488,25 @@
         {
           "id": "03-R3",
           "severity": "KRITIS",
-          "title": "C-01..D-03: Model Takeoff Struktur Per Elemen + Bekisting + SMKK + Item Wajib Lengkap",
-          "impact": "Beton/tulangan masih memakai rumus heuristik global (Uji 1 volume median 28,76%); bekisting, tangga 2 lantai, plin, lantai kerja, air/listrik kerja, & SMKK SE 47 belum masuk BOQ",
-          "nextAction": "Jalankan Fase E & F: bangun model takeoff sloof/kolom/balok/plat, tambah bekisting & SMKK, serta hilangkan tumpuk biaya overhead (1,39x)"
+          "title": "E-01 & E-02: Struktur Komersial SE 47, Profil Komersial, & Penghapusan Hitung Ganda Biaya (1,39x)",
+          "impact": "Lapisan indirect 6% + contingency 4% + overhead 8% + profit 7% + PPN 11% menyebabkan pengali total 1,39x biaya langsung di luar konvensi SE 47 (10%–15% biaya umum & keuntungan)",
+          "nextAction": "Jalankan Fase F: selaraskan DEFAULT_RAP_CONFIG & basis markup (direct vs rap) sesuai SE 47 hlm. 5137 / 6441 serta sediakan profil HPS Pemerintah / Kontraktor / Borongan"
         },
         {
           "id": "03-R4",
           "severity": "KRITIS",
           "title": "Fase C & G: Kumpulkan Korpus >=15 RAB Nyata & Jalankan Backtest + Kalibrasi Aktual",
           "impact": "Belum tercapai median error <=10% terhadap proyek rumah nyata untuk tingkat T1/T2",
-          "nextAction": "Jalankan backtest pasca Fase D–F hingga skor kepercayaan terukur >= 80"
+          "nextAction": "Jalankan kalibrasi per paket/daerah/pengguna & backtest akhir di Fase G"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase E",
+          "summary": "Menutup C-01..C-04 & D-01..D-03: takeoff struktur per elemen, bekisting SE 47, bukaan Opening[], plafon ruang berplafon, item wajib (katalog SE-47-2026-v2.1, 64 workItems), dan SMKK 9 komponen A–I tanpa O&P. phaseE.test.ts 5/5 & apps/web 14/14 + build lulus; struktur 2 lt -1,7%..+4,9%, non-struktur vol 16,81%, uji median 31,14% (paparan E-01 1,39x). Skor tetap 52/100.",
+          "scoreAfter": 52
+        },
         {
           "date": "2026-12-02",
           "agent": "RAB Engine Akurasi — Fase D",

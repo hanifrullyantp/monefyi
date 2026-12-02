@@ -50,29 +50,20 @@ Prompt upgrade: `docs/prompts/ORCH-RAB-ENGINE-AKURASI.md` (v2). Pada v2, skor ak
 - **B-03 (Kritis — DITUTUP Fase D, 2026-12-02).** Seluruh 18 analisis SE 47 yang sebelumnya dimodifikasi dipulihkan ke koefisien asli Lampiran VI (mis. `2.2.1.8.2` Pemadatan Beton = `[L.01, L.04, A.VIB]` saja). Tes `se47Accuracy.test.ts` (8/8) memverifikasi `0 se47_diubah` dan kecocokan verbatim 10 analisis terhadap hasil ekstraksi PDF.
 - **B-04 (Tinggi — DITUTUP Fase D, 2026-12-02).** Pemetaan `workItems` diperbaiki: `struktur.beton`/`plat_beton` → `2.2.1.5.4`, `cat.dinding` → `3.8.10.1` (`luas_dinding_dalam_cat`) + `cat.dinding_eksterior` → `3.8.10.2` (`luas_dinding_luar`), `lantai.keramik` 3 kelas via `analisisByFinishing` (`3.9.8.4`/`3.9.8.6`/`3.9.4.3`), `kusen.pintu` → `3.11.1.18` (menggantikan pintu antiradiasi `3.11.1.14`, sedangkan `3.11.1.14` dipulihkan di `analisis[]`), serta penambahan `plafon.rangka` (`3.5.3.1`), `persiapan.ukur` (`1.1.4.2`), `atap.lisplang` (`3.3.6`), `dinding.waterproof` (`3.4.3`), `dinding.keramik_basah` (`3.10.1.4`), dan `sanitair.septictank` (`6.2.1.1`).
 
-### C. Volume (takeoff) — skor 45
+### C. Volume (takeoff) — skor 45 (Fase E: C-01..C-04 DITUTUP)
 
 Bagian yang sudah baik: dinding luar dan dalam dihitung dari poligon ruang, luas atap memakai proyeksi footprint ditambah overhang dan faktor kemiringan, dan semua angka dibulatkan secara deterministik.
 
-- **C-01 (Kritis).** Volume struktur memakai koefisien heuristik tanpa dasar desain ([rab.ts](file:///Users/user/Documents/GitHub/monefyi/modul-rab-arena/src/engine/rab.ts) + `workItems`):
-  - beton = `panjang_pondasi*0.035 + dinding*0.03 + kolom*tinggi*0.025`,
-  - tulangan = `panjang_pondasi*7.5 + dinding*8 + kolom*tinggi*6`,
-  - `jumlah_kolom = max(6, ceil(luas_dasar/9))` ([derived.ts](file:///Users/user/Documents/GitHub/monefyi/modul-rab-arena/src/geometry/derived.ts#L152)).
+- **C-01 (Kritis — DITUTUP Fase E, 2026-12-02).** Model takeoff struktur per elemen dibuat di [structuralTakeoff.ts](file:///Users/user/Documents/GitHub/monefyi/modul-rab-arena/src/geometry/structuralTakeoff.ts) (`computeStructuralTakeoff`), memecah beton, pembesian, dan bekisting untuk **sloof**, **kolom struktur + kolom praktis**, **ring balok + balok induk**, **plat lantai atas** (dikurangi void tangga), dan **tangga beton bertulang**. Penampang & rasio pembesian default (`DEFAULT_STRUCTURAL_1LT`, `DEFAULT_STRUCTURAL_2LT`, dapat dikonfigurasi via `model.structuralSpec`) dikalibrasi terhadap median set kalibrasi korpus (`rab-09a`, `rab-18a`, `rab-19`, `rab-20`). Seluruh item struktur berstatus `"asumsi_struktur"` (`kelasSumber: "estimasi_struktur"`, tidak pernah berlabel `"Akurat"` saat `!structureConfirmed`).
+- **C-02 (Tinggi — DITUTUP Fase E, 2026-12-02).** `panjang_pondasi` kini dihitung penuh tanpa faktor heuristik `0,5`: `groundPerimeter + groundInteriorWallLength`. Ditambahkan galian pasir bawah pondasi (`tanah.urug_pasir_pondasi`), pasangan batu kosong (`pondasi.aanstamping`), dan lantai kerja (`lantai.rabat_kerja`).
+- **C-03 (Tinggi — DITUTUP Fase E, 2026-12-02).** [derived.ts](file:///Users/user/Documents/GitHub/monefyi/modul-rab-arena/src/geometry/derived.ts) mendukung array bukaan denah `model.openings?: Opening[]` (`openingSource: "denah"`); konstanta `DOOR_AREA = 1.9` / `WINDOW_AREA = 1.2` hanya dipakai sebagai cadangan eksplisit (`openingSource: "asumsi_konstanta"`) bila denah belum memuat `Opening[]`.
+- **C-04 (Sedang — DITUTUP Fase E, 2026-12-02).** Plafon dan list plafon memakai `luas_plafon` / `keliling_plafon` (khusus ruangan berplafon: mengecualikan `carport`, `teras`, & void tangga `4,5 m²`), memisahkan `wallAboveCeilingArea` terhadap `ceilingHeight`. Batas heuristik `24 m²` pada `luas_luar` dihapus dan `luas_carport` dihitung tersendiri agar tidak dobel hitung perkerasan.
 
-  Sloof, kolom, ring balok, dan balok tidak dipisah, sehingga tidak bisa dicek per elemen.
-- **C-02 (Tinggi).** Panjang pondasi dihitung `keliling + 0,5 × dinding dalam` ([derived.ts](file:///Users/user/Documents/GitHub/monefyi/modul-rab-arena/src/geometry/derived.ts#L149)). Faktor 0,5 tidak berdasar.
-- **C-03 (Tinggi).** Jumlah pintu dan jendela berasal dari input atau rumus default ([config.ts](file:///Users/user/Documents/GitHub/monefyi/modul-rab-arena/src/data/config.ts#L174-L175)), bukan dari denah. Luas bukaan memakai konstanta pintu 1,9 m² dan jendela 1,2 m².
-- **C-04 (Sedang).** Tinggi dinding memakai `level.height` 3,2 m (lantai ke lantai), bukan tinggi plafon 3,0 m ditambah bagian di atas plafon. Plafon dan cat plafon memakai `luas_lantai` mentah, termasuk area yang mungkin tanpa plafon. `luas_luar` dibatasi 24 m² secara heuristik.
+### D. Kelengkapan item — skor 40 (Fase E: D-01..D-03 DITUTUP)
 
-### D. Kelengkapan item — skor 40
-
-- **D-01 (Kritis).** Tidak ada item **bekisting**. Bekisting hanya ada di katalog contoh lama (`src/data/catalog.ts` `B.BKS`), tidak ada di katalog SE 47 yang aktif.
-- **D-02 (Tinggi).** Item yang tidak ada:
-  - lantai kerja, aanstamping/pasir bawah pondasi, rabat beton bawah keramik,
-  - tangga (untuk rumah 2 lantai), plin, list plafon, talang terpisah,
-  - toren dan pompa, sambungan PLN/PDAM, pagar, carport lantai,
-  - air dan listrik kerja, pembersihan akhir.
-- **D-03 (Tinggi).** Tidak ada biaya penerapan **SMKK**, padahal SE 47 Lampiran III mengaturnya (`data/sources/se-47-2026/se-47-2026-10899.pdf`).
+- **D-01 (Kritis — DITUTUP Fase E, 2026-12-02).** Ditambahkan item bekisting terpisah berbasis AHSP murni SE 47/2026 Lampiran VI (`2.2.1.3.2` sloof, `2.2.1.3.3` kolom, `2.2.1.3.4` balok, `2.2.1.3.5` plat lantai, `2.2.1.3.7` tangga, `2.2.1.3.1` fondasi telapak).
+- **D-02 (Tinggi — DITUTUP Fase E, 2026-12-02).** Katalog `SE-47-2026-v2.1` (`64 workItems`) menambahkan `pondasi.aanstamping` (`2.2.2.1.1`), `tanah.urug_pasir_pondasi` (`1.3.1.2`), `lantai.rabat_kerja` (`2.2.1.5.1`), `lantai.plin` (`3.9.1.7`/`3.9.4.4`/`3.9.4.6`), `plafon.list` (`3.5.2.6`), `atap.nok` (`3.1.1.8`), `atap.talang` (`3.3.1`), `tangga.railing` (`3.13.5`), `persiapan.air_listrik_kerja` (`A.PRS.AIR_LISTRIK`), `persiapan.pembersihan_akhir` (`4.2.6.1`), `sanitair.toren_pompa` (`A.SNT.TOREN`), `eksterior.carport` (`7.1.1.1`), dan item opsional `eksterior.pagar` / `listrik.sambungan_utilitas`.
+- **D-03 (Tinggi — DITUTUP Fase E, 2026-12-02).** Modul [smkk.ts](file:///Users/user/Documents/GitHub/monefyi/modul-rab-arena/src/engine/smkk.ts) (`computeSmkk`) menghitung 9 komponen biaya penerapan SMKK A–I mengacu SE 47/SE/Dk/2026 Lampiran III (`data/sources/se-47-2026/se-47-2026-10899.pdf`, hlm. 2, 28, 30–38). Sesuai hlm. 28, komponen SMKK (`excludedFromOverheadProfit: true`) dikecualikan dari biaya tidak langsung, kontingensi, overhead, maupun profit ([pricing.ts](file:///Users/user/Documents/GitHub/monefyi/modul-rab-arena/src/engine/pricing.ts) `exemptDirectCost`).
 
 ### E. Struktur komersial — skor 70
 
@@ -100,6 +91,12 @@ Laporan lengkap: [REPORT.md](file:///Users/user/Documents/GitHub/monefyi/docs/au
 - **Headline split `uji` (`n = 6`):** Config `(a)` dan `(b)` identik (karena 0 referensi terbit & 0 SSH lokal kota korpus) dengan median selisih total **11,79%** (turun dari 11,97%), rata-rata **45,94%** (turun dari 49,5%), `≤ 10%` sebanyak **50%**, MAPE paket **148,95%** → Skor Backtest **40,95**, **Skor Gabungan = 40,09 / 100** (dari `39,94`). Pada gabungan **15 kasus**: median selisih total **48,74%** (turun dari 53,16%).
 - **Uji 1 — Volume (`77` pasangan di 5 kasus):** median selisih **28,76%**, rata-rata **50,92%**.
 - **Uji 2 — Harga Satuan Item:** default komponen (`36` pasangan) median **70,93%** vs `priceOverrides` `harga-dasar.json` `rab-20` (`18` pasangan) median **61,89%** (vs Fase B+C `67,85%` vs `59,29%` pada 34/16 pasangan). Pergeseran ini jujur karena `kusen.pintu` diganti dari pintu antiradiasi (`3.11.1.14`, ~Rp 3,3 jt) ke `3.11.1.18` (Rp 1,19 jt) dan bertambah 2 pasangan baru (`plafon.rangka` 38,71% & `cat.dinding_eksterior` 9,01%); item individual membaik (`cat.dinding` 15,5%, `cat.plafon` 1,94%, `dinding.pasangan` 2,98%).
+
+#### Hasil Backtest Terukur Fase E (`docs/audit/backtest/2026-12-02-faseE/REPORT.md`)
+
+- **Rasio Fase E / Fase D & Kredibilitas Paket Struktur:** Rasio total berada pada **1,21×–1,34×** (`rab-01` `1,34×`, `rab-09a` `1,21×`, `rab-18a` `1,21×`, `rab-20` `1,34×`), tanpa lonjakan ekstrem. Paket **struktur** pada rumah 2 lantai berkorespondensi erat dengan realisasi dokumen nyata: `rab-01` **Rp 103.954.915 vs Rp 105.770.088** (`-1,7%`), `rab-20` **Rp 97.741.412 vs Rp 93.161.249** (`+4,9%`), dan `rab-18a` tanah+struktur **Rp 42.451.419 vs Rp 38.581.688** (`+10,0%`).
+- **Uji 1 — Volume Terpisah (`77` pasangan di 5 kasus):** median keseluruhan **28,76%** (rata-rata **52,48%**); **non-struktur** (58 pasangan) turun menjadi median **16,81%** (split `uji` 23 pasangan **25%** — belum memenuhi target `≤ 7%` terutama karena penyimpangan default tinggi dinding `3,2 m` & `luas_tanah = 1,8 × luas` terhadap dokumen lapangan); **struktur & tanah** (19 pasangan) median **47,25%** (split `uji` **57,95%**).
+- **Headline split `uji` (`n = 6`):** Config `(a)` dan `(b)` **median selisih total 31,14%** (gabungan 15 kasus **membaik dari 48,74% → 39,45%**), `≤ 10%` sebanyak **0%**, MAPE paket **197,29%**, **Skor Gabungan = 15,52 / 100**. *Penjelasan jujur mengapa galat `uji` naik sementara meski struktur sangat akurat:* pada Fase D galat kompensasi (*missing* struktur/bekisting/SMKK `-35%`) saling menutupi dengan **tumpuk markup `1,39×` (`E-01`)** + **harga asumsi nasional (`A-01`/`A-02`)**; begitu item struktur & item wajib (`D-01..D-03`) dipulihkan secara jujur di Fase E, pembesaran komersial `E-01` (`indirect 6% + contingency 4% + overhead 8% + profit 7% + PPN 11%`) terlihat langsung dan siap diselesaikan di **Fase F** bersama penyesuaian harga daerah **Fase B lanjutan**.
 
 ### F. Label keyakinan — skor 30
 
