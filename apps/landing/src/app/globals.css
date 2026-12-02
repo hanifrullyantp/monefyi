@@ -14,21 +14,32 @@
     --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
     --font-display: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
 
-    --brand-400: #21ab7b;
+    /* Canonical RAB Architectural Studio Tokens */
+    --canvas: #f4f7f5;
+    --card: #ffffff;
+    --line: #e5eae8;
+    --line-hover: #c9d9cc;
+    --studio-ink: #162b23;
+    --label: #8a99a6;
+    --brand-400: #1c7453;
     --brand-600: #157f5f;
-    --brand-700: #0f6b50;
-    --brand-gradient: linear-gradient(135deg, #21ab7b, #157f5f);
-    --ink: #11201b;
-    --muted: #4a5a54;
-    --surface-soft: #f4fbf6;
-    --surface-alt: #eaf1ee;
-    --surface-dark: #0b1a15;
+    --brand-700: #11694f;
+    --brand-deep: #064e3b;
+    --brand-soft: #eaf7f1;
+    --brand-line: #a7d7c6;
+    --brand-gradient: linear-gradient(115deg, #064b36 0%, #075d43 56%, #1c7453 100%);
+    --ink: #0f172a;
+    --muted: #5b6b7a;
+    --surface-soft: #eaf7f1;
+    --surface-alt: #e5eae8;
+    --surface-dark: #064b36;
     --white: #ffffff;
     --accent-warm: #f59e0b;
     --danger-soft: #fef2f2;
+    --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.18);
 
     /* Public landing layout (estimator.froyek.com) */
-    --bg: #ffffff;
+    --bg: #f4f7f5;
     --container: 960px;
     --container-padding: 20px;
     --phone-bezel: 10px;
@@ -61,14 +72,26 @@
 
   html {
     scroll-behavior: smooth;
+    background: var(--canvas);
   }
 
   body {
     font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background: var(--bg);
     color: var(--ink);
+  }
+
+  ::selection {
+    background: #bbf7d0;
+    color: #064e3b;
+  }
+
+  :focus-visible {
+    outline: 2px solid #157f5f;
+    outline-offset: 2px;
   }
 
   html.lp-public,
@@ -77,14 +100,16 @@
   }
 
   .froyek-site {
-    --brand-400: #10b981;
-    --brand-600: #059669;
-    --brand-700: #047857;
+    --brand-400: #1c7453;
+    --brand-600: #157f5f;
+    --brand-700: #11694f;
+    --brand-deep: #064e3b;
     --ink: #0f172a;
-    --muted: #475569;
-    --bg: #ffffff;
-    --surface-soft: #f8fafc;
-    --radius-froyek: 16px;
+    --studio-ink: #162b23;
+    --muted: #5b6b7a;
+    --bg: #f4f7f5;
+    --surface-soft: #eaf7f1;
+    --radius-froyek: 18px;
     background: var(--bg);
     color: var(--ink);
   }
@@ -112,6 +137,46 @@
 }
 
 @layer components {
+  .soft-shadow {
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.18);
+  }
+  .hero-grid {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+  .blueprint-grid {
+    background-image:
+      linear-gradient(rgba(21, 127, 95, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(21, 127, 95, 0.07) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .froyek-hero-banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 18px;
+    background: linear-gradient(115deg, #064b36 0%, #075d43 56%, #1c7453 100%);
+    color: #ffffff;
+  }
+  .froyek-card {
+    background: #ffffff;
+    border: 1px solid #e5eae8;
+    border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.18);
+  }
+  .froyek-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #71847a;
+  }
   .btn-brand {
     background: var(--brand-600);
     color: var(--white);

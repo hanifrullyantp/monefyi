@@ -65,37 +65,37 @@ export function OwnerOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="max-w-lg w-full bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
+    <div className="min-h-screen bg-[#F4F7F5] blueprint-grid flex items-center justify-center p-4">
+      <div className="max-w-lg w-full bg-white rounded-[20px] p-7 sm:p-8 soft-shadow border border-[#E5EAE8]">
         <div className="flex gap-1 mb-6">
           {[1, 2, 3, 4].map(s => (
-            <div key={s} className={`h-1 flex-1 rounded-full ${s <= step ? 'bg-emerald-600' : 'bg-slate-200'}`} />
+            <div key={s} className={`h-1.5 flex-1 rounded-full ${s <= step ? 'bg-[#157F5F]' : 'bg-[#E5EAE8]'}`} />
           ))}
         </div>
 
         {step === 1 && (
           <div className="space-y-4">
-            <h1 className="text-xl font-black text-slate-900">Setup workspace</h1>
-            <p className="text-sm text-slate-600">Atur tampilan dasar {tenant?.name || 'perusahaan Anda'}</p>
+            <h1 className="text-xl font-extrabold tracking-[-0.025em] text-[#162B23]">Setup workspace</h1>
+            <p className="text-sm text-[#5B6B7A]">Atur tampilan dasar {tenant?.name || 'perusahaan Anda'}</p>
             <div>
-              <label htmlFor="wizard-brand-color" className="block text-sm font-medium text-slate-700 mb-1.5">Warna brand</label>
+              <label htmlFor="wizard-brand-color" className="block text-xs font-bold text-[#405160] mb-1.5">Warna brand</label>
               <input
                 id="wizard-brand-color"
                 name="brandColor"
                 type="color"
                 value={brandColor}
                 onChange={e => setBrandColor(e.target.value)}
-                className="w-full h-10 rounded-lg cursor-pointer"
+                className="w-full h-10 rounded-xl cursor-pointer border border-[#E5EAE8]"
               />
             </div>
             <div>
-              <label htmlFor="wizard-timezone" className="block text-sm font-medium text-slate-700 mb-1.5">Timezone</label>
+              <label htmlFor="wizard-timezone" className="block text-xs font-bold text-[#405160] mb-1.5">Timezone</label>
               <select
                 id="wizard-timezone"
                 name="timezone"
                 value={timezone}
                 onChange={e => setTimezone(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E5EAE8] text-sm focus:border-[#A7D7C6] focus:outline-none"
               >
                 <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
                 <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
@@ -108,8 +108,8 @@ export function OwnerOnboardingWizard() {
         {step === 2 && (
           <div className="space-y-4">
             <div className="text-center space-y-1.5">
-              <h1 className="text-xl font-black text-slate-900">Siap buat proyek pertama?</h1>
-              <p className="text-sm text-slate-600">
+              <h1 className="text-xl font-extrabold tracking-[-0.025em] text-[#162B23]">Siap buat proyek pertama?</h1>
+              <p className="text-sm text-[#5B6B7A]">
                 Pilih apakah Anda ingin langsung membuka halaman Proyek setelah setup selesai atau mulai dari Dashboard dulu.
               </p>
             </div>
@@ -117,26 +117,26 @@ export function OwnerOnboardingWizard() {
               <button
                 type="button"
                 onClick={() => { setStartTarget('/app?tab=projects'); setStep(3); }}
-                className={`w-full p-4 rounded-xl border text-left transition-colors ${
+                className={`w-full p-4 rounded-[14px] border text-left transition-colors ${
                   startTarget === '/app?tab=projects'
-                    ? 'border-emerald-500 bg-emerald-50/70'
-                    : 'border-slate-200 hover:border-emerald-300'
+                    ? 'border-[#A7D7C6] bg-[#EAF7F1]'
+                    : 'border-[#E5EAE8] hover:border-[#A7D7C6]'
                 }`}
               >
-                <div className="font-bold text-sm text-slate-900">Langsung buka menu Proyek setelah setup</div>
-                <div className="text-xs text-slate-600 mt-0.5">Buat proyek pertama dengan template RAP & jadwal kerja.</div>
+                <div className="font-bold text-sm text-[#162B23]">Langsung buka menu Proyek setelah setup</div>
+                <div className="text-xs text-[#5B6B7A] mt-0.5">Buat proyek pertama dengan template RAP & jadwal kerja.</div>
               </button>
               <button
                 type="button"
                 onClick={() => { setStartTarget('/app'); setStep(3); }}
-                className={`w-full p-4 rounded-xl border text-left transition-colors ${
+                className={`w-full p-4 rounded-[14px] border text-left transition-colors ${
                   startTarget === '/app'
-                    ? 'border-emerald-500 bg-emerald-50/70'
-                    : 'border-slate-200 hover:border-emerald-300'
+                    ? 'border-[#A7D7C6] bg-[#EAF7F1]'
+                    : 'border-[#E5EAE8] hover:border-[#A7D7C6]'
                 }`}
               >
-                <div className="font-bold text-sm text-slate-900">Nanti dulu — mulai dari Dashboard</div>
-                <div className="text-xs text-slate-600 mt-0.5">Proyek bisa dibuat kapan saja lewat tombol Buat Proyek di Dashboard.</div>
+                <div className="font-bold text-sm text-[#162B23]">Nanti dulu — mulai dari Dashboard</div>
+                <div className="text-xs text-[#5B6B7A] mt-0.5">Proyek bisa dibuat kapan saja lewat tombol Buat Proyek di Dashboard.</div>
               </button>
             </div>
           </div>
@@ -145,8 +145,8 @@ export function OwnerOnboardingWizard() {
         {step === 3 && (
           <div className="space-y-4">
             <div className="text-center space-y-1.5">
-              <h1 className="text-xl font-black text-slate-900">Undang anggota tim?</h1>
-              <p className="text-sm text-slate-600">
+              <h1 className="text-xl font-extrabold tracking-[-0.025em] text-[#162B23]">Undang anggota tim?</h1>
+              <p className="text-sm text-[#5B6B7A]">
                 Anda bisa membagikan link atau kode undangan 6-digit untuk manajer, staf, dan pekerja lapangan dari menu HR & Karyawan.
               </p>
             </div>
@@ -154,22 +154,22 @@ export function OwnerOnboardingWizard() {
               <button
                 type="button"
                 onClick={() => { setStartTarget('/app?tab=hr'); setStep(4); }}
-                className={`w-full p-4 rounded-xl border text-left transition-colors ${
+                className={`w-full p-4 rounded-[14px] border text-left transition-colors ${
                   startTarget === '/app?tab=hr'
-                    ? 'border-emerald-500 bg-emerald-50/70'
-                    : 'border-slate-200 hover:border-emerald-300'
+                    ? 'border-[#A7D7C6] bg-[#EAF7F1]'
+                    : 'border-[#E5EAE8] hover:border-[#A7D7C6]'
                 }`}
               >
-                <div className="font-bold text-sm text-slate-900">Buka menu HR & Karyawan untuk undang tim</div>
-                <div className="text-xs text-slate-600 mt-0.5">Kirim undangan link/kode langsung setelah setup selesai.</div>
+                <div className="font-bold text-sm text-[#162B23]">Buka menu HR & Karyawan untuk undang tim</div>
+                <div className="text-xs text-[#5B6B7A] mt-0.5">Kirim undangan link/kode langsung setelah setup selesai.</div>
               </button>
               <button
                 type="button"
                 onClick={() => setStep(4)}
-                className="w-full p-4 rounded-xl border border-slate-200 hover:border-emerald-300 text-left transition-colors"
+                className="w-full p-4 rounded-[14px] border border-[#E5EAE8] hover:border-[#A7D7C6] text-left transition-colors"
               >
-                <div className="font-bold text-sm text-slate-900">Lewati undangan tim untuk sekarang</div>
-                <div className="text-xs text-slate-600 mt-0.5">Lanjutkan ke ringkasan akhir dan mulai pakai Froyek sendiri dulu.</div>
+                <div className="font-bold text-sm text-[#162B23]">Lewati undangan tim untuk sekarang</div>
+                <div className="text-xs text-[#5B6B7A] mt-0.5">Lanjutkan ke ringkasan akhir dan mulai pakai Froyek sendiri dulu.</div>
               </button>
             </div>
           </div>
@@ -177,28 +177,28 @@ export function OwnerOnboardingWizard() {
 
         {step === 4 && (
           <div className="text-center space-y-4">
-            <CheckCircle className="w-12 h-12 text-emerald-500 mx-auto" />
-            <h1 className="text-xl font-black text-slate-900">Tour singkat</h1>
-            <ul className="text-sm text-slate-700 text-left space-y-2">
-              <li>• Dashboard — ringkasan proyek & AI insights</li>
-              <li>• Projects — RAP, timeline, biaya</li>
-              <li>• Froyek AI Button — perintah suara/teks</li>
+            <CheckCircle className="w-12 h-12 text-[#157F5F] mx-auto" />
+            <h1 className="text-xl font-extrabold tracking-[-0.025em] text-[#162B23]">Tour singkat</h1>
+            <ul className="text-sm text-[#5B6B7A] text-left space-y-2">
+              <li>• <strong className="text-[#162B23]">Dashboard</strong> — ringkasan proyek & AI insights</li>
+              <li>• <strong className="text-[#162B23]">Projects</strong> — RAP, timeline, biaya</li>
+              <li>• <strong className="text-[#162B23]">Froyek AI Button</strong> — perintah suara/teks</li>
             </ul>
           </div>
         )}
 
         {error && (
-          <p className="text-sm text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2 mt-4">{error}</p>
+          <p className="text-sm text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3 py-2 mt-4">{error}</p>
         )}
 
         <div className="flex gap-3 mt-8">
-          <button type="button" onClick={() => finish(true)} disabled={loading} className="flex items-center gap-1 px-4 py-2 text-sm text-slate-600 hover:text-slate-900 disabled:opacity-50">
+          <button type="button" onClick={() => finish(true)} disabled={loading} className="flex items-center gap-1 px-4 py-2 text-sm font-medium text-[#5B6B7A] hover:text-[#162B23] disabled:opacity-50">
             <SkipForward className="w-4 h-4" /> Lewati
           </button>
           {step < 4 ? (
-            <button type="button" onClick={() => setStep((step + 1) as Step)} className="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl">Lanjut</button>
+            <button type="button" onClick={() => setStep((step + 1) as Step)} className="flex-1 min-h-[44px] py-3 bg-[#157F5F] hover:bg-[#11694F] text-white font-bold rounded-xl transition-colors">Lanjut</button>
           ) : (
-            <button type="button" onClick={() => finish(false)} disabled={loading} className="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl disabled:opacity-60">
+            <button type="button" onClick={() => finish(false)} disabled={loading} className="flex-1 min-h-[44px] py-3 bg-[#157F5F] hover:bg-[#11694F] text-white font-bold rounded-xl disabled:opacity-60 transition-colors">
               {loading ? 'Menyimpan...' : 'Mulai menggunakan'}
             </button>
           )}

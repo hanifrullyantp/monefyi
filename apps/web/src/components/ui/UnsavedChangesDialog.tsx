@@ -25,21 +25,21 @@ export default function UnsavedChangesDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button
         type="button"
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-[#0F172A]/40 backdrop-blur-[2px]"
         aria-label="Tutup"
         onClick={onCancel}
       />
-      <div className="relative bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <div className="relative bg-white rounded-[20px] shadow-[0_16px_48px_-12px_rgba(15,23,42,.28)] border border-[#E5EAE8] max-w-md w-full p-6 space-y-4">
         <div>
-          <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-          <p className="text-sm text-slate-500 mt-1">{message}</p>
+          <h3 className="text-lg font-extrabold text-[#162B23]">{title}</h3>
+          <p className="text-sm text-[#5B6B7A] mt-1">{message}</p>
         </div>
         <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
           <button
             type="button"
             onClick={onCancel}
             disabled={saving}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E5EAE8] text-sm font-semibold text-[#5B6B7A] hover:bg-[#FAFCFB] disabled:opacity-50"
           >
             Batal
           </button>
@@ -47,7 +47,7 @@ export default function UnsavedChangesDialog({
             type="button"
             onClick={onDiscard}
             disabled={saving}
-            className="px-4 py-2.5 rounded-xl border border-rose-200 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-sm font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] disabled:opacity-50"
           >
             Buang perubahan
           </button>
@@ -55,7 +55,7 @@ export default function UnsavedChangesDialog({
             type="button"
             onClick={onSave}
             disabled={saving}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#157F5F] text-white text-sm font-bold hover:bg-[#11694F] disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
             Simpan & keluar

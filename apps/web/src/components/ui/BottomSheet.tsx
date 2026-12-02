@@ -52,7 +52,7 @@ export default function BottomSheet({
         >
           <button
             type="button"
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 bg-[#0F172A]/40 backdrop-blur-[2px]"
             aria-label="Tutup"
             onClick={onClose}
           />
@@ -67,7 +67,7 @@ export default function BottomSheet({
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-            className="relative bg-white rounded-t-3xl shadow-2xl flex flex-col w-full max-h-[96vh]"
+            className="relative bg-white rounded-t-[22px] border border-[#E5EAE8] shadow-2xl flex flex-col w-full max-h-[96vh]"
             style={{ height }}
             onClick={e => e.stopPropagation()}
           >
@@ -76,16 +76,16 @@ export default function BottomSheet({
                 className="flex justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing shrink-0"
                 onPointerDown={e => dragControls.start(e)}
               >
-                <div className="w-10 h-1 rounded-full bg-slate-300" />
+                <div className="w-10 h-1 rounded-full bg-[#CBD7D2]" />
               </div>
             )}
             {title && (
-              <div className="flex items-center justify-between px-4 pb-3 shrink-0 border-b border-slate-100">
-                <h2 className="font-bold text-slate-900">{title}</h2>
+              <div className="flex items-center justify-between px-4 pb-3 shrink-0 border-b border-[#EEF2F0]">
+                <h2 className="font-extrabold tracking-[-0.015em] text-[#162B23]">{title}</h2>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-2 rounded-xl hover:bg-slate-100 text-slate-500"
+                  className="p-2 rounded-xl bg-[#F4F7F5] hover:bg-[#E9EEEA] text-[#5B6B7A]"
                   aria-label="Tutup"
                 >
                   <X className="w-5 h-5" />

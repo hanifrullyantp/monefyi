@@ -38,7 +38,7 @@ export default function HealthPill({ status, showDot = false, className = '' }: 
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[5px] text-[10px] font-extrabold uppercase tracking-wide shrink-0 ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide shrink-0 ${className}`}
       style={{ backgroundColor: bg, color }}
     >
       {showDot && (

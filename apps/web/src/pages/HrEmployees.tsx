@@ -310,13 +310,17 @@ export default function HrEmployees() {
       <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-black text-[#0F172A] flex items-center gap-2">
-              <Users className="w-7 h-7 text-[#059669]" /> HR & Karyawan
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#71847A] tracking-[0.14em] uppercase mb-1">
+              <span className="h-[2px] w-4 rounded-full bg-[#68A485]" aria-hidden="true" />
+              FROYEK · SDM &amp; ABSENSI
+            </div>
+            <h1 className="text-[24px] sm:text-[28px] font-extrabold leading-[1.15] tracking-[-0.035em] text-[#162B23] flex items-center gap-2.5">
+              <Users className="w-6 h-6 text-[#157F5F]" /> HR &amp; Karyawan
             </h1>
-            <p className="text-xs sm:text-sm text-[#5B6B7A]">{tenant?.name} · {members.length} anggota · {workers.length} karyawan lapangan</p>
+            <p className="text-xs sm:text-[13px] text-[#5B6B7A] mt-0.5 tabular-nums">{tenant?.name} · {members.length} anggota · {workers.length} karyawan lapangan</p>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={load} className="min-h-11 min-w-11 flex items-center justify-center border border-[#E5EAE8] bg-white rounded-xl hover:bg-slate-50 transition-colors" aria-label="Refresh">
+            <button type="button" onClick={load} className="min-h-11 min-w-11 flex items-center justify-center border border-[#E5EAE8] bg-white rounded-xl hover:border-[#C9D9CC] transition-colors" aria-label="Refresh">
               <RefreshCw className={`w-4 h-4 text-[#5B6B7A] ${loading ? 'animate-spin' : ''}`} />
             </button>
             {canInvite && (
@@ -329,7 +333,7 @@ export default function HrEmployees() {
                   }
                   setInviteOpen(true);
                 }}
-                className="min-h-11 flex items-center gap-2 px-4 py-2.5 bg-[#059669] hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-sm transition-colors"
+                className="min-h-11 flex items-center gap-2 px-4 py-2.5 bg-[#157F5F] hover:bg-[#11694F] text-white rounded-xl text-sm font-semibold shadow-[0_1px_2px_rgba(6,78,59,0.2)] transition-colors"
               >
                 <UserPlus className="w-4 h-4" /> Undang Karyawan
               </button>
@@ -337,20 +341,20 @@ export default function HrEmployees() {
           </div>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="inline-flex max-w-full gap-0.5 overflow-x-auto p-[3px] rounded-[10px] bg-[#E9EEEA] no-scrollbar">
           {tabs.filter(t => t.show).map(t => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`min-h-11 flex items-center px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap border transition-all ${tab === t.id
-                  ? 'bg-[#059669] text-white border-[#059669] shadow-sm'
-                  : 'bg-white text-[#5B6B7A] border-[#E5EAE8] hover:bg-slate-50'
+              className={`min-h-[36px] flex items-center px-3.5 rounded-[7px] text-xs font-semibold whitespace-nowrap border transition-all ${tab === t.id
+                  ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                  : 'border-transparent text-[#64756B] hover:text-[#162B23]'
                 }`}
             >
               {t.label}
               {t.id === 'requests' && requests.length > 0 && (
-                <span className="ml-1.5 px-2 py-0.5 bg-rose-500 text-white rounded-full text-[10px] font-bold">{requests.length}</span>
+                <span className="ml-1.5 px-2 py-0.5 bg-[#EF4444] text-white rounded-full text-[10px] font-bold">{requests.length}</span>
               )}
             </button>
           ))}
@@ -360,18 +364,18 @@ export default function HrEmployees() {
           <div className="space-y-6">
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               {[
-                { label: 'Total Anggota', value: members.length, icon: Users, color: 'text-emerald-700 bg-emerald-50' },
-                { label: 'Karyawan', value: workers.length, icon: Briefcase, color: 'text-emerald-700 bg-emerald-50' },
-                { label: 'Manager', value: managers.length, icon: UserCheck, color: 'text-emerald-700 bg-emerald-50' },
-                { label: 'Check-in Hari Ini', value: checkedInToday, icon: Clock, color: 'text-amber-700 bg-amber-50' },
-                { label: 'Work Items Aktif', value: workItemCount, icon: CheckCircle2, color: 'text-sky-700 bg-sky-50' },
+                { label: 'Total Anggota', value: members.length, icon: Users, color: 'text-[#157F5F] bg-[#EAF7F1]' },
+                { label: 'Karyawan', value: workers.length, icon: Briefcase, color: 'text-[#157F5F] bg-[#EAF7F1]' },
+                { label: 'Manager', value: managers.length, icon: UserCheck, color: 'text-[#157F5F] bg-[#EAF7F1]' },
+                { label: 'Check-in Hari Ini', value: checkedInToday, icon: Clock, color: 'text-[#B45309] bg-[#FFFBEB]' },
+                { label: 'Work Items Aktif', value: workItemCount, icon: CheckCircle2, color: 'text-[#1D4ED8] bg-[#EFF6FF]' },
               ].map((kpi, i) => (
                 <motion.div key={kpi.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-                  className="bg-white rounded-2xl border border-[#E5EAE8] p-4 shadow-sm">
+                  className="bg-white rounded-[18px] border border-[#E5EAE8] p-4 soft-shadow">
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-2 ${kpi.color}`}>
                     <kpi.icon className="w-4 h-4" />
                   </div>
-                  <div className="text-2xl font-black text-[#0F172A]">{kpi.value}</div>
+                  <div className="text-2xl font-extrabold text-[#162B23] tabular-nums">{kpi.value}</div>
                   <div className="text-xs text-[#5B6B7A]">{kpi.label}</div>
                 </motion.div>
               ))}

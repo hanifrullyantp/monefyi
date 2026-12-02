@@ -65,17 +65,17 @@ export default function HealthChips({ counts, activeFilter, onSelectFilter }: Pr
               onClick={() => onSelectFilter(isSelected ? 'all' : chip.id)}
               aria-pressed={isSelected}
               aria-label={`Filter status kesehatan ${chip.label}, ${chip.count} proyek`}
-              className={`flex-1 h-11 rounded-xl border-2 flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-bold transition-all active:scale-95 ${
-                isSelected ? 'ring-2 ring-[#0F172A] shadow-xs' : ''
+              className={`flex-1 min-h-[40px] rounded-full border flex items-center justify-center gap-1.5 px-3 text-xs sm:text-[12.5px] font-semibold transition-all active:scale-95 ${
+                isSelected ? 'ring-2 ring-[#157F5F]/30 shadow-xs' : 'hover:border-[#C9D9CC]'
               }`}
               style={{
-                backgroundColor: chip.bg,
-                borderColor: isSelected ? chip.dot : chip.border,
-                color: chip.text,
+                backgroundColor: isSelected ? chip.bg : '#FFFFFF',
+                borderColor: isSelected ? chip.dot : '#E5EAE8',
+                color: isSelected ? chip.text : '#5B6B7A',
               }}
             >
               <span
-                className="w-2 h-2 rounded-full shrink-0"
+                className="w-1.5 h-1.5 rounded-full shrink-0"
                 style={{ backgroundColor: chip.dot }}
                 aria-hidden="true"
               />
@@ -91,12 +91,12 @@ export default function HealthChips({ counts, activeFilter, onSelectFilter }: Pr
           onClick={() => onSelectFilter('all')}
           aria-pressed="true"
           aria-label={`Filter Perhatian (At risk dan Behind), ${attentionCount} proyek. Klik untuk tampilkan semua`}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 border-[#EA580C] bg-[#FFF7ED] text-[#9A3412] text-xs font-bold ring-2 ring-[#0F172A] shadow-xs transition-all active:scale-95"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] text-xs font-bold ring-2 ring-[#157F5F]/20 shadow-xs transition-all active:scale-95"
         >
-          <span className="w-2 h-2 rounded-full bg-[#EA580C] shrink-0" aria-hidden="true" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shrink-0" aria-hidden="true" />
           <span>Perhatian (At risk &amp; Behind)</span>
           <span className="font-extrabold tabular-nums">{attentionCount}</span>
-          <span aria-hidden="true" className="ml-0.5 text-[#C2410C]">×</span>
+          <span aria-hidden="true" className="ml-0.5 text-[#B45309]">×</span>
         </button>
       )}
     </div>

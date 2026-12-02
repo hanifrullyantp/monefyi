@@ -2,14 +2,20 @@
 @source "../../../modul-rab-arena/src";
 
 @theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-canvas: #f4f7f5;
   --color-card: #ffffff;
   --color-line: #e5eae8;
+  --color-line-strong: #c9d9cc;
   --color-ink: #0f172a;
+  --color-studio-ink: #162b23;
   --color-muted: #5b6b7a;
   --color-label: #8a99a6;
   --color-accent: #157f5f;
+  --color-accent-hover: #11694f;
   --color-accent-deep: #064e3b;
+  --color-accent-soft: #eaf7f1;
+  --color-accent-line: #a7d7c6;
   --color-finance: #1d4ed8;
   --color-ai: #7c3aed;
   --color-ai-soft: #f5f3ff;
@@ -20,36 +26,41 @@
   --radius-card: 18px;
 }
 
-[data-module="estimator-rab"] {
-  background: var(--color-canvas);
-  color: var(--color-ink);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-}
-
-[data-module="estimator-rab"] .soft-shadow {
+.soft-shadow {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.18);
 }
 
-[data-module="estimator-rab"] .hero-grid {
+.hero-grid {
   background-image:
     linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
   background-size: 26px 26px;
 }
 
-[data-module="estimator-rab"] .blueprint-grid {
+.blueprint-grid {
   background-image:
     linear-gradient(rgba(21, 127, 95, 0.07) 1px, transparent 1px),
     linear-gradient(90deg, rgba(21, 127, 95, 0.07) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
-[data-module="estimator-rab"] .no-scrollbar {
+.no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
-[data-module="estimator-rab"] .no-scrollbar::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5d1 transparent;
+}
+
+[data-module="estimator-rab"] {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 [data-module="estimator-rab"] .skeleton {
@@ -76,21 +87,31 @@
   font-family: 'Inter', sans-serif;
 }
 
+::selection {
+  background: #bbf7d0;
+  color: #064e3b;
+}
+
+:focus-visible {
+  outline: 2px solid #157f5f;
+  outline-offset: 2px;
+}
+
 .froyek-wordmark {
   font-family: 'Poppins', sans-serif;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #0A3A2E;
+  color: #162b23;
 }
 
 :root {
-  --brand-primary: #10B981;
-  --brand-accent: #34D399;
-  --brand-dark: #0A3A2E;
-  --radius-card: 20px;
-  --radius-mini: 14px;
-  --shadow-soft: 0 1px 3px rgba(15, 23, 42, 0.04), 0 2px 8px rgba(15, 23, 42, 0.02);
-  --shadow-float: 0 8px 32px rgba(15, 23, 42, 0.08);
+  --brand-primary: #157F5F;
+  --brand-accent: #1C7453;
+  --brand-dark: #064E3B;
+  --radius-card: 18px;
+  --radius-mini: 12px;
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.18);
+  --shadow-float: 0 16px 40px -16px rgba(15, 23, 42, 0.22);
   --shadow-sidebar: 1px 0 0 #E5EAE8;
   --app-bg: #F4F7F5;
 }
@@ -107,16 +128,16 @@
   font-family: Poppins, Inter, sans-serif;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #0A3A2E;
+  color: #162b23;
 }
 
 /* Org brand — di-set via inline style di Layout (owner) */
 .org-branded {
-  --org-primary: #059669;
-  --org-accent: #34d399;
-  --org-dark: #047857;
-  --org-soft: #ecfdf5;
-  --org-soft-border: #a7f3d0;
+  --org-primary: #157f5f;
+  --org-accent: #1c7453;
+  --org-dark: #064e3b;
+  --org-soft: #eaf7f1;
+  --org-soft-border: #a7d7c6;
   --org-on-primary: #ffffff;
 }
 
@@ -139,42 +160,136 @@ body {
   @apply text-slate-900;
   background: var(--app-bg);
   background-attachment: fixed;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ── Modern surface system (borderless, elevation-based) ── */
+/* ── Canonical RAB Studio Surface & Control System ── */
 .surface-card {
-  background: #ffffff;
+  background: var(--color-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-soft);
-  border: none;
+  border: 1px solid var(--color-line);
 }
 
 .surface-card-hover:hover {
   box-shadow: var(--shadow-float);
-  transform: translateY(-1px);
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  border-color: var(--color-line-strong);
+  transform: translateY(-2px);
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
 
 .surface-panel {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow: var(--shadow-soft);
-  border: none;
+  border: 1px solid var(--color-line);
 }
 
 .surface-inset {
-  background: rgba(248, 250, 252, 0.8);
+  background: #f8faf9;
   border-radius: var(--radius-mini);
-  border: none;
+  border: 1px solid #eef2f0;
 }
 
 .surface-divider {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.06), transparent);
+  background: linear-gradient(90deg, transparent, rgba(22, 43, 35, 0.08), transparent);
   border: none;
+}
+
+.froyek-hero-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: linear-gradient(115deg, #064b36 0%, #075d43 56%, #1c7453 100%);
+  color: #ffffff;
+}
+
+.froyek-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #71847a;
+}
+
+.froyek-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+}
+
+.froyek-input {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: #ffffff;
+  color: var(--color-ink);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.froyek-input:focus {
+  border-color: var(--color-accent-line);
+  box-shadow: 0 0 0 3px #dcf3e9;
+  outline: none;
+}
+
+.froyek-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(6, 78, 59, 0.2);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.froyek-btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.froyek-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  font-weight: 600;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.froyek-btn-secondary:hover {
+  border-color: #cbd7d2;
+  background: #fafcfb;
+}
+
+.froyek-monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #e7ece2;
+  color: #425b46;
+  font-weight: 650;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #dbe3d9;
 }
 
 /* Shell chrome */
@@ -193,53 +308,56 @@ body {
   border-left: 1px solid #E5EAE8;
 }
 
-/* Pill tabs (no underline borders) */
+/* Pill tabs — RAB segmented control */
 .tab-pills {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: rgba(241, 245, 249, 0.9);
-  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: #e9eeea;
+  border-radius: 10px;
   border: none;
 }
 
 .tab-pill {
-  padding: 8px 16px;
-  border-radius: 10px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: #64748b;
-  border: none;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64756b;
+  border: 1px solid transparent;
   background: transparent;
   transition: all 0.15s ease;
 }
 
 .tab-pill:hover {
-  color: #334155;
-  background: rgba(255, 255, 255, 0.6);
+  color: #162b23;
 }
 
 .tab-pill-active {
   background: #ffffff;
-  color: #059669;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+  color: #155f43;
+  border-color: #dbe4dc;
+  box-shadow: 0 1px 4px rgba(29, 64, 52, 0.07);
 }
 
-/* Soften legacy bordered cards inside main content */
+/* Align legacy bordered cards inside main content to RAB #E5EAE8 line & 18px radius */
 main .bg-white.rounded-2xl {
+  border-radius: 18px;
   box-shadow: var(--shadow-soft);
 }
 
 main .border-slate-100,
 main .border-slate-50,
 main .border-slate-200 {
-  border-color: rgba(15, 23, 42, 0.05);
+  border-color: var(--color-line);
 }
 
-/* Remove heavy row dividers in lists */
+/* Soften row dividers in lists */
 main .divide-slate-50 > :not([hidden]) ~ :not([hidden]),
 main .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(15, 23, 42, 0.04);
+  border-color: #eef2f0;
 }
 
 /*

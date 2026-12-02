@@ -57,10 +57,10 @@ function CircleBtn({
       onClick={onClick}
       aria-label={label}
       aria-pressed={active}
-      className={`inline-flex items-center justify-center min-h-11 min-w-11 rounded-full border active:scale-95 transition-transform shrink-0 ${
+      className={`inline-flex items-center justify-center min-h-11 min-w-11 rounded-xl border active:scale-95 transition-all shrink-0 ${
         active
-          ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
-          : 'bg-white border-[#E5EAE8] text-slate-700 hover:bg-slate-50'
+          ? 'bg-[#EAF7F1] border-[#A7D7C6] text-[#0D6B50]'
+          : 'bg-white border-[#E5EAE8] text-[#5B6B7A] hover:border-[#C9D9CC] hover:text-[#162B23]'
       }`}
     >
       {children}
@@ -96,8 +96,8 @@ export default function ToolRow({
     <div className="space-y-2">
       <div className="flex items-center gap-2 min-h-11">
         {searchOpen ? (
-          <div className="flex-1 flex items-center min-h-11 bg-white border border-[#E5EAE8] rounded-full px-3 gap-2">
-            <Search size={16} className="text-slate-400 shrink-0" aria-hidden />
+          <div className="flex-1 flex items-center min-h-11 bg-white border border-[#E5EAE8] rounded-xl px-3 gap-2 focus-within:border-[#A7D7C6] focus-within:ring-3 focus-within:ring-[#DCF3E9]">
+            <Search size={16} className="text-[#8A99A6] shrink-0" aria-hidden />
             <input
               type="text"
               value={search}
@@ -105,7 +105,7 @@ export default function ToolRow({
               onChange={e => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="bg-transparent outline-none flex-1 text-sm text-[#0F172A] placeholder:text-slate-400 min-w-0"
+              className="bg-transparent outline-none flex-1 text-[13px] font-medium text-[#0F172A] placeholder:text-[#8A99A6] min-w-0"
             />
             <button
               type="button"
@@ -197,7 +197,7 @@ export default function ToolRow({
                 <button
                   type="button"
                   onClick={onViewAll}
-                  className="h-11 px-2 sm:px-3 rounded-full border-0 bg-transparent text-[#047857] font-extrabold text-xs sm:text-[13px] active:scale-95 transition-transform shrink-0 whitespace-nowrap"
+                  className="h-11 px-2 sm:px-3 rounded-xl border-0 bg-transparent text-[#157F5F] font-bold text-xs sm:text-[13px] active:scale-95 transition-transform shrink-0 whitespace-nowrap"
                 >
                   {viewAllLabel}
                 </button>

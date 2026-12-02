@@ -234,7 +234,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   customDomainContext: null,
   sidebarOpen: false,
   navSidebarCollapsed: typeof localStorage !== 'undefined'
-    && localStorage.getItem('monefyi_nav_sidebar_collapsed') === '1',
+    ? localStorage.getItem('monefyi_nav_sidebar_collapsed') !== '0'
+    : true,
   rightPanelHidden: typeof localStorage !== 'undefined'
     && localStorage.getItem('monefyi_right_panel_hidden') === '1',
   commandModalOpen: false,

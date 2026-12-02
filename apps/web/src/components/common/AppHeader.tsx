@@ -60,12 +60,12 @@ export default function AppHeader({
         )}
 
         <div className="ml-1.5 leading-[1.15] min-w-0">
-          <div className="font-extrabold text-base text-[#0F172A] truncate">
+          <div className="font-extrabold text-base tracking-[-0.02em] text-[#162B23] truncate">
             {isEstimator ? 'Estimator' : title}
           </div>
           <div
             className={`text-[10px] font-bold ${
-              isOnline ? 'text-[#047857]' : 'text-slate-500'
+              isOnline ? 'text-[#157F5F]' : 'text-[#8A99A6]'
             }`}
           >
             {isOnline ? '● Online · tersinkron' : '○ Offline'}
@@ -78,10 +78,10 @@ export default function AppHeader({
           <button
             type="button"
             onClick={onOpenPreviewMode}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-black active:scale-95 transition-all shadow-2xs"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EAF7F1] hover:bg-[#DCF3E9] text-[#0D6B50] border border-[#A7D7C6] text-[11px] font-bold active:scale-95 transition-all"
             title="Klik untuk ubah Mode Admin / Pratinjau (Auto/Owner/Worker)"
           >
-            <Eye className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <Eye className="w-3.5 h-3.5 text-[#157F5F] shrink-0" />
             <span className="capitalize">{uiViewMode === 'worker' ? 'Worker' : uiViewMode === 'owner' ? 'Owner' : 'Auto'}</span>
           </button>
         )}
@@ -106,7 +106,7 @@ export default function AppHeader({
           aria-label="Menu akun: pratinjau, admin, pengaturan"
           className="w-11 h-11 border-0 bg-transparent flex items-center justify-center p-0 active:scale-95 transition-transform"
         >
-          <span className="w-[34px] h-[34px] rounded-full bg-[#1D4ED8] text-white font-bold text-sm flex items-center justify-center capitalize">
+          <span className="w-[34px] h-[34px] rounded-full bg-[#E7ECE2] text-[#425B46] border-2 border-white ring-1 ring-[#DBE3D9] font-bold text-sm flex items-center justify-center capitalize">
             {initial}
           </span>
         </button>

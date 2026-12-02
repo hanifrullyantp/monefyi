@@ -64,17 +64,17 @@ export default function ListCard({
   };
 
   return (
-    <div className="bg-white border border-[#E5EAE8] rounded-[14px] overflow-hidden shadow-xs hover:border-slate-300 transition-colors">
+    <div className="bg-white border border-[#E5EAE8] rounded-[18px] overflow-hidden soft-shadow hover:border-[#C9D9CC] transition-colors">
       {/* Compact Main Row */}
       <div
         onClick={onClick}
         className={`flex items-stretch cursor-pointer select-none ${
-          onClick ? 'active:bg-slate-50' : ''
+          onClick ? 'active:bg-[#F8FAF9]' : ''
         }`}
       >
         {/* Left colored accent strip */}
         <div
-          className="w-[5px] shrink-0"
+          className="w-[4px] shrink-0"
           style={{ backgroundColor: indicatorColor }}
           aria-hidden="true"
         />
@@ -82,7 +82,7 @@ export default function ListCard({
         {/* Info Column */}
         <div className="flex-1 min-w-0 py-3 pl-3 pr-1 flex flex-col justify-center gap-0.5">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[15px] font-bold text-[#0F172A] truncate">
+            <span className="text-[15px] font-bold tracking-[-0.015em] text-[#162B23] truncate">
               {title}
             </span>
             {pill && <div className="shrink-0">{pill}</div>}
@@ -97,7 +97,7 @@ export default function ListCard({
         {/* Value & Progress */}
         <div className="flex flex-col justify-center items-end px-1 shrink-0">
           {valueText && (
-            <div className="text-[15px] font-extrabold text-[#0F172A] tabular-nums truncate">
+            <div className="text-[15px] font-extrabold text-[#162B23] tabular-nums truncate">
               {valueText}
             </div>
           )}
@@ -115,10 +115,10 @@ export default function ListCard({
             onClick={toggleExpand}
             aria-label={isExpanded ? 'Tutup detail' : 'Tampilkan detail'}
             aria-expanded={isExpanded}
-            className="w-12 border-0 bg-transparent flex items-center justify-center p-0 text-slate-600 active:scale-95 transition-transform shrink-0"
+            className="w-12 border-0 bg-transparent flex items-center justify-center p-0 text-[#5B6B7A] active:scale-95 transition-transform shrink-0"
           >
             <span
-              className={`w-[30px] height-[30px] rounded-full bg-[#F1F5F4] flex items-center justify-center transition-transform duration-200 ${
+              className={`w-[30px] h-[30px] rounded-full bg-[#F4F7F5] flex items-center justify-center transition-transform duration-200 ${
                 isExpanded ? 'rotate-180' : ''
               }`}
             >
@@ -130,7 +130,7 @@ export default function ListCard({
 
       {/* Expanded Accordion Body */}
       {expandable && isExpanded && (
-        <div className="border-t border-[#E5EAE8] p-3 sm:p-3.5 bg-[#FAFCFB] flex flex-col gap-3">
+        <div className="border-t border-[#EEF2F0] p-3 sm:p-3.5 bg-[#FBFDFC] flex flex-col gap-3">
           {customExpandedContent ? (
             customExpandedContent
           ) : (

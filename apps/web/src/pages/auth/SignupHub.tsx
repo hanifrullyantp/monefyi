@@ -7,21 +7,24 @@ export function SignupHubPage() {
   const [tab, setTab] = useState<'owner' | 'join'>('owner');
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#F4F7F5] blueprint-grid flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
-        <Link to="/" className="text-slate-200 hover:text-white text-sm mb-8 inline-block transition-colors">← Beranda</Link>
-        <div className="bg-white rounded-3xl p-8 shadow-2xl">
-          <h1 className="text-2xl font-black text-slate-900 mb-2">Daftar Gratis</h1>
-          <p className="text-sm text-slate-600 mb-6">Pilih cara bergabung dengan Froyek</p>
+        <Link to="/" className="text-[#5B6B7A] hover:text-[#162B23] font-semibold text-sm mb-6 inline-block transition-colors">← Beranda</Link>
+        <div className="bg-white rounded-[20px] border border-[#E5EAE8] p-7 sm:p-8 soft-shadow">
+          <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#71847A] mb-1">FROYEK · AKUN BARU</div>
+          <h1 className="text-[24px] font-extrabold tracking-[-0.03em] text-[#162B23] mb-1">Daftar Gratis</h1>
+          <p className="text-sm text-[#5B6B7A] mb-6">Pilih cara bergabung dengan Froyek</p>
 
-          <div className="flex gap-2 mb-6">
+          <div className="flex gap-1 p-[3px] rounded-[10px] bg-[#E9EEEA] mb-6">
             {(['owner', 'join'] as const).map(t => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                  tab === t ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
+                className={`flex-1 min-h-[38px] py-2 rounded-[7px] text-xs sm:text-sm font-semibold border transition-all ${
+                  tab === t
+                    ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                    : 'border-transparent text-[#64756B] hover:text-[#162B23]'
                 }`}
               >
                 {t === 'owner' ? 'Buat Perusahaan' : 'Join Perusahaan'}
@@ -31,11 +34,11 @@ export function SignupHubPage() {
 
           {tab === 'owner' ? (
             <div className="space-y-4">
-              <p className="text-sm text-slate-600">Daftar sebagai Owner dan buat workspace perusahaan baru.</p>
+              <p className="text-sm text-[#5B6B7A]">Daftar sebagai Owner dan buat workspace perusahaan baru.</p>
               <button
                 type="button"
                 onClick={() => navigate('/signup/owner')}
-                className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl flex items-center justify-center gap-2"
+                className="w-full min-h-[46px] py-3 bg-[#157F5F] hover:bg-[#11694F] text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors"
               >
                 <Building2 className="w-4 h-4" /> Lanjut Daftar Owner <ArrowRight className="w-4 h-4" />
               </button>
@@ -45,38 +48,38 @@ export function SignupHubPage() {
               <button
                 type="button"
                 onClick={() => navigate('/join')}
-                className="w-full p-4 border border-slate-200 rounded-xl text-left hover:border-emerald-300 transition-colors"
+                className="w-full p-4 border border-[#E5EAE8] rounded-[14px] text-left hover:border-[#A7D7C6] hover:bg-[#FBFDFC] transition-colors"
               >
-                <div className="font-bold text-slate-800 flex items-center gap-2">
-                  <Link2 className="w-4 h-4 text-emerald-600" /> Saya punya link undangan
+                <div className="font-bold text-[#162B23] flex items-center gap-2">
+                  <Link2 className="w-4 h-4 text-[#157F5F]" /> Saya punya link undangan
                 </div>
-                <p className="text-xs text-slate-500 mt-1">Klik link dari email atau WhatsApp</p>
+                <p className="text-xs text-[#5B6B7A] mt-1">Klik link dari email atau WhatsApp</p>
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/join-by-code')}
-                className="w-full p-4 border border-slate-200 rounded-xl text-left hover:border-emerald-300 transition-colors"
+                className="w-full p-4 border border-[#E5EAE8] rounded-[14px] text-left hover:border-[#A7D7C6] hover:bg-[#FBFDFC] transition-colors"
               >
-                <div className="font-bold text-slate-800 flex items-center gap-2">
-                  <Hash className="w-4 h-4 text-emerald-600" /> Saya punya kode (6 digit)
+                <div className="font-bold text-[#162B23] flex items-center gap-2">
+                  <Hash className="w-4 h-4 text-[#157F5F]" /> Saya punya kode (6 digit)
                 </div>
-                <p className="text-xs text-slate-500 mt-1">Contoh: MNF-749</p>
+                <p className="text-xs text-[#5B6B7A] mt-1">Contoh: MNF-749</p>
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/find-company')}
-                className="w-full p-4 border border-slate-200 rounded-xl text-left hover:border-emerald-300 transition-colors"
+                className="w-full p-4 border border-[#E5EAE8] rounded-[14px] text-left hover:border-[#A7D7C6] hover:bg-[#FBFDFC] transition-colors"
               >
-                <div className="font-bold text-slate-800 flex items-center gap-2">
-                  <Search className="w-4 h-4 text-emerald-600" /> Cari perusahaan saya
+                <div className="font-bold text-[#162B23] flex items-center gap-2">
+                  <Search className="w-4 h-4 text-[#157F5F]" /> Cari perusahaan saya
                 </div>
-                <p className="text-xs text-slate-500 mt-1">Kirim permintaan bergabung untuk disetujui Owner</p>
+                <p className="text-xs text-[#5B6B7A] mt-1">Kirim permintaan bergabung untuk disetujui Owner</p>
               </button>
             </div>
           )}
 
-          <p className="text-center text-sm text-slate-600 mt-6">
-            Sudah punya akun? <Link to="/login" className="text-emerald-700 font-semibold hover:underline">Masuk</Link>
+          <p className="text-center text-sm text-[#5B6B7A] mt-6">
+            Sudah punya akun? <Link to="/login" className="text-[#157F5F] font-semibold hover:underline">Masuk</Link>
           </p>
         </div>
       </div>

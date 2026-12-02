@@ -408,7 +408,7 @@ export default function Layout({ children }: LayoutProps) {
               aria-label={navSidebarCollapsed ? 'Perluas menu navigasi' : 'Perkecil menu navigasi'}
             >
               <ChevronRight
-                className={`w-5 h-5 transition-transform duration-200 ${navSidebarCollapsed ? 'rotate-180' : ''
+                className={`w-5 h-5 transition-transform duration-200 ${navSidebarCollapsed ? '' : 'rotate-180'
                   }`}
               />
             </button>
@@ -418,11 +418,11 @@ export default function Layout({ children }: LayoutProps) {
             <button
               type="button"
               onClick={openCommandModal}
-              className={`mt-3 relative flex items-center justify-center shadow-sm hover:opacity-95 transition-all ${navSidebarCollapsed
+              className={`mt-3 relative flex items-center justify-center shadow-[0_1px_2px_rgba(6,78,59,0.25)] hover:opacity-95 transition-all overflow-hidden ${navSidebarCollapsed
                 ? 'w-11 h-11 mx-auto rounded-xl'
                 : 'w-full h-11 rounded-xl gap-2'
                 }`}
-              style={{ background: 'linear-gradient(135deg, #0A3A2E 0%, #047857 55%, #10B981 100%)' }}
+              style={{ background: 'linear-gradient(115deg, #064B36 0%, #075D43 56%, #1C7453 100%)' }}
               aria-label="Buka Agent"
               title="Agent"
             >
@@ -439,17 +439,17 @@ export default function Layout({ children }: LayoutProps) {
           )}
 
           {tenant && !navSidebarCollapsed && (
-            <div className="mt-3 px-3 py-2 bg-[#F4F7F5] border border-[#E5EAE8] rounded-xl">
+            <div className="mt-3 px-3 py-2 bg-[#F8FAF9] border border-[#E5EAE8] rounded-xl">
               <div className="flex items-center gap-2.5 min-w-0">
                 {tenant.logo ? (
                   <img src={tenant.logo} alt="" className="w-6 h-6 rounded-lg object-cover shrink-0" />
                 ) : (
-                  <div className="w-6 h-6 rounded-lg bg-[#059669] shrink-0 flex items-center justify-center text-[11px] font-bold text-white">
+                  <div className="w-6 h-6 rounded-lg bg-[#157F5F] shrink-0 flex items-center justify-center text-[11px] font-bold text-white">
                     {tenant.name.charAt(0)}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-[#0F172A] truncate">{tenant.name}</div>
+                  <div className="text-xs font-bold text-[#162B23] truncate">{tenant.name}</div>
                   <div className="text-[10px] text-[#5B6B7A] capitalize font-medium">{tenant.plan} plan</div>
                 </div>
               </div>
@@ -464,15 +464,15 @@ export default function Layout({ children }: LayoutProps) {
               key={item.id}
               onClick={() => handleNav(item.id)}
               title={navSidebarCollapsed ? item.label : undefined}
-              className={`w-full flex items-center rounded-xl text-sm transition-all relative ${navSidebarCollapsed
+              className={`w-full flex items-center rounded-xl text-[13px] transition-all relative ${navSidebarCollapsed
                 ? 'justify-center p-2.5 min-h-11'
                 : 'gap-3 px-3.5 py-2.5 min-h-11'
                 } ${isTabActive(item.id)
-                  ? 'bg-emerald-50 text-[#047857] font-bold border border-emerald-200 shadow-xs'
-                  : 'text-[#5B6B7A] font-medium hover:bg-[#F4F7F5] hover:text-[#0F172A]'
+                  ? 'bg-[#EAF7F1] text-[#0D6B50] font-bold border border-[#A7D7C6]'
+                  : 'text-[#5B6B7A] font-semibold hover:bg-[#F4F7F5] hover:text-[#162B23]'
                 }`}
             >
-              <item.icon className={`shrink-0 ${navSidebarCollapsed ? 'w-5 h-5' : 'w-4.5 h-4.5'} ${isTabActive(item.id) ? 'text-[#059669]' : 'text-[#5B6B7A]'
+              <item.icon className={`shrink-0 ${navSidebarCollapsed ? 'w-5 h-5' : 'w-4.5 h-4.5'} ${isTabActive(item.id) ? 'text-[#157F5F]' : 'text-[#5B6B7A]'
                 }`} />
               {!navSidebarCollapsed && (
                 <>
@@ -605,7 +605,7 @@ export default function Layout({ children }: LayoutProps) {
                 <ArrowLeft className="w-5 h-5" />
               </button>
               {estimatorCode && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold font-mono truncate max-w-[12rem]">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EAF7F1] border border-[#A7D7C6] text-[#0D6B50] text-xs font-bold font-mono truncate max-w-[12rem]">
                   {estimatorCode}
                 </span>
               )}
@@ -615,10 +615,10 @@ export default function Layout({ children }: LayoutProps) {
                 <button
                   type="button"
                   onClick={() => setPreviewSheetOpen(true)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-black active:scale-95 transition-all shadow-2xs"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EAF7F1] hover:bg-[#DCF3E9] text-[#0D6B50] border border-[#A7D7C6] text-[11px] font-bold active:scale-95 transition-all"
                   title="Pilihan Mode Admin"
                 >
-                  <Eye className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <Eye className="w-3.5 h-3.5 text-[#157F5F] shrink-0" />
                   <span className="capitalize">{uiViewMode === 'worker' ? 'Worker' : uiViewMode === 'owner' ? 'Owner' : 'Auto'}</span>
                 </button>
               )}
@@ -641,7 +641,7 @@ export default function Layout({ children }: LayoutProps) {
                 className="w-11 h-11 flex items-center justify-center active:scale-95 transition-transform"
                 aria-label="Menu akun"
               >
-                <span className="w-8 h-8 rounded-full bg-[#1D4ED8] text-white font-bold text-sm flex items-center justify-center capitalize">
+                <span className="w-8 h-8 rounded-full bg-[#E7ECE2] text-[#425B46] border-2 border-white ring-1 ring-[#DBE3D9] font-bold text-sm flex items-center justify-center capitalize">
                   {user?.name?.charAt(0) || 'U'}
                 </span>
               </button>
@@ -652,19 +652,19 @@ export default function Layout({ children }: LayoutProps) {
         {/* Desktop Top Bar (Shared across non-estimator pages; hidden for estimator-only users) */}
         {!estimatorOnly && (
           <header className="hidden lg:flex shell-header px-6 h-14 items-center justify-between shrink-0 z-20">
-          <div className="text-sm font-bold text-[#0F172A] capitalize flex items-center flex-wrap gap-1">
+          <div className="text-[15px] font-extrabold tracking-[-0.02em] text-[#162B23] capitalize flex items-center flex-wrap gap-1">
             {headerTitle}
           </div>
           <div className="flex items-center gap-1.5">
-            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${syncStatus === 'synced' ? 'bg-emerald-50 text-[#047857] border-emerald-200' :
-              syncStatus === 'syncing' ? 'bg-amber-50 text-amber-800 border-amber-200' :
-                syncStatus === 'error' ? 'bg-rose-50 text-rose-700 border-rose-200' :
-                  'bg-slate-100 text-slate-700 border-slate-200'
+            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border ${syncStatus === 'synced' ? 'bg-[#F8FAF9] text-[#4D5E54] border-[#E5EAE8]' :
+              syncStatus === 'syncing' ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]' :
+                syncStatus === 'error' ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' :
+                  'bg-[#F3F6F4] text-[#5B6B7A] border-[#E5EAE8]'
               }`}>
-              <div className={`w-2 h-2 rounded-full ${sync.color}`} />
+              <div className={`w-1.5 h-1.5 rounded-full ${sync.color}`} />
               <span className="hidden sm:inline">{sync.text}</span>
-              <span className="hidden lg:inline text-[#5B6B7A] font-normal">· {lastSyncText}</span>
-              {isOnline ? <Wifi className="w-3.5 h-3.5 text-[#047857]" /> : <WifiOff className="w-3.5 h-3.5 text-slate-500" />}
+              <span className="hidden lg:inline text-[#71847A] font-normal">· {lastSyncText}</span>
+              {isOnline ? <Wifi className="w-3.5 h-3.5 text-[#157F5F]" /> : <WifiOff className="w-3.5 h-3.5 text-[#8A99A6]" />}
             </div>
 
             {showRightPanel && (
@@ -729,7 +729,7 @@ export default function Layout({ children }: LayoutProps) {
             <button
               type="button"
               onClick={() => goSettingsTab('profil')}
-              className="w-8 h-8 ml-1 rounded-full bg-[#1D4ED8] flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-xs active:scale-95 transition-transform"
+              className="w-8 h-8 ml-1 rounded-full bg-[#E7ECE2] text-[#425B46] border-2 border-white ring-1 ring-[#DBE3D9] flex items-center justify-center text-xs font-bold shrink-0 active:scale-95 transition-transform"
               aria-label="Profil saya"
               title={user?.name || 'Profil'}
             >
@@ -796,7 +796,7 @@ export default function Layout({ children }: LayoutProps) {
                       onClick={openCommandModal}
                       className="relative -mt-6 flex flex-col items-center active:scale-95 transition-all duration-200"
                     >
-                      <div className="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-xl shadow-emerald-300/40 relative">
+                      <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#064B36] to-[#157F5F] flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(6,78,59,0.55)] relative">
                         <Sparkles className="w-6 h-6 text-white" />
                         {pendingSyncCount > 0 && (
                           <span className="absolute -top-1 -right-1 w-4 h-4 bg-amber-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
@@ -804,15 +804,15 @@ export default function Layout({ children }: LayoutProps) {
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-emerald-600 font-bold mt-1">Froyek</span>
+                      <span className="text-xs text-[#157F5F] font-bold mt-1">Froyek</span>
                     </button>
                   ) : (
                     <button
                       key={tab.id}
                       onClick={() => handleNav(tab.id)}
                       className={`flex flex-col items-center gap-0.5 px-3 py-1 transition-all duration-200 rounded-xl active:scale-95 ${isTabActive(tab.id)
-                        ? 'text-emerald-600 bg-emerald-50'
-                        : 'text-slate-600 hover:text-slate-800'
+                        ? 'text-[#157F5F] bg-[#EAF7F1]'
+                        : 'text-[#5B6B7A] hover:text-[#162B23]'
                         }`}
                     >
                       <tab.icon className="w-5 h-5" />
@@ -844,7 +844,7 @@ export default function Layout({ children }: LayoutProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-[#0F172A]/70 backdrop-blur-xs"
+              className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-[2px]"
               onClick={() => setPreviewSheetOpen(false)}
             />
             <motion.div
@@ -852,17 +852,17 @@ export default function Layout({ children }: LayoutProps) {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="relative bg-white rounded-t-2xl p-5 shadow-2xl z-10 space-y-3"
+              className="relative bg-white rounded-t-[22px] border border-[#E5EAE8] p-5 shadow-2xl z-10 space-y-3"
             >
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center justify-between pb-2 border-b border-[#EEF2F0]">
                 <div>
-                  <div className="font-bold text-base text-[#0F172A]">Mode Pratinjau</div>
+                  <div className="font-bold text-base text-[#162B23]">Mode Pratinjau</div>
                   <div className="text-xs text-[#5B6B7A]">Lihat aplikasi dari perspektif peran berbeda</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPreviewSheetOpen(false)}
-                  className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-[#F4F7F5] text-[#5B6B7A] hover:text-[#0F172A]"
                   aria-label="Tutup"
                 >
                   <X className="w-5 h-5" />
@@ -882,12 +882,12 @@ export default function Layout({ children }: LayoutProps) {
                       setPreviewSheetOpen(false);
                     }}
                     className={`min-h-[46px] w-full rounded-xl px-4 flex items-center justify-between text-sm transition-all ${uiViewMode === m.id
-                      ? 'bg-emerald-50 text-emerald-800 font-bold border border-emerald-300'
-                      : 'text-slate-700 hover:bg-slate-50 border border-slate-200'
+                      ? 'bg-[#EAF7F1] text-[#0D6B50] font-bold border border-[#A7D7C6]'
+                      : 'text-[#0F172A] hover:bg-[#F8FAF9] border border-[#E5EAE8]'
                       }`}
                   >
                     <span>{m.label}</span>
-                    {uiViewMode === m.id && <span className="text-emerald-600 font-extrabold text-xs">Aktif</span>}
+                    {uiViewMode === m.id && <span className="text-[#157F5F] font-extrabold text-xs">Aktif</span>}
                   </button>
                 ))}
               </div>

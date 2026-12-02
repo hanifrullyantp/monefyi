@@ -471,25 +471,29 @@ export default function Settings() {
       <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-black text-[#0F172A]">Pengaturan</h1>
-            <p className="text-xs sm:text-sm text-[#5B6B7A]">Kelola profil, organisasi, dan preferensi akun.</p>
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#71847A] tracking-[0.14em] uppercase mb-1">
+              <span className="h-[2px] w-4 rounded-full bg-[#68A485]" aria-hidden="true" />
+              FROYEK · PENGATURAN
+            </div>
+            <h1 className="text-[24px] sm:text-[28px] font-extrabold leading-[1.15] tracking-[-0.035em] text-[#162B23]">Pengaturan</h1>
+            <p className="text-xs sm:text-[13px] text-[#5B6B7A] mt-0.5">Kelola profil, organisasi, dan preferensi akun.</p>
             {showAdminLink && (
               <div className="flex items-center gap-3 mt-1.5">
-                <Link to="/admin" className="text-xs font-bold text-[#059669] hover:underline">
+                <Link to="/admin" className="text-xs font-bold text-[#157F5F] hover:underline">
                   Buka Super Admin →
                 </Link>
-                <Link to="/app/uji-agen" className="text-xs font-bold text-[#059669] hover:underline">
+                <Link to="/app/uji-agen" className="text-xs font-bold text-[#157F5F] hover:underline">
                   Uji agen →
                 </Link>
               </div>
             )}
           </div>
           <div className="flex items-center gap-2 self-start">
-            <button type="button" onClick={handleLogout} className="min-h-11 px-3.5 py-2 flex items-center gap-1.5 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-colors">
+            <button type="button" onClick={handleLogout} className="min-h-11 px-3.5 py-2 flex items-center gap-1.5 border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] rounded-xl text-xs sm:text-sm font-bold transition-colors">
               <LogOut className="w-4 h-4" />
               Keluar
             </button>
-            <button type="button" onClick={load} className="min-h-11 min-w-11 flex items-center justify-center border border-[#E5EAE8] bg-white rounded-xl hover:bg-slate-50 shadow-sm transition-colors" aria-label="Refresh">
+            <button type="button" onClick={load} className="min-h-11 min-w-11 flex items-center justify-center border border-[#E5EAE8] bg-white rounded-xl hover:border-[#C9D9CC] transition-colors" aria-label="Refresh">
               <RefreshCw className={`w-4 h-4 text-[#5B6B7A] ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
@@ -511,23 +515,23 @@ export default function Settings() {
             { label: 'Status', value: isOnline ? 'Online' : 'Offline', sub: syncStatus },
           ].map((kpi, i) => (
             <motion.div key={kpi.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-              className="bg-white rounded-2xl border border-[#E5EAE8] p-4 shadow-sm">
-              <div className="text-xs text-[#5B6B7A]">{kpi.label}</div>
-              <div className="font-black text-[#0F172A] truncate">{kpi.value}</div>
-              <div className="text-xs text-[#5B6B7A] truncate">{kpi.sub}</div>
+              className="bg-white rounded-[18px] border border-[#E5EAE8] p-4 soft-shadow">
+              <div className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#71847A]">{kpi.label}</div>
+              <div className="font-extrabold text-[#162B23] truncate mt-1">{kpi.value}</div>
+              <div className="text-xs text-[#5B6B7A] truncate mt-0.5">{kpi.sub}</div>
             </motion.div>
           ))}
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="inline-flex max-w-full gap-0.5 overflow-x-auto p-[3px] rounded-[10px] bg-[#E9EEEA] no-scrollbar">
           {tabs.filter(t => t.show).map(t => (
             <button
               key={t.id}
               type="button"
               onClick={() => selectTab(t.id)}
-              className={`min-h-11 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap border transition-all ${tab === t.id
-                  ? 'bg-[#059669] text-white border-[#059669] shadow-sm'
-                  : 'bg-white text-[#5B6B7A] border-[#E5EAE8] hover:bg-slate-50'
+              className={`min-h-[36px] flex items-center gap-1.5 px-3.5 rounded-[7px] text-xs font-semibold whitespace-nowrap border transition-all ${tab === t.id
+                  ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                  : 'border-transparent text-[#64756B] hover:text-[#162B23]'
                 }`}
             >
               <t.icon className="w-3.5 h-3.5" />
@@ -537,10 +541,10 @@ export default function Settings() {
         </div>
 
         {tab === 'profil' && (
-          <div className="bg-white rounded-[20px] border border-[#E5EAE8] p-5 sm:p-6 shadow-sm space-y-6">
+          <div className="bg-white rounded-[18px] border border-[#E5EAE8] p-5 sm:p-6 soft-shadow space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-5">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center text-white text-2xl font-black shrink-0">
+                <div className="w-20 h-20 rounded-full bg-[#E7ECE2] text-[#425B46] border-4 border-white ring-1 ring-[#DBE3D9] flex items-center justify-center text-2xl font-bold shrink-0">
                   {name?.charAt(0)?.toUpperCase() || '?'}
                 </div>
                 <div>

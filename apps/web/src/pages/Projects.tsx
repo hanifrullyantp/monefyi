@@ -961,7 +961,11 @@ export default function Projects({
       <div className="md:hidden space-y-3 max-w-[420px] mx-auto">
         {/* Title & subtitle */}
         <div>
-          <h1 className="text-[22px] font-extrabold text-[#0F172A] tracking-tight">
+          <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#71847A] tracking-[0.14em] uppercase mb-0.5">
+            <span className="h-[2px] w-3.5 rounded-full bg-[#68A485]" aria-hidden="true" />
+            FROYEK · PROYEK
+          </div>
+          <h1 className="text-[22px] font-extrabold text-[#162B23] tracking-[-0.03em]">
             Manajemen Proyek
           </h1>
           <p className="text-xs text-[#5B6B7A] mt-0.5">
@@ -970,20 +974,26 @@ export default function Projects({
         </div>
 
         {/* Hero Green Card */}
-        <div className="relative overflow-hidden rounded-[20px] p-4 text-white bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#059669] shadow-[0_14px_28px_-14px_rgba(4,120,87,0.7)]">
+        <div
+          className="relative overflow-hidden rounded-[18px] p-4 text-white soft-shadow"
+          style={{
+            background: 'linear-gradient(115deg, #064B36 0%, #075D43 56%, #1C7453 100%)',
+          }}
+        >
+          <div className="hero-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
           <div
             aria-hidden="true"
             className="absolute -right-9 -top-12 w-36 h-36 rounded-full bg-white/10 pointer-events-none"
           />
           <div className="relative flex items-start justify-between gap-2.5">
             <div>
-              <div className="text-[11px] font-bold text-[#D1FAE5] tracking-[0.06em] uppercase">
+              <div className="text-[10px] font-extrabold text-[#C5E3CE] tracking-[0.14em] uppercase">
                 TOTAL BUDGET
               </div>
-              <div className="text-[32px] font-extrabold tracking-tight leading-none mt-1 tabular-nums">
+              <div className="text-[30px] font-extrabold tracking-[-0.035em] leading-none mt-1 tabular-nums">
                 {formatCompact(stats.totalBudget)}
               </div>
-              <div className="text-xs text-[#D1FAE5] mt-1">
+              <div className="text-xs text-[#DBECDF] mt-1">
                 dari {projects.length} proyek
               </div>
             </div>
@@ -991,16 +1001,16 @@ export default function Projects({
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="shrink-0 h-11 px-3.5 rounded-xl bg-white text-[#047857] font-extrabold text-xs flex items-center gap-1.5 active:scale-95 transition-transform shadow-xs"
+                className="shrink-0 h-11 px-3.5 rounded-xl bg-white hover:bg-[#EAF7F1] text-[#064E3B] font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all shadow-xs"
               >
-                <Plus className="w-4 h-4 stroke-[2.8]" />
+                <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Buat Proyek Baru</span>
               </button>
             )}
           </div>
-          <div className="relative flex justify-between text-xs font-bold text-[#D1FAE5] mt-3.5">
+          <div className="relative flex justify-between text-xs font-bold text-[#C5E3CE] mt-3.5">
             <span>Progres rata-rata</span>
-            <span className="text-white">{Math.round(stats.avgProgress)}%</span>
+            <span className="text-white tabular-nums">{Math.round(stats.avgProgress)}%</span>
           </div>
           <div className="relative h-1.5 rounded-full bg-white/25 mt-1.5 overflow-hidden">
             <div
@@ -1020,15 +1030,15 @@ export default function Projects({
               setProjectsListFilter('all');
             }}
             aria-label={`Total proyek: ${stats.total}`}
-            className={`rounded-2xl p-2.5 sm:p-3 text-left border transition-all active:scale-95 ${filter === 'all'
-              ? 'bg-slate-50 border-[#0F172A]'
+            className={`rounded-[14px] p-2.5 sm:p-3 text-left border transition-all active:scale-95 soft-shadow ${filter === 'all'
+              ? 'bg-[#FBFDFC] border-[#A7D7C6] ring-2 ring-[#157F5F]/30'
               : 'bg-white border-[#E5EAE8]'
               }`}
           >
-            <div className="text-[10px] font-bold text-[#5B6B7A] tracking-[0.05em] uppercase">
+            <div className="text-[10px] font-extrabold text-[#71847A] tracking-[0.08em] uppercase">
               TOTAL
             </div>
-            <div className="text-xl font-extrabold text-[#0F172A] mt-1 tabular-nums">
+            <div className="text-xl font-extrabold text-[#162B23] mt-1 tabular-nums">
               {stats.total}
             </div>
             <div className="text-[11px] text-[#5B6B7A] mt-0.5">total</div>
@@ -1042,12 +1052,12 @@ export default function Projects({
               setProjectsListFilter('active');
             }}
             aria-label={`Proyek aktif: ${stats.active}`}
-            className={`rounded-2xl p-2.5 sm:p-3 text-left border transition-all active:scale-95 ${filter === 'active'
-              ? 'bg-emerald-50 border-[#059669]'
+            className={`rounded-[14px] p-2.5 sm:p-3 text-left border transition-all active:scale-95 soft-shadow ${filter === 'active'
+              ? 'bg-[#EAF7F1] border-[#A7D7C6] ring-2 ring-[#157F5F]/30'
               : 'bg-white border-[#E5EAE8]'
               }`}
           >
-            <div className="text-[10px] font-bold text-[#047857] tracking-[0.05em] uppercase">
+            <div className="text-[10px] font-extrabold text-[#157F5F] tracking-[0.08em] uppercase">
               AKTIF
             </div>
             <div className="text-xl font-extrabold text-[#047857] mt-1 tabular-nums">
@@ -1310,10 +1320,14 @@ export default function Projects({
           <>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl md:text-3xl font-black text-[#0F172A]">
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#71847A] tracking-[0.14em] uppercase mb-1">
+                  <span className="h-[2px] w-4 rounded-full bg-[#68A485]" aria-hidden="true" />
+                  FROYEK · MANAJEMEN PROYEK
+                </div>
+                <h1 className="text-[24px] sm:text-[28px] font-extrabold leading-[1.15] tracking-[-0.035em] text-[#162B23]">
                   Manajemen Proyek
                 </h1>
-                <p className="text-sm text-[#5B6B7A] mt-0.5">
+                <p className="text-[13px] text-[#5B6B7A] mt-1">
                   Monitoring, perencanaan, dan kontrol seluruh proyek.
                 </p>
               </div>
@@ -1321,7 +1335,7 @@ export default function Projects({
                 <button
                   type="button"
                   onClick={() => setShowCreate(true)}
-                  className="flex items-center gap-2 bg-[#059669] hover:bg-[#047857] text-white font-bold h-11 px-5 rounded-xl shadow-sm transition-colors"
+                  className="flex items-center gap-2 bg-[#157F5F] hover:bg-[#11694F] text-white font-semibold min-h-[44px] px-5 rounded-xl shadow-[0_1px_2px_rgba(6,78,59,0.2)] transition-colors"
                 >
                   <Plus className="w-5 h-5" /> Buat Proyek Baru
                 </button>
@@ -1335,14 +1349,14 @@ export default function Projects({
                     label: 'Total Proyek',
                     value: String(stats.total),
                     icon: FolderOpen,
-                    color: 'text-[#059669]',
+                    color: 'text-[#157F5F]',
                     progress: null as number | null,
                   },
                   {
                     label: 'Aktif',
                     value: String(stats.active),
                     icon: TrendingUp,
-                    color: 'text-[#059669]',
+                    color: 'text-[#157F5F]',
                     progress: null,
                   },
                   {
@@ -1356,30 +1370,30 @@ export default function Projects({
                     label: 'Total Budget',
                     value: formatRupiah(stats.totalBudget),
                     icon: Sparkles,
-                    color: 'text-[#059669]',
+                    color: 'text-[#157F5F]',
                     progress: null,
                   },
                   {
                     label: 'Progres Rata-rata',
                     value: `${Math.round(stats.avgProgress)}%`,
                     icon: GanttChart,
-                    color: 'text-[#059669]',
+                    color: 'text-[#157F5F]',
                     progress: stats.avgProgress,
                   },
                 ].map((s, i) => (
                   <div
                     key={i}
-                    className="bg-white rounded-2xl p-4 border border-[#E5EAE8] shadow-sm"
+                    className="bg-white rounded-[18px] p-4 border border-[#E5EAE8] soft-shadow hover:border-[#C9D9CC] transition-colors"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <s.icon className={`w-4 h-4 ${s.color}`} />
-                      <span className="text-xs text-[#5B6B7A] font-bold uppercase tracking-wider">{s.label}</span>
+                      <span className="text-[10px] text-[#71847A] font-extrabold uppercase tracking-[0.1em]">{s.label}</span>
                     </div>
-                    <div className="text-xl font-black text-[#0F172A] truncate mt-1">{s.value}</div>
+                    <div className="text-xl font-extrabold text-[#162B23] tabular-nums truncate mt-1">{s.value}</div>
                     {s.progress !== null && (
-                      <div className="mt-2.5 h-1.5 bg-[#F4F7F5] rounded-full overflow-hidden">
+                      <div className="mt-2.5 h-1.5 bg-[#EDF1ED] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#059669] rounded-full transition-all"
+                          className="h-full bg-[#157F5F] rounded-full transition-all"
                           style={{ width: `${Math.min(s.progress, 100)}%` }}
                         />
                       </div>
@@ -1392,24 +1406,24 @@ export default function Projects({
         )}
 
         {projectView !== 'timeline' && (
-          <div className="bg-white rounded-2xl p-4 border border-[#E5EAE8] shadow-sm space-y-3.5">
+          <div className="bg-white rounded-[18px] p-4 border border-[#E5EAE8] soft-shadow space-y-3.5">
             <div className="flex flex-col md:flex-row gap-3">
               <div className="flex-1 relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5B6B7A]" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8A99A6]" />
                 <input
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Cari nama, klien, atau kode..."
-                  className="w-full pl-10 pr-4 h-11 rounded-xl border border-[#E5EAE8] text-sm text-[#0F172A] focus:outline-none focus:border-[#059669]"
+                  className="w-full pl-10 pr-4 h-11 rounded-xl border border-[#E5EAE8] text-sm text-[#0F172A] focus:outline-none focus:border-[#A7D7C6] focus:ring-3 focus:ring-[#DCF3E9]"
                 />
               </div>
               <div className="flex gap-2 shrink-0">
                 <div className="relative">
-                  <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5B6B7A] pointer-events-none" />
+                  <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8A99A6] pointer-events-none" />
                   <select
                     value={sort}
                     onChange={e => setSort(e.target.value as ProjectSort)}
-                    className="pl-9 pr-4 h-11 rounded-xl border border-[#E5EAE8] text-sm text-[#0F172A] appearance-none bg-white min-w-[140px] focus:outline-none focus:border-[#059669]"
+                    className="pl-9 pr-4 h-11 rounded-xl border border-[#E5EAE8] text-sm text-[#0F172A] appearance-none bg-white min-w-[140px] focus:outline-none focus:border-[#A7D7C6]"
                   >
                     <option value="recent">Terbaru</option>
                     <option value="name">Nama A–Z</option>
@@ -1418,7 +1432,7 @@ export default function Projects({
                     <option value="end_date">Deadline</option>
                   </select>
                 </div>
-                <div className="flex bg-[#F4F7F5] border border-[#E5EAE8] p-1 rounded-xl flex-wrap">
+                <div className="flex bg-[#E9EEEA] p-[3px] rounded-[10px] gap-0.5 flex-wrap">
                   {[
                     { id: 'list' as const, icon: List, label: 'List' },
                     { id: 'kanban' as const, icon: Columns3, label: 'Kanban' },
@@ -1430,9 +1444,9 @@ export default function Projects({
                       type="button"
                       onClick={() => setView(v.id)}
                       title={v.label}
-                      className={`p-2 min-h-9 min-w-9 rounded-lg transition-colors flex items-center justify-center ${projectView === v.id
-                        ? 'bg-white text-[#059669] shadow-xs'
-                        : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                      className={`p-2 min-h-9 min-w-9 rounded-[7px] border transition-all flex items-center justify-center ${projectView === v.id
+                        ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                        : 'border-transparent text-[#64756B] hover:text-[#162B23]'
                         }`}
                       aria-label={v.label}
                     >
@@ -1444,9 +1458,9 @@ export default function Projects({
                       <button
                         type="button"
                         onClick={() => setListLayout('card')}
-                        className={`p-2 min-h-9 min-w-9 rounded-lg transition-colors flex items-center justify-center ${listLayout === 'card'
-                          ? 'bg-white text-[#059669] shadow-xs'
-                          : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                        className={`p-2 min-h-9 min-w-9 rounded-[7px] border transition-all flex items-center justify-center ${listLayout === 'card'
+                          ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                          : 'border-transparent text-[#64756B] hover:text-[#162B23]'
                           }`}
                         aria-label="Kartu"
                       >
@@ -1455,9 +1469,9 @@ export default function Projects({
                       <button
                         type="button"
                         onClick={() => setListLayout('compact')}
-                        className={`p-2 min-h-9 min-w-9 rounded-lg transition-colors flex items-center justify-center ${listLayout === 'compact'
-                          ? 'bg-white text-[#059669] shadow-xs'
-                          : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                        className={`p-2 min-h-9 min-w-9 rounded-[7px] border transition-all flex items-center justify-center ${listLayout === 'compact'
+                          ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                          : 'border-transparent text-[#64756B] hover:text-[#162B23]'
                           }`}
                         aria-label="Baris"
                       >
@@ -1468,7 +1482,7 @@ export default function Projects({
                 </div>
               </div>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
               {filters.map(f => (
                 <button
                   key={f.id}
@@ -1477,14 +1491,14 @@ export default function Projects({
                     setFilter(f.id);
                     setProjectsListFilter(f.id);
                   }}
-                  className={`flex items-center gap-2 h-10 px-4 rounded-full text-xs font-bold whitespace-nowrap transition-all active:scale-95 ${filter === f.id
-                    ? 'bg-[#0F172A] text-white shadow-xs'
-                    : 'bg-white border border-[#E5EAE8] text-[#5B6B7A] hover:bg-slate-50'
+                  className={`flex items-center gap-2 min-h-[36px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all active:scale-95 ${filter === f.id
+                    ? 'bg-[#EAF7F1] border-[#A7D7C6] text-[#0D6B50]'
+                    : 'bg-white border-[#E5EAE8] text-[#5B6B7A] hover:border-[#C9D9CC] hover:text-[#162B23]'
                     }`}
                 >
                   <span>{f.label}</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] ${filter === f.id ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#5B6B7A]'
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${filter === f.id ? 'bg-white text-[#157F5F]' : 'bg-[#F3F6F4] text-[#5B6B7A]'
                       }`}
                   >
                     {f.count}

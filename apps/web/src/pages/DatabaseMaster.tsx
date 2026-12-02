@@ -280,13 +280,17 @@ export default function DatabaseMaster() {
     <div className="min-h-screen bg-[#F4F7F5] pb-24 md:pb-12 text-[#0F172A]">
       <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
-              <Database className="w-6 h-6 text-[#059669]" />
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-[14px] bg-[#157F5F] text-white flex items-center justify-center shrink-0">
+              <Database className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-[#0F172A]">Database Master</h1>
-              <p className="text-xs sm:text-sm text-[#5B6B7A]">Master data material, tenaga, alat, vendor, klien & template</p>
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#71847A] tracking-[0.14em] uppercase mb-0.5">
+                <span className="h-[2px] w-4 rounded-full bg-[#68A485]" aria-hidden="true" />
+                FROYEK · DATA MASTER
+              </div>
+              <h1 className="text-[24px] sm:text-[28px] font-extrabold leading-[1.15] tracking-[-0.035em] text-[#162B23]">Database Master</h1>
+              <p className="text-xs sm:text-[13px] text-[#5B6B7A]">Master data material, tenaga, alat, vendor, klien &amp; template</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -295,44 +299,44 @@ export default function DatabaseMaster() {
                 type="button"
                 onClick={syncWithEstimatorPricelist}
                 disabled={syncingPricelist}
-                className="min-h-11 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#059669] text-xs font-bold hover:bg-emerald-100 disabled:opacity-50 transition-colors"
+                className="min-h-11 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EAF7F1] border border-[#A7D7C6] text-[#0D6B50] text-xs font-bold hover:bg-[#DCF3E9] disabled:opacity-50 transition-colors"
               >
                 {syncingPricelist ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                 {syncingPricelist ? 'Menyinkronkan...' : 'Sinkron Pricelist Estimator'}
               </button>
             )}
             <div className="relative flex-1 sm:w-56">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8A99A6]" />
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Cari data master..."
-                className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#E5EAE8] bg-white text-sm text-[#0F172A] placeholder:text-[#8A99A6] focus:border-[#059669] focus:outline-none"
+                className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#E5EAE8] bg-white text-sm text-[#0F172A] placeholder:text-[#8A99A6] focus:border-[#A7D7C6] focus:ring-3 focus:ring-[#DCF3E9] focus:outline-none"
               />
             </div>
           </div>
         </div>
 
-        {/* Segmented Pill Tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {/* Segmented Control Tabs (RAB Studio style) */}
+        <div className="inline-flex max-w-full gap-0.5 overflow-x-auto p-[3px] rounded-[10px] bg-[#E9EEEA] no-scrollbar">
           {TABS.map(t => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`min-h-11 flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap border transition-all ${tab === t.id
-                  ? 'bg-[#059669] text-white border-[#059669] shadow-sm'
-                  : 'bg-white text-[#5B6B7A] border-[#E5EAE8] hover:bg-slate-50'
+              className={`min-h-[36px] flex items-center gap-2 px-3.5 rounded-[7px] text-xs font-semibold whitespace-nowrap border transition-all ${tab === t.id
+                  ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                  : 'border-transparent text-[#64756B] hover:text-[#162B23]'
                 }`}
             >
-              <t.icon className="w-4 h-4" /> {t.label}
+              <t.icon className="w-3.5 h-3.5" /> {t.label}
             </button>
           ))}
         </div>
 
-        <div className="bg-white rounded-[20px] border border-[#E5EAE8] shadow-sm overflow-hidden">
+        <div className="bg-white rounded-[18px] border border-[#E5EAE8] soft-shadow overflow-hidden">
           {loading ? (
-            <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-[#059669]" /></div>
+            <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-[#157F5F]" /></div>
           ) : (
             <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 sm:p-6 space-y-5">
               {tab === 'bahan' && (
@@ -358,7 +362,7 @@ export default function DatabaseMaster() {
                     <input value={workerForm.level} onChange={e => setWorkerForm(f => ({ ...f, level: e.target.value }))} placeholder="Level (mis. Tukang, Mandor)" className="h-11 px-3.5 rounded-xl border border-[#E5EAE8] text-sm text-[#0F172A] focus:border-[#059669] focus:outline-none" />
                     <input type="number" value={workerForm.rate || ''} onChange={e => setWorkerForm(f => ({ ...f, rate: Number(e.target.value) }))} placeholder="Rate/hari (Rp)" className="h-11 px-3.5 rounded-xl border border-[#E5EAE8] text-sm text-[#0F172A] focus:border-[#059669] focus:outline-none" />
                   </div>
-                  <button type="button" onClick={addWorker} disabled={saving} className="min-h-11 flex items-center justify-center gap-2 px-5 py-2.5 bg-[#059669] hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-sm transition-colors">
+                  <button type="button" onClick={addWorker} disabled={saving} className="min-h-11 flex items-center justify-center gap-2 px-5 py-2.5 bg-[#157F5F] hover:bg-[#11694F] text-white rounded-xl text-sm font-semibold shadow-[0_1px_2px_rgba(6,78,59,0.2)] transition-colors">
                     <Plus className="w-4 h-4" /> Tambah Tenaga
                   </button>
                   <div className="grid sm:grid-cols-2 gap-3 pt-2">

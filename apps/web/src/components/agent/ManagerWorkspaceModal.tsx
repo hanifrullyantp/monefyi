@@ -130,9 +130,13 @@ function formatProjectDraftSummary(params: Record<string, unknown>): string {
 export default function ManagerWorkspaceModal({
   onClose,
   onSwitchToQuick,
+  initialPrompt,
+  onConsumedInitialPrompt,
 }: {
   onClose: () => void;
   onSwitchToQuick?: () => void;
+  initialPrompt?: string;
+  onConsumedInitialPrompt?: () => void;
 }) {
   const navigate = useNavigate();
   const {
@@ -158,6 +162,7 @@ export default function ManagerWorkspaceModal({
 
   const ctxRef = useRef<ContextPack | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLInputElement>(null);
   const config = useMemo(() => loadAIConfig(), [configVersion, showKeyConfig]);
 
   const liveProjects = useMemo(
@@ -196,6 +201,13 @@ export default function ManagerWorkspaceModal({
     if (!user?.id) return;
     void hydrateAIConfigFromAccount(user.id).then(() => setConfigVersion(v => v + 1));
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!initialPrompt) return;
+    setInput(initialPrompt);
+    onConsumedInitialPrompt?.();
+    requestAnimationFrame(() => chatInputRef.current?.focus());
+  }, [initialPrompt, onConsumedInitialPrompt]);
 
   // Hitung berapa aksi selesai per divisi untuk indikator kerja nyata
   const divisionDoneCounts = useMemo(() => {
@@ -911,15 +923,16 @@ export default function ManagerWorkspaceModal({
           }}
         >
           <input
+            ref={chatInputRef}
             value={input}
             onChange={e => setInput(e.target.value)}
             placeholder={`Ngobrol dengan GM atau perintahkan kerja (${focusedProject ? `Fokus: ${focusedProject.name}` : 'Semua Proyek'})…`}
-            className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#E5EAE8] text-sm focus:outline-none focus:ring-2 focus:ring-[#157F5F]"
           />
           <button
             type="submit"
             disabled={busy || !input.trim()}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl bg-[#157F5F] hover:bg-[#11694F] text-white font-semibold text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <Send className="w-4 h-4" /> Kirim
           </button>

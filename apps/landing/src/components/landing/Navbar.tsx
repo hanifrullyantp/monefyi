@@ -85,14 +85,14 @@ export function Navbar() {
   if (hideNavbarForEstimatorCustomer) {
     return (
       <>
-        <div className="lp-bleed sticky top-0 z-50 border-b border-emerald-100 bg-white/95 backdrop-blur-md">
+        <div className="lp-bleed sticky top-0 z-50 border-b border-[#E5EAE8] bg-white/95 backdrop-blur-md">
           <div className="lp-container flex h-[var(--header-h-mobile)] items-center justify-between gap-3 lg:h-[var(--header-h-desktop)]">
             <button type="button" onClick={() => scrollTo("#hero")} className="flex min-h-[44px] items-center gap-2" aria-label="Estimator — beranda">
               <BrandLogo variant="mark" size={32} />
-              <span className="text-[18px] font-bold tracking-tight text-[var(--ink)]">Estimator</span>
+              <span className="text-[18px] font-bold tracking-tight text-[#162B23]">Estimator</span>
             </button>
             <div className="flex items-center gap-2">
-              <a href={plannerAppPath("/app")} className="lp-btn-nav inline-flex items-center rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700">
+              <a href={plannerAppPath("/app")} className="lp-btn-nav inline-flex items-center rounded-xl bg-[#157F5F] px-4 py-2 font-bold text-white hover:bg-[#11694F]">
                 Masuk ke Aplikasi
               </a>
               {showBonusLink && (
@@ -114,7 +114,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="lp-bleed sticky top-0 z-50 bg-[var(--bg)]/95 backdrop-blur-md border-b border-transparent transition-colors">
+      <header className="lp-bleed sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#E5EAE8] transition-colors">
         <div
           className={cn(
             "lp-container flex items-center justify-between gap-4",

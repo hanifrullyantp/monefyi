@@ -98,7 +98,7 @@ export default function AccountMenu({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[#0F172A]/70 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-[2px]"
             onClick={onClose}
             aria-hidden="true"
           />
@@ -109,7 +109,7 @@ export default function AccountMenu({
             animate={{ x: 0 }}
             exit={{ x: -320 }}
             transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-            className="relative w-[318px] max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-10"
+            className="relative w-[318px] max-w-[85vw] bg-white border-r border-[#E5EAE8] h-full shadow-2xl flex flex-col z-10"
           >
             {/* Header */}
             <div className="p-4 sm:p-5 border-b border-[#E5EAE8] flex items-center gap-2.5">
@@ -121,12 +121,12 @@ export default function AccountMenu({
                 <PlannerLogo className="w-10 h-10 object-contain shrink-0" />
               )}
               <div className="flex-1 min-w-0">
-                <div className="text-base font-extrabold text-[#0F172A] truncate">
+                <div className="text-base font-extrabold tracking-[-0.02em] text-[#162B23] truncate">
                   {isEstimator ? 'Estimator' : 'froyek'}
                 </div>
                 <div
                   className={`text-[11px] font-bold ${
-                    isOnline ? 'text-[#047857]' : 'text-slate-500'
+                    isOnline ? 'text-[#157F5F]' : 'text-[#8A99A6]'
                   }`}
                 >
                   {isOnline ? '● Online · tersinkron' : '○ Offline'}
@@ -136,7 +136,7 @@ export default function AccountMenu({
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup menu"
-                className="w-11 h-11 border-0 bg-transparent flex items-center justify-center p-0 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
+                className="w-10 h-10 border-0 bg-[#F4F7F5] flex items-center justify-center p-0 text-[#5B6B7A] hover:text-[#0F172A] rounded-xl transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -146,7 +146,7 @@ export default function AccountMenu({
             <div className="flex-1 overflow-y-auto p-3 space-y-4">
               {/* Menu Utama */}
               <div>
-                <div className="text-[10px] font-extrabold text-[#8A99A6] tracking-[0.08em] px-2.5 py-1">
+                <div className="text-[10px] font-extrabold text-[#71847A] uppercase tracking-[0.12em] px-2.5 py-1">
                   MENU UTAMA
                 </div>
                 <div className="flex flex-col gap-1 mt-1">
@@ -161,13 +161,13 @@ export default function AccountMenu({
                           onSelectTab(item.id);
                           onClose();
                         }}
-                        className={`min-h-[46px] w-full rounded-xl flex items-center gap-3 px-3 text-sm transition-all ${
+                        className={`min-h-[46px] w-full rounded-xl flex items-center gap-3 px-3 text-sm transition-all border ${
                           isActive
-                            ? 'bg-gradient-to-r from-[#064E3B] to-[#047857] text-white font-bold shadow-sm'
-                            : 'text-[#334155] font-semibold hover:bg-[#F4F7F5]'
+                            ? 'bg-[#EAF7F1] text-[#0D6B50] border-[#A7D7C6] font-bold'
+                            : 'border-transparent text-[#334155] font-semibold hover:bg-[#F4F7F5]'
                         }`}
                       >
-                        <Icon className="w-5 h-5 shrink-0" />
+                        <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-[#157F5F]' : 'text-[#5B6B7A]'}`} />
                         <span className="truncate">{item.label}</span>
                       </button>
                     );
@@ -318,8 +318,8 @@ export default function AccountMenu({
             </div>
 
             {/* User profile card & Keluar */}
-            <div className="border-t border-[#E5EAE8] p-4 flex items-center gap-2.5 bg-white shrink-0">
-              <div className="w-10 h-10 rounded-full bg-[#1D4ED8] text-white font-bold text-base flex items-center justify-center shrink-0 capitalize">
+            <div className="border-t border-[#E5EAE8] p-4 flex items-center gap-2.5 bg-[#FBFDFC] shrink-0">
+              <div className="w-10 h-10 rounded-full bg-[#E7ECE2] text-[#425B46] border-2 border-white ring-1 ring-[#DBE3D9] font-bold text-base flex items-center justify-center shrink-0 capitalize">
                 {initial}
               </div>
               <div className="flex-1 min-w-0">

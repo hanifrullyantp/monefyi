@@ -13,12 +13,12 @@ export default function ToastHost() {
   }, [toast, clearToast]);
 
   const Icon = toast?.type === 'success' ? CheckCircle : toast?.type === 'error' ? AlertCircle : Info;
-  const colors =
+  const badgeTone =
     toast?.type === 'success'
-      ? 'bg-emerald-600'
+      ? 'bg-[#ECFDF5] text-[#157F5F]'
       : toast?.type === 'error'
-        ? 'bg-rose-600'
-        : 'bg-slate-800';
+        ? 'bg-[#FEF2F2] text-[#EF4444]'
+        : 'bg-[#EFF6FF] text-[#1D4ED8]';
 
   return (
     <AnimatePresence>
@@ -27,9 +27,11 @@ export default function ToastHost() {
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
-          className={`fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2 px-4 py-3 rounded-xl text-white text-sm font-medium shadow-xl ${colors} max-w-sm`}
+          className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3 px-4 py-3 rounded-[14px] border border-[#E5EAE8] bg-white text-[#0F172A] text-[13px] font-semibold shadow-[0_16px_48px_-12px_rgba(15,23,42,.28)] max-w-sm"
         >
-          <Icon className="w-4 h-4 shrink-0" />
+          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${badgeTone}`}>
+            <Icon className="w-3.5 h-3.5" />
+          </span>
           <span>{toast.message}</span>
         </motion.div>
       )}

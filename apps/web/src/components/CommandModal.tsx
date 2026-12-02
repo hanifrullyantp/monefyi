@@ -192,6 +192,7 @@ export default function CommandModal() {
   const visibleQuickCommands = useMemo(() => getCommandQuickList(isWorker), [isWorker]);
   const visibleIntentOptions = useMemo(() => getIntentOptionsForRole(isWorker), [isWorker]);
   const [input, setInput] = useState('');
+  const [managerInitialPrompt, setManagerInitialPrompt] = useState('');
   const [managerMode, setManagerMode] = useState<boolean>(() => {
     if (isWorker) return false;
     try {
@@ -257,13 +258,17 @@ export default function CommandModal() {
   );
 
   useEffect(() => {
-    if (commandPrefill) {
-      setInput(commandPrefill);
+    if (!commandPrefill) return;
+    if (!isWorker && managerMode) {
+      setManagerInitialPrompt(commandPrefill);
       setCommandPrefill('');
-      setStage('idle');
-      requestAnimationFrame(() => inputRef.current?.focus());
+      return;
     }
-  }, [commandPrefill, setCommandPrefill]);
+    setInput(commandPrefill);
+    setCommandPrefill('');
+    setStage('idle');
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [commandPrefill, setCommandPrefill, isWorker, managerMode]);
 
   useEffect(() => {
     if (user?.id && !isDemo) {
@@ -829,6 +834,8 @@ export default function CommandModal() {
       {!isWorker && (
         <div className={managerMode ? 'contents' : 'hidden'} aria-hidden={!managerMode}>
           <ManagerWorkspaceModal
+            initialPrompt={managerInitialPrompt}
+            onConsumedInitialPrompt={() => setManagerInitialPrompt('')}
             onClose={() => setCommandModalOpen(false)}
             onSwitchToQuick={() => {
               try {

@@ -33,7 +33,7 @@ export default function BottomNav({
         onClick={() => onSelectTab('home')}
         aria-label="Home"
         className={`w-16 h-full flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform ${
-          isHome ? 'text-[#047857] font-extrabold' : 'text-[#5B6B7A] font-semibold'
+          isHome ? 'text-[#157F5F] font-extrabold' : 'text-[#5B6B7A] font-semibold'
         }`}
       >
         <Home className="w-[22px] h-[22px]" />
@@ -46,7 +46,7 @@ export default function BottomNav({
         onClick={() => onSelectTab('projects')}
         aria-label="Proyek"
         className={`w-16 h-full flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform ${
-          isProjects ? 'text-[#047857] font-extrabold' : 'text-[#5B6B7A] font-semibold'
+          isProjects ? 'text-[#157F5F] font-extrabold' : 'text-[#5B6B7A] font-semibold'
         }`}
       >
         <FolderOpen className="w-[22px] h-[22px]" />
@@ -60,7 +60,7 @@ export default function BottomNav({
         aria-label="Tanya Froyek AI"
         className="relative -top-3 w-16 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
       >
-        <span className="relative w-[54px] h-[54px] rounded-full bg-gradient-to-br from-[#064E3B] to-[#059669] text-white flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(4,120,87,0.7)] border-[3px] border-white">
+        <span className="relative w-[54px] h-[54px] rounded-full bg-gradient-to-br from-[#064B36] to-[#157F5F] text-white flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(6,78,59,0.55)] border-[3px] border-white">
           <Sparkles className="w-6 h-6" />
           {pendingSyncCount > 0 && (
             <span className="absolute -top-1 -right-1 w-4 h-4 bg-amber-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
@@ -68,7 +68,7 @@ export default function BottomNav({
             </span>
           )}
         </span>
-        <span className="text-[11px] font-extrabold text-[#047857] leading-none">
+        <span className="text-[11px] font-extrabold text-[#157F5F] leading-none">
           Froyek
         </span>
       </button>
@@ -80,7 +80,7 @@ export default function BottomNav({
           onClick={() => onSelectTab('estimator')}
           aria-label="Estimator"
           className={`w-16 h-full flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform ${
-            isEstimator ? 'text-[#047857] font-extrabold' : 'text-[#5B6B7A] font-semibold'
+            isEstimator ? 'text-[#157F5F] font-extrabold' : 'text-[#5B6B7A] font-semibold'
           }`}
         >
           <Receipt className="w-[22px] h-[22px]" />
@@ -94,7 +94,7 @@ export default function BottomNav({
         onClick={() => onSelectTab('finance')}
         aria-label="Finance"
         className={`w-16 h-full flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform ${
-          isFinance ? 'text-[#047857] font-extrabold' : 'text-[#5B6B7A] font-semibold'
+          isFinance ? 'text-[#157F5F] font-extrabold' : 'text-[#5B6B7A] font-semibold'
         }`}
       >
         <Wallet className="w-[22px] h-[22px]" />

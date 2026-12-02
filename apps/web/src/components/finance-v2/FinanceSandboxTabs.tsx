@@ -7,10 +7,10 @@ export default function FinanceSandboxTabs() {
 
   return (
     <>
-      {/* Mobile Pills Tab Bar */}
+      {/* Mobile Segmented Tab Bar (RAB Studio style) */}
       <nav
         aria-label="Tab Keuangan"
-        className="md:hidden flex gap-1.5 overflow-x-auto py-1 scrollbar-none -mx-2 px-2"
+        className="md:hidden flex gap-1 overflow-x-auto p-[3px] rounded-[10px] bg-[#E9EEEA] no-scrollbar"
       >
         {SANDBOX_FINANCE_TABS.map(tab => {
           const to = tab.path ? `${base}/${tab.path}` : base;
@@ -22,10 +22,10 @@ export default function FinanceSandboxTabs() {
               key={tab.slug}
               to={to}
               end={!tab.path}
-              className={`shrink-0 h-10 px-3.5 rounded-full font-bold text-xs flex items-center justify-center transition-all active:scale-95 whitespace-nowrap ${
+              className={`shrink-0 min-h-[36px] px-3.5 rounded-[7px] font-semibold text-xs flex items-center justify-center transition-all whitespace-nowrap border ${
                 isActive
-                  ? 'bg-[#0F172A] text-white shadow-xs'
-                  : 'bg-white border border-[#E5EAE8] text-[#5B6B7A] hover:text-[#0F172A]'
+                  ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                  : 'border-transparent text-[#64756B] hover:text-[#162B23]'
               }`}
             >
               {tab.label}
@@ -34,10 +34,10 @@ export default function FinanceSandboxTabs() {
         })}
       </nav>
 
-      {/* Desktop Underline Tab Bar */}
+      {/* Desktop Segmented Tab Bar (Unified with RAB Studio) */}
       <nav
         aria-label="Tab Keuangan Desktop"
-        className="hidden md:flex gap-0.5 overflow-x-auto pb-0 border-b-2 border-slate-200"
+        className="hidden md:inline-flex flex-wrap gap-0.5 p-[3px] rounded-[10px] bg-[#E9EEEA]"
       >
         {SANDBOX_FINANCE_TABS.map(tab => {
           const to = tab.path ? `${base}/${tab.path}` : base;
@@ -50,10 +50,10 @@ export default function FinanceSandboxTabs() {
               to={to}
               end={!tab.path}
               className={() =>
-                `px-4 py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors ${
+                `min-h-[36px] px-3.5 rounded-[7px] text-[12px] font-semibold whitespace-nowrap border flex items-center transition-all ${
                   isActive
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                    ? 'bg-white text-[#155F43] border-[#DBE4DC] shadow-[0_1px_4px_rgba(29,64,52,0.07)]'
+                    : 'border-transparent text-[#64756B] hover:text-[#162B23]'
                 }`
               }
             >

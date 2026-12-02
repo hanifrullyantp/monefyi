@@ -19,15 +19,15 @@ export function FooterSection() {
   const { footer } = content;
 
   return (
-    <footer className="bg-slate-950 text-white pt-16 pb-8">
+    <footer className="bg-[#064B36] text-white pt-16 pb-8 border-t border-[#157F5F]/30">
       <Container>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-white/15">
           {/* About */}
           <div className="lg:col-span-2">
             <div className="flex items-center gap-2 font-extrabold text-lg mb-4">
               <EstimatorLogo variant="lockup-dark" size={28} />
             </div>
-            <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
+            <p className="text-sm text-[#DBECDF] max-w-sm leading-relaxed">
               <EditableText section="footer" field="tagline" value={footer.tagline} multiline />
             </p>
           </div>
@@ -40,7 +40,7 @@ export function FooterSection() {
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="text-sm text-slate-400 hover:text-white transition-colors"
+                    className="text-sm text-[#C5E3CE] hover:text-white transition-colors"
                   >
                     {link.label}
                   </a>
@@ -52,7 +52,7 @@ export function FooterSection() {
           {/* Contact */}
           <div>
             <h4 className="font-bold text-white mb-4">Kontak</h4>
-            <ul className="space-y-2 text-sm text-slate-400">
+            <ul className="space-y-2 text-sm text-[#C5E3CE]">
               <li><EditableText section="footer" field="email" value={footer.email} /></li>
               <li>WA: <EditableText section="footer" field="whatsapp" value={footer.whatsapp} /></li>
               <li>IG: <EditableText section="footer" field="instagram" value={footer.instagram} /></li>
@@ -67,7 +67,7 @@ export function FooterSection() {
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-slate-800 hover:bg-emerald-600 flex items-center justify-center transition-colors"
+                    className="w-10 h-10 rounded-xl bg-white/10 hover:bg-[#157F5F] flex items-center justify-center transition-colors"
                     aria-label={social.platform}
                   >
                     {Icon ? <Icon className="w-4 h-4" /> : <span className="text-xs">{social.platform[0]}</span>}
@@ -80,9 +80,9 @@ export function FooterSection() {
 
         {/* Bottom */}
         <div className="pt-8 text-center space-y-2">
-          <p className="text-xs text-slate-500">{footer.disclaimer}</p>
-          <p className="text-xs text-slate-600">{footer.copyright}</p>
-          <p className="text-xs text-slate-700">{footer.madeWith}</p>
+          <p className="text-xs text-[#C5E3CE]/80">{footer.disclaimer}</p>
+          <p className="text-xs text-[#C5E3CE]/60">{footer.copyright}</p>
+          <p className="text-xs text-[#C5E3CE]/50">{footer.madeWith}</p>
         </div>
       </Container>
     </footer>
