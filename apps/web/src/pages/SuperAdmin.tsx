@@ -226,7 +226,6 @@ export default function SuperAdmin() {
 
   const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
     { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
-    { id: 'helicopter', label: 'Helicopter & Kesiapan', icon: Compass },
     { id: 'users', label: 'Pengguna', icon: Users },
     { id: 'organizations', label: 'Organisasi', icon: Building2 },
     { id: 'pricing', label: 'Paket Harga', icon: CreditCard },
@@ -235,6 +234,7 @@ export default function SuperAdmin() {
     { id: 'archives', label: 'Arsip Proyek', icon: Archive },
     { id: 'company-types', label: 'Jenis Perusahaan', icon: Building2 },
     { id: 'platform', label: 'Platform', icon: Settings },
+    { id: 'helicopter', label: 'Developer', icon: Compass },
   ];
 
   const filteredTraces = traces.filter(t => {

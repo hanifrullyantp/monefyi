@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   CreditCard,
@@ -17,6 +18,7 @@ import {
   Sun,
   Moon,
   Activity,
+  Settings,
 } from "lucide-react";
 import { useUIStore } from "@/lib/store/uiStore";
 import { cn } from "@/lib/utils/cn";
@@ -306,6 +308,21 @@ export function AdminTopBar({
                 <Moon className="w-4 h-4 text-slate-700" />
               )}
             </button>
+
+            {/* Page Setup */}
+            <Link
+              href="/admin/settings"
+              className={cn(
+                "p-1.5 rounded-xl transition-colors cursor-pointer",
+                pathname.startsWith("/admin/settings")
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+              )}
+              title="Page Setup"
+              aria-label="Page Setup"
+            >
+              <Settings className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </header>
