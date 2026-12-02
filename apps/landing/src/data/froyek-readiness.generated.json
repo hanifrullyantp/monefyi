@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T13:06:00+07:00",
-  "updatedBy": "Orkestrator Denah/3D & Studio 3D (Update Developer Admin: 02=90/100 + 02-D6, 03=52/100 raw 71)",
+  "updatedAt": "2026-12-02T18:35:00+07:00",
+  "updatedBy": "Orkestrator Stabilisasi Produksi (Hardening Supabase RLS/RPC `0 ERROR`, Disk I/O Sync, & Perbaikan CI/Test `g10`)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -175,24 +175,24 @@
     }
   ],
   "overall": {
-    "score": 72,
-    "rawWeightedScore": 78,
+    "score": 75,
+    "rawWeightedScore": 80,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
-    "honestSummary": "Studio 3D Arsitek + AI kini sudah live di produksi 3d.intero.id (ef65a6c) dan terhubung ke main Froyek bersama Helicopter View dinamis. Namun aplikasi BELUM layak untuk penawaran RAB otomatis mengikat tanpa review estimator karena Engine RAB masih memakai 49 harga asumsi nasional & regionIndex contoh (skor audit awal 39/100, menunggu Fase B–G), dan beberapa migrasi DB/Edge Function produksi (CPM work_items, planner-ai-proxy, RLS Fase 6) masih menunggu eksekusi pada Supabase produksi.",
+    "honestSummary": "Studio 3D Arsitek + AI kini live di 3d.froyek.com & 3d.intero.id, dan hardening Supabase produksi (RLS 9 tabel public `0 ERROR`, pencabutan RPC sensitif dari anon, migrasi work_item CPM/Fase 6/rab_price_tables/Disk I/O, serta 73 Edge Functions termasuk planner-ai-proxy) telah diterapkan dan diverifikasi. Namun aplikasi BELUM layak untuk penawaran RAB otomatis mengikat tanpa review estimator karena Engine RAB masih terblokir 03-R1 & 03-R4, legacy JWT keys Supabase (07-R2) masih aktif sebagai masa transisi, serta rollout frontend 00:37 WIB menunggu reset kuota Vercel.",
     "readyToUseNow": [
-      "Studio 3D Arsitek, Kabinet Dapur & AI Co-pilot live di 3d.intero.id + terhubung dari Froyek",
+      "Studio 3D Arsitek, Kabinet Dapur & AI Co-pilot live di 3d.froyek.com + 3d.intero.id + terhubung 2-arah ke Froyek",
       "Penyusunan penawaran & invoice PDF multi-template memakai pricelist/input harga sendiri di Estimator (/app/estimator)",
-      "Kontrol proyek harian, Gantt timeline, pencatatan pemasukan/pengeluaran, dan pembukuan Finance V2"
+      "Kontrol proyek harian, Gantt timeline, pencatatan pemasukan/pengeluaran, dan pembukuan Finance V2 dengan RLS produksi aktif (0 ERROR)"
     ],
     "notReadyYet": [
-      "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif -25% s.d. +40%, menunggu harga IKK BPS & AHSP SE 47 Fase B–G)",
-      "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
+      "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif, menunggu harga BPS IKK/daerah 03-R1 & korpus kalibrasi >90m2 03-R4)",
+      "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)"
     ],
-    "totalDone": 25,
-    "totalRemaining": 15,
-    "criticalBlockers": 5
+    "totalDone": 28,
+    "totalRemaining": 12,
+    "criticalBlockers": 3
   },
   "modules": [
     {
@@ -730,15 +730,15 @@
         "stabilitas": 80,
         "akurasiData": 78,
         "kelengkapanFitur": 80,
-        "keamananDeploy": 48,
+        "keamananDeploy": 78,
         "pengujianOtomatis": 82
       },
-      "rawScore": 75,
-      "score": 74,
+      "rawScore": 80,
+      "score": 80,
       "targetScore": 90,
-      "status": "SIAP_TERBATAS",
-      "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Di codebase lokal, bug kritis sebelumnya (crash NotificationPanel, Worker terkunci tanpa logout, loop TabV2Rap & Step 3 Wizard, clamping laba Rp 0, health score terbalik) sudah diperbaiki dan teruji. Namun di level PRODUKSI masih ada 1 blocker deploy kritis: migrasi SQL lokal untuk kolom work_item CPM/assignee & audit log belum dijalankan di Supabase produksi.",
+      "status": "SIAP_PAKAI",
+      "capReason": null,
+      "honestSummary": "Perbaikan stabilitas Proyek, Gantt, CPM, Worker Logout, serta migrasi SQL produksi (work_item CPM/assignee & planner_audit_logs) sudah aktif dan terverifikasi di Supabase produksi bersama filter realtime Disk I/O (useGanttRealtime & useBootstrap) dan Build Android APK hijau di main. Sisa pekerjaan adalah deploy Edge Function planner-push-notify + froyek_fcm_tokens untuk push FCM native.",
       "doneItems": [
         {
           "id": "05-D1",
@@ -749,22 +749,20 @@
           "id": "05-D2",
           "title": "Engine CPM (criticalPath.ts), sub-tugas, hapus/duplikat work_item, konflik optimistik, & List-First Gantt 375px",
           "evidence": "FIX_FINAL_REPORT Fase 3 & 5: workItemService memiliki fallback aman, CPM & Worker 'Tugas Saya' berjalan"
+        },
+        {
+          "id": "05-D3",
+          "title": "Migrasi SQL work_item CPM/assignee & planner_audit_logs aktif di produksi + optimasi filter realtime Disk I/O",
+          "evidence": "list_migrations zzwqfmdyncxbolestkqp: 20261116120000 & 20261121120000 aktif; useBootstrap.ts & useGanttRealtime.ts di main (823/823 tes apps/web lulus)"
         }
       ],
       "remainingItems": [
         {
-          "id": "05-R1",
-          "severity": "KRITIS",
-          "title": "Migrasi SQL work_item CPM/assignee & planner_audit_logs belum dijalankan di Supabase produksi",
-          "impact": "Penugasan pekerja (`assigned_member_id`), prioritas, lampiran, dan audit log masih bergantung fallback lokal di produksi",
-          "nextAction": "Review & eksekusi migrasi SQL lokal (20261116120000 & 20261121120000) pada staging/produksi dengan persetujuan owner"
-        },
-        {
           "id": "05-R2",
           "severity": "TINGGI",
-          "title": "Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens & perbaiki error TS Build Android APK di main",
-          "impact": "Notifikasi push native Android APK belum aktif dan workflow Build APK terbaru (#46566799989) gagal TS dari commit unrelated",
-          "nextAction": "Deploy draft FCM & bersihkan error TypeScript implicit any di workflow APK main"
+          "title": "Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens untuk push notifikasi native Android APK",
+          "impact": "Workflow Build Android APK di main sudah hijau, namun kanal push FCM native APK belum aktif",
+          "nextAction": "Tambahkan migrasi froyek_fcm_tokens & deploy Edge Function planner-push-notify ke Supabase produksi"
         }
       ],
       "agentHistory": [
@@ -773,6 +771,12 @@
           "agent": "Audit Ekosistem Awal",
           "summary": "Kode perbaikan Fase 1–7 sudah lulus; skor ditahan di 74 (SIAP_TERBATAS) sampai migrasi SQL produksi & APK main bersih.",
           "scoreAfter": 74
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Stabilisasi Produksi",
+          "summary": "Verifikasi langsung Supabase produksi membuktikan 20261116120000 & 20261121120000 sudah aktif, Build Android APK di main hijau, dan filter realtime Disk I/O digabungkan ke main. Blocker KRITIS 05-R1 ditutup menjadi 05-D3; skor naik jujur ke 80/100.",
+          "scoreAfter": 80
         }
       ]
     },
@@ -909,18 +913,18 @@
       ],
       "weight": 0.1,
       "subScores": {
-        "stabilitas": 76,
-        "akurasiData": 72,
-        "kelengkapanFitur": 76,
-        "keamananDeploy": 40,
-        "pengujianOtomatis": 80
+        "stabilitas": 84,
+        "akurasiData": 78,
+        "kelengkapanFitur": 82,
+        "keamananDeploy": 78,
+        "pengujianOtomatis": 90
       },
-      "rawScore": 70,
-      "score": 52,
+      "rawScore": 82,
+      "score": 74,
       "targetScore": 92,
-      "status": "INDIKATIF_BETA",
-      "capReason": "Dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka.",
-      "honestSummary": "Publishable/secret key Supabase baru sudah disinkronkan dan seluruh portal web + Studio 3D sudah terdeploy. Namun skor tetap ditahan keras oleh 2 blocker keamanan produksi: migrasi SQL lockdown RLS Fase 6 & Edge Function planner-ai-proxy baru siap lokal dan belum dipush ke Supabase produksi, serta legacy anon/service_role JWT keys belum dinonaktifkan.",
+      "status": "SIAP_TERBATAS",
+      "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
+      "honestSummary": "Migrasi hardening RLS Fase 6, penguncian RLS 9 tabel public (get_advisors security 0 ERROR), pencabutan RPC SECURITY DEFINER sensitif dari anon, optimasi Disk I/O, rab_price_tables, sinkronisasi 20261202103915, 73 Edge Functions (planner-ai-proxy ACTIVE + AI_SECRET_KEY + VITE_AI_PROXY_ENABLED=true di Vercel), serta perbaikan tes g10 (823/823 apps/web & 21/21 apps/landing) telah tuntas. Skor efektif dibatasi 74/100 hingga legacy JWT anon/service_role keys dinonaktifkan (07-R2) dan frontend Vite terdeploy pukul 00:37 WIB.",
       "doneItems": [
         {
           "id": "07-D1",
@@ -931,29 +935,25 @@
           "id": "07-D2",
           "title": "Hardening storage AI key sisi klien + penulisan SQL Fase 6 & planner-ai-proxy lokal",
           "evidence": "FIX_FINAL_REPORT Fase 6: AI key dipindah dari localStorage ke sessionStorage/memori; SQL migrasi & Edge Function tersedia di repo"
+        },
+        {
+          "id": "07-D3",
+          "title": "Lockdown RLS 9 tabel public (0 ERROR), pencabutan RPC anon, Disk I/O, rab_price_tables, & aktivasi planner-ai-proxy produksi",
+          "evidence": "CI supabase-planner-deploy #46871481535 sukses: 20261202000000/103915/140000/153000 tercatat, get_advisors rls_disabled_in_public=0 ERROR, anon SECURITY DEFINER turun 52->47, 73 Edge Functions ACTIVE, AI_SECRET_KEY & VITE_AI_PROXY_ENABLED=true terpasang"
+        },
+        {
+          "id": "07-D4",
+          "title": "Perbaikan tes regresi g10ChannelsAndProactiveSim.test.ts, pemangkasan deploy Vercel 0-2/push, & isolasi PR feat/rab-design-system",
+          "evidence": "g10ChannelsAndProactiveSim 4/4 & apps/web 117/117 (823/823 tes) + apps/landing 21/21 tes & build lulus; 7 webhook Git Vercel diputus + workflow terfilter"
         }
       ],
       "remainingItems": [
         {
-          "id": "07-R1",
-          "severity": "KRITIS",
-          "title": "Deploy migrasi SQL 20261121130000_phase6_rls_and_secrets_hardening.sql & Edge Function planner-ai-proxy ke produksi",
-          "impact": "Proteksi trigger kolom istimewa profiles/orgs & enkripsi AI key server-side belum aktif di database produksi",
-          "nextAction": "Uji di staging Supabase lalu push migrasi Fase 6, deploy planner-ai-proxy, & set VITE_AI_PROXY_ENABLED=true"
-        },
-        {
           "id": "07-R2",
           "severity": "KRITIS",
-          "title": "Nonaktifkan legacy JWT anon & service_role keys setelah validasi seluruh klien",
+          "title": "Nonaktifkan legacy JWT anon & service_role keys setelah validasi seluruh klien (termasuk deploy frontend 00:37 WIB)",
           "impact": "Legacy JWT keys masih aktif di Supabase Dashboard sebagai masa transisi",
-          "nextAction": "Audit log penggunaan API lalu nonaktifkan legacy keys lewat Management API"
-        },
-        {
-          "id": "07-R3",
-          "severity": "TINGGI",
-          "title": "Perbaiki 1 tes gagal bawaan g10ChannelsAndProactiveSim.test.ts & merge sisa branch ke main",
-          "impact": "Terdapat tes regresi pra-eksisting di cabang fitur",
-          "nextAction": "Perbaiki tes g10, selesaikan PR review bertahap, & merge ke main"
+          "nextAction": "Tunggu rollout Vercel 00:37 WIB selesai, audit log penggunaan API, lalu nonaktifkan legacy keys lewat Management API"
         }
       ],
       "agentHistory": [
@@ -962,6 +962,12 @@
           "agent": "Security & Infra Auditor",
           "summary": "Key baru sudah sinkron; skor dibatasi 52 karena RLS hardening & planner-ai-proxy masih lokal dan legacy keys masih aktif.",
           "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Stabilisasi Produksi",
+          "summary": "Menjalankan supabase-planner-deploy #46871481535: mengunci RLS 9 tabel public (0 ERROR), mencabut RPC sensitif dari anon, menyinkronkan migrasi Disk I/O + rab_price_tables + 20261202103915, mengaktifkan 73 Edge Functions + VITE_AI_PROXY_ENABLED=true, & memperbaiki tes g10 (823/823 lulus). Skor naik ke 74/100 (raw 82, ditahan legacy JWT keys 07-R2).",
+          "scoreAfter": 74
         }
       ]
     }
