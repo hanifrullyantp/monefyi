@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - "apps/web/**"
-      - "data/readiness/**"
-      - "docs/readiness/**"
+      - "data/readiness/froyek-readiness.json"
       - "modul-rab-arena/src/**"
-      - "scripts/sync-readiness.mjs"
       - ".github/workflows/planner-spa-deploy.yml"
   workflow_dispatch:
+
+concurrency:
+  group: deploy-planner-spa
+  cancel-in-progress: true
 
 jobs:
   deploy:

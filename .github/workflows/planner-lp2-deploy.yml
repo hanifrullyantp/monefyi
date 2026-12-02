@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "apps/landing/**"
-      - "data/readiness/**"
-      - "docs/readiness/**"
-      - "scripts/sync-readiness.mjs"
+      - "data/readiness/froyek-readiness.json"
       - ".github/workflows/planner-lp2-deploy.yml"
   workflow_dispatch:
+
+concurrency:
+  group: deploy-planner-lp2
+  cancel-in-progress: true
 
 jobs:
   deploy:
