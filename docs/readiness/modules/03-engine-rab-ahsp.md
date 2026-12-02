@@ -3,18 +3,18 @@
 - **Route / Permukaan:** `/app/rab` · `modul-rab-arena`
 - **Lokasi Kode:** `modul-rab-arena/src/engine/`, `modul-rab-arena/src/geometry/`, `modul-rab-arena/src/data/`, `data/katalog/se-47-2026/`
 - **Bobot Ekosistem:** `20%`
-- **Skor Terkini:** **52 / 100** (raw `65`, dibatasi `2` blocker KRITIS akurasi) · Target: `88 / 100`
+- **Skor Terkini:** **52 / 100** (raw `71`, dibatasi `2` blocker KRITIS akurasi) · Target: `88 / 100`
 - **Status:** `INDIKATIF_BETA`
-- **Sumber Bukti:** `docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md` · `docs/audit/SE47-STRUKTUR-KOMERSIAL.md` · `docs/audit/RAB-AUDIT-2026-12-01.md` · `docs/prompts/ORCH-RAB-ENGINE-AKURASI.md`
+- **Sumber Bukti:** `docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md` · `docs/audit/SE47-STRUKTUR-KOMERSIAL.md` · `docs/audit/RAB-AUDIT-2026-12-01.md` · `docs/prompts/ORCH-RAB-ENGINE-AKURASI.md` · `docs/audit/gates/release-phase-5.log`
 
 ## Rincian Rubrik
 | Dimensi | Nilai |
 |---|---:|
-| Stabilitas | 84 |
+| Stabilitas | 88 |
 | Akurasi Data | 32 |
-| Kelengkapan Fitur | 60 |
-| Keamanan & Deploy | 75 |
-| Pengujian Otomatis | 86 |
+| Kelengkapan Fitur | 78 |
+| Keamanan & Deploy | 78 |
+| Pengujian Otomatis | 92 |
 
 ## Sudah Selesai & Terbukti
 - **`03-D1` Fase A Kejujuran Label Keyakinan & Blokir Verifikasi Massal Palsu (`F-01`, `F-02`):** `komponenSource.ts` memisahkan asumsi nasional vs harga daerah terverifikasi; `engine.test.ts` + `geometry.test.ts` + `auditFixes.test.tsx` (64/64) dan `upgrade.test.ts` (31/31) lulus.
@@ -30,6 +30,7 @@
 - **`03-R4` [KRITIS] Fase C Lanjutan & G: `0` Kasus `> 90 m²` & Kalibrasi Aktual Terbuka:** Alat ukur 15 kasus + cakupan P10–P90 dan mekanisme kalibrasi `perPaket`/`perPengguna`/`perKota` sudah aktif (backtest `2026-12-02-faseFG`: `uji` median `19,14%`, Skor `27,54`, **BELUM T1**), namun korpus masih `0` kasus `> 90 m²` dan kalibrasi empiris dari realisasi proyek nyata belum diisi data pemilik produk (`T1/T2/T3` belum terpenuhi).
 
 ## Riwayat Update Agent
+- **2026-12-02 — Update Nilai Jujur Developer Admin (`raw 65 -> 71`, efektif tetap `52/100`):** Memutakhirkan sub-skor non-akurasi berdasarkan bukti `03-D7` (`272/272` tes `modul-rab-arena`, `35/35` `apps/web`, E2E Playwright `check-studio-bridge-e2e`, `check-plan-inline`, `check-3d`, `check-phase1-browser`). `akurasiData` (`32`) dan skor efektif (`52/100`) tetap ditahan karena `03-R1` & `03-R4` (`KRITIS`) masih terbuka.
 - **2026-12-02 — Rilis `main` (`218fc85f`) & Deploy Produksi `3d.froyek.com` (`52/100` tetap):** Menutup `03-R5` menjadi `03-D7` setelah gerbang rilis `release-phase-5.log` (`272/272` unit/UI/engine, `35/35` apps/web, `check-studio-bridge-e2e`, `check-phase1-browser`, `check-plan-inline`, `check-3d`) lulus dan `https://3d.froyek.com` live (`HTTP/2 200`). Skor tetap `52/100` karena `2` blocker `KRITIS` akurasi (`03-R1`, `03-R4`) terbuka.
 - **2026-12-02 — Rekonsiliasi `origin/main` (`bbd2d9aa`) & Upgrade Denah/3D + `E-02` (`52/100` tetap):** Menutup `E-02` (`luas_carport`, `luas_teras`, `luas_bangunan_tertutup`, anti-hitung-ganda `tampak.carport`), menyatukan `Opening[]` Fase 1C + Fase E, serta merekonsiliasi cabang `feat/rab-denah-arsitek-3d` dengan Fase A–G. Skor tetap `52/100` karena `2` blocker `KRITIS` (`03-R1`, `03-R4`) terbuka.
 - **2026-12-02 — Fase F & G Struktur Komersial SE 47, Kalibrasi Per Paket/Daerah/Pengguna & Backtest Akhir (`52/100` tetap):** Menutup `E-01` & `E-02` (`DEFAULT_RAP_CONFIG = {0,0}`, `COMMERCIAL_PROFILES`, `markupBasis` + sitasi `SE47-STRUKTUR-KOMERSIAL.md`), menambah kalibrasi `perPaket`/`perPengguna` (`Actuals.tsx`), dan memverifikasi `modul-rab-arena` (`17/17` / `215/215`) + `apps/web` (`3/3` / `14/14` + `vite build`). Backtest `2026-12-02-faseFG`: split `uji` median turun `31,14% -> 19,14%`, `rab_ahsp` `10,6%`, P10–P90 `50%`, Skor Gabungan `27,54` (`BELUM T1`). Skor modul tetap `52/100` (dibatasi `2` blocker `KRITIS`: `03-R1`, `03-R4`).

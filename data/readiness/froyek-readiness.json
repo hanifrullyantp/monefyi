@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T12:26:00+07:00",
-  "updatedBy": "Orkestrator Denah/3D & Studio 3D (Rilis main 218fc85f + Deploy Prod https://3d.froyek.com)",
+  "updatedAt": "2026-12-02T13:06:00+07:00",
+  "updatedBy": "Orkestrator Denah/3D & Studio 3D (Update Developer Admin: 02=90/100 + 02-D6, 03=52/100 raw 71)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -175,8 +175,8 @@
     }
   ],
   "overall": {
-    "score": 71,
-    "rawWeightedScore": 76,
+    "score": 72,
+    "rawWeightedScore": 78,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -190,7 +190,7 @@
       "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif -25% s.d. +40%, menunggu harga IKK BPS & AHSP SE 47 Fase B–G)",
       "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
     ],
-    "totalDone": 24,
+    "totalDone": 25,
     "totalRemaining": 15,
     "criticalBlockers": 5
   },
@@ -333,18 +333,18 @@
       ],
       "weight": 0.15,
       "subScores": {
-        "stabilitas": 85,
-        "akurasiData": 86,
-        "kelengkapanFitur": 84,
-        "keamananDeploy": 86,
-        "pengujianOtomatis": 88
+        "stabilitas": 89,
+        "akurasiData": 89,
+        "kelengkapanFitur": 88,
+        "keamananDeploy": 91,
+        "pengujianOtomatis": 93
       },
-      "rawScore": 86,
-      "score": 86,
+      "rawScore": 90,
+      "score": 90,
       "targetScore": 92,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Studio 3D Arsitek + AI Co-pilot sudah terdeploy ke kedua target: 3d.intero.id (ef65a6c) dan mesin mandiri apps/studio-3d di 3d.froyek.com (main 218fc85f, Vercel estimator-ddailbhk6-interoproject.vercel.app, HTTP/2 200, Playwright smoke 0 pageErrors & 0 /api/3d/auth/*) dengan redirect 308 dihapus, isolasi kitchen_users, serta sinkronisasi 2 arah HouseSceneV1 (check-studio-bridge-e2e.mjs ok: true). Tersisa 1 peningkatan non-kritis: suite E2E Playwright pointer WebGL berkala.",
+      "honestSummary": "Studio 3D Arsitek + AI Co-pilot aktif di 3d.intero.id (ef65a6c) dan mesin mandiri apps/studio-3d di 3d.froyek.com (218fc85f, HTTP/2 200). Pada commit main 38a06adb, export glTF (.glb) diperbaiki hingga mengunduh biner valid 532.796 B (magic 'glTF'), suite Playwright WebGL check-3d-canvas-e2e.mjs lulus lokal (draw_wall, sectionCut 2.5m, Denah 2D SVG, .glb, bridge 2-arah levels 2->3), dan CI .github/workflows/studio-3d-e2e.yml ditambahkan. Skor dinaikkan jujur menjadi 90/100 (ditahan di bawah 92 hingga 38a06adb terdeploy --prod ke 3d.froyek.com pasca-reset kuota Vercel api-deployments-free-per-day).",
       "doneItems": [
         {
           "id": "02-D1",
@@ -354,7 +354,7 @@
         {
           "id": "02-D2",
           "title": "Toolset penuh arsitek mudah + pro, Denah 2D SVG, & ekspor glTF (.glb)/OBJ",
-          "evidence": "apps/studio-3d vitest 17 file / 79 tes lulus & vite build berhasil (3.089.446 B raw / 919.165 B gzip-9)"
+          "evidence": "apps/studio-3d vitest 17 file / 79 tes lulus & vite build berhasil (3.089.85 kB raw)"
         },
         {
           "id": "02-D3",
@@ -370,15 +370,20 @@
           "id": "02-D5",
           "title": "Migrasi apps/studio-3d, isolasi Froyek, hapus redirect 308, & deploy --prod https://3d.froyek.com",
           "evidence": "Merge main 218fc85f; apps/studio-3d 17/17 (79/79) + check-studio-bridge-e2e.mjs ok: true; Vercel estimator-ddailbhk6-interoproject.vercel.app aliased https://3d.froyek.com (curl HTTP/2 200, CSP frame-ancestors, Playwright ?bridge=1 title 'Froyek 3D Studio', pageErrors: [], authRequests: [])"
+        },
+        {
+          "id": "02-D6",
+          "title": "Perbaikan export glTF (.glb), suite E2E WebGL kanvas, & workflow CI berkala",
+          "evidence": "Commit 38a06adb di main: TopToolbar/file-actions/SceneController/persistence export .glb, test biner glTF 17/17 (79/79), apps/studio-3d/scripts/check-3d-canvas-e2e.mjs lulus lokal (draw_wall, sectionCut 2.5m, Denah 2D, 532.796 B magic glTF, bridge levels 2->3), & .github/workflows/studio-3d-e2e.yml"
         }
       ],
       "remainingItems": [
         {
           "id": "02-R2",
           "severity": "SEDANG",
-          "title": "Uji E2E Playwright pada interaksi pointer kanvas 3D (draw_wall, section cut, glTF export)",
-          "impact": "Verifikasi pointer & download .glb di Chromium otomatis belum masuk CI berkala",
-          "nextAction": "Tambahkan smoke E2E Playwright pada Viewport 3D terhadap https://3d.froyek.com"
+          "title": "Redeploy --prod 38a06adb (fix download .glb) ke https://3d.froyek.com & jalankan E2E kanvas live pasca-reset kuota Vercel",
+          "impact": "Perbaikan export .glb & suite check-3d-canvas-e2e.mjs sudah masuk main (38a06adb) & lulus lokal, namun deploy --prod ke 3d.froyek.com tertahan limit Vercel api-deployments-free-per-day (100/24 jam)",
+          "nextAction": "Setelah kuota Vercel reset, deploy --prod apps/studio-3d lalu jalankan STUDIO_3D_URL=https://3d.froyek.com node apps/studio-3d/scripts/check-3d-canvas-e2e.mjs"
         }
       ],
       "agentHistory": [
@@ -405,6 +410,12 @@
           "agent": "Orkestrator Denah/3D & Studio 3D (Rilis 3d.froyek.com)",
           "summary": "Merge main (218fc85f), deploy --prod apps/studio-3d (estimator-ddailbhk6-interoproject.vercel.app) ke https://3d.froyek.com, lulus curl HTTP/2 200 & Playwright smoke (0 pageErrors, 0 authRequests). 02-R3 ditutup menjadi 02-D5; skor tetap 86/100.",
           "scoreAfter": 86
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Fix .glb & E2E WebGL)",
+          "summary": "Memperbaiki download glTF .glb, meluluskan check-3d-canvas-e2e.mjs lokal (draw_wall, sectionCut 2.5m, 532.796 B magic glTF, bridge levels 2->3), & menambah CI studio-3d-e2e.yml (38a06adb). Redeploy --prod 3d.froyek.com tertahan kuota Vercel api-deployments-free-per-day; skor naik jujur ke 90/100 (target 92 menunggu verifikasi live 38a06adb).",
+          "scoreAfter": 90
         }
       ]
     },
@@ -462,13 +473,13 @@
       ],
       "weight": 0.2,
       "subScores": {
-        "stabilitas": 84,
+        "stabilitas": 88,
         "akurasiData": 32,
-        "kelengkapanFitur": 60,
-        "keamananDeploy": 75,
-        "pengujianOtomatis": 86
+        "kelengkapanFitur": 78,
+        "keamananDeploy": 78,
+        "pengujianOtomatis": 92
       },
-      "rawScore": 65,
+      "rawScore": 71,
       "score": 52,
       "targetScore": 88,
       "status": "INDIKATIF_BETA",
@@ -528,6 +539,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Update Developer Admin)",
+          "summary": "Memutakhirkan sub-skor non-akurasi berdasarkan bukti 03-D7 (rawScore 65 -> 71); akurasiData (32) dan skor efektif (52/100) tetap ditahan oleh blocker KRITIS 03-R1 & 03-R4.",
+          "scoreAfter": 52
+        },
         {
           "date": "2026-12-02",
           "agent": "Orkestrator Denah/3D & Studio 3D (Rilis main 218fc85f)",
