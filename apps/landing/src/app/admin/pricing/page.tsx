@@ -11,7 +11,7 @@ export default function PricingAdminPage() {
     content.pricing.cards.filter((c) => c.id !== "free"),
   );
   const [lynkUrls, setLynkUrls] = useState(content.pricing.lynkCheckoutUrls ?? {});
-  const [paymentProvider, setPaymentProvider] = useState<"lynk" | "mayar">(
+  const [paymentProvider, setPaymentProvider] = useState<"midtrans" | "mayar" | "lynk">(
     resolvePaymentProvider(content.pricing.plannerPaymentProvider),
   );
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -139,22 +139,23 @@ export default function PricingAdminPage() {
           <h2 className="text-lg font-bold text-slate-900">Gateway Pembayaran</h2>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-              paymentProvider === "mayar"
+              paymentProvider === "midtrans" || paymentProvider === "mayar"
                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                 : "bg-amber-50 text-amber-700 border border-amber-200"
             }`}
           >
-            <span className={`w-2 h-2 rounded-full ${paymentProvider === "mayar" ? "bg-emerald-500" : "bg-amber-500"}`} />
-            Aktif: {paymentProvider === "mayar" ? "Mayar (Default)" : "Lynk.id"}
+            <span className={`w-2 h-2 rounded-full ${paymentProvider === "midtrans" || paymentProvider === "mayar" ? "bg-emerald-500" : "bg-amber-500"}`} />
+            Aktif: {paymentProvider === "midtrans" ? "Midtrans Snap (Default Utama)" : paymentProvider === "mayar" ? "Mayar" : "Lynk.id"}
           </span>
         </div>
         <select
           value={paymentProvider}
-          onChange={(e) => setPaymentProvider(e.target.value as "lynk" | "mayar")}
+          onChange={(e) => setPaymentProvider(e.target.value as "midtrans" | "mayar" | "lynk")}
           className="w-full max-w-xs border border-slate-200 rounded-xl px-3 py-2 text-sm"
         >
-          <option value="mayar">Mayar (Default)</option>
-          <option value="lynk">Lynk.id</option>
+          <option value="midtrans">Midtrans Snap (Default Utama)</option>
+          <option value="mayar">Mayar (Fallback Pertama)</option>
+          <option value="lynk">Lynk.id (Cadangan)</option>
         </select>
       </div>
 

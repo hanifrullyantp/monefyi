@@ -2,6 +2,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import type { LynkProduct } from "./products";
 import { buildLynkCheckoutUrl, type LynkCheckoutParams } from "./lynk";
 import { resolvePaymentProvider } from "./paymentProvider";
+import { payWithMidtransSnap } from "./midtransSnapClient";
 import { trackLynkCheckoutIntent } from "@/lib/analytics/metaPixel";
 
 export async function redirectToPlannerCheckout(
@@ -27,24 +28,24 @@ export async function redirectToPlannerCheckout(
       window.location.search.includes("hanif=1")
     ));
 
-  if (isHanifOrAdmin) {
+  if (isHanifOrAdmin && product !== "planner_pro") {
     const plan = product === "estimator_pro" ? "pro" : "standard";
     window.location.href = `/checkout?plan=${plan}`;
     return;
   }
 
-  if (provider === "mayar") {
+  if (provider === "midtrans" || provider === "mayar") {
     const supabase = getSupabaseClient();
     if (!supabase) {
-      throw new Error("Supabase belum dikonfigurasi untuk checkout Mayar");
+      throw new Error(`Supabase belum dikonfigurasi untuk checkout ${provider}`);
     }
     if (!params.email?.includes("@")) {
-      throw new Error("Login dulu — email diperlukan untuk checkout Mayar");
+      throw new Error(`Login dulu — email diperlukan untuk checkout ${provider}`);
     }
 
     const { data, error } = await supabase.functions.invoke("planner-checkout", {
       body: {
-        provider: "mayar",
+        provider,
         product,
         orgId: params.orgId,
         userId: params.userId,
@@ -56,10 +57,37 @@ export async function redirectToPlannerCheckout(
       },
     });
 
-    if (error) throw new Error(error.message || "Checkout Mayar gagal");
-    const redirectUrl = String((data as { redirectUrl?: string })?.redirectUrl ?? "").trim();
+    if (error) throw new Error(error.message || `Checkout ${provider} gagal`);
+
+    const resp = (data ?? {}) as {
+      provider?: string;
+      snapToken?: string;
+      clientKey?: string;
+      isProduction?: boolean;
+      orderId?: string;
+      redirectUrl?: string;
+      error?: string;
+    };
+
+    if (resp.provider === "midtrans" && resp.snapToken && resp.clientKey) {
+      const snapRes = await payWithMidtransSnap(resp.snapToken, {
+        clientKey: resp.clientKey,
+        isProduction: Boolean(resp.isProduction),
+        onSuccess: () => {
+          if (params.returnUrl) {
+            const url = new URL(params.returnUrl, window.location.origin);
+            url.searchParams.set("payment", "success");
+            if (resp.orderId) url.searchParams.set("order_id", resp.orderId);
+            window.location.href = url.toString();
+          }
+        },
+      });
+      if (snapRes.launched) return;
+    }
+
+    const redirectUrl = String(resp.redirectUrl ?? "").trim();
     if (!redirectUrl) {
-      throw new Error(String((data as { error?: string })?.error ?? "URL checkout Mayar kosong"));
+      throw new Error(String(resp.error ?? `URL checkout ${provider} kosong`));
     }
     window.location.href = redirectUrl;
     return;

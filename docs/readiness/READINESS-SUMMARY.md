@@ -2,16 +2,16 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-03T05:01:00+07:00 (Orkestrator Stabilisasi Produksi (Rilis froyek-studio-3d + Lulus E2E Live 3d.froyek.com -> 02: 92/100))
+- **Pembaruan Terakhir:** 2026-12-03T05:20:00+07:00 (Orkestrator Stabilisasi Produksi (Integrasi Midtrans Snap Default & Sisa Optimasi Disk I/O))
 - **Skor Keseluruhan Jujur:** **75 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 80/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 7 modul · 11 relasi · 29 selesai · 11 belum selesai (**3 blocker KRITIS**)
+- **Statistik:** 7 modul · 11 relasi · 29 selesai · 12 belum selesai (**3 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
 | Kode | Bagian | Bobot | Skor Jujur | Status | Progres Item | Dokumen Detail |
 |---|---|---:|---:|---|---|---|
-| 01 | **Akuisisi & Onboarding** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 3 ✅ / 3 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/01-akuisisi-onboarding.md) |
+| 01 | **Akuisisi & Onboarding** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 3 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/01-akuisisi-onboarding.md) |
 | 02 | **Studio 3D & AI** | 15% | **92/100** (raw 92) | `SIAP_PAKAI` | 7 ✅ / 0 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
 | 03 | **Engine RAB & AHSP** | 20% | **52/100** (raw 71) | `INDIKATIF_BETA` | 7 ✅ / 2 ⚠️ (2 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
 | 04 | **Estimator & Sales** | 16% | **82/100** (raw 82) | `SIAP_PAKAI` | 3 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |

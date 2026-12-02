@@ -57,6 +57,9 @@ export interface RabAppState {
   [key: string]: unknown;
 }
 
+let lastSavedRabStateJson = "";
+let lastSavedRabStateAtMs = 0;
+
 export const rabAppState = {
   load: async (): Promise<RabAppState | null> => {
     try {
@@ -66,13 +69,26 @@ export const rabAppState = {
         .eq("app_key", "app-state")
         .maybeSingle();
       if (error || !data) return null;
-      return (data.state as RabAppState) ?? null;
+      const loaded = (data.state as RabAppState) ?? null;
+      if (loaded) {
+        try {
+          lastSavedRabStateJson = JSON.stringify(loaded);
+        } catch {
+          /* ignore */
+        }
+      }
+      return loaded;
     } catch {
       return null;
     }
   },
   save: async (state: RabAppState): Promise<void> => {
     try {
+      const serialized = JSON.stringify(state);
+      // Cegah tulis ulang blob ~2MB ke Supabase bila isi state identik (hemat Disk IO & temp_blks)
+      if (serialized === lastSavedRabStateJson && Date.now() - lastSavedRabStateAtMs < 300_000) {
+        return;
+      }
       const { error } = await supabase
         .from("rab_app_state")
         .upsert(
@@ -81,6 +97,9 @@ export const rabAppState = {
         );
       if (error) {
         console.warn("[RAB] rab_app_state belum siap:", error.message);
+      } else {
+        lastSavedRabStateJson = serialized;
+        lastSavedRabStateAtMs = Date.now();
       }
     } catch (e) {
       console.warn("[RAB] gagal simpan host state:", e);

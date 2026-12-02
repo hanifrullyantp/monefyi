@@ -136,10 +136,10 @@ export function useAdminNotificationEngine() {
     }
   };
 
-  // 2. Cek Leads & Closing Baru dari /api/crm/lead
+  // 2. Cek Leads & Closing Baru dari /api/crm/lead (mode ringan agar hemat Disk IO Supabase)
   const checkCrmLeads = async () => {
     try {
-      const res = await authedFetch("/api/crm/lead", { cache: "no-store" });
+      const res = await authedFetch("/api/crm/lead?light=1&limit=50", { cache: "no-store" });
       if (!res.ok) return;
       const json = await res.json();
       const leads: any[] = json?.leads || json?.data || [];
@@ -197,12 +197,21 @@ export function useAdminNotificationEngine() {
     }
   };
 
-  // Poll loop: jalankan setiap 25 detik
+  // Poll loop: jalankan setiap 90 detik saat tab terlihat (hemat Disk IO Supabase)
   useEffect(() => {
     let mounted = true;
+    let lastPollAt = 0;
 
-    const runPoll = async () => {
+    const runPoll = async (force = false) => {
       if (!mounted) return;
+      if (!force && typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
+      const now = Date.now();
+      if (!force && now - lastPollAt < 20_000) {
+        return;
+      }
+      lastPollAt = now;
       setIsPolling(true);
       await Promise.allSettled([checkHealthIntegrations(), checkCrmLeads()]);
       isFirstRunRef.current = false;
@@ -210,14 +219,14 @@ export function useAdminNotificationEngine() {
     };
 
     // Jalankan segera saat mount
-    runPoll();
+    void runPoll(true);
 
     // Recurring poll
-    const interval = setInterval(runPoll, 25000);
+    const interval = setInterval(() => void runPoll(false), 90_000);
 
-    // Jalankan juga saat tab window kembali fokus
+    // Jalankan juga saat tab window kembali fokus (dengan throttle 20s)
     const handleFocus = () => {
-      runPoll();
+      void runPoll(false);
     };
     window.addEventListener("focus", handleFocus);
 

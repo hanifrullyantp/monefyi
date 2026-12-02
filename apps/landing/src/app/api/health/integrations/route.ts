@@ -1,13 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkMayarHealth } from "@/lib/services/mayarHealthService";
+import {
+  checkMayarHealth,
+  getCachedMayarHealth,
+  isMayarHealthCacheFresh,
+} from "@/lib/services/mayarHealthService";
+import {
+  checkMidtransHealth,
+  getCachedMidtransHealth,
+  isMidtransHealthCacheFresh,
+} from "@/lib/services/midtransHealthService";
 import { extractBearerToken, runWithSupabaseFallback } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
+const INTEGRATIONS_CACHE_TTL_MS = 60_000;
+let cachedIntegrationsPayload: {
+  expiresAtMs: number;
+  body: Record<string, unknown>;
+} | null = null;
+
 export async function GET(req: NextRequest) {
+  const forceRefresh = req.nextUrl?.searchParams?.get("refresh") === "1";
+  if (!forceRefresh && cachedIntegrationsPayload && cachedIntegrationsPayload.expiresAtMs > Date.now()) {
+    return NextResponse.json(cachedIntegrationsPayload.body);
+  }
+
   const token = extractBearerToken(req);
 
   const result = {
+    midtrans: { connected: false, name: "Midtrans", message: "Memeriksa..." },
     mayar: { connected: false, name: "Mayar", message: "Memeriksa..." },
     meta: { connected: false, name: "Meta Ads", message: "Memeriksa..." },
     wa: { connected: false, name: "WhatsApp", message: "Memeriksa..." },
@@ -29,12 +50,35 @@ export async function GET(req: NextRequest) {
     console.warn("Could not load winning_engine_config:", e);
   }
 
-  // 1. Cek Mayar (delegasi tunggal ke checkMayarHealth)
+  // 0. Cek Midtrans (utama)
   try {
-    const mayarHealth = await checkMayarHealth({
-      accessToken: token,
-      triggerAlertOnFail: false,
-    });
+    const cachedMidtrans = getCachedMidtransHealth();
+    const midtransHealth =
+      !forceRefresh && isMidtransHealthCacheFresh(60_000) && cachedMidtrans.status !== "unconfigured"
+        ? cachedMidtrans
+        : await checkMidtransHealth({
+            accessToken: token,
+            triggerAlertOnFail: false,
+          });
+    result.midtrans = {
+      connected: midtransHealth.ok,
+      name: "Midtrans",
+      message: midtransHealth.message,
+    };
+  } catch (err: any) {
+    result.midtrans = { connected: false, name: "Midtrans", message: err?.message || "Koneksi Gagal" };
+  }
+
+  // 1. Cek Mayar (gunakan cache bila masih segar < 60s)
+  try {
+    const cachedMayar = getCachedMayarHealth();
+    const mayarHealth =
+      !forceRefresh && isMayarHealthCacheFresh(60_000) && cachedMayar.status !== "unconfigured"
+        ? cachedMayar
+        : await checkMayarHealth({
+            accessToken: token,
+            triggerAlertOnFail: false,
+          });
     result.mayar = {
       connected: mayarHealth.ok,
       name: "Mayar",
@@ -140,14 +184,20 @@ export async function GET(req: NextRequest) {
   }
 
   const allConnected =
-    result.mayar.connected &&
+    (result.midtrans.connected || result.mayar.connected) &&
     result.meta.connected &&
     result.wa.connected &&
     result.ai.connected;
 
-  return NextResponse.json({
+  const responseBody = {
     ok: true,
     allConnected,
     integrations: result,
-  });
+  };
+  cachedIntegrationsPayload = {
+    expiresAtMs: Date.now() + INTEGRATIONS_CACHE_TTL_MS,
+    body: responseBody,
+  };
+
+  return NextResponse.json(responseBody);
 }

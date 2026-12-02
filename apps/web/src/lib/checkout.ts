@@ -17,9 +17,9 @@ export interface CheckoutRedirectOptions {
   creditAmount?: number;
   returnUrl?: string;
   email?: string;
-  /** Override jumlah tagihan Lynk (upgrade selisih, dll.). */
+  /** Override jumlah tagihan (upgrade selisih, dll.). */
   checkoutAmount?: number;
-  /** Tandai upgrade dari paket sebelumnya — dikirim ke webhook Lynk. */
+  /** Tandai upgrade dari paket sebelumnya — dikirim ke webhook. */
   upgradeFrom?: 'estimator_standard';
 }
 
@@ -42,7 +42,7 @@ export function resolveLynkBaseUrl(product: 'estimator_standard' | 'estimator_pr
   return readEnv(ENV_KEYS[product]);
 }
 
-/** Map legacy product ids to Lynk product keys. */
+/** Map legacy product ids to canonical checkout product keys. */
 export function normalizeCheckoutProduct(product: CheckoutProduct): 'estimator_standard' | 'estimator_pro' | 'planner_pro' {
   if (product === 'estimator' || product === 'estimator_standard') return 'estimator_standard';
   if (product === 'pro' || product === 'planner_pro') return 'planner_pro';
@@ -114,14 +114,78 @@ async function resolveCheckoutOptions(
   return opts;
 }
 
-async function redirectViaMayarCheckout(
+type SpaSnapHandle = {
+  pay: (
+    snapToken: string,
+    callbacks?: {
+      onSuccess?: (result: Record<string, unknown>) => void;
+      onPending?: (result: Record<string, unknown>) => void;
+      onError?: (result: Record<string, unknown>) => void;
+      onClose?: () => void;
+    },
+  ) => void;
+};
+
+async function openSpaMidtransSnap(
+  snapToken: string,
+  clientKey: string,
+  isProduction: boolean,
+  returnUrl?: string,
+  orderId?: string,
+): Promise<boolean> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  const src = isProduction
+    ? 'https://app.midtrans.com/snap/snap.js'
+    : 'https://app.sandbox.midtrans.com/snap/snap.js';
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const w = window as unknown as { snap?: SpaSnapHandle };
+      if (w.snap) {
+        resolve();
+        return;
+      }
+      const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
+      if (existing) {
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error('Snap load failed')), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      if (clientKey) script.setAttribute('data-client-key', clientKey);
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Snap load failed'));
+      document.head.appendChild(script);
+    });
+
+    const snap = (window as unknown as { snap?: SpaSnapHandle }).snap;
+    if (!snap) return false;
+
+    snap.pay(snapToken, {
+      onSuccess: () => {
+        const target = new URL(returnUrl || window.location.href, window.location.origin);
+        target.searchParams.set('payment', 'success');
+        if (orderId) target.searchParams.set('order_id', orderId);
+        window.location.href = target.toString();
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function redirectViaGatewayEdgeCheckout(
+  provider: 'midtrans' | 'mayar',
   product: CheckoutProduct,
   options: CheckoutRedirectOptions,
 ): Promise<void> {
   const lynkProduct = normalizeCheckoutProduct(product);
   const { data, error } = await supabase.functions.invoke(config.fnPlannerCheckout, {
     body: {
-      provider: 'mayar',
+      provider,
       product: lynkProduct,
       orgId: options.orgId,
       userId: options.userId,
@@ -134,23 +198,49 @@ async function redirectViaMayarCheckout(
   });
 
   if (error) {
-    throw new Error(error.message || 'Checkout Mayar gagal');
+    throw new Error(error.message || `Checkout ${provider} gagal`);
   }
-  const redirectUrl = String((data as { redirectUrl?: string })?.redirectUrl ?? '').trim();
+
+  const resp = (data ?? {}) as {
+    provider?: string;
+    snapToken?: string;
+    clientKey?: string;
+    isProduction?: boolean;
+    orderId?: string;
+    redirectUrl?: string;
+    error?: string;
+  };
+
+  if (resp.provider === 'midtrans' && resp.snapToken) {
+    const clientKey = String(resp.clientKey || readEnv('VITE_MIDTRANS_CLIENT_KEY')).trim();
+    if (clientKey) {
+      const launched = await openSpaMidtransSnap(
+        resp.snapToken,
+        clientKey,
+        Boolean(resp.isProduction),
+        options.returnUrl,
+        resp.orderId,
+      );
+      if (launched) return;
+    }
+  }
+
+  const redirectUrl = String(resp.redirectUrl ?? '').trim();
   if (!redirectUrl) {
-    throw new Error(String((data as { error?: string })?.error ?? 'URL checkout Mayar kosong'));
+    throw new Error(String(resp.error ?? `URL checkout ${provider} kosong`));
   }
   window.location.href = redirectUrl;
 }
 
-/** Resolves launch promo price, then redirects to Lynk or Mayar. */
+/** Resolves launch promo price, then runs Midtrans Snap (default), Mayar, or Lynk checkout. */
 export async function redirectToCheckoutAsync(
   product: CheckoutProduct,
   options: CheckoutRedirectOptions,
 ): Promise<void> {
   const opts = await resolveCheckoutOptions(product, options);
-  if (resolvePaymentProvider() === 'mayar') {
-    await redirectViaMayarCheckout(product, opts);
+  const provider = resolvePaymentProvider();
+  if (provider === 'midtrans' || provider === 'mayar') {
+    await redirectViaGatewayEdgeCheckout(provider, product, opts);
     return;
   }
   window.location.href = buildCheckoutUrl(product, opts);
@@ -161,15 +251,28 @@ export function cleanPaymentQueryFromUrl(): void {
   const url = new URL(window.location.href);
   url.searchParams.delete('payment');
   url.searchParams.delete('order_id');
+  url.searchParams.delete('status_code');
+  url.searchParams.delete('transaction_status');
   const next = `${url.pathname}${url.search}${url.hash}`;
   window.history.replaceState({}, '', next);
 }
 
 export function readPaymentReturnStatus(): 'success' | 'failed' | 'cancelled' | null {
   if (typeof window === 'undefined') return null;
-  const payment = new URLSearchParams(window.location.search).get('payment');
+  const params = new URLSearchParams(window.location.search);
+  const payment = params.get('payment');
   if (payment === 'success' || payment === 'failed' || payment === 'cancelled') {
     return payment;
+  }
+  const txStatus = (params.get('transaction_status') || '').trim().toLowerCase();
+  if (txStatus === 'settlement' || txStatus === 'capture') {
+    return 'success';
+  }
+  if (txStatus === 'deny' || txStatus === 'expire' || txStatus === 'failure') {
+    return 'failed';
+  }
+  if (txStatus === 'cancel') {
+    return 'cancelled';
   }
   return null;
 }

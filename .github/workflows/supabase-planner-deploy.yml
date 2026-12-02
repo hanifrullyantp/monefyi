@@ -124,12 +124,13 @@ jobs:
             planner-verify-custom-domain \
             planner-lynk-webhook \
             planner-mayar-webhook \
+            planner-midtrans-webhook \
             planner-checkout \
             lynk-webhook \
             planner-admin-crm-telemetry
           do
             echo "Deploying $fn..."
-            if [ "$fn" = "planner-lynk-webhook" ] || [ "$fn" = "planner-mayar-webhook" ] || [ "$fn" = "planner-checkout" ] || [ "$fn" = "lynk-webhook" ] || [ "$fn" = "planner-admin-crm-telemetry" ] || [ "$fn" = "planner-ai-proxy" ] || [ "$fn" = "planner-agent-monitoring" ]; then
+            if [ "$fn" = "planner-lynk-webhook" ] || [ "$fn" = "planner-mayar-webhook" ] || [ "$fn" = "planner-midtrans-webhook" ] || [ "$fn" = "planner-checkout" ] || [ "$fn" = "lynk-webhook" ] || [ "$fn" = "planner-admin-crm-telemetry" ] || [ "$fn" = "planner-ai-proxy" ] || [ "$fn" = "planner-agent-monitoring" ]; then
               supabase functions deploy "$fn" --no-verify-jwt $YES_FLAG
             else
               supabase functions deploy "$fn" $YES_FLAG

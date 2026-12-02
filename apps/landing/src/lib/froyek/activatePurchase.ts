@@ -7,6 +7,7 @@ export interface FroyekActivationInput {
   planId: string;
   amount: number;
   paymentId: string;
+  paymentProvider?: "midtrans" | "mayar" | "lynk";
 }
 
 function slugify(value: string): string {
@@ -94,10 +95,11 @@ export async function activateFroyekPurchase(
   const orgId = await ensureOrg(admin, userId, input.name);
   const mapped = tierFor(input.planId);
 
+  const provider = input.paymentProvider || "midtrans";
   const { error: grantError } = await admin.rpc("grant_product_entitlement", {
     p_user_id: userId,
     p_product: "planner",
-    p_source: "mayar_froyek",
+    p_source: `${provider}_froyek`,
     p_metadata: { plan: input.planId, payment_id: input.paymentId },
   });
   if (grantError) throw new Error(grantError.message);
@@ -105,7 +107,7 @@ export async function activateFroyekPurchase(
   const { error: activateError } = await admin.rpc("activate_subscription", {
     p_org_id: orgId,
     p_tier: mapped.tier,
-    p_payment_provider: "mayar",
+    p_payment_provider: provider,
     p_external_payment_id: input.paymentId,
     p_amount: input.amount,
     p_expires_at: mapped.expires,

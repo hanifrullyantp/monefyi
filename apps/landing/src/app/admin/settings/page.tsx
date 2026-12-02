@@ -29,6 +29,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { MayarSettingsCard } from "@/components/admin/MayarSettingsCard";
+import { MidtransSettingsCard } from "@/components/admin/MidtransSettingsCard";
 import { useSettingsStore } from "@/lib/store/settingsStore";
 import { useMarketingStore, type MetaAccountCredential } from "@/lib/store/marketingStore";
 import { authedFetch } from "@/lib/auth/authedFetch";
@@ -456,7 +457,7 @@ function SettingsContent() {
           { id: "ai" as const, label: "AI & Dual-LLM", icon: Cpu, badge: "Super Admin" },
           { id: "meta" as const, label: "Meta Ads & CAPI", icon: Key, badge: "API" },
           { id: "whatsapp" as const, label: "WhatsApp Bot", icon: MessageSquare },
-          { id: "payment" as const, label: "Pembayaran Mayar", icon: CreditCard, badge: "Payment" },
+          { id: "payment" as const, label: "Pembayaran (Midtrans & Mayar)", icon: CreditCard, badge: "Payment" },
           { id: "general" as const, label: "General & SEO", icon: Globe },
         ].map((t) => {
           const isActive = activeTab === t.id;
@@ -1369,8 +1370,13 @@ function SettingsContent() {
         </div>
       )}
 
-      {/* TAB 4: PEMBAYARAN MAYAR & MONITORING KONEKSI */}
-      {activeTab === "payment" && <MayarSettingsCard />}
+      {/* TAB 4: PEMBAYARAN MIDTRANS (UTAMA) & MAYAR (FALLBACK) */}
+      {activeTab === "payment" && (
+        <div className="space-y-6">
+          <MidtransSettingsCard />
+          <MayarSettingsCard />
+        </div>
+      )}
 
       {/* TAB 5: GENERAL & SEO */}
       {activeTab === "general" && (

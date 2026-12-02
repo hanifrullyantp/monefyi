@@ -74,7 +74,7 @@ export function FroyekOrders() {
   return (
     <div className="space-y-4 p-4 sm:p-6 max-w-5xl mx-auto">
       <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Pesanan checkout</h1>
-      <p className="text-sm text-slate-600 dark:text-slate-300">Daftar dari CRM checkout Mayar, dipakai Estimator dan Froyek.</p>
+      <p className="text-sm text-slate-600 dark:text-slate-300">Daftar pesanan dari checkout Midtrans &amp; Mayar, dipakai Estimator dan Froyek.</p>
       <button
         type="button"
         className="rounded-lg bg-emerald-700 hover:bg-emerald-600 px-3 py-2 text-sm font-semibold text-white cursor-pointer"

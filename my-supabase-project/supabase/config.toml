@@ -427,6 +427,12 @@ verify_jwt = false
 import_map = "./functions/planner-mayar-webhook/deno.json"
 entrypoint = "./functions/planner-mayar-webhook/index.ts"
 
+[functions.planner-midtrans-webhook]
+enabled = true
+verify_jwt = false
+import_map = "./functions/planner-midtrans-webhook/deno.json"
+entrypoint = "./functions/planner-midtrans-webhook/index.ts"
+
 [functions.planner-checkout]
 enabled = true
 verify_jwt = false

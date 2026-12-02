@@ -1,6 +1,6 @@
-export type PlannerPaymentProvider = 'lynk' | 'mayar';
+export type PlannerPaymentProvider = 'midtrans' | 'mayar' | 'lynk';
 
-const PROVIDERS: PlannerPaymentProvider[] = ['lynk', 'mayar'];
+const PROVIDERS: PlannerPaymentProvider[] = ['midtrans', 'mayar', 'lynk'];
 
 function readEnv(key: string): string {
   const env = import.meta.env as Record<string, string | undefined>;
@@ -11,7 +11,7 @@ function readEnv(key: string): string {
   );
 }
 
-/** Checkout gateway: Lynk (default) or Mayar. Override with VITE_PLANNER_PAYMENT_PROVIDER. */
+/** Checkout gateway: Midtrans (default), Mayar, or Lynk. Override with VITE_PLANNER_PAYMENT_PROVIDER. */
 export function resolvePaymentProvider(
   override?: string | null,
 ): PlannerPaymentProvider {
@@ -19,7 +19,7 @@ export function resolvePaymentProvider(
   if (PROVIDERS.includes(raw as PlannerPaymentProvider)) {
     return raw as PlannerPaymentProvider;
   }
-  return 'lynk';
+  return 'midtrans';
 }
 
 export const MAYAR_CHECKOUT_PRODUCT_ENV: Record<

@@ -23,6 +23,7 @@ import {
 import { ensureOwnerOrg } from "@/lib/services/orgService";
 import { useContentStore } from "@/lib/store/contentStore";
 import { trackLynkCheckoutIntent, trackMetaAddToCart } from "@/lib/analytics/metaPixel";
+import { redirectToPlannerCheckout } from "@/lib/checkout/plannerCheckout";
 
 export type LandingCtaVariant = "primary" | "outline" | "dark";
 
@@ -80,9 +81,12 @@ export function useLandingCta() {
 
     const configuredProvider = content.pricing?.plannerPaymentProvider;
     const provider = resolvePaymentProvider(configuredProvider);
-    const useMayar = provider === "mayar" || (isHanifOrAdmin && configuredProvider !== "lynk");
+    const useConversationalCheckout =
+      provider === "midtrans" ||
+      provider === "mayar" ||
+      (isHanifOrAdmin && configuredProvider !== "lynk");
 
-    if (useMayar) {
+    if (useConversationalCheckout) {
       const planQuery = planId.includes("pro") ? "pro" : "standard";
       trackMetaAddToCart({
         content_name: planQuery === "pro" ? "Estimator PRO" : "Estimator Standard",
@@ -125,6 +129,22 @@ export function useLandingCta() {
 
   const startPlannerProCheckout = async () => {
     const product = "planner_pro" as const;
+    const configuredProvider = content.pricing?.plannerPaymentProvider;
+    const provider = resolvePaymentProvider(configuredProvider);
+    if (provider !== "lynk") {
+      try {
+        const params = await checkoutParams(plannerPaymentReturnPath("app"));
+        await redirectToPlannerCheckout(product, params, {
+          lynkUrlOverrides: lynkOverrides,
+          paymentProvider: provider,
+        });
+        return;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "Checkout gagal.";
+        window.alert(msg);
+        return;
+      }
+    }
     const base = resolveLynkBaseUrl(product, lynkOverrides);
     if (!base) {
       window.alert("Link Lynk Planner Pro belum dikonfigurasi.");

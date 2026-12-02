@@ -79,14 +79,45 @@ export function PricingSection() {
           </p>
         </motion.div>
 
-        {/* Admin Switcher: Lynk vs Mayar */}
+        {/* Admin Switcher: Midtrans vs Mayar vs Lynk */}
         {isAdmin && (
-          <div className="mb-8 p-3 sm:p-4 rounded-2xl bg-white/5 border border-white/10 max-w-md mx-auto text-center space-y-2.5 shadow-lg">
+          <div className="mb-8 p-3 sm:p-4 rounded-2xl bg-white/5 border border-white/10 max-w-lg mx-auto text-center space-y-2.5 shadow-lg">
             <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-400 uppercase tracking-wider">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>Admin: Pilih Payment Provider Halaman Ini</span>
             </div>
-            <div className="inline-flex p-1 bg-black/40 rounded-xl border border-white/10">
+            <div className="inline-flex flex-wrap justify-center p-1 bg-black/40 rounded-xl border border-white/10 gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  updateField("pricing", "plannerPaymentProvider", "midtrans");
+                  void publishContent();
+                }}
+                className={cn(
+                  "px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5",
+                  activeProvider === "midtrans"
+                    ? "bg-[#065f46] text-white shadow-sm ring-1 ring-emerald-400/50"
+                    : "text-white/60 hover:text-white"
+                )}
+              >
+                <span>Midtrans Snap (Default)</span>
+                {activeProvider === "midtrans" && <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-ping" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  updateField("pricing", "plannerPaymentProvider", "mayar");
+                  void publishContent();
+                }}
+                className={cn(
+                  "px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                  activeProvider === "mayar"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-white/60 hover:text-white"
+                )}
+              >
+                Mayar
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -100,27 +131,19 @@ export function PricingSection() {
                     : "text-white/60 hover:text-white"
                 )}
               >
-                Lynk.id (Lama)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  updateField("pricing", "plannerPaymentProvider", "mayar");
-                  void publishContent();
-                }}
-                className={cn(
-                  "px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5",
-                  activeProvider === "mayar"
-                    ? "bg-[#065f46] text-white shadow-sm ring-1 ring-emerald-400/50"
-                    : "text-white/60 hover:text-white"
-                )}
-              >
-                <span>Mayar (Checkout Baru)</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-ping" />
+                Lynk.id
               </button>
             </div>
             <p className="text-[11px] text-white/50">
-              Aktif: <strong className="text-white">{activeProvider === "mayar" ? "Mayar (/checkout interaktif)" : "Lynk.id"}</strong>. Pengunjung yang mengklik tombol harga akan dialihkan ke provider ini.
+              Aktif:{" "}
+              <strong className="text-white">
+                {activeProvider === "midtrans"
+                  ? "Midtrans Snap (/checkout seamless)"
+                  : activeProvider === "mayar"
+                    ? "Mayar (/checkout interaktif)"
+                    : "Lynk.id"}
+              </strong>
+              . Pengunjung yang mengklik tombol harga akan dialihkan ke provider ini.
             </p>
           </div>
         )}
@@ -175,10 +198,10 @@ function PricingPlanCard({
       viewport={{ once: true }}
       transition={{ delay: index * 0.08 }}
       className={cn(
-        "rounded-2xl p-6 md:p-8 flex flex-col relative",
+        "rounded-[18px] p-6 md:p-8 flex flex-col relative",
         highlighted
-          ? "bg-white text-[var(--ink)] border-2 border-[var(--brand-600)] shadow-2xl md:-translate-y-2"
-          : "bg-white/5 border border-white/10 text-white",
+          ? "bg-white text-[var(--ink)] border-2 border-[#A7D7C6] shadow-2xl md:-translate-y-2"
+          : "bg-white/8 border border-white/15 text-white",
       )}
     >
       {isAdmin && isEditMode && (

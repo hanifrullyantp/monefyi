@@ -478,7 +478,7 @@ Jika iya, saya jadwalkan survei pekan ini."`,
     subtitle:
       "Pilih paket Estimator yang sesuai dengan kebutuhan bisnismu. Berhenti menebak-nebak harga di depan klien.",
     footnote: "Bayar sekali, akses selamanya · Tanpa langganan bulanan",
-    plannerPaymentProvider: "mayar",
+    plannerPaymentProvider: "midtrans",
     lynkCheckoutUrls: {
       estimator_standard: "http://lynk.id/asfin-ai/16w36xe7z3v1/checkout",
       estimator_pro: "http://lynk.id/asfin-ai/qynky6065k37/checkout",

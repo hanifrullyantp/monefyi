@@ -114,9 +114,10 @@ export interface Lead {
   paymentId?: string;
   productId?: string;
   paymentName?: string;
+  verifiedViaMidtrans?: boolean;
   verifiedViaMayar?: boolean;
   verifiedViaLynk?: boolean;
-  paymentProvider?: "mayar" | "lynk" | "free" | "manual" | string;
+  paymentProvider?: "midtrans" | "mayar" | "lynk" | "free" | "manual" | string;
   lynkRef?: string | null;
   lynkStatus?: string | null;
   // Resend Email Logs

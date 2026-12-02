@@ -8,6 +8,7 @@ import { isPlaceholder } from "@/lib/froyek/schema";
 import { recommendPlan, resolveFroyekCharge, type WizardAnswers } from "@/lib/froyek/pricing";
 import { trackFroyek } from "@/lib/froyek/track";
 import { emitFroyekToast } from "./FroyekToasts";
+import { payWithMidtransSnap } from "@/lib/checkout/midtransSnapClient";
 
 const STORAGE = "froyek_wizard_v1";
 const STEPS = ["role", "team", "project", "scale", "problem", "features", "result", "name", "email", "phone", "summary", "pay"] as const;
@@ -88,6 +89,8 @@ export function InterviewWizard({ content }: { content: FroyekContent }) {
   const [paying, setPaying] = useState(false);
   const [paymentUrl, setPaymentUrl] = useState("");
   const [paymentId, setPaymentId] = useState("");
+  const [paymentProvider, setPaymentProvider] = useState<string>("midtrans");
+  const [snapState, setSnapState] = useState<{ snapToken: string; clientKey: string; isProduction: boolean } | null>(null);
   const [reminded, setReminded] = useState(false);
 
   useEffect(() => {
@@ -153,6 +156,28 @@ export function InterviewWizard({ content }: { content: FroyekContent }) {
     }).catch(() => undefined);
   }
 
+  async function verifyAndRedirectSuccess(id: string, providerName: string) {
+    const endpoint = providerName === "midtrans" || id.startsWith("FYK-")
+      ? `/api/checkout/midtrans?id=${encodeURIComponent(id)}`
+      : `/api/checkout/mayar?id=${encodeURIComponent(id)}`;
+    const status = await fetch(endpoint).then((res) => res.json()).catch(() => null);
+    if (status?.isPaid) {
+      trackFroyek("payment_success", { plan: planId });
+      emitFroyekToast("payment_ok");
+      window.location.href = "/pilih/sukses";
+      return true;
+    }
+    return false;
+  }
+
+  useEffect(() => {
+    if (!paymentId || stepName !== "pay") return;
+    const timer = setInterval(() => {
+      void verifyAndRedirectSuccess(paymentId, paymentProvider);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [paymentId, paymentProvider, stepName]);
+
   async function pay() {
     if (!charge.ok || charge.contact) {
       setError(charge.ok ? "Paket ini tidak dibayar otomatis." : charge.error);
@@ -161,7 +186,7 @@ export function InterviewWizard({ content }: { content: FroyekContent }) {
     setPaying(true);
     setError("");
     trackFroyek("checkout_started", { plan: planId });
-    const response = await fetch("/api/checkout/mayar", {
+    const response = await fetch("/api/checkout/midtrans", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -185,20 +210,39 @@ export function InterviewWizard({ content }: { content: FroyekContent }) {
       emitFroyekToast("payment_fail");
       return;
     }
+    const resolvedId = String(json.orderId || json.paymentId || "");
+    const resolvedProvider = String(json.provider || "midtrans");
+    setPaymentId(resolvedId);
+    setPaymentProvider(resolvedProvider);
     if (json.redirectUrl) {
       setPaymentUrl(json.redirectUrl);
-      setPaymentId(String(json.paymentId || ""));
+    }
+    if (resolvedProvider === "midtrans" && json.snapToken) {
+      const snapCfg = {
+        snapToken: String(json.snapToken),
+        clientKey: String(json.clientKey || ""),
+        isProduction: Boolean(json.isProduction),
+      };
+      setSnapState(snapCfg);
+      void payWithMidtransSnap(snapCfg.snapToken, {
+        clientKey: snapCfg.clientKey,
+        isProduction: snapCfg.isProduction,
+        onSuccess: () => {
+          void verifyAndRedirectSuccess(resolvedId, "midtrans");
+        },
+      });
     }
   }
 
   if (!ready) return <p className="p-8 text-slate-600">Menyiapkan pertanyaan…</p>;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col px-5 py-8">
-      <Link href="/" className="text-sm font-semibold text-emerald-700">Kembali ke beranda</Link>
-      <p className="mt-6 text-sm text-slate-500">Langkah {draft.step + 1} dari {STEPS.length}</p>
-      <div className="mt-2 h-2 rounded-full bg-slate-100" aria-hidden>
-        <div className="h-2 rounded-full bg-emerald-600" style={{ width: `${progress}%` }} />
+    <div className="min-h-screen bg-[#F4F7F5] blueprint-grid px-4 py-8">
+    <main className="mx-auto flex max-w-xl flex-col rounded-[20px] border border-[#E5EAE8] bg-white p-6 sm:p-8 soft-shadow">
+      <Link href="/" className="text-xs font-bold uppercase tracking-[0.12em] text-[#157F5F] hover:underline">← Kembali ke beranda</Link>
+      <p className="mt-5 text-xs font-semibold text-[#5B6B7A] tabular-nums">Langkah {draft.step + 1} dari {STEPS.length}</p>
+      <div className="mt-2 h-2 rounded-full bg-[#E8EEEB]" aria-hidden>
+        <div className="h-2 rounded-full bg-[#157F5F] transition-all" style={{ width: `${progress}%` }} />
       </div>
       <div className="mt-8 flex-1">
         {stepName === "role" ? <Choice title="Kamu mengerjakan proyek sebagai apa?" options={CHOICES.role} onPick={(value) => answer({ role: value })} /> : null}
@@ -208,10 +252,10 @@ export function InterviewWizard({ content }: { content: FroyekContent }) {
         {stepName === "problem" ? <Choice title="Masalah mana yang paling mengganggu sekarang?" options={CHOICES.problem} onPick={(value) => answer({ problem: value })} /> : null}
         {stepName === "features" ? (
           <fieldset>
-            <legend className="text-2xl font-bold text-slate-900">Fitur mana yang paling kamu butuhkan?</legend>
+            <legend className="text-2xl font-extrabold tracking-[-0.03em] text-[#162B23]">Fitur mana yang paling kamu butuhkan?</legend>
             <div className="mt-4 grid gap-2">
               {CHOICES.features.map(([value, label]) => (
-                <label key={value} className="flex gap-2 rounded-xl border border-slate-200 p-3">
+                <label key={value} className="flex items-center gap-2.5 rounded-xl border border-[#E5EAE8] bg-white p-3.5 text-sm font-medium text-[#162B23] hover:border-[#A7D7C6] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.answers.features.includes(value)}
@@ -226,25 +270,25 @@ export function InterviewWizard({ content }: { content: FroyekContent }) {
                 </label>
               ))}
             </div>
-            <button type="button" className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white" onClick={() => answer({})}>Lanjut</button>
+            <button type="button" className="mt-5 min-h-[44px] rounded-xl bg-[#157F5F] hover:bg-[#11694F] px-5 py-2.5 text-sm font-semibold text-white transition-colors" onClick={() => answer({})}>Lanjut</button>
           </fieldset>
         ) : null}
         {stepName === "result" ? (
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">{plan.name}</h1>
-            <p className="mt-2 text-emerald-700">{plan.priceLabel} · {plan.period}</p>
-            <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
+            <h1 className="text-2xl font-extrabold tracking-[-0.03em] text-[#162B23]">{plan.name}</h1>
+            <p className="mt-2 text-lg font-bold text-[#157F5F]">{plan.priceLabel} · {plan.period}</p>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-[#5B6B7A]">
               {(preset === planId ? [plan.summary] : recommendation.reasons).map((reason) => <li key={reason}>{reason}</li>)}
             </ul>
-            <p className="mt-4 text-sm text-slate-500">{plan.summary}</p>
+            <p className="mt-4 text-sm text-[#71847A]">{plan.summary}</p>
             {plan.contactOnly ? (
-              <p className="mt-4 text-slate-700">
+              <p className="mt-4 text-sm text-[#5B6B7A]">
                 {isPlaceholder(content.branding.contactEmail)
                   ? "Harga Enterprise belum diisi. Hubungi admin lewat kontak di beranda."
                   : `Hubungi ${content.branding.contactEmail} untuk paket ini.`}
               </p>
             ) : (
-              <button type="button" className="mt-6 rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white" onClick={() => go(draft.step + 1)}>Lanjut isi data</button>
+              <button type="button" className="mt-6 min-h-[44px] rounded-xl bg-[#157F5F] hover:bg-[#11694F] px-5 py-2.5 text-sm font-semibold text-white transition-colors" onClick={() => go(draft.step + 1)}>Lanjut isi data</button>
             )}
           </div>
         ) : null}
@@ -253,40 +297,54 @@ export function InterviewWizard({ content }: { content: FroyekContent }) {
         {stepName === "phone" ? <Field label="Nomor WhatsApp" value={draft.phone} onChange={(phone) => save({ ...draft, phone })} onNext={() => draft.phone.replace(/\D/g, "").length >= 9 ? go(draft.step + 1) : setError("Isi nomor yang bisa dihubungi.")} /> : null}
         {stepName === "summary" ? (
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Ringkasan</h1>
-            <p className="mt-3 text-slate-700">{plan.name} untuk {draft.name}</p>
-            <p className="text-slate-600">{charge.ok && !charge.contact ? `Rp ${charge.amount.toLocaleString("id-ID")}` : plan.priceLabel}</p>
-            <label className="mt-4 block text-sm text-slate-700">Kode promo, kalau ada
-              <input className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" value={draft.promo} onChange={(event) => save({ ...draft, promo: event.target.value })} />
+            <h1 className="text-2xl font-extrabold tracking-[-0.03em] text-[#162B23]">Ringkasan</h1>
+            <p className="mt-3 font-semibold text-[#162B23]">{plan.name} untuk {draft.name}</p>
+            <p className="text-lg font-extrabold text-[#157F5F] tabular-nums">{charge.ok && !charge.contact ? `Rp ${charge.amount.toLocaleString("id-ID")}` : plan.priceLabel}</p>
+            <label className="mt-4 block text-xs font-bold text-[#405160]">Kode promo, kalau ada
+              <input className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E5EAE8] px-3.5 py-2 text-sm focus:border-[#A7D7C6] focus:outline-none focus:ring-3 focus:ring-[#DCF3E9]" value={draft.promo} onChange={(event) => save({ ...draft, promo: event.target.value })} />
             </label>
-            <p className="mt-2 text-sm text-slate-500">Periode yang tertera: {plan.period}. Tidak ada harga tahunan sampai admin mengisinya.</p>
-            <label className="mt-4 flex gap-2 text-sm text-slate-700">
+            <p className="mt-2 text-xs text-[#71847A]">Periode yang tertera: {plan.period}. Tidak ada harga tahunan sampai admin mengisinya.</p>
+            <label className="mt-4 flex gap-2 text-sm text-[#5B6B7A]">
               <input type="checkbox" checked={draft.optIn} onChange={(event) => save({ ...draft, optIn: event.target.checked })} />
               Kirim satu pengingat bantuan jika saya belum selesai. Bukan diskon.
             </label>
-            <button type="button" className="mt-6 rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white" onClick={() => go(draft.step + 1)}>Lanjut bayar</button>
+            <button type="button" className="mt-6 min-h-[44px] rounded-xl bg-[#157F5F] hover:bg-[#11694F] px-5 py-2.5 text-sm font-semibold text-white transition-colors" onClick={() => go(draft.step + 1)}>Lanjut bayar</button>
           </div>
         ) : null}
         {stepName === "pay" ? (
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Pembayaran</h1>
-            <p className="mt-2 text-slate-600">Pembayaran diproses Mayar, sama seperti checkout Estimator. Lisensi Froyek diaktifkan setelah pembayaran terkonfirmasi.</p>
-            {paymentUrl ? (
-              <div className="mt-4">
-                <a className="font-semibold text-emerald-700" href={paymentUrl}>Buka halaman bayar</a>
+            <h1 className="text-2xl font-extrabold tracking-[-0.03em] text-[#162B23]">Pembayaran</h1>
+            <p className="mt-2 text-sm text-[#5B6B7A]">Pembayaran diproses aman via Midtrans (QRIS, Virtual Account, E-Wallet, &amp; Kartu) langsung di halaman ini. Lisensi Froyek otomatis aktif setelah terkonfirmasi.</p>
+            {(paymentUrl || snapState) ? (
+              <div className="mt-4 space-y-3">
+                {snapState ? (
+                  <button
+                    type="button"
+                    className="block w-full min-h-[44px] rounded-xl bg-[#157F5F] hover:bg-[#11694F] px-5 py-2.5 text-sm font-semibold text-white transition-colors"
+                    onClick={() => {
+                      void payWithMidtransSnap(snapState.snapToken, {
+                        clientKey: snapState.clientKey,
+                        isProduction: snapState.isProduction,
+                        onSuccess: () => {
+                          void verifyAndRedirectSuccess(paymentId, "midtrans");
+                        },
+                      });
+                    }}
+                  >
+                    Buka Popup Pembayaran Midtrans
+                  </button>
+                ) : null}
+                {paymentUrl ? (
+                  <a className="block text-sm font-semibold text-[#157F5F] hover:underline" href={paymentUrl}>Buka halaman bayar</a>
+                ) : null}
                 <button
                   type="button"
-                  className="mt-4 block rounded-xl border border-emerald-700 px-4 py-2 font-semibold text-emerald-800"
+                  className="mt-2 block min-h-[44px] rounded-xl border border-[#A7D7C6] bg-[#EAF7F1] px-4 py-2 font-semibold text-[#0D6B50]"
                   onClick={async () => {
                     if (!paymentId) return;
-                    const status = await fetch(`/api/checkout/mayar?id=${encodeURIComponent(paymentId)}`).then((res) => res.json()).catch(() => null);
-                    if (status?.isPaid) {
-                      trackFroyek("payment_success", { plan: planId });
-                      emitFroyekToast("payment_ok");
-                      window.location.href = "/pilih/sukses";
-                      return;
-                    }
-                    setError("Pembayaran belum masuk. Kamu bisa mencoba lagi atau mengganti metode di halaman bayar.");
+                    const paid = await verifyAndRedirectSuccess(paymentId, paymentProvider);
+                    if (paid) return;
+                    setError("Pembayaran belum masuk. Kamu bisa mencoba lagi atau mengganti metode di popup bayar.");
                     trackFroyek("payment_failed", { plan: planId });
                     emitFroyekToast("payment_fail");
                   }}
@@ -295,21 +353,22 @@ export function InterviewWizard({ content }: { content: FroyekContent }) {
                 </button>
               </div>
             ) : (
-              <button type="button" className="mt-6 rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white" disabled={paying} onClick={pay}>
+              <button type="button" className="mt-6 min-h-[44px] rounded-xl bg-[#157F5F] hover:bg-[#11694F] px-5 py-2.5 text-sm font-semibold text-white transition-colors" disabled={paying} onClick={pay}>
                 {paying ? "Menyiapkan…" : "Buat pembayaran"}
               </button>
             )}
-            <button type="button" className="mt-4 block text-sm text-slate-500" onClick={() => { trackFroyek("wizard_abandoned", { step: "pay" }); void remindOnce(); }}>
+            <button type="button" className="mt-4 block text-sm text-[#71847A] hover:text-[#162B23]" onClick={() => { trackFroyek("wizard_abandoned", { step: "pay" }); void remindOnce(); }}>
               Berhenti dulu
             </button>
           </div>
         ) : null}
-        {error ? <p className="mt-4 text-sm text-rose-700" role="alert">{error}</p> : null}
+        {error ? <p className="mt-4 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-sm text-[#B91C1C]" role="alert">{error}</p> : null}
       </div>
       {draft.step > 0 ? (
-        <button type="button" className="mt-6 self-start text-sm font-semibold text-slate-600" onClick={() => go(draft.step - 1)}>Kembali</button>
+        <button type="button" className="mt-6 self-start text-sm font-semibold text-[#5B6B7A] hover:text-[#162B23]" onClick={() => go(draft.step - 1)}>← Kembali</button>
       ) : null}
     </main>
+    </div>
   );
 }
 
@@ -324,10 +383,10 @@ function Choice({
 }) {
   return (
     <div>
-      <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-      <div className="mt-4 grid gap-2">
+      <h1 className="text-2xl font-extrabold tracking-[-0.03em] text-[#162B23]">{title}</h1>
+      <div className="mt-4 grid gap-2.5">
         {options.map(([value, label]) => (
-          <button key={value} type="button" className="rounded-2xl border border-slate-200 px-4 py-3 text-left font-medium text-slate-800 hover:border-emerald-600" onClick={() => onPick(value)}>
+          <button key={value} type="button" className="min-h-[48px] rounded-[14px] border border-[#E5EAE8] bg-white px-4 py-3 text-left text-sm font-semibold text-[#162B23] hover:border-[#A7D7C6] hover:bg-[#EAF7F1] hover:text-[#0D6B50] transition-colors" onClick={() => onPick(value)}>
             {label}
           </button>
         ))}
@@ -351,10 +410,10 @@ function Field({
 }) {
   return (
     <form onSubmit={(event) => { event.preventDefault(); onNext(); }}>
-      <label className="text-2xl font-bold text-slate-900">{label}
-        <input className="mt-4 w-full rounded-xl border border-slate-300 px-3 py-3 text-base font-normal" type={type} value={value} onChange={(event) => onChange(event.target.value)} />
+      <label className="text-2xl font-extrabold tracking-[-0.03em] text-[#162B23]">{label}
+        <input className="mt-4 min-h-[44px] w-full rounded-xl border border-[#E5EAE8] px-3.5 py-2.5 text-base font-normal text-[#0F172A] focus:border-[#A7D7C6] focus:outline-none focus:ring-3 focus:ring-[#DCF3E9]" type={type} value={value} onChange={(event) => onChange(event.target.value)} />
       </label>
-      <button type="submit" className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white">Lanjut</button>
+      <button type="submit" className="mt-4 min-h-[44px] rounded-xl bg-[#157F5F] hover:bg-[#11694F] px-5 py-2.5 text-sm font-semibold text-white transition-colors">Lanjut</button>
     </form>
   );
 }

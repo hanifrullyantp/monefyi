@@ -1,8 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildCheckoutUrl, normalizeCheckoutProduct } from './checkout';
+import {
+  buildCheckoutUrl,
+  normalizeCheckoutProduct,
+  readPaymentReturnStatus,
+  redirectToCheckoutAsync,
+} from './checkout';
 import { ESTIMATOR_PRICE_IDR, ESTIMATOR_UPGRADE_DELTA_IDR, PRO_PRICE_MONTHLY_IDR } from './entitlement';
 
-describe('checkout - buildCheckoutUrl', () => {
+const { mockInvoke } = vi.hoisted(() => ({
+  mockInvoke: vi.fn(),
+}));
+
+vi.mock('./supabase', () => ({
+  supabase: {
+    functions: {
+      invoke: mockInvoke,
+    },
+  },
+}));
+
+describe('checkout - buildCheckoutUrl & Midtrans default', () => {
   it('normalizes legacy estimator to estimator_standard', () => {
     expect(normalizeCheckoutProduct('estimator')).toBe('estimator_standard');
     expect(normalizeCheckoutProduct('pro')).toBe('planner_pro');
@@ -51,5 +68,66 @@ describe('checkout - buildCheckoutUrl', () => {
     expect(url).toContain('upgrade_from=estimator_standard');
     expect(url).toContain('product=estimator_pro');
     vi.unstubAllEnvs();
+  });
+
+  it('invokes planner-checkout with provider midtrans by default', async () => {
+    vi.stubEnv('VITE_PLANNER_PAYMENT_PROVIDER', '');
+    mockInvoke.mockResolvedValueOnce({
+      data: {
+        ok: true,
+        provider: 'midtrans',
+        redirectUrl: 'https://app.sandbox.midtrans.com/snap/v2/vtweb/demo-token',
+      },
+      error: null,
+    });
+
+    const originalWindow = globalThis.window;
+    const hrefSetter = vi.fn();
+    Object.defineProperty(globalThis, 'window', {
+      value: { location: { get href() { return ''; }, set href(v: string) { hrefSetter(v); } } },
+      configurable: true,
+    });
+
+    try {
+      await redirectToCheckoutAsync('estimator_pro', {
+        orgId: 'org-1',
+        userId: 'user-1',
+        email: 'user@froyek.com',
+        checkoutAmount: 199000,
+      });
+
+      expect(mockInvoke).toHaveBeenCalledWith(
+        'planner-checkout',
+        expect.objectContaining({
+          body: expect.objectContaining({
+            provider: 'midtrans',
+            product: 'estimator_pro',
+            orgId: 'org-1',
+            userId: 'user-1',
+          }),
+        }),
+      );
+      expect(hrefSetter).toHaveBeenCalledWith('https://app.sandbox.midtrans.com/snap/v2/vtweb/demo-token');
+    } finally {
+      Object.defineProperty(globalThis, 'window', { value: originalWindow, configurable: true });
+      mockInvoke.mockReset();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('recognizes Midtrans transaction_status return query params', () => {
+    const originalWindow = globalThis.window;
+    Object.defineProperty(globalThis, 'window', {
+      value: { location: { search: '?order_id=FYK-123&status_code=200&transaction_status=settlement' } },
+      configurable: true,
+    });
+    expect(readPaymentReturnStatus()).toBe('success');
+
+    Object.defineProperty(globalThis, 'window', {
+      value: { location: { search: '?order_id=FYK-123&status_code=202&transaction_status=deny' } },
+      configurable: true,
+    });
+    expect(readPaymentReturnStatus()).toBe('failed');
+    Object.defineProperty(globalThis, 'window', { value: originalWindow, configurable: true });
   });
 });

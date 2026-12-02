@@ -24,7 +24,9 @@
 - **`01-R1` [TINGGI] `OwnerWizard` langkah 2 & 3 masih placeholder:** Pemilik baru belum langsung membuat proyek & mengundang anggota pertama di wizard (`apps/web/src/pages/onboarding/OwnerWizard.tsx`).
 - **`01-R2` [SEDANG] Verifikasi SPF/DKIM Resend `@froyek.com` & signature webhook LP2:** Email transaksional masih fallback `@support.monefyi.com`; route `/api/crm/lead` & webhook perlu rate-limit/HMAC lebih ketat.
 - **`01-R3` [SEDANG] Keputusan kuota `Free Plan` (`F-04`):** Perlu keputusan apakah user gratis dibuka 1 proyek trial atau tetap diwajibkan Froyek Pro.
+- **`01-R4` [SEDANG] Isi kredensial Midtrans & Payment Notification URL:** Kode Midtrans Snap seamless (`snap.js`, `/api/checkout/midtrans`, `/api/webhook/midtrans`, `MidtransSettingsCard`, & *auto-fallback* Midtrans → Mayar → Lynk.id) serta migrasi DB `20261202103915` sudah masuk `main`; tinggal mengisi `Client Key` & `Server Key` di `/admin/settings?tab=payment` serta menempelkan `https://froyek.com/api/webhook/midtrans` di Midtrans Dashboard (`docs/planner/MIDTRANS_PAYMENT.md`).
 
 ## Riwayat Update Agent
 - **2026-12-01 — Audit Ekosistem Awal (`77/100`):** Rekonsiliasi `FIX_FINAL_REPORT.md` & `docs/migration/orch/FINAL.md`.
+- **2026-12-03 — Midtrans Snap Default & Disk IO Cleanup (`77/100`):** Mengintegrasikan 51 file bersih dari workspace lokal (Midtrans Snap default + anti-reupload `rabService.ts` + cache `lead/route.ts`), lulus `apps/web` (`9/9` + `vite build`) & `apps/landing` (`28/28` + `next build` 74 halaman).
 

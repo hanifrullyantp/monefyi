@@ -9,6 +9,7 @@ import {
   handleCorsPreflightRequest,
   jsonResponse,
 } from "../_shared/cors.ts";
+import { resolveEdgeMidtransCredentials } from "../_shared/midtransApi.ts";
 
 serve(async (req) => {
   const corsResponse = handleCorsPreflightRequest(req);
@@ -50,6 +51,8 @@ serve(async (req) => {
       }
     } catch { /* RPC may not exist on older DB */ }
 
+    const midtransPublic = await resolveEdgeMidtransCredentials(sb);
+
     const pricing = {
       trial_days: platform.trial_days ?? 7,
       lifetime_price: platform.lifetime_price_display ?? "Rp 99.000",
@@ -59,7 +62,9 @@ serve(async (req) => {
       checkout_lifetime_url: appConfig?.checkout_lifetime_url ?? "",
       checkout_monthly_url: appConfig?.checkout_monthly_url ?? "",
       checkout_couple_url: platform.checkout_couple_url ?? "",
-      planner_payment_provider: platform.planner_payment_provider ?? "lynk",
+      planner_payment_provider: platform.planner_payment_provider ?? "midtrans",
+      midtrans_client_key: midtransPublic.clientKey || "",
+      midtrans_is_production: midtransPublic.isProduction,
     };
 
     let landing: Record<string, unknown> = {};

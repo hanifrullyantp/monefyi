@@ -704,7 +704,7 @@ async function syncOrderRowFromLynk(
   }
 }
 
-export type PlannerPaymentProvider = "lynk" | "mayar";
+export type PlannerPaymentProvider = "midtrans" | "mayar" | "lynk";
 
 export type PlannerPurchaseActivationInput = {
   paymentProvider: PlannerPaymentProvider;
@@ -718,10 +718,10 @@ export type PlannerPurchaseActivationInput = {
   item: Record<string, unknown>;
   qty: number;
   amount: number;
-  idempotencyTable: "lynk_webhook_events" | "mayar_webhook_events";
+  idempotencyTable: "lynk_webhook_events" | "mayar_webhook_events" | "midtrans_webhook_events";
 };
 
-/** Aktivasi subscription + email setelah pembayaran sukses (Lynk / Mayar). */
+/** Aktivasi subscription + email setelah pembayaran sukses (Midtrans / Mayar / Lynk). */
 export async function processPlannerPurchaseActivation(
   supa: SupabaseClient,
   input: PlannerPurchaseActivationInput,
@@ -751,13 +751,23 @@ export async function processPlannerPurchaseActivation(
 
   let alreadyProcessed = false;
   try {
-    const { error } = await supa.from(idempotencyTable).insert({
-      message_id: messageId || null,
-      ref_id: refId || null,
-      email: customerEmail,
-      payload,
-      product_line: "planner",
-    });
+    const idempRow = idempotencyTable === "midtrans_webhook_events"
+      ? {
+          order_id: refId || null,
+          transaction_id: String(payload.transaction_id ?? refId ?? "") || null,
+          transaction_status: String(payload.transaction_status ?? "settlement").toLowerCase(),
+          email: customerEmail,
+          payload,
+          product_line: "planner",
+        }
+      : {
+          message_id: messageId || null,
+          ref_id: refId || null,
+          email: customerEmail,
+          payload,
+          product_line: "planner",
+        };
+    const { error } = await supa.from(idempotencyTable).insert(idempRow);
     if (error) {
       const msg = String(error.message || "").toLowerCase();
       if (msg.includes("duplicate") || msg.includes("unique")) alreadyProcessed = true;
@@ -822,7 +832,11 @@ export async function processPlannerPurchaseActivation(
       expiresLabel = toDateOnlyISO(newExpires);
     }
 
-    const paymentRefKey = paymentProvider === "mayar" ? "mayar_ref" : "lynk_ref";
+    const paymentRefKey = paymentProvider === "midtrans"
+      ? "midtrans_order_id"
+      : paymentProvider === "mayar"
+        ? "mayar_ref"
+        : "lynk_ref";
     const metadata = {
       [paymentRefKey]: refId,
       product: mapped.product,
@@ -868,11 +882,11 @@ export async function processPlannerPurchaseActivation(
       console.warn("lynk_orders insert:", (e as Error).message);
     }
 
-    if (paymentProvider === "mayar" && refId) {
+    if ((paymentProvider === "mayar" || paymentProvider === "midtrans") && refId) {
       try {
         await supa.from("planner_checkout_sessions")
           .update({ status: "paid", updated_at: new Date().toISOString() })
-          .eq("provider", "mayar")
+          .eq("provider", paymentProvider)
           .eq("external_id", refId);
       } catch {
         /* non-blocking */
@@ -893,6 +907,36 @@ export async function processPlannerPurchaseActivation(
       amount,
       mapped,
     });
+  } else if (paymentProvider === "midtrans" && refId) {
+    try {
+      const { data: orderRow } = await supa
+        .from("orders")
+        .select("id, status, raw_payload")
+        .contains("raw_payload", { midtransOrderId: refId })
+        .limit(1)
+        .maybeSingle();
+      if (orderRow && orderRow.status !== "paid") {
+        const prevRaw = (orderRow.raw_payload && typeof orderRow.raw_payload === "object")
+          ? orderRow.raw_payload as Record<string, unknown>
+          : {};
+        await supa
+          .from("orders")
+          .update({
+            status: "paid",
+            raw_payload: {
+              ...prevRaw,
+              status: "won",
+              paidAt: prevRaw.paidAt || new Date().toISOString(),
+              verifiedViaMidtrans: true,
+              paymentProvider: "midtrans",
+              welcomeEmailSent: true,
+            },
+          })
+          .eq("id", orderRow.id);
+      }
+    } catch {
+      /* non-blocking */
+    }
   }
 
 async function sha256Hex(value: string): Promise<string> {

@@ -272,7 +272,7 @@ export interface PricingContent {
   comparisonRows: ComparisonTableRow[];
   recommendations: PricingRecommendation[];
   miniQuestions: { question: string; answer: string }[];
-  plannerPaymentProvider?: "lynk" | "mayar";
+  plannerPaymentProvider?: "midtrans" | "mayar" | "lynk";
   lynkCheckoutUrls?: {
     estimator_standard?: string;
     estimator_pro?: string;

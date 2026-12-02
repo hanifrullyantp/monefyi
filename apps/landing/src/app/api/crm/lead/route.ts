@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { extractBearerToken, runWithSupabaseFallback } from "@/lib/supabase/server";
 import { resolveSupabaseEnv } from "@/lib/supabase/env";
 import {
-  getActiveMayarApiKey,
-  getActiveMayarApiUrl,
+  resolveMayarCredentials,
 } from "@/lib/services/mayarHealthService";
 import { randomUUID } from "crypto";
 import { mapMayarTransactionStatus } from "@/lib/crm/mayarTransactionStatus";
@@ -45,6 +44,34 @@ export interface CrmLeadPayload {
 
 // In-memory fallback if Supabase table is unreachable
 const memoryLeads: Map<string, any> = new Map();
+
+// Disk-IO protection caches & sync guards
+const LIGHT_LEADS_CACHE_TTL_MS = 45_000;
+const TELEMETRY_CACHE_TTL_MS = 60_000;
+const MAYAR_TX_SYNC_COOLDOWN_MS = 3 * 60 * 1000;
+
+let cachedLightLeads: {
+  expiresAtMs: number;
+  body: Record<string, unknown>;
+} | null = null;
+
+let cachedAdminTelemetry: {
+  expiresAtMs: number;
+  payload: AdminTelemetryPayload;
+} | null = null;
+
+let lastMayarTxSyncAtMs = 0;
+const syncedOrderStatusIds = new Set<string>();
+
+function sanitizeOrderRawPayload(raw: Record<string, any> | null | undefined): Record<string, any> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const { _rawPayload: _droppedNested, _dbStatus: _droppedDbStatus, ...clean } = raw;
+  return clean;
+}
+
+function invalidateLeadCaches(): void {
+  cachedLightLeads = null;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -183,6 +210,7 @@ export async function POST(req: NextRequest) {
       console.warn("Could not sync to Supabase orders table:", dbErr);
     }
 
+    invalidateLeadCaches();
     return NextResponse.json({
       ok: true,
       lead: leadRecord,
@@ -217,8 +245,12 @@ type AdminTelemetryPayload = {
 
 async function fetchAdminCrmTelemetry(
   accessToken: string | null,
+  forceRefresh = false,
 ): Promise<AdminTelemetryPayload | null> {
   if (!accessToken) return null;
+  if (!forceRefresh && cachedAdminTelemetry && cachedAdminTelemetry.expiresAtMs > Date.now()) {
+    return cachedAdminTelemetry.payload;
+  }
   const { url: supabaseUrl, anonKey } = resolveSupabaseEnv();
   if (!supabaseUrl || !anonKey) return null;
   try {
@@ -238,6 +270,10 @@ async function fetchAdminCrmTelemetry(
     if (!res.ok) return null;
     const json = (await res.json().catch(() => null)) as AdminTelemetryPayload | null;
     if (!json || !json.ok) return null;
+    cachedAdminTelemetry = {
+      expiresAtMs: Date.now() + TELEMETRY_CACHE_TTL_MS,
+      payload: json,
+    };
     return json;
   } catch {
     return null;
@@ -248,21 +284,31 @@ async function fetchAdminCrmTelemetry(
 export async function GET(req: NextRequest) {
   try {
     const token = extractBearerToken(req);
-    const shouldVerifyMayar = req?.nextUrl?.searchParams?.get("verifyMayar") === "true";
+    const isLightMode = req?.nextUrl?.searchParams?.get("light") === "1";
+    const shouldVerifyMayar = !isLightMode && req?.nextUrl?.searchParams?.get("verifyMayar") === "true";
     const requestedLimit = Number(req?.nextUrl?.searchParams?.get("limit"));
     const orderLimit =
       Number.isFinite(requestedLimit) && requestedLimit > 0
         ? Math.min(5000, Math.floor(requestedLimit))
-        : 2000;
+        : isLightMode
+          ? 60
+          : 2000;
+
+    if (isLightMode && cachedLightLeads && cachedLightLeads.expiresAtMs > Date.now()) {
+      return NextResponse.json(cachedLightLeads.body);
+    }
 
     let supabase: Awaited<ReturnType<typeof runWithSupabaseFallback>>["client"] = null;
     const leadsMap: Map<string, any> = new Map();
 
-    const [mayarApiKey, mayarApiUrl, telemetry] = await Promise.all([
-      getActiveMayarApiKey(token),
-      getActiveMayarApiUrl(token),
-      fetchAdminCrmTelemetry(token),
-    ]);
+    const [mayarCreds, telemetry] = isLightMode
+      ? [{ apiKey: "", apiUrl: "https://api.mayar.id" }, null]
+      : await Promise.all([
+          resolveMayarCredentials(token),
+          fetchAdminCrmTelemetry(token, shouldVerifyMayar),
+        ]);
+    const mayarApiKey = mayarCreds.apiKey;
+    const mayarApiUrl = mayarCreds.apiUrl;
 
     // 1. Masukkan memory leads dulu
     for (const [sid, item] of memoryLeads.entries()) {
@@ -275,22 +321,28 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // 2. Query dari Supabase orders (fallback otomatis ke anon client bila service_role invalid)
+    // 2. Query dari Supabase orders (hindari baca ganda 2.000 baris bila telemetry sudah memuatnya)
     try {
-      const {
-        data: rows,
-        error: rowsErr,
-        client: activeClient,
-      } = await runWithSupabaseFallback(token, (sb) =>
-        sb
-          .from("orders")
-          .select("id, email, full_name, phone, status, grand_total, product_title, created_at, raw_payload")
-          .order("created_at", { ascending: false })
-          .limit(orderLimit),
-      );
-      supabase = activeClient;
-      if (rowsErr) {
-        console.warn("Supabase orders query warning:", rowsErr.message);
+      let rows: any[] | null = null;
+      if (!isLightMode && !shouldVerifyMayar && telemetry?.orders && telemetry.orders.length > 0 && orderLimit <= 2000) {
+        rows = telemetry.orders;
+      } else {
+        const {
+          data: queriedRows,
+          error: rowsErr,
+          client: activeClient,
+        } = await runWithSupabaseFallback(token, (sb) =>
+          sb
+            .from("orders")
+            .select("id, email, full_name, phone, status, grand_total, product_title, created_at, raw_payload")
+            .order("created_at", { ascending: false })
+            .limit(orderLimit),
+        );
+        rows = queriedRows;
+        supabase = activeClient;
+        if (rowsErr) {
+          console.warn("Supabase orders query warning:", rowsErr.message);
+        }
       }
 
       const mergedOrdersById = new Map<string, any>();
@@ -304,7 +356,7 @@ export async function GET(req: NextRequest) {
       }
 
       for (const r of mergedOrdersById.values()) {
-        const raw = r.raw_payload || {};
+        const raw = sanitizeOrderRawPayload(r.raw_payload);
         const sid = raw.sessionId || r.id;
 
         // Hapus memory lead jika sessionId ini sudah ada di Supabase orders
@@ -329,6 +381,7 @@ export async function GET(req: NextRequest) {
         let currentStatus = "new";
         if (isOrderFree) {
           // Paket Free: Dilarang keras berstatus 'won' (Deal/Paid) atau 'abandoned_checkout'
+          // Jangan lakukan UPDATE DB pada jalur GET agar tidak memicu write loop Disk IO
           if (
             r.status === "free_active" ||
             r.status === "paid" ||
@@ -338,9 +391,6 @@ export async function GET(req: NextRequest) {
             (r.full_name && r.full_name !== "Lead Checkout (Draft)")
           ) {
             currentStatus = "free_active";
-            if (r.status !== "free_active" && supabase) {
-              supabase.from("orders").update({ status: "free_active" }).eq("id", r.id).then();
-            }
           } else {
             currentStatus = "free_draft";
           }
@@ -349,11 +399,13 @@ export async function GET(req: NextRequest) {
           const isWon =
             r.status === "paid" ||
             raw.status === "won" ||
+            raw.verifiedViaMidtrans === true ||
             raw.verifiedViaMayar === true ||
             raw.verifiedViaLynk === true;
           if (isWon) {
             currentStatus = "won";
-            if (r.status !== "paid" && supabase) {
+            if (!isLightMode && r.status !== "paid" && supabase && r.id && !syncedOrderStatusIds.has(String(r.id))) {
+              syncedOrderStatusIds.add(String(r.id));
               supabase.from("orders").update({ status: "paid" }).eq("id", r.id).then();
             }
           } else if (r.status === "refunded" || raw.lynkStatus === "refunded") {
@@ -367,11 +419,13 @@ export async function GET(req: NextRequest) {
           }
         }
 
-        // Verifikasi real-time ke Mayar jika status masih pending_payment dan memiliki paymentId (bukan fallback)
+        // Verifikasi real-time ke Mayar hanya jika order milik Mayar (bukan fallback Lynk atau Midtrans)
         const isFallbackOrder =
           Boolean(raw.isFallback) ||
           String(raw.paymentMethod || "").includes("lynk") ||
-          raw.paymentProvider === "lynk";
+          raw.paymentProvider === "lynk" ||
+          raw.paymentProvider === "midtrans" ||
+          Boolean(raw.midtransOrderId);
         if (
           shouldVerifyMayar &&
           mayarApiKey &&
@@ -435,9 +489,11 @@ export async function GET(req: NextRequest) {
           : raw.paymentProvider ||
             (raw.verifiedViaLynk || String(raw.paymentMethod || "").includes("lynk")
               ? "lynk"
-              : raw.verifiedViaMayar
-                ? "mayar"
-                : undefined);
+              : raw.verifiedViaMidtrans || Boolean(raw.midtransOrderId)
+                ? "midtrans"
+                : raw.verifiedViaMayar
+                  ? "mayar"
+                  : undefined);
 
         const usedEst =
           typeof raw.usedEstimations === "number" ? raw.usedEstimations : 0;
@@ -467,8 +523,10 @@ export async function GET(req: NextRequest) {
           paymentId: raw.paymentId || null,
           productId: raw.productId || (raw.paymentId ? "b8cd23" : null),
           paymentName: raw.paymentName || (raw.paymentId ? "Penagihan" : null),
+          verifiedViaMidtrans: Boolean(raw.verifiedViaMidtrans),
           verifiedViaMayar: Boolean(
-            raw.verifiedViaMayar || (r.status === "paid" && raw.paymentId && inferredProvider !== "lynk"),
+            raw.verifiedViaMayar ||
+              (r.status === "paid" && raw.paymentId && inferredProvider !== "lynk" && inferredProvider !== "midtrans"),
           ),
           verifiedViaLynk: Boolean(raw.verifiedViaLynk),
           lynkRef: raw.lynkRef || null,
@@ -495,6 +553,7 @@ export async function GET(req: NextRequest) {
             activityLevel: actLevel,
           },
           _rawPayload: raw,
+          _dbStatus: r.status || null,
         });
       }
     } catch (sbErr) {
@@ -657,8 +716,9 @@ export async function GET(req: NextRequest) {
           }
         } else if (!alreadyHasPaidTwin) {
           const synthId = `lynk_${lo.id || loRef || loEmail}`;
-          let capiSent = false;
-          if (supabase && loAmount > 0) {
+          let capiSent = syncedOrderStatusIds.has(synthId);
+          if (!isLightMode && supabase && loAmount > 0 && !syncedOrderStatusIds.has(synthId)) {
+            syncedOrderStatusIds.add(synthId);
             try {
               const capiRes = await sendPurchaseCapiToAllConfiguredPixels(supabase, {
                 orderId: String(loRef || synthId),
@@ -673,14 +733,12 @@ export async function GET(req: NextRequest) {
               await supabase.from("orders").upsert(
                 {
                   id: synthId,
-                  session_id: loRef || synthId,
-                  customer_name: loName,
-                  customer_email: loEmail || null,
-                  customer_phone: loPhone || null,
-                  plan_tier: loTier,
+                  email: loEmail || `${synthId.slice(0, 16)}@monefyi.temp`,
+                  full_name: loName,
+                  phone: loPhone || "-",
+                  product_title: lo?.item_title || `Froyek Estimator ${loTier.toUpperCase()}`,
                   grand_total: loAmount,
                   status: "paid",
-                  payment_method: "lynk",
                   raw_payload: {
                     id: synthId,
                     sessionId: loRef || synthId,
@@ -783,209 +841,237 @@ export async function GET(req: NextRequest) {
     }
 
     // 4. Sinkronisasi Mayar: lunas dan belum lunas sama-sama masuk.
-    // Filter "Semua" di dashboard/CRM menampilkan semuanya. Filter bayar tetap hanya yang lunas.
-    if (mayarApiKey) {
-    try {
-      const txList: any[] = [];
-      const seenTxIds = new Set<string>();
-      for (let page = 1; page <= 5; page += 1) {
-        const mayarTxRes = await fetchMayarWithTimeout(`${mayarApiUrl}/hl/v2/transactions?page=${page}&pageSize=100`, {
-          headers: {
-            Authorization: `Bearer ${mayarApiKey}`,
-            "Content-Type": "application/json",
-          },
-        });
-        if (!mayarTxRes.ok) break;
-        const txJson = await mayarTxRes.json();
-        const pageRows = Array.isArray(txJson?.data) ? txJson.data : [];
-        for (const row of pageRows) {
-          const rowId = String(row?.id || "");
-          if (rowId && seenTxIds.has(rowId)) continue;
-          if (rowId) seenTxIds.add(rowId);
-          txList.push(row);
+    // Hanya dijalankan saat diminta eksplisit (verifyMayar=true) atau setiap >=3 menit agar tidak menghabiskan Disk IO Supabase.
+    const shouldRunMayarBgSync =
+      !isLightMode &&
+      Boolean(mayarApiKey) &&
+      (shouldVerifyMayar || Date.now() - lastMayarTxSyncAtMs >= MAYAR_TX_SYNC_COOLDOWN_MS);
+
+    if (shouldRunMayarBgSync) {
+      lastMayarTxSyncAtMs = Date.now();
+      try {
+        if (!supabase) {
+          const { client: lazyClient } = await runWithSupabaseFallback(token, async () => ({
+            data: true,
+            error: null,
+          }));
+          supabase = lazyClient;
         }
-        const totalPage = Number(txJson?.totalPage || txJson?.pagination?.totalPage || 0);
-        if (pageRows.length < 100 || (totalPage > 0 && page >= totalPage)) break;
-      }
-
-      if (txList.length > 0) {
-        for (const tx of txList) {
-          const mapped = mapMayarTransactionStatus(tx?.status);
-
-          const txCustomer = tx.customer || {};
-          const txEmail = (txCustomer.email || "").trim().toLowerCase();
-          const txName = (txCustomer.name || "Pelanggan Mayar").trim();
-          const txPhoneRaw = (txCustomer.mobile || "").replace(/[^0-9]/g, "");
-          const txPhone = txPhoneRaw.startsWith("62")
-            ? txPhoneRaw
-            : txPhoneRaw.startsWith("0")
-              ? `62${txPhoneRaw.slice(1)}`
-              : txPhoneRaw ? `62${txPhoneRaw}` : "";
-
-          const txAmount = Number(tx.amount || tx.credit || 0);
-          const txMethod = String(tx.paymentMethod || "qris").toLowerCase();
-          const txId = String(tx.id || "");
-          const txCreatedAt = tx.createdAt
-            ? typeof tx.createdAt === "number"
-              ? new Date(tx.createdAt).toISOString()
-              : new Date(String(tx.createdAt)).toISOString()
-            : new Date().toISOString();
-
-          // Cari apakah lead ini sudah ada di leadsMap (prioritas ID transaksi / paymentId)
-          let matchedKey: string | null = null;
-          for (const [key, existing] of leadsMap.entries()) {
-            const exPayId = existing.paymentId || "";
-            if (
-              txId && (exPayId === txId || existing.id === txId || existing.sessionId === txId)
-            ) {
-              matchedKey = key;
-              break;
-            }
+        const txList: any[] = [];
+        const seenTxIds = new Set<string>();
+        const maxPages = shouldVerifyMayar ? 5 : 2;
+        for (let page = 1; page <= maxPages; page += 1) {
+          const mayarTxRes = await fetchMayarWithTimeout(`${mayarApiUrl}/hl/v2/transactions?page=${page}&pageSize=100`, {
+            headers: {
+              Authorization: `Bearer ${mayarApiKey}`,
+              "Content-Type": "application/json",
+            },
+          });
+          if (!mayarTxRes.ok) break;
+          const txJson = await mayarTxRes.json();
+          const pageRows = Array.isArray(txJson?.data) ? txJson.data : [];
+          for (const row of pageRows) {
+            const rowId = String(row?.id || "");
+            if (rowId && seenTxIds.has(rowId)) continue;
+            if (rowId) seenTxIds.add(rowId);
+            txList.push(row);
           }
+          const totalPage = Number(txJson?.totalPage || txJson?.pagination?.totalPage || 0);
+          if (pageRows.length < 100 || (totalPage > 0 && page >= totalPage)) break;
+        }
 
-          // Cocokkan email/WA hanya untuk pelunasan, supaya invoice belum bayar tidak menimpa pesanan lain.
-          if (mapped.isPaid && !matchedKey && (txEmail || txPhone)) {
+        if (txList.length > 0) {
+          for (const tx of txList) {
+            const mapped = mapMayarTransactionStatus(tx?.status);
+
+            const txCustomer = tx.customer || {};
+            const txEmail = (txCustomer.email || "").trim().toLowerCase();
+            const txName = (txCustomer.name || "Pelanggan Mayar").trim();
+            const txPhoneRaw = (txCustomer.mobile || "").replace(/[^0-9]/g, "");
+            const txPhone = txPhoneRaw.startsWith("62")
+              ? txPhoneRaw
+              : txPhoneRaw.startsWith("0")
+                ? `62${txPhoneRaw.slice(1)}`
+                : txPhoneRaw ? `62${txPhoneRaw}` : "";
+
+            const txAmount = Number(tx.amount || tx.credit || 0);
+            const txMethod = String(tx.paymentMethod || "qris").toLowerCase();
+            const txId = String(tx.id || "");
+            const txCreatedAt = tx.createdAt
+              ? typeof tx.createdAt === "number"
+                ? new Date(tx.createdAt).toISOString()
+                : new Date(String(tx.createdAt)).toISOString()
+              : new Date().toISOString();
+
+            // Cari apakah lead ini sudah ada di leadsMap (prioritas ID transaksi / paymentId)
+            let matchedKey: string | null = null;
             for (const [key, existing] of leadsMap.entries()) {
-              const exEmail = (existing.email || "").trim().toLowerCase();
-              const exPhone = (existing.phone || "").replace(/[^0-9]/g, "");
-              const emailMatch = Boolean(txEmail && exEmail && exEmail === txEmail);
-              const phoneMatch = Boolean(
-                txPhone && exPhone && (exPhone.endsWith(txPhone.slice(-8)) || txPhone.endsWith(exPhone.slice(-8)))
-              );
-              const isUnpaidPaidTier = existing.status === "pending_payment" || existing.status === "abandoned_checkout";
-              if ((emailMatch || phoneMatch) && isUnpaidPaidTier) {
+              const exPayId = existing.paymentId || "";
+              if (
+                txId && (exPayId === txId || existing.id === txId || existing.sessionId === txId)
+              ) {
                 matchedKey = key;
                 break;
               }
             }
-          }
 
-          if (matchedKey) {
-            const existing = leadsMap.get(matchedKey);
-            if (!mapped.isPaid && existing.status === "won") {
-              continue;
-            }
-            const nextStatus = mapped.isPaid ? "won" : mapped.leadStatus;
-            const updatedLead = {
-              ...existing,
-              status: nextStatus,
-              paymentId: txId || existing.paymentId,
-              amount: txAmount || existing.amount,
-              paymentMethod: txMethod || existing.paymentMethod,
-              name: existing.name && existing.name !== "Lead Checkout (Draft)" && existing.name !== "Anonim" ? existing.name : txName,
-              email: existing.email || txEmail,
-              phone: existing.phone && existing.phone !== "-" ? existing.phone : txPhone,
-              checkoutStep: mapped.isPaid ? 5 : existing.checkoutStep || 4,
-              verifiedViaMayar: mapped.isPaid ? true : existing.verifiedViaMayar,
-              updatedAt: txCreatedAt,
-            };
-            leadsMap.set(matchedKey, updatedLead);
-
-            if (supabase && existing.id && (mapped.isPaid || existing.status !== "won")) {
-              try {
-                let capiSent = Boolean(existing.raw_payload?.capiPurchaseSent || existing.capiPurchaseSent);
-                if (mapped.isPaid && !capiSent && Number(updatedLead.amount || 0) > 0) {
-                  const capiRes = await sendPurchaseCapiToAllConfiguredPixels(supabase, {
-                    orderId: String(updatedLead.paymentId || existing.id),
-                    amount: Number(updatedLead.amount),
-                    email: updatedLead.email,
-                    phone: updatedLead.phone,
-                    contentName: `Estimator ${String(updatedLead.planTier || "standard").toUpperCase()}`,
-                    contentIds: [String(updatedLead.planTier || "estimator")],
-                    eventSourceUrl: "https://froyek.com/checkout",
-                  });
-                  if (capiRes.sent > 0) capiSent = true;
+            // Cocokkan email/WA hanya untuk pelunasan, supaya invoice belum bayar tidak menimpa pesanan lain.
+            if (mapped.isPaid && !matchedKey && (txEmail || txPhone)) {
+              for (const [key, existing] of leadsMap.entries()) {
+                const exEmail = (existing.email || "").trim().toLowerCase();
+                const exPhone = (existing.phone || "").replace(/[^0-9]/g, "");
+                const emailMatch = Boolean(txEmail && exEmail && exEmail === txEmail);
+                const phoneMatch = Boolean(
+                  txPhone && exPhone && (exPhone.endsWith(txPhone.slice(-8)) || txPhone.endsWith(exPhone.slice(-8)))
+                );
+                const isUnpaidPaidTier = existing.status === "pending_payment" || existing.status === "abandoned_checkout";
+                if ((emailMatch || phoneMatch) && isUnpaidPaidTier) {
+                  matchedKey = key;
+                  break;
                 }
-                await supabase
-                  .from("orders")
-                  .update({
-                    status: mapped.orderStatus,
-                    grand_total: updatedLead.amount,
-                    raw_payload: {
-                      ...(existing.raw_payload || {}),
-                      ...updatedLead,
-                      status: nextStatus,
-                      verifiedViaMayar: mapped.isPaid,
-                      ...(mapped.isPaid ? { paidAt: existing.raw_payload?.paidAt || txCreatedAt, capiPurchaseSent: capiSent } : {}),
-                    },
-                  })
-                  .eq("id", existing.id);
-              } catch (updErr) {
-                console.warn("Could not sync order update to Supabase:", updErr);
               }
             }
-          } else {
-            const newTier: "pro" | "standard" = txAmount >= 185000 ? "pro" : "standard";
-            const inferredBump =
-              (newTier === "pro" && txAmount >= 280000) ||
-              (newTier === "standard" && txAmount >= 135000 && txAmount < 185000);
-            const newLead = {
-              id: txId,
-              sessionId: txId,
-              name: txName,
-              email: txEmail,
-              phone: txPhone,
-              planTier: newTier,
-              bumpTaken: inferredBump,
-              paymentMethod: txMethod,
-              amount: txAmount,
-              paymentId: txId,
-              checkoutStep: mapped.isPaid ? 5 : 4,
-              status: mapped.leadStatus,
-              verifiedViaMayar: mapped.isPaid,
-              emails: [],
-              createdAt: txCreatedAt,
-              updatedAt: txCreatedAt,
-            };
 
-            leadsMap.set(txId || `mayar_${txEmail || txPhone || txName}_${txCreatedAt}_${txAmount}`, newLead);
+            if (matchedKey) {
+              const existing = leadsMap.get(matchedKey);
+              if (!mapped.isPaid && existing.status === "won") {
+                continue;
+              }
+              const prevRaw = sanitizeOrderRawPayload(existing._rawPayload);
+              const nextStatus = mapped.isPaid ? "won" : mapped.leadStatus;
+              const updatedLead = {
+                ...existing,
+                status: nextStatus,
+                paymentId: txId || existing.paymentId,
+                amount: txAmount || existing.amount,
+                paymentMethod: txMethod || existing.paymentMethod,
+                name: existing.name && existing.name !== "Lead Checkout (Draft)" && existing.name !== "Anonim" ? existing.name : txName,
+                email: existing.email || txEmail,
+                phone: existing.phone && existing.phone !== "-" ? existing.phone : txPhone,
+                checkoutStep: mapped.isPaid ? 5 : existing.checkoutStep || 4,
+                verifiedViaMayar: mapped.isPaid ? true : existing.verifiedViaMayar,
+                updatedAt: txCreatedAt,
+              };
+              leadsMap.set(matchedKey, updatedLead);
 
-            if (supabase && txId && (mapped.isPaid || txAmount > 0)) {
-              try {
-                let capiSent = false;
-                if (mapped.isPaid && txAmount > 0) {
-                  const capiRes = await sendPurchaseCapiToAllConfiguredPixels(supabase, {
-                    orderId: txId,
-                    amount: txAmount,
-                    email: txEmail,
-                    phone: txPhone,
-                    contentName: `Estimator ${newTier.toUpperCase()}`,
-                    contentIds: [newTier],
-                    eventSourceUrl: "https://froyek.com/checkout",
-                  });
-                  if (capiRes.sent > 0) capiSent = true;
-                }
-                await supabase.from("orders").upsert(
-                  [
-                    {
-                      id: txId,
-                      email: txEmail || `mayar_${txId.slice(0, 8)}@monefyi.temp`,
-                      full_name: txName,
-                      phone: txPhone || "-",
-                      product_title: `Froyek Estimator ${newTier.toUpperCase()}`,
-                      grand_total: txAmount,
+              // KRITIS: Hanya tulis ke DB apabila status order atau flag verifikasi benar-benar berubah,
+              // dan jangan pernah menyalin _rawPayload/_dbStatus ke dalam JSONB raw_payload!
+              const dbStatusChanged = existing._dbStatus !== mapped.orderStatus;
+              const paidFlagChanged = mapped.isPaid && !Boolean(prevRaw.verifiedViaMayar);
+              const needsOrderWrite =
+                Boolean(supabase && existing.id && !String(existing.id).startsWith("mem_")) &&
+                (dbStatusChanged || paidFlagChanged) &&
+                !syncedOrderStatusIds.has(`${existing.id}:${mapped.orderStatus}`);
+
+              if (needsOrderWrite && supabase) {
+                syncedOrderStatusIds.add(`${existing.id}:${mapped.orderStatus}`);
+                try {
+                  let capiSent = Boolean(prevRaw.capiPurchaseSent || existing.capiPurchaseSent);
+                  if (mapped.isPaid && !capiSent && Number(updatedLead.amount || 0) > 0) {
+                    const capiRes = await sendPurchaseCapiToAllConfiguredPixels(supabase, {
+                      orderId: String(updatedLead.paymentId || existing.id),
+                      amount: Number(updatedLead.amount),
+                      email: updatedLead.email,
+                      phone: updatedLead.phone,
+                      contentName: `Estimator ${String(updatedLead.planTier || "standard").toUpperCase()}`,
+                      contentIds: [String(updatedLead.planTier || "estimator")],
+                      eventSourceUrl: "https://froyek.com/checkout",
+                    });
+                    if (capiRes.sent > 0) capiSent = true;
+                  }
+                  const cleanLeadForRaw = sanitizeOrderRawPayload(updatedLead);
+                  await supabase
+                    .from("orders")
+                    .update({
                       status: mapped.orderStatus,
-                      raw_payload: { ...newLead, ...(mapped.isPaid ? { capiPurchaseSent: capiSent } : {}) },
-                    },
-                  ],
-                  { onConflict: "id" }
-                );
-              } catch (insErr) {
-                console.warn("Could not upsert Mayar tx to Supabase orders:", insErr);
+                      grand_total: updatedLead.amount,
+                      raw_payload: {
+                        ...prevRaw,
+                        ...cleanLeadForRaw,
+                        status: nextStatus,
+                        verifiedViaMayar: mapped.isPaid,
+                        ...(mapped.isPaid ? { paidAt: prevRaw.paidAt || txCreatedAt, capiPurchaseSent: capiSent } : {}),
+                      },
+                    })
+                    .eq("id", existing.id);
+                } catch (updErr) {
+                  console.warn("Could not sync order update to Supabase:", updErr);
+                }
+              }
+            } else {
+              const newTier: "pro" | "standard" = txAmount >= 185000 ? "pro" : "standard";
+              const inferredBump =
+                (newTier === "pro" && txAmount >= 280000) ||
+                (newTier === "standard" && txAmount >= 135000 && txAmount < 185000);
+              const newLead = {
+                id: txId,
+                sessionId: txId,
+                name: txName,
+                email: txEmail,
+                phone: txPhone,
+                planTier: newTier,
+                bumpTaken: inferredBump,
+                paymentMethod: txMethod,
+                amount: txAmount,
+                paymentId: txId,
+                checkoutStep: mapped.isPaid ? 5 : 4,
+                status: mapped.leadStatus,
+                verifiedViaMayar: mapped.isPaid,
+                emails: [],
+                createdAt: txCreatedAt,
+                updatedAt: txCreatedAt,
+              };
+
+              leadsMap.set(txId || `mayar_${txEmail || txPhone || txName}_${txCreatedAt}_${txAmount}`, newLead);
+
+              const syncKey = `upsert:${txId}:${mapped.orderStatus}`;
+              if (supabase && txId && (mapped.isPaid || txAmount > 0) && !syncedOrderStatusIds.has(syncKey)) {
+                syncedOrderStatusIds.add(syncKey);
+                try {
+                  let capiSent = false;
+                  if (mapped.isPaid && txAmount > 0) {
+                    const capiRes = await sendPurchaseCapiToAllConfiguredPixels(supabase, {
+                      orderId: txId,
+                      amount: txAmount,
+                      email: txEmail,
+                      phone: txPhone,
+                      contentName: `Estimator ${newTier.toUpperCase()}`,
+                      contentIds: [newTier],
+                      eventSourceUrl: "https://froyek.com/checkout",
+                    });
+                    if (capiRes.sent > 0) capiSent = true;
+                  }
+                  await supabase.from("orders").upsert(
+                    [
+                      {
+                        id: txId,
+                        email: txEmail || `mayar_${txId.slice(0, 8)}@monefyi.temp`,
+                        full_name: txName,
+                        phone: txPhone || "-",
+                        product_title: `Froyek Estimator ${newTier.toUpperCase()}`,
+                        grand_total: txAmount,
+                        status: mapped.orderStatus,
+                        raw_payload: { ...newLead, ...(mapped.isPaid ? { capiPurchaseSent: capiSent } : {}) },
+                      },
+                    ],
+                    { onConflict: "id" }
+                  );
+                } catch (insErr) {
+                  console.warn("Could not upsert Mayar tx to Supabase orders:", insErr);
+                }
               }
             }
           }
         }
+      } catch (mayarErr) {
+        console.warn("Could not fetch Mayar transactions:", mayarErr);
       }
-    } catch (mayarErr) {
-      console.warn("Could not fetch Mayar transactions:", mayarErr);
     }
-  }
 
-  const telemetryAvailable = Boolean(telemetry?.telemetryByEmail);
-  const leads = Array.from(leadsMap.values())
-    .map((lead) => {
-      const { _rawPayload: _unusedRaw, ...cleanLead } = lead;
+    const telemetryAvailable = Boolean(telemetry?.telemetryByEmail);
+    const leads = Array.from(leadsMap.values())
+      .map((lead) => {
+        const { _rawPayload: _unusedRaw, _dbStatus: _unusedDbStatus, ...cleanLead } = lead;
       const emailLower = String(cleanLead.email || "").trim().toLowerCase();
       const isFree =
         cleanLead.planTier === "free" ||
@@ -1033,13 +1119,21 @@ export async function GET(req: NextRequest) {
 
   const strugglingSummary = telemetryAvailable ? summarizeStrugglingLeads(leads) : null;
 
-  return NextResponse.json({
+  const responseBody = {
     ok: true,
     total: leads.length,
     leads,
     telemetryAvailable,
     strugglingSummary,
-  });
+  };
+  if (isLightMode) {
+    cachedLightLeads = {
+      expiresAtMs: Date.now() + LIGHT_LEADS_CACHE_TTL_MS,
+      body: responseBody,
+    };
+  }
+
+  return NextResponse.json(responseBody);
 } catch (err: any) {
   return NextResponse.json(
     { ok: false, error: err?.message || "Internal server error" },
@@ -1144,6 +1238,7 @@ export async function DELETE(req: NextRequest) {
       console.warn("Supabase orders delete warning:", dbErr);
     }
 
+    invalidateLeadCaches();
     return NextResponse.json({
       ok: true,
       deletedCount: Math.max(deletedCount, ids.length + sessionIds.length),
@@ -1253,7 +1348,7 @@ export async function PATCH(req: NextRequest) {
 
       if (supabase && matched && matched.length > 0) {
         const row = matched[0];
-        const raw = row.raw_payload || {};
+        const raw = sanitizeOrderRawPayload(row.raw_payload);
         const { accountPassword: _removedRawPwd, ...safeRaw } = raw;
         await supabase
           .from("orders")
@@ -1282,6 +1377,7 @@ export async function PATCH(req: NextRequest) {
       console.warn("Could not patch Supabase orders:", dbErr);
     }
 
+    invalidateLeadCaches();
     return NextResponse.json({
       ok: true,
       status,

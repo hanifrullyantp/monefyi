@@ -324,6 +324,7 @@ export default function AdminDashboard() {
               bumpTaken: remote.bumpTaken,
               paymentMethod: remote.paymentMethod,
               paymentProvider: remote.paymentProvider,
+              verifiedViaMidtrans: remote.verifiedViaMidtrans,
               verifiedViaMayar: remote.verifiedViaMayar,
               verifiedViaLynk: remote.verifiedViaLynk,
               lynkRef: remote.lynkRef,
@@ -349,6 +350,7 @@ export default function AdminDashboard() {
               bumpTaken: remote.bumpTaken ?? exists.bumpTaken,
               paymentMethod: remote.paymentMethod || exists.paymentMethod,
               paymentProvider: remote.paymentProvider || exists.paymentProvider,
+              verifiedViaMidtrans: remote.verifiedViaMidtrans ?? exists.verifiedViaMidtrans,
               verifiedViaMayar: remote.verifiedViaMayar ?? exists.verifiedViaMayar,
               verifiedViaLynk: remote.verifiedViaLynk ?? exists.verifiedViaLynk,
               lynkRef: remote.lynkRef ?? exists.lynkRef,
@@ -970,6 +972,12 @@ export default function AdminDashboard() {
                       {lead.planTier && (
                         <span className="text-[10px] font-bold uppercase text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
                           {lead.planTier}
+                        </span>
+                      )}
+
+                      {(lead.verifiedViaMidtrans || lead.paymentProvider === "midtrans") && (
+                        <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                          Midtrans
                         </span>
                       )}
 

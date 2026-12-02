@@ -302,7 +302,10 @@ export function WinningEngineOverview() {
 
     load();
     applyStatus();
-    const timer = setInterval(applyStatus, 30_000);
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      void applyStatus();
+    }, 90_000);
     return () => {
       cancelled = true;
       clearInterval(timer);

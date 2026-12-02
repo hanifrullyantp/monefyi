@@ -1,6 +1,6 @@
-export type PlannerPaymentProvider = "lynk" | "mayar";
+export type PlannerPaymentProvider = "midtrans" | "mayar" | "lynk";
 
-const PROVIDERS: PlannerPaymentProvider[] = ["lynk", "mayar"];
+const PROVIDERS: PlannerPaymentProvider[] = ["midtrans", "mayar", "lynk"];
 
 export function resolvePaymentProvider(
   cmsOverride?: string | null,
@@ -13,5 +13,5 @@ export function resolvePaymentProvider(
   if (PROVIDERS.includes(fromEnv as PlannerPaymentProvider)) {
     return fromEnv as PlannerPaymentProvider;
   }
-  return "mayar";
+  return "midtrans";
 }

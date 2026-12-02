@@ -9,6 +9,8 @@ import { useMarketingStore } from '@/lib/store/marketingStore';
 import { useLandingAdmin } from '@/lib/hooks/useLandingAdmin';
 import { defaultContent } from '@/data/defaultContent';
 import { EditableText } from '@/components/shared/EditableText';
+import { resolvePaymentProvider } from '@/lib/checkout/paymentProvider';
+import { payWithMidtransSnap } from '@/lib/checkout/midtransSnapClient';
 import {
   trackMetaInitiateCheckout,
   trackMetaAddPaymentInfo,
@@ -201,13 +203,17 @@ export default function ConversationalCheckout({
     }
   }, []);
 
-  // Payment Active State (Native QRIS / VA Screen)
+  // Payment Active State (Midtrans Snap Overlay / Native QRIS / VA Screen)
   const [paymentData, setPaymentData] = useState<{
     paymentId: string;
     qrImageUrl: string | null;
     redirectUrl: string | null;
     amount: number;
     method?: PaymentMethodId | string;
+    provider?: 'midtrans' | 'mayar' | 'lynk';
+    snapToken?: string;
+    clientKey?: string;
+    isProduction?: boolean;
     isFallback?: boolean;
     waOrderUrl?: string;
   } | null>(null);
@@ -489,61 +495,72 @@ export default function ConversationalCheckout({
     return () => clearInterval(interval);
   }, [paymentData, paymentSuccess]);
 
-  // Auto-polling status pembayaran setiap 5 detik saat layar QRIS aktif
+  const completePaidCheckout = (paidAmount: number, orderRef: string, extra?: Record<string, unknown>) => {
+    setPaymentSuccess(true);
+    syncLeadProgress(5, 'won');
+    trackFunnelEvent('checkout_completed', { paymentId: orderRef, method: paymentMethod, ...extra });
+    triggerPurchasePixel(paidAmount || finalPrice, orderRef);
+    sendAutoResendEmails(false);
+    if (typeof window !== 'undefined') {
+      const toastAction =
+        product === 'standard' && takeOrderBump
+          ? 'baru saja membeli Standard + upgrade'
+          : 'baru saja membeli';
+      const toastProduct =
+        product === 'pro' && takeOrderBump
+          ? '2 Akun Estimator PRO'
+          : product === 'pro' || takeOrderBump
+            ? 'Estimator PRO'
+            : 'Estimator Standard';
+      const toastCategory =
+        product === 'pro' && takeOrderBump
+          ? 'bundle'
+          : product === 'standard' && takeOrderBump
+            ? 'upgrade'
+            : product === 'pro'
+              ? 'pro'
+              : 'standard';
+
+      window.dispatchEvent(
+        new CustomEvent('monefyi_user_toast', {
+          detail: {
+            name: fullName.trim() || 'Pengguna',
+            action: toastAction,
+            product: toastProduct,
+            location: '',
+            occurredAt: new Date().toISOString(),
+            timeAgo: 'Baru saja',
+            category: toastCategory,
+            quantity: product === 'pro' && takeOrderBump ? 2 : 1,
+            source: 'live_purchase',
+          },
+        }),
+      );
+    }
+    setTimeout(() => {
+      window.location.href = 'https://estimator.froyek.com/app/estimator?status=activated';
+    }, 2200);
+  };
+
+  const fetchPaymentStatus = async (paymentId: string, provider?: string) => {
+    const useMidtransEndpoint = provider === 'midtrans' || paymentId.startsWith('FYK-');
+    const url = useMidtransEndpoint
+      ? `/api/checkout/midtrans?id=${encodeURIComponent(paymentId)}`
+      : `/api/checkout/mayar?id=${encodeURIComponent(paymentId)}`;
+    const res = await fetch(url);
+    return res.json();
+  };
+
+  // Auto-polling status pembayaran setiap 5 detik saat layar pembayaran aktif
   useEffect(() => {
     if (!paymentData?.paymentId || paymentSuccess) return;
 
     const checkInterval = setInterval(async () => {
       try {
-        const res = await fetch(`/api/checkout/mayar?id=${paymentData.paymentId}`);
-        const data = await res.json();
+        const data = await fetchPaymentStatus(paymentData.paymentId, paymentData.provider);
         if (data?.isPaid) {
-          setPaymentSuccess(true);
-          syncLeadProgress(5, 'won');
-          trackFunnelEvent('checkout_completed', { paymentId: paymentData.paymentId, method: paymentMethod });
-          // Facebook Pixel: Purchase (pembayaran berhasil)
-          triggerPurchasePixel(paymentData.amount || finalPrice, paymentData.paymentId);
-          sendAutoResendEmails(false);
-          if (typeof window !== 'undefined') {
-            const toastAction =
-              product === 'standard' && takeOrderBump
-                ? 'baru saja membeli Standard + upgrade'
-                : 'baru saja membeli';
-            const toastProduct =
-              product === 'pro' && takeOrderBump
-                ? '2 Akun Estimator PRO'
-                : product === 'pro' || takeOrderBump
-                  ? 'Estimator PRO'
-                  : 'Estimator Standard';
-            const toastCategory =
-              product === 'pro' && takeOrderBump
-                ? 'bundle'
-                : product === 'standard' && takeOrderBump
-                  ? 'upgrade'
-                  : product === 'pro'
-                    ? 'pro'
-                    : 'standard';
-
-            window.dispatchEvent(
-              new CustomEvent('monefyi_user_toast', {
-                detail: {
-                  name: fullName.trim() || 'Pengguna',
-                  action: toastAction,
-                  product: toastProduct,
-                  location: '',
-                  occurredAt: new Date().toISOString(),
-                  timeAgo: 'Baru saja',
-                  category: toastCategory,
-                  quantity: product === 'pro' && takeOrderBump ? 2 : 1,
-                  source: 'live_purchase',
-                },
-              }),
-            );
-          }
           clearInterval(checkInterval);
-          setTimeout(() => {
-            window.location.href = 'https://estimator.froyek.com/app/estimator?status=activated';
-          }, 2500);
+          completePaidCheckout(paymentData.amount || finalPrice, paymentData.paymentId);
         }
       } catch {
         // silent retry
@@ -683,7 +700,10 @@ export default function ConversationalCheckout({
 
     try {
       const formattedMobile = whatsapp.trim().startsWith('0') ? whatsapp.trim() : `0${whatsapp.trim()}`;
-      const response = await fetch('/api/checkout/mayar', {
+      const activeGateway = resolvePaymentProvider(content.pricing?.plannerPaymentProvider);
+      const endpoint = activeGateway === 'mayar' ? '/api/checkout/mayar' : '/api/checkout/midtrans';
+
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -726,7 +746,7 @@ export default function ConversationalCheckout({
         return;
       }
 
-      // Auto Fallback ke Lynk.id / WhatsApp jika Mayar mengalami gangguan
+      // Auto Fallback ke Lynk.id / WhatsApp jika gateway mengalami gangguan
       if (resData.fallback) {
         setPaymentData({
           paymentId: resData.paymentId || `fb_${Date.now()}`,
@@ -734,6 +754,7 @@ export default function ConversationalCheckout({
           redirectUrl: resData.redirectUrl,
           amount: resData.amount || finalPrice,
           method: 'fallback_lynk',
+          provider: 'lynk',
           isFallback: true,
           waOrderUrl: resData.waOrderUrl,
         });
@@ -758,12 +779,72 @@ export default function ConversationalCheckout({
         return;
       }
 
+      // Midtrans Snap Popup In-App (Seamless Overlay)
+      if (resData.provider === 'midtrans') {
+        const orderId = String(resData.orderId || resData.paymentId || '');
+        const snapToken = String(resData.snapToken || '');
+        const clientKey = String(resData.clientKey || '');
+        const isProd = Boolean(resData.isProduction);
+
+        setPaymentData({
+          paymentId: orderId,
+          qrImageUrl: null,
+          redirectUrl: resData.redirectUrl || null,
+          amount: resData.amount || finalPrice,
+          method: paymentMethod,
+          provider: 'midtrans',
+          snapToken,
+          clientKey,
+          isProduction: isProd,
+        });
+
+        syncLeadProgress(5, 'pending_payment');
+        trackFunnelEvent('step5_method_selected', {
+          paymentMethod,
+          provider: 'midtrans',
+          amount: resData.amount || finalPrice,
+          paymentId: orderId,
+        });
+        trackMetaAddPaymentInfo({
+          content_name: `Estimator ${product.toUpperCase()}`,
+          content_ids: [product],
+          value: resData.amount || finalPrice,
+          currency: 'IDR',
+          payment_method: paymentMethod,
+        });
+
+        if (snapToken) {
+          void payWithMidtransSnap(snapToken, {
+            clientKey,
+            isProduction: isProd,
+            onSuccess: () => {
+              void fetchPaymentStatus(orderId, 'midtrans').then((st) => {
+                if (st?.isPaid) {
+                  completePaidCheckout(resData.amount || finalPrice, orderId, { snapCallback: true });
+                }
+              }).catch(() => undefined);
+            },
+            onError: () => {
+              setErrorMsg('Pembayaran gagal diproses di Midtrans. Silakan coba metode lain.');
+            },
+          });
+        } else if (resData.redirectUrl) {
+          window.location.href = resData.redirectUrl;
+        }
+
+        if (onSuccess) {
+          onSuccess(resData);
+        }
+        return;
+      }
+
       setPaymentData({
         paymentId: resData.paymentId,
         qrImageUrl: resData.qrImageUrl,
         redirectUrl: resData.redirectUrl,
         amount: resData.amount || finalPrice,
         method: paymentMethod,
+        provider: 'mayar',
       });
 
       syncLeadProgress(5, 'pending_payment');
@@ -797,56 +878,11 @@ export default function ConversationalCheckout({
     if (!paymentData?.paymentId) return;
     setIsCheckingPayment(true);
     try {
-      const res = await fetch(`/api/checkout/mayar?id=${paymentData.paymentId}`);
-      const data = await res.json();
+      const data = await fetchPaymentStatus(paymentData.paymentId, paymentData.provider);
       if (data?.isPaid) {
-        setPaymentSuccess(true);
-        syncLeadProgress(5, 'won');
-        trackFunnelEvent('checkout_completed', { paymentId: paymentData.paymentId, manual: true });
-        // Facebook Pixel: Purchase (pembayaran berhasil dikonfirmasi manual)
-        triggerPurchasePixel(paymentData.amount || finalPrice, paymentData.paymentId);
-        sendAutoResendEmails(false);
-        if (typeof window !== 'undefined') {
-          const toastAction =
-            product === 'standard' && takeOrderBump
-              ? 'baru saja membeli Standard + upgrade'
-              : 'baru saja membeli';
-          const toastProduct =
-            product === 'pro' && takeOrderBump
-              ? '2 Akun Estimator PRO'
-              : product === 'pro' || takeOrderBump
-                ? 'Estimator PRO'
-                : 'Estimator Standard';
-          const toastCategory =
-            product === 'pro' && takeOrderBump
-              ? 'bundle'
-              : product === 'standard' && takeOrderBump
-                ? 'upgrade'
-                : product === 'pro'
-                  ? 'pro'
-                  : 'standard';
-
-          window.dispatchEvent(
-            new CustomEvent('monefyi_user_toast', {
-              detail: {
-                name: fullName.trim() || 'Pengguna',
-                action: toastAction,
-                product: toastProduct,
-                location: '',
-                occurredAt: new Date().toISOString(),
-                timeAgo: 'Baru saja',
-                category: toastCategory,
-                quantity: product === 'pro' && takeOrderBump ? 2 : 1,
-                source: 'live_purchase',
-              },
-            }),
-          );
-        }
-        setTimeout(() => {
-          window.location.href = 'https://estimator.froyek.com/app/estimator?status=activated';
-        }, 2000);
+        completePaidCheckout(paymentData.amount || finalPrice, paymentData.paymentId, { manual: true });
       } else {
-        alert('Pembayaran belum terdeteksi. Silakan selesaikan scan QRIS terlebih dahulu.');
+        alert('Pembayaran belum terdeteksi. Silakan selesaikan pembayaran terlebih dahulu.');
       }
     } catch {
       alert('Gagal mengecek status. Coba beberapa saat lagi.');
@@ -1168,8 +1204,63 @@ export default function ConversationalCheckout({
                   )}
                 </div>
 
-                {/* Container Gambar QRIS atau Detail Virtual Account */}
-                {paymentData.qrImageUrl ? (
+                {/* Container Gambar QRIS, Midtrans Snap Overlay, Fallback, atau Detail Virtual Account */}
+                {paymentData.provider === 'midtrans' && !paymentData.qrImageUrl ? (
+                  <div className="flex flex-col items-center justify-center space-y-4 py-2">
+                    <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#065f46] shadow-xs">
+                      <CreditCard className="w-8 h-8" />
+                    </div>
+
+                    <div className="text-center space-y-1">
+                      <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full uppercase">
+                        Midtrans Snap · Pembayaran Instan
+                      </span>
+                      <h3 className="font-extrabold text-slate-900 text-lg">
+                        {AVAILABLE_PAYMENT_METHODS.find((m) => m.id === paymentData.method)?.name || 'QRIS / Transfer / E-Wallet'}
+                      </h3>
+                      <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                        Popup pembayaran tampil langsung di halaman ini. Jika popup tertutup, klik tombol di bawah untuk membukanya kembali.
+                      </p>
+                    </div>
+
+                    {paymentData.snapToken && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void payWithMidtransSnap(paymentData.snapToken!, {
+                            clientKey: paymentData.clientKey || '',
+                            isProduction: Boolean(paymentData.isProduction),
+                            onSuccess: () => {
+                              void fetchPaymentStatus(paymentData.paymentId, 'midtrans').then((st) => {
+                                if (st?.isPaid) {
+                                  completePaidCheckout(paymentData.amount || finalPrice, paymentData.paymentId, {
+                                    snapCallback: true,
+                                  });
+                                }
+                              }).catch(() => undefined);
+                            },
+                          });
+                        }}
+                        className="w-full py-4 bg-[#065f46] hover:bg-[#047857] active:scale-[0.98] text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-900/15 text-sm cursor-pointer"
+                      >
+                        <QrCode className="w-4 h-4" />
+                        <span>Buka Popup Pembayaran Midtrans</span>
+                      </button>
+                    )}
+
+                    {paymentData.redirectUrl && (
+                      <a
+                        href={paymentData.redirectUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-3 px-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold rounded-2xl flex items-center justify-center gap-2 transition-all shadow-xs text-xs text-center cursor-pointer"
+                      >
+                        <span>Atau Buka Halaman Bayar di Tab Baru</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                      </a>
+                    )}
+                  </div>
+                ) : paymentData.qrImageUrl ? (
                   <div className="flex flex-col items-center justify-center space-y-4">
                     <div className="p-4 bg-white rounded-3xl border-2 border-emerald-100 shadow-md ring-4 ring-emerald-50 flex items-center justify-center">
                       <img

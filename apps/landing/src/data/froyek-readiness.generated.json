@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-03T05:01:00+07:00",
-  "updatedBy": "Orkestrator Stabilisasi Produksi (Rilis froyek-studio-3d + Lulus E2E Live 3d.froyek.com -> 02: 92/100)",
+  "updatedAt": "2026-12-03T05:20:00+07:00",
+  "updatedBy": "Orkestrator Stabilisasi Produksi (Integrasi Midtrans Snap Default & Sisa Optimasi Disk I/O)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -191,7 +191,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)"
     ],
     "totalDone": 29,
-    "totalRemaining": 11,
+    "totalRemaining": 12,
     "criticalBlockers": 3
   },
   "modules": [
@@ -289,6 +289,13 @@
           "title": "Keputusan kuota Free Plan (0 proyek aktif) vs trial 1 proyek (F-04)",
           "impact": "User Free Plan langsung menemui paywall saat mencoba membuat proyek pertama",
           "nextAction": "Putuskan kebijakan produk di OPEN-DECISIONS.md (buka 1 proyek trial atau pertahankan Froyek Pro)"
+        },
+        {
+          "id": "01-R4",
+          "severity": "SEDANG",
+          "title": "Isi kredensial Midtrans & Payment Notification URL di Dashboard Midtrans",
+          "impact": "Checkout otomatis fallback ke Mayar -> Lynk.id sampai Client Key & Server Key Midtrans diisi di /admin/settings",
+          "nextAction": "Masukkan Client Key & Server Key di /admin/settings?tab=payment dan pasang https://froyek.com/api/webhook/midtrans"
         }
       ],
       "agentHistory": [
@@ -296,6 +303,12 @@
           "date": "2026-12-01",
           "agent": "Audit Ekosistem Awal",
           "summary": "Rekonsiliasi hasil FIX_FINAL_REPORT (fix/audit-1) dan ORCH Security Hardening (T0–T7).",
+          "scoreAfter": 77
+        },
+        {
+          "date": "2026-12-03",
+          "agent": "Orkestrator Stabilisasi Produksi",
+          "summary": "Mengintegrasikan Midtrans Snap Default + sisa optimasi Disk I/O (rabService.ts, lead/route.ts, planner-midtrans-webhook) ke main; apps/web 9/9 + build & apps/landing 28/28 + build lulus.",
           "scoreAfter": 77
         }
       ]

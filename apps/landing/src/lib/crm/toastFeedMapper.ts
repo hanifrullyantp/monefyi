@@ -331,7 +331,10 @@ function normalizeOrderRow(row: RawCrmOrderRow): NormalizedOrder | null {
   const isPaid =
     !isFreeOrder &&
     amount > 0 &&
-    (topStatus === "paid" || rawStatus === "won" || raw.verifiedViaMayar === true);
+    (topStatus === "paid" ||
+      rawStatus === "won" ||
+      raw.verifiedViaMidtrans === true ||
+      raw.verifiedViaMayar === true);
 
   if (!isPaid && !isFreeActive) {
     return null;

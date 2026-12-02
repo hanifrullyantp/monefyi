@@ -1,10 +1,14 @@
 /**
- * Unified Planner checkout: Lynk redirect URL or Mayar payment create.
+ * Unified Planner checkout: Midtrans Snap (default) -> Mayar -> Lynk.id fallback chain.
  */
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { getCorsHeaders, handleCorsPreflightRequest } from "../_shared/cors.ts";
 import { resolvePlannerPaymentProvider } from "../_shared/plannerPaymentProvider.ts";
+import {
+  createPlannerMidtransCheckout,
+  resolveMidtransCheckoutAmount,
+} from "../_shared/plannerMidtransPayment.ts";
 import {
   createPlannerMayarCheckout,
   resolveMayarCheckoutAmount,
@@ -94,7 +98,7 @@ serve(async (req) => {
   const { data: appConfig } = await supa.from("app_config").select("platform_settings").eq("id", "global").maybeSingle();
   const platform = (appConfig?.platform_settings as Record<string, unknown>) || {};
   const providerOverride = String(body.provider ?? "").trim().toLowerCase();
-  const provider = providerOverride === "lynk" || providerOverride === "mayar"
+  const provider = providerOverride === "midtrans" || providerOverride === "mayar" || providerOverride === "lynk"
     ? providerOverride
     : resolvePlannerPaymentProvider(platform);
 
@@ -103,23 +107,97 @@ serve(async (req) => {
   ).trim();
 
   const checkoutAmount = Number(body.checkoutAmount ?? body.amount ?? 0) || undefined;
+  const commonParams = {
+    product,
+    orgId: String(body.orgId ?? body.org_id ?? "").trim() || undefined,
+    userId: String(body.userId ?? body.user_id ?? "").trim() || undefined,
+    email: String(body.email ?? body.customer_email ?? "").trim() || undefined,
+    customerName: String(body.customerName ?? body.customer_name ?? "").trim() || undefined,
+    returnUrl,
+    upgradeFrom: String(body.upgradeFrom ?? body.upgrade_from ?? "").trim() === "estimator_standard"
+      ? "estimator_standard" as const
+      : undefined,
+    creditAmount: Number(body.creditAmount ?? body.credit ?? 0) || undefined,
+  };
+
+  if (provider === "midtrans") {
+    const midtransRes = await createPlannerMidtransCheckout(supa, {
+      ...commonParams,
+      customerPhone: String(body.phone ?? body.mobile ?? body.customer_phone ?? "").trim() || undefined,
+      amount: resolveMidtransCheckoutAmount(product, checkoutAmount),
+    });
+
+    if (midtransRes.ok) {
+      return new Response(JSON.stringify({
+        ok: true,
+        provider: "midtrans",
+        orderId: midtransRes.orderId,
+        snapToken: midtransRes.snapToken,
+        redirectUrl: midtransRes.redirectUrl,
+        clientKey: midtransRes.clientKey,
+        isProduction: midtransRes.isProduction,
+      }), {
+        status: 200,
+        headers: { ...corsHeaders, ...jsonHeaders },
+      });
+    }
+
+    console.warn("Midtrans checkout failed, falling back to Mayar/Lynk:", midtransRes.error);
+    const mayarFallback = await createPlannerMayarCheckout(supa, {
+      ...commonParams,
+      amount: resolveMayarCheckoutAmount(product, checkoutAmount),
+    });
+    if (mayarFallback.ok) {
+      return new Response(JSON.stringify({
+        ok: true,
+        provider: "mayar",
+        fallbackFrom: "midtrans",
+        redirectUrl: mayarFallback.redirectUrl,
+        paymentId: mayarFallback.paymentId,
+      }), {
+        status: 200,
+        headers: { ...corsHeaders, ...jsonHeaders },
+      });
+    }
+
+    const lynkFallbackUrl = buildLynkRedirectUrl(product, body);
+    if (lynkFallbackUrl) {
+      return new Response(JSON.stringify({
+        ok: true,
+        provider: "lynk",
+        fallbackFrom: "midtrans",
+        redirectUrl: lynkFallbackUrl,
+      }), {
+        status: 200,
+        headers: { ...corsHeaders, ...jsonHeaders },
+      });
+    }
+
+    return new Response(JSON.stringify({ error: midtransRes.error }), {
+      status: 502,
+      headers: { ...corsHeaders, ...jsonHeaders },
+    });
+  }
 
   if (provider === "mayar") {
     const result = await createPlannerMayarCheckout(supa, {
-      product,
-      orgId: String(body.orgId ?? body.org_id ?? "").trim() || undefined,
-      userId: String(body.userId ?? body.user_id ?? "").trim() || undefined,
-      email: String(body.email ?? body.customer_email ?? "").trim() || undefined,
-      customerName: String(body.customerName ?? body.customer_name ?? "").trim() || undefined,
+      ...commonParams,
       amount: resolveMayarCheckoutAmount(product, checkoutAmount),
-      returnUrl,
-      upgradeFrom: String(body.upgradeFrom ?? body.upgrade_from ?? "").trim() === "estimator_standard"
-        ? "estimator_standard"
-        : undefined,
-      creditAmount: Number(body.creditAmount ?? body.credit ?? 0) || undefined,
     });
 
     if (!result.ok) {
+      const lynkFallbackUrl = buildLynkRedirectUrl(product, body);
+      if (lynkFallbackUrl) {
+        return new Response(JSON.stringify({
+          ok: true,
+          provider: "lynk",
+          fallbackFrom: "mayar",
+          redirectUrl: lynkFallbackUrl,
+        }), {
+          status: 200,
+          headers: { ...corsHeaders, ...jsonHeaders },
+        });
+      }
       return new Response(JSON.stringify({ error: result.error }), {
         status: 502,
         headers: { ...corsHeaders, ...jsonHeaders },

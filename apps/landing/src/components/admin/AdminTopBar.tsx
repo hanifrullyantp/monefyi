@@ -37,6 +37,7 @@ interface HealthResponse {
   ok: boolean;
   allConnected: boolean;
   integrations: {
+    midtrans?: IntegrationStatus;
     mayar: IntegrationStatus;
     meta: IntegrationStatus;
     wa: IntegrationStatus;
@@ -62,6 +63,7 @@ export function AdminTopBar({
   const [loading, setLoading] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [healthData, setHealthData] = useState<HealthResponse["integrations"]>({
+    midtrans: { connected: false, name: "Midtrans", message: "Memeriksa..." },
     mayar: { connected: true, name: "Mayar", message: "Memeriksa..." },
     meta: { connected: true, name: "Meta Ads", message: "Memeriksa..." },
     wa: { connected: true, name: "WhatsApp", message: "Memeriksa..." },
@@ -113,7 +115,10 @@ export function AdminTopBar({
     const timer = setTimeout(() => {
       void checkIntegrations(false);
     }, 0);
-    const interval = setInterval(() => void checkIntegrations(false), 5 * 60 * 1000);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      void checkIntegrations(false);
+    }, 5 * 60 * 1000);
     const handleMayarUpdated = () => {
       void checkIntegrations(false);
     };
@@ -125,12 +130,16 @@ export function AdminTopBar({
     };
   }, [checkIntegrations]);
 
+  const paymentGatewayConnected = Boolean(healthData.midtrans?.connected || healthData.mayar.connected);
   const connectedCount = [
-    healthData.mayar.connected,
+    paymentGatewayConnected,
     healthData.meta.connected,
     healthData.wa.connected,
     healthData.ai.connected,
   ].filter(Boolean).length;
+
+  const gatewayLabel =
+    activeGateway === "midtrans" ? "Midtrans" : activeGateway === "mayar" ? "Mayar" : "Lynk.id";
 
   const hasDisconnected = connectedCount < 4;
 
@@ -197,35 +206,35 @@ export function AdminTopBar({
               href="/admin/pricing"
               className={cn(
                 "hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors",
-                activeGateway === "mayar"
+                activeGateway === "midtrans" || activeGateway === "mayar"
                   ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20"
                   : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20"
               )}
-              title={`Gateway checkout aktif saat ini: ${activeGateway === "mayar" ? "Mayar (Default)" : "Lynk.id"} (klik untuk ubah)`}
+              title={`Gateway checkout aktif saat ini: ${gatewayLabel} (klik untuk ubah)`}
             >
               <CreditCard className="w-3.5 h-3.5" />
-              <span>Gateway: {activeGateway === "mayar" ? "Mayar" : "Lynk.id"}</span>
+              <span>Gateway: {gatewayLabel}</span>
             </Link>
 
             {/* Indikator Status API Individual (Tablet & Desktop sm+) */}
             <div className="hidden sm:flex items-center gap-1.5 bg-slate-100/90 dark:bg-slate-800/90 px-2 py-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
-              {/* Mayar */}
+              {/* Payment (Midtrans / Mayar) */}
               <button
                 type="button"
                 onClick={() => setShowWarningModal(true)}
                 className={cn(
                   "p-1.5 rounded-lg transition-all group relative cursor-pointer",
-                  healthData.mayar.connected
+                  paymentGatewayConnected
                     ? "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                     : "text-slate-400 dark:text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
                 )}
-                title={`Mayar: ${healthData.mayar.connected ? "Terhubung (ON)" : "Terputus (OFF) - " + healthData.mayar.message}`}
+                title={`Midtrans: ${healthData.midtrans?.message || "-"} | Mayar: ${healthData.mayar.message}`}
               >
                 <CreditCard className="w-4 h-4" />
                 <span
                   className={cn(
                     "absolute -bottom-0.5 -right-0.5 w-1.5 h-1.5 rounded-full",
-                    healthData.mayar.connected ? "bg-emerald-500" : "bg-red-500"
+                    paymentGatewayConnected ? "bg-emerald-500" : "bg-red-500"
                   )}
                 />
               </button>
@@ -376,6 +385,24 @@ export function AdminTopBar({
             </div>
 
             <div className="space-y-2.5">
+              {/* Midtrans */}
+              {healthData.midtrans && (
+                <div
+                  className={cn(
+                    "flex items-center justify-between gap-2 p-3 rounded-2xl border text-xs",
+                    healthData.midtrans.connected
+                      ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300"
+                      : "border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300"
+                  )}
+                >
+                  <div className="flex items-center gap-2 shrink-0">
+                    <CreditCard className="w-4 h-4" />
+                    <span className="font-bold">Midtrans (Utama)</span>
+                  </div>
+                  <span className="font-semibold text-right truncate">{healthData.midtrans.message}</span>
+                </div>
+              )}
+
               {/* Mayar */}
               <div
                 className={cn(
@@ -442,7 +469,7 @@ export function AdminTopBar({
             </div>
 
             <div className="flex flex-wrap gap-2 pt-2">
-              {!healthData.mayar.connected && (
+              {!paymentGatewayConnected && (
                 <button
                   type="button"
                   onClick={() => {
@@ -451,7 +478,7 @@ export function AdminTopBar({
                   }}
                   className="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
                 >
-                  <span>Perbarui API Key Mayar</span>
+                  <span>Konfigurasi Midtrans / Mayar</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
               )}

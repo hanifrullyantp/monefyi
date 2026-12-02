@@ -1,8 +1,8 @@
-export type PlannerPaymentProvider = "lynk" | "mayar";
+export type PlannerPaymentProvider = "midtrans" | "mayar" | "lynk";
 
-const PROVIDERS: PlannerPaymentProvider[] = ["lynk", "mayar"];
+const PROVIDERS: PlannerPaymentProvider[] = ["midtrans", "mayar", "lynk"];
 
-/** Active checkout provider for Planner / Estimator (env overrides CMS default). */
+/** Active checkout provider for Planner / Estimator (env overrides CMS default; Midtrans is primary default). */
 export function resolvePlannerPaymentProvider(
   platformSettings?: Record<string, unknown> | null,
 ): PlannerPaymentProvider {
@@ -14,5 +14,5 @@ export function resolvePlannerPaymentProvider(
   if (PROVIDERS.includes(fromSettings as PlannerPaymentProvider)) {
     return fromSettings as PlannerPaymentProvider;
   }
-  return "lynk";
+  return "midtrans";
 }

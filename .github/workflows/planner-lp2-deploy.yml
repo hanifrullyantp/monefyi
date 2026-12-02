@@ -35,7 +35,7 @@ jobs:
         run: npm run typecheck
 
       - name: Unit tests
-        run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts
+        run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/lib/services/midtransHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts
 
       - name: Build
         run: npm run build
@@ -45,7 +45,7 @@ jobs:
           NEXT_PUBLIC_PLANNER_APP_URL: https://froyek.com
           PLANNER_LANDING_ORIGIN: https://planner-landing-henna.vercel.app
           NEXT_PUBLIC_BASE_PATH: /lp2
-          NEXT_PUBLIC_PLANNER_PAYMENT_PROVIDER: mayar
+          NEXT_PUBLIC_PLANNER_PAYMENT_PROVIDER: midtrans
           NEXT_PUBLIC_LYNK_ESTIMATOR_STANDARD: http://lynk.id/asfin-ai/16w36xe7z3v1/checkout
           NEXT_PUBLIC_LYNK_ESTIMATOR_PRO: http://lynk.id/asfin-ai/qynky6065k37/checkout
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}

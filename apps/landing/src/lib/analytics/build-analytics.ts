@@ -16,6 +16,7 @@ export interface AnalyticsCrmLead {
   checkoutStep?: number;
   createdAt?: string;
   sessionId?: string;
+  verifiedViaMidtrans?: boolean;
   verifiedViaMayar?: boolean;
 }
 
@@ -223,11 +224,12 @@ export function buildAnalytics(leads: AnalyticsCrmLead[], now = new Date()): Ana
   }
 
   const statusCounts: Record<string, number> = {};
-  const sourceCounts = { Checkout: 0, Mayar: 0 };
+  const sourceCounts = { Checkout: 0, Mayar: 0, Midtrans: 0 };
   for (const lead of leads) {
     const label = statusLabel(lead.status || "");
     statusCounts[label] = (statusCounts[label] || 0) + 1;
-    if (lead.verifiedViaMayar) sourceCounts.Mayar += 1;
+    if (lead.verifiedViaMidtrans) sourceCounts.Midtrans += 1;
+    else if (lead.verifiedViaMayar) sourceCounts.Mayar += 1;
     else sourceCounts.Checkout += 1;
   }
 
