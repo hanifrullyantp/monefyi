@@ -1,22 +1,27 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import { SEED_CATALOG } from '@rab-module/data/catalog';
-import { DEFAULT_SETTINGS } from '@rab-module/data/config';
+import { DEFAULT_SETTINGS, createBuildingModel } from '@rab-module/data/config';
+import { defaultFacade, defaultSpec } from '@rab-module/data/spec';
 import type { Project, RabResult } from '@rab-module/data/types';
 import { computeRab } from '@rab-module/engine/rab';
+import { buildAutoRooms } from '@rab-module/geometry/layout';
 import {
   applyHouseSceneToProject,
   froyekBridgeMessageSchema,
   houseSceneFilename,
   houseSceneV1Schema,
+  projectToHouseScene,
   rabResultToSnapshot,
   type FroyekBridgeMessage,
   type HouseSceneV1,
   type RabSnapshot,
 } from '@rab-module/integration/houseSceneContract';
+import type { EstimationFormDraft, EstimationItem, EstimationItemDraft } from '../types/estimator';
 
 export const MAX_ARCH_HASH_CHARS = 7500;
 
 export type Froyek3dTarget = 'froyek' | 'intero' | 'local';
+export type StudioDomainMode = Froyek3dTarget;
 export type FroyekTransportMode = 'inline_hash' | 'postmessage_init';
 export type FroyekSyncStatus = 'idle' | 'waiting_ready' | 'connected' | 'saved' | 'error';
 
@@ -51,6 +56,11 @@ export function resolveFroyek3dBaseUrl(
     raw = env.VITE_FROYEK_3D_URL?.trim() || 'https://3d.froyek.com';
   }
   return raw.replace(/\/+$/, '');
+}
+
+/** Alias kompatibilitas dengan launcher lama (default diarahkan ke `froyek`). */
+export function resolveStudioDomain(mode: StudioDomainMode = 'froyek'): string {
+  return resolveFroyek3dBaseUrl(mode);
 }
 
 /**
@@ -120,6 +130,9 @@ export function decodeHouseSceneFromArchHash(hashOrEncoded: string): HouseSceneV
     return null;
   }
 }
+
+export const encodeHouseSceneHash = encodeHouseSceneToArchParam;
+export const decodeHouseSceneHash = decodeHouseSceneFromArchHash;
 
 function assertSafeLaunchUrl(url: string): void {
   const parsed = new URL(url);
@@ -200,6 +213,29 @@ export function buildFroyekStudioLaunchPlan(
 }
 
 /**
+ * Builder URL kompatibilitas (untuk caller Estimator / modal sekunder):
+ * default mengarah ke `froyek` (`https://3d.froyek.com`), menjaga batas panjang hash `MAX_ARCH_HASH_CHARS`,
+ * dan bebas token JWT.
+ */
+export function buildFroyek3dStudioUrl(
+  scene: HouseSceneV1,
+  opts?: { domain?: string; mode?: StudioDomainMode; embed?: boolean; nonce?: string; hostOrigin?: string },
+): string {
+  const validScene = houseSceneV1Schema.parse(scene);
+  const base = (opts?.domain || resolveFroyek3dBaseUrl(opts?.mode ?? 'froyek')).replace(/\/+$/, '');
+  const params = new URLSearchParams();
+  if (opts?.embed) params.set('embed', '1');
+  if (opts?.nonce) params.set('nonce', opts.nonce);
+  if (opts?.hostOrigin) params.set('hostOrigin', opts.hostOrigin);
+  const qs = params.toString();
+  const query = qs ? `?${qs}` : '';
+  const archFragment = `#arch=${encodeHouseSceneToArchParam(validScene)}`;
+  const url = archFragment.length <= MAX_ARCH_HASH_CHARS ? `${base}/${query}${archFragment}` : `${base}/${query}`;
+  assertSafeLaunchUrl(url);
+  return url;
+}
+
+/**
  * Membuka tab Froyek 3D Studio TANPA `'noopener'` agar `window.opener` tetap aktif
  * untuk sinkronisasi 2 arah (`postMessage`).
  */
@@ -259,10 +295,97 @@ export function computeProjectAndRabFromScene(
   });
   const snapshot = rabResultToSnapshot(rab, baselineTotalRp);
   return {
-    project: updatedProject,
+    project: {
+      ...updatedProject,
+      houseScene: { ...scene, rabSnapshot: snapshot },
+    },
     rab,
     snapshot,
   };
+}
+
+/**
+ * Membangun `Project` sintetis awal dari draft Estimasi Penawaran untuk diluncurkan ke Studio 3D.
+ */
+export function createSynthProjectFromEstimation(
+  draft: EstimationFormDraft,
+  items: Array<EstimationItem | EstimationItemDraft>,
+): Project {
+  const combined = `${draft.title || ''} ${draft.notes || ''}`.toLowerCase();
+  const floors = /2\s*lantai|lt\.?\s*2|tingkat\s*2/.test(combined)
+    ? 2
+    : /3\s*lantai|lt\.?\s*3/.test(combined)
+      ? 3
+      : 1;
+
+  const areaFromItems = items
+    .filter((it) => it.included && /^(m2|m²)$/i.test((it.unit || '').trim()))
+    .reduce((max, it) => Math.max(max, Number(it.qty) || 0), 0);
+  const areaFromTitle = (() => {
+    const m = combined.match(/type\s*(\d{2,3})|(\d{2,3})\s*m2|(\d{2,3})\s*m²/);
+    const n = m ? Number(m[1] || m[2] || m[3]) : 0;
+    return n >= 24 && n <= 400 ? n : 0;
+  })();
+
+  const area = Math.max(
+    36,
+    Math.min(260, areaFromTitle || (areaFromItems >= 24 && areaFromItems <= 260 ? Math.round(areaFromItems) : 70)),
+  );
+  const bedrooms = area >= 90 ? 4 : area >= 60 ? 3 : 2;
+  const bathrooms = area >= 65 ? 2 : 1;
+
+  const now = new Date().toISOString();
+  const model = createBuildingModel({
+    name: draft.title?.trim() || `Rumah Type ${Math.round(area)}`,
+    area,
+    floors,
+    bedrooms,
+    bathrooms,
+    finishing: 'menengah',
+    location: 'Yogyakarta',
+  });
+  model.rooms = buildAutoRooms(model);
+
+  return {
+    id: draft.project_id || `est-arch-${Date.now()}`,
+    name: draft.title?.trim() || 'Desain Rumah Froyek 3D',
+    createdAt: now,
+    updatedAt: now,
+    status: 'indikatif',
+    archived: false,
+    location: model.location,
+    model,
+    ratesLocked: false,
+    lastSavedAt: now,
+    stage: 1,
+    answers: [],
+    facade: defaultFacade('minimalis', floors),
+    spec: defaultSpec({ floors, soil: model.soil }),
+    ppnEnabled: true,
+    scope: { carport: true, canopy: true, balcony: floors > 1, secondarySkin: false },
+  };
+}
+
+export function estimationDraftToHouseScene(
+  draft: EstimationFormDraft,
+  items: Array<EstimationItem | EstimationItemDraft>,
+): { baseProject: Project; scene: HouseSceneV1; rab: RabResult; snapshot: RabSnapshot } {
+  const baseProject = createSynthProjectFromEstimation(draft, items);
+  const rab = computeRab({
+    model: baseProject.model,
+    settings: DEFAULT_SETTINGS,
+    catalog: SEED_CATALOG,
+    facade: baseProject.facade,
+    spec: baseProject.spec,
+    scope: baseProject.scope,
+    ppnEnabled: true,
+    iterations: 120,
+  });
+  const scene = projectToHouseScene(baseProject, rab);
+  if (draft.customer_name) scene.meta.clientName = draft.customer_name;
+  scene.meta.estimationId = draft.code || undefined;
+  const snapshot = scene.rabSnapshot ?? rabResultToSnapshot(rab);
+  return { baseProject: { ...baseProject, houseScene: scene }, scene, rab, snapshot };
 }
 
 /**
@@ -442,10 +565,10 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
       const incomingScene = msg.scene ?? msg.payload;
       if (!incomingScene) return;
       const next = computeProjectAndRabFromScene(currentProject, incomingScene, baselineTotalRp);
-      currentProject = next.project;
       currentRab = next.rab;
       currentSnapshot = next.snapshot;
       currentScene = { ...incomingScene, rabSnapshot: currentSnapshot };
+      currentProject = { ...next.project, houseScene: currentScene };
       if (status === 'waiting_ready') setStatus('connected');
 
       opts.onScenePatch?.({
@@ -485,10 +608,10 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
       const incomingScene = msg.scene ?? msg.payload;
       if (!incomingScene) return;
       const next = computeProjectAndRabFromScene(currentProject, incomingScene, baselineTotalRp);
-      currentProject = next.project;
       currentRab = next.rab;
       currentSnapshot = next.snapshot;
       currentScene = { ...incomingScene, rabSnapshot: currentSnapshot };
+      currentProject = { ...next.project, houseScene: currentScene };
       setStatus('saved');
 
       opts.applyBack?.(currentScene);
@@ -553,10 +676,10 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
     },
     updateScene: (nextScene: HouseSceneV1) => {
       const next = computeProjectAndRabFromScene(currentProject, nextScene, baselineTotalRp);
-      currentProject = next.project;
       currentRab = next.rab;
       currentSnapshot = next.snapshot;
       currentScene = { ...nextScene, rabSnapshot: currentSnapshot };
+      currentProject = { ...next.project, houseScene: currentScene };
     },
     dispose: () => {
       hostWin?.removeEventListener('message', handleMessage);

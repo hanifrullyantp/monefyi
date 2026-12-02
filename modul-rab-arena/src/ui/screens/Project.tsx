@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowRight, Box, Check, CheckCircle2, ChevronRight, Download, FileJson, FileSpreadsheet, FileText, Flag, LayoutGrid, MapPin, MessageCircle, MessageSquare, Mic, MicOff, Pencil, Percent, Printer, Save, Send, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingDown, TrendingUp, WandSparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, Box, Check, CheckCircle2, ChevronRight, Download, FileJson, FileSpreadsheet, FileText, Flag, LayoutGrid, MapPin, MessageCircle, MessageSquare, Mic, MicOff, Pencil, Percent, Printer, Save, Send, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingDown, TrendingUp, Upload, WandSparkles } from "lucide-react";
 import type { BuildingModel, Project, Provenance, RabResult } from "../../data/types";
 import { CONFIG, FINISHING_LABEL, ROOF_LABEL } from "../../data/config";
 import { questionCounts, type InterviewQuestion } from "../../ai/interviewer";
@@ -10,6 +10,7 @@ import { FacadePanel } from "./FacadePanel";
 import { AiChat, AiChatSheet } from "../AiChat";
 import { validateLayout } from "../../geometry/validate";
 import { downloadText, printRab, projectJson, rabCsv, whatsappSummary } from "../../integration/exporters";
+import { projectToHouseScene } from "../../integration/houseSceneContract";
 import { ModelViewer } from "../../viz3d/Viewer";
 import { numberId, rupiah, shortRupiah } from "../format";
 import { cn } from "../../utils/cn";
@@ -56,7 +57,8 @@ const ASSUMPTIONS: Record<string, AssumptionDef> = {
 const SOURCE_LABEL: Record<Provenance, string> = { pengguna: "dari kamu", usulan_ai: "usulan AI", aturan_parametrik: "aturan otomatis", default_config: "default" };
 
 export function ProjectScreen({ project }: { project: Project }) {
-  const { editAssumption, navigate, swapProjectRooms, applyLayout, engine, addCorrection, setPpnEnabled, state, toast, has3dStudio, open3dStudio } = useEstimator();
+  const { editAssumption, navigate, swapProjectRooms, applyLayout, engine, addCorrection, setPpnEnabled, state, toast, has3dStudio, open3dStudio, applyHouseScene } = useEstimator();
+  const froyek3dInputRef = useRef<HTMLInputElement>(null);
   const { rab, error } = useRab(project);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
@@ -191,8 +193,27 @@ export function ProjectScreen({ project }: { project: Project }) {
             <ExportOption icon={<Printer className="h-4 w-4" />} title="PDF / cetak A4" description="Kop, 3D, denah, rincian, asumsi, tanda tangan" onClick={() => { printRab(project, rab); toast("Menyiapkan cetak A4", "Gunakan Simpan sebagai PDF di dialog browser.", "info"); }} />
             <ExportOption icon={<FileSpreadsheet className="h-4 w-4" />} title="Excel / CSV" description="Rincian per baris, rekap, disclaimer" onClick={() => { downloadText(`rab-${project.name.toLowerCase().replace(/\s+/g, "-")}.csv`, rabCsv(project, rab), "text/csv;charset=utf-8"); toast("CSV diunduh", "Pemisah titik koma untuk Excel Indonesia."); }} />
             <ExportOption icon={<FileJson className="h-4 w-4" />} title="JSON proyek" description="Project + BuildingModel + hasil RAB" onClick={() => { downloadText(`proyek-${project.id}.json`, projectJson(project, rab), "application/json"); toast("JSON diunduh", "Dapat diimpor kembali lewat Menu → Impor/Ekspor."); }} />
+            <ExportOption icon={<Box className="h-4 w-4" />} title="File .froyek3d.json" description="Buka & edit di Studio 3D Arsitek" onClick={() => { const scene = projectToHouseScene({ ...project, houseScene: project.houseScene }, rab); downloadText(`${project.name.toLowerCase().replace(/\s+/g, "-")}.froyek3d.json`, JSON.stringify(scene, null, 2), "application/json"); toast("File .froyek3d diunduh", "Dapat dibuka di 3d.intero.id / Studio 3D."); }} />
+            <ExportOption icon={<Upload className="h-4 w-4" />} title="Impor .froyek3d.json" description="Terapkan revisi 3D ke proyek RAB ini" onClick={() => froyek3dInputRef.current?.click()} />
             <ExportOption icon={<MessageCircle className="h-4 w-4" />} title="Teks WhatsApp" description="Ringkas, kisaran, disclaimer" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(whatsappSummary(project, rab))}`, "_blank", "noopener,noreferrer"); }} />
           </div>
+          <input
+            ref={froyek3dInputRef}
+            type="file"
+            accept=".json,.froyek3d.json"
+            className="hidden"
+            onChange={async (ev) => {
+              const file = ev.target.files?.[0];
+              ev.target.value = "";
+              if (!file) return;
+              try {
+                const raw = JSON.parse(await file.text());
+                if (applyHouseScene(project.id, raw)) setExportOpen(false);
+              } catch {
+                toast("Gagal membaca file .froyek3d", "Pastikan format JSON valid.", "warning");
+              }
+            }}
+          />
           <p className="mt-3 flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-[9.5px] leading-4 text-[#92400e]"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> RAB indikatif bukan penawaran mengikat; hitung ulang bila gambar kerja berbeda. Data contoh belum terverifikasi.</p>
         </Modal>
       )}

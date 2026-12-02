@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   checkMayarHealth,
   getCachedMayarHealth,
+  isMayarHealthCacheFresh,
+  maskMayarKeyHint,
+  normalizeMayarApiUrl,
   saveMayarConfig,
   sendMayarAlert,
-  getActiveMayarApiKey,
-  getActiveMayarApiUrl,
 } from "@/lib/services/mayarHealthService";
+import { requireEngineAuth } from "@/lib/auth/adminGuard";
+import { extractBearerToken } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,9 +19,14 @@ export async function GET(req: NextRequest) {
     const forceCheck = searchParams.get("check") === "1";
     const testKey = searchParams.get("test_key");
     const testUrl = searchParams.get("test_url");
+    const token = extractBearerToken(req);
 
     if (testKey) {
-      // Uji coba kunci tanpa menyimpan
+      const auth = await requireEngineAuth(req);
+      if (!auth.ok) {
+        return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
+      }
+      // Uji coba kunci tanpa menyimpan dan tanpa menimpa cache global
       const result = await checkMayarHealth({
         customKey: testKey,
         customUrl: testUrl || undefined,
@@ -26,20 +36,25 @@ export async function GET(req: NextRequest) {
     }
 
     if (forceCheck) {
+      const auth = await requireEngineAuth(req, { allowCron: true });
       const result = await checkMayarHealth({
-        triggerAlertOnFail: true,
+        accessToken: token,
+        triggerAlertOnFail: auth.ok,
       });
       return NextResponse.json(result);
     }
 
-    // Mengembalikan status cache atau lakukan check cepat
+    // Jika cache masih fresh (< 60s), sehat, dan tidak ada bearer token baru, kembalikan cache.
     const cached = getCachedMayarHealth();
-    if (cached.status === "unconfigured") {
-      const current = await checkMayarHealth({ triggerAlertOnFail: false });
-      return NextResponse.json(current);
+    if (!token && isMayarHealthCacheFresh(60_000) && cached.status === "healthy") {
+      return NextResponse.json(cached);
     }
 
-    return NextResponse.json(cached);
+    const current = await checkMayarHealth({
+      accessToken: token,
+      triggerAlertOnFail: false,
+    });
+    return NextResponse.json(current);
   } catch (err: any) {
     return NextResponse.json(
       { ok: false, error: err?.message || "Internal server error" },
@@ -49,9 +64,15 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireEngineAuth(req);
+  if (!auth.ok) {
+    return NextResponse.json({ ok: false, message: auth.error, error: auth.error }, { status: auth.status });
+  }
+
   try {
+    const token = extractBearerToken(req);
     const body = await req.json().catch(() => ({}));
-    const { apiKey, apiUrl, sendTestAlert } = body;
+    const { apiKey, apiUrl, sendTestAlert, testOnly } = body;
 
     // Aksi 1: Kirim Test Alert ke WhatsApp & Telegram Admin
     if (sendTestAlert) {
@@ -60,6 +81,7 @@ export async function POST(req: NextRequest) {
         reason: "Ini adalah pengujian manual dari tombol 'Test Kirim Alert' di Admin Dashboard.",
         context: "Pengujian integrasi jalur alert darurat Froyek",
         forceSend: true,
+        accessToken: token,
       });
       return NextResponse.json({
         ok: res.sent,
@@ -67,8 +89,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Aksi 2: Simpan Kunci Mayar Baru
-    if (!apiKey || typeof apiKey !== "string") {
+    if (!apiKey || typeof apiKey !== "string" || !apiKey.trim()) {
       return NextResponse.json(
         { ok: false, message: "API Key Mayar wajib diisi." },
         { status: 400 }
@@ -76,29 +97,46 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanKey = apiKey.trim();
-    const cleanUrl = (apiUrl || "https://api.mayar.id").trim();
+    const cleanUrl = normalizeMayarApiUrl(apiUrl);
 
-    // 1. Verifikasi langsung ke Mayar API
+    // Aksi 2: Uji Kunci via POST (tanpa membocorkan API Key di query URL)
+    if (testOnly) {
+      const testResult = await checkMayarHealth({
+        customKey: cleanKey,
+        customUrl: cleanUrl,
+        triggerAlertOnFail: false,
+      });
+      return NextResponse.json(testResult);
+    }
+
+    // Aksi 3: Verifikasi & Simpan Kunci Mayar Baru
     const testResult = await checkMayarHealth({
       customKey: cleanKey,
       customUrl: cleanUrl,
       triggerAlertOnFail: false,
     });
 
-    if (!testResult.ok && testResult.status === "unauthorized") {
+    if (!testResult.ok) {
+      const status = testResult.status === "unauthorized" ? 400 : 502;
       return NextResponse.json(
         {
           ok: false,
-          status: "unauthorized",
+          status: testResult.status,
           message:
-            "Kunci ditolak oleh Mayar API (401 Unauthorized). Pastikan API Key valid dan diambil dari Dashboard Mayar resmi.",
+            testResult.status === "unauthorized"
+              ? "Kunci ditolak oleh Mayar API (401 Unauthorized). Pastikan API Key valid dan sesuai environment (Production / Sandbox)."
+              : testResult.message || "Gagal memverifikasi API Key ke server Mayar.",
         },
-        { status: 400 }
+        { status }
       );
     }
 
-    // 2. Simpan permanen ke Supabase
-    const saveRes = await saveMayarConfig(cleanKey, cleanUrl);
+    // Simpan permanen ke Supabase
+    const saveRes = await saveMayarConfig(cleanKey, cleanUrl, token, {
+      ...testResult,
+      source: "database",
+      keyHint: maskMayarKeyHint(cleanKey),
+    });
     if (!saveRes.ok) {
       return NextResponse.json(
         { ok: false, message: saveRes.message },
@@ -109,7 +147,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       message: "API Key Mayar berhasil disimpan dan terverifikasi aktif!",
-      health: testResult,
+      health: {
+        ...testResult,
+        source: "database",
+        keyHint: maskMayarKeyHint(cleanKey),
+      },
     });
   } catch (err: any) {
     return NextResponse.json(
@@ -118,4 +160,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

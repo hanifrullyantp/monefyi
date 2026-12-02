@@ -123,6 +123,7 @@ export const projectSchema = z.object({
   facade: z.record(z.string(), z.unknown()).optional(),
   scope: z.object({ carport: z.boolean(), canopy: z.boolean(), balcony: z.boolean(), secondarySkin: z.boolean() }).optional(),
   ppnEnabled: z.boolean().optional(),
+  houseScene: z.unknown().optional(),
 });
 
 export const importEnvelopeSchema = z.object({

@@ -436,6 +436,8 @@ export interface Project {
   answers: ConversationStep[];
   qualityFlag?: string;
   completed?: boolean;
+  /** Model 3D arsitektur kanonik (HouseSceneV1) hasil sinkronisasi Studio 3D. */
+  houseScene?: unknown;
 }
 
 export interface ConversationStep {
@@ -532,6 +534,8 @@ export interface EstimatorModuleProps {
   onOpenAhspCatalog?: () => void;
   /** Buka Froyek 3D Studio milik host dan sinkronkan balik HouseSceneV1 ke proyek RAB. */
   onOpen3dStudio?: (payload: { project: Project; scene: HouseSceneV1; applyBack: (scene: HouseSceneV1) => void }) => void;
+  /** Alias kompatibilitas launcher 3D Studio. */
+  onOpen3DStudio?: (project: Project, applyBack: (scene: unknown) => void) => void;
 }
 
 /* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */

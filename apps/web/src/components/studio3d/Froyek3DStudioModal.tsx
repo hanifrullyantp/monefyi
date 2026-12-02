@@ -16,6 +16,7 @@ import type { Project, RabResult } from '@rab-module/data/types';
 import {
   houseSceneFilename,
   houseSceneV1Schema,
+  projectToHouseScene,
   type HouseSceneV1,
   type RabSnapshot,
 } from '@rab-module/integration/houseSceneContract';
@@ -37,8 +38,11 @@ export interface Froyek3DStudioModalProps {
   open: boolean;
   onClose: () => void;
   project: Project;
-  initialScene: HouseSceneV1;
-  applyBack: (scene: HouseSceneV1) => void;
+  initialScene?: HouseSceneV1;
+  initialRab?: RabResult;
+  applyBack?: (scene: HouseSceneV1) => void;
+  onApplyProject?: (updatedProject: Project, scene: HouseSceneV1, rab: RabResult) => void;
+  onCreateQuotation?: (updatedProject: Project, rab: RabResult) => void | Promise<void>;
   onSyncActivity?: (info: {
     status: FroyekSyncStatus;
     projectName: string;
@@ -86,8 +90,11 @@ export default function Froyek3DStudioModal({
   open,
   onClose,
   project,
-  initialScene,
+  initialScene: initialSceneProp,
+  initialRab,
   applyBack,
+  onApplyProject,
+  onCreateQuotation,
   onSyncActivity,
 }: Froyek3DStudioModalProps) {
   const [syncStatus, setSyncStatus] = useState<FroyekSyncStatus>('idle');
@@ -96,17 +103,26 @@ export default function Froyek3DStudioModal({
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [showInteroSecondary, setShowInteroSecondary] = useState(false);
 
+  const resolvedInitialScene = useMemo(
+    () => initialSceneProp ?? projectToHouseScene(project, initialRab),
+    [initialSceneProp, project, initialRab],
+  );
+
   const studioWindowRef = useRef<Window | null>(null);
   const sessionRef = useRef<Froyek3dHostSession | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const applyBackRef = useRef(applyBack);
   applyBackRef.current = applyBack;
+  const onApplyProjectRef = useRef(onApplyProject);
+  onApplyProjectRef.current = onApplyProject;
+  const onCreateQuotationRef = useRef(onCreateQuotation);
+  onCreateQuotationRef.current = onCreateQuotation;
   const onSyncActivityRef = useRef(onSyncActivity);
   onSyncActivityRef.current = onSyncActivity;
 
   const sessionNonce = useMemo(
     () => generateBridgeNonce(),
-    [project.id, initialScene.meta.geometryHash],
+    [project.id, resolvedInitialScene.meta.geometryHash, project.updatedAt, open],
   );
 
   const [liveData, setLiveData] = useState<{
@@ -114,18 +130,18 @@ export default function Froyek3DStudioModal({
     rab: RabResult | null;
     snapshot: RabSnapshot | undefined;
   }>(() => {
-    const calc = computeProjectAndRabFromScene(project, initialScene);
+    const calc = computeProjectAndRabFromScene(project, resolvedInitialScene);
     return {
-      scene: { ...initialScene, rabSnapshot: calc.snapshot },
+      scene: { ...resolvedInitialScene, rabSnapshot: calc.snapshot },
       rab: calc.rab,
       snapshot: calc.snapshot,
     };
   });
 
   useEffect(() => {
-    const calc = computeProjectAndRabFromScene(project, initialScene);
+    const calc = computeProjectAndRabFromScene(project, resolvedInitialScene);
     setLiveData({
-      scene: { ...initialScene, rabSnapshot: calc.snapshot },
+      scene: { ...resolvedInitialScene, rabSnapshot: calc.snapshot },
       rab: calc.rab,
       snapshot: calc.snapshot,
     });
@@ -135,10 +151,10 @@ export default function Froyek3DStudioModal({
     const session = createFroyek3dHostSession({
       nonce: sessionNonce,
       initialProject: project,
-      initialScene,
+      initialScene: resolvedInitialScene,
       getTargetWindow: () => studioWindowRef.current,
       applyBack: (updatedScene) => {
-        applyBackRef.current(updatedScene);
+        applyBackRef.current?.(updatedScene);
       },
       onStatusChange: (nextStatus) => {
         setSyncStatus(nextStatus);
@@ -153,6 +169,7 @@ export default function Froyek3DStudioModal({
           rab: payload.rab,
           snapshot: payload.snapshot,
         });
+        onApplyProjectRef.current?.(payload.project, payload.scene, payload.rab);
         onSyncActivityRef.current?.({
           status: 'connected',
           projectName: payload.scene.meta.projectName,
@@ -160,12 +177,23 @@ export default function Froyek3DStudioModal({
           totalRp: payload.snapshot.totalRp,
         });
       },
-      onSave: (payload) => {
+      onSave: async (payload) => {
         setLiveData({
           scene: payload.scene,
           rab: payload.rab,
           snapshot: payload.snapshot,
         });
+        onApplyProjectRef.current?.(payload.project, payload.scene, payload.rab);
+        if (
+          (payload.target === 'estimator_quotation' || payload.target === 'both') &&
+          onCreateQuotationRef.current
+        ) {
+          try {
+            await onCreateQuotationRef.current(payload.project, payload.rab);
+          } catch (err) {
+            setErrorMessage(err instanceof Error ? err.message : 'Gagal membuat penawaran ke Estimator.');
+          }
+        }
         setStatusToast(`Rev #${payload.scene.meta.revision} diterapkan · RAB dihitung ulang`);
         setTimeout(() => setStatusToast(null), 3200);
         onSyncActivityRef.current?.({
@@ -185,7 +213,7 @@ export default function Froyek3DStudioModal({
       session.dispose();
       sessionRef.current = null;
     };
-  }, [project.id, sessionNonce]);
+  }, [project.id, project.updatedAt, resolvedInitialScene, sessionNonce]);
 
   const launchPlan = useMemo(
     () => buildFroyekStudioLaunchPlan(liveData.scene, { target: 'froyek', nonce: sessionNonce }),
@@ -232,7 +260,8 @@ export default function Froyek3DStudioModal({
       const nextScene = { ...parsed.data, rabSnapshot: calc.snapshot };
       sessionRef.current?.updateScene(nextScene);
       setLiveData({ scene: nextScene, rab: calc.rab, snapshot: calc.snapshot });
-      applyBack(nextScene);
+      applyBack?.(nextScene);
+      onApplyProject?.(calc.project, nextScene, calc.rab);
       setSyncStatus('saved');
       setErrorMessage(null);
       setStatusToast('Berkas .froyek3d.json diterapkan & RAB dihitung ulang');
@@ -260,28 +289,29 @@ export default function Froyek3DStudioModal({
       <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669] px-6 py-4 text-white">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10">
+          <div className="flex items-start gap-3">
+            <div className="rounded-2xl border border-white/20 bg-white/10 p-2.5">
               <Box className="h-5 w-5 text-emerald-200" />
             </div>
-            <div className="min-w-0">
+            <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 id="froyek-3d-modal-title" className="truncate text-base font-extrabold tracking-tight">
-                  Froyek 3D Studio
-                </h2>
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-100">
-                  HouseSceneV1 · 2-Way Sync
+                <h3 id="froyek-3d-modal-title" className="text-base font-extrabold tracking-tight">
+                  Froyek 3D Studio · Sinkronisasi RAB
+                </h3>
+                <span className="rounded-full bg-emerald-200/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-100">
+                  {froyekDomainLabel}
                 </span>
               </div>
-              <p className="mt-0.5 truncate text-xs text-emerald-100">
-                {liveData.scene.meta.projectName} · {project.model.area} m² · {liveData.scene.levels.length} lantai
+              <p className="mt-0.5 text-xs text-emerald-100/90">
+                {liveData.scene.meta.projectName} · Rev #{liveData.scene.meta.revision} ·{' '}
+                {liveData.scene.levels.length} lantai · {liveData.scene.rooms.length} ruang
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog Froyek 3D Studio"
+            aria-label="Tutup modal Froyek 3D Studio"
             className="rounded-xl p-1.5 text-emerald-100 transition hover:bg-white/15 hover:text-white"
           >
             <X className="h-5 w-5" />
@@ -290,125 +320,101 @@ export default function Froyek3DStudioModal({
 
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-6 text-xs text-slate-700">
-          {/* Status Sinkronisasi Live & Ringkasan RAB */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+          {/* Status Sinkronisasi */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${statusInfo.badgeClass}`}
               >
-                <Radio className="h-3 w-3" />
+                <Radio className="h-3.5 w-3.5" />
                 {statusInfo.label}
               </span>
-              <span className="font-mono text-[11px] text-slate-500">
-                Rev #{liveData.scene.meta.revision} · hash {liveData.scene.meta.geometryHash.slice(0, 8)}
-              </span>
-            </div>
-
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
-              {statusInfo.detail}
-              {connectedOrigin && (
-                <span className="ml-1 font-semibold text-emerald-700">({connectedOrigin})</span>
-              )}
-            </p>
-
-            {liveData.snapshot && (
-              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {liveData.snapshot && (
+                <div className="text-right">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     Total RAB Saat Ini
-                  </span>
-                  <strong className="mt-0.5 block text-sm font-extrabold text-emerald-800">
-                    {fmtRupiah(liveData.snapshot.totalRp)}
-                  </strong>
+                  </p>
+                  <p className="text-sm font-black text-emerald-800">
+                    {fmtRupiah(liveData.snapshot.totalRp)}{' '}
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      ({fmtRupiah(liveData.snapshot.perM2Rp)}/m²)
+                    </span>
+                  </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Harga / m²
-                  </span>
-                  <strong className="mt-0.5 block text-sm font-bold text-slate-800">
-                    {fmtRupiah(liveData.snapshot.perM2Rp)}
-                  </strong>
-                </div>
-                <div className="col-span-2 rounded-xl border border-slate-200 bg-white px-3 py-2 sm:col-span-1">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Elemen Model
-                  </span>
-                  <strong className="mt-0.5 block text-xs font-bold text-slate-800">
-                    {liveData.scene.rooms.length} ruang · {liveData.scene.openings.length} bukaan
-                  </strong>
-                </div>
-              </div>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-600">{statusInfo.detail}</p>
+            {connectedOrigin && (
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Origin terverifikasi: <code>{connectedOrigin}</code> · Nonce cocok
+              </p>
             )}
-
             {statusToast && (
-              <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-800">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 <span>{statusToast}</span>
               </div>
             )}
-
             {errorMessage && (
-              <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-900">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+              <div className="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
           </div>
 
-          {/* Pilihan Utama: Froyek 3D Studio (2 Arah) */}
-          <div className="rounded-2xl border-2 border-emerald-600/30 bg-emerald-50/40 p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-extrabold text-slate-900">
-                    Buka Froyek 3D Studio ({froyekDomainLabel})
-                  </span>
-                  <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                    Utama · 2 Arah
-                  </span>
-                </div>
-                <p className="text-[11px] leading-relaxed text-slate-600">
-                  Membuka tab penuh terhubung ke proyek ini. Saat Anda klik <strong>Simpan ke RAB</strong> di Studio 3D,
-                  geometri diterapkan kembali dan RAB langsung dihitung ulang tanpa kehilangan override harga.
+          {/* Pilihan Utama: Tab Penuh Froyek 3D Studio */}
+          <div className="rounded-2xl border-2 border-emerald-600 bg-emerald-50/40 p-4 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-extrabold text-emerald-950">
+                  1. Buka Froyek 3D Studio (Utama · 2 Arah)
                 </p>
-                <p className="flex items-center gap-1.5 text-[10.5px] font-medium text-emerald-800">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                  {launchPlan.inlineHashIncluded
-                    ? `Transport hibrid: #arch= ringkas (${launchPlan.archHashLength.toLocaleString('id-ID')}/${MAX_ARCH_HASH_CHARS.toLocaleString('id-ID')} kar) + postMessage terverifikasi nonce.`
-                    : `Proyek besar (${launchPlan.archHashLength.toLocaleString('id-ID')} kar > ${MAX_ARCH_HASH_CHARS.toLocaleString('id-ID')}): otomatis dikirim utuh lewat FROYEK_3D_INIT tanpa membebani URL.`}
+                <p className="mt-1 text-[11px] leading-relaxed text-emerald-900/80">
+                  Membuka studio penuh di <strong>{froyekDomainLabel}</strong> dengan akun Froyek terisolasi
+                  (tanpa login ulang Intero dan tanpa token di URL). Saat menekan <em>Simpan ke Froyek</em> di studio,
+                  perubahan dikirim balik dan langsung menghitung ulang RAB di halaman ini.
                 </p>
               </div>
-              <div className="flex shrink-0 flex-col gap-2">
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
+                {launchPlan.inlineHashIncluded
+                  ? `Transport: #arch (${launchPlan.archHashLength} kar)`
+                  : `Transport: FROYEK_3D_INIT (${launchPlan.archHashLength} > ${MAX_ARCH_HASH_CHARS})`}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleOpenFroyekStudio}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-500 active:scale-[0.99]"
+              >
+                <ExternalLink className="h-4 w-4" />
+                <span>Buka Froyek 3D Studio</span>
+              </button>
+              {connectedOrigin && (
                 <button
                   type="button"
-                  onClick={handleOpenFroyekStudio}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-xs font-extrabold text-white shadow-md transition hover:bg-[#065F46]"
+                  onClick={() => sessionRef.current?.sendInit()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50"
                 >
-                  <ExternalLink className="h-4 w-4" />
-                  <span>Buka Froyek 3D Studio</span>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Kirim Ulang ke Studio</span>
                 </button>
-                {connectedOrigin && (
-                  <button
-                    type="button"
-                    onClick={() => sessionRef.current?.sendInit()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    <span>Kirim Ulang Scene</span>
-                  </button>
-                )}
-              </div>
+              )}
             </div>
           </div>
 
-          {/* Berkas Lokal .froyek3d.json */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-slate-900">Berkas Pertukaran {filename}</p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
-                Cadangan offline JSON kanonik `HouseSceneV1` untuk disimpan lokal atau dibuka manual lewat menu File.
-              </p>
-            </div>
+          {/* Transfer Berkas Lokal .froyek3d.json */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+            <p className="text-xs font-extrabold text-slate-900">
+              2. Transfer Berkas Offline (<code>{filename}</code>)
+            </p>
+            <p className="text-[11px] text-slate-600">
+              Cocok untuk arsip proyek atau jika popup diblokir browser. Impor kembali berkas{' '}
+              <code>.froyek3d.json</code> untuk menghitung ulang RAB tanpa kehilangan item &amp; harga terkunci.
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"

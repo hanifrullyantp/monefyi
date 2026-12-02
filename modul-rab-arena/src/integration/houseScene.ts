@@ -38,6 +38,7 @@ export const ROOM_FUNCTIONS = [
   "koridor",
   "kerja",
 ] as const;
+export const ARCH_ROOM_FUNCTIONS = ROOM_FUNCTIONS;
 export type ArchRoomFunction = (typeof ROOM_FUNCTIONS)[number];
 
 export const FLOOR_MATERIALS = [
@@ -940,6 +941,7 @@ export function computeGeometryHash(input: {
   const lo = fnv1a32(`${canonical.length}:${canonical}`, 0x9e3779b9).toString(16).padStart(8, "0");
   return `${hi}${lo}`;
 }
+export const computeHouseGeometryHash = computeGeometryHash;
 
 function normalizeFacade(model: BuildingModel, facade?: FacadeSpec): ArchFacade {
   const base = facade ?? defaultFacade("minimalis", model.floors);
@@ -1371,5 +1373,6 @@ export function applyHouseSceneToProject(project: Project, scene: HouseSceneV1):
     facade: nextFacade,
     spec: resolvedSpec,
     scope: nextScope,
+    houseScene: valid,
   };
 }

@@ -57,6 +57,36 @@ export function formatRelativeTime(dateStr: string): string {
   }
 }
 
+export function formatDateTimeWib(dateStr?: string | null): {
+  date: string;
+  time: string;
+  full: string;
+} {
+  if (!dateStr) return { date: "-", time: "-", full: "-" };
+  try {
+    const dt = new Date(dateStr);
+    if (Number.isNaN(dt.getTime())) {
+      return { date: String(dateStr), time: "-", full: String(dateStr) };
+    }
+    const date = new Intl.DateTimeFormat("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Jakarta",
+    }).format(dt);
+    const timePart = new Intl.DateTimeFormat("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
+    }).format(dt);
+    const time = `${timePart} WIB`;
+    return { date, time, full: `${date}, ${time}` };
+  } catch {
+    return { date: String(dateStr), time: "-", full: String(dateStr) };
+  }
+}
+
 export function slugify(str: string): string {
   return str
     .toLowerCase()

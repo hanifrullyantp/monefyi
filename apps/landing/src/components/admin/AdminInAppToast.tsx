@@ -42,7 +42,7 @@ export function AdminInAppToast() {
   if (activeToasts.length === 0) return null;
 
   return (
-    <div className="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+    <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-4 z-50 flex flex-col gap-2.5 sm:w-full sm:max-w-sm pointer-events-none">
       {activeToasts.map((toast) => {
         const isClosing = toast.type === "closing";
         const isAlert = toast.type === "api_alert" || toast.type === "urgent_action";

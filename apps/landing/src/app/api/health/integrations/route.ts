@@ -1,19 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getActiveMayarApiKey, getActiveMayarApiUrl } from "@/lib/services/mayarHealthService";
-import { createClient } from "@supabase/supabase-js";
+import { checkMayarHealth } from "@/lib/services/mayarHealthService";
+import { extractBearerToken, runWithSupabaseFallback } from "@/lib/supabase/server";
 
-function getSupabaseServerClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://zzwqfmdyncxbolestkqp.supabase.co";
-  const supabaseKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    "";
-  if (!supabaseKey) return null;
-  return createClient(supabaseUrl, supabaseKey);
-}
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const token = extractBearerToken(req);
+
   const result = {
     mayar: { connected: false, name: "Mayar", message: "Memeriksa..." },
     meta: { connected: false, name: "Meta Ads", message: "Memeriksa..." },
@@ -22,38 +15,33 @@ export async function GET(req: NextRequest) {
     timestamp: new Date().toISOString(),
   };
 
-  const supabase = getSupabaseServerClient();
   let dbConfig: Record<string, any> | null = null;
-  if (supabase) {
-    try {
-      const { data } = await supabase
+  try {
+    const { data } = await runWithSupabaseFallback(token, (sb) =>
+      sb
         .from("winning_engine_config")
         .select("*")
         .eq("id", "default")
-        .maybeSingle();
-      dbConfig = data;
-    } catch (e) {
-      console.warn("Could not load winning_engine_config:", e);
-    }
+        .maybeSingle(),
+    );
+    dbConfig = data;
+  } catch (e) {
+    console.warn("Could not load winning_engine_config:", e);
   }
 
-  // 1. Cek Mayar
+  // 1. Cek Mayar (delegasi tunggal ke checkMayarHealth)
   try {
-    const mayarKey = await getActiveMayarApiKey();
-    const mayarUrl = await getActiveMayarApiUrl();
-    if (mayarKey && mayarKey.length > 5) {
-      const balRes = await fetch(`${mayarUrl}/hl/v2/balances`, {
-        headers: { Authorization: `Bearer ${mayarKey}` },
-        cache: "no-store",
-      });
-      if (balRes.ok) {
-        result.mayar = { connected: true, name: "Mayar", message: "Terhubung (Live)" };
-      } else {
-        result.mayar = { connected: false, name: "Mayar", message: `HTTP ${balRes.status} Unauthorized` };
-      }
-    } else {
-      result.mayar = { connected: false, name: "Mayar", message: "API Key Belum Diisi" };
-    }
+    const mayarHealth = await checkMayarHealth({
+      accessToken: token,
+      triggerAlertOnFail: false,
+    });
+    result.mayar = {
+      connected: mayarHealth.ok,
+      name: "Mayar",
+      message: mayarHealth.ok
+        ? `Terhubung (Saldo Rp ${(mayarHealth.balance || 0).toLocaleString("id-ID")})`
+        : mayarHealth.message,
+    };
   } catch (err: any) {
     result.mayar = { connected: false, name: "Mayar", message: err?.message || "Koneksi Gagal" };
   }
@@ -65,10 +53,14 @@ export async function GET(req: NextRequest) {
       dbConfig?.meta_access_token ||
       "";
     if (metaToken && metaToken.length > 10) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       const metaRes = await fetch(
-        `https://graph.facebook.com/v20.0/me?fields=id,name&access_token=${metaToken}`,
-        { cache: "no-store" }
+        `https://graph.facebook.com/v20.0/me?fields=id,name&access_token=${encodeURIComponent(metaToken)}`,
+        { cache: "no-store", signal: controller.signal }
       );
+      clearTimeout(timeoutId);
+
       if (metaRes.ok) {
         const metaJson = await metaRes.json();
         result.meta = {
@@ -83,7 +75,11 @@ export async function GET(req: NextRequest) {
       result.meta = { connected: false, name: "Meta Ads", message: "Access Token Kosong" };
     }
   } catch (err: any) {
-    result.meta = { connected: false, name: "Meta Ads", message: err?.message || "Koneksi Gagal" };
+    result.meta = {
+      connected: false,
+      name: "Meta Ads",
+      message: err?.name === "AbortError" ? "Timeout Meta API (> 8 detik)" : err?.message || "Koneksi Gagal",
+    };
   }
 
   // 3. Cek WhatsApp Bot
@@ -91,18 +87,22 @@ export async function GET(req: NextRequest) {
     const waToken =
       process.env.FONNTE_TOKEN ||
       process.env.WHATSAPP_API_KEY ||
+      dbConfig?.whatsapp_api_key ||
       dbConfig?.batch_diagnostics_snapshot?.whatsapp_config?.token ||
       dbConfig?.telegram_bot_token ||
       "";
-    const waPhone =
+    const waPhoneRaw =
+      dbConfig?.whatsapp_admin_phone ||
+      process.env.WHATSAPP_ADMIN_PHONE ||
       process.env.NEXT_PUBLIC_ADMIN_PHONE ||
       process.env.ADMIN_WHATSAPP_PHONE ||
-      "628";
+      process.env.NEXT_PUBLIC_WA_NUMBER ||
+      "";
+    const waDigits = String(waPhoneRaw).replace(/[^0-9]/g, "");
 
-    if (waToken && waToken.length > 5) {
+    if (waToken && String(waToken).trim().length > 5) {
       result.wa = { connected: true, name: "WhatsApp", message: "Gateway Aktif" };
-    } else if (waPhone && waPhone.length >= 8) {
-      // Direct WA Click-to-Chat Ready
+    } else if (waDigits.length >= 8) {
       result.wa = { connected: true, name: "WhatsApp", message: "Direct WA Ready" };
     } else {
       result.wa = { connected: false, name: "WhatsApp", message: "Nomor / Gateway Kosong" };
@@ -111,17 +111,22 @@ export async function GET(req: NextRequest) {
     result.wa = { connected: false, name: "WhatsApp", message: err?.message || "Gagal" };
   }
 
-  // 4. Cek AI Engine (Gemini / OpenAI / OpenRouter)
+  // 4. Cek AI Engine (OpenRouter / Gemini / OpenAI / Anthropic / Groq)
   try {
     const aiKey =
       process.env.OPENROUTER_API_KEY ||
       process.env.GEMINI_API_KEY ||
       process.env.OPENAI_API_KEY ||
+      process.env.ANTHROPIC_API_KEY ||
+      process.env.GROQ_API_KEY ||
       dbConfig?.openrouter_api_key ||
       dbConfig?.gemini_api_key ||
       "";
-    if (aiKey && aiKey.length > 8) {
-      const isOR = aiKey.startsWith("sk-or") || (dbConfig?.openrouter_api_key && aiKey === dbConfig.openrouter_api_key);
+    if (aiKey && String(aiKey).trim().length > 8) {
+      const cleanAiKey = String(aiKey).trim();
+      const isOR =
+        cleanAiKey.startsWith("sk-or") ||
+        (dbConfig?.openrouter_api_key && cleanAiKey === String(dbConfig.openrouter_api_key).trim());
       result.ai = {
         connected: true,
         name: "AI Engine",
@@ -146,4 +151,3 @@ export async function GET(req: NextRequest) {
     integrations: result,
   });
 }
-

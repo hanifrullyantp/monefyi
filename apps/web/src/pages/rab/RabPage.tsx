@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
+import type { Project } from '@rab-module/data/types';
 import { useAppStore } from '../../store/appStore';
 import { isRabEnabled, isRabSuperAdmin } from '../../lib/rab';
 import { EstimatorModule } from '@rab-module/EstimatorModule';
@@ -141,6 +142,34 @@ function RabWorkspace() {
               projectName: info.projectName,
               revision: info.revision,
             });
+          }}
+          onCreateQuotation={async (updatedProject, rab) => {
+            if (updatedProject.houseScene) {
+              studioRequest.applyBack(updatedProject.houseScene as HouseSceneV1);
+            }
+            if (!user) throw new Error('Pengguna belum masuk.');
+            const items = rab.items.map((it) => ({
+              kode: it.workItemId || it.analisisId || 'AHSP',
+              uraian: it.uraian,
+              jenis: 'bahan' as const,
+              satuan: it.satuan,
+              harga: it.unitPrice,
+              wilayah: updatedProject.location,
+              volume: it.volume,
+              paket: it.packageKey,
+            }));
+            const draft = rabProjectToEstimationDraft(
+              {
+                id: updatedProject.id,
+                name: updatedProject.name,
+                customerName: null,
+                location: updatedProject.location,
+              },
+              items as unknown as RabCatalogItem[],
+            );
+            await createEstimation(user.tenant_id, user.id, draft);
+            setLastQuotationCreated(updatedProject.name);
+            setStudioModalOpen(false);
           }}
         />
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   MessageSquare,
@@ -505,6 +506,20 @@ function SettingsContent() {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 mt-5">
               {[
                 {
+                  title: "Landing Froyek",
+                  desc: "Editor konten landing page utama froyek.com",
+                  href: "/admin/froyek",
+                  category: "Froyek",
+                  color: "emerald",
+                },
+                {
+                  title: "Pesanan Froyek",
+                  desc: "Daftar pesanan checkout Mayar & ekspor CSV",
+                  href: "/admin/froyek/pesanan",
+                  category: "Froyek",
+                  color: "emerald",
+                },
+                {
                   title: "Bot WhatsApp CS & Tim",
                   desc: "Integrasi webhook & pesan otomatis WhatsApp",
                   href: "/admin/whatsapp",
@@ -610,7 +625,7 @@ function SettingsContent() {
                   color: "slate",
                 },
               ].map((item) => (
-                <a
+                <Link
                   key={item.href}
                   href={item.href}
                   className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 transition-all group flex flex-col justify-between"
@@ -631,7 +646,7 @@ function SettingsContent() {
                       {item.desc}
                     </p>
                   </div>
-                </a>
+                </Link>
               ))}
             </div>
           </div>

@@ -83,7 +83,20 @@ export function unwrapLynkMessageData(payload: Record<string, unknown>): Record<
     : {};
 }
 
-export function isLynkPaymentSuccess(payload: Record<string, unknown>): boolean {
+export type LynkOrderSyncKind = "paid" | "refunded" | "failed" | "pending" | "unknown";
+
+export function normalizePhoneForMatch(phone: string): string {
+  const digits = String(phone || "").replace(/[^0-9]/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("62")) return digits;
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  return `62${digits}`;
+}
+
+export function classifyLynkEventStatus(payload: Record<string, unknown>): {
+  kind: LynkOrderSyncKind;
+  rawStatus: string;
+} {
   const data = (payload.data && typeof payload.data === "object")
     ? payload.data as Record<string, unknown>
     : payload;
@@ -92,13 +105,63 @@ export function isLynkPaymentSuccess(payload: Record<string, unknown>): boolean 
   const status = String(
     data.status ?? (unwrapLynkMessageData(payload).status as string) ?? "",
   ).toLowerCase();
+  const rawStatus = action || status || event || "unknown";
 
-  if (action === "FAILED" || action === "CANCELLED" || action === "EXPIRED") return false;
-  if (status === "failed" || status === "cancelled") return false;
-  if (action === "SUCCESS" || action === "PAID") return true;
-  if (status === "success" || status === "paid" || status === "settlement") return true;
-  if (event.includes("payment.received") || event.includes("payment_received")) return true;
-  return false;
+  if (
+    action === "REFUND" ||
+    action === "REFUNDED" ||
+    status === "refund" ||
+    status === "refunded" ||
+    event.includes("refund")
+  ) {
+    return { kind: "refunded", rawStatus };
+  }
+  if (
+    action === "FAILED" ||
+    action === "CANCELLED" ||
+    action === "CANCELED" ||
+    action === "EXPIRED" ||
+    action === "VOID" ||
+    status === "failed" ||
+    status === "cancelled" ||
+    status === "canceled" ||
+    status === "expired" ||
+    status === "void" ||
+    event.includes("failed") ||
+    event.includes("expired") ||
+    event.includes("cancel")
+  ) {
+    return { kind: "failed", rawStatus };
+  }
+  if (
+    action === "PENDING" ||
+    action === "UNPAID" ||
+    action === "WAITING" ||
+    action === "CREATED" ||
+    status === "pending" ||
+    status === "unpaid" ||
+    status === "waiting" ||
+    event.includes("pending") ||
+    event.includes("created")
+  ) {
+    return { kind: "pending", rawStatus };
+  }
+  if (
+    action === "SUCCESS" ||
+    action === "PAID" ||
+    status === "success" ||
+    status === "paid" ||
+    status === "settlement" ||
+    event.includes("payment.received") ||
+    event.includes("payment_received")
+  ) {
+    return { kind: "paid", rawStatus };
+  }
+  return { kind: "unknown", rawStatus };
+}
+
+export function isLynkPaymentSuccess(payload: Record<string, unknown>): boolean {
+  return classifyLynkEventStatus(payload).kind === "paid";
 }
 
 const ESTIMATOR_SKU = ["16w36xe7z3v1", "qynky6065k37"];
@@ -318,6 +381,329 @@ async function sendPurchaseConfirmation(params: {
   return emailRes;
 }
 
+type OrderRowLite = {
+  id: string;
+  email?: string | null;
+  full_name?: string | null;
+  phone?: string | null;
+  status?: string | null;
+  grand_total?: number | null;
+  product_title?: string | null;
+  created_at?: string | null;
+  raw_payload?: Record<string, unknown> | null;
+};
+
+function isOrderRowPaid(row: OrderRowLite): boolean {
+  const raw = (row.raw_payload && typeof row.raw_payload === "object") ? row.raw_payload : {};
+  return row.status === "paid" || raw.status === "won" || raw.verifiedViaMayar === true || raw.verifiedViaLynk === true;
+}
+
+function isOrderRowFree(row: OrderRowLite): boolean {
+  const raw = (row.raw_payload && typeof row.raw_payload === "object") ? row.raw_payload : {};
+  const tier = String(raw.planTier || "").toLowerCase();
+  const amt = Number(row.grand_total ?? raw.amount ?? 0);
+  return tier === "free" || row.status === "free_active" || amt === 0;
+}
+
+function pickBestMatchingOrder(rows: OrderRowLite[], kind: LynkOrderSyncKind): OrderRowLite | null {
+  if (!rows || rows.length === 0) return null;
+  if (kind === "refunded") {
+    return rows.find((r) => isOrderRowPaid(r)) ?? rows[0] ?? null;
+  }
+  // For paid/failed/pending, never pick an already paid order unless we matched by refId earlier
+  const unpaidPaidTier = rows.find((r) => !isOrderRowPaid(r) && !isOrderRowFree(r));
+  if (unpaidPaidTier) return unpaidPaidTier;
+  const anyUnpaid = rows.find((r) => !isOrderRowPaid(r));
+  return anyUnpaid ?? null;
+}
+
+async function findOrderRowForLynk(
+  supa: SupabaseClient,
+  opts: {
+    refId: string;
+    messageId: string;
+    email: string;
+    phone: string;
+    kind: LynkOrderSyncKind;
+  },
+): Promise<OrderRowLite | null> {
+  const selectCols = "id, email, full_name, phone, status, grand_total, product_title, created_at, raw_payload";
+  const refKey = opts.refId || opts.messageId;
+
+  if (refKey) {
+    const { data: byLynkRef } = await supa
+      .from("orders")
+      .select(selectCols)
+      .contains("raw_payload", { lynkRef: refKey })
+      .limit(1);
+    if (byLynkRef && byLynkRef.length > 0) return byLynkRef[0] as OrderRowLite;
+
+    const { data: byPayId } = await supa
+      .from("orders")
+      .select(selectCols)
+      .contains("raw_payload", { paymentId: refKey })
+      .limit(1);
+    if (byPayId && byPayId.length > 0) return byPayId[0] as OrderRowLite;
+  }
+
+  if (opts.email && opts.email.includes("@")) {
+    const { data: byEmail } = await supa
+      .from("orders")
+      .select(selectCols)
+      .ilike("email", opts.email.trim())
+      .order("created_at", { ascending: false })
+      .limit(10);
+    const picked = pickBestMatchingOrder((byEmail || []) as OrderRowLite[], opts.kind);
+    if (picked) return picked;
+  }
+
+  const normalizedPhone = normalizePhoneForMatch(opts.phone);
+  if (normalizedPhone.length >= 8) {
+    const last9 = normalizedPhone.slice(-9);
+    const { data: byPhone } = await supa
+      .from("orders")
+      .select(selectCols)
+      .ilike("phone", `%${last9}`)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    const picked = pickBestMatchingOrder((byPhone || []) as OrderRowLite[], opts.kind);
+    if (picked) return picked;
+  }
+
+  return null;
+}
+
+async function syncOrderRowFromLynk(
+  supa: SupabaseClient,
+  params: {
+    kind: LynkOrderSyncKind;
+    rawStatus: string;
+    refId: string;
+    messageId: string;
+    customerEmail: string;
+    customerName: string;
+    customerPhone: string;
+    userId?: string;
+    amount: number;
+    mapped: { product: PlannerLynkProduct; tier: "estimator" | "pro"; variant: "standard" | "pro" | null; label: string };
+  },
+): Promise<void> {
+  try {
+    if (params.kind === "unknown") return;
+    const nowIso = new Date().toISOString();
+    const normalizedPhone = normalizePhoneForMatch(params.customerPhone);
+    const planTierForCrm: "pro" | "standard" =
+      params.mapped.product === "estimator_pro" || params.mapped.product === "planner_pro"
+        ? "pro"
+        : "standard";
+    const refKey = params.refId || params.messageId;
+
+    const existing = await findOrderRowForLynk(supa, {
+      refId: params.refId,
+      messageId: params.messageId,
+      email: params.customerEmail,
+      phone: params.customerPhone,
+      kind: params.kind,
+    });
+
+    if (params.kind === "paid") {
+      if (existing) {
+        const existingRaw = (existing.raw_payload && typeof existing.raw_payload === "object")
+          ? existing.raw_payload
+          : {};
+        const finalAmount = params.amount > 0
+          ? params.amount
+          : Number(existing.grand_total ?? existingRaw.amount ?? 0);
+        const updatedRaw: Record<string, unknown> = {
+          ...existingRaw,
+          ...(params.customerName ? { name: params.customerName } : {}),
+          ...(params.customerEmail ? { email: params.customerEmail } : {}),
+          ...(normalizedPhone ? { phone: normalizedPhone } : {}),
+          planTier: existingRaw.planTier && existingRaw.planTier !== "free" ? existingRaw.planTier : planTierForCrm,
+          amount: finalAmount,
+          paymentMethod: "lynk",
+          paymentProvider: "lynk",
+          verifiedViaLynk: true,
+          ...(refKey ? { lynkRef: refKey, paymentId: existingRaw.paymentId || refKey } : {}),
+          lynkStatus: "paid",
+          status: "won",
+          paidAt: existingRaw.paidAt || nowIso,
+          checkoutStep: 5,
+          updatedAt: nowIso,
+        };
+        const baseUpdate: Record<string, unknown> = {
+          status: "paid",
+          grand_total: finalAmount,
+          raw_payload: updatedRaw,
+          ...(params.customerName && (!existing.full_name || existing.full_name === "Lead Checkout (Draft)")
+            ? { full_name: params.customerName }
+            : {}),
+          ...(normalizedPhone && (!existing.phone || existing.phone === "-")
+            ? { phone: normalizedPhone }
+            : {}),
+        };
+        if (params.userId) {
+          const { error: updErr } = await supa
+            .from("orders")
+            .update({ ...baseUpdate, user_id: params.userId })
+            .eq("id", existing.id);
+          if (updErr) {
+            await supa.from("orders").update(baseUpdate).eq("id", existing.id);
+          }
+        } else {
+          await supa.from("orders").update(baseUpdate).eq("id", existing.id);
+        }
+      } else {
+        const newId = crypto.randomUUID();
+        const sessionId = refKey || newId;
+        const displayName = params.customerName || (params.customerEmail ? params.customerEmail.split("@")[0] : "Pelanggan Lynk");
+        const newRaw: Record<string, unknown> = {
+          id: newId,
+          sessionId,
+          name: displayName,
+          email: params.customerEmail,
+          phone: normalizedPhone,
+          planTier: planTierForCrm,
+          paymentMethod: "lynk",
+          paymentProvider: "lynk",
+          amount: params.amount,
+          paymentId: refKey || newId,
+          checkoutStep: 5,
+          status: "won",
+          verifiedViaLynk: true,
+          lynkRef: refKey || newId,
+          lynkStatus: "paid",
+          paidAt: nowIso,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        const baseInsert: Record<string, unknown> = {
+          id: newId,
+          email: params.customerEmail,
+          full_name: displayName,
+          phone: normalizedPhone || "-",
+          product_title: params.mapped.label,
+          grand_total: params.amount,
+          status: "paid",
+          raw_payload: newRaw,
+        };
+        if (params.userId) {
+          const { error: insErr } = await supa
+            .from("orders")
+            .insert([{ ...baseInsert, user_id: params.userId }]);
+          if (insErr) {
+            await supa.from("orders").insert([baseInsert]);
+          }
+        } else {
+          await supa.from("orders").insert([baseInsert]);
+        }
+      }
+      return;
+    }
+
+    if (!existing) {
+      if (params.kind === "pending" && params.customerEmail) {
+        const newId = crypto.randomUUID();
+        const sessionId = refKey || newId;
+        const displayName = params.customerName || params.customerEmail.split("@")[0];
+        await supa.from("orders").insert([{
+          id: newId,
+          email: params.customerEmail,
+          full_name: displayName,
+          phone: normalizedPhone || "-",
+          product_title: params.mapped.label,
+          grand_total: params.amount,
+          status: "pending",
+          raw_payload: {
+            id: newId,
+            sessionId,
+            name: displayName,
+            email: params.customerEmail,
+            phone: normalizedPhone,
+            planTier: planTierForCrm,
+            paymentMethod: "lynk",
+            paymentProvider: "lynk",
+            amount: params.amount,
+            paymentId: refKey || newId,
+            checkoutStep: 5,
+            status: "pending_payment",
+            lynkRef: refKey || newId,
+            lynkStatus: "pending",
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          },
+        }]);
+      }
+      return;
+    }
+
+    const existingRaw = (existing.raw_payload && typeof existing.raw_payload === "object")
+      ? existing.raw_payload
+      : {};
+
+    if (params.kind === "refunded") {
+      await supa
+        .from("orders")
+        .update({
+          status: "refunded",
+          raw_payload: {
+            ...existingRaw,
+            status: "lost",
+            paymentProvider: "lynk",
+            paymentMethod: "lynk",
+            ...(refKey ? { lynkRef: refKey } : {}),
+            lynkStatus: "refunded",
+            refundedAt: nowIso,
+            updatedAt: nowIso,
+          },
+        })
+        .eq("id", existing.id);
+      return;
+    }
+
+    // Never overwrite already-paid order for failed/pending events
+    if (isOrderRowPaid(existing)) return;
+
+    if (params.kind === "failed") {
+      await supa
+        .from("orders")
+        .update({
+          status: "abandoned",
+          raw_payload: {
+            ...existingRaw,
+            status: "abandoned_checkout",
+            paymentProvider: "lynk",
+            ...(refKey ? { lynkRef: refKey } : {}),
+            lynkStatus: params.rawStatus,
+            updatedAt: nowIso,
+          },
+        })
+        .eq("id", existing.id);
+      return;
+    }
+
+    if (params.kind === "pending") {
+      await supa
+        .from("orders")
+        .update({
+          status: "pending",
+          raw_payload: {
+            ...existingRaw,
+            status: "pending_payment",
+            paymentMethod: "lynk",
+            paymentProvider: "lynk",
+            ...(refKey ? { lynkRef: refKey } : {}),
+            lynkStatus: "pending",
+            updatedAt: nowIso,
+          },
+        })
+        .eq("id", existing.id);
+    }
+  } catch (err) {
+    console.warn("syncOrderRowFromLynk non-fatal:", (err as Error)?.message || err);
+  }
+}
+
 export type PlannerPaymentProvider = "lynk" | "mayar";
 
 export type PlannerPurchaseActivationInput = {
@@ -492,6 +878,21 @@ export async function processPlannerPurchaseActivation(
         /* non-blocking */
       }
     }
+  }
+
+  if (paymentProvider === "lynk") {
+    await syncOrderRowFromLynk(supa, {
+      kind: "paid",
+      rawStatus: "paid",
+      refId,
+      messageId,
+      customerEmail,
+      customerName,
+      customerPhone,
+      userId,
+      amount,
+      mapped,
+    });
   }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -674,10 +1075,7 @@ async function processPlannerLynkPurchaseInner(
   supa: SupabaseClient,
   payload: Record<string, unknown>,
 ): Promise<PlannerLynkResult> {
-  if (!isLynkPaymentSuccess(payload)) {
-    return { status: 200, body: { ok: true, ignored: true, reason: "not a successful payment" } };
-  }
-
+  const eventClass = classifyLynkEventStatus(payload);
   const data = (payload.data && typeof payload.data === "object")
     ? payload.data as Record<string, unknown>
     : payload;
@@ -699,15 +1097,37 @@ async function processPlannerLynkPurchaseInner(
     40,
   );
 
-  if (!customerEmail.includes("@")) {
-    return { status: 400, body: { error: "Missing customer email" } };
-  }
-
   const item = ((messageData.items as unknown[])?.[0] || {}) as Record<string, unknown>;
   const qty = parseQty(item);
   const totals = (messageData.totals || {}) as Record<string, unknown>;
   const amount = Number(totals.customerPay ?? totals.grandTotal ?? totals.totalPrice ?? 0) || 0;
   const refId = String(messageData.refId || messageData.ref_id || "");
+
+  if (eventClass.kind !== "paid") {
+    if (eventClass.kind === "refunded" || eventClass.kind === "failed" || eventClass.kind === "pending") {
+      const mapped = mapProductFromPayload(item, custom, amount);
+      await syncOrderRowFromLynk(supa, {
+        kind: eventClass.kind,
+        rawStatus: eventClass.rawStatus,
+        refId,
+        messageId,
+        customerEmail,
+        customerName,
+        customerPhone,
+        amount,
+        mapped,
+      });
+      return {
+        status: 200,
+        body: { ok: true, syncedOrderStatus: eventClass.kind, rawStatus: eventClass.rawStatus },
+      };
+    }
+    return { status: 200, body: { ok: true, ignored: true, reason: "not a supported payment status" } };
+  }
+
+  if (!customerEmail.includes("@")) {
+    return { status: 400, body: { error: "Missing customer email" } };
+  }
 
   return processPlannerPurchaseActivation(supa, {
     paymentProvider: "lynk",

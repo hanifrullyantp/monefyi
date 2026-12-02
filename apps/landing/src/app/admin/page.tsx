@@ -30,7 +30,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import Link from "next/link";
-import { formatCurrency, formatRelativeTime } from "@/lib/utils/format";
+import { formatCurrency, formatDateTimeWib, formatRelativeTime } from "@/lib/utils/format";
 import {
   Lead,
   LeadStatus,
@@ -41,6 +41,7 @@ import {
 import { MayarPayoutGuideModal } from "@/components/admin/MayarPayoutGuideModal";
 import { isTestAdminLead } from "@/lib/config/admin";
 import { cn } from "@/lib/utils/cn";
+import { authedFetch } from "@/lib/auth/authedFetch";
 
 // Filter Waktu Preset
 type TimeFilterPreset =
@@ -83,6 +84,13 @@ const WA_TEMPLATES = [
     desc: "Cek kendala pengisian data / RAB",
     text: (name: string) =>
       `Halo Kak ${name}, ini tim support Froyek. Apakah ada pertanyaan atau kendala teknis saat mencoba fitur Estimator? Tim kami siap mendampingi Kakak.`,
+  },
+  {
+    id: "bantu_login",
+    label: "Bantu Kendala Login / 0 RAB",
+    desc: "Kirim link login + panduan reset password + CS 0821-1234-5163",
+    text: (name: string) =>
+      `Halo Kak ${name}, saya admin CS Froyek (0821-1234-5163) 🙌\n\nKami pantau akun Kakak belum tercatat login / membuat RAB pertama. Kakak bisa masuk lewat:\n🌐 https://estimator.froyek.com/app/estimator\n\nKalau lupa password atau kesulitan masuk, balas chat ini saja agar kami bantu resetkan ya Kak!`,
   },
   {
     id: "chat_manual",
@@ -240,7 +248,7 @@ export default function AdminDashboard() {
 
   // State CRM Dashboard
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<LeadStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<LeadStatus | "all" | "needs_attention">("all");
   const [timePreset, setTimePreset] = useState<TimeFilterPreset>("today");
   const [customStartDate, setCustomStartDate] = useState<string>("");
   const [customEndDate, setCustomEndDate] = useState<string>("");
@@ -265,7 +273,7 @@ export default function AdminDashboard() {
   const fetchMayarStats = async () => {
     try {
       setMayarStats((prev) => ({ ...prev, loading: true }));
-      const res = await fetch("/api/crm/mayar-stats");
+      const res = await authedFetch("/api/crm/mayar-stats", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setMayarStats({
@@ -287,7 +295,9 @@ export default function AdminDashboard() {
   const syncServerLeads = async (verifyMayar: boolean = false) => {
     try {
       setIsSyncing(true);
-      const res = await fetch(`/api/crm/lead${verifyMayar ? "?verifyMayar=true" : ""}`);
+      const res = await authedFetch(`/api/crm/lead?limit=2000${verifyMayar ? "&verifyMayar=true" : ""}`, {
+        cache: "no-store",
+      });
       const data = await res.json();
       if (data?.ok && Array.isArray(data.leads)) {
         const store = useLeadsStore.getState();
@@ -313,12 +323,19 @@ export default function AdminDashboard() {
               planTier: remote.planTier,
               bumpTaken: remote.bumpTaken,
               paymentMethod: remote.paymentMethod,
+              paymentProvider: remote.paymentProvider,
+              verifiedViaMayar: remote.verifiedViaMayar,
+              verifiedViaLynk: remote.verifiedViaLynk,
+              lynkRef: remote.lynkRef,
+              lynkStatus: remote.lynkStatus,
               amount: remote.amount,
               estimatedValue: remote.amount ?? remote.estimatedValue,
               paymentId: remote.paymentId,
               emails: Array.isArray(remote.emails) ? remote.emails : [],
               createdAt: remote.createdAt,
               updatedAt: remote.updatedAt,
+              estimatorActivity: remote.estimatorActivity,
+              userTelemetry: remote.userTelemetry ?? null,
             });
           } else {
             store.updateLead(exists.id, {
@@ -331,15 +348,23 @@ export default function AdminDashboard() {
               status: remote.status || exists.status,
               bumpTaken: remote.bumpTaken ?? exists.bumpTaken,
               paymentMethod: remote.paymentMethod || exists.paymentMethod,
+              paymentProvider: remote.paymentProvider || exists.paymentProvider,
+              verifiedViaMayar: remote.verifiedViaMayar ?? exists.verifiedViaMayar,
+              verifiedViaLynk: remote.verifiedViaLynk ?? exists.verifiedViaLynk,
+              lynkRef: remote.lynkRef ?? exists.lynkRef,
+              lynkStatus: remote.lynkStatus ?? exists.lynkStatus,
               amount: remote.amount ?? exists.amount,
               estimatedValue: remote.amount ?? exists.estimatedValue ?? exists.amount,
               paymentId: remote.paymentId || exists.paymentId,
               checkoutStep: remote.checkoutStep ?? exists.checkoutStep,
               planTier: remote.planTier || exists.planTier,
+              createdAt: remote.createdAt || exists.createdAt,
               emails:
                 Array.isArray(remote.emails) && remote.emails.length > 0
                   ? remote.emails
                   : exists.emails,
+              estimatorActivity: remote.estimatorActivity ?? exists.estimatorActivity,
+              userTelemetry: remote.userTelemetry ?? exists.userTelemetry ?? null,
             });
           }
         });
@@ -356,6 +381,17 @@ export default function AdminDashboard() {
     syncServerLeads(true);
     fetchMayarStats();
   }, []);
+
+  useEffect(() => {
+    if (!activeWaDropdownLeadId) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.("[data-wa-dropdown]")) return;
+      setActiveWaDropdownLeadId(null);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [activeWaDropdownLeadId]);
 
   // Format WhatsApp Link
   const formatPhoneForWA = (phone: string): string => {
@@ -478,7 +514,11 @@ export default function AdminDashboard() {
     return validRealLeads
       .filter((lead) => {
         // Filter Status
-        if (statusFilter !== "all" && lead.status !== statusFilter) return false;
+        if (statusFilter === "needs_attention") {
+          if (!lead.userTelemetry?.needsAttention) return false;
+        } else if (statusFilter !== "all" && lead.status !== statusFilter) {
+          return false;
+        }
         // Filter Waktu
         if (!isInTimePreset(lead.createdAt, timePreset)) return false;
         // Search
@@ -516,8 +556,21 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Atas Kanan: Dropdown Filter Waktu */}
-          <div className="flex items-center gap-2">
+          {/* Atas Kanan: Dropdown Filter Waktu + Tombol Semua Data */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTimePreset(timePreset === "maximum" ? "today" : "maximum")}
+              className={cn(
+                "px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer",
+                timePreset === "maximum"
+                  ? "bg-emerald-500 text-slate-950 border-emerald-400"
+                  : "bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-700"
+              )}
+              title="Tampilkan seluruh data lama & baru"
+            >
+              {timePreset === "maximum" ? "✓ Semua Data (Lama & Baru)" : "Semua Data (Lama & Baru)"}
+            </button>
             <div className="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold shadow-xs">
               <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <select
@@ -536,7 +589,7 @@ export default function AdminDashboard() {
             </div>
 
             {timePreset === "custom" && (
-              <div className="flex items-center gap-1 text-xs">
+              <div className="flex flex-wrap items-center gap-1 text-xs">
                 <input
                   type="date"
                   value={customStartDate}
@@ -791,7 +844,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* DASHBOARD TABLE: SEMUA DATA MUNCUL DENGAN HIGHLIGHT HARI INI & BORDER NEON BERHASIL BAYAR */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs transition-colors">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xs transition-colors">
         {/* Table Filter & Search Controls */}
         <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -823,15 +876,19 @@ export default function AdminDashboard() {
                 { key: "won", label: "Berhasil Bayar" },
                 { key: "pending_payment", label: "Menunggu" },
                 { key: "abandoned_checkout", label: "Abandoned" },
+                { key: "free_active", label: "Member Free" },
+                { key: "needs_attention", label: "Kesulitan Login" },
               ].map((item) => (
                 <button
                   key={item.key}
                   type="button"
-                  onClick={() => setStatusFilter(item.key as LeadStatus | "all")}
+                  onClick={() => setStatusFilter(item.key as LeadStatus | "all" | "needs_attention")}
                   className={cn(
                     "px-2.5 py-1 rounded-lg text-xs font-bold transition-all border whitespace-nowrap cursor-pointer",
                     statusFilter === item.key
-                      ? "bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600 shadow-2xs"
+                      ? item.key === "needs_attention"
+                        ? "bg-rose-600 text-white border-rose-600 shadow-2xs"
+                        : "bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600 shadow-2xs"
                       : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100"
                   )}
                 >
@@ -915,9 +972,34 @@ export default function AdminDashboard() {
                           {lead.planTier}
                         </span>
                       )}
+
+                      {(lead.verifiedViaLynk || lead.paymentProvider === "lynk") && (
+                        <span className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800">
+                          Lynk.id
+                        </span>
+                      )}
+
+                      {lead.userTelemetry && (
+                        <span
+                          className={cn(
+                            "text-[10px] font-black px-2 py-0.5 rounded-md border",
+                            lead.userTelemetry.needsAttention
+                              ? "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
+                              : lead.userTelemetry.hasEverLoggedIn
+                                ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                          )}
+                        >
+                          {lead.userTelemetry.onboardingLabel} ({lead.userTelemetry.estimationsCount} RAB • {lead.userTelemetry.projectsCount} Proyek)
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+                      <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        <Calendar className="w-3 h-3 text-slate-400" />
+                        <span>{formatDateTimeWib(lead.createdAt).full}</span>
+                      </span>
                       {lead.phone && (
                         <span className="flex items-center gap-1 font-mono">
                           <Phone className="w-3 h-3 text-slate-400" />
@@ -941,7 +1023,7 @@ export default function AdminDashboard() {
                 {/* Sisi Kanan: Tombol Chat WA dengan Dropdown Template Pesan */}
                 <div className="flex items-center gap-2 self-end md:self-center shrink-0 relative">
                   {/* TOMBOL CHAT WA DENGAN DROPDOWN TEMPLATE */}
-                  <div className="relative">
+                  <div className="relative" data-wa-dropdown>
                     <button
                       type="button"
                       onClick={() =>
@@ -989,7 +1071,19 @@ export default function AdminDashboard() {
                   {/* Status Dropdown */}
                   <select
                     value={lead.status}
-                    onChange={(e) => updateLeadStatus(lead.id, e.target.value as LeadStatus)}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value as LeadStatus;
+                      updateLeadStatus(lead.id, nextStatus);
+                      void authedFetch("/api/crm/lead", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          id: lead.id,
+                          sessionId: lead.sessionId,
+                          status: nextStatus,
+                        }),
+                      }).catch(() => undefined);
+                    }}
                     className="text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 dark:text-slate-300 outline-none cursor-pointer"
                   >
                     <option value="won">Won (Deal)</option>

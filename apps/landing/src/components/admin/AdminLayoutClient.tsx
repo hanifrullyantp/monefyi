@@ -25,6 +25,13 @@ import { cn } from "@/lib/utils/cn";
 import { setAccessTokenProvider } from "@/lib/auth/authedFetch";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
+setAccessTokenProvider(async () => {
+  const client = getSupabaseClient();
+  if (!client) return null;
+  const { data } = await client.auth.getSession();
+  return data.session?.access_token ?? null;
+});
+
 export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isGlobalAiConfigOpen, setIsGlobalAiConfigOpen] = useState(false);
@@ -32,29 +39,14 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdminSidebarOpen = useUIStore((s) => s.isAdminSidebarOpen);
   const adminTheme = useUIStore((s) => s.adminTheme);
+  const isLoginRoute =
+    pathname === "/admin/login" || pathname?.startsWith("/admin/login/");
 
   useEffect(() => {
     setMounted(true);
     if (typeof window !== "undefined" && isEstimatorHost(window.location.hostname)) {
       const target = `https://froyek.com${window.location.pathname}${window.location.search}`;
       window.location.replace(target);
-    }
-
-    // Wire up accessTokenProvider untuk route engine & marketing
-    setAccessTokenProvider(async () => {
-      const client = getSupabaseClient();
-      if (!client) return null;
-      const { data } = await client.auth.getSession();
-      return data.session?.access_token ?? null;
-    });
-
-    // Register admin-sw.js khusus untuk scope /admin/
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/admin-sw.js", { scope: "/admin/" })
-        .catch((err) => {
-          console.warn("[pwa-admin] SW registration:", err);
-        });
     }
   }, []);
 
@@ -67,6 +59,10 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       }
     }
   }, [adminTheme]);
+
+  if (isLoginRoute) {
+    return <>{children}</>;
+  }
 
   if (!mounted) {
     return (
@@ -82,7 +78,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       <ContentHydrator />
       <div
         className={cn(
-          "min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col relative transition-colors duration-200",
+          "min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col relative transition-colors duration-200",
           adminTheme === "dark" && "dark"
         )}
       >
@@ -90,8 +86,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
         <AdminPwaInstallPrompt />
         {/* Floating In-App System Toast */}
         <AdminInAppToast />
-        {/* Mayar Payment Gateway Status & Alert Banner */}
-        <MayarStatusBanner />
 
         <div className="flex-1 flex relative">
           {/* Desktop Sidebar (Selalu ada: w-64 jika terbuka, w-16 icon-only jika ciut) */}
@@ -126,13 +120,15 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
             <AdminTopBar
               onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
             />
+            {/* Mayar Payment Gateway Status & Alert Banner */}
+            <MayarStatusBanner />
 
             <main className="min-h-screen">{children}</main>
           </div>
         </div>
 
         {/* Mobile Bottom Navigation Bar (5 Tab Utama Sesuai Urutan Baru) */}
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800 px-1.5 py-1 shadow-lg safe-bottom">
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800 px-1.5 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-lg">
           <div className="grid grid-cols-5 gap-1 text-center">
             <Link
               href="/admin"

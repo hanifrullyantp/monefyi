@@ -45,8 +45,12 @@ function getAudioContext(): AudioContext | null {
 export function playNotificationSound(type: NotificationType) {
   if (typeof window === "undefined") return;
   // Periksa apakah admin mematikan suara notifikasi
-  const soundEnabled = localStorage.getItem(SOUND_SETTING_KEY) !== "false";
-  if (!soundEnabled) return;
+  try {
+    const soundEnabled = localStorage.getItem(SOUND_SETTING_KEY) !== "false";
+    if (!soundEnabled) return;
+  } catch {
+    // Abaikan jika localStorage diblokir pada private browsing
+  }
 
   try {
     const ctx = getAudioContext();
@@ -185,12 +189,20 @@ export function clearAllNotifications() {
 
 export function isSoundEnabled(): boolean {
   if (typeof window === "undefined") return true;
-  return localStorage.getItem(SOUND_SETTING_KEY) !== "false";
+  try {
+    return localStorage.getItem(SOUND_SETTING_KEY) !== "false";
+  } catch {
+    return true;
+  }
 }
 
 export function setSoundEnabled(enabled: boolean) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(SOUND_SETTING_KEY, enabled ? "true" : "false");
+  try {
+    localStorage.setItem(SOUND_SETTING_KEY, enabled ? "true" : "false");
+  } catch {
+    // Abaikan jika localStorage diblokir pada private browsing
+  }
 }
 
 /**

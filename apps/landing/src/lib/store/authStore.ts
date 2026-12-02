@@ -48,14 +48,20 @@ function writeTrialUsesOverride(userId: string, uses: number) {
 }
 
 async function buildUserFromSession(session: Session): Promise<AppUser> {
-  const ctx = await loadUserSubscriptionContext(session.user.id);
+  const ctx = await loadUserSubscriptionContext(session.user.id).catch(() => ({
+    orgId: null,
+    subscriptionTier: "free" as const,
+    estimatorVariant: null,
+    ownedProducts: [],
+    plannerTrialUses: 0,
+  }));
   const trialOverride = readTrialUsesOverride(session.user.id);
   const email = session.user.email || "";
   const name =
     (session.user.user_metadata?.name as string | undefined) ||
     email.split("@")[0] ||
     "User";
-  const isAdmin = await resolveAdminAccess(session.user.id, email);
+  const isAdmin = await resolveAdminAccess(session.user.id, email).catch(() => false);
 
   return {
     id: session.user.id,
@@ -77,54 +83,59 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   orgId: null,
 
   hydrate: async () => {
-    if (!isSupabaseConfigured()) {
-      set({ user: null, isAuthenticated: false, orgId: null, hydrated: true });
-      return;
-    }
+    try {
+      if (!isSupabaseConfigured()) {
+        set({ user: null, isAuthenticated: false, orgId: null, hydrated: true });
+        return;
+      }
 
-    // Fast-path untuk pengunjung baru (99% trafik iklan Meta):
-    // Jika tidak ada token sesi Supabase atau cache user di localStorage, tidak perlu inisialisasi Supabase Auth
-    if (typeof window !== "undefined") {
-      try {
-        let hasSessionToken = Boolean(window.localStorage.getItem(AUTH_STORAGE_KEY));
-        if (!hasSessionToken) {
-          for (let i = 0; i < window.localStorage.length; i++) {
-            const k = window.localStorage.key(i);
-            if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
-              hasSessionToken = true;
-              break;
+      // Fast-path untuk pengunjung baru (99% trafik iklan Meta):
+      // Jika tidak ada token sesi Supabase atau cache user di localStorage, tidak perlu inisialisasi Supabase Auth
+      if (typeof window !== "undefined") {
+        try {
+          let hasSessionToken = Boolean(window.localStorage.getItem(AUTH_STORAGE_KEY));
+          if (!hasSessionToken) {
+            for (let i = 0; i < window.localStorage.length; i++) {
+              const k = window.localStorage.key(i);
+              if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
+                hasSessionToken = true;
+                break;
+              }
             }
           }
+          if (
+            !hasSessionToken &&
+            !window.location.hash.includes("access_token") &&
+            !window.location.search.includes("code=")
+          ) {
+            set({ user: null, isAuthenticated: false, orgId: null, hydrated: true });
+            return;
+          }
+        } catch {
+          // Lanjut normal jika localStorage diblokir
         }
-        if (
-          !hasSessionToken &&
-          !window.location.hash.includes("access_token") &&
-          !window.location.search.includes("code=")
-        ) {
-          set({ user: null, isAuthenticated: false, orgId: null, hydrated: true });
-          return;
-        }
-      } catch {
-        // Lanjut normal jika localStorage diblokir
       }
-    }
 
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      set({ hydrated: true });
-      return;
-    }
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        set({ hydrated: true });
+        return;
+      }
 
-    const { data } = await supabase.auth.getSession();
-    if (data.session) {
-      const user = await buildUserFromSession(data.session);
-      persistUser(user);
-      set({ user, isAuthenticated: true, orgId: user.orgId, hydrated: true });
-      return;
-    }
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        const user = await buildUserFromSession(data.session);
+        persistUser(user);
+        set({ user, isAuthenticated: true, orgId: user.orgId, hydrated: true });
+        return;
+      }
 
-    persistUser(null);
-    set({ user: null, isAuthenticated: false, orgId: null, hydrated: true });
+      persistUser(null);
+      set({ user: null, isAuthenticated: false, orgId: null, hydrated: true });
+    } catch (err) {
+      console.warn("[authStore] hydrate error:", err);
+      set({ user: null, isAuthenticated: false, orgId: null, hydrated: true });
+    }
   },
 
   login: async (email, password) => {
@@ -142,7 +153,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     const user = await buildUserFromSession(data.session);
     persistUser(user);
-    set({ user, isAuthenticated: true, orgId: user.orgId });
+    set({ user, isAuthenticated: true, orgId: user.orgId, hydrated: true });
     return { success: true, user };
   },
 

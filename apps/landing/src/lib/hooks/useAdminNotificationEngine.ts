@@ -15,6 +15,7 @@ import {
   playNotificationSound,
 } from "@/lib/services/notificationService";
 import { useMarketingStore } from "@/lib/store/marketingStore";
+import { authedFetch } from "@/lib/auth/authedFetch";
 
 export function useAdminNotificationEngine() {
   const [permission, setPermission] = useState<NotificationPermission>("default");
@@ -81,7 +82,7 @@ export function useAdminNotificationEngine() {
   // 1. Cek status Health Integrasi (API Terputus)
   const checkHealthIntegrations = async () => {
     try {
-      const res = await fetch("/api/health/integrations", { cache: "no-store" });
+      const res = await authedFetch("/api/health/integrations", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       const integrations = data?.integrations;
@@ -99,7 +100,7 @@ export function useAdminNotificationEngine() {
             type: "api_alert",
             title: "⚠️ ALERT: API Mayar Terputus!",
             body: `Koneksi payment gateway Mayar gagal: ${integrations.mayar?.message || "Unauthorized"}. Pembayaran klien terganggu!`,
-            url: "/admin/pricing",
+            url: "/admin/settings?tab=payment",
           });
         }
 
@@ -138,10 +139,10 @@ export function useAdminNotificationEngine() {
   // 2. Cek Leads & Closing Baru dari /api/crm/lead
   const checkCrmLeads = async () => {
     try {
-      const res = await fetch("/api/crm/lead", { cache: "no-store" });
+      const res = await authedFetch("/api/crm/lead", { cache: "no-store" });
       if (!res.ok) return;
       const json = await res.json();
-      const leads: any[] = json?.data || [];
+      const leads: any[] = json?.leads || json?.data || [];
 
       if (!Array.isArray(leads) || leads.length === 0) return;
 
@@ -251,7 +252,7 @@ export function useAdminNotificationEngine() {
       type: "api_alert",
       title: "⚠️ [TES] ALERT: API Mayar Terputus!",
       body: "HTTP 401 Unauthorized: API Key Mayar tidak valid atau terputus. Klik untuk hubungkan kembali.",
-      url: "/admin/pricing",
+      url: "/admin/settings?tab=payment",
     });
   };
 

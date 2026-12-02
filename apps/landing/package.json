@@ -2,6 +2,7 @@
   "name": "froyek-landing",
   "private": true,
   "scripts": {
+    "prebuild": "node -e \"const fs=require('fs');if(fs.existsSync('../../scripts/sync-readiness.mjs'))require('child_process').execSync('node ../../scripts/sync-readiness.mjs',{stdio:'inherit'})\"",
     "dev": "next dev",
     "build:bonus-mini": "bash scripts/build-bonus-mini.sh",
     "build": "npm run build:bonus-mini && next build",

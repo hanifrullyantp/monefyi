@@ -1,5 +1,6 @@
 export {
   ARCH_FURNITURE_KINDS,
+  ARCH_ROOM_FUNCTIONS,
   FLOOR_MATERIALS,
   HOUSE_SCENE_VERSION,
   OPENING_KINDS,
@@ -17,6 +18,7 @@ export {
   archStairSchema,
   archWallSchema,
   computeGeometryHash,
+  computeHouseGeometryHash,
   exportHouseScene,
   froyek3dAckMessageSchema,
   froyek3dErrorMessageSchema,

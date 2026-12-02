@@ -148,7 +148,7 @@ export default function RootLayout({
                     var registerSw = function() {
                       var path = window.location.pathname || '';
                       if (path.startsWith('/admin')) {
-                        navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin/' }).catch(function(){});
+                        navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin' }).catch(function(){});
                       } else {
                         navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function(){});
                       }

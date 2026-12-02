@@ -13,6 +13,14 @@ export interface UserSubscriptionContext {
   plannerTrialUses: number;
 }
 
+const DEFAULT_SUBSCRIPTION_CONTEXT: UserSubscriptionContext = {
+  orgId: null,
+  subscriptionTier: "free",
+  estimatorVariant: null,
+  ownedProducts: [],
+  plannerTrialUses: 0,
+};
+
 function mapOwnedProducts(tier: SubscriptionTier): ProductId[] {
   if (tier === "free") return [];
   if (tier === "estimator") return ["estimator"];
@@ -25,40 +33,51 @@ export async function loadUserSubscriptionContext(
 ): Promise<UserSubscriptionContext> {
   const supabase = getSupabaseClient();
   if (!supabase) {
-    return {
-      orgId: null,
-      subscriptionTier: "free",
-      estimatorVariant: null,
-      ownedProducts: [],
-      plannerTrialUses: 0,
-    };
+    return { ...DEFAULT_SUBSCRIPTION_CONTEXT };
   }
 
-  const { data: hasBonusAccess } = await supabase.rpc("user_has_bonus_app_access");
+  let hasBonusAccess = false;
+  try {
+    const { data } = await supabase.rpc("user_has_bonus_app_access");
+    hasBonusAccess = data === true;
+  } catch {
+    hasBonusAccess = false;
+  }
 
-  const { data: member } = await supabase
-    .from("planner_org_members")
-    .select("org_id")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .maybeSingle();
+  let orgId: string | null = null;
+  try {
+    const { data: member } = await supabase
+      .from("planner_org_members")
+      .select("org_id")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .maybeSingle();
+    orgId = (member?.org_id as string | undefined) ?? null;
+  } catch {
+    orgId = null;
+  }
 
-  const orgId = (member?.org_id as string | undefined) ?? null;
   if (!orgId) {
     return {
       orgId: null,
       subscriptionTier: "free",
       estimatorVariant: null,
-      ownedProducts: hasBonusAccess === true ? ["finance"] : [],
+      ownedProducts: hasBonusAccess ? ["finance"] : [],
       plannerTrialUses: 0,
     };
   }
 
-  const { data: sub } = await supabase
-    .from("planner_org_subscriptions")
-    .select("tier, estimator_variant, metadata, expires_at")
-    .eq("org_id", orgId)
-    .maybeSingle();
+  let sub: Record<string, unknown> | null = null;
+  try {
+    const { data } = await supabase
+      .from("planner_org_subscriptions")
+      .select("tier, estimator_variant, metadata, expires_at")
+      .eq("org_id", orgId)
+      .maybeSingle();
+    sub = (data as Record<string, unknown> | null) ?? null;
+  } catch {
+    sub = null;
+  }
 
   const tier = (sub?.tier as SubscriptionTier | undefined) ?? "free";
   const metaVariant = (sub?.metadata as Record<string, unknown> | null)?.estimator_variant;
@@ -67,7 +86,7 @@ export async function loadUserSubscriptionContext(
     (metaVariant === "pro" || metaVariant === "standard" ? metaVariant : null);
 
   const ownedProducts = mapOwnedProducts(tier);
-  if (hasBonusAccess === true && !ownedProducts.includes("finance")) {
+  if (hasBonusAccess && !ownedProducts.includes("finance")) {
     ownedProducts.push("finance");
   }
   const plannerTrialUses =

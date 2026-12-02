@@ -8,7 +8,6 @@ import {
   Megaphone,
   Sparkles,
   BarChart3,
-  Settings,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -16,6 +15,7 @@ import {
   Sun,
   Moon,
   PanelsTopLeft,
+  Compass,
 } from "lucide-react";
 import { EstimatorLogo } from "@/components/brand/EstimatorLogo";
 import { cn } from "@/lib/utils/cn";
@@ -28,7 +28,8 @@ import { useUIStore } from "@/lib/store/uiStore";
 // 3. Ads Manager (pengaturan admin masukkan disini)
 // 4. CRM
 // 5. Page Analytic
-// 6. Page Setup (Pusat seluruh hal lainnya)
+// 6. Landing Froyek
+// 7. Developer (paling bawah)
 const mainNavItems = [
   {
     href: "/admin",
@@ -58,14 +59,14 @@ const mainNavItems = [
     label: "Page Analytic",
   },
   {
-    href: "/admin/settings",
-    icon: Settings,
-    label: "Page Setup",
-  },
-  {
     href: "/admin/froyek",
     icon: PanelsTopLeft,
     label: "Landing Froyek",
+  },
+  {
+    href: "/admin/readiness",
+    icon: Compass,
+    label: "Developer",
   },
 ];
 

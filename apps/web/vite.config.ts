@@ -48,6 +48,8 @@ export default defineConfig(({ mode }) => {
         "@agent-core": path.resolve(__dirname, "vendor/agent-core/src"),
         "@rab-module": path.resolve(__dirname, "../../modul-rab-arena/src"),
         "@rab-repo-ahsp": path.resolve(__dirname, "../../data/katalog/se-47-2026/katalog.json"),
+        "@froyek-readiness": path.resolve(__dirname, "../../data/readiness/froyek-readiness.json"),
+        "@froyek-docs-bundle": path.resolve(__dirname, "../../data/readiness/froyek-docs-bundle.generated.json"),
         "react": path.resolve(__dirname, "node_modules/react"),
         "react-dom": path.resolve(__dirname, "node_modules/react-dom"),
         "lucide-react": path.resolve(__dirname, "node_modules/lucide-react"),

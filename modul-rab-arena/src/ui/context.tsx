@@ -17,7 +17,7 @@ import { interpretAnswer, type InterviewQuestion } from "../ai/interviewer";
 import { applyApprovedDefaults, correctionFromEdit, derivePatterns, matchingPatterns } from "../ai/learner";
 import { projectRepository, type PersistedState } from "../integration/repository";
 import { createEngineClient, type EngineClient } from "../integration/engineClient";
-import { applyHouseSceneToProject, exportHouseScene, type HouseSceneV1 } from "../integration/houseScene";
+import { applyHouseSceneToProject, exportHouseScene, houseSceneV1Schema, type HouseSceneV1 } from "../integration/houseScene";
 
 export type ScreenName = "home" | "project" | "rab" | "prices" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
 export interface Route { name: ScreenName; projectId?: string }
@@ -561,6 +561,31 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     emit("layout_applied", { projectId, rooms: rooms.length });
   }, [emit, updateProject]);
 
+  const applyHouseScene = useCallback((projectId: string, rawScene: unknown): boolean => {
+    const parsed = houseSceneV1Schema.safeParse(rawScene);
+    if (!parsed.success) {
+      toast("Desain 3D tidak valid", "Struktur HouseSceneV1 gagal divalidasi.", "warning");
+      return false;
+    }
+    updateProject(projectId, (p) => applyHouseSceneToProject(p, parsed.data));
+    emit("house_scene_applied", { projectId, revision: parsed.data.meta.revision, rooms: parsed.data.rooms.length });
+    toast("Desain Studio 3D & RAB diperbarui", `${parsed.data.rooms.length} ruang · revisi #${parsed.data.meta.revision}`, "info");
+    return true;
+  }, [emit, toast, updateProject]);
+
+  const open3DStudio = useCallback((projectId: string) => {
+    const project = stateRef.current.projects.find((p) => p.id === projectId);
+    if (!project) return;
+    const cb = hostRef.current.onOpen3DStudio;
+    if (!cb) {
+      toast("Studio 3D eksternal belum tersambung", "Buka lewat aplikasi Froyek untuk sinkronisasi live, atau ekspor .froyek3d.json.", "warning");
+      return;
+    }
+    cb(project, (rawScene) => {
+      applyHouseScene(projectId, rawScene);
+    });
+  }, [applyHouseScene, toast]);
+
   const setSpecLevel = useCallback((projectId: string, group: SpecGroupKey, level: SpecLevel) => {
     const project = stateRef.current.projects.find((p) => p.id === projectId);
     if (!project) return { ok: false, reason: "Proyek tidak ditemukan." };
@@ -784,9 +809,15 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     }
   }, [emit, toast]);
 
-  const has3dStudio = Boolean(host.onOpen3dStudio);
+  const has3dStudio = Boolean(host.onOpen3dStudio || host.onOpen3DStudio);
 
-  const applyHouseScene = useCallback((projectId: string, incomingScene: HouseSceneV1) => {
+  const applyHouseScene = useCallback((projectId: string, rawScene: unknown): boolean => {
+    const parsed = houseSceneV1Schema.safeParse(rawScene);
+    if (!parsed.success) {
+      toast("Desain 3D tidak valid", "Struktur HouseSceneV1 gagal divalidasi.", "warning");
+      return false;
+    }
+    const incomingScene = parsed.data;
     updateProject(projectId, (p) => applyHouseSceneToProject(p, incomingScene));
     toast("Desain 3D diterapkan", "Geometri proyek & hitungan RAB diperbarui dari Froyek 3D Studio.");
     emit("house_scene_applied", {
@@ -794,20 +825,30 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
       revision: incomingScene.meta.revision,
       geometryHash: incomingScene.meta.geometryHash,
     });
+    return true;
   }, [emit, toast, updateProject]);
 
   const open3dStudio = useCallback((project: Project, rab?: RabResult | null) => {
     const cb = hostRef.current.onOpen3dStudio;
-    if (!cb) return;
-    const scene = exportHouseScene(project, rab ?? undefined);
-    cb({
-      project,
-      scene,
-      applyBack: (incomingScene: HouseSceneV1) => {
-        applyHouseScene(project.id, incomingScene);
-      },
-    });
-    emit("studio_3d_opened", { projectId: project.id });
+    if (cb) {
+      const scene = exportHouseScene(project, rab ?? undefined);
+      cb({
+        project,
+        scene,
+        applyBack: (incomingScene: HouseSceneV1) => {
+          applyHouseScene(project.id, incomingScene);
+        },
+      });
+      emit("studio_3d_opened", { projectId: project.id });
+      return;
+    }
+    const legacyCb = hostRef.current.onOpen3DStudio;
+    if (legacyCb) {
+      legacyCb(project, (rawScene) => {
+        applyHouseScene(project.id, rawScene);
+      });
+      emit("studio_3d_opened", { projectId: project.id });
+    }
   }, [applyHouseScene, emit]);
 
   const value = useMemo<Store>(() => ({

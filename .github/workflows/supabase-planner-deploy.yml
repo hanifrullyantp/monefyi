@@ -19,9 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
+      - name: Install Supabase CLI
+        run: |
+          npm install -g supabase
+          supabase --version
 
       - name: Link project
         env:
@@ -54,6 +55,10 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
+          YES_FLAG=""
+          if supabase functions deploy --help 2>&1 | grep -q -- '--yes'; then
+            YES_FLAG="--yes"
+          fi
           NO_VERIFY_JWT="auth-send-email monefyi-landing-config"
           for fn in \
             auth-send-email \
@@ -78,7 +83,7 @@ jobs:
             for nv in $NO_VERIFY_JWT; do
               if [ "$fn" = "$nv" ]; then extra="--no-verify-jwt"; break; fi
             done
-            supabase functions deploy "$fn" $extra
+            supabase functions deploy "$fn" $extra $YES_FLAG
           done
 
       - name: Deploy Planner Edge Functions
@@ -86,6 +91,10 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
+          YES_FLAG=""
+          if supabase functions deploy --help 2>&1 | grep -q -- '--yes'; then
+            YES_FLAG="--yes"
+          fi
           for fn in \
             planner-analyze \
             planner-parse-command \
@@ -107,13 +116,14 @@ jobs:
             planner-lynk-webhook \
             planner-mayar-webhook \
             planner-checkout \
-            lynk-webhook
+            lynk-webhook \
+            planner-admin-crm-telemetry
           do
             echo "Deploying $fn..."
-            if [ "$fn" = "planner-lynk-webhook" ] || [ "$fn" = "planner-mayar-webhook" ] || [ "$fn" = "planner-checkout" ] || [ "$fn" = "lynk-webhook" ]; then
-              supabase functions deploy "$fn" --no-verify-jwt
+            if [ "$fn" = "planner-lynk-webhook" ] || [ "$fn" = "planner-mayar-webhook" ] || [ "$fn" = "planner-checkout" ] || [ "$fn" = "lynk-webhook" ] || [ "$fn" = "planner-admin-crm-telemetry" ]; then
+              supabase functions deploy "$fn" --no-verify-jwt $YES_FLAG
             else
-              supabase functions deploy "$fn"
+              supabase functions deploy "$fn" $YES_FLAG
             fi
           done
 
