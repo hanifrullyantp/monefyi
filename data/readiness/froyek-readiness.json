@@ -191,7 +191,7 @@
       "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
     ],
     "totalDone": 22,
-    "totalRemaining": 15,
+    "totalRemaining": 17,
     "criticalBlockers": 5
   },
   "modules": [

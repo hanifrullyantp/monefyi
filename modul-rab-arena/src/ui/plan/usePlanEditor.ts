@@ -135,8 +135,14 @@ export function buildProjectFromDraft(project: Project, draft: PlanDraft): Proje
   let nextDoors = project.model.doors;
   let nextWindows = project.model.windows;
   if (Array.isArray(nextOpenings) && nextOpenings.length > 0) {
-    nextDoors = Math.max(1, nextOpenings.filter((o) => o.type === "pintu" || o.type === "pintu_geser").length);
-    nextWindows = Math.max(1, nextOpenings.filter((o) => o.type === "jendela" || o.type === "bouvenlight").length);
+    nextDoors = Math.max(1, nextOpenings.filter((o) => {
+      const t = o.type ?? (o.kind === "jendela" || o.kind === "window" || o.kind === "kaca_mati" ? "jendela" : "pintu");
+      return t === "pintu" || t === "pintu_geser";
+    }).length);
+    nextWindows = Math.max(1, nextOpenings.filter((o) => {
+      const t = o.type ?? (o.kind === "jendela" || o.kind === "window" || o.kind === "kaca_mati" ? "jendela" : "pintu");
+      return t === "jendela" || t === "bouvenlight";
+    }).length);
   }
   return {
     ...project,
