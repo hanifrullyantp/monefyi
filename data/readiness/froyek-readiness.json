@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T18:35:00+07:00",
-  "updatedBy": "Orkestrator Stabilisasi Produksi (Hardening Supabase RLS/RPC `0 ERROR`, Disk I/O Sync, & Perbaikan CI/Test `g10`)",
+  "updatedAt": "2026-12-03T05:01:00+07:00",
+  "updatedBy": "Orkestrator Stabilisasi Produksi (Rilis froyek-studio-3d + Lulus E2E Live 3d.froyek.com -> 02: 92/100)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -190,8 +190,8 @@
       "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif, menunggu harga BPS IKK/daerah 03-R1 & korpus kalibrasi >90m2 03-R4)",
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)"
     ],
-    "totalDone": 28,
-    "totalRemaining": 12,
+    "totalDone": 29,
+    "totalRemaining": 11,
     "criticalBlockers": 3
   },
   "modules": [
@@ -306,7 +306,7 @@
       "stageGroup": "row1",
       "name": "Studio 3D Arsitek, Kabinet & AI Co-pilot",
       "shortName": "Studio 3D & AI",
-      "domainRoute": "3d.intero.id · 3d.froyek.com · ?embed=1",
+      "domainRoute": "3d.froyek.com · 3d.intero.id · ?embed=1",
       "repoPaths": [
         "apps/studio-3d/src/",
         "intero/3d-intero-app/src/architecture/",
@@ -333,18 +333,18 @@
       ],
       "weight": 0.15,
       "subScores": {
-        "stabilitas": 89,
-        "akurasiData": 89,
-        "kelengkapanFitur": 88,
-        "keamananDeploy": 91,
-        "pengujianOtomatis": 93
+        "stabilitas": 92,
+        "akurasiData": 90,
+        "kelengkapanFitur": 90,
+        "keamananDeploy": 95,
+        "pengujianOtomatis": 95
       },
-      "rawScore": 90,
-      "score": 90,
+      "rawScore": 92,
+      "score": 92,
       "targetScore": 92,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Studio 3D Arsitek + AI Co-pilot aktif di 3d.intero.id (ef65a6c) dan mesin mandiri apps/studio-3d di 3d.froyek.com (218fc85f, HTTP/2 200). Pada commit main 38a06adb, export glTF (.glb) diperbaiki hingga mengunduh biner valid 532.796 B (magic 'glTF'), suite Playwright WebGL check-3d-canvas-e2e.mjs lulus lokal (draw_wall, sectionCut 2.5m, Denah 2D SVG, .glb, bridge 2-arah levels 2->3), dan CI .github/workflows/studio-3d-e2e.yml ditambahkan. Skor dinaikkan jujur menjadi 90/100 (ditahan di bawah 92 hingga 38a06adb terdeploy --prod ke 3d.froyek.com pasca-reset kuota Vercel api-deployments-free-per-day).",
+      "honestSummary": "Studio 3D Arsitek + AI Co-pilot kini berjalan mandiri pada proyek Vercel froyek-studio-3d di https://3d.froyek.com (HTTP/2 200, 3.089.850 B, perbaikan download .glb 38a06adb) serta tetap aktif di https://3d.intero.id. Suite Playwright WebGL check-3d-canvas-e2e.mjs lulus 100% langsung terhadap URL live https://3d.froyek.com (draw_wall, sectionCut 2.5m, Denah 2D SVG, unduh Rumah_Tropis_Modern_70m.glb 532.796 B magic glTF, bridge 2-arah levels 2->3, authRequests: [], pageErrors: []). Item 02-R2 ditutup menjadi 02-D7 dan target 92/100 tercapai.",
       "doneItems": [
         {
           "id": "02-D1",
@@ -375,17 +375,14 @@
           "id": "02-D6",
           "title": "Perbaikan export glTF (.glb), suite E2E WebGL kanvas, & workflow CI berkala",
           "evidence": "Commit 38a06adb di main: TopToolbar/file-actions/SceneController/persistence export .glb, test biner glTF 17/17 (79/79), apps/studio-3d/scripts/check-3d-canvas-e2e.mjs lulus lokal (draw_wall, sectionCut 2.5m, Denah 2D, 532.796 B magic glTF, bridge levels 2->3), & .github/workflows/studio-3d-e2e.yml"
-        }
-      ],
-      "remainingItems": [
+        },
         {
-          "id": "02-R2",
-          "severity": "SEDANG",
-          "title": "Redeploy --prod 38a06adb (fix download .glb) ke https://3d.froyek.com & jalankan E2E kanvas live pasca-reset kuota Vercel",
-          "impact": "Perbaikan export .glb & suite check-3d-canvas-e2e.mjs sudah masuk main (38a06adb) & lulus lokal, namun deploy --prod ke 3d.froyek.com tertahan limit Vercel api-deployments-free-per-day (100/24 jam)",
-          "nextAction": "Setelah kuota Vercel reset, deploy --prod apps/studio-3d lalu jalankan STUDIO_3D_URL=https://3d.froyek.com node apps/studio-3d/scripts/check-3d-canvas-e2e.mjs"
+          "id": "02-D7",
+          "title": "Deploy proyek khusus froyek-studio-3d (38a06adb) & lulus E2E WebGL kanvas live di https://3d.froyek.com",
+          "evidence": "studio-3d-deploy #46979973287 sukses; 3d.froyek.com pindah atomik ke prj_67hKKZaCLIudhPobwuPGBGRAZYYF (HTTP/2 200, 3.089.850 B); check-3d-canvas-e2e.mjs live ok: true (glb 532.796 B magic glTF, bridge levels 2->3, authRequests: [], pageErrors: [])"
         }
       ],
+      "remainingItems": [],
       "agentHistory": [
         {
           "date": "2026-12-01",
@@ -416,6 +413,12 @@
           "agent": "Orkestrator Denah/3D & Studio 3D (Fix .glb & E2E WebGL)",
           "summary": "Memperbaiki download glTF .glb, meluluskan check-3d-canvas-e2e.mjs lokal (draw_wall, sectionCut 2.5m, 532.796 B magic glTF, bridge levels 2->3), & menambah CI studio-3d-e2e.yml (38a06adb). Redeploy --prod 3d.froyek.com tertahan kuota Vercel api-deployments-free-per-day; skor naik jujur ke 90/100 (target 92 menunggu verifikasi live 38a06adb).",
           "scoreAfter": 90
+        },
+        {
+          "date": "2026-12-03",
+          "agent": "Orkestrator Stabilisasi Produksi",
+          "summary": "Deploy studio-3d-deploy (#46979973287) ke froyek-studio-3d, pindah atomik 3d.froyek.com, & lulus E2E kanvas live check-3d-canvas-e2e.mjs (ok: true, .glb 532.796 B). Menutup 02-R2 -> 02-D7; skor naik ke target 92/100.",
+          "scoreAfter": 92
         }
       ]
     },

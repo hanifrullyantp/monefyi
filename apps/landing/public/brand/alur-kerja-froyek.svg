@@ -30,7 +30,7 @@
       <text x="20" y="28" font-size="11" font-weight="700" fill="#94A3B8">SKOR KESELURUHAN JUJUR</text>
       <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">75<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
       <text x="150" y="42" font-size="12" font-weight="700" fill="#FDA4AF">3 Blocker KRITIS</text>
-      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">28 Selesai / 12 Sisa</text>
+      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">29 Selesai / 11 Sisa</text>
     </g>
   </g>
   <text x="60" y="174" font-size="13" font-weight="800" fill="#334155" letter-spacing="0.6">TAHAP HULU: AKUISISI KLIEN, DESAIN 3D AI &amp; KALKULASI RAB</text>
@@ -71,22 +71,19 @@
     <rect x="18" y="16" width="38" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.2" />
     <text x="37" y="40" font-size="15" font-weight="800" fill="#FFFFFF" text-anchor="middle">02</text>
     <text x="68" y="34" font-size="16.5" font-weight="800" fill="#FFFFFF">Studio 3D &amp; AI</text>
-    <text x="68" y="53" font-size="11.5" font-weight="500" fill="#F8FAFC" opacity="0.9">3d.intero.id · 3d.froyek.com · ?embed=1</text>
+    <text x="68" y="53" font-size="11.5" font-weight="500" fill="#F8FAFC" opacity="0.9">3d.froyek.com · 3d.intero.id · ?embed=1</text>
 
     <rect x="18" y="84" width="644" height="56" rx="12" fill="#ECFDF5" stroke="#6EE7B7" />
-    <text x="32" y="119" font-size="28" font-weight="900" fill="#065F46">90<tspan font-size="13" fill="#64748B">/100</tspan></text>
+    <text x="32" y="119" font-size="28" font-weight="900" fill="#065F46">92<tspan font-size="13" fill="#64748B">/100</tspan></text>
     <rect x="510" y="98" width="136" height="26" rx="13" fill="#D1FAE5" stroke="#6EE7B7" />
     <text x="578" y="115" font-size="10.5" font-weight="800" fill="#065F46" text-anchor="middle">SIAP_PAKAI</text>
 
-    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (6)</text>
+    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (7)</text>
     <text x="20" y="186" font-size="12" fill="#1E293B">✓ Kontrak kanonik HouseSceneV1 &amp; sinkronisasi 2 arah real-time ke Engine RAB</text>
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Toolset penuh arsitek mudah + pro, Denah 2D SVG, &amp; ekspor glTF (.glb)/OBJ</text>
     <text x="20" y="230" font-size="12" fill="#1E293B">✓ AI Co-pilot Arsitek (teks + suara id-ID + chip klik 3D + pratinjau diff + undo)</text>
     <line x1="18" y1="252" x2="662" y2="252" stroke="#E2E8F0" />
-    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (1 · 0 KRITIS)</text>
-    <rect x="20" y="288" width="54" height="18" rx="9" fill="#64748B" />
-    <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
-    <text x="82" y="301" font-size="12" fill="#334155">Redeploy --prod 38a06adb (fix download .glb) ke https://3d.froyek.com &amp; jalanka…</text>
+    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (0 · 0 KRITIS)</text>
     <rect x="18" y="392" width="644" height="32" rx="10" fill="#F8FAFC" stroke="#E2E8F0" />
     <text x="340" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Target 92/100 · Bobot 15%</text>
   </g>
