@@ -11,7 +11,7 @@ import {
   splitOrDrawWall,
 } from '../src/architecture/geometry';
 import { buildHouseArchitectureGroup } from '../src/architecture/meshes';
-import { exportBlueprintSvg } from '../src/architecture/sectionAndExport';
+import { exportBlueprintSvg, exportSceneGlb } from '../src/architecture/sectionAndExport';
 
 describe('Architecture geometry, 3D PBR builder & SVG blueprint', () => {
   it('generateArchitecturalHouse menghasilkan denah 2 lantai lengkap dengan zoning, KM >= 2m2, tangga, bukaan, & furnitur', () => {
@@ -67,17 +67,54 @@ describe('Architecture geometry, 3D PBR builder & SVG blueprint', () => {
     expect(scene.furniture.length).toBeGreaterThan(0);
   });
 
-  it('buildHouseArchitectureGroup dan exportBlueprintSvg berjalan di Node tanpa error serta melepas resource saat dispose()', () => {
+  it('buildHouseArchitectureGroup dan exportBlueprintSvg berjalan di Node tanpa error serta melepas resource saat dispose()', async () => {
     const scene = generateArchitecturalHouse({ areaM2: 70, floors: 2, bedrooms: 3, bathrooms: 2, style: 'minimalis' });
     const built = buildHouseArchitectureGroup(scene, { roofMode: 'xray', showFurniture: true });
     expect(built.group.children.length).toBeGreaterThan(5);
     expect(built.radiusMm).toBeGreaterThan(1000);
-    built.dispose();
 
     const svg = exportBlueprintSvg(scene, 0);
     expect(svg).toContain('<svg');
     expect(svg).toContain('DENAH ARSITEKTUR');
     expect(svg).toContain('Ruang Tamu');
+
+    const origFileReader = (globalThis as Record<string, unknown>).FileReader;
+    class NodeFileReaderShim {
+      result: ArrayBuffer | string | null = null;
+      error: unknown = null;
+      onloadend: (() => void) | null = null;
+      onload: (() => void) | null = null;
+      onerror: ((err: unknown) => void) | null = null;
+      readAsArrayBuffer(blob: Blob) {
+        blob
+          .arrayBuffer()
+          .then((buf) => {
+            this.result = buf;
+            this.onload?.();
+            this.onloadend?.();
+          })
+          .catch((err) => {
+            this.error = err;
+            this.onerror?.(err);
+            this.onloadend?.();
+          });
+      }
+    }
+    if (!origFileReader) {
+      (globalThis as Record<string, unknown>).FileReader = NodeFileReaderShim;
+    }
+    try {
+      const glb = await exportSceneGlb(built.group);
+      expect(glb.byteLength).toBeGreaterThan(1024);
+      const magic = new TextDecoder().decode(new Uint8Array(glb, 0, 4));
+      expect(magic).toBe('glTF');
+    } finally {
+      if (!origFileReader) {
+        delete (globalThis as Record<string, unknown>).FileReader;
+      }
+    }
+
+    built.dispose();
   });
 });
 

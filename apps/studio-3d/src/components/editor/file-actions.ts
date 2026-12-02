@@ -3,6 +3,7 @@ import { saveCloudProject } from '../../lib/cloud-projects';
 import { applyEstimatorWizard } from '../../engine/commit-layout';
 import { isFroyekStudioMode } from '../../lib/froyekBrand';
 import {
+  exportGlb,
   exportImage,
   exportObj,
   exportSketchUpFallback,
@@ -136,13 +137,26 @@ export const fileActions = {
     if (s.items.length && s.dirty) s.ui({ dialog: { kind: 'confirm', title: 'Buat proyek baru?', message: 'Perubahan yang belum disimpan ke perangkat akan hilang.', onConfirm: go } });
     else go();
   },
-  export(kind: 'png' | 'jpg' | 'obj' | 'skp') {
+  async export(kind: 'png' | 'jpg' | 'obj' | 'skp' | 'glb') {
     const ctl = sceneRef.current;
     const s = useStore.getState();
-    if (!ctl) return;
-    if (kind === 'png' || kind === 'jpg') { exportImage(ctl.screenshot(kind), s.projectName, kind); toast(`Gambar ${kind.toUpperCase()} diunduh`, 'success'); return; }
+    if (!ctl) { toast('Viewport 3D belum siap.', 'warning'); return; }
+    const activeName = s.designDomain === 'architecture' && s.houseScene
+      ? s.houseScene.meta.projectName
+      : s.projectName;
+    if (kind === 'png' || kind === 'jpg') { exportImage(ctl.screenshot(kind), activeName, kind); toast(`Gambar ${kind.toUpperCase()} diunduh`, 'success'); return; }
+    if (kind === 'glb') {
+      try {
+        const buffer = await ctl.exportGLB();
+        exportGlb(buffer, activeName);
+        toast(`File "${activeName}.glb" diunduh`, 'success');
+      } catch (e) {
+        toast(`Gagal mengekspor .glb: ${(e as Error).message}`, 'error');
+      }
+      return;
+    }
     const obj = ctl.exportOBJ();
-    if (kind === 'obj') { exportObj(obj, s.projectName); toast('File OBJ diunduh (unit meter)', 'success'); }
-    else { exportSketchUpFallback(obj, s.projectName); toast('Format .skp proprietary — diunduh sebagai OBJ untuk diimpor ke SketchUp (File > Import).', 'info'); }
+    if (kind === 'obj') { exportObj(obj, activeName); toast('File OBJ diunduh (unit meter)', 'success'); }
+    else { exportSketchUpFallback(obj, activeName); toast('Format .skp proprietary — diunduh sebagai OBJ untuk diimpor ke SketchUp (File > Import).', 'info'); }
   },
 };

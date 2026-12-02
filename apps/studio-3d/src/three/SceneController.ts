@@ -1017,8 +1017,12 @@ export class SceneController {
   }
   exportGLB(): Promise<ArrayBuffer> {
     const tmp = new THREE.Group();
-    if (this.archGroup.children.length) tmp.add(this.archGroup.clone(true));
-    for (const e of this.built.values()) tmp.add(e.group.clone(true));
+    if (this.archGroup.children.length) {
+      tmp.add(this.archGroup.clone(true));
+    } else {
+      for (const e of this.built.values()) tmp.add(e.group.clone(true));
+      tmp.add(this.ctGroup.clone(true));
+    }
     tmp.scale.setScalar(S);
     tmp.updateMatrixWorld(true);
     return exportSceneGlb(tmp);

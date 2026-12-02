@@ -17,7 +17,6 @@ import { launchVR } from '../xr/launch';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { downloadFroyek3dFile, triggerFroyekSave } from '../../architecture/bridgeRuntime';
 import { parseHouseSceneV1 } from '../../architecture/contract';
-import { sceneRef } from './Viewport';
 
 function Menu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -120,13 +119,15 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<Upload size={15} />} label="Buka file .froyek3d.json…" disabled={readOnly} onClick={() => { close(); archFileRef.current?.click(); }} />
           <MI icon={<Save size={15} />} label={froyekMode ? 'Simpan di perangkat' : 'Simpan ke akun & perangkat'} kbd="Ctrl+S" disabled={readOnly} onClick={() => { close(); fileActions.save(); }} />
           <MI icon={<Save size={15} />} label="Simpan sebagai…" kbd="Ctrl+Shift+S" disabled={readOnly} onClick={() => { close(); fileActions.save(true); }} />
-          <MI icon={<Download size={15} />} label="Unduh file .intero" onClick={() => { close(); fileActions.download(); }} />
+          {(s.designDomain !== 'architecture' || !froyekMode) && (
+            <MI icon={<Download size={15} />} label="Unduh file .intero" onClick={() => { close(); fileActions.download(); }} />
+          )}
           {s.houseScene && <MI icon={<FileCode2 size={15} />} label="Unduh file .froyek3d.json" onClick={() => { close(); if (s.houseScene) { downloadFroyek3dFile(s.houseScene); toast('File .froyek3d.json diunduh', 'success'); } }} />}
           <MI icon={<Share2 size={15} />} label="Bagikan tautan" onClick={() => { close(); setShareOpen(true); }} />
           <div className="menu-sep" />
           <MI icon={<ImageIcon size={15} />} label="Export PNG" onClick={() => { close(); fileActions.export('png'); }} />
           <MI icon={<ImageIcon size={15} />} label="Export JPG" onClick={() => { close(); fileActions.export('jpg'); }} />
-          <MI icon={<Box size={15} />} label="Export glTF (.glb)" onClick={() => { close(); sceneRef.current?.exportGLB(); toast('Export .glb dimulai', 'success'); }} />
+          <MI icon={<Box size={15} />} label="Export glTF (.glb)" onClick={() => { close(); void fileActions.export('glb'); }} />
           <MI icon={<Download size={15} />} label="Export OBJ" onClick={() => { close(); fileActions.export('obj'); }} />
           <MI icon={<Download size={15} />} label="Export ke SketchUp (OBJ)" onClick={() => { close(); fileActions.export('skp'); }} />
         </>)}</Menu>

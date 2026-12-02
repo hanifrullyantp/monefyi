@@ -340,6 +340,9 @@ export function exportImage(dataUrl: string, projectName: string, ext: 'png' | '
 export function exportObj(objText: string, projectName: string, suffix = '') {
   downloadBlob(`${sanitizeFilename(projectName)}${suffix}.obj`, new Blob([objText], { type: 'text/plain' }));
 }
+export function exportGlb(buffer: ArrayBuffer, projectName: string, suffix = '') {
+  downloadBlob(`${sanitizeFilename(projectName)}${suffix}.glb`, new Blob([buffer], { type: 'model/gltf-binary' }));
+}
 export function exportSketchUpFallback(objText: string, projectName: string) {
   const note = `# Froyek 3D Studio — Export untuk SketchUp\n# Format .skp bersifat proprietary dan tidak dapat ditulis langsung dari browser.\n# Impor file ini di SketchUp: File > Import > pilih tipe OBJ (SketchUp Pro 2018+).\n# Unit: meter. Sumbu Y = atas (aktifkan "Swap YZ" saat impor).\n`;
   downloadBlob(`${sanitizeFilename(projectName)}_sketchup.obj`, new Blob([note + objText], { type: 'text/plain' }));
