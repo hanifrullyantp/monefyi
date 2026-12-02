@@ -17,6 +17,7 @@ import { interpretAnswer, type InterviewQuestion } from "../ai/interviewer";
 import { applyApprovedDefaults, correctionFromEdit, derivePatterns, matchingPatterns } from "../ai/learner";
 import { projectRepository, type PersistedState } from "../integration/repository";
 import { createEngineClient, type EngineClient } from "../integration/engineClient";
+import { applyHouseSceneToProject, exportHouseScene, type HouseSceneV1 } from "../integration/houseScene";
 
 export type ScreenName = "home" | "project" | "rab" | "prices" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
 export interface Route { name: ScreenName; projectId?: string }
@@ -80,6 +81,12 @@ interface Store {
   setTargets: (projectId: string, targets: PricingTargets | undefined) => void;
   /** Bridge host "Buat Penawaran" (host.onCreateQuotation); dipakai layar RAB detail. */
   createQuotation: (payload: QuotationRequest) => Promise<boolean>;
+  /** Apakah host menyediakan hook onOpen3dStudio. */
+  has3dStudio: boolean;
+  /** Terapkan HouseSceneV1 hasil edit 3D kembali ke proyek RAB. */
+  applyHouseScene: (projectId: string, scene: HouseSceneV1) => void;
+  /** Luncurkan Froyek 3D Studio milik host dengan callback applyBack 2 arah. */
+  open3dStudio: (project: Project, rab?: RabResult | null) => void;
   /** Planner harga: skenario tersimpan. */
   scenarios: PricingScenario[];
   saveScenario: (scenario: PricingScenario) => void;
@@ -777,6 +784,32 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     }
   }, [emit, toast]);
 
+  const has3dStudio = Boolean(host.onOpen3dStudio);
+
+  const applyHouseScene = useCallback((projectId: string, incomingScene: HouseSceneV1) => {
+    updateProject(projectId, (p) => applyHouseSceneToProject(p, incomingScene));
+    toast("Desain 3D diterapkan", "Geometri proyek & hitungan RAB diperbarui dari Froyek 3D Studio.");
+    emit("house_scene_applied", {
+      projectId,
+      revision: incomingScene.meta.revision,
+      geometryHash: incomingScene.meta.geometryHash,
+    });
+  }, [emit, toast, updateProject]);
+
+  const open3dStudio = useCallback((project: Project, rab?: RabResult | null) => {
+    const cb = hostRef.current.onOpen3dStudio;
+    if (!cb) return;
+    const scene = exportHouseScene(project, rab ?? undefined);
+    cb({
+      project,
+      scene,
+      applyBack: (incomingScene: HouseSceneV1) => {
+        applyHouseScene(project.id, incomingScene);
+      },
+    });
+    emit("studio_3d_opened", { projectId: project.id });
+  }, [applyHouseScene, emit]);
+
   const value = useMemo<Store>(() => ({
     state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration,
     navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption,
@@ -784,9 +817,10 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen,
     deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual,
     applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation,
+    has3dStudio, applyHouseScene, open3dStudio,
     scenarios: state.scenarios, saveScenario, deleteScenario, applyScenario, undoLastVersion,
     dataset: state.dataset, setDataset, importAhsp,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp]);
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

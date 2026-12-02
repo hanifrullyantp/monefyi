@@ -141,8 +141,13 @@ function prepare(input: EngineInput) {
   if (input.facade) for (const element of facadeCostElements(input.facade)) {
     const scopeKey = ({ carport: 'carport', kanopi: 'canopy', balkon: 'balcony', skin: 'secondarySkin' } as const)[element.key.split('.')[1] as 'carport'];
     if (scopeKey && input.scope?.[scopeKey] === false) continue;
+    let qty = element.qty;
+    if (element.key === 'tampak.carport' && vars.luas_carport > 0) {
+      if (input.facade.carport === 'terbuka') continue;
+      if (input.facade.carport === 'tertutup') qty = vars.luas_carport;
+    }
     const variable = element.key.replace('.', '_');
-    vars[variable] = element.qty;
+    vars[variable] = qty;
     facadeItems.push({ id: element.key, paket: 'tampak', uraian: element.label, satuan: element.satuan,
       rumus: variable, analisisId: `A.TMP.${element.key.split('.')[1].toUpperCase()}`, kelasSumber: 'terukur',
       slots: ['facade'], cvVolume: 0.12, relasi: 'umum', finishingSensitive: true });

@@ -3,8 +3,12 @@ import { Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../store/appStore';
 import { isRabEnabled, isRabSuperAdmin } from '../../lib/rab';
 import { EstimatorModule } from '@rab-module/EstimatorModule';
+import type { Project } from '@rab-module/data/types';
+import type { HouseSceneV1 } from '@rab-module/integration/houseSceneContract';
 import '@rab-module/ui/workspace.css';
 import AhspImport from './AhspImport';
+import Froyek3DStudioModal from '../../components/studio3d/Froyek3DStudioModal';
+import type { FroyekSyncStatus } from '../../services/froyek3dBridge';
 import { rabAppState, rabProjectToEstimationDraft, type RabAppState, type RabCatalogItem } from '../../services/rabService';
 import { createEstimation } from '../../services/estimatorService';
 
@@ -28,6 +32,17 @@ function RabWorkspace() {
   const { user } = useAppStore();
   const navigate = useNavigate();
   const [lastQuotationCreated, setLastQuotationCreated] = useState<string | null>(null);
+  const [studioRequest, setStudioRequest] = useState<{
+    project: Project;
+    scene: HouseSceneV1;
+    applyBack: (scene: HouseSceneV1) => void;
+  } | null>(null);
+  const [studioModalOpen, setStudioModalOpen] = useState(false);
+  const [studioSyncSummary, setStudioSyncSummary] = useState<{
+    status: FroyekSyncStatus;
+    projectName: string;
+    revision: number;
+  } | null>(null);
   const ahspSummary = readAhspBadgeSummary();
 
   return (
@@ -42,6 +57,15 @@ function RabWorkspace() {
             <span className="inline-flex items-center rounded-full border border-[#E5EAE8] bg-[#F8FAF9] px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
               AHSP SE 47/2026: {ahspSummary.verified}/{ahspSummary.total} terverifikasi
             </span>
+          )}
+          {studioSyncSummary && studioRequest && (
+            <button
+              type="button"
+              onClick={() => setStudioModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#A7D7C6] bg-[#E9F6F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B] hover:bg-[#D7EFE4] transition"
+            >
+              3D Studio · {studioSyncSummary.projectName} (Rev #{studioSyncSummary.revision})
+            </button>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -70,6 +94,10 @@ function RabWorkspace() {
           },
           onNavigateBack: () => navigate('/app'),
           onOpenAhspCatalog: () => navigate('/app/rab/ahsp-import'),
+          onOpen3dStudio: (payload) => {
+            setStudioRequest(payload);
+            setStudioModalOpen(true);
+          },
           theme: {
             accent: '#157F5F',
             surface: '#F4F7F5',
@@ -99,6 +127,23 @@ function RabWorkspace() {
           },
         }}
       />
+
+      {studioRequest && (
+        <Froyek3DStudioModal
+          open={studioModalOpen}
+          onClose={() => setStudioModalOpen(false)}
+          project={studioRequest.project}
+          initialScene={studioRequest.scene}
+          applyBack={studioRequest.applyBack}
+          onSyncActivity={(info) => {
+            setStudioSyncSummary({
+              status: info.status,
+              projectName: info.projectName,
+              revision: info.revision,
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

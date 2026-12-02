@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { createBuildingModel } from "../data/config";
+import { SEED_CATALOG } from "../data/catalog";
+import { DEFAULT_SETTINGS, createBuildingModel } from "../data/config";
 import { SEED_PROJECTS } from "../data/seed";
 import { defaultFacade, defaultSpec } from "../data/spec";
 import type { Project } from "../data/types";
+import { computeRab } from "../engine/rab";
 import { generateLayouts } from "../geometry/solver";
 import {
   ARCH_FURNITURE_KINDS,
+  applyHouseSceneToProject,
+  computeGeometryHash,
   exportHouseScene,
+  froyekBridgeMessageSchema,
   houseSceneFilename,
   houseSceneV1Schema,
-} from "./houseScene";
+  projectToHouseScene,
+  rabResultToSnapshot,
+} from "./houseSceneContract";
 
 function makeDemo120Project(): Project {
   const baseModel = createBuildingModel({
@@ -221,5 +228,150 @@ describe("houseScene — Ekspor & Kontrak HouseSceneV1", () => {
     const sceneWithTarget = exportHouseScene(withTarget);
     expect(sceneWithTarget.meta.budgetTargetRp).toBe(450_000_000);
     expect(sceneWithTarget.rabSnapshot).toBeUndefined();
+  });
+
+  it("round-trip projectToHouseScene -> applyHouseSceneToProject menjaga konsistensi geometri, furnitur, & data komersial", () => {
+    const base = makeDemo120Project();
+    const withCommercial: Project = {
+      ...base,
+      ratesLocked: true,
+      priceSnapshot: SEED_CATALOG.komponen.slice(0, 3),
+      boqOverrides: {
+        "boq-dinding.pasangan": { unitPrice: 199_000 },
+      },
+      extraItems: [
+        {
+          id: "extra-pagar-samping",
+          workItemId: "extra-pagar-samping",
+          packageKey: "tampak",
+          packageLabel: "Elemen tampak depan",
+          uraian: "Pagar samping kustom",
+          satuan: "m",
+          volume: 8,
+          unitPrice: 750_000,
+          amount: 6_000_000,
+          rumus: "8",
+          variables: {},
+          kelasSumber: "terukur",
+          keyakinan: "Perlu cek",
+          komponen: [],
+          faktor: [],
+          priceDate: "2025-06-01",
+          verified: false,
+          custom: true,
+        },
+      ],
+    };
+
+    const rabBefore = computeRab({
+      model: withCommercial.model,
+      settings: DEFAULT_SETTINGS,
+      catalog: SEED_CATALOG,
+      spec: withCommercial.spec,
+      facade: withCommercial.facade,
+      overrides: withCommercial.boqOverrides,
+      extraItems: withCommercial.extraItems,
+      iterations: 20,
+    });
+
+    const scene1 = projectToHouseScene(withCommercial, rabBefore);
+    expect(scene1.rabSnapshot).toBeDefined();
+    expect(scene1.rabSnapshot!.totalRp).toBe(rabBefore.total);
+
+    const restored = applyHouseSceneToProject(withCommercial, scene1);
+    expect(restored.ratesLocked).toBe(true);
+    expect(restored.priceSnapshot).toEqual(withCommercial.priceSnapshot);
+    expect(restored.boqOverrides).toEqual(withCommercial.boqOverrides);
+    expect(restored.extraItems).toEqual(withCommercial.extraItems);
+    expect(restored.model.levels.length).toBe(withCommercial.model.levels.length);
+    expect(restored.model.rooms.length).toBe(withCommercial.model.rooms.length);
+
+    const scene2 = projectToHouseScene(restored);
+    expect(scene2.meta.geometryHash).toBe(scene1.meta.geometryHash);
+
+    // Perubahan dekoratif furnitur & palet tidak mengubah total RAB setelah applyHouseSceneToProject
+    const rabRestored = computeRab({
+      model: restored.model,
+      settings: DEFAULT_SETTINGS,
+      catalog: SEED_CATALOG,
+      spec: restored.spec,
+      facade: restored.facade,
+      overrides: restored.boqOverrides,
+      extraItems: restored.extraItems,
+      iterations: 20,
+    });
+    const editedDecorScene = {
+      ...scene1,
+      facade: { ...scene1.facade, palette: "abu-beton" },
+      furniture: scene1.furniture.map((f, i) => (i === 0 ? { ...f, xM: f.xM + 0.5, zM: f.zM + 0.3 } : f)),
+    };
+    const afterDecor = applyHouseSceneToProject(restored, editedDecorScene);
+    const rabAfterDecor = computeRab({
+      model: afterDecor.model,
+      settings: DEFAULT_SETTINGS,
+      catalog: SEED_CATALOG,
+      spec: afterDecor.spec,
+      facade: afterDecor.facade,
+      overrides: afterDecor.boqOverrides,
+      extraItems: afterDecor.extraItems,
+      iterations: 20,
+    });
+    expect(rabAfterDecor.total).toBe(rabRestored.total);
+    expect(afterDecor.model.furniture![0].x).toBeCloseTo(
+      editedDecorScene.furniture[0].xM - editedDecorScene.furniture[0].wM / 2,
+      4,
+    );
+
+    // Perubahan struktural (tinggi level naik) mengubah geometryHash dan total RAB
+    const tallerLevels = scene1.levels.map((l, idx) => (idx === 0 ? { ...l, heightM: l.heightM + 0.6 } : l));
+    const editedStructuralScene = {
+      ...scene1,
+      meta: {
+        ...scene1.meta,
+        revision: 2,
+        geometryHash: computeGeometryHash({ levels: tallerLevels, rooms: scene1.rooms, openings: scene1.openings }),
+      },
+      levels: tallerLevels,
+    };
+    const afterStructural = applyHouseSceneToProject(restored, editedStructuralScene);
+    const rabAfterStructural = computeRab({
+      model: afterStructural.model,
+      settings: DEFAULT_SETTINGS,
+      catalog: SEED_CATALOG,
+      spec: afterStructural.spec,
+      facade: afterStructural.facade,
+      overrides: afterStructural.boqOverrides,
+      extraItems: afterStructural.extraItems,
+      iterations: 20,
+    });
+    expect(editedStructuralScene.meta.geometryHash).not.toBe(scene1.meta.geometryHash);
+    expect(rabAfterStructural.total).toBeGreaterThan(rabRestored.total);
+  });
+
+  it("rabResultToSnapshot dan froyekBridgeMessageSchema memvalidasi semua protokol FROYEK_3D_*", () => {
+    const proj = SEED_PROJECTS[0];
+    const rab = computeRab({ model: proj.model, settings: DEFAULT_SETTINGS, catalog: SEED_CATALOG, iterations: 10 });
+    const snapshot = rabResultToSnapshot(rab, 300_000_000, "2026-12-01T12:00:00.000Z");
+    expect(snapshot.totalRp).toBe(rab.total);
+    expect(snapshot.baselineTotalRp).toBe(300_000_000);
+    expect(snapshot.keyVolumes.floorM2).toBeGreaterThan(0);
+
+    const scene = projectToHouseScene(proj, rab);
+
+    const validMessages = [
+      { type: "FROYEK_3D_READY", nonce: "n-123", supportsArchitecture: true },
+      { type: "FROYEK_3D_INIT", nonce: "n-123", scene },
+      { type: "FROYEK_3D_ACK", nonce: "n-123", revision: 1, geometryHash: scene.meta.geometryHash },
+      { type: "FROYEK_3D_SAVE", nonce: "n-123", scene },
+      { type: "FROYEK_3D_ERROR", nonce: "n-123", code: "PARSE_ERR", message: "Scene gagal diproses" },
+    ];
+
+    for (const msg of validMessages) {
+      const parsed = froyekBridgeMessageSchema.safeParse(msg);
+      expect(parsed.success, `Gagal validasi ${msg.type}`).toBe(true);
+    }
+
+    expect(froyekBridgeMessageSchema.safeParse({ type: "UNKNOWN_MSG" }).success).toBe(false);
+    expect(froyekBridgeMessageSchema.safeParse({ type: "FROYEK_3D_ERROR", message: "" }).success).toBe(false);
   });
 });

@@ -1,3 +1,5 @@
+import type { HouseSceneV1 } from "../integration/houseScene";
+
 export type Provenance = "pengguna" | "usulan_ai" | "aturan_parametrik" | "default_config";
 export type Finishing = "standar" | "menengah" | "premium";
 export type RoofType = "pelana" | "perisai" | "limasan" | "datar";
@@ -528,6 +530,8 @@ export interface EstimatorModuleProps {
   onCreateQuotation?: (payload: QuotationRequest) => void | Promise<void>;
   /** Buka halaman impor & verifikasi AHSP milik host (jika tersedia). */
   onOpenAhspCatalog?: () => void;
+  /** Buka Froyek 3D Studio milik host dan sinkronkan balik HouseSceneV1 ke proyek RAB. */
+  onOpen3dStudio?: (payload: { project: Project; scene: HouseSceneV1; applyBack: (scene: HouseSceneV1) => void }) => void;
 }
 
 /* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */

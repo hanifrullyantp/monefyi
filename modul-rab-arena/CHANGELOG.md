@@ -1,5 +1,14 @@
 # Changelog — `modul-rab-arena`
 
+## 2026-12-02 (Fase 5b — Penyelesaian `E-02` Carport/Teras, Round-Trip `HouseSceneV1`, & Hook `onOpen3dStudio`)
+- **Penyelesaian Temuan `E-02` (`src/geometry/derived.ts`, `src/geometry/variables.ts`, `src/engine/rab.ts`, `src/engine/e02-carport.test.ts`) — SUDAH**:
+  - Menambahkan `carportArea`, `terraceArea`, dan `enclosedFloorArea` (luas ruang tertutup selain `carport` & `teras`) pada `DerivedGeometry` serta variabel rumus `luas_carport`, `luas_teras`, dan `luas_bangunan_tertutup` ke `formulaVariables(model)` & `VARIABLE_NAMES` dengan kompatibilitas penuh terhadap variabel lama (`luas_lantai`, `luas_luar`).
+  - Mencegah penghitungan ganda `tampak.carport` pada `prepare()` (`rab.ts`): dilewati saat `vars.luas_carport > 0` dan `facade.carport === 'terbuka'`; diskalakan ke `vars.luas_carport` saat `vars.luas_carport > 0` dan `facade.carport === 'tertutup'`; serta mempertahankan fallback `12` / `18` m² saat `vars.luas_carport === 0`.
+- **Kontrak Round-Trip `HouseSceneV1` & Hook Modul (`src/integration/houseScene.ts`, `src/integration/houseSceneContract.ts`, `src/data/types.ts`, `src/ui/context.tsx`, `src/ui/screens/Project.tsx`, `src/ui/screens/RabDetail.tsx`) — SUDAH**:
+  - Menambahkan `applyHouseSceneToProject(project, scene)` (mempertahankan 100% `boqOverrides`, `ratesLocked`, `priceSnapshot`, dan `extraItems`), `rabResultToSnapshot()`, alias `projectToHouseScene`, `froyekBridgeMessageSchema` (`FROYEK_3D_READY`, `FROYEK_3D_INIT`, `FROYEK_3D_ACK`, `FROYEK_3D_SAVE`, `FROYEK_3D_ERROR`, `FROYEK_3D_SCENE_PATCH`, `FROYEK_3D_RAB_SNAPSHOT`), serta perbaikan proyeksi segmen dinding berbatas `[0, 1]` agar round-trip `geometryHash` deterministik 100%.
+  - Menambahkan prop opsional `EstimatorModuleProps.onOpen3dStudio` dan tombol **"Buka di Froyek 3D Studio"** pada `Project.tsx` & `RabDetail.tsx` yang hanya dirender bila `host.onOpen3dStudio` tersedia (mode standalone tetap 100% identik tanpa diff DOM/piksel).
+  - Diuji penuh oleh `e02-carport.test.ts` (4/4), `houseScene.test.ts` (6/6), dan `houseSceneBridge.test.tsx` (4/4) — total suite `20/20` file (`238/238` tes) lulus.
+
 ## 2026-12-02 (Stabilisasi `--f3fix` & Fase 4 Rencana + Spike Jembatan Intero 3D)
 - **Stabilisasi `--f3fix` (`c510365d` / `3c9ea752`) — SUDAH**:
   - Uji piksel non-target (`check-pixels-nontarget.mjs` vs `baseline-nontarget-p1`) lulus **`totalDiff: 0` di 8/8 layar**, serta benchmark orbit 3D (`3d-phase3.json`) mencatat **`14.66` fps** (Mode A `--use-angle=metal`, CPU 1×) / **`45` fps** (Mode B `--enable-unsafe-swiftshader`, CPU 4×).
