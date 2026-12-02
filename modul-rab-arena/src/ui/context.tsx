@@ -84,7 +84,7 @@ interface Store {
   /** Apakah host menyediakan hook onOpen3dStudio. */
   has3dStudio: boolean;
   /** Terapkan HouseSceneV1 hasil edit 3D kembali ke proyek RAB. */
-  applyHouseScene: (projectId: string, scene: HouseSceneV1) => void;
+  applyHouseScene: (projectId: string, rawScene: unknown) => boolean;
   /** Luncurkan Froyek 3D Studio milik host dengan callback applyBack 2 arah. */
   open3dStudio: (project: Project, rab?: RabResult | null) => void;
   /** Planner harga: skenario tersimpan. */
@@ -560,31 +560,6 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     });
     emit("layout_applied", { projectId, rooms: rooms.length });
   }, [emit, updateProject]);
-
-  const applyHouseScene = useCallback((projectId: string, rawScene: unknown): boolean => {
-    const parsed = houseSceneV1Schema.safeParse(rawScene);
-    if (!parsed.success) {
-      toast("Desain 3D tidak valid", "Struktur HouseSceneV1 gagal divalidasi.", "warning");
-      return false;
-    }
-    updateProject(projectId, (p) => applyHouseSceneToProject(p, parsed.data));
-    emit("house_scene_applied", { projectId, revision: parsed.data.meta.revision, rooms: parsed.data.rooms.length });
-    toast("Desain Studio 3D & RAB diperbarui", `${parsed.data.rooms.length} ruang · revisi #${parsed.data.meta.revision}`, "info");
-    return true;
-  }, [emit, toast, updateProject]);
-
-  const open3DStudio = useCallback((projectId: string) => {
-    const project = stateRef.current.projects.find((p) => p.id === projectId);
-    if (!project) return;
-    const cb = hostRef.current.onOpen3DStudio;
-    if (!cb) {
-      toast("Studio 3D eksternal belum tersambung", "Buka lewat aplikasi Froyek untuk sinkronisasi live, atau ekspor .froyek3d.json.", "warning");
-      return;
-    }
-    cb(project, (rawScene) => {
-      applyHouseScene(projectId, rawScene);
-    });
-  }, [applyHouseScene, toast]);
 
   const setSpecLevel = useCallback((projectId: string, group: SpecGroupKey, level: SpecLevel) => {
     const project = stateRef.current.projects.find((p) => p.id === projectId);

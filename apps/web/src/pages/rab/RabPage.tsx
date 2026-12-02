@@ -4,7 +4,6 @@ import type { Project } from '@rab-module/data/types';
 import { useAppStore } from '../../store/appStore';
 import { isRabEnabled, isRabSuperAdmin } from '../../lib/rab';
 import { EstimatorModule } from '@rab-module/EstimatorModule';
-import type { Project } from '@rab-module/data/types';
 import type { HouseSceneV1 } from '@rab-module/integration/houseSceneContract';
 import '@rab-module/ui/workspace.css';
 import AhspImport from './AhspImport';
