@@ -21,6 +21,12 @@ export interface DerivedGeometry {
   netWallArea: number;
   wetArea: number;
   wetPerimeter: number;
+  /** Luas ruang carport di dalam denah (m²). */
+  carportArea: number;
+  /** Luas ruang teras di dalam denah (m²). */
+  terraceArea: number;
+  /** Luas lantai ruang tertutup selain carport & teras (m²). */
+  enclosedFloorArea: number;
   roofProjectedArea: number;
   roofArea: number;
   roofPerimeter: number;
@@ -80,6 +86,7 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
   const box0 = boundingBox(fp0);
 
   let outer = 0, inner = 0, groundInner = 0, wallOuterArea = 0, wallInnerArea = 0, area = 0, wetArea = 0, wetPerimeter = 0, totalHeight = 0, shared = 0;
+  let carportArea = 0, terraceArea = 0, enclosedRoomsArea = 0;
   const exteriorByRoom: Record<string, number> = {};
 
   model.levels.forEach((level) => {
@@ -100,8 +107,12 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
     for (const room of levelRooms) {
       const ext = sharedEdgeLength(room.polygon, fp);
       exteriorByRoom[room.id] = round2(ext);
+      const roomArea = polygonArea(room.polygon);
+      if (room.fungsi === "carport") carportArea += roomArea;
+      else if (room.fungsi === "teras") terraceArea += roomArea;
+      else enclosedRoomsArea += roomArea;
       if (room.wet) {
-        wetArea += polygonArea(room.polygon);
+        wetArea += roomArea;
         wetPerimeter += polygonPerimeter(room.polygon);
       }
     }
@@ -132,6 +143,9 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
   const groundArea = polygonArea(fp0);
   // Atap mengikuti luas proyeksi footprint (bukan kotak pembatas) + overhang pada keliling
   const roofProjected = groundArea + polygonPerimeter(fp0) * overhang + Math.PI * overhang * overhang;
+  const enclosedFloorArea = rooms.length > 0
+    ? round2(enclosedRoomsArea)
+    : round2(Math.max(0, area - carportArea - terraceArea));
 
   return {
     footprintWidth: round2(box0.w),
@@ -151,6 +165,9 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
     netWallArea: round2(Math.max(0, wallOuterArea + wallInnerArea - openingArea)),
     wetArea: round2(wetArea),
     wetPerimeter: round2(wetPerimeter),
+    carportArea: round2(carportArea),
+    terraceArea: round2(terraceArea),
+    enclosedFloorArea,
     roofProjectedArea: round2(roofProjected),
     roofArea: round2(roofProjected * slopeFactor),
     roofPerimeter: round2(2 * (roofW + roofD)),
@@ -172,6 +189,9 @@ export function formulaVariables(model: BuildingModel): Record<string, number> {
     luas_lantai: g.totalFloorArea,
     luas_lantai_atas: round2(g.totalFloorArea - g.footprintArea),
     luas_dasar: g.groundArea,
+    luas_carport: g.carportArea,
+    luas_teras: g.terraceArea,
+    luas_bangunan_tertutup: g.enclosedFloorArea,
     keliling_dasar: g.groundPerimeter,
     keliling_luar: g.outerWallLength,
     panjang_dinding_dalam: g.interiorWallLength,

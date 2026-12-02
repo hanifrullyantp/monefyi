@@ -1,8 +1,24 @@
 import { z } from "zod";
-import { defaultFacade, paletteFor } from "../data/spec";
-import type { BuildingModel, FacadeSpec, FurnitureItem, Opening, Project, Pt, Room } from "../data/types";
+import { regionIndexFor } from "../data/config";
+import { defaultFacade, defaultSpec, paletteFor, resolveSpec, SPEC_ORDER } from "../data/spec";
+import type {
+  BuildingModel,
+  FacadeSpec,
+  FootprintShape,
+  FurnitureItem,
+  Level,
+  Opening,
+  OpeningType,
+  Project,
+  Pt,
+  RabResult,
+  Room,
+  SpecGroupKey,
+  SpecLevel,
+  SpecState,
+} from "../data/types";
 import { generateLayout } from "../geometry/layout";
-import { boundingBox, polygonEdges, round2, sharedEdgeLength, type Polygon } from "../geometry/polygon";
+import { boundingBox, polygonArea, polygonEdges, round2, sharedEdgeLength, type Polygon } from "../geometry/polygon";
 
 export const HOUSE_SCENE_VERSION = 1 as const;
 
@@ -295,6 +311,92 @@ export const houseSceneV1Schema = z.object({
 });
 export type HouseSceneV1 = z.infer<typeof houseSceneV1Schema>;
 
+export const froyek3dReadyMessageSchema = z.object({
+  type: z.literal("FROYEK_3D_READY"),
+  nonce: z.string().min(1).optional(),
+  sessionNonce: z.string().min(1).optional(),
+  version: z.number().int().min(1).optional(),
+  supportsArchitecture: z.boolean().optional(),
+});
+
+export const froyek3dInitMessageSchema = z.object({
+  type: z.literal("FROYEK_3D_INIT"),
+  scene: houseSceneV1Schema.optional(),
+  payload: houseSceneV1Schema.optional(),
+  rabSnapshot: rabSnapshotSchema.optional(),
+  nonce: z.string().min(1).optional(),
+  sessionNonce: z.string().min(1).optional(),
+  readOnly: z.boolean().default(false),
+});
+
+export const froyek3dAckMessageSchema = z.object({
+  type: z.literal("FROYEK_3D_ACK"),
+  nonce: z.string().min(1).optional(),
+  sessionNonce: z.string().min(1).optional(),
+  revision: z.number().int().min(1).optional(),
+  geometryHash: z.string().optional(),
+  receivedType: z.string().optional(),
+});
+
+export const froyek3dSaveMessageSchema = z.object({
+  type: z.literal("FROYEK_3D_SAVE"),
+  scene: houseSceneV1Schema.optional(),
+  payload: houseSceneV1Schema.optional(),
+  nonce: z.string().min(1).optional(),
+  sessionNonce: z.string().min(1).optional(),
+  target: z.enum(["rab_project", "estimator_quotation", "both"]).default("rab_project"),
+});
+
+export const froyek3dErrorMessageSchema = z.object({
+  type: z.literal("FROYEK_3D_ERROR"),
+  code: z.string().optional(),
+  message: z.string().min(1),
+  nonce: z.string().min(1).optional(),
+  sessionNonce: z.string().min(1).optional(),
+});
+
+export const froyek3dScenePatchMessageSchema = z.object({
+  type: z.literal("FROYEK_3D_SCENE_PATCH"),
+  scene: houseSceneV1Schema.optional(),
+  payload: houseSceneV1Schema.optional(),
+  revision: z.number().int().min(1).default(1),
+  nonce: z.string().min(1).optional(),
+  sessionNonce: z.string().min(1).optional(),
+});
+
+export const froyek3dRabSnapshotMessageSchema = z.object({
+  type: z.literal("FROYEK_3D_RAB_SNAPSHOT"),
+  rabSnapshot: rabSnapshotSchema,
+  revision: z.number().int().min(1).default(1),
+  nonce: z.string().min(1).optional(),
+  sessionNonce: z.string().min(1).optional(),
+});
+
+export const froyekBridgeMessageSchema = z
+  .discriminatedUnion("type", [
+    froyek3dReadyMessageSchema,
+    froyek3dInitMessageSchema,
+    froyek3dAckMessageSchema,
+    froyek3dSaveMessageSchema,
+    froyek3dErrorMessageSchema,
+    froyek3dScenePatchMessageSchema,
+    froyek3dRabSnapshotMessageSchema,
+  ])
+  .superRefine((msg, ctx) => {
+    if (
+      (msg.type === "FROYEK_3D_INIT" || msg.type === "FROYEK_3D_SAVE" || msg.type === "FROYEK_3D_SCENE_PATCH") &&
+      !msg.scene &&
+      !msg.payload
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["scene"],
+        message: "Field scene atau payload wajib berisi HouseSceneV1.",
+      });
+    }
+  });
+export type FroyekBridgeMessage = z.infer<typeof froyekBridgeMessageSchema>;
+
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const round4 = (value: number) => Math.round(value * 10000) / 10000;
 
@@ -494,14 +596,17 @@ function projectPointToWall(
   if (len2 < 1e-8) return { dist: Infinity, t: 0.5, len: 0 };
   const len = Math.sqrt(len2);
   const rawT = ((pt.x - wall.start.x) * dx + (pt.z - wall.start.z) * dz) / len2;
+  const segT = clamp(rawT, 0, 1);
   const clampedT = clamp(rawT, 0.02, 0.98);
-  const px = wall.start.x + rawT * dx;
-  const pz = wall.start.z + rawT * dz;
+  const px = wall.start.x + segT * dx;
+  const pz = wall.start.z + segT * dz;
   return { dist: Math.hypot(pt.x - px, pt.z - pz), t: round4(clampedT), len };
 }
 
 function resolveOpeningKind(op: Opening, facade: FacadeSpec): ArchOpeningKind {
   if (op.kind === "kaca_mati") return "kaca_mati";
+  if (op.kind === "pintu_ganda") return "pintu_ganda";
+  if (op.kind === "jendela_panjang") return "jendela_panjang";
   if (op.type === "pintu_geser") return "pintu_geser";
   if (op.type === "bouvenlight") return "bouvenlight";
   if (op.type === "jendela" || op.kind === "jendela" || op.kind === "window") {
@@ -848,10 +953,61 @@ function normalizeFacade(model: BuildingModel, facade?: FacadeSpec): ArchFacade 
 }
 
 /**
- * Mengonversi proyek RAB (`Project` + `BuildingModel`) menjadi payload kanonik `HouseSceneV1`
- * yang kompatibel penuh dengan skema `contract.ts` pada `3d-intero-app`.
+ * Mengonversi hasil kalkulasi `RabResult` menjadi ringkasan read-only `RabSnapshot`
+ * untuk ditampilkan di HUD Studio 3D tanpa mengekspos katalog harga satuan AHSP.
  */
-export function exportHouseScene(project: Project): HouseSceneV1 {
+export function rabResultToSnapshot(
+  rab: RabResult,
+  baselineTotalRp?: number,
+  computedAt: string = new Date().toISOString(),
+): RabSnapshot {
+  const packages: Record<string, number> = {};
+  for (const pkg of rab.packages) {
+    packages[pkg.key] = pkg.amount;
+  }
+  const sumVol = (ids: string[]) =>
+    rab.items
+      .filter((it) => ids.includes(it.workItemId))
+      .reduce((sum, it) => sum + it.volume, 0);
+
+  const wallM2 = round2(Math.max(0, sumVol(["dinding.pasangan"])));
+  const floorM2 = round2(Math.max(0, sumVol(["lantai.keramik"])));
+  const roofM2 = round2(
+    Math.max(
+      0,
+      rab.items.find((it) => it.workItemId === "atap.penutup")?.volume ??
+        rab.items.find((it) => it.workItemId === "atap.rangka")?.volume ??
+        0,
+    ),
+  );
+  const doors = Math.max(0, Math.round(sumVol(["kusen.pintu"])));
+  const windows = Math.max(0, Math.round(sumVol(["kusen.jendela"])));
+
+  return rabSnapshotSchema.parse({
+    totalRp: Math.max(0, Math.round(rab.total)),
+    rapRp: Math.max(0, Math.round(rab.rap.rap)),
+    directRp: Math.max(0, Math.round(rab.rap.direct)),
+    perM2Rp: Math.max(0, Math.round(rab.perM2)),
+    marginRp: Math.round(rab.rap.margin),
+    ...(baselineTotalRp !== undefined ? { baselineTotalRp: Math.max(0, Math.round(baselineTotalRp)) } : {}),
+    packages,
+    keyVolumes: {
+      wallM2,
+      floorM2,
+      roofM2,
+      doors,
+      windows,
+    },
+    warnings: [...rab.warnings],
+    computedAt,
+  });
+}
+
+/**
+ * Mengonversi proyek RAB (`Project` + `BuildingModel`) menjadi payload kanonik `HouseSceneV1`
+ * yang kompatibel penuh dengan skema `contract.ts` pada Studio 3D.
+ */
+export function exportHouseScene(project: Project, rab?: RabResult): HouseSceneV1 {
   const { model } = project;
   const facade = normalizeFacade(model, project.facade);
   const palette = paletteFor(facade.palette);
@@ -988,7 +1144,232 @@ export function exportHouseScene(project: Project): HouseSceneV1 {
       carport: model.carport,
       ...(project.spec ? { specGroups: { ...project.spec } } : {}),
     },
+    ...(rab ? { rabSnapshot: rabResultToSnapshot(rab) } : {}),
   };
 
   return houseSceneV1Schema.parse(scene);
+}
+
+/** Alias kanonik konversi Project -> HouseSceneV1. */
+export const projectToHouseScene = exportHouseScene;
+
+function mapOpeningFromArch(op: ArchOpening, wallMap: ReadonlyMap<string, ArchWall>): Opening {
+  const wall = wallMap.get(op.wallId);
+  let wallSegment: Opening["wallSegment"];
+  if (wall) {
+    const dx = wall.end.x - wall.start.x;
+    const dz = wall.end.z - wall.start.z;
+    const len = Math.hypot(dx, dz);
+    const ux = len > 1e-6 ? dx / len : 1;
+    const uz = len > 1e-6 ? dz / len : 0;
+    const cx = wall.start.x + op.t * dx;
+    const cz = wall.start.z + op.t * dz;
+    const hw = Math.min(op.widthM, len > 0 ? len : op.widthM) / 2;
+    wallSegment = {
+      x1: round4(cx - ux * hw),
+      y1: round4(cz - uz * hw),
+      x2: round4(cx + ux * hw),
+      y2: round4(cz + uz * hw),
+    };
+  } else {
+    wallSegment = {
+      x1: 0,
+      y1: 0,
+      x2: round4(op.widthM),
+      y2: 0,
+    };
+  }
+
+  const type: OpeningType =
+    op.kind === "pintu_geser"
+      ? "pintu_geser"
+      : op.kind === "bouvenlight"
+        ? "bouvenlight"
+        : op.kind === "jendela" || op.kind === "jendela_panjang" || op.kind === "kaca_mati"
+          ? "jendela"
+          : "pintu";
+
+  const swing: Opening["swing"] =
+    op.swing === "left"
+      ? "left"
+      : op.swing === "right"
+        ? "right"
+        : "none";
+
+  return {
+    id: op.id,
+    roomIds: op.roomIds ? [...op.roomIds] : [],
+    wallSegment,
+    type,
+    kind: op.kind,
+    width: round4(op.widthM),
+    height: round4(op.heightM),
+    swing,
+    level: op.level,
+    ...(op.toExterior !== undefined ? { toExterior: op.toExterior } : {}),
+    ...(op.isEntry !== undefined ? { isEntry: op.isEntry } : {}),
+  };
+}
+
+/**
+ * Menerapkan kembali perubahan `HouseSceneV1` dari Froyek 3D Studio ke `Project` RAB
+ * secara deterministik tanpa merusak harga satuan AHSP, `boqOverrides`, `ratesLocked`,
+ * maupun `priceSnapshot` milik proyek.
+ */
+export function applyHouseSceneToProject(project: Project, scene: HouseSceneV1): Project {
+  const valid = houseSceneV1Schema.parse(scene);
+  const prevModel = project.model;
+
+  const sortedLevels = [...valid.levels].sort((a, b) => a.index - b.index);
+  const nextLevels: Level[] = sortedLevels.map((lvl, idx) => {
+    const pts: Pt[] = lvl.footprint.map((p) => ({ x: round4(p.x), y: round4(p.z) }));
+    const box = boundingBox(pts);
+    const prevShape = prevModel.levels.find((l) => l.index === lvl.index)?.footprint.shape;
+    const shape: FootprintShape =
+      pts.length === 4
+        ? prevShape ?? "persegi"
+        : prevShape && prevShape !== "persegi"
+          ? prevShape
+          : "polygon";
+    return {
+      index: lvl.index ?? idx,
+      height: clamp(round4(lvl.heightM), 2.2, 6),
+      footprint: {
+        shape,
+        width: round2(box.w),
+        depth: round2(box.h),
+        points: pts,
+      },
+    };
+  });
+
+  const nextRooms: Room[] = valid.rooms.map((r) => ({
+    id: r.id,
+    name: r.name,
+    fungsi: r.fungsi,
+    level: r.level,
+    polygon: r.polygon.map((p) => ({ x: round4(p.x), y: round4(p.z) })),
+    wet: Boolean(r.wet),
+    ...(r.zone ? { zone: r.zone } : {}),
+    ...(r.locked !== undefined ? { locked: r.locked } : {}),
+  }));
+
+  const wallMap = new Map(valid.archWalls.map((w) => [w.id, w]));
+  const nextOpenings: Opening[] = valid.openings.map((op) => mapOpeningFromArch(op, wallMap));
+
+  // Konversi titik pusat (xM, zM) kembali ke pojok kiri-atas (x, y) sesuai kontrak Fase 1
+  const fallbackRoomId = nextRooms[0]?.id ?? "exterior";
+  const nextFurniture: FurnitureItem[] = valid.furniture.map((f) => ({
+    id: f.id,
+    roomId: f.roomId && f.roomId.trim().length > 0 ? f.roomId : fallbackRoomId,
+    kind: f.kind,
+    x: round4(f.xM - f.wM / 2),
+    y: round4(f.zM - f.dM / 2),
+    w: round4(f.wM),
+    d: round4(f.dM),
+    rotation: round4(f.rotationDeg),
+    level: clamp(f.level, 0, 3),
+  }));
+
+  const nextFloors = Math.max(1, Math.min(3, nextLevels.length));
+  const footprintAreaSum = nextLevels.reduce((sum, lv) => sum + polygonArea(lv.footprint.points), 0);
+  const nextArea = footprintAreaSum > 0 ? round2(footprintAreaSum) : prevModel.area;
+
+  const bedroomCount = nextRooms.filter((r) => r.fungsi === "kamar_utama" || r.fungsi === "kamar_tidur").length;
+  const bathroomCount = nextRooms.filter((r) => r.fungsi === "kamar_mandi").length;
+  const nextBedrooms = bedroomCount > 0 ? bedroomCount : prevModel.bedrooms;
+  const nextBathrooms = bathroomCount > 0 ? bathroomCount : prevModel.bathrooms;
+
+  const doorCount = nextOpenings.filter((o) => o.type === "pintu" || o.type === "pintu_geser").length;
+  const windowCount = nextOpenings.filter((o) => o.type === "jendela" || o.type === "bouvenlight").length;
+  const nextDoors = nextOpenings.length > 0 ? Math.max(1, doorCount) : prevModel.doors;
+  const nextWindows = nextOpenings.length > 0 ? Math.max(1, windowCount) : prevModel.windows;
+
+  const nextLocation = valid.meta.location || project.location || prevModel.location;
+  const nextLandArea = valid.site.landAreaM2
+    ? round2(valid.site.landAreaM2)
+    : round2(valid.site.landWidthM * valid.site.landDepthM);
+
+  const nextRoof = {
+    type: valid.roof.type,
+    pitch: round4(valid.roof.pitchDeg),
+    overhang: round4(valid.roof.overhangM),
+  };
+
+  const nextFacade: FacadeSpec = {
+    ...valid.facade,
+    roofType: valid.roof.type,
+    roofPitch: round4(valid.roof.pitchDeg),
+    overhang: round4(valid.roof.overhangM),
+  };
+
+  const hasCarportRoom = nextRooms.some((r) => r.fungsi === "carport");
+  const nextCarport = valid.spec.carport ?? (nextFacade.carport !== "tidak" || hasCarportRoom);
+
+  const baseSpec: SpecState = {
+    ...(project.spec ?? defaultSpec({ floors: nextFloors, soil: valid.spec.soil })),
+  };
+  if (valid.spec.specGroups) {
+    for (const [k, v] of Object.entries(valid.spec.specGroups)) {
+      if (k in baseSpec && SPEC_ORDER.includes(v as SpecLevel)) {
+        baseSpec[k as SpecGroupKey] = v as SpecLevel;
+      }
+    }
+  }
+  const resolvedSpec = resolveSpec({ floors: nextFloors, soil: valid.spec.soil }, baseSpec).spec;
+
+  const nextScope: NonNullable<Project["scope"]> = {
+    ...(project.scope ?? {
+      carport: nextCarport,
+      canopy: nextFacade.canopy,
+      balcony: nextFloors > 1,
+      secondarySkin: false,
+    }),
+    carport: nextFacade.carport !== "tidak",
+    canopy: nextFacade.canopy,
+    balcony: nextFacade.balcony,
+    secondarySkin: nextFacade.secondarySkin,
+  };
+
+  const nowIso = valid.meta.updatedAt || new Date().toISOString();
+
+  const nextModel: BuildingModel = {
+    ...prevModel,
+    name: valid.meta.projectName || prevModel.name,
+    type: String(Math.round(nextArea)),
+    area: nextArea,
+    landArea: nextLandArea,
+    floors: nextFloors,
+    bedrooms: nextBedrooms,
+    bathrooms: nextBathrooms,
+    levels: nextLevels,
+    rooms: nextRooms,
+    roof: nextRoof,
+    finishing: valid.spec.finishing,
+    foundation: valid.spec.foundation,
+    soil: valid.spec.soil,
+    location: nextLocation,
+    regionIndex: regionIndexFor(nextLocation).bahan,
+    ceilingHeight: valid.spec.ceilingHeightM ?? nextLevels[0]?.height ?? prevModel.ceilingHeight,
+    doors: nextDoors,
+    windows: nextWindows,
+    electricalPoints: valid.spec.electricalPoints ?? prevModel.electricalPoints,
+    waterPoints: valid.spec.waterPoints ?? prevModel.waterPoints,
+    carport: nextCarport,
+    roadDirection: valid.site.roadDirection,
+    openings: nextOpenings,
+    furniture: nextFurniture,
+    updated: nowIso,
+  };
+
+  return {
+    ...project,
+    name: valid.meta.projectName || project.name,
+    location: nextLocation,
+    updatedAt: nowIso,
+    model: nextModel,
+    facade: nextFacade,
+    spec: resolvedSpec,
+    scope: nextScope,
+  };
 }

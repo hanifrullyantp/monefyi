@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowRight, Check, CheckCircle2, ChevronRight, Download, FileJson, FileSpreadsheet, FileText, Flag, LayoutGrid, MapPin, MessageCircle, MessageSquare, Mic, MicOff, Pencil, Percent, Printer, Save, Send, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingDown, TrendingUp, WandSparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, Box, Check, CheckCircle2, ChevronRight, Download, FileJson, FileSpreadsheet, FileText, Flag, LayoutGrid, MapPin, MessageCircle, MessageSquare, Mic, MicOff, Pencil, Percent, Printer, Save, Send, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingDown, TrendingUp, WandSparkles } from "lucide-react";
 import type { BuildingModel, Project, Provenance, RabResult } from "../../data/types";
 import { CONFIG, FINISHING_LABEL, ROOF_LABEL } from "../../data/config";
 import { questionCounts, type InterviewQuestion } from "../../ai/interviewer";
@@ -56,7 +56,7 @@ const ASSUMPTIONS: Record<string, AssumptionDef> = {
 const SOURCE_LABEL: Record<Provenance, string> = { pengguna: "dari kamu", usulan_ai: "usulan AI", aturan_parametrik: "aturan otomatis", default_config: "default" };
 
 export function ProjectScreen({ project }: { project: Project }) {
-  const { editAssumption, navigate, swapProjectRooms, applyLayout, engine, addCorrection, setPpnEnabled, state, toast } = useEstimator();
+  const { editAssumption, navigate, swapProjectRooms, applyLayout, engine, addCorrection, setPpnEnabled, state, toast, has3dStudio, open3dStudio } = useEstimator();
   const { rab, error } = useRab(project);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
@@ -104,6 +104,7 @@ export function ProjectScreen({ project }: { project: Project }) {
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] font-medium text-muted"><MapPin className="h-3.5 w-3.5" /> {m.location} · {numberId(m.area, 1)} m² · {m.floors} lantai <span className="text-accent">· tersimpan otomatis</span></p>
         </div>
         <div className="flex flex-wrap gap-2 pt-1">
+          {has3dStudio && <Button variant="secondary" onClick={() => open3dStudio(project, rab)}><Box className="h-4 w-4" /> Buka di Froyek 3D Studio</Button>}
           <Button variant="secondary" onClick={() => guardedNavigate({ name: "layout", projectId: project.id })}><LayoutGrid className="h-4 w-4" /> Editor denah</Button>
           <Button variant="secondary" onClick={() => guardedNavigate({ name: "planner", projectId: project.id })}><Target className="h-4 w-4" /> Planner harga</Button>
           <Button onClick={() => guardedNavigate({ name: "rab", projectId: project.id })}><FileText className="h-4 w-4" /> RAB lengkap</Button>

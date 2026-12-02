@@ -40,7 +40,7 @@ export function RabDetailScreen({ project }: { project: Project }) {
 }
 
 function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
-  const { state, navigate, toast, addCorrection, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, createQuotation } = useEstimator();
+  const { state, navigate, toast, addCorrection, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, createQuotation, has3dStudio, open3dStudio } = useEstimator();
   const checks = rab.checks;
   const versions = state.versions.filter((version) => version.projectId === project.id);
   const [exportOpen, setExportOpen] = useState(false);
@@ -130,7 +130,9 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
         <div className="flex flex-wrap gap-1.5 pt-1">
           <Button variant="secondary" size="sm" onClick={() => setVersionOpen(true)}><History className="h-3.5 w-3.5" /><span className="hidden sm:inline">Simpan versi</span></Button>
           <Button variant="secondary" size="sm" disabled={creatingQuote || rab.items.length === 0} onClick={() => void handleCreateQuotation()}><ArrowUpRight className="h-3.5 w-3.5" /><span>{creatingQuote ? "Mengirim…" : "Buat penawaran"}</span></Button>
-          {show3dBridge && <Button variant="secondary" size="sm" onClick={handleExport3dScene}><Box className="h-3.5 w-3.5" /><span>Buka di Editor 3D</span></Button>}
+          {has3dStudio
+            ? <Button variant="secondary" size="sm" onClick={() => open3dStudio(project, rab)}><Box className="h-3.5 w-3.5" /><span>Buka di Froyek 3D Studio</span></Button>
+            : show3dBridge && <Button variant="secondary" size="sm" onClick={handleExport3dScene}><Box className="h-3.5 w-3.5" /><span>Buka di Editor 3D</span></Button>}
           <Button size="sm" onClick={() => setExportOpen(true)}><Download className="h-3.5 w-3.5" /> Ekspor</Button>
         </div>
       </div>

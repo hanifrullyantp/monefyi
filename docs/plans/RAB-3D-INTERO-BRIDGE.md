@@ -1,7 +1,7 @@
-# Rancangan Arsitektur Fase 4: Jembatan Froyek RAB ↔ Editor 3D Intero (`HouseSceneV1`)
+# Rancangan Arsitektur Fase 4 & Implementasi Fase 5: Jembatan Froyek RAB ↔ Froyek 3D Studio (`HouseSceneV1`)
 
-> **Status:** Dokumen Rencana Final Fase 4 (Terverifikasi dengan Spike `houseScene.ts`)  
-> **Lingkup:** Integrasi `modul-rab-arena` + `apps/web` (`monefyi`) dengan `3d-intero-app` (`intero`)  
+> **Status:** Terimplementasi di Fase 5 (`feat/rab-denah-arsitek-3d--f5b` — Round-Trip `HouseSceneV1` + Bridge Live `3d.froyek.com`)  
+> **Lingkup:** Integrasi `modul-rab-arena` + `apps/web` (`monefyi`) dengan Froyek 3D Studio (`apps/studio-3d` / `3d.froyek.com`) dan opsi 1 arah `3d.intero.id`  
 > **Tanggal:** 2026-12-02
 
 ---
@@ -443,3 +443,24 @@ Prinsip utama: **Editor 3D mengelola geometri & tampilan arsitektur; Mesin RAB `
 2. **Poligon Non-Persegi (Bentuk L / Courtyard / Split):** `buildRoofMesh()` di `3d-intero-app/src/architecture/meshes.ts:396-462` dan `recalcFootprintsFromRooms()` (`geometry.ts:229-261`) saat ini masih mengaproksimasi atap dan recalc footprint memakai *bounding box* persegi panjang, padahal `modul-rab-arena/src/architecture/search.ts:179-316` menghasilkan footprint poligon L (6 titik), Split (8 titik), dan Courtyard U (8 titik).
 3. **Dinding Bersama & Bukaan Saat Edit di 3D:** Di `modul-rab-arena`, menggeser dinding dilakukan lewat `resizeRoomWithNeighbors()` (`layout.ts:90-116`) agar ruangan tetap kedap air tanpa celah/tumpang-tindih. Di `3d-intero-app`, `resizeRoomRect()` (`geometry.ts:275-297`) hanya mengubah ukuran 1 ruang tanpa menggeser tetangganya.
 4. **Prioritas `interiorData` & `boqOverrides`:** Perlu konfirmasi apakah kabinet dapur di mode rumah cukup berupa `furniture` dekoratif (`kitchen_set_l`) atau disinkronkan ke paket `kitchen` RAB, serta bagaimana kebijakan UI bila `boqOverrides` manual bentrok dengan edit volume dari 3D.
+
+---
+
+## 8. Implementasi Fase 5b: Penyelesaian `E-02`, Kontrak Round-Trip, & Bridge Live `3d.froyek.com`
+
+Implementasi pada cabang `feat/rab-denah-arsitek-3d--f5b` menyelesaikan keterhubungan penuh antara `modul-rab-arena` dan `apps/web`:
+
+1. **Penyelesaian Temuan `E-02` (`derived.ts`, `variables.ts`, `rab.ts`):**
+   - Menambahkan perhitungan deterministik `carportArea`, `terraceArea`, dan `enclosedFloorArea` (luas ruang tertutup selain `carport` & `teras`) pada `deriveGeometry()`, serta mengekspor variabel rumus `luas_carport`, `luas_teras`, dan `luas_bangunan_tertutup` ke `formulaVariables()` dan `VARIABLE_NAMES`.
+   - Menutup celah hitung ganda pada `prepare()` di `src/engine/rab.ts`:
+     - Saat `vars.luas_carport > 0` dan `input.facade.carport === 'terbuka'`, item heuristik `tampak.carport` dilewati karena lantai carport sudah terukur pada denah.
+     - Saat `vars.luas_carport > 0` dan `input.facade.carport === 'tertutup'`, volume `tampak_carport` menggunakan `vars.luas_carport` aktual dari poligon denah (menggantikan angka keras `18 m²`).
+     - Saat `vars.luas_carport === 0`, fallback heuristik `12 m²` / `18 m²` dipertahankan untuk proyek tanpa ruang `carport` di denah.
+2. **Kontrak Round-Trip & Hook Modul (`houseScene.ts`, `houseSceneContract.ts`, `types.ts`, `context.tsx`, `Project.tsx`, `RabDetail.tsx`):**
+   - Menambahkan `applyHouseSceneToProject(project, scene)` (konversi balik koordinat pusat furnitur `(xM - wM/2, zM - dM/2)`, rekonstruksi `wallSegment` bukaan dari `(wallId, t)`, penegakan `resolveSpec()`, dan preservasi 100% `boqOverrides`, `ratesLocked`, `priceSnapshot`, serta `extraItems`), `rabResultToSnapshot()`, `projectToHouseScene`, serta `froyekBridgeMessageSchema` (`FROYEK_3D_READY`, `FROYEK_3D_INIT`, `FROYEK_3D_ACK`, `FROYEK_3D_SAVE`, `FROYEK_3D_ERROR`, `FROYEK_3D_SCENE_PATCH`, `FROYEK_3D_RAB_SNAPSHOT`).
+   - Menambahkan prop opsional `EstimatorModuleProps.onOpen3dStudio` dan tombol **"Buka di Froyek 3D Studio"** di `Project.tsx` dan `RabDetail.tsx` yang hanya dirender saat `host.onOpen3dStudio` terdefinisi (DOM standalone tetap 100% identik tanpa diff piksel).
+3. **Smart Hybrid Transport & Modal Peluncuran (`apps/web/src/services/froyek3dBridge.ts`, `Froyek3DStudioModal.tsx`, `RabPage.tsx`):**
+   - `resolveFroyek3dBaseUrl('froyek')` merujuk `VITE_FROYEK_3D_URL` (fallback `https://3d.froyek.com`); target `'intero'` merujuk `VITE_INTERO_3D_DOMAIN` (fallback `https://3d.intero.id`).
+   - `isTrustedFroyekOrigin(origin)` menegakkan allowlist ketat (`https://froyek.com`, `https://*.froyek.com`, `https://*.vercel.app`, `http(s)://localhost:*`, `http(s)://127.0.0.1:*`).
+   - Transport hibrid cerdas: `#arch=<lz>` disertakan bila panjangnya `<= 7.500` karakter; bila `> 7.500` karakter, `#arch=` dihilangkan dari URL dan `HouseSceneV1` dikirim utuh lewat `FROYEK_3D_INIT` setelah menerima `FROYEK_3D_READY` ber-origin valid dan ber-nonce cocok (**zero JWT/Supabase token di URL**).
+   - Pilihan utama membuka tab `3d.froyek.com` tanpa `'noopener'` untuk sinkronisasi 2 arah (`FROYEK_3D_SAVE` langsung memanggil `applyBack(scene)` & menghitung ulang RAB), dilengkapi unduh/impor `.froyek3d.json` serta opsi sekunder eksplisit 1 arah (`noopener,noreferrer`) ke `3d.intero.id`.
