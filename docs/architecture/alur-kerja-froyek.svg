@@ -30,7 +30,7 @@
       <text x="20" y="28" font-size="11" font-weight="700" fill="#94A3B8">SKOR KESELURUHAN JUJUR</text>
       <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">71<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
       <text x="150" y="42" font-size="12" font-weight="700" fill="#FDA4AF">7 Blocker KRITIS</text>
-      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">18 Selesai / 17 Sisa</text>
+      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">18 Selesai / 19 Sisa</text>
     </g>
   </g>
   <text x="60" y="174" font-size="13" font-weight="800" fill="#334155" letter-spacing="0.6">TAHAP HULU: AKUISISI KLIEN, DESAIN 3D AI &amp; KALKULASI RAB</text>
@@ -83,10 +83,13 @@
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Toolset penuh arsitek mudah + pro, Denah 2D SVG, &amp; ekspor glTF (.glb)/OBJ</text>
     <text x="20" y="230" font-size="12" fill="#1E293B">✓ AI Co-pilot Arsitek (teks + suara id-ID + chip klik 3D + pratinjau diff + undo)</text>
     <line x1="18" y1="252" x2="662" y2="252" stroke="#E2E8F0" />
-    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (1 · 0 KRITIS)</text>
+    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (2 · 0 KRITIS)</text>
     <rect x="20" y="288" width="54" height="18" rx="9" fill="#64748B" />
     <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
     <text x="82" y="301" font-size="12" fill="#334155">Uji E2E Playwright pada interaksi pointer kanvas 3D (draw_wall, section cut, gl…</text>
+    <rect x="20" y="318" width="54" height="18" rx="9" fill="#64748B" />
+    <text x="47" y="330" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
+    <text x="82" y="331" font-size="12" fill="#334155">Merge main &amp; deploy produksi apps/studio-3d ke https://3d.froyek.com pasca peng…</text>
     <rect x="18" y="392" width="644" height="32" rx="10" fill="#F8FAFC" stroke="#E2E8F0" />
     <text x="340" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Target 92/100 · Bobot 15%</text>
   </g>
@@ -107,7 +110,7 @@
     <text x="20" y="186" font-size="12" fill="#1E293B">✓ Fase A Kejujuran Label Keyakinan &amp; Blokir Verifikasi Massal Palsu (F-01, F-02)</text>
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Kalkulator RAP/Overhead/Margin/PPN, P10–P90 Monte Carlo, Optimizer &amp; Bridge 3D</text>
     <line x1="18" y1="252" x2="662" y2="252" stroke="#E2E8F0" />
-    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#BE123C">BELUM SELESAI / BLOCKER (4 · 4 KRITIS)</text>
+    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#BE123C">BELUM SELESAI / BLOCKER (5 · 4 KRITIS)</text>
     <rect x="20" y="288" width="54" height="18" rx="9" fill="#E11D48" />
     <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">KRITIS</text>
     <text x="82" y="301" font-size="12" fill="#334155">A-01 &amp; A-02: Riset Harga Nasional (HSD Daerah) &amp; Integrasi IKK BPS Resmi</text>

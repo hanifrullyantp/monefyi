@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T05:33:00+07:00",
-  "updatedBy": "Dynamic Graph Upgrade & Live Deploy 3d.intero.id (ef65a6c)",
+  "updatedAt": "2026-12-02T09:32:00+07:00",
+  "updatedBy": "Orkestrator Denah/3D & Studio 3D (Pre-Release Gate)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -191,7 +191,7 @@
       "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
     ],
     "totalDone": 18,
-    "totalRemaining": 17,
+    "totalRemaining": 19,
     "criticalBlockers": 7
   },
   "modules": [
@@ -308,6 +308,7 @@
       "shortName": "Studio 3D & AI",
       "domainRoute": "3d.intero.id · 3d.froyek.com · ?embed=1",
       "repoPaths": [
+        "apps/studio-3d/src/",
         "intero/3d-intero-app/src/architecture/",
         "intero/3d-intero-app/src/components/architecture/",
         "intero/3d-intero-app/src/three/SceneController.ts",
@@ -373,6 +374,13 @@
           "title": "Uji E2E Playwright pada interaksi pointer kanvas 3D (draw_wall, section cut, glTF export)",
           "impact": "Verifikasi pointer & download .glb di Chromium otomatis belum masuk CI berkala",
           "nextAction": "Tambahkan smoke E2E Playwright pada Viewport 3D terhadap https://3d.intero.id"
+        },
+        {
+          "id": "02-R3",
+          "severity": "SEDANG",
+          "title": "Merge main & deploy produksi apps/studio-3d ke https://3d.froyek.com pasca penghapusan redirect 308",
+          "impact": "Mesin utama terisolasi Froyek lulus uji E2E 2-arah (check-studio-bridge-e2e.mjs ok: true) di cabang feat/rab-denah-arsitek-3d, belum di-deploy --prod ke 3d.froyek.com",
+          "nextAction": "Jalankan gerbang rilis, merge ke main, & deploy produksi apps/studio-3d ke https://3d.froyek.com"
         }
       ],
       "agentHistory": [
@@ -386,6 +394,12 @@
           "date": "2026-12-02",
           "agent": "Release & Readiness Sync",
           "summary": "Merge ke main (ef65a6c) dan deploy produksi 3d.intero.id sukses (Vercel success, HTTP 200). Blocker 02-R1 ditutup, skor naik menjadi 86.",
+          "scoreAfter": 86
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Pre-Release)",
+          "summary": "Migrasi apps/studio-3d/, hapus redirect 308, isolasi kitchen_users, perbaiki bug React #310 & StartChat saat ?bridge=1, & lulus uji E2E 2-arah check-studio-bridge-e2e.mjs. Skor ditahan 86 menunggu deploy --prod 3d.froyek.com.",
           "scoreAfter": 86
         }
       ]
@@ -490,6 +504,13 @@
           "title": "Fase C & G: Kumpulkan Korpus >=15 RAB Nyata & Jalankan Backtest + Kalibrasi Aktual",
           "impact": "Belum tercapai median error <=10% terhadap proyek rumah nyata untuk tingkat T1/T2",
           "nextAction": "Jalankan backtest pasca Fase D–F hingga skor kepercayaan terukur >= 80"
+        },
+        {
+          "id": "03-R5",
+          "severity": "SEDANG",
+          "title": "Gerbang rilis penuh & merge feat/rab-denah-arsitek-3d (Denah 100% Layak, Editor Inline, 3D Terpadu, E-02, & E2E 3d.froyek.com) ke main",
+          "impact": "Rekonsiliasi main 53e75762 & uji E2E 2-arah lulus; tinggal gerbang rilis penuh & merge final ke main",
+          "nextAction": "Selesaikan gerbang release-phase-5 dan merge feat/rab-denah-arsitek-3d ke main"
         }
       ],
       "agentHistory": [
@@ -497,6 +518,12 @@
           "date": "2026-12-01",
           "agent": "Audit Akurasi RAB + Fase A Executor",
           "summary": "Audit awal memberi skor 39/100; Fase A menutup manipulasi label Akurat (F-01, F-02). Skor dibatasi 52 sampai Fase B–G menutup temuan harga, AHSP, & takeoff struktur.",
+          "scoreAfter": 52
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Pre-Release)",
+          "summary": "Menutup E-02, merekonsiliasi origin/main 53e75762 ke feat/rab-denah-arsitek-3d, & meluluskan E2E 2-arah lintas origin check-studio-bridge-e2e.mjs. Skor tetap 52 hingga blocker akurasi 03-R1..03-R4 selesai.",
           "scoreAfter": 52
         }
       ]

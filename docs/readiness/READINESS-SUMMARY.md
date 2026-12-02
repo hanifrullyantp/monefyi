@@ -2,18 +2,18 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-02T05:33:00+07:00 (Dynamic Graph Upgrade & Live Deploy 3d.intero.id (ef65a6c))
+- **Pembaruan Terakhir:** 2026-12-02T09:32:00+07:00 (Orkestrator Denah/3D & Studio 3D (Pre-Release Gate))
 - **Skor Keseluruhan Jujur:** **71 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 76/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 7 modul · 11 relasi · 18 selesai · 17 belum selesai (**7 blocker KRITIS**)
+- **Statistik:** 7 modul · 11 relasi · 18 selesai · 19 belum selesai (**7 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
 | Kode | Bagian | Bobot | Skor Jujur | Status | Progres Item | Dokumen Detail |
 |---|---|---:|---:|---|---|---|
 | 01 | **Akuisisi & Onboarding** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 3 ✅ / 3 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/01-akuisisi-onboarding.md) |
-| 02 | **Studio 3D & AI** | 15% | **86/100** (raw 86) | `SIAP_PAKAI` | 4 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
-| 03 | **Engine RAB & AHSP** | 20% | **52/100** (raw 65) | `INDIKATIF_BETA` | 2 ✅ / 4 ⚠️ (4 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
+| 02 | **Studio 3D & AI** | 15% | **86/100** (raw 86) | `SIAP_PAKAI` | 4 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
+| 03 | **Engine RAB & AHSP** | 20% | **52/100** (raw 65) | `INDIKATIF_BETA` | 2 ✅ / 5 ⚠️ (4 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
 | 04 | **Estimator & Sales** | 16% | **82/100** (raw 82) | `SIAP_PAKAI` | 3 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
 | 05 | **Proyek & SDM Lapangan** | 15% | **74/100** (raw 75) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
