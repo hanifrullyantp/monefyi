@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T08:11:00+07:00",
-  "updatedBy": "RAB Engine Akurasi — Fase F & G (E-01, E-02, Kalibrasi & Backtest Akhir)",
+  "updatedAt": "2026-12-02T12:26:00+07:00",
+  "updatedBy": "Orkestrator Denah/3D & Studio 3D (Rilis main 218fc85f + Deploy Prod https://3d.froyek.com)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -190,8 +190,8 @@
       "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif -25% s.d. +40%, menunggu harga IKK BPS & AHSP SE 47 Fase B–G)",
       "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
     ],
-    "totalDone": 22,
-    "totalRemaining": 17,
+    "totalDone": 24,
+    "totalRemaining": 15,
     "criticalBlockers": 5
   },
   "modules": [
@@ -344,17 +344,17 @@
       "targetScore": 92,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Studio 3D Arsitek + AI Co-pilot sudah dimerge ke main intero (ef65a6c) dan terdeploy sukses ke produksi 3d.intero.id (Vercel success, HTTP 200). Seluruh 68/68 tes di 3d-intero-app + bridge 2 arah HouseSceneV1 di Froyek lulus. Tersisa 1 peningkatan non-kritis: suite E2E Playwright pointer WebGL langsung di browser produksi.",
+      "honestSummary": "Studio 3D Arsitek + AI Co-pilot sudah terdeploy ke kedua target: 3d.intero.id (ef65a6c) dan mesin mandiri apps/studio-3d di 3d.froyek.com (main 218fc85f, Vercel estimator-ddailbhk6-interoproject.vercel.app, HTTP/2 200, Playwright smoke 0 pageErrors & 0 /api/3d/auth/*) dengan redirect 308 dihapus, isolasi kitchen_users, serta sinkronisasi 2 arah HouseSceneV1 (check-studio-bridge-e2e.mjs ok: true). Tersisa 1 peningkatan non-kritis: suite E2E Playwright pointer WebGL berkala.",
       "doneItems": [
         {
           "id": "02-D1",
           "title": "Kontrak kanonik HouseSceneV1 & sinkronisasi 2 arah real-time ke Engine RAB",
-          "evidence": "contract.ts, houseSceneContract.ts (2/2 tes), bridgeRuntime.ts, froyek3dBridge.ts (2/2 tes)"
+          "evidence": "contract.ts, houseSceneContract.ts (2/2 tes), bridgeRuntime.ts, froyek3dBridge.ts (7/7 tes)"
         },
         {
           "id": "02-D2",
           "title": "Toolset penuh arsitek mudah + pro, Denah 2D SVG, & ekspor glTF (.glb)/OBJ",
-          "evidence": "3d-intero-app vitest 16 file / 68 tes lulus & vite build berhasil dengan 0 error TS di modul baru"
+          "evidence": "apps/studio-3d vitest 17 file / 79 tes lulus & vite build berhasil (3.089.446 B raw / 919.165 B gzip-9)"
         },
         {
           "id": "02-D3",
@@ -365,6 +365,11 @@
           "id": "02-D4",
           "title": "Deploy produksi ke branch main intero -> live di https://3d.intero.id",
           "evidence": "Commit ef65a6c di main intero -> Vercel deployment status=success & curl https://3d.intero.id HTTP/2 200"
+        },
+        {
+          "id": "02-D5",
+          "title": "Migrasi apps/studio-3d, isolasi Froyek, hapus redirect 308, & deploy --prod https://3d.froyek.com",
+          "evidence": "Merge main 218fc85f; apps/studio-3d 17/17 (79/79) + check-studio-bridge-e2e.mjs ok: true; Vercel estimator-ddailbhk6-interoproject.vercel.app aliased https://3d.froyek.com (curl HTTP/2 200, CSP frame-ancestors, Playwright ?bridge=1 title 'Froyek 3D Studio', pageErrors: [], authRequests: [])"
         }
       ],
       "remainingItems": [
@@ -373,14 +378,7 @@
           "severity": "SEDANG",
           "title": "Uji E2E Playwright pada interaksi pointer kanvas 3D (draw_wall, section cut, glTF export)",
           "impact": "Verifikasi pointer & download .glb di Chromium otomatis belum masuk CI berkala",
-          "nextAction": "Tambahkan smoke E2E Playwright pada Viewport 3D terhadap https://3d.intero.id"
-        },
-        {
-          "id": "02-R3",
-          "severity": "SEDANG",
-          "title": "Merge main & deploy produksi apps/studio-3d ke https://3d.froyek.com pasca penghapusan redirect 308",
-          "impact": "Mesin utama terisolasi Froyek lulus uji E2E 2-arah (check-studio-bridge-e2e.mjs ok: true) di cabang feat/rab-denah-arsitek-3d, belum di-deploy --prod ke 3d.froyek.com",
-          "nextAction": "Jalankan gerbang rilis, merge ke main, & deploy produksi apps/studio-3d ke https://3d.froyek.com"
+          "nextAction": "Tambahkan smoke E2E Playwright pada Viewport 3D terhadap https://3d.froyek.com"
         }
       ],
       "agentHistory": [
@@ -400,6 +398,12 @@
           "date": "2026-12-02",
           "agent": "Orkestrator Denah/3D & Studio 3D (Pre-Release)",
           "summary": "Migrasi apps/studio-3d/, hapus redirect 308, isolasi kitchen_users, perbaiki bug React #310 & StartChat saat ?bridge=1, & lulus uji E2E 2-arah check-studio-bridge-e2e.mjs. Skor ditahan 86 menunggu deploy --prod 3d.froyek.com.",
+          "scoreAfter": 86
+        },
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Rilis 3d.froyek.com)",
+          "summary": "Merge main (218fc85f), deploy --prod apps/studio-3d (estimator-ddailbhk6-interoproject.vercel.app) ke https://3d.froyek.com, lulus curl HTTP/2 200 & Playwright smoke (0 pageErrors, 0 authRequests). 02-R3 ditutup menjadi 02-D5; skor tetap 86/100.",
           "scoreAfter": 86
         }
       ]
@@ -500,6 +504,11 @@
           "id": "03-D6",
           "title": "Fase F & G Struktur Komersial SE 47, Kalibrasi Per Paket/Daerah/Pengguna & Backtest Akhir (E-01, E-02)",
           "evidence": "SE47-STRUKTUR-KOMERSIAL.md, DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis, calibration.ts perPaket/perPengguna/sampleCounts, Actuals.tsx; modul-rab-arena 17/17 (215/215) & apps/web 3/3 (14/14 + build 3654 modules); backtest Fase F+G uji median 19,14%, P10-P90 50%, rab_ahsp 10,6%, Skor 27,54, BELUM T1"
+        },
+        {
+          "id": "03-D7",
+          "title": "Merge main (218fc85f): Denah Arsitektur 100% Layak, Editor Inline, Mesin 3D Terpadu, E-02 Carport/Teras, & Bridge 2 Arah 3d.froyek.com",
+          "evidence": "docs/audit/gates/release-phase-5.log: modul-rab-arena 27/27 (272/272), apps/web 7/7 (35/35) + build 3.671 modul, check-studio-bridge-e2e.mjs ok: true (695.552.061 -> 1.221.917.543), check-phase1-browser & check-plan-inline & check-3d lulus, live di https://3d.froyek.com"
         }
       ],
       "remainingItems": [
@@ -516,16 +525,15 @@
           "title": "Fase C & G: Kumpulkan Korpus >=15 RAB Nyata (>90 m2) & Kalibrasi Realisasi Proyek",
           "impact": "Backtest Fase F+G mencapai uji median 19,14% (Skor 27,54, BELUM T1), korpus masih 0 kasus >90 m2, dan belum ada realisasi proyek terkalibrasi per daerah/pengguna untuk T1/T2/T3",
           "nextAction": "Tambahkan proyek nyata >90 m2 & data realisasi proyek per daerah/pengguna lalu jalankan ulang backtest & kalibrasi"
-        },
-        {
-          "id": "03-R5",
-          "severity": "SEDANG",
-          "title": "Gerbang rilis penuh & merge feat/rab-denah-arsitek-3d (Denah 100% Layak, Editor Inline, 3D Terpadu, E-02, & E2E 3d.froyek.com) ke main",
-          "impact": "Direkonsiliasi dengan origin/main bbd2d9aa; menunggu gerbang rilis penuh & merge final ke main",
-          "nextAction": "Selesaikan gerbang release-phase-5 dan merge feat/rab-denah-arsitek-3d ke main"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-02",
+          "agent": "Orkestrator Denah/3D & Studio 3D (Rilis main 218fc85f)",
+          "summary": "Menutup 03-R5 menjadi 03-D7 setelah merge ke main (218fc85f), gerbang release-phase-5.log lulus penuh, dan 3d.froyek.com live (HTTP/2 200). Skor tetap 52/100 hingga blocker KRITIS akurasi 03-R1 & 03-R4 diselesaikan.",
+          "scoreAfter": 52
+        },
         {
           "date": "2026-12-02",
           "agent": "Orkestrator Denah/3D & Studio 3D (Rekonsiliasi)",
