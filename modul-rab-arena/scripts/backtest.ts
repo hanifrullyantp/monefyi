@@ -145,6 +145,10 @@ interface CaseRunResult {
   engineSubtotal: number;
   engineTotal: number;
   engineRap: number;
+  p10: number;
+  p90: number;
+  p10p90WidthPct: number;
+  inP10P90: boolean;
   engineIndikator: { koefisien: number; hargaDasar: number; volume: number };
   rabAbsPctError: number;
   rabSignedPctError: number;
@@ -162,6 +166,8 @@ interface GroupSummary {
   meanAbsPctError: number;
   pctWithin10: number;
   meanPackageMape: number | null;
+  medianP10P90WidthPct: number;
+  pctInP10P90: number;
 }
 
 interface ConfidenceBreakdown {
@@ -282,10 +288,21 @@ function buildModelFromMeta(meta: BenchmarkMeta): BuildingModel {
   });
 }
 
-function settingsForNormalizedScope(meta: BenchmarkMeta): { settings: AppSettings; ppnEnabled: boolean } {
+function settingsForNormalizedScope(meta: BenchmarkMeta): {
+  settings: AppSettings;
+  ppnEnabled: boolean;
+  rapConfig: { indirectPercent: number; contingencyPercent: number };
+} {
   const op = meta.overheadProfitPersen ?? 0;
   const pr = op > 0 ? op / 2 : (meta.profitPersen ?? 0);
   const oh = op > 0 ? op / 2 : 0;
+  const commercialProfile =
+    meta.jenisDokumen === "rab_ahsp"
+      ? "hps_pemerintah"
+      : meta.jenisDokumen === "rab_kontraktor"
+        ? "borongan_tukang"
+        : "kontraktor_swasta";
+  const rapConfig = { indirectPercent: 0, contingencyPercent: 0 };
   return {
     settings: {
       ...DEFAULT_SETTINGS,
@@ -293,8 +310,12 @@ function settingsForNormalizedScope(meta: BenchmarkMeta): { settings: AppSetting
       profitPercent: pr,
       ppnPercent: meta.ppnPersen ?? 11,
       overheadMode: "rekap",
+      markupBasis: "direct",
+      commercialProfile,
+      rapConfig,
     },
     ppnEnabled: Boolean(meta.termasukPpn),
+    rapConfig,
   };
 }
 
@@ -393,12 +414,15 @@ function comparePackages(boq: BenchmarkBoq, result: RabResult): {
 function summarize(cases: CaseRunResult[]): GroupSummary {
   const errs = cases.map((c) => c.rabAbsPctError);
   const pkgMapes = cases.map((c) => c.packageMape).filter((x) => Number.isFinite(x));
+  const widths = cases.map((c) => c.p10p90WidthPct);
   return {
     n: cases.length,
     medianAbsPctError: round2(median(errs)),
     meanAbsPctError: round2(mean(errs)),
     pctWithin10: round2((cases.filter((c) => c.rabWithin10).length / Math.max(1, cases.length)) * 100),
     meanPackageMape: round2(mean(pkgMapes)),
+    medianP10P90WidthPct: round2(median(widths)),
+    pctInP10P90: round2((cases.filter((c) => c.inP10P90).length / Math.max(1, cases.length)) * 100),
   };
 }
 
@@ -410,13 +434,14 @@ function runConfig(
 ) {
   const results: CaseRunResult[] = [];
   for (const { meta, boq } of cases) {
-    const { settings, ppnEnabled } = settingsForNormalizedScope(meta);
+    const { settings, ppnEnabled, rapConfig } = settingsForNormalizedScope(meta);
     const model = buildModelFromMeta(meta);
     const rab = computeRab({
       model,
       catalog,
       settings,
       ppnEnabled,
+      rapConfig,
       priceReferences,
       now,
     });
@@ -429,6 +454,8 @@ function runConfig(
     }
     const pkg = comparePackages(boq, rab);
     const pkgMape = pkg.comparisons.length > 0 ? mean(pkg.comparisons.map((c) => c.absPctError)) : Number.NaN;
+    const p10p90WidthPct = rab.total > 0 ? round2(((rab.p90 - rab.p10) / rab.total) * 100) : 0;
+    const inP10P90 = boq.totalRabAhsp >= rab.p10 && boq.totalRabAhsp <= rab.p90;
     results.push({
       id: meta.id,
       split: meta.split,
@@ -444,6 +471,10 @@ function runConfig(
       engineSubtotal: Math.round(rab.subtotal),
       engineTotal: rab.total,
       engineRap: Math.round(rab.rap.rap),
+      p10: rab.p10,
+      p90: rab.p90,
+      p10p90WidthPct,
+      inP10P90,
       engineIndikator: {
         koefisien: rab.indikator?.koefisien ?? 0,
         hargaDasar: rab.indikator?.hargaDasar ?? 0,
@@ -841,9 +872,29 @@ function main() {
     adaSsh2026Q4: sshCities.has(meta.lokasi.toLowerCase()) || sshCities.has(`kota ${meta.lokasi.toLowerCase()}`),
   }));
 
+  const t1Met =
+    configA.scoreHeadlineUji.skorGabungan >= 80 &&
+    configA.summary.uji.medianAbsPctError <= 12 &&
+    activeCases.length >= 10 &&
+    corpusSshMatch.some((x) => x.adaSsh2026Q4);
+  const tierStatus = t1Met ? "T1" : "BELUM T1";
+  const top3Causes = [
+    `1) Referensi harga resmi terbit = 0 entri (166 entri 2026-Q4 masih draft) dan BPS IKK + IHPB BELUM diunduh/diimpor sehingga seluruh kota memakai asumsi nasional × CONFIG.regionIndex (Uji 2 selisih harga satuan = ${round2(median(unitErrDefault))}%).`,
+    `2) 0 dari ${activeCases.length} kota korpus benchmark punya SSH Pemda lokal dan 0 kasus rumah > 90 m² (luas maks 78 m²), serta diperlukan >= 5 proyek realisasi nyata per daerah untuk kalibrasi T3.`,
+    `3) Selisih volume bawaan saat geometri proyek tidak memiliki denah/ketinggian ruang terkonfirmasi (Uji 1 non-struktur = ${round2(median(nonStrukturErrors))}% vs target <= 7%, struktur = ${round2(median(strukturErrors))}%).`,
+  ];
+
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const payload = {
     generatedAt: new Date().toISOString(),
+    tierEvaluation: {
+      tierAchieved: tierStatus,
+      p10p90TargetPct: 80,
+      ujiPctInP10P90: configA.summary.uji.pctInP10P90,
+      ujiMedianP10P90WidthPct: configA.summary.uji.medianP10P90WidthPct,
+      gabunganPctInP10P90: configA.summary.gabungan.pctInP10P90,
+      top3Causes,
+    },
     corpus: {
       totalActive: activeCases.length,
       kalibrasi: activeCases.filter((c) => c.meta.split === "kalibrasi").length,
@@ -909,10 +960,16 @@ function main() {
   lines.push("");
   lines.push("## 1. Ringkasan Skor (Headline Split `uji`, n = " + payload.corpus.uji + ")");
   lines.push("");
-  lines.push("| Konfigurasi | Median Selisih Total (`uji`) | % Kasus ≤ 10% (`uji`) | MAPE Paket (`uji`) | Skor Backtest (60%) | Skor Rubrik (40%) | Skor Gabungan |");
-  lines.push("|---|---:|---:|---:|---:|---:|---:|");
-  lines.push(`| **(a) Terbit saat ini** (0 terbit, asumsi) | ${configA.summary.uji.medianAbsPctError}% | ${configA.summary.uji.pctWithin10}% | ${configA.summary.uji.meanPackageMape ?? "—"}% | ${configA.scoreHeadlineUji.skorBacktest} | 38.8 | **${configA.scoreHeadlineUji.skorGabungan}** |`);
-  lines.push(`| **(b) Simulasi terbit 2026-Q4** (112 non-outlier) | ${configB.summary.uji.medianAbsPctError}% | ${configB.summary.uji.pctWithin10}% | ${configB.summary.uji.meanPackageMape ?? "—"}% | ${configB.scoreHeadlineUji.skorBacktest} | 38.8 | **${configB.scoreHeadlineUji.skorGabungan}** |`);
+  lines.push(`| Konfigurasi | Median Selisih Total (\`uji\`) | % Kasus ≤ 10% (\`uji\`) | MAPE Paket (\`uji\`) | Dalam P10–P90 (\`uji\`) | Lebar P10–P90 | Skor Backtest (60%) | Skor Rubrik (40%) | Skor Gabungan |`);
+  lines.push(`|---|---:|---:|---:|---:|---:|---:|---:|---:|`);
+  lines.push(`| **(a) Terbit saat ini** (0 terbit, asumsi) | ${configA.summary.uji.medianAbsPctError}% | ${configA.summary.uji.pctWithin10}% | ${configA.summary.uji.meanPackageMape ?? "—"}% | ${configA.summary.uji.pctInP10P90}% | ${configA.summary.uji.medianP10P90WidthPct}% | ${configA.scoreHeadlineUji.skorBacktest} | 38.8 | **${configA.scoreHeadlineUji.skorGabungan}** |`);
+  lines.push(`| **(b) Simulasi terbit 2026-Q4** (${simulatedPublishedRefs.length} non-outlier) | ${configB.summary.uji.medianAbsPctError}% | ${configB.summary.uji.pctWithin10}% | ${configB.summary.uji.meanPackageMape ?? "—"}% | ${configB.summary.uji.pctInP10P90}% | ${configB.summary.uji.medianP10P90WidthPct}% | ${configB.scoreHeadlineUji.skorBacktest} | 38.8 | **${configB.scoreHeadlineUji.skorGabungan}** |`);
+  lines.push("");
+  lines.push(`- **Tingkat Kepercayaan Tercapai:** **${tierStatus}** (gabungan ${configA.summary.gabungan.pctInP10P90}% kasus jatuh dalam rentang P10–P90, lebar median ${configA.summary.gabungan.medianP10P90WidthPct}%).`);
+  if (!t1Met) {
+    lines.push("- **3 Penyebab Terbesar Target T1 Belum Tercapai:**");
+    for (const c of top3Causes) lines.push(`  - ${c}`);
+  }
   lines.push("");
   lines.push("### Ringkasan Lintas Split & Jenis Dokumen (Config `(a)` vs `(b)`)");
   lines.push("");
@@ -964,9 +1021,10 @@ function main() {
   fs.writeFileSync(path.join(OUT_DIR, "REPORT.md"), lines.join("\n"));
   console.log("=== BACKTEST 3 UJI SELESAI ===");
   console.log(`Output -> ${OUT_DIR}`);
-  console.log("Headline (uji, n=" + payload.corpus.uji + ") Config (a):", JSON.stringify(configA.summary.uji), "Skor:", configA.scoreHeadlineUji.skorGabungan);
-  console.log("Headline (uji, n=" + payload.corpus.uji + ") Config (b):", JSON.stringify(configB.summary.uji), "Skor:", configB.scoreHeadlineUji.skorGabungan);
+  console.log("Headline (uji, n=" + payload.corpus.uji + ") Config (a):", JSON.stringify(configA.summary.uji), "Skor:", configA.scoreHeadlineUji.skorGabungan, "Tier:", tierStatus);
+  console.log("Headline (uji, n=" + payload.corpus.uji + ") Config (b):", JSON.stringify(configB.summary.uji), "Skor:", configB.scoreHeadlineUji.skorGabungan, "Tier:", tierStatus);
   console.log("Gabungan (n=" + activeCases.length + ") Config (a):", JSON.stringify(configA.summary.gabungan), "Skor:", configA.scoreGabungan.skorGabungan);
+  console.log("P10-P90 coverage (uji / gabungan):", configA.summary.uji.pctInP10P90 + "% /", configA.summary.gabungan.pctInP10P90 + "%");
   console.log("Uji 1 Volume median diff:", payload.uji1Volume.medianAbsPctDiff + "% (" + payload.uji1Volume.totalPairs + " pairs)");
   console.log("Uji 2 UnitPrice default vs overrides median:", payload.uji2UnitPrice.medianAbsPctDiffDefault + "% vs " + payload.uji2UnitPrice.medianAbsPctDiffWithOverride + "%");
 }

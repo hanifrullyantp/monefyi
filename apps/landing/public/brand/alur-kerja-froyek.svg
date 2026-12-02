@@ -29,8 +29,8 @@
       <rect width="328" height="86" rx="16" fill="#0F172A" />
       <text x="20" y="28" font-size="11" font-weight="700" fill="#94A3B8">SKOR KESELURUHAN JUJUR</text>
       <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">71<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
-      <text x="150" y="42" font-size="12" font-weight="700" fill="#FDA4AF">6 Blocker KRITIS</text>
-      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">21 Selesai / 16 Sisa</text>
+      <text x="150" y="42" font-size="12" font-weight="700" fill="#FDA4AF">5 Blocker KRITIS</text>
+      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">22 Selesai / 15 Sisa</text>
     </g>
   </g>
   <text x="60" y="174" font-size="13" font-weight="800" fill="#334155" letter-spacing="0.6">TAHAP HULU: AKUISISI KLIEN, DESAIN 3D AI &amp; KALKULASI RAB</text>
@@ -103,23 +103,20 @@
     <rect x="510" y="98" width="136" height="26" rx="13" fill="#FEF3C7" stroke="#FCD34D" />
     <text x="578" y="115" font-size="10.5" font-weight="800" fill="#92400E" text-anchor="middle">INDIKATIF_BETA</text>
 
-    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (5)</text>
+    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (6)</text>
     <text x="20" y="186" font-size="12" fill="#1E293B">✓ Fase A Kejujuran Label Keyakinan &amp; Blokir Verifikasi Massal Palsu (F-01, F-02)</text>
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Kalkulator RAP/Overhead/Margin/PPN, P10–P90 Monte Carlo, Optimizer &amp; Bridge 3D</text>
     <text x="20" y="230" font-size="12" fill="#1E293B">✓ Fase B+C Infrastruktur Riset Harga (draft) &amp; Alat Ukur Backtest 15 RAB Nyata</text>
     <line x1="18" y1="252" x2="662" y2="252" stroke="#E2E8F0" />
-    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#BE123C">BELUM SELESAI / BLOCKER (3 · 3 KRITIS)</text>
+    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#BE123C">BELUM SELESAI / BLOCKER (2 · 2 KRITIS)</text>
     <rect x="20" y="288" width="54" height="18" rx="9" fill="#E11D48" />
     <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">KRITIS</text>
     <text x="82" y="301" font-size="12" fill="#334155">A-01 &amp; A-02: Riset Harga Nasional (HSD Daerah) &amp; Integrasi IKK BPS Resmi</text>
     <rect x="20" y="318" width="54" height="18" rx="9" fill="#E11D48" />
     <text x="47" y="330" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">KRITIS</text>
-    <text x="82" y="331" font-size="12" fill="#334155">E-01 &amp; E-02: Struktur Komersial SE 47, Profil Komersial, &amp; Penghapusan Hitung G…</text>
-    <rect x="20" y="348" width="54" height="18" rx="9" fill="#E11D48" />
-    <text x="47" y="360" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">KRITIS</text>
-    <text x="82" y="361" font-size="12" fill="#334155">Fase C &amp; G: Kumpulkan Korpus &gt;=15 RAB Nyata &amp; Jalankan Backtest + Kalibrasi Akt…</text>
+    <text x="82" y="331" font-size="12" fill="#334155">Fase C &amp; G: Kumpulkan Korpus &gt;=15 RAB Nyata (&gt;90 m2) &amp; Kalibrasi Realisasi Proy…</text>
     <rect x="18" y="392" width="644" height="32" rx="10" fill="#F8FAFC" stroke="#E2E8F0" />
-    <text x="340" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Dibatasi maks. 52/100 karena masih ada 3 blocker KRITIS t…</text>
+    <text x="340" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS t…</text>
   </g>
   <line x1="744" y1="406" x2="850" y2="406" stroke="#157F5F" stroke-width="3.5" marker-end="url(#arrowEmerald)" />
   <rect x="743" y="360" width="108" height="24" rx="12" fill="#FFFFFF" stroke="#BAE6FD" />

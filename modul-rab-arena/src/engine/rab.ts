@@ -221,10 +221,12 @@ function prepare(input: EngineInput) {
     const effectiveUplift = isSmkkItem ? 1 : uplift;
     const analysisId = resolveAnalysisId(item, model);
     const analysis = analisis.get(analysisId);
-    const factorTotal = isSmkkItem ? 1 : (item.finishingSensitive ? finishingFactor : 1) * wilayahFactor;
+    const paketFactor = cal?.perPaket?.[item.paket] ?? 1;
+    const factorTotal = isSmkkItem ? 1 : (item.finishingSensitive ? finishingFactor : 1) * wilayahFactor * paketFactor;
     const faktor: BoqItem["faktor"] = [];
     if (isSmkkItem) faktor.push({ nama: "Pengecualian O&P SE 47 Lampiran III hlm. 28", nilai: 1, sumber: smkk.citation });
     if (factorTotal !== 1) faktor.push({ nama: "Kalibrasi disetujui", nilai: Math.round(factorTotal * 1000) / 1000, sumber: input.calibrationId ?? "kalibrasi" });
+    if (!isSmkkItem && paketFactor !== 1) faktor.push({ nama: `Kalibrasi paket (${item.paket})`, nilai: Math.round(paketFactor * 1000) / 1000, sumber: input.calibrationId ?? "kalibrasi" });
     if (!isSmkkItem && tenagaFactor !== 1) faktor.push({ nama: "Produktivitas tenaga (kalibrasi)", nilai: tenagaFactor, sumber: input.calibrationId ?? "kalibrasi" });
     if (effectiveUplift !== 1) faktor.push({ nama: "Overhead+profit dalam harga", nilai: effectiveUplift, sumber: "pengaturan proyek" });
 

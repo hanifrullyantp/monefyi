@@ -134,6 +134,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   profitPercent: 7,
   ppnPercent: 11,
   overheadMode: "rekap",
+  markupBasis: "direct",
+  commercialProfile: "hps_pemerintah",
   priceStaleMonths: 6,
   aiProvider: "mock",
   aiKey: "",

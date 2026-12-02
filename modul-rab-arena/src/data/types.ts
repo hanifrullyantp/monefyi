@@ -452,6 +452,8 @@ export interface RabResult {
 export interface ActualRecord {
   id: string;
   projectId: string;
+  /** Identitas pengguna/perusahaan opsional untuk kalibrasi per pengguna (Fase G). */
+  userId?: string;
   tanggal: string;
   perPaket: Record<string, number>;
   /** Progres kumulatif per minggu (%) — opsional, untuk kurva S aktual. */
@@ -463,7 +465,16 @@ export interface ActualRecord {
 export interface CalibrationFactors {
   finishing: Partial<Record<Finishing, number>>;
   wilayah: Record<string, number>;
+  perPaket?: Record<string, number>;
+  perPengguna?: Record<string, number>;
   produktivitas: number;
+  sampleCounts?: {
+    total: number;
+    wilayah: Record<string, number>;
+    perPaket: Record<string, number>;
+    finishing: Record<string, number>;
+    pengguna: Record<string, number>;
+  };
 }
 
 export interface CalibrationVersion {
@@ -564,8 +575,29 @@ export interface LearnedPattern {
   updatedAt: string;
 }
 
+export type MarkupBasis = "direct" | "rap";
+export type CommercialProfileId = "hps_pemerintah" | "kontraktor_swasta" | "borongan_tukang" | "kustom";
+
+export interface CommercialProfile {
+  id: CommercialProfileId;
+  label: string;
+  description: string;
+  citation: string;
+  indirectPercent: number;
+  contingencyPercent: number;
+  overheadPercent: number;
+  profitPercent: number;
+  ppnEnabled: boolean;
+  ppnPercent: number;
+  markupBasis: MarkupBasis;
+}
+
 export interface AppSettings {
   rapConfig?: { indirectPercent: number; contingencyPercent: number };
+  /** Basis perhitungan overhead & profit ("direct" = SE 47 biaya langsung bersih; "rap" = termasuk kontingensi/tak langsung). */
+  markupBasis?: MarkupBasis;
+  /** Profil struktur komersial aktif. */
+  commercialProfile?: CommercialProfileId;
   materialFactors?: Partial<Record<SpecGroupKey, MaterialFactorRow>>;
   overheadPercent: number;
   profitPercent: number;
@@ -709,6 +741,12 @@ export interface RapBreakdown {
   profit: number;
   total: number;
   ppnEnabled: boolean;
+  /** Basis perhitungan overhead/profit yang diterapkan. */
+  markupBasis?: MarkupBasis;
+  /** Profil struktur komersial aktif. */
+  commercialProfile?: CommercialProfileId;
+  /** Kutipan aturan struktur harga. */
+  markupCitation?: string;
 }
 
 export interface PricingTargets {

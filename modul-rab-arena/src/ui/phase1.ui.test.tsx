@@ -13,8 +13,8 @@ function PlannerFixture() {
 
 it('B4 | Planner mengubah target total pembeli menjadi RAP sesuai konfigurasi, bukan /1.18', async () => {
   const { container } = render(<EstimatorProvider host={{}}><PlannerFixture /></EstimatorProvider>);
-  // Direct 100m, indirect 6m, contingency 4.24m, OH 8m, profit 7m, VAT 13.7764m.
+  // Direct 100m, indirect 0, contingency 0 (SE 47 hlm. 5137), OH 8m, profit 7m, VAT 12.65m => total 127.65m.
   const sale = container.querySelector<HTMLInputElement>('#t-sellingPrice')!;
-  fireEvent.change(sale, { target: { value: '139016400' } });
-  await waitFor(() => expect(container.querySelector<HTMLInputElement>('#t-rap')?.value).toBe('110240000'));
+  fireEvent.change(sale, { target: { value: '127650000' } });
+  await waitFor(() => expect(container.querySelector<HTMLInputElement>('#t-rap')?.value).toBe('100000000'));
 });

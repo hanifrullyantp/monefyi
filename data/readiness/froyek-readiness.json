@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T07:53:00+07:00",
-  "updatedBy": "RAB Engine Akurasi — Fase E (C-01..C-04, D-01..D-03)",
+  "updatedAt": "2026-12-02T08:11:00+07:00",
+  "updatedBy": "RAB Engine Akurasi — Fase F & G (E-01, E-02, Kalibrasi & Backtest Akhir)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -190,9 +190,9 @@
       "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif -25% s.d. +40%, menunggu harga IKK BPS & AHSP SE 47 Fase B–G)",
       "Fitur backend baru yang butuh migrasi DB produksi (assignee/CPM work_items, planner-ai-proxy, push FCM native APK, lockdown RLS fase 6)"
     ],
-    "totalDone": 21,
-    "totalRemaining": 16,
-    "criticalBlockers": 6
+    "totalDone": 22,
+    "totalRemaining": 15,
+    "criticalBlockers": 5
   },
   "modules": [
     {
@@ -406,6 +406,7 @@
       "docPath": "docs/readiness/modules/03-engine-rab-ahsp.md",
       "relatedDocs": [
         "docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md",
+        "docs/audit/SE47-STRUKTUR-KOMERSIAL.md",
         "docs/audit/RAB-AUDIT-2026-12-01.md",
         "docs/prompts/ORCH-RAB-ENGINE-AKURASI.md"
       ],
@@ -418,6 +419,11 @@
         {
           "path": "docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md",
           "title": "Audit Akurasi Otak Logika RAB (Skor 39/100 -> Target 80–95)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/SE47-STRUKTUR-KOMERSIAL.md",
+          "title": "Rujukan Struktur Komersial & O&P SE 47/SE/Dk/2026",
           "category": "audit"
         },
         {
@@ -448,8 +454,8 @@
       "score": 52,
       "targetScore": 88,
       "status": "INDIKATIF_BETA",
-      "capReason": "Dibatasi maks. 52/100 karena masih ada 3 blocker KRITIS terbuka.",
-      "honestSummary": "Mesin deterministik, katalog SE 47 v2.1 (168 komponen, 131 analisis dengan 0 se47_diubah, 64 workItems), takeoff struktur per elemen + bekisting SE 47 + SMKK 9 komponen tanpa O&P, infrastruktur riset harga draft (166 entri 2026-Q4), dan alat ukur backtest 15 RAB nyata sudah aktif. Struktur 2 lantai sudah mendekati BOQ nyata (-1,7% s.d. +4,9%), namun akurasi NYATA masih dibatasi temuan A-01/A-02 (0 harga terbit, BPS IKK & IHPB belum), E-01 (tumpuk biaya komersial 1,39x Fase F), dan Fase G (kalibrasi empiris).",
+      "capReason": "Dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka.",
+      "honestSummary": "Mesin deterministik, katalog SE 47 v2.1 (168 komponen, 131 analisis dengan 0 se47_diubah, 64 workItems), takeoff struktur per elemen + bekisting SE 47 + SMKK 9 komponen tanpa O&P, struktur komersial SE 47 tanpa hitung ganda (DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis), kalibrasi per paket/pengguna/daerah, infrastruktur riset harga draft (166 entri 2026-Q4), dan alat ukur backtest 15 RAB nyata sudah aktif. Split uji Fase F+G mencatat median 19,14% (subset rab_ahsp 10,6%, P10-P90 50%, Skor 27,54, BELUM T1); akurasi T1/T2/T3 masih dibatasi 03-R1 (0 harga terbit, BPS IKK & IHPB belum) dan 03-R4 (0 kasus >90 m2 & belum ada realisasi terkalibrasi).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -475,6 +481,11 @@
           "id": "03-D5",
           "title": "Fase E Takeoff Struktur Per Elemen, Bekisting SE 47, Bukaan Denah, Item Wajib & SMKK (C-01..D-03)",
           "evidence": "structuralTakeoff.ts, smkk.ts (exemptDirectCost), derived.ts (Opening[] & luas_plafon), katalog SE-47-2026-v2.1 (64 workItems); phaseE.test.ts (5/5) & apps/web (14/14 + build) lulus; backtest struktur 2 lt -1,7%..+4,9%, non-struktur vol 16,81%, gabungan 39,45%"
+        },
+        {
+          "id": "03-D6",
+          "title": "Fase F & G Struktur Komersial SE 47, Kalibrasi Per Paket/Daerah/Pengguna & Backtest Akhir (E-01, E-02)",
+          "evidence": "SE47-STRUKTUR-KOMERSIAL.md, DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis, calibration.ts perPaket/perPengguna/sampleCounts, Actuals.tsx; modul-rab-arena 17/17 (215/215) & apps/web 3/3 (14/14 + build 3654 modules); backtest Fase F+G uji median 19,14%, P10-P90 50%, rab_ahsp 10,6%, Skor 27,54, BELUM T1"
         }
       ],
       "remainingItems": [
@@ -486,21 +497,20 @@
           "nextAction": "Selesaikan Fase B lanjutan: unduh BPS IKK & IHPB, terapkan migrasi SQL live, dan terbitkan referensi SSH daerah"
         },
         {
-          "id": "03-R3",
-          "severity": "KRITIS",
-          "title": "E-01 & E-02: Struktur Komersial SE 47, Profil Komersial, & Penghapusan Hitung Ganda Biaya (1,39x)",
-          "impact": "Lapisan indirect 6% + contingency 4% + overhead 8% + profit 7% + PPN 11% menyebabkan pengali total 1,39x biaya langsung di luar konvensi SE 47 (10%–15% biaya umum & keuntungan)",
-          "nextAction": "Jalankan Fase F: selaraskan DEFAULT_RAP_CONFIG & basis markup (direct vs rap) sesuai SE 47 hlm. 5137 / 6441 serta sediakan profil HPS Pemerintah / Kontraktor / Borongan"
-        },
-        {
           "id": "03-R4",
           "severity": "KRITIS",
-          "title": "Fase C & G: Kumpulkan Korpus >=15 RAB Nyata & Jalankan Backtest + Kalibrasi Aktual",
-          "impact": "Belum tercapai median error <=10% terhadap proyek rumah nyata untuk tingkat T1/T2",
-          "nextAction": "Jalankan kalibrasi per paket/daerah/pengguna & backtest akhir di Fase G"
+          "title": "Fase C & G: Kumpulkan Korpus >=15 RAB Nyata (>90 m2) & Kalibrasi Realisasi Proyek",
+          "impact": "Backtest Fase F+G mencapai uji median 19,14% (Skor 27,54, BELUM T1), korpus masih 0 kasus >90 m2, dan belum ada realisasi proyek terkalibrasi per daerah/pengguna untuk T1/T2/T3",
+          "nextAction": "Tambahkan proyek nyata >90 m2 & data realisasi proyek per daerah/pengguna lalu jalankan ulang backtest & kalibrasi"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-02",
+          "agent": "RAB Engine Akurasi — Fase F & G",
+          "summary": "Menutup E-01 & E-02 (DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis sesuai SE47-STRUKTUR-KOMERSIAL.md), menambah kalibrasi perPaket/perPengguna + P10-P90 backtest, dan memverifikasi modul-rab-arena (17/17, 215/215) serta apps/web (3/3, 14/14 + vite build). Backtest 2026-12-02-faseFG: uji median turun 31,14% -> 19,14%, rab_ahsp 10,6%, P10-P90 50%, Skor 27,54 (BELUM T1). Skor tetap 52/100 (2 blocker KRITIS).",
+          "scoreAfter": 52
+        },
         {
           "date": "2026-12-02",
           "agent": "RAB Engine Akurasi — Fase E",
