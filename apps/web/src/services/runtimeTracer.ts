@@ -13,7 +13,8 @@ export interface RuntimeTracePayload {
 }
 
 const QUEUE_KEY = 'monefyi_runtime_trace_queue';
-const FLUSH_MS = 30_000;
+const FLUSH_MS = 120_000;
+const DEDUPE_WINDOW_MS = 60_000;
 const SESSION_KEY = 'monefyi_trace_session';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PERMANENT_TRACE_CODES = new Set([
@@ -30,6 +31,7 @@ let sessionId = '';
 let flushTimer: ReturnType<typeof setInterval> | null = null;
 let initialized = false;
 let flushing = false;
+const recentTraceSignatures = new Map<string, number>();
 
 export function isValidUuid(val: unknown): val is string {
   return typeof val === 'string' && UUID_RE.test(val);
@@ -121,6 +123,7 @@ function isRowValidForUser(item: Record<string, unknown>, sessionUserId: string)
 }
 
 export function clearRuntimeTraceQueue(userId?: string): void {
+  recentTraceSignatures.clear();
   if (!userId) {
     writeQueue([]);
     return;
@@ -206,6 +209,18 @@ export function logTrace(
   const safeTenantId = isValidUuid(rawTenantId) ? rawTenantId : null;
   const safeUserId = isValidUuid(rawUserId) ? rawUserId : null;
 
+  const dedupeKey = `${eventType}:${payload.component || ''}:${(payload.message || '').slice(0, 120)}`;
+  const nowMs = Date.now();
+  const prevSeenMs = recentTraceSignatures.get(dedupeKey) || 0;
+  if (severity !== 'critical' && nowMs - prevSeenMs < DEDUPE_WINDOW_MS) {
+    return;
+  }
+  recentTraceSignatures.set(dedupeKey, nowMs);
+  if (recentTraceSignatures.size > 200) {
+    const firstKey = recentTraceSignatures.keys().next().value;
+    if (firstKey) recentTraceSignatures.delete(firstKey);
+  }
+
   const row = {
     tenant_id: safeTenantId,
     user_id: safeUserId,
@@ -256,7 +271,10 @@ export function initRuntimeTracer() {
     }, 'error');
   });
 
-  flushTimer = setInterval(() => void flushQueue(), FLUSH_MS);
+  flushTimer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    void flushQueue();
+  }, FLUSH_MS);
   void flushQueue();
 }
 

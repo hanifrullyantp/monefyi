@@ -14,6 +14,12 @@ function pickEnv(name: string, fallback = "") {
   return (Deno.env.get(name) ?? fallback).trim();
 }
 
+const TELEMETRY_ISOLATE_CACHE_TTL_MS = 45_000;
+let cachedTelemetryPayload: {
+  expiresAtMs: number;
+  data: Record<string, unknown>;
+} | null = null;
+
 function pickLatestIso(dates: Array<string | null | undefined>): string | null {
   let latestMs = 0;
   let latestIso: string | null = null;
@@ -70,6 +76,12 @@ serve(async (req) => {
 
     if (profErr || String(callerProf?.role || "").trim().toLowerCase() !== "admin") {
       return jsonResponse(req, { error: "Forbidden (admin only)" }, 403);
+    }
+
+    const urlObj = new URL(req.url);
+    const forceRefresh = urlObj.searchParams.get("refresh") === "1";
+    if (!forceRefresh && cachedTelemetryPayload && cachedTelemetryPayload.expiresAtMs > Date.now()) {
+      return jsonResponse(req, cachedTelemetryPayload.data);
     }
 
     // 1. Ambil seluruh user Auth (paginated) + semua tabel telemetry secara paralel
@@ -294,7 +306,7 @@ serve(async (req) => {
       }
     }
 
-    return jsonResponse(req, {
+    const payload = {
       ok: true,
       telemetryByEmail,
       paidSubscriptionsByEmail,
@@ -310,7 +322,13 @@ serve(async (req) => {
         lynkOrdersCount: (lynkRes.data || []).length,
         ordersCount: (ordersRes.data || []).length,
       },
-    });
+    };
+    cachedTelemetryPayload = {
+      expiresAtMs: Date.now() + TELEMETRY_ISOLATE_CACHE_TTL_MS,
+      data: payload,
+    };
+
+    return jsonResponse(req, payload);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Unknown error";
     console.error("planner-admin-crm-telemetry error:", msg);

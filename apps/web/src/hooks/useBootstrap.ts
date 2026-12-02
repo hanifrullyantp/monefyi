@@ -311,20 +311,32 @@ export function useBootstrap() {
     if (!user?.id || !tenant?.id || state.isDemoMode || tenant.id === 'demo') return;
 
     let projectsRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+    let notificationsRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+
     const scheduleProjectsRefresh = () => {
       if (projectsRefreshTimer) clearTimeout(projectsRefreshTimer);
-      projectsRefreshTimer = setTimeout(() => { void refreshData(); }, 500);
+      projectsRefreshTimer = setTimeout(() => { void refreshData(); }, 1000);
+    };
+
+    const scheduleNotificationsOnlyRefresh = () => {
+      if (notificationsRefreshTimer) clearTimeout(notificationsRefreshTimer);
+      notificationsRefreshTimer = setTimeout(() => {
+        void loadNotifications(user.id)
+          .then(list => setNotifications(list))
+          .catch(() => { /* ignore */ });
+      }, 500);
     };
 
     const unsubs: Array<() => void> = [];
-    unsubs.push(subscribeNotifications(user.id, () => { void refreshData(); }));
+    unsubs.push(subscribeNotifications(user.id, scheduleNotificationsOnlyRefresh));
     unsubs.push(subscribeProjects(tenant.id, scheduleProjectsRefresh));
 
     return () => {
       if (projectsRefreshTimer) clearTimeout(projectsRefreshTimer);
+      if (notificationsRefreshTimer) clearTimeout(notificationsRefreshTimer);
       unsubs.forEach(u => u());
     };
-  }, [user?.id, tenant?.id, refreshData]);
+  }, [user?.id, tenant?.id, refreshData, setNotifications]);
 
   // Single Device Login Watcher: 1 perangkat per akun (kecuali super admin / multi-device)
   useEffect(() => {

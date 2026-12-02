@@ -91,8 +91,20 @@ export function startSingleDeviceWatcher(
   const localToken = getLocalDeviceSessionToken();
   let isStopped = false;
 
-  const checkRemoteSession = async () => {
+  const HEARTBEAT_INTERVAL_MS = 120_000;
+  const MIN_CHECK_GAP_MS = 15_000;
+  let lastCheckedAt = 0;
+
+  const checkRemoteSession = async (force = false) => {
     if (isStopped) return;
+    if (!force && typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      return;
+    }
+    const now = Date.now();
+    if (!force && now - lastCheckedAt < MIN_CHECK_GAP_MS) {
+      return;
+    }
+    lastCheckedAt = now;
     try {
       const { data: profile } = await supabase
         .from('profiles')
@@ -108,9 +120,9 @@ export function startSingleDeviceWatcher(
 
       // Jika remote token ada dan berbeda dari token lokal perangkat ini, berarti ada login baru di perangkat lain
       if (remoteToken && remoteToken !== localToken) {
-        handleConflict();
+        void handleConflict();
       }
-    } catch (e) {
+    } catch {
       // Ignore network hiccup
     }
   };
@@ -141,45 +153,33 @@ export function startSingleDeviceWatcher(
     }
   };
 
-  // 1. Pengecekan berkala (Heartbeat setiap 20 detik)
-  const intervalId = window.setInterval(checkRemoteSession, 20_000);
+  // 1. Pengecekan berkala saat tab aktif (setiap 2 menit — tanpa membuka channel Realtime tambahan agar hemat Disk IO WAL Supabase)
+  const intervalId = window.setInterval(() => {
+    void checkRemoteSession(false);
+  }, HEARTBEAT_INTERVAL_MS);
 
-  // 2. Pengecekan saat tab kembali aktif (focus)
+  // 2. Pengecekan saat tab kembali aktif / terlihat (focus & visibilitychange dengan throttle 15s)
   const handleFocus = () => {
-    void checkRemoteSession();
+    void checkRemoteSession(false);
+  };
+  const handleVisibilityChange = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      void checkRemoteSession(false);
+    }
   };
   window.addEventListener('focus', handleFocus);
-
-  // 3. Realtime subscription Supabase jika database mendukung
-  const channel = supabase
-    .channel(`single_device_${userId}`)
-    .on(
-      'postgres_changes',
-      {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'profiles',
-        filter: `id=eq.${userId}`,
-      },
-      (payload) => {
-        const newSettings = (payload.new as any)?.settings;
-        if (newSettings?.exempt_single_device || newSettings?.allow_multi_device) {
-          return;
-        }
-        const newRemoteToken = newSettings?.active_device_session;
-        if (newRemoteToken && newRemoteToken !== localToken) {
-          handleConflict();
-        }
-      }
-    )
-    .subscribe();
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+  }
 
   // Cleanup handler
   return () => {
     isStopped = true;
     window.clearInterval(intervalId);
     window.removeEventListener('focus', handleFocus);
-    void supabase.removeChannel(channel);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }
   };
 }
 
