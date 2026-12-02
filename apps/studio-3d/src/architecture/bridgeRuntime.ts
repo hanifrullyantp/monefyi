@@ -1,0 +1,591 @@
+import { useEffect, useRef } from 'react';
+import { decompressFromEncodedURIComponent } from 'lz-string';
+import {
+  ensureHouseSceneV1,
+  froyekBridgeMessageSchema,
+  HOUSE_SCENE_SCHEMA_VERSION,
+  parseHouseSceneV1,
+  type HouseSceneV1,
+} from './contract';
+import { useStore } from '../store';
+
+const SYNC_CHANNEL = 'froyek-3d-sync';
+
+let lastTrustedOrigin: string | null = null;
+let activeExpectedNonce: string | null = null;
+
+export function getLastTrustedOrigin(): string | null {
+  return lastTrustedOrigin;
+}
+
+export function resetBridgeSecurityState(): void {
+  lastTrustedOrigin = null;
+  activeExpectedNonce = null;
+}
+
+export function extractOriginFromUrl(rawUrl: string | null | undefined): string | null {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed === 'null') return null;
+  try {
+    const u = new URL(trimmed);
+    if (u.username || u.password) return null;
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    return u.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Validasi ketat allowlist origin untuk komunikasi `postMessage` Froyek 3D Studio.
+ * Mengizinkan:
+ * - `window.location.origin` (atau `currentOrigin` eksplisit)
+ * - `https://froyek.com` & subdomain `https://*.froyek.com`
+ * - preview Vercel `https://*.vercel.app`
+ * - dev lokal `http://localhost:*`, `https://localhost:*`, `http://127.0.0.1:*`, `https://127.0.0.1:*`
+ */
+export function isTrustedFroyekOrigin(origin: string, currentOrigin?: string | null): boolean {
+  if (!origin || typeof origin !== 'string') return false;
+  const trimmed = origin.trim();
+  if (!trimmed || trimmed === 'null') return false;
+
+  let u: URL;
+  try {
+    u = new URL(trimmed);
+  } catch {
+    return false;
+  }
+
+  // Tolak kredensial di URL, path tambahan, query, hash, atau trailing slash
+  if (u.username || u.password || u.pathname !== '/' || u.search || u.hash || u.origin !== trimmed) {
+    return false;
+  }
+
+  const selfOrigin =
+    currentOrigin !== undefined
+      ? currentOrigin
+      : typeof window !== 'undefined' && window.location
+        ? window.location.origin
+        : null;
+  if (selfOrigin && selfOrigin !== 'null' && u.origin === selfOrigin) {
+    return true;
+  }
+
+  if ((u.protocol === 'http:' || u.protocol === 'https:') && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) {
+    return true;
+  }
+
+  if (u.protocol === 'https:') {
+    if (u.hostname === 'froyek.com' || u.hostname.endsWith('.froyek.com')) {
+      return true;
+    }
+    if (u.hostname.endsWith('.vercel.app') && u.hostname.length > '.vercel.app'.length) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Menentukan target origin aman untuk `FROYEK_3D_READY` (tanpa pernah memakai `'*'`):
+ * 1. `?hostOrigin` jika valid menurut `isTrustedFroyekOrigin`
+ * 2. Origin dari `document.referrer` jika valid menurut `isTrustedFroyekOrigin`
+ * 3. `window.location.origin`
+ */
+export function resolveReadyTargetOrigin(opts?: {
+  hostOrigin?: string | null;
+  referrer?: string | null;
+  currentOrigin?: string | null;
+}): string {
+  const selfOrigin =
+    opts?.currentOrigin ??
+    (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
+      ? window.location.origin
+      : 'https://froyek.com');
+
+  const candidateHost = extractOriginFromUrl(opts?.hostOrigin);
+  if (candidateHost && isTrustedFroyekOrigin(candidateHost, selfOrigin)) {
+    return candidateHost;
+  }
+
+  const rawRef = opts?.referrer !== undefined ? opts.referrer : typeof document !== 'undefined' ? document.referrer : '';
+  const candidateRef = extractOriginFromUrl(rawRef);
+  if (candidateRef && isTrustedFroyekOrigin(candidateRef, selfOrigin)) {
+    return candidateRef;
+  }
+
+  return selfOrigin;
+}
+
+export interface FroyekLaunchParams {
+  embed: boolean;
+  bridge: boolean;
+  syncFroyek: boolean;
+  nonce: string | null;
+  hostOrigin: string | null;
+  resolvedTargetOrigin: string;
+  archScene: HouseSceneV1 | null;
+  shouldEnterEditorImmediately: boolean;
+}
+
+export function parseArchFromHash(hash: string): HouseSceneV1 | null {
+  if (!hash || !hash.startsWith('#arch=')) return null;
+  try {
+    const encoded = hash.slice('#arch='.length);
+    const json = decompressFromEncodedURIComponent(encoded);
+    if (!json) return null;
+    return parseHouseSceneV1(JSON.parse(json));
+  } catch {
+    return null;
+  }
+}
+
+export function parseFroyekLaunchParams(
+  search: string,
+  hash = '',
+  referrer?: string | null,
+  currentOrigin?: string | null,
+): FroyekLaunchParams {
+  const qs = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  const embedParam = (qs.get('embed') ?? '').trim().toLowerCase();
+  const embed = embedParam === '1' || embedParam === 'true';
+  const bridgeParam = (qs.get('bridge') ?? '').trim().toLowerCase();
+  const bridge = bridgeParam === '1' || bridgeParam === 'true';
+  const syncParam = (qs.get('sync') ?? '').trim().toLowerCase();
+  const syncFroyek = syncParam === 'froyek' || syncParam === '1' || bridge;
+  const rawNonce = (qs.get('nonce') ?? qs.get('sessionNonce') ?? '').trim();
+  const nonce = rawNonce ? rawNonce : null;
+
+  const rawHostOrigin = extractOriginFromUrl(qs.get('hostOrigin'));
+  const validHostOrigin =
+    rawHostOrigin && isTrustedFroyekOrigin(rawHostOrigin, currentOrigin) ? rawHostOrigin : null;
+
+  const resolvedTargetOrigin = resolveReadyTargetOrigin({
+    hostOrigin: validHostOrigin,
+    referrer,
+    currentOrigin,
+  });
+
+  const archScene = parseArchFromHash(hash);
+  const shouldEnterEditorImmediately = embed || bridge || syncFroyek || Boolean(archScene);
+
+  return {
+    embed,
+    bridge,
+    syncFroyek,
+    nonce,
+    hostOrigin: validHostOrigin,
+    resolvedTargetOrigin,
+    archScene,
+    shouldEnterEditorImmediately,
+  };
+}
+
+export interface PostBridgeOptions {
+  targetOrigin?: string;
+  allowSameOriginChannel?: boolean;
+  postTarget?: {
+    parent?: { postMessage: (msg: unknown, targetOrigin: string) => void } | null;
+    opener?: { postMessage: (msg: unknown, targetOrigin: string) => void } | null;
+  };
+}
+
+function withNonceFields(nonce?: string | null): { nonce: string; sessionNonce: string } | Record<string, never> {
+  const clean = typeof nonce === 'string' && nonce.trim().length > 0 ? nonce.trim() : null;
+  return clean ? { nonce: clean, sessionNonce: clean } : {};
+}
+
+export function postBridgeToHost(msg: unknown, opts?: PostBridgeOptions): string | null {
+  const resolvedOrigin =
+    opts?.targetOrigin ??
+    lastTrustedOrigin ??
+    (typeof window !== 'undefined'
+      ? resolveReadyTargetOrigin({
+          hostOrigin: new URLSearchParams(window.location.search).get('hostOrigin'),
+          referrer: typeof document !== 'undefined' ? document.referrer : '',
+          currentOrigin: window.location.origin,
+        })
+      : null);
+
+  if (!resolvedOrigin || resolvedOrigin === '*' || !isTrustedFroyekOrigin(resolvedOrigin)) {
+    return null;
+  }
+
+  try {
+    if (opts?.postTarget) {
+      opts.postTarget.parent?.postMessage(msg, resolvedOrigin);
+      opts.postTarget.opener?.postMessage(msg, resolvedOrigin);
+    } else if (typeof window !== 'undefined') {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, resolvedOrigin);
+      }
+      if (window.opener) {
+        window.opener.postMessage(msg, resolvedOrigin);
+      }
+    }
+
+    const selfOrigin = typeof window !== 'undefined' && window.location ? window.location.origin : null;
+    if (
+      opts?.allowSameOriginChannel !== false &&
+      selfOrigin &&
+      resolvedOrigin === selfOrigin &&
+      typeof BroadcastChannel !== 'undefined'
+    ) {
+      const ch = new BroadcastChannel(SYNC_CHANNEL);
+      ch.postMessage(msg);
+      ch.close();
+    }
+  } catch {
+    /* abaikan error lintas-origin yang tidak kritis */
+  }
+
+  return resolvedOrigin;
+}
+
+export interface BridgeHandleResult {
+  accepted: boolean;
+  reason?: 'ignored' | 'untrusted_origin' | 'missing_nonce' | 'nonce_mismatch' | 'invalid_payload';
+  type?: string;
+  replyTargetOrigin?: string | null;
+}
+
+const OUTGOING_ONLY_TYPES = new Set([
+  'FROYEK_3D_READY',
+  'FROYEK_3D_ACK',
+  'FROYEK_3D_SAVE',
+  'FROYEK_3D_SCENE_PATCH',
+  'FROYEK_3D_ERROR',
+]);
+
+export function handleFroyekMessageEvent(
+  event: { origin: string; data: unknown },
+  opts?: {
+    currentOrigin?: string | null;
+    expectedNonce?: string | null;
+    onEnterEditor?: () => void;
+    onSceneLoaded?: (scene: HouseSceneV1) => void;
+    postTarget?: PostBridgeOptions['postTarget'];
+  },
+): BridgeHandleResult {
+  if (!isTrustedFroyekOrigin(event.origin, opts?.currentOrigin)) {
+    return { accepted: false, reason: 'untrusted_origin' };
+  }
+
+  const raw = event.data;
+  if (!raw || typeof raw !== 'object') {
+    return { accepted: false, reason: 'ignored' };
+  }
+  const rec = raw as Record<string, unknown>;
+  if (typeof rec.type !== 'string' || !rec.type.startsWith('FROYEK_3D_')) {
+    return { accepted: false, reason: 'ignored' };
+  }
+  if (OUTGOING_ONLY_TYPES.has(rec.type)) {
+    return { accepted: false, reason: 'ignored' };
+  }
+
+  const st = useStore.getState();
+  const expectedNonce =
+    opts?.expectedNonce !== undefined
+      ? opts.expectedNonce
+      : activeExpectedNonce ?? st.froyekSession.sessionNonce;
+
+  const rawNonce =
+    typeof rec.nonce === 'string' && rec.nonce.trim()
+      ? rec.nonce.trim()
+      : typeof rec.sessionNonce === 'string' && rec.sessionNonce.trim()
+        ? rec.sessionNonce.trim()
+        : null;
+
+  const errorReplyOrigin = lastTrustedOrigin ?? event.origin;
+
+  if (rec.type === 'FROYEK_3D_INIT' && !rawNonce) {
+    postBridgeToHost(
+      {
+        type: 'FROYEK_3D_ERROR',
+        ...withNonceFields(expectedNonce),
+        code: 'MISSING_NONCE',
+        message: 'FROYEK_3D_INIT wajib menyertakan nonce atau sessionNonce non-kosong.',
+      },
+      { targetOrigin: errorReplyOrigin, postTarget: opts?.postTarget },
+    );
+    return { accepted: false, reason: 'missing_nonce', replyTargetOrigin: errorReplyOrigin };
+  }
+
+  if (expectedNonce && rawNonce !== expectedNonce) {
+    postBridgeToHost(
+      {
+        type: 'FROYEK_3D_ERROR',
+        ...withNonceFields(expectedNonce),
+        code: 'NONCE_MISMATCH',
+        message: 'Nonce sesi sinkronisasi Froyek 3D tidak cocok.',
+      },
+      { targetOrigin: errorReplyOrigin, postTarget: opts?.postTarget },
+    );
+    return { accepted: false, reason: 'nonce_mismatch', replyTargetOrigin: errorReplyOrigin };
+  }
+
+  const parsed = froyekBridgeMessageSchema.safeParse(raw);
+  if (!parsed.success) {
+    postBridgeToHost(
+      {
+        type: 'FROYEK_3D_ERROR',
+        ...withNonceFields(expectedNonce ?? rawNonce),
+        code: 'INVALID_PAYLOAD',
+        message: 'Payload pesan Froyek 3D tidak memenuhi skema HouseSceneV1.',
+      },
+      { targetOrigin: errorReplyOrigin, postTarget: opts?.postTarget },
+    );
+    return { accepted: false, reason: 'invalid_payload', replyTargetOrigin: errorReplyOrigin };
+  }
+
+  const msg = parsed.data;
+
+  if (msg.type === 'FROYEK_3D_INIT') {
+    const incomingScene = msg.scene ?? msg.payload;
+    if (!incomingScene || !rawNonce) {
+      postBridgeToHost(
+        {
+          type: 'FROYEK_3D_ERROR',
+          ...withNonceFields(expectedNonce ?? rawNonce),
+          code: 'MISSING_SCENE',
+          message: 'FROYEK_3D_INIT tidak menyertakan objek scene HouseSceneV1.',
+        },
+        { targetOrigin: errorReplyOrigin, postTarget: opts?.postTarget },
+      );
+      return { accepted: false, reason: 'invalid_payload', replyTargetOrigin: errorReplyOrigin };
+    }
+
+    const ensured = ensureHouseSceneV1(incomingScene);
+    lastTrustedOrigin = event.origin;
+    const effectiveNonce = rawNonce;
+    activeExpectedNonce = effectiveNonce;
+
+    st.loadHouseScene(ensured, { pushHistory: false, resetCamera: true });
+    st.ui({
+      froyekSession: {
+        connected: true,
+        sessionNonce: effectiveNonce,
+        readOnly: msg.readOnly,
+        rabLoading: false,
+        lastSyncedAt: Date.now(),
+      },
+      ...(msg.readOnly ? { shareMode: 'view' } : {}),
+    });
+
+    opts?.onSceneLoaded?.(ensured);
+    opts?.onEnterEditor?.();
+
+    postBridgeToHost(
+      {
+        type: 'FROYEK_3D_ACK',
+        ...withNonceFields(effectiveNonce),
+        projectId: ensured.meta.projectId,
+        revision: ensured.meta.revision,
+        modelVersion: ensured.meta.modelVersion,
+        geometryHash: ensured.meta.geometryHash,
+      },
+      { targetOrigin: lastTrustedOrigin, postTarget: opts?.postTarget },
+    );
+
+    return { accepted: true, type: 'FROYEK_3D_INIT', replyTargetOrigin: lastTrustedOrigin };
+  }
+
+  if (msg.type === 'FROYEK_3D_RAB_SNAPSHOT') {
+    const snap = msg.rabSnapshot ?? msg.payload;
+    const replyNonce = expectedNonce ?? rawNonce;
+    if (!snap) {
+      postBridgeToHost(
+        {
+          type: 'FROYEK_3D_ERROR',
+          ...withNonceFields(replyNonce),
+          code: 'MISSING_RAB_SNAPSHOT',
+          message: 'FROYEK_3D_RAB_SNAPSHOT tidak menyertakan rabSnapshot.',
+        },
+        { targetOrigin: errorReplyOrigin, postTarget: opts?.postTarget },
+      );
+      return { accepted: false, reason: 'invalid_payload', replyTargetOrigin: errorReplyOrigin };
+    }
+    if (!lastTrustedOrigin) lastTrustedOrigin = event.origin;
+    st.receiveRabSnapshot(snap);
+    return { accepted: true, type: 'FROYEK_3D_RAB_SNAPSHOT', replyTargetOrigin: lastTrustedOrigin };
+  }
+
+  return { accepted: false, reason: 'ignored' };
+}
+
+export function sendFroyekReady(opts?: {
+  nonce?: string | null;
+  hostOrigin?: string | null;
+  referrer?: string | null;
+  currentOrigin?: string | null;
+  postTarget?: PostBridgeOptions['postTarget'];
+}): string | null {
+  const targetOrigin = resolveReadyTargetOrigin({
+    hostOrigin: opts?.hostOrigin,
+    referrer: opts?.referrer,
+    currentOrigin: opts?.currentOrigin,
+  });
+  const nonce = opts?.nonce ?? activeExpectedNonce ?? useStore.getState().froyekSession.sessionNonce ?? null;
+  if (nonce) activeExpectedNonce = nonce;
+
+  return postBridgeToHost(
+    {
+      type: 'FROYEK_3D_READY',
+      supportsArchitecture: true,
+      schemaVersion: HOUSE_SCENE_SCHEMA_VERSION,
+      ...withNonceFields(nonce),
+    },
+    { targetOrigin, postTarget: opts?.postTarget },
+  );
+}
+
+export function triggerFroyekSave(
+  target: 'rab_project' | 'estimator_quotation' | 'both' = 'both',
+  postTarget?: PostBridgeOptions['postTarget'],
+): boolean {
+  const s = useStore.getState();
+  if (!s.houseScene) return false;
+  const replyOrigin = lastTrustedOrigin;
+  if (!replyOrigin || !isTrustedFroyekOrigin(replyOrigin)) {
+    return false;
+  }
+  const ensured = ensureHouseSceneV1(s.houseScene);
+  const nonce = activeExpectedNonce ?? s.froyekSession.sessionNonce ?? null;
+  postBridgeToHost(
+    {
+      type: 'FROYEK_3D_SAVE',
+      ...withNonceFields(nonce),
+      target,
+      scene: ensured,
+      payload: ensured,
+    },
+    { targetOrigin: replyOrigin, postTarget },
+  );
+  return true;
+}
+
+export function downloadFroyek3dFile(scene: HouseSceneV1) {
+  const ensured = ensureHouseSceneV1(scene);
+  const blob = new Blob([JSON.stringify(ensured, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${ensured.meta.projectName.replace(/[^a-zA-Z0-9_-]/g, '_')}.froyek3d.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Hook sinkronisasi real-time 2 arah antara Froyek 3D Studio dan Host Monefyi/Froyek + Engine RAB
+ * dengan validasi ketat `isTrustedFroyekOrigin` & `nonce`.
+ */
+export function useFroyekBridgeRuntime(opts?: { onEnterEditor?: () => void }) {
+  const lastRevSent = useRef<number>(0);
+  const onEnterRef = useRef(opts?.onEnterEditor);
+  onEnterRef.current = opts?.onEnterEditor;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const launch = parseFroyekLaunchParams(
+      window.location.search,
+      window.location.hash,
+      typeof document !== 'undefined' ? document.referrer : '',
+      window.location.origin,
+    );
+
+    if (launch.nonce) {
+      activeExpectedNonce = launch.nonce;
+      const cur = useStore.getState();
+      if (cur.froyekSession.sessionNonce !== launch.nonce) {
+        cur.ui({
+          froyekSession: {
+            ...cur.froyekSession,
+            sessionNonce: launch.nonce,
+          },
+        });
+      }
+    }
+
+    const onWindowMessage = (e: MessageEvent) => {
+      handleFroyekMessageEvent(
+        { origin: e.origin, data: e.data },
+        {
+          currentOrigin: window.location.origin,
+          onEnterEditor: () => onEnterRef.current?.(),
+          onSceneLoaded: (scene) => {
+            lastRevSent.current = scene.meta.revision;
+          },
+        },
+      );
+    };
+    window.addEventListener('message', onWindowMessage);
+
+    let bc: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      bc = new BroadcastChannel(SYNC_CHANNEL);
+      bc.onmessage = (e) => {
+        handleFroyekMessageEvent(
+          { origin: window.location.origin, data: e.data },
+          {
+            currentOrigin: window.location.origin,
+            onEnterEditor: () => onEnterRef.current?.(),
+            onSceneLoaded: (scene) => {
+              lastRevSent.current = scene.meta.revision;
+            },
+          },
+        );
+      };
+    }
+
+    sendFroyekReady({
+      nonce: launch.nonce,
+      hostOrigin: launch.hostOrigin,
+      referrer: typeof document !== 'undefined' ? document.referrer : '',
+      currentOrigin: window.location.origin,
+    });
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const unsub = useStore.subscribe((s, prev) => {
+      if (
+        s.houseScene !== prev.houseScene &&
+        s.houseScene &&
+        s.froyekSession.connected &&
+        lastTrustedOrigin
+      ) {
+        if (s.houseScene.meta.revision <= lastRevSent.current) return;
+        const nextRev = s.houseScene.meta.revision;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          const cur = useStore.getState();
+          if (!cur.houseScene || !lastTrustedOrigin) return;
+          const ensured = ensureHouseSceneV1(cur.houseScene);
+          lastRevSent.current = ensured.meta.revision;
+          const nonce = activeExpectedNonce ?? cur.froyekSession.sessionNonce ?? null;
+          cur.ui({ froyekSession: { ...cur.froyekSession, rabLoading: true } });
+          postBridgeToHost(
+            {
+              type: 'FROYEK_3D_SCENE_PATCH',
+              ...withNonceFields(nonce),
+              revision: nextRev,
+              scene: ensured,
+              payload: ensured,
+            },
+            { targetOrigin: lastTrustedOrigin },
+          );
+        }, 180);
+      }
+    });
+
+    return () => {
+      window.removeEventListener('message', onWindowMessage);
+      bc?.close();
+      unsub();
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+}

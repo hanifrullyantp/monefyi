@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { froyekBridgeMessageSchema, houseSceneV1Schema, parseHouseSceneV1 } from '../src/architecture/contract';
+
+describe('HouseSceneV1 contract (3d-intero-app)', () => {
+  const sampleScene = {
+    app: 'froyek-3d' as const,
+    kind: 'house_scene' as const,
+    version: 1 as const,
+    meta: {
+      projectId: 'p-1',
+      projectName: 'Rumah Tropis 70',
+      location: 'Yogyakarta',
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      revision: 1,
+    },
+    site: { landWidthM: 8, landDepthM: 15, roadDirection: 0 as const, setbackFrontM: 3, kdbLimit: 0.6 },
+    levels: [
+      {
+        index: 0,
+        name: 'Lantai 1',
+        elevationM: 0,
+        heightM: 3.2,
+        slabThicknessM: 0.14,
+        footprint: [{ x: 0, z: 0 }, { x: 7, z: 0 }, { x: 7, z: 10 }, { x: 0, z: 10 }],
+      },
+    ],
+    rooms: [
+      {
+        id: 'r-1',
+        name: 'Ruang Tamu',
+        fungsi: 'ruang_tamu' as const,
+        level: 0,
+        polygon: [{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 4 }, { x: 0, z: 4 }],
+        wet: false,
+        zone: 'depan' as const,
+        floorMaterial: 'granit' as const,
+        wallColor: '#F5F2EB',
+      },
+    ],
+    archWalls: [
+      {
+        id: 'w-1',
+        level: 0,
+        start: { x: 0, z: 0 },
+        end: { x: 7, z: 0 },
+        thicknessM: 0.15,
+        heightM: 3.2,
+        interior: false,
+        color: '#F4F1EA',
+        material: 'plester_cat' as const,
+      },
+    ],
+    openings: [
+      {
+        id: 'op-1',
+        level: 0,
+        wallId: 'w-1',
+        kind: 'pintu_ganda' as const,
+        t: 0.3,
+        widthM: 1.2,
+        heightM: 2.15,
+        sillM: 0,
+        swing: 'left' as const,
+        frameColor: '#3A2E26',
+      },
+    ],
+    stairs: [],
+    columns: [],
+    roof: { type: 'pelana' as const, pitchDeg: 28, overhangM: 0.6, material: 'genteng_beton' as const, color: '#5A463C' },
+    facade: {
+      style: 'minimalis' as const,
+      cantilever: 0,
+      splitLevel: false,
+      roofType: 'pelana' as const,
+      roofPitch: 28,
+      overhang: 0.6,
+      canopy: true,
+      windows: 'standar' as const,
+      louvre: false,
+      columns: 2,
+      secondarySkin: false,
+      balcony: false,
+      carport: 'terbuka' as const,
+      fence: false,
+      accentWall: true,
+      planter: true,
+      frontStairs: true,
+      palette: 'putih-kayu',
+    },
+    furniture: [],
+    spec: { finishing: 'menengah' as const, foundation: 'batu_kali' as const, soil: 'sedang' as const },
+  };
+
+  it('memvalidasi HouseSceneV1 dan protokol FroyekBridgeMessage', () => {
+    expect(houseSceneV1Schema.safeParse(sampleScene).success).toBe(true);
+    expect(parseHouseSceneV1(sampleScene)?.meta.projectName).toBe('Rumah Tropis 70');
+    const msg = froyekBridgeMessageSchema.safeParse({
+      type: 'FROYEK_3D_INIT',
+      sessionNonce: 'nonce-123',
+      readOnly: false,
+      scene: sampleScene,
+    });
+    expect(msg.success).toBe(true);
+  });
+
+  it('menolak dokumen bukan house_scene tanpa crash', () => {
+    expect(parseHouseSceneV1({ app: '3d-intero', kind: 'wizard' })).toBeNull();
+  });
+});
+
