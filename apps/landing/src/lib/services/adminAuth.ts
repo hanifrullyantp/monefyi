@@ -22,5 +22,6 @@ export async function resolveAdminAccess(
     return false;
   }
 
-  return String(data?.role || "").toLowerCase() === "admin";
+  const normRole = String(data?.role || "").trim().toLowerCase();
+  return normRole === "admin" || normRole === "super_admin" || normRole === "platform_admin";
 }

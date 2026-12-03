@@ -78,7 +78,8 @@ export async function requireEngineAuth(
       if (profileRes.ok) {
         const rows = await profileRes.json().catch(() => []);
         const role = Array.isArray(rows) ? rows[0]?.role : rows?.role;
-        if (String(role || "").trim().toLowerCase() === "admin") {
+        const normRole = String(role || "").trim().toLowerCase();
+        if (normRole === "admin" || normRole === "super_admin" || normRole === "platform_admin") {
           isAllowed = true;
         }
       }

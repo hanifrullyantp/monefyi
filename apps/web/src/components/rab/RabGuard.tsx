@@ -9,9 +9,22 @@ interface RabGuardProps {
 
 export default function RabGuard({ children }: RabGuardProps) {
   const { user, emailVerified, platformRole } = useAppStore();
+
+  if (!isRabEnabled()) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+        <div className="max-w-md text-center">
+          <h2 className="text-lg font-semibold text-slate-900">Fitur RAB belum diaktifkan</h2>
+          <p className="text-sm text-slate-500 mt-2">
+            Fitur Estimator RAB Rumah belum dinyalakan di environment ini.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const allowed =
     isPlatformAdmin(platformRole, user?.email) &&
-    isRabEnabled() &&
     isRabSuperAdmin(user?.email, emailVerified);
 
   if (!allowed) {

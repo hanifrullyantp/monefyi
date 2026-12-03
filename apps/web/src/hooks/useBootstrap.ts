@@ -42,8 +42,14 @@ import {
   startSingleDeviceWatcher,
 } from '../services/singleDeviceSessionService';
 
-function resolvePlatformRole(profile: { role?: string }): 'user' | 'admin' {
-  if (String(profile?.role || '').toLowerCase() === 'admin') return 'admin';
+function resolvePlatformRole(profile: { role?: string }, email?: string): 'user' | 'admin' {
+  const normRole = String(profile?.role || '').trim().toLowerCase();
+  if (normRole === 'admin' || normRole === 'super_admin' || normRole === 'platform_admin') {
+    return 'admin';
+  }
+  if (String(email || '').trim().toLowerCase() === 'hanif.rullyant@gmail.com') {
+    return 'admin';
+  }
   return 'user';
 }
 
@@ -97,7 +103,7 @@ async function bootstrapSession(session: Session) {
       authUser.email,
       metadata,
     );
-    const platformRole = resolvePlatformRole(profile);
+    const platformRole = resolvePlatformRole(profile, authUser.email);
     store.setPlatformRole(platformRole);
     store.setEmailVerified(
       !!authUser.email_confirmed_at ||
@@ -124,7 +130,7 @@ async function bootstrapSession(session: Session) {
       }
     }
 
-    const platformAdmin = resolvePlatformRole(profile) === 'admin';
+    const platformAdmin = platformRole === 'admin';
     if (!orgCtx && platformAdmin) {
       const orgName =
         String(metadata.org_name || profile.name || 'Platform Admin Workspace').trim() ||

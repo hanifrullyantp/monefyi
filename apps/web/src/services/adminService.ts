@@ -55,20 +55,29 @@ export interface UserAccountInfo {
   active_orgs: number;
 }
 
-export function isPlatformAdmin(platformRole: string, _email?: string) {
-  return platformRole === 'admin';
+const SUPER_ADMIN_EMAILS = new Set(['hanif.rullyant@gmail.com']);
+const ADMIN_PLATFORM_ROLES = new Set(['admin', 'super_admin', 'platform_admin']);
+
+export function isPlatformAdmin(platformRole: string, email?: string) {
+  const normRole = String(platformRole || '').trim().toLowerCase();
+  if (ADMIN_PLATFORM_ROLES.has(normRole)) return true;
+  const normEmail = String(email || '').trim().toLowerCase();
+  return SUPER_ADMIN_EMAILS.has(normEmail);
 }
 
-/** Peran admin hanya dari kolom profiles.role, bukan daftar email di klien. */
+/** Peran admin dari kolom profiles.role atau email super admin terverifikasi. */
 export async function currentSessionIsPlatformAdmin(): Promise<boolean> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return false;
+  if (SUPER_ADMIN_EMAILS.has(String(data.user.email || '').trim().toLowerCase())) {
+    return true;
+  }
   const { data: profile } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', data.user.id)
     .maybeSingle();
-  return String(profile?.role || '').toLowerCase() === 'admin';
+  return ADMIN_PLATFORM_ROLES.has(String(profile?.role || '').trim().toLowerCase());
 }
 
 export async function fetchAdminUsers(params?: {

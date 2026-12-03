@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isAdminEmail } from "@/lib/config/admin";
 
 export type CrmAdminAuthResult =
   | { ok: true; userId: string; email?: string }
@@ -46,7 +47,11 @@ export async function verifyCrmAdmin(
     .eq("id", userData.user.id)
     .maybeSingle();
 
-  if (profileError || String(profile?.role || "").trim().toLowerCase() !== "admin") {
+  const normRole = String(profile?.role || "").trim().toLowerCase();
+  const roleAllowed = !profileError && (normRole === "admin" || normRole === "super_admin" || normRole === "platform_admin");
+  const emailAllowed = isAdminEmail(userData.user.email);
+
+  if (!roleAllowed && !emailAllowed) {
     return {
       ok: false,
       status: 403,
