@@ -15,3 +15,9 @@ export function isRabSuperAdmin(email?: string | null, emailVerified?: boolean):
   if (!emailVerified) return false;
   return isSuperAdminHanif(email);
 }
+
+/** Super admin terverifikasi tetap bisa membuka RAB untuk review meski flag produksi OFF. */
+export function canAccessRab(email?: string | null, emailVerified?: boolean): boolean {
+  if (isRabSuperAdmin(email, emailVerified)) return true;
+  return isRabEnabled() && isRabSuperAdmin(email, emailVerified);
+}

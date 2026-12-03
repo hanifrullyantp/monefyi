@@ -190,8 +190,9 @@ function RabWorkspace() {
 
 export default function RabPage() {
   const { user, emailVerified } = useAppStore();
+  const isSuper = isRabSuperAdmin(user?.email, emailVerified);
 
-  if (!isRabEnabled()) {
+  if (!isRabEnabled() && !isSuper) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
         <div className="max-w-md text-center">

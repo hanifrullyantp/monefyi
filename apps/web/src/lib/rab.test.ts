@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { isRabEnabled, isRabSuperAdmin } from './rab';
+import { canAccessRab, isRabEnabled, isRabSuperAdmin } from './rab';
 
 describe('lib/rab — fitur guard RAB', () => {
   it('isRabEnabled default OFF (produksi) saat tidak ada env', () => {
     expect(isRabEnabled()).toBe(false);
+  });
+
+  it('canAccessRab mengizinkan hanif terverifikasi meski isRabEnabled() false', () => {
+    expect(canAccessRab('hanif.rullyant@gmail.com', true)).toBe(true);
+    expect(canAccessRab('pelanggan@froyek.com', true)).toBe(false);
+    expect(canAccessRab('hanif.rullyant@gmail.com', false)).toBe(false);
   });
 
   describe('isRabSuperAdmin (super admin hanya hanif.rullyant@gmail.com, terverifikasi)', () => {

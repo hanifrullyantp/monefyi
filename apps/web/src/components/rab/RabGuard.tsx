@@ -9,8 +9,9 @@ interface RabGuardProps {
 
 export default function RabGuard({ children }: RabGuardProps) {
   const { user, emailVerified, platformRole } = useAppStore();
+  const isSuper = isRabSuperAdmin(user?.email, emailVerified);
 
-  if (!isRabEnabled()) {
+  if (!isRabEnabled() && !isSuper) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
         <div className="max-w-md text-center">
@@ -23,9 +24,7 @@ export default function RabGuard({ children }: RabGuardProps) {
     );
   }
 
-  const allowed =
-    isPlatformAdmin(platformRole, user?.email) &&
-    isRabSuperAdmin(user?.email, emailVerified);
+  const allowed = isPlatformAdmin(platformRole, user?.email) && isSuper;
 
   if (!allowed) {
     return (
