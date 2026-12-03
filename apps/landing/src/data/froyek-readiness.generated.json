@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-03T05:20:00+07:00",
-  "updatedBy": "Orkestrator Stabilisasi Produksi (Integrasi Midtrans Snap Default & Sisa Optimasi Disk I/O)",
+  "updatedAt": "2026-12-03T07:42:00+07:00",
+  "updatedBy": "Orkestrator Stabilisasi Produksi (Rollout Live 4 Domain Produksi & Verifikasi Pasca-Reset Kuota)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -180,15 +180,18 @@
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
-    "honestSummary": "Studio 3D Arsitek + AI kini live di 3d.froyek.com & 3d.intero.id, dan hardening Supabase produksi (RLS 9 tabel public `0 ERROR`, pencabutan RPC sensitif dari anon, migrasi work_item CPM/Fase 6/rab_price_tables/Disk I/O, serta 73 Edge Functions termasuk planner-ai-proxy) telah diterapkan dan diverifikasi. Namun aplikasi BELUM layak untuk penawaran RAB otomatis mengikat tanpa review estimator karena Engine RAB masih terblokir 03-R1 & 03-R4, legacy JWT keys Supabase (07-R2) masih aktif sebagai masa transisi, serta rollout frontend 00:37 WIB menunggu reset kuota Vercel.",
+    "honestSummary": "Seluruh 4 aplikasi utama sudah LIVE di produksi (HTTP 200): froyek.com (planner-lp2, 21196f0a), estimator.froyek.com (estimator, 21196f0a), froyek.com/app (monefyi-planner, 21196f0a), dan 3d.froyek.com (froyek-studio-3d, 4036c0bc) + 3d.intero.id. Hardening Supabase produksi juga sudah aktif (RLS 9 tabel public 0 ERROR, pencabutan RPC sensitif dari anon, migrasi work_item CPM/Fase 6/rab_price_tables/Disk I/O, serta Edge Functions planner-midtrans-webhook v2, planner-checkout v22, monefyi-public-config v29, dan planner-ai-proxy ACTIVE). Namun ekosistem BELUM layak untuk penawaran RAB otomatis mengikat tanpa review estimator karena Engine RAB masih terblokir 03-R1 & 03-R4, legacy JWT keys Supabase (07-R2) masih aktif sebagai masa transisi, serta kredensial Midtrans di Dashboard masih perlu diisi (01-R4).",
     "readyToUseNow": [
-      "Studio 3D Arsitek, Kabinet Dapur & AI Co-pilot live di 3d.froyek.com + 3d.intero.id + terhubung 2-arah ke Froyek",
-      "Penyusunan penawaran & invoice PDF multi-template memakai pricelist/input harga sendiri di Estimator (/app/estimator)",
-      "Kontrol proyek harian, Gantt timeline, pencatatan pemasukan/pengeluaran, dan pembukuan Finance V2 dengan RLS produksi aktif (0 ERROR)"
+      "[PRODUKSI LIVE] froyek.com — Landing Page, CRM & Developer Admin (commit 21196f0a, HTTP 200, READY)",
+      "[PRODUKSI LIVE] estimator.froyek.com — Estimator Penawaran & PDF (commit 21196f0a, HTTP 200, READY)",
+      "[PRODUKSI LIVE] froyek.com/app — Aplikasi Utama Planner, Proyek, Gantt, RAB Indikatif & Finance V2 (commit 21196f0a, HTTP 200, READY, RLS 0 ERROR)",
+      "[PRODUKSI LIVE] 3d.froyek.com — Studio 3D Arsitek, Kabinet Dapur & AI Co-pilot (commit 4036c0bc, HTTP 200, READY, terhubung 2-arah ke Froyek)",
+      "[PRODUKSI LIVE] Supabase Cloud & Edge Functions — RLS 0 ERROR, planner-ai-proxy, planner-checkout v22, planner-midtrans-webhook v2, & monefyi-public-config v29 ACTIVE"
     ],
     "notReadyYet": [
-      "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih indikatif, menunggu harga BPS IKK/daerah 03-R1 & korpus kalibrasi >90m2 03-R4)",
-      "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)"
+      "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih INDIKATIF_BETA — menunggu riset harga BPS IKK/daerah 03-R1 & korpus kalibrasi >=15 RAB >90m2 03-R4)",
+      "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
+      "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 29,
     "totalRemaining": 12,
@@ -264,8 +267,8 @@
         },
         {
           "id": "01-D3",
-          "title": "Checkout Midtrans Snap / Mayar & deploy produksi froyek.com/app",
-          "evidence": "docs/migration/orch/T6.md & T7.md: Deploy Landing & SPA lulus, https://froyek.com/app mengembalikan HTTP 200"
+          "title": "Checkout Midtrans Snap / Mayar & deploy produksi 4 domain (21196f0a)",
+          "evidence": "CI planner-lp2-deploy #47003595520 (froyek.com), estimator-lp-deploy #47004219108 (estimator.froyek.com), planner-spa-deploy #47004584093 (froyek.com/app), & supabase-planner-deploy #46983860735 (planner-midtrans-webhook v2, planner-checkout v22, monefyi-public-config v29 ACTIVE) seluruhnya sukses; curl live HTTP 200."
         }
       ],
       "remainingItems": [
@@ -308,7 +311,7 @@
         {
           "date": "2026-12-03",
           "agent": "Orkestrator Stabilisasi Produksi",
-          "summary": "Mengintegrasikan Midtrans Snap Default + sisa optimasi Disk I/O (rabService.ts, lead/route.ts, planner-midtrans-webhook) ke main; apps/web 9/9 + build & apps/landing 28/28 + build lulus.",
+          "summary": "Mengintegrasikan Midtrans Snap Default + sisa optimasi Disk I/O ke main (21196f0a) dan menuntaskan rollout produksi froyek.com (#47003595520), estimator.froyek.com (#47004219108), froyek.com/app (#47004584093), serta Edge Functions Midtrans (#46983860735); seluruh domain utama terverifikasi HTTP 200.",
           "scoreAfter": 77
         }
       ]
@@ -967,9 +970,9 @@
         {
           "id": "07-R2",
           "severity": "KRITIS",
-          "title": "Nonaktifkan legacy JWT anon & service_role keys setelah validasi seluruh klien (termasuk deploy frontend 00:37 WIB)",
-          "impact": "Legacy JWT keys masih aktif di Supabase Dashboard sebagai masa transisi",
-          "nextAction": "Tunggu rollout Vercel 00:37 WIB selesai, audit log penggunaan API, lalu nonaktifkan legacy keys lewat Management API"
+          "title": "Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a",
+          "impact": "Legacy JWT keys masih aktif di Supabase Dashboard sebagai masa transisi meski seluruh frontend produksi (froyek.com, estimator.froyek.com, froyek.com/app, 3d.froyek.com) sudah live",
+          "nextAction": "Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API"
         }
       ],
       "agentHistory": [
@@ -983,6 +986,12 @@
           "date": "2026-12-02",
           "agent": "Orkestrator Stabilisasi Produksi",
           "summary": "Menjalankan supabase-planner-deploy #46871481535: mengunci RLS 9 tabel public (0 ERROR), mencabut RPC sensitif dari anon, menyinkronkan migrasi Disk I/O + rab_price_tables + 20261202103915, mengaktifkan 73 Edge Functions + VITE_AI_PROXY_ENABLED=true, & memperbaiki tes g10 (823/823 lulus). Skor naik ke 74/100 (raw 82, ditahan legacy JWT keys 07-R2).",
+          "scoreAfter": 74
+        },
+        {
+          "date": "2026-12-03",
+          "agent": "Orkestrator Stabilisasi Produksi",
+          "summary": "Rollout produksi 21196f0a selesai untuk planner-lp2 (#47003595520), estimator (#47004219108), monefyi-planner (#47004584093), & Edge Functions Midtrans (#46983860735); semua 4 domain utama (froyek.com, estimator.froyek.com, froyek.com/app, 3d.froyek.com) terverifikasi HTTP 200. Skor tetap 74/100 menunggu penonaktifan legacy JWT keys (07-R2).",
           "scoreAfter": 74
         }
       ]

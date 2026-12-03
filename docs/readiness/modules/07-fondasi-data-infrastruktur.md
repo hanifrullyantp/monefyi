@@ -23,9 +23,10 @@
 - **`07-D4` Perbaikan tes regresi `g10ChannelsAndProactiveSim.test.ts`, pemangkasan deploy Vercel `0–2/push`, & isolasi PR `feat/rab-design-system`:** Tes `g10` (`4/4`), `apps/web` (`117/117` file / `823/823` tes), & `apps/landing` (`21/21` tes + build) lulus; 7 webhook Git Vercel diputus.
 
 ## Belum Selesai / Blocker Terbuka
-- **`07-R2` [KRITIS] Nonaktifkan legacy JWT `anon` & `service_role` keys pasca audit klien & rollout `00:37 WIB`:** Legacy JWT keys masih aktif di Supabase Dashboard sebagai masa transisi (`docs/migration/orch/FINAL.md`).
+- **`07-R2` [KRITIS] Nonaktifkan legacy JWT `anon` & `service_role` keys pasca audit log klien & rollout `21196f0a`:** Seluruh frontend produksi (`froyek.com`, `estimator.froyek.com`, `froyek.com/app`, `3d.froyek.com`) sudah live, namun legacy JWT keys masih aktif di Supabase Dashboard sebagai masa transisi (`docs/migration/orch/FINAL.md`).
 
 ## Riwayat Update Agent
 - **2026-12-01 — Security & Infra Auditor (`52/100`):** Key baru sudah sinkron; skor ditahan karena migrasi RLS hardening belum dideploy dan legacy keys masih aktif.
 - **2026-12-02 — UI/UX Design System Architect (`52/100`):** Unifikasi token desain RAB Architectural Studio pada `apps/web` & `apps/landing` di branch preview `feat/rab-design-system`.
 - **2026-12-02 — Orkestrator Stabilisasi Produksi (`74/100`):** Menuntaskan `supabase-planner-deploy` `#46871481535` (RLS `0 ERROR`, pencabutan RPC `anon`, Disk I/O, `rab_price_tables`, 73 Edge Functions `ACTIVE`), memasang `VITE_AI_PROXY_ENABLED=true`, dan meluluskan `823/823` tes `apps/web`. Skor naik menjadi `74/100` (raw `82`, ditahan `07-R2`).
+- **2026-12-03 — Orkestrator Stabilisasi Produksi (`74/100`):** Rollout produksi `21196f0a` selesai untuk `planner-lp2` (`#47003595520`), `estimator` (`#47004219108`), `monefyi-planner` (`#47004584093`), & Edge Functions Midtrans (`#46983860735`); seluruh 4 domain utama terverifikasi `HTTP 200`. Skor tetap `74/100` menunggu penonaktifan legacy JWT keys (`07-R2`).

@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-03T05:20:00+07:00 (Orkestrator Stabilisasi Produksi (Integrasi Midtrans Snap Default & Sisa Optimasi Disk I/O))
+- **Pembaruan Terakhir:** 2026-12-03T07:42:00+07:00 (Orkestrator Stabilisasi Produksi (Rollout Live 4 Domain Produksi & Verifikasi Pasca-Reset Kuota))
 - **Skor Keseluruhan Jujur:** **75 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 80/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 7 modul · 11 relasi · 29 selesai · 12 belum selesai (**3 blocker KRITIS**)
@@ -42,4 +42,4 @@
 - **[KRITIS] 03 · Engine RAB & AHSP (03-R4)**: Fase C & G: Kumpulkan Korpus >=15 RAB Nyata (>90 m2) & Kalibrasi Realisasi Proyek — _Tambahkan proyek nyata >90 m2 & data realisasi proyek per daerah/pengguna lalu jalankan ulang backtest & kalibrasi_
 - **[TINGGI] 05 · Proyek & SDM Lapangan (05-R2)**: Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens untuk push notifikasi native Android APK — _Tambahkan migrasi froyek_fcm_tokens & deploy Edge Function planner-push-notify ke Supabase produksi_
 - **[TINGGI] 06 · Finance V2 & CFO (06-R1)**: Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2 — _Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi_
-- **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah validasi seluruh klien (termasuk deploy frontend 00:37 WIB) — _Tunggu rollout Vercel 00:37 WIB selesai, audit log penggunaan API, lalu nonaktifkan legacy keys lewat Management API_
+- **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a — _Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API_

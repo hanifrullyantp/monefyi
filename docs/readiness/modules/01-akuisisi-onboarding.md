@@ -18,7 +18,7 @@
 ## Sudah Selesai & Terbukti
 - **`01-D1` Kunci endpoint CRM & hapus password default bawaan:** `/api/crm/customer` & `/api/crm/provision` wajib Bearer admin (`curl` produksi tanpa token mengembalikan `401`; `crmAuth.test.ts` 3/3 lulus).
 - **`01-D2` Migrasi brand Froyek, rute `/reset-password`, & alur `/join-by-code`:** `PlannerLP2` (`apps/landing`) & `apps/web` bebas kebocoran label publik lama dan CTA undangan berfungsi.
-- **`01-D3` Checkout Midtrans Snap / Mayar & deploy produksi:** Workflow deploy Landing & SPA lulus; `https://froyek.com/app` merespons `HTTP 200`.
+- **`01-D3` Checkout Midtrans Snap / Mayar & deploy produksi 4 domain (`21196f0a`):** CI `planner-lp2-deploy` `#47003595520` (`froyek.com`), `estimator-lp-deploy` `#47004219108` (`estimator.froyek.com`), `planner-spa-deploy` `#47004584093` (`froyek.com/app`), & `supabase-planner-deploy` `#46983860735` (`planner-midtrans-webhook` v2, `planner-checkout` v22, `monefyi-public-config` v29 `ACTIVE`) seluruhnya sukses; `curl` live `HTTP 200`.
 
 ## Belum Selesai / Blocker Terbuka
 - **`01-R1` [TINGGI] `OwnerWizard` langkah 2 & 3 masih placeholder:** Pemilik baru belum langsung membuat proyek & mengundang anggota pertama di wizard (`apps/web/src/pages/onboarding/OwnerWizard.tsx`).
@@ -28,5 +28,5 @@
 
 ## Riwayat Update Agent
 - **2026-12-01 — Audit Ekosistem Awal (`77/100`):** Rekonsiliasi `FIX_FINAL_REPORT.md` & `docs/migration/orch/FINAL.md`.
-- **2026-12-03 — Midtrans Snap Default & Disk IO Cleanup (`77/100`):** Mengintegrasikan 51 file bersih dari workspace lokal (Midtrans Snap default + anti-reupload `rabService.ts` + cache `lead/route.ts`), lulus `apps/web` (`9/9` + `vite build`) & `apps/landing` (`28/28` + `next build` 74 halaman).
+- **2026-12-03 — Midtrans Snap Default, Disk IO Cleanup & Rollout 4 Domain (`77/100`):** Mengintegrasikan 51 file bersih dari workspace lokal ke `main` (`21196f0a`), lulus `apps/web` (`9/9` + `vite build`) & `apps/landing` (`28/28` + `next build` 74 halaman), dan menuntaskan rollout produksi `froyek.com`, `estimator.froyek.com`, `froyek.com/app`, serta Edge Functions Midtrans (`HTTP 200`).
 
