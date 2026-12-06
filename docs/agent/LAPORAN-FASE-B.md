@@ -1,0 +1,43 @@
+# LAPORAN-FASE-B — Log Fase B0–B12 Agen AI Nyata Froyek
+
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` baseline `09f15092`, turunan A0–A12 `0e3e9ada`)  
+**Proyek Supabase:** `zzwqfmdyncxbolestkqp`  
+**Worktree Fase B:** `feat/fase-b0` → `feat/fase-b12`
+
+---
+
+## Fase B0 — Verifikasi Awal (Read-Only) & Keputusan Dasar
+
+**Status:** ✅ **SELESAI** — Baseline repo, DB `zzwqfmdyncxbolestkqp`, 9 temuan audit, org uji, dan 5 model gratis OpenRouter terverifikasi.
+
+### 1. Verifikasi Ulang 9 Temuan Audit
+| # | Temuan Awal | Hasil Verifikasi Nyata (2026-12-06) | Status |
+|---|---|---|---|
+| 1 | `planner-agent-run/index.ts` hanya stub (tidak memanggil `runSopLoop` / LLM) | **Cocok 100%** — baris `371–465` hanya `step = "cari_proyek"` statis & insert 1 baris `planner_agent_actions` tanpa memanggil `runSopLoop` atau `planner-ai-proxy`. | Terkonfirmasi |
+| 2 | Telemetri hard-coded (`p_prompt_tokens:20, p_completion_tokens:12, p_cost_usd:0`) | **Cocok 100%** — baris `420–432` memanggil `planner_agent_log_usage` dengan literal `20 / 12 / 0`. | Terkonfirmasi |
+| 3 | Produksi: `runs/actions/settings/profiles/tg_links = 0`; `planner-agent-morning` nonaktif | **Cocok 100%** — query DB & `cron.job` (`jobid=12`, `active=false`). | Terkonfirmasi |
+| 4 | Skor Modul `08` = `89 SIAP_PAKAI` tanpa bukti produksi + `08-R5` terbuka | **Cocok 100%** — `froyek-readiness.json` menunjukkan Modul `08 = 89/100` dan `08-R5` (`SEDANG`) terbuka. | Terkonfirmasi |
+| 5 | Fungsi `SECURITY DEFINER` (`planner_agent_*`, `planner_company_profile_upsert`, dll.) bisa dieksekusi `anon` / `PUBLIC` | **Cocok & Lebih Luas** — query `pg_proc` menemukan **40 fungsi non-trigger + 12 fungsi trigger** ber-`SECURITY DEFINER` dengan `anon_exec = true` (termasuk `planner_agent_claim_next_task`, `planner_agent_consume_quota`, `planner_agent_dispatch_morning`, `planner_agent_log_usage`, `planner_company_profile_upsert`, `planner_find_user_id_by_email`, `planner_backfill_cost_journals`, `planner_finance_daily_amortize`, `planner_migrate_f1_ledger`, `seed_default_chart_of_accounts`, `stay_*`, dll.). | Terkonfirmasi |
+| 6 | Tidak ada chat utama; tombol tengah navbar `✦` & sidebar buka `CommandModal` lama; `/app/kantor-agen` & `/app/uji-agen` terpisah | **Cocok 100%** — `Layout.tsx:283–289` membuka `CommandModal` lewat `setCommandModalOpen(true)`. | Terkonfirmasi |
+| 7 | Developer Admin belum menampilkan hasil kerja/uji agen | **Cocok 100%** — `AdminHelicopterReadinessTab.tsx` hanya memiliki tab `overview | modules | blockers | architecture | docs`. | Terkonfirmasi |
+| 8 | `planner-ai-proxy` sudah ada tetapi belum dipakai agen | **Cocok 100%** — `planner-ai-proxy/index.ts` mendukung `status`/`set_key`/`delete_key`/`chat`, belum dipanggil oleh `planner-agent-run`. | Terkonfirmasi |
+| 9 | Kunci OpenRouter pemilik | **Temuan tambahan:** `planner_user_ai_secrets` untuk `hanif.rullyant@gmail.com` (`3a7bd51b-b8b4-412d-b548-3e78e21ddc55`) = **`0` baris**. | Terkonfirmasi |
+
+### 2. Keputusan Otonom B0
+1. **Pemilihan Organisasi Uji:**
+   - *Konteks:* Mencari org di mana `hanif.rullyant@gmail.com` (`3a7bd51b-b8b4-412d-b548-3e78e21ddc55`) menjadi `owner` aktif di `planner_org_members`.
+   - *Opsi:* Hanya ada 1 org milik pemilik: `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`, slug `platform-admin-3a7bd51b`, `role=owner`, `status=active`, `17` proyek / `3` aktif, `39` work items, `1.721` jurnal, `56` piutang, `0` link Telegram).
+   - *Pilihan & Alasan:* Gunakan `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`) secara eksklusif untuk semua uji tulis B5–B9; 40+ tenant lain tidak disentuh sama sekali.
+2. **Jalur OpenRouter Saat Kunci Belum Ada:**
+   - *Konteks:* Endpoint publik `https://openrouter.ai/api/v1/models` (`464` model) mengembalikan ID persis semua 5 kandidat gratis, namun `planner_user_ai_secrets` pemilik masih `0` baris.
+   - *Opsi:* (a) Berhenti menunggu kunci; (b) Bangun integrasi OpenRouter nyata, layar pengaturan kunci, dan harness benchmark/skenario dengan tes deterministik/fixture serta tandai panggilan LLM langsung sebagai `MENUNGGU_KUNCI_OPENROUTER`.
+   - *Pilihan & Alasan:* Pilih (b) sesuai instruksi pemilik tanpa mengarang hasil LLM nyata.
+
+### 3. Katalog Persis 5 Model Gratis OpenRouter (Live 2026-12-06)
+| # | Nama Kandidat | Model ID Persis | Konteks | Modalitas Input | Tool Calling | `structured_outputs` | Harga |
+|---|---|---|---|---|---|---|---|
+| 1 | NVIDIA Nemotron 3 Ultra (free) | `nvidia/nemotron-3-ultra-550b-a55b:free` | `1.000.000` | `text` | Ya (`tools`) | Tidak (pakai JSON prompt + repair) | `$0` (`:free`) |
+| 2 | NVIDIA Nemotron 3.5 Super VL (free) | `nvidia/nemotron-3.5-super-vl:free` | `1.000.000` | `text, image, video` | Ya (`tools`) | Ya (`response_format` + `structured_outputs`) | `$0` (`:free`) |
+| 3 | NVIDIA Nemotron 3.5 Lightning (free) | `nvidia/nemotron-3.5-lightning:free` | `1.000.000` | `text` | Ya (`tools`) | Tidak (pakai JSON prompt + repair) | `$0` (`:free`) |
+| 4 | Baidu ERNIE-5.5-Flash-Preview (free) | `baidu/ernie-5.5-flash-preview:free` | `1.024.000` | `text` | Ya (`tools`) | Ya (`response_format` + `structured_outputs`) | `$0` (`:free`) |
+| 5 | Particle AI Particle-1 (free) | `particle-ai/particle-1:free` | `1.048.576` | `text, image` | Ya (`tools`) | Ya (`response_format` + `structured_outputs`) | `$0` (`:free`) |
