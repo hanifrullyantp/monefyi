@@ -4,20 +4,20 @@
 **Stage Group:** `extensions`  
 **Rute / Area:** `planner-agent-run` · `agent-core/` · `_shared/agent/` · `tg-webhook` / `tg-dispatch` / `tg-link` · `/app`  
 **Status Jujur Saat Ini:** `SIAP_TERBATAS`  
-**Skor Jujur Terkini (Fase A8):** **74 / 100** *(Raw Rubrik: 76/100; blocker KRITIS tersisa 1 item `08-R3` untuk A9–A10 — batas cap KRITIS 74)*  
+**Skor Jujur Terkini (Fase A9):** **74 / 100** *(Raw Rubrik: 80/100; blocker KRITIS tersisa 1 item `08-R3` untuk A10 Dashboard Kantor Agen — batas cap KRITIS 74)*  
 **Target Skor Akhir:** **90 / 100** *(mengikuti bukti terukur Fase A11–A12)*
 
 ---
 
-## Rubrik 5 Dimensi (Fase A8 — 2026-12-06)
+## Rubrik 5 Dimensi (Fase A9 — 2026-12-06)
 
 | Dimensi | Nilai | Bobot | Alasan Jujur |
 |---|---:|---:|---|
-| Stabilitas Runtime | 77 | 25% | Domain CS terstruktur ber-RLS (`planner_client_portal_tokens`, `planner_cs_tickets`, `planner_cs_outbound_drafts`) + `csAgent.ts` terpasang melengkapi runtime `planner-agent-run` v24 & kanal Telegram v17. |
-| Akurasi Data & Logika | 76 | 25% | `answerInternalStatusQuestion` lintas 6 domain mewajibkan minimal 1 `evidenceRefs` per fakta numerik, mengembalikan `perlu_data` tanpa angka tebakan saat data kosong, dan memblokir data lintas-org. |
-| Kelengkapan Fitur Alur | 75 | 20% | Sub-bagian `08f` (CS internal berbukti, portal klien baca-saja token-scoped tanpa biaya/RAP, tiket & lead Estimator, & antrean draft pesan keluar) melengkapi `08a`–`08e`; `08g` berjalan di A9–A10. |
-| Keamanan & Deploy | 75 | 15% | Tiga tabel CS ber-RLS (`policy_count=3`, `0` `ERROR`), `whatsapp_unofficial` ditolak keras (`kanal_tidak_resmi_dilarang`), portal klien memvalidasi revoked/expired/scope token, & seluruh pesan keluar klien terkunci `'draft'` hingga `L3`. |
-| Pengujian Otomatis | 77 | 15% | `csAgent.test.ts` menguji **30 pertanyaan status Indonesia** lintas 6 domain berbukti + isolasi `Org A`/`Org B`, `perlu_data`, portal redaction, outbound `'draft'`, & triase SLA (`15/15` Vitest `107/107`, `tsc`, & `vite build` lulus). |
+| Stabilitas Runtime | 81 | 25% | Sintesis blackboard ber-deduplikasi (`seenKeys` + `seenSigs`), pemisahan tabel `planner_manager_weekly_briefs` & `planner_agent_reports`, serta RPC `planner_manager_write_evidence_brief` stabil `0` `ERROR`. |
+| Akurasi Data & Logika | 81 | 25% | Auditor bukti `auditBriefEvidenceIntegrity` menolak `NaN`, titik ribuan palsu (`10.00`), singkatan (`5jt`), jam, placeholder substring, & whitespace refs; pembangkit brief mengembalikan `perlu_data` bila angka tidak valid. |
+| Kelengkapan Fitur Alur | 79 | 20% | Sub-bagian `08g` bagian Manajer (4 konflik lintas-spesialis, antrean pemilik `<=5`/hari + akumulasi `dailyCap`, memori koreksi penolakan wildcard, brief pagi & mingguan bukti-terikat) selesai; tampilan Dashboard 3D/2D menyusul di A10. |
+| Keamanan & Deploy | 79 | 15% | Lulus re-audit independen `A9 Independent Reviewer` **`PASS`** (`0 CRITICAL, 0 HIGH, 0 MEDIUM`): 3 migrasi aditif terpasang (`planner_valid_evidence_refs`, `RESTRICTIVE` `created_by = auth.uid()`), plus guard `isNeverAutonomousAction(normalizedTool)` di `runtime.ts`. |
+| Pengujian Otomatis | 80 | 15% | `managerAgent.test.ts` (simulasi 14 hari + 2 brief mingguan unik berbukti, 4 konflik, memori koreksi, akumulasi `dailyCap`, uji bypass auditor, 13 aksi larangan) & `16/16` suite Vitest (`112/112` tes) + `tsc` + `vite build` lulus. |
 
 ---
 
@@ -73,10 +73,12 @@
   - Bukti: `agent-core/src/purchasingAgent.ts`, `scripts/sync-agent-shared.mjs --check` (45 file), migrasi `20261206203000_a7_purchasing_domain.sql` verified (5 tabel ber-RLS `policy_count=3`, view `planner_v_purchasing_rap_variance` `security_invoker=true`, uji rollback 2 org `net=7020000` & `var=-480000`, `0` residu, `get_advisors` `0` `ERROR`), & `purchasingAgent.test.ts` (6/6) + 14/14 Vitest + `tsc` + `vite build` lulus.
 - **[08-D10] Fase A8 Selesai Terverifikasi: Agen CS (`08f`), Tanya-Jawab Internal Berbukti, Portal Klien Baca-Saja & Draft Pesan Keluar**
   - Bukti: `agent-core/src/csAgent.ts`, `scripts/sync-agent-shared.mjs --check` (47 file), migrasi `20261206210000_a8_cs_client_portal_and_tickets.sql` verified (3 tabel ber-RLS `policy_count=3`, uji rollback 2 org `0` residu, `get_advisors` `0` `ERROR`), & `csAgent.test.ts` (30 pertanyaan Indonesia + portal + draft lock + triage) serta 15/15 Vitest (`107/107`) + `tsc` + `vite build` lulus.
+- **[08-D11] Fase A9 Selesai Terverifikasi & Lulus Peninjau Independen: Agen Manajer (`08g`), Blackboard Dedupe, 4 Konflik, Antrean <=5/Hari, Brief Bukti-Terikat & Memori Koreksi**
+  - Bukti: `agent-core/src/managerAgent.ts`, `agent-core/src/runtime.ts`, `scripts/sync-agent-shared.mjs --check` (49 file), 3 migrasi aditif (`20261206213000`/`213500`/`214500`, `planner_manager_weekly_briefs`, `planner_agent_correction_memory`, `planner_valid_evidence_refs`, `0` `ERROR`, `0` residu), simulasi 14 hari (`16/16` Vitest `112/112` + `tsc` + `vite build`), & re-audit `A9 Independent Reviewer` **`PASS`** (`0 CRITICAL, 0 HIGH, 0 MEDIUM`).
 
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 
-1. **[KRITIS] `08-R3` (Fase A9–A10 — Agen Manajer & Dashboard):** Bangun Agen Manajer (baca blackboard, deteksi konflik antar-spesialis, antrean keputusan pemilik `<= ±5/hari`, brief pagi & mingguan bukti-terikat pengganti placeholder lama, memori koreksi) beserta Dashboard Kantor Agen 3D/2D data riil.
+1. **[KRITIS] `08-R3` (Fase A10 — Dashboard Kantor Agen 3D/2D Data Riil):** Bangun halaman Kantor Agen (`froyek.com`): visual 3D interaktif atom/futuristik (Manajer di inti + 5 spesialis + relasi), fallback 2D, responsif mobile 375px, 100% angka riil SQL, kill switch instan, urungkan aksi (`planner_reversible_actions`), & verifikasi E2E Playwright.
 2. **[TINGGI] `08-R4` (Fase A11–A12 — Eval CI, Mode Bayangan & Pilot):** Suite eval per domain + LLM-as-judge pemblokir merge, mode bayangan (`planner_shadow_evaluations`) ≥30 keputusan & ≥98% kesepakatan untuk kenaikan otonomi per intent, serta pilot 1–3 org nyata 2–4 minggu dengan pengukuran data langsung.
 
 ---

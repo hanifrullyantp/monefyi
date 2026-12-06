@@ -249,7 +249,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 41,
+    "totalDone": 42,
     "totalRemaining": 13,
     "criticalBlockers": 4
   },
@@ -1131,18 +1131,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 77,
-        "akurasiData": 76,
-        "kelengkapanFitur": 75,
-        "keamananDeploy": 75,
-        "pengujianOtomatis": 77
+        "stabilitas": 81,
+        "akurasiData": 81,
+        "kelengkapanFitur": 79,
+        "keamananDeploy": 79,
+        "pengujianOtomatis": 80
       },
-      "rawScore": 76,
+      "rawScore": 80,
       "score": 74,
       "targetScore": 90,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase A8 (08f Agen CS) selesai terverifikasi: csAgent.ts menjawab pertanyaan internal lintas 6 domain wajib evidence_refs & perlu_data tanpa angka tebakan (30 query uji + isolasi org ketat), portal klien baca-saja terproteksi token (tolak revoked/expired/scope-mismatch & bebas field biaya/RAP), tiket komplain/lead Estimator, tolak whatsapp_unofficial, & seluruh pesan keluar klien terkunci draft hingga L3 (3 tabel ber-RLS 0 ERROR).",
+      "honestSummary": "Fase A9 (08g Agen Manajer + Peninjau Independen) selesai & lulus audit PASS (0 CRITICAL/HIGH/MEDIUM): managerAgent.ts mensintesis blackboard terdeduplikasi (seenKeys+seenSigs), mendeteksi 4 konflik lintas-spesialis, memadatkan antrean pemilik <=5/hari dengan akumulasi dailyCap & memori koreksi wildcard, membangkitkan brief pagi & mingguan bukti-terikat (terpisah tabel planner_manager_weekly_briefs agar tak menimpa daily_brief), auditor bukti ketat, guard runtime.ts, & simulasi 14 hari lulus 112/112 tes.",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1193,15 +1193,20 @@
           "id": "08-D10",
           "title": "Fase A8 Selesai Terverifikasi: Agen CS (08f), CS internal ber-evidence_refs, portal klien baca-saja, tiket/lead triage, & draft pesan keluar",
           "evidence": "Migrasi 20261206210000 verified (3 tabel RLS policy_count=3, uji rollback 2 org 0 residu, 0 ERROR); sync-agent-shared 47 files; csAgent.test.ts (30 query Indonesia + isolasi 2 org + portal + L3 draft lock) & 15/15 Vitest (107/107) + tsc + build lulus"
+        },
+        {
+          "id": "08-D11",
+          "title": "Fase A9 Selesai & Lulus Re-Audit Independen (PASS): Agen Manajer (08g), blackboard dedupe, 4 konflik, antrean <=5/hari + dailyCap, memori koreksi, & brief pagi/mingguan bukti-terikat",
+          "evidence": "Re-audit independen PASS (0 CRITICAL, 0 HIGH, 0 MEDIUM); 3 migrasi 20261206213000/213500/214500 verified (planner_manager_weekly_briefs, planner_agent_correction_memory, planner_valid_evidence_refs, 0 residu, 0 ERROR); sync-agent-shared 49 files; simulasi 14 hari + 16/16 Vitest (112/112) + tsc + build lulus"
         }
       ],
       "remainingItems": [
         {
           "id": "08-R3",
           "severity": "KRITIS",
-          "title": "A9–A10 Agen Manajer & Dashboard: Bangun Agen Manajer (baca blackboard, konflik antar-spesialis, antrean <=5 keputusan/hari, brief pagi/mingguan bukti-terikat, memori koreksi) dan Dashboard Kantor Agen 3D/2D data riil",
-          "impact": "Koordinasi Manajer puncak dan tampilan Kantor Agen belum berjalan end-to-end dengan brief bukti-terikat & kontrol pemilik terpadu",
-          "nextAction": "Eksekusi berurutan Fase A9 (beserta peninjau independen) & Fase A10 (E2E Playwright & screenshot desktop/mobile)"
+          "title": "Fase A10 Dashboard Kantor Agen 3D/2D Data Riil: Bangun halaman Kantor Agen (froyek.com) 3D interaktif + fallback 2D, responsif mobile 375px, 100% angka riil SQL, kill switch instan, urungkan (planner_reversible_actions), & E2E Playwright",
+          "impact": "Belum ada antarmuka Kantor Agen terpadu berdata SQL nyata dengan kill switch & undo untuk pemilik di produksi",
+          "nextAction": "Eksekusi Fase A10 beserta tes Playwright E2E desktop & mobile"
         },
         {
           "id": "08-R4",
@@ -1212,6 +1217,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A9)",
+          "summary": "Fase A9 (08g Agen Manajer) selesai & lulus re-audit independen PASS (0 CRITICAL/HIGH/MEDIUM): managerAgent.ts (blackboard dedupe, 4 konflik, memori koreksi wildcard, antrean <=5 + akumulasi dailyCap, brief pagi & mingguan bukti-terikat + auditor ketat), runtime.ts hardening, 3 migrasi aditif + planner_manager_weekly_briefs (0 ERROR, 0 residu), sync 49 file, simulasi 14 hari & 16/16 Vitest (112/112) + build lulus (raw=80, efektif=74 oleh cap 08-R3 A10).",
+          "scoreAfter": 74
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A8)",

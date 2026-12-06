@@ -5,7 +5,7 @@
 - **Pembaruan Terakhir:** 2026-12-06T18:12:00+07:00 (Orchestrator Agen Froyek — Fase A4 (feat/agent-a4))
 - **Skor Keseluruhan Jujur:** **76 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 8 modul · 16 relasi · 41 selesai · 13 belum selesai (**4 blocker KRITIS**)
+- **Statistik:** 8 modul · 16 relasi · 42 selesai · 13 belum selesai (**4 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -18,7 +18,7 @@
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 10% | **74/100** (raw 82) | `SIAP_TERBATAS` | 4 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
-| 08 | **Agen Manajer Otonom** | 12% | **74/100** (raw 76) | `SIAP_TERBATAS` | 10 ✅ / 2 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
+| 08 | **Agen Manajer Otonom** | 12% | **74/100** (raw 80) | `SIAP_TERBATAS` | 11 ✅ / 2 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
 
 ## Peta Hubungan Antar-Bagian (`relations[]`)
 
@@ -49,5 +49,5 @@
 - **[TINGGI] 05 · Proyek & SDM Lapangan (05-R2)**: Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens untuk push notifikasi native Android APK — _Tambahkan migrasi froyek_fcm_tokens & deploy Edge Function planner-push-notify ke Supabase produksi_
 - **[TINGGI] 06 · Finance V2 & CFO (06-R1)**: Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2 — _Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi_
 - **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a — _Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API_
-- **[KRITIS] 08 · Agen Manajer Otonom (08-R3)**: A9–A10 Agen Manajer & Dashboard: Bangun Agen Manajer (baca blackboard, konflik antar-spesialis, antrean <=5 keputusan/hari, brief pagi/mingguan bukti-terikat, memori koreksi) dan Dashboard Kantor Agen 3D/2D data riil — _Eksekusi berurutan Fase A9 (beserta peninjau independen) & Fase A10 (E2E Playwright & screenshot desktop/mobile)_
+- **[KRITIS] 08 · Agen Manajer Otonom (08-R3)**: Fase A10 Dashboard Kantor Agen 3D/2D Data Riil: Bangun halaman Kantor Agen (froyek.com) 3D interaktif + fallback 2D, responsif mobile 375px, 100% angka riil SQL, kill switch instan, urungkan (planner_reversible_actions), & E2E Playwright — _Eksekusi Fase A10 beserta tes Playwright E2E desktop & mobile_
 - **[TINGGI] 08 · Agen Manajer Otonom (08-R4)**: A11–A12 Keselamatan, Mode Bayangan & Pilot: Suite eval CI + LLM-as-judge, mode bayangan (>=30 keputusan, >=98% sepakat) untuk tangga otonomi per intent, & pilot 1–3 org nyata — _Jalankan Fase A11 (peninjau independen) lalu pilot Fase A12 setelah persetujuan pemilik_

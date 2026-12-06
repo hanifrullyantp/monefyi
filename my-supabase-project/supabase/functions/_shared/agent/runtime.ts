@@ -43,6 +43,9 @@ export function resolveToolRiskAndAmount(
   const rawActionKey = typeof payload.action_key === 'string' ? payload.action_key : null;
   const rawIntent = typeof payload.intent === 'string' ? payload.intent : null;
 
+  if (isNeverAutonomousAction(normalizedTool)) {
+    return { risk: 'critical', amount: extractNumericAmount(payload), actionKey: normalizedTool };
+  }
   if (isNeverAutonomousAction(rawActionKey)) {
     return { risk: 'critical', amount: extractNumericAmount(payload), actionKey: rawActionKey!.trim().toLowerCase() };
   }

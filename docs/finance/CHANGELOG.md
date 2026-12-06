@@ -4,6 +4,19 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A9] 2026-12-06 — Agen Manajer (`08g`), Orkestrasi Blackboard, Antrean Pemilik <=5/Hari, Brief Bukti-Terikat & Peninjau Independen
+- **Branch / PR:** `feat/agent-a9`
+- **Fase:** Fase A9 — Agen Manajer (`08g`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/managerAgent.ts`: sintesis blackboard + deduplikasi tugas kembar (`synthesizeBlackboardAndDedupeTasks` memakai `seenKeys` & `seenSigs`), deteksi 4 konflik lintas-spesialis (`detectCrossSpecialistConflicts`), memori koreksi penolakan pemilik ber-normalisasi + blokir wildcard (`recordOwnerRejectionMemory` / `matchCorrectionMemory`), antrean keputusan pemilik terkunci maks. 5 item/hari + akumulasi batch `dailyCapRupiah` (`buildOwnerDecisionQueue`), pembangkit brief pagi & mingguan 100% terikat `evidence_refs` & bebas fallback `NaN`/tebakan (`generateDailyBrief` / `generateWeeklyBrief`), serta auditor bukti ketat (`auditBriefEvidenceIntegrity`).
+  - Memperkuat `agent-core/src/runtime.ts:resolveToolRiskAndAmount` agar mengecek `isNeverAutonomousAction(normalizedTool)` sebelum fallback `sopId`.
+  - Menyinkronkan 49 file lewat `scripts/sync-agent-shared.mjs --check`.
+- **Akun / Template Jurnal Tersentuh:** Read-only agregasi posisi kas proyek, piutang, & hutang via `toRupiah` (`packages/domain/src/journal.ts`) dengan penolakan `NaN`/`Infinity` ke status `perlu_data`.
+- **Migrasi SQL:** `20261206213000_a9_manager_briefs_and_correction_memory.sql`, `20261206213500_a9_brief_upsert_conflict_target.sql`, & `20261206214500_a9_manager_safety_hardening.sql` (+ rollback `rollbacks/`): guard CHECK `planner_agent_reports` anti-placeholder & anti-elemen kosong (`planner_valid_evidence_refs`), GRANT & policy INSERT/UPDATE `planner_agent_reports`, tabel khusus ber-RLS `planner_manager_weekly_briefs` agar brief mingguan tidak menimpa brief harian, tabel ber-RLS `planner_agent_correction_memory` (`RESTRICTIVE` `created_by = auth.uid()`), serta RPC `planner_manager_write_evidence_brief` (`SECURITY INVOKER`). Terverifikasi SQL & transaksi rollback di `zzwqfmdyncxbolestkqp` (`rej_null=t`, `rej_blank=t`, `daily_coexists=t`, `weekly_coexists=t`, `775` baris legacy utuh, `0` sisa baris uji, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/managerAgent.test.ts` (simulasi 14 hari + 2 brief mingguan, 4 konflik lintas-spesialis, memori koreksi wildcard/case-insensitive & `active=false`, bypass auditor `10.00`/`NaN`/`5jt`/`07:30`/`['   ']`, akumulasi batch `dailyCap`, deduplikasi key/non-key, serta 13 aksi larangan di `resolveToolRiskAndAmount`) + lulus re-audit `A9 Independent Manager Safety & Evidence Reviewer` (`PASS`: `0 CRITICAL, 0 HIGH, 0 MEDIUM`).
+- **Dampak ke Tool Agent:** Memperkuat guard `runtime.ts` tanpa menambah tool baru melebihi batas 8 tool.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206214500_*`, `20261206213500_*`, dan `20261206213000_*`.
+
 ## [AGENT-A8] 2026-12-06 — Agen CS (`08f`), Tanya-Jawab Internal Berbukti, Portal Klien Baca-Saja & Draft Pesan Keluar
 - **Branch / PR:** `feat/agent-a8`
 - **Fase:** Fase A8 — Agen CS (`08f`) (`08-agen-manajer-otonom`)

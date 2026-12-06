@@ -212,3 +212,25 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A8: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Sub-bagian `08f` selesai terverifikasi. Lanjut langsung ke **Fase A9** (`08g` Agen Manajer: baca blackboard, deteksi konflik antar-spesialis, antrean pemilik `<= ±5/hari`, brief pagi & mingguan bukti-terikat pengganti placeholder lama, memori koreksi, beserta **Peninjau Independen Wajib**).
+
+---
+
+## Fase A9 — Agen Manajer (`08g`) + Peninjau Independen Wajib
+
+1. **Tujuan & Lingkup:**
+   - Membangun Agen Manajer puncak (`agent-core/src/managerAgent.ts`): membaca & mendepublikasi blackboard lintas 5 spesialis, mendeteksi 4 konflik lintas-spesialis ber-`evidence_refs`, memadatkan antrean keputusan pemilik `<= 5` item/hari beserta akumulasi `dailyCapRupiah` & memori koreksi penolakan, serta menghasilkan brief pagi & mingguan 100% terikat bukti pengganti laporan placeholder statis lama.
+2. **Perubahan & File Utama:**
+   - `agent-core/src/managerAgent.ts`, perbaikan `agent-core/src/runtime.ts:resolveToolRiskAndAmount` untuk 13 aksi larangan, `scripts/sync-agent-shared.mjs` (49 file mirror), & `apps/web/src/lib/managerAgent.test.ts` (simulasi 14 hari + uji adversarial).
+   - `my-supabase-project/supabase/migrations/20261206213000_a9_manager_briefs_and_correction_memory.sql`, `20261206213500_a9_brief_upsert_conflict_target.sql`, & `20261206214500_a9_manager_safety_hardening.sql` (+ rollback `rollbacks/`).
+3. **Verifikasi Nyata:**
+   - Audit awal `A9 Independent Manager Safety & Evidence Reviewer` menemukan 1 `CRITICAL` (missing GRANT/RLS INSERT/UPDATE `planner_agent_reports`), 3 `HIGH` (bentrok tanggal `daily_brief` vs `weekly_brief`, celah bypass `auditBriefEvidenceIntegrity`, & normalisasi `matchCorrectionMemory`), dan 3 `MEDIUM`; seluruhnya ditutup pada `20261206214500`, `managerAgent.ts`, & `runtime.ts`, lalu re-audit menyatakan **`PASS` (`0 CRITICAL, 0 HIGH, 0 MEDIUM`)**.
+   - SQL produksi `zzwqfmdyncxbolestkqp`: `planner_valid_evidence_refs` (`[null]`/`["   "]` -> `false`), `planner_manager_weekly_briefs` ber-RLS (`weekly_policies=3`), `planner_agent_reports` (`auth_can_insert_reports=true`, `auth_can_update_reports=true`), transaksi rollback memverifikasi `rej_null=t, rej_blank=t, daily_coexists=t, weekly_coexists=t`, `775` baris legacy tetap utuh (`new_brief_cnt=0`, `weekly_cnt=0`), & `get_advisors(security)` = `0` `ERROR`.
+   - `sync-agent-shared.mjs --check` (`49` file) & `16/16` suite Vitest (`112/112` tes, termasuk simulasi 14 hari + 2 brief mingguan unik berbukti 0 angka orphan) lulus.
+4. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Menempatkan `weekly_brief` pada tabel baru ber-RLS `planner_manager_weekly_briefs` agar constraint existing `UNIQUE (org_id, report_date)` pada `planner_agent_reports` tetap utuh tanpa `DROP CONSTRAINT`, sementara brief harian & mingguan di hari ke-7/ke-14 tidak saling menimpa.
+   - Menggunakan kebijakan `AS RESTRICTIVE` pada `planner_agent_correction_memory` untuk mengunci `created_by = auth.uid()` tanpa menyentuh policy lama (`strictly additive`).
+5. **Skor & Biaya AI:**
+   - Skor Modul `08`: **Raw 76 → Raw 80 / Efektif Jujur 74 / 100 (`SIAP_TERBATAS`)** *(terkena cap KRITIS `74` oleh `08-R3` yang kini tinggal Fase A10 Dashboard Kantor Agen 3D/2D)*.
+   - Biaya AI uji fase A9: **Rp 0** (kumulatif: **Rp 0**).
+6. **Sisa & Langkah Lanjut:**
+   - Agen Manajer (`08g` bagian orkestrasi/brief) selesai diaudit. Lanjut langsung ke **Fase A10** (Halaman "Kantor Agen" 3D atom/futuristik + fallback 2D, mobile 375px, 100% data riil SQL, kill switch & urungkan, beserta E2E Playwright).
