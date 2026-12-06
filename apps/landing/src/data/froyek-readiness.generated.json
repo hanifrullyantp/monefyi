@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T17:55:00+07:00",
-  "updatedBy": "Orchestrator Agen Froyek — Fase A3 (feat/agent-a3)",
+  "updatedAt": "2026-12-06T18:12:00+07:00",
+  "updatedBy": "Orchestrator Agen Froyek — Fase A4 (feat/agent-a4)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -249,7 +249,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 36,
+    "totalDone": 37,
     "totalRemaining": 13,
     "criticalBlockers": 4
   },
@@ -1131,18 +1131,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 66,
-        "akurasiData": 44,
-        "kelengkapanFitur": 50,
-        "keamananDeploy": 58,
-        "pengujianOtomatis": 58
+        "stabilitas": 70,
+        "akurasiData": 52,
+        "kelengkapanFitur": 58,
+        "keamananDeploy": 60,
+        "pengujianOtomatis": 62
       },
-      "rawScore": 55,
-      "score": 55,
+      "rawScore": 60,
+      "score": 60,
       "targetScore": 90,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase A3 selesai terverifikasi: profil perusahaan 20% + auto-infer sinyal nyata organisasi + dialog tanya 1 pertanyaan/giliran (`profileBootstrap.ts`), RPC atomik `planner_company_profile_upsert` berversi & ber-RLS, blokir prasyarat SOP (`profil_belum_lengkap`) di `runSopLoop` & `planner-agent-run` v22 ACTIVE, serta `companyProfileService.ts`.",
+      "honestSummary": "Fase A4 (08b Agen Proyek / Produksi) selesai terverifikasi: loop lapangan Telegram beranggaran proaktif & jam tenang (channelOutbox.ts + planner_channel_outbox), konfirmasi suara terpisah dari foto bukti (voice_path), penerimaan foto papan tulis dengan blokir keras CCTV (whiteboardIntake.ts), katalog 5 anomali berbukti wajib (fieldAnomalies.ts + planner_field_anomalies), & tg-dispatch/tg-webhook v17 ACTIVE.",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1168,15 +1168,20 @@
           "id": "08-D5",
           "title": "Fase A3 Selesai Terverifikasi: Profil perusahaan 20% + auto-infer, tanya 1 hal/giliran, RPC versi ber-RLS, & blokir prasyarat SOP",
           "evidence": "Deploy planner-agent-run v22 ACTIVE; migrasi 20261206183000 verified (v1->v2, versi_profil_usang, keselamatan_platform, 0 residu); companyProfile.test.ts 11/11 tes (blokir SOP profil kosong, v1->v2 unblock, auto-infer)"
+        },
+        {
+          "id": "08-D6",
+          "title": "Fase A4 Selesai Terverifikasi: Agen Proyek / Produksi (08b), loop lapangan Telegram, jam tenang, suara terkonfirmasi, papan tulis anti-CCTV, & 5 anomali berbukti",
+          "evidence": "Deploy tg-dispatch & tg-webhook v17 ACTIVE (verify_jwt: false); migrasi 20261206190000 verified (rowsecurity=true, 23505, 23514, 0 residu); fieldProjectAgent.test.ts simulasi 7 hari x 1 proyek x 3 pekerja lulus"
         }
       ],
       "remainingItems": [
         {
           "id": "08-R3",
           "severity": "KRITIS",
-          "title": "A4–A10 Tim Spesialis, Manajer & Dashboard: Bangun 5 spesialis (08b Proyek, 08c Keuangan, 08d SDM geofence, 08e Purchasing, 08f CS bukti-terikat), Manajer (antrean <=5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil",
-          "impact": "Sub-bagian 08b–08g belum berjalan end-to-end dengan evidence_refs dan kontrol pemilik terpadu",
-          "nextAction": "Eksekusi berurutan Fase A4–A10 beserta gerbang SQL/E2E Playwright masing-masing"
+          "title": "A5–A10 Spesialis Keuangan/SDM/Purchasing/CS, Manajer & Dashboard: Bangun Agen Keuangan (13 intent + piutang per pihak + kas 13 minggu), SDM (geofence server-side + payroll draft), Purchasing (domain baru ber-RLS), CS (internal evidence_refs + portal klien), Manajer (antrean <=5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil",
+          "impact": "Sub-bagian 08c–08g belum berjalan end-to-end dengan evidence_refs dan kontrol pemilik terpadu",
+          "nextAction": "Eksekusi berurutan Fase A5–A10 beserta peninjau independen (A5, A9) & gerbang SQL/E2E Playwright masing-masing"
         },
         {
           "id": "08-R4",
@@ -1187,6 +1192,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A4)",
+          "summary": "Fase A4 (08b Agen Proyek / Produksi) selesai & rilis: channelOutbox.ts (jam tenang + batas proaktif + stub adapter WA/push), konfirmasi suara terpisah voice_path/photo_path, whiteboardIntake.ts (blokir CCTV), katalog 5 anomali ber-evidence_refs, migrasi RLS outbox/anomalies terverifikasi SQL, tg-dispatch & tg-webhook v17 ACTIVE, & simulasi 7 hari lulus.",
+          "scoreAfter": 60
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A3)",

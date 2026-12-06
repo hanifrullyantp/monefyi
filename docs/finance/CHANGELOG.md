@@ -4,6 +4,21 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A4] 2026-12-06 — Agen Proyek / Produksi (`08b`), Loop Telegram, Jam Tenang, Suara, Papan Tulis & Katalog Anomali
+- **Branch / PR:** `feat/agent-a4`
+- **Fase:** Fase A4 — Agen Proyek / Produksi (`08b`) & Loop Lapangan Telegram (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/channelOutbox.ts`: penegakan jam tenang organisasi (`isInQuietHours`, `nextNonQuietIso`), kuota proaktif harian `planner_org_proactive_budgets`, kill switch (`evaluateOutboxDispatch`), & stub adapter `whatsapp_cloud`/`in_app_push` (`createStubChannelProvider`) tanpa mengaktifkan WhatsApp tidak resmi.
+  - Memperluas `agent-core/src/fieldProgress.ts` dengan `interpretVoiceTranscript` & `buildVoiceConfirmationCard` (wajib konfirmasi aplikasi, memisahkan `voicePath` dari `photoPath`, serta tetap meminta foto bila status selesai).
+  - Menambahkan `agent-core/src/whiteboardIntake.ts`: pengurai foto papan tulis kiriman manusia dengan ambang kepercayaan `< 0.6` (`perlu_konfirmasi_manusia`) & penolakan keras sumber CCTV (`cctv_dilarang_kebijakan_privasi`, Aturan Besi #11).
+  - Menambahkan `agent-core/src/fieldAnomalies.ts`: katalog 5 anomali data-driven (`selesai_tanpa_foto`, `lonjakan_progres_tanpa_biaya_sdm`, `progres_mundur`, `tidak_menjawab_sla`, `deviasi_rap_progres`) dengan `evidenceRefs` wajib di setiap temuan.
+  - Memperbarui `_shared/channel/{dispatchDue,handleUpdate}.ts`, menyinkronkan 37 file via `scripts/sync-agent-shared.mjs`, & men-deploy `tg-dispatch` v17 + `tg-webhook` v17 (`verify_jwt: false`, `ACTIVE`).
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261206190000_a4_channel_outbox_and_field_anomalies.sql` (+ rollback `rollbacks/20261206190000_*`): tambah kolom `planner_channel_questions.voice_path`, tabel `planner_channel_outbox` & `planner_field_anomalies` ber-RLS (`evidence_refs` minimal 1 elemen, `UNIQUE(org_id, idempotency_key)`). Terverifikasi SQL di `zzwqfmdyncxbolestkqp` (`0` residu, `get_advisors` `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/fieldProjectAgent.test.ts` (simulasi 7 hari × 1 proyek × 3 pekerja, jam tenang & kuota proaktif, foto papan tulis vs blokir CCTV, serta seluruh 5 aturan anomali berbukti).
+- **Dampak ke Tool Agent:** Tidak mengubah tanda tangan registry tool; memperkuat alur lapangan di belakang `minta_update_progres_lapangan` dan `prepare/commit_progress_update`.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan `20261206190000_a4_channel_outbox_and_field_anomalies.rollback.sql`.
+
 ## [AGENT-A3] 2026-12-06 — Profil Perusahaan 20%, Auto-Infer, Versi Ber-RLS & Blokir Prasyarat SOP
 - **Branch / PR:** `feat/agent-a3`
 - **Fase:** Fase A3 — Profil Perusahaan 20% & Blokir Prasyarat SOP (`08-agen-manajer-otonom`)

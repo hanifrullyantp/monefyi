@@ -2,6 +2,7 @@ import { orgToday } from "../domain/dates.ts";
 import { allowMessage, maySend, openSecret, redactSecrets, sha256Hex } from "./channelGate.ts";
 import { acknowledgeCallback, downloadTelegramFile, telegramSend, type ParsedUpdate } from "./channelProvider.ts";
 import {
+  buildVoiceConfirmationCard,
   confirmationCard,
   interpretInbound,
   profileFromDocument,
@@ -126,7 +127,7 @@ export async function handleUpdate(admin: Admin, update: ParsedUpdate): Promise<
 
     const openRes = await admin
       .from("planner_channel_questions")
-      .select("id, project_id, project_label, stage_label, asked_at, reminded, status, answer, note, photo_path")
+      .select("id, project_id, work_item_id, project_label, stage_label, asked_at, reminded, status, answer, note, photo_path, voice_path")
       .eq("telegram_user_id", update.telegramUserId)
       .in("status", ["menunggu", "perlu_foto"])
       .order("asked_at", { ascending: false })
@@ -139,6 +140,7 @@ export async function handleUpdate(admin: Admin, update: ParsedUpdate): Promise<
     let text = update.text;
     let hasPhoto = update.type === "photo" || Boolean(openRow?.photo_path);
     let photoPath = openRow?.photo_path ? String(openRow.photo_path) : null;
+    let voicePath = openRow?.voice_path ? String(openRow.voice_path) : null;
     const date = orgToday(fieldProfile.timezone);
 
     if (update.fileId && token && openRow) {
@@ -148,11 +150,35 @@ export async function handleUpdate(admin: Admin, update: ParsedUpdate): Promise<
         const path = `${row.org_id}/projects/${openRow.project_id}/${date}/${folder}-${update.updateId}`;
         const contentType = update.type === "voice" ? "audio/ogg" : "image/jpeg";
         await admin.storage.from("planner-field-media").upload(path, new Blob([bytes], { type: contentType }), { upsert: true, contentType });
-        photoPath = path;
-        if (update.type === "photo") hasPhoto = true;
+        if (update.type === "photo") {
+          photoPath = path;
+          hasPhoto = true;
+        }
         if (update.type === "voice") {
+          // Jaga pemisahan ketat: voicePath tidak boleh menimpa photoPath
+          voicePath = path;
           const transcript = await transcribe(bytes);
-          if (transcript) text = transcript;
+          if (transcript) {
+            text = transcript;
+            const voiceCard = buildVoiceConfirmationCard({
+              projectId: String(openRow.project_id),
+              projectLabel: String(openRow.project_label),
+              workItemId: String(openRow.work_item_id ?? ""),
+              stageLabel: String(openRow.stage_label),
+              voicePath: path,
+              photoPath,
+              transcript,
+            });
+            const settings = await admin.from("planner_agent_settings").select("kill_switch").eq("org_id", row.org_id).maybeSingle();
+            const allowedVoiceReply = maySend({
+              verified: true,
+              killSwitch: Boolean(settings.data?.kill_switch),
+              purpose: voiceCard.needsPhoto ? "ask_photo" : "send_progress_question",
+            });
+            if (allowedVoiceReply.ok) {
+              await telegramSend(token, { chatId: update.chatId, text: voiceCard.cardText });
+            }
+          }
         }
       }
     }
@@ -191,6 +217,7 @@ export async function handleUpdate(admin: Admin, update: ParsedUpdate): Promise<
       answer: next.answer,
       note: next.note.slice(0, 500),
       photo_path: next.photoPath,
+      voice_path: voicePath,
     }).eq("id", openRow.id);
 
     let runId: string | null = null;
@@ -206,15 +233,29 @@ export async function handleUpdate(admin: Admin, update: ParsedUpdate): Promise<
       }).select("id").single();
       runId = run.data?.id ? String(run.data.id) : null;
       if (runId) {
-        await admin.from("planner_agent_actions").insert({
+        const actionRes = await admin.from("planner_agent_actions").insert({
           run_id: runId,
           org_id: row.org_id,
           tool_name: card.tool,
           status: "draft",
-          impact: { text: card.text, sop_id: card.sopId },
+          impact: { text: card.text, sop_id: card.sopId, voice_path: voicePath, photo_path: next.photoPath },
           sop_step: "siapkan_progres",
           policy_key: inbound.result.next === "antrean_pemilik" ? "update_progress" : null,
-        });
+        }).select("id").maybeSingle();
+
+        if (inbound.result.next === "antrean_pemilik") {
+          await admin.from("planner_agent_inbox").insert({
+            org_id: row.org_id,
+            action_id: actionRes.data?.id ?? null,
+            agent_id: "project",
+            title: `Konfirmasi progres lapangan: ${next.projectLabel}`,
+            reason: card.text,
+            priority_score: 70,
+            impact_rupiah: 0,
+            evidence_refs: [{ table: "planner_channel_questions", id: String(openRow.id) }],
+            status: "pending",
+          });
+        }
       }
     }
 

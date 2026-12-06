@@ -23,14 +23,34 @@ function transformForSupabaseShared(source) {
 }
 
 const syncPairs = [
-  // Supabase Edge Function shared modules
+  // Supabase Edge Function shared modules (_shared/agent)
   ...['runtime.ts', 'registry.ts', 'agentSpec.ts', 'loop.ts', 'profileCore.ts', 'profileWizard.ts', 'profileBootstrap.ts'].map((file) => ({
     src: `agent-core/src/${file}`,
     dest: `my-supabase-project/supabase/functions/_shared/agent/${file}`,
     transform: transformForSupabaseShared,
   })),
+  // Supabase Edge Function shared channel modules (_shared/channel)
+  ...['fieldProgress.ts', 'channelOutbox.ts', 'fieldAnomalies.ts', 'whiteboardIntake.ts'].map((file) => ({
+    src: `agent-core/src/${file}`,
+    dest: `my-supabase-project/supabase/functions/_shared/channel/${file}`,
+    transform: transformForSupabaseShared,
+  })),
   // apps/web vendor mirror (dipakai oleh Vite alias @agent-core & Vitest)
-  ...['runtime.ts', 'prepare.ts', 'registry.ts', 'agentSpec.ts', 'loop.ts', 'profileCore.ts', 'profile.ts', 'profileWizard.ts', 'profileBootstrap.ts'].flatMap((file) => [
+  ...[
+    'runtime.ts',
+    'prepare.ts',
+    'registry.ts',
+    'agentSpec.ts',
+    'loop.ts',
+    'profileCore.ts',
+    'profile.ts',
+    'profileWizard.ts',
+    'profileBootstrap.ts',
+    'fieldProgress.ts',
+    'channelOutbox.ts',
+    'fieldAnomalies.ts',
+    'whiteboardIntake.ts',
+  ].flatMap((file) => [
     {
       src: `agent-core/src/${file}`,
       dest: `apps/web/vendor/agent-core/src/${file}`,

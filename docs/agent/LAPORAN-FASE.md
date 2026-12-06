@@ -99,3 +99,27 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A3: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Seluruh item A3 (`08-R2`) tuntas. Lanjut ke **Fase A4** (`08b` Agen Proyek / Produksi & Loop Lapangan Telegram).
+
+---
+
+## Fase A4 — Agen Proyek / Produksi (`08b`) & Loop Lapangan Telegram
+
+1. **Tujuan & Lingkup:**
+   - Melengkapi loop aktif proyek lapangan via Telegram: penegakan jam tenang & kuota proaktif harian (`planner_org_proactive_budgets`), outbox multi-kanal aman (WhatsApp resmi hanya stub/antrean), konfirmasi suara terpisah dari bukti foto, penerimaan foto papan tulis ber-confidence dengan blokir keras CCTV, serta katalog 5 aturan anomali lapangan berbukti (`evidence_refs`).
+2. **Perubahan & File Utama:**
+   - `agent-core/src/{channelOutbox,whiteboardIntake,fieldAnomalies}.ts` (baru), `agent-core/src/fieldProgress.ts`, `scripts/sync-agent-shared.mjs` (37 file sync).
+   - `my-supabase-project/supabase/migrations/20261206190000_a4_channel_outbox_and_field_anomalies.sql` (+ rollback `rollbacks/20261206190000_*`).
+   - `my-supabase-project/supabase/functions/_shared/channel/{dispatchDue,handleUpdate}.ts` → `tg-dispatch` v17 & `tg-webhook` v17 `ACTIVE` (`verify_jwt: false`).
+   - `apps/web/src/lib/fieldProjectAgent.test.ts` (baru: simulasi 7 hari × 1 proyek × 3 pekerja, papan tulis vs CCTV, & 5 aturan anomali).
+3. **Verifikasi Nyata:**
+   - SQL produksi `zzwqfmdyncxbolestkqp`: `planner_channel_outbox` & `planner_field_anomalies` aktif ber-RLS (`rowsecurity=true`), kolom `planner_channel_questions.voice_path` ada, constraint `evidence_refs` kosong ditolak (`23514`), `UNIQUE(org_id, idempotency_key)` menolak duplikat (`23505`), `0` baris residual, dan `get_advisors(security)` = `0` `ERROR`.
+   - Deploy `tg-dispatch` v17 & `tg-webhook` v17 `ACTIVE`.
+   - `sync-agent-shared.mjs --check` (`37` file), `sync-readiness.mjs --check`, `docs-gate-check.mjs`, Vitest suite (`fieldProjectAgent.test.ts` + `channel.test.ts` + 8 suite lainnya), `tsc --noEmit`, & `vite build` lulus.
+4. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Memperbaiki bug pemisahan `voicePath` vs `photoPath` dengan menambah kolom `voice_path` pada `planner_channel_questions` alih-alih menulis path suara ke `photo_path` (mencegah klaim selesai tanpa foto bukti lolos secara tidak sengaja).
+   - Memakai tabel `planner_channel_outbox` + stub provider untuk `whatsapp_cloud` dan `in_app_push` ketimbang integrasi WhatsApp tidak resmi (mematuhi Aturan Besi #10).
+5. **Skor & Biaya AI:**
+   - Skor Modul `08`: **55 → 60 / 100 (`BELUM_LAYAK`)**.
+   - Biaya AI uji fase A4: **Rp 0** (kumulatif: **Rp 0**).
+6. **Sisa & Langkah Lanjut:**
+   - Sub-bagian `08b` selesai terverifikasi. Lanjut langsung ke **Fase A5** (`08c` Agen Keuangan 13 intent, piutang per pihak, kas 13 minggu + **Peninjau Independen**).

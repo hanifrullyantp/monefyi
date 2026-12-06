@@ -4,20 +4,20 @@
 **Stage Group:** `extensions`  
 **Rute / Area:** `planner-agent-run` · `agent-core/` · `_shared/agent/` · `tg-webhook` / `tg-dispatch` / `tg-link` · `/app`  
 **Status Jujur Saat Ini:** `BELUM_LAYAK`  
-**Skor Jujur Terkini (Fase A3):** **55 / 100** *(Raw Rubrik: 55/100; blocker KRITIS tersisa 1 item `08-R3` — batas cap KRITIS 74)*  
+**Skor Jujur Terkini (Fase A4):** **60 / 100** *(Raw Rubrik: 60/100; blocker KRITIS tersisa 1 item `08-R3` untuk A5–A10 — batas cap KRITIS 74)*  
 **Target Skor Akhir:** **90 / 100** *(mengikuti bukti terukur Fase A11–A12)*
 
 ---
 
-## Rubrik 5 Dimensi (Fase A3 — 2026-12-06)
+## Rubrik 5 Dimensi (Fase A4 — 2026-12-06)
 
 | Dimensi | Nilai | Bobot | Alasan Jujur |
 |---|---:|---:|---|
-| Stabilitas Runtime | 66 | 25% | `runSopLoop` & `planner-agent-run` v22 `ACTIVE` menegakkan gerbang prasyarat profil perusahaan (`profil_belum_lengkap`) sebelum konsumsi kuota/eksekusi tool, plus lock klaim `FOR UPDATE SKIP LOCKED` dan optimistic version lock di RPC profil. |
-| Akurasi Data & Logika | 44 | 25% | Auto-infer 20% membaca sinyal nyata org (`timezone`, jenis proyek, median realisasi `total_amount` dibulatkan Rp 500rb, `projectLeads`) tanpa menimpa isian yang sudah ada, dengan tanya maksimal 1 pertanyaan per giliran. Brief bukti-terikat & katalog anomali baru masuk di A4–A9. |
-| Kelengkapan Fitur Alur | 50 | 20% | Fondasi profil perusahaan berversi (`planner_company_profile_upsert` + `companyProfileService.ts` + snapshot diff berbukti) aktif, melengkapi 6 `AgentSpec` dan blackboard A2. Spesialis lapangan penuh (A4–A8) belum selesai. |
-| Keamanan & Deploy | 58 | 15% | RPC profil ber-RLS menolak `anon`, mengecek keanggotaan `owner`, mengunci versi optimis (`versi_profil_usang`), serta memblokir override `PLATFORM_LOCKS` baik di kernel maupun constraint SQL; `sync-agent-shared.mjs --check` mengawal 25 file. |
-| Pengujian Otomatis | 58 | 15% | `companyProfile.test.ts` (11 tes) membuktikan profil kosong memblokir `runSopLoop` sebelum `executor`, jawaban 1-per-giliran + bump versi `1->2` membuka blokir SOP, auto-infer melewati isian lama, serta verifikasi SQL `planner_company_profile_upsert` di produksi tanpa residu. |
+| Stabilitas Runtime | 70 | 25% | `tg-dispatch` v17 & `tg-webhook` v17 `ACTIVE` dengan outbox jam tenang (`planner_channel_outbox` ber-`UNIQUE` idempotency), penegakan `planner_org_proactive_budgets`, prasyarat profil `planner-agent-run` v22, serta `voice_path` terpisah dari `photo_path`. |
+| Akurasi Data & Logika | 52 | 25% | Katalog 5 anomali `fieldAnomalies.ts` mewajibkan `evidence_refs` (`CHECK jsonb_array_length >= 1` di DB), kartu konfirmasi suara tidak pernah auto-commit, dan papan tulis memblokir `confidence < 0.6` serta CCTV (`cctv_dilarang_kebijakan_privasi`). Keuangan/SDM/CS menyusul di A5–A9. |
+| Kelengkapan Fitur Alur | 58 | 20% | Sub-bagian `08b` (Agen Proyek / Produksi + loop Telegram + adapter `whatsapp_cloud`/`in_app_push` antrean) selesai melengkapi kernel `08a` & profil A3; spesialis `08c`–`08g` berjalan di A5–A10. |
+| Keamanan & Deploy | 60 | 15% | RLS `is_org_member` aktif pada `planner_channel_outbox` & `planner_field_anomalies` (`get_advisors` `0` `ERROR`), `verify_jwt: false` tetap terkawal secret header di Telegram webhook/dispatch, & `sync-agent-shared.mjs --check` mengawal 37 file. |
+| Pengujian Otomatis | 62 | 15% | `fieldProjectAgent.test.ts` menjalankan simulasi 7 hari × 1 proyek × 3 pekerja (jadwal, wajib foto selesai, pengingat→eskalasi, suara, jam tenang, batas harian, stub WA), uji papan tulis/CCTV, & 5 anomali berbukti di atas 158 tes sebelumnya. |
 
 ---
 
@@ -63,10 +63,12 @@
   - Bukti: `agentSpec.ts` + `loop.ts` (`validateAgentSpecs` `0` masalah), `planner-agent-run` v20 `ACTIVE`, migrasi `20261206180000_a2_agent_blackboard_and_triggers.sql` ter-deploy + terverifikasi SQL (`rowsecurity=true` 4 tabel, lock `FOR UPDATE SKIP LOCKED`, `UNIQUE(org_id, idempotency_key)`, CHECK hub-and-spoke, trigger `TRIGGER_WORK_ITEM_UPDATE_VERIFIED`), serta `agentKernel.test.ts` (E2E 3 SOP, kill switch, kuota, >=90% tier rendah).
 - **[08-D5] Fase A3 Selesai Terverifikasi: Profil Perusahaan 20%, Auto-Infer Sinyal Org, RPC Versi Ber-RLS & Blokir Prasyarat SOP**
   - Bukti: `profileCore.ts` + `profileBootstrap.ts` + integrasi `runSopLoop`, migrasi `20261206183000_a3_company_profile_rpc.sql` ter-deploy + terverifikasi SQL (`v1->v2`, `versi_profil_usang`, `keselamatan_platform`, `0` baris residu), `planner-agent-run` v22 `ACTIVE`, `companyProfileService.ts`, serta 11 tes `companyProfile.test.ts` lulus.
+- **[08-D6] Fase A4 Selesai Terverifikasi: Agen Proyek / Produksi (`08b`), Loop Lapangan Telegram, Jam Tenang, Suara, Papan Tulis & Katalog 5 Anomali Berbukti**
+  - Bukti: `channelOutbox.ts`, `whiteboardIntake.ts`, `fieldAnomalies.ts`, `fieldProgress.ts`; migrasi `20261206190000_a4_channel_outbox_and_field_anomalies.sql` (`rowsecurity=true`, `23505`, `23514`, `0` residu); `tg-dispatch` & `tg-webhook` v17 `ACTIVE`; simulasi 7 hari × 1 proyek × 3 pekerja di `fieldProjectAgent.test.ts` lulus.
 
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 
-1. **[KRITIS] `08-R3` (Fase A4–A10 — 5 Spesialis, Manajer & Dashboard):** Bangun agen Proyek (loop Telegram + foto + suara + papan tulis + katalog anomali), Keuangan (13 intent + piutang per pihak + kas 13 minggu), SDM (geofence server-side + payroll draft), Purchasing (domain baru ber-RLS), CS (internal `evidence_refs` + portal klien), Manajer (antrean ≤5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil.
+1. **[KRITIS] `08-R3` (Fase A5–A10 — Spesialis Keuangan, SDM, Purchasing, CS, Manajer & Dashboard):** Bangun agen Keuangan (13 intent + piutang per pihak + kas 13 minggu), SDM (geofence server-side + payroll draft), Purchasing (domain baru ber-RLS), CS (internal `evidence_refs` + portal klien), Manajer (antrean ≤5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil.
 2. **[TINGGI] `08-R4` (Fase A11–A12 — Eval CI, Mode Bayangan & Pilot):** Suite eval per domain + LLM-as-judge pemblokir merge, mode bayangan (`planner_shadow_evaluations`) ≥30 keputusan & ≥98% kesepakatan untuk kenaikan otonomi per intent, serta pilot 1–3 org nyata 2–4 minggu dengan pengukuran data langsung.
 
 ---
