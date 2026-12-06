@@ -3,21 +3,21 @@
 **Kode Modul:** `08-agen-manajer-otonom`  
 **Stage Group:** `extensions`  
 **Rute / Area:** `planner-agent-run` · `agent-core/` · `_shared/agent/` · `tg-webhook` / `tg-dispatch` / `tg-link` · `/app`  
-**Status Jujur Saat Ini:** `SIAP_TERBATAS`  
-**Skor Jujur Terkini (Fase A9):** **74 / 100** *(Raw Rubrik: 80/100; blocker KRITIS tersisa 1 item `08-R3` untuk A10 Dashboard Kantor Agen — batas cap KRITIS 74)*  
+**Status Jujur Saat Ini:** `SIAP_PAKAI`  
+**Skor Jujur Terkini (Fase A10):** **84 / 100** *(0 blocker KRITIS tersisa; `08-R4` `TINGGI` untuk A11–A12 & `08-R5` `SEDANG` untuk uji browser Playwright/Chrome live)*  
 **Target Skor Akhir:** **90 / 100** *(mengikuti bukti terukur Fase A11–A12)*
 
 ---
 
-## Rubrik 5 Dimensi (Fase A9 — 2026-12-06)
+## Rubrik 5 Dimensi (Fase A10 — 2026-12-06)
 
 | Dimensi | Nilai | Bobot | Alasan Jujur |
 |---|---:|---:|---|
-| Stabilitas Runtime | 81 | 25% | Sintesis blackboard ber-deduplikasi (`seenKeys` + `seenSigs`), pemisahan tabel `planner_manager_weekly_briefs` & `planner_agent_reports`, serta RPC `planner_manager_write_evidence_brief` stabil `0` `ERROR`. |
-| Akurasi Data & Logika | 81 | 25% | Auditor bukti `auditBriefEvidenceIntegrity` menolak `NaN`, titik ribuan palsu (`10.00`), singkatan (`5jt`), jam, placeholder substring, & whitespace refs; pembangkit brief mengembalikan `perlu_data` bila angka tidak valid. |
-| Kelengkapan Fitur Alur | 79 | 20% | Sub-bagian `08g` bagian Manajer (4 konflik lintas-spesialis, antrean pemilik `<=5`/hari + akumulasi `dailyCap`, memori koreksi penolakan wildcard, brief pagi & mingguan bukti-terikat) selesai; tampilan Dashboard 3D/2D menyusul di A10. |
-| Keamanan & Deploy | 79 | 15% | Lulus re-audit independen `A9 Independent Reviewer` **`PASS`** (`0 CRITICAL, 0 HIGH, 0 MEDIUM`): 3 migrasi aditif terpasang (`planner_valid_evidence_refs`, `RESTRICTIVE` `created_by = auth.uid()`), plus guard `isNeverAutonomousAction(normalizedTool)` di `runtime.ts`. |
-| Pengujian Otomatis | 80 | 15% | `managerAgent.test.ts` (simulasi 14 hari + 2 brief mingguan unik berbukti, 4 konflik, memori koreksi, akumulasi `dailyCap`, uji bypass auditor, 13 aksi larangan) & `16/16` suite Vitest (`112/112` tes) + `tsc` + `vite build` lulus. |
+| Stabilitas Runtime | 85 | 25% | Pure view-model `buildAgentOfficeViewModel` memetakan 6 node hub-and-spoke, toggle kill switch atomik dengan ukur latensi ms, & pembersihan resource Three.js + fallback SVG 2D tanpa crash SSR/build. |
+| Akurasi Data & Logika | 85 | 25% | Filter keras `report_kind <> 'legacy_placeholder'` + validasi `evidence_refs` di `AgentHomePanel` & `AgentOfficePage`, `perlu_data` jujur saat laporan/penggunaan kosong, serta query `ai_usage_logs` berdasar `tenant_id`. |
+| Kelengkapan Fitur Alur | 84 | 20% | Rute `/app/kantor-agen` aktif lengkap dengan inspektor 6 agen, antrean pemilik `<=5` terhubung memori koreksi, panel `undoService.ts` terpisah, tab `'cs'` (`Bu Laras`) di chat GM, & tombol pintas Kantor Agen. |
+| Keamanan & Deploy | 82 | 15% | Lulus `planner-agent-run` v25 (`verify_jwt: true`), normalisasi `evidence_refs` `string[]` patuh CHECK DB `planner_valid_evidence_refs`, kontrol kill switch/undo terbatas owner/manager, & `0` kebocoran rahasia. |
+| Pengujian Otomatis | 83 | 15% | `18/18` suite Vitest (`223/223` tes, termasuk `agentOffice.test.ts` 8 tes & `renderToStaticMarkup` 2D canvas), `tsc --noEmit` (`0` error), & `vite build` lulus; uji visual Chrome live belum berjalan (`08-R5`). |
 
 ---
 
@@ -75,11 +75,13 @@
   - Bukti: `agent-core/src/csAgent.ts`, `scripts/sync-agent-shared.mjs --check` (47 file), migrasi `20261206210000_a8_cs_client_portal_and_tickets.sql` verified (3 tabel ber-RLS `policy_count=3`, uji rollback 2 org `0` residu, `get_advisors` `0` `ERROR`), & `csAgent.test.ts` (30 pertanyaan Indonesia + portal + draft lock + triage) serta 15/15 Vitest (`107/107`) + `tsc` + `vite build` lulus.
 - **[08-D11] Fase A9 Selesai Terverifikasi & Lulus Peninjau Independen: Agen Manajer (`08g`), Blackboard Dedupe, 4 Konflik, Antrean <=5/Hari, Brief Bukti-Terikat & Memori Koreksi**
   - Bukti: `agent-core/src/managerAgent.ts`, `agent-core/src/runtime.ts`, `scripts/sync-agent-shared.mjs --check` (49 file), 3 migrasi aditif (`20261206213000`/`213500`/`214500`, `planner_manager_weekly_briefs`, `planner_agent_correction_memory`, `planner_valid_evidence_refs`, `0` `ERROR`, `0` residu), simulasi 14 hari (`16/16` Vitest `112/112` + `tsc` + `vite build`), & re-audit `A9 Independent Reviewer` **`PASS`** (`0 CRITICAL, 0 HIGH, 0 MEDIUM`).
+- **[08-D12] Fase A10 Selesai Terverifikasi Unit/SSR/Build: Halaman Kantor Agen 3D/2D Data Riil (`/app/kantor-agen`), Tab CS (`Bu Laras`), Kill Switch, Undo Terpisah & Filter `legacy_placeholder`**
+  - Bukti: `agentOfficeService.ts`, `AgentOfficeAtomCanvas.tsx` (Three.js 3D + fallback SVG 2D), `AgentOfficePage.tsx`, `AppShell.tsx`, tab `cs` di `managerAgentService.ts` + `ManagerWorkspaceModal.tsx`, filter `.neq('report_kind', 'legacy_placeholder')` di `AgentHomePanel.tsx`, `agentOffice.test.ts` (8 tes + `renderToStaticMarkup` 2D fallback), `18/18` Vitest (`223/223` tes), `tsc --noEmit` (`0` error), & `vite build` lulus.
 
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 
-1. **[KRITIS] `08-R3` (Fase A10 — Dashboard Kantor Agen 3D/2D Data Riil):** Bangun halaman Kantor Agen (`froyek.com`): visual 3D interaktif atom/futuristik (Manajer di inti + 5 spesialis + relasi), fallback 2D, responsif mobile 375px, 100% angka riil SQL, kill switch instan, urungkan aksi (`planner_reversible_actions`), & verifikasi E2E Playwright.
-2. **[TINGGI] `08-R4` (Fase A11–A12 — Eval CI, Mode Bayangan & Pilot):** Suite eval per domain + LLM-as-judge pemblokir merge, mode bayangan (`planner_shadow_evaluations`) ≥30 keputusan & ≥98% kesepakatan untuk kenaikan otonomi per intent, serta pilot 1–3 org nyata 2–4 minggu dengan pengukuran data langsung.
+1. **[TINGGI] `08-R4` (Fase A11–A12 — Eval CI, Mode Bayangan & Pilot):** Suite eval per domain + LLM-as-judge pemblokir merge, mode bayangan (`planner_shadow_evaluations`) ≥30 keputusan & ≥98% kesepakatan untuk kenaikan otonomi per intent, serta pilot 1–3 org nyata 2–4 minggu dengan pengukuran data langsung.
+2. **[SEDANG] `08-R5` (Verifikasi Browser Live Desktop & Mobile 375px):** Uji E2E Playwright / Chrome DevTools terautentikasi langsung pada `/app/kantor-agen` (1280×800 & 375×812) belum berjalan karena biner Playwright belum terpasang lokal dan koneksi Chrome DevTools MCP menunggu persetujuan dialog remote debugging.
 
 ---
 

@@ -201,12 +201,14 @@ describe('General Manager & 5 Kepala Divisi (managerAgentService)', () => {
       'estimator',
       'hr',
       'purchasing',
+      'cs',
     ]);
     expect(DIVISIONS.project.headName).toContain('Pak Raka');
     expect(DIVISIONS.finance.headName).toContain('Bu Sinta');
     expect(DIVISIONS.estimator.headName).toContain('Pak Dimas');
     expect(DIVISIONS.hr.headName).toContain('Bu Nadia');
     expect(DIVISIONS.purchasing.headName).toContain('Pak Hendra');
+    expect(DIVISIONS.cs.headName).toContain('Bu Laras');
   });
 
   it('mampu melakukan simulasi kenaikan harga material dan mendelegasikan ke Estimator, Keuangan & Purchasing', () => {

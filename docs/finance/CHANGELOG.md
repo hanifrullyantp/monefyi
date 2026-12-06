@@ -4,6 +4,19 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A10] 2026-12-06 — Halaman Kantor Agen 3D/2D Data Riil (`08g`), Tab CS & Kill Switch Instan
+- **Branch / PR:** `feat/agent-a10`
+- **Fase:** Fase A10 — Dashboard Kantor Agen (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `apps/web/src/services/agentOfficeService.ts`: pure view-model builder `buildAgentOfficeViewModel` (6 node hub-and-spoke, antrean pemilik `<=5`, saring `report_kind='legacy_placeholder'` + wajib `evidence_refs`, `perlu_data` tanpa angka tebakan saat data kosong, agregasi nyata `ai_usage_logs` memakai kolom `tenant_id`, dan daftar `planner_reversible_actions` terpisah) + query SQL terpadu `loadAgentOfficeSnapshot`, `toggleOrgAgentKillSwitch` (ukur latensi ms), `decideInboxItem` (simpan aturan koreksi valid ke `planner_agent_correction_memory`), & wrapper `undoAgentOfficeAction` yang memakai ulang `undoService.ts`.
+  - Menambahkan `apps/web/src/components/agent/AgentOfficeAtomCanvas.tsx` (kanvas 3D Three.js interaktif dengan deteksi WebGL, raycaster klik node, pembersihan resource GPU, animasi berhenti saat kill switch aktif, serta fallback SVG 2D & pill aksesibel).
+  - Menambahkan `apps/web/src/pages/AgentOfficePage.tsx` dan mendaftarkan rute `/app/kantor-agen` di `AppShell.tsx`; menambahkan divisi `'cs'` (`Bu Laras`) ke `managerAgentService.ts`, `ManagerWorkspaceModal.tsx`, dan `AgentHomePanel.tsx` (+ tombol pintas Kantor Agen & filter `.neq('report_kind', 'legacy_placeholder')`).
+- **Akun / Template Jurnal Tersentuh:** Read-only & pembatalan delegatif lewat `undoService.ts` (`planner_reversible_actions`); 0 mutasi langsung tabel jurnal oleh UI Kantor Agen.
+- **Migrasi SQL:** Tidak ada migrasi baru di A10; memakai skema produksi terverifikasi dari A1–A9.
+- **Tes Ditambah:** `apps/web/src/lib/agentOffice.test.ts` (8 tes termasuk paritas SQL, kill switch pada 6 node, batas `<=5` antrean pemilik, filter `legacy_placeholder`, normalisasi `evidence_refs`, `explainAction` + `reversibleUndoList`, agregasi `ai_usage_logs`, & `renderToStaticMarkup` HTML fallback 2D); diperbarui `managerAgentService.test.ts` (`7` key `DIVISIONS`); `18/18` suite Vitest (`223/223` tes) & `tsc --noEmit` lulus. Catatan jujur: uji browser Chrome DevTools MCP gagal terhubung (`list_pages` timeout menunggu persetujuan remote debugging) & Playwright CLI tidak terpasang lokal (`08-R5` dicatat terbuka).
+- **Dampak ke Tool Agent:** Tidak menambah tool baru melebihi batas 8 tool.
+- **Cara Rollback:** `git revert` commit PR ini.
+
 ## [AGENT-A9] 2026-12-06 — Agen Manajer (`08g`), Orkestrasi Blackboard, Antrean Pemilik <=5/Hari, Brief Bukti-Terikat & Peninjau Independen
 - **Branch / PR:** `feat/agent-a9`
 - **Fase:** Fase A9 — Agen Manajer (`08g`) (`08-agen-manajer-otonom`)

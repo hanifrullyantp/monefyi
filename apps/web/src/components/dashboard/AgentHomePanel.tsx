@@ -40,7 +40,13 @@ export default function AgentHomePanel({ orgId }: { orgId: string }) {
     }
     let cancelled = false;
     Promise.all([
-      supabase.from('planner_agent_reports').select('report_date, body').eq('org_id', orgId).order('report_date', { ascending: false }).limit(1),
+      supabase
+        .from('planner_agent_reports')
+        .select('report_date, body')
+        .eq('org_id', orgId)
+        .neq('report_kind', 'legacy_placeholder')
+        .order('report_date', { ascending: false })
+        .limit(1),
       supabase.from('planner_agent_actions').select('id, status, tool_name, sop_step, policy_key, impact').eq('org_id', orgId).order('created_at', { ascending: false }).limit(8),
     ]).then(([reports, rows]) => {
       if (cancelled) return;
@@ -100,23 +106,32 @@ export default function AgentHomePanel({ orgId }: { orgId: string }) {
           <h2 className="font-bold text-slate-800 text-sm">👔 General Manager & Tim AI</h2>
           <p className="text-xs text-slate-500">Orkestrasi 5 divisi operasional proyek</p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            try {
-              localStorage.setItem('froyek_ai_mode', 'manager');
-              localStorage.setItem('monefyi_ai_mode', 'manager');
-            } catch { /* ignore */ }
-            setCommandModalOpen(true);
-          }}
-          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
-        >
-          Ngobrol & Perintah GM
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => navigate('/app/kantor-agen')}
+            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors"
+          >
+            🏢 Kantor Agen
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                localStorage.setItem('froyek_ai_mode', 'manager');
+                localStorage.setItem('monefyi_ai_mode', 'manager');
+              } catch { /* ignore */ }
+              setCommandModalOpen(true);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
+          >
+            Ngobrol & Perintah GM
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        {(['project', 'finance', 'estimator', 'hr', 'purchasing'] as DivisionId[]).map(d => (
+        {(['project', 'finance', 'estimator', 'hr', 'purchasing', 'cs'] as DivisionId[]).map(d => (
           <span key={d} className="text-[11px] px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-600">
             {DIVISIONS[d].emoji} {DIVISIONS[d].label}
           </span>

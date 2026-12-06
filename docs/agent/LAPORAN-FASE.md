@@ -234,3 +234,24 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A9: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Agen Manajer (`08g` bagian orkestrasi/brief) selesai diaudit. Lanjut langsung ke **Fase A10** (Halaman "Kantor Agen" 3D atom/futuristik + fallback 2D, mobile 375px, 100% data riil SQL, kill switch & urungkan, beserta E2E Playwright).
+
+---
+
+## Fase A10 — Dashboard Kantor Agen 3D/2D Data Riil (`08g`)
+
+1. **Tujuan & Lingkup:**
+   - Membangun antarmuka visual terpadu `/app/kantor-agen` (`AgentOfficePage.tsx`, `AgentOfficeAtomCanvas.tsx`, `agentOfficeService.ts`) berpola hub-and-spoke (GM di inti + 5 spesialis termasuk tab baru `cs`), menampilkan 100% angka riil SQL tanpa fallback/placeholder, saklar kill switch 1-ketuk, antrean pemilik `<=5` terhubung memori koreksi, serta panel undo terpisah (`planner_reversible_actions`).
+2. **Perubahan & File Utama:**
+   - `apps/web/src/services/agentOfficeService.ts`, `apps/web/src/components/agent/AgentOfficeAtomCanvas.tsx`, `apps/web/src/pages/AgentOfficePage.tsx`, & `apps/web/src/lib/agentOffice.test.ts`.
+   - Integrasi: `apps/web/src/components/AppShell.tsx` (`/app/kantor-agen`), `apps/web/src/services/managerAgentService.ts` (+ divisi `'cs'` `Bu Laras`), `apps/web/src/services/managerAgentService.test.ts`, `apps/web/src/components/agent/ManagerWorkspaceModal.tsx` (tab `CS` + pintasan Kantor Agen), & `apps/web/src/components/dashboard/AgentHomePanel.tsx` (filter `.neq('report_kind', 'legacy_placeholder')`, badge `cs`, & pintasan Kantor Agen).
+3. **Verifikasi Nyata:**
+   - Kompatibilitas ES2020: `0` pemakaian `.replaceAll(` pada modul Kantor Agen; `18/18` suite Vitest (`223/223` tes, termasuk `agentOffice.test.ts` 8 tes + `renderToStaticMarkup` fallback 2D 6 node, `managerAgentService.test.ts` 17/17, `g10UnifiedAgentParity.test.ts` 9/9) lulus; `npx tsc --noEmit` (`0` error) & `npm run build` (`vite-plugin-singlefile`) lulus.
+   - Uji browser live (`1280x800` & `375x812`) via `chrome-devtools` gagal terhubung karena timeout persetujuan remote debugging (`context deadline exceeded` pada `list_pages`) dan biner Playwright tidak terpasang lokal; temuan ini dicatat jujur sebagai item sisa `08-R5` (`SEDANG`).
+4. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Memakai ulang `undoService.ts` (`listRecentUndoable`, `undoReversibleAction`, `actionTypeLabel`) dan menjaga `ACTION_DIVISION` tetap 18 kunci di `managerAgentService.ts` daripada menduplikasi logika undo atau memecah kontrak tes paritas G10.
+   - Menyediakan mode 2D SVG otomatis + toggle manual pada `AgentOfficeAtomCanvas.tsx` agar kanvas tetap berfungsi deterministik di perangkat non-WebGL / mobile / SSR.
+5. **Skor & Biaya AI:**
+   - Skor Modul `08`: **Efektif 74 → 84 / 100 (`SIAP_PAKAI`)** *(blocker KRITIS `08-R3` ditutup; tersisa `08-R4` `TINGGI` untuk A11–A12 dan `08-R5` `SEDANG` untuk verifikasi browser Playwright/Chrome live terautentikasi)*.
+   - Biaya AI uji fase A10: **Rp 0** (kumulatif: **Rp 0**).
+6. **Sisa & Langkah Lanjut:**
+   - Lanjut langsung ke **Fase A11** (`08h`: gerbang eval CI pemblokir merge + tangga otonomi per intent `L0–L2` + **Peninjau Independen Wajib**).

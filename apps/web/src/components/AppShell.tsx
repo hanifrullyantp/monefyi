@@ -22,6 +22,7 @@ import { useEntitlement } from '../hooks/useEntitlement';
 import { isAdminFullAccess, isEstimatorOnlyPlan } from '../lib/entitlement';
 import PlannerModuleGuard from './entitlement/PlannerModuleGuard';
 import AgentTrialPage from '../pages/AgentTrialPage';
+import AgentOfficePage from '../pages/AgentOfficePage';
 import { hydrateAIConfigFromAccount } from '../services/aiConfigSync';
 import {
   clearTelegramLocalCache,
@@ -255,6 +256,7 @@ export default function AppShell() {
         <Route path="estimator/*" element={<EstimatorShell />} />
         <Route path="finance-v2/*" element={<FinanceV2Shell />} />
         <Route path="uji-agen" element={<Layout><AgentTrialPage /></Layout>} />
+        <Route path="kantor-agen" element={<Layout><AgentOfficePage /></Layout>} />
       </Routes>
   );
 }
