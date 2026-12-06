@@ -2,10 +2,10 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-06T20:30:00+07:00 (Upgrade Akurasi RAB & Kesiapan Komersial >90/100 (feat/rab-perfect-90-plus) + Merge origin/main (Modul 08 Agent Hub))
-- **Skor Keseluruhan Jujur:** **85 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 85/100)
+- **Pembaruan Terakhir:** 2026-12-06T21:30:00+07:00 (Fase F0 Pengukuran Jujur Engine RAB (feat/rab-92-jujur): Pemulihan Blocker KRITIS 03-R4 & Baseline Otomatis 25,34/100)
+- **Skor Keseluruhan Jujur:** **80 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 80/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 8 modul · 16 relasi · 45 selesai · 13 belum selesai (**1 blocker KRITIS**)
+- **Statistik:** 8 modul · 16 relasi · 45 selesai · 13 belum selesai (**2 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -13,7 +13,7 @@
 |---|---|---:|---:|---|---|---|
 | 01 | **Akuisisi & Onboarding** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 3 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/01-akuisisi-onboarding.md) |
 | 02 | **Studio 3D & AI** | 15% | **92/100** (raw 92) | `SIAP_PAKAI` | 7 ✅ / 0 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
-| 03 | **Engine RAB & AHSP** | 20% | **92/100** (raw 92) | `SIAP_PAKAI` | 9 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
+| 03 | **Engine RAB & AHSP** | 20% | **64/100** (raw 64) | `SIAP_TERBATAS` | 9 ✅ / 2 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
 | 04 | **Estimator & Sales** | 16% | **92/100** (raw 92) | `SIAP_PAKAI` | 5 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
@@ -45,6 +45,7 @@
 
 - **[TINGGI] 01 · Akuisisi & Onboarding (01-R1)**: OwnerWizard langkah 2 & 3 masih berupa placeholder tanpa form input langsung — _Tambahkan form cepat proyek pertama & undang tim pada apps/web/src/pages/onboarding/OwnerWizard.tsx_
 - **[TINGGI] 03 · Engine RAB & AHSP (03-R1-DB)**: Eksekusi Seed SQL Live Supabase & Deploy Rilis Produksi feat/rab-perfect-90-plus — _Jalankan scripts/supabase-seed-rab-prices.sql di Supabase SQL Editor lalu merge & deploy feat/rab-perfect-90-plus setelah persetujuan user_
+- **[KRITIS] 03 · Engine RAB & AHSP (03-R4)**: Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1) — _Selesaikan Fase F1–F7 (eskalasi tanggal acuan tunggal, cakupan SSH, takeoff struktur & non-struktur, kalibrasi held-out Config (b) <=15% tanpa outlier ekstrem) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2._
 - **[TINGGI] 05 · Proyek & SDM Lapangan (05-R2)**: Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens untuk push notifikasi native Android APK — _Tambahkan migrasi froyek_fcm_tokens & deploy Edge Function planner-push-notify ke Supabase produksi_
 - **[TINGGI] 06 · Finance V2 & CFO (06-R1)**: Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2 — _Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi_
 - **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a — _Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API_

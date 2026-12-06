@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-06T14:41:32.613Z",
+  "resultsSource": "docs/audit/rab-92/BASELINE.json",
+  "mode": "full",
+  "ujiPhase": "F0-BASELINE",
+  "ujiHash8": "c9686d15",
+  "total": 30.34,
+  "totalRounded": 30,
+  "maxScore": 100,
+  "maxPossibleWithoutHumanGates": 85,
+  "humanGateBlockedPoints": 15,
+  "humanGatesPending": [
+    {
+      "id": "realisasi-lapangan",
+      "points": 10,
+      "requirement": "data/kalibrasi/realisasi-terverifikasi.json (>=5 proyek non-sintetik di >=1 daerah) & tierEvaluation.tierAchieved !== 'BELUM T1'"
+    },
+    {
+      "id": "seed-live-verified",
+      "points": 5,
+      "requirement": "docs/audit/rab-92/SEED-LIVE-VERIFIED.json dengan verifiedByOwner === true"
+    }
+  ],
+  "categories": {
+    "heldOutAccuracy": {
+      "score": 14.59,
+      "max": 35,
+      "metrics": {
+        "medianRawPctError": 20.89,
+        "pctWithin15": 42.86,
+        "p10p90CoveragePct": 71.43,
+        "extremeOutliersCount": 2,
+        "extremeOutliers": [
+          {
+            "id": "rab-06b-polmed-tipe30-kopel-medan",
+            "rabSignedPctError": 195.16
+          },
+          {
+            "id": "rab-08-poliban-45-banjarmasin",
+            "rabSignedPctError": 61.43
+          }
+        ]
+      },
+      "breakdown": {
+        "medianRaw": {
+          "score": 4.11,
+          "max": 15
+        },
+        "pctWithin15": {
+          "score": 5.72,
+          "max": 10
+        },
+        "p10p90Coverage": {
+          "score": 4.76,
+          "max": 5
+        },
+        "noExtremeOutliers": {
+          "score": 0,
+          "max": 5
+        }
+      }
+    },
+    "volumeTakeoff": {
+      "score": 2.75,
+      "max": 10,
+      "metrics": {
+        "nonStrukturUjiMedianPctDiff": 17.4,
+        "strukturUjiMedianPctDiff": 62.91
+      },
+      "breakdown": {
+        "nonStrukturUji": {
+          "score": 2.75,
+          "max": 5
+        },
+        "strukturUji": {
+          "score": 0,
+          "max": 5
+        }
+      }
+    },
+    "coverage": {
+      "score": 0,
+      "max": 15,
+      "metrics": {
+        "top7MappedInKatalog": true,
+        "antiDoubleTestFilesCount": 0,
+        "antiDoubleTestPassed": false,
+        "rabHasScopeCheck": true,
+        "scopeTestFilesCount": 0,
+        "scopeTestsPassed": false,
+        "ujiSmallUpTo45N": 5,
+        "ujiSmallUpTo45MedianPctError": 20.89,
+        "ujiOver90m2N": 1,
+        "ujiOver90m2MedianPctError": 22.82
+      },
+      "breakdown": {
+        "top7AndAntiDoubleCount": {
+          "score": 0,
+          "max": 5
+        },
+        "scopeCheckTested": {
+          "score": 0,
+          "max": 5
+        },
+        "smallUpTo45Uji": {
+          "score": 0,
+          "max": 2.5
+        },
+        "over90m2Uji": {
+          "score": 0,
+          "max": 2.5
+        }
+      }
+    },
+    "priceData": {
+      "score": 3,
+      "max": 10,
+      "metrics": {
+        "hasF2Doc": false,
+        "hasEskalasiTs": true,
+        "hasUnifiedRefDate": false,
+        "unifiedRefDate": null,
+        "nonOutlierCount": 243,
+        "provenanceValid": true,
+        "sshMatchedCount": 2,
+        "corpusCount": 17,
+        "sshReportConsistent": false
+      },
+      "breakdown": {
+        "unifiedEscalation": {
+          "score": 0,
+          "max": 4
+        },
+        "priceProvenance": {
+          "score": 3,
+          "max": 3
+        },
+        "sshCoverageReport": {
+          "score": 0,
+          "max": 3
+        }
+      }
+    },
+    "fieldActuals": {
+      "score": 0,
+      "max": 10,
+      "humanGate": true,
+      "metrics": {
+        "realisasiFileExists": false,
+        "tierAchieved": "BELUM T1",
+        "realisasiValid": false
+      }
+    },
+    "productionQuality": {
+      "score": 10,
+      "max": 20,
+      "breakdown": {
+        "ciWorkflow": {
+          "score": 5,
+          "max": 5,
+          "passed": true
+        },
+        "seedLiveVerified": {
+          "score": 0,
+          "max": 5,
+          "humanGate": true,
+          "passed": false
+        },
+        "stagingProductionVerified": {
+          "score": 0,
+          "max": 5,
+          "passed": false
+        },
+        "docsAndLedgerConsistent": {
+          "score": 5,
+          "max": 5,
+          "passed": true,
+          "details": {
+            "hasProgressDoc": true,
+            "hasMod03Doc": true,
+            "hasChangelog": true,
+            "syncReadinessOk": true
+          }
+        }
+      }
+    }
+  }
+}
