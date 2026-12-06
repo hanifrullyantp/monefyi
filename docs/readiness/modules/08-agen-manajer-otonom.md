@@ -4,20 +4,20 @@
 **Stage Group:** `extensions`  
 **Rute / Area:** `planner-agent-run` · `agent-core/` · `_shared/agent/` · `tg-webhook` / `tg-dispatch` / `tg-link` · `/app`  
 **Status Jujur Saat Ini:** `SIAP_PAKAI`  
-**Skor Jujur Terkini (Fase A10):** **84 / 100** *(0 blocker KRITIS tersisa; `08-R4` `TINGGI` untuk A11–A12 & `08-R5` `SEDANG` untuk uji browser Playwright/Chrome live)*  
-**Target Skor Akhir:** **90 / 100** *(mengikuti bukti terukur Fase A11–A12)*
+**Skor Jujur Terkini (Fase A11):** **88 / 100** *(0 blocker KRITIS tersisa; `08-R4` `TINGGI` untuk KPI & simulasi pilot Fase A12 serta `08-R5` `SEDANG` untuk uji browser Playwright/Chrome live)*  
+**Target Skor Akhir:** **90 / 100** *(mengikuti bukti terukur Fase A12)*
 
 ---
 
-## Rubrik 5 Dimensi (Fase A10 — 2026-12-06)
+## Rubrik 5 Dimensi (Fase A11 — 2026-12-06)
 
 | Dimensi | Nilai | Bobot | Alasan Jujur |
 |---|---:|---:|---|
-| Stabilitas Runtime | 85 | 25% | Pure view-model `buildAgentOfficeViewModel` memetakan 6 node hub-and-spoke, toggle kill switch atomik dengan ukur latensi ms, & pembersihan resource Three.js + fallback SVG 2D tanpa crash SSR/build. |
-| Akurasi Data & Logika | 85 | 25% | Filter keras `report_kind <> 'legacy_placeholder'` + validasi `evidence_refs` di `AgentHomePanel` & `AgentOfficePage`, `perlu_data` jujur saat laporan/penggunaan kosong, serta query `ai_usage_logs` berdasar `tenant_id`. |
-| Kelengkapan Fitur Alur | 84 | 20% | Rute `/app/kantor-agen` aktif lengkap dengan inspektor 6 agen, antrean pemilik `<=5` terhubung memori koreksi, panel `undoService.ts` terpisah, tab `'cs'` (`Bu Laras`) di chat GM, & tombol pintas Kantor Agen. |
-| Keamanan & Deploy | 82 | 15% | Lulus `planner-agent-run` v25 (`verify_jwt: true`), normalisasi `evidence_refs` `string[]` patuh CHECK DB `planner_valid_evidence_refs`, kontrol kill switch/undo terbatas owner/manager, & `0` kebocoran rahasia. |
-| Pengujian Otomatis | 83 | 15% | `18/18` suite Vitest (`223/223` tes, termasuk `agentOffice.test.ts` 8 tes & `renderToStaticMarkup` 2D canvas), `tsc --noEmit` (`0` error), & `vite build` lulus; uji visual Chrome live belum berjalan (`08-R5`). |
+| Stabilitas Runtime | 88 | 25% | `autonomyEvalEngine.ts` + `runtime.ts` (`canonicalizeActionKey` & kunci `EXTRA_HIGH_RISK_LOCKED_ACTIONS`) menjaga keputusan status deterministik tanpa panik maupun bypass karakter Unicode di Edge Function `planner-agent-run` v26. |
+| Akurasi Data & Logika | 89 | 25% | Kalkulasi kelulusan mode bayangan berbasis integer eksak (`agreed*100 >= sample*98`), auditor `judgeAgentOutputDeterministic` menolak angka pada status `perlu_data` dan `executed` non-baca di `L2`, serta filter `amount_band` sebelum lookup kebijakan. |
+| Kelengkapan Fitur Alur | 86 | 20% | Tangga otonomi per intent (`L0–L2`, blokir `L3` otonom tanpa syarat), `planner_autonomy_promotion_logs` append-only, auto-demote trigger dari insiden & shadow `critical`, serta workflow CI `.github/workflows/agent-eval.yml` 26 suite aktif. |
+| Keamanan & Deploy | 88 | 15% | 4 migrasi A11 (`20261206220500`–`222500`) + rollback manual terverifikasi `A11_HARDENING_SQL_PASS`, `trg_a11_reject_promotion_log_stmt`, `planner-agent-run` v26 `ACTIVE` (`verify_jwt: true`), `0` ERROR & `0` temuan A11 di `get_advisors`. |
+| Pengujian Otomatis | 89 | 15% | `26/26` suite Vitest CI (`271/271` tes dengan `--testTimeout=15000`, termasuk perluasan uji adversarial `autonomyEval.test.ts`), `npx tsc --noEmit` (`0` error), `sync-agent-shared --check` (`51` file), & `docs-gate-check.mjs` lulus; uji Chrome live tetap di `08-R5`. |
 
 ---
 
@@ -77,10 +77,12 @@
   - Bukti: `agent-core/src/managerAgent.ts`, `agent-core/src/runtime.ts`, `scripts/sync-agent-shared.mjs --check` (49 file), 3 migrasi aditif (`20261206213000`/`213500`/`214500`, `planner_manager_weekly_briefs`, `planner_agent_correction_memory`, `planner_valid_evidence_refs`, `0` `ERROR`, `0` residu), simulasi 14 hari (`16/16` Vitest `112/112` + `tsc` + `vite build`), & re-audit `A9 Independent Reviewer` **`PASS`** (`0 CRITICAL, 0 HIGH, 0 MEDIUM`).
 - **[08-D12] Fase A10 Selesai Terverifikasi Unit/SSR/Build: Halaman Kantor Agen 3D/2D Data Riil (`/app/kantor-agen`), Tab CS (`Bu Laras`), Kill Switch, Undo Terpisah & Filter `legacy_placeholder`**
   - Bukti: `agentOfficeService.ts`, `AgentOfficeAtomCanvas.tsx` (Three.js 3D + fallback SVG 2D), `AgentOfficePage.tsx`, `AppShell.tsx`, tab `cs` di `managerAgentService.ts` + `ManagerWorkspaceModal.tsx`, filter `.neq('report_kind', 'legacy_placeholder')` di `AgentHomePanel.tsx`, `agentOffice.test.ts` (8 tes + `renderToStaticMarkup` 2D fallback), `18/18` Vitest (`223/223` tes), `tsc --noEmit` (`0` error), & `vite build` lulus.
+- **[08-D13] Fase A11 Selesai & Lulus Re-Audit Independen (`PASS`): Gerbang Eval CI 26 Suite, Tangga Otonomi Per Intent + `amount_band`, & Kunci DB Statement-Level (`08h`)**
+  - Bukti: Re-audit `A11 Independent Reviewer` **`PASS`** (`0 CRITICAL/HIGH/MEDIUM/LOW`), `autonomyEvalEngine.ts`, `runtime.ts` (`canonicalizeActionKey`, `EXTRA_HIGH_RISK_LOCKED_ACTIONS`), `sync-agent-shared` 51 file, `planner-agent-run` v26 `ACTIVE` (`verify_jwt: true`), 4 migrasi (`20261206220500`–`222500`, `A11_HARDENING_SQL_PASS`, `0` `ERROR`, `0` residu), `.github/workflows/agent-eval.yml`, serta `26/26` Vitest (`271/271`, `--testTimeout=15000`) & `tsc --noEmit` (`0` error) lulus.
 
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 
-1. **[TINGGI] `08-R4` (Fase A11–A12 — Eval CI, Mode Bayangan & Pilot):** Suite eval per domain + LLM-as-judge pemblokir merge, mode bayangan (`planner_shadow_evaluations`) ≥30 keputusan & ≥98% kesepakatan untuk kenaikan otonomi per intent, serta pilot 1–3 org nyata 2–4 minggu dengan pengukuran data langsung.
+1. **[TINGGI] `08-R4` (Fase A12 — Persiapan Pilot, Alat Ukur KPI & Evaluasi Bayangan Read-Only):** Instrumen 6 KPI pilot + kit pilot + evaluasi bayangan read-only (`SELECT` only) pada data org riil tanpa mengirim pesan ke manusia nyata atau mutasi data org, sebelum pemilik memilih org pilot hidup.
 2. **[SEDANG] `08-R5` (Verifikasi Browser Live Desktop & Mobile 375px):** Uji E2E Playwright / Chrome DevTools terautentikasi langsung pada `/app/kantor-agen` (1280×800 & 375×812) belum berjalan karena biner Playwright belum terpasang lokal dan koneksi Chrome DevTools MCP menunggu persetujuan dialog remote debugging.
 
 ---

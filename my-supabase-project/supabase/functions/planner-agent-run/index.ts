@@ -2,8 +2,10 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   admitRun,
+  canonicalizeActionKey,
   decideActionStatus,
   explainAction,
+  isNeverAutonomousAction,
   resolveToolRiskAndAmount,
   type Autonomy,
 } from "../_shared/agent/runtime.ts";
@@ -173,14 +175,32 @@ serve(async (req) => {
     );
     const agentSpec = specForSop(route.sopId);
     const sopDef = route.sopId ? (SOP_CATALOG.find((s) => s.id === route.sopId) ?? null) : null;
+    const requestedToolRaw = typeof body.tool_name === "string" ? body.tool_name.trim() : "";
+    const defaultTool = sopDef?.steps?.[0]?.tools?.[0] ?? "find_project";
+    const requestedTool = requestedToolRaw && TOOLS.some((t) => t.name === requestedToolRaw)
+      ? requestedToolRaw
+      : defaultTool;
+    const resolved = resolveToolRiskAndAmount(route.sopId, requestedTool, body as Record<string, unknown>);
+    const amountValue = resolved.amount ?? 0;
+    const amountBand: "small" | "medium" | "large" = amountValue <= 1_000_000
+      ? "small"
+      : amountValue <= 10_000_000
+        ? "medium"
+        : "large";
+    const isLockedRequest =
+      resolved.risk === "critical" ||
+      isNeverAutonomousAction(route.sopId) ||
+      isNeverAutonomousAction(sopDef?.intent) ||
+      isNeverAutonomousAction(resolved.actionKey);
     const policyIntentKeys = Array.from(
-      new Set([route.sopId, sopDef?.intent].filter((v): v is string => Boolean(v))),
+      new Set([route.sopId, sopDef?.intent].map((v) => canonicalizeActionKey(v)).filter(Boolean)),
     );
     const { data: policies } = policyIntentKeys.length > 0
       ? await userClient
           .from("planner_autonomy_policies")
           .select("intent, current_level, kill_switch_enabled, daily_cap_rupiah")
           .eq("org_id", orgId)
+          .eq("amount_band", amountBand)
           .in("intent", policyIntentKeys)
       : { data: [] };
     const policyRows = Array.isArray(policies) ? policies : [];
@@ -202,8 +222,12 @@ serve(async (req) => {
       : null;
     const orgAutonomy = (settings?.autonomy || "L1") as Autonomy;
     const policyLevel = (policy?.current_level || orgAutonomy) as Autonomy;
-    const autonomy: Autonomy =
+    const rawAutonomy: Autonomy =
       (AUTONOMY_RANK[policyLevel] ?? 1) < (AUTONOMY_RANK[orgAutonomy] ?? 1) ? policyLevel : orgAutonomy;
+    const autonomy: Autonomy =
+      (amountBand === "large" || isLockedRequest) && (AUTONOMY_RANK[rawAutonomy] ?? 1) > 1
+        ? "L1"
+        : rawAutonomy;
     const effectiveKillSwitch = Boolean(settings?.kill_switch) || Boolean(policy?.kill_switch_enabled);
     logAgentEvent(orgId, userId, "route_request", {
       input: text,
@@ -300,12 +324,6 @@ serve(async (req) => {
       });
       return json({ code, message_id: code, fix_hint: "Coba lagi besok atau minta pemilik menaikkan paket.", valid_options: [] }, 429);
     }
-    const requestedToolRaw = typeof body.tool_name === "string" ? body.tool_name.trim() : "";
-    const defaultTool = sopDef?.steps?.[0]?.tools?.[0] ?? "find_project";
-    const requestedTool = requestedToolRaw && TOOLS.some((t) => t.name === requestedToolRaw)
-      ? requestedToolRaw
-      : defaultTool;
-    const resolved = resolveToolRiskAndAmount(route.sopId, requestedTool, body as Record<string, unknown>);
     const dailyCapRupiah = policy?.daily_cap_rupiah != null ? Number(policy.daily_cap_rupiah) : null;
     const approvalLimitRupiah = dailyCapRupiah != null ? Math.min(dailyCapRupiah, 1_000_000) : 0;
     const { data: todayActions } = await userClient

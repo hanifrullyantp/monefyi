@@ -1,0 +1,2 @@
+-- Manual Rollback for 20261206222500_a11_promotion_log_stmt_lock.sql
+DROP TRIGGER IF EXISTS trg_a11_reject_promotion_log_stmt ON public.planner_autonomy_promotion_logs;

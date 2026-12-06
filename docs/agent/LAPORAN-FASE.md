@@ -255,3 +255,24 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A10: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Lanjut langsung ke **Fase A11** (`08h`: gerbang eval CI pemblokir merge + tangga otonomi per intent `L0–L2` + **Peninjau Independen Wajib**).
+
+---
+
+## Fase A11 — Gerbang Eval CI, Mode Bayangan, Tangga Otonomi & Hardening Keamanan (`08h`)
+1. **Yang Dibangun:**
+   - Engine deterministik `agent-core/src/autonomyEvalEngine.ts` + hardening `agent-core/src/runtime.ts` (`canonicalizeActionKey`, `EXTRA_HIGH_RISK_LOCKED_ACTIONS`, `isNeverAutonomousAction` terpadu di 51 file via `scripts/sync-agent-shared.mjs`).
+   - Edge Function `planner-agent-run` (`v26 ACTIVE`, `verify_jwt: true`) dengan penentuan `amount_band` (`small`/`medium`/`large`) sebelum lookup `planner_autonomy_policies`, pencocokan intent kanonikal, dan penguncian aksi `large`/terlarang pada maksimal `L1`.
+   - 4 migrasi aditif & rollback manual (`20261206220500`, `221000`, `222000`, `222500`): `planner_autonomy_promotion_logs` append-only ber-RLS + trigger baris & statement-level (`trg_a11_reject_promotion_log_stmt`), RPC `planner_agent_evaluate_autonomy_transition`, trigger auto-demote dari insiden & shadow `critical`, `planner_canonical_intent`, serta `planner_is_locked_autonomy_intent`.
+   - Workflow CI `.github/workflows/agent-eval.yml` (`fetch-depth: 0`, cakupan path lengkap, 26 suite Vitest `--testTimeout=15000`) & perluasan `apps/web/src/lib/autonomyEval.test.ts`.
+2. **Verifikasi Nyata:**
+   - SQL produksi (`zzwqfmdyncxbolestkqp`): `A11_HARDENING_SQL_PASS` dalam transaksi `ROLLBACK`, `0` baris residu (`promo_logs=0, shadow_evals=0, policies=0, incidents=0`), & `get_advisors(security)` `0 ERROR` + `0` temuan A11.
+   - Lokal: `26/26` suite Vitest (`271/271` tes, `--testTimeout=15000`) dan `npx tsc --noEmit` (`0` error) lulus pasca-hardening.
+   - Peninjau Independen A11 (`471dd9d0-...`): re-audit selesai dengan keputusan **`PASS`** (`0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 LOW` — seluruh 11 temuan awal dinyatakan `CLOSED`).
+3. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Memakai trigger statement-level `BEFORE UPDATE OR DELETE FOR EACH STATEMENT` pada `planner_autonomy_promotion_logs` karena pada tabel ber-RLS tanpa policy UPDATE/DELETE, trigger `FOR EACH ROW` tidak terpanggil ketika 0 baris lolos filter RLS.
+   - Menggunakan perbandingan integer exact `agreedCount * 100 >= sampleCount * 98` + `floor4` alih-alih `Math.round` agar rasio `294/301` (`97.67%`) tidak membulat palsu menjadi lulus 98%.
+4. **Skor & Biaya AI:**
+   - Skor Modul `08`: **84 → 88 / 100 (`SIAP_PAKAI`)** *(ruang lingkup `08-R4` dipersempit menjadi Fase A12 saja; `08-R5` `SEDANG` tetap terbuka)*.
+   - Biaya AI uji fase A11: **Rp 0** (kumulatif: **Rp 0**).
+5. **Sisa & Langkah Lanjut:**
+   - Rilis 1x `feat/agent-a11` ke `origin/main` setelah build hijau, lalu checkout `feat/agent-a12` untuk **Fase A12 (Kit Pilot, KPI & Evaluasi Bayangan Read-Only + `LAPORAN-AKHIR-AGEN.md`)**.

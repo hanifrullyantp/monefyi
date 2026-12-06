@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T20:30:00+07:00",
-  "updatedBy": "Upgrade Akurasi RAB & Kesiapan Komersial >90/100 (feat/rab-perfect-90-plus) + Merge origin/main (Modul 08 Agent Hub)",
+  "updatedAt": "2026-12-06T21:35:00+07:00",
+  "updatedBy": "Orchestrator Agen Froyek (Fase A11)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -231,7 +231,7 @@
   ],
   "overall": {
     "score": 85,
-    "rawWeightedScore": 85,
+    "rawWeightedScore": 86,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -249,7 +249,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 45,
+    "totalDone": 46,
     "totalRemaining": 13,
     "criticalBlockers": 1
   },
@@ -1158,18 +1158,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 85,
-        "akurasiData": 85,
-        "kelengkapanFitur": 84,
-        "keamananDeploy": 82,
-        "pengujianOtomatis": 83
+        "stabilitas": 88,
+        "akurasiData": 89,
+        "kelengkapanFitur": 86,
+        "keamananDeploy": 88,
+        "pengujianOtomatis": 89
       },
-      "rawScore": 84,
-      "score": 84,
+      "rawScore": 88,
+      "score": 88,
       "targetScore": 90,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Fase A10 (Dashboard Kantor Agen 3D/2D + Tab CS) selesai pada sisi kode, unit, render SSR 2D SVG, typecheck, & Vite singlefile build: rute /app/kantor-agen menghubungkan kanvas atom Three.js + fallback 2D dengan data SQL nyata (kill switch 1-ketuk, antrean <=5 + memori koreksi, panel undo terpisah via undoService, biaya nyata ai_usage_logs, filter legacy_placeholder, serta tab CS Bu Laras). Uji browser Chrome/Playwright live terautentikasi dicatat jujur terbuka pada 08-R5.",
+      "honestSummary": "Fase A11 (Gerbang Eval CI 26 Suite, Mode Bayangan, Tangga Otonomi + Hardening Keamanan 08h) selesai & lulus re-audit independen PASS (0 CRITICAL/HIGH/MEDIUM/LOW): 4 migrasi aditif (20261206220500-222500) + statement trigger anti-tamper promotion logs + planner-agent-run v26 ACTIVE (amount_band & lock L1) lulus uji SQL A11_HARDENING_SQL_PASS (0 ERROR, 0 residu), sync 51 file, & 26/26 Vitest (271/271) + tsc + vite build lulus.",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1230,15 +1230,20 @@
           "id": "08-D12",
           "title": "Fase A10 Selesai Terverifikasi Unit/SSR/Build: Halaman Kantor Agen 3D/2D (/app/kantor-agen), tab CS Bu Laras, kill switch instan, undo terpisah & filter legacy_placeholder",
           "evidence": "agentOfficeService.ts + AgentOfficeAtomCanvas.tsx + AgentOfficePage.tsx + AppShell.tsx + tab cs managerAgentService/ManagerWorkspaceModal + AgentHomePanel legacy filter; 18/18 Vitest (223/223 tes termasuk renderToStaticMarkup 2D SVG & g10 parity), tsc 0 error, & vite build lulus"
+        },
+        {
+          "id": "08-D13",
+          "title": "Fase A11 Selesai & Lulus Re-Audit Independen (PASS): Gerbang Eval CI 26 Suite, Mode Bayangan & Tangga Otonomi Per Intent + amount_band + Statement Trigger",
+          "evidence": "Re-audit A11 Independent Reviewer PASS (0 CRITICAL/HIGH/MEDIUM/LOW); autonomyEvalEngine.ts + runtime.ts (canonicalizeActionKey & EXTRA_HIGH_RISK_LOCKED_ACTIONS) + sync 51 file; planner-agent-run v26 ACTIVE; 4 migrasi (20261206220500-222500) verified A11_HARDENING_SQL_PASS (0 ERROR, 0 residu); .github/workflows/agent-eval.yml; 26/26 Vitest (271/271, --testTimeout=15000) & tsc 0 error lulus"
         }
       ],
       "remainingItems": [
         {
           "id": "08-R4",
           "severity": "TINGGI",
-          "title": "A11–A12 Keselamatan, Mode Bayangan & Pilot: Suite eval CI + LLM-as-judge, mode bayangan (>=30 keputusan, >=98% sepakat) untuk tangga otonomi per intent, & pilot 1–3 org nyata",
-          "impact": "Belum ada dasar terukur untuk menaikkan otonomi di atas L1 maupun data KPI pilot nyata",
-          "nextAction": "Jalankan Fase A11 (peninjau independen) lalu pilot Fase A12 setelah persetujuan pemilik"
+          "title": "Fase A12 Persiapan Pilot: Instrumen 6 KPI Pilot, Kit Pilot, & Evaluasi Bayangan Read-Only pada Data Riil",
+          "impact": "Menunggu instrumen ukur A12, laporan akhir A0-A12, & pemilihan org pilot hidup oleh pemilik",
+          "nextAction": "Jalankan Fase A12 (pilotMeasurement.ts + read-only shadow eval pada zzwqfmdyncxbolestkqp + PILOT-KIT-A12.md + LAPORAN-AKHIR-AGEN.md)"
         },
         {
           "id": "08-R5",
@@ -1249,6 +1254,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A11)",
+          "summary": "Fase A11 (08h Gerbang Eval CI, Mode Bayangan & Tangga Otonomi + Hardening) diimplementasikan & diverifikasi: autonomyEvalEngine.ts, kanonikalisasi intent Unicode, planner-agent-run v26 ACTIVE (amount_band & lock L1), 4 migrasi aditif (20261206220500-222500) terverifikasi SQL A11_HARDENING_SQL_PASS (0 ERROR, 0 residu), workflow CI 26 suite, & 26/26 Vitest (271/271) + tsc 0 error lulus.",
+          "scoreAfter": 88
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A10)",

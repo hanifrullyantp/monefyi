@@ -4,6 +4,19 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A11] 2026-12-06 — Evaluasi CI Blokir Merge, Mode Bayangan & Tangga Otonomi + Hardening Keamanan (`08h`)
+- **Branch / PR:** `feat/agent-a11`
+- **Fase:** Fase A11 — Keselamatan, Evaluasi & Kenaikan Otonomi (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/autonomyEvalEngine.ts`: mesin deterministik mode bayangan & tangga otonomi (`evaluateAutonomyPromotionEligibility`, `judgeAgentOutputDeterministic`, pemblokiran `L3` otonom tanpa persetujuan & pembatasan `L0 -> L1` khusus owner, kalkulasi lintas-perkalian presisi integer `agreedCount * 100 >= sampleCount * 98` + `floor4`, serta ekstraktor numerik ketat anti angka `perlu_data` dan `executed` non-baca pada `L2`).
+  - Memperketat `agent-core/src/runtime.ts`: menyatukan `EXTRA_HIGH_RISK_LOCKED_ACTIONS`, `canonicalizeActionKey` (strip whitespace Unicode termasuk NBSP/ZWSP/BOM), serta `isNeverAutonomousAction` di semua salinan via `scripts/sync-agent-shared.mjs` (51 file).
+  - Memperbarui Edge Function `planner-agent-run` (`v26 ACTIVE`, `verify_jwt: true`): menentukan `amount_band` (`small`/`medium`/`large`) sebelum lookup `planner_autonomy_policies`, menyaring kebijakan per `amount_band` + kanonikal intent, dan mengunci permintaan `large` / aksi terlarang pada maksimal `L1`.
+  - Menerapkan 4 migrasi aditif & rollback manual di `my-supabase-project/supabase/migrations/` (`20261206220500`, `221000`, `222000`, `222500`): tabel append-only `planner_autonomy_promotion_logs` (dilindungi RLS + trigger baris & statement-level `trg_a11_reject_promotion_log_stmt`), RPC `planner_agent_evaluate_autonomy_transition`, trigger auto-demote dari insiden & shadow `critical`, kunci `planner_canonical_intent`, serta `planner_is_locked_autonomy_intent`.
+  - Memperkuat `.github/workflows/agent-eval.yml` (`fetch-depth: 0`, cakupan path `vendor/agent-core` / `supabase` / `scripts` / `readiness`, dan 26 suite Vitest `--testTimeout=15000`) serta memperluas uji adversarial `apps/web/src/lib/autonomyEval.test.ts`.
+  - Memperbarui `08-agen-manajer-otonom.md`, `froyek-readiness.json`, `STATUS-ORKESTRATOR.md`, dan `LAPORAN-FASE.md`.
+
+---
+
 ## [AGENT-A10] 2026-12-06 — Halaman Kantor Agen 3D/2D Data Riil (`08g`), Tab CS & Kill Switch Instan
 - **Branch / PR:** `feat/agent-a10`
 - **Fase:** Fase A10 — Dashboard Kantor Agen (`08-agen-manajer-otonom`)
