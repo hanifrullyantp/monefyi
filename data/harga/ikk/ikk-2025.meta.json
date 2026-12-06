@@ -1,0 +1,14 @@
+{
+  "publikasi": "Indeks Kemahalan Konstruksi Provinsi dan Kabupaten/Kota 2025",
+  "katalog": "7102025",
+  "nomorPublikasi": "06200.25020",
+  "tanggalRilis": "2025-10-01",
+  "urlResmi": "https://www.bps.go.id/id/publication/2025/10/01/935f3f46173c68d21b6c5126/indeks-kemahalan-konstruksi-provinsi-dan-kabupaten-kota-2025.html",
+  "pdfSha256": "db0c63f263869a84c7d9a649082d366f88ccb042c82151e9766b17d4d649ec04",
+  "expectedSha256": "db0c63f263869a84c7d9a649082d366f88ccb042c82151e9766b17d4d649ec04",
+  "sha256Match": true,
+  "extractedAt": "2026-12-06",
+  "provinces": 38,
+  "regencies": 514,
+  "totalEntries": 552
+}

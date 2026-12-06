@@ -1,2 +1,18 @@
-[]
-
+[
+  { "periode": "2023-12", "indeks": 100.00, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (tahun dasar 2023=100)" },
+  { "periode": "2024-12", "indeks": 100.72, "basis": "2023=100", "sumber": "BPS BRS IHPB Des 2024 vs Des 2023 (+0,72% y-on-y)" },
+  { "periode": "2025-01", "indeks": 102.14, "basis": "2023=100", "sumber": "BPS BRS IHPB Jan 2026 (+2,90% y-on-y dari Jan 2025; 105,10 / 1,0290)" },
+  { "periode": "2025-10", "indeks": 102.71, "basis": "2023=100", "sumber": "BPS BRS IHPB Okt 2026 (+9,94% y-on-y dari Okt 2025; 112,92 / 1,0994)" },
+  { "periode": "2025-12", "indeks": 104.29, "basis": "2023=100", "sumber": "BPS BRS IHPB Jan 2026 (+0,78% m-to-m dari Des 2025; 105,10 / 1,0078)" },
+  { "periode": "2026-01", "indeks": 105.10, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Jan 2026" },
+  { "periode": "2026-02", "indeks": 105.53, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Feb 2026" },
+  { "periode": "2026-03", "indeks": 106.28, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Mar 2026" },
+  { "periode": "2026-04", "indeks": 107.56, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Apr 2026" },
+  { "periode": "2026-05", "indeks": 109.60, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Mei 2026" },
+  { "periode": "2026-06", "indeks": 111.43, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Jun 2026" },
+  { "periode": "2026-07", "indeks": 111.99, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Jul 2026" },
+  { "periode": "2026-08", "indeks": 112.47, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Agu 2026" },
+  { "periode": "2026-09", "indeks": 112.75, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Sep 2026" },
+  { "periode": "2026-10", "indeks": 112.92, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Okt 2026" },
+  { "periode": "2026-11", "indeks": 113.49, "basis": "2023=100", "sumber": "BPS IHPB Bangunan Tempat Tinggal & Bukan Tempat Tinggal (2023=100), Nov 2026" }
+]

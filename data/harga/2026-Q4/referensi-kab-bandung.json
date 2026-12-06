@@ -81,9 +81,7 @@
     "uraianAsli": "Bahan Bangunan Dan Konstruksi Mortar Perekat Bata Ringan [Langsung per kg mortar instan]",
     "tanggalBerlaku": "2026-01-01",
     "status": "draft",
-    "periode": "2026-Q4",
-    "outlier": true,
-    "catatanTinjau": "Di bawah 0,5× median (0.23×)"
+    "periode": "2026-Q4"
   },
   {
     "id": "kab-bandung-B.KRM",
@@ -179,20 +177,6 @@
     "sourceId": "kab-bandung-perbup-55-2025",
     "halaman": "45",
     "uraianAsli": "Cat Cat Tembok - Acrylic Emulsion kw2 [Langsung per kg cat tembok]",
-    "tanggalBerlaku": "2026-01-01",
-    "status": "draft",
-    "periode": "2026-Q4"
-  },
-  {
-    "id": "kab-bandung-B.PTU",
-    "komponenKode": "B.PTU",
-    "lokasi": "Kab. Bandung",
-    "harga": 3295600,
-    "satuan": "buah",
-    "satuanSumber": "Unit",
-    "sourceId": "kab-bandung-perbup-55-2025",
-    "halaman": "25",
-    "uraianAsli": "Bahan Bangunan Dan Konstruksi Pintu Panel Kayu Lampis Timbal Uk. 1x2m [Set pintu panel kayu; bila hanya aksesoris/per m² masuk perlu_tinjau.]",
     "tanggalBerlaku": "2026-01-01",
     "status": "draft",
     "periode": "2026-Q4"

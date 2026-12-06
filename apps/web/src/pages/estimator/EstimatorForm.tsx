@@ -82,6 +82,7 @@ import {
   writeEstimationDraft,
 } from '../../lib/estimationDraftStore';
 import { resolveEstimationProjectId } from '../../lib/estimationProjectLink';
+import { buildRabShareSummary, buildWhatsAppShareUrl, INDICATIVE_WARNING_TAG } from '../../services/rabService';
 import type { ProjectIncome } from '../../services/incomeService';
 
 export default function EstimatorForm() {
@@ -884,14 +885,55 @@ export default function EstimatorForm() {
         </div>
       )}
 
-      {draft?.notes?.includes('[PERINGATAN INDIKATIF RAB]') && (
-        <div className="mb-4 flex items-start gap-3 px-4 py-3 bg-amber-50 border border-amber-300/90 rounded-2xl shadow-xs">
-          <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
-          <div className="text-xs text-amber-950 space-y-0.5">
-            <p className="font-extrabold">Penawaran Berasal dari RAB Indikatif / Belum Terkalibrasi Penuh</p>
-            <p className="text-[11px] text-amber-900 leading-relaxed">
-              {draft.notes.split('\n').find(line => line.includes('[PERINGATAN INDIKATIF RAB]'))?.replace('[PERINGATAN INDIKATIF RAB]', '').trim()}
-            </p>
+      {draft?.notes?.includes(INDICATIVE_WARNING_TAG) && (
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-amber-50 border border-amber-300/90 rounded-2xl shadow-xs">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
+            <div className="text-xs text-amber-950 space-y-0.5">
+              <p className="font-extrabold">Penawaran Berasal dari RAB Indikatif / Belum Terkalibrasi Penuh</p>
+              <p className="text-[11px] text-amber-900 leading-relaxed">
+                {draft.notes.split('\n').find(line => line.includes(INDICATIVE_WARNING_TAG))?.replace(INDICATIVE_WARNING_TAG, '').trim()}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const text = buildRabShareSummary({
+                  code: draft.code,
+                  title: draft.title || 'Penawaran RAB',
+                  customerName: draft.customer_name,
+                  totalSelling: summary.grandTotal,
+                  validityDays: draft.validity_days,
+                  notes: draft.notes,
+                  isIndicative: true,
+                });
+                void navigator.clipboard?.writeText(text);
+                showToast('Ringkasan persetujuan disalin', 'success');
+              }}
+              className="inline-flex items-center px-3 py-1.5 rounded-xl border border-amber-400/80 bg-white text-[11px] font-bold text-amber-900 hover:bg-amber-100/60"
+            >
+              Salin Ringkasan Klien
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const text = buildRabShareSummary({
+                  code: draft.code,
+                  title: draft.title || 'Penawaran RAB',
+                  customerName: draft.customer_name,
+                  totalSelling: summary.grandTotal,
+                  validityDays: draft.validity_days,
+                  notes: draft.notes,
+                  isIndicative: true,
+                });
+                window.open(buildWhatsAppShareUrl(draft.customer_phone, text), '_blank', 'noopener,noreferrer');
+              }}
+              className="inline-flex items-center px-3 py-1.5 rounded-xl bg-emerald-700 text-[11px] font-bold text-white hover:bg-emerald-800"
+            >
+              Kirim WA Persetujuan
+            </button>
           </div>
         </div>
       )}

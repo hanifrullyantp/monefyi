@@ -108,5 +108,60 @@
     "halaman": 54,
     "alasan": "Satuan sumber \"Buah\" tidak cocok dengan satuan target \"kg\".",
     "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KYU.BLK.II",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Balok kayu balok tebal 30mm '3cm Lebar 50mm , 5cm",
+    "satuanSumber": "Buah",
+    "satuanTarget": "m³",
+    "hargaSumber": 28000,
+    "halaman": 37,
+    "alasan": "Satuan sumber \"Buah\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KYU.BLK.II",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Balok KayU Lanan 4 X 6 Panjana 4",
+    "satuanSumber": "Batang",
+    "satuanTarget": "m³",
+    "hargaSumber": 42000,
+    "halaman": 37,
+    "alasan": "Satuan sumber \"Batang\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KYU.BLK.II",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Balok KayU Lanan Kelas II 4 X 6 Panlang 4",
+    "satuanSumber": "Batang",
+    "satuanTarget": "m³",
+    "hargaSumber": 32000,
+    "halaman": 37,
+    "alasan": "Satuan sumber \"Batang\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.HLW.40",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Besi Hollow 4x4, tebal 1,4mm, Pipa Besi Galvanis 1,5\", cor",
+    "satuanSumber": "Buah",
+    "satuanTarget": "m",
+    "hargaSumber": 2370000,
+    "halaman": 55,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Hollow 4x4, tebal 1,4mm, Pipa Besi Galvanis 1,5\", cor\" (Buah → m).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.DSR",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Cat Dasar Avian",
+    "satuanSumber": "Kaleng",
+    "satuanTarget": "kg",
+    "hargaSumber": 73200,
+    "halaman": 29,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Dasar Avian\" (Kaleng → kg).",
+    "status": "perlu_tinjau"
   }
 ]

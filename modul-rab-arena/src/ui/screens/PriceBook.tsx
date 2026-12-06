@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { CONFIG } from "../../data/config";
 import type { Komponen, PriceBookEntry, PriceReference, Project } from "../../data/types";
-import { resolveKomponen, unitsMatch } from "../../engine/priceResolver";
+import { findRegionIkk, resolveKomponen, unitsMatch } from "../../engine/priceResolver";
 import { useEstimator, useRab } from "../context";
 import { Badge, Button, Card, Field, Modal, inputClass } from "../components";
 import { ScreenTitle } from "../Shell";
@@ -44,6 +44,10 @@ export function PriceBookScreen({
     resetPriceBookEntry,
     setProjectPriceOverride,
     publishPriceReferences,
+    hasRemotePublish,
+    publishReferencesToRemote,
+    regionIkk,
+    materialIndices,
     toast,
   } = useEstimator();
 
@@ -74,6 +78,7 @@ export function PriceBookScreen({
   // Admin draft references
   const [draftRefs, setDraftRefs] = useState<PriceReference[] | null>(null);
   const [loadingDraft, setLoadingDraft] = useState(false);
+  const [publishingRemote, setPublishingRemote] = useState(false);
   const draftFileRef = useRef<HTMLInputElement | null>(null);
   const csvFileRef = useRef<HTMLInputElement | null>(null);
 
@@ -81,6 +86,7 @@ export function PriceBookScreen({
   const now = useMemo(() => new Date(), []);
   const priceBook = state.priceBook ?? [];
   const priceRefs = state.priceReferences ?? [];
+  const activeIkk = useMemo(() => findRegionIkk(regionIkk, lokasi), [regionIkk, lokasi]);
 
   const locationOptions = useMemo(() => {
     const set = new Set<string>([
@@ -109,6 +115,8 @@ export function PriceBookScreen({
           now,
           staleMonths: state.settings.priceStaleMonths,
           references: priceRefs,
+          regionIkk,
+          materialIndices,
         });
         const bookEntry = priceBook.find(
           (e) => e.kode === k.kode && e.lokasi.toLowerCase() === lokasi.toLowerCase(),
@@ -267,8 +275,11 @@ export function PriceBookScreen({
           <p className="text-[16px] font-extrabold text-ink">{publishedCount} entri</p>
         </Card>
         <Card className="p-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-label">Lokasi Aktif</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-label">Lokasi &amp; IKK BPS 2025</p>
           <p className="truncate text-[14px] font-extrabold text-ink">{lokasi}</p>
+          <p className="truncate text-[10px] font-semibold text-accent">
+            {activeIkk ? `IKK ${activeIkk.ikk.toFixed(2)} (${activeIkk.nama})` : "IKK fallback wilayah"}
+          </p>
         </Card>
         <Card className="p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-label">Dampak Proyek</p>
@@ -555,6 +566,28 @@ export function PriceBookScreen({
                   {publishableDrafts.length > 0 && (
                     <Button size="sm" onClick={() => publishPriceReferences("2026-Q4", publishableDrafts)}>
                       <CheckCircle2 className="h-3.5 w-3.5" /> Terbitkan periode 2026-Q4 ({publishableDrafts.length})
+                    </Button>
+                  )}
+                  {publishableDrafts.length > 0 && hasRemotePublish && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={publishingRemote}
+                      onClick={async () => {
+                        setPublishingRemote(true);
+                        try {
+                          const res = await publishReferencesToRemote("2026-Q4", publishableDrafts);
+                          if (res.error) {
+                            toast("Gagal terbit ke Supabase", res.error, "danger");
+                          } else {
+                            toast("Tersinkron ke Supabase", `${res.count} referensi terbit berhasil disimpan.`, "success");
+                          }
+                        } finally {
+                          setPublishingRemote(false);
+                        }
+                      }}
+                    >
+                      <Upload className="h-3.5 w-3.5" /> {publishingRemote ? "Mengirim ke Supabase…" : "Terbitkan ke Supabase"}
                     </Button>
                   )}
                 </>

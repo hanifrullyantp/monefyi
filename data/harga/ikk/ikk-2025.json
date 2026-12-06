@@ -1,0 +1,4418 @@
+[
+  {
+    "kodeWilayah": "1101",
+    "nama": "Kabupaten Simeulue",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 106.82,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1102",
+    "nama": "Kabupaten Aceh Singkil",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 96.3,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1103",
+    "nama": "Kabupaten Aceh Selatan",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 98.04,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1104",
+    "nama": "Kabupaten Aceh Tenggara",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 95.77,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1105",
+    "nama": "Kabupaten Aceh Timur",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 94.87,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1106",
+    "nama": "Kabupaten Aceh Tengah",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 99.27,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1107",
+    "nama": "Kabupaten Aceh Barat",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 93.95,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1108",
+    "nama": "Kabupaten Aceh Besar",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 95.94,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1109",
+    "nama": "Kabupaten Pidie",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 93.91,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1110",
+    "nama": "Kabupaten Bireuen",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 96.51,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1111",
+    "nama": "Kabupaten Aceh Utara",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 99.95,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1112",
+    "nama": "Kabupaten Aceh Barat Daya",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 95.1,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1113",
+    "nama": "Kabupaten Gayo Lues",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 97.2,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1114",
+    "nama": "Kabupaten Aceh Tamiang",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 94.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1115",
+    "nama": "Kabupaten Nagan Raya",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 95.42,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1116",
+    "nama": "Kabupaten Aceh Jaya",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 97.37,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1117",
+    "nama": "Kabupaten Bener Meriah",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 98.35,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1118",
+    "nama": "Kabupaten Pidie Jaya",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 93,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1171",
+    "nama": "Kota Banda Aceh",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 95.75,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1172",
+    "nama": "Kota Sabang",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 102.83,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1173",
+    "nama": "Kota Langsa",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 91.85,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1174",
+    "nama": "Kota Lhokseumawe",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 99.74,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1175",
+    "nama": "Kota Subulussalam",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 96.89,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1201",
+    "nama": "Kabupaten Nias",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 102.41,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1202",
+    "nama": "Kabupaten Mandailing Natal",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 92.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1203",
+    "nama": "Kabupaten Tapanuli Selatan",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 93.55,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1204",
+    "nama": "Kabupaten Tapanuli Tengah",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 98.34,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1205",
+    "nama": "Kabupaten Tapanuli Utara",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 93.3,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1206",
+    "nama": "Kabupaten Toba",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 95.04,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1207",
+    "nama": "Kabupaten Labuhanbatu",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 96.1,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1208",
+    "nama": "Kabupaten Asahan",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 92.16,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1209",
+    "nama": "Kabupaten Simalungun",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 94.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1210",
+    "nama": "Kabupaten Dairi",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 99.72,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1211",
+    "nama": "Kabupaten Karo",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 98.89,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1212",
+    "nama": "Kabupaten Deli Serdang",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 90.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1213",
+    "nama": "Kabupaten Langkat",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 94.5,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1214",
+    "nama": "Kabupaten Nias Selatan",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 103.23,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1215",
+    "nama": "Kabupaten Humbang Hasundutan",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 95.54,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1216",
+    "nama": "Kabupaten Pakpak Bharat",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 97.8,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1217",
+    "nama": "Kabupaten Samosir",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 99.96,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1218",
+    "nama": "Kabupaten Serdang Bedagai",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 91.69,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1219",
+    "nama": "Kabupaten Batu Bara",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 88.63,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1220",
+    "nama": "Kabupaten Padang Lawas Utara",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 92.42,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1221",
+    "nama": "Kabupaten Padang Lawas",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 93.1,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1222",
+    "nama": "Kabupaten Labuhanbatu Selatan",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 97.11,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1223",
+    "nama": "Kabupaten Labuhanbatu Utara",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 97.14,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1224",
+    "nama": "Kabupaten Nias Utara",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 102.28,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1225",
+    "nama": "Kabupaten Nias Barat",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 109.37,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1271",
+    "nama": "Kota Sibolga",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 100.06,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1272",
+    "nama": "Kota Tanjungbalai",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 94.46,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1273",
+    "nama": "Kota Pematangsiantar",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 90.94,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1274",
+    "nama": "Kota Tebing Tinggi",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 93.87,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1275",
+    "nama": "Kota Medan",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 93.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1276",
+    "nama": "Kota Binjai",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 90.24,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1277",
+    "nama": "Kota Padangsidimpuan",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 94.64,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1278",
+    "nama": "Kota Gunungsitoli",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 100.15,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1301",
+    "nama": "Kabupaten Kepulauan Mentawai",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 117.65,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1302",
+    "nama": "Kabupaten Pesisir Selatan",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 91.92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1303",
+    "nama": "Kabupaten Solok",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 93.03,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1304",
+    "nama": "Kabupaten Sijunjung",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 94.68,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1305",
+    "nama": "Kabupaten Tanah Datar",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 91.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1306",
+    "nama": "Kabupaten Padang Pariaman",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 87.51,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1307",
+    "nama": "Kabupaten Agam",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 90.76,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1308",
+    "nama": "Kabupaten Lima Puluh Kota",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 89.8,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1309",
+    "nama": "Kabupaten Pasaman",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 92.5,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1310",
+    "nama": "Kabupaten Solok Selatan",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 92.42,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1311",
+    "nama": "Kabupaten Dharmasraya",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 97.3,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1312",
+    "nama": "Kabupaten Pasaman Barat",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 93.76,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1371",
+    "nama": "Kota Padang",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 94.41,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1372",
+    "nama": "Kota Solok",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 91.72,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1373",
+    "nama": "Kota Sawahlunto",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 94.3,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1374",
+    "nama": "Kota Padang Panjang",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 93.65,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1375",
+    "nama": "Kota Bukittinggi",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 93.82,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1376",
+    "nama": "Kota Payakumbuh",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 89.35,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1377",
+    "nama": "Kota Pariaman",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 90.92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1401",
+    "nama": "Kabupaten Kuantan Singingi",
+    "provinsi": "Provinsi Riau",
+    "ikk": 85.79,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1402",
+    "nama": "Kabupaten Indragiri Hulu",
+    "provinsi": "Provinsi Riau",
+    "ikk": 93,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1403",
+    "nama": "Kabupaten Indragiri Hilir",
+    "provinsi": "Provinsi Riau",
+    "ikk": 99.01,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1404",
+    "nama": "Kabupaten Pelalawan",
+    "provinsi": "Provinsi Riau",
+    "ikk": 93.18,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1405",
+    "nama": "Kabupaten Siak",
+    "provinsi": "Provinsi Riau",
+    "ikk": 93.87,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1406",
+    "nama": "Kabupaten Kampar",
+    "provinsi": "Provinsi Riau",
+    "ikk": 87.15,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1407",
+    "nama": "Kabupaten Rokan Hulu",
+    "provinsi": "Provinsi Riau",
+    "ikk": 97.07,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1408",
+    "nama": "Kabupaten Bengkalis",
+    "provinsi": "Provinsi Riau",
+    "ikk": 94.16,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1409",
+    "nama": "Kabupaten Rokan Hilir",
+    "provinsi": "Provinsi Riau",
+    "ikk": 99.25,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1410",
+    "nama": "Kabupaten Kepulauan Meranti",
+    "provinsi": "Provinsi Riau",
+    "ikk": 103,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1471",
+    "nama": "Kota Pekanbaru",
+    "provinsi": "Provinsi Riau",
+    "ikk": 90.47,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1473",
+    "nama": "Kota Dumai",
+    "provinsi": "Provinsi Riau",
+    "ikk": 96.91,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1501",
+    "nama": "Kabupaten Kerinci",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 97.22,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1502",
+    "nama": "Kabupaten Merangin",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 94.62,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1503",
+    "nama": "Kabupaten Sarolangun",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 90.47,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1504",
+    "nama": "Kabupaten Batanghari",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 87.83,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1505",
+    "nama": "Kabupaten Muaro Jambi",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 93.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1506",
+    "nama": "Kabupaten Tanjung Jabung Timur",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 99.13,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1507",
+    "nama": "Kabupaten Tanjung Jabung Barat",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 102.19,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1508",
+    "nama": "Kabupaten Tebo",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 90.77,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1509",
+    "nama": "Kabupaten Bungo",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 87.74,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1571",
+    "nama": "Kota Jambi",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 95.03,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1572",
+    "nama": "Kota Sungai Penuh",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 97.01,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1601",
+    "nama": "Kabupaten Ogan Komering Ulu",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 85.79,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1602",
+    "nama": "Kabupaten Ogan Komering Ilir",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 93.14,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1603",
+    "nama": "Kabupaten Muara Enim",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 96.14,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1604",
+    "nama": "Kabupaten Lahat",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 85.13,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1605",
+    "nama": "Kabupaten Musi Rawas",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 92.86,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1606",
+    "nama": "Kabupaten Musi Banyuasin",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 94.16,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1607",
+    "nama": "Kabupaten Banyuasin",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 93.55,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1608",
+    "nama": "Kabupaten Ogan Komering Ulu Selatan",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 93.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1609",
+    "nama": "Kabupaten Ogan Komering Ulu Timur",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 93.19,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1610",
+    "nama": "Kabupaten Ogan Ilir",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 85.76,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1611",
+    "nama": "Kabupaten Empat Lawang",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 87.42,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1612",
+    "nama": "Kabupaten Penukal Abab Lematang Ilir",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 93.2,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1613",
+    "nama": "Kabupaten Musi Rawas Utara",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 92.94,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1671",
+    "nama": "Kota Palembang",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 88.67,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1672",
+    "nama": "Kota Prabumulih",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 87.62,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1673",
+    "nama": "Kota Pagar Alam",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 92.25,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1674",
+    "nama": "Kota Lubuk Linggau",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 90.46,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1701",
+    "nama": "Kabupaten Bengkulu Selatan",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 95.26,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1702",
+    "nama": "Kabupaten Rejang Lebong",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 93.97,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1703",
+    "nama": "Kabupaten Bengkulu Utara",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 92.95,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1704",
+    "nama": "Kabupaten Kaur",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 97.07,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1705",
+    "nama": "Kabupaten Seluma",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 95.9,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1706",
+    "nama": "Kabupaten Mukomuko",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 100.27,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1707",
+    "nama": "Kabupaten Lebong",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 95.55,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1708",
+    "nama": "Kabupaten Kepahiang",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 94.3,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1709",
+    "nama": "Kabupaten Bengkulu Tengah",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 95.78,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1771",
+    "nama": "Kota Bengkulu",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 96.13,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1801",
+    "nama": "Kabupaten Lampung Barat",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 92.01,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1802",
+    "nama": "Kabupaten Tanggamus",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 88.73,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1803",
+    "nama": "Kabupaten Lampung Selatan",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 88.28,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1804",
+    "nama": "Kabupaten Lampung Timur",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 83.69,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1805",
+    "nama": "Kabupaten Lampung Tengah",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 86.25,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1806",
+    "nama": "Kabupaten Lampung Utara",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 87.26,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1807",
+    "nama": "Kabupaten Way Kanan",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 91.46,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1808",
+    "nama": "Kabupaten Tulang Bawang",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 90.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1809",
+    "nama": "Kabupaten Pesawaran",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 85.26,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1810",
+    "nama": "Kabupaten Pringsewu",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 86.91,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1811",
+    "nama": "Kabupaten Mesuji",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 91.6,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1812",
+    "nama": "Kabupaten Tulang Bawang Barat",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 90.56,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1813",
+    "nama": "Kabupaten Pesisir Barat",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 93.05,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1871",
+    "nama": "Kota Bandar Lampung",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 85.34,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1872",
+    "nama": "Kota Metro",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 84.73,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1901",
+    "nama": "Kabupaten Bangka",
+    "provinsi": "Provinsi Kepulauan Bangka Belitung",
+    "ikk": 104.62,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1902",
+    "nama": "Kabupaten Belitung",
+    "provinsi": "Provinsi Kepulauan Bangka Belitung",
+    "ikk": 102.93,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1903",
+    "nama": "Kabupaten Bangka Barat",
+    "provinsi": "Provinsi Kepulauan Bangka Belitung",
+    "ikk": 104.54,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1904",
+    "nama": "Kabupaten Bangka Tengah",
+    "provinsi": "Provinsi Kepulauan Bangka Belitung",
+    "ikk": 104.08,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1905",
+    "nama": "Kabupaten Bangka Selatan",
+    "provinsi": "Provinsi Kepulauan Bangka Belitung",
+    "ikk": 104.05,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1906",
+    "nama": "Kabupaten Belitung Timur",
+    "provinsi": "Provinsi Kepulauan Bangka Belitung",
+    "ikk": 105.17,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "1971",
+    "nama": "Kota Pangkal Pinang",
+    "provinsi": "Provinsi Kepulauan Bangka Belitung",
+    "ikk": 109.36,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "2101",
+    "nama": "Kabupaten Karimun",
+    "provinsi": "Provinsi Kepulauan Riau",
+    "ikk": 108.14,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "2102",
+    "nama": "Kabupaten Bintan",
+    "provinsi": "Provinsi Kepulauan Riau",
+    "ikk": 104.08,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "2103",
+    "nama": "Kabupaten Natuna",
+    "provinsi": "Provinsi Kepulauan Riau",
+    "ikk": 113.96,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "2104",
+    "nama": "Kabupaten Lingga",
+    "provinsi": "Provinsi Kepulauan Riau",
+    "ikk": 110.76,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "2105",
+    "nama": "Kabupaten Kepulauan Anambas",
+    "provinsi": "Provinsi Kepulauan Riau",
+    "ikk": 123.49,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "2171",
+    "nama": "Kota Batam",
+    "provinsi": "Provinsi Kepulauan Riau",
+    "ikk": 108.46,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "2172",
+    "nama": "Kota Tanjung Pinang",
+    "provinsi": "Provinsi Kepulauan Riau",
+    "ikk": 105.81,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3101",
+    "nama": "Kabupaten Administrasi Kepulauan Seribu",
+    "provinsi": "Provinsi Daerah Khusus Ibukota Jakarta",
+    "ikk": 121.64,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3171",
+    "nama": "Kota Administrasi Jakarta Selatan",
+    "provinsi": "Provinsi Daerah Khusus Ibukota Jakarta",
+    "ikk": 112.28,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3172",
+    "nama": "Kota Administrasi Jakarta Timur",
+    "provinsi": "Provinsi Daerah Khusus Ibukota Jakarta",
+    "ikk": 109.74,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3173",
+    "nama": "Kota Administrasi Jakarta Pusat",
+    "provinsi": "Provinsi Daerah Khusus Ibukota Jakarta",
+    "ikk": 119.26,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3174",
+    "nama": "Kota Administrasi Jakarta Barat",
+    "provinsi": "Provinsi Daerah Khusus Ibukota Jakarta",
+    "ikk": 113.82,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3175",
+    "nama": "Kota Administrasi Jakarta Utara",
+    "provinsi": "Provinsi Daerah Khusus Ibukota Jakarta",
+    "ikk": 110.75,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3201",
+    "nama": "Kabupaten Bogor",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 118.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3202",
+    "nama": "Kabupaten Sukabumi",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 100.92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3203",
+    "nama": "Kabupaten Cianjur",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 102.61,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3204",
+    "nama": "Kabupaten Bandung",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 108.53,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3205",
+    "nama": "Kabupaten Garut",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 104.06,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3206",
+    "nama": "Kabupaten Tasikmalaya",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 98.35,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3207",
+    "nama": "Kabupaten Ciamis",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 98.43,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3208",
+    "nama": "Kabupaten Kuningan",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 99.49,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3209",
+    "nama": "Kabupaten Cirebon",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 103.75,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3210",
+    "nama": "Kabupaten Majalengka",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 100.2,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3211",
+    "nama": "Kabupaten Sumedang",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 101.51,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3212",
+    "nama": "Kabupaten Indramayu",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 105.96,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3213",
+    "nama": "Kabupaten Subang",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 106.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3214",
+    "nama": "Kabupaten Purwakarta",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 107.59,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3215",
+    "nama": "Kabupaten Karawang",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 107.68,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3216",
+    "nama": "Kabupaten Bekasi",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 111.29,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3217",
+    "nama": "Kabupaten Bandung Barat",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 108.57,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3218",
+    "nama": "Kabupaten Pangandaran",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 96.72,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3271",
+    "nama": "Kota Bogor",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 109.26,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3272",
+    "nama": "Kota Sukabumi",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 102.07,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3273",
+    "nama": "Kota Bandung",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 119.75,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3274",
+    "nama": "Kota Cirebon",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 103.86,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3275",
+    "nama": "Kota Bekasi",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 111.13,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3276",
+    "nama": "Kota Depok",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 109.05,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3277",
+    "nama": "Kota Cimahi",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 108.97,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3278",
+    "nama": "Kota Tasikmalaya",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 102.27,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3279",
+    "nama": "Kota Banjar",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 97.34,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3301",
+    "nama": "Kabupaten Cilacap",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 100.74,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3302",
+    "nama": "Kabupaten Banyumas",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 100.24,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3303",
+    "nama": "Kabupaten Purbalingga",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 99.22,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3304",
+    "nama": "Kabupaten Banjarnegara",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 100.34,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3305",
+    "nama": "Kabupaten Kebumen",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 96.9,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3306",
+    "nama": "Kabupaten Purworejo",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 97.13,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3307",
+    "nama": "Kabupaten Wonosobo",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 98.91,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3308",
+    "nama": "Kabupaten Magelang",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 98.13,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3309",
+    "nama": "Kabupaten Boyolali",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 99.67,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3310",
+    "nama": "Kabupaten Klaten",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 101.01,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3311",
+    "nama": "Kabupaten Sukoharjo",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 100.72,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3312",
+    "nama": "Kabupaten Wonogiri",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 97.29,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3313",
+    "nama": "Kabupaten Karanganyar",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 101.1,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3314",
+    "nama": "Kabupaten Sragen",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 99.1,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3315",
+    "nama": "Kabupaten Grobogan",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 101.06,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3316",
+    "nama": "Kabupaten Blora",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 101.19,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3317",
+    "nama": "Kabupaten Rembang",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 101.76,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3318",
+    "nama": "Kabupaten Pati",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 101.79,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3319",
+    "nama": "Kabupaten Kudus",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 101.99,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3320",
+    "nama": "Kabupaten Jepara",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 102.04,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3321",
+    "nama": "Kabupaten Demak",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 104.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3322",
+    "nama": "Kabupaten Semarang",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 105.94,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3323",
+    "nama": "Kabupaten Temanggung",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 99.05,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3324",
+    "nama": "Kabupaten Kendal",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 101.27,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3325",
+    "nama": "Kabupaten Batang",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 98.83,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3326",
+    "nama": "Kabupaten Pekalongan",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 98.44,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3327",
+    "nama": "Kabupaten Pemalang",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 99.78,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3328",
+    "nama": "Kabupaten Tegal",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 98.74,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3329",
+    "nama": "Kabupaten Brebes",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 101.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3371",
+    "nama": "Kota Magelang",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 97.38,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3372",
+    "nama": "Kota Surakarta",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 102.1,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3373",
+    "nama": "Kota Salatiga",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 103,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3374",
+    "nama": "Kota Semarang",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 105.47,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3375",
+    "nama": "Kota Pekalongan",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 100.78,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3376",
+    "nama": "Kota Tegal",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 102.93,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3401",
+    "nama": "Kabupaten Kulon Progo",
+    "provinsi": "Provinsi Daerah Istimewa Yogyakarta",
+    "ikk": 103.03,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3402",
+    "nama": "Kabupaten Bantul",
+    "provinsi": "Provinsi Daerah Istimewa Yogyakarta",
+    "ikk": 103.51,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3403",
+    "nama": "Kabupaten Gunungkidul",
+    "provinsi": "Provinsi Daerah Istimewa Yogyakarta",
+    "ikk": 108.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3404",
+    "nama": "Kabupaten Sleman",
+    "provinsi": "Provinsi Daerah Istimewa Yogyakarta",
+    "ikk": 107.11,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3471",
+    "nama": "Kota Yogyakarta",
+    "provinsi": "Provinsi Daerah Istimewa Yogyakarta",
+    "ikk": 106.34,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3501",
+    "nama": "Kabupaten Pacitan",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 91.86,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3502",
+    "nama": "Kabupaten Ponorogo",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 95.62,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3503",
+    "nama": "Kabupaten Trenggalek",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 94.96,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3504",
+    "nama": "Kabupaten Tulungagung",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 92.66,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3505",
+    "nama": "Kabupaten Blitar",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 93.15,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3506",
+    "nama": "Kabupaten Kediri",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 91.65,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3507",
+    "nama": "Kabupaten Malang",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 96.45,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3508",
+    "nama": "Kabupaten Lumajang",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 88.06,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3509",
+    "nama": "Kabupaten Jember",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 92.68,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3510",
+    "nama": "Kabupaten Banyuwangi",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 95.4,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3511",
+    "nama": "Kabupaten Bondowoso",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 90.96,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3512",
+    "nama": "Kabupaten Situbondo",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 88.94,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3513",
+    "nama": "Kabupaten Probolinggo",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 94.38,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3514",
+    "nama": "Kabupaten Pasuruan",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 96.74,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3515",
+    "nama": "Kabupaten Sidoarjo",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 100.57,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3516",
+    "nama": "Kabupaten Mojokerto",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 95.76,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3517",
+    "nama": "Kabupaten Jombang",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 95.25,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3518",
+    "nama": "Kabupaten Nganjuk",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 91.51,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3519",
+    "nama": "Kabupaten Madiun",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 94.38,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3520",
+    "nama": "Kabupaten Magetan",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 93.68,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3521",
+    "nama": "Kabupaten Ngawi",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 93.92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3522",
+    "nama": "Kabupaten Bojonegoro",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 93.31,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3523",
+    "nama": "Kabupaten Tuban",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 95.03,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3524",
+    "nama": "Kabupaten Lamongan",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 95.14,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3525",
+    "nama": "Kabupaten Gresik",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 102.92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3526",
+    "nama": "Kabupaten Bangkalan",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 96.7,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3527",
+    "nama": "Kabupaten Sampang",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 93.32,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3528",
+    "nama": "Kabupaten Pamekasan",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 95.01,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3529",
+    "nama": "Kabupaten Sumenep",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 101.33,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3571",
+    "nama": "Kota Kediri",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 91.53,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3572",
+    "nama": "Kota Blitar",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 92.23,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3573",
+    "nama": "Kota Malang",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 97.61,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3574",
+    "nama": "Kota Probolinggo",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 94.35,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3575",
+    "nama": "Kota Pasuruan",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 95.17,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3576",
+    "nama": "Kota Mojokerto",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 94.15,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3577",
+    "nama": "Kota Madiun",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 93.54,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3578",
+    "nama": "Kota Surabaya",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 100,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3579",
+    "nama": "Kota Batu",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 95.11,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3601",
+    "nama": "Kabupaten Pandeglang",
+    "provinsi": "Provinsi Banten",
+    "ikk": 83.53,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3602",
+    "nama": "Kabupaten Lebak",
+    "provinsi": "Provinsi Banten",
+    "ikk": 86.99,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3603",
+    "nama": "Kabupaten Tangerang",
+    "provinsi": "Provinsi Banten",
+    "ikk": 94.75,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3604",
+    "nama": "Kabupaten Serang",
+    "provinsi": "Provinsi Banten",
+    "ikk": 91.31,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3671",
+    "nama": "Kota Tangerang",
+    "provinsi": "Provinsi Banten",
+    "ikk": 97.89,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3672",
+    "nama": "Kota Cilegon",
+    "provinsi": "Provinsi Banten",
+    "ikk": 90.32,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3673",
+    "nama": "Kota Serang",
+    "provinsi": "Provinsi Banten",
+    "ikk": 93.01,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "3674",
+    "nama": "Kota Tangerang Selatan",
+    "provinsi": "Provinsi Banten",
+    "ikk": 103.29,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5101",
+    "nama": "Kabupaten Jembrana",
+    "provinsi": "Provinsi Bali",
+    "ikk": 104.93,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5102",
+    "nama": "Kabupaten Tabanan",
+    "provinsi": "Provinsi Bali",
+    "ikk": 108.69,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5103",
+    "nama": "Kabupaten Badung",
+    "provinsi": "Provinsi Bali",
+    "ikk": 111.08,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5104",
+    "nama": "Kabupaten Gianyar",
+    "provinsi": "Provinsi Bali",
+    "ikk": 105.95,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5105",
+    "nama": "Kabupaten Klungkung",
+    "provinsi": "Provinsi Bali",
+    "ikk": 113.07,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5106",
+    "nama": "Kabupaten Bangli",
+    "provinsi": "Provinsi Bali",
+    "ikk": 111.08,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5107",
+    "nama": "Kabupaten Karangasem",
+    "provinsi": "Provinsi Bali",
+    "ikk": 108.97,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5108",
+    "nama": "Kabupaten Buleleng",
+    "provinsi": "Provinsi Bali",
+    "ikk": 109.12,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5171",
+    "nama": "Kota Denpasar",
+    "provinsi": "Provinsi Bali",
+    "ikk": 117.97,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5201",
+    "nama": "Kabupaten Lombok Barat",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 100.19,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5202",
+    "nama": "Kabupaten Lombok Tengah",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 96.15,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5203",
+    "nama": "Kabupaten Lombok Timur",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 98.89,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5204",
+    "nama": "Kabupaten Sumbawa",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 93.15,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5205",
+    "nama": "Kabupaten Dompu",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 104.41,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5206",
+    "nama": "Kabupaten Bima",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 106.12,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5207",
+    "nama": "Kabupaten Sumbawa Barat",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 98.61,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5208",
+    "nama": "Kabupaten Lombok Utara",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 93.21,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5271",
+    "nama": "Kota Mataram",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 100.16,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5272",
+    "nama": "Kota Bima",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 104.31,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5301",
+    "nama": "Kabupaten Sumba Barat",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 94.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5302",
+    "nama": "Kabupaten Sumba Timur",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 91.42,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5303",
+    "nama": "Kabupaten Kupang",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 84.28,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5304",
+    "nama": "Kabupaten Timor Tengah Selatan",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 87.93,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5305",
+    "nama": "Kabupaten Timor Tengah Utara",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 79.83,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5306",
+    "nama": "Kabupaten Belu",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 76.68,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5307",
+    "nama": "Kabupaten Alor",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 96.78,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5308",
+    "nama": "Kabupaten Lembata",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 94.33,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5309",
+    "nama": "Kabupaten Flores Timur",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 98.56,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5310",
+    "nama": "Kabupaten Sikka",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5311",
+    "nama": "Kabupaten Ende",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 88.72,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5312",
+    "nama": "Kabupaten Ngada",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 80.61,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5313",
+    "nama": "Kabupaten Manggarai",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 97.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5314",
+    "nama": "Kabupaten Rote Ndao",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 108.08,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5315",
+    "nama": "Kabupaten Manggarai Barat",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 96.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5316",
+    "nama": "Kabupaten Sumba Tengah",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 93.99,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5317",
+    "nama": "Kabupaten Sumba Barat Daya",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 92.26,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5318",
+    "nama": "Kabupaten Nagekeo",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 83.47,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5319",
+    "nama": "Kabupaten Manggarai Timur",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 91.15,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5320",
+    "nama": "Kabupaten Sabu Raijua",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 109.32,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5321",
+    "nama": "Kabupaten Malaka",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 78.34,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "5371",
+    "nama": "Kota Kupang",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 85.06,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6101",
+    "nama": "Kabupaten Sambas",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 108.97,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6102",
+    "nama": "Kabupaten Bengkayang",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 105.69,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6103",
+    "nama": "Kabupaten Landak",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 106.14,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6104",
+    "nama": "Kabupaten Mempawah",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 101.34,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6105",
+    "nama": "Kabupaten Sanggau",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 107.58,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6106",
+    "nama": "Kabupaten Ketapang",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 101.55,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6107",
+    "nama": "Kabupaten Sintang",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 110.85,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6108",
+    "nama": "Kabupaten Kapuas Hulu",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 114.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6109",
+    "nama": "Kabupaten Sekadau",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 107.4,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6110",
+    "nama": "Kabupaten Melawi",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 109.63,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6111",
+    "nama": "Kabupaten Kayong Utara",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 102.65,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6112",
+    "nama": "Kabupaten Kubu Raya",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 102.23,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6171",
+    "nama": "Kota Pontianak",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 101.06,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6172",
+    "nama": "Kota Singkawang",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 106.91,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6201",
+    "nama": "Kabupaten Kotawaringin Barat",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 104.51,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6202",
+    "nama": "Kabupaten Kotawaringin Timur",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 104.55,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6203",
+    "nama": "Kabupaten Kapuas",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 100.98,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6204",
+    "nama": "Kabupaten Barito Selatan",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 103.79,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6205",
+    "nama": "Kabupaten Barito Utara",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 104.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6206",
+    "nama": "Kabupaten Sukamara",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 112.18,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6207",
+    "nama": "Kabupaten Lamandau",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 109.6,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6208",
+    "nama": "Kabupaten Seruyan",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 107.72,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6209",
+    "nama": "Kabupaten Katingan",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 101.17,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6210",
+    "nama": "Kabupaten Pulang Pisau",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 100.79,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6211",
+    "nama": "Kabupaten Gunung Mas",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 111.22,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6212",
+    "nama": "Kabupaten Barito Timur",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 101.42,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6213",
+    "nama": "Kabupaten Murung Raya",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 116.12,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6271",
+    "nama": "Kota Palangkaraya",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 100.8,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6301",
+    "nama": "Kabupaten Tanah Laut",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 102.93,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6302",
+    "nama": "Kabupaten Kotabaru",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 99.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6303",
+    "nama": "Kabupaten Banjar",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 100.31,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6304",
+    "nama": "Kabupaten Barito Kuala",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 107.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6305",
+    "nama": "Kabupaten Tapin",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 102.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6306",
+    "nama": "Kabupaten Hulu Sungai Selatan",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 100.42,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6307",
+    "nama": "Kabupaten Hulu Sungai Tengah",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 101.42,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6308",
+    "nama": "Kabupaten Hulu Sungai Utara",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 101.97,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6309",
+    "nama": "Kabupaten Tabalong",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 102.21,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6310",
+    "nama": "Kabupaten Tanah Bumbu",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 100.7,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6311",
+    "nama": "Kabupaten Balangan",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 103.92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6371",
+    "nama": "Kota Banjarmasin",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 100.73,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6372",
+    "nama": "Kota Banjarbaru",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 101.37,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6401",
+    "nama": "Kabupaten Paser",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 118.75,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6402",
+    "nama": "Kabupaten Kutai Barat",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 129.02,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6403",
+    "nama": "Kabupaten Kutai Kartanegara",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 116.72,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6404",
+    "nama": "Kabupaten Kutai Timur",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 127.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6405",
+    "nama": "Kabupaten Berau",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 113.43,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6409",
+    "nama": "Kabupaten Penajam Paser Utara",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 119.59,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6411",
+    "nama": "Kabupaten Mahakam Ulu",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 139.05,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6471",
+    "nama": "Kota Balikpapan",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 113.21,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6472",
+    "nama": "Kota Samarinda",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 107.38,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6474",
+    "nama": "Kota Bontang",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 121.37,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6501",
+    "nama": "Kabupaten Malinau",
+    "provinsi": "Provinsi Kalimantan Utara",
+    "ikk": 101.8,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6502",
+    "nama": "Kabupaten Bulungan",
+    "provinsi": "Provinsi Kalimantan Utara",
+    "ikk": 107.44,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6503",
+    "nama": "Kabupaten Tana Tidung",
+    "provinsi": "Provinsi Kalimantan Utara",
+    "ikk": 102.98,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6504",
+    "nama": "Kabupaten Nunukan",
+    "provinsi": "Provinsi Kalimantan Utara",
+    "ikk": 106.27,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "6571",
+    "nama": "Kota Tarakan",
+    "provinsi": "Provinsi Kalimantan Utara",
+    "ikk": 110.54,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7101",
+    "nama": "Kabupaten Bolaang Mongondow",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 95.73,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7102",
+    "nama": "Kabupaten Minahasa",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 102.36,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7103",
+    "nama": "Kabupaten Kepulauan Sangihe",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 110.81,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7104",
+    "nama": "Kabupaten Kepulauan Talaud",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 119.86,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7105",
+    "nama": "Kabupaten Minahasa Selatan",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 99,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7106",
+    "nama": "Kabupaten Minahasa Utara",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 102.83,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7107",
+    "nama": "Kabupaten Bolaang Mongondow Utara",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 93.08,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7108",
+    "nama": "Kabupaten Kepulauan Siau Tagulandang Biaro",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 112.2,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7109",
+    "nama": "Kabupaten Minahasa Tenggara",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 95.88,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7110",
+    "nama": "Kabupaten Bolaang Mongondow Selatan",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 92.83,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7111",
+    "nama": "Kabupaten Bolaang Mongondow Timur",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 98.86,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7171",
+    "nama": "Kota Manado",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 102.87,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7172",
+    "nama": "Kota Bitung",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 96.3,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7173",
+    "nama": "Kota Tomohon",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 101.2,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7174",
+    "nama": "Kota Kotamobagu",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 98.74,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7201",
+    "nama": "Kabupaten Banggai Kepulauan",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 98.33,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7202",
+    "nama": "Kabupaten Banggai",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 96.92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7203",
+    "nama": "Kabupaten Morowali",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 104.46,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7204",
+    "nama": "Kabupaten Poso",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 95.51,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7205",
+    "nama": "Kabupaten Donggala",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 85.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7206",
+    "nama": "Kabupaten Toli-toli",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 90.17,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7207",
+    "nama": "Kabupaten Buol",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 92.03,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7208",
+    "nama": "Kabupaten Parigi Moutong",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 86.77,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7209",
+    "nama": "Kabupaten Tojo Una Una",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 85.15,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7210",
+    "nama": "Kabupaten Sigi",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 80.04,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7211",
+    "nama": "Kabupaten Banggai Laut",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 93.96,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7212",
+    "nama": "Kabupaten Morowali Utara",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 102.63,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7271",
+    "nama": "Kota Palu",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 84.32,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7301",
+    "nama": "Kabupaten Kepulauan Selayar",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 99.87,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7302",
+    "nama": "Kabupaten Bulukumba",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 93.5,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7303",
+    "nama": "Kabupaten Bantaeng",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 93.26,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7304",
+    "nama": "Kabupaten Jeneponto",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 94.77,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7305",
+    "nama": "Kabupaten Takalar",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 93.37,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7306",
+    "nama": "Kabupaten Gowa",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 90.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7307",
+    "nama": "Kabupaten Sinjai",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 95.31,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7308",
+    "nama": "Kabupaten Maros",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 93.68,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7309",
+    "nama": "Kabupaten Pangkajene Dan Kepulauan",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 94.66,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7310",
+    "nama": "Kabupaten Barru",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 92.19,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7311",
+    "nama": "Kabupaten Bone",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 96.01,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7312",
+    "nama": "Kabupaten Soppeng",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 95.61,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7313",
+    "nama": "Kabupaten Wajo",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 95.59,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7314",
+    "nama": "Kabupaten Sidenreng Rappang",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 98.24,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7315",
+    "nama": "Kabupaten Pinrang",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 97,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7316",
+    "nama": "Kabupaten Enrekang",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 98.41,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7317",
+    "nama": "Kabupaten Luwu",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 99.82,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7318",
+    "nama": "Kabupaten Tana Toraja",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 101.86,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7322",
+    "nama": "Kabupaten Luwu Utara",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 99.98,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7325",
+    "nama": "Kabupaten Luwu Timur",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 103.08,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7326",
+    "nama": "Kabupaten Toraja Utara",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 101.42,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7371",
+    "nama": "Kota Makassar",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 94.28,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7372",
+    "nama": "Kota Parepare",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 93.02,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7373",
+    "nama": "Kota Palopo",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 99.18,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7401",
+    "nama": "Kabupaten Buton",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 95.37,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7402",
+    "nama": "Kabupaten Muna",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 88.05,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7403",
+    "nama": "Kabupaten Konawe",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 86.55,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7404",
+    "nama": "Kabupaten Kolaka",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 86.59,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7405",
+    "nama": "Kabupaten Konawe Selatan",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 91.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7406",
+    "nama": "Kabupaten Bombana",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 93.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7407",
+    "nama": "Kabupaten Wakatobi",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 105.7,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7408",
+    "nama": "Kabupaten Kolaka Utara",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 87.39,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7409",
+    "nama": "Kabupaten Buton Utara",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 95.94,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7410",
+    "nama": "Kabupaten Konawe Utara",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 93.79,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7411",
+    "nama": "Kabupaten Kolaka Timur",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 87.09,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7412",
+    "nama": "Kabupaten Konawe Kepulauan",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 93.7,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7413",
+    "nama": "Kabupaten Muna Barat",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 88.46,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7414",
+    "nama": "Kabupaten Buton Tengah",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 98.53,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7415",
+    "nama": "Kabupaten Buton Selatan",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 94.19,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7471",
+    "nama": "Kota Kendari",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 86.1,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7472",
+    "nama": "Kota Bau Bau",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 94.08,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7501",
+    "nama": "Kabupaten Boalemo",
+    "provinsi": "Provinsi Gorontalo",
+    "ikk": 97.96,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7502",
+    "nama": "Kabupaten Gorontalo",
+    "provinsi": "Provinsi Gorontalo",
+    "ikk": 90.82,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7503",
+    "nama": "Kabupaten Pohuwato",
+    "provinsi": "Provinsi Gorontalo",
+    "ikk": 93.63,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7504",
+    "nama": "Kabupaten Bone Bolango",
+    "provinsi": "Provinsi Gorontalo",
+    "ikk": 92.33,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7505",
+    "nama": "Kabupaten Gorontalo Utara",
+    "provinsi": "Provinsi Gorontalo",
+    "ikk": 90.75,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7571",
+    "nama": "Kota Gorontalo",
+    "provinsi": "Provinsi Gorontalo",
+    "ikk": 89.94,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7601",
+    "nama": "Kabupaten Majene",
+    "provinsi": "Provinsi Sulawesi Barat",
+    "ikk": 84.77,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7602",
+    "nama": "Kabupaten Polewali Mandar",
+    "provinsi": "Provinsi Sulawesi Barat",
+    "ikk": 84.05,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7603",
+    "nama": "Kabupaten Mamasa",
+    "provinsi": "Provinsi Sulawesi Barat",
+    "ikk": 101.67,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7604",
+    "nama": "Kabupaten Mamuju",
+    "provinsi": "Provinsi Sulawesi Barat",
+    "ikk": 87.58,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7605",
+    "nama": "Kabupaten Pasangkayu",
+    "provinsi": "Provinsi Sulawesi Barat",
+    "ikk": 93.71,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "7606",
+    "nama": "Kabupaten Mamuju Tengah",
+    "provinsi": "Provinsi Sulawesi Barat",
+    "ikk": 88.51,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8101",
+    "nama": "Kabupaten Kepulauan Tanimbar",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 107.87,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8102",
+    "nama": "Kabupaten Maluku Tenggara",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 106.2,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8103",
+    "nama": "Kabupaten Maluku Tengah",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 94.04,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8104",
+    "nama": "Kabupaten Buru",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 91.8,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8105",
+    "nama": "Kabupaten Kepulauan Aru",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 106.59,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8106",
+    "nama": "Kabupaten Seram Bagian Barat",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 94.02,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8107",
+    "nama": "Kabupaten Seram Bagian Timur",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 96.89,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8108",
+    "nama": "Kabupaten Maluku Barat Daya",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 114.74,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8109",
+    "nama": "Kabupaten Buru Selatan",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 100.97,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8171",
+    "nama": "Kota Ambon",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 91.61,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8172",
+    "nama": "Kota Tual",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 106.74,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8201",
+    "nama": "Kabupaten Halmahera Barat",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 105.54,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8202",
+    "nama": "Kabupaten Halmahera Tengah",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 116.75,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8203",
+    "nama": "Kabupaten Kepulauan Sula",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 118.4,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8204",
+    "nama": "Kabupaten Halmahera Selatan",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 105.47,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8205",
+    "nama": "Kabupaten Halmahera Utara",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 107.37,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8206",
+    "nama": "Kabupaten Halmahera Timur",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 116.32,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8207",
+    "nama": "Kabupaten Pulau Morotai",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 119.87,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8208",
+    "nama": "Kabupaten Pulau Taliabu",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 114.82,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8271",
+    "nama": "Kota Ternate",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 120,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "8272",
+    "nama": "Kota Tidore Kepulauan",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 109.75,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9101",
+    "nama": "Kabupaten Fak Fak",
+    "provinsi": "Provinsi Papua Barat",
+    "ikk": 120.73,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9102",
+    "nama": "Kabupaten Kaimana",
+    "provinsi": "Provinsi Papua Barat",
+    "ikk": 114.95,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9103",
+    "nama": "Kabupaten Teluk Wondama",
+    "provinsi": "Provinsi Papua Barat",
+    "ikk": 113.97,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9104",
+    "nama": "Kabupaten Teluk Bintuni",
+    "provinsi": "Provinsi Papua Barat",
+    "ikk": 128.03,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9105",
+    "nama": "Kabupaten Manokwari",
+    "provinsi": "Provinsi Papua Barat",
+    "ikk": 113.33,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9111",
+    "nama": "Kabupaten Manokwari Selatan",
+    "provinsi": "Provinsi Papua Barat",
+    "ikk": 121.08,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9112",
+    "nama": "Kabupaten Pegunungan Arfak",
+    "provinsi": "Provinsi Papua Barat",
+    "ikk": 151.7,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9201",
+    "nama": "Kabupaten Raja Ampat",
+    "provinsi": "Provinsi Papua Barat Daya",
+    "ikk": 121.89,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9202",
+    "nama": "Kabupaten Sorong",
+    "provinsi": "Provinsi Papua Barat Daya",
+    "ikk": 113.03,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9203",
+    "nama": "Kabupaten Sorong Selatan",
+    "provinsi": "Provinsi Papua Barat Daya",
+    "ikk": 113.83,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9204",
+    "nama": "Kabupaten Maybrat",
+    "provinsi": "Provinsi Papua Barat Daya",
+    "ikk": 128.03,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9205",
+    "nama": "Kabupaten Tambrauw",
+    "provinsi": "Provinsi Papua Barat Daya",
+    "ikk": 125.05,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9271",
+    "nama": "Kota Sorong",
+    "provinsi": "Provinsi Papua Barat Daya",
+    "ikk": 109.25,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9403",
+    "nama": "Kabupaten Jayapura",
+    "provinsi": "Provinsi Papua",
+    "ikk": 113.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9408",
+    "nama": "Kabupaten Kepulauan Yapen",
+    "provinsi": "Provinsi Papua",
+    "ikk": 134.53,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9409",
+    "nama": "Kabupaten Biak Numfor",
+    "provinsi": "Provinsi Papua",
+    "ikk": 130.53,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9419",
+    "nama": "Kabupaten Sarmi",
+    "provinsi": "Provinsi Papua",
+    "ikk": 143.98,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9420",
+    "nama": "Kabupaten Keerom",
+    "provinsi": "Provinsi Papua",
+    "ikk": 127.77,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9426",
+    "nama": "Kabupaten Waropen",
+    "provinsi": "Provinsi Papua",
+    "ikk": 144.88,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9427",
+    "nama": "Kabupaten Supiori",
+    "provinsi": "Provinsi Papua",
+    "ikk": 142.34,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9428",
+    "nama": "Kabupaten Mamberamo Raya",
+    "provinsi": "Provinsi Papua",
+    "ikk": 174.96,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9471",
+    "nama": "Kota Jayapura",
+    "provinsi": "Provinsi Papua",
+    "ikk": 126.76,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9501",
+    "nama": "Kabupaten Merauke",
+    "provinsi": "Provinsi Papua Selatan",
+    "ikk": 139.06,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9502",
+    "nama": "Kabupaten Boven Digoel",
+    "provinsi": "Provinsi Papua Selatan",
+    "ikk": 141.35,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9503",
+    "nama": "Kabupaten Mappi",
+    "provinsi": "Provinsi Papua Selatan",
+    "ikk": 152.84,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9504",
+    "nama": "Kabupaten Asmat",
+    "provinsi": "Provinsi Papua Selatan",
+    "ikk": 152.51,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9601",
+    "nama": "Kabupaten Mimika",
+    "provinsi": "Provinsi Papua Tengah",
+    "ikk": 118.63,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9602",
+    "nama": "Kabupaten Dogiyai",
+    "provinsi": "Provinsi Papua Tengah",
+    "ikk": 167.6,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9603",
+    "nama": "Kabupaten Deiyai",
+    "provinsi": "Provinsi Papua Tengah",
+    "ikk": 170.92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9604",
+    "nama": "Kabupaten Nabire",
+    "provinsi": "Provinsi Papua Tengah",
+    "ikk": 121.12,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9605",
+    "nama": "Kabupaten Paniai",
+    "provinsi": "Provinsi Papua Tengah",
+    "ikk": 169.83,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9606",
+    "nama": "Kabupaten Intan Jaya",
+    "provinsi": "Provinsi Papua Tengah",
+    "ikk": 342.92,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9607",
+    "nama": "Kabupaten Puncak",
+    "provinsi": "Provinsi Papua Tengah",
+    "ikk": 361.36,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9608",
+    "nama": "Kabupaten Puncak Jaya",
+    "provinsi": "Provinsi Papua Tengah",
+    "ikk": 340.84,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9701",
+    "nama": "Kabupaten Nduga",
+    "provinsi": "Provinsi Papua Pegunungan",
+    "ikk": 224.15,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9702",
+    "nama": "Kabupaten Jayawijaya",
+    "provinsi": "Provinsi Papua Pegunungan",
+    "ikk": 227.94,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9703",
+    "nama": "Kabupaten Lanny Jaya",
+    "provinsi": "Provinsi Papua Pegunungan",
+    "ikk": 259.68,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9704",
+    "nama": "Kabupaten Tolikara",
+    "provinsi": "Provinsi Papua Pegunungan",
+    "ikk": 268.65,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9705",
+    "nama": "Kabupaten Mamberamo Tengah",
+    "provinsi": "Provinsi Papua Pegunungan",
+    "ikk": 260.46,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9706",
+    "nama": "Kabupaten Yalimo",
+    "provinsi": "Provinsi Papua Pegunungan",
+    "ikk": 235.91,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9707",
+    "nama": "Kabupaten Yahukimo",
+    "provinsi": "Provinsi Papua Pegunungan",
+    "ikk": 176.26,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "9708",
+    "nama": "Kabupaten Pegunungan Bintang",
+    "provinsi": "Provinsi Papua Pegunungan",
+    "ikk": 299.88,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "11",
+    "nama": "Provinsi Aceh",
+    "provinsi": "Provinsi Aceh",
+    "ikk": 96.88,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "12",
+    "nama": "Provinsi Sumatera Utara",
+    "provinsi": "Provinsi Sumatera Utara",
+    "ikk": 95.87,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "13",
+    "nama": "Provinsi Sumatera Barat",
+    "provinsi": "Provinsi Sumatera Barat",
+    "ikk": 93.56,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "14",
+    "nama": "Provinsi Riau",
+    "provinsi": "Provinsi Riau",
+    "ikk": 94.28,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "15",
+    "nama": "Provinsi Jambi",
+    "provinsi": "Provinsi Jambi",
+    "ikk": 94.04,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "16",
+    "nama": "Provinsi Sumatera Selatan",
+    "provinsi": "Provinsi Sumatera Selatan",
+    "ikk": 90.84,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "17",
+    "nama": "Provinsi Bengkulu",
+    "provinsi": "Provinsi Bengkulu",
+    "ikk": 95.7,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "18",
+    "nama": "Provinsi Lampung",
+    "provinsi": "Provinsi Lampung",
+    "ikk": 88.32,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "19",
+    "nama": "Provinsi Kepulauan Bangka Belitung",
+    "provinsi": "Provinsi Kepulauan Bangka Belitung",
+    "ikk": 104.95,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "21",
+    "nama": "Provinsi Kepulauan Riau",
+    "provinsi": "Provinsi Kepulauan Riau",
+    "ikk": 110.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "31",
+    "nama": "Provinsi Daerah Khusus Ibukota Jakarta",
+    "provinsi": "Provinsi Daerah Khusus Ibukota Jakarta",
+    "ikk": 114.5,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "32",
+    "nama": "Provinsi Jawa Barat",
+    "provinsi": "Provinsi Jawa Barat",
+    "ikk": 105.19,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "33",
+    "nama": "Provinsi Jawa Tengah",
+    "provinsi": "Provinsi Jawa Tengah",
+    "ikk": 100.54,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "34",
+    "nama": "Provinsi Daerah Istimewa Yogyakarta",
+    "provinsi": "Provinsi Daerah Istimewa Yogyakarta",
+    "ikk": 105.6,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "35",
+    "nama": "Provinsi Jawa Timur",
+    "provinsi": "Provinsi Jawa Timur",
+    "ikk": 94.56,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "36",
+    "nama": "Provinsi Banten",
+    "provinsi": "Provinsi Banten",
+    "ikk": 92.46,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "51",
+    "nama": "Provinsi Bali",
+    "provinsi": "Provinsi Bali",
+    "ikk": 110.04,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "52",
+    "nama": "Provinsi Nusa Tenggara Barat",
+    "provinsi": "Provinsi Nusa Tenggara Barat",
+    "ikk": 99.43,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "53",
+    "nama": "Provinsi Nusa Tenggara Timur",
+    "provinsi": "Provinsi Nusa Tenggara Timur",
+    "ikk": 90.58,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "61",
+    "nama": "Provinsi Kalimantan Barat",
+    "provinsi": "Provinsi Kalimantan Barat",
+    "ikk": 106.1,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "62",
+    "nama": "Provinsi Kalimantan Tengah",
+    "provinsi": "Provinsi Kalimantan Tengah",
+    "ikk": 105.53,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "63",
+    "nama": "Provinsi Kalimantan Selatan",
+    "provinsi": "Provinsi Kalimantan Selatan",
+    "ikk": 101.88,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "64",
+    "nama": "Provinsi Kalimantan Timur",
+    "provinsi": "Provinsi Kalimantan Timur",
+    "ikk": 120.28,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "65",
+    "nama": "Provinsi Kalimantan Utara",
+    "provinsi": "Provinsi Kalimantan Utara",
+    "ikk": 105.76,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "71",
+    "nama": "Provinsi Sulawesi Utara",
+    "provinsi": "Provinsi Sulawesi Utara",
+    "ikk": 101.25,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "72",
+    "nama": "Provinsi Sulawesi Tengah",
+    "provinsi": "Provinsi Sulawesi Tengah",
+    "ikk": 91.67,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "73",
+    "nama": "Provinsi Sulawesi Selatan",
+    "provinsi": "Provinsi Sulawesi Selatan",
+    "ikk": 96.37,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "74",
+    "nama": "Provinsi Sulawesi Tenggara",
+    "provinsi": "Provinsi Sulawesi Tenggara",
+    "ikk": 91.99,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "75",
+    "nama": "Provinsi Gorontalo",
+    "provinsi": "Provinsi Gorontalo",
+    "ikk": 92.53,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "76",
+    "nama": "Provinsi Sulawesi Barat",
+    "provinsi": "Provinsi Sulawesi Barat",
+    "ikk": 89.85,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "81",
+    "nama": "Provinsi Maluku",
+    "provinsi": "Provinsi Maluku",
+    "ikk": 100.77,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "82",
+    "nama": "Provinsi Maluku Utara",
+    "provinsi": "Provinsi Maluku Utara",
+    "ikk": 113.29,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "91",
+    "nama": "Provinsi Papua Barat",
+    "provinsi": "Provinsi Papua Barat",
+    "ikk": 122.82,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "92",
+    "nama": "Provinsi Papua Barat Daya",
+    "provinsi": "Provinsi Papua Barat Daya",
+    "ikk": 118.31,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "94",
+    "nama": "Provinsi Papua",
+    "provinsi": "Provinsi Papua",
+    "ikk": 136.79,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "95",
+    "nama": "Provinsi Papua Selatan",
+    "provinsi": "Provinsi Papua Selatan",
+    "ikk": 146.3,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "96",
+    "nama": "Provinsi Papua Tengah",
+    "provinsi": "Provinsi Papua Tengah",
+    "ikk": 203.6,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  },
+  {
+    "kodeWilayah": "97",
+    "nama": "Provinsi Papua Pegunungan",
+    "provinsi": "Provinsi Papua Pegunungan",
+    "ikk": 241.52,
+    "tahun": 2025,
+    "sourceId": "bps-ikk-2025"
+  }
+]

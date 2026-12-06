@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, createBuildingModel, indexForJenis } from "../data/config";
 import { cloneCatalog } from "../data/catalog";
+import { DEFAULT_MATERIAL_INDICES, DEFAULT_PUBLISHED_REFERENCES, DEFAULT_REGION_IKK } from "../data/priceDefaults";
 import { buildAutoRooms } from "../geometry/layout";
 import type {
   Komponen,
@@ -10,7 +11,7 @@ import type {
   RegionIndexEntry,
 } from "../data/types";
 import { eskalasi } from "./eskalasi";
-import { resolveKomponen } from "./priceResolver";
+import { findRegionIkk, resolveKomponen } from "./priceResolver";
 import { computeRab, unitPriceFromAnalysis } from "./rab";
 
 const NOW = new Date("2026-12-01T00:00:00Z");
@@ -274,6 +275,29 @@ describe("Fase B — eskalasi & priceResolver", () => {
     expect(rA.total).toBe(rB.total);
     expect(rA.subtotal).toBe(rB.subtotal);
     expect(rA.items.map((x) => x.unitPrice)).toEqual(rB.items.map((x) => x.unitPrice));
+  });
+
+  it("IKK BPS 2025 (552 entri) + IHPB aktif menyelesaikan kota benchmark & kota luar Jawa", () => {
+    expect(DEFAULT_REGION_IKK.length).toBe(552);
+    expect(findRegionIkk(DEFAULT_REGION_IKK, "Kota Yogyakarta")?.ikk).toBe(106.34);
+    expect(findRegionIkk(DEFAULT_REGION_IKK, "Jakarta")?.ikk).toBe(114.5);
+    expect(findRegionIkk(DEFAULT_REGION_IKK, "Minahasa Utara")?.ikk).toBe(102.83);
+    expect(findRegionIkk(DEFAULT_REGION_IKK, "Lombok Barat")?.ikk).toBe(100.19);
+    expect(findRegionIkk(DEFAULT_REGION_IKK, "Kota Makassar")?.ikk).toBeGreaterThan(80);
+    expect(findRegionIkk(DEFAULT_REGION_IKK, "Kota Pontianak")?.ikk).toBe(101.06);
+
+    const rMakassar = resolveKomponen(baseKomponen, {
+      location: "Kota Makassar",
+      now: NOW,
+      staleMonths: 6,
+      references: DEFAULT_PUBLISHED_REFERENCES,
+      regionIkk: DEFAULT_REGION_IKK,
+      materialIndices: DEFAULT_MATERIAL_INDICES,
+    });
+    expect(rMakassar.sumberJenis).toBe("eskalasi");
+    expect(rMakassar.indeksTermasuk).toBe(true);
+    expect(rMakassar.sumber).toContain("IKK Kota Makassar");
+    expect(rMakassar.sumber).toContain("eskalasi");
   });
 });
 

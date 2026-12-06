@@ -97,5 +97,49 @@
     "halaman": 5,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok interior -\" (Liter → kg).",
     "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.R32.BTG",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Bahan Bangunan dan Profil 30 tebal 45 Panjang Konstruksi reng baja ringan 6m",
+    "satuanSumber": "Meter",
+    "satuanTarget": "batang",
+    "hargaSumber": 5800,
+    "halaman": 7,
+    "alasan": "Satuan sumber \"Meter\" tidak cocok dengan satuan target \"batang\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.R32.BTG",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "reng baja ringan 6m",
+    "satuanSumber": "Meter",
+    "satuanTarget": "batang",
+    "hargaSumber": 5800,
+    "halaman": 7,
+    "alasan": "Satuan sumber \"Meter\" tidak cocok dengan satuan target \"batang\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.PLF",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Cat Tembok interior -",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 120000,
+    "halaman": 5,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok interior -\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.PLF",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Cat Tembok interior -",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 120000,
+    "halaman": 5,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok interior -\" (Liter → kg).",
+    "status": "perlu_tinjau"
   }
 ]

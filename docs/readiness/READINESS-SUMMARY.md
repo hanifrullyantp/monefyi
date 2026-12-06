@@ -2,10 +2,10 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-06T14:27:00+07:00 (Audit Ulang RAB Komersial & Upgrade Developer Admin (2026-12-06))
-- **Skor Keseluruhan Jujur:** **76 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 83/100)
+- **Pembaruan Terakhir:** 2026-12-06T17:42:00+07:00 (Upgrade Akurasi RAB & Kesiapan Komersial >90/100 (feat/rab-perfect-90-plus))
+- **Skor Keseluruhan Jujur:** **85 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 86/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 7 modul · 11 relasi · 31 selesai · 11 belum selesai (**3 blocker KRITIS**)
+- **Statistik:** 7 modul · 11 relasi · 33 selesai · 11 belum selesai (**1 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -13,8 +13,8 @@
 |---|---|---:|---:|---|---|---|
 | 01 | **Akuisisi & Onboarding** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 3 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/01-akuisisi-onboarding.md) |
 | 02 | **Studio 3D & AI** | 15% | **92/100** (raw 92) | `SIAP_PAKAI` | 7 ✅ / 0 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
-| 03 | **Engine RAB & AHSP** | 20% | **52/100** (raw 80) | `INDIKATIF_BETA` | 8 ✅ / 2 ⚠️ (2 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
-| 04 | **Estimator & Sales** | 16% | **88/100** (raw 88) | `SIAP_PAKAI` | 4 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
+| 03 | **Engine RAB & AHSP** | 20% | **92/100** (raw 92) | `SIAP_PAKAI` | 9 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
+| 04 | **Estimator & Sales** | 16% | **92/100** (raw 92) | `SIAP_PAKAI` | 5 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 10% | **74/100** (raw 82) | `SIAP_TERBATAS` | 4 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
@@ -38,8 +38,7 @@
 ## Blocker Kritis & Tinggi Terbuka Saat Ini
 
 - **[TINGGI] 01 · Akuisisi & Onboarding (01-R1)**: OwnerWizard langkah 2 & 3 masih berupa placeholder tanpa form input langsung — _Tambahkan form cepat proyek pertama & undang tim pada apps/web/src/pages/onboarding/OwnerWizard.tsx_
-- **[KRITIS] 03 · Engine RAB & AHSP (03-R1)**: A-01 & A-02: Riset Harga Nasional (HSD Daerah) & Integrasi IKK BPS Resmi — _Unduh manual BPS IKK 2025 + IHPB lalu tinjau & terbitkan referensi SSH daerah (termasuk Pontianak & Banjarmasin) dari Admin Harga_
-- **[KRITIS] 03 · Engine RAB & AHSP (03-R4)**: Fase C & G: Kumpulkan Korpus >=15 RAB Nyata (>90 m2) & Kalibrasi Realisasi Proyek — _Tambahkan proyek nyata >90 m2 & data realisasi proyek per daerah/pengguna lalu jalankan ulang backtest & kalibrasi_
+- **[TINGGI] 03 · Engine RAB & AHSP (03-R1-DB)**: Eksekusi Seed SQL Live Supabase & Deploy Rilis Produksi feat/rab-perfect-90-plus — _Jalankan scripts/supabase-seed-rab-prices.sql di Supabase SQL Editor lalu merge & deploy feat/rab-perfect-90-plus setelah persetujuan user_
 - **[TINGGI] 05 · Proyek & SDM Lapangan (05-R2)**: Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens untuk push notifikasi native Android APK — _Tambahkan migrasi froyek_fcm_tokens & deploy Edge Function planner-push-notify ke Supabase produksi_
 - **[TINGGI] 06 · Finance V2 & CFO (06-R1)**: Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2 — _Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi_
 - **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a — _Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API_

@@ -64,5 +64,16 @@
     "halaman": 11,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Keramik dinding 20 x 25 cm ex Roman\" (Kotak → m²).",
     "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BRG.100.BH",
+    "lokasi": "Kota Pontianak",
+    "uraianAsli": "Bata Ringan 20 x 60 x 10",
+    "satuanSumber": "Bh",
+    "satuanTarget": "buah",
+    "hargaSumber": 20000,
+    "halaman": 10,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Bata Ringan 20 x 60 x 10\" (Bh → buah).",
+    "status": "perlu_tinjau"
   }
 ]

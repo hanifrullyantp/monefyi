@@ -1,0 +1,32 @@
+{
+  "id": "rab-21a-pnp-120-konvensional-padang",
+  "status": "aktif",
+  "sumber": "Mirani, Natalia, Mafriyal, Sari, & Hanum (2024), Jurnal Ilmiah Poli Rekayasa Vol. 19 No. 2, Politeknik Negeri Padang",
+  "url": "https://jpr-pnp.com/index.php/jpr/article/download/361/228",
+  "filePdf": "../rab-21-pnp-120-padang/source.pdf",
+  "sha256": "c5bd6c48076c7130fe8bf2d0a3fec6f2d45cdbbf581cf76409cb29741eec86cd",
+  "tanggalAmbil": "2026-12-06",
+  "lokasi": "Padang",
+  "provinsi": "Sumatera Barat",
+  "tahunHarga": 2024,
+  "luasBangunanM2": 120,
+  "luasTanahM2": 200,
+  "lantai": 1,
+  "kamarTidur": 3,
+  "kamarMandi": 2,
+  "finishingSetara": "standar",
+  "atap": "pelana",
+  "carport": false,
+  "jenisDokumen": "rab_ahsp",
+  "termasukPpn": true,
+  "ppnPersen": 10,
+  "kelengkapan": {
+    "adaGambar": true,
+    "adaBoqDetail": true,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "judul": "Rumah Tinggal Konvensional Tipe 120 Kota Padang",
+  "split": "kalibrasi",
+  "catatan": "Tabel 1–2 hlm. 80–84: Rumah tinggal konvensional tipe 120 m² di Kota Padang (1 lantai, denah Gambar 2 hlm. 79, estimasi kamar 3 KT / 2 KM berdasarkan 2 pintu aluminium & 5 kunci SES 208). Rekap Tabel 2 memuat 4 paket (Struktur Bawah Rp 70.992.474, Struktur Atas Rp 46.630.224, Arsitektur Rp 192.668.632, Atap Rp 41.729.230) = Rp 352.020.560 + PPN 10% Rp 35.202.056 = Rp 387.222.616 (dibulatkan sumber Rp 387.223.000). Catatan: dokumen tidak mencantumkan paket Persiapan, Sanitair, maupun Elektrikal/MEP, dan penjumlahan baris Tabel 1 Struktur Atas tidak sama dengan subtotal tercetak Rp 46.630.224 sehingga rekap memakai angka resmi Tabel 2 sumber."
+}

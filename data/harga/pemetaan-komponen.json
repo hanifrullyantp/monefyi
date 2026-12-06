@@ -175,9 +175,9 @@
       "satuanKatalog": "kg",
       "semarangKode": ["M.392"],
       "pola": ["mortar\\s*(?:perekat|plester|acian|instan)|semen\\s+instan|perekat\\s+bata\\s+ringan|perekat\\s+keramik"],
-      "exclude": ["pasangan"],
+      "exclude": ["pasangan", "polymer", "polimer", "mortar\\s+zak"],
       "unitRules": [
-        { "unit": "kg", "excludePattern": "perekat\\s+keramik,\\s*(?:20|25|40)", "faktorKonversi": 1, "alasan": "Langsung per kg mortar instan" },
+        { "unit": "kg", "excludePattern": "perekat\\s+keramik,\\s*(?:20|25|40)|zak.*40|mortar\\s+zak", "faktorKonversi": 1, "alasan": "Langsung per kg mortar instan" },
         { "unit": "zak", "requirePattern": "40\\s*(?:kg)?", "faktorKonversi": 0.025, "alasan": "1 zak = 40 kg (× 1/40 = 0,025)" },
         { "unit": "zak", "requirePattern": "25\\s*(?:kg)?", "faktorKonversi": 0.04, "alasan": "1 zak = 25 kg (× 1/25 = 0,04)" },
         { "unit": "sak", "requirePattern": "40\\s*(?:kg)?", "faktorKonversi": 0.025, "alasan": "1 sak = 40 kg (× 1/40 = 0,025)" }
@@ -190,7 +190,7 @@
       "satuanKatalog": "ribu",
       "semarangKode": ["M.55"],
       "pola": ["^bata\\s+merah"],
-      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "m2", "m3"],
+      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "m2", "m3", "oven", "klingker", "klinker"],
       "unitRules": [
         { "unit": "ribu", "faktorKonversi": 1, "alasan": "Langsung per 1000 buah" },
         { "unit": "buah", "faktorKonversi": 1000, "alasan": "Konversi per buah -> 1000 buah (1 ribu)" },
@@ -319,7 +319,7 @@
       "satuanKatalog": "buah",
       "semarangKode": ["M.624"],
       "pola": ["set\\s+pintu|pintu\\s+panel\\s+kayu"],
-      "exclude": ["engsel", "rel", "pegangan", "handel", "kunci\\s+saja", "lipat", "besi", "tahan\\s+api", "kubikel"],
+      "exclude": ["engsel", "rel", "pegangan", "handel", "kunci\\s+saja", "lipat", "besi", "tahan\\s+api", "kubikel", "timbal", "radiologi"],
       "allowedUnits": ["unit", "set", "buah"],
       "faktorKonversi": 1,
       "catatan": "Set pintu panel kayu; bila hanya aksesoris/per m² masuk perlu_tinjau."
@@ -599,7 +599,7 @@
       "satuanKatalog": "buah",
       "semarangKode": ["M.55"],
       "pola": ["^bata\\s+merah"],
-      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "m2", "m3"],
+      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "m2", "m3", "oven", "klingker", "klinker"],
       "unitRules": [
         { "unit": "buah", "faktorKonversi": 1, "alasan": "Langsung per buah" },
         { "unit": "biji", "faktorKonversi": 1, "alasan": "Langsung per biji (1 buah)" },
@@ -683,6 +683,336 @@
       "allowedUnits": ["hari", "oh", "unit/hari"],
       "faktorKonversi": 1,
       "catatan": "Sewa molen beton harian."
+    },
+    {
+      "komponenKode": "B.PSR.BT.KG",
+      "uraianKatalog": "Pasir beton / agregat halus (kg)",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.43", "M.41"],
+      "pola": ["^pasir\\s+(?:beton|pasang|kali|merapi|progo|proo|kasar|bangunan)"],
+      "exclude": ["urug", "saringan", "ayakan", "kertas", "amplas", "filter", "kucing", "kuarsa", "genteng", "filling"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg pasir beton" },
+        { "unit": "m3", "faktorKonversi": 0.0007142857, "alasan": "Konversi berat isi pasir beton SNI 1.400 kg/m³ (÷ 1.400)" },
+        { "unit": "m³", "faktorKonversi": 0.0007142857, "alasan": "Konversi berat isi pasir beton SNI 1.400 kg/m³ (÷ 1.400)" }
+      ],
+      "catatan": "Pasir beton per kg atau konversi berat isi 1.400 kg/m³ dari m³."
+    },
+    {
+      "komponenKode": "B.KRK.KG",
+      "uraianKatalog": "Kerikil / agregat kasar beton (kg)",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.3", "M.5"],
+      "pola": ["(?:batu\\s+)?(?:split|kerikil|pecah\\s*(?:1\\s*[-/]\\s*2|2\\s*[-/]\\s*3|mesin)|agregat\\s+kasar)"],
+      "exclude": ["sewa", "truk", "sirtu", "pondasi", "\\bac\\b", "pendingin"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg kerikil beton" },
+        { "unit": "m3", "faktorKonversi": 0.0007407407, "alasan": "Konversi berat isi kerikil beton SNI 1.350 kg/m³ (÷ 1.350)" },
+        { "unit": "m³", "faktorKonversi": 0.0007407407, "alasan": "Konversi berat isi kerikil beton SNI 1.350 kg/m³ (÷ 1.350)" }
+      ],
+      "catatan": "Kerikil / split beton per kg atau konversi berat isi 1.350 kg/m³ dari m³."
+    },
+    {
+      "komponenKode": "B.KWT.BND",
+      "uraianKatalog": "Kawat beton / bendrat",
+      "satuanKatalog": "kg",
+      "semarangKode": [],
+      "pola": ["(?:kawat\\s+(?:beton|bendrat|ikat)|^bendrat\\b)"],
+      "exclude": ["duri", "harmonika", "nyamuk", "las", "bronjong", "roll"],
+      "allowedUnits": ["kg"],
+      "faktorKonversi": 1,
+      "catatan": "Kawat beton / bendrat per kg."
+    },
+    {
+      "komponenKode": "B.MNY.BKS",
+      "uraianKatalog": "Minyak bekisting",
+      "satuanKatalog": "liter",
+      "semarangKode": [],
+      "pola": ["minyak\\s+bekisting"],
+      "exclude": ["drum", "pail"],
+      "allowedUnits": ["ltr", "liter", "l"],
+      "faktorKonversi": 1,
+      "catatan": "Minyak bekisting per liter."
+    },
+    {
+      "komponenKode": "B.DLK",
+      "uraianKatalog": "Dolken kayu galam ø 8–10 cm panjang 4 m",
+      "satuanKatalog": "batang",
+      "semarangKode": [],
+      "pola": ["dolken"],
+      "exclude": ["m3", "m³"],
+      "allowedUnits": ["btg", "batang", "bt"],
+      "faktorKonversi": 1,
+      "catatan": "Dolken kayu galam per batang."
+    },
+    {
+      "komponenKode": "B.SMN.WRN",
+      "uraianKatalog": "Semen warna / nat keramik",
+      "satuanKatalog": "kg",
+      "semarangKode": [],
+      "pola": ["semen\\s+warna|nat\\s+keramik"],
+      "exclude": ["pasang", "pekerjaan"],
+      "allowedUnits": ["kg"],
+      "faktorKonversi": 1,
+      "catatan": "Semen warna / nat per kg."
+    },
+    {
+      "komponenKode": "B.KYU.KSO",
+      "uraianKatalog": "Kaso kayu 5/7 kelas II/III",
+      "satuanKatalog": "m³",
+      "semarangKode": [],
+      "pola": ["(?:kayu\\s+)?(?:kaso|usuk).*(?:5/7|klas\\s*(?:ii|iii|2|3))|kayu\\s+usuk/kaso"],
+      "exclude": ["pasang", "rangka", "plafon"],
+      "allowedUnits": ["m3", "m³"],
+      "faktorKonversi": 1,
+      "catatan": "Kaso/usuk kayu per m³."
+    },
+    {
+      "komponenKode": "B.KYU.BKS",
+      "uraianKatalog": "Papan kayu kelas III (bekisting)",
+      "satuanKatalog": "m³",
+      "semarangKode": [],
+      "pola": ["(?:papan\\s+kayu|kayu\\s+papan).*(?:kelas\\s*iii|klas\\s*iii|klas\\s*3|meranti|sengon|albasia|bekisting)"],
+      "exclude": ["lembar", "batang", "btg", "pasang", "lisplank"],
+      "allowedUnits": ["m3", "m³"],
+      "faktorKonversi": 1,
+      "catatan": "Papan kayu kelas III bekisting per m³."
+    },
+    {
+      "komponenKode": "B.KYU.PPN.II",
+      "uraianKatalog": "Papan kayu kelas I / II",
+      "satuanKatalog": "m³",
+      "semarangKode": [],
+      "pola": ["papan\\s+kayu.*(?:klas\\s*(?:i|ii|1|2)|kamper|bengkirai|ulin|kruing)"],
+      "exclude": ["lembar", "batang", "btg", "pasang"],
+      "allowedUnits": ["m3", "m³"],
+      "faktorKonversi": 1,
+      "catatan": "Papan kayu kelas I/II per m³."
+    },
+    {
+      "komponenKode": "B.KYU.BLK.II",
+      "uraianKatalog": "Balok kayu kelas II",
+      "satuanKatalog": "m³",
+      "semarangKode": [],
+      "pola": ["balok\\s+kayu"],
+      "exclude": ["lembar", "buah", "batang", "btg", "pasang"],
+      "allowedUnits": ["m3", "m³"],
+      "faktorKonversi": 1,
+      "catatan": "Balok kayu per m³."
+    },
+    {
+      "komponenKode": "B.PLW.9",
+      "uraianKatalog": "Multipleks / plywood tebal 9 mm",
+      "satuanKatalog": "lembar",
+      "semarangKode": [],
+      "pola": ["(?:triplek|tripleks|plywood|multiplek|multipleks).*(?:9\\s*mm|0[.,]9\\s*cm)"],
+      "exclude": ["12\\s*mm", "15\\s*mm", "18\\s*mm", "pasang"],
+      "allowedUnits": ["lbr", "lembar"],
+      "faktorKonversi": 1,
+      "catatan": "Plywood / tripleks 9 mm per lembar."
+    },
+    {
+      "komponenKode": "B.PLW.12",
+      "uraianKatalog": "Plywood tebal 12 mm (bekisting)",
+      "satuanKatalog": "lembar",
+      "semarangKode": [],
+      "pola": ["(?:triplek|tripleks|plywood|multiplek|multipleks).*(?:12\\s*mm|1[.,]2\\s*cm)"],
+      "exclude": ["9\\s*mm", "15\\s*mm", "18\\s*mm", "pasang"],
+      "allowedUnits": ["lbr", "lembar"],
+      "faktorKonversi": 1,
+      "catatan": "Plywood 12 mm bekisting per lembar."
+    },
+    {
+      "komponenKode": "B.C75.BTG",
+      "uraianKatalog": "Baja ringan profil C75 canai dingin (batang 6 m)",
+      "satuanKatalog": "batang",
+      "semarangKode": [],
+      "pola": ["(?:baja\\s+ringan|canal|kanal).*(?:c75|c\\.75|c-75)"],
+      "exclude": ["m2", "m²", "pasang", "reng"],
+      "allowedUnits": ["btg", "batang"],
+      "faktorKonversi": 1,
+      "catatan": "Profil C75 baja ringan 6 m per batang."
+    },
+    {
+      "komponenKode": "B.R32.BTG",
+      "uraianKatalog": "Reng / roof batten baja ringan (batang 6 m)",
+      "satuanKatalog": "batang",
+      "semarangKode": [],
+      "pola": ["reng\\s+(?:baja\\s+ringan|galvalum)"],
+      "exclude": ["m2", "m²", "pasang", "kayu"],
+      "allowedUnits": ["btg", "batang"],
+      "faktorKonversi": 1,
+      "catatan": "Reng baja ringan 6 m per batang."
+    },
+    {
+      "komponenKode": "B.DNB.12",
+      "uraianKatalog": "Dynabolt ø 12 mm",
+      "satuanKatalog": "buah",
+      "semarangKode": [],
+      "pola": ["dynabolt|dinabolt"],
+      "exclude": ["kotak", "dus", "pak"],
+      "allowedUnits": ["bh", "buah"],
+      "faktorKonversi": 1,
+      "catatan": "Dynabolt per buah."
+    },
+    {
+      "komponenKode": "B.GTG.BTN.BH",
+      "uraianKatalog": "Genteng beton (satuan buah)",
+      "satuanKatalog": "buah",
+      "semarangKode": [],
+      "pola": ["^genteng\\s+beton|bahan\\s+bangunan\\s+dan\\s+konstruksi\\s+genteng\\s+beton"],
+      "exclude": ["nok", "bubung", "pasang", "cat", "m2", "m²", "starter", "siku"],
+      "allowedUnits": ["bh", "buah"],
+      "faktorKonversi": 1,
+      "catatan": "Genteng beton per buah."
+    },
+    {
+      "komponenKode": "B.NOK.BTN",
+      "uraianKatalog": "Nok / bubung genteng beton",
+      "satuanKatalog": "buah",
+      "semarangKode": [],
+      "pola": ["(?:nok|bubungan)\\s+genteng"],
+      "exclude": ["pasang", "m1", "meter"],
+      "allowedUnits": ["bh", "buah"],
+      "faktorKonversi": 1,
+      "catatan": "Nok/bubung genteng per buah."
+    },
+    {
+      "komponenKode": "B.GPS.LBR",
+      "uraianKatalog": "Papan gypsum 120×240 cm tebal 9 mm",
+      "satuanKatalog": "lembar",
+      "semarangKode": [],
+      "pola": ["(?:gypsum|gypsum\\s*board|gipsum).*(?:9\\s*mm|120\\s*[x×]\\s*240)|^gypsum\\s+board\\s*-"],
+      "exclude": ["list", "lis", "kasa", "tepung", "pasang", "m2", "m²"],
+      "allowedUnits": ["lbr", "lembar"],
+      "faktorKonversi": 1,
+      "catatan": "Papan gypsum 120x240 cm 9 mm per lembar."
+    },
+    {
+      "komponenKode": "B.LST.GPS",
+      "uraianKatalog": "List profil gypsum",
+      "satuanKatalog": "m",
+      "semarangKode": [],
+      "pola": ["(?:list|lis)\\s*(?:profil|plafon|plafond)?\\s*gypsum"],
+      "exclude": ["pasang", "btg", "batang"],
+      "allowedUnits": ["m", "m1", "m'", "meter"],
+      "faktorKonversi": 1,
+      "catatan": "List profil gypsum per m'."
+    },
+    {
+      "komponenKode": "B.HLW.40",
+      "uraianKatalog": "Rangka metal hollow galvanis 40.40 mm",
+      "satuanKatalog": "m",
+      "semarangKode": [],
+      "pola": ["besi\\s+hollow.*40\\s*[x×]\\s*40|besi\\s+hollow.*4\\s*[x×]\\s*4"],
+      "exclude": ["pasang", "rak", "pagar", "100", "50", "60", "20\\s*[x×]\\s*20", "30\\s*[x×]\\s*30"],
+      "unitRules": [
+        { "unit": "m", "faktorKonversi": 1, "alasan": "Langsung per m" },
+        { "unit": "m1", "faktorKonversi": 1, "alasan": "Langsung per m1" },
+        { "unit": "batang", "requirePattern": "6\\s*m|4\\s*[x×]\\s*4", "faktorKonversi": 0.166667, "alasan": "Konversi 1 batang 6 m -> per m (÷ 6)" }
+      ],
+      "catatan": "Hollow 40x40 galvanis per m atau konversi batang 6 m."
+    },
+    {
+      "komponenKode": "B.CAT.KYU",
+      "uraianKatalog": "Cat kayu",
+      "satuanKatalog": "kg",
+      "semarangKode": [],
+      "pola": ["cat\\s+(?:kayu|danalac)"],
+      "exclude": ["dasar", "liter", "ltr", "pasang", "5\\s*kg"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat kayu" },
+        { "unit": "kaleng", "requirePattern": "1\\s*kg", "faktorKonversi": 1, "alasan": "Kaleng 1 kg = 1 kg" }
+      ],
+      "catatan": "Cat kayu per kg."
+    },
+    {
+      "komponenKode": "B.CAT.ZNC",
+      "uraianKatalog": "Cat zyncromate anti karat",
+      "satuanKatalog": "kg",
+      "semarangKode": [],
+      "pola": ["cat\\s+(?:dasar\\s+besi|z[yi]nc\\s*chromate|z[yi]ncromate|anti\\s+karat|meni\\s+besi)"],
+      "exclude": ["liter", "ltr", "kaleng"],
+      "allowedUnits": ["kg"],
+      "faktorKonversi": 1,
+      "catatan": "Cat anti karat zyncromate per kg."
+    },
+    {
+      "komponenKode": "B.CAT.DSR",
+      "uraianKatalog": "Cat dasar tembok / alkali sealer",
+      "satuanKatalog": "kg",
+      "semarangKode": [],
+      "pola": ["^cat\\s+dasar(?:\\s+tembok|\\s+dinding|\\s|$)|alkali\\s+(?:sealer|resisting)"],
+      "exclude": ["kayu", "besi", "tube", "liter", "ltr", "pasang"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat dasar" },
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> per kg" }
+      ],
+      "catatan": "Cat dasar tembok / alkali per kg."
+    },
+    {
+      "komponenKode": "B.CAT.PLF",
+      "uraianKatalog": "Cat plafond interior",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.70"],
+      "pola": ["cat\\s+(?:plafon|plafond|penutup\\s+interior)|cat\\s+tembok\\s+(?:setara|kw2|interior)"],
+      "exclude": ["dasar", "eksterior", "luar", "kayu", "besi", "liter", "ltr", "premium"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat plafond/interior" },
+        { "unit": "kaleng", "requirePattern": "@?\\s*(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kaleng N kg -> per kg" },
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> per kg" }
+      ],
+      "catatan": "Cat plafond interior per kg."
+    },
+    {
+      "komponenKode": "B.KBL.NYM",
+      "uraianKatalog": "Kabel NYM 3 × 2,5 mm²",
+      "satuanKatalog": "m",
+      "semarangKode": [],
+      "pola": ["kabel\\s+nym\\s*3\\s*[x×]\\s*2[.,]5"],
+      "exclude": ["50\\s*m", "100\\s*m", "roll", "haspel"],
+      "allowedUnits": ["m", "m1", "meter"],
+      "faktorKonversi": 1,
+      "catatan": "Kabel NYM 3x2,5 mm² per meter."
+    },
+    {
+      "komponenKode": "B.BRG.100.BH",
+      "uraianKatalog": "Bata ringan AAC tebal 10 cm (satuan buah)",
+      "satuanKatalog": "buah",
+      "semarangKode": ["M.59", "M.58"],
+      "pola": ["bata\\s+ringan|hebel|celcon"],
+      "exclude": ["mortar", "perekat", "plester", "acian", "semen"],
+      "unitRules": [
+        { "unit": "buah", "requirePattern": "10\\s*cm|60\\s*[x×]\\s*20\\s*[x×]\\s*10", "faktorKonversi": 1, "alasan": "Langsung per buah bata ringan 10 cm" },
+        { "unit": "m3", "faktorKonversi": 0.012, "alasan": "Konversi 1 m³ = 83,33 buah bata ringan 60×20×10 cm (× 0,012)" },
+        { "unit": "m³", "faktorKonversi": 0.012, "alasan": "Konversi 1 m³ = 83,33 buah bata ringan 60×20×10 cm (× 0,012)" }
+      ],
+      "catatan": "Bata ringan 10 cm per buah."
+    },
+    {
+      "komponenKode": "B.MRT.PRK",
+      "uraianKatalog": "Mortar instan perekat bata ringan (thinbed)",
+      "satuanKatalog": "kg",
+      "semarangKode": ["M.392"],
+      "pola": ["mortar.*perekat|thinbed|perekat\\s+bata\\s+ringan"],
+      "exclude": ["pasang", "keramik"],
+      "unitRules": [
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg mortar perekat" },
+        { "unit": "zak", "requirePattern": "40\\s*(?:kg)?", "faktorKonversi": 0.025, "alasan": "1 zak = 40 kg (× 0,025)" },
+        { "unit": "sak", "requirePattern": "40\\s*(?:kg)?", "faktorKonversi": 0.025, "alasan": "1 sak = 40 kg (× 0,025)" }
+      ],
+      "catatan": "Mortar perekat bata ringan per kg."
+    },
+    {
+      "komponenKode": "B.PTU.UPVC.80",
+      "uraianKatalog": "Pintu uPVC lebar 80 cm lengkap aksesoris",
+      "satuanKatalog": "buah",
+      "semarangKode": [],
+      "pola": ["(?:kusen\\s*&?\\s*)?pintu\\s*(?:u?pvc)"],
+      "exclude": ["engsel", "slot", "kunci", "pasang", "m2"],
+      "allowedUnits": ["unit", "buah", "bh", "set"],
+      "faktorKonversi": 1,
+      "catatan": "Pintu PVC/uPVC kamar mandi lengkap per unit/buah."
     }
   ]
 }

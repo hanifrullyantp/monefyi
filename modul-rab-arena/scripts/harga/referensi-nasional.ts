@@ -71,7 +71,8 @@ export function buildNationalReferences(): {
         normalizedPrices.push(r.harga);
       }
     }
-    if (normalizedPrices.length === 0) continue;
+    // Minimal 2 daerah agar anomali kota tunggal tidak menjadi rujukan nasional Indonesia
+    if (normalizedPrices.length < 2) continue;
     const med = median(normalizedPrices);
     out.push({
       id: `nasional-${kode}`,

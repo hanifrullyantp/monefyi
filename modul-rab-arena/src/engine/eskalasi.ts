@@ -30,16 +30,33 @@ export function eskalasi(
   if (!asalYm || !nowYm) return null;
 
   const pAsal = indeksSeri.find((p) => toYearMonth(p.periode) === asalYm);
-  const pNow = indeksSeri.find((p) => toYearMonth(p.periode) === nowYm);
+  let pNow = indeksSeri.find((p) => toYearMonth(p.periode) === nowYm);
+  if (!pNow) {
+    // Bila bulan berjalan belum rilis BPS, gunakan titik resmi terakhir <= nowYm
+    const prior = indeksSeri
+      .map((p) => ({ point: p, ym: toYearMonth(p.periode) }))
+      .filter((x): x is { point: MaterialPriceIndexPoint; ym: string } => Boolean(x.ym && x.ym <= nowYm))
+      .sort((a, b) => a.ym.localeCompare(b.ym));
+    const latest = prior.at(-1);
+    if (latest) {
+      const [yN, mN] = nowYm.split("-").map(Number);
+      const [yL, mL] = latest.ym.split("-").map(Number);
+      const monthGap = (yN - yL) * 12 + (mN - mL);
+      if (monthGap >= 0 && monthGap <= 2) {
+        pNow = latest.point;
+      }
+    }
+  }
   if (!pAsal || !pNow || pAsal.indeks <= 0 || pNow.indeks <= 0) return null;
 
+  const actualNowYm = toYearMonth(pNow.periode) ?? nowYm;
   const factor = pNow.indeks / pAsal.indeks;
   return {
     harga: Math.round(harga * factor),
     factor,
-    formula: `${harga} × (${pNow.indeks}/${pAsal.indeks}) [${asalYm}→${nowYm}]`,
+    formula: `${harga} × (${pNow.indeks}/${pAsal.indeks}) [${asalYm}→${actualNowYm}]`,
     periodeAsal: asalYm,
-    periodeTujuan: nowYm,
+    periodeTujuan: actualNowYm,
   };
 }
 

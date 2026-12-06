@@ -37,6 +37,15 @@ export function ActualsScreen({ projectId }: { projectId?: string }) {
   };
 
   const records = state.actuals.slice().reverse();
+  const countByLoc = new Map<string, number>();
+  for (const r of state.actuals) {
+    const loc = r.context?.location?.trim() || "Tidak tercatat";
+    countByLoc.set(loc, (countByLoc.get(loc) ?? 0) + 1);
+  }
+  const activeLoc = project?.model.location?.trim() || "—";
+  const activeLocCount = countByLoc.get(activeLoc) ?? 0;
+  const targetPerRegion = 5;
+
   return (
     <div className="max-w-5xl">
       <ScreenTitle title="Realisasi & kalibrasi" subtitle="Masukkan biaya aktual per paket dari proyek yang sudah berjalan/selesai. Engine menghitung selisih dan mengusulkan faktor kalibrasi; tidak ada yang diterapkan tanpa persetujuanmu." />
@@ -66,6 +75,25 @@ export function ActualsScreen({ projectId }: { projectId?: string }) {
         </Card>
 
         <div className="space-y-3">
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-2">
+              <Eyebrow>Kesiapan Kalibrasi T3 ({activeLoc})</Eyebrow>
+              <Badge tone={activeLocCount >= targetPerRegion ? "green" : "amber"}>
+                {activeLocCount} / {targetPerRegion} proyek
+              </Badge>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e9efec]">
+              <div
+                className="h-full rounded-full bg-accent transition-all"
+                style={{ width: `${Math.min(100, Math.round((activeLocCount / targetPerRegion) * 100))}%` }}
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] text-muted">
+              {activeLocCount >= targetPerRegion
+                ? `Target T3 (${targetPerRegion} proyek aktual per daerah) tercapai untuk ${activeLoc}.`
+                : `Tambahkan ${targetPerRegion - activeLocCount} proyek realisasi lagi di ${activeLoc} untuk membuka kalibrasi empiris T3.`}
+            </p>
+          </Card>
           <Card className="p-4">
             <div className="flex items-center justify-between"><Eyebrow>Usulan kalibrasi</Eyebrow><Badge tone="neutral">{report?.sampleSize ?? 0} realisasi</Badge></div>
             {!report || report.sampleSize === 0 ? <p className="mt-2 text-[12px] text-muted">Belum ada data realisasi. Usulan muncul setelah data dimasukkan; minimal {CONFIG.calibration.minSample} sampel per kelompok, dan faktor disusutkan ke 1 bila sampel kecil.</p> : (

@@ -168,20 +168,6 @@
     "periode": "2026-Q4"
   },
   {
-    "id": "semarang-B.MRT",
-    "komponenKode": "B.MRT",
-    "lokasi": "Kota Semarang",
-    "harga": 21400,
-    "satuan": "kg",
-    "satuanSumber": "Kg",
-    "sourceId": "semarang-perwali-6-2025",
-    "halaman": "27",
-    "uraianAsli": "Polymer Mortar [Langsung per kg mortar instan]",
-    "tanggalBerlaku": "2025-01-01",
-    "status": "draft",
-    "periode": "2026-Q4"
-  },
-  {
     "id": "semarang-B.BTR",
     "komponenKode": "B.BTR",
     "lokasi": "Kota Semarang",
@@ -193,9 +179,7 @@
     "uraianAsli": "Bata Merah [Konversi per buah -> 1000 buah (1 ribu)]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
-    "periode": "2026-Q4",
-    "outlier": true,
-    "catatanTinjau": "Di bawah 0,5× median (0.37×)"
+    "periode": "2026-Q4"
   },
   {
     "id": "semarang-B.KRM",
@@ -298,22 +282,6 @@
     "periode": "2026-Q4"
   },
   {
-    "id": "semarang-B.PTU",
-    "komponenKode": "B.PTU",
-    "lokasi": "Kota Semarang",
-    "harga": 400000,
-    "satuan": "buah",
-    "satuanSumber": "Unit",
-    "sourceId": "semarang-perwali-6-2025",
-    "halaman": "30",
-    "uraianAsli": "Pintu Panel Kayu Lampis Timbal Uk. 1x2m [Set pintu panel kayu; bila hanya aksesoris/per m² masuk perlu_tinjau.]",
-    "tanggalBerlaku": "2025-01-01",
-    "status": "draft",
-    "periode": "2026-Q4",
-    "outlier": true,
-    "catatanTinjau": "Di bawah 0,5× median (0.22×)"
-  },
-  {
     "id": "semarang-B.SPT",
     "komponenKode": "B.SPT",
     "lokasi": "Kota Semarang",
@@ -397,9 +365,7 @@
     "uraianAsli": "Bata Merah [Langsung per buah]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
-    "periode": "2026-Q4",
-    "outlier": true,
-    "catatanTinjau": "Di bawah 0,5× median (0.37×)"
+    "periode": "2026-Q4"
   },
   {
     "id": "semarang-B.BSI.PLS",

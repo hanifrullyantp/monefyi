@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import type { BoqItem, Project, RabResult, ScenarioVersion } from "../../data/types";
 import { PACKAGE_LABELS } from "../../data/config";
+import { findRegionIkk } from "../../engine/priceResolver";
 import { COMMERCIAL_PROFILES } from "../../engine/pricing";
 import { formatDate, numberId, rupiah, shortRupiah } from "../format";
 import { useEstimator, useRab } from "../context";
@@ -34,6 +35,24 @@ const classTone: Record<BoqItem["kelasSumber"], "green" | "blue" | "amber" | "vi
   persentase: "violet",
 };
 
+function itemPriceSourceInfo(item: BoqItem): { label: string; tone: "green" | "blue" | "amber" } {
+  const rows = item.komponen ?? [];
+  if (rows.some((r) => r.sumberJenis === "input_pengguna")) return { label: "Override/Saya", tone: "blue" };
+  if (
+    rows.some(
+      (r) =>
+        r.sumberJenis === "ssh_daerah" ||
+        (r.sumberJenis === "riset_resmi" && Boolean(r.lokasi) && !/^nasional$/i.test(r.lokasi ?? "")),
+    )
+  ) {
+    return { label: "SSH Daerah", tone: "green" };
+  }
+  if (rows.some((r) => r.sumberJenis === "riset_resmi" || r.sumberJenis === "eskalasi" || r.sumberJenis === "kalibrasi")) {
+    return { label: "Nasional × IKK", tone: "blue" };
+  }
+  return { label: "Asumsi", tone: "amber" };
+}
+
 export function RabDetailScreen({ project }: { project: Project }) {
   const { rab, error } = useRab(project);
   if (!rab) return <div className="space-y-3 pt-4" aria-label="Menghitung RAB">{error ? <p role="alert" className="text-[13px] text-danger">Engine gagal: {error}</p> : <><div className="skeleton h-40 rounded-[20px]" /><div className="skeleton h-64 rounded-[18px]" /></>}</div>;
@@ -41,7 +60,8 @@ export function RabDetailScreen({ project }: { project: Project }) {
 }
 
 function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
-  const { state, navigate, toast, addCorrection, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, createQuotation, has3dStudio, open3dStudio } = useEstimator();
+  const { state, regionIkk, navigate, toast, addCorrection, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, createQuotation, has3dStudio, open3dStudio } = useEstimator();
+  const activeIkk = findRegionIkk(regionIkk, project.model.location);
   const checks = rab.checks;
   const versions = state.versions.filter((version) => version.projectId === project.id);
   const [exportOpen, setExportOpen] = useState(false);
@@ -157,7 +177,7 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
         <div className="hero-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em]"><FileText className="h-2.5 w-2.5" /> {rab.label === "INDIKATIF" ? "RAB indikatif" : "RAB detail"}</span><ConfidenceBadge label={rab.confidence} className="border-white/20 bg-white/10 text-white" /></div>
+            <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em]"><FileText className="h-2.5 w-2.5" /> {rab.label === "INDIKATIF" ? "RAB indikatif" : "RAB detail"}</span><ConfidenceBadge label={rab.confidence} className="border-white/20 bg-white/10 text-white" /><span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-[#d8f6ea]">{activeIkk ? `IKK BPS 2025: ${activeIkk.ikk.toFixed(2)}` : "IKK fallback wilayah"}</span></div>
             <p className="mt-2 text-[31px] font-extrabold leading-none tracking-[-0.045em] sm:text-[38px]">{rupiah(rab.total)}</p>
             <p className="mt-1.5 text-[11px] font-medium text-[#c6eedf]">Kisaran P10–P90 <strong className="text-white">{rupiah(rab.p10)}</strong> – <strong className="text-white">{rupiah(rab.p90)}</strong></p>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-[#c6eedf]">
@@ -270,11 +290,12 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
                     <div className="divide-y divide-[#f0f4f2] border-t border-[#eef2f0]">
                       {items.map((item) => {
                         const expandedItem = expanded === item.id;
+                        const srcInfo = itemPriceSourceInfo(item);
                         return (
                           <div key={item.id} className="px-4 py-3">
                             <div className="flex flex-wrap items-start gap-2">
                               <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-1.5"><p className="text-[10.5px] font-bold text-ink">{item.uraian}</p><Badge tone={classTone[item.kelasSumber]}>{item.kelasSumber.replace("_", " ")}</Badge>{item.custom && <Badge tone="violet">kustom</Badge>}</div>
+                                <div className="flex flex-wrap items-center gap-1.5"><p className="text-[10.5px] font-bold text-ink">{item.uraian}</p><Badge tone={classTone[item.kelasSumber]}>{item.kelasSumber.replace("_", " ")}</Badge><Badge tone={srcInfo.tone}>{srcInfo.label}</Badge>{item.custom && <Badge tone="violet">kustom</Badge>}</div>
                                 <p className="mt-0.5 text-[11px] font-medium text-muted">{numberId(item.volume, 2)} {item.satuan} × {rupiah(item.unitPrice)}</p>
                               </div>
                               <div className="text-right"><p className="text-[10.5px] font-extrabold text-ink">{rupiah(item.amount)}</p><ConfidenceBadge label={item.keyakinan} className="mt-1" /></div>

@@ -37,6 +37,11 @@ export interface DerivedGeometry {
   enclosedFloorArea: number;
   wetArea: number;
   wetPerimeter: number;
+  /** Keliling khusus ruang kamar mandi/WC (tanpa dapur) untuk keramik dinding basah. */
+  bathroomPerimeter: number;
+  bathroomCount: number;
+  kitchenBacksplashArea: number;
+  hasKitchen: boolean;
   roofProjectedArea: number;
   roofArea: number;
   roofPerimeter: number;
@@ -117,6 +122,7 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
   let outer = 0, inner = 0, groundInner = 0, wallOuterArea = 0, wallInnerArea = 0, wallAboveCeilingArea = 0;
   let area = 0, wetArea = 0, wetPerimeter = 0, totalHeight = 0, shared = 0;
   let ceilingArea = 0, ceilingPerimeter = 0, carportArea = 0, terraceArea = 0, enclosedRoomsArea = 0;
+  let bathroomPerimeter = 0, bathroomCount = 0, kitchenBacksplashArea = 0, hasKitchen = false;
   const ceilingHeight = Math.max(2.2, model.ceilingHeight ?? 3.0);
   const exteriorByRoom: Record<string, number> = {};
 
@@ -150,6 +156,14 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
       if (room.wet) {
         wetArea += rArea;
         wetPerimeter += rPerim;
+      }
+      if (room.fungsi === "kamar_mandi") {
+        bathroomPerimeter += rPerim;
+        bathroomCount += 1;
+      } else if (room.fungsi === "dapur") {
+        hasKitchen = true;
+        // Backsplash meja dapur realistis (~1/4 keliling ruang maks 3 m × tinggi 0,6 m)
+        kitchenBacksplashArea += Math.min(rPerim * 0.25, 3.0) * 0.6;
       }
     }
 
@@ -232,6 +246,10 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
     enclosedFloorArea,
     wetArea: round2(wetArea),
     wetPerimeter: round2(wetPerimeter),
+    bathroomPerimeter: round2(bathroomPerimeter),
+    bathroomCount,
+    kitchenBacksplashArea: round2(kitchenBacksplashArea),
+    hasKitchen,
     roofProjectedArea: round2(roofProjected),
     roofArea: round2(roofProjected * slopeFactor),
     roofPerimeter: round2(2 * (roofW + roofD)),
@@ -271,7 +289,13 @@ export function formulaVariables(
   const panjangPagar = model.siteScope?.pagar
     ? round2(Math.max(0, model.siteScope.panjangPagar ?? Math.sqrt(Math.max(0, model.landArea)) * 3))
     : 0;
-  const durasiProyekBulan = Math.max(2, Math.ceil(g.totalFloorArea / 18));
+  const durasiProyekBulan = Math.max(1.5, round2(g.totalFloorArea / 30));
+  const isFootplat = model.foundation === "footplat";
+  const panjangPondasiMenerus = round2(st.panjangPondasiMenerus ?? st.panjangPondasi);
+  const footplatCount = st.footplat?.count ?? 0;
+  const kelilingDindingKm = round2(
+    Math.max(0, g.bathroomPerimeter - Math.max(0, g.bathroomCount) * 0.7),
+  );
 
   return {
     luas_lantai: g.totalFloorArea,
@@ -289,6 +313,9 @@ export function formulaVariables(
     luas_bukaan: g.openingArea,
     luas_basah: g.wetArea,
     keliling_basah: g.wetPerimeter,
+    keliling_dinding_km: kelilingDindingKm,
+    luas_backsplash_dapur: g.kitchenBacksplashArea,
+    dapur_aktif: g.hasKitchen ? 1 : 0,
     luas_plafon: g.ceilingArea,
     keliling_plafon: g.ceilingPerimeter,
     luas_atap: g.roofArea,
@@ -301,8 +328,21 @@ export function formulaVariables(
     panjang_pagar: panjangPagar,
     durasi_proyek_bulan: durasiProyekBulan,
     panjang_pondasi: st.panjangPondasi,
-    dalam_galian: model.floors > 1 ? 0.85 : 0.7,
-    penampang_pondasi: model.foundation === "footplat" ? 0.28 : model.floors > 1 ? 0.24 : 0.2,
+    panjang_pondasi_menerus: panjangPondasiMenerus,
+    lebar_galian_pondasi: isFootplat ? 0.5 : 0.55,
+    dalam_galian: isFootplat ? 0.45 : model.floors > 1 ? 0.75 : 0.6,
+    penampang_pondasi: isFootplat ? 0.14 : model.floors > 1 ? 0.2 : 0.15,
+    footplat_aktif: isFootplat ? 1 : 0,
+    vol_footplat_beton: st.footplat?.betonM3 ?? 0,
+    vol_footplat_besi: st.footplat?.besiKg ?? 0,
+    luas_bekisting_footplat: st.footplat?.bekistingM2 ?? 0,
+    vol_galian_footplat: isFootplat ? round2(footplatCount * 0.9 * 0.9 * 0.9) : 0,
+    finishing_standar: model.finishing === "standar" ? 1 : 0,
+    kitchen_set_aktif: model.finishing !== "standar" && g.totalFloorArea >= 60 ? 1 : 0,
+    toren_pompa_proyek:
+      model.siteScope?.torenPompa !== undefined
+        ? model.siteScope.torenPompa ? 1 : 0
+        : model.floors > 1 || g.totalFloorArea >= 60 ? 1 : 0,
     jumlah_kolom: st.kolomStruktur.count ?? Math.max(6, Math.ceil(g.groundArea / 9)),
     tinggi_total: g.totalHeight,
     lantai: model.floors,

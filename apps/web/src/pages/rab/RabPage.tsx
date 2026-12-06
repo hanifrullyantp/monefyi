@@ -11,6 +11,7 @@ import AhspImport from './AhspImport';
 import Froyek3DStudioModal from '../../components/studio3d/Froyek3DStudioModal';
 import type { FroyekSyncStatus } from '../../services/froyek3dBridge';
 import { rabAppState, rabProjectToEstimationDraft, type RabAppState, type RabCatalogItem } from '../../services/rabService';
+import { fetchLiveRabPriceData, publishReferencesStatusSupabase } from '../../services/rabPriceService';
 import { createEstimation } from '../../services/estimatorService';
 import { readVerifiedMap } from '../../lib/ahspVerify';
 
@@ -117,6 +118,8 @@ function RabWorkspace() {
             const mod = await import('@rab-repo-harga');
             return (mod.default ?? []) as PriceReference[];
           },
+          loadPublishedPrices: () => fetchLiveRabPriceData(),
+          publishReferencesToRemote: (refs) => publishReferencesStatusSupabase(refs),
           /** GAP-01: jembatan "Buat Penawaran" — proyek RAB -> draft estimasi host. */
           onCreateQuotation: async (payload) => {
             if (!user) throw new Error('Pengguna belum masuk.');

@@ -1,0 +1,32 @@
+{
+  "id": "rab-21b-pnp-120-gempa-padang",
+  "status": "aktif",
+  "sumber": "Mirani, Natalia, Mafriyal, Sari, & Hanum (2024), Jurnal Ilmiah Poli Rekayasa Vol. 19 No. 2, Politeknik Negeri Padang",
+  "url": "https://jpr-pnp.com/index.php/jpr/article/download/361/228",
+  "filePdf": "../rab-21-pnp-120-padang/source.pdf",
+  "sha256": "c5bd6c48076c7130fe8bf2d0a3fec6f2d45cdbbf581cf76409cb29741eec86cd",
+  "tanggalAmbil": "2026-12-06",
+  "lokasi": "Padang",
+  "provinsi": "Sumatera Barat",
+  "tahunHarga": 2024,
+  "luasBangunanM2": 120,
+  "luasTanahM2": 200,
+  "lantai": 1,
+  "kamarTidur": 3,
+  "kamarMandi": 2,
+  "finishingSetara": "standar",
+  "atap": "pelana",
+  "carport": false,
+  "jenisDokumen": "rab_ahsp",
+  "termasukPpn": true,
+  "ppnPersen": 10,
+  "kelengkapan": {
+    "adaGambar": true,
+    "adaBoqDetail": true,
+    "adaRekapPaket": true,
+    "adaHargaDasar": false
+  },
+  "judul": "Rumah Tinggal Aman Gempa Tipe 120 (SNI 1726-2019) Kota Padang",
+  "split": "uji",
+  "catatan": "Tabel 1 & 3 hlm. 80–84: Varian rumah tinggal tipe 120 m² dengan perkuatan aman gempa SNI 1726-2019 (angkur pondasi-dinding-kusen, penambahan tulangan kolom & balok). Rekap Tabel 3: Struktur Bawah Rp 72.788.329 + Struktur Atas Rp 54.731.160 + Arsitektur Rp 201.046.145 + Atap Rp 41.972.611 = Rp 370.538.245 + PPN 10% Rp 37.053.825 = Rp 407.592.070."
+}

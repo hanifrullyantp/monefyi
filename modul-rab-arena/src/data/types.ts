@@ -122,6 +122,7 @@ export interface StructuralTakeoffResult {
   status: "terkonfirmasi" | "asumsi_struktur";
   kalibrasiSumber: string;
   panjangPondasi: number;
+  panjangPondasiMenerus?: number;
   sloof: ElementTakeoff;
   kolomStruktur: ElementTakeoff;
   kolomPraktis: ElementTakeoff;
@@ -131,6 +132,7 @@ export interface StructuralTakeoffResult {
   balok: ElementTakeoff;
   plat: ElementTakeoff;
   tangga: ElementTakeoff;
+  footplat?: ElementTakeoff;
   pondasiTambahan: {
     aanstampingM3: number;
     urugPasirPondasiM3: number;
@@ -696,6 +698,14 @@ export interface EstimatorModuleProps {
   onOpen3DStudio?: (project: Project, applyBack: (scene: unknown) => void) => void;
   /** Muat draf referensi harga resmi dari host (mis. @rab-repo-harga JSON). */
   loadPriceReferenceDraft?: () => Promise<PriceReference[]>;
+  /** Muat referensi harga terbit & IKK live dari host (mis. Supabase rab_price_reference & rab_region_index). */
+  loadPublishedPrices?: () => Promise<{
+    references?: PriceReference[];
+    regionIkk?: RegionIndexEntry[];
+    materialIndices?: MaterialPriceIndexPoint[];
+  }>;
+  /** Terbitkan referensi terpilih ke host/Supabase (khusus super admin). */
+  publishReferencesToRemote?: (refs: PriceReference[]) => Promise<{ count: number; error?: string }>;
 }
 
 /* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */

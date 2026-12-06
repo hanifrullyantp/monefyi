@@ -350,5 +350,148 @@
     "halaman": 44,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 648 Kuas ukuran 2\"\" (Buah → kg).",
     "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.PSR.BT.KG",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Pasir Beton pembuatan beton",
+    "satuanSumber": "M",
+    "satuanTarget": "kg",
+    "hargaSumber": 342000,
+    "halaman": 49,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Pasir Beton pembuatan beton\" (M → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.PSR.BT.KG",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Pasir Pasang bahan perekat",
+    "satuanSumber": "M",
+    "satuanTarget": "kg",
+    "hargaSumber": 285000,
+    "halaman": 49,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Pasir Pasang bahan perekat\" (M → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK.KG",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "610 Kerikil Agregat kasar",
+    "satuanSumber": "M",
+    "satuanTarget": "kg",
+    "hargaSumber": 342000,
+    "halaman": 43,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"610 Kerikil Agregat kasar\" (M → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK.KG",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Kerikil Agregat kasar",
+    "satuanSumber": "M",
+    "satuanTarget": "kg",
+    "hargaSumber": 342000,
+    "halaman": 43,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kerikil Agregat kasar\" (M → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KYU.KSO",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Jenis kayu Meranti, 527 Kayu Kaso uk. 5/7 cm (4 m)",
+    "satuanSumber": "Batang",
+    "satuanTarget": "m³",
+    "hargaSumber": 69000,
+    "halaman": 40,
+    "alasan": "Satuan sumber \"Batang\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KYU.KSO",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Kayu Kaso uk. 5/7 cm (4 m)",
+    "satuanSumber": "Batang",
+    "satuanTarget": "m³",
+    "hargaSumber": 69000,
+    "halaman": 40,
+    "alasan": "Satuan sumber \"Batang\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KYU.KSO",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Jenis kayu Jawa, 528 Kayu Kaso uk. 5/7 cm (4 m)",
+    "satuanSumber": "Batang",
+    "satuanTarget": "m³",
+    "hargaSumber": 40000,
+    "halaman": 40,
+    "alasan": "Satuan sumber \"Batang\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.GTG.BTN.BH",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Genteng Beton Buah",
+    "satuanSumber": "M",
+    "satuanTarget": "buah",
+    "hargaSumber": 70000,
+    "halaman": 33,
+    "alasan": "Satuan sumber \"M\" tidak cocok dengan satuan target \"buah\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.KYU",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Cat pelapis kayu 261 Cat Kayu dan Besi dan besi",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 95000,
+    "halaman": 29,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat pelapis kayu 261 Cat Kayu dan Besi dan besi\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.KYU",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Cat Kayu dan Besi dan besi",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 95000,
+    "halaman": 29,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Kayu dan Besi dan besi\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BRG.100.BH",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Ukuran 7,5 x 20 x 80 Bata Ringan 60 cm",
+    "satuanSumber": "Buah",
+    "satuanTarget": "buah",
+    "hargaSumber": 9200,
+    "halaman": 21,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Ukuran 7,5 x 20 x 80 Bata Ringan 60 cm\" (Buah → buah).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BRG.100.BH",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Bata Ringan 60 cm",
+    "satuanSumber": "Buah",
+    "satuanTarget": "buah",
+    "hargaSumber": 9200,
+    "halaman": 21,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Bata Ringan 60 cm\" (Buah → buah).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BRG.100.BH",
+    "lokasi": "Kota Cimahi",
+    "uraianAsli": "Ukuran 10 x 20 x 60 82 Bata Ringan cm",
+    "satuanSumber": "Buah",
+    "satuanTarget": "buah",
+    "hargaSumber": 12000,
+    "halaman": 21,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Ukuran 10 x 20 x 60 82 Bata Ringan cm\" (Buah → buah).",
+    "status": "perlu_tinjau"
   }
 ]

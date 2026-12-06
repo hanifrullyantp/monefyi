@@ -176,6 +176,28 @@
     "status": "perlu_tinjau"
   },
   {
+    "komponenKode": "B.GRD",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Kabel Nyaf 2.5 mm Grounding",
+    "satuanSumber": "Roll",
+    "satuanTarget": "unit",
+    "hargaSumber": 380600,
+    "halaman": 218,
+    "alasan": "Satuan sumber \"Roll\" tidak cocok dengan satuan target \"unit\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.GRD",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "2.5 mm Grounding",
+    "satuanSumber": "Roll",
+    "satuanTarget": "unit",
+    "hargaSumber": 380600,
+    "halaman": 218,
+    "alasan": "Satuan sumber \"Roll\" tidak cocok dengan satuan target \"unit\".",
+    "status": "perlu_tinjau"
+  },
+  {
     "komponenKode": "B.SMN.KG",
     "lokasi": "Kota Malang",
     "uraianAsli": "Semen Portland 40 kg 40 Kg",
@@ -261,6 +283,61 @@
     "hargaSumber": 145300,
     "halaman": 172,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok interior 5kg\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK.KG",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Splitter Antena TV 4 Port Listrik",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 44500,
+    "halaman": 339,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Splitter Antena TV 4 Port Listrik\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK.KG",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Splitter HDMI 4 port -",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 164400,
+    "halaman": 339,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Splitter HDMI 4 port -\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK.KG",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Splitter TV Kabel Isi 2",
+    "satuanSumber": "Set",
+    "satuanTarget": "kg",
+    "hargaSumber": 12800,
+    "halaman": 339,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Splitter TV Kabel Isi 2\" (Set → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.PLF",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Cat tembok interior 5kg",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 145300,
+    "halaman": 172,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok interior 5kg\" (Buah → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KBL.NYM",
+    "lokasi": "Kota Malang",
+    "uraianAsli": "Kabel Nym 3 X 2.5 Mm",
+    "satuanSumber": "Roll",
+    "satuanTarget": "m",
+    "hargaSumber": 921800,
+    "halaman": 219,
+    "alasan": "Satuan sumber \"Roll\" tidak cocok dengan satuan target \"m\".",
     "status": "perlu_tinjau"
   }
 ]

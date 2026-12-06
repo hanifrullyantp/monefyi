@@ -273,3 +273,70 @@ export function rabProjectPayload(projectId: string, name: string, packageItems:
     created_at: new Date().toISOString(),
   };
 }
+
+export interface RabShareSummaryInput {
+  code?: string | null;
+  title: string;
+  customerName?: string | null;
+  location?: string | null;
+  totalSelling: number;
+  validityDays?: number;
+  notes?: string | null;
+  isIndicative?: boolean;
+  topCategories?: Array<{ name: string; amount: number }>;
+}
+
+function formatRupiahPlain(n: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Math.round(n));
+}
+
+/**
+ * Membangun teks ringkasan persetujuan penawaran RAB siap kirim ke WhatsApp / clipboard klien.
+ * Selalu mempertahankan `[PERINGATAN INDIKATIF RAB]` bila estimasi berasal dari RAB indikatif.
+ */
+export function buildRabShareSummary(input: RabShareSummaryInput): string {
+  const indicativeLine = input.notes
+    ?.split("\n")
+    .find((line) => line.includes(INDICATIVE_WARNING_TAG))
+    ?.trim();
+  const isIndicative = Boolean(input.isIndicative || indicativeLine);
+  const lines: string[] = [];
+
+  lines.push(`*Ringkasan Penawaran RAB — ${input.title}*`);
+  if (input.code) lines.push(`Kode: ${input.code}`);
+  if (input.customerName) lines.push(`Klien: ${input.customerName}`);
+  if (input.location) lines.push(`Lokasi: ${input.location}`);
+  lines.push(`Total Penawaran: *${formatRupiahPlain(input.totalSelling)}*`);
+  lines.push(`Masa Berlaku: ${Math.max(1, input.validityDays ?? 30)} hari`);
+
+  if (input.topCategories && input.topCategories.length > 0) {
+    lines.push("");
+    lines.push("Ringkasan Paket Utama:");
+    for (const cat of input.topCategories.slice(0, 6)) {
+      lines.push(`• ${cat.name}: ${formatRupiahPlain(cat.amount)}`);
+    }
+  }
+
+  if (isIndicative) {
+    lines.push("");
+    lines.push(
+      indicativeLine ??
+        `${INDICATIVE_WARNING_TAG} Estimasi awal masih menggunakan sebagian asumsi dasar dan wajib verifikasi survei/harga lokal sebelum kontrak mengikat.`,
+    );
+  }
+
+  lines.push("");
+  lines.push("Mohon konfirmasi persetujuan Bapak/Ibu dengan membalas pesan ini: *SETUJU*.");
+  return lines.join("\n");
+}
+
+export function buildWhatsAppShareUrl(phone: string | null | undefined, message: string): string {
+  const digits = String(phone ?? "").replace(/[^\d]/g, "");
+  const normalized = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  const encoded = encodeURIComponent(message);
+  return normalized ? `https://wa.me/${normalized}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}

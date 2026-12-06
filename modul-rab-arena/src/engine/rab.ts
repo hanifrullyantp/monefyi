@@ -4,7 +4,7 @@ import type {
   Komponen, KomponenJenis, MaterialPriceIndexPoint, PackageBreakdown, PriceBookEntry, PriceReference, Project,
   RabResult, RegionIndexEntry, RekapRow, ScenarioVersion, WorkItem,
 } from "../data/types";
-import { resolveKomponen } from "./priceResolver";
+import { createPriceResolverIndex, resolveKomponen } from "./priceResolver";
 import { SPEC_GROUPS, materialFactorsFor, facadeCostElements } from "../data/spec";
 import { hargaBersumber, jenisAnalisisOf, normalizeKomponen } from "../data/komponenSource";
 import type { FacadeSpec, SpecGroupKey, SpecState } from "../data/types";
@@ -84,8 +84,10 @@ export function unitPriceFromAnalysis(analysis: Analisis, komponen: Map<string, 
   }
   const raw = audit.reduce((sum, row) => sum + row.subtotal, 0);
   const netUnitPrice = Math.round(raw);
-  const allocation = allocateContributions(audit, netUnitPrice, audit.map(r => r.subtotal));
-  audit.forEach((row, i) => { row.subtotal = allocation[i]; });
+  const weights: number[] = new Array(audit.length);
+  for (let i = 0; i < audit.length; i++) weights[i] = audit[i].subtotal;
+  const allocation = allocateContributions(audit, netUnitPrice, weights);
+  for (let i = 0; i < audit.length; i++) audit[i].subtotal = allocation[i];
   return { unitPrice: Math.round(netUnitPrice * (opts.uplift ?? 1)), netUnitPrice, raw, audit, missing };
 }
 
@@ -153,26 +155,54 @@ interface PreparedItem {
 function prepare(input: EngineInput) {
   const { model, settings, catalog } = input;
   const now = input.now ?? new Date();
+  const nowMs = now.getTime();
+  const staleLimitMs = settings.priceStaleMonths * 30.44 * 24 * 3600 * 1000;
+  const staleByDate = new Map<string, boolean>();
+  const checkStaleCached = (tgl: string): boolean => {
+    let v = staleByDate.get(tgl);
+    if (v === undefined) {
+      const t = Date.parse(tgl);
+      v = !Number.isFinite(t) || nowMs - t > staleLimitMs;
+      staleByDate.set(tgl, v);
+    }
+    return v;
+  };
   const geometry = deriveGeometry(model);
   const structuralSummary = computeStructuralTakeoff(model, geometry);
   const smkk = computeSmkk(model, geometry, model.location);
   const vars = formulaVariables(model, geometry, structuralSummary);
-  const komponen = new Map(
-    catalog.komponen.map((raw) => {
-      const resolved = resolveKomponen(raw, {
-        location: model.location,
-        now,
-        staleMonths: settings.priceStaleMonths,
-        projectOverrides: input.projectOverrides,
-        priceBook: input.priceBook,
-        references: input.priceReferences,
-        regionIkk: input.regionIkk,
-        materialIndices: input.materialIndices,
-      });
-      return [resolved.kode, resolved];
-    }),
-  );
+  const resolverCtx = {
+    location: model.location,
+    now,
+    staleMonths: settings.priceStaleMonths,
+    projectOverrides: input.projectOverrides,
+    priceBook: input.priceBook,
+    references: input.priceReferences,
+    regionIkk: input.regionIkk,
+    materialIndices: input.materialIndices,
+  };
+  const resolverIndex = createPriceResolverIndex(resolverCtx);
+  const komponen = new Map<string, Komponen>();
+  for (const raw of catalog.komponen) {
+    const resolved = resolveKomponen(raw, resolverCtx, resolverIndex);
+    komponen.set(resolved.kode, resolved);
+  }
   const analisis = new Map(catalog.analisis.map((a) => [a.id, a]));
+  const sourcedByRowCache = new WeakMap<AuditKomponen, boolean>();
+  const isSourcedCached = (row: AuditKomponen): boolean => {
+    if (row.sumberJenis === "input_pengguna" || row.sumberJenis === "kalibrasi") {
+      return !checkStaleCached(row.tanggalBerlaku);
+    }
+    if (row.sumberJenis === "asumsi" || row.sumberJenis === "contoh" || row.sumberJenis === "eskalasi") {
+      return false;
+    }
+    let cached = sourcedByRowCache.get(row);
+    if (cached === undefined) {
+      cached = hargaBersumber(row, model.location, now, settings.priceStaleMonths);
+      sourcedByRowCache.set(row, cached);
+    }
+    return cached;
+  };
   const uplift = settings.overheadMode === "dalam_harga" ? 1 + (settings.overheadPercent + settings.profitPercent) / 100 : 1;
   const cal = input.calibration;
   const wilayahFactor = cal?.wilayah[model.location] ?? 1;
@@ -260,8 +290,8 @@ function prepare(input: EngineInput) {
 
     const slotsOk = item.slots.every((slot) => isConfirmed(model, slot));
     const koefOk = isSmkkItem ? false : koefTerverifikasi(analysis);
-    const fresh = audit.length > 0 && audit.every((row) => !isStale(row.tanggalBerlaku, settings.priceStaleMonths, now));
-    const sourcedPrices = audit.length > 0 && audit.every((row) => hargaBersumber(row, model.location, now, settings.priceStaleMonths));
+    const fresh = audit.length > 0 && audit.every((row) => !checkStaleCached(row.tanggalBerlaku));
+    const sourcedPrices = audit.length > 0 && audit.every((row) => isSourcedCached(row));
     const verified = Boolean(!isSmkkItem && koefOk && sourcedPrices && fresh && !priced?.missing.length && (materialFactor === 1 || factorRow?.calibrated));
     const keyakinan: ConfidenceLabel = isSmkkItem
       ? (sourcedPrices ? "Perlu cek" : "Perlu cek")
@@ -325,8 +355,8 @@ function prepare(input: EngineInput) {
   for (const p of prepared) {
     for (const row of p.boq.komponen) {
       const cost = row.directAmount ?? 0;
-      const stale = isStale(row.tanggalBerlaku, settings.priceStaleMonths, now);
-      const verifiedPrice = hargaBersumber(row, model.location, now, settings.priceStaleMonths);
+      const stale = checkStaleCached(row.tanggalBerlaku);
+      const verifiedPrice = isSourcedCached(row);
       const cv = (verifiedPrice ? CONFIG.uncertainty.hargaTerverifikasi : CONFIG.uncertainty.hargaBelum) + (stale ? CONFIG.uncertainty.hargaBasiTambahan : 0);
       priceCv[row.jenis] += cv * cost;
       weight[row.jenis] += cost;
@@ -419,21 +449,35 @@ export function computeRab(input: EngineInput): RabResult {
   const { model, settings } = input;
   const { prepared, priceCv, warnings, priceConfidence, staleCount, vars, indikator, smkk, structuralSummary } = prepare(input);
   const items = prepared.map((p) => p.boq);
-  const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
+  const pkgTotals = new Map<string, number>();
+  let subtotal = 0;
+  let directCost = 0;
+  let exemptDirectCost = 0;
+  for (const item of items) {
+    subtotal += item.amount;
+    const da = item.directAmount ?? 0;
+    directCost += da;
+    if (item.excludedFromOverheadProfit) exemptDirectCost += da;
+    pkgTotals.set(item.packageKey, (pkgTotals.get(item.packageKey) ?? 0) + item.amount);
+  }
   const policy: PricingPolicy = { settings, ppnEnabled: input.ppnEnabled ?? true, rap: input.rapConfig ?? settings.rapConfig };
-  const directCost = items.reduce((sum, item) => sum + (item.directAmount ?? 0), 0);
-  const exemptDirectCost = items.filter((item) => item.excludedFromOverheadProfit).reduce((sum, item) => sum + (item.directAmount ?? 0), 0);
   const pricing = computePricing({ ...policy, directCost, exemptDirectCost });
   const { total, overhead, profit, ppn } = pricing;
   const iterations = input.iterations ?? CONFIG.monteCarloIterations;
   const { p10, p90 } = monteCarloRange(prepared, priceCv, model, policy, iterations, CONFIG.monteCarloSeed);
 
-  const packages: PackageBreakdown[] = Object.keys(PACKAGE_LABELS)
-    .map((key) => {
-      const amount = items.filter((item) => item.packageKey === key).reduce((sum, item) => sum + item.amount, 0);
-      return { key, label: PACKAGE_LABELS[key], amount, percent: subtotal ? Math.round((amount / subtotal) * 1000) / 10 : 0 };
-    })
-    .filter((pkg) => pkg.amount > 0);
+  const packages: PackageBreakdown[] = [];
+  for (const key of Object.keys(PACKAGE_LABELS)) {
+    const amount = pkgTotals.get(key) ?? 0;
+    if (amount > 0) {
+      packages.push({
+        key,
+        label: PACKAGE_LABELS[key],
+        amount,
+        percent: subtotal ? Math.round((amount / subtotal) * 1000) / 10 : 0,
+      });
+    }
+  }
 
   const { materials, labor, equipment } = rekapFromBoq(prepared);
   const completeness = completenessOf(model);

@@ -167,12 +167,12 @@
   {
     "komponenKode": "B.WPF",
     "lokasi": "Kota Depok",
-    "uraianAsli": "Waterproofing berat 3,5 Roll 210.000 939 Waterproofing berat 5 kg Galon",
-    "satuanSumber": "liter",
+    "uraianAsli": "Waterproofing berat 3,5 liter",
+    "satuanSumber": "Roll",
     "satuanTarget": "kg",
-    "hargaSumber": 183800,
+    "hargaSumber": 210000,
     "halaman": 27,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Waterproofing berat 3,5 Roll 210.000 939 Waterproofing berat 5 kg Galon\" (liter → kg).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Waterproofing berat 3,5 liter\" (Roll → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -294,6 +294,149 @@
     "hargaSumber": 72500,
     "halaman": 33,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok ICI Eksterior ( Beton )\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK.KG",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Transfer Speed, 4 USB 3.0 Ports Expansion, External USB Power Supply, USB to 4x USB 852 Splitter Usb",
+    "satuanSumber": "Unit",
+    "satuanTarget": "kg",
+    "hargaSumber": 189000,
+    "halaman": 122,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Transfer Speed, 4 USB 3.0 Ports Expansion, External USB Power Supply, USB to 4x USB 852 Splitter Usb\" (Unit → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK.KG",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "External USB Power Supply, USB to 4x USB 852 Splitter Usb",
+    "satuanSumber": "Unit",
+    "satuanTarget": "kg",
+    "hargaSumber": 189000,
+    "halaman": 122,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"External USB Power Supply, USB to 4x USB 852 Splitter Usb\" (Unit → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRK.KG",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Splitter Usb",
+    "satuanSumber": "Unit",
+    "satuanTarget": "kg",
+    "hargaSumber": 189000,
+    "halaman": 122,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Splitter Usb\" (Unit → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KYU.KSO",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Kaso Uk. 5/7",
+    "satuanSumber": "Batang",
+    "satuanTarget": "m³",
+    "hargaSumber": 67000,
+    "halaman": 19,
+    "alasan": "Satuan sumber \"Batang\" tidak cocok dengan satuan target \"m³\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.DNB.12",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Fisher 10 mm + baut ORIS Fisher + Sekrup S10 1box(50pcs) Box 40.900 Dynabolt m6 Baut Dinabolt 6 mm Tembok 1032 Dynabolt 6 mm",
+    "satuanSumber": "Unit",
+    "satuanTarget": "buah",
+    "hargaSumber": 1600,
+    "halaman": 28,
+    "alasan": "Satuan sumber \"Unit\" tidak cocok dengan satuan target \"buah\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.DNB.12",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Dynabolt m6 Baut Dinabolt 6 mm Tembok 1032 Dynabolt 6 mm",
+    "satuanSumber": "Unit",
+    "satuanTarget": "buah",
+    "hargaSumber": 1600,
+    "halaman": 28,
+    "alasan": "Satuan sumber \"Unit\" tidak cocok dengan satuan target \"buah\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.DNB.12",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Dynabolt 6 mm",
+    "satuanSumber": "Unit",
+    "satuanTarget": "buah",
+    "hargaSumber": 1600,
+    "halaman": 28,
+    "alasan": "Satuan sumber \"Unit\" tidak cocok dengan satuan target \"buah\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.GTG.BTN.BH",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Genteng Beton Natural",
+    "satuanSumber": "M2",
+    "satuanTarget": "buah",
+    "hargaSumber": 58000,
+    "halaman": 34,
+    "alasan": "Satuan sumber \"M2\" tidak cocok dengan satuan target \"buah\".",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.KYU",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Cat Kayu Sieve",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 37000,
+    "halaman": 33,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Kayu Sieve\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.DSR",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Cat Dasar ICI untuk Interior ( 2 Pelapis )",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 41000,
+    "halaman": 33,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Dasar ICI untuk Interior ( 2 Pelapis )\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BRG.100.BH",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Bata beton ringan ex Celcon",
+    "satuanSumber": "Buah",
+    "satuanTarget": "buah",
+    "hargaSumber": 4700,
+    "halaman": 32,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Bata beton ringan ex Celcon\" (Buah → buah).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BRG.100.BH",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Pas, Hebel",
+    "satuanSumber": "M2",
+    "satuanTarget": "buah",
+    "hargaSumber": 213000,
+    "halaman": 36,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Pas, Hebel\" (M2 → buah).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BRG.100.BH",
+    "lokasi": "Kota Depok",
+    "uraianAsli": "Gergaji Hebel ukuran standar",
+    "satuanSumber": "Buah",
+    "satuanTarget": "buah",
+    "hargaSumber": 31000,
+    "halaman": 115,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Gergaji Hebel ukuran standar\" (Buah → buah).",
     "status": "perlu_tinjau"
   }
 ]

@@ -1,0 +1,284 @@
+{
+  "totalRabAhsp": 387223000,
+  "subtotalLangsungAhsp": 352020560,
+  "jumlahPresisiRab": 352020560,
+  "ppnPersen": 10,
+  "rekapPaket": [
+    {
+      "paketAsli": "1 Pekerjaan struktur bawah",
+      "paketEngine": "tanah_pondasi",
+      "jumlahRab": 70992474
+    },
+    {
+      "paketAsli": "2 Pekerjaan struktur atas",
+      "paketEngine": "struktur",
+      "jumlahRab": 46630224
+    },
+    {
+      "paketAsli": "3 Pekerjaan arsitektur",
+      "paketEngine": "arsitektur_gabungan",
+      "jumlahRab": 192668632
+    },
+    {
+      "paketAsli": "4 Pekerjaan atap",
+      "paketEngine": "atap",
+      "jumlahRab": 41729230
+    }
+  ],
+  "jumlahRekapRab": 352020560,
+  "selisihAritmetikaRab": 0,
+  "selisihSumber": [
+    "Tabel 2 membulatkan grand total Rp 387.222.616 menjadi Rp 387.223.000 (+Rp 384).",
+    "Subtotal Tabel 1 Struktur Atas tercetak Rp 46.630.224 berbeda dengan jumlah rincian baris tercetak pada halaman 82 PDF; rekap memakai angka resmi Tabel 2 sumber."
+  ],
+  "items": [
+    {
+      "paket": "1.1",
+      "item": "Galian tanah pondasi menerus + setempat (Type 1–5)",
+      "satuan": "m³",
+      "volume": 53.902,
+      "hargaSatuan": 91438,
+      "jumlah": 4929335,
+      "workItemId": "tanah.galian"
+    },
+    {
+      "paket": "1.1",
+      "item": "Aanstampang pondasi Type 1–3",
+      "satuan": "m³",
+      "volume": 8.655,
+      "hargaSatuan": 525522,
+      "jumlah": 4548186,
+      "workItemId": "pondasi.aanstamping"
+    },
+    {
+      "paket": "1.1",
+      "item": "Pasangan batu kali pondasi Type 1–3",
+      "satuan": "m³",
+      "volume": 16.214,
+      "hargaSatuan": 963909,
+      "jumlah": 15627400,
+      "workItemId": "pondasi.batu"
+    },
+    {
+      "paket": "1.1",
+      "item": "Urugan tanah kembali pondasi + sloof",
+      "satuan": "m³",
+      "volume": 17.582,
+      "hargaSatuan": 30479,
+      "jumlah": 535846,
+      "workItemId": "tanah.urug"
+    },
+    {
+      "paket": "3.1",
+      "item": "Pasangan dinding bata 1:2 (trasram)",
+      "satuan": "m²",
+      "volume": 33.969,
+      "hargaSatuan": 326287,
+      "jumlah": 11083632,
+      "workItemId": "dinding.pasangan"
+    },
+    {
+      "paket": "3.1",
+      "item": "Pasangan dinding bata 1:4",
+      "satuan": "m²",
+      "volume": 160.212,
+      "hargaSatuan": 314019,
+      "jumlah": 50309596,
+      "workItemId": "dinding.pasangan"
+    },
+    {
+      "paket": "3.2",
+      "item": "Plesteran dinding bata 1:2",
+      "satuan": "m²",
+      "volume": 67.938,
+      "hargaSatuan": 70710,
+      "jumlah": 4803868,
+      "workItemId": "dinding.plester"
+    },
+    {
+      "paket": "3.2",
+      "item": "Plesteran dinding bata 1:4",
+      "satuan": "m²",
+      "volume": 320.424,
+      "hargaSatuan": 66046,
+      "jumlah": 21162717,
+      "workItemId": "dinding.plester"
+    },
+    {
+      "paket": "3.3",
+      "item": "Cat dinding + afwerking",
+      "satuan": "m²",
+      "volume": 434.802,
+      "hargaSatuan": 26530,
+      "jumlah": 11535210,
+      "workItemId": "cat.dinding"
+    },
+    {
+      "paket": "3.6",
+      "item": "Pasangan plafond triplek",
+      "satuan": "m²",
+      "volume": 90.563,
+      "hargaSatuan": 65727,
+      "jumlah": 5952370,
+      "workItemId": "plafon.gipsum"
+    },
+    {
+      "paket": "3.6",
+      "item": "Pasangan rangka plafond",
+      "satuan": "m²",
+      "volume": 69.25,
+      "hargaSatuan": 133274,
+      "jumlah": 9229221,
+      "workItemId": "plafon.rangka"
+    },
+    {
+      "paket": "3.6",
+      "item": "Pasangan lis plafond",
+      "satuan": "m",
+      "volume": 111.1,
+      "hargaSatuan": 20016,
+      "jumlah": 2223825,
+      "workItemId": "plafon.list"
+    },
+    {
+      "paket": "3.7",
+      "item": "Pasir urug bawah lantai",
+      "satuan": "m³",
+      "volume": 8.926,
+      "hargaSatuan": 217151,
+      "jumlah": 1938301,
+      "workItemId": "tanah.urug_pasir"
+    },
+    {
+      "paket": "3.7",
+      "item": "Rabat beton",
+      "satuan": "m³",
+      "volume": 5.356,
+      "hargaSatuan": 796798,
+      "jumlah": 4267354,
+      "workItemId": "lantai.rabat_kerja"
+    },
+    {
+      "paket": "3.7",
+      "item": "Pasangan keramik 40x40",
+      "satuan": "m²",
+      "volume": 105.767,
+      "hargaSatuan": 272496,
+      "jumlah": 28820932,
+      "workItemId": "lantai.keramik"
+    },
+    {
+      "paket": "3.7",
+      "item": "Pasangan keramik 25x25 (KM/WC)",
+      "satuan": "m²",
+      "volume": 4.725,
+      "hargaSatuan": 264988,
+      "jumlah": 1252068,
+      "workItemId": "lantai.keramik"
+    },
+    {
+      "paket": "4.1",
+      "item": "Pek. atap seng gelombang",
+      "satuan": "m²",
+      "volume": 108.108,
+      "hargaSatuan": 177917,
+      "jumlah": 19234224,
+      "workItemId": "atap.penutup"
+    },
+    {
+      "paket": "3.3",
+      "item": "Cat plafond",
+      "satuan": "m²",
+      "volume": 90.563,
+      "hargaSatuan": 59115,
+      "jumlah": 5353561,
+      "workItemId": "cat.plafon"
+    }
+  ],
+  "volumes": [
+    {
+      "uraian": "Galian tanah pondasi menerus + setempat (Type 1–5)",
+      "satuan": "m³",
+      "volume": 53.902,
+      "workItemEngine": "tanah.galian"
+    },
+    {
+      "uraian": "Aanstampang pondasi Type 1–3",
+      "satuan": "m³",
+      "volume": 8.655,
+      "workItemEngine": "pondasi.aanstamping"
+    },
+    {
+      "uraian": "Pasangan batu kali pondasi Type 1–3",
+      "satuan": "m³",
+      "volume": 16.214,
+      "workItemEngine": "pondasi.batu"
+    },
+    {
+      "uraian": "Urugan tanah kembali",
+      "satuan": "m³",
+      "volume": 17.582,
+      "workItemEngine": "tanah.urug"
+    },
+    {
+      "uraian": "Pasir urug bawah lantai",
+      "satuan": "m³",
+      "volume": 8.926,
+      "workItemEngine": "tanah.urug_pasir"
+    },
+    {
+      "uraian": "Pasangan dinding bata 1:2 + 1:4",
+      "satuan": "m²",
+      "volume": 194.181,
+      "workItemEngine": "dinding.pasangan"
+    },
+    {
+      "uraian": "Plesteran dinding bata 1:2 + 1:4",
+      "satuan": "m²",
+      "volume": 388.362,
+      "workItemEngine": "dinding.plester"
+    },
+    {
+      "uraian": "Cat dinding + afwerking",
+      "satuan": "m²",
+      "volume": 434.802,
+      "workItemEngine": "cat.dinding"
+    },
+    {
+      "uraian": "Cat plafond",
+      "satuan": "m²",
+      "volume": 90.563,
+      "workItemEngine": "cat.plafon"
+    },
+    {
+      "uraian": "Pasangan plafond triplek",
+      "satuan": "m²",
+      "volume": 90.563,
+      "workItemEngine": "plafon.gipsum"
+    },
+    {
+      "uraian": "Pasangan lis plafond",
+      "satuan": "m",
+      "volume": 111.1,
+      "workItemEngine": "plafon.list"
+    },
+    {
+      "uraian": "Rabat beton",
+      "satuan": "m³",
+      "volume": 5.356,
+      "workItemEngine": "lantai.rabat_kerja"
+    },
+    {
+      "uraian": "Pasangan keramik lantai (40x40 + 25x25)",
+      "satuan": "m²",
+      "volume": 110.492,
+      "workItemEngine": "lantai.keramik"
+    },
+    {
+      "uraian": "Atap seng gelombang",
+      "satuan": "m²",
+      "volume": 108.108,
+      "workItemEngine": "atap.penutup"
+    }
+  ]
+}

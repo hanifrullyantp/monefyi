@@ -98,8 +98,15 @@ export function computeStructuralTakeoff(
   const sec = mergeSections(model);
   const floors = Math.max(1, model.floors);
 
-  // C-02: panjang pondasi mengikuti keliling penuh + seluruh panjang dinding dalam lantai dasar (tanpa faktor 0,5).
+  // C-02: panjang pondasi tetap (outer + ground interior) dipertahankan untuk uji kontrak struktur.
   const panjangPondasi = round2(Math.max(0, g.groundPerimeter + g.groundInteriorWallLength));
+  // Panjang pondasi menerus batu kali nyata:
+  // - footplat (2 lt): pondasi utama ada di tapak kolom; pasangan batu kali hanya rollag/keliling ringan.
+  // - batu_kali: keliling luar penuh + ~55% dinding dalam pemikul beban (partisi KM/lemari tidak pakai batu kali penuh).
+  const isFootplat = model.foundation === "footplat";
+  const panjangPondasiMenerus = round2(
+    Math.max(0, isFootplat ? g.groundPerimeter * 0.55 + g.groundInteriorWallLength * 0.15 : g.groundPerimeter + g.groundInteriorWallLength * 0.55),
+  );
 
   // 1. Sloof (di atas seluruh jalur pondasi lantai dasar)
   const sloofBeton = round2(panjangPondasi * sec.sloofW * sec.sloofH);
@@ -206,10 +213,21 @@ export function computeStructuralTakeoff(
         }
       : zeroElement();
 
-  // 6. Item Bawah Pondasi & Lantai Kerja (D-02)
+  // 6. Footplat (jika model.foundation === 'footplat') & Item Bawah Pondasi / Lantai Kerja (D-02)
+  const footplatPadBeton = 0.8 * 0.8 * 0.22; // ~0,141 m³ per telapak kolom rumah tinggal 2 lt
+  const footplatBeton = isFootplat ? round2(kolomStrukturCount * footplatPadBeton) : 0;
+  const footplat: ElementTakeoff = isFootplat
+    ? {
+        count: kolomStrukturCount,
+        betonM3: footplatBeton,
+        besiKg: round2(footplatBeton * 125),
+        bekistingM2: round2(kolomStrukturCount * 4 * 0.8 * 0.25),
+      }
+    : zeroElement();
+
   const pondasiTambahan = {
-    aanstampingM3: round2(panjangPondasi * 0.7 * 0.2),
-    urugPasirPondasiM3: round2(panjangPondasi * 0.7 * 0.05),
+    aanstampingM3: round2(panjangPondasiMenerus * 0.5 * 0.15),
+    urugPasirPondasiM3: round2(panjangPondasiMenerus * 0.55 * 0.05),
     lantaiKerjaM3: round2(Math.max(0, g.groundArea) * 0.05),
   };
 
@@ -217,6 +235,7 @@ export function computeStructuralTakeoff(
     status: model.structureConfirmed ? "terkonfirmasi" : "asumsi_struktur",
     kalibrasiSumber: KALIBRASI_STRUKTUR_SUMBER,
     panjangPondasi,
+    panjangPondasiMenerus,
     sloof,
     kolomStruktur,
     kolomPraktis,
@@ -226,11 +245,12 @@ export function computeStructuralTakeoff(
     balok,
     plat,
     tangga,
+    footplat,
     pondasiTambahan,
-    totalBetonM3: round2(sloof.betonM3 + kolom.betonM3 + balok.betonM3 + plat.betonM3 + tangga.betonM3),
-    totalBesiKg: round2(sloof.besiKg + kolom.besiKg + balok.besiKg + plat.besiKg + tangga.besiKg),
+    totalBetonM3: round2(sloof.betonM3 + kolom.betonM3 + balok.betonM3 + plat.betonM3 + tangga.betonM3 + footplat.betonM3),
+    totalBesiKg: round2(sloof.besiKg + kolom.besiKg + balok.besiKg + plat.besiKg + tangga.besiKg + footplat.besiKg),
     totalBekistingM2: round2(
-      sloof.bekistingM2 + kolom.bekistingM2 + balok.bekistingM2 + plat.bekistingM2 + tangga.bekistingM2,
+      sloof.bekistingM2 + kolom.bekistingM2 + balok.bekistingM2 + plat.bekistingM2 + tangga.bekistingM2 + footplat.bekistingM2,
     ),
   };
 }

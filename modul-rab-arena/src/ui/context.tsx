@@ -6,11 +6,13 @@ import { SEED_CORRECTIONS, SEED_PROJECTS } from "../data/seed";
 import { cloneCatalog } from "../data/catalog";
 import { isSourcedJenis, normalizeKomponen } from "../data/komponenSource";
 import { SCHEMA_VERSION } from "../data/schema";
+import { DEFAULT_MATERIAL_INDICES, DEFAULT_PUBLISHED_REFERENCES, DEFAULT_REGION_IKK } from "../data/priceDefaults";
 import type {
   ActualRecord, AhspDataset, Analisis, AppSettings, BoqItem, BuildingModel, CalibrationFactors, CalibrationVersion, Correction,
-  EstimatorModuleProps, FacadeSpec, Finishing, FurnitureItem, Komponen, LayoutTypology, LearnedPattern, Level, Opening,
-  PriceBookEntry, PriceReference, PricingScenario, PricingTargets, Project, QuotationRequest, RabResult, RoofType, Room,
-  ScenarioVersion, SpecGroupKey, SpecLevel, SpecState, ToastMessage, WorkItem,
+  EstimatorModuleProps, FacadeSpec, Finishing, FurnitureItem, Komponen, LayoutTypology, LearnedPattern, Level,
+  MaterialPriceIndexPoint, Opening, PriceBookEntry, PriceReference, PricingScenario, PricingTargets, Project,
+  QuotationRequest, RabResult, RegionIndexEntry, RoofType, Room, ScenarioVersion, SpecGroupKey, SpecLevel, SpecState,
+  ToastMessage, WorkItem,
 } from "../data/types";
 import { unitsMatch } from "../engine/priceResolver";
 import { resolveSpec, specOptionBlocked } from "../data/spec";
@@ -104,11 +106,15 @@ interface Store {
   /** Buku harga pengguna ("Harga Saya") & referensi harga resmi (Fase B). */
   priceBook: PriceBookEntry[];
   priceReferences: PriceReference[];
+  regionIkk: RegionIndexEntry[];
+  materialIndices: MaterialPriceIndexPoint[];
   upsertPriceBook: (input: { kode: string; lokasi: string; harga: number; satuan: string; catatan?: string; alasan?: string }) => { ok: boolean; error?: string };
   importPriceBookCsv: (csvText: string) => { imported: number; errors: string[] };
   resetPriceBookEntry: (kode: string, lokasi: string) => void;
   setProjectPriceOverride: (projectId: string, kode: string, override: { harga: number; satuan: string; alasan?: string } | null) => { ok: boolean; error?: string };
   publishPriceReferences: (periode: string, refs: PriceReference[]) => number;
+  hasRemotePublish: boolean;
+  publishReferencesToRemote: (periode: string, refs: PriceReference[]) => Promise<{ count: number; error?: string }>;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -127,7 +133,7 @@ const freshState = (): PersistedState => ({
   scenarios: [],
   dataset: null,
   priceBook: [],
-  priceReferences: [],
+  priceReferences: DEFAULT_PUBLISHED_REFERENCES,
 });
 
 const assumption = (source: Source, confirmed: boolean, note?: string, answered?: boolean) => ({ source, confirmed, confidence: confirmed ? 0.92 : 0.4, note, answered });
@@ -245,7 +251,10 @@ function sanitize(saved: PersistedState): PersistedState {
     calibrations: Array.isArray(saved.calibrations) ? saved.calibrations : [],
     importHistory: Array.isArray(saved.importHistory) ? saved.importHistory : [],
     priceBook: Array.isArray(saved.priceBook) ? saved.priceBook : [],
-    priceReferences: Array.isArray(saved.priceReferences) ? saved.priceReferences : [],
+    priceReferences:
+      Array.isArray(saved.priceReferences) && saved.priceReferences.length > 0
+        ? saved.priceReferences
+        : DEFAULT_PUBLISHED_REFERENCES,
   };
 }
 
@@ -260,6 +269,12 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [regionIkk, setRegionIkk] = useState<RegionIndexEntry[]>(DEFAULT_REGION_IKK);
+  const [materialIndices, setMaterialIndices] = useState<MaterialPriceIndexPoint[]>(DEFAULT_MATERIAL_INDICES);
+  const regionIkkRef = useRef(regionIkk);
+  regionIkkRef.current = regionIkk;
+  const materialIndicesRef = useRef(materialIndices);
+  materialIndicesRef.current = materialIndices;
   const stateRef = useRef(state);
   stateRef.current = state;
   /** Host props bisa berganti identitas tiap render (objek inline di host); simpan via ref agar efek mount/debounce stabil. */
@@ -288,6 +303,38 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   }, []);
 
   useEffect(() => {
+    const loader = hostRef.current.loadPublishedPrices;
+    if (!loader) return;
+    let alive = true;
+    loader()
+      .then((res) => {
+        if (!alive || !res) return;
+        if (Array.isArray(res.regionIkk) && res.regionIkk.length > 0) {
+          setRegionIkk(res.regionIkk);
+        }
+        if (Array.isArray(res.materialIndices) && res.materialIndices.length > 0) {
+          setMaterialIndices(res.materialIndices);
+        }
+        if (Array.isArray(res.references) && res.references.length > 0) {
+          setState((prev) => {
+            const draftAndCustom = (prev.priceReferences ?? []).filter((r) => r.status !== "terbit");
+            const map = new Map<string, PriceReference>();
+            for (const r of res.references!) map.set(`${r.komponenKode}::${r.lokasi}::${r.periode}`, r);
+            for (const r of draftAndCustom) {
+              const k = `${r.komponenKode}::${r.lokasi}::${r.periode}`;
+              if (!map.has(k)) map.set(k, r);
+            }
+            return { ...prev, priceReferences: [...map.values()] };
+          });
+        }
+      })
+      .catch(() => {
+        // Fallback aman ke DEFAULT_*
+      });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
     if (!hydrated) return;
     const t = setTimeout(() => {
       projectRepository.save(state).catch(() => setError("Gagal menyimpan ke IndexedDB. Ekspor cadangan JSON."));
@@ -310,6 +357,8 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     getActuals: () => stateRef.current.actuals,
     getPriceBook: () => stateRef.current.priceBook ?? [],
     getPriceReferences: () => stateRef.current.priceReferences ?? [],
+    getRegionIkk: () => regionIkkRef.current,
+    getMaterialIndices: () => materialIndicesRef.current,
     onCorrection: (c) => setState((prev) => ({ ...prev, corrections: [c, ...prev.corrections] })),
     onActuals: (a) => setState((prev) => ({ ...prev, actuals: [...prev.actuals.filter((x) => x.id !== a.id), a] })),
     onUpsertPrice: (k) => setState((prev) => ({ ...prev, catalog: { ...prev.catalog, komponen: prev.catalog.komponen.some((x) => x.kode === k.kode) ? prev.catalog.komponen.map((x) => (x.kode === k.kode ? k : x)) : [k, ...prev.catalog.komponen] } })),
@@ -1014,6 +1063,24 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     }
   }, [applyHouseScene, emit]);
 
+  const hasRemotePublish = Boolean(host.publishReferencesToRemote);
+
+  const publishReferencesToRemote = useCallback(
+    async (periode: string, refs: PriceReference[]): Promise<{ count: number; error?: string }> => {
+      const cb = hostRef.current.publishReferencesToRemote;
+      if (!cb) {
+        return { count: 0, error: "Koneksi publish Supabase tidak tersedia di mode standalone." };
+      }
+      const clean = refs.map((r) => ({ ...r, periode, status: "terbit" as const }));
+      const res = await cb(clean);
+      if (!res.error) {
+        publishPriceReferences(periode, clean);
+      }
+      return res;
+    },
+    [publishPriceReferences],
+  );
+
   const value = useMemo<Store>(() => ({
     state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration,
     navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption,
@@ -1026,8 +1093,11 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     dataset: state.dataset, setDataset, importAhsp,
     priceBook: state.priceBook ?? [],
     priceReferences: state.priceReferences ?? [],
+    regionIkk,
+    materialIndices,
     upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences]);
+    hasRemotePublish, publishReferencesToRemote,
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
@@ -1040,7 +1110,7 @@ export function useEstimator(): Store {
 
 /** Hasil RAB dari EngineClient (bukan engine langsung). Hasil lama dipertahankan selama hitung ulang. */
 export function useRab(project: Project | null | undefined) {
-  const { engine, state } = useEstimator();
+  const { engine, state, regionIkk, materialIndices } = useEstimator();
   const [result, setResult] = useState<{ rab: RabResult | null; error: string | null }>({ rab: null, error: null });
   useEffect(() => {
     if (!project) return;
@@ -1049,7 +1119,7 @@ export function useRab(project: Project | null | undefined) {
       .then((rab) => alive && setResult({ rab, error: null }))
       .catch((e: unknown) => alive && setResult({ rab: null, error: e instanceof Error ? e.message : "Engine gagal menghitung." }));
     return () => { alive = false; };
-  }, [engine, project, state.catalog, state.settings, state.calibrations, state.actuals, state.priceBook, state.priceReferences]);
+  }, [engine, project, state.catalog, state.settings, state.calibrations, state.actuals, state.priceBook, state.priceReferences, regionIkk, materialIndices]);
   return result;
 }
 

@@ -168,4 +168,38 @@ describe('services/rabService — 3 kasus akses RAB', () => {
     expect(draft.notes).not.toContain(INDICATIVE_WARNING_TAG);
     expect(draft.terms_conditions).toBe('');
   });
+
+  it('04-R1: buildRabShareSummary mempertahankan [PERINGATAN INDIKATIF RAB] bila indikatif & menyusun URL WhatsApp', async () => {
+    const { buildRabShareSummary, buildWhatsAppShareUrl, INDICATIVE_WARNING_TAG } = await import('./rabService');
+    const summaryIndikatif = buildRabShareSummary({
+      code: 'RAB-proj1234',
+      title: 'Rumah Tipe 120 Padang',
+      customerName: 'Bapak Budi',
+      location: 'Padang',
+      totalSelling: 407592070,
+      validityDays: 14,
+      isIndicative: true,
+      topCategories: [
+        { name: 'Struktur', amount: 127519489 },
+        { name: 'Arsitektur', amount: 201046145 },
+      ],
+    });
+    expect(summaryIndikatif).toContain(INDICATIVE_WARNING_TAG);
+    expect(summaryIndikatif).toContain('Rumah Tipe 120 Padang');
+    expect(summaryIndikatif).toContain('Bapak Budi');
+    expect(summaryIndikatif).toContain('SETUJU');
+
+    const summaryFinal = buildRabShareSummary({
+      title: 'Rumah Final Semarang',
+      totalSelling: 350000000,
+      isIndicative: false,
+      notes: 'Sudah disurvei lapangan.',
+    });
+    expect(summaryFinal).not.toContain(INDICATIVE_WARNING_TAG);
+    expect(summaryFinal).toContain('SETUJU');
+
+    const url = buildWhatsAppShareUrl('0812-3456-7890', summaryIndikatif);
+    expect(url.startsWith('https://wa.me/6281234567890?text=')).toBe(true);
+    expect(url).toContain(encodeURIComponent(INDICATIVE_WARNING_TAG));
+  });
 });

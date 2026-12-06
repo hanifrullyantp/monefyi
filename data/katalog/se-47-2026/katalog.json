@@ -7497,6 +7497,132 @@
         "3.7.4"
       ],
       "alasan": "Paket pagar halaman permanen per m¹ — Lampiran VI SE 47 hanya memuat pagar sementara (1.1.1.x)."
+    },
+    {
+      "id": "A.LST.GROUNDING_RUMAH",
+      "pekerjaanId": "P.LST.GROUNDING_RUMAH",
+      "uraian": "Pemasangan 1 set pembumian (grounding) rumah tinggal (batang ø 3/4\", kabel BC & klem)",
+      "satuan": "set",
+      "komponen": [
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.5
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.5
+        },
+        {
+          "komponenId": "B.GRD.ROD",
+          "koefisien": 1
+        },
+        {
+          "komponenId": "B.KBL.BC95",
+          "koefisien": 1.5
+        },
+        {
+          "komponenId": "B.BANTU.LOT",
+          "koefisien": 0.5
+        }
+      ],
+      "sumber": {
+        "regulasi": "Komposit modul rumah tinggal (adaptasi 5.1.8.2)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit",
+      "penyusun": [
+        "5.1.8.2"
+      ],
+      "alasan": "5.1.8.2 SE 47 (26,4 m kabel BC 95 mm2 + 6 rod + busbar tembaga = Rp 7,63 jt) ditujukan untuk gardu/gedung; rumah tinggal memakai 1 batang pembumian + material bantu."
+    },
+    {
+      "id": "A.SNT.SEPTIK_RUMAH",
+      "pekerjaanId": "P.SNT.SEPTIK_RUMAH",
+      "uraian": "Pemasangan 1 unit septic tank bio/konvensional rumah tinggal + resapan",
+      "satuan": "unit",
+      "komponen": [
+        {
+          "komponenId": "L.01",
+          "koefisien": 1
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 1.2
+        },
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.05
+        },
+        {
+          "komponenId": "B.SPT",
+          "koefisien": 0.7
+        }
+      ],
+      "sumber": {
+        "regulasi": "Komposit modul rumah tinggal (adaptasi 6.2.1.1)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit",
+      "penyusun": [
+        "6.2.1.1"
+      ],
+      "alasan": "6.2.1.1 SE 47 memakai 1,5 unit STP komersial 2 m3 (Rp 5,98 jt); rumah tinggal tapak memakai 1 unit septic tank standar rumah tinggal + resapan."
+    },
+    {
+      "id": "A.DPR.MEJA_BETON",
+      "pekerjaanId": "P.DPR.MEJA_BETON",
+      "uraian": "Meja dapur beton bertulang + pelapis keramik (per m lari lebar 0,6 m)",
+      "satuan": "m",
+      "komponen": [
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.45
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.55
+        },
+        {
+          "komponenId": "B.SMN.KG",
+          "koefisien": 22
+        },
+        {
+          "komponenId": "B.PSR",
+          "koefisien": 0.06
+        },
+        {
+          "komponenId": "B.KRK.KG",
+          "koefisien": 65
+        },
+        {
+          "komponenId": "B.BSI.PLS",
+          "koefisien": 4.5
+        },
+        {
+          "komponenId": "B.KYU.BKS",
+          "koefisien": 0.015
+        },
+        {
+          "komponenId": "B.KRD.20.BH",
+          "koefisien": 18
+        }
+      ],
+      "sumber": {
+        "regulasi": "Komposit modul rumah tinggal (beton 2.2.1.5.4 + keramik 3.10.1.4)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit",
+      "penyusun": [
+        "2.2.1.5.4",
+        "3.10.1.4"
+      ],
+      "alasan": "Menutup temuan item hilang #4/#7 pada korpus RAB rumah nyata: pekerjaan meja dapur beton cor setempat + lapis keramik."
     }
   ],
   "workItems": [
@@ -7505,7 +7631,7 @@
       "paket": "persiapan",
       "uraian": "Pembersihan lahan & pengupasan awal",
       "satuan": "m²",
-      "rumus": "luas_tanah",
+      "rumus": "min(luas_tanah, luas_dasar * 1.5)",
       "analisisId": "1.1.3.1",
       "kelasSumber": "terukur",
       "slots": [
@@ -7524,7 +7650,8 @@
       "kelasSumber": "terukur",
       "slots": [],
       "cvVolume": 0.02,
-      "relasi": "umum"
+      "relasi": "umum",
+      "syaratAktif": "luas_lantai - 89"
     },
     {
       "id": "persiapan.ukur",
@@ -7588,7 +7715,7 @@
       "paket": "tanah_pondasi",
       "uraian": "Galian tanah pondasi",
       "satuan": "m³",
-      "rumus": "panjang_pondasi * 0.7 * dalam_galian",
+      "rumus": "panjang_pondasi_menerus * lebar_galian_pondasi * dalam_galian + vol_galian_footplat",
       "analisisId": "1.2.1.1.1",
       "kelasSumber": "estimasi_struktur",
       "slots": [
@@ -7603,7 +7730,7 @@
       "paket": "tanah_pondasi",
       "uraian": "Urugan kembali galian tanah",
       "satuan": "m³",
-      "rumus": "panjang_pondasi * 0.7 * dalam_galian * 0.35",
+      "rumus": "(panjang_pondasi_menerus * lebar_galian_pondasi * dalam_galian + vol_galian_footplat) * 0.35",
       "analisisId": "1.3.1.1",
       "kelasSumber": "turunan",
       "slots": [
@@ -7661,7 +7788,7 @@
       "paket": "tanah_pondasi",
       "uraian": "Pasangan pondasi batu belah",
       "satuan": "m³",
-      "rumus": "panjang_pondasi * penampang_pondasi",
+      "rumus": "panjang_pondasi_menerus * penampang_pondasi",
       "analisisId": "2.2.2.1.4",
       "kelasSumber": "estimasi_struktur",
       "slots": [
@@ -7671,6 +7798,38 @@
       ],
       "cvVolume": 0.15,
       "relasi": "struktur"
+    },
+    {
+      "id": "pondasi.footplat_beton",
+      "paket": "tanah_pondasi",
+      "uraian": "Beton pondasi telapak (footplat) kolom utama",
+      "satuan": "m³",
+      "rumus": "vol_footplat_beton",
+      "syaratAktif": "footplat_aktif",
+      "analisisId": "2.2.1.5.4",
+      "kelasSumber": "estimasi_struktur",
+      "slots": [
+        "foundation",
+        "floors",
+        "area"
+      ],
+      "cvVolume": 0.2
+    },
+    {
+      "id": "pondasi.footplat_besi",
+      "paket": "tanah_pondasi",
+      "uraian": "Pembesian pondasi telapak (footplat)",
+      "satuan": "kg",
+      "rumus": "vol_footplat_besi",
+      "syaratAktif": "footplat_aktif",
+      "analisisId": "2.2.1.1.4",
+      "kelasSumber": "estimasi_struktur",
+      "slots": [
+        "foundation",
+        "floors",
+        "area"
+      ],
+      "cvVolume": 0.2
     },
     {
       "id": "struktur.sloof_beton",
@@ -7967,7 +8126,7 @@
       "paket": "dinding",
       "uraian": "Keramik dinding 20×20 cm kamar mandi (t = 1,8 m)",
       "satuan": "m²",
-      "rumus": "keliling_basah * 1.8",
+      "rumus": "keliling_dinding_km * 1.5 + luas_backsplash_dapur",
       "analisisId": "3.10.1.4",
       "kelasSumber": "terukur",
       "slots": [
@@ -7976,6 +8135,20 @@
       "cvVolume": 0.1,
       "relasi": "basah",
       "finishingSensitive": true
+    },
+    {
+      "id": "dapur.meja_beton",
+      "paket": "dinding",
+      "uraian": "Meja dapur beton bertulang + keramik",
+      "satuan": "m",
+      "rumus": "min(2.4, max(1.4, luas_dasar * 0.035))",
+      "syaratAktif": "dapur_aktif",
+      "analisisId": "A.DPR.MEJA_BETON",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area"
+      ],
+      "cvVolume": 0.15
     },
     {
       "id": "lantai.rabat_kerja",
@@ -8318,7 +8491,8 @@
         "bathrooms"
       ],
       "cvVolume": 0.08,
-      "relasi": "basah"
+      "relasi": "basah",
+      "syaratAktif": "finishing_standar"
     },
     {
       "id": "sanitair.kran",
@@ -8340,7 +8514,7 @@
       "uraian": "Tangki septik / STP fiberglass kap. 2 m³",
       "satuan": "unit",
       "rumus": "1",
-      "analisisId": "6.2.1.1",
+      "analisisId": "A.SNT.SEPTIK_RUMAH",
       "kelasSumber": "terukur",
       "slots": [],
       "cvVolume": 0.1,
@@ -8352,7 +8526,7 @@
       "uraian": "Toren air 700 L & pompa pendorong terpasang",
       "satuan": "set",
       "rumus": "1",
-      "syaratAktif": "toren_pompa_aktif",
+      "syaratAktif": "toren_pompa_proyek",
       "analisisId": "A.SNT.TOREN",
       "kelasSumber": "terukur",
       "slots": [
@@ -8421,7 +8595,7 @@
       "uraian": "Sistem pembumian (grounding) rumah",
       "satuan": "set",
       "rumus": "1",
-      "analisisId": "5.1.8.2",
+      "analisisId": "A.LST.GROUNDING_RUMAH",
       "kelasSumber": "terukur",
       "slots": [],
       "cvVolume": 0.08,
@@ -8446,7 +8620,7 @@
       "uraian": "Kitchen set (lemari bawah & atas)",
       "satuan": "m",
       "rumus": "3.2",
-      "syaratAktif": "jumlah_km",
+      "syaratAktif": "kitchen_set_aktif",
       "analisisId": "A.KTC.SET",
       "kelasSumber": "turunan",
       "slots": [

@@ -1,32 +1,32 @@
 # Sumber Korpus RAB Rumah Nyata (`data/benchmark/rab-nyata/`)
 
-Diambil & diperbarui tanggal: `2026-12-02`  
+Diambil & diperbarui tanggal: `2026-12-06`  
 Tujuan: Benchmark empiris untuk mengukur akurasi modul estimasi RAB rumah tinggal (`modul-rab-arena`) terhadap RAB AHSP, RAB kontraktor/pasar, dan biaya aktual/RAP lapangan yang dipublikasikan secara terbuka (*open-access*).
 
 ---
 
-## Ringkasan Split & Cakupan (15 Kasus Aktif)
+## Ringkasan Split & Cakupan (17 Kasus Aktif)
 
-- **Total kasus aktif**: **15 kasus** (dari **11 publikasi ilmiah / tugas akhir open-access** lintas **8 provinsi**: Sulawesi Utara, NTB, Jawa Barat, Sumatera Utara, Kalimantan Selatan, Sumatera Selatan, Riau, Kalimantan Timur).
-  - **Set `kalibrasi` (9 kasus / 60%)**: `rab-03a`, `rab-04`, `rab-06a`, `rab-07`, `rab-09a`, `rab-17`, `rab-18a`, `rab-19`, `rab-20`.
-  - **Set `uji` (6 kasus / 40%)**: `rab-01`, `rab-03b`, `rab-06b`, `rab-08`, `rab-09b`, `rab-18b`.
-- **Aturan split deterministik (ditetapkan `2026-12-02`)**: Split `5/5` pada 10 kasus awal dipertahankan. Lima kasus baru diurutkan menaik menurut `id` (`rab-17`, `rab-18a`, `rab-18b`, `rab-19`, `rab-20`, indeks `0..4`); indeks ke-`i` masuk ke `uji` apabila `i % 3 === 2` (`rab-18b`), dan sisanya ke `kalibrasi` (`rab-17`, `rab-18a`, `rab-19`, `rab-20`) sehingga total menjadi **9 kalibrasi / 6 uji (60% / 40%)**.
+- **Total kasus aktif**: **17 kasus** (dari **12 publikasi ilmiah / tugas akhir open-access** lintas **9 provinsi**: Sulawesi Utara, NTB, Jawa Barat, Sumatera Utara, Kalimantan Selatan, Sumatera Selatan, Riau, Kalimantan Timur, Sumatera Barat).
+  - **Set `kalibrasi` (10 kasus / 58,8%)**: `rab-03a`, `rab-04`, `rab-06a`, `rab-07`, `rab-09a`, `rab-17`, `rab-18a`, `rab-19`, `rab-20`, `rab-21a`.
+  - **Set `uji` (7 kasus / 41,2%)**: `rab-01`, `rab-03b`, `rab-06b`, `rab-08`, `rab-09b`, `rab-18b`, `rab-21b`.
+- **Aturan split deterministik (diperbarui `2026-12-06`)**: Split `15` kasus sebelumnya dipertahankan. Pada batch `rab-21` (2 varian rumah tipe `120 m²`), `rab-21a` (konvensional) ditempatkan di `kalibrasi` dan `rab-21b` (aman gempa SNI 1726-2019) ditempatkan di `uji` untuk menguji generalisasi *out-of-sample* kelas `> 90 m²` sambil menjaga rasio `10 / 7` (`58,8% / 41,2%`).
 - **Sebaran kelas ukuran & lantai**:
   - `≤ 45 m²`: **11 kasus** (`28 m²`: 1; `30 m²`: 2; `36 m²`: 6; `45 m²`: 2).
   - `46–90 m²`: **4 kasus** (`60 m²`: 1; `67 m²`: 1; `70 m²`: 1; `78 m²`: 1).
-  - **`> 90 m²`: 0 kasus** (luas maksimum di korpus aktif adalah `78 m²`).
-  - **2 lantai: 3 kasus** (`rab-01` 78 m², `rab-04` 67 m², `rab-20` 70 m²); **1 lantai: 12 kasus**.
+  - **`> 90 m²`: 2 kasus** (`rab-21a` `120 m²`, `rab-21b` `120 m²`).
+  - **2 lantai: 3 kasus** (`rab-01` 78 m², `rab-04` 67 m², `rab-20` 70 m²); **1 lantai: 14 kasus**.
 - **Jenis pembanding**:
   - `komparasi_rab_vs_aktual`: **6 kasus** (`rab-01`, `rab-03a`, `rab-03b`, `rab-04`, `rab-06a`, `rab-06b`) — ada RAB AHSP sekaligus RAP/aktual kontraktor.
-  - `rab_ahsp`: **6 kasus** (`rab-07`, `rab-08`, `rab-09a`, `rab-09b`, `rab-18a`, `rab-18b`).
+  - `rab_ahsp`: **8 kasus** (`rab-07`, `rab-08`, `rab-09a`, `rab-09b`, `rab-18a`, `rab-18b`, `rab-21a`, `rab-21b`).
   - `rab_kontraktor`: **3 kasus** (`rab-17`, `rab-19`, `rab-20`) — memakai harga pasar/kontraktor daerah (dengan catatan `rab-19` turut memuat biaya pelaksana `totalAktualKontraktor`).
-  - Rincian volume item (`volumes[]` / `items[]`): **6 kasus** (`rab-08`, `rab-09a`, `rab-18a`, `rab-18b`, `rab-19`, `rab-20`).
-  - Daftar harga dasar upah & bahan (`harga-dasar.json`): **1 kasus** (`rab-20`) ditambah harga satuan item terpasang (`rab-19`, `rab-20`).
+  - Rincian volume item (`volumes[]` / `items[]`): **8 kasus** (`rab-08`, `rab-09a`, `rab-18a`, `rab-18b`, `rab-19`, `rab-20`, `rab-21a`, `rab-21b`).
+  - Daftar harga dasar upah & bahan (`harga-dasar.json`): **1 kasus** (`rab-20`) ditambah harga satuan item terpasang (`rab-19`, `rab-20`, `rab-21a`, `rab-21b`).
 - **Kasus dikecualikan (`status: "dikecualikan"`, tersimpan sebagai folder)**: **7 dokumen** lama (`rab-02`, `rab-05`, `rab-11`, `rab-12`, `rab-13`, `rab-14`, `rab-16`).
 
 ---
 
-## A. Kasus Benchmark Aktif (15 Kasus)
+## A. Kasus Benchmark Aktif (17 Kasus)
 
 | ID Kasus | Split | Kota / Provinsi | Luas (m²) | Lantai | Jenis | Tahun Harga | RAB Utama (Rp) | Aktual / Pelaksana (Rp) | PDF & SHA-256 |
 |---|---|---|---:|---:|---|---:|---:|---:|---|
@@ -45,6 +45,8 @@ Tujuan: Benchmark empiris untuk mengukur akurasi modul estimasi RAB rumah tingga
 | `rab-18b-poltekbang-36-samarinda-batako` | `uji` | Samarinda, Kalimantan Timur | 36 | 1 | `rab_ahsp` | 2025 | 219.861.449 | — | `rab-18-poltekbang-36-samarinda/source.pdf` (10 hlm, 1.489.929 B)<br>`e7cb3bedfebd564f8db3679a9ed21c2296b3299fd59d1e36dc31b53c453da3b7` |
 | `rab-19-unsrat-60-greenhill-minut` | `kalibrasi` | Minahasa Utara, Sulawesi Utara | 60 | 1 | `rab_kontraktor` | 2014 | 182.190.442 | 197.919.261 | `rab-19-unsrat-60-greenhill-minut/source.pdf` (8 hlm, 551.979 B)<br>`e8b9c0c0710b75d4ebaf1197362d9a898dd0f58c7f455311b6e84f2fd004b809` |
 | `rab-20-unsrat-70-purikelapagading-minut` | `kalibrasi` | Minahasa Utara, Sulawesi Utara | 70 | 2 | `rab_kontraktor` | 2025 | 462.593.289 | — | `rab-20-unsrat-70-purikelapagading-minut/source.pdf` (13 hlm, 1.499.397 B)<br>`3f9f5fe069abba06c791e33bcd23ead4facfba33b440d52a6a8342995f5627f2` |
+| `rab-21a-pnp-120-konvensional-padang` | `kalibrasi` | Padang, Sumatera Barat | 120 | 1 | `rab_ahsp` | 2024 | 387.223.000 | — | `rab-21-pnp-120-padang/source.pdf` (11 hlm, 599.252 B)<br>`c5bd6c48076c7130fe8bf2d0a3fec6f2d45cdbbf581cf76409cb29741eec86cd` |
+| `rab-21b-pnp-120-gempa-padang` | `uji` | Padang, Sumatera Barat | 120 | 1 | `rab_ahsp` | 2024 | 407.592.070 | — | `rab-21-pnp-120-padang/source.pdf` (11 hlm, 599.252 B)<br>`c5bd6c48076c7130fe8bf2d0a3fec6f2d45cdbbf581cf76409cb29741eec86cd` |
 
 ### Detail Sitasi & Catatan Per Sumber Aktif
 
@@ -61,6 +63,9 @@ Tujuan: Benchmark empiris untuk mengukur akurasi modul estimasi RAB rumah tingga
 11. **`rab-20-unsrat-70-purikelapagading-minut`** — Pelealu, Tjakra, & Pratasis (2025), *Analisis Biaya dan Material Pembangunan Rumah Tipe 70/105 Pada Perumahan Puri Kelapa Gading, Minahasa Utara*, *TEKNO* Vol. 23 No. 91, UNSRAT.
     - URL: https://ejournal.unsrat.ac.id/v3/index.php/tekno/article/download/60974/48936/152973
     - Catatan: Rumah 2 lantai; Tabel 1–2 (`hlm. 318–319`) menjadi `harga-dasar.json`; Tabel 6 (`hlm. 323–324`) menyediakan rincian `items[]` untuk Arsitektur (Lt.1, Lt.2, Atap) & MEP; Tabel 7 (`hlm. 324`) menyediakan rekap 5 paket: Subtotal 1 `Rp 382.308.503,41` + Profit 10% `Rp 38.230.850,34` = `Rp 420.539.353,75` + PPN `Rp 42.053.935,37` (label tertulis `"12% x (A)"`, angka aktual = `10% × Subtotal 2 = 11% × Subtotal 1`) = `Rp 462.593.289,12`.
+12. **`rab-21a-pnp-120-konvensional-padang` & `rab-21b-pnp-120-gempa-padang`** — Mirani, Natalia, Mafriyal, Sari, & Hanum (2024), *Perbandingan Biaya Pembangunan Rumah Sederhana Dengan Rumah Konsep Aman Gempa Berdasarkan Analisa Benefit Cost Ratio Skenario Gempa 50 Tahun*, *Jurnal Ilmiah Poli Rekayasa* Vol. 19 No. 2, Politeknik Negeri Padang.
+    - URL: https://jpr-pnp.com/index.php/jpr/article/download/361/228
+    - Catatan: Rumah 1 lantai tipe **120 m²** di Kota Padang (variasi konvensional & aman gempa SNI 1726-2019). Tabel 1 (`hlm. 80–83`) menyajikan rincian volume, harga satuan, dan jumlah harga untuk Struktur Bawah, Struktur Atas, Arsitektur, dan Atap (tanpa paket Persiapan & MEP). Rekap Tabel 2 (`rab-21a`): langsung `Rp 352.020.560` + PPN 10% `Rp 35.202.056` = `Rp 387.222.616` (dibulatkan sumber `Rp 387.223.000`). Rekap Tabel 3 (`rab-21b`): langsung `Rp 370.538.245` + PPN 10% `Rp 37.053.825` = `Rp 407.592.070`.
 
 ---
 
@@ -104,3 +109,10 @@ Tujuan: Benchmark empiris untuk mengukur akurasi modul estimasi RAB rumah tingga
 | Jurnal ITNY `equilib` | https://journal.itny.ac.id/index.php/equilib/article/view/1665/988 | Tidak bisa diakses — server mengembalikan HTTP `403`. |
 | Jurnal Untan, Polines, UMP | `jurnal.untan.ac.id`, `jurnal.polines.ac.id`, `repository.ump.ac.id` | Tidak bisa diakses — mengembalikan HTTP `403` saat diambil otomatis. |
 | Jurnal PNB `3909`, UM Metro `4312`, Poliban `783`/`801` | `jurnal.pnb.ac.id`, `jurnal.ummetro.ac.id`, `ejurnal.poliban.ac.id` | Gagal unduh / timeout / `404` saat diambil otomatis. |
+| `unbara_1927` & `unbara_2851` & `unbara_2845` | `repository.unbara.ac.id/id/eprint/1927/`, `/2851/`, `/2845/` | Rumah tipe 150/300 & 280/300 & Griya Melia Asri: Abstrak terbaca (`Rp 231,26 jt`), tetapi `BAB IV` mengembalikan HTTP `401` (terkunci login). |
+| `ump_13729`, `itny_1665`, `itny_1687`, `neliti_*`, `polsri_*`, `polines_6099` | `repository.ump.ac.id`, `journal.itny.ac.id`, `neliti.com`, `eprints.polsri.ac.id`, `jurnal.polines.ac.id` | HTTP `403` / tantangan Cloudflare saat diambil otomatis (tidak di-bypass sesuai kebijakan). |
+| `unand_v10n2` | `https://jrs.ft.unand.ac.id/index.php/jrs/article/download/v10-n2-ramadhan/9/0` | Ditolak — memuat total biaya variabel rumah tipe `150/155 Lux` (`Rp 539.445.000`) tetapi tanpa rincian `rekapPaket` maupun BoQ item. |
+| `untar_jmts_37158` | `https://journal.untar.ac.id/index.php/jmts/article/download/37158/23111/115334` | Ditolak — hanya melaporkan biaya struktur atas (`925 m²`, `1.339 m²`, `882 m²` > 300 m², tanpa paket arsitektur/MEP). |
+| `untar_muara_karang`, `untar_ve_22080` | `https://lintar.untar.ac.id/repository/penelitian/buktipenelitian_30245001_4A140826163248.pdf` & `..._10389010_4A090923050508.pdf` | Ditolak — tidak mencantumkan luas bangunan (`m²`) pada naskah sehingga luas tidak dapat diverifikasi. |
+| `untar_wakano_985` | `https://lintar.untar.ac.id/repository/penelitian/buktipenelitian_30245001_4A270825063644.pdf` | Ditolak — rumah Cakung `827,65 m²` melebihi batas `300 m²` dan proyek 2 adalah renovasi. |
+| `unmas_siimo_145` | `https://jurnal.unismuhpalu.ac.id/index.php/SiimoEngineering/article/download/145/105` | Ditolak — tipe `36/110` dan `45/120` (110/120 adalah luas kavling tanah, bukan luas bangunan). |
