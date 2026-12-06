@@ -231,7 +231,7 @@
   ],
   "overall": {
     "score": 76,
-    "rawWeightedScore": 81,
+    "rawWeightedScore": 82,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -249,7 +249,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 40,
+    "totalDone": 41,
     "totalRemaining": 13,
     "criticalBlockers": 4
   },
@@ -1131,18 +1131,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 75,
-        "akurasiData": 70,
-        "kelengkapanFitur": 71,
-        "keamananDeploy": 70,
-        "pengujianOtomatis": 74
+        "stabilitas": 77,
+        "akurasiData": 76,
+        "kelengkapanFitur": 75,
+        "keamananDeploy": 75,
+        "pengujianOtomatis": 77
       },
-      "rawScore": 72,
-      "score": 72,
+      "rawScore": 76,
+      "score": 74,
       "targetScore": 90,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase A7 (08e Agen Purchasing) selesai terverifikasi: 5 tabel ber-RLS (PR, Quote, PO, GRN, Retur) + view planner_v_purchasing_rap_variance (security_invoker=true) teruji SQL 2 org tanpa residu (0 ERROR); engine purchasingAgent.ts menilai PR vs stok & RAP (unmapped_rap tanpa mengarang anggaran), merangking quote (perlu_data saat kosong), mengunci PO vendor baru tetap draft di L3, merekonsiliasi GRN/retur 3-arah, & menjaga isolasi org.",
+      "honestSummary": "Fase A8 (08f Agen CS) selesai terverifikasi: csAgent.ts menjawab pertanyaan internal lintas 6 domain wajib evidence_refs & perlu_data tanpa angka tebakan (30 query uji + isolasi org ketat), portal klien baca-saja terproteksi token (tolak revoked/expired/scope-mismatch & bebas field biaya/RAP), tiket komplain/lead Estimator, tolak whatsapp_unofficial, & seluruh pesan keluar klien terkunci draft hingga L3 (3 tabel ber-RLS 0 ERROR).",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1188,15 +1188,20 @@
           "id": "08-D9",
           "title": "Fase A7 Selesai Terverifikasi: Agen Purchasing (08e), 5 tabel PR/Quote/PO/GRN/Retur ber-RLS & variansi RAP",
           "evidence": "Migrasi 20261206203000 verified (5 tabel RLS policy_count=3, view planner_v_purchasing_rap_variance security_invoker=true, uji rollback 2 org var=-480000, 0 residu, 0 ERROR); sync-agent-shared 45 files; purchasingAgent.test.ts 6/6 & 14/14 Vitest + tsc + build lulus"
+        },
+        {
+          "id": "08-D10",
+          "title": "Fase A8 Selesai Terverifikasi: Agen CS (08f), CS internal ber-evidence_refs, portal klien baca-saja, tiket/lead triage, & draft pesan keluar",
+          "evidence": "Migrasi 20261206210000 verified (3 tabel RLS policy_count=3, uji rollback 2 org 0 residu, 0 ERROR); sync-agent-shared 47 files; csAgent.test.ts (30 query Indonesia + isolasi 2 org + portal + L3 draft lock) & 15/15 Vitest (107/107) + tsc + build lulus"
         }
       ],
       "remainingItems": [
         {
           "id": "08-R3",
           "severity": "KRITIS",
-          "title": "A8–A10 Spesialis CS, Manajer & Dashboard: Bangun Agen CS (internal evidence_refs + portal klien baca-saja), Manajer (antrean <=5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil",
-          "impact": "Sub-bagian 08f–08g belum berjalan end-to-end dengan evidence_refs dan kontrol pemilik terpadu",
-          "nextAction": "Eksekusi berurutan Fase A8–A10 beserta peninjau independen (A9) & gerbang SQL/E2E Playwright masing-masing"
+          "title": "A9–A10 Agen Manajer & Dashboard: Bangun Agen Manajer (baca blackboard, konflik antar-spesialis, antrean <=5 keputusan/hari, brief pagi/mingguan bukti-terikat, memori koreksi) dan Dashboard Kantor Agen 3D/2D data riil",
+          "impact": "Koordinasi Manajer puncak dan tampilan Kantor Agen belum berjalan end-to-end dengan brief bukti-terikat & kontrol pemilik terpadu",
+          "nextAction": "Eksekusi berurutan Fase A9 (beserta peninjau independen) & Fase A10 (E2E Playwright & screenshot desktop/mobile)"
         },
         {
           "id": "08-R4",
@@ -1207,6 +1212,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A8)",
+          "summary": "Fase A8 (08f Agen CS) selesai & rilis: migrasi 3 tabel CS ber-RLS (planner_client_portal_tokens, planner_cs_tickets, planner_cs_outbound_drafts) terverifikasi SQL 2 org (0 ERROR, 0 residu), engine csAgent.ts (tanya-jawab internal 6 domain wajib evidence_refs & perlu_data, portal baca-saja bebas RAP/biaya, tolak whatsapp_unofficial, kunci draft pesan klien hingga L3), sync 47 file, & 30 query csAgent.test.ts + 15/15 Vitest + build lulus (raw=76, efektif=74 oleh cap 08-R3).",
+          "scoreAfter": 74
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A7)",

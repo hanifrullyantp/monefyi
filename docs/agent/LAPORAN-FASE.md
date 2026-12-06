@@ -191,3 +191,24 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A7: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Sub-bagian `08e` selesai terverifikasi. Lanjut langsung ke **Fase A8** (`08f` Agen CS: CS internal wajib `evidence_refs`, portal klien baca-saja, tiket komplain & lead Estimator, serta pesan keluar klien selalu `draft`).
+
+---
+
+## Fase A8 — Agen CS (`08f`)
+
+1. **Tujuan & Lingkup:**
+   - Membangun Agen CS internal (`answerInternalStatusQuestion` ber-`evidence_refs` lintas 6 domain dengan pemblokiran lintas-org), portal klien baca-saja terproteksi token (`planner_client_portal_tokens` & `buildReadOnlyClientPortalSnapshot`), tiket komplain & lead Estimator (`planner_cs_tickets` & `triageClientTicketAndEstimatorLead`), serta antrean draft pesan keluar klien (`planner_cs_outbound_drafts` & `draftClientOutboundMessage` selalu `'draft'` dan memblokir kanal tidak resmi).
+2. **Perubahan & File Utama:**
+   - `my-supabase-project/supabase/migrations/20261206210000_a8_cs_client_portal_and_tickets.sql` (+ rollback `rollbacks/20261206210000_*`).
+   - `agent-core/src/csAgent.ts`, `scripts/sync-agent-shared.mjs` (47 file mirror), & `apps/web/src/lib/csAgent.test.ts`.
+3. **Verifikasi Nyata:**
+   - SQL produksi `zzwqfmdyncxbolestkqp`: seluruh 3 tabel CS ber-RLS (`relrowsecurity=true`, `policy_count=3`), `get_advisors(security)` = `0` `ERROR` (`0` temuan CS), dan uji transaksi rollback 2 org membuktikan insert token, tiket, serta draft berjalan persis dengan `0` sisa baris (`token_cnt=0`, `ticket_cnt=0`, `draft_cnt=0`).
+   - `sync-agent-shared.mjs --check` (`47` file), `15/15` suite Vitest (`107/107` tes, termasuk **30 pertanyaan status Indonesia** lintas 6 domain, `perlu_data` saat kosong, isolasi `Org A`/`Org B`, redaksi portal baca-saja, kunci `'draft'` hingga `L3`, penolakan `whatsapp_unofficial`, & triase SLA), `tsc --noEmit` (exit 0), dan `npm run build` (`3672` modul, `dist/index.html 11,850.34 kB`) seluruhnya lulus.
+4. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Mengunci seluruh pesan keluar klien (`status_update`, `complaint_reply`, `lead_followup`, `kirim_harga_klien`, `kirim_penawaran_klien`) tetap `'draft'` hingga `L3` sesuai persyaratan CS A8, daripada membiarkan pesan non-harga otomatis terkirim ke klien pada otonomi tinggi.
+   - Menggunakan batas kata eksak (`\bpekerja\b`, `\bar\b`, `\bap\b`) pada klasifikasi pertanyaan Bahasa Indonesia agar kata umum seperti `"pekerjaan"` atau `"daftar"` tidak salah rute domain.
+5. **Skor & Biaya AI:**
+   - Skor Modul `08`: **72 → Raw 76 / Efektif 74 / 100 (`SIAP_TERBATAS`)** *(terkena batas cap KRITIS `74` oleh `08-R3` yang kini menyisakan `A9–A10`)*.
+   - Biaya AI uji fase A8: **Rp 0** (kumulatif: **Rp 0**).
+6. **Sisa & Langkah Lanjut:**
+   - Sub-bagian `08f` selesai terverifikasi. Lanjut langsung ke **Fase A9** (`08g` Agen Manajer: baca blackboard, deteksi konflik antar-spesialis, antrean pemilik `<= ±5/hari`, brief pagi & mingguan bukti-terikat pengganti placeholder lama, memori koreksi, beserta **Peninjau Independen Wajib**).

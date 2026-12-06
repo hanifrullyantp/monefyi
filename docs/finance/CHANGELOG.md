@@ -4,6 +4,18 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A8] 2026-12-06 — Agen CS (`08f`), Tanya-Jawab Internal Berbukti, Portal Klien Baca-Saja & Draft Pesan Keluar
+- **Branch / PR:** `feat/agent-a8`
+- **Fase:** Fase A8 — Agen CS (`08f`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/csAgent.ts`: tanya-jawab status internal lintas 6 domain (`answerInternalStatusQuestion` dengan wajib `evidenceRefs >= 1`, `perlu_data` tanpa tebakan angka bila data kosong, & pemblokiran kebocoran lintas-org via `crossOrgBlockedCount`), snapshot portal klien baca-saja terproteksi token (`buildReadOnlyClientPortalSnapshot`: tolak revoked/expired/scope-mismatch & strip seluruh field biaya/RAP/margin), antrean draft pesan keluar klien (`draftClientOutboundMessage`: tolak `whatsapp_unofficial`, wajib `evidenceRefs`, seluruh pesan keluar klien terkunci `'draft'` hingga `L3`), & triase tiket/lead Estimator (`triageClientTicketAndEstimatorLead`).
+  - Menyinkronkan 47 file lewat `scripts/sync-agent-shared.mjs --check`.
+- **Akun / Template Jurnal Tersentuh:** Read-only terhadap `planner_v_project_cash`, `planner_receivables`, & `planner_payables` melalui `toRupiah`; nol mutasi langsung tabel jurnal.
+- **Migrasi SQL:** `20261206210000_a8_cs_client_portal_and_tickets.sql` (+ rollback `rollbacks/20261206210000_*`): 3 tabel ber-RLS (`planner_client_portal_tokens`, `planner_cs_tickets`, `planner_cs_outbound_drafts`, masing-masing `policy_count=3`). Terverifikasi SQL + transaksi rollback 2 org di `zzwqfmdyncxbolestkqp` (`0` sisa baris uji, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/csAgent.test.ts` (5 blok tes mencakup **30 pertanyaan status Indonesia** lintas 6 domain dengan 0 angka tanpa `evidenceRefs`, isolasi lintas-org `Org A` vs `Org B`, `perlu_data` pada data kosong, validasi token & redaksi portal baca-saja, kunci `'draft'` hingga `L3` + tolak `whatsapp_unofficial`, serta triase tiket/lead).
+- **Dampak ke Tool Agent:** Tidak menambah tool baru melebihi batas 8 tool per spesialis.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206210000_a8_cs_client_portal_and_tickets.rollback.sql`.
+
 ## [AGENT-A7] 2026-12-06 — Agen Purchasing (`08e`), Domain PR/Quote/PO/GRN/Retur Ber-RLS & Kontrol RAP
 - **Branch / PR:** `feat/agent-a7`
 - **Fase:** Fase A7 — Agen Purchasing (`08e`) (`08-agen-manajer-otonom`)

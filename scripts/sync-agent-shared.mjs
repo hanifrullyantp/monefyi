@@ -54,6 +54,7 @@ const syncPairs = [
     'financeAgent.ts',
     'hrAgent.ts',
     'purchasingAgent.ts',
+    'csAgent.ts',
   ].flatMap((file) => [
     {
       src: `agent-core/src/${file}`,
