@@ -6,6 +6,11 @@ import { EstimatorProvider, useEstimator, useRab } from "./context";
 import { numberId, rupiah } from "./format";
 import { LayoutEditorScreen } from "./screens/LayoutEditor";
 import { RabDetailScreen } from "./screens/RabDetail";
+import { whatsappSummary } from "../integration/exporters";
+import { SEED_PROJECTS } from "../data/seed";
+import { cloneCatalog } from "../data/catalog";
+import { DEFAULT_SETTINGS } from "../data/config";
+import { computeRab } from "../engine/rab";
 
 afterEach(() => cleanup());
 
@@ -171,5 +176,20 @@ describe("F5. Transparansi rentang P10–P90 di RabDetail", () => {
     expect(spreadNode.textContent).toContain(`-${numberId(lowPct, 1)}%`);
     expect(spreadNode.textContent).toContain(`+${numberId(highPct, 1)}%`);
     expect(rangeBox.textContent).toMatch(/tingkat keyakinan 80%/i);
+
+    const banner = screen.getByTestId("rab-honesty-banner");
+    expect(banner.textContent).toMatch(/INDIKATIF|BELUM PENUH TERKALIBRASI LOKAL/i);
+  });
+
+  it("exporters.whatsappSummary mencantumkan status, Kisaran P10–P90, dan [PERINGATAN INDIKATIF RAB]", () => {
+    const project = SEED_PROJECTS[0];
+    const catalog = cloneCatalog();
+    const rab = computeRab({ model: project.model, catalog, settings: DEFAULT_SETTINGS });
+    const summary = whatsappSummary(project, rab);
+    expect(summary).toContain("Kisaran P10–P90:");
+    expect(summary).toContain(rupiah(rab.p10));
+    expect(summary).toContain(rupiah(rab.p90));
+    expect(summary).toContain("[PERINGATAN INDIKATIF RAB]");
+    expect(summary).toContain("RAB indikatif bukan penawaran mengikat");
   });
 });

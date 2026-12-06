@@ -1,6 +1,6 @@
 # Skor Kesiapan Engine RAB Jujur (`F5`)
 
-- **Skor Total:** **66.54 / 100** (dibulatkan: **67 / 100**)
+- **Skor Total:** **71.54 / 100** (dibulatkan: **72 / 100**)
 - **Maksimum Tanpa Gerbang Manusia:** **85 / 100** (`humanGateBlockedPoints = 15`)
 - **Sumber Hasil:** `docs/audit/rab-92/latest-results.json` · `ujiHash8 = c9686d15`
 
@@ -13,7 +13,7 @@
 | 3. Cakupan | 15 | 15 | 7 item+antiDouble=5/5, scopeCheck=5/5, ≤45m²=15.14% (2.5/2.5), >90m²=5.2% (2.5/2.5) |
 | 4. Data harga | 10 | 10 | eskalasi tunggal=4/4, sumber+halaman=3/3 (253 non-outlier), cakupan SSH=3/3 |
 | 5. Realisasi lapangan [GERBANG MANUSIA] | 0 | 10 | tier=BELUM T1, berkas=false |
-| 6. Produksi & kualitas | 10 | 20 | CI gate=5/5, seed live=0/5 [GERBANG MANUSIA], F7 staging/UI=0/5, docs+ledger=5/5 |
+| 6. Produksi & kualitas | 15 | 20 | CI gate=5/5, seed live=0/5 [GERBANG MANUSIA], F7 staging/UI=5/5, docs+ledger=5/5 |
 
 ## Gerbang Data-Manusia Tertunda
 

@@ -129,6 +129,8 @@ describe('services/rabService — 3 kasus akses RAB', () => {
         markupBasis: 'direct',
         structureConfirmed: false,
         isUncalibrated: true,
+        p10: 210000000,
+        p90: 330000000,
       },
     );
 
@@ -137,6 +139,9 @@ describe('services/rabService — 3 kasus akses RAB', () => {
     expect(draft.tax_pct).toBe(0.11);
     expect(draft.notes).toContain(INDICATIVE_WARNING_TAG);
     expect(draft.notes).toContain('harga dasar bersumber 0%');
+    expect(draft.notes).toContain('Kisaran P10–P90:');
+    expect(draft.notes).toContain('210.000.000');
+    expect(draft.notes).toContain('330.000.000');
     expect(draft.terms_conditions).toContain('belum terkalibrasi penuh');
   });
 
@@ -159,6 +164,8 @@ describe('services/rabService — 3 kasus akses RAB', () => {
         markupBasis: 'direct',
         structureConfirmed: true,
         isUncalibrated: false,
+        p10: 310000000,
+        p90: 410000000,
       },
     );
 
@@ -166,11 +173,31 @@ describe('services/rabService — 3 kasus akses RAB', () => {
     expect(draft.margin_pct).toBe(0.08);
     expect(draft.tax_pct).toBe(0);
     expect(draft.notes).not.toContain(INDICATIVE_WARNING_TAG);
+    expect(draft.notes).toContain('Kisaran P10–P90:');
+    expect(draft.notes).toContain('310.000.000');
     expect(draft.terms_conditions).toBe('');
   });
 
-  it('04-R1: buildRabShareSummary mempertahankan [PERINGATAN INDIKATIF RAB] bila indikatif & menyusun URL WhatsApp', async () => {
-    const { buildRabShareSummary, buildWhatsAppShareUrl, INDICATIVE_WARNING_TAG } = await import('./rabService');
+  it('04-R1: buildRabShareSummary mempertahankan [PERINGATAN INDIKATIF RAB] & P10–P90 bila indikatif dan menyusun URL WhatsApp', async () => {
+    const { buildRabShareSummary, buildWhatsAppShareUrl, rabProjectToEstimationDraft, INDICATIVE_WARNING_TAG } = await import('./rabService');
+    const draftFromRab = rabProjectToEstimationDraft(
+      { id: 'proj-p10p90', name: 'Rumah Tipe 120 Padang', location: 'Padang' },
+      [{ kode: 'dinding.pasangan', uraian: 'Dinding', jenis: 'bahan', satuan: 'm²', volume: 100, harga: 150000 }],
+      {
+        label: 'INDIKATIF',
+        confidence: 'Perlu cek',
+        indikator: { koefisien: 100, hargaDasar: 40, volume: 85 },
+        overheadPercent: 5,
+        profitPercent: 5,
+        ppnPercent: 11,
+        ppnEnabled: true,
+        structureConfirmed: false,
+        isUncalibrated: true,
+        p10: 320000000,
+        p90: 495000000,
+      },
+    );
+
     const summaryIndikatif = buildRabShareSummary({
       code: 'RAB-proj1234',
       title: 'Rumah Tipe 120 Padang',
@@ -178,6 +205,7 @@ describe('services/rabService — 3 kasus akses RAB', () => {
       location: 'Padang',
       totalSelling: 407592070,
       validityDays: 14,
+      notes: draftFromRab.notes,
       isIndicative: true,
       topCategories: [
         { name: 'Struktur', amount: 127519489 },
@@ -185,6 +213,9 @@ describe('services/rabService — 3 kasus akses RAB', () => {
       ],
     });
     expect(summaryIndikatif).toContain(INDICATIVE_WARNING_TAG);
+    expect(summaryIndikatif).toContain('Kisaran P10–P90:');
+    expect(summaryIndikatif).toContain('320.000.000');
+    expect(summaryIndikatif).toContain('495.000.000');
     expect(summaryIndikatif).toContain('Rumah Tipe 120 Padang');
     expect(summaryIndikatif).toContain('Bapak Budi');
     expect(summaryIndikatif).toContain('SETUJU');
@@ -192,10 +223,14 @@ describe('services/rabService — 3 kasus akses RAB', () => {
     const summaryFinal = buildRabShareSummary({
       title: 'Rumah Final Semarang',
       totalSelling: 350000000,
+      p10: 315000000,
+      p90: 390000000,
       isIndicative: false,
       notes: 'Sudah disurvei lapangan.',
     });
     expect(summaryFinal).not.toContain(INDICATIVE_WARNING_TAG);
+    expect(summaryFinal).toContain('Kisaran P10–P90:');
+    expect(summaryFinal).toContain('315.000.000');
     expect(summaryFinal).toContain('SETUJU');
 
     const url = buildWhatsAppShareUrl('0812-3456-7890', summaryIndikatif);

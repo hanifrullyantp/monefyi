@@ -763,6 +763,8 @@ export interface QuotationMeta {
   markupBasis?: MarkupBasis;
   structureConfirmed: boolean;
   isUncalibrated: boolean;
+  p10?: number;
+  p90?: number;
 }
 
 export interface QuotationRequest {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T17:38:00+07:00",
-  "updatedBy": "Agent-DOKUMEN — Fase F6 Audit Korpus & Realisasi Lapangan [MENUNGGU DATA USER] (feat/rab-92-jujur): 17 kasus aktif (0 realisasi non-sintetik -> BELUM T1), PERMINTAAN-DATA-USER.md & UI Actuals/actualsExchange.ts siap, SCORE.json tetap 66,54/100 (fieldActuals 0/10, plafon 85/100), 03-R4 tetap KRITIS (64/100)",
+  "updatedAt": "2026-12-06T18:15:00+07:00",
+  "updatedBy": "Agent-DOKUMEN — Fase F7 Produksi, Kejujuran UI, Seed/Verifikator SQL & CI Gate [MENUNGGU EKSEKUSI PEMILIK] (feat/rab-92-jujur): generate-supabase-seed.ts & SOURCES.md 64-hex sinkron (10 sumber, 552 IKK, 253 terbit + 15 draft), verify-rab-supabase-seed.sql + EKSEKUSI-SEED-PEMILIK.md siap (SEED-LIVE-VERIFIED.json belum ada -> 5 poin tertunda), flag isRabEnabled() default false & banner/ekspor/WA [PERINGATAN INDIKATIF RAB]+P10-P90 lulus (modul-rab-arena 34/34 303/303, apps/web 4/4 23/23, both builds OK), SCORE.json 66,54 -> 71,54/100 (plafon 85/100), 03-R4 tetap KRITIS (64/100)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -624,6 +624,16 @@
           "path": "docs/audit/rab-92/PERMINTAAN-DATA-USER.md",
           "title": "Permintaan Data Pemilik — Ekspansi Korpus RAB (>=13 Berkas) & Realisasi Lapangan (Fase F6)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F7-PRODUKSI.md",
+          "title": "Laporan Verifikasi Produksi, Staging, Build, UI, & CI Gate (Fase F7)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/EKSEKUSI-SEED-PEMILIK.md",
+          "title": "Panduan Eksekusi Seed SQL & Verifikasi Live Supabase oleh Pemilik (Fase F7)",
+          "category": "panduan"
         }
       ],
       "weight": 0.2,
@@ -639,7 +649,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase F6 (Audit Korpus & Realisasi Lapangan — MENUNGGU DATA USER) mengonfirmasi korpus repo berisi 17 kasus aktif (10 kalibrasi + 7 uji; <=45 m2=11, 46-90 m2=4, >90 m2=2 dari 1 PDF Padang 1 lt sehingga kurang >=1 kasus independen 2 lt; 7 folder dikecualikan; 5 folder induk PDF) dan 0 proyek realisasi lapangan non-sintetik (BELUM T1). Dokumen docs/audit/rab-92/PERMINTAAN-DATA-USER.md (skema data/kalibrasi/realisasi-terverifikasi.json + daftar >=13 RAB tambahan) dan peningkatan UI input/impor/ekspor Actuals.tsx + actualsExchange.ts + calibration.ts (synthetic===true ditolak, sumber wajib, indikator jujur BELUM T1) lulus typecheck & 4/4 suite (14/14 tes). SCORE.json tetap 66,54/100 (fieldActuals=0/10, plafon 85/100 tanpa 2 gerbang manusia), dan sesuai Rule A1 blocker 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100).",
+      "honestSummary": "Fase F7 (Produksi, Kejujuran UI, Seed/Verifikator SQL & CI Gate — MENUNGGU EKSEKUSI PEMILIK) menyinkronkan generator generate-supabase-seed.ts, memperbaiki 1 digit SHA-256 SOURCES.md, memperbarui scripts/supabase-seed-rab-prices.sql & migrasi 20261206220000_rab_price_seed_2026q4_ikk2025.sql (10 sumber SHA-256 valid, 552 BPS IKK 2025, 268 entri = 253 terbit + 15 draft outlier), serta menyiapkan verifikator read-only scripts/verify-rab-supabase-seed.sql & runbook EKSEKUSI-SEED-PEMILIK.md. Flag produksi isRabEnabled() terkonfirmasi default false (NO_ENV_RAB_FLAG), banner 3 kondisi + P10-P90 & tag [PERINGATAN INDIKATIF RAB] terjaga lintas UI/ekspor/WA, dan fixture poligon L e02-carport.test.ts diperbaiki. Eksekusi berurutan lulus penuh: modul-rab-arena (typecheck, vite build 1,984.24 kB, 34/34 files 303/303 tests), apps/web (typecheck, vite build 12,308.13 kB, 4/4 files 23/23 tests), validasi-benchmark.ts (17 kasus LULUS), SEED_CHECK_OK, IKK_CHECK_OK, UJI_HASH_OK, & READINESS_SYNC_OK. Skor otomatis SCORE.json naik 66,54 -> 71,54/100 (72 dibulatkan; stagingProductionVerified = 5/5), sementara 15 poin tetap terblokir oleh 2 gerbang manusia (realisasi-lapangan 10 poin & seed-live-verified 5 poin, SEED-LIVE-VERIFIED.json belum ada — Rule A6) di bawah plafon 85/100. Sesuai Rule A1, 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -691,19 +701,25 @@
         {
           "id": "03-R1-DB",
           "severity": "TINGGI",
-          "title": "Eksekusi Seed SQL Live Supabase & Deploy Rilis Produksi feat/rab-perfect-90-plus",
-          "impact": "Bundel lokal priceDefaults.ts sudah lengkap (552 IKK + 16 IHPB + 243 SSH bersih), namun scripts/supabase-seed-rab-prices.sql perlu dijalankan di SQL Editor Supabase (zzwqfmdyncxbolestkqp) untuk sinkronisasi tabel cloud",
-          "nextAction": "Jalankan scripts/supabase-seed-rab-prices.sql di Supabase SQL Editor lalu merge & deploy feat/rab-perfect-90-plus setelah persetujuan user"
+          "title": "Eksekusi Seed SQL Live Supabase & Verifikasi Pemilik (MENUNGGU EKSEKUSI PEMILIK)",
+          "impact": "Generator generate-supabase-seed.ts (SEED_CHECK_OK), perbaikan SHA-256 SOURCES.md, scripts/supabase-seed-rab-prices.sql, migrasi 20261206220000_rab_price_seed_2026q4_ikk2025.sql (10 sumber SHA-256 valid, 552 BPS IKK 2025, 253 terbit + 15 draft outlier), verifikator read-only scripts/verify-rab-supabase-seed.sql, & EKSEKUSI-SEED-PEMILIK.md sudah siap. Sesuai Rule A6, eksekusi SQL live dan pembuatan docs/audit/rab-92/SEED-LIVE-VERIFIED.json (gerbang manusia 5 poin seed-live-verified) wajib dilakukan langsung oleh pemilik.",
+          "nextAction": "Pemilik menjalankan scripts/supabase-seed-rab-prices.sql (atau supabase db push) di Supabase live, memverifikasi gate_seed_live_passed = true lewat scripts/verify-rab-supabase-seed.sql, lalu membuat docs/audit/rab-92/SEED-LIVE-VERIFIED.json sesuai EKSEKUSI-SEED-PEMILIK.md"
         },
         {
           "id": "03-R4",
           "severity": "KRITIS",
           "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1 — F6 MENUNGGU DATA USER)",
-          "impact": "Audit Fase F6 (2026-12-06) mengonfirmasi korpus repo memiliki 17 kasus aktif (10 kalibrasi + 7 uji; <=45 m2=11, 46-90 m2=4, >90 m2=2 dari 1 PDF Padang 1 lt sehingga kurang >=1 kasus independen 2 lt; 7 folder dikecualikan) dan 0 proyek realisasi lapangan non-sintetik (BELUM T1). PERMINTAAN-DATA-USER.md & UI Actuals.tsx + actualsExchange.ts + calibration.ts (penolakan synthetic:true, wajib sumber, status BELUM T1) telah siap dan teruji, namun SCORE.json tetap 66,54/100 (fieldActuals 0/10, plafon tanpa 2 gerbang manusia 85/100), raw median uji 14,73% (>10%), takeoff uji 15,65% & 31,28%, dan masih ada 1 outlier ekstrem (+122,41% rab-06b). Sesuai Rule A1 & AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
-          "nextAction": "Tindak lanjuti PERMINTAAN-DATA-USER.md: kumpulkan >=5 realisasi proyek non-sintetik di >=1 daerah pada data/kalibrasi/realisasi-terverifikasi.json dan >=13 berkas RAB rumah tinggal (termasuk >90 m2 2 lantai independen), jalankan kalibrasi T1/T2 & F7 sebelum menutup 03-R4."
+          "impact": "Pasca-Fase F7 (2026-12-06), verifikasi teknis/UI/build/CI lulus penuh (modul-rab-arena 34/34 303/303, apps/web 4/4 23/23, SCORE.json naik 66,54 -> 71,54/100 dengan stagingProductionVerified = 5/5). Namun 15 poin tetap terblokir oleh 2 gerbang manusia (realisasi-lapangan 10 poin & seed-live-verified 5 poin) di bawah plafon 85/100, 0 proyek realisasi lapangan non-sintetik (BELUM T1), raw median uji 14,73% (>10%), takeoff uji 15,65% & 31,28%, dan masih ada 1 outlier ekstrem (+122,41% rab-06b). Sesuai Rule A1 & AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
+          "nextAction": "Tindak lanjuti PERMINTAAN-DATA-USER.md & EKSEKUSI-SEED-PEMILIK.md: kumpulkan >=5 realisasi proyek non-sintetik di >=1 daerah pada data/kalibrasi/realisasi-terverifikasi.json dan >=13 berkas RAB rumah tinggal (termasuk >90 m2 2 lantai independen), serta verifikasi seed live sebelum menutup 03-R4."
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F7 Produksi, Kejujuran UI, Seed/Verifikator SQL & CI Gate [MENUNGGU EKSEKUSI PEMILIK] (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F7 di PROGRESS.md & mendaftarkan F7-PRODUKSI.md serta EKSEKUSI-SEED-PEMILIK.md ke contextualDocs Modul 03. Menyinkronkan generate-supabase-seed.ts, perbaikan 1 digit SHA-256 SOURCES.md, supabase-seed-rab-prices.sql & migrasi 20261206220000_rab_price_seed_2026q4_ikk2025.sql (10 sumber SHA-256 valid, 552 IKK 2025, 268 entri = 253 terbit + 15 draft outlier), verifikator read-only scripts/verify-rab-supabase-seed.sql, & runbook pemilik. Mengaudit flag produksi isRabEnabled() default false (apps/web/src/lib/rab.ts), banner 3 kondisi + P10-P90 (RabDetail.tsx), tag [PERINGATAN INDIKATIF RAB] + P10-P90 lintas exporters.ts/RabPage.tsx/rabService.ts/whatsappQuotationMessage.ts/whatsappEstimationPresets.ts, & perbaikan poligon L e02-carport.test.ts. Verifikasi berurutan lulus penuh: modul-rab-arena (typecheck, vite build 1,984.24 kB, 34/34 files 303/303 tests), apps/web (typecheck, vite build 12,308.13 kB, 4/4 files 23/23 tests), validasi-benchmark.ts, SEED_CHECK_OK, IKK_CHECK_OK, UJI_HASH_OK, READINESS_SYNC_OK. SCORE.json naik 66,54 -> 71,54/100 (72 dibulatkan; stagingProductionVerified = 5/5); 15 poin tetap terblokir oleh 2 gerbang manusia (SEED-LIVE-VERIFIED.json belum ada sesuai Rule A6, realisasi-lapangan belum ada) di bawah plafon 85/100. 03-R4 tetap KRITIS & Modul 03 tetap 64/100.",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F6 Audit Korpus & Realisasi Lapangan [MENUNGGU DATA USER] (feat/rab-92-jujur)",
@@ -851,6 +867,11 @@
           "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
           "title": "Launcher Studio 3D dari Estimator",
           "category": "arsitektur"
+        },
+        {
+          "path": "docs/audit/rab-92/F7-PRODUKSI.md",
+          "title": "Laporan Verifikasi Produksi, Staging, Build, UI, & CI Gate (Fase F7)",
+          "category": "audit"
         }
       ],
       "weight": 0.16,
@@ -904,6 +925,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F7 Verifikasi Kejujuran UI/WhatsApp & Build apps/web (feat/rab-92-jujur)",
+          "summary": "Memverifikasi RabPage.tsx, rabService.ts (rabProjectToEstimationDraft, buildRabShareSummary, extractRabNoteHighlights), whatsappQuotationMessage.ts, dan whatsappEstimationPresets.ts selalu mempertahankan [PERINGATAN INDIKATIF RAB] beserta kisaran P10-P90 ketika belum terkalibrasi penuh, serta flag isRabEnabled() default false di apps/web/src/lib/rab.ts. Verifikasi apps/web lulus penuh: typecheck, vite build (12,308.13 kB, 3682 modul), dan 4/4 file (23/23 tes: rab.test.ts 8/8, rabService.test.ts 7/7, whatsappEstimationPresets.test.ts 5/5, rabPriceService.test.ts 3/3). Skor Modul 04 tetap 92/100.",
+          "scoreAfter": 92
+        },
         {
           "date": "2026-12-06",
           "agent": "Upgrade Akurasi RAB & Kesiapan Komersial (>90/100)",

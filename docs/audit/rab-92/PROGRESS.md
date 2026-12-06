@@ -321,3 +321,43 @@
 
 ### Verdict QA Fase F6
 - **`MENUNGGU DATA USER` (Gerbang Teknis & UI Impor/Ekspor Realisasi LULUS, Gerbang Data Manusia `realisasi-lapangan` TERBUKA):** Audit korpus lengkap, `PERMINTAAN-DATA-USER.md`, dan kesiapan `Actuals.tsx` + `actualsExchange.ts` + `calibration.ts` (`synthetic === true` ditolak, `sumber` wajib, indikator jujur `BELUM T1`) telah terverifikasi lulus `typecheck` & `4/4` suite (`14/14` tes). Karena belum ada berkas `data/kalibrasi/realisasi-terverifikasi.json` (`>= 5` proyek nyata non-sintetik) dan tambahan `>= 13` RAB rumah tinggal (termasuk `> 90 m²` `2` lantai independen), `fieldActuals` tetap **`0 / 10`**, plafon skor otomatis tetap **`85 / 100`**, dan **`03-R4` wajib tetap `KRITIS`** (Modul `03` tetap **`64 / 100` `SIAP_TERBATAS`**).
+
+---
+
+## Fase F7 — Produksi, Kejujuran UI, Seed/Verifikator SQL & CI Gate (`MENUNGGU EKSEKUSI PEMILIK`)
+
+- **Tanggal:** `2026-12-06`
+- **Branch / Worktree:** `feat/rab-92-jujur` (`/Users/user/.gemini/antigravity/brain/1acadf70-911d-41c6-8f57-4f66ab3dc0e9/scratch/rab-92-jujur`)
+- **Commit Dasar F6:** `42937938` (commit F7 menyusul setelah `PROGRESS.md`, `03-engine-rab-ahsp.md`, `04-estimator-penawaran.md`, `froyek-readiness.json`, `sync-readiness`, dan verifikasi `score-rab-readiness.ts` lolos)
+- **`ujiHash8` Terkunci:** `c9686d15` (`UJI_HASH_OK count=7 combinedSha256=c9686d1537f29af162e43cb62d900058b2fca8071dc8e38cd57de8bafc7a7dda`; tidak ada perubahan atau eksekusi ulang split `uji` pada F7 sesuai Rule A2)
+- **Status Gerbang Manusia 5 Poin (`seed-live-verified`):** **`MENUNGGU EKSEKUSI PEMILIK`** (`docs/audit/rab-92/SEED-LIVE-VERIFIED.json` **belum ada** — patuh Rule A6)
+- **Sumber Data Eksak:** `docs/audit/rab-92/F7-PRODUKSI.md`, `docs/audit/rab-92/EKSEKUSI-SEED-PEMILIK.md`, `docs/audit/rab-92/SCORE.json`, `docs/audit/rab-92/SCORE.md`, `scripts/verify-rab-supabase-seed.sql`
+
+### Apa & Mengapa Dilakukan
+1. **Sinkronisasi Seed SQL Deterministik, Perbaikan SHA-256 `SOURCES.md`, Verifikator Read-Only & Runbook Pemilik:**
+   - Menambahkan generator deterministik `modul-rab-arena/scripts/harga/generate-supabase-seed.ts` (termasuk mode `--check`) serta memperbaiki 1 digit berlebih pada SHA-256 `Perwali Malang No. 14 Tahun 2025` di `data/harga/2026-Q4/SOURCES.md` menjadi 64-heksadesimal valid (`276fe3030e3624e06219540f1e7505f84d4f9b7d1ad8354b26a979b972a334a2`).
+   - Memperbarui `scripts/supabase-seed-rab-prices.sql` dan migrasi `my-supabase-project/supabase/migrations/20261206220000_rab_price_seed_2026q4_ikk2025.sql` secara sinkron terhadap data bersih F2: **`10`** sumber dengan SHA-256 & URL resmi valid, **`552`** entri BPS IKK 2025 (`38` provinsi + `514` kab/kota), dan **`268`** entri referensi `2026-Q4` (**`253`** non-outlier berstatus `'terbit'` + **`15`** outlier terisolasi sebagai `'draft'`, plus pengarsipan idempoten 7 entri pra-F2).
+   - Menambahkan skrip verifikasi read-only `scripts/verify-rab-supabase-seed.sql` (5 query `SELECT`, nol operasi tulis) dan panduan eksekusi pemilik `docs/audit/rab-92/EKSEKUSI-SEED-PEMILIK.md` agar pemilik dapat mengeksekusi seed ke Supabase live, memverifikasi `gate_seed_live_passed = true`, dan menulis `docs/audit/rab-92/SEED-LIVE-VERIFIED.json` secara mandiri (Rule A6).
+2. **Audit & Penguatan Kejujuran UI, Flag Produksi, Ekspor/WhatsApp, & Perbaikan Fixture Poligon L:**
+   - Mengonfirmasi flag produksi `isRabEnabled()` di `apps/web/src/lib/rab.ts` default **`false`** (`VITE_RAB_ENABLED ?? NEXT_PUBLIC_RAB_ENABLED` harus persis `'true'`), tanpa variabel `.env*` yang mengaktifkannya secara permanen (`NO_ENV_RAB_FLAG`), sementara `canAccessRab(email, emailVerified)` membatasi review staging hanya untuk super admin terverifikasi (`apps/web/src/lib/rab.test.ts` `8/8` lulus).
+   - Memverifikasi & memperkuat alur kejujuran UI serta ekspor komersial lintas paket:
+     - `modul-rab-arena/src/ui/screens/RabDetail.tsx` menampilkan badge status `INDIKATIF`/`RAB DETAIL`, banner kejujuran 3 kondisi (`data-testid="rab-honesty-banner"`), blok `data-testid="p10-p90-range"` (`rab-p10`, `rab-p90`, `rab-p10-p90-spread`, keyakinan `80%`), dan meneruskan metadata komersial + `p10`/`p90` saat membuat penawaran.
+     - `modul-rab-arena/src/integration/exporters.ts` (`whatsappSummary()`), `apps/web/src/pages/rab/RabPage.tsx`, `apps/web/src/services/rabService.ts` (`rabProjectToEstimationDraft()`, `buildRabShareSummary()`, `extractRabNoteHighlights()`), `apps/web/src/lib/whatsappQuotationMessage.ts` (`buildWhatsAppQuotationMessage()`), dan `apps/web/src/lib/whatsappEstimationPresets.ts` (`buildWhatsAppFollowUpMessage()`) selalu mempertahankan tag **`[PERINGATAN INDIKATIF RAB]`** dan kisaran **`P10–P90`** bila RAB belum terkalibrasi penuh.
+   - Memperbaiki fixture `modelRemovedCarport` pada `modul-rab-arena/src/engine/e02-carport.test.ts` menggunakan poligon L `footprintWithoutCarport` (`48 m² -> 33 m²`) agar aturan F4 `roofBaseArea = groundArea - groundCarportArea` di `derived.ts` tidak menaikkan luas atap saat carport dihapus (`e02-carport.test.ts` `4/4` lulus).
+
+### Hasil Eksekusi Berurutan CI, Build, & Skor F7
+
+| Pemeriksaan / Paket | Perintah & Cakupan | Hasil Exact | Keterangan |
+|---|---|---|---|
+| **`modul-rab-arena` Typecheck & Build** | `npm run typecheck` & `npm run build` (Vite `v7.3.7`) | **LULUS** (`dist/index.html` **`1,984.24 kB`** / gzip `540.31 kB`, `2363 modules`) | Nol galat tipe TypeScript |
+| **`modul-rab-arena` Vitest** | `./node_modules/.bin/vitest run --maxWorkers=1` | **`34/34 files, 303/303 tests` LULUS** (`185.50s`) | Termasuk `e02-carport.test.ts` (`4/4`), `ui.test.tsx` (`6/6`), `actuals.test.tsx` (`3/3`), `antiDoubleCount.test.ts` (`5/5`), `scopeCheck.test.ts` (`4/4`) |
+| **`apps/web` Typecheck & Build** | `npm run typecheck` & `npm run build` (Vite `v7.3.2`) | **LULUS** (`dist/index.html` **`12,308.13 kB`** / gzip `3,825.56 kB`, `3682 modules`) | `prebuild` readiness sync hijau |
+| **`apps/web` Vitest** | `npx vitest run src/lib/rab.test.ts src/services/rabService.test.ts src/services/rabPriceService.test.ts src/lib/whatsappEstimationPresets.test.ts` | **`4/4 files, 23/23 tests` LULUS** (`4.60s`) | `rab.test.ts` (`8/8`), `rabService.test.ts` (`7/7`), `whatsappEstimationPresets.test.ts` (`5/5`), `rabPriceService.test.ts` (`3/3`) |
+| **Corpus Benchmark** | `./modul-rab-arena/node_modules/.bin/tsx modul-rab-arena/scripts/validasi-benchmark.ts` | **LULUS** | `Ringkasan: 17 kasus aktif (10 kalibrasi / 7 uji). Status: LULUS` |
+| **Seed & IKK Check** | `generate-supabase-seed.ts --check` & `ekstrak-ikk.ts --check` | **`SEED_CHECK_OK` & `IKK_CHECK_OK`** | `sources: 10`, `ikk: 552` (`38` prov + `514` kab/kota), `referencesTotal: 268` (`253` terbit + `15` draft outlier), `seedLiveVerifiedJsonExists: false` |
+| **Held-Out Hash & Readiness Sync** | `backtest.ts --verify-uji-hash` & `node scripts/sync-readiness.mjs --check` | **`UJI_HASH_OK` & `READINESS_SYNC_OK`** | `count=7`, `ujiHash8=c9686d15`; `score=80/100 modules=8 relations=16 docs=53/53 critical=2` (`docs=51/51` sebelum registrasi `F7-PRODUKSI.md` & `EKSEKUSI-SEED-PEMILIK.md`) |
+| **Skor Otomatis (`SCORE.json`)** | `score-rab-readiness.ts --verify-ci --check-no-regression` | **`66.54 -> 71.54 / 100`** (dibulatkan **`72 / 100`**) | `+5` dari `stagingProductionVerified = 5/5` (`F7-PRODUKSI.md`); **`15` poin** tetap terblokir oleh 2 gerbang manusia (`realisasi-lapangan` 10 + `seed-live-verified` 5) di bawah plafon **`85 / 100`** |
+| **Readiness Ledger Modul `03` (`froyek-readiness.json`)** | `03-engine-rab-ahsp` | **`64 / 100`** (`SIAP_TERBATAS`) | **`03-R4` wajib tetap `KRITIS`** (Rule A1, plafon ledger `74 / 100`) |
+
+### Verdict QA Fase F7
+- **LULUS Gerbang Teknis, UI Kejujuran, Build, & CI (`SCORE.json` `66.54 -> 71.54 / 100`, `stagingProductionVerified = 5/5`), tetapi Gerbang Manusia 5 Poin (`seed-live-verified`) berstatus `MENUNGGU EKSEKUSI PEMILIK`:** `SEED-LIVE-VERIFIED.json` belum ada sesuai Rule A6, `realisasi-lapangan` (10 poin) juga masih menunggu data user, sehingga total `15` poin tetap terblokir di bawah plafon `85 / 100` dan **`03-R4` wajib tetap `KRITIS`** (Modul `03` dipertahankan di **`64 / 100` `SIAP_TERBATAS`**).
