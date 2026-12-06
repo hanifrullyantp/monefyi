@@ -4,6 +4,20 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A12] 2026-12-06 — Kit Persiapan Pilot, Mesin 6 KPI & Evaluasi Bayangan Read-Only (`08h`)
+- **Branch / PR:** `feat/agent-a12`
+- **Fase:** Fase A12 — Persiapan Pilot 2–4 Minggu & Laporan Akhir Program A0–A12 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/pilotMeasurement.ts` (disinkronkan ke 53 file via `scripts/sync-agent-shared.mjs`): kalkulasi deterministik 6 KPI pilot (`computePilotKpiSnapshot`, mengembalikan `null` saat pembagi `0` tanpa `NaN`), evaluator `evaluatePilotGoNoGo` (`go` / `no_go` / `perlu_data_pilot` dengan auto-`no_go` pada insiden kritis hari ke-1 atau tanpa `evidenceRefs`), dan `rankPilotCandidateOrgs` untuk pemeringkatan kesiapan kandidat org.
+  - Menambahkan `apps/web/src/lib/pilotMeasurement.test.ts` serta mendaftarkannya ke `.github/workflows/agent-eval.yml` (27 suite Vitest).
+  - Menjalankan evaluasi bayangan read-only (`SELECT` only, 0 mutasi, 0 pesan keluar) pada `zzwqfmdyncxbolestkqp` dan menyusun `docs/agent/PILOT-KIT-A12.md` serta `docs/agent/LAPORAN-AKHIR-AGEN.md`.
+- **Akun / Template Jurnal Tersentuh:** Read-only `SELECT` agregat; 0 mutasi tabel jurnal dan 0 aktivasi organisasi nyata.
+- **Migrasi SQL:** Tidak ada migrasi baru di A12 (menggunakan skema A1–A11 terverifikasi).
+- **Tes Ditambah:** `apps/web/src/lib/pilotMeasurement.test.ts` (5/5 lulus, termasuk evaluasi bayangan read-only snapshot produksi `org-072144fe` & kunci `L3 -> draft` 29 aksi terlarang); 27/27 suite Vitest CI + `tsc --noEmit` + `vite build` + `sync-agent-shared --check` (53 file) + `sync-readiness --check` lulus.
+- **Dampak ke Tool Agent:** Tidak menambah tool baru melebihi batas 8 tool.
+- **Cara Rollback:** `git revert` commit PR ini.
+
+---
 ## [AGENT-A11] 2026-12-06 — Evaluasi CI Blokir Merge, Mode Bayangan & Tangga Otonomi + Hardening Keamanan (`08h`)
 - **Branch / PR:** `feat/agent-a11`
 - **Fase:** Fase A11 — Keselamatan, Evaluasi & Kenaikan Otonomi (`08-agen-manajer-otonom`)

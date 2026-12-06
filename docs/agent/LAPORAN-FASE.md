@@ -276,3 +276,22 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A11: **Rp 0** (kumulatif: **Rp 0**).
 5. **Sisa & Langkah Lanjut:**
    - Rilis 1x `feat/agent-a11` ke `origin/main` setelah build hijau, lalu checkout `feat/agent-a12` untuk **Fase A12 (Kit Pilot, KPI & Evaluasi Bayangan Read-Only + `LAPORAN-AKHIR-AGEN.md`)**.
+
+---
+
+## Fase A12 — Kit Persiapan Pilot, Mesin 6 KPI & Evaluasi Bayangan Read-Only (`08h`)
+1. **Yang Dibangun:**
+   - Engine deterministik `agent-core/src/pilotMeasurement.ts` (disinkronkan ke 53 file via `scripts/sync-agent-shared.mjs`): `computePilotKpiSnapshot` (6 KPI pilot tanpa fallback angka/`NaN`), `evaluatePilotGoNoGo` (`go` / `no_go` / `perlu_data_pilot`), dan `rankPilotCandidateOrgs`.
+   - Suite uji `apps/web/src/lib/pilotMeasurement.test.ts` (5/5 lulus, termasuk evaluasi bayangan snapshot produksi teranonimisasi) yang ditambahkan ke `.github/workflows/agent-eval.yml` (27 suite Vitest CI).
+   - Kit operasional `docs/agent/PILOT-KIT-A12.md` dan laporan program komprehensif `docs/agent/LAPORAN-AKHIR-AGEN.md`.
+2. **Verifikasi Nyata:**
+   - Evaluasi bayangan read-only (`SELECT` only) pada `zzwqfmdyncxbolestkqp` (`41` org, `22` proyek non-deleted, `57` work items, `773` RAP, `768` realisasi, `72` absensi, `1.721` jurnal, `52` piutang lewat jatuh tempo, `11` work items progres > 0% tanpa lampiran, `0` agent runs/insiden, `ai_usage_logs=10` / `$0`); `evaluatePilotGoNoGo` mengembalikan `perlu_data_pilot` (0 hari pilot hidup) dan `rankPilotCandidateOrgs` menempatkan `org-072144fe` pada `80/100` (`siap_kandidat`).
+   - `sync-agent-shared.mjs --check` (53 file), `sync-readiness.mjs --check`, `docs-gate-check.mjs`, `27/27` suite Vitest (`--testTimeout=15000`), `npx tsc --noEmit`, dan `vite build` lulus.
+3. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Menahan aktivasi pilot pada organisasi nyata hingga pemilik memilih 1–3 org ramah dan memverifikasi prasyarat onboarding (profil 20%, `tg-link`, geofence, & uji kill switch).
+   - Menjaga skor Modul `08` jujur di **89 / 100 (`SIAP_PAKAI`)** dan mempertahankan `08-R4`/`08-R5` tetap terbuka sampai telemetri pilot 14+ hari dan tangkapan layar browser live tersedia.
+4. **Skor & Biaya AI:**
+   - Skor Modul `08`: **88 → 89 / 100 (`SIAP_PAKAI`)** *(tanpa penggelembungan ke 90+ sebelum pilot hidup)*.
+   - Biaya AI uji fase A12: **Rp 0** (kumulatif A0–A12: **Rp 0**).
+5. **Sisa & Langkah Lanjut:**
+   - Menunggu pemilik memilih 1–3 org pilot ramah untuk mulai **Pilot L1 (2–4 minggu)** sesuai `docs/agent/PILOT-KIT-A12.md` dan opsional menutup `08-R5` pada Chromium live.

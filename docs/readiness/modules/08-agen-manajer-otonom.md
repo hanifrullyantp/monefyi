@@ -4,20 +4,20 @@
 **Stage Group:** `extensions`  
 **Rute / Area:** `planner-agent-run` · `agent-core/` · `_shared/agent/` · `tg-webhook` / `tg-dispatch` / `tg-link` · `/app`  
 **Status Jujur Saat Ini:** `SIAP_PAKAI`  
-**Skor Jujur Terkini (Fase A11):** **88 / 100** *(0 blocker KRITIS tersisa; `08-R4` `TINGGI` untuk KPI & simulasi pilot Fase A12 serta `08-R5` `SEDANG` untuk uji browser Playwright/Chrome live)*  
+**Skor Jujur Terkini (Fase A12):** **89 / 100** *(0 blocker KRITIS tersisa; `08-R4` `SEDANG` untuk eksekusi pilot hidup 2–4 minggu pada 1–3 org ramah menunggu pilihan pemilik, serta `08-R5` `SEDANG` untuk uji browser Playwright/Chrome live)*  
 **Target Skor Akhir:** **90 / 100** *(mengikuti bukti terukur Fase A12)*
 
 ---
 
-## Rubrik 5 Dimensi (Fase A11 — 2026-12-06)
+## Rubrik 5 Dimensi (Fase A12 — 2026-12-06)
 
 | Dimensi | Nilai | Bobot | Alasan Jujur |
 |---|---:|---:|---|
-| Stabilitas Runtime | 88 | 25% | `autonomyEvalEngine.ts` + `runtime.ts` (`canonicalizeActionKey` & kunci `EXTRA_HIGH_RISK_LOCKED_ACTIONS`) menjaga keputusan status deterministik tanpa panik maupun bypass karakter Unicode di Edge Function `planner-agent-run` v26. |
+| Stabilitas Runtime | 89 | 25% | `autonomyEvalEngine.ts` + `runtime.ts` (`canonicalizeActionKey` & kunci `EXTRA_HIGH_RISK_LOCKED_ACTIONS`) menjaga keputusan status deterministik tanpa panik maupun bypass karakter Unicode di Edge Function `planner-agent-run` v26. |
 | Akurasi Data & Logika | 89 | 25% | Kalkulasi kelulusan mode bayangan berbasis integer eksak (`agreed*100 >= sample*98`), auditor `judgeAgentOutputDeterministic` menolak angka pada status `perlu_data` dan `executed` non-baca di `L2`, serta filter `amount_band` sebelum lookup kebijakan. |
-| Kelengkapan Fitur Alur | 86 | 20% | Tangga otonomi per intent (`L0–L2`, blokir `L3` otonom tanpa syarat), `planner_autonomy_promotion_logs` append-only, auto-demote trigger dari insiden & shadow `critical`, serta workflow CI `.github/workflows/agent-eval.yml` 26 suite aktif. |
-| Keamanan & Deploy | 88 | 15% | 5 migrasi A11 (`20261206220500`–`223000`) + rollback manual terverifikasi `A11_HARDENING_SQL_PASS` + `A11_223000_SQL_PASS`, `trg_a11_reject_promotion_log_stmt`, `trg_a11_guard_promotion_log_insert`, `planner-agent-run` v26 `ACTIVE` (`verify_jwt: true`), `0` ERROR & `0` temuan A11 di `get_advisors`. |
-| Pengujian Otomatis | 89 | 15% | `26/26` suite Vitest CI (`271/271` tes dengan `--testTimeout=15000`, termasuk perluasan uji adversarial `autonomyEval.test.ts`), `npx tsc --noEmit` (`0` error), `sync-agent-shared --check` (`51` file), & `docs-gate-check.mjs` lulus; uji Chrome live tetap di `08-R5`. |
+| Kelengkapan Fitur Alur | 88 | 20% | Tangga otonomi per intent (`L0–L2`, blokir `L3` otonom tanpa syarat), `planner_autonomy_promotion_logs` append-only, auto-demote trigger, instrumen 6 KPI pilot (`pilotMeasurement.ts`) & workflow CI `.github/workflows/agent-eval.yml` 27 suite aktif. |
+| Keamanan & Deploy | 89 | 15% | 5 migrasi A11 (`20261206220500`–`223000`) + rollback manual terverifikasi `A11_HARDENING_SQL_PASS` + `A11_223000_SQL_PASS`, `trg_a11_reject_promotion_log_stmt`, `trg_a11_guard_promotion_log_insert`, `planner-agent-run` v26 `ACTIVE` (`verify_jwt: true`), `0` ERROR & `0` temuan A11 di `get_advisors`. |
+| Pengujian Otomatis | 90 | 15% | `27/27` suite Vitest CI (`--testTimeout=15000`, termasuk `pilotMeasurement.test.ts` 5/5 & simulasi bayangan read-only), `npx tsc --noEmit` (`0` error), `vite build`, `sync-agent-shared --check` (`53` file), & `docs-gate-check.mjs` lulus; uji Chrome live tetap di `08-R5`. |
 
 ---
 
@@ -80,9 +80,12 @@
 - **[08-D13] Fase A11 Selesai & Lulus Re-Audit Independen (`PASS`): Gerbang Eval CI 26 Suite, Tangga Otonomi Per Intent + `amount_band`, & Kunci DB Statement-Level (`08h`)**
   - Bukti: Re-audit `A11 Independent Reviewer` **`PASS`** (`0 CRITICAL/HIGH/MEDIUM/LOW`), `autonomyEvalEngine.ts`, `runtime.ts` (`canonicalizeActionKey`, `EXTRA_HIGH_RISK_LOCKED_ACTIONS`), `sync-agent-shared` 51 file, `planner-agent-run` v26 `ACTIVE` (`verify_jwt: true`), 5 migrasi (`20261206220500`–`223000`, `A11_HARDENING_SQL_PASS` & `A11_223000_SQL_PASS`, `0` `ERROR`, `0` residu), `.github/workflows/agent-eval.yml`, serta `26/26` Vitest (`271/271`, `--testTimeout=15000`) & `tsc --noEmit` (`0` error) lulus.
 
+- **[08-D14] Fase A12 Selesai (Siap Pilot): Mesin 6 KPI (`pilotMeasurement.ts`), Evaluasi Bayangan Read-Only (`SELECT` Only), `PILOT-KIT-A12.md`, & `LAPORAN-AKHIR-AGEN.md`**
+  - Bukti: `agent-core/src/pilotMeasurement.ts` (sync `53` file), `pilotMeasurement.test.ts` (4/4), CI `.github/workflows/agent-eval.yml` (`27` suite), query `SELECT`-only `zzwqfmdyncxbolestkqp` (`org-072144fe` `80/100` `siap_kandidat`, keputusan `perlu_data_pilot`, `0` mutasi DB & `0` pesan keluar), `docs/agent/PILOT-KIT-A12.md`, & `docs/agent/LAPORAN-AKHIR-AGEN.md`.
+
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 
-1. **[TINGGI] `08-R4` (Fase A12 — Persiapan Pilot, Alat Ukur KPI & Evaluasi Bayangan Read-Only):** Instrumen 6 KPI pilot + kit pilot + evaluasi bayangan read-only (`SELECT` only) pada data org riil tanpa mengirim pesan ke manusia nyata atau mutasi data org, sebelum pemilik memilih org pilot hidup.
+1. **[SEDANG] `08-R4` (Eksekusi Pilot Hidup 2–4 Minggu pada 1–3 Org Ramah L1):** Mesin KPI & kit pilot A12 telah siap, namun aktivasi organisasi pilot hidup menunggu keputusan pemilihan org dan verifikasi onboarding oleh pemilik.
 2. **[SEDANG] `08-R5` (Verifikasi Browser Live Desktop & Mobile 375px):** Uji E2E Playwright / Chrome DevTools terautentikasi langsung pada `/app/kantor-agen` (1280×800 & 375×812) belum berjalan karena biner Playwright belum terpasang lokal dan koneksi Chrome DevTools MCP menunggu persetujuan dialog remote debugging.
 
 ---

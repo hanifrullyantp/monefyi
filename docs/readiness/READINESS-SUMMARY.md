@@ -2,10 +2,10 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-06T21:35:00+07:00 (Orchestrator Agen Froyek (Fase A11))
+- **Pembaruan Terakhir:** 2026-12-06T21:48:00+07:00 (Orchestrator Agen Froyek — Fase A12 Persiapan Pilot & Penutupan Program A0-A12 (2026-12-06))
 - **Skor Keseluruhan Jujur:** **85 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 86/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 8 modul · 16 relasi · 46 selesai · 13 belum selesai (**1 blocker KRITIS**)
+- **Statistik:** 8 modul · 16 relasi · 47 selesai · 13 belum selesai (**1 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -18,7 +18,7 @@
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 10% | **74/100** (raw 82) | `SIAP_TERBATAS` | 4 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
-| 08 | **Agen Manajer Otonom** | 12% | **88/100** (raw 88) | `SIAP_PAKAI` | 13 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
+| 08 | **Agen Manajer Otonom** | 12% | **89/100** (raw 89) | `SIAP_PAKAI` | 14 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
 
 ## Peta Hubungan Antar-Bagian (`relations[]`)
 
@@ -48,4 +48,3 @@
 - **[TINGGI] 05 · Proyek & SDM Lapangan (05-R2)**: Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens untuk push notifikasi native Android APK — _Tambahkan migrasi froyek_fcm_tokens & deploy Edge Function planner-push-notify ke Supabase produksi_
 - **[TINGGI] 06 · Finance V2 & CFO (06-R1)**: Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2 — _Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi_
 - **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a — _Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API_
-- **[TINGGI] 08 · Agen Manajer Otonom (08-R4)**: Fase A12 Persiapan Pilot: Instrumen 6 KPI Pilot, Kit Pilot, & Evaluasi Bayangan Read-Only pada Data Riil — _Jalankan Fase A12 (pilotMeasurement.ts + read-only shadow eval pada zzwqfmdyncxbolestkqp + PILOT-KIT-A12.md + LAPORAN-AKHIR-AGEN.md)_

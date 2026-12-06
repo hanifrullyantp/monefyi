@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-06T21:30:00+07:00  
+**Terakhir Diperbarui:** 2026-12-06T21:48:00+07:00  
 **Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main`, worktree terisolasi dari `5ae3cabb`)  
-**Fase Berjalan:** **A11 Selesai & Lulus Re-Audit `PASS` → Siap Rilis & Checkout `feat/agent-a12`**
+**Fase Berjalan:** **A12 Selesai (`SIAP PILOT`) — Program A0–A12 Tuntas; Pilot Belum Diaktifkan di Org Nyata (Menunggu Pilihan Pemilik)**
 
 ---
 
@@ -21,8 +21,8 @@
 | **A8** | ✅ SELESAI | `feat/agent-a8` (`371dfe1c`) | Rilis ke `origin/main`. `csAgent.ts` (tanya-jawab internal lintas 6 domain ber-`evidence_refs`, portal klien baca-saja terproteksi token, tiket/lead triage, pesan keluar selalu `draft`, blokir `whatsapp_unofficial`), migrasi 3 tabel ber-RLS `20261206210000` terverifikasi (`0` `ERROR`, `0` residu), & 30 query `csAgent.test.ts` + 15/15 suite Vitest + `tsc` + `vite build` lulus. |
 | **A9** | ✅ SELESAI | `feat/agent-a9` (`2215070b`) | Rilis ke `origin/main`. `managerAgent.ts` (blackboard dedupe, 4 konflik lintas-spesialis, memori koreksi wildcard/case-insensitive, antrean <=5 + akumulasi `dailyCap`, brief pagi/mingguan bukti-terikat & auditor ketat), hardening `runtime.ts`, `planner-agent-run` v25 `ACTIVE`, 3 migrasi aditif (`0` `ERROR`), simulasi 14 hari (`16/16` Vitest `112/112`), & re-audit `A9 Independent Reviewer` **`PASS`**. |
 | **A10** | ✅ SELESAI | `feat/agent-a10` (`9fbc1495`) | Rilis ke `origin/main`. `AgentOfficePage.tsx` (`/app/kantor-agen`), `AgentOfficeAtomCanvas.tsx` (Three.js 3D + fallback SVG 2D), `agentOfficeService.ts` (6 node hub-and-spoke, antrean `<=5`, kill switch + latensi ms, undo 1-ketuk, filter `legacy_placeholder`, biaya nyata `ai_usage_logs`), tab `'cs'` di `managerAgentService` & `ManagerWorkspaceModal`, serta `18/18` Vitest (`223/223`) + `tsc --noEmit` lulus. *(Kesenjangan jujur `08-R5`: render Chromium live belum dijalankan).* |
-| **A11** | ✅ SELESAI | `feat/agent-a11` | `autonomyEvalEngine.ts` + `runtime.ts` hardening (51 file sync), `planner-agent-run` v26 `ACTIVE` (`amount_band` + lock `L1`), 5 migrasi aditif terverifikasi rollback SQL (`20261206220500`–`223000`, `A11_HARDENING_SQL_PASS`, `0 ERROR`, `0` residu, `0` temuan A11 di `get_advisors`), workflow CI 26 suite (`--testTimeout=15000`, `26/26` `271/271` + `tsc` lulus), & re-audit `A11 Independent Reviewer` **`PASS`** (`0 CRITICAL/HIGH/MEDIUM/LOW`, penutupan `org_id` immutability, paritas Unicode whitespace, & verifikasi shadow insert log via `20261206223000`). |
-| **A12** | ⏳ BERIKUTNYA | — | Siapkan alat ukur KPI pilot (`pilotMeasurement.ts`), kit pilot `PILOT-KIT-A12.md`, evaluasi mode bayangan read-only (`SELECT` only), & laporan akhir `LAPORAN-AKHIR-AGEN.md`. |
+| **A11** | ✅ SELESAI | `feat/agent-a11` (`52001d71`) | `autonomyEvalEngine.ts` + `runtime.ts` hardening (51 file sync), `planner-agent-run` v26 `ACTIVE` (`amount_band` + lock `L1`), 5 migrasi aditif terverifikasi rollback SQL (`20261206220500`–`223000`, `A11_HARDENING_SQL_PASS`, `0 ERROR`, `0` residu, `0` temuan A11 di `get_advisors`), workflow CI 26 suite (`--testTimeout=15000`, `26/26` `271/271` + `tsc` lulus), & re-audit `A11 Independent Reviewer` **`PASS`** (`0 CRITICAL/HIGH/MEDIUM/LOW`, penutupan `org_id` immutability, paritas Unicode whitespace, & verifikasi shadow insert log via `20261206223000`). |
+| **A12** | ✅ SIAP PILOT | `feat/agent-a12` | `pilotMeasurement.ts` (53 file sync) + `pilotMeasurement.test.ts` (5/5), CI 27 suite, evaluasi bayangan `SELECT`-only (`org-072144fe` skor `80/100`, keputusan `perlu_data_pilot`), `PILOT-KIT-A12.md`, & `LAPORAN-AKHIR-AGEN.md`. **(Tidak diaktifkan di org nyata)** |
 
 ---
 
@@ -41,10 +41,12 @@
 11. **Kejujuran Uji Browser Live (A10):** Karena Chrome DevTools MCP menunggu persetujuan remote debugging (`list_pages` timeout 60s) dan biner Playwright tidak terpasang lokal, pemeriksaan render HTML 2D diverifikasi lewat `renderToStaticMarkup` di Vitest sedangkan uji visual browser live dicatat terbuka di `08-R5` (`SEDANG`).
 12. **Hardening A11 (`runtime.ts`, `autonomyEvalEngine.ts`, Statement Trigger & `amount_band` v26):** Menutup seluruh 11 temuan awal Peninjau Independen A11 melalui kanonikal intent Unicode (`planner_canonical_intent` & `canonicalizeActionKey`), trigger statement-level `trg_a11_reject_promotion_log_stmt` agar percobaan `UPDATE`/`DELETE` 0 baris pun melempar `42501`, filter `amount_band` sebelum lookup kebijakan di `planner-agent-run` v26, serta pembulatan ke bawah `floor4` / aritmetika integer murni `agreed*100 >= sample*98`.
 13. **Rekonsiliasi Titik Lanjut & Anti-Tabrakan Migrasi (A10→A11):** Catatan awal pelanjutan chat ("tengah A10") dicocokkan terhadap kondisi git riil: `feat/agent-a10` (`9fbc1495`) sudah selesai, lolos `vite build`, & ter-merge di `origin/main` (dengan `08-R5` jujur tercatat untuk browser live karena timeout remote debugging & absennya Playwright), sedangkan worktree agen berada di `feat/agent-a11` (hardening SQL + TS siap re-audit). Berkas lokal `20261206220000_a11_autonomy_promotion_audit_and_rpc.sql` (+ rollback) diganti prefiksnya menjadi `20261206220500_*` agar tidak bertabrakan dengan `20261206220000_rab_price_seed_2026q4_ikk2025.sql` di `origin/main` (SQL sudah ter-deploy di DB dengan versi MCP `20261206132525`).
-14. **Biaya AI Uji Kumulatif Saat Ini:** **Rp 0** (batas peringatan: **Rp 100.000**; A0–A11 seluruhnya deterministik).
+14. **Penutupan Audit Independen A11 (`20261206223000`):** Mengunci imutabilitas `org_id` sebelum pengecekan owner di `planner_guard_non_owner_autonomy_demote`, menyamakan regex whitespace Unicode `planner_canonical_intent` dengan JS, & memverifikasi log promosi terhadap bukti shadow; re-audit A11 resmi **`PASS`** dan ter-merge ke `origin/main` (`52001d71`).
+15. **Kejujuran Pilot A12 (`SIAP PILOT`, Skor Modul `08` = `89/100`):** Evaluasi bayangan dilakukan `SELECT`-only tanpa menyentuh data produksi/mengirim pesan; `08-R4` dipertahankan `SEDANG` (menunggu eksekusi pilot hidup oleh pemilik) dan skor tetap jujur di `89/100` (`SIAP_PAKAI`) tanpa penggelembungan.
+16. **Biaya AI Uji Kumulatif Saat Ini (A0–A12):** **Rp 0** (batas peringatan: **Rp 100.000**; seluruh pengujian deterministik).
 
 ---
 
-## Titik Lanjut Berikutnya
-1. Selesaikan re-audit **`PASS`** dari `A11 Independent Autonomy Safety & CI Gate Reviewer` lalu build + push 1x `feat/agent-a11` → `origin/main`.
-2. Checkout `feat/agent-a12` untuk **Fase A12 (Kit Pilot, KPI & Evaluasi Bayangan Read-Only + `LAPORAN-AKHIR-AGEN.md`)**.
+## Titik Lanjut Berikutnya (Keputusan Pemilik)
+1. Pilih **1–3 organisasi pilot ramah** (lihat kandidat di `docs/agent/PILOT-KIT-A12.md`, peringkat #1 `org-072144fe`) dan jadwalkan mulai **Pilot L1 (2–4 minggu)** setelah prasyarat onboarding & uji kill switch diverifikasi.
+2. *(Opsional)* Jalankan verifikasi visual browser live (`08-R5`) pada `/app/kantor-agen` (`1280x800` & `375x812`) saat sesi Chrome remote debugging / runner Playwright tersedia.

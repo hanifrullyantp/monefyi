@@ -57,6 +57,7 @@ const syncPairs = [
     'csAgent.ts',
     'managerAgent.ts',
     'autonomyEvalEngine.ts',
+    'pilotMeasurement.ts',
   ].flatMap((file) => [
     {
       src: `agent-core/src/${file}`,
