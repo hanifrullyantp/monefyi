@@ -41,3 +41,17 @@
 | 3 | NVIDIA Nemotron 3.5 Lightning (free) | `nvidia/nemotron-3.5-lightning:free` | `1.000.000` | `text` | Ya (`tools`) | Tidak (pakai JSON prompt + repair) | `$0` (`:free`) |
 | 4 | Baidu ERNIE-5.5-Flash-Preview (free) | `baidu/ernie-5.5-flash-preview:free` | `1.024.000` | `text` | Ya (`tools`) | Ya (`response_format` + `structured_outputs`) | `$0` (`:free`) |
 | 5 | Particle AI Particle-1 (free) | `particle-ai/particle-1:free` | `1.048.576` | `text, image` | Ya (`tools`) | Ya (`response_format` + `structured_outputs`) | `$0` (`:free`) |
+
+---
+
+## Fase B1 — Perbaikan Keamanan `SECURITY DEFINER`
+
+**Status:** ✅ **SELESAI** — Migrasi `20261206230000_b1_revoke_anon_security_definer.sql` diterapkan pada `zzwqfmdyncxbolestkqp`.
+
+### Bukti Sebelum vs Sesudah (`get_advisors` & `pg_proc`)
+- **Sebelum B1:** `0 ERROR`, `anon_security_definer_function_executable = 52` (`40` non-trigger + `12` trigger), termasuk `planner_agent_claim_next_task`, `planner_agent_consume_quota`, `planner_agent_dispatch_morning`, `planner_agent_log_usage`, `planner_company_profile_upsert`, `planner_find_user_id_by_email`, `seed_default_chart_of_accounts`, `planner_backfill_cost_journals`, `planner_finance_daily_amortize`, `planner_migrate_f1_ledger`, `stay_*`, & `create_household*`.
+- **Sesudah B1:** `0 ERROR`, `anon_security_definer_function_executable = 13` (hanya `get_estimator_standard_launch_promo` & 12 helper baca-saja kebijakan RLS: `is_org_member`, `is_platform_admin`, `planner_auth_*`, `planner_can_write_project`, `user_has_*`).
+- **Uji Transaksi Nyata (`B1_SQL_GATE_PASS`):**
+  - `SET LOCAL ROLE anon`: seluruh 6 RPC agen/profil/pencarian user ditolak dengan `42501` (`insufficient_privilege`).
+  - `SET LOCAL ROLE authenticated` (`3a7bd51b-...`, owner `Intero`): `planner_agent_consume_quota('072144fe-...', 1)` berhasil (`ok: true`), lalu transaksi di-`ROLLBACK`.
+- **Keputusan Otonom B1:** `konteks` -> `52` fungsi ber-`anon_exec=true`; `opsi` -> cabut semua termasuk helper RLS vs cabut 39 fungsi non-RLS/trigger + 3 RPC agen `SECURITY INVOKER` & pertahankan 13 helper RLS/promo publik; `pilihan` -> opsi kedua agar evaluasi policy RLS tidak patah dengan permission error sambil menutup seluruh RPC sensitif.

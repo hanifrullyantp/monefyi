@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-B1] 2026-12-06 — Pencabutan Eksekusi `anon` / `PUBLIC` pada Fungsi `SECURITY DEFINER`
+- **Branch / PR:** `feat/fase-b1-security`
+- **Fase:** Fase B1 — Hardening Keamanan Postgres (`07` & `08`)
+- **Perubahan & Alasan:**
+  - Menerapkan migrasi `my-supabase-project/supabase/migrations/20261206230000_b1_revoke_anon_security_definer.sql`: mencabut `PUBLIC` & `anon` pada `39` fungsi `SECURITY DEFINER` (memisahkan `service_role` untuk cron/backfill/amortisasi/migrasi & `authenticated, service_role` untuk RPC agen/profil/keuangan) serta 3 RPC agen `SECURITY INVOKER`, dan memperketat `auth` guard pada `planner_find_user_id_by_email` & `seed_default_chart_of_accounts`.
+  - `get_advisors(security)` turun dari `52 -> 13` temuan `anon_security_definer_function_executable` (`0 ERROR`); uji rollback `B1_SQL_GATE_PASS` lulus.
+
+---
+
 ## [AGENT-A12] 2026-12-06 — Kit Persiapan Pilot, Mesin 6 KPI & Evaluasi Bayangan Read-Only (`08h`)
 - **Branch / PR:** `feat/agent-a12`
 - **Fase:** Fase A12 — Persiapan Pilot 2–4 Minggu & Laporan Akhir Program A0–A12 (`08-agen-manajer-otonom`)
