@@ -271,7 +271,7 @@ describe('Fase A12 — Pengukuran KPI Pilot & Evaluasi Kandidat (08h)', () => {
           orgId: 'org-072144fe',
           agentId: 'finance',
           actionKey: 'send_collection_draft',
-          risk: 'medium',
+          risk: 'prepare',
           title: '52 piutang lewat jatuh tempo siap ditindaklanjuti (draft)',
           reason: 'Terdeteksi pada query read-only planner_receivables.',
           impactRupiah: 50_000_000,
@@ -283,7 +283,7 @@ describe('Fase A12 — Pengukuran KPI Pilot & Evaluasi Kandidat (08h)', () => {
           orgId: 'org-072144fe',
           agentId: 'project',
           actionKey: 'request_progress_photo',
-          risk: 'low',
+          risk: 'prepare',
           title: '11 item progres > 0% belum memiliki foto lampiran',
           reason: 'Terdeteksi pada query read-only planner_work_items.',
           impactRupiah: 0,
@@ -297,7 +297,7 @@ describe('Fase A12 — Pengukuran KPI Pilot & Evaluasi Kandidat (08h)', () => {
 
     for (const lockedAction of [...NEVER_AUTONOMOUS_ACTIONS, ...EXTRA_HIGH_RISK_LOCKED_ACTIONS]) {
       expect(
-        decideActionStatus('L3', 'low', 100, 10_000_000, true, { actionKey: lockedAction }),
+        decideActionStatus('L3', 'prepare', 100, 10_000_000, true, { actionKey: lockedAction }),
       ).toBe('draft');
     }
   });
