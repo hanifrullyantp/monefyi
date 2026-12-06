@@ -123,3 +123,27 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A4: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Sub-bagian `08b` selesai terverifikasi. Lanjut langsung ke **Fase A5** (`08c` Agen Keuangan 13 intent, piutang per pihak, kas 13 minggu + **Peninjau Independen**).
+
+---
+
+## Fase A5 — Agen Keuangan (`08c`) + Peninjau Independen Keselamatan Keuangan
+
+1. **Tujuan & Lingkup:**
+   - Menghubungkan seluruh 13 intent keuangan `financeEntryEngine.ts` ke loop kontrol agen dengan jaminan idempotensi, keseimbangan `debit === kredit > 0`, agregasi hutang/piutang per pihak & per proyek, draf penagihan proaktif selalu `L1 draft`, rekonsiliasi kas harian + deteksi duplikasi, proyeksi kas 13 minggu, serta draf gaji tukang mingguan/bulanan.
+2. **Perubahan & File Utama:**
+   - `agent-core/src/financeEntryEngine.ts` (flag `isNewParty`/`isNewAccount`/`isFinalPayroll`, tolak `idempotency_konflik`, cek ulang balance sebelum commit) & `agent-core/src/financeAgent.ts` (baru: 6 kapabilitas Agen Keuangan).
+   - `my-supabase-project/supabase/migrations/20261206193000_a5_finance_agent_party_debt_and_idempotency.sql` & `20261206194000_a5_finance_agent_safety_hardening.sql` (+ rollback `rollbacks/`).
+   - `my-supabase-project/supabase/functions/planner-agent-run/index.ts` → **v24 `ACTIVE`** (`verify_jwt: true`, resolusi tool/intent, lookup kebijakan `sop.id`/`sop.intent`, agregasi `dailyUsedRupiah`).
+   - `scripts/sync-agent-shared.mjs` (41 file sync) & `apps/web/src/lib/financeAgent.test.ts` (baru).
+3. **Verifikasi Nyata:**
+   - SQL produksi `zzwqfmdyncxbolestkqp`: kolom `idempotency_key` + unique index `uq_planner_journal_entries_org_idempotency` aktif; RPC `planner_agent_commit_finance_entry` & `planner_get_party_debt` terpasang (`SECURITY INVOKER`); view `planner_v_party_debt_detail` (`security_invoker=true`) menampilkan 53 baris riil (total AP Rp 5.000.000, AR Rp 14.110.257); `get_advisors(security)` = `0` `ERROR` (`INFO:1, WARN:5`).
+   - `A5 Independent Finance Safety Reviewer`: temuan awal (`1 HIGH` default `reference_type = 'agent_entry'` tidak masuk CHECK constraint, `3 MEDIUM` fallback saldo akhir bank saat kosong, `dailyUsedRupiah: 0` + lookup intent di edge function, & `GRANT SELECT` view / `created_by = auth.uid()`) seluruhnya diperbaiki pada migrasi `20261206194000`, `financeAgent.ts`, & `planner-agent-run` v24.
+   - `sync-agent-shared.mjs --check` (`41` file) hijau; Vitest `11/11` file (`166/166` tes, termasuk `financeAgent.test.ts` + 52 skenario campuran & `financeAgentEval.test.ts` 218 kasus × 2 model kecil = 100%) lulus.
+4. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Menormalisasi fallback `p_reference_type` ke `'manual'` dengan whitelist eksplisit daripada mengubah `planner_journal_entries_reference_type_check` menggunakan `DROP CONSTRAINT` (menjaga prinsip migrasi strictly additive).
+   - Mempertahankan batas 8/8 tool pada spesialis `finance` di `registry.ts` alih-alih menambah tool baru ke-9 yang melanggar batas `assertRegistry()`.
+5. **Skor & Biaya AI:**
+   - Skor Modul `08`: **60 → 64 / 100 (`SIAP_TERBATAS`)**.
+   - Biaya AI uji fase A5: **Rp 0** (kumulatif: **Rp 0**).
+6. **Sisa & Langkah Lanjut:**
+   - Sub-bagian `08c` selesai terverifikasi. Lanjut ke **Fase A6** (`08d` Agen SDM: geofence proyek server-side, anomali absensi, draft payroll & kontrol bon).

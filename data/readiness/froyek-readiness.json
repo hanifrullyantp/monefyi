@@ -230,8 +230,8 @@
     }
   ],
   "overall": {
-    "score": 74,
-    "rawWeightedScore": 80,
+    "score": 75,
+    "rawWeightedScore": 81,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -249,7 +249,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 37,
+    "totalDone": 38,
     "totalRemaining": 13,
     "criticalBlockers": 4
   },
@@ -1131,18 +1131,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 70,
-        "akurasiData": 52,
-        "kelengkapanFitur": 58,
-        "keamananDeploy": 60,
-        "pengujianOtomatis": 62
+        "stabilitas": 71,
+        "akurasiData": 60,
+        "kelengkapanFitur": 62,
+        "keamananDeploy": 62,
+        "pengujianOtomatis": 64
       },
-      "rawScore": 60,
-      "score": 60,
+      "rawScore": 64,
+      "score": 64,
       "targetScore": 90,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase A4 (08b Agen Proyek / Produksi) selesai terverifikasi: loop lapangan Telegram beranggaran proaktif & jam tenang (channelOutbox.ts + planner_channel_outbox), konfirmasi suara terpisah dari foto bukti (voice_path), penerimaan foto papan tulis dengan blokir keras CCTV (whiteboardIntake.ts), katalog 5 anomali berbukti wajib (fieldAnomalies.ts + planner_field_anomalies), & tg-dispatch/tg-webhook v17 ACTIVE.",
+      "honestSummary": "Fase A5 (08c Agen Keuangan) selesai terverifikasi: 13 intent financeEntryEngine terhubung ke loop kontrol (debit=kredit, idempotensi konflik & replay, L1 draft untuk aksi terlarang), breakdown hutang/piutang per pihak per proyek (planner_v_party_debt_detail 53 baris riil), draf penagihan L1, rekonsiliasi harian + deteksi duplikat + perlu_data, kas 13 minggu <=400 token, draf gaji tukang, planner-agent-run v24 ACTIVE, & lulus audit peninjau independen.",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1173,15 +1173,20 @@
           "id": "08-D6",
           "title": "Fase A4 Selesai Terverifikasi: Agen Proyek / Produksi (08b), loop lapangan Telegram, jam tenang, suara terkonfirmasi, papan tulis anti-CCTV, & 5 anomali berbukti",
           "evidence": "Deploy tg-dispatch & tg-webhook v17 ACTIVE (verify_jwt: false); migrasi 20261206190000 verified (rowsecurity=true, 23505, 23514, 0 residu); fieldProjectAgent.test.ts simulasi 7 hari x 1 proyek x 3 pekerja lulus"
+        },
+        {
+          "id": "08-D7",
+          "title": "Fase A5 Selesai Terverifikasi: Agen Keuangan (08c), 13 intent loop, piutang per pihak/proyek, draf penagihan L1, rekonsiliasi harian, kas 13 minggu, draf gaji tukang, & Peninjau Independen",
+          "evidence": "Deploy planner-agent-run v24 ACTIVE (verify_jwt: true); migrasi 20261206193000 + 20261206194000 verified (53 baris detail, 0 ERROR); sync-agent-shared 41 files; financeAgent.test.ts + financeAgentEval.test.ts + audit peninjau independen lulus"
         }
       ],
       "remainingItems": [
         {
           "id": "08-R3",
           "severity": "KRITIS",
-          "title": "A5–A10 Spesialis Keuangan/SDM/Purchasing/CS, Manajer & Dashboard: Bangun Agen Keuangan (13 intent + piutang per pihak + kas 13 minggu), SDM (geofence server-side + payroll draft), Purchasing (domain baru ber-RLS), CS (internal evidence_refs + portal klien), Manajer (antrean <=5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil",
-          "impact": "Sub-bagian 08c–08g belum berjalan end-to-end dengan evidence_refs dan kontrol pemilik terpadu",
-          "nextAction": "Eksekusi berurutan Fase A5–A10 beserta peninjau independen (A5, A9) & gerbang SQL/E2E Playwright masing-masing"
+          "title": "A6–A10 Spesialis SDM/Purchasing/CS, Manajer & Dashboard: Bangun Agen SDM (geofence server-side + payroll draft), Purchasing (domain baru ber-RLS), CS (internal evidence_refs + portal klien), Manajer (antrean <=5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil",
+          "impact": "Sub-bagian 08d–08g belum berjalan end-to-end dengan evidence_refs dan kontrol pemilik terpadu",
+          "nextAction": "Eksekusi berurutan Fase A6–A10 beserta peninjau independen (A9) & gerbang SQL/E2E Playwright masing-masing"
         },
         {
           "id": "08-R4",
@@ -1192,6 +1197,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A5)",
+          "summary": "Fase A5 (08c Agen Keuangan) selesai & rilis: financeEntryEngine.ts + financeAgent.ts (13 intent loop, debit=kredit, piutang/hutang per pihak/proyek, penagihan L1, rekonsiliasi + duplikat, kas 13 minggu, draf gaji tukang), migrasi 20261206193000 + 20261206194000 terverifikasi SQL (0 ERROR), planner-agent-run v24 ACTIVE, & temuan peninjau independen diperbaiki.",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A4)",

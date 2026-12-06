@@ -4,6 +4,19 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A5] 2026-12-06 — Agen Keuangan (`08c`), 13 Intent Loop, Piutang per Pihak/Proyek, Kas 13 Minggu & Peninjau Independen
+- **Branch / PR:** `feat/agent-a5`
+- **Fase:** Fase A5 — Agen Keuangan (`08c`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Memperkuat `agent-core/src/financeEntryEngine.ts`: tambah flag `isNewParty`/`isNewAccount`/`isFinalPayroll`, error eksplisit `idempotency_konflik` (saat `idempotencyKey` sama dipakai untuk `prepareToken` berbeda) & `jurnal_tidak_seimbang`, serta penjagaan balance `>= 2` baris sebelum commit.
+  - Menambahkan `agent-core/src/financeAgent.ts`: menghubungkan seluruh 13 `FINANCE_AGENT_INTENTS` melalui loop kebijakan/plafon/kuota (`runFinanceIntentThroughLoop`, snapshot `<= 400` token + `perlu_data`), agregasi `buildPartyDebtBreakdown` ber-`evidenceRefs`, draf penagihan proaktif `L1 draft` (`prepareProactiveCollectionDrafts`), rekonsiliasi kas harian & deteksi duplikasi (`runDailyCashReconciliation` tanpa fallback diam-diam bila saldo akhir bank kosong), proyeksi kas 13 minggu (`buildCashForecast13WeeksBrief`), dan draf gaji tukang mingguan/bulanan (`prepareWorkerPayrollDraft`).
+  - Menyinkronkan 41 file lewat `scripts/sync-agent-shared.mjs --check`, serta memperbarui & men-deploy `planner-agent-run` **v24 `ACTIVE`** (`verify_jwt: true`) dengan resolusi `tool_name` + intent, lookup kebijakan `(sop.id, sop.intent)`, dan agregasi nyata `dailyUsedRupiah`.
+- **Akun / Template Jurnal Tersentuh:** Memakai template deterministik `packages/domain/src/journal.ts` (`linesAreBalanced`, `projectLaborAccrual`), menjaga `debit === kredit > 0` integer rupiah dan tabel jurnal tetap 100% immutable.
+- **Migrasi SQL:** `20261206193000_a5_finance_agent_party_debt_and_idempotency.sql` & `20261206194000_a5_finance_agent_safety_hardening.sql` (+ rollback `rollbacks/20261206193000_*` & `20261206194000_*`): kolom `idempotency_key` + unique index `uq_planner_journal_entries_org_idempotency`, RPC `planner_agent_commit_finance_entry` ber-RLS (`SECURITY INVOKER`, whitelist `reference_type` default `'manual'`, `created_by = auth.uid()`, lock idempotensi `pg_advisory_xact_lock`, proteksi pemilik `dividen`/`payroll_final`/`refund`/transfer baru), view `planner_v_party_debt_detail` (`security_invoker = true`), & RPC `planner_get_party_debt`. Terverifikasi di `zzwqfmdyncxbolestkqp` (`53` baris detail AP Rp 5.000.000 / AR Rp 14.110.257, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/financeAgent.test.ts` (13 intent loop, idempotensi replay vs `idempotency_konflik` vs kedaluwarsa, matriks `L0`–`L3` × 13 aksi larangan × `daily_cap_rupiah` × `kill_switch`, piutang per pihak/proyek, draf penagihan `L1`, rekonsiliasi bank + `bank_ending_balance_missing`, kas 13 minggu, draf gaji tukang, dan 52 skenario campuran dengan `0` selisih jurnal & `0` auto-commit terlarang) + lulus audit `A5 Independent Finance Safety Reviewer`.
+- **Dampak ke Tool Agent:** Tetap 8/8 tool pada spesialis `finance` (`assertRegistry()` hijau tanpa melampaui batas 8 tool).
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206194000_*` dan `20261206193000_*`.
+
 ## [AGENT-A4] 2026-12-06 — Agen Proyek / Produksi (`08b`), Loop Telegram, Jam Tenang, Suara, Papan Tulis & Katalog Anomali
 - **Branch / PR:** `feat/agent-a4`
 - **Fase:** Fase A4 — Agen Proyek / Produksi (`08b`) & Loop Lapangan Telegram (`08-agen-manajer-otonom`)

@@ -8,6 +8,7 @@ import {
   type Autonomy,
 } from "../_shared/agent/runtime.ts";
 import { specForSop } from "../_shared/agent/agentSpec.ts";
+import { TOOLS } from "../_shared/agent/registry.ts";
 import { routeTiered } from "../_shared/agent/loop.ts";
 import { checkProfilePrerequisites } from "../_shared/agent/profileBootstrap.ts";
 import type { CompanyProfile } from "../_shared/agent/profileCore.ts";
@@ -171,12 +172,16 @@ serve(async (req) => {
       },
     );
     const agentSpec = specForSop(route.sopId);
-    const { data: policies } = route.sopId
+    const sopDef = route.sopId ? (SOP_CATALOG.find((s) => s.id === route.sopId) ?? null) : null;
+    const policyIntentKeys = Array.from(
+      new Set([route.sopId, sopDef?.intent].filter((v): v is string => Boolean(v))),
+    );
+    const { data: policies } = policyIntentKeys.length > 0
       ? await userClient
           .from("planner_autonomy_policies")
           .select("intent, current_level, kill_switch_enabled, daily_cap_rupiah")
           .eq("org_id", orgId)
-          .eq("intent", route.sopId)
+          .in("intent", policyIntentKeys)
       : { data: [] };
     const policyRows = Array.isArray(policies) ? policies : [];
     const policy = policyRows.length > 0
@@ -260,7 +265,6 @@ serve(async (req) => {
       .select("version, document")
       .eq("org_id", orgId)
       .maybeSingle();
-    const sopDef = SOP_CATALOG.find((s) => s.id === route.sopId) ?? null;
     if (sopDef) {
       const prereq = checkProfilePrerequisites(
         sopDef,
@@ -296,9 +300,27 @@ serve(async (req) => {
       });
       return json({ code, message_id: code, fix_hint: "Coba lagi besok atau minta pemilik menaikkan paket.", valid_options: [] }, 429);
     }
-    const resolved = resolveToolRiskAndAmount(route.sopId, "find_project", body as Record<string, unknown>);
+    const requestedToolRaw = typeof body.tool_name === "string" ? body.tool_name.trim() : "";
+    const defaultTool = sopDef?.steps?.[0]?.tools?.[0] ?? "find_project";
+    const requestedTool = requestedToolRaw && TOOLS.some((t) => t.name === requestedToolRaw)
+      ? requestedToolRaw
+      : defaultTool;
+    const resolved = resolveToolRiskAndAmount(route.sopId, requestedTool, body as Record<string, unknown>);
     const dailyCapRupiah = policy?.daily_cap_rupiah != null ? Number(policy.daily_cap_rupiah) : null;
     const approvalLimitRupiah = dailyCapRupiah != null ? Math.min(dailyCapRupiah, 1_000_000) : 0;
+    const { data: todayActions } = await userClient
+      .from("planner_agent_actions")
+      .select("impact")
+      .eq("org_id", orgId)
+      .in("status", ["approved", "executed"])
+      .gte("created_at", `${v_date}T00:00:00Z`);
+    const dailyUsedRupiah = Array.isArray(todayActions)
+      ? todayActions.reduce((sum, row) => {
+          const imp = (row?.impact ?? {}) as Record<string, unknown>;
+          const amt = Number(imp.amount ?? imp.total ?? imp.nominal ?? 0);
+          return Number.isFinite(amt) && amt > 0 ? sum + amt : sum;
+        }, 0)
+      : 0;
     const status = decideActionStatus(
       autonomy,
       resolved.risk,
@@ -308,7 +330,7 @@ serve(async (req) => {
       {
         actionKey: resolved.actionKey,
         dailyCapRupiah,
-        dailyUsedRupiah: 0,
+        dailyUsedRupiah,
       },
     );
     const startedAt = Date.now();
@@ -334,7 +356,7 @@ serve(async (req) => {
     const { data: actionRow, error: actionErr } = await userClient.from("planner_agent_actions").insert({
       run_id: run.id,
       org_id: orgId,
-      tool_name: "find_project",
+      tool_name: requestedTool,
       status,
       impact: {
         text,
@@ -342,6 +364,9 @@ serve(async (req) => {
         sop_id: route.sopId,
         agent_id: agentSpec.id,
         model_hint: route.modelHint,
+        action_key: resolved.actionKey,
+        intent: typeof body.intent === "string" ? body.intent : null,
+        amount: resolved.amount ?? 0,
       },
       sop_step: step,
       policy_key: policyKey,
