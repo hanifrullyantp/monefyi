@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { computeRab } from "../src/engine/rab";
+import { UNIFIED_PRICE_REF_DATE } from "../src/engine/eskalasi";
 import { findRegionIkk } from "../src/engine/priceResolver";
 import { DEFAULT_SETTINGS, createBuildingModel } from "../src/data/config";
 import { SEED_CATALOG } from "../src/data/catalog";
@@ -559,13 +560,17 @@ function comparePackages(boq: BenchmarkBoq, result: RabResult): {
   return { comparisons, unmatchedDocPackages, extraEnginePackages };
 }
 
-function resolveIhpbFactor(tahunHarga: number, indices: MaterialPriceIndexPoint[], now: Date): number | null {
+function resolveIhpbFactor(
+  tahunHarga: number,
+  indices: MaterialPriceIndexPoint[],
+  refYm: string = UNIFIED_PRICE_REF_DATE,
+): number | null {
   if (tahunHarga < 2023 || indices.length === 0) return null;
   const sorted = [...indices].sort((a, b) => a.periode.localeCompare(b.periode));
-  const nowYm = now.toISOString().slice(0, 7);
-  const target = [...sorted].reverse().find((p) => p.periode <= nowYm) ?? sorted[sorted.length - 1];
+  const target = [...sorted].reverse().find((p) => p.periode <= refYm) ?? sorted[sorted.length - 1];
   if (!target || target.indeks <= 0) return null;
-  if (tahunHarga >= Number(nowYm.slice(0, 4))) return 1;
+  const refYear = Number(refYm.slice(0, 4));
+  if (tahunHarga >= refYear) return 1;
   const yearPoints = sorted.filter((p) => p.periode.startsWith(`${tahunHarga}-`));
   const base = yearPoints[yearPoints.length - 1] ?? sorted[0];
   if (!base || base.indeks <= 0) return null;
@@ -626,7 +631,7 @@ function runConfig(
     const diff = rab.total - boq.totalRabAhsp;
     const signed = (diff / boq.totalRabAhsp) * 100;
     const abs = Math.abs(signed);
-    const ihpbFactor = resolveIhpbFactor(meta.tahunHarga, materialIndices, now);
+    const ihpbFactor = resolveIhpbFactor(meta.tahunHarga, materialIndices, UNIFIED_PRICE_REF_DATE);
     const ihpbAdjDoc = ihpbFactor !== null ? Math.round(boq.totalRabAhsp * ihpbFactor) : null;
     const ihpbSigned = ihpbAdjDoc !== null && ihpbAdjDoc > 0 ? round2(((rab.total - ihpbAdjDoc) / ihpbAdjDoc) * 100) : null;
     const ihpbAbs = ihpbSigned !== null ? round2(Math.abs(ihpbSigned)) : null;
@@ -1338,6 +1343,7 @@ function main() {
   const ujiHash8 = verifiedUjiManifest ? verifiedUjiManifest.combinedSha256.slice(0, 8) : null;
   const payload = {
     generatedAt: new Date().toISOString(),
+    unifiedRefDate: UNIFIED_PRICE_REF_DATE,
     mode: CLI.mode,
     ujiPhase: CLI.ujiPhase,
     ujiHash8,
@@ -1423,6 +1429,7 @@ function main() {
   lines.push(`- **Katalog aktif:** \`${(catalogRaw as { versiKatalog?: string }).versiKatalog ?? "SE-47-2026"}\` (${catalog.analisis.length} analisis, ${catalog.workItems.length} workItems).`);
   lines.push(`- **Sebaran:** 2 lantai = ${payload.corpus.twoFloors.length} kasus (\`${payload.corpus.twoFloors.join("`, `")}\`); kasus \`> 90 m²\` = **${over90Cases.length}** (\`${over90Cases.map((c) => c.meta.id).join("`, `")}\`, luas maks ${maxArea} m²).`);
   lines.push(`- **Referensi harga & indeks resmi:** Config \`(a)\` memakai fallback asumsi × IKK BPS 2025; Config \`(b)\` mengaktifkan **${activePublishedRefs.length} entri non-outlier \`2026-Q4\`** (${payload.referencesStatus.nationalIkkNormalizedCount} komponen nasional ternormalisasi IKK + ${sshCities.size} daerah SSH) + **${regionIkk.length} entri BPS IKK 2025** + **${materialIndices.length} titik BPS IHPB 2023–2026**.`);
+  lines.push(`- **Tanggal acuan harga seragam (\`unifiedRefDate\`):** \`${UNIFIED_PRICE_REF_DATE}\` (eskalasi IHPB BPS di engine hanya diterapkan pada komponen \`bahan\`; perbandingan \`ihpbAdjusted\` untuk dokumen \`tahunHarga >= 2023\` memakai acuan seragam \`${UNIFIED_PRICE_REF_DATE}\`, sementara dokumen \`< 2023\` dilaporkan terpisah tanpa ekstrapolasi).`);
   lines.push(`- **Kecocokan wilayah korpus:** IKK BPS 2025 cocok = **${ikkMatchedCount}/${corpusSshMatch.length} kasus**; SSH Pemda lokal 2026-Q4 = **${sshMatchedCount}/${corpusSshMatch.length} kasus** (${corpusSshMatch.filter((x) => x.adaSsh2026Q4).map((x) => x.lokasi).join(", ") || "—"}).`);
   lines.push("");
   const headlineSummaryA = CLI.mode === "kalibrasi" ? configA.summary.kalibrasi : configA.summary.uji;
@@ -1483,7 +1490,11 @@ function main() {
     );
   }
   lines.push("");
-  lines.push("> **Catatan IHPB BPS:** Penyesuaian waktu hanya dihitung secara resmi untuk kasus dengan `tahunHarga >= 2023` (dalam cakupan seri BPS IHPB basis `2023=100` s.d. `2026-11 = 113,49`); dokumen tahun `<= 2022` (`rab-07`, `rab-08`, `rab-17`, `rab-19`) tidak diekstrapolasi dan dilaporkan mentah (`raw`).");
+  const pre2023Ids = activeCases
+    .filter((c) => c.meta.tahunHarga < 2023)
+    .map((c) => `\`${c.meta.id.split("-").slice(0, 2).join("-")}\``)
+    .join(", ");
+  lines.push(`> **Catatan IHPB BPS (acuan tunggal \`${UNIFIED_PRICE_REF_DATE}\`):** Penyesuaian waktu hanya dihitung secara resmi ke tanggal acuan seragam \`${UNIFIED_PRICE_REF_DATE}\` untuk kasus dengan \`tahunHarga >= 2023\` (dalam cakupan seri BPS IHPB basis \`2023=100\`, \`2026-11 = 113,49\`); dokumen tahun \`<= 2022\` (${pre2023Ids || "—"}) tidak diekstrapolasi dan dilaporkan terpisah pada baris \`Tahun < 2023\` secara mentah (\`raw\`).`);
   lines.push("");
   lines.push("## 2. Uji 1 — Akurasi Volume (Takeoff Geometri vs BOQ Nyata)");
   lines.push("");

@@ -1,6 +1,6 @@
-# Skor Kesiapan Engine RAB Jujur (`F1`)
+# Skor Kesiapan Engine RAB Jujur (`F2`)
 
-- **Skor Total:** **36.91 / 100** (dibulatkan: **37 / 100**)
+- **Skor Total:** **44.25 / 100** (dibulatkan: **44 / 100**)
 - **Maksimum Tanpa Gerbang Manusia:** **85 / 100** (`humanGateBlockedPoints = 15`)
 - **Sumber Hasil:** `docs/audit/rab-92/latest-results.json` · `ujiHash8 = c9686d15`
 
@@ -8,10 +8,10 @@
 
 | Kategori | Skor | Maks | Rincian Utama |
 |---|---:|---:|---|
-| 1. Akurasi held-out (`uji` Config `(b)`) | 20.11 | 35 | median raw=15.37% (9.63/15), ≤15%=42.86% (5.72/10), P10–P90=71.43% (4.76/5), outlier ekstrem=1 (0/5) |
+| 1. Akurasi held-out (`uji` Config `(b)`) | 17.95 | 35 | median raw=16.58% (8.42/15), ≤15%=42.86% (5.72/10), P10–P90=57.14% (3.81/5), outlier ekstrem=1 (0/5) |
 | 2. Takeoff volume held-out (`uji`) | 1.3 | 10 | non-struktur=20.89% (1.3/5), struktur=64.49% (0/5) |
-| 3. Cakupan | 2.5 | 15 | 7 item+antiDouble=0/5, scopeCheck=0/5, ≤45m²=20.3% (0/2.5), >90m²=2.24% (2.5/2.5) |
-| 4. Data harga | 3 | 10 | eskalasi tunggal=0/4, sumber+halaman=3/3 (243 non-outlier), cakupan SSH=0/3 |
+| 3. Cakupan | 5 | 15 | 7 item+antiDouble=0/5, scopeCheck=0/5, ≤45m²=18.69% (2.5/2.5), >90m²=6.27% (2.5/2.5) |
+| 4. Data harga | 10 | 10 | eskalasi tunggal=4/4, sumber+halaman=3/3 (253 non-outlier), cakupan SSH=3/3 |
 | 5. Realisasi lapangan [GERBANG MANUSIA] | 0 | 10 | tier=BELUM T1, berkas=false |
 | 6. Produksi & kualitas | 10 | 20 | CI gate=5/5, seed live=0/5 [GERBANG MANUSIA], F7 staging/UI=0/5, docs+ledger=5/5 |
 

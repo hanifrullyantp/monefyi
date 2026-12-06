@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T22:18:00+07:00",
-  "updatedBy": "Fase F1 Bias Rumah Kecil (feat/rab-92-jujur): Kalibrasi 56,06%->28,08%, Uji 20,89%->15,37%, 03-R4 tetap KRITIS (64/100)",
+  "updatedAt": "2026-12-06T23:05:00+07:00",
+  "updatedBy": "Agent-DOKUMEN — Fase F2 Pisahkan Efek Waktu & Data (feat/rab-92-jujur): SCORE.json 36,91->44,25/100 (priceData 10/10, <=45m2 & >90m2 5/5), Uji 2 57,43%->53,86%, 03-R4 tetap KRITIS (64/100)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -579,6 +579,21 @@
           "path": "docs/audit/rab-92/f1-backtest/REPORT.md",
           "title": "Laporan Backtest F1 Full Validation (ujiHash8 c9686d15)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F2-WAKTU-HARGA.md",
+          "title": "Analisis Pemisahan Efek Waktu vs Data & Config (a) vs (b) (Fase F2)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/CAKUPAN-SSH.md",
+          "title": "Audit Cakupan SSH Pemda 2026-Q4 (2/17) & IKK BPS 2025 (17/17)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f2-backtest/REPORT.md",
+          "title": "Laporan Backtest F2 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
         }
       ],
       "weight": 0.2,
@@ -594,7 +609,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase F1 (Bias Rumah Kecil) menurunkan median error kalibrasi 56,06% -> 28,08% (<=60m2 76,84% -> 30,99%) dan held-out uji Config (b) (n=7, ujiHash8=c9686d15) 20,89% -> 15,37% (%<=10% 28,57% -> 42,86%, <=60m2 20,30%, >90m2 rab-21b 22,82% -> 2,24%, outlier ekstrem 2 -> 1 karena rab-08 turun +61,43% -> +20,30%). Namun 03-R4 wajib tetap KRITIS (skor Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100 sesuai AGENTS.md) karena masih tersisa 1 outlier ekstrem (+119,44% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi proyek lapangan, status BELUM T1, serta skor otomatis SCORE.json baru 31,91/100 sebelum re-score docs (plafon 85/100 tanpa 2 gerbang data-manusia). Blocker 03-R1-DB (TINGGI) juga tetap terbuka untuk eksekusi SQL seed cloud.",
+      "honestSummary": "Fase F2 (Pisahkan Efek Waktu & Data) menetapkan UNIFIED_PRICE_REF_DATE = '2026-11' (IHPB khusus bahan), mempertahankan provenance 'ssh_daerah'/'riset_resmi', menyempurnakan pemetaan/ekstraksi SSH (253/253 non-outlier valid 100%), serta mendokumentasikan cakupan SSH Pemda (2/17 kasus lokal, 17/17 IKK BPS 2025). Pada held-out uji Config (b) vs (a) (n=7, ujiHash8=c9686d15): raw median 16,58% vs 14,21%, mean 28,71% (membaik dari 30,33%), ihpb2023Plus 15,51% vs 18,11%, <=45m2 18,69% vs 22,01%, >90m2 (rab-21b) 6,27%, pre2023 (rab-08, n=1) 16,58%, dan Uji 2 harga satuan membaik 57,43% -> 53,86%. Skor otomatis SCORE.json naik 36,91 -> 44,25/100 (Data harga 10/10, <=45m2 & >90m2 5/5). Namun 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100 sesuai AGENTS.md) karena selisih waktu 2026-11 terhadap korpus 2020–2025, SSH lokal baru 2/17 kasus, masih ada 1 outlier ekstrem (+111,94% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi lapangan, dan status BELUM T1 (plafon 85/100 tanpa 2 gerbang manusia).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -654,11 +669,17 @@
           "id": "03-R4",
           "severity": "KRITIS",
           "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1)",
-          "impact": "Pasca-Fase F1 (2026-12-06), held-out Config (b) membaik ke median raw 15,37% (%<=10% 42,86%, <=60m2 20,30%, >90m2 rab-21b 2,24%, rab-08 keluar dari outlier +61,43% -> +20,30%), tetapi status tetap KRITIS karena masih ada 1 outlier ekstrem (+119,44% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi proyek lapangan, status BELUM T1, dan skor otomatis SCORE.json 31,91/100 (sebelum re-score docs). Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
-          "nextAction": "Selesaikan Fase F2–F7 (eskalasi tanggal acuan tunggal, cakupan SSH, takeoff struktur & non-struktur, kalibrasi held-out Config (b) <=10–15% tanpa outlier ekstrem) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
+          "impact": "Pasca-Fase F2 (2026-12-06), data harga mencapai 10/10 dan <=45m2 & >90m2 mencapai 5/5 (SCORE.json naik 36,91 -> 44,25/100 pasca-sync), Uji 2 harga satuan membaik 57,43% -> 53,86%, serta held-out uji Config (b) mencatat mean 28,71% (vs (a) 30,33%), ihpb2023Plus 15,51% (vs (a) 18,11%), <=45m2 18,69% (vs (a) 22,01%), >90m2 6,27%, dan pre2023 (rab-08) 16,58%. Namun 03-R4 tetap KRITIS karena raw median 16,58% (>10%), hanya 2/17 kasus punya SSH Pemda lokal, selisih waktu material 2026-11 terhadap korpus 2020–2025, 1 outlier ekstrem (+111,94% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi proyek lapangan, status BELUM T1, dan plafon tanpa gerbang manusia 85/100. Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
+          "nextAction": "Selesaikan Fase F3–F7 (takeoff struktur & non-struktur, kalibrasi held-out Config (b) <=10–15% tanpa outlier ekstrem, perluasan SSH daerah) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F2 Pisahkan Efek Waktu & Data (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F2 di PROGRESS.md & mendaftarkan F2-WAKTU-HARGA.md, CAKUPAN-SSH.md, dan f2-backtest/REPORT.md ke contextualDocs. Perubahan eskalasi.ts (UNIFIED_PRICE_REF_DATE='2026-11', IHPB khusus bahan), priceResolver.ts (provenance tetap ssh_daerah/riset_resmi), pemetaan-komponen.json & ekstrak-ssh.ts (253/253 non-outlier valid 100%, 2/17 SSH lokal, 17/17 IKK BPS 2025): held-out uji Config (b) vs (a) raw median 16,58% vs 14,21%, mean 28,71% vs 30,33%, ihpb2023Plus 15,51% vs 18,11%, <=45m2 18,69% vs 22,01%, >90m2 6,27%, pre2023 (rab-08) 16,58%, Uji 2 57,43% -> 53,86%. Skor otomatis naik 36,91 -> 44,25/100 (Data harga 10/10, <=45m2 & >90m2 5/5); 03-R4 tetap KRITIS dan Modul 03 tetap 64/100 (SIAP_TERBATAS).",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F1 Bias Rumah Kecil (feat/rab-92-jujur)",

@@ -156,17 +156,6 @@
   {
     "komponenKode": "B.WPF",
     "lokasi": "Kota Depok",
-    "uraianAsli": "Waterproofing berat 20 kg sesui merek",
-    "satuanSumber": "Pail",
-    "satuanTarget": "kg",
-    "hargaSumber": 1417500,
-    "halaman": 27,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Waterproofing berat 20 kg sesui merek\" (Pail → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.WPF",
-    "lokasi": "Kota Depok",
     "uraianAsli": "Waterproofing berat 3,5 liter",
     "satuanSumber": "Roll",
     "satuanTarget": "kg",
@@ -178,12 +167,12 @@
   {
     "komponenKode": "B.WPF",
     "lokasi": "Kota Depok",
-    "uraianAsli": "Waterproofing berat 5 kg Galon 183.800 940 Waterproofing berat 20 kg sesui merek",
-    "satuanSumber": "Pail",
+    "uraianAsli": "Semen Pelapis Anti Bocor",
+    "satuanSumber": "Zak",
     "satuanTarget": "kg",
-    "hargaSumber": 840000,
-    "halaman": 27,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Waterproofing berat 5 kg Galon 183.800 940 Waterproofing berat 20 kg sesui merek\" (Pail → kg).",
+    "hargaSumber": 483000,
+    "halaman": 31,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Semen Pelapis Anti Bocor\" (Zak → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -195,17 +184,6 @@
     "hargaSumber": 190000,
     "halaman": 36,
     "alasan": "Satuan sumber \"Kg\" tidak cocok dengan satuan target \"m²\".",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.CAT",
-    "lokasi": "Kota Depok",
-    "uraianAsli": "Cat Tembok ICI Eksterior ( Beton )",
-    "satuanSumber": "Liter",
-    "satuanTarget": "kg",
-    "hargaSumber": 72500,
-    "halaman": 33,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok ICI Eksterior ( Beton )\" (Liter → kg).",
     "status": "perlu_tinjau"
   },
   {

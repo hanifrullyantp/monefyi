@@ -69,7 +69,7 @@
     "status": "draft",
     "periode": "2026-Q4",
     "outlier": true,
-    "catatanTinjau": "Di atas 2× median (2.38×)"
+    "catatanTinjau": "Di atas 2× median (2.39×)"
   },
   {
     "id": "malang-B.PSR",
@@ -207,12 +207,12 @@
     "id": "malang-B.CAT",
     "komponenKode": "B.CAT",
     "lokasi": "Kota Malang",
-    "harga": 48100,
+    "harga": 42990,
     "satuan": "kg",
-    "satuanSumber": "Kg",
+    "satuanSumber": "Kaleng",
     "sourceId": "malang-perwali-14-2025",
     "halaman": "172",
-    "uraianAsli": "Cat tembok - [Langsung per kg cat tembok]",
+    "uraianAsli": "Cat Tembok Warna 5 kg [Konversi kaleng N kg -> dibagi N menjadi per kg]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4"
@@ -259,7 +259,7 @@
     "status": "draft",
     "periode": "2026-Q4",
     "outlier": true,
-    "catatanTinjau": "Di atas 2× median (2.38×)"
+    "catatanTinjau": "Di atas 2× median (2.39×)"
   },
   {
     "id": "malang-B.BTR.BH",
@@ -279,12 +279,26 @@
     "id": "malang-B.CAT.INT",
     "komponenKode": "B.CAT.INT",
     "lokasi": "Kota Malang",
-    "harga": 46240,
+    "harga": 42990,
+    "satuan": "kg",
+    "satuanSumber": "Kaleng",
+    "sourceId": "malang-perwali-14-2025",
+    "halaman": "172",
+    "uraianAsli": "Cat Tembok Warna 5 kg [Konversi kaleng N kg -> dibagi N per kg]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
+  },
+  {
+    "id": "malang-B.CAT.EKS",
+    "komponenKode": "B.CAT.EKS",
+    "lokasi": "Kota Malang",
+    "harga": 47425,
     "satuan": "kg",
     "satuanSumber": "Kg",
     "sourceId": "malang-perwali-14-2025",
     "halaman": "172",
-    "uraianAsli": "Cat tembok - [Langsung per kg cat tembok interior]",
+    "uraianAsli": "Cat tembok exterior - [Langsung per kg cat tembok eksterior]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4"
@@ -349,7 +363,7 @@
     "id": "malang-B.KYU.BKS",
     "komponenKode": "B.KYU.BKS",
     "lokasi": "Kota Malang",
-    "harga": 5449300,
+    "harga": 3426000,
     "satuan": "m³",
     "satuanSumber": "m3",
     "sourceId": "malang-perwali-14-2025",
@@ -433,7 +447,7 @@
     "id": "malang-B.CAT.PLF",
     "komponenKode": "B.CAT.PLF",
     "lokasi": "Kota Malang",
-    "harga": 41600,
+    "harga": 35330,
     "satuan": "kg",
     "satuanSumber": "Kg",
     "sourceId": "malang-perwali-14-2025",

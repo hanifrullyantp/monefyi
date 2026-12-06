@@ -91,3 +91,48 @@
 
 ### Verdict QA Fase F1
 - **LULUS Gerbang F1 (`<= 60 m²` held-out `<= 25%` tercapai di `20.30%`, tanpa regresi `> 90 m²` `22.82% -> 2.24%`), tetapi `03-R4` tetap `KRITIS`:** Menunggu penyelarasan harga/waktu (F2), takeoff struktur/non-struktur (F3), kasus spesifik & outlier `rab-06b` (F4–F6), serta gerbang data manusia.
+
+---
+
+## Fase F2 — Pisahkan Efek Waktu & Data
+
+- **Tanggal:** `2026-12-06`
+- **Branch / Worktree:** `feat/rab-92-jujur` (`/Users/user/.gemini/antigravity/brain/1acadf70-911d-41c6-8f57-4f66ab3dc0e9/scratch/rab-92-jujur`)
+- **Commit Dasar F1:** `8dfee8dd` (commit F2 menyusul setelah `PROGRESS.md`, `sync-readiness`, dan verifikasi `score-rab-readiness.ts` lolos)
+- **`ujiHash8` Terkunci:** `c9686d15` (`UJI-LOG.md` baris `F2`, `mode=full`, `2026-12-06T16:04:08.689Z`)
+- **Sumber Data Eksak:** `docs/audit/rab-92/F2-WAKTU-HARGA.md`, `docs/audit/rab-92/CAKUPAN-SSH.md`, `docs/audit/rab-92/f2-backtest/REPORT.md`, `docs/audit/rab-92/f2-backtest/results.json`, `docs/audit/rab-92/SCORE.json`
+
+### Apa & Mengapa Dilakukan
+1. **Tanggal Acuan Tunggal & Eskalasi IHPB Khusus `bahan` (`modul-rab-arena/src/engine/eskalasi.ts`, `priceResolver.ts`, `backtest.ts`):**
+   - Menetapkan `UNIFIED_PRICE_REF_DATE = "2026-11"` (`BPS IHPB` basis `2023=100`, titik `2026-11 = 113,49`) dan membatasi eskalasi IHPB hanya pada `jenis === "bahan"` (`IHPB_APPLICABLE_JENIS` / `isIhpbEligibleJenis`), sehingga komponen `tenaga` (`L.01–L.05`) dan `alat` tidak lagi dinaikkan `+11,11%` memakai indeks material.
+   - Mempertahankan `sumberJenis` asli (`"ssh_daerah"` / `"riset_resmi"`) pada `maybeApplyEskalasi` di `priceResolver.ts` (tidak lagi menimpa menjadi `"eskalasi"`), menetapkan `tanggalBerlaku = "${esc.periodeTujuan}-01"` (`2026-11-01`), serta mencatat jejak formula di `sumber` agar indikator `hargaDasar` dan provenance tetap jujur (`0% -> 35%–42%` pada `kalibrasi`).
+   - Memperbarui pelaporan `backtest.ts` agar menyertakan `unifiedRefDate: "2026-11"`, memisahkan `pre2023` (`tahunHarga < 2023`) tanpa ekstrapolasi IHPB, dan menjaga headline resmi pada skor mentah (`raw`) split `uji`.
+2. **Perbaikan Pemetaan Komponen, Ekstraksi SSH & Validitas Provenance (`data/harga/pemetaan-komponen.json`, `modul-rab-arena/scripts/harga/ekstrak-ssh.ts`, `referensi-nasional.ts`):**
+   - Memperbaiki pola pencocokan umum di `pemetaan-komponen.json` (mengecualikan box MCB kosong dari `B.PNL`, kayu kelas I/II/Meranti Batu dari `B.KYU.BKS` + menambah ejaan `begesting`, memisahkan cat eksterior/dasar & kemasan massa `kg` untuk `B.CAT*`/`B.WPF`, memulihkan `Batu Bata` untuk `B.BTR*`, menyaring panjang `B.DLK`, menyamakan `requirePattern` `zak` pada `B.SMN*`, dan mengecualikan genteng aksesori dari `B.GTG.BTN.BH`).
+   - Menambahkan dukungan token satuan `bt`/`galon` dan pembacaan baris prefix spesifikasi tabel multi-baris Cimahi di `ekstrak-ssh.ts`, serta memakai median `tanggalBerlaku` (`2025-01-01`) di `referensi-nasional.ts` agar eskalasi antar-komponen konsisten.
+   - Hasil ekstraksi `2026-Q4` (`referensi-draft.json`): **`268`** entri total dengan **`253` entri non-outlier** (`+10` dari `243` di F1) yang **`100%` (`253/253`)** memiliki sumber + nomor halaman valid (atau `lokasi: "nasional"` dengan `sourceId: "median-ssh-ikk-2025"` terhubung IKK BPS 2025).
+3. **Dokumentasi Cakupan SSH & Analisis Waktu vs Data (`docs/audit/rab-92/CAKUPAN-SSH.md`, `F2-WAKTU-HARGA.md`):**
+   - `CAKUPAN-SSH.md` membuktikan kecocokan IKK BPS 2025 = **`17/17` kasus** (`552` entri = `38` provinsi + `514` kab/kota), sedangkan kecocokan SSH Pemda lokal `2026-Q4` = **`2/17` kasus** (Kota Banjarmasin pada `rab-07` & `rab-08`); **`15/17` kasus** lainnya jatuh ke `Ref nasional × IKK BPS 2025` untuk `47` komponen terpetakan (`121` komponen lain tetap di default `katalog.json`).
+   - `F2-WAKTU-HARGA.md` mendokumentasikan dekomposisi eksperimen `kalibrasi` (`(a)` vs `(b0)` vs `(b1)` vs `(b_curr)`) sebelum pembukaan hasil held-out `uji`.
+
+### Angka Held-Out F2 (`uji`, Config `(b)` vs `(a)` & Progres F1 -> F2)
+
+| Metrik Held-Out `uji` (`n = 7` kecuali disebut) | Config `(a)` F2 (Tanpa `2026-Q4`) | Config `(b)` F1 | Config `(b)` F2 | Keterangan / Perbandingan |
+|---|---:|---:|---:|---|
+| **Raw Median Abs Error (`uji`)** | `14.21%` | `15.37%` | **`16.58%`** | `(b)` +2.37 pp vs `(a)` |
+| **Raw Mean Abs Error (`uji`)** | `30.33%` | `27.84%` | **`28.71%`** | `(b)` **membaik** `-1.62 pp` dari `(a)` (`30.33%`) |
+| **`uji` `ihpb2023Plus` (`n = 6`) — Median Raw** | `18.11%` | `12.15%` | **`15.51%`** | `(b)` **membaik** `-2.60 pp` vs `(a)` (`18.11%`) |
+| **`uji` Luas `<= 45 m²` (`smallUpTo45`, `n = 5`)** | `22.01%` | `20.30%` | **`18.69%`** | `(b)` **membaik** vs `(a)` (`22.01%`) & F1 (`20.30%`); lolos ambang `<= 20%` (`2.5/2.5` skor cakupan) |
+| **`uji` Luas `> 90 m²` (`rab-21b` 120 m², `n = 1`)** | `4.78%` | `2.24%` | **`6.27%`** | Tetap kuat di bawah target `<= 10%` (`2.5/2.5` skor cakupan) |
+| **`uji` Tahun `< 2023` (`pre2023`, `rab-08`, `n = 1`)** | `9.36%` | `20.30%` | **`16.58%`** | Dilaporkan terpisah secara mentah tanpa ekstrapolasi IHPB (`rab-08` membaik dari F1 `20.30%`) |
+| **Uji 2 — Akurasi Harga Satuan (`66` pasangan, 4 kasus)** | — | `57.43%` | **`53.86%`** | **Membaik `-3.57 pp`** (`priceOverrides` `rab-20`: `76.70% -> 74.57%`) |
+| **`uji` Outlier Ekstrem (`>+40%`/`<-30%`) & P10–P90** | `1` / `57.14%` | `1` / `71.43%` | **`1` / `57.14%`** | Outlier `rab-06b` turun `+119.44% -> +111.94%`; tier tetap **`BELUM T1`** |
+| **Skor Otomatis `SCORE.json` (F1 -> F2 pasca-sync)** | — | `36.91 / 100` (`37`) | **`44.25 / 100` (`44`)** | `39.25` sebelum `PROGRESS.md` & `sync-readiness`; setelah sinkronisasi menjadi **`44.25`** (`priceData` penuh **`10/10`**, `<=45m² & >90m²` **`5/5`**, `docsAndLedgerConsistent` **`5/5`**) |
+
+### Keterbatasan Terdokumentasi & Status `03-R4 [KRITIS]`
+1. **Selisih waktu harga material `2026-11` terhadap korpus historis `2020–2025` (gabungan `2014–2026`):** Eskalasi IHPB ke `2026-11` menaikkan tingkat harga komponen `bahan` menjadi acuan akhir 2026, sehingga saat dibandingkan mentah terhadap RAB historis `2020–2025` (termasuk `rab-08` tahun `2020` & `rab-07` tahun `2022`) timbul selisih inflasi lintas-tahun yang melebar pada metrik `raw` meski kasus `2024–2025` berIKK akurat dan `mean` membaik (`28.71%` vs `30.33%`).
+2. **Cakupan SSH Pemda lokal masih `2/17` kasus:** Hanya **Kota Banjarmasin** (`rab-07`, `rab-08`) yang punya SSH Pemda lokal `2026-Q4`; **`15/17`** kasus lainnya memakai `47` komponen nasional `× IKK BPS 2025` dan `121` komponen katalog masih memakai harga default `katalog.json`.
+3. **Blocker `03-R4` wajib tetap `KRITIS`:** Held-out raw median `16.58%` (`> 10%`), `% <= 15%` = `42.86%` (`< 60%`), masih ada `1` outlier ekstrem (`rab-06b` `+111.94%`), takeoff struktur `uji` = `64.49%` (non-struktur `20.89%`), `0` realisasi lapangan non-sintetik (`BELUM T1`), dan skor otomatis `44.25 / 100` (plafon `85/100` tanpa 2 gerbang manusia).
+
+### Verdict QA Fase F2
+- **LULUS Gerbang F2 (pemisahan efek waktu IHPB bahan-only ke `2026-11`, provenance `253/253` `100%` valid, `CAKUPAN-SSH.md` `2/17` & IKK `17/17`, Uji 2 `57.43% -> 53.86%`, skor otomatis naik `36.91 -> 44.25`), `03-R4` tetap `KRITIS`:** Siap melangkah ke Fase Takeoff Struktur & Non-Struktur (F3).

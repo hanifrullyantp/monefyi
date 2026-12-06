@@ -98,6 +98,22 @@
     "periode": "2026-Q4"
   },
   {
+    "id": "pontianak-B.BTR",
+    "komponenKode": "B.BTR",
+    "lokasi": "Kota Pontianak",
+    "harga": 2800000,
+    "satuan": "ribu",
+    "satuanSumber": "Bh",
+    "sourceId": "pontianak-perwali-27-2025",
+    "halaman": "10",
+    "uraianAsli": "Batu Bata 5 x 11 x 22cm [Konversi per bh -> 1000 bh (1 ribu)]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4",
+    "outlier": true,
+    "catatanTinjau": "Di atas 2× median (2.8×)"
+  },
+  {
     "id": "pontianak-B.WPF",
     "komponenKode": "B.WPF",
     "lokasi": "Kota Pontianak",
@@ -138,6 +154,22 @@
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4"
+  },
+  {
+    "id": "pontianak-B.BTR.BH",
+    "komponenKode": "B.BTR.BH",
+    "lokasi": "Kota Pontianak",
+    "harga": 2800,
+    "satuan": "buah",
+    "satuanSumber": "Bh",
+    "sourceId": "pontianak-perwali-27-2025",
+    "halaman": "10",
+    "uraianAsli": "Batu Bata 5 x 11 x 22cm [Langsung per bh]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4",
+    "outlier": true,
+    "catatanTinjau": "Di atas 2× median (2.8×)"
   },
   {
     "id": "pontianak-B.PKU",
@@ -185,12 +217,12 @@
     "id": "pontianak-B.DLK",
     "komponenKode": "B.DLK",
     "lokasi": "Kota Pontianak",
-    "harga": 41500,
+    "harga": 14000,
     "satuan": "batang",
     "satuanSumber": "Btg",
     "sourceId": "pontianak-perwali-27-2025",
     "halaman": "13",
-    "uraianAsli": "Kayu cerucuk /dolken ø 10 - 12 - Pj. 6 M [Dolken kayu galam per batang.]",
+    "uraianAsli": "Kayu cerucuk /dolken ø 8 - 10 - Pj. 3,8 M [Dolken kayu galam per batang.]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4"

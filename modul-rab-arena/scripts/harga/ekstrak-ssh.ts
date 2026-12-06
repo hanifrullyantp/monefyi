@@ -157,7 +157,7 @@ function parseIdNumber(raw: string): number | null {
 }
 
 const UNIT_TOKEN_RE =
-  /^(OH|OJ|OK|Kg|kg|Zak|zak|Sak|sak|M3|m3|m³|M2|m2|m²|M1|m1|M'|m'|M|m|Ltr|ltr|Liter|liter|Lbr|lbr|Lembar|lembar|Btg|btg|Batang|batang|Buah|buah|Bh|bh|Biji|biji|Unit|unit|Set|set|Dus|dus|Kotak|kotak|Roll|roll|Kaleng|kaleng|Pail|pail|Titik|titik|Hari|hari|Org\/hari|Orang\/Hari|Orang \/ Hari|Orang\/Jam|Orang \/ Jam|Ribu|ribu|Meter|meter|Set\/Hari|Set·Hari)$/i;
+  /^(OH|OJ|OK|Kg|kg|Zak|zak|Sak|sak|M3|m3|m³|M2|m2|m²|M1|m1|M'|m'|M|m|Ltr|ltr|Liter|liter|Lbr|lbr|Lembar|lembar|Btg|btg|Batang|batang|Bt|bt|Buah|buah|Bh|bh|Biji|biji|Unit|unit|Set|set|Dus|dus|Kotak|kotak|Roll|roll|Kaleng|kaleng|Pail|pail|Galon|galon|Titik|titik|Hari|hari|Org\/hari|Orang\/Hari|Orang \/ Hari|Orang\/Jam|Orang \/ Jam|Ribu|ribu|Meter|meter|Set\/Hari|Set·Hari)$/i;
 
 const PRICE_AT_END_RE = /(?:\s|^)(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*$/;
 const STANDALONE_PRICE_RE = /^(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)$/;
@@ -200,7 +200,7 @@ function parseRowsFromDump(pages: PageDump[], reg: RegionConfig): ParsedRawRow[]
           .replace(/\bBatana\b|\bBatano\b/gi, "Batang")
           .replace(/\bPall\b/gi, "Pail")
           .replace(/\bRD\s+(?=\d)/gi, "Rp ");
-        const m = /^(\d+\s+)?(.+?)\s+(OH|Kg|Zak|Sak|M[³3]|M[²2]|M1|M|Ltr|Liter|Lbr|Lembar|Btg|Batang|Buah|Bh|Unit|Set|Dus|Kotak|Roll|Kaleng|Pail|Hari)\s+Rp\.?\s*(\d[\d.,]*)$/i.exec(
+        const m = /^(\d+\s+)?(.+?)\s+(OH|Kg|Zak|Sak|M[³3]|M[²2]|M1|M|Ltr|Liter|Lbr|Lembar|Btg|Batang|Bt|Buah|Bh|Unit|Set|Dus|Kotak|Roll|Kaleng|Pail|Hari)\s+Rp\.?\s*(\d[\d.,]*)$/i.exec(
           normLine,
         );
         if (!m) continue;
@@ -256,11 +256,21 @@ function parseRowsFromDump(pages: PageDump[], reg: RegionConfig): ParsedRawRow[]
         unitStr = secondLast;
         bodyStr = tokens.slice(0, -2).join(" ");
       } else {
-        // Cek wrap Orang / Hari dll atau harga pada baris berikutnya
+        // Cek wrap Orang / Hari dll atau harga pada baris berikutnya (serta baris spesifikasi di atasnya untuk layout tabel Cimahi)
+        const prev1 =
+          reg.format === "cimahi" &&
+          i > 0 &&
+          /^\d+\s+/.test(combined) &&
+          !/^\d+\s+/.test(lines[i - 1]) &&
+          !PRICE_AT_END_RE.test(lines[i - 1]) &&
+          !/^(?:NO\s+NAMA|-\s*\d+\s*-)/i.test(lines[i - 1])
+            ? lines[i - 1]
+            : "";
+        const withPrefix = prev1 ? `${prev1} ${combined}` : combined;
         const next1 = lines[i + 1] ?? "";
         const next2 = lines[i + 2] ?? "";
-        const join1 = `${combined} ${next1}`.replace(/\s+/g, " ");
-        const join2 = `${combined} ${next1} ${next2}`.replace(/\s+/g, " ");
+        const join1 = `${withPrefix} ${next1}`.replace(/\s+/g, " ");
+        const join2 = `${withPrefix} ${next1} ${next2}`.replace(/\s+/g, " ");
         for (const cand of [join1, join2]) {
           const candClean = cand.replace(/Orang\s*\/\s*Hari/gi, "Orang/Hari").replace(/Orang\s*\/\s*Jam/gi, "Orang/Jam");
           const cToks = candClean.split(/\s+/);

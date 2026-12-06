@@ -198,20 +198,6 @@
     "catatanTinjau": "Di atas 2× median (2.95×)"
   },
   {
-    "id": "kab-bandung-B.PNL",
-    "komponenKode": "B.PNL",
-    "lokasi": "Kab. Bandung",
-    "harga": 286100,
-    "satuan": "unit",
-    "satuanSumber": "Unit",
-    "sourceId": "kab-bandung-perbup-55-2025",
-    "halaman": "98",
-    "uraianAsli": "Alat Listrik Lainnya MCB Box dan Aksesoris [Panel listrik / MCB box rumah.]",
-    "tanggalBerlaku": "2026-01-01",
-    "status": "draft",
-    "periode": "2026-Q4"
-  },
-  {
     "id": "kab-bandung-B.GRD",
     "komponenKode": "B.GRD",
     "lokasi": "Kab. Bandung",

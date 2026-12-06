@@ -70,22 +70,6 @@
     "periode": "2026-Q4"
   },
   {
-    "id": "yogyakarta-B.PNL",
-    "komponenKode": "B.PNL",
-    "lokasi": "Kota Yogyakarta",
-    "harga": 97402,
-    "satuan": "unit",
-    "satuanSumber": "Unit",
-    "sourceId": "jogja-kepwal-270-2024",
-    "halaman": "77",
-    "uraianAsli": "Alat Listrik Box MCB - [Panel listrik / MCB box rumah.]",
-    "tanggalBerlaku": "2025-01-01",
-    "status": "draft",
-    "periode": "2026-Q4",
-    "outlier": true,
-    "catatanTinjau": "Di bawah 0,5× median (0.29×)"
-  },
-  {
     "id": "yogyakarta-B.SMN.KG",
     "komponenKode": "B.SMN.KG",
     "lokasi": "Kota Yogyakarta",

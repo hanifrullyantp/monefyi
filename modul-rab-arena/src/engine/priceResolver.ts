@@ -1,13 +1,14 @@
 import { hargaBersumber, lokasiCocok, normalizeKomponen } from "../data/komponenSource";
 import type {
   Komponen,
+  KomponenJenis,
   MaterialPriceIndexPoint,
   PriceBookEntry,
   PriceReference,
   RegionIndexEntry,
   SumberJenis,
 } from "../data/types";
-import { eskalasi } from "./eskalasi";
+import { eskalasi, isIhpbEligibleJenis } from "./eskalasi";
 
 export interface ResolveKomponenContext {
   location: string;
@@ -90,26 +91,32 @@ export function findRegionIkk(regionIkk: RegionIndexEntry[] | undefined, locatio
 
 function maybeApplyEskalasi(
   harga: number,
+  jenis: KomponenJenis,
   tanggalBerlaku: string,
   baseSumber: string,
   baseJenis: SumberJenis,
   now: Date,
   materialIndices: MaterialPriceIndexPoint[] | undefined,
 ): { harga: number; tanggalBerlaku: string; sumber: string; sumberJenis: SumberJenis } {
+  // BPS IHPB hanya mengukur material konstruksi; upah tenaga & sewa alat tidak dieskalasi memakai IHPB.
+  if (!isIhpbEligibleJenis(jenis)) {
+    return { harga, tanggalBerlaku, sumber: baseSumber, sumberJenis: baseJenis };
+  }
   const t = new Date(tanggalBerlaku).getTime();
   if (!Number.isFinite(t) || now.getTime() - t <= THREE_MONTHS_MS) {
     return { harga, tanggalBerlaku, sumber: baseSumber, sumberJenis: baseJenis };
   }
-  const esc = eskalasi(harga, tanggalBerlaku, now, materialIndices ?? []);
+  const esc = eskalasi(harga, tanggalBerlaku, now, materialIndices ?? [], { jenis });
   if (!esc) {
     // Tidak ada indeks: pertahankan tanggal asli agar terdeteksi basi oleh isStale
     return { harga, tanggalBerlaku, sumber: baseSumber, sumberJenis: baseJenis };
   }
   return {
     harga: esc.harga,
-    tanggalBerlaku: now.toISOString().slice(0, 10),
-    sumber: `${baseSumber} · eskalasi ${esc.formula}`,
-    sumberJenis: "eskalasi",
+    tanggalBerlaku: `${esc.periodeTujuan}-01`,
+    sumber: `${baseSumber} · eskalasi IHPB ${esc.formula}`,
+    // Pertahankan jenis sumber resmi asli (ssh_daerah / riset_resmi) agar provenance & indikator hargaDasar tetap jujur.
+    sumberJenis: baseJenis,
   };
 }
 
@@ -241,6 +248,7 @@ export function resolveKomponen(
     const baseSumber = `SSH ${sshRef.lokasi} (${sshRef.periode}${sshRef.halaman ? `, hlm. ${sshRef.halaman}` : ""})`;
     const adj = maybeApplyEskalasi(
       Math.round(sshRef.harga),
+      norm.jenis,
       sshRef.tanggalBerlaku,
       baseSumber,
       "ssh_daerah",
@@ -279,6 +287,7 @@ export function resolveKomponen(
     const baseSumber = `Ref nasional ${Math.round(natRef.harga).toLocaleString("id-ID")} × IKK ${ikkRow.nama} (${ikkRow.ikk}/100)`;
     const adj = maybeApplyEskalasi(
       scaled,
+      norm.jenis,
       natRef.tanggalBerlaku,
       baseSumber,
       "riset_resmi",
