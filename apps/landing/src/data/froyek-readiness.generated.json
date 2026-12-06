@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T23:05:00+07:00",
-  "updatedBy": "Agent-DOKUMEN — Fase F2 Pisahkan Efek Waktu & Data (feat/rab-92-jujur): SCORE.json 36,91->44,25/100 (priceData 10/10, <=45m2 & >90m2 5/5), Uji 2 57,43%->53,86%, 03-R4 tetap KRITIS (64/100)",
+  "updatedAt": "2026-12-06T23:30:00+07:00",
+  "updatedBy": "Agent-DOKUMEN — Fase F3 Cakupan 7 Item Hilang & Anti-Double-Count (feat/rab-92-jujur): Cakupan 5->15/15, SCORE.json 44,25->52,14/100 (median raw uji 18,69%), 03-R4 tetap KRITIS (64/100)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -594,6 +594,11 @@
           "path": "docs/audit/rab-92/f2-backtest/REPORT.md",
           "title": "Laporan Backtest F2 Full Validation (ujiHash8 c9686d15)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f3-backtest/REPORT.md",
+          "title": "Laporan Backtest F3 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
         }
       ],
       "weight": 0.2,
@@ -609,7 +614,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase F2 (Pisahkan Efek Waktu & Data) menetapkan UNIFIED_PRICE_REF_DATE = '2026-11' (IHPB khusus bahan), mempertahankan provenance 'ssh_daerah'/'riset_resmi', menyempurnakan pemetaan/ekstraksi SSH (253/253 non-outlier valid 100%), serta mendokumentasikan cakupan SSH Pemda (2/17 kasus lokal, 17/17 IKK BPS 2025). Pada held-out uji Config (b) vs (a) (n=7, ujiHash8=c9686d15): raw median 16,58% vs 14,21%, mean 28,71% (membaik dari 30,33%), ihpb2023Plus 15,51% vs 18,11%, <=45m2 18,69% vs 22,01%, >90m2 (rab-21b) 6,27%, pre2023 (rab-08, n=1) 16,58%, dan Uji 2 harga satuan membaik 57,43% -> 53,86%. Skor otomatis SCORE.json naik 36,91 -> 44,25/100 (Data harga 10/10, <=45m2 & >90m2 5/5). Namun 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100 sesuai AGENTS.md) karena selisih waktu 2026-11 terhadap korpus 2020–2025, SSH lokal baru 2/17 kasus, masih ada 1 outlier ekstrem (+111,94% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi lapangan, dan status BELUM T1 (plafon 85/100 tanpa 2 gerbang manusia).",
+      "honestSummary": "Fase F3 (Cakupan 7 Item Hilang & Guard Anti-Hitung-Ganda) memperluas katalog SE-47-2026-v2.1 (67->72 workItems, 134->137 analisis) dengan seluruh komposit berlabel jujur keyakinan='belum' & verifikasiMetode='belum' (Aturan A5), menambah SiteScope & variabel turunan (types.ts, config.ts, variables.ts, derived.ts), memasang scopeCheck + seenWorkItemIds/anti-double-count (rab.ts), serta meluluskan antiDoubleCount.test.ts (5/5) & scopeCheck.test.ts (4/4). Pada SCORE.json (44,25 -> 52,14/100; 47,14 pra-sync), kategori Cakupan naik penuh 5/15 -> 15/15, sementara penambahan item aktif (drainase/kanopi/railing balkon/plat tipis) menggeser medianRawPctError held-out uji Config (b) dari 16,58% (F2) ke 18,69% (F3) meski %<=10% naik 14,29%->42,86%. Sesuai Rule A1, 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100) karena 0 realisasi lapangan non-sintetik, status BELUM T1, takeoff struktur uji 64,49%, & outlier rab-06b (+111,94%).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -669,11 +674,17 @@
           "id": "03-R4",
           "severity": "KRITIS",
           "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1)",
-          "impact": "Pasca-Fase F2 (2026-12-06), data harga mencapai 10/10 dan <=45m2 & >90m2 mencapai 5/5 (SCORE.json naik 36,91 -> 44,25/100 pasca-sync), Uji 2 harga satuan membaik 57,43% -> 53,86%, serta held-out uji Config (b) mencatat mean 28,71% (vs (a) 30,33%), ihpb2023Plus 15,51% (vs (a) 18,11%), <=45m2 18,69% (vs (a) 22,01%), >90m2 6,27%, dan pre2023 (rab-08) 16,58%. Namun 03-R4 tetap KRITIS karena raw median 16,58% (>10%), hanya 2/17 kasus punya SSH Pemda lokal, selisih waktu material 2026-11 terhadap korpus 2020–2025, 1 outlier ekstrem (+111,94% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi proyek lapangan, status BELUM T1, dan plafon tanpa gerbang manusia 85/100. Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
-          "nextAction": "Selesaikan Fase F3–F7 (takeoff struktur & non-struktur, kalibrasi held-out Config (b) <=10–15% tanpa outlier ekstrem, perluasan SSH daerah) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
+          "impact": "Pasca-Fase F3 (2026-12-06), kategori Cakupan SCORE.json mencapai penuh 15/15 (top7AndAntiDoubleCount 5/5, scopeCheckTested 5/5, <=45m2 18,81% 2.5/2.5, >90m2 6,27% 2.5/2.5), katalog 67->72 workItems & 134->137 analisis (komposit keyakinan='belum' & verifikasiMetode='belum' sesuai A5), antiDoubleCount.test.ts (5/5) & scopeCheck.test.ts (4/4) lulus, dan skor otomatis naik 44,25 -> 52,14/100 (47,14 pra-sync). Namun penambahan item aktif seperti drainase/kanopi menggeser medianRawPctError held-out uji Config (b) dari 16,58% (F2) ke 18,69% (F3) meski %<=10% naik 14,29%->42,86%. Karenanya 03-R4 tetap KRITIS: raw median 18,69% (>10%), 1 outlier ekstrem (+111,94% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi proyek lapangan, status BELUM T1, dan plafon tanpa gerbang manusia 85/100. Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
+          "nextAction": "Selesaikan Fase F4–F7 (takeoff struktur & non-struktur, kalibrasi held-out Config (b) <=10–15% tanpa outlier ekstrem, perluasan SSH daerah) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F3 Cakupan 7 Item Hilang & Anti-Double-Count (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F3 di PROGRESS.md & mendaftarkan f3-backtest/REPORT.md ke contextualDocs. Perubahan types.ts (SiteScope), config.ts (teruskan siteScope), variables.ts/derived.ts, katalog.json (67->72 workItems, 134->137 analisis, semua komposit berlabel jujur keyakinan='belum' & verifikasiMetode='belum' sesuai A5), rab.ts (scopeCheck, seenWorkItemIds, guard anti-double-count), serta tes antiDoubleCount.test.ts (5/5) & scopeCheck.test.ts (4/4). Kategori Cakupan naik 5->15/15 dan skor SCORE.json naik 44,25->52,14/100 (47,14 pra-sync); penambahan item aktif (drainase/kanopi) menggeser medianRawPctError held-out uji Config (b) dari 16,58% (F2) ke 18,69% (F3) (%<=10% naik 14,29%->42,86%). 03-R4 tetap KRITIS (BELUM T1, 0 realisasi lapangan) & Modul 03 tetap 64/100 (SIAP_TERBATAS).",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F2 Pisahkan Efek Waktu & Data (feat/rab-92-jujur)",

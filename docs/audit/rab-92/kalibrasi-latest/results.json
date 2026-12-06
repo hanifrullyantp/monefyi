@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T15:57:45.721Z",
+  "generatedAt": "2026-12-06T16:24:10.132Z",
   "unifiedRefDate": "2026-11",
   "mode": "kalibrasi",
   "ujiPhase": null,
@@ -1538,36 +1538,36 @@
           "finishing": "menengah",
           "docRabTotal": 684714694,
           "docAktualTotal": 474724502,
-          "engineSubtotal": 318044762,
-          "engineTotal": 318044762,
-          "engineRap": 318044762,
-          "p10": 252960161,
-          "p90": 384735821,
-          "p10p90WidthPct": 41.43,
+          "engineSubtotal": 328206531,
+          "engineTotal": 328206531,
+          "engineRap": 328206531,
+          "p10": 261678679,
+          "p90": 394097878,
+          "p10p90WidthPct": 40.35,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 2
           },
-          "rabAbsPctError": 53.55,
-          "rabSignedPctError": -53.55,
+          "rabAbsPctError": 52.07,
+          "rabSignedPctError": -52.07,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 771536517,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 58.78,
-          "ihpbAdjustedSignedPctError": -58.78,
-          "aktualAbsPctError": 33,
+          "ihpbAdjustedAbsPctError": 57.46,
+          "ihpbAdjustedSignedPctError": -57.46,
+          "aktualAbsPctError": 30.86,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_gabungan",
               "docLabel": "Arsitektur (dinding+lantai+kusen+plafon+cat)",
               "docAmount": 316861720,
-              "engineAmount": 153851373,
-              "diffRp": -163010347,
-              "signedPctError": -51.45,
-              "absPctError": 51.45
+              "engineAmount": 158541595,
+              "diffRp": -158320125,
+              "signedPctError": -49.97,
+              "absPctError": 49.97
             },
             {
               "packageKey": "mep_gabungan",
@@ -1606,7 +1606,7 @@
               "absPctError": 57.7
             }
           ],
-          "packageMape": 54.22,
+          "packageMape": 53.93,
           "unmatchedDocPackages": [
             {
               "paket": "eksternal",
@@ -1624,7 +1624,7 @@
             },
             {
               "paket": "eksterior",
-              "subtotal": 2615161
+              "subtotal": 8086708
             },
             {
               "paket": "atap",
@@ -2351,36 +2351,36 @@
           "finishing": "menengah",
           "docRabTotal": 462593289,
           "docAktualTotal": null,
-          "engineSubtotal": 332754872,
-          "engineTotal": 406293698,
-          "engineRap": 332754872,
-          "p10": 324002818,
-          "p90": 489347260,
-          "p10p90WidthPct": 40.7,
+          "engineSubtotal": 345571397,
+          "engineTotal": 421942676,
+          "engineRap": 345571397,
+          "p10": 337020188,
+          "p90": 506290447,
+          "p10p90WidthPct": 40.12,
           "inP10P90": true,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 2
           },
-          "rabAbsPctError": 12.17,
-          "rabSignedPctError": -12.17,
-          "rabWithin10": false,
+          "rabAbsPctError": 8.79,
+          "rabSignedPctError": -8.79,
+          "rabWithin10": true,
           "rabWithin15": true,
           "ihpbAdjustedDocTotal": 503394017,
           "ihpbFactorToNow": 1.0882,
-          "ihpbAdjustedAbsPctError": 19.29,
-          "ihpbAdjustedSignedPctError": -19.29,
+          "ihpbAdjustedAbsPctError": 16.18,
+          "ihpbAdjustedSignedPctError": -16.18,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_dengan_atap",
               "docLabel": "Arsitektur + Atap",
               "docAmount": 246628715,
-              "engineAmount": 192842205,
-              "diffRp": -53786510,
-              "signedPctError": -21.81,
-              "absPctError": 21.81
+              "engineAmount": 197532427,
+              "diffRp": -49096288,
+              "signedPctError": -19.91,
+              "absPctError": 19.91
             },
             {
               "packageKey": "mep_gabungan",
@@ -2419,12 +2419,12 @@
               "absPctError": 4.47
             }
           ],
-          "packageMape": 117.8,
+          "packageMape": 117.42,
           "unmatchedDocPackages": [],
           "extraEnginePackages": [
             {
               "paket": "eksterior",
-              "subtotal": 2659864
+              "subtotal": 10786167
             },
             {
               "paket": "kitchen",
@@ -2543,21 +2543,21 @@
         "kalibrasi": {
           "n": 10,
           "medianAbsPctError": 25.58,
-          "meanAbsPctError": 32.95,
-          "pctWithin10": 20,
+          "meanAbsPctError": 32.46,
+          "pctWithin10": 30,
           "pctWithin15": 30,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -53.55
+              "rabSignedPctError": -52.07
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
               "rabSignedPctError": 110.75
             }
           ],
-          "meanPackageMape": 97.37,
-          "medianP10P90WidthPct": 40.64,
+          "meanPackageMape": 97.3,
+          "medianP10P90WidthPct": 40.35,
           "pctInP10P90": 30,
           "ihpbEligibleN": 7,
           "ihpbAdjustedMedianAbsPctError": 33.39,
@@ -2566,21 +2566,21 @@
         "gabungan": {
           "n": 10,
           "medianAbsPctError": 25.58,
-          "meanAbsPctError": 32.95,
-          "pctWithin10": 20,
+          "meanAbsPctError": 32.46,
+          "pctWithin10": 30,
           "pctWithin15": 30,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -53.55
+              "rabSignedPctError": -52.07
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
               "rabSignedPctError": 110.75
             }
           ],
-          "meanPackageMape": 97.37,
-          "medianP10P90WidthPct": 40.64,
+          "meanPackageMape": 97.3,
+          "medianP10P90WidthPct": 40.35,
           "pctInP10P90": 30,
           "ihpbEligibleN": 7,
           "ihpbAdjustedMedianAbsPctError": 33.39,
@@ -2655,21 +2655,21 @@
         "ihpb2023Plus": {
           "n": 7,
           "medianAbsPctError": 24.94,
-          "meanAbsPctError": 36.38,
-          "pctWithin10": 14.29,
+          "meanAbsPctError": 35.69,
+          "pctWithin10": 28.57,
           "pctWithin15": 28.57,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -53.55
+              "rabSignedPctError": -52.07
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
               "rabSignedPctError": 110.75
             }
           ],
-          "meanPackageMape": 96.24,
-          "medianP10P90WidthPct": 40.64,
+          "meanPackageMape": 96.14,
+          "medianP10P90WidthPct": 40.35,
           "pctInP10P90": 28.57,
           "ihpbEligibleN": 7,
           "ihpbAdjustedMedianAbsPctError": 33.39,
@@ -2764,39 +2764,39 @@
           },
           "komparasi_rab_vs_aktual": {
             "n": 3,
-            "medianAbsPctError": 53.55,
-            "meanAbsPctError": 62.98,
+            "medianAbsPctError": 52.07,
+            "meanAbsPctError": 62.49,
             "pctWithin10": 0,
             "pctWithin15": 0,
             "extremeOutliers": [
               {
                 "id": "rab-04-umt-bogor-2lt",
-                "rabSignedPctError": -53.55
+                "rabSignedPctError": -52.07
               },
               {
                 "id": "rab-06a-polmed-tipe30-tunggal-medan",
                 "rabSignedPctError": 110.75
               }
             ],
-            "meanPackageMape": 144.41,
+            "meanPackageMape": 144.31,
             "medianP10P90WidthPct": 40,
             "pctInP10P90": 0,
             "ihpbEligibleN": 3,
-            "ihpbAdjustedMedianAbsPctError": 58.78,
+            "ihpbAdjustedMedianAbsPctError": 57.46,
             "ihpbAdjustedPctWithin10": 0
           },
           "rab_kontraktor": {
             "n": 3,
-            "medianAbsPctError": 12.17,
-            "meanAbsPctError": 20.24,
-            "pctWithin10": 33.33,
+            "medianAbsPctError": 9.55,
+            "meanAbsPctError": 19.11,
+            "pctWithin10": 66.67,
             "pctWithin15": 66.67,
             "extremeOutliers": [],
-            "meanPackageMape": 85.26,
-            "medianP10P90WidthPct": 40.34,
+            "meanPackageMape": 85.13,
+            "medianP10P90WidthPct": 40.12,
             "pctInP10P90": 66.67,
             "ihpbEligibleN": 1,
-            "ihpbAdjustedMedianAbsPctError": 19.29,
+            "ihpbAdjustedMedianAbsPctError": 16.18,
             "ihpbAdjustedPctWithin10": 0
           },
           "over90m2": {
@@ -2844,10 +2844,10 @@
           "total": 78.34
         },
         "s1MedianTotal": 17.68,
-        "s2Within10Pct": 20,
+        "s2Within10Pct": 30,
         "s3PackageMape": 0,
-        "skorBacktest": 12.56,
-        "skorGabungan": 38.87
+        "skorBacktest": 15.89,
+        "skorGabungan": 40.87
       }
     },
     "configB_simulasiTerbit2026Q4": {
@@ -2993,36 +2993,36 @@
           "finishing": "menengah",
           "docRabTotal": 684714694,
           "docAktualTotal": 474724502,
-          "engineSubtotal": 341057638,
-          "engineTotal": 341057638,
-          "engineRap": 341057638,
-          "p10": 274432630,
-          "p90": 410875936,
-          "p10p90WidthPct": 40.01,
+          "engineSubtotal": 351435453,
+          "engineTotal": 351435453,
+          "engineRap": 351435453,
+          "p10": 283380957,
+          "p90": 418535910,
+          "p10p90WidthPct": 38.46,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
-            "hargaDasar": 37,
+            "hargaDasar": 36,
             "volume": 2
           },
-          "rabAbsPctError": 50.19,
-          "rabSignedPctError": -50.19,
+          "rabAbsPctError": 48.67,
+          "rabSignedPctError": -48.67,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 771536517,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 55.8,
-          "ihpbAdjustedSignedPctError": -55.8,
-          "aktualAbsPctError": 28.16,
+          "ihpbAdjustedAbsPctError": 54.45,
+          "ihpbAdjustedSignedPctError": -54.45,
+          "aktualAbsPctError": 25.97,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_gabungan",
               "docLabel": "Arsitektur (dinding+lantai+kusen+plafon+cat)",
               "docAmount": 316861720,
-              "engineAmount": 165431530,
-              "diffRp": -151430190,
-              "signedPctError": -47.79,
-              "absPctError": 47.79
+              "engineAmount": 170133756,
+              "diffRp": -146727964,
+              "signedPctError": -46.31,
+              "absPctError": 46.31
             },
             {
               "packageKey": "mep_gabungan",
@@ -3061,7 +3061,7 @@
               "absPctError": 55.02
             }
           ],
-          "packageMape": 50.77,
+          "packageMape": 50.48,
           "unmatchedDocPackages": [
             {
               "paket": "eksternal",
@@ -3079,7 +3079,7 @@
             },
             {
               "paket": "eksterior",
-              "subtotal": 3279688
+              "subtotal": 8955277
             },
             {
               "paket": "atap",
@@ -3806,36 +3806,36 @@
           "finishing": "menengah",
           "docRabTotal": 462593289,
           "docAktualTotal": null,
-          "engineSubtotal": 341872412,
-          "engineTotal": 417426215,
-          "engineRap": 341872412,
-          "p10": 338545634,
-          "p90": 498883566,
-          "p10p90WidthPct": 38.41,
+          "engineSubtotal": 354881506,
+          "engineTotal": 433310319,
+          "engineRap": 354881506,
+          "p10": 350492520,
+          "p90": 515174797,
+          "p10p90WidthPct": 38.01,
           "inP10P90": true,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 36,
             "volume": 2
           },
-          "rabAbsPctError": 9.76,
-          "rabSignedPctError": -9.76,
+          "rabAbsPctError": 6.33,
+          "rabSignedPctError": -6.33,
           "rabWithin10": true,
           "rabWithin15": true,
           "ihpbAdjustedDocTotal": 503394017,
           "ihpbFactorToNow": 1.0882,
-          "ihpbAdjustedAbsPctError": 17.08,
-          "ihpbAdjustedSignedPctError": -17.08,
+          "ihpbAdjustedAbsPctError": 13.92,
+          "ihpbAdjustedSignedPctError": -13.92,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_dengan_atap",
               "docLabel": "Arsitektur + Atap",
               "docAmount": 246628715,
-              "engineAmount": 199889566,
-              "diffRp": -46739149,
-              "signedPctError": -18.95,
-              "absPctError": 18.95
+              "engineAmount": 204575806,
+              "diffRp": -42052909,
+              "signedPctError": -17.05,
+              "absPctError": 17.05
             },
             {
               "packageKey": "mep_gabungan",
@@ -3874,12 +3874,12 @@
               "absPctError": 3.99
             }
           ],
-          "packageMape": 131.08,
+          "packageMape": 130.7,
           "unmatchedDocPackages": [],
           "extraEnginePackages": [
             {
               "paket": "eksterior",
-              "subtotal": 3139429
+              "subtotal": 11462283
             },
             {
               "paket": "kitchen",
@@ -3998,21 +3998,21 @@
         "kalibrasi": {
           "n": 10,
           "medianAbsPctError": 27.05,
-          "meanAbsPctError": 31.65,
+          "meanAbsPctError": 31.16,
           "pctWithin10": 20,
           "pctWithin15": 30,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -50.19
+              "rabSignedPctError": -48.67
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
               "rabSignedPctError": 97.97
             }
           ],
-          "meanPackageMape": 100.72,
-          "medianP10P90WidthPct": 38.8,
+          "meanPackageMape": 100.66,
+          "medianP10P90WidthPct": 38.53,
           "pctInP10P90": 30,
           "ihpbEligibleN": 7,
           "ihpbAdjustedMedianAbsPctError": 29.84,
@@ -4021,21 +4021,21 @@
         "gabungan": {
           "n": 10,
           "medianAbsPctError": 27.05,
-          "meanAbsPctError": 31.65,
+          "meanAbsPctError": 31.16,
           "pctWithin10": 20,
           "pctWithin15": 30,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -50.19
+              "rabSignedPctError": -48.67
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
               "rabSignedPctError": 97.97
             }
           ],
-          "meanPackageMape": 100.72,
-          "medianP10P90WidthPct": 38.8,
+          "meanPackageMape": 100.66,
+          "medianP10P90WidthPct": 38.53,
           "pctInP10P90": 30,
           "ihpbEligibleN": 7,
           "ihpbAdjustedMedianAbsPctError": 29.84,
@@ -4110,21 +4110,21 @@
         "ihpb2023Plus": {
           "n": 7,
           "medianAbsPctError": 26.22,
-          "meanAbsPctError": 33.86,
+          "meanAbsPctError": 33.15,
           "pctWithin10": 28.57,
           "pctWithin15": 28.57,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -50.19
+              "rabSignedPctError": -48.67
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
               "rabSignedPctError": 97.97
             }
           ],
-          "meanPackageMape": 97.83,
-          "medianP10P90WidthPct": 39.09,
+          "meanPackageMape": 97.74,
+          "medianP10P90WidthPct": 38.46,
           "pctInP10P90": 28.57,
           "ihpbEligibleN": 7,
           "ihpbAdjustedMedianAbsPctError": 29.84,
@@ -4219,39 +4219,39 @@
           },
           "komparasi_rab_vs_aktual": {
             "n": 3,
-            "medianAbsPctError": 50.19,
-            "meanAbsPctError": 58.13,
+            "medianAbsPctError": 48.67,
+            "meanAbsPctError": 57.62,
             "pctWithin10": 0,
             "pctWithin15": 0,
             "extremeOutliers": [
               {
                 "id": "rab-04-umt-bogor-2lt",
-                "rabSignedPctError": -50.19
+                "rabSignedPctError": -48.67
               },
               {
                 "id": "rab-06a-polmed-tipe30-tunggal-medan",
                 "rabSignedPctError": 97.97
               }
             ],
-            "meanPackageMape": 142.14,
+            "meanPackageMape": 142.04,
             "medianP10P90WidthPct": 38.26,
             "pctInP10P90": 0,
             "ihpbEligibleN": 3,
-            "ihpbAdjustedMedianAbsPctError": 55.8,
+            "ihpbAdjustedMedianAbsPctError": 54.45,
             "ihpbAdjustedPctWithin10": 0
           },
           "rab_kontraktor": {
             "n": 3,
             "medianAbsPctError": 14.04,
-            "meanAbsPctError": 18.54,
+            "meanAbsPctError": 17.4,
             "pctWithin10": 33.33,
             "pctWithin15": 66.67,
             "extremeOutliers": [],
-            "meanPackageMape": 89.23,
-            "medianP10P90WidthPct": 38.41,
+            "meanPackageMape": 89.1,
+            "medianP10P90WidthPct": 38.14,
             "pctInP10P90": 66.67,
             "ihpbEligibleN": 1,
-            "ihpbAdjustedMedianAbsPctError": 17.08,
+            "ihpbAdjustedMedianAbsPctError": 13.92,
             "ihpbAdjustedPctWithin10": 0
           },
           "over90m2": {

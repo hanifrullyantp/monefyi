@@ -184,6 +184,7 @@ export function createBuildingModel(input: Partial<BuildingModel> & { area: numb
     electricalPoints: input.electricalPoints ?? Math.max(6, Math.ceil(fp.total / 7)),
     waterPoints: input.waterPoints ?? Math.max(2, bathrooms * 2 + (fp.total >= 45 ? 1 : 0)),
     carport: input.carport ?? fp.total >= 45,
+    ...(input.siteScope ? { siteScope: input.siteScope } : {}),
     created: input.created ?? iso(),
     updated: iso(),
     assumptions: input.assumptions ?? {},

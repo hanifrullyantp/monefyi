@@ -136,3 +136,50 @@
 
 ### Verdict QA Fase F2
 - **LULUS Gerbang F2 (pemisahan efek waktu IHPB bahan-only ke `2026-11`, provenance `253/253` `100%` valid, `CAKUPAN-SSH.md` `2/17` & IKK `17/17`, Uji 2 `57.43% -> 53.86%`, skor otomatis naik `36.91 -> 44.25`), `03-R4` tetap `KRITIS`:** Siap melangkah ke Fase Takeoff Struktur & Non-Struktur (F3).
+
+---
+
+## Fase F3 — Cakupan 7 Item Hilang & Guard Anti-Hitung-Ganda
+
+- **Tanggal:** `2026-12-06`
+- **Branch / Worktree:** `feat/rab-92-jujur` (`/Users/user/.gemini/antigravity/brain/1acadf70-911d-41c6-8f57-4f66ab3dc0e9/scratch/rab-92-jujur`)
+- **Commit Dasar F2:** `bfc19c43` (commit F3 menyusul setelah `PROGRESS.md`, `sync-readiness`, dan verifikasi `score-rab-readiness.ts` lolos)
+- **`ujiHash8` Terkunci:** `c9686d15` (`UJI-LOG.md` baris `F3`, `mode=full`, `2026-12-06T16:25:39.650Z`)
+- **Sumber Data Eksak:** `docs/audit/rab-92/f3-backtest/REPORT.md`, `docs/audit/rab-92/f3-backtest/item-hilang.json`, `docs/audit/rab-92/f3-backtest/results.json`, `docs/audit/rab-92/SCORE.json`, `docs/audit/rab-92/SCORE.md`
+
+### Apa & Mengapa Dilakukan
+1. **Penutupan 7 Kategori Item Hilang & Kejujuran Label Komposit (`data/katalog/se-47-2026/katalog.json`, `types.ts`, `variables.ts`, `derived.ts`, `config.ts`):**
+   - Menambahkan `SiteScope` di `modul-rab-arena/src/data/types.ts` (`drainase`, `panjangDrainase`, `railingBalkon`, `panjangRailingBalkon`, `pilarFasad`, `kanopi`, `luasKanopi`, `platTipis`, `volPlatTipis`) dan meneruskan `siteScope` pada `createBuildingModel` (`modul-rab-arena/src/data/config.ts`).
+   - Menambahkan variabel turunan di `modul-rab-arena/src/geometry/variables.ts` dan `derived.ts` (`panjang_railing_balkon`, `atap_datar`, `panjang_drainase`, `luas_drainase_aktif`, `jumlah_pilar_fasad`, `luas_kanopi_aktif`, `vol_plat_tipis`, `tampak_kanopi`, `tampak_balkon`, `tampak_kolom`) agar item eksterior/balkon/plat tipis hanya aktif sesuai kondisi bangunan (`finishing !== "standar"` atau `siteScope` eksplisit) tanpa menggelembungkan rumah standar 1 lantai.
+   - Memperluas `data/katalog/se-47-2026/katalog.json` dari **`67 -> 72` `workItems`** dan **`134 -> 137` analisis** (menutup 7 kategori temuan: drainase `eksterior.drainase` / `A.EKS.DRAINASE`, pilar fasad `eksterior.pilar_fasad` / `A.EKS.PILAR_FASAD`, kanopi `eksterior.kanopi`, railing balkon `tangga.railing_balkon`, plat beton tipis `struktur.plat_beton_tipis` / `A.STR.PLAT_TIPIS`, serta pemetaan `pondasi.aanstamping`, `tanah.urug_pasir_pondasi`, `lantai.rabat_kerja`, `dapur.meja_beton`, `listrik.sambungan_utilitas`, `sanitair.septictank`).
+   - **Aturan A5:** Seluruh analisis `komposit` di `katalog.json` (termasuk `A.SNT.PRN_RUMAH`, `A.SNT.SEPTIK_RUMAH`, `A.DPR.MEJA_BETON`, `A.EKS.DRAINASE`, `A.EKS.PILAR_FASAD`, `A.STR.PLAT_TIPIS`) diberi label jujur **`keyakinan: "belum"`** & **`verifikasiMetode: "belum"`** sehingga tidak pernah diklaim `verified: true` atau `Akurat`.
+2. **Guard Anti-Hitung-Ganda & `scopeCheck` (`modul-rab-arena/src/engine/rab.ts`):**
+   - Menambahkan `seenWorkItemIds` di `prepare()` (untuk `[...catalog.workItems, ...facadeItems]` dan `extraItems`) guna mencegah `workItemId` duplikat masuk ke `rab.items`, serta guard saling eksklusif antara paket katalog dan elemen tampak/facade: `eksterior.kanopi` vs `tampak.kanopi`, `tangga.railing_balkon` vs `tampak.balkon`, `eksterior.carport` vs `tampak.carport`, dan `sanitair.bak_mandi` vs `sanitair.set`.
+   - Mengaktifkan `scopeCheck(model)` di `computeRab()` (`ok` untuk `1–2` lantai `<= 300 m²` tanah `baik`/`sedang`; `warning` untuk `3` lantai atau tanah `buruk`; `out_of_scope` untuk `> 300 m²` atau `>= 4` lantai yang menurunkan `label` dari `"RAB DETAIL"` menjadi `"INDIKATIF"` meski kelengkapan `100%` dan menyertakan alasan di `warnings`).
+3. **Suite Pengujian Otomatis Baru (`antiDoubleCount.test.ts`, `scopeCheck.test.ts`, `se47Accuracy.test.ts`):**
+   - `modul-rab-arena/src/engine/antiDoubleCount.test.ts`: **`5/5`** tes lulus (kanopi facade vs katalog, balkon vs railing balkon, carport/keramik/sanitair/aanstamping-pasir pondasi, dedupe `seenWorkItemIds`, dan Rule A5 komposit `verified === false`).
+   - `modul-rab-arena/src/engine/scopeCheck.test.ts`: **`4/4`** tes lulus (`ok`, `warning`, `out_of_scope`, serta penurunan label `"INDIKATIF"` di `computeRab`).
+   - `modul-rab-arena/src/data/se47Accuracy.test.ts`: ditambah uji cakupan 7 kategori item hilang + kejujuran label komposit `belum`.
+
+### Angka Sebelum vs Sesudah (`f2-backtest` F2 vs `f3-backtest` F3, Held-Out `uji` Config `(b)`)
+
+| Metrik / Kategori | Sebelum (F2 Pasca-Sync) | Sesudah (F3 Pra-Sync) | Perubahan / Keterangan |
+|---|---:|---:|---|
+| **Katalog (`workItems` / `analisis`)** | `67` / `134` | **`72` / `137`** | `+5 workItems`, `+3 analisis` (`keyakinan: "belum"`, `verifikasiMetode: "belum"`) |
+| **`uji` (`n = 7`) — Median Raw Abs Error `(b)`** | `16.58%` | **`18.69%`** | `+2.11 pp` karena aktivasi item nyata baru (drainase/kanopi/railing balkon/plat tipis) pada kasus `menengah`/tambahan; sementara `% <= 10%` naik **`14.29% -> 42.86%`** (`1/7 -> 3/7`) dan `ihpb2023Plus` membaik **`15.51% -> 13.41%`** |
+| **`uji` — `heldOutAccuracy` (`SCORE.json`)** | `17.95 / 35` | **`15.84 / 35`** | `medianRaw = 6.31/15`, `% <= 15% = 42.86%` (`5.72/10`), `P10-P90 = 57.14%` (`3.81/5`), outlier ekstrem `1` (`rab-06b` `+111.94%`, `0/5`) |
+| **`uji` — Takeoff Volume (`non-struktur` / `struktur`)** | `20.89%` / `64.49%` | **`20.89%` / `64.49%`** | `volumeTakeoff = 1.3 / 10` (belum disentuh; masuk fase takeoff berikutnya) |
+| **Kategori `Cakupan` (`coverage`, `SCORE.json`)** | **`5 / 15`** | **`15 / 15`** | **`+10 poin` penuh:** `top7AndAntiDoubleCount = 5/5`, `scopeCheckTested = 5/5`, `smallUpTo45Uji = 2.5/2.5` (`18.81% <= 20%`), `over90m2Uji = 2.5/2.5` (`6.27% <= 10%`) |
+| **Kategori `Data Harga` (`priceData`)** | `10 / 10` | **`10 / 10`** | `unifiedRefDate = "2026-11"`, `253` non-outlier valid, `CAKUPAN-SSH.md` `2/17` |
+| **Kategori `Realisasi Lapangan` [GERBANG MANUSIA]** | `0 / 10` | **`0 / 10`** | `realisasiFileExists = false`, `tierAchieved = BELUM T1` |
+| **Kategori `Produksi & Kualitas` (`productionQuality`)** | `10 / 20` | **`5 / 20`** pra-sync -> **`10 / 20`** pasca-sync | `ciWorkflow = 5/5`, `docsAndLedgerConsistent = 0/5 -> 5/5` (`syncReadinessOk = true`) |
+| **Skor Otomatis Total (`SCORE.json`)** | `44.25 / 100` (`44`) | **`47.14 / 100`** (`47`) -> **`52.14 / 100`** (`52`) | Terverifikasi `score-rab-readiness.ts --verify-ci --check-no-regression` setelah `sync-readiness` |
+| **Readiness Ledger Modul `03` (`froyek-readiness.json`)** | **`64 / 100`** (`SIAP_TERBATAS`) | **`64 / 100`** (`SIAP_TERBATAS`) | `03-R4` tetap **`KRITIS`** (plafon `74/100` di ledger, `85/100` pada skor otomatis tanpa 2 gerbang manusia) |
+
+### Alasan Status `03-R4` Tetap **`KRITIS`** (Rule A1)
+1. **Realisasi lapangan masih `0` proyek non-sintetik** (`data/kalibrasi/realisasi-terverifikasi.json` belum ada) dan tier kepercayaan tetap **`BELUM T1`** (`P10–P90 uji = 57.14% < 80%`).
+2. **Held-out raw median `18.69%` (`> 10%`) & takeoff struktur `uji` masih `64.49%`**, serta masih ada `1` outlier ekstrem held-out (`rab-06b-polmed-tipe30-kopel-medan` `+111.94%`).
+3. **Plafon skor otomatis tanpa 2 gerbang manusia adalah `85/100`** dan `03-R4` sebagai 1 blocker `KRITIS` menahan skor Modul `03` di **`64/100` (`SIAP_TERBATAS`, maks. `74/100`)**.
+
+### Verdict QA Fase F3
+- **LULUS Gerbang Cakupan F3 (`coverage = 15/15`, `antiDoubleCount.test.ts` `5/5`, `scopeCheck.test.ts` `4/4`, katalog `67 -> 72` workItems & `134 -> 137` analisis dengan seluruh komposit berlabel jujur `keyakinan: "belum"` & `verifikasiMetode: "belum"`), `03-R4` tetap `KRITIS`.**

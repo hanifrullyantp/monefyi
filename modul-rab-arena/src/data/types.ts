@@ -162,6 +162,22 @@ export interface SmkkBreakdown {
   durationMonths: number;
 }
 
+export interface SiteScope {
+  pagar?: boolean;
+  panjangPagar?: number;
+  sambunganUtilitas?: boolean;
+  torenPompa?: boolean;
+  drainase?: boolean;
+  panjangDrainase?: number;
+  railingBalkon?: boolean;
+  panjangRailingBalkon?: number;
+  pilarFasad?: boolean;
+  kanopi?: boolean;
+  luasKanopi?: number;
+  platTipis?: boolean;
+  volPlatTipis?: number;
+}
+
 export interface BuildingModel {
   id: string;
   name: string;
@@ -188,12 +204,7 @@ export interface BuildingModel {
   /** Penampang & rasio besi tipikal (opsional). Berlabel "asumsi_struktur" bila !structureConfirmed. */
   structuralSpec?: Partial<StructuralCrossSections>;
   /** Lingkup pekerjaan tapak & utilitas (opsional). */
-  siteScope?: {
-    pagar?: boolean;
-    panjangPagar?: number;
-    sambunganUtilitas?: boolean;
-    torenPompa?: boolean;
-  };
+  siteScope?: SiteScope;
   electricalPoints: number;
   waterPoints: number;
   carport: boolean;

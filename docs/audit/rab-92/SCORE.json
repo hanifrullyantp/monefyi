@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T16:05:40.102Z",
+  "generatedAt": "2026-12-06T16:28:38.745Z",
   "resultsSource": "docs/audit/rab-92/latest-results.json",
   "mode": "full",
-  "ujiPhase": "F2",
+  "ujiPhase": "F3",
   "ujiHash8": "c9686d15",
-  "total": 44.25,
-  "totalRounded": 44,
+  "total": 52.14,
+  "totalRounded": 52,
   "maxScore": 100,
   "maxPossibleWithoutHumanGates": 85,
   "humanGateBlockedPoints": 15,
@@ -24,10 +24,10 @@
   ],
   "categories": {
     "heldOutAccuracy": {
-      "score": 17.95,
+      "score": 15.84,
       "max": 35,
       "metrics": {
-        "medianRawPctError": 16.58,
+        "medianRawPctError": 18.69,
         "pctWithin15": 42.86,
         "p10p90CoveragePct": 57.14,
         "extremeOutliersCount": 1,
@@ -40,7 +40,7 @@
       },
       "breakdown": {
         "medianRaw": {
-          "score": 8.42,
+          "score": 6.31,
           "max": 15
         },
         "pctWithin15": {
@@ -76,27 +76,27 @@
       }
     },
     "coverage": {
-      "score": 5,
+      "score": 15,
       "max": 15,
       "metrics": {
         "top7MappedInKatalog": true,
-        "antiDoubleTestFilesCount": 0,
-        "antiDoubleTestPassed": false,
+        "antiDoubleTestFilesCount": 1,
+        "antiDoubleTestPassed": true,
         "rabHasScopeCheck": true,
-        "scopeTestFilesCount": 0,
-        "scopeTestsPassed": false,
+        "scopeTestFilesCount": 1,
+        "scopeTestsPassed": true,
         "ujiSmallUpTo45N": 5,
-        "ujiSmallUpTo45MedianPctError": 18.69,
+        "ujiSmallUpTo45MedianPctError": 18.81,
         "ujiOver90m2N": 1,
         "ujiOver90m2MedianPctError": 6.27
       },
       "breakdown": {
         "top7AndAntiDoubleCount": {
-          "score": 0,
+          "score": 5,
           "max": 5
         },
         "scopeCheckTested": {
-          "score": 0,
+          "score": 5,
           "max": 5
         },
         "smallUpTo45Uji": {

@@ -358,9 +358,59 @@ export function formulaVariables(
         ? round2((Math.max(g.footprintWidth, g.footprintDepth) + model.roof.overhang * 2) * 2)
         : g.roofPerimeter;
   const panjangRailing = model.floors > 1 ? round2((model.floors - 1) * 6.0) : 0;
+  const atapDatar = model.roof.type === "datar" ? 1 : 0;
+  const panjangRailingBalkon =
+    model.siteScope?.railingBalkon === false
+      ? 0
+      : model.siteScope?.railingBalkon === true || (model.floors > 1 && model.finishing !== "standar")
+        ? round2(
+            Math.max(
+              0,
+              model.siteScope?.panjangRailingBalkon ?? Math.max(3.0, Math.min(8.0, g.footprintWidth * 0.75)),
+            ),
+          )
+        : 0;
   const panjangPagar = model.siteScope?.pagar
     ? round2(Math.max(0, model.siteScope.panjangPagar ?? Math.sqrt(Math.max(0, model.landArea)) * 3))
     : 0;
+  const drainaseAktif =
+    model.siteScope?.drainase === false
+      ? 0
+      : model.siteScope?.drainase === true ||
+          (model.finishing !== "standar" && model.landArea > g.groundArea + 25)
+        ? 1
+        : 0;
+  const panjangDrainase =
+    drainaseAktif > 0
+      ? round2(Math.max(0, model.siteScope?.panjangDrainase ?? g.groundPerimeter * 0.65))
+      : 0;
+  const jumlahPilarFasad =
+    model.siteScope?.pilarFasad === false
+      ? 0
+      : model.siteScope?.pilarFasad === true || (g.terraceArea >= 3 && model.finishing !== "standar")
+        ? 2
+        : 0;
+  const luasKanopiAktif =
+    model.siteScope?.kanopi === false
+      ? 0
+      : model.siteScope?.kanopi === true ||
+          (model.finishing !== "standar" && ((model.carport && luasCarport > 0) || g.terraceArea >= 3))
+        ? round2(
+            Math.max(
+              0,
+              model.siteScope?.luasKanopi ??
+                (model.carport && luasCarport > 0 ? Math.min(luasCarport, 15) : Math.max(4.5, g.terraceArea)),
+            ),
+          )
+        : 0;
+  const volPlatTipis =
+    model.siteScope?.platTipis === false
+      ? 0
+      : model.siteScope?.platTipis === true
+        ? round2(Math.max(0, model.siteScope.volPlatTipis ?? Math.max(0.35, g.terraceArea * 0.07)))
+        : model.floors === 1 && g.terraceArea >= 3 && atapDatar === 1
+          ? round2(g.terraceArea * 0.07)
+          : 0;
   const durasiProyekBulan = Math.max(1.5, round2(g.totalFloorArea / 30));
   const isFootplat = model.foundation === "footplat";
   const panjangPondasiMenerus = round2(st.panjangPondasiMenerus ?? st.panjangPondasi);
@@ -395,9 +445,19 @@ export function formulaVariables(
     panjang_nok: panjangNok,
     panjang_talang: panjangTalang,
     panjang_railing: panjangRailing,
+    panjang_railing_balkon: panjangRailingBalkon,
+    atap_datar: atapDatar,
     luas_tanah: model.landArea,
     luas_luar: round2(luasLuar),
     panjang_pagar: panjangPagar,
+    panjang_drainase: panjangDrainase,
+    luas_drainase_aktif: drainaseAktif,
+    jumlah_pilar_fasad: jumlahPilarFasad,
+    luas_kanopi_aktif: luasKanopiAktif,
+    vol_plat_tipis: volPlatTipis,
+    tampak_kanopi: 0,
+    tampak_balkon: 0,
+    tampak_kolom: 0,
     durasi_proyek_bulan: durasiProyekBulan,
     panjang_pondasi: st.panjangPondasi,
     panjang_pondasi_menerus: panjangPondasiMenerus,

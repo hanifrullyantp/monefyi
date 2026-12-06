@@ -230,13 +230,31 @@ function prepare(input: EngineInput) {
   const hasSanitairSet = catalog.workItems.some(
     (w) => w.id === "sanitair.set" && !input.overrides?.["boq-sanitair.set"]?.removed,
   );
+  const hasActiveFacadeItem = (id: string) =>
+    facadeItems.some(
+      (f) =>
+        f.id === id &&
+        !input.overrides?.[`boq-${id}`]?.removed &&
+        (vars[f.rumus] ?? 0) > 0,
+    );
+  const hasFacadeKanopi = hasActiveFacadeItem("tampak.kanopi") && input.scope?.canopy !== false;
+  const hasFacadeBalkon = hasActiveFacadeItem("tampak.balkon") && input.scope?.balcony !== false;
+  const hasFacadeCarport = hasActiveFacadeItem("tampak.carport") && input.scope?.carport !== false;
+  const seenWorkItemIds = new Set<string>();
 
   for (const item of [...catalog.workItems, ...facadeItems]) {
     const override = input.overrides?.[`boq-${item.id}`];
     if (override?.removed) continue;
+    if (seenWorkItemIds.has(item.id)) {
+      warnings.push(`Item duplikat ${item.id} dilewati untuk mencegah hitung ganda.`);
+      continue;
+    }
     if (!override) {
       // Hindari hitung ganda bak mandi bata saat set sanitair (kloset+shower+wastafel) sudah aktif
       if (item.id === "sanitair.bak_mandi" && hasSanitairSet) continue;
+      // Hindari hitung ganda kanopi & railing balkon antara paket katalog dan facadeCostElements
+      if (item.id === "eksterior.kanopi" && (input.scope?.canopy === false || hasFacadeKanopi)) continue;
+      if (item.id === "tangga.railing_balkon" && (input.scope?.balcony === false || hasFacadeBalkon)) continue;
       // Rumah 1 lantai < 75 m² tanpa flag torenPompa eksplisit umumnya memakai suplai langsung
       if (
         item.id === "sanitair.toren_pompa" &&
@@ -247,7 +265,7 @@ function prepare(input: EngineInput) {
         continue;
       }
       // Pekerjaan carport & paving halaman hanya aktif bila model/siteScope mengaktifkan lingkup luar
-      if (item.id === "eksterior.carport" && (!model.carport || input.scope?.carport === false)) continue;
+      if (item.id === "eksterior.carport" && (!model.carport || input.scope?.carport === false || hasFacadeCarport)) continue;
       if (item.id === "lantai.paving" && !model.carport && !model.siteScope?.pagar) continue;
       // Air & listrik kerja ditanggung pemilik pada borongan tukang atau kontraktor mikro <= 45 m² 1 lantai
       if (
@@ -258,11 +276,13 @@ function prepare(input: EngineInput) {
         continue;
       }
     }
-    try {
-      if (item.syaratAktif && evaluateFormula(item.syaratAktif, vars) <= 0) continue;
-    } catch (error) {
-      warnings.push(`Syarat aktif ${item.id} tidak valid: ${(error as Error).message}`);
-      continue;
+    if (override?.volume === undefined && override?.formula === undefined) {
+      try {
+        if (item.syaratAktif && evaluateFormula(item.syaratAktif, vars) <= 0) continue;
+      } catch (error) {
+        warnings.push(`Syarat aktif ${item.id} tidak valid: ${(error as Error).message}`);
+        continue;
+      }
     }
     let volume: number;
     let rumus = item.rumus;
@@ -367,6 +387,7 @@ function prepare(input: EngineInput) {
       ...(isSmkkItem ? { excludedFromOverheadProfit: true } : {}),
     };
     const analysisVerified = analysis?.keyakinan === "terverifikasi";
+    seenWorkItemIds.add(item.id);
     prepared.push({
       boq,
       byJenis,
@@ -378,6 +399,11 @@ function prepare(input: EngineInput) {
   }
 
   for (const extra of input.extraItems ?? []) {
+    if (seenWorkItemIds.has(extra.workItemId)) {
+      warnings.push(`Item tambahan duplikat ${extra.workItemId} dilewati untuk mencegah hitung ganda.`);
+      continue;
+    }
+    seenWorkItemIds.add(extra.workItemId);
     const directUnitPrice = Math.round(extra.directUnitPrice ?? extra.unitPrice);
     const volume = roundVolume(extra.volume);
     const directAmount = lineAmount(volume, directUnitPrice);
