@@ -1169,7 +1169,7 @@
       "targetScore": 90,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Fase A11 (Gerbang Eval CI 26 Suite, Mode Bayangan, Tangga Otonomi + Hardening Keamanan 08h) selesai & lulus re-audit independen PASS (0 CRITICAL/HIGH/MEDIUM/LOW): 4 migrasi aditif (20261206220500-222500) + statement trigger anti-tamper promotion logs + planner-agent-run v26 ACTIVE (amount_band & lock L1) lulus uji SQL A11_HARDENING_SQL_PASS (0 ERROR, 0 residu), sync 51 file, & 26/26 Vitest (271/271) + tsc + vite build lulus.",
+      "honestSummary": "Fase A11 (Gerbang Eval CI 26 Suite, Mode Bayangan, Tangga Otonomi + Hardening Keamanan 08h) selesai & lulus re-audit independen PASS (0 CRITICAL/HIGH/MEDIUM/LOW): 5 migrasi aditif (20261206220500-223000) + statement trigger anti-tamper promotion logs + planner-agent-run v26 ACTIVE (amount_band & lock L1) lulus uji SQL A11_HARDENING_SQL_PASS (0 ERROR, 0 residu), sync 51 file, & 26/26 Vitest (271/271) + tsc + vite build lulus.",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1234,7 +1234,7 @@
         {
           "id": "08-D13",
           "title": "Fase A11 Selesai & Lulus Re-Audit Independen (PASS): Gerbang Eval CI 26 Suite, Mode Bayangan & Tangga Otonomi Per Intent + amount_band + Statement Trigger",
-          "evidence": "Re-audit A11 Independent Reviewer PASS (0 CRITICAL/HIGH/MEDIUM/LOW); autonomyEvalEngine.ts + runtime.ts (canonicalizeActionKey & EXTRA_HIGH_RISK_LOCKED_ACTIONS) + sync 51 file; planner-agent-run v26 ACTIVE; 4 migrasi (20261206220500-222500) verified A11_HARDENING_SQL_PASS (0 ERROR, 0 residu); .github/workflows/agent-eval.yml; 26/26 Vitest (271/271, --testTimeout=15000) & tsc 0 error lulus"
+          "evidence": "Re-audit A11 Independent Reviewer PASS (0 CRITICAL/HIGH/MEDIUM/LOW); autonomyEvalEngine.ts + runtime.ts (canonicalizeActionKey & EXTRA_HIGH_RISK_LOCKED_ACTIONS) + sync 51 file; planner-agent-run v26 ACTIVE; 5 migrasi (20261206220500-223000) verified A11_HARDENING_SQL_PASS & A11_223000_SQL_PASS (0 ERROR, 0 residu); .github/workflows/agent-eval.yml; 26/26 Vitest (271/271, --testTimeout=15000) & tsc 0 error lulus"
         }
       ],
       "remainingItems": [
@@ -1257,7 +1257,7 @@
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A11)",
-          "summary": "Fase A11 (08h Gerbang Eval CI, Mode Bayangan & Tangga Otonomi + Hardening) diimplementasikan & diverifikasi: autonomyEvalEngine.ts, kanonikalisasi intent Unicode, planner-agent-run v26 ACTIVE (amount_band & lock L1), 4 migrasi aditif (20261206220500-222500) terverifikasi SQL A11_HARDENING_SQL_PASS (0 ERROR, 0 residu), workflow CI 26 suite, & 26/26 Vitest (271/271) + tsc 0 error lulus.",
+          "summary": "Fase A11 (08h Gerbang Eval CI, Mode Bayangan & Tangga Otonomi + Hardening) diimplementasikan & diverifikasi: autonomyEvalEngine.ts, kanonikalisasi intent Unicode, planner-agent-run v26 ACTIVE (amount_band & lock L1), 5 migrasi aditif (20261206220500-223000) terverifikasi SQL A11_HARDENING_SQL_PASS & A11_223000_SQL_PASS (0 ERROR, 0 residu), workflow CI 26 suite, & 26/26 Vitest (271/271) + tsc 0 error lulus.",
           "scoreAfter": 88
         },
         {
