@@ -5,9 +5,10 @@ import {
   decideActionStatus,
   explainAction,
   resolveToolRiskAndAmount,
-  routeRequest,
   type Autonomy,
 } from "../_shared/agent/runtime.ts";
+import { specForSop } from "../_shared/agent/agentSpec.ts";
+import { routeTiered } from "../_shared/agent/loop.ts";
 import { screenFlowBody } from "../_shared/agent/flow.ts";
 import { writeAudit } from "../_shared/audit.ts";
 import { getCorsHeaders, handleCorsPreflightRequest } from "../_shared/cors.ts";
@@ -158,7 +159,7 @@ serve(async (req) => {
       .maybeSingle();
 
     const route = await monitorAsync(
-      () => Promise.resolve(routeRequest(text, failures, "prepare")),
+      () => Promise.resolve(routeTiered({ text, failures, risk: "prepare" })),
       {
         operation: "route_request",
         org_id: orgId,
@@ -166,6 +167,7 @@ serve(async (req) => {
         metadata: { input: text, failures },
       },
     );
+    const agentSpec = specForSop(route.sopId);
     const { data: policies } = route.sopId
       ? await userClient
           .from("planner_autonomy_policies")
@@ -198,8 +200,10 @@ serve(async (req) => {
     logAgentEvent(orgId, userId, "route_request", {
       input: text,
       sop_id: route.sopId,
+      agent_id: agentSpec.id,
       confidence: route.confidence,
       tier: route.tier,
+      model_hint: route.modelHint,
       escalate: route.escalate,
       failures,
     });
@@ -296,15 +300,21 @@ serve(async (req) => {
     const step = "cari_proyek";
     const policyKey = policy ? `autonomy:${policy.intent}:${policy.current_level}` : null;
     const explanation = explainAction({ sopId: route.sopId, sopStep: step, policyKey });
-    const { error: actionErr } = await userClient.from("planner_agent_actions").insert({
+    const { data: actionRow, error: actionErr } = await userClient.from("planner_agent_actions").insert({
       run_id: run.id,
       org_id: orgId,
       tool_name: "find_project",
       status,
-      impact: { text, confidence: route.confidence, sop_id: route.sopId },
+      impact: {
+        text,
+        confidence: route.confidence,
+        sop_id: route.sopId,
+        agent_id: agentSpec.id,
+        model_hint: route.modelHint,
+      },
       sop_step: step,
       policy_key: policyKey,
-    });
+    }).select("id").maybeSingle();
     if (actionErr) {
       monitorError(actionErr, {
         org_id: orgId,
@@ -312,24 +322,69 @@ serve(async (req) => {
         message: "action_gagal_simpan",
       });
     }
+    if (status === "draft") {
+      const { error: inboxErr } = await userClient.from("planner_agent_inbox").insert({
+        org_id: orgId,
+        action_id: actionRow?.id ?? null,
+        agent_id: agentSpec.id,
+        title: `Butuh persetujuan: ${route.sopId}`,
+        reason: explanation,
+        priority_score: route.escalate ? 85 : 60,
+        impact_rupiah: resolved.amount ?? 0,
+        evidence_refs: [{ table: "planner_agent_runs", id: run.id }],
+        status: "pending",
+      });
+      if (inboxErr) {
+        monitorError(inboxErr, {
+          org_id: orgId,
+          user_id: userId,
+          message: "inbox_gagal_simpan",
+        });
+      }
+    }
+    const latencyMs = Date.now() - startedAt;
+    const { error: usageLogErr } = await userClient.rpc("planner_agent_log_usage", {
+      p_tenant_id: orgId,
+      p_user_id: userId,
+      p_session_id: run.id,
+      p_provider: "agent-kernel",
+      p_model: route.modelHint,
+      p_success: true,
+      p_response_time_ms: latencyMs,
+      p_confidence: route.confidence,
+      p_prompt_tokens: 20,
+      p_completion_tokens: 12,
+      p_cost_usd: 0,
+    });
+    if (usageLogErr) {
+      monitorError(usageLogErr, {
+        org_id: orgId,
+        user_id: userId,
+        message: "usage_log_gagal",
+      });
+    }
     logAgentEvent(orgId, userId, "run_started", {
       run_id: run.id,
       sop_id: route.sopId,
+      agent_id: agentSpec.id,
       tier: route.tier,
+      model_hint: route.modelHint,
       autonomy,
       status,
-      latency_ms: Date.now() - startedAt,
+      latency_ms: latencyMs,
     });
     await writeAudit(userClient, {
       orgId,
       userId,
       action: "agent_run_started",
-      metadata: { run_id: run.id, sop_id: route.sopId, tier: route.tier, autonomy },
+      metadata: { run_id: run.id, sop_id: route.sopId, agent_id: agentSpec.id, tier: route.tier, autonomy },
     });
     return json({
       run_id: run.id,
       sop_id: route.sopId,
+      agent_id: agentSpec.id,
       tier: route.tier,
+      model_hint: route.modelHint,
       escalate: route.escalate,
       status,
       penjelasan: explanation,

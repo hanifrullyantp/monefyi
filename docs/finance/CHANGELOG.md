@@ -4,6 +4,20 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A2] 2026-12-06 — Kernel Agen (`AgentSpec`), Loop SOP, Router Bertingkat & Blackboard DB
+- **Branch / PR:** `feat/agent-a2`
+- **Fase:** Fase A2 — Kernel Agen, Orkestrasi & Blackboard Bersama (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/agentSpec.ts` (6 `AGENT_SPECS`: `manager`, `project`, `finance`, `hr`, `purchasing`, `cs`; hub-and-spoke murni hanya ke `manager`/`owner`; seluruh 10 SOP terpetakan).
+  - Menambahkan `agent-core/src/loop.ts` (`MODEL_BY_TIER`, `routeTiered`, `validateToolArgs`, `runSopLoop` state machine executor dengan `admitRun` per iterasi, `decideActionStatus`, stop bersih di `awaiting_approval` untuk mutasi `draft`, serta callback `onTelemetry`).
+  - Memperbarui `agent-core/src/registry.ts` (akses baca `cs` pada `find_project` & `get_project_cash`) dan `scripts/sync-agent-shared.mjs` (sinkronisasi 14 file antar `agent-core`, `apps/web/vendor/agent-core`, dan `_shared/agent`).
+  - Menghubungkan `planner-agent-run/index.ts` (deployed `v20 ACTIVE`) ke `specForSop`, `routeTiered`, `planner_agent_inbox` (saat `draft`), dan RPC `planner_agent_log_usage` ke `ai_usage_logs`.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261206180000_a2_agent_blackboard_and_triggers.sql` (+ rollback `rollbacks/20261206180000_*`): 4 tabel blackboard ber-RLS (`planner_agent_tasks`, `planner_agent_events`, `planner_agent_messages`, `planner_agent_inbox`), RPC lock atomik `planner_agent_claim_next_task`, RPC `planner_agent_log_usage`, serta 3 trigger non-blocking (`planner_cost_realizations`, `planner_work_items`, `planner_attendance_records`). Terverifikasi `BEGIN...ROLLBACK` di `zzwqfmdyncxbolestkqp`.
+- **Tes Ditambah:** `apps/web/src/lib/agentKernel.test.ts` (6 spec valid, validasi argumen, E2E 3 SOP `catat_biaya`/`update_progres_pekerjaan`/`laporan_harian_proyek`, kill switch, kuota N+1, >=90% tier rendah).
+- **Dampak ke Tool Agent:** Spesialis `cs` mendapat 2 tool baca (`<= 8` batas tetap terpenuhi).
+- **Cara Rollback:** `git revert` commit PR ini + jalankan `20261206180000_a2_agent_blackboard_and_triggers.rollback.sql`.
+
 ## [AGENT-A1] 2026-12-06 — Penyatuan `runtime.ts`, Batas Plafon/Aksi Terlarang & Perbaikan `planner-agent-run`
 - **Branch / PR:** `feat/agent-a1`
 - **Fase:** Fase A1 — Perbaikan Fondasi & Keselamatan Agen (`08-agen-manajer-otonom`)

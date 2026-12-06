@@ -231,7 +231,7 @@
   ],
   "overall": {
     "score": 73,
-    "rawWeightedScore": 78,
+    "rawWeightedScore": 79,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -249,7 +249,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 34,
+    "totalDone": 35,
     "totalRemaining": 14,
     "criticalBlockers": 5
   },
@@ -1131,18 +1131,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 55,
-        "akurasiData": 30,
-        "kelengkapanFitur": 30,
-        "keamananDeploy": 50,
-        "pengujianOtomatis": 45
+        "stabilitas": 62,
+        "akurasiData": 38,
+        "kelengkapanFitur": 42,
+        "keamananDeploy": 55,
+        "pengujianOtomatis": 52
       },
-      "rawScore": 42,
-      "score": 42,
+      "rawScore": 49,
+      "score": 49,
       "targetScore": 90,
       "status": "INDIKATIF_BETA",
       "capReason": "Berstatus INDIKATIF/BELUM SIAP karena masih ada 2 blocker KRITIS terbuka.",
-      "honestSummary": "Fase A1 selesai terverifikasi penuh: 4 bug planner-agent-run/index.ts diperbaiki dan di-deploy (v19 ACTIVE), runtime.ts disatukan lewat sync-agent-shared.mjs --check, decideActionStatus menegakkan plafon tunggal/harian + 13 NEVER_AUTONOMOUS_ACTIONS pada L0–L3, prepare/commit_progress_update ditambahkan ke registry (14 tool), 775 baris laporan pagi lama ditandai legacy_placeholder & cron statis dimatikan (dispatch_return=0), serta RLS 6 tabel aplikasi presentasi aktif (get_advisors security 0 ERROR).",
+      "honestSummary": "Fase A2 selesai terverifikasi: 6 AgentSpec (manager, project, finance, hr, purchasing, cs) dengan hub-and-spoke murni, loop SOP state machine (runSopLoop) + validasi argumen tertutup + router 3 tier (gemini-2.5-flash-lite/flash/pro), 4 tabel blackboard ber-RLS + trigger DB + claim lock FOR UPDATE SKIP LOCKED + telemetri planner_agent_log_usage, serta planner-agent-run v20 ACTIVE.",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1158,15 +1158,20 @@
           "id": "08-D3",
           "title": "Fase A1 Selesai Terverifikasi Penuh: 4 bug planner-agent-run (v19 ACTIVE), runtime.ts tunggal, decideActionStatus plafon/13 aksi larangan L0–L3, 14 tool progres, cron laporan statis dimatikan, & RLS 6 tabel presentasi aktif",
           "evidence": "Deploy planner-agent-run v19 ACTIVE; sync-agent-shared.mjs --check OK; SQL legacy_placeholder=775, dispatch_return=0, morning_cron_active=false, rowsecurity=true (6 tabel); get_advisors security 0 ERROR; Vitest agentRuntime + peninjau independen lulus"
+        },
+        {
+          "id": "08-D4",
+          "title": "Fase A2 Selesai Terverifikasi: Kernel AgentSpec (6 agen hub-and-spoke), runSopLoop, routeTiered, 4 tabel blackboard ber-RLS + lock + triggers, & planner-agent-run v20 ACTIVE",
+          "evidence": "Deploy planner-agent-run v20 ACTIVE; migrasi 20261206180000 verified BEGIN..ROLLBACK (lock SKIP LOCKED, UNIQUE idempotency, hub-only CHECK, trigger event bus); agentKernel.test.ts E2E 3 SOP + kill switch + kuota + >=90% tier rendah lulus"
         }
       ],
       "remainingItems": [
         {
           "id": "08-R2",
           "severity": "KRITIS",
-          "title": "A2–A3 Kernel & Profil: Bangun AgentSpec, loop eksekusi SOP nyata, router bertingkat, blackboard (planner_agent_tasks/events/messages/inbox), & wizard profil perusahaan 20%",
-          "impact": "Belum ada orkestrasi nyata, event bus DB, idempotency lock, telemetri per run, maupun blokir SOP bila profil perusahaan kosong",
-          "nextAction": "Jalankan Fase A2 & A3 hingga 3 SOP lulus E2E di org uji dengan kill switch & kuota terverifikasi"
+          "title": "A3 Profil Perusahaan 20%: Bangun auto-infer profil dari data org, wizard tanya 1 hal per giliran, versi profil ber-RLS, & blokir SOP bila prasyarat profil kosong",
+          "impact": "Agen belum memiliki konteks profil bisnis terisi & mekanisme blokir prasyarat per SOP",
+          "nextAction": "Jalankan Fase A3 hingga org uji profil kosong diblokir lalu bekerja setelah profil dilengkapi"
         },
         {
           "id": "08-R3",
@@ -1184,6 +1189,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A2)",
+          "summary": "Fase A2 selesai & rilis: 6 AgentSpec (hub-and-spoke), loop eksekusi SOP nyata (runSopLoop) + validasi argumen, router 3 tier, 4 tabel blackboard ber-RLS + trigger DB + lock SKIP LOCKED + telemetri ai_usage_logs, & planner-agent-run v20 ACTIVE.",
+          "scoreAfter": 50
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A1)",

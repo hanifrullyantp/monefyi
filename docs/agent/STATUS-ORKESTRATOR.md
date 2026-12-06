@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-06T16:58:00+07:00  
+**Terakhir Diperbarui:** 2026-12-06T17:15:00+07:00  
 **Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main`, worktree terisolasi dari `5ae3cabb`)  
-**Fase Berjalan:** **A1 Selesai → Siap Lanjut Fase A2 (`feat/agent-a2`)**
+**Fase Berjalan:** **A2 Selesai → Siap Lanjut Fase A3 (`feat/agent-a3`)**
 
 ---
 
@@ -10,9 +10,10 @@
 
 | Fase | Status | Branch / Commit | Keterangan & Evidensi |
 |---|---|---|---|
-| **A0** | ✅ SELESAI | `feat/agent-a0` (`25249398`) | Audit live DB `zzwqfmdyncxbolestkqp` & repo; buat Modul `08` + `PLAN-AGEN-FROYEK.md`; `sync-readiness.mjs --check` hijau (`score=71/100`, `modules=8`, `relations=16`, `critical=6`, Modul `08=25`). |
-| **A1** | ✅ SELESAI | `feat/agent-a1` (rilis `main`) | Fix 4 bug `planner-agent-run` (`v19 ACTIVE`), satukan `runtime.ts` + `decideActionStatus` + 13 `NEVER_AUTONOMOUS_ACTIONS`, tambah `prepare/commit_progress_update` (`14` tool), tandai `775` laporan statis `legacy_placeholder` & matikan cron `planner-agent-morning`, aktifkan RLS 6 tabel presentasi (`get_advisors` `0` `ERROR`), lulus audit peninjau independen. |
-| **A2–A12** | ⏳ BERIKUTNYA | — | Masuk langsung ke perencanaan & eksekusi Fase A2 (Kernel `AgentSpec` + loop SOP + blackboard + trigger DB + lock idempotensi). |
+| **A0** | ✅ SELESAI | `feat/agent-a0` (`25249398`) | Audit live DB `zzwqfmdyncxbolestkqp` & repo; buat Modul `08` + `PLAN-AGEN-FROYEK.md`; `sync-readiness.mjs --check` hijau (`score=71/100`, Modul `08=25`). |
+| **A1** | ✅ SELESAI | `feat/agent-a1` (`f05817eb`) | Rilis ke `origin/main`. Fix 4 bug `planner-agent-run` (`v19`), satukan `runtime.ts` + `decideActionStatus`, 14 tool progres, 775 laporan statis ditandai + cron dimatikan, RLS 6 tabel presentasi (`get_advisors` `0` `ERROR`), lulus peninjau independen. |
+| **A2** | ✅ SELESAI | `feat/agent-a2` (rilis `main`) | `AgentSpec` (6 agen hub-and-spoke), `runSopLoop` + `validateToolArgs` + `routeTiered`, 4 tabel blackboard ber-RLS (`tasks/events/messages/inbox`) + lock atomik `SKIP LOCKED` + trigger DB + telemetri `ai_usage_logs`, `planner-agent-run` v20 `ACTIVE`, `agentKernel.test.ts` lulus. |
+| **A3–A12** | ⏳ BERIKUTNYA | — | Masuk langsung ke **Fase A3** (Profil perusahaan 20%, auto-infer, versi ber-RLS, & blokir prasyarat SOP). |
 
 ---
 
@@ -26,5 +27,5 @@
 ---
 
 ## Titik Lanjut Berikutnya
-1. Rilis 1x Fase A1 (`feat/agent-a1` -> `origin/main`) setelah seluruh gerbang CI & `sync-readiness.mjs --check` lulus.
-2. Segera lanjut ke **Fase A2** di branch `feat/agent-a2`.
+1. Rilis 1x Fase A2 (`feat/agent-a2` -> `origin/main`) setelah seluruh gerbang CI & `sync-readiness.mjs --check` lulus.
+2. Segera lanjut ke **Fase A3** di branch `feat/agent-a3` (`profileBootstrap.ts`, RPC `planner_company_profile_upsert`, blokir prasyarat SOP, `companyProfileService.ts`).

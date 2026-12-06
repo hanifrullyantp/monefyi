@@ -1,5 +1,5 @@
 export type OrgRole = 'worker' | 'manager' | 'owner';
-export type Specialist = 'manager' | 'project' | 'finance' | 'purchasing' | 'hr' | 'advisor';
+export type Specialist = 'manager' | 'project' | 'finance' | 'purchasing' | 'hr' | 'advisor' | 'cs';
 export type ToolRisk = 'read' | 'prepare' | 'commit';
 
 export type ToolArg = {
@@ -27,7 +27,7 @@ export const TOOLS: ToolDef[] = [
     description: 'Cari proyek. Mengembalikan paling banyak 5 kandidat beserta skor, atau needs_choice.',
     risk: 'read',
     minRole: 'worker',
-    specialists: ['manager', 'project', 'finance', 'purchasing', 'hr'],
+    specialists: ['manager', 'project', 'finance', 'purchasing', 'hr', 'cs'],
     args: [{ name: 'query', type: 'string', required: true, description: 'Nama proyek yang disebut pengguna.' }],
   },
   {
@@ -54,7 +54,7 @@ export const TOOLS: ToolDef[] = [
     description: 'Saldo kas satu proyek dari buku besar.',
     risk: 'read',
     minRole: 'worker',
-    specialists: ['manager', 'project', 'finance'],
+    specialists: ['manager', 'project', 'finance', 'cs'],
     args: [{ name: 'project_id', type: 'string', required: true, description: 'Id proyek dari find_project.' }],
   },
   {
@@ -248,7 +248,7 @@ export function assertRegistry(): string[] {
       problems.push(`${tool.name} mengirim ulang nominal atau tanggal`);
     }
   }
-  for (const specialist of ['manager', 'project', 'finance', 'purchasing', 'hr', 'advisor'] as Specialist[]) {
+  for (const specialist of ['manager', 'project', 'finance', 'purchasing', 'hr', 'advisor', 'cs'] as Specialist[]) {
     for (const role of ['worker', 'manager', 'owner'] as OrgRole[]) {
       const count = toolsFor(specialist, role).length;
       if (count > 8) problems.push(`${specialist}/${role} melihat ${count} tool`);

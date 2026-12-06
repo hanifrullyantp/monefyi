@@ -50,3 +50,27 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A1: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Seluruh item A1 (`08-R1`) tuntas. Langsung masuk Fase A2 (`AgentSpec` + loop SOP nyata + blackboard DB).
+
+---
+
+## Fase A2 — Kernel Agen (`AgentSpec`), Loop SOP, Router Bertingkat & Blackboard DB
+
+1. **Tujuan & Lingkup:**
+   - Membangun arsitektur 6 agen (`AgentSpec`), state machine executor (`runSopLoop`) dengan validasi argumen & telemetri, router 3 tier (`routeTiered`), 4 tabel blackboard ber-RLS + trigger DB + lock klaim atomik, serta menghubungkan `planner-agent-run`.
+2. **Perubahan & File Utama:**
+   - `agent-core/src/agentSpec.ts`, `agent-core/src/loop.ts`, `agent-core/src/registry.ts` (cs read), `scripts/sync-agent-shared.mjs` (14 file parity).
+   - `my-supabase-project/supabase/migrations/20261206180000_a2_agent_blackboard_and_triggers.sql` (+ rollback `rollbacks/20261206180000_*`).
+   - `my-supabase-project/supabase/functions/planner-agent-run/index.ts` & `_shared/agent/{agentSpec,loop,registry}.ts`.
+   - `apps/web/src/lib/agentKernel.test.ts`, `docs/finance/CHANGELOG.md`, `docs/readiness/modules/08-agen-manajer-otonom.md`, `data/readiness/froyek-readiness.json`.
+3. **Verifikasi Nyata:**
+   - SQL produksi (`BEGIN...ROLLBACK` 0 efek samping): `rowsecurity=true` pada 4 tabel blackboard; `UNIQUE(org_id, idempotency_key)` menolak duplikat; `planner_agent_claim_next_task` mengklaim atomik dengan `FOR UPDATE SKIP LOCKED`; CHECK hub-and-spoke menolak pesan antar-spesialis langsung; trigger `trg_a2_emit_work_item_event` lulus `TRIGGER_WORK_ITEM_UPDATE_VERIFIED`.
+   - Deploy `planner-agent-run` v20 `ACTIVE`.
+   - `sync-agent-shared.mjs --check`, `sync-readiness.mjs --check`, `docs-gate-check.mjs`, Vitest (`agentKernel.test.ts` + 8 suite A1), `tsc --noEmit`, dan `vite build` lulus.
+4. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Memakai `to_jsonb(NEW)` di `planner_emit_agent_event()` agar satu fungsi trigger bekerja seragam di `planner_cost_realizations` & `planner_work_items` (yang hanya punya `project_id`) maupun `planner_attendance_records` (yang punya `org_id`).
+   - Memblokir akses `anon` di dalam tubuh RPC (`IF COALESCE(auth.role(), '') = 'anon' THEN RAISE EXCEPTION`) selain CHECK hub-and-spoke di level tabel.
+5. **Skor & Biaya AI:**
+   - Skor Modul `08`: **42 → 50 / 100 (`BELUM_LAYAK`)**. Skor Ekosistem: **73 / 100 (raw 73 → 79)** *(mengikuti output `sync-readiness.mjs`)*.
+   - Biaya AI uji fase A2: **Rp 0** (kumulatif: **Rp 0**).
+6. **Sisa & Langkah Lanjut:**
+   - Lanjut langsung ke **Fase A3** (`08-R2`): profil perusahaan 20% + auto-infer + blokir prasyarat SOP.

@@ -4,20 +4,20 @@
 **Stage Group:** `extensions`  
 **Rute / Area:** `planner-agent-run` · `agent-core/` · `_shared/agent/` · `tg-webhook` / `tg-dispatch` / `tg-link` · `/app`  
 **Status Jujur Saat Ini:** `BELUM_LAYAK`  
-**Skor Jujur Terkini (Fase A1):** **42 / 100** *(Raw Rubrik: 42/100; seluruh target A1 selesai & terverifikasi di produksi `zzwqfmdyncxbolestkqp`)*  
+**Skor Jujur Terkini (Fase A2):** **50 / 100** *(Raw Rubrik: 50/100; dibatasi Blocker Cap 52 selama >=2 blocker KRITIS `08-R2`/`08-R3` masih terbuka)*  
 **Target Skor Akhir:** **90 / 100** *(mengikuti bukti terukur Fase A11–A12)*
 
 ---
 
-## Rubrik 5 Dimensi (Fase A1 — 2026-12-06)
+## Rubrik 5 Dimensi (Fase A2 — 2026-12-06)
 
 | Dimensi | Nilai | Bobot | Alasan Jujur |
 |---|---:|---:|---|
-| Stabilitas Runtime | 55 | 25% | 4 bug `planner-agent-run/index.ts` diperbaiki & di-deploy (`v19 ACTIVE`), timezone fallback aman, & pembacaan multi-baris `planner_autonomy_policies` konservatif. Loop multi-langkah SOP (A2) belum aktif. |
-| Akurasi Data & Logika | 30 | 25% | 775 baris `planner_agent_reports` lama ditandai `report_kind='legacy_placeholder'`, cron `planner-agent-morning` dimatikan (`active=false`), & `planner_agent_dispatch_morning` mengembalikan `0`. 22 tabel agen lain masih 0 baris menunggu A2–A9. |
-| Kelengkapan Fitur Alur | 30 | 20% | `agent-core` kini punya 14 tool (termasuk `prepare_progress_update` & `commit_progress_update` wajib foto saat `selesai`) dan 10/10 SOP tercakup di `routeRequest()`. Belum ada domain SDM, Purchasing, CS, Manajer, & Dashboard Kantor Agen. |
-| Keamanan & Deploy | 50 | 15% | Sumber kebenaran `runtime.ts` disatukan via `sync-agent-shared.mjs --check`; `decideActionStatus` menegakkan plafon nominal tunggal, `daily_cap_rupiah`, `gatePassed`, & 13 `NEVER_AUTONOMOUS_ACTIONS` (`L0`–`L3`); `planner-agent-run` v19 `ACTIVE`; serta RLS 6 tabel aplikasi presentasi aktif (`get_advisors` `0` `ERROR`). |
-| Pengujian Otomatis | 45 | 15% | Suite `agentRuntime.test.ts` menguji penuh matriks `L0`–`L3` × risiko × plafon + 13 aksi larangan + `prepare/commitProgressUpdate` + parity `_shared`, & lulus audit peninjau independen. Belum ada E2E DB/Playwright A2–A11. |
+| Stabilitas Runtime | 62 | 25% | `runSopLoop`, `validateToolArgs`, lock klaim atomik `planner_agent_claim_next_task` (`FOR UPDATE SKIP LOCKED`), `planner_agent_tasks` (`UNIQUE(org_id, idempotency_key)`), & `planner-agent-run` v20 `ACTIVE`. Gerbang prasyarat profil perusahaan (A3) belum aktif. |
+| Akurasi Data & Logika | 38 | 25% | Trigger event bus (`planner_cost_realizations`, `planner_work_items`, `planner_attendance_records`) dan telemetri `planner_agent_log_usage` ke `ai_usage_logs` aktif, serta `planner_agent_inbox` terisi untuk draf; brief bukti-terikat & katalog anomali baru masuk di A4–A9. |
+| Kelengkapan Fitur Alur | 42 | 20% | 6 `AgentSpec` resmi (`manager`, `project`, `finance`, `hr`, `purchasing`, `cs`), hub-and-spoke DB constraint, router bertingkat 3 tier (`gemini-2.5-flash-lite`/`flash`/`pro`), dan 4 tabel blackboard ber-RLS terpasang. Profil 20% (A3) & spesialis lapangan penuh (A4–A8) belum selesai. |
+| Keamanan & Deploy | 55 | 15% | 4 tabel blackboard ber-RLS (`is_org_member`), RPC menolak `auth.role() = 'anon'`, `validateToolArgs` memblokir injeksi `org_id`/`user_id`/`role`, serta `sync-agent-shared.mjs --check` mengawal 14 file parity. |
+| Pengujian Otomatis | 52 | 15% | `agentKernel.test.ts` menguji `validateAgentSpecs()`, validasi argumen, E2E 3 SOP nyata (`catat_biaya`, `update_progres_pekerjaan`, `laporan_harian_proyek`), kill switch, kuota, & `>= 90%` tier rendah, ditambah verifikasi SQL `BEGIN...ROLLBACK` lock & trigger. |
 
 ---
 
@@ -59,10 +59,12 @@
   - Bukti: 22 tabel agen ter-deploy di Postgres, `agent-core/src/registry.ts`, `agent-core/sop/*.yaml` (10 SOP), serta Edge Functions `tg-webhook`, `tg-dispatch`, `tg-link`, `tg-secret`, `planner-ai-proxy`, dan `monefyi-voice-transcribe` berstatus `ACTIVE`.
 - **[08-D3] Fase A1 Selesai Terverifikasi Penuh: 4 Bug `planner-agent-run` (v19), Penyatuan `runtime.ts`, Batas Plafon/Aksi Terlarang, 14 Tool Progres, Cron Statis Dihentikan & RLS 6 Tabel Presentasi Aktif**
   - Bukti: `planner-agent-run` v19 `ACTIVE` di `zzwqfmdyncxbolestkqp`; `scripts/sync-agent-shared.mjs --check` menyatukan 3 salinan `agent-core`; `prepare_progress_update` & `commit_progress_update` terdaftar + `AGENT_MANUAL.md` tersinkron; SQL produksi mengonfirmasi `775` baris `report_kind='legacy_placeholder'`, `planner_agent_dispatch_morning(now()) = 0`, `planner-agent-morning` `active=false`, `rowsecurity=true` pada 6 tabel presentasi, dan `get_advisors(security)` `0` `ERROR`.
+- **[08-D4] Fase A2 Selesai Terverifikasi: Kernel `AgentSpec` (6 Agen), Loop Eksekusi SOP, Router Bertingkat & Blackboard 4 Tabel Ber-RLS + Trigger**
+  - Bukti: `agentSpec.ts` + `loop.ts` (`validateAgentSpecs` `0` masalah), `planner-agent-run` v20 `ACTIVE`, migrasi `20261206180000_a2_agent_blackboard_and_triggers.sql` ter-deploy + terverifikasi SQL (`rowsecurity=true` 4 tabel, lock `FOR UPDATE SKIP LOCKED`, `UNIQUE(org_id, idempotency_key)`, CHECK hub-and-spoke, trigger `TRIGGER_WORK_ITEM_UPDATE_VERIFIED`), serta `agentKernel.test.ts` (E2E 3 SOP, kill switch, kuota, >=90% tier rendah).
 
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 
-1. **[KRITIS] `08-R2` (Fase A2–A3 — Kernel Agen & Profil 20%):** Bangun `AgentSpec`, loop eksekusi SOP state machine nyata, router bertingkat, papan tugas & event bus (`planner_agent_tasks`, `planner_agent_events`, `planner_agent_messages`, `planner_agent_inbox`) dengan lock idempotensi & telemetri `ai_usage_logs`, serta wizard profil perusahaan `planner_company_profiles` berversi.
+1. **[KRITIS] `08-R2` (Fase A3 — Profil Perusahaan 20% & Prasyarat SOP):** Bangun wizard percakapan & auto-infer profil perusahaan `planner_company_profiles` berversi beserta blokir SOP bila parameter prasyarat kosong.
 2. **[KRITIS] `08-R3` (Fase A4–A10 — 5 Spesialis, Manajer & Dashboard):** Bangun agen Proyek (loop Telegram + foto + suara + papan tulis + katalog anomali), Keuangan (13 intent + piutang per pihak + kas 13 minggu), SDM (geofence server-side + payroll draft), Purchasing (domain baru ber-RLS), CS (internal `evidence_refs` + portal klien), Manajer (antrean ≤5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil.
 3. **[TINGGI] `08-R4` (Fase A11–A12 — Eval CI, Mode Bayangan & Pilot):** Suite eval per domain + LLM-as-judge pemblokir merge, mode bayangan (`planner_shadow_evaluations`) ≥30 keputusan & ≥98% kesepakatan untuk kenaikan otonomi per intent, serta pilot 1–3 org nyata 2–4 minggu dengan pengukuran data langsung.
 
