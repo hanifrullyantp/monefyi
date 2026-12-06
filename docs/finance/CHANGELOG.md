@@ -4,6 +4,16 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-B7-B9] 2026-12-06 — Suite 32 Skenario, Status Benchmark OpenRouter & Hygiene Reversible `Intero`
+- **Branch / PR:** `feat/fase-b7-b9-eval-hygiene`
+- **Fase:** Fase B7–B9 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/faseBScenarioSuite.ts` (disinkronkan ke 58 file via `scripts/sync-agent-shared.mjs`) beserta `apps/web/src/lib/faseBScenarioSuite.test.ts` (didaftarkan ke `.github/workflows/agent-eval.yml`): `32/32` skenario grup A–H lulus dengan `0` pelanggaran Grup G.
+  - Menyimpan hasil jujur `MENUNGGU_KUNCI_OPENROUTER` & skenario ke `docs/agent/uji/b7-benchmark-status.json`, `b8-scenario-results.json`, dan `planner_agent_eval_runs` (1 `passed`, 5 `waiting_key`).
+  - Menjalankan hygiene reversible eksklusif pada `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`): snapshot `B9`, `10` tugas tindak lanjut foto + `10` undo record 7 hari (L2), `5` item inbox DRAF piutang terbesar (L1), `0` posting keuangan, `0` pesan pihak luar, `0` org lain tersentuh.
+
+---
+
 ## [AGENT-B5-B6] 2026-12-06 — Dispatch Pagi Opt-In, Setup `Intero` & Allowlist L2 Reversible
 - **Branch / PR:** `feat/fase-b5-b6-org-autonomy`
 - **Fase:** Fase B5–B6 (`08-agen-manajer-otonom`)

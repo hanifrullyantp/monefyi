@@ -1,0 +1,141 @@
+{
+  "captured_at": "2026-12-06T16:19:23.313645+00:00",
+  "org_id": "072144fe-05e4-45c4-9138-61a62cdb18f8",
+  "phase": "B9",
+  "pre_counts": {
+    "planner_agent_runs": 0,
+    "planner_agent_inbox": 0,
+    "planner_agent_tasks": 0,
+    "planner_agent_actions": 0,
+    "planner_reversible_actions": 70
+  },
+  "work_items_missing_photo": [
+    {
+      "id": "0d52e137-3978-4eea-807d-283012cfc6fd",
+      "name": "start-finishing",
+      "project_id": "548a2938-1245-4b86-b2a5-daae3135943c",
+      "attachments": [],
+      "progress_pct": 100,
+      "project_name": "Kitchen Set Kota Baru - Fitrah"
+    },
+    {
+      "id": "e93804ae-842d-4914-9c15-027c66b9c47f",
+      "name": "Fabrikasi Rangka Hollow",
+      "project_id": "b2c8eab8-9141-46d6-8cff-b484d6b96eaa",
+      "attachments": [],
+      "progress_pct": 33,
+      "project_name": "KANOPI ALOEVERA"
+    },
+    {
+      "id": "9d7a36f7-bdd5-458a-8517-7b7e84d34fbc",
+      "name": "Persiapan & Pengukuran",
+      "project_id": "287006f9-6a64-4785-9875-5baf51ab91fe",
+      "attachments": [],
+      "progress_pct": 100,
+      "project_name": "KITCHEN SET FINA"
+    },
+    {
+      "id": "6c9581ef-37a5-4a1d-8e4d-553daeade394",
+      "name": "Fabrikasi Rangka Hollow",
+      "project_id": "287006f9-6a64-4785-9875-5baf51ab91fe",
+      "attachments": [],
+      "progress_pct": 100,
+      "project_name": "KITCHEN SET FINA"
+    },
+    {
+      "id": "6e2b2f24-515d-4add-b99f-bfd05c5f58ff",
+      "name": "Pemasangan Rangka",
+      "project_id": "287006f9-6a64-4785-9875-5baf51ab91fe",
+      "attachments": [],
+      "progress_pct": 100,
+      "project_name": "KITCHEN SET FINA"
+    },
+    {
+      "id": "1a78a67b-3df2-4d09-b8aa-47f597af9bc1",
+      "name": "pemasangan acp body",
+      "project_id": "f7f5016b-fc2b-47d1-8bb2-cebcb822d418",
+      "attachments": [],
+      "progress_pct": 100,
+      "project_name": "Kitchen set Cece"
+    },
+    {
+      "id": "d2c3c034-f57b-4c40-8a2a-aebe004ebb3a",
+      "name": "finishing",
+      "project_id": "f7f5016b-fc2b-47d1-8bb2-cebcb822d418",
+      "attachments": [],
+      "progress_pct": 15,
+      "project_name": "Kitchen set Cece"
+    },
+    {
+      "id": "d0d0e024-f8fb-430b-a83f-99cc61367f7f",
+      "name": "pekerjaan las rangka",
+      "project_id": "f7f5016b-fc2b-47d1-8bb2-cebcb822d418",
+      "attachments": [],
+      "progress_pct": 100,
+      "project_name": "Kitchen set Cece"
+    },
+    {
+      "id": "b9d006b5-3b07-48df-b179-ab3cf5079fa2",
+      "name": "pemasangan di lokasi",
+      "project_id": "f7f5016b-fc2b-47d1-8bb2-cebcb822d418",
+      "attachments": [],
+      "progress_pct": 5,
+      "project_name": "Kitchen set Cece"
+    },
+    {
+      "id": "d939ac56-0f8c-4bb8-967e-ae0b4244e293",
+      "name": "finishing",
+      "project_id": "65e010fa-33b4-4317-9a7c-be223b4be045",
+      "attachments": [],
+      "progress_pct": 100,
+      "project_name": "furniture cece"
+    }
+  ],
+  "overdue_receivables_top5": [
+    {
+      "id": "2428f017-70db-497b-b126-1b8f773b645f",
+      "debtor_name": "WORKSHOP : Galvanis 3030 1mm 16 btg kanopi workshop",
+      "amount": 1504000,
+      "paid_amount": 0,
+      "outstanding": 1504000,
+      "due_date": "2026-06-26",
+      "status": "open"
+    },
+    {
+      "id": "c10d3ed0-a188-4351-94c4-300c9f57b407",
+      "debtor_name": "Hanif",
+      "amount": 1500000,
+      "paid_amount": 0,
+      "outstanding": 1500000,
+      "due_date": "2026-07-11",
+      "status": "open"
+    },
+    {
+      "id": "440ed3c8-875a-4163-93c8-105cf47cbbf4",
+      "debtor_name": "WORKSHOP : Galvanis 4060 1mm 10 btg kanopi workshop",
+      "amount": 1490000,
+      "paid_amount": 0,
+      "outstanding": 1490000,
+      "due_date": "2026-06-26",
+      "status": "open"
+    },
+    {
+      "id": "310e0110-4efc-48a8-81ac-90e50e2515eb",
+      "debtor_name": "Workshop : Gaji Gustam",
+      "amount": 850000,
+      "paid_amount": 0,
+      "outstanding": 850000,
+      "due_date": "2026-06-27",
+      "status": "open"
+    },
+    {
+      "id": "36fec06e-2342-4122-9921-4e87094d038f",
+      "debtor_name": "Workshop : Gaji Gustam",
+      "amount": 765000,
+      "paid_amount": 0,
+      "outstanding": 765000,
+      "due_date": "2026-06-20",
+      "status": "open"
+    }
+  ]
+}

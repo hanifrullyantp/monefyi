@@ -1,0 +1,41 @@
+{
+  "org_id": "072144fe-05e4-45c4-9138-61a62cdb18f8",
+  "phase": "B9",
+  "before": {
+    "planner_agent_runs": 0,
+    "planner_agent_actions": 0,
+    "planner_agent_tasks": 0,
+    "planner_agent_inbox": 0,
+    "planner_reversible_actions": 70,
+    "work_items_missing_photo": 10,
+    "overdue_receivables_total": 52
+  },
+  "after": {
+    "planner_agent_runs": 1,
+    "planner_agent_actions": 2,
+    "planner_agent_tasks": 10,
+    "planner_agent_inbox": 5,
+    "planner_reversible_actions_b9_added": 10,
+    "work_items_progress_pct_modified": 0,
+    "work_items_missing_photo_still": 10,
+    "non_intero_tasks": 0,
+    "non_intero_inbox": 0,
+    "non_intero_runs": 0,
+    "third_party_messages_sent": 0,
+    "financial_journals_committed": 0
+  },
+  "l2_reversible_actions_summary": {
+    "intent": "buat_tugas_tindak_lanjut",
+    "autonomy_level": "L2",
+    "reversible_window_days": 7,
+    "tasks_created": 10,
+    "reversible_records_created": 10
+  },
+  "l1_draft_triage_summary": {
+    "intent": "siapkan_penagihan_draft",
+    "autonomy_level": "L1",
+    "inbox_items_created": 5,
+    "status": "pending",
+    "draft_only": true
+  }
+}

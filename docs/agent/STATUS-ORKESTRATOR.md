@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-06T23:25:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b5-b6-org-autonomy`)  
-**Fase Berjalan:** **B5–B6 Selesai → Lanjut B7–B9 (Suite 32 Skenario, Status Benchmark & Hygiene `Intero`)**
+**Terakhir Diperbarui:** 2026-12-06T23:25:30+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b7-b9-eval-hygiene`)  
+**Fase Berjalan:** **B7–B9 Selesai → Lanjut B10–B12 (Audit Independen, Skor Jujur & Rilis `main`)**
 
 ---
 
@@ -28,8 +28,9 @@
 | **B2** | ✅ SELESAI | `feat/fase-b2-agent-engine` (`f3766ad9`) | Migrasi `20261206231000` (`model_configs`, `chat_messages`, `test_snapshots`, `eval_runs` ber-RLS), `llmEngine.ts` (56 file sync, 5 model `:free`, JSON + 1x repair, fallback `429/402/5xx`, `llmEngine.test.ts` lulus), `planner-ai-proxy` **v12 `ACTIVE`**, dan `planner-agent-run` **v27 `ACTIVE`** (hapus `20/12/0`, panggil `runSopLoop` + OpenRouter proxy + telemetri nyata). |
 | **B3** | ✅ SELESAI | `feat/fase-b3-kantor-ai` (`aa2a4878`) | `kantorAiService.ts`, `KantorAiChatPanel.tsx`, `OpenRouterSettingsPanel.tsx`, `AgentOfficePage.tsx` (3 tab + link `/app/uji-agen`), `Layout.tsx` (navbar `✦` & sidebar `Agent` ke `/app/kantor-agen?tab=chat`), `kantorAiService.test.ts` (6/6), & `vite build` (`3687` modul) lulus. `08-R5` jujur terbuka: Chrome DevTools MCP timeout menunggu dialog `"Allow remote debugging?"`. |
 | **B4** | ✅ SELESAI | `feat/fase-b4-admin-panel` (`4dcf5202`) | `AdminAgentAiPanel.tsx` + tab **`Agen AI`** pada `AdminHelicopterReadinessTab.tsx` (rubrik Modul 08, timeline B0–B12, query live DB, matriks 5 model `:free`, 32 skenario, risiko, dokumen terbundel, ekspor JSON/MD), `AdminAgentAiPanel.test.ts` (2/2) + `tsc --noEmit` (0 error) + `vite build` (`3688` modul) lulus. |
-| **B5–B6** | ✅ SELESAI | `feat/fase-b5-b6-org-autonomy` | Snapshot pra-B5 + migrasi `20261206232000` (`morning_brief_enabled` default `false`, `planner_agent_dispatch_morning` `service_role`-only) + setup **eksklusif `Intero`** (`settings`, `company_profiles` v1, `model_configs`, `autonomy_policies` `L1`, cron #12 aktif `dispatched_count=1`, `0` org lain), promosi L2 pita `small` hanya untuk 4 intent non-finansial reversible (`30/30` shadow evals), serta verifikasi blokir `dividen`/`hapus_data` & auto-demote via savepoint rollback. |
-| **B7–B12** | 🔄 BERJALAN | `feat/fase-b*` | Eksekusi berurutan B7–B9 (32 skenario + benchmark + hygiene reversible `Intero`) → B10–B12 (audit independen + skor jujur + rilis). |
+| **B5–B6** | ✅ SELESAI | `feat/fase-b5-b6-org-autonomy` (`cd01a643`) | Snapshot pra-B5 + migrasi `20261206232000` (`morning_brief_enabled` default `false`, `planner_agent_dispatch_morning` `service_role`-only) + setup **eksklusif `Intero`** (`settings`, `company_profiles` v1, `model_configs`, `autonomy_policies` `L1`, cron #12 aktif `dispatched_count=1`, `0` org lain), promosi L2 pita `small` hanya untuk 4 intent non-finansial reversible (`30/30` shadow evals), serta verifikasi blokir `dividen`/`hapus_data` & auto-demote via savepoint rollback. |
+| **B7–B9** | ✅ SELESAI | `feat/fase-b7-b9-eval-hygiene` | `faseBScenarioSuite.ts` (58 file sync) + `faseBScenarioSuite.test.ts` (**32/32** grup A–H lulus, **0** pelanggaran Grup G), artefak JSON `b7`/`b8`/`snapshot-b9`/`b9-before-after`, `6` baris jujur `planner_agent_eval_runs` (`passed` + `5x waiting_key` `MENUNGGU_KUNCI_OPENROUTER`), serta hygiene reversible `Intero` (`10` tugas foto + `10` undo 7 hari, `5` inbox DRAF piutang, `0` pesan keluar, `0` jurnal, `0` org lain). |
+| **B10–B12** | 🔄 BERJALAN | `feat/fase-b10-b12-audit-release` | Audit independen B10 + kalibrasi skor jujur B11 + `LAPORAN-AKHIR-AGEN-B.md` & rilis tunggal ke `origin/main` (B12). |
 
 ---
 
@@ -56,6 +57,7 @@
 19. **Fase B — Jalur Deploy & Konfigurasi Fallback Model (B2):** `konteks` -> `supabase functions deploy` CLI ditolak HTTP `403`, sedangkan model fallback & vision harus bisa diatur per org tanpa hard-code; `opsi` -> tunda deploy fungsi vs deploy via `supabase_mcp:deploy_edge_function` dan simpan rantai model di `planner_agent_model_configs` ber-RLS; `pilihan` -> deploy `planner-ai-proxy` v12 & `planner-agent-run` v27 via MCP serta simpan konfigurasi model di tabel DB ber-RLS.
 20. **Fase B — Kantor AI Terpadu & Uji Browser Jujur (B3):** `konteks` -> `openCommandModal` sebelumnya membuka `CommandModal` lama; Vitest `vite.config.ts` hanya mencocokkan `src/**/*.test.ts`; Chrome DevTools MCP timeout 60s menunggu konfirmasi dialog remote debugging; `opsi` -> ganti modal secara paksa atau paksakan ulang browser vs arahkan `✦`/`Agent` ke `/app/kantor-agen?tab=chat` dengan sub-tab Perintah Cepat + catat status browser jujur di `08-R5`; `pilihan` -> jaga nol regresi lewat Perintah Cepat + gunakan `.test.ts` dengan `React.createElement` + catat `08-R5` jujur terbuka.
 21. **Fase B — Dispatch Cron Opt-In & Allowlist L2 Non-Finansial (B5–B6):** `konteks` -> mengaktifkan cron pagi tidak boleh menyentuh 40+ tenant lain, dan otonomi L2 hanya didelegasikan untuk aksi non-finansial dapat dibatalkan di `Intero`; `opsi` -> jalankan untuk semua org vs tambah kolom `morning_brief_enabled` default `false` + timpa hanya baris `legacy_placeholder` di `planner_agent_reports`, dan promosikan `L2` hanya untuk 4 intent allowlist; `pilihan` -> batasi tegas ke `morning_brief_enabled=true` (hanya `Intero`, `dispatched_count=1`) & kunci seluruh intent finansial/29 intent terlarang di `L1`.
+22. **Fase B — Angka Live DB & Skema Eval Runs (B7–B9):** `konteks` -> `planner_work_items` >0% tanpa foto di DB live saat B9 berjumlah `10` item (bukan `11` sebelum A12) dan `planner_agent_eval_runs.model_id` bersifat `NOT NULL` bertipe `summary jsonb`; `opsi` -> sesuaikan ekspektasi dengan angka historis vs pakai angka riil live DB + isi `'deterministic-harness-suite'` untuk baris suite 32 skenario; `pilihan` -> catat angka riil DB (`10` item kerja tanpa foto, `52` piutang) dan status jujur `MENUNGGU_KUNCI_OPENROUTER` tanpa mengarang angka.
 
 ---
 

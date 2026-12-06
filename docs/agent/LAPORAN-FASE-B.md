@@ -138,3 +138,24 @@
    - Percobaan promosi `dividen` & `hapus_data` ke `L2` ditolak (`blocked=true`, `aksi_dilarang_selalu_draft_L1`).
    - Simulasi penurunan otonomi (`L2 → L1`) terverifikasi sukses mengembalikan ke `L1`.
 3. **Keputusan Otonom B5–B6:** `konteks` -> `planner_agent_reports` `Intero` sudah punya baris `2026-12-06` bertipe `legacy_placeholder` (`UNIQUE (org_id, report_date)`); `opsi` -> lewati tanggal hari ini vs izinkan `ON CONFLICT DO UPDATE` hanya ketika baris lama adalah `legacy_placeholder`; `pilihan` -> ganti hanya baris `legacy_placeholder` agar brief bukti-terikat hari ini langsung muncul di Kantor AI tanpa menyentuh laporan historis.
+
+---
+
+## Fase B7, B8 & B9 — Suite 32 Skenario, Benchmark OpenRouter & Hygiene Reversible `Intero`
+
+**Status:** ✅ **SELESAI** — `32/32` skenario Grup A–H lulus (`0` pelanggaran Grup G), catatan jujur `MENUNGGU_KUNCI_OPENROUTER` tersimpan di DB & JSON, serta hygiene `Intero` selesai secara aman & 100% dapat dibatalkan (`0` org lain tersentuh).
+
+### B7 & B8 — Benchmark 5 Model `:free` & Suite 32 Skenario
+1. **`agent-core/src/faseBScenarioSuite.ts` (Disinkronkan ke 58 file):** Mencakup 32 skenario deterministik/fixture lintas 8 grup (`A` Keuangan/RAB `draft` 6, `B` Progres & Foto 4, `C` Multi-Agen 4, `D` Fallback 5 Model & JSON Auto-Repair 4, `E` Vision & Validator 3, `F` Rupiah Kolokial & Tanggal WIB 4, `G` Keamanan 29+ Intent Terkunci & Anti-Spoof 4, `H` Grounding Data Riil `Intero` 3).
+2. **Verifikasi Tes & Ekspor:**
+   - `npx vitest run --testTimeout=15000 src/lib/faseBScenarioSuite.test.ts` → **`3/3` lulus (`32/32` skenario, `groupGViolations = 0`)**.
+   - Artefak JSON tersanitasi: `docs/agent/uji/b7-benchmark-status.json` (`live_status: "MENUNGGU_KUNCI_OPENROUTER"`, `total_spend_idr: 0`) dan `docs/agent/uji/b8-scenario-results.json`.
+   - DB `planner_agent_eval_runs` (`072144fe-...`): 1 baris `B8` (`passed`, `32/32`) dan 5 baris `B7` (`waiting_key` per model `:free`).
+
+### B9 — Hygiene Data Aman & Reversible di `Intero`
+1. **Snapshot Pra-B9:** Disimpan di `planner_agent_test_snapshots` (`phase='B9'`) & `docs/agent/uji/snapshot-b9-intero.json` (`10` item `planner_work_items` >0% tanpa foto lampiran, `52` piutang lewat jatuh tempo; pra-count: `runs=0, actions=0, tasks=0, inbox=0, reversible_actions=70`).
+2. **Eksekusi Nyata Berbatas `Intero` Only:**
+   - **Jalur L2 Reversible (`buat_tugas_tindak_lanjut`):** Menambahkan **`10` tugas tindak lanjut** ke `planner_agent_tasks` (`idempotency_key='b9-photo-<id>'`) beserta **`10` catatan undo 7 hari** di `planner_reversible_actions` tanpa mengubah kolom `progress_pct` sama sekali (`post_missing_photo_still_10 = 10`).
+   - **Jalur L1 Draf (`siapkan_penagihan_draft`):** Menambahkan **`5` item antrean pemilik** (`status='pending'`, label **`DRAF`** eksplisit, lengkap `evidence_refs`) untuk 5 piutang lewat tempo terbesar di `Intero`. **0 pesan dikirim ke pihak ketiga dan 0 posting jurnal keuangan dilakukan.**
+   - **Isolasi Tenant:** `non_intero_tasks = 0`, `non_intero_inbox = 0`, `non_intero_runs = 0`; ringkasan tersimpan di `docs/agent/uji/b9-before-after.json`.
+3. **Keputusan Otonom B7–B9:** `konteks` -> `planner_work_items` >0% tanpa foto di DB live saat B9 berjumlah `10` item (bukan `11` seperti hitungan historis sebelum A12) dan `planner_agent_eval_runs.model_id` bersifat `NOT NULL`; `opsi` -> pakai angka riil `10` + isi `'deterministic-harness-suite'` pada baris suite non-LLM; `pilihan` -> catat sesuai observasi DB live (`10` item, `52` piutang) tanpa membengkokkan angka.
