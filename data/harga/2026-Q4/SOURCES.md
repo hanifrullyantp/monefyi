@@ -14,6 +14,9 @@
 | 8 | Perwali Malang No. 14 Tahun 2025 | Kota Malang | TA 2025 | https://peraturan.bpk.go.id/Download/406465/2025pw3532014.pdf | `harga-malang-shs-2025.pdf` | 377 | 5.377.750 | PDF teks penuh | `276fe3030e3624e062195540f1e7505f84d4f9b7d1ad8354b26a979b972a334a2` | Di-commit · Diekstrak (`referensi-malang.json`) |
 | 9 | Perbup Bantul No. 30 Tahun 2025 | Kab. Bantul | TA 2025 | https://peraturan.bpk.go.id/Download/391659/Perbup%20Bantul%20Nomor%2030%20Tahun%202025.pdf | `harga-bantul-shs-2025.pdf` | 88 | 1.249.549 | PDF teks penuh | `b1abd13c65c0e8ec827382db72e6d0e0c0896835985b7a0a8ea96a04f3412a02` | Di-commit · Tidak dipakai (berisi SBU/honorarium non-konstruksi) |
 | 10 | Pergub DKI Jakarta No. 24 Tahun 2024 | DKI Jakarta | TA 2024/2025 | https://peraturan.bpk.go.id/Download/366395/PERGUB%20No.%2024%20Tahun%202024.pdf | `harga-jakarta-shs-2025.pdf` | 5 | 392.050 | PDF batang tubuh saja | `0e51d72c2c77c286779eb7a87ad8208da2c0279668d999c1e67ef947e3eb3aa3` | Ditolak/tidak dipakai (tanpa lampiran daftar harga) |
+| 11 | Perwali Pontianak No. 27 Tahun 2025 (HSD Upah & Bahan Konstruksi) | Kota Pontianak | TA 2025 | https://peraturan.bpk.go.id/Download/391762/2025perwa027.pdf | `harga-pontianak-hsd-2025.pdf` | 19 | 353.559 | PDF teks penuh | `591660ad7a0727935fabe98b775312451cb17c6e83878340dcfba3aeb7e0cbc8` | Di-commit · Diekstrak (`referensi-pontianak.json`, 2026-12-02) |
+| 12 | Perwali Banjarmasin No. 66 Tahun 2024 (SSH Barang & Jasa) | Kota Banjarmasin | TA 2025 | https://peraturan.bpk.go.id/Download/381882/PERWAL%20NO%2066%20TAHUN%202024.pdf | `harga-banjarmasin-ssh-2025.pdf` | 67 | 7.122.562 | PDF OCR teks | `f11c0922ae823116b700da4fb56dc8f7b0784a9a462afd057bd708e0a9b307bf` | Di-commit · Diekstrak (`referensi-banjarmasin.json`, 2026-12-02) |
+| 13 | Perwali Medan No. 16 Tahun 2025 (HSPK) | Kota Medan | TA 2025 | https://sipolan.medan.go.id/pdfs/PERWAL%20Kota%20Medan%20no%2016%20tahun%202025%20tentang%20HSPK.pdf | `harga-medan-hspk-2025.pdf` | 149 | 6.568.333 | PDF teks penuh | `cc1a761a3acf299ee1d19f7872c05a3a5ab4df9a81bc7d478bc6d18ad6bc5518` | Di-commit · Tidak diekstrak ke komponen dasar (berisi HSPK kegiatan, 2026-12-02) |
 
 ### Dokumen yang ditolak & tidak disimpan / tidak dipakai
 - **Perwali Surabaya No. 30 Tahun 2024** (`https://peraturan.bpk.go.id/Download/355299/Perwali%20Kota%20Surabaya%20No%2030%20Tahun%202024.pdf`): berisi SPM RSUD, bukan SSH konstruksi (dihapus).
@@ -35,10 +38,12 @@ Pipeline: `modul-rab-arena/scripts/harga/jalankan-riset.ts --draft-only` (mengel
 | Kota Depok | `depok-perwali-25-2024` | 17 / 49 (34.7%) | 17 / 36 (47.2%) | 2 | 22 | `referensi-depok.json` |
 | Kab. Bandung | `kab-bandung-perbup-55-2025` | 15 / 49 (30.6%) | 15 / 36 (41.7%) | 4 | 27 | `referensi-kab-bandung.json` |
 | Kota Cimahi | `cimahi-perwal-13-2024` | 9 / 49 (18.4%) | 9 / 36 (25.0%) | 1 | 23 | `referensi-cimahi.json` |
-| Kota Malang | `malang-perwali-14-2025` | 14 / 49 (28.6%) | 12 / 36 (33.3%) | 3 | 16 | `referensi-malang.json` |
-| **Referensi nasional** | Median daerah non-outlier (tanpa IKK) | **31 / 49 (63.3%)** | — | — | — | `referensi-nasional.json` |
+| Kota Malang | `malang-perwali-14-2025` | 16 / 168 (9.5%) | 9 / 96 (9.4%) | 5 | 0 | `referensi-malang.json` |
+| Kota Pontianak | `pontianak-perwali-27-2025` | 11 / 168 (6.5%) | 8 / 96 (8.3%) | 0 | 6 | `referensi-pontianak.json` |
+| Kota Banjarmasin | `banjarmasin-perwali-66-2024` | 9 / 168 (5.4%) | 5 / 96 (5.2%) | 0 | 10 | `referensi-banjarmasin.json` |
+| **Referensi nasional** | Median daerah non-outlier (tanpa IKK) | **38 / 168 (22.6%)** | — | — | — | `referensi-nasional.json` |
 
-Bundel UI admin: `data/harga/2026-Q4/referensi-draft.json` (**128 entri** = 97 daerah termasuk 16 bertanda `outlier: true` + 31 nasional non-outlier).
+Bundel UI admin: `data/harga/2026-Q4/referensi-draft.json` (**186 entri** = 148 daerah termasuk 18 bertanda `outlier: true` + 38 nasional non-outlier).
 
 ---
 

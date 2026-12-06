@@ -53,7 +53,7 @@ interface RegionConfig {
   tanggalBerlaku: string;
   minPage?: number;
   maxPage?: number;
-  format: "semarang" | "yogyakarta" | "depok" | "kab-bandung" | "cimahi" | "malang";
+  format: "semarang" | "yogyakarta" | "depok" | "kab-bandung" | "cimahi" | "malang" | "pontianak" | "banjarmasin";
 }
 
 export const REGIONS: RegionConfig[] = [
@@ -110,6 +110,24 @@ export const REGIONS: RegionConfig[] = [
     minPage: 25,
     format: "malang",
   },
+  {
+    id: "pontianak",
+    lokasi: "Kota Pontianak",
+    sourceId: "pontianak-perwali-27-2025",
+    dumpFile: "pontianak.pages.json",
+    tanggalBerlaku: "2025-01-01",
+    minPage: 9,
+    format: "pontianak",
+  },
+  {
+    id: "banjarmasin",
+    lokasi: "Kota Banjarmasin",
+    sourceId: "banjarmasin-perwali-66-2024",
+    dumpFile: "banjarmasin.pages.json",
+    tanggalBerlaku: "2025-01-01",
+    minPage: 8,
+    format: "banjarmasin",
+  },
 ];
 
 interface ParsedRawRow {
@@ -139,7 +157,7 @@ function parseIdNumber(raw: string): number | null {
 }
 
 const UNIT_TOKEN_RE =
-  /^(OH|OJ|OK|Kg|kg|Zak|zak|Sak|sak|M3|m3|m³|M2|m2|m²|M1|m1|M'|m'|M|m|Ltr|ltr|Liter|liter|Lbr|lbr|Lembar|lembar|Btg|btg|Batang|batang|Buah|buah|Bh|bh|Biji|biji|Unit|unit|Set|set|Dus|dus|Kaleng|kaleng|Pail|pail|Titik|titik|Hari|hari|Orang\/Hari|Orang \/ Hari|Orang\/Jam|Orang \/ Jam|Ribu|ribu|Meter|meter|Set\/Hari|Set·Hari)$/i;
+  /^(OH|OJ|OK|Kg|kg|Zak|zak|Sak|sak|M3|m3|m³|M2|m2|m²|M1|m1|M'|m'|M|m|Ltr|ltr|Liter|liter|Lbr|lbr|Lembar|lembar|Btg|btg|Batang|batang|Buah|buah|Bh|bh|Biji|biji|Unit|unit|Set|set|Dus|dus|Kotak|kotak|Roll|roll|Kaleng|kaleng|Pail|pail|Titik|titik|Hari|hari|Org\/hari|Orang\/Hari|Orang \/ Hari|Orang\/Jam|Orang \/ Jam|Ribu|ribu|Meter|meter|Set\/Hari|Set·Hari)$/i;
 
 const PRICE_AT_END_RE = /(?:\s|^)(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*$/;
 const STANDALONE_PRICE_RE = /^(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)$/;
@@ -152,6 +170,54 @@ function parseRowsFromDump(pages: PageDump[], reg: RegionConfig): ParsedRawRow[]
 
   for (const page of filteredPages) {
     const lines = page.teks.split("\n").map((l) => l.trim()).filter(Boolean);
+
+    if (reg.format === "pontianak") {
+      for (const l of lines) {
+        // Contoh: "1 Pekerja Org/hari L. 01 140.000.00" atau "49 Beton Ready Mix B 0 M³ 954.000.00"
+        const normLine = l.replace(/\.00$/, "");
+        const m = /^(\d+\s+)?(.+?)\s+(Org\/hari|OH|OJ|OK|Kg|Zak|Sak|M[³3]|M[²2]|M1|M|Ltr|Liter|Lbr|Lembar|Btg|Batang|Buah|Bh|Unit|Set|Dus|Kotak|Roll|Kaleng|Pail|Hari)\s+(?:[LME]\.\s*\d+\s+)?(\d{1,3}(?:\.\d{3})*|\d+)$/i.exec(
+          normLine,
+        );
+        if (!m) continue;
+        const harga = parseIdNumber(m[4]);
+        if (!harga || harga < 100) continue;
+        const uraian = m[2].replace(/\s+/g, " ").trim();
+        if (uraian.length < 3) continue;
+        out.push({
+          halaman: page.halaman,
+          uraian,
+          satuan: m[3].replace(/^Org\/hari$/i, "OH").trim(),
+          harga,
+        });
+      }
+      continue;
+    }
+
+    if (reg.format === "banjarmasin") {
+      for (const l of lines) {
+        // Contoh OCR: "290 Besi Beton Polos Diameter 6 mm Batana Rp 29700" atau "304 BO Slump 10 +1-2 M3 Rp 1.074.300"
+        const normLine = l
+          .replace(/\bBatana\b|\bBatano\b/gi, "Batang")
+          .replace(/\bPall\b/gi, "Pail")
+          .replace(/\bRD\s+(?=\d)/gi, "Rp ");
+        const m = /^(\d+\s+)?(.+?)\s+(OH|Kg|Zak|Sak|M[³3]|M[²2]|M1|M|Ltr|Liter|Lbr|Lembar|Btg|Batang|Buah|Bh|Unit|Set|Dus|Kotak|Roll|Kaleng|Pail|Hari)\s+Rp\.?\s*(\d[\d.,]*)$/i.exec(
+          normLine,
+        );
+        if (!m) continue;
+        const rawDigits = m[4].replace(/[.,]/g, "");
+        const harga = Number(rawDigits);
+        if (!Number.isFinite(harga) || harga < 100) continue;
+        const uraian = m[2].replace(/\s+/g, " ").trim();
+        if (uraian.length < 3) continue;
+        out.push({
+          halaman: page.halaman,
+          uraian,
+          satuan: m[3].trim(),
+          harga,
+        });
+      }
+      continue;
+    }
 
     if (reg.format === "semarang") {
       for (const l of lines) {

@@ -92,6 +92,8 @@ export function PriceBookScreen({
       "Kota Malang",
       "Kota Cimahi",
       "Kab. Bandung",
+      "Kota Pontianak",
+      "Kota Banjarmasin",
       ...priceRefs.map((r) => r.lokasi).filter((l) => !/^nasional$/i.test(l)),
       ...(targetProject ? [targetProject.model.location] : []),
     ]);
@@ -519,11 +521,44 @@ export function PriceBookScreen({
             <input ref={draftFileRef} type="file" accept=".json" className="hidden" onChange={handleDraftJsonFile} />
             {draftRefs && (() => {
               const publishableDrafts = draftRefs.filter((r) => r.outlier !== true);
-              return publishableDrafts.length > 0 ? (
-                <Button size="sm" onClick={() => publishPriceReferences("2026-Q4", publishableDrafts)}>
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Terbitkan periode 2026-Q4 ({publishableDrafts.length})
-                </Button>
-              ) : null;
+              const cityDrafts = publishableDrafts.filter((r) => {
+                const loc = r.lokasi.toLowerCase();
+                const sel = lokasi.toLowerCase();
+                return loc === sel || loc.includes(sel) || sel.includes(loc);
+              });
+              const handleCopyCityDrafts = () => {
+                let copied = 0;
+                for (const item of cityDrafts) {
+                  const res = upsertPriceBook({
+                    kode: item.komponenKode,
+                    lokasi,
+                    harga: Math.round(item.harga),
+                    satuan: item.satuan,
+                    catatan: `Disalin dari draf SSH ${item.lokasi} (${item.sourceId}) — wajib verifikasi harga pasar lokal`,
+                    alasan: `Salin referensi draf ${item.periode}`,
+                  });
+                  if (res.ok) copied++;
+                }
+                toast(
+                  `${copied} komponen disalin ke Harga Saya (${lokasi})`,
+                  "Status tetap butuh verifikasi pasar lokal pengguna sebelum penawaran mengikat.",
+                  copied > 0 ? "success" : "info",
+                );
+              };
+              return (
+                <>
+                  {cityDrafts.length > 0 && (
+                    <Button variant="secondary" size="sm" onClick={handleCopyCityDrafts}>
+                      <Save className="h-3.5 w-3.5" /> Salin {cityDrafts.length} Draf {lokasi} ke Harga Saya
+                    </Button>
+                  )}
+                  {publishableDrafts.length > 0 && (
+                    <Button size="sm" onClick={() => publishPriceReferences("2026-Q4", publishableDrafts)}>
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Terbitkan periode 2026-Q4 ({publishableDrafts.length})
+                    </Button>
+                  )}
+                </>
+              );
             })()}
           </div>
         </div>

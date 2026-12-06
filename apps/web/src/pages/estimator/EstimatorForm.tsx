@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import EstimationDetailHeaderCard from '../../components/estimator/detail/EstimationDetailHeaderCard';
 import EstimationDetailBottomBar from '../../components/estimator/detail/EstimationDetailBottomBar';
 import EstimationWhatsAppPickerModal from '../../components/estimator/detail/EstimationWhatsAppPickerModal';
@@ -881,6 +881,18 @@ export default function EstimatorForm() {
           >
             Buka Proyek →
           </button>
+        </div>
+      )}
+
+      {draft?.notes?.includes('[PERINGATAN INDIKATIF RAB]') && (
+        <div className="mb-4 flex items-start gap-3 px-4 py-3 bg-amber-50 border border-amber-300/90 rounded-2xl shadow-xs">
+          <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
+          <div className="text-xs text-amber-950 space-y-0.5">
+            <p className="font-extrabold">Penawaran Berasal dari RAB Indikatif / Belum Terkalibrasi Penuh</p>
+            <p className="text-[11px] text-amber-900 leading-relaxed">
+              {draft.notes.split('\n').find(line => line.includes('[PERINGATAN INDIKATIF RAB]'))?.replace('[PERINGATAN INDIKATIF RAB]', '').trim()}
+            </p>
+          </div>
         </div>
       )}
 

@@ -1,0 +1,68 @@
+[
+  {
+    "komponenKode": "B.BRG",
+    "lokasi": "Kota Pontianak",
+    "uraianAsli": "Bata Ringan 20 x 60 x 10",
+    "satuanSumber": "Bh",
+    "satuanTarget": "m³",
+    "hargaSumber": 20000,
+    "halaman": 10,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Bata Ringan 20 x 60 x 10\" (Bh → m³).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRM",
+    "lokasi": "Kota Pontianak",
+    "uraianAsli": "Keramik 30 x 30 cm Polished ex Roman",
+    "satuanSumber": "Kotak",
+    "satuanTarget": "m²",
+    "hargaSumber": 110000,
+    "halaman": 10,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Keramik 30 x 30 cm Polished ex Roman\" (Kotak → m²).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRM",
+    "lokasi": "Kota Pontianak",
+    "uraianAsli": "Keramik 30 x 30 cm Unpolished ex Roman",
+    "satuanSumber": "Kotak",
+    "satuanTarget": "m²",
+    "hargaSumber": 120000,
+    "halaman": 10,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Keramik 30 x 30 cm Unpolished ex Roman\" (Kotak → m²).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRD",
+    "lokasi": "Kota Pontianak",
+    "uraianAsli": "Keramik 20 x 20 cm Polished ex Roman",
+    "satuanSumber": "Kotak",
+    "satuanTarget": "m²",
+    "hargaSumber": 120000,
+    "halaman": 10,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Keramik 20 x 20 cm Polished ex Roman\" (Kotak → m²).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRD",
+    "lokasi": "Kota Pontianak",
+    "uraianAsli": "Keramik 20 x 20 cm Unpolished ex Roman",
+    "satuanSumber": "Kotak",
+    "satuanTarget": "m²",
+    "hargaSumber": 135000,
+    "halaman": 10,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Keramik 20 x 20 cm Unpolished ex Roman\" (Kotak → m²).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.KRD",
+    "lokasi": "Kota Pontianak",
+    "uraianAsli": "Keramik dinding 20 x 25 cm ex Roman",
+    "satuanSumber": "Kotak",
+    "satuanTarget": "m²",
+    "hargaSumber": 110000,
+    "halaman": 11,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Keramik dinding 20 x 25 cm ex Roman\" (Kotak → m²).",
+    "status": "perlu_tinjau"
+  }
+]

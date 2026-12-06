@@ -53,9 +53,7 @@
     "uraianAsli": "Besi Wiremesh M7 [Langsung per kg wiremesh]",
     "tanggalBerlaku": "2026-01-01",
     "status": "draft",
-    "periode": "2026-Q4",
-    "outlier": true,
-    "catatanTinjau": "Di bawah 0,5× median (0.08×)"
+    "periode": "2026-Q4"
   },
   {
     "id": "kab-bandung-B.BRG",

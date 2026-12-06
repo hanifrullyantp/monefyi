@@ -18,7 +18,14 @@ const OUT_DIR = path.join(REPO_ROOT, "data/harga/2026-Q4");
 const KATALOG_PATH = path.join(REPO_ROOT, "data/katalog/se-47-2026/katalog.json");
 
 function main() {
-  const summaries = REGIONS.map(extractRegion);
+  const summaries = REGIONS.map((reg) => {
+    const dumpPath = path.join(REPO_ROOT, "data/staging/harga/2026-Q4", reg.dumpFile);
+    const outPath = path.join(OUT_DIR, `referensi-${reg.id}.json`);
+    if (!fs.existsSync(dumpPath) && fs.existsSync(outPath)) {
+      return { id: reg.id, reviewCount: 0 };
+    }
+    return extractRegion(reg);
+  });
   const out = detectOutliers();
 
   // Peta outlier per (lokasi, komponenKode)

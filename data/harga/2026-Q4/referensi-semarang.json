@@ -151,9 +151,7 @@
     "uraianAsli": "Wiremesh M6 [Langsung per kg wiremesh]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
-    "periode": "2026-Q4",
-    "outlier": true,
-    "catatanTinjau": "Di bawah 0,5× median (0.07×)"
+    "periode": "2026-Q4"
   },
   {
     "id": "semarang-B.BRG",

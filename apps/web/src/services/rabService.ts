@@ -137,20 +137,52 @@ export interface RabProjectSummary {
   location?: string | null;
 }
 
+export interface RabQuotationMeta {
+  label: "INDIKATIF" | "RAB DETAIL";
+  confidence: string;
+  indikator: { koefisien: number; hargaDasar: number; volume: number };
+  overheadPercent: number;
+  profitPercent: number;
+  ppnPercent: number;
+  ppnEnabled: boolean;
+  commercialProfile?: string;
+  markupBasis?: "direct" | "rap";
+  structureConfirmed: boolean;
+  isUncalibrated: boolean;
+}
+
 const DEFAULT_MARGIN_PCT = 0.1;
 
 function money(v: number): number {
   return Math.round(v * 100) / 100;
 }
 
+export const INDICATIVE_WARNING_TAG = "[PERINGATAN INDIKATIF RAB]";
+
 /**
  * Dari proyek RAB -> estimasi lama (planner_estimations host).
  * Item dari paket RAB dijadikan EstimationItemDraft. Pelanggan, logo, nomor dokumen,
  * template PDF = milik host (pdfmake), hanya disiapkan sebagai draft di sini.
  */
-export function rabProjectToEstimationDraft(project: RabProjectSummary, items: RabCatalogItem[]): EstimationFormDraft {
-  const estimationItems = rabCatalogItemsToEstimationDrafts(items);
-  const subtotalHpp = estimationItems.reduce((s, it) => s + it.total_hpp, 0);
+export function rabProjectToEstimationDraft(
+  project: RabProjectSummary,
+  items: RabCatalogItem[],
+  meta?: RabQuotationMeta,
+): EstimationFormDraft {
+  const marginPct = meta ? money(Math.max(0, meta.profitPercent) / 100) : DEFAULT_MARGIN_PCT;
+  const overheadPct = meta ? money(Math.max(0, meta.overheadPercent) / 100) : 0;
+  const taxPct = meta ? (meta.ppnEnabled ? money(Math.max(0, meta.ppnPercent) / 100) : 0) : 0;
+  const estimationItems = rabCatalogItemsToEstimationDrafts(items, marginPct);
+  const needsIndicativeWarning = Boolean(
+    meta && (meta.isUncalibrated || meta.indikator.hargaDasar < 100 || !meta.structureConfirmed),
+  );
+  const profileNote = meta
+    ? ` Profil komersial: ${meta.commercialProfile ?? "hps_pemerintah"} (basis ${meta.markupBasis === "rap" ? "RAP" : "biaya langsung SE 47"}).`
+    : "";
+  const warningNote = needsIndicativeWarning && meta
+    ? `${INDICATIVE_WARNING_TAG} Status ${meta.label} (${meta.confidence}): harga dasar bersumber ${meta.indikator.hargaDasar}%, koefisien ${meta.indikator.koefisien}%, volume ${meta.indikator.volume}%, struktur ${meta.structureConfirmed ? "terkonfirmasi" : "estimasi"}. Wajib review estimator & sesuaikan harga lokal sebelum penawaran mengikat.`
+    : "";
+  const baseNotes = `Dibuat dari proyek RAB ${project.name} (${project.id}).${profileNote}`;
   return {
     code: `RAB-${project.id.slice(0, 8)}`,
     title: project.name,
@@ -158,14 +190,16 @@ export function rabProjectToEstimationDraft(project: RabProjectSummary, items: R
     customer_phone: "",
     customer_address: "",
     project_id: null,
-    overhead_pct: 0,
-    margin_pct: DEFAULT_MARGIN_PCT,
+    overhead_pct: overheadPct,
+    margin_pct: marginPct,
     discount_pct: 0,
     discount_amount: 0,
     adjustments: [],
-    tax_pct: 0,
-    notes: `Dibuat dari proyek RAB ${project.name} (${project.id}).`,
-    terms_conditions: "",
+    tax_pct: taxPct,
+    notes: warningNote ? `${warningNote}\n${baseNotes}` : baseNotes,
+    terms_conditions: needsIndicativeWarning
+      ? "Estimasi disusun dari draf RAB yang belum terkalibrasi penuh terhadap harga lokal/gambar struktur final. Harga final menyesuaikan survei lapangan & kontrak."
+      : "",
     validity_days: 30,
     status: "penawaran",
     pdf_template: "modern",

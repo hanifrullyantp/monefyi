@@ -69,7 +69,7 @@
     "status": "draft",
     "periode": "2026-Q4",
     "outlier": true,
-    "catatanTinjau": "Di atas 2× median (2.39×)"
+    "catatanTinjau": "Di atas 2× median (2.38×)"
   },
   {
     "id": "malang-B.PSR",
@@ -125,7 +125,9 @@
     "uraianAsli": "Batu belah Wire mesh 5 mm - ulir [Langsung per kg wiremesh]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
-    "periode": "2026-Q4"
+    "periode": "2026-Q4",
+    "outlier": true,
+    "catatanTinjau": "Di atas 2× median (20.33×)"
   },
   {
     "id": "malang-B.BRG",
@@ -199,7 +201,7 @@
     "status": "draft",
     "periode": "2026-Q4",
     "outlier": true,
-    "catatanTinjau": "Di atas 2× median (4.05×)"
+    "catatanTinjau": "Di atas 2× median (3.74×)"
   },
   {
     "id": "malang-B.CAT",
@@ -257,7 +259,7 @@
     "status": "draft",
     "periode": "2026-Q4",
     "outlier": true,
-    "catatanTinjau": "Di atas 2× median (2.39×)"
+    "catatanTinjau": "Di atas 2× median (2.38×)"
   },
   {
     "id": "malang-B.BTR.BH",

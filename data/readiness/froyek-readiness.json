@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-03T07:42:00+07:00",
-  "updatedBy": "Orkestrator Stabilisasi Produksi (Rollout Live 4 Domain Produksi & Verifikasi Pasca-Reset Kuota)",
+  "updatedAt": "2026-12-06T14:27:00+07:00",
+  "updatedBy": "Audit Ulang RAB Komersial & Upgrade Developer Admin (2026-12-06)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -134,6 +134,11 @@
   ],
   "globalDocs": [
     {
+      "path": "docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md",
+      "title": "Audit Ulang Fitur RAB, Kesiapan Jual & Roadmap >90/100 (2026-12-06)",
+      "category": "audit"
+    },
+    {
       "path": "AGENTS.md",
       "title": "Protokol Wajib Agent (Read-First & Readiness Sync)",
       "category": "protokol"
@@ -175,8 +180,8 @@
     }
   ],
   "overall": {
-    "score": 75,
-    "rawWeightedScore": 80,
+    "score": 76,
+    "rawWeightedScore": 83,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -193,8 +198,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 29,
-    "totalRemaining": 12,
+    "totalDone": 31,
+    "totalRemaining": 11,
     "criticalBlockers": 3
   },
   "modules": [
@@ -465,6 +470,11 @@
           "category": "modul"
         },
         {
+          "path": "docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md",
+          "title": "Audit Kesiapan Jual RAB & Roadmap >90/100 (2026-12-06)",
+          "category": "audit"
+        },
+        {
           "path": "docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md",
           "title": "Audit Akurasi Otak Logika RAB (Skor 39/100 -> Target 80–95)",
           "category": "audit"
@@ -492,18 +502,18 @@
       ],
       "weight": 0.2,
       "subScores": {
-        "stabilitas": 88,
-        "akurasiData": 32,
-        "kelengkapanFitur": 78,
-        "keamananDeploy": 78,
-        "pengujianOtomatis": 92
+        "stabilitas": 92,
+        "akurasiData": 48,
+        "kelengkapanFitur": 88,
+        "keamananDeploy": 88,
+        "pengujianOtomatis": 96
       },
-      "rawScore": 71,
+      "rawScore": 80,
       "score": 52,
       "targetScore": 88,
       "status": "INDIKATIF_BETA",
       "capReason": "Dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka.",
-      "honestSummary": "Mesin deterministik, katalog SE 47 v2.1 (168 komponen, 131 analisis dengan 0 se47_diubah, 64 workItems), takeoff struktur per elemen + bekisting SE 47 + SMKK 9 komponen tanpa O&P, struktur komersial SE 47 tanpa hitung ganda (DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis), kalibrasi per paket/pengguna/daerah, infrastruktur riset harga draft (166 entri 2026-Q4), dan alat ukur backtest 15 RAB nyata sudah aktif. Split uji Fase F+G mencatat median 19,14% (subset rab_ahsp 10,6%, P10-P90 50%, Skor 27,54, BELUM T1); akurasi T1/T2/T3 masih dibatasi 03-R1 (0 harga terbit, BPS IKK & IHPB belum) dan 03-R4 (0 kasus >90 m2 & belum ada realisasi terkalibrasi).",
+      "honestSummary": "Mesin deterministik, katalog SE 47 v2.1 (168 komponen, 131 analisis dengan 0 se47_diubah, 64 workItems), takeoff struktur per elemen + bekisting SE 47 + SMKK 9 komponen tanpa O&P, UI profil komersial SE 47 & markupBasis (Settings/RabDetail), Harga Saya + salin draf SSH (186 entri 2026-Q4 di 8 daerah termasuk Pontianak & Banjarmasin), kalibrasi per paket/pengguna/daerah, serta 4 tabel DB harga + RLS live di Supabase sudah siap. Split uji Fase F+G mencatat median 19,14% (subset rab_ahsp 10,6%, P10-P90 50%, Skor 27,54, BELUM T1); akurasi T1/T2/T3 masih dibatasi 03-R1 (0 harga terbit, BPS IKK & IHPB belum) dan 03-R4 (0 kasus >90 m2 & belum ada realisasi terkalibrasi).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -539,6 +549,11 @@
           "id": "03-D7",
           "title": "Merge main (218fc85f): Denah Arsitektur 100% Layak, Editor Inline, Mesin 3D Terpadu, E-02 Carport/Teras, & Bridge 2 Arah 3d.froyek.com",
           "evidence": "docs/audit/gates/release-phase-5.log: modul-rab-arena 27/27 (272/272), apps/web 7/7 (35/35) + build 3.671 modul, check-studio-bridge-e2e.mjs ok: true (695.552.061 -> 1.221.917.543), check-phase1-browser & check-plan-inline & check-3d lulus, live di https://3d.froyek.com"
+        },
+        {
+          "id": "03-D8",
+          "title": "Audit Kesiapan Komersial (2026-12-06): UI Profil SE 47 & markupBasis, Salin SSH ke Harga Saya, 186 Draf Harga 8 Daerah, & Live DB Harga",
+          "evidence": "Settings.tsx & RabDetail.tsx mengekspos 3 profil komersial + basis SE 47 + tombol Harga Saya; PriceBook.tsx tambah Pontianak/Banjarmasin + salin draf SSH; 2026-Q4 186 draf (termasuk Pontianak Perwali 27/2025, Banjarmasin Perwali 66/2024, Medan HSPK Perwali 16/2025); tabel & RLS rab_price_* live di Supabase; commercialSettings.test.tsx (2/2) lulus"
         }
       ],
       "remainingItems": [
@@ -546,8 +561,8 @@
           "id": "03-R1",
           "severity": "KRITIS",
           "title": "A-01 & A-02: Riset Harga Nasional (HSD Daerah) & Integrasi IKK BPS Resmi",
-          "impact": "Komponen default masih asumsi nasional & regionIndex masih angka contoh sehingga total RAB dapat meleset jauh antarkota (0/166 entri terbit, BPS IKK/IHPB BELUM)",
-          "nextAction": "Selesaikan Fase B lanjutan: unduh BPS IKK & IHPB, terapkan migrasi SQL live, dan terbitkan referensi SSH daerah"
+          "impact": "Komponen default masih asumsi nasional & regionIndex masih angka contoh (4 tabel & RLS harga sudah aktif live di Supabase, namun 0/186 entri 2026-Q4 terbit dan BPS IKK/IHPB BELUM)",
+          "nextAction": "Unduh manual BPS IKK 2025 + IHPB lalu tinjau & terbitkan referensi SSH daerah (termasuk Pontianak & Banjarmasin) dari Admin Harga"
         },
         {
           "id": "03-R4",
@@ -558,6 +573,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Audit Ulang RAB Komersial & Upgrade Developer Admin",
+          "summary": "Menambah UI profil komersial SE 47 + markupBasis, tombol Harga Saya di RabDetail, Pontianak/Banjarmasin + salin SSH ke Harga Saya (186 draf 2026-Q4), verifikasi live 4 tabel harga + RLS Supabase, serta audit AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md (raw 71 -> 80; skor efektif tetap 52/100 ditahan 03-R1 & 03-R4).",
+          "scoreAfter": 52
+        },
         {
           "date": "2026-12-02",
           "agent": "Orkestrator Denah/3D & Studio 3D (Update Developer Admin)",
@@ -633,6 +654,11 @@
           "category": "modul"
         },
         {
+          "path": "docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md",
+          "title": "Audit Kesiapan Jual RAB & Roadmap >90/100 (2026-12-06)",
+          "category": "audit"
+        },
+        {
           "path": "docs/PANDUAN_PENGGUNAAN_ESTIMATOR.md",
           "title": "Panduan Operasional Estimator",
           "category": "panduan"
@@ -650,18 +676,18 @@
       ],
       "weight": 0.16,
       "subScores": {
-        "stabilitas": 84,
-        "akurasiData": 80,
-        "kelengkapanFitur": 86,
-        "keamananDeploy": 80,
-        "pengujianOtomatis": 80
+        "stabilitas": 88,
+        "akurasiData": 88,
+        "kelengkapanFitur": 90,
+        "keamananDeploy": 84,
+        "pengujianOtomatis": 90
       },
-      "rawScore": 82,
-      "score": 82,
+      "rawScore": 88,
+      "score": 88,
       "targetScore": 92,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Modul Estimator Penawaran sudah matang dan layak digunakan kontraktor/estimator untuk menyusun penawaran dengan pricelist sendiri, mengelola pipeline sales (WA → Survei → Closing → Selesai), mencetak 15+ template PDF + tanda tangan digital + termin pembayaran, serta meluncurkan Studio 3D. Catatan: jika item ditarik otomatis dari Engine RAB tanpa review harga, akurasinya tetap mengikuti status indikatif Engine RAB.",
+      "honestSummary": "Modul Estimator Penawaran sudah matang dan layak digunakan kontraktor/estimator untuk menyusun penawaran dengan pricelist sendiri, mengelola pipeline sales (WA → Survei → Closing → Selesai), mencetak 15+ template PDF + tanda tangan digital + termin pembayaran, serta meluncurkan Studio 3D. Jembatan RAB -> Penawaran (04-D4 / tutup 04-R2) kini otomatis menyertakan profil komersial RAB dan menyisipkan banner + catatan [PERINGATAN INDIKATIF RAB] bila harga lokal atau struktur belum terkonfirmasi penuh.",
       "doneItems": [
         {
           "id": "04-D1",
@@ -671,12 +697,17 @@
         {
           "id": "04-D2",
           "title": "Jembatan 1-klik RAB -> Estimator & Launcher Studio 3D (Kabinet + Rumah Arsitek)",
-          "evidence": "RabPage.tsx, Intero3DLaunchModal.tsx, rabService.test.ts (4/4), intero3dService.test.ts (7/7), froyek3dBridge.test.ts (2/2)"
+          "evidence": "RabPage.tsx, Intero3DLaunchModal.tsx, rabService.test.ts (6/6), intero3dService.test.ts (7/7), froyek3dBridge.test.ts (2/2)"
         },
         {
           "id": "04-D3",
           "title": "Gating brand & akses Estimator aman bagi user tanpa lisensi",
           "evidence": "FIX_FINAL_REPORT Fase 4: tidak ada kebocoran menu/teks Estimator ke user Free Plan"
+        },
+        {
+          "id": "04-D4",
+          "title": "Penutupan 04-R2: Banner pengingat indikatif otomatis & sinkronisasi profil komersial dari RAB",
+          "evidence": "QuotationRequest.meta, RabPage.tsx, rabService.ts [PERINGATAN INDIKATIF RAB], banner amber EstimatorForm.tsx, rabService.test.ts (6/6)"
         }
       ],
       "remainingItems": [
@@ -686,16 +717,15 @@
           "title": "Portal persetujuan penawaran online oleh klien + kirim otomatis via WhatsApp/Email",
           "impact": "Saat ini PDF masih diunduh lalu dikirim manual ke WhatsApp klien",
           "nextAction": "Tambahkan portal link tanda tangan klien publik dengan token unik & histori persetujuan"
-        },
-        {
-          "id": "04-R2",
-          "severity": "SEDANG",
-          "title": "Banner pengingat indikatif otomatis bila baris penawaran berasal dari RAB yang belum terkalibrasi",
-          "impact": "Mencegah estimator langsung mengirim hasil generate awal sebagai kontrak mengikat tanpa mengecek harga satuan lokal",
-          "nextAction": "Tambahkan banner pengingat otomatis di EstimatorForm ketika draft berasal dari RAB indikatif"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Audit Ulang RAB Komersial — Penutupan 04-R2",
+          "summary": "Menutup 04-R2 dengan menambahkan metadata komersial RAB + banner & catatan otomatis [PERINGATAN INDIKATIF RAB] pada EstimatorForm.tsx dan rabService.test.ts (6/6 lulus). Skor naik 82 -> 88/100.",
+          "scoreAfter": 88
+        },
         {
           "date": "2026-12-01",
           "agent": "Estimator & Bridge Verifier",

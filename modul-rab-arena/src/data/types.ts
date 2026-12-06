@@ -718,9 +718,28 @@ export interface QuotationItem {
   paket?: string;
 }
 
+export interface QuotationMeta {
+  label: LabelRab;
+  confidence: ConfidenceLabel;
+  indikator: {
+    koefisien: number;
+    hargaDasar: number;
+    volume: number;
+  };
+  overheadPercent: number;
+  profitPercent: number;
+  ppnPercent: number;
+  ppnEnabled: boolean;
+  commercialProfile?: CommercialProfileId;
+  markupBasis?: MarkupBasis;
+  structureConfirmed: boolean;
+  isUncalibrated: boolean;
+}
+
 export interface QuotationRequest {
   project: QuotationProjectSummary;
   items: QuotationItem[];
+  meta?: QuotationMeta;
 }
 
 /* ---------- Spesifikasi (tingkat geser) ---------- */

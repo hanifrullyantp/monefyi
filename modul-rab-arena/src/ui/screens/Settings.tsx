@@ -2,6 +2,8 @@ import { useState } from "react";
 import { AlertTriangle, Bot, Check, Eye, EyeOff, KeyRound, Lock, ReceiptText, RefreshCw, SlidersHorizontal, Sparkles, Wallet } from "lucide-react";
 import { MaterialFactors } from "../MaterialFactors";
 import { DEFAULT_SETTINGS } from "../../data/config";
+import type { CommercialProfileId, MarkupBasis } from "../../data/types";
+import { COMMERCIAL_PROFILES, applyCommercialProfile } from "../../engine/pricing";
 import { rupiah } from "../format";
 import { AIProviderGuardNote } from "./parts";
 import { Badge, Button, Card, Field, Modal, inputClass } from "../components";
@@ -11,19 +13,31 @@ import { isSourcedJenis, normalizeKomponen } from "../../data/komponenSource";
 import { cn } from "../../utils/cn";
 
 export function SettingsScreen() {
-  const { state, updateSettings, resetSamples, projects, toast } = useEstimator();
+  const { state, updateSettings, setPpnEnabled, resetSamples, projects, activeProject, toast } = useEstimator();
   const [keyDraft, setKeyDraft] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const settings = state.settings;
-  const sampleProject = projects.find((project) => !project.archived) ?? null;
+  const sampleProject = activeProject ?? projects.find((project) => !project.archived) ?? null;
   const { rab: sample } = useRab(sampleProject);
+
+  const activeProfile: CommercialProfileId = settings.commercialProfile ?? "hps_pemerintah";
+  const activeBasis: MarkupBasis = settings.markupBasis ?? "direct";
 
   const numberSet = (key: "overheadPercent" | "profitPercent" | "ppnPercent" | "priceStaleMonths", value: string) => {
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) return;
     const max = key === "ppnPercent" || key === "priceStaleMonths" ? 100 : 50;
-    updateSettings({ [key]: Math.round(Math.max(0, Math.min(max, numeric))) });
+    const patch: Partial<typeof settings> = { [key]: Math.round(Math.max(0, Math.min(max, numeric))) };
+    if (key !== "priceStaleMonths") patch.commercialProfile = "kustom";
+    updateSettings(patch);
+  };
+
+  const handleSelectProfile = (profileId: Exclude<CommercialProfileId, "kustom">) => {
+    const applied = applyCommercialProfile(settings, profileId);
+    updateSettings(applied.settings);
+    if (sampleProject) setPpnEnabled(sampleProject.id, applied.ppnEnabled);
+    toast(`Profil "${COMMERCIAL_PROFILES[profileId].label}" diterapkan`, COMMERCIAL_PROFILES[profileId].description);
   };
 
   return (
@@ -31,20 +45,68 @@ export function SettingsScreen() {
       <ScreenTitle title="Pengaturan" subtitle="Parameter ini memengaruhi hitungan engine deterministik dan seluruh RAB. Disimpan lokal di perangkat." right={<Badge tone="green"><Check className="h-2.5 w-2.5" /> tersimpan otomatis</Badge>} />
       <div className="grid gap-3 lg:grid-cols-2">
         <Card className="p-4">
-          <div className="mb-3 flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef8f2] text-accent"><Wallet className="h-4 w-4" /></span><div><p className="text-[12px] font-extrabold text-ink">Overhead, profit & PPN</p><p className="text-[9px] text-label">Uang integer · total output selalu dirinci</p></div></div>
+          <div className="mb-3 flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef8f2] text-accent"><Wallet className="h-4 w-4" /></span><div><p className="text-[12px] font-extrabold text-ink">Profil Komersial SE 47, Overhead, Profit & PPN</p><p className="text-[9px] text-label">Uang integer · tanpa lapis biaya ganda · SMKK 0% O&amp;P</p></div></div>
+          <div className="mb-3 space-y-1.5">
+            <p className="text-[10px] font-bold text-[#405160]">Profil komersial cepat</p>
+            <div className="grid gap-1.5 sm:grid-cols-3">
+              {Object.values(COMMERCIAL_PROFILES).map((prof) => {
+                const selected = activeProfile === prof.id;
+                return (
+                  <button
+                    key={prof.id}
+                    type="button"
+                    onClick={() => handleSelectProfile(prof.id as Exclude<CommercialProfileId, "kustom">)}
+                    aria-pressed={selected}
+                    className={cn(
+                      "rounded-xl border p-2.5 text-left transition-colors",
+                      selected ? "border-accent bg-[#eef8f2]" : "border-line bg-white hover:border-[#bfd8cc]",
+                    )}
+                  >
+                    <span className="flex items-center gap-1 text-[10.5px] font-extrabold text-ink">
+                      {selected && <Check className="h-3 w-3 shrink-0 text-accent" />}
+                      {prof.label}
+                    </span>
+                    <span className="mt-0.5 block text-[8.5px] leading-3.5 text-label">
+                      OH {prof.overheadPercent}% · Profit {prof.profitPercent}% · {prof.ppnEnabled ? `PPN ${prof.ppnPercent}%` : "Tanpa PPN"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-2.5">
             <Field label="Overhead" hint="%"><input aria-label="Overhead persen" type="number" value={settings.overheadPercent} onChange={(event) => numberSet("overheadPercent", event.target.value)} className={inputClass} /></Field>
             <Field label="Profit" hint="%"><input aria-label="Profit persen" type="number" value={settings.profitPercent} onChange={(event) => numberSet("profitPercent", event.target.value)} className={inputClass} /></Field>
             <Field label="PPN" hint="%"><input aria-label="PPN persen" type="number" value={settings.ppnPercent} onChange={(event) => numberSet("ppnPercent", event.target.value)} className={inputClass} /></Field>
             <Field label="Harga basi" hint="bulan"><input aria-label="Batas harga basi bulan" type="number" value={settings.priceStaleMonths} onChange={(event) => numberSet("priceStaleMonths", event.target.value)} className={inputClass} /></Field>
           </div>
-          <div className="mt-3">
-            <p className="mb-1.5 text-[10px] font-bold text-[#405160]">Mode overhead</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {([{ id: "rekap", label: "Rekap", note: "overhead jadi baris" }, { id: "dalam_harga", label: "Dalam harga", note: "masuk harga satuan" }] as const).map((mode) => <button key={mode.id} onClick={() => updateSettings({ overheadMode: mode.id })} aria-pressed={settings.overheadMode === mode.id} className={cn("min-h-[52px] rounded-xl border px-3 py-2 text-left", settings.overheadMode === mode.id ? "border-accent bg-[#eef8f2]" : "border-line bg-white hover:border-[#bfd8cc]")}><span className="flex items-center gap-1 text-[10.5px] font-bold text-ink">{settings.overheadMode === mode.id && <Check className="h-3 w-3 text-accent" />}{mode.label}</span><span className="mt-0.5 block text-[8.5px] text-label">{mode.note}</span></button>)}
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div>
+              <p className="mb-1.5 text-[10px] font-bold text-[#405160]">Mode overhead</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {([{ id: "rekap", label: "Rekap", note: "di ringkasan" }, { id: "dalam_harga", label: "Dalam harga", note: "harga satuan" }] as const).map((mode) => <button key={mode.id} type="button" onClick={() => updateSettings({ overheadMode: mode.id })} aria-pressed={settings.overheadMode === mode.id} className={cn("min-h-[52px] rounded-xl border px-2.5 py-2 text-left", settings.overheadMode === mode.id ? "border-accent bg-[#eef8f2]" : "border-line bg-white hover:border-[#bfd8cc]")}><span className="flex items-center gap-1 text-[10.5px] font-bold text-ink">{settings.overheadMode === mode.id && <Check className="h-3 w-3 text-accent" />}{mode.label}</span><span className="mt-0.5 block text-[8.5px] text-label">{mode.note}</span></button>)}
+              </div>
+            </div>
+            <div>
+              <p className="mb-1.5 text-[10px] font-bold text-[#405160]">Basis overhead &amp; profit</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {([{ id: "direct", label: "Biaya Langsung", note: "SE 47 D + E" }, { id: "rap", label: "Dari RAP", note: "termasuk kontingensi" }] as const).map((b) => <button key={b.id} type="button" onClick={() => updateSettings({ markupBasis: b.id, commercialProfile: activeProfile === "kustom" ? "kustom" : activeProfile })} aria-pressed={activeBasis === b.id} className={cn("min-h-[52px] rounded-xl border px-2.5 py-2 text-left", activeBasis === b.id ? "border-accent bg-[#eef8f2]" : "border-line bg-white hover:border-[#bfd8cc]")}><span className="flex items-center gap-1 text-[10.5px] font-bold text-ink">{activeBasis === b.id && <Check className="h-3 w-3 text-accent" />}{b.label}</span><span className="mt-0.5 block text-[8.5px] text-label">{b.note}</span></button>)}
+              </div>
             </div>
           </div>
-          {sample && <div className="mt-3 rounded-xl border border-line bg-[#fbfdfc] p-3"><div className="flex items-center justify-between"><p className="text-[9px] font-bold uppercase tracking-[0.05em] text-label">Dampak ke contoh</p><Badge tone="neutral">{sample.label}</Badge></div><p className="mt-1 text-[15px] font-extrabold text-ink">{rupiah(sample.total)}</p><p className="text-[9px] text-muted">Harga jual sebelum PPN {rupiah(sample.rap.sellingPrice)} · PPN {rupiah(sample.ppn)}</p></div>}
+          {sample && (
+            <div className="mt-3 rounded-xl border border-line bg-[#fbfdfc] p-3 space-y-1">
+              <div className="flex items-center justify-between"><p className="text-[9px] font-bold uppercase tracking-[0.05em] text-label">Dampak ke proyek aktif</p><Badge tone="neutral">{sample.label}</Badge></div>
+              <p className="text-[15px] font-extrabold text-ink">{rupiah(sample.total)}</p>
+              <p className="text-[9px] text-muted">Sebelum PPN {rupiah(sample.rap.sellingPrice)} · PPN {rupiah(sample.ppn)} · Basis {sample.rap.markupBasis === "rap" ? "RAP" : "Biaya Langsung"}</p>
+              {sample.smkk && sample.smkk.total > 0 && (
+                <p className="text-[8.5px] text-accent font-semibold">Termasuk SMKK {rupiah(sample.smkk.total)} (dikecualikan dari overhead &amp; profit, SE 47 Lamp. III hlm. 234)</p>
+              )}
+              {sample.rap.markupCitation && (
+                <p className="text-[8.5px] text-label">{sample.rap.markupCitation}</p>
+              )}
+            </div>
+          )}
         </Card>
 
         <Card className="p-4">
@@ -103,7 +165,7 @@ export function SettingsScreen() {
         <Card className="p-4 lg:col-span-2">
           <div className="flex flex-wrap items-start gap-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f1f6f3] text-accent"><ReceiptText className="h-4 w-4" /></span>
-            <div className="min-w-0 flex-1"><p className="text-[11.5px] font-extrabold text-ink">Cara pembulatan, secara eksplisit</p><p className="mt-1 text-[10px] leading-5 text-muted">Harga satuan dibulatkan ke rupiah integer per item. Volume dibulatkan dua desimal. Jumlah baris = round(volume × harga satuan). Subtotal = jumlah baris. RAP mencakup biaya langsung, tak langsung, dan kontingensi. PPN dihitung dari harga jual sebelum pajak. Tidak ada angka pecahan rupiah di output.</p></div>
+            <div className="min-w-0 flex-1"><p className="text-[11.5px] font-extrabold text-ink">Cara pembulatan &amp; aturan komersial SE 47</p><p className="mt-1 text-[10px] leading-5 text-muted">Harga satuan dibulatkan ke rupiah integer per item. Volume dibulatkan dua desimal. Default biaya tak langsung 0% dan kontingensi 0% mengikuti SE 47/SE/Dk/2026 agar tidak menumpuk overhead; komponen SMKK dikecualikan dari overhead &amp; profit (0% O&amp;P). Basis markup mengikuti pilihan Anda (Biaya Langsung D+E atau RAP), dan PPN dihitung dari harga jual sebelum pajak tanpa angka pecahan rupiah.</p></div>
             <Badge tone="green"><Sparkles className="h-2.5 w-2.5" /> AI tidak menghitung</Badge>
           </div>
         </Card>

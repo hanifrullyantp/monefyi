@@ -1,0 +1,112 @@
+[
+  {
+    "komponenKode": "B.SMN",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Semen Portland Tonasa",
+    "satuanSumber": "Zak",
+    "satuanTarget": "sak",
+    "hargaSumber": 83000,
+    "halaman": 59,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Semen Portland Tonasa\" (Zak → sak).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Besi Beton Polos Diameter 6 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 29700,
+    "halaman": 13,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos Diameter 6 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Besi Beton Polos Diameter 8 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 50200,
+    "halaman": 13,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos Diameter 8 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.WMS",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Besi Wiremesh UlirM8",
+    "satuanSumber": "Roll",
+    "satuanTarget": "kg",
+    "hargaSumber": 782700,
+    "halaman": 14,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Wiremesh UlirM8\" (Roll → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.WMS",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Besi Wiremesh UlirM10",
+    "satuanSumber": "Roll",
+    "satuanTarget": "kg",
+    "hargaSumber": 1202200,
+    "halaman": 14,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Wiremesh UlirM10\" (Roll → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "CAT TEMBOK LUAR Avitex Exterior",
+    "satuanSumber": "Kaleng",
+    "satuanTarget": "kg",
+    "hargaSumber": 283000,
+    "halaman": 41,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"CAT TEMBOK LUAR Avitex Exterior\" (Kaleng → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.SMN.KG",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Semen Portland Tonasa",
+    "satuanSumber": "Zak",
+    "satuanTarget": "kg",
+    "hargaSumber": 83000,
+    "halaman": 59,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Semen Portland Tonasa\" (Zak → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Besi Beton Polos Diameter 6 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 29700,
+    "halaman": 13,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos Diameter 6 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.PLS",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Besi Beton Polos Diameter 8 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 50200,
+    "halaman": 13,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos Diameter 8 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.PKU",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "Paku 12cm",
+    "satuanSumber": "Buah",
+    "satuanTarget": "kg",
+    "hargaSumber": 1000,
+    "halaman": 54,
+    "alasan": "Satuan sumber \"Buah\" tidak cocok dengan satuan target \"kg\".",
+    "status": "perlu_tinjau"
+  }
+]

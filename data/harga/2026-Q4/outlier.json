@@ -2,17 +2,53 @@
   "periode": "2026-Q4",
   "perbandinganPeriodeLalu": "N/A (periode riset pertama)",
   "ambangAntardaerah": "rasio < 0.5 atau > 2.0 terhadap median",
-  "totalDiperiksa": 128,
-  "jumlahOutlier": 19,
+  "totalDiperiksa": 148,
+  "jumlahOutlier": 18,
   "outliers": [
+    {
+      "komponenKode": "B.WMS",
+      "lokasi": "Kota Depok",
+      "harga": 950000,
+      "median": 17742,
+      "rasio": 53.55,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (53.55×)"
+    },
+    {
+      "komponenKode": "B.WMS",
+      "lokasi": "Kota Malang",
+      "harga": 360700,
+      "median": 17742,
+      "rasio": 20.33,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (20.33×)"
+    },
+    {
+      "komponenKode": "B.CAT",
+      "lokasi": "Kota Depok",
+      "harga": 100300,
+      "median": 48100,
+      "rasio": 2.09,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (2.09×)"
+    },
+    {
+      "komponenKode": "B.CAT.EKS",
+      "lokasi": "Kota Depok",
+      "harga": 144900,
+      "median": 71500,
+      "rasio": 2.03,
+      "satuan": "kg",
+      "alasan": "Di atas 2× median (2.03×)"
+    },
     {
       "komponenKode": "B.SMN",
       "lokasi": "Kota Malang",
       "harga": 202500,
-      "median": 84875,
-      "rasio": 2.39,
+      "median": 85000,
+      "rasio": 2.38,
       "satuan": "sak",
-      "alasan": "Di atas 2× median (2.39×)"
+      "alasan": "Di atas 2× median (2.38×)"
     },
     {
       "komponenKode": "B.MRT",
@@ -36,64 +72,19 @@
       "komponenKode": "B.WPF",
       "lokasi": "Kota Malang",
       "harga": 260000,
-      "median": 64200,
-      "rasio": 4.05,
+      "median": 69600,
+      "rasio": 3.74,
       "satuan": "kg",
-      "alasan": "Di atas 2× median (4.05×)"
-    },
-    {
-      "komponenKode": "B.CAT",
-      "lokasi": "Kota Depok",
-      "harga": 100300,
-      "median": 47800,
-      "rasio": 2.1,
-      "satuan": "kg",
-      "alasan": "Di atas 2× median (2.1×)"
+      "alasan": "Di atas 2× median (3.74×)"
     },
     {
       "komponenKode": "B.SMN.KG",
       "lokasi": "Kota Malang",
       "harga": 4050,
-      "median": 1698,
-      "rasio": 2.39,
+      "median": 1700,
+      "rasio": 2.38,
       "satuan": "kg",
-      "alasan": "Di atas 2× median (2.39×)"
-    },
-    {
-      "komponenKode": "B.CAT.EKS",
-      "lokasi": "Kota Depok",
-      "harga": 144900,
-      "median": 57000,
-      "rasio": 2.54,
-      "satuan": "kg",
-      "alasan": "Di atas 2× median (2.54×)"
-    },
-    {
-      "komponenKode": "B.WMS",
-      "lokasi": "Kota Depok",
-      "harga": 950000,
-      "median": 187600,
-      "rasio": 5.06,
-      "satuan": "kg",
-      "alasan": "Di atas 2× median (5.06×)"
-    },
-    {
-      "komponenKode": "B.WMS",
-      "lokasi": "Kab. Bandung",
-      "harga": 14500,
-      "median": 187600,
-      "rasio": 0.08,
-      "satuan": "kg",
-      "alasan": "Di bawah 0,5× median (0.08×)"
-    },
-    {
-      "komponenKode": "B.WMS",
-      "lokasi": "Kota Semarang",
-      "harga": 13200,
-      "median": 187600,
-      "rasio": 0.07,
-      "satuan": "kg",
-      "alasan": "Di bawah 0,5× median (0.07×)"
+      "alasan": "Di atas 2× median (2.38×)"
     },
     {
       "komponenKode": "B.BTR",

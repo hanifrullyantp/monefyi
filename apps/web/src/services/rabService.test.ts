@@ -109,4 +109,63 @@ describe('services/rabService — 3 kasus akses RAB', () => {
     expect(draft.items[1].qty).toBe(1);
     expect(draft.items[1].total_hpp).toBe(78000);
   });
+
+  it('04-R2: rabProjectToEstimationDraft menyisipkan peringatan indikatif dan meneruskan parameter komersial bila belum terkalibrasi', async () => {
+    const { rabProjectToEstimationDraft, INDICATIVE_WARNING_TAG } = await import('./rabService');
+    const draft = rabProjectToEstimationDraft(
+      { id: 'proj-uncal', name: 'Rumah 90m2', location: 'Yogyakarta' },
+      [
+        { kode: 'dinding.pasangan', uraian: 'Dinding', jenis: 'bahan', satuan: 'm²', volume: 100, harga: 150000 },
+      ],
+      {
+        label: 'INDIKATIF',
+        confidence: 'Perlu cek',
+        indikator: { koefisien: 100, hargaDasar: 0, volume: 65 },
+        overheadPercent: 5,
+        profitPercent: 5,
+        ppnPercent: 11,
+        ppnEnabled: true,
+        commercialProfile: 'hps_pemerintah',
+        markupBasis: 'direct',
+        structureConfirmed: false,
+        isUncalibrated: true,
+      },
+    );
+
+    expect(draft.overhead_pct).toBe(0.05);
+    expect(draft.margin_pct).toBe(0.05);
+    expect(draft.tax_pct).toBe(0.11);
+    expect(draft.notes).toContain(INDICATIVE_WARNING_TAG);
+    expect(draft.notes).toContain('harga dasar bersumber 0%');
+    expect(draft.terms_conditions).toContain('belum terkalibrasi penuh');
+  });
+
+  it('04-R2: rabProjectToEstimationDraft tidak menyisipkan peringatan indikatif bila harga & struktur sudah terkonfirmasi 100%', async () => {
+    const { rabProjectToEstimationDraft, INDICATIVE_WARNING_TAG } = await import('./rabService');
+    const draft = rabProjectToEstimationDraft(
+      { id: 'proj-cal', name: 'Rumah 120m2', location: 'Semarang' },
+      [
+        { kode: 'dinding.pasangan', uraian: 'Dinding', jenis: 'bahan', satuan: 'm²', volume: 120, harga: 150000 },
+      ],
+      {
+        label: 'RAB DETAIL',
+        confidence: 'Akurat',
+        indikator: { koefisien: 100, hargaDasar: 100, volume: 100 },
+        overheadPercent: 7,
+        profitPercent: 8,
+        ppnPercent: 11,
+        ppnEnabled: false,
+        commercialProfile: 'kontraktor_swasta',
+        markupBasis: 'direct',
+        structureConfirmed: true,
+        isUncalibrated: false,
+      },
+    );
+
+    expect(draft.overhead_pct).toBe(0.07);
+    expect(draft.margin_pct).toBe(0.08);
+    expect(draft.tax_pct).toBe(0);
+    expect(draft.notes).not.toContain(INDICATIVE_WARNING_TAG);
+    expect(draft.terms_conditions).toBe('');
+  });
 });

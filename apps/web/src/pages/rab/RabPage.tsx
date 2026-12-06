@@ -128,6 +128,7 @@ function RabWorkspace() {
                 location: payload.project.location ?? null,
               },
               payload.items as unknown as RabCatalogItem[],
+              payload.meta,
             );
             try {
               await createEstimation(user.tenant_id, user.id, draft);
