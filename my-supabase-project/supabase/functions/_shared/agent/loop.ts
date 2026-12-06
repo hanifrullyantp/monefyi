@@ -1,6 +1,8 @@
 import { structuredError, type StructuredError } from '../domain/errors.ts';
 import { getAgentSpec, specForSop, type AgentId } from './agentSpec.ts';
 import { roleRank, startRun, transition, type FlowRun, type ToolOutcome } from './flow.ts';
+import { checkProfilePrerequisites, type ProfileQuestion } from './profileBootstrap.ts';
+import type { CompanyProfile } from './profileCore.ts';
 import { TOOLS, type ToolDef } from './registry.ts';
 import {
   admitRun,
@@ -192,6 +194,7 @@ export type RunSopLoopResult =
   | {
       ok: false;
       error: StructuredError;
+      nextQuestion?: ProfileQuestion | null;
       sopId: string;
       agentId: AgentId;
       run: FlowRun | null;
@@ -214,6 +217,8 @@ export async function runSopLoop(input: {
   dailyUsedRupiah?: number;
   gatePassed?: boolean;
   tier?: ModelTier;
+  profile?: CompanyProfile | null;
+  enforceProfile?: boolean;
   parameters?: Record<string, unknown>;
   stepArgs?: Record<string, Record<string, unknown>>;
   maxIterations?: number;
@@ -255,11 +260,30 @@ export async function runSopLoop(input: {
     };
   }
 
+  let resolvedParameters = input.parameters;
+  if (input.enforceProfile === true || input.profile === null) {
+    const prereq = checkProfilePrerequisites(input.sop, input.profile ?? null);
+    if (!prereq.ok) {
+      return {
+        ok: false,
+        error: prereq.error,
+        nextQuestion: prereq.nextQuestion,
+        sopId: input.sop.id,
+        agentId: spec.id,
+        run: null,
+        trace,
+        totalTokens,
+        totalCostIdr,
+      };
+    }
+    resolvedParameters = { ...prereq.parameters, ...(input.parameters ?? {}) };
+  }
+
   const started = startRun(input.sop, {
     id: input.runId,
     now: input.now,
     role: input.role,
-    parameters: input.parameters,
+    parameters: resolvedParameters,
   });
   if (!started.ok) {
     return {

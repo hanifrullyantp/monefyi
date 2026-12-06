@@ -74,3 +74,28 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A2: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Lanjut langsung ke **Fase A3** (`08-R2`): profil perusahaan 20% + auto-infer + blokir prasyarat SOP.
+
+---
+
+## Fase A3 — Profil Perusahaan 20%, Auto-Infer, Versi Ber-RLS & Blokir Prasyarat SOP
+
+1. **Tujuan & Lingkup:**
+   - Menyediakan mekanisme inferensi profil awal 20% dari data nyata organisasi, dialog tanya maksimal 1 hal per giliran, penyimpanan versi profil ber-RLS atomik dengan optimistic locking, serta pemblokiran eksekusi SOP di kernel maupun Edge Function bila prasyarat profil belum lengkap.
+2. **Perubahan & File Utama:**
+   - `agent-core/src/profileCore.ts` (baru), `agent-core/src/profile.ts`, `agent-core/src/profileWizard.ts`, `agent-core/src/profileBootstrap.ts` (baru), `agent-core/src/loop.ts`, `scripts/sync-agent-shared.mjs` (25 file sync).
+   - `my-supabase-project/supabase/migrations/20261206183000_a3_company_profile_rpc.sql` (+ rollback `rollbacks/20261206183000_*`).
+   - `my-supabase-project/supabase/functions/planner-agent-run/index.ts` (deployed `v22 ACTIVE`).
+   - `apps/web/src/services/companyProfileService.ts` (baru) & `apps/web/src/lib/companyProfile.test.ts` (4 skenario A3 baru, total 11 tes di file ini).
+3. **Verifikasi Nyata:**
+   - SQL produksi `zzwqfmdyncxbolestkqp`: RPC `planner_company_profile_upsert` terpasang dan terverifikasi (`v1 -> v2`, 2 snapshot versi di `planner_company_profile_versions`, sinkronisasi `ambang_konfirmasi_rupiah=3000000` ke `planner_company_policies`, menolak versi usang `versi_profil_usang` & override `keselamatan_platform`, `0` baris residual di produksi).
+   - Deploy `planner-agent-run` **v22 `ACTIVE`** dengan gerbang prasyarat profil sebelum konsumsi kuota/insert run.
+   - `sync-agent-shared.mjs --check` (`25` file), `sync-readiness.mjs --check`, `docs-gate-check.mjs`, Vitest suite (`companyProfile.test.ts` 11/11 + seluruh suite lainnya), `tsc --noEmit`, & `vite build` lulus.
+4. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Memecah `profileCore.ts` (murni tanpa top-level await import) daripada memodifikasi `semanticSearch.ts` agar Edge Function `planner-agent-run` bersih di Deno runtime dan seluruh caller UI `@agent-core/profile` tetap kompatibel.
+   - Menempatkan pertanyaan operasional lapangan (`jam_tanya_progres`, `batas_balasan_menit`, `project_leads`) di `BOOTSTRAP_QUESTION_BANK` daripada menambah `WIZARD_QUESTIONS` agar batas 12–15 pertanyaan wizard onboarding tidak berubah.
+   - Memakai agregat `planner_cost_realizations.total_amount` via filter `project_id` milik `org_id` di `companyProfileService.ts` karena tabel realisasi tidak menyimpan kolom `org_id` langsung.
+5. **Skor & Biaya AI:**
+   - Skor Modul `08`: **50 → 55 / 100 (`BELUM_LAYAK`)** (menutup blocker KRITIS `08-R2`, tinggal 1 KRITIS `08-R3`).
+   - Biaya AI uji fase A3: **Rp 0** (kumulatif: **Rp 0**).
+6. **Sisa & Langkah Lanjut:**
+   - Seluruh item A3 (`08-R2`) tuntas. Lanjut ke **Fase A4** (`08b` Agen Proyek / Produksi & Loop Lapangan Telegram).

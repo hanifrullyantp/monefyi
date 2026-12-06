@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T16:30:00+07:00",
-  "updatedBy": "Orchestrator Agen Froyek — Fase A0 Baseline (feat/agent-a0)",
+  "updatedAt": "2026-12-06T17:55:00+07:00",
+  "updatedBy": "Orchestrator Agen Froyek — Fase A3 (feat/agent-a3)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -230,8 +230,8 @@
     }
   ],
   "overall": {
-    "score": 73,
-    "rawWeightedScore": 79,
+    "score": 74,
+    "rawWeightedScore": 80,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -249,9 +249,9 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 35,
-    "totalRemaining": 14,
-    "criticalBlockers": 5
+    "totalDone": 36,
+    "totalRemaining": 13,
+    "criticalBlockers": 4
   },
   "modules": [
     {
@@ -1131,18 +1131,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 62,
-        "akurasiData": 38,
-        "kelengkapanFitur": 42,
-        "keamananDeploy": 55,
-        "pengujianOtomatis": 52
+        "stabilitas": 66,
+        "akurasiData": 44,
+        "kelengkapanFitur": 50,
+        "keamananDeploy": 58,
+        "pengujianOtomatis": 58
       },
-      "rawScore": 49,
-      "score": 49,
+      "rawScore": 55,
+      "score": 55,
       "targetScore": 90,
-      "status": "INDIKATIF_BETA",
-      "capReason": "Berstatus INDIKATIF/BELUM SIAP karena masih ada 2 blocker KRITIS terbuka.",
-      "honestSummary": "Fase A2 selesai terverifikasi: 6 AgentSpec (manager, project, finance, hr, purchasing, cs) dengan hub-and-spoke murni, loop SOP state machine (runSopLoop) + validasi argumen tertutup + router 3 tier (gemini-2.5-flash-lite/flash/pro), 4 tabel blackboard ber-RLS + trigger DB + claim lock FOR UPDATE SKIP LOCKED + telemetri planner_agent_log_usage, serta planner-agent-run v20 ACTIVE.",
+      "status": "SIAP_TERBATAS",
+      "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
+      "honestSummary": "Fase A3 selesai terverifikasi: profil perusahaan 20% + auto-infer sinyal nyata organisasi + dialog tanya 1 pertanyaan/giliran (`profileBootstrap.ts`), RPC atomik `planner_company_profile_upsert` berversi & ber-RLS, blokir prasyarat SOP (`profil_belum_lengkap`) di `runSopLoop` & `planner-agent-run` v22 ACTIVE, serta `companyProfileService.ts`.",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1163,16 +1163,14 @@
           "id": "08-D4",
           "title": "Fase A2 Selesai Terverifikasi: Kernel AgentSpec (6 agen hub-and-spoke), runSopLoop, routeTiered, 4 tabel blackboard ber-RLS + lock + triggers, & planner-agent-run v20 ACTIVE",
           "evidence": "Deploy planner-agent-run v20 ACTIVE; migrasi 20261206180000 verified BEGIN..ROLLBACK (lock SKIP LOCKED, UNIQUE idempotency, hub-only CHECK, trigger event bus); agentKernel.test.ts E2E 3 SOP + kill switch + kuota + >=90% tier rendah lulus"
+        },
+        {
+          "id": "08-D5",
+          "title": "Fase A3 Selesai Terverifikasi: Profil perusahaan 20% + auto-infer, tanya 1 hal/giliran, RPC versi ber-RLS, & blokir prasyarat SOP",
+          "evidence": "Deploy planner-agent-run v22 ACTIVE; migrasi 20261206183000 verified (v1->v2, versi_profil_usang, keselamatan_platform, 0 residu); companyProfile.test.ts 11/11 tes (blokir SOP profil kosong, v1->v2 unblock, auto-infer)"
         }
       ],
       "remainingItems": [
-        {
-          "id": "08-R2",
-          "severity": "KRITIS",
-          "title": "A3 Profil Perusahaan 20%: Bangun auto-infer profil dari data org, wizard tanya 1 hal per giliran, versi profil ber-RLS, & blokir SOP bila prasyarat profil kosong",
-          "impact": "Agen belum memiliki konteks profil bisnis terisi & mekanisme blokir prasyarat per SOP",
-          "nextAction": "Jalankan Fase A3 hingga org uji profil kosong diblokir lalu bekerja setelah profil dilengkapi"
-        },
         {
           "id": "08-R3",
           "severity": "KRITIS",
@@ -1189,6 +1187,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A3)",
+          "summary": "Fase A3 selesai & rilis: split profileCore.ts, tambah profileBootstrap.ts (auto-infer & 1 pertanyaan/giliran), blokir prasyarat SOP di runSopLoop & planner-agent-run v22 ACTIVE, RPC planner_company_profile_upsert terverifikasi SQL, companyProfileService.ts, & 11 tes lulus.",
+          "scoreAfter": 55
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A2)",

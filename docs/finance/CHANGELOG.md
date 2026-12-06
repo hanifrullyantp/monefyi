@@ -4,6 +4,21 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A3] 2026-12-06 — Profil Perusahaan 20%, Auto-Infer, Versi Ber-RLS & Blokir Prasyarat SOP
+- **Branch / PR:** `feat/agent-a3`
+- **Fase:** Fase A3 — Profil Perusahaan 20% & Blokir Prasyarat SOP (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Memisahkan `agent-core/src/profileCore.ts` (aman untuk Deno Edge Functions tanpa top-level import `@supabase/supabase-js` di `semanticSearch.ts`) sambil menjaga ekspor `@agent-core/profile` tetap kompatibel.
+  - Menambahkan `agent-core/src/profileBootstrap.ts`: `inferProfileFromOrgData` (inferensi timezone, `businessKind`, `ambang_konfirmasi_rupiah` median dibulatkan Rp 500rb, & `projectLeads` tanpa menimpa bidang yang sudah ada), `nextProfileQuestion` (maksimal 1 pertanyaan prioritas per giliran), `applyBootstrapAnswer`, `checkProfilePrerequisites` (kode `profil_belum_lengkap`), & `createVersionedProfileSnapshot`.
+  - Mengintegrasikan gerbang prasyarat profil ke `agent-core/src/loop.ts` (`runSopLoop` dengan `profile` & `enforceProfile`) sehingga SOP terblokir bersih sebelum `executor` dipanggil.
+  - Memperluas `scripts/sync-agent-shared.mjs` (25 file parity) serta menghubungkan `planner-agent-run/index.ts` (`v22 ACTIVE`) ke `checkProfilePrerequisites` sebelum konsumsi kuota/insert run.
+  - Menambahkan service web `apps/web/src/services/companyProfileService.ts` (`loadCompanyProfile`, `bootstrapCompanyProfileDraft`, `saveCompanyProfileVersion`).
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261206183000_a3_company_profile_rpc.sql` (+ rollback `rollbacks/20261206183000_*`): RPC atomik `planner_company_profile_upsert(p_org_id, p_document, p_expected_version)` ber-RLS (`auth.role() <> 'anon'`, `is_org_member(..., 'owner')`), snapshot versi ke `planner_company_profile_versions`, lock versi optimis `versi_profil_usang`, & sinkronisasi ke `planner_company_policies` dengan proteksi `keselamatan_platform`. Terverifikasi di `zzwqfmdyncxbolestkqp` (`0` baris residual).
+- **Tes Ditambah:** 4 skenario A3 baru di `apps/web/src/lib/companyProfile.test.ts` (profil kosong memblokir SOP sebelum `executor`, menjawab 1 pertanyaan/giliran & versi `1 -> 2` membuka blokir `runSopLoop`, auto-infer melewati bidang yang sudah diisi, serta keselamatan snapshot versi).
+- **Dampak ke Tool Agent:** Tidak menambah/mengubah skema tool; memvalidasi prasyarat profil sebelum eksekusi tool SOP.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan `20261206183000_a3_company_profile_rpc.rollback.sql`.
+
 ## [AGENT-A2] 2026-12-06 — Kernel Agen (`AgentSpec`), Loop SOP, Router Bertingkat & Blackboard DB
 - **Branch / PR:** `feat/agent-a2`
 - **Fase:** Fase A2 — Kernel Agen, Orkestrasi & Blackboard Bersama (`08-agen-manajer-otonom`)

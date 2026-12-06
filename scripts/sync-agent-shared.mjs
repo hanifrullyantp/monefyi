@@ -24,13 +24,13 @@ function transformForSupabaseShared(source) {
 
 const syncPairs = [
   // Supabase Edge Function shared modules
-  ...['runtime.ts', 'registry.ts', 'agentSpec.ts', 'loop.ts'].map((file) => ({
+  ...['runtime.ts', 'registry.ts', 'agentSpec.ts', 'loop.ts', 'profileCore.ts', 'profileWizard.ts', 'profileBootstrap.ts'].map((file) => ({
     src: `agent-core/src/${file}`,
     dest: `my-supabase-project/supabase/functions/_shared/agent/${file}`,
     transform: transformForSupabaseShared,
   })),
   // apps/web vendor mirror (dipakai oleh Vite alias @agent-core & Vitest)
-  ...['runtime.ts', 'prepare.ts', 'registry.ts', 'agentSpec.ts', 'loop.ts'].flatMap((file) => [
+  ...['runtime.ts', 'prepare.ts', 'registry.ts', 'agentSpec.ts', 'loop.ts', 'profileCore.ts', 'profile.ts', 'profileWizard.ts', 'profileBootstrap.ts'].flatMap((file) => [
     {
       src: `agent-core/src/${file}`,
       dest: `apps/web/vendor/agent-core/src/${file}`,

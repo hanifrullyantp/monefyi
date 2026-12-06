@@ -1,5 +1,6 @@
 import { structuredError, type StructuredError } from '../../packages/domain/src/errors.ts';
 import {
+  PLATFORM_LOCKS,
   POLICY_BOUNDS,
   emptyProfile,
   policyProblems,
@@ -10,7 +11,7 @@ import {
   type ReportAudience,
   type Timezone,
   type WorkDay,
-} from './profile.ts';
+} from './profileCore.ts';
 
 const TIMEZONES = new Set<Timezone>(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']);
 const DAYS = new Set<WorkDay>(['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu']);
@@ -43,6 +44,9 @@ function note(profile: CompanyProfile, text: string): CompanyProfile {
 }
 
 function putPolicy(profile: CompanyProfile, key: string, value: number): CompanyProfile | StructuredError {
+  if (Object.prototype.hasOwnProperty.call(PLATFORM_LOCKS, key)) {
+    return structuredError('keselamatan_platform', `${key} tidak boleh diubah profil.`, []);
+  }
   const bounds = POLICY_BOUNDS[key];
   if (!bounds) return structuredError('parameter_tidak_dikenal', `Kebijakan ${key} tidak dikenal.`, Object.keys(POLICY_BOUNDS));
   if (!Number.isInteger(value) || value < bounds.min || value > bounds.max) {

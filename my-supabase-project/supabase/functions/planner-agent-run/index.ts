@@ -9,6 +9,9 @@ import {
 } from "../_shared/agent/runtime.ts";
 import { specForSop } from "../_shared/agent/agentSpec.ts";
 import { routeTiered } from "../_shared/agent/loop.ts";
+import { checkProfilePrerequisites } from "../_shared/agent/profileBootstrap.ts";
+import type { CompanyProfile } from "../_shared/agent/profileCore.ts";
+import { SOP_CATALOG } from "../_shared/agent/sopData.ts";
 import { screenFlowBody } from "../_shared/agent/flow.ts";
 import { writeAudit } from "../_shared/audit.ts";
 import { getCorsHeaders, handleCorsPreflightRequest } from "../_shared/cors.ts";
@@ -251,6 +254,34 @@ serve(async (req) => {
         tier: route.tier,
         escalate: route.escalate,
       }, 422);
+    }
+    const { data: profileRow } = await userClient
+      .from("planner_company_profiles")
+      .select("version, document")
+      .eq("org_id", orgId)
+      .maybeSingle();
+    const sopDef = SOP_CATALOG.find((s) => s.id === route.sopId) ?? null;
+    if (sopDef) {
+      const prereq = checkProfilePrerequisites(
+        sopDef,
+        (profileRow?.document as CompanyProfile | undefined) ?? null,
+      );
+      if (!prereq.ok) {
+        monitorEvent({
+          level: "warn",
+          message: "profile_incomplete",
+          org_id: orgId,
+          user_id: userId,
+          error_code: prereq.error.code,
+          metadata: { sop_id: route.sopId, missing_keys: prereq.missingKeys },
+        });
+        return json({
+          ...prereq.error,
+          next_question: prereq.nextQuestion,
+          missing_keys: prereq.missingKeys,
+          profile_version: profileRow?.version ?? 0,
+        }, 422);
+      }
     }
     const quotaResult = await userClient.rpc("planner_agent_consume_quota", { p_org_id: orgId, p_tokens: 32 });
     if (quotaResult.error || quotaResult.data?.ok === false) {
