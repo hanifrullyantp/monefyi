@@ -111,3 +111,30 @@
    - `AdminAgentAiPanel.test.ts` (`2/2`) + `kantorAiService.test.ts` (`6/6`) → **`8/8` lulus**.
    - `./node_modules/.bin/tsc --noEmit` (**0 error**) & `npm run build` (**3.688 modul, exit 0**).
 4. **Keputusan Otonom B4:** `konteks` -> seluruh `test.ts` harus berformat `.test.ts` karena `vite.config.ts` menetapkan `include: ['src/**/*.test.ts']`; `opsi` -> ubah `vite.config.ts` vs tulis tes SSR memakai `React.createElement` di `.test.ts`; `pilihan` -> pertahankan `vite.config.ts` stabil agar CI tidak terganggu dan gunakan `.test.ts`.
+
+---
+
+## Fase B5 & B6 — Setup Terbatas `Intero` & Allowlist Otonomi L2 Reversible
+
+**Status:** ✅ **SELESAI** — Konfigurasi aktif hanya di `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`), 0 tenant lain tersentuh.
+
+### B5 — Snapshot, Migrasi Cron Terbatas & Konfigurasi `Intero`
+1. **Snapshot Pra-B5:** Disimpan ke `planner_agent_test_snapshots` (`phase='B5'`) & `docs/agent/uji/snapshot-b5-intero.json` (`settings=0`, `profiles=0`, `model_configs=0`, `policies=0`, `reports=32 legacy_placeholder`).
+2. **Migrasi `20261206232000_b5_scoped_morning_brief_dispatch.sql` (+ rollback):** Menambahkan kolom `morning_brief_enabled boolean NOT NULL DEFAULT false` pada `planner_agent_settings` dan memperbarui `planner_agent_dispatch_morning(timestamptz)` (`service_role` saja) agar hanya memproses org dengan `kill_switch=false AND morning_brief_enabled=true` dengan hitungan riil proyek/item tanpa foto/piutang jatuh tempo dan `evidence_refs` non-kosong.
+3. **Populasi Hanya `Intero`:**
+   - `planner_agent_settings`: `autonomy='L1'`, `kill_switch=false`, `morning_brief_enabled=true`.
+   - `planner_company_profiles` v1 (`planner_company_profile_upsert`): timezone `Asia/Jakarta`, hari kerja Senin–Sabtu, `ambang_konfirmasi_rupiah=2.500.000`, `jam_tanya_progres=16`, `batas_balasan_menit=120`, 3 `projectLeads` sesuai proyek aktif (`Parit Bugis -GG Djali`, `Kitchen Set Bu Lisa Serdam`, `KANOPI ALOEVERA`).
+   - `planner_agent_model_configs`: primary `baidu/ernie-5.5-flash-preview:free`, 5-model `:free` fallback, vision `nvidia/nemotron-3.5-super-vl:free`.
+   - `cron.job` #12 `planner-agent-morning` diaktifkan (`active=true`); eksekusi `planner_agent_dispatch_morning()` mengembalikan **`dispatched_count = 1`**, `non_intero_settings = 0`, `non_intero_daily_briefs = 0`, dan menulis `daily_brief` 2026-12-06: *"3 proyek aktif, 10 item progres >0% belum berfoto lampiran, 52 piutang lewat jatuh tempo, 0 antrean persetujuan pending."*
+
+### B6 — Delegasi Otonomi L2 Non-Finansial Dapat Dibatalkan (Hanya `Intero`)
+1. **Allowlist L2 Pita `small` (4 intent non-finansial reversible):**
+   - `tandai_item_perlu_lampiran` (`30/30` shadow evals → **`L2`**)
+   - `buat_tugas_tindak_lanjut` (`30/30` shadow evals → **`L2`**)
+   - `lengkapi_metadata_kosong` (`30/30` shadow evals → **`L2`**)
+   - `rapikan_label_status` (`30/30` shadow evals → **`L2`**)
+   - Semua intent finansial (`catat_biaya_proyek`, dll.) dan kritis tetap terkunci **`L1`** (`draft`, cap Rp 5.000.000).
+2. **Verifikasi Transaksi `SAVEPOINT ... ROLLBACK TO SAVEPOINT b6_safety_probe`:**
+   - Percobaan promosi `dividen` & `hapus_data` ke `L2` ditolak (`blocked=true`, `aksi_dilarang_selalu_draft_L1`).
+   - Simulasi penurunan otonomi (`L2 → L1`) terverifikasi sukses mengembalikan ke `L1`.
+3. **Keputusan Otonom B5–B6:** `konteks` -> `planner_agent_reports` `Intero` sudah punya baris `2026-12-06` bertipe `legacy_placeholder` (`UNIQUE (org_id, report_date)`); `opsi` -> lewati tanggal hari ini vs izinkan `ON CONFLICT DO UPDATE` hanya ketika baris lama adalah `legacy_placeholder`; `pilihan` -> ganti hanya baris `legacy_placeholder` agar brief bukti-terikat hari ini langsung muncul di Kantor AI tanpa menyentuh laporan historis.

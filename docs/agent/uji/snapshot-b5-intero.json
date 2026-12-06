@@ -1,0 +1,207 @@
+{
+  "captured_at": "2026-12-06T16:17:19.630Z",
+  "org_id": "072144fe-05e4-45c4-9138-61a62cdb18f8",
+  "phase": "B5",
+  "intero_settings": [],
+  "intero_profiles": [],
+  "intero_model_configs": [],
+  "intero_policies": [],
+  "intero_reports_count": 32,
+  "intero_reports_dates": [
+    {
+      "id": "d5a01d36-d862-42a1-8db7-c52871932030",
+      "report_date": "2026-11-05",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "0150dbcb-f796-4499-9c44-52836f95d738",
+      "report_date": "2026-11-06",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "e02d9fa9-45b3-4c5a-a40a-d25363276f17",
+      "report_date": "2026-11-07",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "832e758f-7f52-4d14-b29b-5e8d1ffaddba",
+      "report_date": "2026-11-08",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "efdd290f-dbf5-4e1b-b1b8-be18eb712295",
+      "report_date": "2026-11-09",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "2e270f02-07f6-47a6-91a6-60fb56bc856a",
+      "report_date": "2026-11-10",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "46ee4a26-7779-4dde-a24c-4070f06ecd9d",
+      "report_date": "2026-11-11",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "2c9081fe-54b5-43b5-bfcb-972b34874c2a",
+      "report_date": "2026-11-12",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "852a7576-2452-4b2c-a92c-53257f67857e",
+      "report_date": "2026-11-13",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "af18b6cd-6429-4cd1-8d9b-5a28cf39d584",
+      "report_date": "2026-11-14",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "a0c1ad58-4406-4849-bf77-f2063cb9438d",
+      "report_date": "2026-11-15",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "157f4ad7-ecc1-4bca-a173-e39e99fd3b8a",
+      "report_date": "2026-11-16",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "c1f21c8a-fba5-4f01-81ea-a18d248b37a8",
+      "report_date": "2026-11-17",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "3bddd9d8-8ddd-4f64-87db-073a1d563891",
+      "report_date": "2026-11-18",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "ea50564b-0aab-4150-98c1-0f90807ab11d",
+      "report_date": "2026-11-19",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "6a732552-b5aa-4bad-a874-fa5ee84f47f4",
+      "report_date": "2026-11-20",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "9341539b-3c28-4d5f-8977-2c37e36814e3",
+      "report_date": "2026-11-21",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "87681f63-7423-4d13-8823-75147bc4f34f",
+      "report_date": "2026-11-22",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "e9bc0074-127e-49fa-a8f8-ed1221bb6e76",
+      "report_date": "2026-11-23",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "9f5e4969-eddc-455f-89f1-a873a51240c8",
+      "report_date": "2026-11-24",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "7b940fa9-90ca-43a9-8183-4358d1ca1519",
+      "report_date": "2026-11-25",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "10eb66ea-fb5d-4ffa-b18c-36e7acc76e78",
+      "report_date": "2026-11-26",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "adeb6c3c-114d-4bde-bb3e-1057b280dfc8",
+      "report_date": "2026-11-27",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "8da43a29-76eb-40f9-9ef6-2a10a4b9c1c6",
+      "report_date": "2026-11-28",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "5575f0b9-251d-4dc4-b0a9-6fd2422ffc70",
+      "report_date": "2026-11-29",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "c873d2e6-545a-4ada-b240-858ec300f19b",
+      "report_date": "2026-11-30",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "326195b0-ceea-4c5c-a0c6-24946af45156",
+      "report_date": "2026-12-01",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "8afb10cd-5de9-45cc-93bc-e3effb011114",
+      "report_date": "2026-12-02",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "8c27960e-1843-4bb1-b982-ece550e7b1dd",
+      "report_date": "2026-12-03",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "07605210-a76c-42ed-a7cb-c8a69c64b2da",
+      "report_date": "2026-12-04",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "7e9af9e4-785e-4eab-9485-ae99bee6c09d",
+      "report_date": "2026-12-05",
+      "report_kind": "legacy_placeholder"
+    },
+    {
+      "id": "308e728c-05d9-421e-bce2-9e0102f41164",
+      "report_date": "2026-12-06",
+      "report_kind": "legacy_placeholder"
+    }
+  ],
+  "intero_active_projects": [
+    {
+      "id": "5fac4469-a67a-4d2e-ad15-6d2d772788ae",
+      "name": "Parit Bugis -GG Djali",
+      "status": "active",
+      "total_spent": 0,
+      "total_budget": 21019200,
+      "total_received": 0
+    },
+    {
+      "id": "c39b169b-e48a-4b6f-91e0-1b22e96a3f1e",
+      "name": "Kitchen Set Bu Lisa Serdam",
+      "status": "active",
+      "total_spent": 55484110,
+      "total_budget": 55694110,
+      "total_received": 63645000
+    },
+    {
+      "id": "b2c8eab8-9141-46d6-8cff-b484d6b96eaa",
+      "name": "KANOPI ALOEVERA",
+      "status": "active",
+      "total_spent": 148448696,
+      "total_budget": 153413696,
+      "total_received": 75000000
+    }
+  ],
+  "cron_morning": [
+    {
+      "jobid": 12,
+      "active": false,
+      "command": "SELECT public.planner_agent_dispatch_morning(now());",
+      "jobname": "planner-agent-morning",
+      "schedule": "0 * * * *"
+    }
+  ]
+}

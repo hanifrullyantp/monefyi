@@ -4,6 +4,16 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-B5-B6] 2026-12-06 — Dispatch Pagi Opt-In, Setup `Intero` & Allowlist L2 Reversible
+- **Branch / PR:** `feat/fase-b5-b6-org-autonomy`
+- **Fase:** Fase B5–B6 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menerapkan migrasi `my-supabase-project/supabase/migrations/20261206232000_b5_scoped_morning_brief_dispatch.sql` (+ rollback): menambah `morning_brief_enabled` (default `false`) pada `planner_agent_settings` dan membatasi `planner_agent_dispatch_morning(timestamptz)` (`service_role` saja) agar hanya mengirim `daily_brief` bukti-terikat ke org opt-in aktif (`dispatched_count = 1`, `Intero` saja).
+  - Menyimpan snapshot pra-B5 di `planner_agent_test_snapshots` & `docs/agent/uji/snapshot-b5-intero.json`; mengisi `planner_company_profiles` v1, `planner_agent_model_configs`, dan `planner_autonomy_policies` untuk `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`); mengaktifkan cron `planner-agent-morning`.
+  - Mempromosikan pita `small` (`L1 -> L2`) lewat `planner_agent_evaluate_autonomy_transition` (`30/30` shadow evals) hanya untuk 4 intent non-finansial reversible (`tandai_item_perlu_lampiran`, `buat_tugas_tindak_lanjut`, `lengkapi_metadata_kosong`, `rapikan_label_status`) sambil menjaga seluruh aksi finansial & 29 intent terlarang di `L1`.
+
+---
+
 ## [AGENT-B2] 2026-12-06 — Mesin Agen Nyata `planner-agent-run` + `llmEngine` + OpenRouter Fallback
 - **Branch / PR:** `feat/fase-b2-agent-engine`
 - **Fase:** Fase B2 — Mesin Agen Nyata (`08-agen-manajer-otonom`)
