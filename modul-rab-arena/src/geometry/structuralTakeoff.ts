@@ -93,7 +93,7 @@ export function computeStructuralTakeoff(
     | "footprintWidth"
     | "footprintDepth"
     | "totalHeight"
-  >,
+  > & { groundCarportArea?: number },
 ): StructuralTakeoffResult {
   const sec = mergeSections(model);
   const floors = Math.max(1, model.floors);
@@ -102,10 +102,10 @@ export function computeStructuralTakeoff(
   const panjangPondasi = round2(Math.max(0, g.groundPerimeter + g.groundInteriorWallLength));
   // Panjang pondasi menerus batu kali nyata:
   // - footplat (2 lt): pondasi utama ada di tapak kolom; pasangan batu kali hanya rollag/keliling ringan.
-  // - batu_kali: keliling luar penuh + ~55% dinding dalam pemikul beban (partisi KM/lemari tidak pakai batu kali penuh).
+  // - batu_kali: keliling luar penuh + 65% dinding dalam bersekat (partisi ringan KM/WC bertumpu pada sloof/rabat).
   const isFootplat = model.foundation === "footplat";
   const panjangPondasiMenerus = round2(
-    Math.max(0, isFootplat ? g.groundPerimeter * 0.55 + g.groundInteriorWallLength * 0.15 : g.groundPerimeter + g.groundInteriorWallLength * 0.55),
+    Math.max(0, isFootplat ? g.groundPerimeter * 0.55 + g.groundInteriorWallLength * 0.15 : g.groundPerimeter + g.groundInteriorWallLength * 0.65),
   );
 
   // 1. Sloof (di atas seluruh jalur pondasi lantai dasar)
@@ -229,9 +229,9 @@ export function computeStructuralTakeoff(
     : zeroElement();
 
   const pondasiTambahan = {
-    aanstampingM3: round2(panjangPondasiMenerus * 0.5 * 0.15),
-    urugPasirPondasiM3: round2(panjangPondasiMenerus * 0.55 * 0.05),
-    lantaiKerjaM3: round2(Math.max(0, g.groundArea) * 0.05),
+    aanstampingM3: round2(panjangPondasiMenerus * 0.75 * 0.15),
+    urugPasirPondasiM3: round2(panjangPondasiMenerus * 0.65 * 0.06),
+    lantaiKerjaM3: round2(Math.max(0, g.groundArea - (g.groundCarportArea ?? 0)) * 0.05),
   };
 
   return {

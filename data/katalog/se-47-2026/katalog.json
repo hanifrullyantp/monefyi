@@ -7887,7 +7887,7 @@
       "paket": "persiapan",
       "uraian": "Pembersihan lahan & pengupasan awal",
       "satuan": "m²",
-      "rumus": "min(luas_tanah, luas_dasar * 1.5)",
+      "rumus": "luas_tanah",
       "analisisId": "1.1.3.1",
       "kelasSumber": "terukur",
       "slots": [
@@ -7986,7 +7986,7 @@
       "paket": "tanah_pondasi",
       "uraian": "Urugan kembali galian tanah",
       "satuan": "m³",
-      "rumus": "(panjang_pondasi_menerus * lebar_galian_pondasi * dalam_galian + vol_galian_footplat) * 0.35",
+      "rumus": "(panjang_pondasi_menerus * lebar_galian_pondasi * dalam_galian + vol_galian_footplat) * 0.32",
       "analisisId": "1.3.1.1",
       "kelasSumber": "turunan",
       "slots": [
@@ -8810,7 +8810,7 @@
       "paket": "listrik_air",
       "uraian": "Titik instalasi lampu",
       "satuan": "titik",
-      "rumus": "jumlah_titik_listrik * 0.6",
+      "rumus": "round(jumlah_titik_listrik * 0.63)",
       "analisisId": "5.3.1.1",
       "kelasSumber": "terukur",
       "slots": [
@@ -8824,7 +8824,7 @@
       "paket": "listrik_air",
       "uraian": "Titik instalasi stop kontak",
       "satuan": "titik",
-      "rumus": "jumlah_titik_listrik * 0.4",
+      "rumus": "jumlah_titik_listrik - round(jumlah_titik_listrik * 0.63)",
       "analisisId": "5.1.5.13",
       "kelasSumber": "terukur",
       "slots": [

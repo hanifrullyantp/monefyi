@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T16:24:10.132Z",
+  "generatedAt": "2026-12-06T16:44:22.635Z",
   "unifiedRefDate": "2026-11",
   "mode": "kalibrasi",
   "ujiPhase": null,
@@ -13,7 +13,7 @@
     "top3Causes": [
       "1) Selisih harga historis lintas tahun (korpus 2014–2026 vs referensi 2026-Q4) dan variasi cakupan SSH Pemda lokal (1/10 kasus punya SSH Pemda lokal; selebihnya memakai 47 komponen nasional × IKK BPS 2025).",
       "2) Diperlukan >= 5 proyek realisasi nyata per daerah pada modul Actuals untuk kalibrasi T3/T4 (saat ini korpus aktif memiliki 10 kasus teoretis & 1 kasus > 90 m²).",
-      "3) Selisih volume bawaan saat proyek belum memiliki konfirmasi denah/ketinggian ruang (Uji 1 non-struktur = 13.09% vs target <= 7%, struktur = 60.06%)."
+      "3) Selisih volume bawaan saat proyek belum memiliki konfirmasi denah/ketinggian ruang (Uji 1 non-struktur = 10.07% vs target <= 7%, struktur = 23.17%)."
     ]
   },
   "corpus": {
@@ -133,36 +133,36 @@
       "bpsIkk2025": 100,
       "bpsIhpb": 96,
       "publishedRefs": 0,
-      "qsTakeoffAndCorpus": 65.62,
+      "qsTakeoffAndCorpus": 78.45,
       "auditCommercial": 94,
-      "total": 78.34
+      "total": 80.27
     },
     "configB": {
       "catalogSe47": 100,
       "bpsIkk2025": 100,
       "bpsIhpb": 96,
       "publishedRefs": 74.83,
-      "qsTakeoffAndCorpus": 65.62,
+      "qsTakeoffAndCorpus": 78.45,
       "auditCommercial": 94,
-      "total": 89.57
+      "total": 91.49
     }
   },
   "uji1Volume": {
     "casesTested": 4,
     "totalPairs": 59,
-    "medianAbsPctDiff": 16.57,
-    "meanAbsPctDiff": 28.73,
+    "medianAbsPctDiff": 11.96,
+    "meanAbsPctDiff": 19.07,
     "nonStruktur": {
       "pairs": 44,
-      "medianAbsPctDiff": 13.09,
-      "meanAbsPctDiff": 19.73,
+      "medianAbsPctDiff": 10.07,
+      "meanAbsPctDiff": 15.11,
       "ujiPairs": 0,
       "ujiMedianAbsPctDiff": 0
     },
     "strukturDanTanah": {
       "pairs": 15,
-      "medianAbsPctDiff": 60.06,
-      "meanAbsPctDiff": 55.12,
+      "medianAbsPctDiff": 23.17,
+      "meanAbsPctDiff": 30.68,
       "ujiPairs": 0,
       "ujiMedianAbsPctDiff": 0
     },
@@ -181,9 +181,9 @@
             "satuanDoc": "m²",
             "volumeDoc": 100,
             "satuanEngine": "m²",
-            "volumeEngine": 53.55,
-            "signedPctDiff": -46.45,
-            "absPctDiff": 46.45
+            "volumeEngine": 100,
+            "signedPctDiff": 0,
+            "absPctDiff": 0
           },
           {
             "workItemEngine": "persiapan.ukur",
@@ -203,9 +203,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 91,
             "satuanEngine": "m³",
-            "volumeEngine": 10.42,
-            "signedPctDiff": -88.55,
-            "absPctDiff": 88.55
+            "volumeEngine": 25.2,
+            "signedPctDiff": -72.31,
+            "absPctDiff": 72.31
           },
           {
             "workItemEngine": "tanah.urug_pasir",
@@ -214,9 +214,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 6.66,
             "satuanEngine": "m³",
-            "volumeEngine": 2.66,
-            "signedPctDiff": -60.06,
-            "absPctDiff": 60.06
+            "volumeEngine": 3.07,
+            "signedPctDiff": -53.9,
+            "absPctDiff": 53.9
           },
           {
             "workItemEngine": "tanah.urug",
@@ -225,9 +225,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 7.01,
             "satuanEngine": "m³",
-            "volumeEngine": 3.65,
-            "signedPctDiff": -47.93,
-            "absPctDiff": 47.93
+            "volumeEngine": 8.06,
+            "signedPctDiff": 14.98,
+            "absPctDiff": 14.98
           },
           {
             "workItemEngine": "pondasi.batu",
@@ -236,9 +236,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 32.76,
             "satuanEngine": "m³",
-            "volumeEngine": 4.74,
-            "signedPctDiff": -85.53,
-            "absPctDiff": 85.53
+            "volumeEngine": 7.91,
+            "signedPctDiff": -75.85,
+            "absPctDiff": 75.85
           },
           {
             "workItemEngine": "dinding.pasangan",
@@ -280,9 +280,9 @@
             "satuanDoc": "m²",
             "volumeDoc": 68.69,
             "satuanEngine": "m²",
-            "volumeEngine": 59.29,
-            "signedPctDiff": -13.68,
-            "absPctDiff": 13.68
+            "volumeEngine": 54.53,
+            "signedPctDiff": -20.61,
+            "absPctDiff": 20.61
           },
           {
             "workItemEngine": "atap.penutup",
@@ -291,9 +291,9 @@
             "satuanDoc": "m²",
             "volumeDoc": 68.69,
             "satuanEngine": "m²",
-            "volumeEngine": 59.29,
-            "signedPctDiff": -13.68,
-            "absPctDiff": 13.68
+            "volumeEngine": 54.53,
+            "signedPctDiff": -20.61,
+            "absPctDiff": 20.61
           },
           {
             "workItemEngine": "plafon.gipsum",
@@ -355,9 +355,9 @@
             "satuanDoc": "m²",
             "volumeDoc": 103.02,
             "satuanEngine": "m²",
-            "volumeEngine": 53.55,
-            "signedPctDiff": -48.02,
-            "absPctDiff": 48.02
+            "volumeEngine": 72,
+            "signedPctDiff": -30.11,
+            "absPctDiff": 30.11
           },
           {
             "workItemEngine": "persiapan.ukur",
@@ -377,9 +377,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 32.8,
             "satuanEngine": "m³",
-            "volumeEngine": 10.42,
-            "signedPctDiff": -68.23,
-            "absPctDiff": 68.23
+            "volumeEngine": 25.2,
+            "signedPctDiff": -23.17,
+            "absPctDiff": 23.17
           },
           {
             "workItemEngine": "tanah.urug_pasir",
@@ -388,9 +388,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 3.52,
             "satuanEngine": "m³",
-            "volumeEngine": 0.87,
-            "signedPctDiff": -75.28,
-            "absPctDiff": 75.28
+            "volumeEngine": 1.28,
+            "signedPctDiff": -63.64,
+            "absPctDiff": 63.64
           },
           {
             "workItemEngine": "tanah.urug",
@@ -399,9 +399,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 13.3,
             "satuanEngine": "m³",
-            "volumeEngine": 3.65,
-            "signedPctDiff": -72.56,
-            "absPctDiff": 72.56
+            "volumeEngine": 8.06,
+            "signedPctDiff": -39.4,
+            "absPctDiff": 39.4
           },
           {
             "workItemEngine": "pondasi.batu",
@@ -410,9 +410,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 15.98,
             "satuanEngine": "m³",
-            "volumeEngine": 4.74,
-            "signedPctDiff": -70.34,
-            "absPctDiff": 70.34
+            "volumeEngine": 7.91,
+            "signedPctDiff": -50.5,
+            "absPctDiff": 50.5
           },
           {
             "workItemEngine": "dinding.pasangan",
@@ -454,9 +454,9 @@
             "satuanDoc": "m²",
             "volumeDoc": 50.863,
             "satuanEngine": "m²",
-            "volumeEngine": 59.29,
-            "signedPctDiff": 16.57,
-            "absPctDiff": 16.57
+            "volumeEngine": 54.53,
+            "signedPctDiff": 7.21,
+            "absPctDiff": 7.21
           },
           {
             "workItemEngine": "atap.penutup",
@@ -465,9 +465,9 @@
             "satuanDoc": "m²",
             "volumeDoc": 50.863,
             "satuanEngine": "m²",
-            "volumeEngine": 59.29,
-            "signedPctDiff": 16.57,
-            "absPctDiff": 16.57
+            "volumeEngine": 54.53,
+            "signedPctDiff": 7.21,
+            "absPctDiff": 7.21
           },
           {
             "workItemEngine": "plafon.gipsum",
@@ -617,9 +617,9 @@
             "satuanDoc": "m²",
             "volumeDoc": 52.61,
             "satuanEngine": "m²",
-            "volumeEngine": 58.33,
-            "signedPctDiff": 10.87,
-            "absPctDiff": 10.87
+            "volumeEngine": 53.63,
+            "signedPctDiff": 1.94,
+            "absPctDiff": 1.94
           },
           {
             "workItemEngine": "atap.penutup",
@@ -628,9 +628,9 @@
             "satuanDoc": "m²",
             "volumeDoc": 52.61,
             "satuanEngine": "m²",
-            "volumeEngine": 58.33,
-            "signedPctDiff": 10.87,
-            "absPctDiff": 10.87
+            "volumeEngine": 53.63,
+            "signedPctDiff": 1.94,
+            "absPctDiff": 1.94
           },
           {
             "workItemEngine": "atap.lisplang",
@@ -639,9 +639,9 @@
             "satuanDoc": "m",
             "volumeDoc": 27.08,
             "satuanEngine": "m",
-            "volumeEngine": 28.6,
-            "signedPctDiff": 5.61,
-            "absPctDiff": 5.61
+            "volumeEngine": 28,
+            "signedPctDiff": 3.4,
+            "absPctDiff": 3.4
           },
           {
             "workItemEngine": "kusen.pintu",
@@ -672,9 +672,9 @@
             "satuanDoc": "buah",
             "volumeDoc": 13,
             "satuanEngine": "titik",
-            "volumeEngine": 6.6,
-            "signedPctDiff": -49.23,
-            "absPctDiff": 49.23
+            "volumeEngine": 12,
+            "signedPctDiff": -7.69,
+            "absPctDiff": 7.69
           },
           {
             "workItemEngine": "listrik.stop_kontak",
@@ -683,9 +683,9 @@
             "satuanDoc": "buah",
             "volumeDoc": 7,
             "satuanEngine": "titik",
-            "volumeEngine": 4.4,
-            "signedPctDiff": -37.14,
-            "absPctDiff": 37.14
+            "volumeEngine": 7,
+            "signedPctDiff": 0,
+            "absPctDiff": 0
           }
         ]
       },
@@ -703,9 +703,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 53.902,
             "satuanEngine": "m³",
-            "volumeEngine": 21.16,
-            "signedPctDiff": -60.74,
-            "absPctDiff": 60.74
+            "volumeEngine": 51.82,
+            "signedPctDiff": -3.86,
+            "absPctDiff": 3.86
           },
           {
             "workItemEngine": "pondasi.aanstamping",
@@ -714,9 +714,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 8.655,
             "satuanEngine": "m³",
-            "volumeEngine": 4.81,
-            "signedPctDiff": -44.43,
-            "absPctDiff": 44.43
+            "volumeEngine": 7.62,
+            "signedPctDiff": -11.96,
+            "absPctDiff": 11.96
           },
           {
             "workItemEngine": "pondasi.batu",
@@ -725,9 +725,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 16.214,
             "satuanEngine": "m³",
-            "volumeEngine": 9.62,
-            "signedPctDiff": -40.67,
-            "absPctDiff": 40.67
+            "volumeEngine": 16.26,
+            "signedPctDiff": 0.28,
+            "absPctDiff": 0.28
           },
           {
             "workItemEngine": "tanah.urug",
@@ -736,9 +736,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 17.582,
             "satuanEngine": "m³",
-            "volumeEngine": 7.41,
-            "signedPctDiff": -57.85,
-            "absPctDiff": 57.85
+            "volumeEngine": 16.58,
+            "signedPctDiff": -5.7,
+            "absPctDiff": 5.7
           },
           {
             "workItemEngine": "tanah.urug_pasir",
@@ -747,9 +747,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 8.926,
             "satuanEngine": "m³",
-            "volumeEngine": 7.76,
-            "signedPctDiff": -13.06,
-            "absPctDiff": 13.06
+            "volumeEngine": 8.64,
+            "signedPctDiff": -3.2,
+            "absPctDiff": 3.2
           },
           {
             "workItemEngine": "dinding.pasangan",
@@ -824,9 +824,9 @@
             "satuanDoc": "m³",
             "volumeDoc": 5.356,
             "satuanEngine": "m³",
-            "volumeEngine": 6,
-            "signedPctDiff": 12.02,
-            "absPctDiff": 12.02
+            "volumeEngine": 5.18,
+            "signedPctDiff": -3.29,
+            "absPctDiff": 3.29
           },
           {
             "workItemEngine": "lantai.keramik",
@@ -846,9 +846,9 @@
             "satuanDoc": "m²",
             "volumeDoc": 108.108,
             "satuanEngine": "m²",
-            "volumeEngine": 170.49,
-            "signedPctDiff": 57.7,
-            "absPctDiff": 57.7
+            "volumeEngine": 141.6,
+            "signedPctDiff": 30.98,
+            "absPctDiff": 30.98
           }
         ]
       }
@@ -1409,27 +1409,27 @@
           "finishing": "standar",
           "docRabTotal": 106240000,
           "docAktualTotal": 76480000,
-          "engineSubtotal": 132423513,
-          "engineTotal": 132423513,
-          "engineRap": 132423513,
-          "p10": 106799088,
-          "p90": 159773529,
-          "p10p90WidthPct": 40,
+          "engineSubtotal": 138294989,
+          "engineTotal": 138294989,
+          "engineRap": 138294989,
+          "p10": 111767756,
+          "p90": 166792867,
+          "p10p90WidthPct": 39.79,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 3
           },
-          "rabAbsPctError": 24.65,
-          "rabSignedPctError": 24.65,
+          "rabAbsPctError": 30.17,
+          "rabSignedPctError": 30.17,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 106240000,
           "ihpbFactorToNow": 1,
-          "ihpbAdjustedAbsPctError": 24.65,
-          "ihpbAdjustedSignedPctError": 24.65,
-          "aktualAbsPctError": 73.15,
+          "ihpbAdjustedAbsPctError": 30.17,
+          "ihpbAdjustedSignedPctError": 30.17,
+          "aktualAbsPctError": 80.83,
           "packageComparisons": [
             {
               "packageKey": "lantai_plafon_gabungan",
@@ -1444,19 +1444,19 @@
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 465953,
-              "engineAmount": 3528894,
-              "diffRp": 3062941,
-              "signedPctError": 657.35,
-              "absPctError": 657.35
+              "engineAmount": 3784216,
+              "diffRp": 3318263,
+              "signedPctError": 712.15,
+              "absPctError": 712.15
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 1757111,
-              "engineAmount": 8375396,
-              "diffRp": 6618285,
-              "signedPctError": 376.66,
-              "absPctError": 376.66
+              "engineAmount": 14242650,
+              "diffRp": 12485539,
+              "signedPctError": 710.57,
+              "absPctError": 710.57
             },
             {
               "packageKey": "struktur",
@@ -1489,10 +1489,10 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 11942738,
-              "engineAmount": 18380069,
-              "diffRp": 6437331,
-              "signedPctError": 53.9,
-              "absPctError": 53.9
+              "engineAmount": 17045759,
+              "diffRp": 5103021,
+              "signedPctError": 42.73,
+              "absPctError": 42.73
             },
             {
               "packageKey": "cat",
@@ -1516,13 +1516,13 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 5024170,
-              "engineAmount": 4840440,
-              "diffRp": -183730,
-              "signedPctError": -3.66,
-              "absPctError": 3.66
+              "engineAmount": 5923650,
+              "diffRp": 899480,
+              "signedPctError": 17.9,
+              "absPctError": 17.9
             }
           ],
-          "packageMape": 133.76,
+          "packageMape": 172.94,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -1538,27 +1538,27 @@
           "finishing": "menengah",
           "docRabTotal": 684714694,
           "docAktualTotal": 474724502,
-          "engineSubtotal": 328206531,
-          "engineTotal": 328206531,
-          "engineRap": 328206531,
-          "p10": 261678679,
-          "p90": 394097878,
-          "p10p90WidthPct": 40.35,
+          "engineSubtotal": 336534715,
+          "engineTotal": 336534715,
+          "engineRap": 336534715,
+          "p10": 268032378,
+          "p90": 404190575,
+          "p10p90WidthPct": 40.46,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 2
           },
-          "rabAbsPctError": 52.07,
-          "rabSignedPctError": -52.07,
+          "rabAbsPctError": 50.85,
+          "rabSignedPctError": -50.85,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 771536517,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 57.46,
-          "ihpbAdjustedSignedPctError": -57.46,
-          "aktualAbsPctError": 30.86,
+          "ihpbAdjustedAbsPctError": 56.38,
+          "ihpbAdjustedSignedPctError": -56.38,
+          "aktualAbsPctError": 29.11,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_gabungan",
@@ -1573,10 +1573,10 @@
               "packageKey": "mep_gabungan",
               "docLabel": "MEP (sanitair+listrik_air)",
               "docAmount": 38432097,
-              "engineAmount": 22840653,
-              "diffRp": -15591444,
-              "signedPctError": -40.57,
-              "absPctError": 40.57
+              "engineAmount": 25441778,
+              "diffRp": -12990319,
+              "signedPctError": -33.8,
+              "absPctError": 33.8
             },
             {
               "packageKey": "persiapan",
@@ -1591,10 +1591,10 @@
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 20851613,
-              "engineAmount": 11870740,
-              "diffRp": -8980873,
-              "signedPctError": -43.07,
-              "absPctError": 43.07
+              "engineAmount": 19039982,
+              "diffRp": -1811631,
+              "signedPctError": -8.69,
+              "absPctError": 8.69
             },
             {
               "packageKey": "struktur",
@@ -1606,7 +1606,7 @@
               "absPctError": 57.7
             }
           ],
-          "packageMape": 53.93,
+          "packageMape": 45.7,
           "unmatchedDocPackages": [
             {
               "paket": "eksternal",
@@ -1628,7 +1628,7 @@
             },
             {
               "paket": "atap",
-              "subtotal": 25733879
+              "subtotal": 24291696
             },
             {
               "paket": "kitchen",
@@ -1648,54 +1648,54 @@
           "finishing": "standar",
           "docRabTotal": 67507369,
           "docAktualTotal": 57846150,
-          "engineSubtotal": 142268563,
-          "engineTotal": 142268563,
-          "engineRap": 142268563,
-          "p10": 114730562,
-          "p90": 171640622,
-          "p10p90WidthPct": 40,
+          "engineSubtotal": 148695554,
+          "engineTotal": 148695554,
+          "engineRap": 148695554,
+          "p10": 120146925,
+          "p90": 179423907,
+          "p10p90WidthPct": 39.86,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 3
           },
-          "rabAbsPctError": 110.75,
-          "rabSignedPctError": 110.75,
+          "rabAbsPctError": 120.27,
+          "rabSignedPctError": 120.27,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 76067303,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 87.03,
-          "ihpbAdjustedSignedPctError": 87.03,
-          "aktualAbsPctError": 145.94,
+          "ihpbAdjustedAbsPctError": 95.48,
+          "ihpbAdjustedSignedPctError": 95.48,
+          "aktualAbsPctError": 157.05,
           "packageComparisons": [
             {
               "packageKey": "atap_plafon_gabungan",
               "docLabel": "Atap + Plafon",
               "docAmount": 15507327,
-              "engineAmount": 29864919,
-              "diffRp": 14357592,
-              "signedPctError": 92.59,
-              "absPctError": 92.59
+              "engineAmount": 28432388,
+              "diffRp": 12925061,
+              "signedPctError": 83.35,
+              "absPctError": 83.35
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 416027,
-              "engineAmount": 3812259,
-              "diffRp": 3396232,
-              "signedPctError": 816.35,
-              "absPctError": 816.35
+              "engineAmount": 4262319,
+              "diffRp": 3846292,
+              "signedPctError": 924.53,
+              "absPctError": 924.53
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 1213754,
-              "engineAmount": 9010957,
-              "diffRp": 7797203,
-              "signedPctError": 642.4,
-              "absPctError": 642.4
+              "engineAmount": 15285616,
+              "diffRp": 14071862,
+              "signedPctError": 1159.37,
+              "absPctError": 1159.37
             },
             {
               "packageKey": "dinding",
@@ -1746,13 +1746,13 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 1751061,
-              "engineAmount": 5073411,
-              "diffRp": 3322350,
-              "signedPctError": 189.73,
-              "absPctError": 189.73
+              "engineAmount": 6208214,
+              "diffRp": 4457153,
+              "signedPctError": 254.54,
+              "absPctError": 254.54
             }
           ],
-          "packageMape": 245.24,
+          "packageMape": 320.88,
           "unmatchedDocPackages": [
             {
               "paket": "lain_lain",
@@ -1778,20 +1778,20 @@
           "finishing": "standar",
           "docRabTotal": 131620366,
           "docAktualTotal": null,
-          "engineSubtotal": 151030612,
-          "engineTotal": 166133674,
-          "engineRap": 151030612,
-          "p10": 132853113,
-          "p90": 200373000,
-          "p10p90WidthPct": 40.64,
+          "engineSubtotal": 157513054,
+          "engineTotal": 173264360,
+          "engineRap": 157513054,
+          "p10": 138555772,
+          "p90": 209054000,
+          "p10p90WidthPct": 40.69,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 3
           },
-          "rabAbsPctError": 26.22,
-          "rabSignedPctError": 26.22,
+          "rabAbsPctError": 31.64,
+          "rabSignedPctError": 31.64,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": null,
@@ -1804,19 +1804,19 @@
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 4915662,
-              "engineAmount": 4838311,
-              "diffRp": -77351,
-              "signedPctError": -1.57,
-              "absPctError": 1.57
+              "engineAmount": 5104452,
+              "diffRp": 188790,
+              "signedPctError": 3.84,
+              "absPctError": 3.84
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 18146831,
-              "engineAmount": 9535002,
-              "diffRp": -8611829,
-              "signedPctError": -47.46,
-              "absPctError": 47.46
+              "engineAmount": 16149231,
+              "diffRp": -1997600,
+              "signedPctError": -11.01,
+              "absPctError": 11.01
             },
             {
               "packageKey": "struktur",
@@ -1858,10 +1858,10 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 22384220,
-              "engineAmount": 22006139,
-              "diffRp": -378081,
-              "signedPctError": -1.69,
-              "absPctError": 1.69
+              "engineAmount": 20525001,
+              "diffRp": -1859219,
+              "signedPctError": -8.31,
+              "absPctError": 8.31
             },
             {
               "packageKey": "plafon",
@@ -1894,13 +1894,13 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 3078394,
-              "engineAmount": 4840440,
-              "diffRp": 1762046,
-              "signedPctError": 57.24,
-              "absPctError": 57.24
+              "engineAmount": 5923650,
+              "diffRp": 2845256,
+              "signedPctError": 92.43,
+              "absPctError": 92.43
             }
           ],
-          "packageMape": 162.03,
+          "packageMape": 162.72,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -1916,26 +1916,26 @@
           "finishing": "standar",
           "docRabTotal": 223359226,
           "docAktualTotal": null,
-          "engineSubtotal": 151032628,
-          "engineTotal": 167646217,
-          "engineRap": 151032628,
-          "p10": 134062623,
-          "p90": 202196682,
-          "p10p90WidthPct": 40.64,
+          "engineSubtotal": 157918970,
+          "engineTotal": 175290057,
+          "engineRap": 157918970,
+          "p10": 140169383,
+          "p90": 211479210,
+          "p10p90WidthPct": 40.68,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 3
           },
-          "rabAbsPctError": 24.94,
-          "rabSignedPctError": -24.94,
+          "rabAbsPctError": 21.52,
+          "rabSignedPctError": -21.52,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 251681176,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 33.39,
-          "ihpbAdjustedSignedPctError": -33.39,
+          "ihpbAdjustedAbsPctError": 30.35,
+          "ihpbAdjustedSignedPctError": -30.35,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
@@ -1951,19 +1951,19 @@
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 3499133,
-              "engineAmount": 4840327,
-              "diffRp": 1341194,
-              "signedPctError": 38.33,
-              "absPctError": 38.33
+              "engineAmount": 5510368,
+              "diffRp": 2011235,
+              "signedPctError": 57.48,
+              "absPctError": 57.48
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 7362727,
-              "engineAmount": 9535002,
-              "diffRp": 2172275,
-              "signedPctError": 29.5,
-              "absPctError": 29.5
+              "engineAmount": 16149231,
+              "diffRp": 8786504,
+              "signedPctError": 119.34,
+              "absPctError": 119.34
             },
             {
               "packageKey": "lantai",
@@ -1987,10 +1987,10 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 14888143,
-              "engineAmount": 22006139,
-              "diffRp": 7117996,
-              "signedPctError": 47.81,
-              "absPctError": 47.81
+              "engineAmount": 20525001,
+              "diffRp": 5636858,
+              "signedPctError": 37.86,
+              "absPctError": 37.86
             },
             {
               "packageKey": "plafon",
@@ -2011,7 +2011,7 @@
               "absPctError": 44.17
             }
           ],
-          "packageMape": 37.59,
+          "packageMape": 49.97,
           "unmatchedDocPackages": [],
           "extraEnginePackages": [
             {
@@ -2020,7 +2020,7 @@
             },
             {
               "paket": "listrik_air",
-              "subtotal": 4840440
+              "subtotal": 5923650
             }
           ]
         },
@@ -2036,20 +2036,20 @@
           "finishing": "standar",
           "docRabTotal": 108066655,
           "docAktualTotal": null,
-          "engineSubtotal": 150208204,
-          "engineTotal": 150208204,
-          "engineRap": 150208204,
-          "p10": 121224671,
-          "p90": 181224316,
-          "p10p90WidthPct": 39.94,
+          "engineSubtotal": 157209946,
+          "engineTotal": 157209946,
+          "engineRap": 157209946,
+          "p10": 127005885,
+          "p90": 189438839,
+          "p10p90WidthPct": 39.71,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 3
           },
-          "rabAbsPctError": 39,
-          "rabSignedPctError": 39,
+          "rabAbsPctError": 45.47,
+          "rabSignedPctError": 45.47,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": null,
@@ -2062,37 +2062,37 @@
               "packageKey": "arsitektur_dengan_atap",
               "docLabel": "Arsitektur + Atap",
               "docAmount": 72071198,
-              "engineAmount": 107466083,
-              "diffRp": 35394885,
-              "signedPctError": 49.11,
-              "absPctError": 49.11
+              "engineAmount": 105984945,
+              "diffRp": 33913747,
+              "signedPctError": 47.06,
+              "absPctError": 47.06
             },
             {
               "packageKey": "tanah_struktur_gabungan",
               "docLabel": "Tanah/Pondasi + Struktur",
               "docAmount": 26225537,
-              "engineAmount": 28735172,
-              "diffRp": 2509635,
-              "signedPctError": 9.57,
-              "absPctError": 9.57
+              "engineAmount": 35349401,
+              "diffRp": 9123864,
+              "signedPctError": 34.79,
+              "absPctError": 34.79
             },
             {
               "packageKey": "mep_gabungan",
               "docLabel": "MEP (sanitair+listrik_air)",
               "docAmount": 3124920,
-              "engineAmount": 9991046,
-              "diffRp": 6866126,
-              "signedPctError": 219.72,
-              "absPctError": 219.72
+              "engineAmount": 11074256,
+              "diffRp": 7949336,
+              "signedPctError": 254.39,
+              "absPctError": 254.39
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 4645000,
-              "engineAmount": 4015903,
-              "diffRp": -629097,
-              "signedPctError": -13.54,
-              "absPctError": 13.54
+              "engineAmount": 4801344,
+              "diffRp": 156344,
+              "signedPctError": 3.37,
+              "absPctError": 3.37
             },
             {
               "packageKey": "eksterior",
@@ -2104,7 +2104,7 @@
               "absPctError": 100
             }
           ],
-          "packageMape": 78.39,
+          "packageMape": 87.92,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -2120,54 +2120,54 @@
           "finishing": "standar",
           "docRabTotal": 234145073,
           "docAktualTotal": null,
-          "engineSubtotal": 151030612,
-          "engineTotal": 167643979,
-          "engineRap": 151030612,
-          "p10": 134060868,
-          "p90": 202194572,
-          "p10p90WidthPct": 40.64,
+          "engineSubtotal": 157513054,
+          "engineTotal": 174839490,
+          "engineRap": 157513054,
+          "p10": 139815369,
+          "p90": 210954490,
+          "p10p90WidthPct": 40.69,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 3
           },
-          "rabAbsPctError": 28.4,
-          "rabSignedPctError": -28.4,
+          "rabAbsPctError": 25.33,
+          "rabSignedPctError": -25.33,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 254796668,
           "ihpbFactorToNow": 1.0882,
-          "ihpbAdjustedAbsPctError": 34.2,
-          "ihpbAdjustedSignedPctError": -34.2,
+          "ihpbAdjustedAbsPctError": 31.38,
+          "ihpbAdjustedSignedPctError": -31.38,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_tanpa_cat",
               "docLabel": "Arsitektur tanpa Cat (dinding+lantai+kusen+plafon+atap)",
               "docAmount": 67347394,
-              "engineAmount": 99671858,
-              "diffRp": 32324464,
-              "signedPctError": 48,
-              "absPctError": 48
+              "engineAmount": 98190720,
+              "diffRp": 30843326,
+              "signedPctError": 45.8,
+              "absPctError": 45.8
             },
             {
               "packageKey": "tanah_struktur_gabungan",
               "docLabel": "Tanah/Pondasi + Struktur",
               "docAmount": 38581688,
-              "engineAmount": 28735172,
-              "diffRp": -9846516,
-              "signedPctError": -25.52,
-              "absPctError": 25.52
+              "engineAmount": 35349401,
+              "diffRp": -3232287,
+              "signedPctError": -8.38,
+              "absPctError": 8.38
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 42255369,
-              "engineAmount": 4838311,
-              "diffRp": -37417058,
-              "signedPctError": -88.55,
-              "absPctError": 88.55
+              "engineAmount": 5104452,
+              "diffRp": -37150917,
+              "signedPctError": -87.92,
+              "absPctError": 87.92
             },
             {
               "packageKey": "cat",
@@ -2191,13 +2191,13 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 4252680,
-              "engineAmount": 4840440,
-              "diffRp": 587760,
-              "signedPctError": 13.82,
-              "absPctError": 13.82
+              "engineAmount": 5923650,
+              "diffRp": 1670970,
+              "signedPctError": 39.29,
+              "absPctError": 39.29
             }
           ],
-          "packageMape": 54.37,
+          "packageMape": 55.29,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -2213,45 +2213,45 @@
           "finishing": "standar",
           "docRabTotal": 182190442,
           "docAktualTotal": 197919261,
-          "engineSubtotal": 199596122,
-          "engineTotal": 199596122,
-          "engineRap": 199596122,
-          "p10": 159922060,
-          "p90": 240435412,
-          "p10p90WidthPct": 40.34,
+          "engineSubtotal": 201772672,
+          "engineTotal": 201772672,
+          "engineRap": 201772672,
+          "p10": 161327836,
+          "p90": 242999815,
+          "p10p90WidthPct": 40.48,
           "inP10P90": true,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 3
           },
-          "rabAbsPctError": 9.55,
-          "rabSignedPctError": 9.55,
-          "rabWithin10": true,
+          "rabAbsPctError": 10.75,
+          "rabSignedPctError": 10.75,
+          "rabWithin10": false,
           "rabWithin15": true,
           "ihpbAdjustedDocTotal": null,
           "ihpbFactorToNow": null,
           "ihpbAdjustedAbsPctError": null,
           "ihpbAdjustedSignedPctError": null,
-          "aktualAbsPctError": 0.85,
+          "aktualAbsPctError": 1.95,
           "packageComparisons": [
             {
               "packageKey": "tanah_struktur_gabungan",
               "docLabel": "Tanah/Pondasi + Struktur",
               "docAmount": 49904286,
-              "engineAmount": 36456805,
-              "diffRp": -13447481,
-              "signedPctError": -26.95,
-              "absPctError": 26.95
+              "engineAmount": 44728785,
+              "diffRp": -5175501,
+              "signedPctError": -10.37,
+              "absPctError": 10.37
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 3333260,
-              "engineAmount": 5374313,
-              "diffRp": 2041053,
-              "signedPctError": 61.23,
-              "absPctError": 61.23
+              "engineAmount": 5627472,
+              "diffRp": 2294212,
+              "signedPctError": 68.83,
+              "absPctError": 68.83
             },
             {
               "packageKey": "dinding",
@@ -2266,10 +2266,10 @@
               "packageKey": "lantai",
               "docLabel": "lantai",
               "docAmount": 10233110,
-              "engineAmount": 15236476,
-              "diffRp": 5003366,
-              "signedPctError": 48.89,
-              "absPctError": 48.89
+              "engineAmount": 14552610,
+              "diffRp": 4319500,
+              "signedPctError": 42.21,
+              "absPctError": 42.21
             },
             {
               "packageKey": "kusen",
@@ -2284,10 +2284,10 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 10840240,
-              "engineAmount": 33060153,
-              "diffRp": 22219913,
-              "signedPctError": 204.98,
-              "absPctError": 204.98
+              "engineAmount": 26336765,
+              "diffRp": 15496525,
+              "signedPctError": 142.95,
+              "absPctError": 142.95
             },
             {
               "packageKey": "plafon",
@@ -2320,10 +2320,10 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 5522500,
-              "engineAmount": 5997285,
-              "diffRp": 474785,
-              "signedPctError": 8.6,
-              "absPctError": 8.6
+              "engineAmount": 7055950,
+              "diffRp": 1533450,
+              "signedPctError": 27.77,
+              "absPctError": 27.77
             },
             {
               "packageKey": "eksterior",
@@ -2335,7 +2335,7 @@
               "absPctError": 48.64
             }
           ],
-          "packageMape": 59.58,
+          "packageMape": 54.26,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -2351,63 +2351,63 @@
           "finishing": "menengah",
           "docRabTotal": 462593289,
           "docAktualTotal": null,
-          "engineSubtotal": 345571397,
-          "engineTotal": 421942676,
-          "engineRap": 345571397,
-          "p10": 337020188,
-          "p90": 506290447,
-          "p10p90WidthPct": 40.12,
+          "engineSubtotal": 355501321,
+          "engineTotal": 434067113,
+          "engineRap": 355501321,
+          "p10": 346190202,
+          "p90": 520914007,
+          "p10p90WidthPct": 40.25,
           "inP10P90": true,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 2
           },
-          "rabAbsPctError": 8.79,
-          "rabSignedPctError": -8.79,
+          "rabAbsPctError": 6.17,
+          "rabSignedPctError": -6.17,
           "rabWithin10": true,
           "rabWithin15": true,
           "ihpbAdjustedDocTotal": 503394017,
           "ihpbFactorToNow": 1.0882,
-          "ihpbAdjustedAbsPctError": 16.18,
-          "ihpbAdjustedSignedPctError": -16.18,
+          "ihpbAdjustedAbsPctError": 13.77,
+          "ihpbAdjustedSignedPctError": -13.77,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_dengan_atap",
               "docLabel": "Arsitektur + Atap",
               "docAmount": 246628715,
-              "engineAmount": 197532427,
-              "diffRp": -49096288,
-              "signedPctError": -19.91,
-              "absPctError": 19.91
+              "engineAmount": 196069269,
+              "diffRp": -50559446,
+              "signedPctError": -20.5,
+              "absPctError": 20.5
             },
             {
               "packageKey": "mep_gabungan",
               "docLabel": "MEP (sanitair+listrik_air)",
               "docAmount": 37839360,
-              "engineAmount": 23226268,
-              "diffRp": -14613092,
-              "signedPctError": -38.62,
-              "absPctError": 38.62
+              "engineAmount": 26237553,
+              "diffRp": -11601807,
+              "signedPctError": -30.66,
+              "absPctError": 30.66
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 2468056,
-              "engineAmount": 3956808,
-              "diffRp": 1488752,
-              "signedPctError": 60.32,
-              "absPctError": 60.32
+              "engineAmount": 4711957,
+              "diffRp": 2243901,
+              "signedPctError": 90.92,
+              "absPctError": 90.92
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 2211123,
-              "engineAmount": 12466112,
-              "diffRp": 10254989,
-              "signedPctError": 463.79,
-              "absPctError": 463.79
+              "engineAmount": 20092760,
+              "diffRp": 17881637,
+              "signedPctError": 808.71,
+              "absPctError": 808.71
             },
             {
               "packageKey": "struktur",
@@ -2419,7 +2419,7 @@
               "absPctError": 4.47
             }
           ],
-          "packageMape": 117.42,
+          "packageMape": 191.05,
           "unmatchedDocPackages": [],
           "extraEnginePackages": [
             {
@@ -2444,45 +2444,45 @@
           "finishing": "standar",
           "docRabTotal": 387223000,
           "docAktualTotal": null,
-          "engineSubtotal": 352844922,
-          "engineTotal": 388129414,
-          "engineRap": 352844922,
-          "p10": 309775027,
-          "p90": 468757834,
-          "p10p90WidthPct": 40.96,
+          "engineSubtotal": 356987418,
+          "engineTotal": 392686160,
+          "engineRap": 356987418,
+          "p10": 314100106,
+          "p90": 473017653,
+          "p10p90WidthPct": 40.47,
           "inP10P90": true,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 0,
             "volume": 2
           },
-          "rabAbsPctError": 0.23,
-          "rabSignedPctError": 0.23,
+          "rabAbsPctError": 1.41,
+          "rabSignedPctError": 1.41,
           "rabWithin10": true,
           "rabWithin15": true,
           "ihpbAdjustedDocTotal": 436322876,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 11.05,
-          "ihpbAdjustedSignedPctError": -11.05,
+          "ihpbAdjustedAbsPctError": 10,
+          "ihpbAdjustedSignedPctError": -10,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_gabungan",
               "docLabel": "Arsitektur (dinding+lantai+kusen+plafon+cat)",
               "docAmount": 192668632,
-              "engineAmount": 192379431,
-              "diffRp": -289201,
-              "signedPctError": -0.15,
-              "absPctError": 0.15
+              "engineAmount": 191428973,
+              "diffRp": -1239659,
+              "signedPctError": -0.64,
+              "absPctError": 0.64
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 70992474,
-              "engineAmount": 20362094,
-              "diffRp": -50630380,
-              "signedPctError": -71.32,
-              "absPctError": 71.32
+              "engineAmount": 34190507,
+              "diffRp": -36801967,
+              "signedPctError": -51.84,
+              "absPctError": 51.84
             },
             {
               "packageKey": "struktur",
@@ -2497,18 +2497,18 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 41729230,
-              "engineAmount": 58221173,
-              "diffRp": 16491943,
-              "signedPctError": 39.52,
-              "absPctError": 39.52
+              "engineAmount": 49221759,
+              "diffRp": 7492529,
+              "signedPctError": 17.96,
+              "absPctError": 17.96
             }
           ],
-          "packageMape": 30.7,
+          "packageMape": 20.57,
           "unmatchedDocPackages": [],
           "extraEnginePackages": [
             {
               "paket": "persiapan",
-              "subtotal": 10875393
+              "subtotal": 11163893
             },
             {
               "paket": "smkk",
@@ -2520,7 +2520,7 @@
             },
             {
               "paket": "listrik_air",
-              "subtotal": 9467820
+              "subtotal": 9443275
             }
           ]
         }
@@ -2542,111 +2542,132 @@
         },
         "kalibrasi": {
           "n": 10,
-          "medianAbsPctError": 25.58,
-          "meanAbsPctError": 32.46,
-          "pctWithin10": 30,
+          "medianAbsPctError": 27.75,
+          "meanAbsPctError": 34.36,
+          "pctWithin10": 20,
           "pctWithin15": 30,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -52.07
+              "rabSignedPctError": -50.85
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 110.75
+              "rabSignedPctError": 120.27
+            },
+            {
+              "id": "rab-17-uir-36-pekanbaru",
+              "rabSignedPctError": 45.47
             }
           ],
-          "meanPackageMape": 97.3,
-          "medianP10P90WidthPct": 40.35,
+          "meanPackageMape": 116.13,
+          "medianP10P90WidthPct": 40.47,
           "pctInP10P90": 30,
           "ihpbEligibleN": 7,
-          "ihpbAdjustedMedianAbsPctError": 33.39,
-          "ihpbAdjustedPctWithin10": 0
+          "ihpbAdjustedMedianAbsPctError": 30.35,
+          "ihpbAdjustedPctWithin10": 14.29
         },
         "gabungan": {
           "n": 10,
-          "medianAbsPctError": 25.58,
-          "meanAbsPctError": 32.46,
-          "pctWithin10": 30,
+          "medianAbsPctError": 27.75,
+          "meanAbsPctError": 34.36,
+          "pctWithin10": 20,
           "pctWithin15": 30,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -52.07
+              "rabSignedPctError": -50.85
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 110.75
+              "rabSignedPctError": 120.27
+            },
+            {
+              "id": "rab-17-uir-36-pekanbaru",
+              "rabSignedPctError": 45.47
             }
           ],
-          "meanPackageMape": 97.3,
-          "medianP10P90WidthPct": 40.35,
+          "meanPackageMape": 116.13,
+          "medianP10P90WidthPct": 40.47,
           "pctInP10P90": 30,
           "ihpbEligibleN": 7,
-          "ihpbAdjustedMedianAbsPctError": 33.39,
-          "ihpbAdjustedPctWithin10": 0
+          "ihpbAdjustedMedianAbsPctError": 30.35,
+          "ihpbAdjustedPctWithin10": 14.29
         },
         "smallUpTo45": {
           "n": 6,
-          "medianAbsPctError": 27.31,
-          "meanAbsPctError": 42.33,
+          "medianAbsPctError": 30.91,
+          "meanAbsPctError": 45.73,
           "pctWithin10": 0,
           "pctWithin15": 0,
           "extremeOutliers": [
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 110.75
+              "rabSignedPctError": 120.27
+            },
+            {
+              "id": "rab-17-uir-36-pekanbaru",
+              "rabSignedPctError": 45.47
             }
           ],
-          "meanPackageMape": 118.56,
-          "medianP10P90WidthPct": 40.32,
+          "meanPackageMape": 141.62,
+          "medianP10P90WidthPct": 40.27,
           "pctInP10P90": 0,
           "ihpbEligibleN": 4,
-          "ihpbAdjustedMedianAbsPctError": 33.8,
+          "ihpbAdjustedMedianAbsPctError": 30.87,
           "ihpbAdjustedPctWithin10": 0
         },
         "smallUpTo60": {
           "n": 7,
-          "medianAbsPctError": 26.22,
-          "meanAbsPctError": 37.64,
-          "pctWithin10": 14.29,
+          "medianAbsPctError": 30.17,
+          "meanAbsPctError": 40.74,
+          "pctWithin10": 0,
           "pctWithin15": 14.29,
           "extremeOutliers": [
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 110.75
+              "rabSignedPctError": 120.27
+            },
+            {
+              "id": "rab-17-uir-36-pekanbaru",
+              "rabSignedPctError": 45.47
             }
           ],
-          "meanPackageMape": 110.14,
-          "medianP10P90WidthPct": 40.34,
+          "meanPackageMape": 129.14,
+          "medianP10P90WidthPct": 40.48,
           "pctInP10P90": 14.29,
           "ihpbEligibleN": 4,
-          "ihpbAdjustedMedianAbsPctError": 33.8,
+          "ihpbAdjustedMedianAbsPctError": 30.87,
           "ihpbAdjustedPctWithin10": 0
         },
         "over90m2": {
           "n": 1,
-          "medianAbsPctError": 0.23,
-          "meanAbsPctError": 0.23,
+          "medianAbsPctError": 1.41,
+          "meanAbsPctError": 1.41,
           "pctWithin10": 100,
           "pctWithin15": 100,
           "extremeOutliers": [],
-          "meanPackageMape": 30.7,
-          "medianP10P90WidthPct": 40.96,
+          "meanPackageMape": 20.57,
+          "medianP10P90WidthPct": 40.47,
           "pctInP10P90": 100,
           "ihpbEligibleN": 1,
-          "ihpbAdjustedMedianAbsPctError": 11.05,
-          "ihpbAdjustedPctWithin10": 0
+          "ihpbAdjustedMedianAbsPctError": 10,
+          "ihpbAdjustedPctWithin10": 100
         },
         "pre2023": {
           "n": 3,
-          "medianAbsPctError": 26.22,
-          "meanAbsPctError": 24.92,
-          "pctWithin10": 33.33,
+          "medianAbsPctError": 31.64,
+          "meanAbsPctError": 29.29,
+          "pctWithin10": 0,
           "pctWithin15": 33.33,
-          "extremeOutliers": [],
-          "meanPackageMape": 100,
-          "medianP10P90WidthPct": 40.34,
+          "extremeOutliers": [
+            {
+              "id": "rab-17-uir-36-pekanbaru",
+              "rabSignedPctError": 45.47
+            }
+          ],
+          "meanPackageMape": 101.63,
+          "medianP10P90WidthPct": 40.48,
           "pctInP10P90": 33.33,
           "ihpbEligibleN": 0,
           "ihpbAdjustedMedianAbsPctError": null,
@@ -2654,26 +2675,26 @@
         },
         "ihpb2023Plus": {
           "n": 7,
-          "medianAbsPctError": 24.94,
-          "meanAbsPctError": 35.69,
+          "medianAbsPctError": 25.33,
+          "meanAbsPctError": 36.53,
           "pctWithin10": 28.57,
           "pctWithin15": 28.57,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -52.07
+              "rabSignedPctError": -50.85
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 110.75
+              "rabSignedPctError": 120.27
             }
           ],
-          "meanPackageMape": 96.14,
-          "medianP10P90WidthPct": 40.35,
+          "meanPackageMape": 122.34,
+          "medianP10P90WidthPct": 40.46,
           "pctInP10P90": 28.57,
           "ihpbEligibleN": 7,
-          "ihpbAdjustedMedianAbsPctError": 33.39,
-          "ihpbAdjustedPctWithin10": 0
+          "ihpbAdjustedMedianAbsPctError": 30.35,
+          "ihpbAdjustedPctWithin10": 14.29
         },
         "ujiSubgroups": {
           "smallUpTo45": {
@@ -2750,104 +2771,109 @@
         "byJenisDokumen": {
           "rab_ahsp": {
             "n": 4,
-            "medianAbsPctError": 25.58,
-            "meanAbsPctError": 19.95,
+            "medianAbsPctError": 23.42,
+            "meanAbsPctError": 19.97,
             "pctWithin10": 25,
             "pctWithin15": 25,
             "extremeOutliers": [],
-            "meanPackageMape": 71.17,
-            "medianP10P90WidthPct": 40.64,
+            "meanPackageMape": 72.14,
+            "medianP10P90WidthPct": 40.69,
             "pctInP10P90": 25,
             "ihpbEligibleN": 3,
-            "ihpbAdjustedMedianAbsPctError": 33.39,
-            "ihpbAdjustedPctWithin10": 0
+            "ihpbAdjustedMedianAbsPctError": 30.35,
+            "ihpbAdjustedPctWithin10": 33.33
           },
           "komparasi_rab_vs_aktual": {
             "n": 3,
-            "medianAbsPctError": 52.07,
-            "meanAbsPctError": 62.49,
+            "medianAbsPctError": 50.85,
+            "meanAbsPctError": 67.1,
             "pctWithin10": 0,
             "pctWithin15": 0,
             "extremeOutliers": [
               {
                 "id": "rab-04-umt-bogor-2lt",
-                "rabSignedPctError": -52.07
+                "rabSignedPctError": -50.85
               },
               {
                 "id": "rab-06a-polmed-tipe30-tunggal-medan",
-                "rabSignedPctError": 110.75
+                "rabSignedPctError": 120.27
               }
             ],
-            "meanPackageMape": 144.31,
-            "medianP10P90WidthPct": 40,
+            "meanPackageMape": 179.84,
+            "medianP10P90WidthPct": 39.86,
             "pctInP10P90": 0,
             "ihpbEligibleN": 3,
-            "ihpbAdjustedMedianAbsPctError": 57.46,
+            "ihpbAdjustedMedianAbsPctError": 56.38,
             "ihpbAdjustedPctWithin10": 0
           },
           "rab_kontraktor": {
             "n": 3,
-            "medianAbsPctError": 9.55,
-            "meanAbsPctError": 19.11,
-            "pctWithin10": 66.67,
+            "medianAbsPctError": 10.75,
+            "meanAbsPctError": 20.8,
+            "pctWithin10": 33.33,
             "pctWithin15": 66.67,
-            "extremeOutliers": [],
-            "meanPackageMape": 85.13,
-            "medianP10P90WidthPct": 40.12,
+            "extremeOutliers": [
+              {
+                "id": "rab-17-uir-36-pekanbaru",
+                "rabSignedPctError": 45.47
+              }
+            ],
+            "meanPackageMape": 111.08,
+            "medianP10P90WidthPct": 40.25,
             "pctInP10P90": 66.67,
             "ihpbEligibleN": 1,
-            "ihpbAdjustedMedianAbsPctError": 16.18,
+            "ihpbAdjustedMedianAbsPctError": 13.77,
             "ihpbAdjustedPctWithin10": 0
           },
           "over90m2": {
             "n": 1,
-            "medianAbsPctError": 0.23,
-            "meanAbsPctError": 0.23,
+            "medianAbsPctError": 1.41,
+            "meanAbsPctError": 1.41,
             "pctWithin10": 100,
             "pctWithin15": 100,
             "extremeOutliers": [],
-            "meanPackageMape": 30.7,
-            "medianP10P90WidthPct": 40.96,
+            "meanPackageMape": 20.57,
+            "medianP10P90WidthPct": 40.47,
             "pctInP10P90": 100,
             "ihpbEligibleN": 1,
-            "ihpbAdjustedMedianAbsPctError": 11.05,
-            "ihpbAdjustedPctWithin10": 0
+            "ihpbAdjustedMedianAbsPctError": 10,
+            "ihpbAdjustedPctWithin10": 100
           }
         }
       },
       "scoreHeadlineUji": {
-        "skorRubrik": 78.34,
+        "skorRubrik": 80.27,
         "rubricBreakdown": {
           "catalogSe47": 100,
           "bpsIkk2025": 100,
           "bpsIhpb": 96,
           "publishedRefs": 0,
-          "qsTakeoffAndCorpus": 65.62,
+          "qsTakeoffAndCorpus": 78.45,
           "auditCommercial": 94,
-          "total": 78.34
+          "total": 80.27
         },
         "s1MedianTotal": 100,
         "s2Within10Pct": 0,
         "s3PackageMape": 100,
         "skorBacktest": 66.67,
-        "skorGabungan": 71.34
+        "skorGabungan": 72.11
       },
       "scoreGabungan": {
-        "skorRubrik": 78.34,
+        "skorRubrik": 80.27,
         "rubricBreakdown": {
           "catalogSe47": 100,
           "bpsIkk2025": 100,
           "bpsIhpb": 96,
           "publishedRefs": 0,
-          "qsTakeoffAndCorpus": 65.62,
+          "qsTakeoffAndCorpus": 78.45,
           "auditCommercial": 94,
-          "total": 78.34
+          "total": 80.27
         },
-        "s1MedianTotal": 17.68,
-        "s2Within10Pct": 30,
+        "s1MedianTotal": 9,
+        "s2Within10Pct": 20,
         "s3PackageMape": 0,
-        "skorBacktest": 15.89,
-        "skorGabungan": 40.87
+        "skorBacktest": 9.67,
+        "skorGabungan": 37.91
       }
     },
     "configB_simulasiTerbit2026Q4": {
@@ -2864,27 +2890,27 @@
           "finishing": "standar",
           "docRabTotal": 106240000,
           "docAktualTotal": 76480000,
-          "engineSubtotal": 134097652,
-          "engineTotal": 134097652,
-          "engineRap": 134097652,
-          "p10": 109192260,
-          "p90": 160498070,
-          "p10p90WidthPct": 38.26,
+          "engineSubtotal": 140343000,
+          "engineTotal": 140343000,
+          "engineRap": 140343000,
+          "p10": 114528157,
+          "p90": 167868388,
+          "p10p90WidthPct": 38.01,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
-            "hargaDasar": 35,
+            "hargaDasar": 36,
             "volume": 3
           },
-          "rabAbsPctError": 26.22,
-          "rabSignedPctError": 26.22,
+          "rabAbsPctError": 32.1,
+          "rabSignedPctError": 32.1,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 106240000,
           "ihpbFactorToNow": 1,
-          "ihpbAdjustedAbsPctError": 26.22,
-          "ihpbAdjustedSignedPctError": 26.22,
-          "aktualAbsPctError": 75.34,
+          "ihpbAdjustedAbsPctError": 32.1,
+          "ihpbAdjustedSignedPctError": 32.1,
+          "aktualAbsPctError": 83.5,
           "packageComparisons": [
             {
               "packageKey": "lantai_plafon_gabungan",
@@ -2899,19 +2925,19 @@
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 465953,
-              "engineAmount": 3544741,
-              "diffRp": 3078788,
-              "signedPctError": 660.75,
-              "absPctError": 660.75
+              "engineAmount": 3806241,
+              "diffRp": 3340288,
+              "signedPctError": 716.87,
+              "absPctError": 716.87
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 1757111,
-              "engineAmount": 9118482,
-              "diffRp": 7361371,
-              "signedPctError": 418.95,
-              "absPctError": 418.95
+              "engineAmount": 15491096,
+              "diffRp": 13733985,
+              "signedPctError": 781.62,
+              "absPctError": 781.62
             },
             {
               "packageKey": "struktur",
@@ -2944,10 +2970,10 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 11942738,
-              "engineAmount": 19858105,
-              "diffRp": 7915367,
-              "signedPctError": 66.28,
-              "absPctError": 66.28
+              "engineAmount": 18397918,
+              "diffRp": 6455180,
+              "signedPctError": 54.05,
+              "absPctError": 54.05
             },
             {
               "packageKey": "cat",
@@ -2971,13 +2997,13 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 5024170,
-              "engineAmount": 4800876,
-              "diffRp": -223294,
-              "signedPctError": -4.44,
-              "absPctError": 4.44
+              "engineAmount": 5872297,
+              "diffRp": 848127,
+              "signedPctError": 16.88,
+              "absPctError": 16.88
             }
           ],
-          "packageMape": 141.9,
+          "packageMape": 183.8,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -2993,27 +3019,27 @@
           "finishing": "menengah",
           "docRabTotal": 684714694,
           "docAktualTotal": 474724502,
-          "engineSubtotal": 351435453,
-          "engineTotal": 351435453,
-          "engineRap": 351435453,
-          "p10": 283380957,
-          "p90": 418535910,
-          "p10p90WidthPct": 38.46,
+          "engineSubtotal": 360907302,
+          "engineTotal": 360907302,
+          "engineRap": 360907302,
+          "p10": 291063974,
+          "p90": 429397748,
+          "p10p90WidthPct": 38.33,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 36,
             "volume": 2
           },
-          "rabAbsPctError": 48.67,
-          "rabSignedPctError": -48.67,
+          "rabAbsPctError": 47.29,
+          "rabSignedPctError": -47.29,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 771536517,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 54.45,
-          "ihpbAdjustedSignedPctError": -54.45,
-          "aktualAbsPctError": 25.97,
+          "ihpbAdjustedAbsPctError": 53.22,
+          "ihpbAdjustedSignedPctError": -53.22,
+          "aktualAbsPctError": 23.98,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_gabungan",
@@ -3028,10 +3054,10 @@
               "packageKey": "mep_gabungan",
               "docLabel": "MEP (sanitair+listrik_air)",
               "docAmount": 38432097,
-              "engineAmount": 22744201,
-              "diffRp": -15687896,
-              "signedPctError": -40.82,
-              "absPctError": 40.82
+              "engineAmount": 25369716,
+              "diffRp": -13062381,
+              "signedPctError": -33.99,
+              "absPctError": 33.99
             },
             {
               "packageKey": "persiapan",
@@ -3046,10 +3072,10 @@
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 20851613,
-              "engineAmount": 14112869,
-              "diffRp": -6738744,
-              "signedPctError": -32.32,
-              "absPctError": 32.32
+              "engineAmount": 22630331,
+              "diffRp": 1778718,
+              "signedPctError": 8.53,
+              "absPctError": 8.53
             },
             {
               "packageKey": "struktur",
@@ -3061,7 +3087,7 @@
               "absPctError": 55.02
             }
           ],
-          "packageMape": 50.48,
+          "packageMape": 44.35,
           "unmatchedDocPackages": [
             {
               "paket": "eksternal",
@@ -3083,7 +3109,7 @@
             },
             {
               "paket": "atap",
-              "subtotal": 28822939
+              "subtotal": 27151811
             },
             {
               "paket": "kitchen",
@@ -3103,54 +3129,54 @@
           "finishing": "standar",
           "docRabTotal": 67507369,
           "docAktualTotal": 57846150,
-          "engineSubtotal": 133645666,
-          "engineTotal": 133645666,
-          "engineRap": 133645666,
-          "p10": 108835772,
-          "p90": 159897744,
-          "p10p90WidthPct": 38.21,
+          "engineSubtotal": 139783106,
+          "engineTotal": 139783106,
+          "engineRap": 139783106,
+          "p10": 114120959,
+          "p90": 167241785,
+          "p10p90WidthPct": 38,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 34,
             "volume": 3
           },
-          "rabAbsPctError": 97.97,
-          "rabSignedPctError": 97.97,
+          "rabAbsPctError": 107.06,
+          "rabSignedPctError": 107.06,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 76067303,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 75.69,
-          "ihpbAdjustedSignedPctError": 75.69,
-          "aktualAbsPctError": 131.04,
+          "ihpbAdjustedAbsPctError": 83.76,
+          "ihpbAdjustedSignedPctError": 83.76,
+          "aktualAbsPctError": 141.65,
           "packageComparisons": [
             {
               "packageKey": "atap_plafon_gabungan",
               "docLabel": "Atap + Plafon",
               "docAmount": 15507327,
-              "engineAmount": 29411211,
-              "diffRp": 13903884,
-              "signedPctError": 89.66,
-              "absPctError": 89.66
+              "engineAmount": 27952815,
+              "diffRp": 12445488,
+              "signedPctError": 80.26,
+              "absPctError": 80.26
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 416027,
-              "engineAmount": 3748793,
-              "diffRp": 3332766,
-              "signedPctError": 801.09,
-              "absPctError": 801.09
+              "engineAmount": 4162493,
+              "diffRp": 3746466,
+              "signedPctError": 900.53,
+              "absPctError": 900.53
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 1213754,
-              "engineAmount": 8748733,
-              "diffRp": 7534979,
-              "signedPctError": 620.8,
-              "absPctError": 620.8
+              "engineAmount": 14834426,
+              "diffRp": 13620672,
+              "signedPctError": 1122.19,
+              "absPctError": 1122.19
             },
             {
               "packageKey": "dinding",
@@ -3201,13 +3227,13 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 1751061,
-              "engineAmount": 4940020,
-              "diffRp": 3188959,
-              "signedPctError": 182.12,
-              "absPctError": 182.12
+              "engineAmount": 6036463,
+              "diffRp": 4285402,
+              "signedPctError": 244.73,
+              "absPctError": 244.73
             }
           ],
-          "packageMape": 233.75,
+          "packageMape": 306.42,
           "unmatchedDocPackages": [
             {
               "paket": "lain_lain",
@@ -3233,20 +3259,20 @@
           "finishing": "standar",
           "docRabTotal": 131620366,
           "docAktualTotal": null,
-          "engineSubtotal": 159924045,
-          "engineTotal": 175916449,
-          "engineRap": 159924045,
-          "p10": 142148536,
-          "p90": 210035114,
-          "p10p90WidthPct": 38.59,
+          "engineSubtotal": 166438138,
+          "engineTotal": 183081952,
+          "engineRap": 166438138,
+          "p10": 147621428,
+          "p90": 218452006,
+          "p10p90WidthPct": 38.69,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 41,
             "volume": 3
           },
-          "rabAbsPctError": 33.65,
-          "rabSignedPctError": 33.65,
+          "rabAbsPctError": 39.1,
+          "rabSignedPctError": 39.1,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": null,
@@ -3259,19 +3285,19 @@
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 4915662,
-              "engineAmount": 4863743,
-              "diffRp": -51919,
-              "signedPctError": -1.06,
-              "absPctError": 1.06
+              "engineAmount": 5137781,
+              "diffRp": 222119,
+              "signedPctError": 4.52,
+              "absPctError": 4.52
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 18146831,
-              "engineAmount": 10091464,
-              "diffRp": -8055367,
-              "signedPctError": -44.39,
-              "absPctError": 44.39
+              "engineAmount": 17204066,
+              "diffRp": -942765,
+              "signedPctError": -5.2,
+              "absPctError": 5.2
             },
             {
               "packageKey": "struktur",
@@ -3313,10 +3339,10 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 22384220,
-              "engineAmount": 27842585,
-              "diffRp": 5458365,
-              "signedPctError": 24.38,
-              "absPctError": 24.38
+              "engineAmount": 25897296,
+              "diffRp": 3513076,
+              "signedPctError": 15.69,
+              "absPctError": 15.69
             },
             {
               "packageKey": "plafon",
@@ -3349,13 +3375,13 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 3078394,
-              "engineAmount": 4805544,
-              "diffRp": 1727150,
-              "signedPctError": 56.11,
-              "absPctError": 56.11
+              "engineAmount": 5878286,
+              "diffRp": 2799892,
+              "signedPctError": 90.95,
+              "absPctError": 90.95
             }
           ],
-          "packageMape": 185.79,
+          "packageMape": 184.91,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -3371,26 +3397,26 @@
           "finishing": "standar",
           "docRabTotal": 223359226,
           "docAktualTotal": null,
-          "engineSubtotal": 145152050,
-          "engineTotal": 161118776,
-          "engineRap": 145152050,
-          "p10": 129702075,
-          "p90": 192745132,
-          "p10p90WidthPct": 39.13,
+          "engineSubtotal": 151912014,
+          "engineTotal": 168622336,
+          "engineRap": 151912014,
+          "p10": 135764543,
+          "p90": 201648502,
+          "p10p90WidthPct": 39.07,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
-            "hargaDasar": 34,
+            "hargaDasar": 35,
             "volume": 3
           },
-          "rabAbsPctError": 27.87,
-          "rabSignedPctError": -27.87,
+          "rabAbsPctError": 24.51,
+          "rabSignedPctError": -24.51,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 251681176,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 35.98,
-          "ihpbAdjustedSignedPctError": -35.98,
+          "ihpbAdjustedAbsPctError": 33,
+          "ihpbAdjustedSignedPctError": -33,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
@@ -3406,19 +3432,19 @@
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 3499133,
-              "engineAmount": 4789423,
-              "diffRp": 1290290,
-              "signedPctError": 36.87,
-              "absPctError": 36.87
+              "engineAmount": 5421282,
+              "diffRp": 1922149,
+              "signedPctError": 54.93,
+              "absPctError": 54.93
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 7362727,
-              "engineAmount": 9550156,
-              "diffRp": 2187429,
-              "signedPctError": 29.71,
-              "absPctError": 29.71
+              "engineAmount": 16164839,
+              "diffRp": 8802112,
+              "signedPctError": 119.55,
+              "absPctError": 119.55
             },
             {
               "packageKey": "lantai",
@@ -3442,10 +3468,10 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 14888143,
-              "engineAmount": 22594688,
-              "diffRp": 7706545,
-              "signedPctError": 51.76,
-              "absPctError": 51.76
+              "engineAmount": 21056097,
+              "diffRp": 6167954,
+              "signedPctError": 41.43,
+              "absPctError": 41.43
             },
             {
               "packageKey": "plafon",
@@ -3466,7 +3492,7 @@
               "absPctError": 41.66
             }
           ],
-          "packageMape": 38.62,
+          "packageMape": 50.82,
           "unmatchedDocPackages": [],
           "extraEnginePackages": [
             {
@@ -3475,7 +3501,7 @@
             },
             {
               "paket": "listrik_air",
-              "subtotal": 4732283
+              "subtotal": 5784296
             }
           ]
         },
@@ -3491,20 +3517,20 @@
           "finishing": "standar",
           "docRabTotal": 108066655,
           "docAktualTotal": null,
-          "engineSubtotal": 142457096,
-          "engineTotal": 142457096,
-          "engineRap": 142457096,
-          "p10": 116117570,
-          "p90": 170449243,
-          "p10p90WidthPct": 38.14,
+          "engineSubtotal": 149198132,
+          "engineTotal": 149198132,
+          "engineRap": 149198132,
+          "p10": 121711502,
+          "p90": 178811886,
+          "p10p90WidthPct": 38.27,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
-            "hargaDasar": 34,
+            "hargaDasar": 35,
             "volume": 3
           },
-          "rabAbsPctError": 31.82,
-          "rabSignedPctError": 31.82,
+          "rabAbsPctError": 38.06,
+          "rabSignedPctError": 38.06,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": null,
@@ -3517,37 +3543,37 @@
               "packageKey": "arsitektur_dengan_atap",
               "docLabel": "Arsitektur + Atap",
               "docAmount": 72071198,
-              "engineAmount": 102423787,
-              "diffRp": 30352589,
-              "signedPctError": 42.11,
-              "absPctError": 42.11
+              "engineAmount": 100903812,
+              "diffRp": 28832614,
+              "signedPctError": 40.01,
+              "absPctError": 40.01
             },
             {
               "packageKey": "tanah_struktur_gabungan",
               "docLabel": "Tanah/Pondasi + Struktur",
               "docAmount": 26225537,
-              "engineAmount": 26475498,
-              "diffRp": 249961,
-              "signedPctError": 0.95,
-              "absPctError": 0.95
+              "engineAmount": 32962483,
+              "diffRp": 6736946,
+              "signedPctError": 25.69,
+              "absPctError": 25.69
             },
             {
               "packageKey": "mep_gabungan",
               "docLabel": "MEP (sanitair+listrik_air)",
               "docAmount": 3124920,
-              "engineAmount": 9608728,
-              "diffRp": 6483808,
-              "signedPctError": 207.49,
-              "absPctError": 207.49
+              "engineAmount": 10656391,
+              "diffRp": 7531471,
+              "signedPctError": 241.01,
+              "absPctError": 241.01
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 4645000,
-              "engineAmount": 3949083,
-              "diffRp": -695917,
-              "signedPctError": -14.98,
-              "absPctError": 14.98
+              "engineAmount": 4675446,
+              "diffRp": 30446,
+              "signedPctError": 0.66,
+              "absPctError": 0.66
             },
             {
               "packageKey": "eksterior",
@@ -3559,7 +3585,7 @@
               "absPctError": 100
             }
           ],
-          "packageMape": 73.11,
+          "packageMape": 81.47,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -3575,54 +3601,54 @@
           "finishing": "standar",
           "docRabTotal": 234145073,
           "docAktualTotal": null,
-          "engineSubtotal": 161060241,
-          "engineTotal": 178776868,
-          "engineRap": 161060241,
-          "p10": 143729574,
-          "p90": 213615853,
-          "p10p90WidthPct": 39.09,
+          "engineSubtotal": 168443764,
+          "engineTotal": 186972578,
+          "engineRap": 168443764,
+          "p10": 150045008,
+          "p90": 223377701,
+          "p10p90WidthPct": 39.22,
           "inP10P90": false,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 36,
             "volume": 3
           },
-          "rabAbsPctError": 23.65,
-          "rabSignedPctError": -23.65,
+          "rabAbsPctError": 20.15,
+          "rabSignedPctError": -20.15,
           "rabWithin10": false,
           "rabWithin15": false,
           "ihpbAdjustedDocTotal": 254796668,
           "ihpbFactorToNow": 1.0882,
-          "ihpbAdjustedAbsPctError": 29.84,
-          "ihpbAdjustedSignedPctError": -29.84,
+          "ihpbAdjustedAbsPctError": 26.62,
+          "ihpbAdjustedSignedPctError": -26.62,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_tanpa_cat",
               "docLabel": "Arsitektur tanpa Cat (dinding+lantai+kusen+plafon+atap)",
               "docAmount": 67347394,
-              "engineAmount": 105567488,
-              "diffRp": 38220094,
-              "signedPctError": 56.75,
-              "absPctError": 56.75
+              "engineAmount": 103870672,
+              "diffRp": 36523278,
+              "signedPctError": 54.23,
+              "absPctError": 54.23
             },
             {
               "packageKey": "tanah_struktur_gabungan",
               "docLabel": "Tanah/Pondasi + Struktur",
               "docAmount": 38581688,
-              "engineAmount": 31175105,
-              "diffRp": -7406583,
-              "signedPctError": -19.2,
-              "absPctError": 19.2
+              "engineAmount": 38874308,
+              "diffRp": 292620,
+              "signedPctError": 0.76,
+              "absPctError": 0.76
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 42255369,
-              "engineAmount": 4922191,
-              "diffRp": -37333178,
-              "signedPctError": -88.35,
-              "absPctError": 88.35
+              "engineAmount": 5214328,
+              "diffRp": -37041041,
+              "signedPctError": -87.66,
+              "absPctError": 87.66
             },
             {
               "packageKey": "cat",
@@ -3646,13 +3672,13 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 4252680,
-              "engineAmount": 4862998,
-              "diffRp": 610318,
-              "signedPctError": 14.35,
-              "absPctError": 14.35
+              "engineAmount": 5951997,
+              "diffRp": 1699317,
+              "signedPctError": 39.96,
+              "absPctError": 39.96
             }
           ],
-          "packageMape": 54.25,
+          "packageMape": 54.9,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -3668,45 +3694,45 @@
           "finishing": "standar",
           "docRabTotal": 182190442,
           "docAktualTotal": 197919261,
-          "engineSubtotal": 207774795,
-          "engineTotal": 207774795,
-          "engineRap": 207774795,
-          "p10": 167537434,
-          "p90": 248573048,
-          "p10p90WidthPct": 39,
+          "engineSubtotal": 210098516,
+          "engineTotal": 210098516,
+          "engineRap": 210098516,
+          "p10": 169534077,
+          "p90": 251595169,
+          "p10p90WidthPct": 39.06,
           "inP10P90": true,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 36,
             "volume": 3
           },
-          "rabAbsPctError": 14.04,
-          "rabSignedPctError": 14.04,
+          "rabAbsPctError": 15.32,
+          "rabSignedPctError": 15.32,
           "rabWithin10": false,
-          "rabWithin15": true,
+          "rabWithin15": false,
           "ihpbAdjustedDocTotal": null,
           "ihpbFactorToNow": null,
           "ihpbAdjustedAbsPctError": null,
           "ihpbAdjustedSignedPctError": null,
-          "aktualAbsPctError": 4.98,
+          "aktualAbsPctError": 6.15,
           "packageComparisons": [
             {
               "packageKey": "tanah_struktur_gabungan",
               "docLabel": "Tanah/Pondasi + Struktur",
               "docAmount": 49904286,
-              "engineAmount": 37940752,
-              "diffRp": -11963534,
-              "signedPctError": -23.97,
-              "absPctError": 23.97
+              "engineAmount": 47160569,
+              "diffRp": -2743717,
+              "signedPctError": -5.5,
+              "absPctError": 5.5
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 3333260,
-              "engineAmount": 5446028,
-              "diffRp": 2112768,
-              "signedPctError": 63.38,
-              "absPctError": 63.38
+              "engineAmount": 5712139,
+              "diffRp": 2378879,
+              "signedPctError": 71.37,
+              "absPctError": 71.37
             },
             {
               "packageKey": "dinding",
@@ -3721,10 +3747,10 @@
               "packageKey": "lantai",
               "docLabel": "lantai",
               "docAmount": 10233110,
-              "engineAmount": 16632813,
-              "diffRp": 6399703,
-              "signedPctError": 62.54,
-              "absPctError": 62.54
+              "engineAmount": 15890582,
+              "diffRp": 5657472,
+              "signedPctError": 55.29,
+              "absPctError": 55.29
             },
             {
               "packageKey": "kusen",
@@ -3739,10 +3765,10 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 10840240,
-              "engineAmount": 36470473,
-              "diffRp": 25630233,
-              "signedPctError": 236.44,
-              "absPctError": 236.44
+              "engineAmount": 28997142,
+              "diffRp": 18156902,
+              "signedPctError": 167.5,
+              "absPctError": 167.5
             },
             {
               "packageKey": "plafon",
@@ -3775,10 +3801,10 @@
               "packageKey": "listrik_air",
               "docLabel": "listrik_air",
               "docAmount": 5522500,
-              "engineAmount": 5975123,
-              "diffRp": 452623,
-              "signedPctError": 8.2,
-              "absPctError": 8.2
+              "engineAmount": 7028478,
+              "diffRp": 1505978,
+              "signedPctError": 27.27,
+              "absPctError": 27.27
             },
             {
               "packageKey": "eksterior",
@@ -3790,7 +3816,7 @@
               "absPctError": 39.38
             }
           ],
-          "packageMape": 63.5,
+          "packageMape": 57.35,
           "unmatchedDocPackages": [],
           "extraEnginePackages": []
         },
@@ -3806,63 +3832,63 @@
           "finishing": "menengah",
           "docRabTotal": 462593289,
           "docAktualTotal": null,
-          "engineSubtotal": 354881506,
-          "engineTotal": 433310319,
-          "engineRap": 354881506,
-          "p10": 350492520,
-          "p90": 515174797,
-          "p10p90WidthPct": 38.01,
+          "engineSubtotal": 365570072,
+          "engineTotal": 446361058,
+          "engineRap": 365570072,
+          "p10": 360717931,
+          "p90": 530664560,
+          "p10p90WidthPct": 38.07,
           "inP10P90": true,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 36,
-            "volume": 2
+            "volume": 1
           },
-          "rabAbsPctError": 6.33,
-          "rabSignedPctError": -6.33,
+          "rabAbsPctError": 3.51,
+          "rabSignedPctError": -3.51,
           "rabWithin10": true,
           "rabWithin15": true,
           "ihpbAdjustedDocTotal": 503394017,
           "ihpbFactorToNow": 1.0882,
-          "ihpbAdjustedAbsPctError": 13.92,
-          "ihpbAdjustedSignedPctError": -13.92,
+          "ihpbAdjustedAbsPctError": 11.33,
+          "ihpbAdjustedSignedPctError": -11.33,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_dengan_atap",
               "docLabel": "Arsitektur + Atap",
               "docAmount": 246628715,
-              "engineAmount": 204575806,
-              "diffRp": -42052909,
-              "signedPctError": -17.05,
-              "absPctError": 17.05
+              "engineAmount": 202946688,
+              "diffRp": -43682027,
+              "signedPctError": -17.71,
+              "absPctError": 17.71
             },
             {
               "packageKey": "mep_gabungan",
               "docLabel": "MEP (sanitair+listrik_air)",
               "docAmount": 37839360,
-              "engineAmount": 22859216,
-              "diffRp": -14980144,
-              "signedPctError": -39.59,
-              "absPctError": 39.59
+              "engineAmount": 25856154,
+              "diffRp": -11983206,
+              "signedPctError": -31.67,
+              "absPctError": 31.67
             },
             {
               "packageKey": "persiapan",
               "docLabel": "persiapan",
               "docAmount": 2468056,
-              "engineAmount": 3999642,
-              "diffRp": 1531586,
-              "signedPctError": 62.06,
-              "absPctError": 62.06
+              "engineAmount": 4793425,
+              "diffRp": 2325369,
+              "signedPctError": 94.22,
+              "absPctError": 94.22
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 2211123,
-              "engineAmount": 13947526,
-              "diffRp": 11736403,
-              "signedPctError": 530.79,
-              "absPctError": 530.79
+              "engineAmount": 22474489,
+              "diffRp": 20263366,
+              "signedPctError": 916.43,
+              "absPctError": 916.43
             },
             {
               "packageKey": "struktur",
@@ -3874,7 +3900,7 @@
               "absPctError": 3.99
             }
           ],
-          "packageMape": 130.7,
+          "packageMape": 212.8,
           "unmatchedDocPackages": [],
           "extraEnginePackages": [
             {
@@ -3899,45 +3925,45 @@
           "finishing": "standar",
           "docRabTotal": 387223000,
           "docAktualTotal": null,
-          "engineSubtotal": 347305428,
-          "engineTotal": 382035971,
-          "engineRap": 347305428,
-          "p10": 306884206,
-          "p90": 458399083,
-          "p10p90WidthPct": 39.66,
+          "engineSubtotal": 351278111,
+          "engineTotal": 386405922,
+          "engineRap": 351278111,
+          "p10": 310249559,
+          "p90": 463110371,
+          "p10p90WidthPct": 39.56,
           "inP10P90": true,
           "engineIndikator": {
             "koefisien": 0,
             "hargaDasar": 34,
             "volume": 2
           },
-          "rabAbsPctError": 1.34,
-          "rabSignedPctError": -1.34,
+          "rabAbsPctError": 0.21,
+          "rabSignedPctError": -0.21,
           "rabWithin10": true,
           "rabWithin15": true,
           "ihpbAdjustedDocTotal": 436322876,
           "ihpbFactorToNow": 1.1268,
-          "ihpbAdjustedAbsPctError": 12.44,
-          "ihpbAdjustedSignedPctError": -12.44,
+          "ihpbAdjustedAbsPctError": 11.44,
+          "ihpbAdjustedSignedPctError": -11.44,
           "aktualAbsPctError": null,
           "packageComparisons": [
             {
               "packageKey": "arsitektur_gabungan",
               "docLabel": "Arsitektur (dinding+lantai+kusen+plafon+cat)",
               "docAmount": 192668632,
-              "engineAmount": 187519861,
-              "diffRp": -5148771,
-              "signedPctError": -2.67,
-              "absPctError": 2.67
+              "engineAmount": 186567903,
+              "diffRp": -6100729,
+              "signedPctError": -3.17,
+              "absPctError": 3.17
             },
             {
               "packageKey": "tanah_pondasi",
               "docLabel": "tanah_pondasi",
               "docAmount": 70992474,
-              "engineAmount": 20775909,
-              "diffRp": -50216565,
-              "signedPctError": -70.74,
-              "absPctError": 70.74
+              "engineAmount": 34931208,
+              "diffRp": -36061266,
+              "signedPctError": -50.8,
+              "absPctError": 50.8
             },
             {
               "packageKey": "struktur",
@@ -3952,18 +3978,18 @@
               "packageKey": "atap",
               "docLabel": "atap",
               "docAmount": 41729230,
-              "engineAmount": 60999515,
-              "diffRp": 19270285,
-              "signedPctError": 46.18,
-              "absPctError": 46.18
+              "engineAmount": 51514858,
+              "diffRp": 9785628,
+              "signedPctError": 23.45,
+              "absPctError": 23.45
             }
           ],
-          "packageMape": 34.46,
+          "packageMape": 23.92,
           "unmatchedDocPackages": [],
           "extraEnginePackages": [
             {
               "paket": "persiapan",
-              "subtotal": 10797287
+              "subtotal": 11075707
             },
             {
               "paket": "smkk",
@@ -3975,7 +4001,7 @@
             },
             {
               "paket": "listrik_air",
-              "subtotal": 9273162
+              "subtotal": 9248741
             }
           ]
         }
@@ -3997,111 +4023,111 @@
         },
         "kalibrasi": {
           "n": 10,
-          "medianAbsPctError": 27.05,
-          "meanAbsPctError": 31.16,
+          "medianAbsPctError": 28.31,
+          "meanAbsPctError": 32.73,
           "pctWithin10": 20,
-          "pctWithin15": 30,
+          "pctWithin15": 20,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -48.67
+              "rabSignedPctError": -47.29
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 97.97
+              "rabSignedPctError": 107.06
             }
           ],
-          "meanPackageMape": 100.66,
-          "medianP10P90WidthPct": 38.53,
+          "meanPackageMape": 120.07,
+          "medianP10P90WidthPct": 38.51,
           "pctInP10P90": 30,
           "ihpbEligibleN": 7,
-          "ihpbAdjustedMedianAbsPctError": 29.84,
+          "ihpbAdjustedMedianAbsPctError": 32.1,
           "ihpbAdjustedPctWithin10": 0
         },
         "gabungan": {
           "n": 10,
-          "medianAbsPctError": 27.05,
-          "meanAbsPctError": 31.16,
+          "medianAbsPctError": 28.31,
+          "meanAbsPctError": 32.73,
           "pctWithin10": 20,
-          "pctWithin15": 30,
+          "pctWithin15": 20,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -48.67
+              "rabSignedPctError": -47.29
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 97.97
+              "rabSignedPctError": 107.06
             }
           ],
-          "meanPackageMape": 100.66,
-          "medianP10P90WidthPct": 38.53,
+          "meanPackageMape": 120.07,
+          "medianP10P90WidthPct": 38.51,
           "pctInP10P90": 30,
           "ihpbEligibleN": 7,
-          "ihpbAdjustedMedianAbsPctError": 29.84,
+          "ihpbAdjustedMedianAbsPctError": 32.1,
           "ihpbAdjustedPctWithin10": 0
         },
         "smallUpTo45": {
           "n": 6,
-          "medianAbsPctError": 29.85,
-          "meanAbsPctError": 40.2,
+          "medianAbsPctError": 35.08,
+          "meanAbsPctError": 43.5,
           "pctWithin10": 0,
           "pctWithin15": 0,
           "extremeOutliers": [
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 97.97
+              "rabSignedPctError": 107.06
             }
           ],
-          "meanPackageMape": 121.24,
-          "medianP10P90WidthPct": 38.42,
+          "meanPackageMape": 143.72,
+          "medianP10P90WidthPct": 38.48,
           "pctInP10P90": 0,
           "ihpbEligibleN": 4,
-          "ihpbAdjustedMedianAbsPctError": 32.91,
+          "ihpbAdjustedMedianAbsPctError": 32.55,
           "ihpbAdjustedPctWithin10": 0
         },
         "smallUpTo60": {
           "n": 7,
-          "medianAbsPctError": 27.87,
-          "meanAbsPctError": 36.46,
+          "medianAbsPctError": 32.1,
+          "meanAbsPctError": 39.47,
           "pctWithin10": 0,
-          "pctWithin15": 14.29,
+          "pctWithin15": 0,
           "extremeOutliers": [
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 97.97
+              "rabSignedPctError": 107.06
             }
           ],
-          "meanPackageMape": 112.99,
-          "medianP10P90WidthPct": 38.59,
+          "meanPackageMape": 131.38,
+          "medianP10P90WidthPct": 38.69,
           "pctInP10P90": 14.29,
           "ihpbEligibleN": 4,
-          "ihpbAdjustedMedianAbsPctError": 32.91,
+          "ihpbAdjustedMedianAbsPctError": 32.55,
           "ihpbAdjustedPctWithin10": 0
         },
         "over90m2": {
           "n": 1,
-          "medianAbsPctError": 1.34,
-          "meanAbsPctError": 1.34,
+          "medianAbsPctError": 0.21,
+          "meanAbsPctError": 0.21,
           "pctWithin10": 100,
           "pctWithin15": 100,
           "extremeOutliers": [],
-          "meanPackageMape": 34.46,
-          "medianP10P90WidthPct": 39.66,
+          "meanPackageMape": 23.92,
+          "medianP10P90WidthPct": 39.56,
           "pctInP10P90": 100,
           "ihpbEligibleN": 1,
-          "ihpbAdjustedMedianAbsPctError": 12.44,
+          "ihpbAdjustedMedianAbsPctError": 11.44,
           "ihpbAdjustedPctWithin10": 0
         },
         "pre2023": {
           "n": 3,
-          "medianAbsPctError": 31.82,
-          "meanAbsPctError": 26.5,
+          "medianAbsPctError": 38.06,
+          "meanAbsPctError": 30.83,
           "pctWithin10": 0,
-          "pctWithin15": 33.33,
+          "pctWithin15": 0,
           "extremeOutliers": [],
-          "meanPackageMape": 107.47,
-          "medianP10P90WidthPct": 38.59,
+          "meanPackageMape": 107.91,
+          "medianP10P90WidthPct": 38.69,
           "pctInP10P90": 33.33,
           "ihpbEligibleN": 0,
           "ihpbAdjustedMedianAbsPctError": null,
@@ -4109,25 +4135,25 @@
         },
         "ihpb2023Plus": {
           "n": 7,
-          "medianAbsPctError": 26.22,
-          "meanAbsPctError": 33.15,
+          "medianAbsPctError": 24.51,
+          "meanAbsPctError": 33.55,
           "pctWithin10": 28.57,
           "pctWithin15": 28.57,
           "extremeOutliers": [
             {
               "id": "rab-04-umt-bogor-2lt",
-              "rabSignedPctError": -48.67
+              "rabSignedPctError": -47.29
             },
             {
               "id": "rab-06a-polmed-tipe30-tunggal-medan",
-              "rabSignedPctError": 97.97
+              "rabSignedPctError": 107.06
             }
           ],
-          "meanPackageMape": 97.74,
-          "medianP10P90WidthPct": 38.46,
+          "meanPackageMape": 125.29,
+          "medianP10P90WidthPct": 38.33,
           "pctInP10P90": 28.57,
           "ihpbEligibleN": 7,
-          "ihpbAdjustedMedianAbsPctError": 29.84,
+          "ihpbAdjustedMedianAbsPctError": 32.1,
           "ihpbAdjustedPctWithin10": 0
         },
         "ujiSubgroups": {
@@ -4205,104 +4231,104 @@
         "byJenisDokumen": {
           "rab_ahsp": {
             "n": 4,
-            "medianAbsPctError": 25.76,
-            "meanAbsPctError": 21.63,
+            "medianAbsPctError": 22.33,
+            "meanAbsPctError": 20.99,
             "pctWithin10": 25,
             "pctWithin15": 25,
             "extremeOutliers": [],
-            "meanPackageMape": 78.28,
-            "medianP10P90WidthPct": 39.11,
+            "meanPackageMape": 78.64,
+            "medianP10P90WidthPct": 39.14,
             "pctInP10P90": 25,
             "ihpbEligibleN": 3,
-            "ihpbAdjustedMedianAbsPctError": 29.84,
+            "ihpbAdjustedMedianAbsPctError": 26.62,
             "ihpbAdjustedPctWithin10": 0
           },
           "komparasi_rab_vs_aktual": {
             "n": 3,
-            "medianAbsPctError": 48.67,
-            "meanAbsPctError": 57.62,
+            "medianAbsPctError": 47.29,
+            "meanAbsPctError": 62.15,
             "pctWithin10": 0,
             "pctWithin15": 0,
             "extremeOutliers": [
               {
                 "id": "rab-04-umt-bogor-2lt",
-                "rabSignedPctError": -48.67
+                "rabSignedPctError": -47.29
               },
               {
                 "id": "rab-06a-polmed-tipe30-tunggal-medan",
-                "rabSignedPctError": 97.97
+                "rabSignedPctError": 107.06
               }
             ],
-            "meanPackageMape": 142.04,
-            "medianP10P90WidthPct": 38.26,
+            "meanPackageMape": 178.19,
+            "medianP10P90WidthPct": 38.01,
             "pctInP10P90": 0,
             "ihpbEligibleN": 3,
-            "ihpbAdjustedMedianAbsPctError": 54.45,
+            "ihpbAdjustedMedianAbsPctError": 53.22,
             "ihpbAdjustedPctWithin10": 0
           },
           "rab_kontraktor": {
             "n": 3,
-            "medianAbsPctError": 14.04,
-            "meanAbsPctError": 17.4,
+            "medianAbsPctError": 15.32,
+            "meanAbsPctError": 18.96,
             "pctWithin10": 33.33,
-            "pctWithin15": 66.67,
+            "pctWithin15": 33.33,
             "extremeOutliers": [],
-            "meanPackageMape": 89.1,
-            "medianP10P90WidthPct": 38.14,
+            "meanPackageMape": 117.21,
+            "medianP10P90WidthPct": 38.27,
             "pctInP10P90": 66.67,
             "ihpbEligibleN": 1,
-            "ihpbAdjustedMedianAbsPctError": 13.92,
+            "ihpbAdjustedMedianAbsPctError": 11.33,
             "ihpbAdjustedPctWithin10": 0
           },
           "over90m2": {
             "n": 1,
-            "medianAbsPctError": 1.34,
-            "meanAbsPctError": 1.34,
+            "medianAbsPctError": 0.21,
+            "meanAbsPctError": 0.21,
             "pctWithin10": 100,
             "pctWithin15": 100,
             "extremeOutliers": [],
-            "meanPackageMape": 34.46,
-            "medianP10P90WidthPct": 39.66,
+            "meanPackageMape": 23.92,
+            "medianP10P90WidthPct": 39.56,
             "pctInP10P90": 100,
             "ihpbEligibleN": 1,
-            "ihpbAdjustedMedianAbsPctError": 12.44,
+            "ihpbAdjustedMedianAbsPctError": 11.44,
             "ihpbAdjustedPctWithin10": 0
           }
         }
       },
       "scoreHeadlineUji": {
-        "skorRubrik": 89.57,
+        "skorRubrik": 91.49,
         "rubricBreakdown": {
           "catalogSe47": 100,
           "bpsIkk2025": 100,
           "bpsIhpb": 96,
           "publishedRefs": 74.83,
-          "qsTakeoffAndCorpus": 65.62,
+          "qsTakeoffAndCorpus": 78.45,
           "auditCommercial": 94,
-          "total": 89.57
+          "total": 91.49
         },
         "s1MedianTotal": 100,
         "s2Within10Pct": 0,
         "s3PackageMape": 100,
         "skorBacktest": 66.67,
-        "skorGabungan": 75.83
+        "skorGabungan": 76.6
       },
       "scoreGabungan": {
-        "skorRubrik": 89.57,
+        "skorRubrik": 91.49,
         "rubricBreakdown": {
           "catalogSe47": 100,
           "bpsIkk2025": 100,
           "bpsIhpb": 96,
           "publishedRefs": 74.83,
-          "qsTakeoffAndCorpus": 65.62,
+          "qsTakeoffAndCorpus": 78.45,
           "auditCommercial": 94,
-          "total": 89.57
+          "total": 91.49
         },
-        "s1MedianTotal": 11.8,
+        "s1MedianTotal": 6.76,
         "s2Within10Pct": 20,
         "s3PackageMape": 0,
-        "skorBacktest": 10.6,
-        "skorGabungan": 42.19
+        "skorBacktest": 8.92,
+        "skorGabungan": 41.95
       }
     }
   }

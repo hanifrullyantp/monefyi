@@ -183,3 +183,51 @@
 
 ### Verdict QA Fase F3
 - **LULUS Gerbang Cakupan F3 (`coverage = 15/15`, `antiDoubleCount.test.ts` `5/5`, `scopeCheck.test.ts` `4/4`, katalog `67 -> 72` workItems & `134 -> 137` analisis dengan seluruh komposit berlabel jujur `keyakinan: "belum"` & `verifikasiMetode: "belum"`), `03-R4` tetap `KRITIS`.**
+
+---
+
+## Fase F4 — Takeoff Struktur & Non-Struktur
+
+- **Tanggal:** `2026-12-06`
+- **Branch / Worktree:** `feat/rab-92-jujur` (`/Users/user/.gemini/antigravity/brain/1acadf70-911d-41c6-8f57-4f66ab3dc0e9/scratch/rab-92-jujur`)
+- **Commit Dasar F3:** `9b0b5cfa` (commit F4 menyusul setelah `PROGRESS.md`, `sync-readiness`, dan verifikasi `score-rab-readiness.ts` lolos)
+- **`ujiHash8` Terkunci:** `c9686d15` (`UJI-LOG.md` baris `F4`, `mode=full`, `2026-12-06T16:45:31.783Z`, 1× eksekusi held-out sesuai Rule A2)
+- **Sumber Data Eksak:** `docs/audit/rab-92/F4-TAKEOFF-GEOMETRI.md`, `docs/audit/rab-92/f4-backtest/REPORT.md`, `docs/audit/rab-92/f4-backtest/results.json`, `docs/audit/rab-92/SCORE.json`, `docs/audit/rab-92/SCORE.md`
+
+### Apa & Mengapa Dilakukan
+1. **Perbaikan Umum Berbasis Geometri & SNI Tanpa Hardcode ID/Kota (`Rule A3: 0 hardcode`, disetel hanya pada split `kalibrasi` dalam 3 iterasi):**
+   - **`modul-rab-arena/src/geometry/derived.ts`:** Melacak `groundCarportArea` dan mengecualikan area carport lantai dasar dari `roofProjectedArea` rumah 1 lantai agar tidak terjadi hitung ganda antara rangka/penutup atap utama dan `eksterior.carport`/`eksterior.kanopi`; menerapkan `effectiveOverhang = overhang * 0.75` pada atap `pelana` (sopi-sopi memiliki tritisan lebih pendek); menyesuaikan penampang galian & pondasi menerus SNI (`lebar_galian_pondasi = 0.85 m` batu kali / `0.60 m` footplat, `dalam_galian = 0.90 m` 1 lt / `0.95 m` 2 lt / `0.55 m` footplat, `penampang_pondasi = 0.24 m²` 1 lt / `0.30 m²` 2 lt / `0.14 m²` footplat); serta menghitung `jumlah_titik_listrik` berbasis jumlah ruang/kamar/lantai bila `!assumptions.electrical?.confirmed` (dan menghormati input pengguna saat `confirmed === true`).
+   - **`modul-rab-arena/src/geometry/structuralTakeoff.ts`:** Menaikkan `panjangPondasiMenerus` `batu_kali` menjadi `groundPerimeter + groundInteriorWallLength * 0.65`, menyelaraskan dimensi `aanstampingM3` (`0.75 × 0.15 m`) dan `urugPasirPondasiM3` (`0.65 × 0.06 m`), serta mengecualikan `groundCarportArea` dari `lantaiKerjaM3` (`max(0, groundArea - groundCarportArea) * 0.05`).
+   - **`data/katalog/se-47-2026/katalog.json`:** Menyelaraskan `persiapan.bersih` ke `"luas_tanah"` (konsisten dengan `persiapan.pembersihan_akhir`), memperbarui `tanah.urug` menjadi `"(panjang_pondasi_menerus * lebar_galian_pondasi * dalam_galian + vol_galian_footplat) * 0.32"`, serta membulatkan titik listrik ke bilangan bulat (`listrik.lampu = "round(jumlah_titik_listrik * 0.63)"`, `listrik.stop_kontak = "jumlah_titik_listrik - round(jumlah_titik_listrik * 0.63)"`).
+   - **`modul-rab-arena/src/geometry/f4-takeoff.test.ts`:** Menambahkan suite regresi properti fisis-geometris (konservasi volume galian > pasangan + aanstamping + pasir + urugan kembali, monotonisitas skala 36/60/120 m², pengecualian carport dari atap 1 lt & rabat lantai kerja, proporsi `luas_dinding_luar + luas_dinding_dalam_cat === 2 * luas_dinding_bersih`, bilangan bulat titik listrik, dan penghormatan override pengguna saat `confirmed: true`).
+
+### Angka Sebelum vs Sesudah (`kalibrasi` & 1× Eksekusi Held-Out `uji` Config `(b)`)
+
+| Split / Metrik | Sebelum (F3 Pasca-Sync) | Sesudah (F4) | Perubahan / Status |
+|---|---:|---:|---|
+| **`kalibrasi` Volume `non_struktur` (44 pairs)** | `13.09%` | **`10.07%`** | **-3.02 pp** (mean `19.73% -> 15.11%`; lolos target `<= 12%` di `kalibrasi`) |
+| **`kalibrasi` Volume `struktur_tanah` (15 pairs)** | `60.06%` | **`23.17%`** | **-36.89 pp** (mean `55.12% -> 30.68%`; lolos target `<= 25%` di `kalibrasi`) |
+| **`kalibrasi` Volume Total (59 pairs)** | `16.57%` | **`11.96%`** | **-4.61 pp** (mean `28.73% -> 19.07%`) |
+| **`kalibrasi` Total Config `(b)` `> 90 m²` (`rab-21a`, n=1)** | `1.34%` | **`0.21%`** | **-1.13 pp** (`-0.21%` signed; `meanPackageMape` `34.46% -> 23.92%`) |
+| **`kalibrasi` Total Config `(b)` (`n=10`)** | `27.05%` | **`28.31%`** | Outlier ekstrem tetap `2` (`rab-04` `-47.29%`, `rab-06a` `+107.06%`); `skorRubrik` `89.57 -> 91.49` |
+| **`uji` Volume `non_struktur` (`nonStrukturUjiMedianPctDiff`, 32 pairs)** | `20.89%` | **`13.54%`** | **-7.35 pp** (`4.36 / 5`; selisih `+1.54 pp` di atas target ketat `<= 12%`) |
+| **`uji` Volume `struktur_tanah` (`strukturUjiMedianPctDiff`, 14 pairs)** | `64.49%` | **`31.28%`** | **-33.21 pp** (`3.74 / 5`; selisih `+6.28 pp` di atas target ketat `<= 25%`) |
+| **Skor Kategori `volumeTakeoff` (`SCORE.json`)** | `1.30 / 10` | **`8.10 / 10`** | **`+6.80 poin`** (gabungan 105 pairs: `22.14% -> 12.44%`) |
+| **`uji` (`n=7`) Config `(b)` — `medianRawPctError`** | `18.69%` | **`14.96%`** | **-3.73 pp** (`10.04 / 15`; `ihpb2023Plus` `n=6` membaik `13.41% -> 10.85%`) |
+| **`uji` Config `(b)` — `pctWithin15` (`<= 15%`)** | `42.86%` | **`57.14%`** | **`+14.28 pp`** (`3/7 -> 4/7`, `9.29 / 10`; `% <= 10%` tetap `42.86%`) |
+| **`uji` Config `(b)` — `pctInP10P90` (`P10–P90`)** | `57.14%` | **`71.43%`** | **`+14.29 pp`** (`5/7`, `4.76 / 5`, lebar median `38%`) |
+| **`uji` Config `(b)` — `<= 45 m²` (`n=5`) & `> 90 m²` (`n=1`)** | `18.81%` / `6.27%` | **`15.35%` / `5.20%`** | Keduanya membaik dan tetap memenuhi skor `coverage` penuh (`15 / 15`) |
+| **`uji` Config `(b)` — Outlier Ekstrem (`>+40%`/`<-30%`)** | `1` (`+111.94%`) | **`1` (`+121.67%`)** | `rab-06b-polmed-tipe30-kopel-medan` (`0 / 5`); tier tetap **`BELUM T1`** |
+| **Skor Kategori `heldOutAccuracy` (`SCORE.json`)** | `15.84 / 35` | **`24.09 / 35`** | **`+8.25 poin`** |
+| **Skor Otomatis Total (`SCORE.json`, pra-sync -> pasca-sync)** | `52.14 / 100` | **`62.19 / 100`** (`62`) -> **`67.19 / 100`** (`67`) | `+5` dari `docsAndLedgerConsistent` pasca-`sync-readiness`; plafon tanpa 2 gerbang manusia = `85 / 100` |
+| **Readiness Ledger Modul `03` (`froyek-readiness.json`)** | `64 / 100` (`SIAP_TERBATAS`) | **`64 / 100` (`SIAP_TERBATAS`)** | `03-R4` wajib tetap **`KRITIS`** (maks. `74/100` di ledger sesuai Rule A1) |
+
+### Status Jujur Gerbang F4 (`TERTUNDA`) & Penyebab Selisih Held-Out `uji`
+- **Status Gerbang Ketat F4 (`non_struktur <= 12%` & `struktur_tanah <= 25%` pada held-out `uji`):** **`TERTUNDA`**. Meskipun split `kalibrasi` lolos kedua target (`10,07% <= 12%` dan `23,17% <= 25%`), hasil 1× eksekusi held-out `uji` berhenti di **`13,54%`** (`+1,54 pp` di atas `12%`) dan **`31,28%`** (`+6,28 pp` di atas `25%`). Sesuai Rule A2, split `uji` hanya dijalankan 1× per fase dan **dilarang** melakukan penyetelan ulang terhadap korpus uji.
+- **Penyebab & Hipotesis Teknis:**
+  1. **Perbedaan kedalaman pondasi telapak / tanah keras lokal & kontur antar dokumen:** Dokumen di daerah berkontur atau tanah aluvial lunak (seperti `rab-09b` Pagar Alam dengan galian `91 m³` / pasangan batu `32,76 m³` dan `rab-18b` Samarinda) membutuhkan pondasi lebih dalam/lebar dibanding tanah sedang (`rab-21b` Padang), sedangkan `rab-08` Banjarmasin memakai tipologi galian dangkal (`7 m³`) dengan porsi beton struktural besar (`12,60 m³`).
+  2. **Proporsi galian vs pasangan di daerah bervariasi tanpa data sondir/gambar pondasi:** Tanpa input terkonfirmasi pengguna (`sondir`, kedalaman tanah keras, atau gambar pondasi), satu asumsi default tanah sedang menjaga keseimbangan lintas daerah agar tidak menggelembungkan proyek normal, sehingga selisih struktural lokal baru dapat ditutup melalui input konfirmasi geometri/tanah pengguna serta kalibrasi per daerah pada fase berikutnya.
+- **Alasan `03-R4` Tetap `KRITIS`:** Gerbang ketat F4 di `uji` masih `TERTUNDA`, `medianRawPctError` `uji` `14,96%` (`> 10%`), masih ada `1` outlier ekstrem `rab-06b` (`+121,67%`), `0` proyek realisasi lapangan non-sintetik (`BELUM T1`), dan `2` gerbang manusia masih terbuka (plafon otomatis `85/100`).
+
+### Verdict QA Fase F4
+- **PROGRES SIGNIFIKAN (`volumeTakeoff` `1,30 -> 8,10/10`, `heldOutAccuracy` `15,84 -> 24,09/35`, `SCORE.json` `52,14 -> 67,19/100` pasca-sync, `kalibrasi` lolos `10,07%` & `23,17%`), tetapi Gerbang Ketat F4 (`<=12%` & `<=25%` pada `uji`) berstatus `TERTUNDA` (`13,54%` & `31,28%`) dan `03-R4` wajib tetap `KRITIS`.**

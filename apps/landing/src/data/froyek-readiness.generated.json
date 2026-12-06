@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T23:30:00+07:00",
-  "updatedBy": "Agent-DOKUMEN — Fase F3 Cakupan 7 Item Hilang & Anti-Double-Count (feat/rab-92-jujur): Cakupan 5->15/15, SCORE.json 44,25->52,14/100 (median raw uji 18,69%), 03-R4 tetap KRITIS (64/100)",
+  "updatedAt": "2026-12-06T23:55:00+07:00",
+  "updatedBy": "Agent-DOKUMEN — Fase F4 Takeoff Struktur & Non-Struktur (feat/rab-92-jujur): volumeTakeoff 1,30->8,10/10, heldOutAccuracy 15,84->24,09/35, SCORE.json 52,14->67,19/100 (target ketat uji 13,54% & 31,28% TERTUNDA), 03-R4 tetap KRITIS (64/100)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -599,6 +599,16 @@
           "path": "docs/audit/rab-92/f3-backtest/REPORT.md",
           "title": "Laporan Backtest F3 Full Validation (ujiHash8 c9686d15)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F4-TAKEOFF-GEOMETRI.md",
+          "title": "Derivasi Geometri Takeoff Struktur & Non-Struktur serta Kalibrasi (Fase F4)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f4-backtest/REPORT.md",
+          "title": "Laporan Backtest F4 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
         }
       ],
       "weight": 0.2,
@@ -614,7 +624,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase F3 (Cakupan 7 Item Hilang & Guard Anti-Hitung-Ganda) memperluas katalog SE-47-2026-v2.1 (67->72 workItems, 134->137 analisis) dengan seluruh komposit berlabel jujur keyakinan='belum' & verifikasiMetode='belum' (Aturan A5), menambah SiteScope & variabel turunan (types.ts, config.ts, variables.ts, derived.ts), memasang scopeCheck + seenWorkItemIds/anti-double-count (rab.ts), serta meluluskan antiDoubleCount.test.ts (5/5) & scopeCheck.test.ts (4/4). Pada SCORE.json (44,25 -> 52,14/100; 47,14 pra-sync), kategori Cakupan naik penuh 5/15 -> 15/15, sementara penambahan item aktif (drainase/kanopi/railing balkon/plat tipis) menggeser medianRawPctError held-out uji Config (b) dari 16,58% (F2) ke 18,69% (F3) meski %<=10% naik 14,29%->42,86%. Sesuai Rule A1, 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100) karena 0 realisasi lapangan non-sintetik, status BELUM T1, takeoff struktur uji 64,49%, & outlier rab-06b (+111,94%).",
+      "honestSummary": "Fase F4 (Takeoff Struktur & Non-Struktur) menerapkan perbaikan geometri/SNI umum tanpa hardcode ID/kota (derived.ts, structuralTakeoff.ts, katalog.json, f4-takeoff.test.ts): split kalibrasi lolos target (non_struktur 13,09%->10,07%, struktur_tanah 60,06%->23,17%, >90m2 1,34%->0,21%). Pada 1x eksekusi held-out uji (n=7, Config (b)): nonStrukturUjiMedianPctDiff turun 20,89%->13,54%, strukturUjiMedianPctDiff turun 64,49%->31,28%, volumeTakeoff naik 1,30->8,10/10, medianRawPctError membaik 18,69%->14,96%, pctWithin15 naik 42,86%->57,14%, pctInP10P90 naik 57,14%->71,43%, over90m2 6,27%->5,20%, heldOutAccuracy naik 15,84->24,09/35, dan SCORE.json naik 52,14->67,19/100 (62,19 pra-sync). Namun gerbang ketat F4 (<=12% & <=25% pada uji) berstatus TERTUNDA (+1,54 pp & +6,28 pp karena variasi kedalaman pondasi/tanah keras lokal & proporsi galian vs pasangan; Rule A2 melarang uji ulang/overfit uji). Sesuai Rule A1, 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100) karena 0 realisasi lapangan, BELUM T1, & outlier rab-06b (+121,67%).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -674,11 +684,17 @@
           "id": "03-R4",
           "severity": "KRITIS",
           "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1)",
-          "impact": "Pasca-Fase F3 (2026-12-06), kategori Cakupan SCORE.json mencapai penuh 15/15 (top7AndAntiDoubleCount 5/5, scopeCheckTested 5/5, <=45m2 18,81% 2.5/2.5, >90m2 6,27% 2.5/2.5), katalog 67->72 workItems & 134->137 analisis (komposit keyakinan='belum' & verifikasiMetode='belum' sesuai A5), antiDoubleCount.test.ts (5/5) & scopeCheck.test.ts (4/4) lulus, dan skor otomatis naik 44,25 -> 52,14/100 (47,14 pra-sync). Namun penambahan item aktif seperti drainase/kanopi menggeser medianRawPctError held-out uji Config (b) dari 16,58% (F2) ke 18,69% (F3) meski %<=10% naik 14,29%->42,86%. Karenanya 03-R4 tetap KRITIS: raw median 18,69% (>10%), 1 outlier ekstrem (+111,94% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi proyek lapangan, status BELUM T1, dan plafon tanpa gerbang manusia 85/100. Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
-          "nextAction": "Selesaikan Fase F4–F7 (takeoff struktur & non-struktur, kalibrasi held-out Config (b) <=10–15% tanpa outlier ekstrem, perluasan SSH daerah) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
+          "impact": "Pasca-Fase F4 (2026-12-06), perbaikan geometri/SNI tanpa hardcode ID/kota (derived.ts, structuralTakeoff.ts, katalog.json, f4-takeoff.test.ts) meloloskan split kalibrasi (non_struktur 13,09%->10,07%, struktur_tanah 60,06%->23,17%, >90m2 1,34%->0,21%) dan menaikkan held-out uji Config (b): non_struktur 20,89%->13,54%, struktur_tanah 64,49%->31,28%, volumeTakeoff 1,30->8,10/10, medianRawPctError 18,69%->14,96%, pctWithin15 42,86%->57,14%, pctInP10P90 57,14%->71,43%, over90m2 6,27%->5,20%, heldOutAccuracy 15,84->24,09/35, serta SCORE.json 52,14->67,19/100 (62,19 pra-sync). Namun gerbang ketat F4 (<=12% & <=25% pada uji) TERTUNDA (+1,54 pp & +6,28 pp akibat perbedaan kedalaman pondasi telapak/tanah keras lokal & proporsi galian vs pasangan; Rule A2 1x uji/fase), raw median 14,96% (>10%), masih ada 1 outlier ekstrem (+121,67% rab-06b), 0 realisasi proyek lapangan, status BELUM T1, dan plafon tanpa gerbang manusia 85/100. Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
+          "nextAction": "Selesaikan Fase F5–F7 (kalibrasi kasus/outlier & perluasan SSH daerah, held-out Config (b) <=10–15% tanpa outlier ekstrem, & staging/UI) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F4 Takeoff Struktur & Non-Struktur (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F4 di PROGRESS.md & mendaftarkan F4-TAKEOFF-GEOMETRI.md serta f4-backtest/REPORT.md ke contextualDocs. Perbaikan geometri/SNI umum tanpa hardcode (derived.ts, structuralTakeoff.ts, katalog.json, f4-takeoff.test.ts) meloloskan kalibrasi (non_struktur 13,09%->10,07%, struktur_tanah 60,06%->23,17%, >90m2 1,34%->0,21%) dan menaikkan 1x uji held-out Config (b): nonStruktur 20,89%->13,54%, struktur 64,49%->31,28%, volumeTakeoff 1,30->8,10/10, medianRaw 18,69%->14,96%, pctWithin15 42,86%->57,14%, pctInP10P90 57,14%->71,43%, over90m2 6,27%->5,20%, heldOutAccuracy 15,84->24,09/35, SCORE.json 52,14->67,19/100 (62,19 pra-sync). Target ketat F4 pada uji (<=12% & <=25%) TERTUNDA karena perbedaan kedalaman pondasi/tanah keras lokal & proporsi galian vs pasangan (Rule A2). 03-R4 tetap KRITIS (BELUM T1, 0 realisasi lapangan) & Modul 03 tetap 64/100.",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F3 Cakupan 7 Item Hilang & Anti-Double-Count (feat/rab-92-jujur)",
