@@ -55,3 +55,23 @@
   - `SET LOCAL ROLE anon`: seluruh 6 RPC agen/profil/pencarian user ditolak dengan `42501` (`insufficient_privilege`).
   - `SET LOCAL ROLE authenticated` (`3a7bd51b-...`, owner `Intero`): `planner_agent_consume_quota('072144fe-...', 1)` berhasil (`ok: true`), lalu transaksi di-`ROLLBACK`.
 - **Keputusan Otonom B1:** `konteks` -> `52` fungsi ber-`anon_exec=true`; `opsi` -> cabut semua termasuk helper RLS vs cabut 39 fungsi non-RLS/trigger + 3 RPC agen `SECURITY INVOKER` & pertahankan 13 helper RLS/promo publik; `pilihan` -> opsi kedua agar evaluasi policy RLS tidak patah dengan permission error sambil menutup seluruh RPC sensitif.
+
+---
+
+## Fase B2 — Mesin Agen Nyata (`planner-agent-run` + `planner-ai-proxy`)
+
+**Status:** ✅ **SELESAI** — Stub pada `planner-agent-run` diganti pelari agen nyata (`v27 ACTIVE`), terhubung ke `planner-ai-proxy` (`v12 ACTIVE`) dan `runSopLoop`.
+
+### Perubahan & Verifikasi
+1. **Migrasi `20261206231000_b2_agent_model_config_and_chat_tables.sql` (+ rollback):**
+   - Menambahkan 4 tabel ber-RLS ketat (`planner_agent_model_configs`, `planner_agent_chat_messages`, `planner_agent_test_snapshots`, `planner_agent_eval_runs`) pada `zzwqfmdyncxbolestkqp` untuk konfigurasi rantai model per-org, riwayat chat Kantor AI, snapshot sebelum uji tulis, dan catatan benchmark/evaluasi.
+2. **Modul Inti `agent-core/src/llmEngine.ts` (Disinkronkan ke 56 file lewat `scripts/sync-agent-shared.mjs`):**
+   - Katalog tepat 5 model gratis OpenRouter (`FREE_OPENROUTER_MODELS`), urutan fallback default (`DEFAULT_MODEL_FALLBACK_CHAIN`), dan model vision (`nvidia/nemotron-3.5-super-vl:free`).
+   - Prompt ringkas + skema JSON + few-shot per SOP (`buildCompactSopPrompt`, temperatur `0.1`, maksimal 1 tool per giliran).
+   - Validator & parser JSON ketat (`parseAndValidateAgentJson`) dengan pembersihan `<think>` / fenced code dan validasi argumen lewat `validateToolArgs`.
+   - Rantai fallback + 1x auto-repair (`executeWithFallbackAndRepair`) dengan penanganan HTTP `429/402/5xx` (backoff + penanda `degraded=true`) dan penanganan jujur saat kunci OpenRouter pemilik belum diisi (`kunci_openrouter_belum_diatur`).
+3. **Upgrade Edge Function:**
+   - `planner-ai-proxy` (**v12 `ACTIVE`**, `verify_jwt: true`): mendukung payload multimodal (`image_url`) dan mengembalikan telemetri `usage` (`prompt_tokens`, `completion_tokens`, `total_tokens`, `cost_usd`) serta `latency_ms`.
+   - `planner-agent-run` (**v27 `ACTIVE`**, `verify_jwt: true`): autentikasi JWT + keanggotaan tunggal → kill switch & kuota → `routeTiered` → prasyarat profil → konteks ringkas DB (`planner_projects`, `planner_work_items`, `planner_receivables`) → `executeWithFallbackAndRepair` via `planner-ai-proxy` → `runSopLoop` deterministik (`dry_run` vs `execute`) → telemetri token/biaya/latensi NYATA ke `planner_agent_consume_quota`, `planner_agent_log_usage`, `planner_agent_runs`, `planner_agent_actions`, `planner_agent_inbox`, dan `planner_agent_chat_messages`. Nilai hard-coded `20/12/0` dihapus total.
+4. **Verifikasi Tes:** `npx vitest run --testTimeout=15000 src/lib/llmEngine.test.ts src/lib/agentRuntime.test.ts src/lib/agentKernel.test.ts` → `3 passed (3), 21 passed (21)` (mencakup jalur sukses, JSON rusak + auto-repair, 429 fallback + `degraded`, argumen tool tidak sah, kill switch, kuota habis, dan intent terlarang L3).
+5. **Keputusan Otonom B2:** `konteks` -> `supabase functions deploy` CLI gagal HTTP `403`; `opsi` -> tunda deploy vs deploy langsung lewat `supabase_mcp:deploy_edge_function`; `pilihan` -> deploy lewat MCP agar `planner-ai-proxy` v12 & `planner-agent-run` v27 aktif langsung di produksi.

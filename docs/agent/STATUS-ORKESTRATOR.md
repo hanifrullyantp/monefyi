@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-06T22:42:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b1-security`)  
-**Fase Berjalan:** **B1 Selesai → Lanjut B2 (Mesin Agen Nyata `planner-agent-run` + `planner-ai-proxy`)**
+**Terakhir Diperbarui:** 2026-12-06T22:55:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b2-agent-engine`)  
+**Fase Berjalan:** **B2 Selesai → Lanjut B3 (Kantor AI + Chat Utama Navbar/Sidebar + Pengaturan OpenRouter)**
 
 ---
 
@@ -24,8 +24,9 @@
 | **A11** | ✅ SELESAI | `feat/agent-a11` (`52001d71`) | `autonomyEvalEngine.ts` + `runtime.ts` hardening (51 file sync), `planner-agent-run` v26 `ACTIVE` (`amount_band` + lock `L1`), 5 migrasi aditif terverifikasi rollback SQL (`20261206220500`–`223000`, `A11_HARDENING_SQL_PASS`, `0 ERROR`, `0` residu, `0` temuan A11 di `get_advisors`), workflow CI 26 suite (`--testTimeout=15000`, `26/26` `271/271` + `tsc` lulus), & re-audit `A11 Independent Reviewer` **`PASS`** (`0 CRITICAL/HIGH/MEDIUM/LOW`, penutupan `org_id` immutability, paritas Unicode whitespace, & verifikasi shadow insert log via `20261206223000`). |
 | **A12** | ✅ SIAP PILOT | `feat/agent-a12` | `pilotMeasurement.ts` (53 file sync) + `pilotMeasurement.test.ts` (5/5), CI 27 suite, evaluasi bayangan `SELECT`-only (`org-072144fe` skor `80/100`, keputusan `perlu_data_pilot`), `PILOT-KIT-A12.md`, & `LAPORAN-AKHIR-AGEN.md`. **(Tidak diaktifkan di org nyata)** |
 | **B0** | ✅ SELESAI | `feat/fase-b0` (`e4dc7325`) | Verifikasi 9 temuan audit + `40` fungsi non-trigger & `12` trigger `SECURITY DEFINER` terbuka ke `anon`, org uji `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`), 5 ID persis OpenRouter gratis (`https://openrouter.ai/api/v1/models`), `ai_secret_count=0` (`MENUNGGU_KUNCI_OPENROUTER`), & buat `LAPORAN-FASE-B.md`. |
-| **B1** | ✅ SELESAI | `feat/fase-b1-security` | Migrasi `20261206230000_b1_revoke_anon_security_definer.sql`: cabut `PUBLIC`/`anon` pada `39` fungsi `SECURITY DEFINER` (cron/backfill/migrasi ke `service_role` saja; RPC agen/profil/keuangan/household/stay ke `authenticated, service_role`), hardening `planner_find_user_id_by_email` & `seed_default_chart_of_accounts`. `anon_security_definer_function_executable` turun `52 → 13` (hanya RLS helpers & promo publik), `B1_SQL_GATE_PASS` (6 penolakan `42501` `anon` + call `authenticated` sukses). |
-| **B2–B12** | 🔄 BERJALAN | `feat/fase-b*` | Eksekusi berurutan B2 (mesin agen nyata) → B3 (Kantor AI + chat + browser) → B4 (Developer Admin) → B5–B9 (Intero + benchmark + hygiene) → B10–B12 (audit + skor jujur + rilis). |
+| **B1** | ✅ SELESAI | `feat/fase-b1-security` (`a5af9bb5`) | Migrasi `20261206230000_b1_revoke_anon_security_definer.sql`: cabut `PUBLIC`/`anon` pada `39` fungsi `SECURITY DEFINER` (cron/backfill/migrasi ke `service_role` saja; RPC agen/profil/keuangan/household/stay ke `authenticated, service_role`), hardening `planner_find_user_id_by_email` & `seed_default_chart_of_accounts`. `anon_security_definer_function_executable` turun `52 → 13` (hanya RLS helpers & promo publik), `B1_SQL_GATE_PASS` (6 penolakan `42501` `anon` + call `authenticated` sukses). |
+| **B2** | ✅ SELESAI | `feat/fase-b2-agent-engine` | Migrasi `20261206231000` (`model_configs`, `chat_messages`, `test_snapshots`, `eval_runs` ber-RLS), `llmEngine.ts` (56 file sync, 5 model `:free`, JSON + 1x repair, fallback `429/402/5xx`, `llmEngine.test.ts` lulus), `planner-ai-proxy` **v12 `ACTIVE`**, dan `planner-agent-run` **v27 `ACTIVE`** (hapus `20/12/0`, panggil `runSopLoop` + OpenRouter proxy + telemetri nyata). |
+| **B3–B12** | 🔄 BERJALAN | `feat/fase-b*` | Eksekusi berurutan B3 (Kantor AI + chat + browser) → B4 (Developer Admin) → B5–B9 (`Intero` + benchmark + hygiene) → B10–B12 (audit + skor jujur + rilis). |
 
 ---
 
@@ -49,6 +50,7 @@
 16. **Biaya AI Uji Kumulatif Saat Ini (A0–A12):** **Rp 0** (batas peringatan: **Rp 100.000**; seluruh pengujian deterministik).
 17. **Fase B — Org Uji & Jalur OpenRouter Tanpa Kunci Pemilik (B0):** `konteks` -> `hanif.rullyant@gmail.com` hanya punya 1 org aktif sebagai `owner` (`072144fe-05e4-45c4-9138-61a62cdb18f8` `Intero`, 17 proyek / 3 aktif, 39 work items, 1.721 jurnal, 56 piutang) dan `0` kunci di `planner_user_ai_secrets`; `opsi` -> berhenti vs bangun penuh + mock/fixture CI + tandai panggilan LLM live `MENUNGGU_KUNCI_OPENROUTER`; `pilihan` -> kunci `Intero` sebagai satu-satunya org uji & lanjut bangun penuh secara jujur tanpa mengarang hasil LLM.
 18. **Fase B — Pencabutan `anon` pada `SECURITY DEFINER` (B1):** `konteks` -> `52` fungsi `SECURITY DEFINER` dapat dieksekusi `anon`; `opsi` -> cabut semua (berisiko mematahkan evaluasi policy RLS saat `anon` query tabel) vs cabut seluruh fungsi cron/backfill/RPC/trigger sambil mempertahankan 12 helper RLS baca-saja (`is_org_member`, `planner_auth_*`, dll.) + `get_estimator_standard_launch_promo`; `pilihan` -> cabut 39 fungsi sensitif + 3 RPC agen `SECURITY INVOKER`, pertahankan 13 helper baca-saja/promo agar RLS tetap aman (`52 -> 13`).
+19. **Fase B — Jalur Deploy & Konfigurasi Fallback Model (B2):** `konteks` -> `supabase functions deploy` CLI ditolak HTTP `403`, sedangkan model fallback & vision harus bisa diatur per org tanpa hard-code; `opsi` -> tunda deploy fungsi vs deploy via `supabase_mcp:deploy_edge_function` dan simpan rantai model di `planner_agent_model_configs` ber-RLS; `pilihan` -> deploy `planner-ai-proxy` v12 & `planner-agent-run` v27 via MCP serta simpan konfigurasi model di tabel DB ber-RLS.
 
 ---
 

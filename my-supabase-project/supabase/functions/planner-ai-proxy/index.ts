@@ -35,9 +35,22 @@ const OPENAI_COMPAT_CONFIGS: Partial<
   },
 };
 
+type ChatContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
+type ChatMessageContent = string | ChatContentPart[];
+
 interface ChatMessage {
   role: "system" | "user" | "assistant";
-  content: string;
+  content: ChatMessageContent;
+}
+
+interface UsageMetrics {
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+  cost_usd: number;
 }
 
 class UpstreamProviderError extends Error {
@@ -99,7 +112,7 @@ async function callOpenAICompatible(opts: {
   jsonMode: boolean;
   extraHeaders?: Record<string, string>;
   signal: AbortSignal;
-}): Promise<string> {
+}): Promise<{ text: string; usage: UsageMetrics; model?: string }> {
   const sendReq = (useJsonFormat: boolean) =>
     fetch(opts.url, {
       method: "POST",
@@ -126,13 +139,38 @@ async function callOpenAICompatible(opts: {
     throw new UpstreamProviderError(res.status, `${res.status}: ${await readProviderError(res)}`);
   }
   const data = (await res.json()) as {
+    model?: string;
     choices?: Array<{ message?: { content?: unknown } }>;
+    usage?: {
+      prompt_tokens?: unknown;
+      completion_tokens?: unknown;
+      total_tokens?: unknown;
+      cost?: unknown;
+    };
   };
-  const text = data?.choices?.[0]?.message?.content;
-  if (typeof text !== "string" || !text.length) {
+  const rawContent = data?.choices?.[0]?.message?.content;
+  const text = typeof rawContent === "string"
+    ? rawContent
+    : Array.isArray(rawContent)
+    ? rawContent.map((c: { text?: unknown }) => (typeof c?.text === "string" ? c.text : "")).join("")
+    : "";
+  if (!text.length) {
     throw new UpstreamProviderError(502, "Empty response from AI provider");
   }
-  return text;
+  const promptTokens = Math.max(0, Number(data?.usage?.prompt_tokens ?? 0) || 0);
+  const completionTokens = Math.max(0, Number(data?.usage?.completion_tokens ?? 0) || 0);
+  const totalTokens = Math.max(promptTokens + completionTokens, Number(data?.usage?.total_tokens ?? 0) || 0);
+  const costUsd = Math.max(0, Number(data?.usage?.cost ?? 0) || 0);
+  return {
+    text,
+    model: typeof data?.model === "string" && data.model.trim() ? data.model.trim() : opts.model,
+    usage: {
+      prompt_tokens: Math.trunc(promptTokens),
+      completion_tokens: Math.trunc(completionTokens),
+      total_tokens: Math.trunc(totalTokens),
+      cost_usd: Number(costUsd.toFixed(6)),
+    },
+  };
 }
 
 async function callAnthropic(opts: {
@@ -253,6 +291,13 @@ async function callGemini(opts: {
   throw lastError;
 }
 
+function contentToPlainText(content: ChatMessageContent): string {
+  if (typeof content === "string") return content;
+  return content
+    .map((p) => (p.type === "text" ? p.text : `[image:${p.image_url.url.slice(0, 64)}]`))
+    .join("\n");
+}
+
 function normalizeMessages(
   rawSystemPrompt: unknown,
   rawMessages: unknown,
@@ -272,19 +317,51 @@ function normalizeMessages(
   }
 
   const convoMessages: Array<{ role: "user" | "assistant"; content: string }> = [];
+  const rawConvoMessages: ChatMessage[] = [];
   for (const entry of Array.isArray(rawMessages) ? rawMessages : []) {
     if (!entry || typeof entry !== "object") {
       return { ok: false, error: "Each message must be an object" };
     }
     const role = (entry as { role?: unknown }).role;
-    const content = (entry as { content?: unknown }).content;
-    if (typeof content !== "string") {
-      return { ok: false, error: "Each message content must be a string" };
+    const rawContent = (entry as { content?: unknown }).content;
+    let parsedContent: ChatMessageContent;
+    if (typeof rawContent === "string") {
+      parsedContent = rawContent;
+    } else if (Array.isArray(rawContent) && rawContent.length > 0 && rawContent.length <= 6) {
+      const parts: ChatContentPart[] = [];
+      for (const part of rawContent) {
+        if (!part || typeof part !== "object") {
+          return { ok: false, error: "Invalid message content part" };
+        }
+        const pObj = part as Record<string, unknown>;
+        if (pObj.type === "text" && typeof pObj.text === "string") {
+          parts.push({ type: "text", text: pObj.text });
+        } else if (
+          pObj.type === "image_url" &&
+          pObj.image_url &&
+          typeof pObj.image_url === "object" &&
+          typeof (pObj.image_url as { url?: unknown }).url === "string"
+        ) {
+          const url = String((pObj.image_url as { url: string }).url).trim();
+          if (!/^https?:\/\/|^data:image\/(png|jpeg|jpg|webp);base64,/i.test(url)) {
+            return { ok: false, error: "Invalid image_url format" };
+          }
+          parts.push({ type: "image_url", image_url: { url } });
+        } else {
+          return { ok: false, error: "Unsupported message content part" };
+        }
+      }
+      parsedContent = parts;
+    } else {
+      return { ok: false, error: "Each message content must be a string or valid multimodal array" };
     }
+
     if (role === "system") {
-      if (content.trim()) systemParts.push(content.trim());
+      const txt = contentToPlainText(parsedContent).trim();
+      if (txt) systemParts.push(txt);
     } else if (role === "user" || role === "assistant") {
-      convoMessages.push({ role, content });
+      convoMessages.push({ role, content: contentToPlainText(parsedContent) });
+      rawConvoMessages.push({ role, content: parsedContent });
     } else {
       return { ok: false, error: "Invalid message role" };
     }
@@ -297,7 +374,7 @@ function normalizeMessages(
   const systemPrompt = systemParts.join("\n\n");
   const fullMessages: ChatMessage[] = [
     ...(systemPrompt ? [{ role: "system" as const, content: systemPrompt }] : []),
-    ...convoMessages,
+    ...rawConvoMessages,
   ];
   return { ok: true, systemPrompt, convoMessages, fullMessages };
 }
@@ -508,13 +585,20 @@ serve(async (req) => {
       const ctrl = new AbortController();
       const timerId = setTimeout(() => ctrl.abort(), PROVIDER_TIMEOUT_MS);
 
+      const startedAt = Date.now();
       try {
         let text = "";
         let usedModel = model;
+        let usage: UsageMetrics = {
+          prompt_tokens: 0,
+          completion_tokens: 0,
+          total_tokens: 0,
+          cost_usd: 0,
+        };
 
         const openAICompat = OPENAI_COMPAT_CONFIGS[provider];
         if (openAICompat) {
-          text = await callOpenAICompatible({
+          const openRes = await callOpenAICompatible({
             url: openAICompat.url,
             apiKey,
             model,
@@ -525,6 +609,9 @@ serve(async (req) => {
             extraHeaders: openAICompat.extraHeaders,
             signal: ctrl.signal,
           });
+          text = openRes.text;
+          if (openRes.model) usedModel = openRes.model;
+          usage = openRes.usage;
         } else if (provider === "gemini") {
           const gemRes = await callGemini({
             apiKey,
@@ -550,7 +637,8 @@ serve(async (req) => {
           });
         }
 
-        return jsonResponse(req, { ok: true, text, provider, model: usedModel });
+        const latencyMs = Math.max(0, Date.now() - startedAt);
+        return jsonResponse(req, { ok: true, text, provider, model: usedModel, usage, latency_ms: latencyMs });
       } finally {
         clearTimeout(timerId);
       }

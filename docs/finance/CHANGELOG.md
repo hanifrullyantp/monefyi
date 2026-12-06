@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-B2] 2026-12-06 — Mesin Agen Nyata `planner-agent-run` + `llmEngine` + OpenRouter Fallback
+- **Branch / PR:** `feat/fase-b2-agent-engine`
+- **Fase:** Fase B2 — Mesin Agen Nyata (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/llmEngine.ts` (disinkronkan ke 56 file via `scripts/sync-agent-shared.mjs`) dengan 5 model gratis OpenRouter terverifikasi (`baidu/ernie-5.5-flash-preview:free`, `particle-ai/particle-1:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`, `nvidia/nemotron-3.5-lightning:free`, `nvidia/nemotron-3.5-super-vl:free`), skema JSON + 1x auto-repair, fallback HTTP `429/402/5xx` dengan penanda `degraded`, temperatur `0.1`, serta penanganan `kunci_openrouter_belum_diatur`.
+  - Menerapkan migrasi `my-supabase-project/supabase/migrations/20261206231000_b2_agent_model_config_and_chat_tables.sql` (+ rollback) untuk `planner_agent_model_configs`, `planner_agent_chat_messages`, `planner_agent_test_snapshots`, dan `planner_agent_eval_runs`.
+  - Mengupgrade `planner-ai-proxy` (**v12 ACTIVE**) & `planner-agent-run` (**v27 ACTIVE**), menghapus nilai telemetri hard-coded `20/12/0`, menghubungkan `runSopLoop`, dan mencatat token/biaya/latensi nyata ke `ai_usage_logs` & `planner_agent_runs`.
+- **Tes Ditambah:** `apps/web/src/lib/llmEngine.test.ts` (ditambahkan ke `.github/workflows/agent-eval.yml`).
+
 ## [AGENT-B1] 2026-12-06 — Pencabutan Eksekusi `anon` / `PUBLIC` pada Fungsi `SECURITY DEFINER`
 - **Branch / PR:** `feat/fase-b1-security`
 - **Fase:** Fase B1 — Hardening Keamanan Postgres (`07` & `08`)
