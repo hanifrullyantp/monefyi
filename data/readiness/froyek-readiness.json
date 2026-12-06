@@ -249,7 +249,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 51,
+    "totalDone": 52,
     "totalRemaining": 15,
     "criticalBlockers": 1
   },
@@ -359,6 +359,12 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
+        {
           "date": "2026-12-01",
           "agent": "Audit Ekosistem Awal",
           "summary": "Rekonsiliasi hasil FIX_FINAL_REPORT (fix/audit-1) dan ORCH Security Hardening (T0–T7).",
@@ -456,6 +462,12 @@
       ],
       "remainingItems": [],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
         {
           "date": "2026-12-01",
           "agent": "Studio 3D Architect Builder",
@@ -635,6 +647,12 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
+        {
           "date": "2026-12-06",
           "agent": "Upgrade Akurasi RAB & Kesiapan Komersial (>90/100)",
           "summary": "Menutup 03-R1 & 03-R4 KRITIS dengan BPS IKK 2025 (552 entri), BPS IHPB (16 titik), 243/258 SSH bersih + SQL seed, korpus 120 m2 Padang (17 kasus LULUS), performa <200ms, UI badge/T3, dan backtest 2026-12-06-faseH (IHPB 8,12%, Rubrik 87,97). modul-rab-arena 28/28 (275/275) & apps/web 5/5 (25/25) lulus; skor naik 52 -> 92/100 (SIAP_PAKAI), menyisakan 03-R1-DB TINGGI & 03-R4-T3 SEDANG.",
@@ -793,6 +811,12 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
+        {
           "date": "2026-12-06",
           "agent": "Upgrade Akurasi RAB & Kesiapan Komersial (>90/100)",
           "summary": "Menambahkan buildRabShareSummary + buildWhatsAppShareUrl di rabService.ts dan tombol Salin Ringkasan Klien + Kirim WA Persetujuan di EstimatorForm.tsx (rabService.test.ts 7/7 lulus), serta menurunkan 04-R1 ke RENDAH. Skor naik 88 -> 92/100.",
@@ -894,6 +918,12 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
+        {
           "date": "2026-12-01",
           "agent": "Audit Ekosistem Awal",
           "summary": "Kode perbaikan Fase 1–7 sudah lulus; skor ditahan di 74 (SIAP_TERBATAS) sampai migrasi SQL produksi & APK main bersih.",
@@ -984,6 +1014,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
         {
           "date": "2026-12-01",
           "agent": "Audit Ekosistem Awal",
@@ -1089,6 +1125,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Fase B (B1 & B10)",
@@ -1291,6 +1333,11 @@
           "id": "08-D17",
           "title": "Fase B5–B10 Selesai Terverifikasi Produksi Intero & Audit Independen: Cron Opt-In, Allowlist L2, Suite 32 Skenario, Hygiene Reversible & Penutupan 7 Temuan B10",
           "evidence": "Snapshot B5 & B9; migrasi 20261206232000 (dispatched_count=1 khusus Intero, 0 tenant lain); 120 shadow evals promosi L2 4 intent non-finansial; faseBScenarioSuite.test.ts (32/32, Group G 0 pelanggaran); 10 tugas + 10 undo 7 hari + 5 inbox DRAF di Intero; 7 temuan audit B10 tertutup (v28)"
+        },
+        {
+          "id": "08-D18",
+          "title": "Fase B13 Selesai: Penyatuan Dashboard Kantor AI Futuristic HQ (/app) & Command Center Chat (/app/kantor-agen)",
+          "evidence": "Port Futuristic HQ 407e0570 (hqAgentOfficeService.ts + futuristicAdapter.ts + Dashboard.tsx) terhubung ke planner_agent_inbox/tasks/messages/reports/weekly_briefs/Undo L2/planner-agent-run v28; rute kantor-agen/* + tab default chat + ?tab=models; Layout tombol Froyek AI; perbaikan agent-staging-canary.yml & 34 suite CI"
         }
       ],
       "remainingItems": [
@@ -1324,6 +1371,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Fase B (B0–B12)",

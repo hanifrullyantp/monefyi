@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-06T23:45:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b10-b12-audit-release`)  
-**Fase Berjalan:** **B0–B12 Selesai — Kalibrasi Jujur (`08 = 77 SIAP_TERBATAS`) & Rilis Tunggal `main`**
+**Terakhir Diperbarui:** 2026-12-07T00:25:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `66200285`, branch rilis `feat/kantor-ai-dashboard-command-center`)  
+**Fase Berjalan:** **B13 Selesai — Dashboard HQ Terpadu & Command Center Chat `/app/kantor-agen`**
 
 ---
 
@@ -30,7 +30,8 @@
 | **B4** | ✅ SELESAI | `feat/fase-b4-admin-panel` (`4dcf5202`) | `AdminAgentAiPanel.tsx` + tab **`Agen AI`** pada `AdminHelicopterReadinessTab.tsx` (rubrik Modul 08, timeline B0–B12, query live DB, matriks 5 model `:free`, 32 skenario, risiko, dokumen terbundel, ekspor JSON/MD), `AdminAgentAiPanel.test.ts` (2/2) + `tsc --noEmit` (0 error) + `vite build` (`3688` modul) lulus. |
 | **B5–B6** | ✅ SELESAI | `feat/fase-b5-b6-org-autonomy` (`cd01a643`) | Snapshot pra-B5 + migrasi `20261206232000` (`morning_brief_enabled` default `false`, `planner_agent_dispatch_morning` `service_role`-only) + setup **eksklusif `Intero`** (`settings`, `company_profiles` v1, `model_configs`, `autonomy_policies` `L1`, cron #12 aktif `dispatched_count=1`, `0` org lain), promosi L2 pita `small` hanya untuk 4 intent non-finansial reversible (`30/30` shadow evals), serta verifikasi blokir `dividen`/`hapus_data` & auto-demote via savepoint rollback. |
 | **B7–B9** | ✅ SELESAI | `feat/fase-b7-b9-eval-hygiene` (`dc152035`) | `faseBScenarioSuite.ts` (58 file sync) + `faseBScenarioSuite.test.ts` (**32/32** grup A–H lulus, **0** pelanggaran Grup G), artefak JSON `b7`/`b8`/`snapshot-b9`/`b9-before-after`, `6` baris jujur `planner_agent_eval_runs` (`passed` + `5x waiting_key` `MENUNGGU_KUNCI_OPENROUTER`), serta hygiene reversible `Intero` (`10` tugas foto + `10` undo 7 hari, `5` inbox DRAF piutang, `0` pesan keluar, `0` jurnal, `0` org lain). |
-| **B10–B12** | ✅ SELESAI | `feat/fase-b10-b12-audit-release` | Audit independen B10 (**`PASS`** pasca penutupan 7 temuan: `planner-agent-run` **v28 `ACTIVE`**, `planner-ai-proxy` `verify_jwt: true`, parser `{ providers }` + tes regresi `7/7`), kalibrasi jujur Modul `08` (`89 SIAP_PAKAI` → **`77 SIAP_TERBATAS`** + `08-R6`/`08-R7`), `LAPORAN-AKHIR-AGEN-B.md`, & seluruh gerbang CI/readiness hijau. |
+| **B10–B12** | ✅ SELESAI | `feat/fase-b10-b12-audit-release` (`66200285`) | Audit independen B10 (**`PASS`** pasca penutupan 7 temuan: `planner-agent-run` **v28 `ACTIVE`**, `planner-ai-proxy` `verify_jwt: true`, parser `{ providers }` + tes regresi `7/7`), kalibrasi jujur Modul `08` (`89 SIAP_PAKAI` → **`77 SIAP_TERBATAS`** + `08-R6`/`08-R7`), `LAPORAN-AKHIR-AGEN-B.md`, & seluruh gerbang CI/readiness hijau. |
+| **B13** | ✅ SELESAI | `feat/kantor-ai-dashboard-command-center` | Port & wiring **Dashboard Futuristic HQ (`/app?tab=home`)** ke `planner_agent_inbox`/`tasks`/`messages`/`reports`/`weekly_briefs`/`undo`/`planner-agent-run` v28, rute `kantor-agen/*`, tab default `Command Center Chat` + `?tab=models`, view chat modern `KantorAiChatPanel.tsx`, label CTA `Froyek AI` (`Layout.tsx`), serta perbaikan CI `agent-staging-canary.yml` & 34 suite CI. Modul `08` tetap jujur **`77 / 100` (`SIAP_TERBATAS`)**. |
 
 ---
 

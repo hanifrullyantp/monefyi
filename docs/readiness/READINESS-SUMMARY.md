@@ -5,7 +5,7 @@
 - **Pembaruan Terakhir:** 2026-12-06T23:40:00+07:00 (Orchestrator Fase B — Audit B10, Kalibrasi Jujur Modul 08 & Rilis B12 (2026-12-06))
 - **Skor Keseluruhan Jujur:** **84 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 85/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 8 modul · 16 relasi · 51 selesai · 15 belum selesai (**1 blocker KRITIS**)
+- **Statistik:** 8 modul · 16 relasi · 52 selesai · 15 belum selesai (**1 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -18,7 +18,7 @@
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 10% | **74/100** (raw 82) | `SIAP_TERBATAS` | 5 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
-| 08 | **Agen Manajer Otonom** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 17 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
+| 08 | **Agen Manajer Otonom** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 18 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
 
 ## Peta Hubungan Antar-Bagian (`relations[]`)
 

@@ -1,15 +1,22 @@
 @import "tailwindcss";
+@import "./styles/agentic-hq.css";
 @source "../../../modul-rab-arena/src";
 
 @theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-canvas: #f4f7f5;
   --color-card: #ffffff;
   --color-line: #e5eae8;
+  --color-line-strong: #c9d9cc;
   --color-ink: #0f172a;
+  --color-studio-ink: #162b23;
   --color-muted: #5b6b7a;
   --color-label: #8a99a6;
   --color-accent: #157f5f;
+  --color-accent-hover: #11694f;
   --color-accent-deep: #064e3b;
+  --color-accent-soft: #eaf7f1;
+  --color-accent-line: #a7d7c6;
   --color-finance: #1d4ed8;
   --color-ai: #7c3aed;
   --color-ai-soft: #f5f3ff;

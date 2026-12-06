@@ -4,6 +4,16 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-B13] 2026-12-07 — Penyatuan Dashboard Kantor AI (Futuristic HQ) & Command Center Chat `/app/kantor-agen`
+- **Branch / PR:** `feat/kantor-ai-dashboard-command-center` → `main`
+- **Fase:** Fase B13 (`08-agen-manajer-otonom` — UI & Wiring Multi-Agen)
+- **Perubahan & Alasan:**
+  - **Port & Wiring Dashboard HQ (`/app?tab=home`):** Menggabungkan tampilan Dashboard Futuristic Agentic HQ (`407e0570`: `AtomOffice`, `HeroSection`, `Workspace`, `Overlays`, `agentic-hq.css`, `hqAgentOfficeService.ts`) tanpa menimpa `agentOfficeService.ts` Fase A10/B3, lalu menghubungkannya ke tabel live `planner_agent_inbox` (DRAF persetujuan + rule koreksi `decideInboxItem`), `planner_agent_tasks`, `planner_agent_messages` (handoff antar-agen), `planner_agent_reports` (`neq legacy_placeholder`), `planner_manager_weekly_briefs`, `toggleOrgAgentKillSwitch`, `undoAgentOfficeAction` (Undo 1-Ketuk L2), serta `sendAgentChatMessage` (`planner-agent-run` v28 + `getOpenRouterKeyStatus`). Memperbaiki navigasi proyek/HR (`'/app?tab=projects'` & `'/app?tab=hr'`) serta menambah entri `cs` pada `Record<DivisionId, ...>` di `agentOfficeModel.ts` & `futuristicAdapter.ts`.
+  - **Hardening `/app/kantor-agen` & Command Center Chat:** Mengubah rute `AppShell.tsx` menjadi `kantor-agen/*` & `uji-agen/*`, menjadikan tab `chat` (**Command Center Chat**) sebagai default di `AgentOfficePage.tsx` (dengan alias `?tab=models` → `settings`, `?tab=office` → `monitor`, serta tombol kembali ke Dashboard HQ), memperbarui label tombol CTA sidebar desktop menjadi **`Froyek AI`** (`Layout.tsx`), serta meng-upgrade `KantorAiChatPanel.tsx` menjadi tampilan chat AI modern (inline Markdown aman tanpa HTML mentah, composer `Enter`/`Shift+Enter`, auto-scroll, status koordinasi tim agen, & panel **Progres & Koordinasi Agen**).
+  - **Perbaikan CI & Tes:** Memperbaiki `working-directory: apps/web` pada `.github/workflows/agent-staging-canary.yml` dan menambahkan 3 suite HQ (`futuristicAdapter.test.ts`, `agentOfficeModel.test.ts`, `coreAgentsModel.test.ts`) ke `.github/workflows/agent-eval.yml`.
+
+---
+
 ## [AGENT-B10-B12] 2026-12-06 — Penutupan Audit B10, Kalibrasi Skor Jujur (`89 → 77`) & Laporan Akhir Fase B
 - **Branch / PR:** `feat/fase-b10-b12-audit-release` → `main`
 - **Fase:** Fase B10–B12 (`08-agen-manajer-otonom` & `07-fondasi-data-infrastruktur`)

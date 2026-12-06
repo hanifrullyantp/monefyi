@@ -88,6 +88,8 @@
   - Bukti: `KantorAiChatPanel.tsx`, `OpenRouterSettingsPanel.tsx`, `kantorAiService.ts`, `AdminAgentAiPanel.tsx`, `AdminHelicopterReadinessTab.tsx`; `kantorAiService.test.ts` (`7/7`), `AdminAgentAiPanel.test.ts` (`2/2`), `tsc --noEmit`, & `vite build` (`3688` modul) lulus.
 - **[08-D17] Fase B5–B10 Selesai Terverifikasi Produksi `Intero` & Audit Independen: Cron Opt-In, Allowlist L2 (4 Intent), Suite 32 Skenario, Hygiene Reversible, & Penutupan 7 Temuan B10**
   - Bukti: Snapshot `B5` & `B9`, migrasi `20261206232000` (`dispatched_count=1` khusus `Intero`), `120` shadow evals promosi L2 (`4` intent non-finansial reversible), `faseBScenarioSuite.ts` (`32/32` Grup A–H, `0` pelanggaran Grup G), `10` tugas + `10` undo 7 hari + `5` DRAF inbox di `Intero` (`0` pesan luar, `0` jurnal, `0` tenant lain), & penutupan 7 temuan Audit B10 (`planner-agent-run` v28).
+- **[08-D18] Fase B13 Selesai: Penyatuan Dashboard Kantor AI Futuristic HQ (`/app`) & Command Center Chat (`/app/kantor-agen`)**
+  - Bukti: Port `AtomOffice`/`HeroSection`/`Workspace`/`Overlays` (`hqAgentOfficeService.ts` + `futuristicAdapter.ts`) terhubung langsung ke `planner_agent_inbox`/`tasks`/`messages`/`reports`/`weekly_briefs`/Undo L2/`planner-agent-run` v28; rute `kantor-agen/*`, tab default `chat` + `?tab=models`, `KantorAiChatPanel.tsx` conversational UI + Progres Antar-Agen, `Layout.tsx` tombol `Froyek AI`, serta `34` suite Vitest CI (`agent-eval.yml`) + `agent-staging-canary.yml` lulus.
 
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 

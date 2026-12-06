@@ -4,6 +4,7 @@ import type { AgentId } from '@agent-core/agentSpec';
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   Bot,
   Check,
   FileText,
@@ -78,14 +79,19 @@ function stateBadge(state: 'idle' | 'working' | 'alert' | 'killed') {
   }
 }
 
-type OfficeTab = 'chat' | 'monitor' | 'settings';
+export type OfficeTab = 'chat' | 'monitor' | 'settings';
+
+export function resolveOfficeTab(rawTab: string | null): OfficeTab {
+  if (rawTab === 'monitor' || rawTab === 'office') return 'monitor';
+  if (rawTab === 'settings' || rawTab === 'models') return 'settings';
+  return 'chat';
+}
 
 export default function AgentOfficePage() {
   const { user, tenant, isDemoMode, platformRole, uiViewMode, setCommandModalOpen } = useAppStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
-  const activeOfficeTab: OfficeTab =
-    rawTab === 'chat' ? 'chat' : rawTab === 'settings' ? 'settings' : 'monitor';
+  const activeOfficeTab: OfficeTab = resolveOfficeTab(rawTab);
 
   const setOfficeTab = (next: OfficeTab) => {
     setSearchParams({ tab: next }, { replace: true });
@@ -389,6 +395,13 @@ export default function AgentOfficePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/app?tab=home"
+              className="min-h-[38px] px-3 py-2 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-emerald-700" />
+              Dashboard HQ
+            </Link>
             <button
               type="button"
               onClick={() => void refreshSnapshot()}
@@ -455,7 +468,7 @@ export default function AgentOfficePage() {
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
-            Chat Manager
+            Command Center Chat
           </button>
           <button
             type="button"
@@ -467,7 +480,7 @@ export default function AgentOfficePage() {
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            Kantor &amp; Pantau
+            Monitor 6 Agen
             {vm.ownerQueue.length > 0 && (
               <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">
                 {vm.ownerQueue.length}
@@ -496,6 +509,8 @@ export default function AgentOfficePage() {
         {activeOfficeTab === 'chat' && (
           <KantorAiChatPanel
             messages={chatMessages}
+            agentTasks={vm.tasks}
+            agentMessages={vm.messages}
             ownerQueue={vm.ownerQueue}
             reversibleUndoList={vm.reversibleUndoList}
             isWorker={isWorker}

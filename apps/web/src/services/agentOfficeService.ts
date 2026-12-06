@@ -71,6 +71,15 @@ export type AgentActionRow = {
   created_at: string;
 };
 
+export type AgentInterAgentMessageRow = {
+  id: string;
+  from_agent: string;
+  to_agent: string;
+  message_type: string;
+  body: string;
+  created_at: string;
+};
+
 export type AgentReportRow = {
   id: string;
   report_date: string;
@@ -109,6 +118,7 @@ export type AgentOfficeRawInput = {
   defaultAutonomy: Autonomy;
   policies: AutonomyPolicyRow[];
   tasks: AgentTaskRow[];
+  messages?: AgentInterAgentMessageRow[];
   inbox: AgentInboxRow[];
   actions: AgentActionRow[];
   reports: AgentReportRow[];
@@ -204,6 +214,8 @@ export type AgentOfficeViewModel = {
   killSwitch: boolean;
   defaultAutonomy: Autonomy;
   agents: AgentNodeStatus[];
+  tasks: AgentTaskRow[];
+  messages: AgentInterAgentMessageRow[];
   ownerQueue: AgentInboxItem[];
   totalPendingInbox: number;
   overflowInboxCount: number;
@@ -505,6 +517,8 @@ export function buildAgentOfficeViewModel(input: AgentOfficeRawInput): AgentOffi
     killSwitch: input.killSwitch,
     defaultAutonomy: input.defaultAutonomy,
     agents,
+    tasks: input.tasks || [],
+    messages: input.messages || [],
     ownerQueue,
     totalPendingInbox: pendingInboxAll.length,
     overflowInboxCount: Math.max(0, pendingInboxAll.length - ownerQueue.length),
@@ -525,6 +539,7 @@ export async function loadAgentOfficeSnapshot(orgId: string): Promise<AgentOffic
       defaultAutonomy: 'L1',
       policies: [],
       tasks: [],
+      messages: [],
       inbox: [],
       actions: [],
       reports: [],
@@ -538,6 +553,7 @@ export async function loadAgentOfficeSnapshot(orgId: string): Promise<AgentOffic
     settingsRes,
     policiesRes,
     tasksRes,
+    messagesRes,
     inboxRes,
     actionsRes,
     reportsRes,
@@ -561,6 +577,12 @@ export async function loadAgentOfficeSnapshot(orgId: string): Promise<AgentOffic
       .eq('org_id', orgId)
       .order('created_at', { ascending: false })
       .limit(50),
+    supabase
+      .from('planner_agent_messages')
+      .select('id, from_agent, to_agent, message_type, body, created_at')
+      .eq('org_id', orgId)
+      .order('created_at', { ascending: false })
+      .limit(20),
     supabase
       .from('planner_agent_inbox')
       .select('id, task_id, action_id, agent_id, title, reason, priority_score, impact_rupiah, evidence_refs, status, decided_by, decided_at, created_at')
@@ -609,6 +631,7 @@ export async function loadAgentOfficeSnapshot(orgId: string): Promise<AgentOffic
     defaultAutonomy,
     policies: ((policiesRes.data as AutonomyPolicyRow[] | null) ?? []),
     tasks: ((tasksRes.data as AgentTaskRow[] | null) ?? []),
+    messages: ((messagesRes.data as AgentInterAgentMessageRow[] | null) ?? []),
     inbox: ((inboxRes.data as AgentInboxRow[] | null) ?? []),
     actions: ((actionsRes.data as AgentActionRow[] | null) ?? []),
     reports: ((reportsRes.data as AgentReportRow[] | null) ?? []),

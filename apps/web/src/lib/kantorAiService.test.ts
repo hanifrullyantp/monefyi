@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import KantorAiChatPanel from '../components/agent/KantorAiChatPanel';
 import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
+import { resolveOfficeTab } from '../pages/AgentOfficePage';
 import {
   DEFAULT_ORG_MODEL_CONFIG,
   getOpenRouterKeyStatus,
@@ -173,5 +174,81 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
     expect(html).toContain('nvidia/nemotron-3-ultra-550b-a55b:free');
     expect(html).toContain('nvidia/nemotron-3.5-lightning:free');
     expect(html).toContain('nvidia/nemotron-3.5-super-vl:free');
+  });
+
+  it('resolves /app/kantor-agen query tabs cleanly including ?tab=models alias & renders agent collaboration progress', () => {
+    expect(resolveOfficeTab(null)).toBe('chat');
+    expect(resolveOfficeTab('chat')).toBe('chat');
+    expect(resolveOfficeTab('models')).toBe('settings');
+    expect(resolveOfficeTab('settings')).toBe('settings');
+    expect(resolveOfficeTab('office')).toBe('monitor');
+    expect(resolveOfficeTab('monitor')).toBe('monitor');
+
+    const html = renderToStaticMarkup(
+      createElement(KantorAiChatPanel, {
+        messages: [
+          {
+            id: 'm-md',
+            runId: 'run-md',
+            role: 'assistant',
+            agentId: 'manager',
+            content: '**Ringkasan Progres:**\n- `Proyek Parit Bugis` aman\n- Cek bukti lampiran',
+            attachments: [],
+            toolTrace: [],
+            evidenceRefs: [],
+            modelUsed: 'baidu/ernie-5.5-flash-preview:free',
+            degraded: false,
+            promptTokens: 50,
+            completionTokens: 25,
+            costUsd: 0,
+            latencyMs: 120,
+            createdAt: '2026-12-06T12:05:00Z',
+          },
+        ],
+        agentTasks: [
+          {
+            id: 'task-1',
+            sop_id: 'minta_update_progres_lapangan',
+            assigned_agent: 'project',
+            status: 'queued',
+            priority: 80,
+            payload: { title: 'Foto progres Parit Bugis' },
+            evidence_refs: ['planner_work_items:w-1'],
+            last_error: null,
+            created_at: '2026-12-06T12:01:00Z',
+            updated_at: '2026-12-06T12:01:00Z',
+          },
+        ],
+        agentMessages: [
+          {
+            id: 'msg-1',
+            from_agent: 'manager',
+            to_agent: 'project',
+            message_type: 'handoff',
+            body: 'Verifikasi lampiran item Parit Bugis',
+            created_at: '2026-12-06T12:02:00Z',
+          },
+        ],
+        ownerQueue: [],
+        reversibleUndoList: [],
+        isWorker: false,
+        demoActive: false,
+        openRouterConfigured: true,
+        sending: false,
+        busyInboxId: null,
+        busyUndoId: null,
+        canUndo: true,
+        onSendMessage: () => {},
+        onDecideInbox: () => {},
+        onUndoAction: () => {},
+        onOpenSettingsTab: () => {},
+        onOpenLegacyModal: () => {},
+      }),
+    );
+
+    expect(html).toContain('Progres &amp; Koordinasi Agen');
+    expect(html).toContain('Foto progres Parit Bugis');
+    expect(html).toContain('manager → project');
+    expect(html).toContain('<strong class="font-bold">Ringkasan Progres:</strong>');
   });
 });

@@ -187,3 +187,15 @@
    - Modul `07` (`07-fondasi-data-infrastruktur.md` + ledger) menerima `07-D5` (hardening B1 `52→13` + `planner-ai-proxy verify_jwt=true`, skor tetap dibatasi `74/100` oleh `07-R2`).
 2. **Bundel Dokumen & `CHANGELOG.md`:** `LAPORAN-FASE-B.md` dan `LAPORAN-AKHIR-AGEN-B.md` didaftarkan ke `contextualDocs[]` Modul `08`, `[AGENT-B10-B12]` ditambahkan ke `docs/finance/CHANGELOG.md`, dan `STATUS-ORKESTRATOR.md` ditandai selesai.
 3. **Sinkronisasi Readiness:** `node scripts/sync-readiness.mjs && node scripts/sync-readiness.mjs --check` (`score=84/100`, `modules=8`, `relations=16`, `docs=42/42`, `critical=1`).
+
+---
+
+## Fase B13 — Penyatuan Dashboard Futuristic HQ (`/app`) & Command Center Chat (`/app/kantor-agen`)
+
+**Status:** ✅ **SELESAI** — Penyatuan tampilan Kantor AI di Dashboard HQ + Command Center Chat modern di `/app/kantor-agen` siap rilis ke `main` (skor Modul `08` dijaga jujur di **`77 / 100` `SIAP_TERBATAS`**).
+
+### Akar Masalah Sebelumnya & Penyelesaian
+1. **Penyebab `/app/kantor-agen` sempat tidak tampil & tampilan Dashboard berbeda:** Pemeriksaan produksi pasca push `66200285` menunjukkan alias domain produksi masih melayani bundel dari branch penyelamatan `407e0570` (`feat/rescue-local-work-2026-12-06`) yang sudah memiliki Dashboard Futuristic HQ (`AtomOffice`, `Workspace`, `HeroSection`) tetapi belum menggabungkan rute/halaman `/app/kantor-agen`, serta `?tab=models` belum dipetakan di `AgentOfficePage.tsx`.
+2. **Penyatuan Dashboard Futuristic HQ (`Dashboard.tsx`, `hqAgentOfficeService.ts`, `futuristicAdapter.ts`):** Mem-port seluruh UI HQ `407e0570` ke worktree tanpa menimpa `agentOfficeService.ts`, dan mengikatkannya langsung ke backend Fase A/B (`planner_agent_inbox`, `planner_agent_tasks`, `planner_agent_messages`, `planner_agent_reports` non-`legacy_placeholder`, `planner_manager_weekly_briefs`, `toggleOrgAgentKillSwitch`, `undoAgentOfficeAction` Undo L2 1-ketuk, dan eksekusi perintah via `sendAgentChatMessage` → `planner-agent-run` v28).
+3. **Upgrade Command Center Chat & Navigasi (`AppShell.tsx`, `AgentOfficePage.tsx`, `KantorAiChatPanel.tsx`, `Layout.tsx`):** Rute menjadi `kantor-agen/*`, tab default menjadi `chat` (Command Center Chat, plus alias `?tab=models` & `?tab=office`), tombol CTA sidebar **`Froyek AI`** sejajar dengan tombol tengah navbar **`✦`**, dan tampilan percakapan mendukung Markdown aman, composer `Enter`/`Shift+Enter`, auto-scroll, serta panel **Progres & Koordinasi Agen**.
+4. **Perbaikan CI:** Memperbaiki `working-directory: apps/web` di `agent-staging-canary.yml` dan memasukkan 3 suite HQ (`futuristicAdapter.test.ts`, `agentOfficeModel.test.ts`, `coreAgentsModel.test.ts`) ke `agent-eval.yml`.

@@ -1,5 +1,6 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import {
+  Activity,
   AlertTriangle,
   Bot,
   Check,
@@ -14,8 +15,71 @@ import {
   X,
 } from 'lucide-react';
 import { getCommandQuickList } from '../CommandModal';
-import type { AgentInboxItem, ReversibleUndoItem } from '../../services/agentOfficeService';
+import type {
+  AgentInboxItem,
+  AgentInterAgentMessageRow,
+  AgentTaskRow,
+  ReversibleUndoItem,
+} from '../../services/agentOfficeService';
 import type { ChatAttachment, ChatMessageItem } from '../../services/kantorAiService';
+
+function renderInlineMarkdown(text: string, isUser = false): ReactNode[] {
+  if (!text) return [text];
+  const tokenRe = /(\*\*[^*\n]+?\*\*|`[^`\n]+?`|\*[^\s*\n](?:[^*\n]*?[^\s*\n])?\*)/g;
+  const nodes: ReactNode[] = [];
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIdx) nodes.push(text.slice(lastIdx, match.index));
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      nodes.push(<strong key={`b-${key++}`} className="font-bold">{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      nodes.push(
+        <code
+          key={`c-${key++}`}
+          className={`px-1 py-0.5 rounded font-mono text-[11px] ${
+            isUser ? 'bg-emerald-800 text-emerald-100' : 'bg-slate-100 text-slate-800'
+          }`}
+        >
+          {token.slice(1, -1)}
+        </code>,
+      );
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      nodes.push(<em key={`i-${key++}`} className="italic">{token.slice(1, -1)}</em>);
+    } else {
+      nodes.push(token);
+    }
+    lastIdx = tokenRe.lastIndex;
+  }
+  if (lastIdx < text.length) nodes.push(text.slice(lastIdx));
+  return nodes;
+}
+
+export function renderChatMarkdown(content: string, isUser = false): ReactNode {
+  const lines = String(content || '').split('\n');
+  return (
+    <div className="space-y-1">
+      {lines.map((line, i) => {
+        const trimmed = line.trimStart();
+        if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
+          return (
+            <div key={i} className="flex items-start gap-1.5 pl-1">
+              <span className="mt-0.5 select-none">•</span>
+              <span>{renderInlineMarkdown(trimmed.slice(2), isUser)}</span>
+            </div>
+          );
+        }
+        return (
+          <div key={i} className={line === '' ? 'h-1.5' : undefined}>
+            {line ? renderInlineMarkdown(line, isUser) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 const AGENT_BADGE: Record<string, { label: string; cls: string }> = {
   manager: { label: 'GM · General Manager', cls: 'bg-emerald-900 text-white' },
@@ -32,6 +96,8 @@ function agentBadgeFor(agentId: string) {
 
 export interface KantorAiChatPanelProps {
   messages: ChatMessageItem[];
+  agentTasks?: AgentTaskRow[];
+  agentMessages?: AgentInterAgentMessageRow[];
   ownerQueue: AgentInboxItem[];
   reversibleUndoList: ReversibleUndoItem[];
   isWorker: boolean;
@@ -54,6 +120,8 @@ export interface KantorAiChatPanelProps {
 
 export default function KantorAiChatPanel({
   messages,
+  agentTasks = [],
+  agentMessages = [],
   ownerQueue,
   reversibleUndoList,
   isWorker,
@@ -75,6 +143,20 @@ export default function KantorAiChatPanel({
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
+  const scrollAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    scrollAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages.length, sending]);
+
+  function handleComposerKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!sending && draftText.trim() && !demoActive) {
+        void submitDraft();
+      }
+    }
+  }
 
   const quickCommands = getCommandQuickList(isWorker);
 
@@ -103,8 +185,7 @@ export default function KantorAiChatPanel({
     e.target.value = '';
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function submitDraft() {
     const clean = draftText.trim();
     if (!clean || sending) return;
     setDraftText('');
@@ -115,6 +196,11 @@ export default function KantorAiChatPanel({
       mode,
       attachments: currentAttachments,
     });
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    await submitDraft();
   }
 
   function handleQuickSelect(template: string) {
@@ -224,8 +310,8 @@ export default function KantorAiChatPanel({
           </div>
         ) : (
           <>
-            {/* Alur Pesan Chat */}
-            <div className="flex-1 p-4 space-y-3 min-h-[340px] max-h-[520px] overflow-y-auto bg-[#F4F7F5]/60">
+            {/* Alur Pesan Chat — Tampilan Percakapan Modern */}
+            <div className="flex-1 p-4 space-y-3 min-h-[400px] max-h-[560px] overflow-y-auto bg-[#F4F7F5]/60">
               {messages.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#E5EAE8] bg-white p-5 text-center space-y-3">
                   <Bot className="w-8 h-8 text-emerald-700 mx-auto" />
@@ -300,8 +386,8 @@ export default function KantorAiChatPanel({
                           </div>
                         )}
 
-                        <div className="text-xs sm:text-sm whitespace-pre-line leading-relaxed">
-                          {msg.content}
+                        <div className="text-xs sm:text-sm leading-relaxed">
+                          {renderChatMarkdown(msg.content, isUser)}
                         </div>
 
                         {msg.attachments.length > 0 && (
@@ -366,6 +452,15 @@ export default function KantorAiChatPanel({
                   );
                 })
               )}
+              {sending && (
+                <div className="flex justify-start">
+                  <div className="rounded-2xl border border-emerald-200 bg-white px-3.5 py-2.5 text-xs text-emerald-900 shadow-2xs flex items-center gap-2">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
+                    <span>General Manager &amp; tim agen sedang berkoordinasi...</span>
+                  </div>
+                </div>
+              )}
+              <div ref={scrollAnchorRef} />
             </div>
 
             {/* Form Input Chat */}
@@ -417,13 +512,14 @@ export default function KantorAiChatPanel({
                   />
                 </label>
 
-                <input
-                  type="text"
+                <textarea
+                  rows={2}
                   value={draftText}
                   onChange={(e) => setDraftText(e.target.value)}
+                  onKeyDown={handleComposerKeyDown}
                   disabled={sending}
-                  placeholder="Tanya proyek, siapkan biaya/penagihan draft, atau kirim perintah SOP..."
-                  className="flex-1 min-w-[200px] h-10 rounded-xl border border-[#E5EAE8] px-3.5 text-xs sm:text-sm text-[#0F172A] outline-none focus:border-emerald-600"
+                  placeholder="Ngobrol seperti Chat AI: tanya progres kerja antar agen, minta analisa cashflow, atau delegasi SOP (Enter kirim, Shift+Enter baris baru)..."
+                  className="flex-1 min-w-[200px] rounded-xl border border-[#E5EAE8] px-3.5 py-2 text-xs sm:text-sm text-[#0F172A] outline-none focus:border-emerald-600 resize-none leading-snug"
                 />
 
                 <button
@@ -440,8 +536,53 @@ export default function KantorAiChatPanel({
         )}
       </div>
 
-      {/* Kolom Kanan: Persetujuan Cepat & Undo Inline */}
+      {/* Kolom Kanan: Progres Antar-Agen, Persetujuan Cepat & Undo Inline */}
       <div className="lg:col-span-4 space-y-4">
+        <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-[#0F172A] inline-flex items-center gap-1.5">
+              <Activity className="w-4 h-4 text-emerald-700" />
+              Progres &amp; Koordinasi Agen
+            </h3>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+              {agentTasks.length} tugas
+            </span>
+          </div>
+          {agentTasks.length === 0 && agentMessages.length === 0 ? (
+            <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
+              Belum ada koordinasi antar-agen atau tugas aktif.
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1 text-xs">
+              {agentMessages.slice(0, 4).map((m) => (
+                <div key={m.id} className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-2.5 space-y-0.5">
+                  <div className="text-[10px] font-mono font-bold text-indigo-900 uppercase">
+                    {m.from_agent} → {m.to_agent}
+                  </div>
+                  <p className="text-[11px] text-[#0F172A] line-clamp-2">{m.body}</p>
+                </div>
+              ))}
+              {agentTasks.slice(0, 5).map((t) => (
+                <div key={t.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#0F172A] truncate">
+                      {typeof t.payload?.title === 'string' && t.payload.title
+                        ? t.payload.title
+                        : t.sop_id || 'Tugas SOP'}
+                    </div>
+                    <div className="text-[10px] font-mono text-[#5B6B7A]">
+                      {t.assigned_agent} · {t.status}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 uppercase">
+                    {t.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-black text-[#0F172A]">Persetujuan Cepat (Inbox)</h3>
