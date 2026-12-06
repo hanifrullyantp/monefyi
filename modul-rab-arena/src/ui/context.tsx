@@ -72,6 +72,7 @@ interface Store {
   rollbackImport: (id: string) => void;
   resetSamples: () => void;
   recordActuals: (record: ActualRecord) => void;
+  importActuals: (records: ActualRecord[]) => void;
   deleteActual: (id: string) => void;
   applyCalibration: (factors: CalibrationFactors, basis: string) => void;
   revertCalibration: (id: string) => void;
@@ -591,6 +592,17 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   const resetSamples = useCallback(() => { setState(freshState()); goHome(); toast("Data contoh diatur ulang"); }, [goHome, toast]);
 
   const recordActuals = useCallback((record: ActualRecord) => { void engine.recordActuals(record); toast("Realisasi tersimpan", "Dipakai untuk usulan kalibrasi setelah sampel cukup."); emit("actuals_recorded", { projectId: record.projectId }); }, [emit, engine, toast]);
+  const importActuals = useCallback((records: ActualRecord[]) => {
+    const valid = records.filter((r) => r.synthetic !== true);
+    if (!valid.length) return;
+    setState((prev) => {
+      const byId = new Map(prev.actuals.map((x) => [x.id, x]));
+      for (const r of valid) byId.set(r.id, r);
+      return { ...prev, actuals: [...byId.values()] };
+    });
+    toast("Impor realisasi selesai", `${valid.length} proyek realisasi ditambahkan untuk kalibrasi.`);
+    emit("actuals_imported", { count: valid.length });
+  }, [emit, toast]);
   const deleteActual = useCallback((id: string) => setState((prev) => ({ ...prev, actuals: prev.actuals.filter((a) => a.id !== id) })), []);
   const applyCalibration = useCallback((factors: CalibrationFactors, basis: string) => {
     const v: CalibrationVersion = { id: `kal-${Date.now()}`, createdAt: new Date().toISOString(), label: `Kalibrasi ${new Date().toLocaleDateString("id-ID")}`, factors, status: "aktif", basis };
@@ -1086,7 +1098,7 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption,
     answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus,
     deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen,
-    deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual,
+    deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual,
     applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation,
     has3dStudio, applyHouseScene, open3dStudio,
     scenarios: state.scenarios, saveScenario, deleteScenario, applyScenario, undoLastVersion,
@@ -1097,7 +1109,7 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     materialIndices,
     upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences,
     hasRemotePublish, publishReferencesToRemote,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote]);
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

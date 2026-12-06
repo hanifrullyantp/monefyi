@@ -519,10 +519,18 @@ export interface RabResult {
 export interface ActualRecord {
   id: string;
   projectId: string;
+  /** Nama proyek realisasi (opsional; dipakai saat input mandiri/impor tanpa proyek estimator). */
+  projectName?: string;
   /** Identitas pengguna/perusahaan opsional untuk kalibrasi per pengguna (Fase G). */
   userId?: string;
   tanggal: string;
   perPaket: Record<string, number>;
+  /** Total biaya realisasi (Rp); opsional bila seluruh rincian sudah ada di perPaket. */
+  actualTotal?: number;
+  /** Referensi dokumen/kontrak/BAST/nota untuk verifikasi T1/T3. */
+  sumber?: string;
+  /** Penanda data sintetik vs nyata (Rule A5: kalibrasi hanya memakai data non-sintetik). */
+  synthetic?: boolean;
   /** Progres kumulatif per minggu (%) — opsional, untuk kurva S aktual. */
   progress?: number[];
   estimateAtRecord: { total: number; perPaket: Record<string, number> };

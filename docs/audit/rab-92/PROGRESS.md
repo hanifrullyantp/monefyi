@@ -281,3 +281,43 @@
 
 ### Verdict QA Fase F5
 - **LULUS Kalibrasi Ketidakpastian P10–P90 & UI Transparansi F5 (`kalibrasi` P10–P90 `30% -> 60%`, lebar `38,51% -> 60,06%`; held-out `uji` P10–P90 `71,43% -> 85,71%` dengan skor maksimal matematis `4,76/5`; `uncertainty.test.ts` `6/6`, `engine.test.ts` `41/41` termasuk invarian `cepat vs detail 0%`, `ui.test.tsx` `5/5`, `SCORE.json` pasca-sync `66,54/100`), dan `03-R4` tetap `KRITIS`.**
+
+---
+
+## Fase F6 — Audit Korpus & Realisasi Lapangan (`MENUNGGU DATA USER`)
+
+- **Tanggal:** `2026-12-06`
+- **Branch / Worktree:** `feat/rab-92-jujur` (`/Users/user/.gemini/antigravity/brain/1acadf70-911d-41c6-8f57-4f66ab3dc0e9/scratch/rab-92-jujur`)
+- **Commit Dasar F5:** `d515285c` (commit F6 menyusul setelah `PROGRESS.md`, `03-engine-rab-ahsp.md`, `froyek-readiness.json`, `sync-readiness`, dan verifikasi `score-rab-readiness.ts` lolos)
+- **`ujiHash8` Terkunci:** `c9686d15` (tidak ada eksekusi ulang split `uji` pada F6 sesuai Rule A2; skor otomatis tetap merujuk `docs/audit/rab-92/latest-results.json` & `SCORE.json` F5)
+- **Status Gerbang F6:** **`MENUNGGU DATA USER`** (gerbang manusia `realisasi-lapangan` tetap tertutup, `fieldActuals = 0 / 10`, plafon skor otomatis tetap **`85 / 100`**, dan `03-R4` tetap **`KRITIS`**)
+
+### Apa & Mengapa Dilakukan
+1. **Audit Penuh Korpus & Realisasi Lapangan di Repo (Rule A5 — nol fabrikasi data):**
+   - **Korpus benchmark `data/benchmark/rab-nyata/` (`29` folder total; tanpa `index.json`, diindeks langsung dari `rab-*/meta.json` + `boq.json`):**
+     - **`17` kasus aktif (`status: "aktif"`):** `10` split `kalibrasi` + `7` split `uji` (terkunci SHA-256 di `UJI-HASH.json`, `ujiHash8 = c9686d15`), seluruhnya berasal dari `12` publikasi ilmiah / tugas akhir *open-access* (bukan proyek kontrak nyata pengguna internal).
+     - **Sebaran kelas luas kasus aktif:** `<= 45 m²` = **`11`** (`6 kalibrasi` + `5 uji`), `46–90 m²` = **`4`** (`3 kalibrasi` + `1 uji`), dan **`> 90 m²` = `2`** (`1 kalibrasi` `rab-21a` `120 m²` + `1 uji` `rab-21b` `120 m²` — keduanya berasal dari 1 PDF Padang yang sama & 1 lantai, sehingga masih kurang minimal `1` kasus independen `> 90 m²` `2` lantai; seluruh rumah `2` lantai saat ini hanya `3` kasus di kelas `46–90 m²`: `rab-01` `78 m²`, `rab-04` `67 m²`, `rab-20` `70 m²`).
+     - **`5` folder induk PDF bersama (bukan kasus terpisah):** `rab-03-itka-anaya-lombok`, `rab-06-polmed-30-75-medan`, `rab-09-poltekbang-36-pagaralam`, `rab-18-poltekbang-36-samarinda`, `rab-21-pnp-120-padang`.
+     - **`7` folder dikecualikan (`status: "dikecualikan"`, tanpa `boq.json`):** `4` out-of-scope / non-rumah / `> 300 m²` (`rab-02-unsrat-2lt-manado` kost `~442 m²`, `rab-05-unmas-tabanan` rumah dinas `374 m²`, `rab-11-unsur-struktur` gedung kuliah, `rab-16-uajy-2lt` gedung kantor 3 lt), `1` parsial (`rab-12-nusaputra-ahsp2022`), dan `2` tertunda autentikasi HTTP `401` (`rab-13-pnj-bim-36`, `rab-14-tridinanti-prita`).
+   - **Realisasi proyek lapangan non-sintetik:** **`data/kalibrasi/realisasi-terverifikasi.json` belum ada** (`0` proyek nyata non-sintetik -> status tetap **`BELUM T1`**). Audit terhadap `data/harga/` (`8` SSH Pemda, `268` draf / `253` non-outlier, `552` BPS IKK 2025, `16` BPS IHPB), `scripts/fixtures/` & `docs/testing/GOLDEN_DATASET.json` (fixture keuangan Monefyi), dan `modul-rab-arena/src/data/seed.ts` (`SEED_PROJECTS` berlabel contoh `source: "seed"`) memastikan tidak ada data realisasi lapangan tersembunyi.
+2. **Pembuatan Dokumen Permintaan Data Pemilik (`docs/audit/rab-92/PERMINTAAN-DATA-USER.md`):**
+   - Merumuskan syarat gerbang `10` poin `realisasi-lapangan` dan template JSON siap-salin **`data/kalibrasi/realisasi-terverifikasi.json`** (`schemaVersion: 1`, `synthetic: false`, `isSynthetic: false`, `>= 5` proyek selesai non-sintetik di `>= 1` kota/kabupaten yang sama, wajib kolom `id`, `daerah`/`lokasi`, `luasBangunanM2`, `lantai`, `finishing`, `tanggalSelesai`, `rabAwal`, `totalAktual`, `perPaket`, `sumber`, `synthetic: false`).
+   - Menyusun daftar kebutuhan ekspansi korpus minimal **`>= 13` berkas RAB rumah tinggal baru** (`<= 300 m²`, lengkap PDF/Excel + BoQ `items[]` + metadata) untuk mencapai **`>= 30` kasus aktif** dan **`>= 12` kasus held-out** (ditahan pada batch perluasan held-out terpisah tanpa menggeser `7` kasus yang terkunci di `UJI-HASH.json`), dengan prioritas utama **`1–2`+ kasus independen `> 90 m²` (`2` lantai)**, `4–5` kasus `46–90 m²`, serta `4–6` kasus `<= 45 m²` dari kontraktor/developer nyata.
+3. **Peningkatan UI Input/Impor/Ekspor Realisasi & Penegakan Rule A5 (`Actuals.tsx`, `actualsExchange.ts`, `calibration.ts`, `types.ts`, `context.tsx`):**
+   - **`modul-rab-arena/src/data/types.ts` & `src/engine/calibration.ts`:** Menambahkan `projectName`, `actualTotal`, `sumber`, dan `synthetic?: boolean` pada `ActualRecord`; `proposeCalibration()` menyaring `actuals.filter((a) => a.synthetic !== true)` sehingga data sintetik tidak pernah memengaruhi faktor kalibrasi maupun `sampleCounts.total` serta membaca fallback `actualTotal` vs `estimateAtRecord.total`.
+   - **`modul-rab-arena/src/integration/actualsExchange.ts` & `src/ui/context.tsx`:** Menyediakan `isVerifiedRealisasiRecord`, `summarizeCalibrationReadiness`, `buildVerifiedRealisasiPayload`, dan `parseRealisasiImport` (JSON/CSV) beserta `importActuals` di `EstimatorProvider`. Data `synthetic: true` / `isSynthetic: true` **otomatis ditolak** pada impor maupun ekspor & perhitungan tier, kolom **`sumber` wajib diisi**, dan status T1/T2/T3 ditampilkan secara jujur (`BELUM T1 (0/5 proyek nyata di 1 daerah)` hingga ada `>= 5` proyek nyata bersumber sah di `1` daerah).
+   - **`modul-rab-arena/src/ui/screens/Actuals.tsx`:** Menambahkan kartu status *Tier T1 / T2 / T3*, mode form **Proyek Mandiri** (tanpa harus membuat proyek estimator dulu) & **Proyek Estimator** dengan validasi wajib `sumber`, panel **Impor JSON/CSV** massal lengkap template & pratinjau error, serta tombol **Ekspor JSON** yang menghasilkan payload `realisasi-terverifikasi.json` (`synthetic: false`).
+
+### Angka Sebelum vs Sesudah & Verifikasi F6
+
+| Metrik / Gerbang | Sebelum (F5) | Sesudah (F6) | Status & Keterangan |
+|---|---:|---:|---|
+| **Kasus Aktif Korpus Benchmark** | `17` (`10 kalibrasi` + `7 uji`) | **`17`** (`10 kalibrasi` + `7 uji`) | `<=45 m² = 11`, `46–90 m² = 4`, `>90 m² = 2` (kurang `>=1` independen `2` lt); `7` folder `dikecualikan` |
+| **Proyek Realisasi Lapangan Non-Sintetik** | `0` (`file tidak ada`) | **`0`** (`BELUM T1`) | `data/kalibrasi/realisasi-terverifikasi.json` belum ada — **`MENUNGGU DATA USER`** |
+| **Skor Kategori `fieldActuals` (`SCORE.json`)** | `0 / 10` | **`0 / 10`** | Gerbang manusia `realisasi-lapangan` belum terpenuhi |
+| **Skor Otomatis Total (`SCORE.json`)** | `66.54 / 100` (`67`) | **`66.54 / 100`** (`67`) | Plafon maksimal tanpa 2 gerbang manusia tetap **`85 / 100`** (`humanGateBlockedPoints = 15`) |
+| **Readiness Ledger Modul `03` (`froyek-readiness.json`)** | `64 / 100` (`SIAP_TERBATAS`) | **`64 / 100`** (`SIAP_TERBATAS`) | `03-R4` wajib tetap **`KRITIS`** (Rule A1, plafon ledger `74 / 100`) |
+| **Verifikasi Typecheck & Tes UI/Kalibrasi (`modul-rab-arena`)** | — | **`typecheck` & `4/4` file (`14/14` tes) LULUS** | `actuals.test.tsx` (`3/3`), `ui.test.tsx` (`5/5`), `auditFixes.test.tsx` (`3/3`), `phaseFG.test.ts` (`3/3`) + `tsc --noEmit` |
+
+### Verdict QA Fase F6
+- **`MENUNGGU DATA USER` (Gerbang Teknis & UI Impor/Ekspor Realisasi LULUS, Gerbang Data Manusia `realisasi-lapangan` TERBUKA):** Audit korpus lengkap, `PERMINTAAN-DATA-USER.md`, dan kesiapan `Actuals.tsx` + `actualsExchange.ts` + `calibration.ts` (`synthetic === true` ditolak, `sumber` wajib, indikator jujur `BELUM T1`) telah terverifikasi lulus `typecheck` & `4/4` suite (`14/14` tes). Karena belum ada berkas `data/kalibrasi/realisasi-terverifikasi.json` (`>= 5` proyek nyata non-sintetik) dan tambahan `>= 13` RAB rumah tinggal (termasuk `> 90 m²` `2` lantai independen), `fieldActuals` tetap **`0 / 10`**, plafon skor otomatis tetap **`85 / 100`**, dan **`03-R4` wajib tetap `KRITIS`** (Modul `03` tetap **`64 / 100` `SIAP_TERBATAS`**).

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T17:12:00+07:00",
-  "updatedBy": "Agent-DOKUMEN — Fase F5 Kalibrasi Ketidakpastian P10-P90 & UI Transparansi (feat/rab-92-jujur): P10-P90 uji 71,43%->85,71% (4,76/5), medianRaw 14,96%->14,73%, nonStruktur 13,54%->15,65%, SCORE.json 61,54->66,54/100 pasca-sync, 03-R4 tetap KRITIS (64/100)",
+  "updatedAt": "2026-12-06T17:38:00+07:00",
+  "updatedBy": "Agent-DOKUMEN — Fase F6 Audit Korpus & Realisasi Lapangan [MENUNGGU DATA USER] (feat/rab-92-jujur): 17 kasus aktif (0 realisasi non-sintetik -> BELUM T1), PERMINTAAN-DATA-USER.md & UI Actuals/actualsExchange.ts siap, SCORE.json tetap 66,54/100 (fieldActuals 0/10, plafon 85/100), 03-R4 tetap KRITIS (64/100)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -619,6 +619,11 @@
           "path": "docs/audit/rab-92/f5-backtest/REPORT.md",
           "title": "Laporan Backtest F5 Full Validation (ujiHash8 c9686d15)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/PERMINTAAN-DATA-USER.md",
+          "title": "Permintaan Data Pemilik — Ekspansi Korpus RAB (>=13 Berkas) & Realisasi Lapangan (Fase F6)",
+          "category": "audit"
         }
       ],
       "weight": 0.2,
@@ -634,7 +639,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase F5 (Kalibrasi Ketidakpastian P10–P90 & Transparansi UI) menerapkan model faktor bersama Monte Carlo di config.ts & rab.ts (dikalibrasi murni dari MAD/IQR split kalibrasi: cakupan kalibrasi 30%->60%, lebar 38,51%->60,06%; uncertainty.test.ts 6/6), meningkatkan transparansi RabDetail.tsx (nilai rupiah exact P10–P90, persentase lebar/penyimpangan, keterangan 80%; ui.test.tsx 5/5), serta memindahkan estimasi default electricalPoints dari derived.ts ke createBuildingModel agar invarian cepat vs detail 0% lulus (engine.test.ts 41/41). Pada 1x held-out uji (n=7, Config (b)): pctInP10P90 naik 71,43%->85,71% (6/7, gabungan 47,06%->70,59%, lebar 59,90%; skor rubrik maksimal diskrit n=7 = 4,76/5), medianRawPctError membaik 14,96%->14,73%, heldOutAccuracy naik 24,09->24,32/35, sementara penyeragaman electricalPoints menggeser nonStrukturUjiMedianPctDiff 13,54%->15,65% (volumeTakeoff 8,10->7,22/10) dan SCORE.json pasca-sync menjadi 66,54/100 (61,54 pra-sync). Sesuai Rule A1, 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100) karena 0 realisasi lapangan, BELUM T1, & outlier rab-06b (+122,41%).",
+      "honestSummary": "Fase F6 (Audit Korpus & Realisasi Lapangan — MENUNGGU DATA USER) mengonfirmasi korpus repo berisi 17 kasus aktif (10 kalibrasi + 7 uji; <=45 m2=11, 46-90 m2=4, >90 m2=2 dari 1 PDF Padang 1 lt sehingga kurang >=1 kasus independen 2 lt; 7 folder dikecualikan; 5 folder induk PDF) dan 0 proyek realisasi lapangan non-sintetik (BELUM T1). Dokumen docs/audit/rab-92/PERMINTAAN-DATA-USER.md (skema data/kalibrasi/realisasi-terverifikasi.json + daftar >=13 RAB tambahan) dan peningkatan UI input/impor/ekspor Actuals.tsx + actualsExchange.ts + calibration.ts (synthetic===true ditolak, sumber wajib, indikator jujur BELUM T1) lulus typecheck & 4/4 suite (14/14 tes). SCORE.json tetap 66,54/100 (fieldActuals=0/10, plafon 85/100 tanpa 2 gerbang manusia), dan sesuai Rule A1 blocker 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -693,12 +698,18 @@
         {
           "id": "03-R4",
           "severity": "KRITIS",
-          "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1)",
-          "impact": "Pasca-Fase F5 (2026-12-06), model faktor bersama Monte Carlo (config.ts, rab.ts, uncertainty.test.ts 6/6), transparansi RabDetail.tsx (ui.test.tsx 5/5), dan penyelarasan default electricalPoints ke createBuildingModel (engine.test.ts 41/41, cepat vs detail 0%) menaikkan P10-P90 uji 71,43%->85,71% (4,76/5 akibat diskrit n=7, lebar 59,90%), medianRawPctError 14,96%->14,73%, dan heldOutAccuracy 24,09->24,32/35; namun penyeragaman electricalPoints menggeser nonStrukturUjiMedianPctDiff 13,54%->15,65% (volumeTakeoff 8,10->7,22/10) sehingga SCORE.json menjadi 66,54/100 (61,54 pra-sync). Raw median 14,73% (>10%), takeoff uji 15,65% & 31,28% (>12% & >25%), masih ada 1 outlier ekstrem (+122,41% rab-06b), 0 realisasi proyek lapangan, status BELUM T1, dan plafon tanpa gerbang manusia 85/100. Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
-          "nextAction": "Selesaikan Fase F6–F7 (perbaikan outlier/kasus spesifik & perluasan SSH daerah, held-out Config (b) <=10–15% tanpa outlier ekstrem, & staging/UI) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
+          "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1 — F6 MENUNGGU DATA USER)",
+          "impact": "Audit Fase F6 (2026-12-06) mengonfirmasi korpus repo memiliki 17 kasus aktif (10 kalibrasi + 7 uji; <=45 m2=11, 46-90 m2=4, >90 m2=2 dari 1 PDF Padang 1 lt sehingga kurang >=1 kasus independen 2 lt; 7 folder dikecualikan) dan 0 proyek realisasi lapangan non-sintetik (BELUM T1). PERMINTAAN-DATA-USER.md & UI Actuals.tsx + actualsExchange.ts + calibration.ts (penolakan synthetic:true, wajib sumber, status BELUM T1) telah siap dan teruji, namun SCORE.json tetap 66,54/100 (fieldActuals 0/10, plafon tanpa 2 gerbang manusia 85/100), raw median uji 14,73% (>10%), takeoff uji 15,65% & 31,28%, dan masih ada 1 outlier ekstrem (+122,41% rab-06b). Sesuai Rule A1 & AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
+          "nextAction": "Tindak lanjuti PERMINTAAN-DATA-USER.md: kumpulkan >=5 realisasi proyek non-sintetik di >=1 daerah pada data/kalibrasi/realisasi-terverifikasi.json dan >=13 berkas RAB rumah tinggal (termasuk >90 m2 2 lantai independen), jalankan kalibrasi T1/T2 & F7 sebelum menutup 03-R4."
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F6 Audit Korpus & Realisasi Lapangan [MENUNGGU DATA USER] (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F6 di PROGRESS.md & mendaftarkan PERMINTAAN-DATA-USER.md ke contextualDocs serta Sumber Bukti Modul 03. Audit penuh mengonfirmasi 17 kasus aktif (10 kalibrasi + 7 uji; <=45 m2=11, 46-90 m2=4, >90 m2=2 kurang kasus independen 2 lt; 7 dikecualikan; 5 induk PDF) dan 0 proyek realisasi lapangan non-sintetik (BELUM T1). Peningkatan UI input/impor/ekspor Actuals.tsx + actualsExchange.ts + calibration.ts + types.ts + context.tsx (synthetic===true ditolak, sumber wajib, indikator jujur BELUM T1) lulus tsc --noEmit & 4/4 file (14/14 tes: actuals.test.tsx 3/3, ui.test.tsx 5/5, auditFixes.test.tsx 3/3, phaseFG.test.ts 3/3). Status gerbang F6: MENUNGGU DATA USER (fieldActuals 0/10, SCORE.json tetap 66,54/100, plafon 85/100), 03-R4 tetap KRITIS, & Modul 03 tetap 64/100.",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F5 Kalibrasi Ketidakpastian P10–P90 & Transparansi UI (feat/rab-92-jujur)",
