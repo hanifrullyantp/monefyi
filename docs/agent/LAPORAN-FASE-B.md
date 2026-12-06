@@ -75,3 +75,22 @@
    - `planner-agent-run` (**v27 `ACTIVE`**, `verify_jwt: true`): autentikasi JWT + keanggotaan tunggal → kill switch & kuota → `routeTiered` → prasyarat profil → konteks ringkas DB (`planner_projects`, `planner_work_items`, `planner_receivables`) → `executeWithFallbackAndRepair` via `planner-ai-proxy` → `runSopLoop` deterministik (`dry_run` vs `execute`) → telemetri token/biaya/latensi NYATA ke `planner_agent_consume_quota`, `planner_agent_log_usage`, `planner_agent_runs`, `planner_agent_actions`, `planner_agent_inbox`, dan `planner_agent_chat_messages`. Nilai hard-coded `20/12/0` dihapus total.
 4. **Verifikasi Tes:** `npx vitest run --testTimeout=15000 src/lib/llmEngine.test.ts src/lib/agentRuntime.test.ts src/lib/agentKernel.test.ts` → `3 passed (3), 21 passed (21)` (mencakup jalur sukses, JSON rusak + auto-repair, 429 fallback + `degraded`, argumen tool tidak sah, kill switch, kuota habis, dan intent terlarang L3).
 5. **Keputusan Otonom B2:** `konteks` -> `supabase functions deploy` CLI gagal HTTP `403`; `opsi` -> tunda deploy vs deploy langsung lewat `supabase_mcp:deploy_edge_function`; `pilihan` -> deploy lewat MCP agar `planner-ai-proxy` v12 & `planner-agent-run` v27 aktif langsung di produksi.
+
+---
+
+## Fase B3 — Kantor AI + Chat Utama Navbar/Sidebar + Pengaturan OpenRouter
+
+**Status:** ✅ **SELESAI** *(Catatan jujur `08-R5`: `renderToStaticMarkup` & `vite build` lulus, sedangkan inspeksi Chromium live diblokir timeout dialog `Allow remote debugging?`)*.
+
+### Perubahan & Verifikasi
+1. **`apps/web/src/services/kantorAiService.ts`:** Status/simpan/hapus kunci OpenRouter lewat `planner-ai-proxy`, baca/simpan `planner_agent_model_configs`, muat `planner_agent_chat_messages`, serta kirim pesan lewat `planner-agent-run` dengan telemetri nyata dan penanganan jujur `kunci_openrouter_belum_diatur`.
+2. **UI Kantor AI (`KantorAiChatPanel.tsx`, `OpenRouterSettingsPanel.tsx`, `AgentOfficePage.tsx`):**
+   - Menyatukan Kantor AI dengan 3 tab: **Chat Manager** (+ sub-tab **Perintah Cepat** kompatibel `CommandModal` & tombol buka modal klasik), **Kantor & Pantau** (canvas atom 3D/2D, antrean pemilik `<=5`, brief harian/mingguan, log audit, panel undo, penggunaan AI nyata, otonomi), dan **Model & Kunci AI** (pengaturan kunci OpenRouter terenkripsi + prioritas 5 model gratis + vision model + temperatur/retry).
+   - Chat menampilkan badge spesialis, model yang dipakai, penanda `fallback/degraded`, jejak SOP, chip `evidence_refs`, lampiran foto vision (<=2 MB), persetujuan/undo inline, dan tautan ke `/app/uji-agen`.
+3. **Navigasi Global (`Layout.tsx`):**
+   - Tombol tengah navbar (`✦` di `BottomNav` & mode `worker`) dan tombol **`Agent`** di sidebar desktop kini mengarahkan ke `/app/kantor-agen?tab=chat` sambil menjaga paywall `estimatorOnly` (`openUpgrade`) dan shell `worker`; menambahkan label header `Kantor AI` & `Uji Agen AI`.
+4. **Verifikasi Otomatis & Browser:**
+   - `VITE_SUPABASE_URL=... VITE_SUPABASE_ANON_KEY=... npx vitest run --testTimeout=15000 src/lib/kantorAiService.test.ts` → **6/6 lulus** (termasuk SSR `renderToStaticMarkup` ke-5 model `:free`, `MENUNGGU_KUNCI_OPENROUTER`, dan `fallback/degraded`).
+   - `npm run build` di `apps/web` → **`dist/index.html` selesai dibangun (`3687` modul, `1m 18s`)**.
+   - **Browser Live (`08-R5`):** Pratinjau Vite dijalankan di `http://127.0.0.1:4176/app/kantor-agen?tab=chat`, namun subagent `browser` gagal menghubungkan `chrome_devtools` (`context deadline exceeded` 1 menit menunggu persetujuan dialog *"Allow remote debugging?"* di Chrome). Tidak diulang agar tidak membuka popup berulang; `08-R5` tetap terbuka secara jujur sampai diuji oleh pemilik.
+5. **Keputusan Otonom B3:** `konteks` -> tombol navbar `✦` dan sidebar `Agent` sebelumnya membuka `CommandModal` lama; `opsi` -> mengganti total `CommandModal` vs mengarahkan `openCommandModal` ke `/app/kantor-agen?tab=chat` sambil mempertahankan sub-tab **Perintah Cepat** + pemicu modal klasik; `pilihan` -> opsi kedua agar chat utama menjadi pusat interaksi tanpa regresi fitur cepat/worker/estimator.

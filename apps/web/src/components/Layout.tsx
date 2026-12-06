@@ -154,6 +154,7 @@ export default function Layout({ children }: LayoutProps) {
         && !location.pathname.startsWith('/app/finance-v2')
         && !location.pathname.startsWith('/app/database')
         && !location.pathname.startsWith('/app/settings')
+        && !location.pathname.startsWith('/app/kantor-agen')
         && !location.pathname.startsWith('/app/uji-agen');
     }
     return activeTab === tabId;
@@ -285,7 +286,8 @@ export default function Layout({ children }: LayoutProps) {
       openUpgrade('pro_feature', 'Froyek AI');
       return;
     }
-    setCommandModalOpen(true);
+    setSidebarOpen(false);
+    navigate('/app/kantor-agen?tab=chat');
   };
 
   const getSyncIndicator = () => {
@@ -361,6 +363,8 @@ export default function Layout({ children }: LayoutProps) {
     }
     if (location.pathname.startsWith('/app/finance-v2')) return 'Keuangan Bisnis';
     if (location.pathname.startsWith('/app/database')) return 'Database Master';
+    if (location.pathname.startsWith('/app/kantor-agen')) return 'Kantor AI';
+    if (location.pathname.startsWith('/app/uji-agen')) return 'Uji Agen AI';
     if (location.pathname.startsWith('/app/rab/ahsp-import')) return 'Katalog AHSP SE 47/2026';
     if (location.pathname.startsWith('/app/rab')) return 'Estimator RAB Rumah';
     const title = activeTab === 'home' ? 'Dashboard'

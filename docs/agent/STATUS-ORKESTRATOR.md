@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-06T22:55:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b2-agent-engine`)  
-**Fase Berjalan:** **B2 Selesai → Lanjut B3 (Kantor AI + Chat Utama Navbar/Sidebar + Pengaturan OpenRouter)**
+**Terakhir Diperbarui:** 2026-12-06T23:11:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b3-kantor-ai`)  
+**Fase Berjalan:** **B3 Selesai → Lanjut B4 (Panel `Agen AI` Developer Admin)**
 
 ---
 
@@ -25,8 +25,9 @@
 | **A12** | ✅ SIAP PILOT | `feat/agent-a12` | `pilotMeasurement.ts` (53 file sync) + `pilotMeasurement.test.ts` (5/5), CI 27 suite, evaluasi bayangan `SELECT`-only (`org-072144fe` skor `80/100`, keputusan `perlu_data_pilot`), `PILOT-KIT-A12.md`, & `LAPORAN-AKHIR-AGEN.md`. **(Tidak diaktifkan di org nyata)** |
 | **B0** | ✅ SELESAI | `feat/fase-b0` (`e4dc7325`) | Verifikasi 9 temuan audit + `40` fungsi non-trigger & `12` trigger `SECURITY DEFINER` terbuka ke `anon`, org uji `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`), 5 ID persis OpenRouter gratis (`https://openrouter.ai/api/v1/models`), `ai_secret_count=0` (`MENUNGGU_KUNCI_OPENROUTER`), & buat `LAPORAN-FASE-B.md`. |
 | **B1** | ✅ SELESAI | `feat/fase-b1-security` (`a5af9bb5`) | Migrasi `20261206230000_b1_revoke_anon_security_definer.sql`: cabut `PUBLIC`/`anon` pada `39` fungsi `SECURITY DEFINER` (cron/backfill/migrasi ke `service_role` saja; RPC agen/profil/keuangan/household/stay ke `authenticated, service_role`), hardening `planner_find_user_id_by_email` & `seed_default_chart_of_accounts`. `anon_security_definer_function_executable` turun `52 → 13` (hanya RLS helpers & promo publik), `B1_SQL_GATE_PASS` (6 penolakan `42501` `anon` + call `authenticated` sukses). |
-| **B2** | ✅ SELESAI | `feat/fase-b2-agent-engine` | Migrasi `20261206231000` (`model_configs`, `chat_messages`, `test_snapshots`, `eval_runs` ber-RLS), `llmEngine.ts` (56 file sync, 5 model `:free`, JSON + 1x repair, fallback `429/402/5xx`, `llmEngine.test.ts` lulus), `planner-ai-proxy` **v12 `ACTIVE`**, dan `planner-agent-run` **v27 `ACTIVE`** (hapus `20/12/0`, panggil `runSopLoop` + OpenRouter proxy + telemetri nyata). |
-| **B3–B12** | 🔄 BERJALAN | `feat/fase-b*` | Eksekusi berurutan B3 (Kantor AI + chat + browser) → B4 (Developer Admin) → B5–B9 (`Intero` + benchmark + hygiene) → B10–B12 (audit + skor jujur + rilis). |
+| **B2** | ✅ SELESAI | `feat/fase-b2-agent-engine` (`f3766ad9`) | Migrasi `20261206231000` (`model_configs`, `chat_messages`, `test_snapshots`, `eval_runs` ber-RLS), `llmEngine.ts` (56 file sync, 5 model `:free`, JSON + 1x repair, fallback `429/402/5xx`, `llmEngine.test.ts` lulus), `planner-ai-proxy` **v12 `ACTIVE`**, dan `planner-agent-run` **v27 `ACTIVE`** (hapus `20/12/0`, panggil `runSopLoop` + OpenRouter proxy + telemetri nyata). |
+| **B3** | ✅ SELESAI | `feat/fase-b3-kantor-ai` | `kantorAiService.ts`, `KantorAiChatPanel.tsx`, `OpenRouterSettingsPanel.tsx`, `AgentOfficePage.tsx` (3 tab + link `/app/uji-agen`), `Layout.tsx` (navbar `✦` & sidebar `Agent` ke `/app/kantor-agen?tab=chat`), `kantorAiService.test.ts` (6/6), & `vite build` (`3687` modul) lulus. `08-R5` jujur terbuka: Chrome DevTools MCP timeout menunggu dialog `"Allow remote debugging?"`. |
+| **B4–B12** | 🔄 BERJALAN | `feat/fase-b*` | Eksekusi berurutan B4 (Developer Admin) → B5–B9 (`Intero` + benchmark + hygiene) → B10–B12 (audit + skor jujur + rilis). |
 
 ---
 
@@ -51,6 +52,7 @@
 17. **Fase B — Org Uji & Jalur OpenRouter Tanpa Kunci Pemilik (B0):** `konteks` -> `hanif.rullyant@gmail.com` hanya punya 1 org aktif sebagai `owner` (`072144fe-05e4-45c4-9138-61a62cdb18f8` `Intero`, 17 proyek / 3 aktif, 39 work items, 1.721 jurnal, 56 piutang) dan `0` kunci di `planner_user_ai_secrets`; `opsi` -> berhenti vs bangun penuh + mock/fixture CI + tandai panggilan LLM live `MENUNGGU_KUNCI_OPENROUTER`; `pilihan` -> kunci `Intero` sebagai satu-satunya org uji & lanjut bangun penuh secara jujur tanpa mengarang hasil LLM.
 18. **Fase B — Pencabutan `anon` pada `SECURITY DEFINER` (B1):** `konteks` -> `52` fungsi `SECURITY DEFINER` dapat dieksekusi `anon`; `opsi` -> cabut semua (berisiko mematahkan evaluasi policy RLS saat `anon` query tabel) vs cabut seluruh fungsi cron/backfill/RPC/trigger sambil mempertahankan 12 helper RLS baca-saja (`is_org_member`, `planner_auth_*`, dll.) + `get_estimator_standard_launch_promo`; `pilihan` -> cabut 39 fungsi sensitif + 3 RPC agen `SECURITY INVOKER`, pertahankan 13 helper baca-saja/promo agar RLS tetap aman (`52 -> 13`).
 19. **Fase B — Jalur Deploy & Konfigurasi Fallback Model (B2):** `konteks` -> `supabase functions deploy` CLI ditolak HTTP `403`, sedangkan model fallback & vision harus bisa diatur per org tanpa hard-code; `opsi` -> tunda deploy fungsi vs deploy via `supabase_mcp:deploy_edge_function` dan simpan rantai model di `planner_agent_model_configs` ber-RLS; `pilihan` -> deploy `planner-ai-proxy` v12 & `planner-agent-run` v27 via MCP serta simpan konfigurasi model di tabel DB ber-RLS.
+20. **Fase B — Kantor AI Terpadu & Uji Browser Jujur (B3):** `konteks` -> `openCommandModal` sebelumnya membuka `CommandModal` lama; Vitest `vite.config.ts` hanya mencocokkan `src/**/*.test.ts`; Chrome DevTools MCP timeout 60s menunggu konfirmasi dialog remote debugging; `opsi` -> ganti modal secara paksa atau paksakan ulang browser vs arahkan `✦`/`Agent` ke `/app/kantor-agen?tab=chat` dengan sub-tab Perintah Cepat + catat status browser jujur di `08-R5`; `pilihan` -> jaga nol regresi lewat Perintah Cepat + gunakan `.test.ts` dengan `React.createElement` + catat `08-R5` jujur terbuka.
 
 ---
 
