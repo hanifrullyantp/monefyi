@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T14:27:00+07:00",
-  "updatedBy": "Audit Ulang RAB Komersial & Upgrade Developer Admin (2026-12-06)",
+  "updatedAt": "2026-12-06T16:30:00+07:00",
+  "updatedBy": "Orchestrator Agen Froyek — Fase A0 Baseline (feat/agent-a0)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -130,9 +130,59 @@
       "label": "Ledger Cloud & RLS",
       "protocol": "Supabase Financial RPCs + Audit Logs",
       "description": "Seluruh transaksi keuangan & laporan CFO dilindungi isolasi RLS tenant."
+    },
+    {
+      "id": "rel-05-08",
+      "from": "05-eksekusi-proyek-sdm",
+      "to": "08-agen-manajer-otonom",
+      "kind": "flow",
+      "label": "Event Proyek, Progres & SDM",
+      "protocol": "Trigger DB -> planner_agent_events + Telegram lapangan",
+      "description": "Perubahan progres, absensi, jadwal, & kendala lapangan mengalir ke Agen Manajer untuk ditindaklanjuti."
+    },
+    {
+      "id": "rel-06-08",
+      "from": "06-keuangan-cfo",
+      "to": "08-agen-manajer-otonom",
+      "kind": "flow",
+      "label": "Event Kas, RAP & Piutang",
+      "protocol": "Trigger DB -> planner_agent_events + financeEntryEngine",
+      "description": "Realisasi biaya, piutang jatuh tempo, & deviasi RAP mengalir ke Agen Keuangan & Manajer."
+    },
+    {
+      "id": "rel-08-05",
+      "from": "08-agen-manajer-otonom",
+      "to": "05-eksekusi-proyek-sdm",
+      "kind": "feedback",
+      "label": "Update Lapangan & Tugas SDM",
+      "protocol": "prepare_progress_update / daily_assignments -> Projects & HR",
+      "description": "Jawaban tim lapangan, eskalasi kendala, & draft absensi/payroll dikembalikan ke modul Proyek & SDM dengan bukti."
+    },
+    {
+      "id": "rel-08-06",
+      "from": "08-agen-manajer-otonom",
+      "to": "06-keuangan-cfo",
+      "kind": "feedback",
+      "label": "Draft Jurnal, Tagihan & Audit",
+      "protocol": "prepare_entry / commit_entry + collection_drafts",
+      "description": "Entri keuangan terverifikasi, pengingat piutang, & rekonsiliasi kas harian mengalir balik ke Finance V2."
+    },
+    {
+      "id": "rel-07-08",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "08-agen-manajer-otonom",
+      "kind": "foundation",
+      "label": "RLS, AI Proxy, Edge & Cron",
+      "protocol": "Supabase RLS + planner-ai-proxy + planner-agent-run + pg_cron",
+      "description": "Seluruh eksekusi agen, kuota, kill switch, & penjadwalan berjalan di atas fondasi keamanan & cloud Supabase."
     }
   ],
   "globalDocs": [
+    {
+      "path": "docs/agent/PLAN-AGEN-FROYEK.md",
+      "title": "Rencana Induk Agen Manajer Otonom Froyek (Fase A0–A12)",
+      "category": "arsitektur"
+    },
     {
       "path": "docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md",
       "title": "Audit Ulang Fitur RAB, Kesiapan Jual & Roadmap >90/100 (2026-12-06)",
@@ -180,12 +230,12 @@
     }
   ],
   "overall": {
-    "score": 76,
-    "rawWeightedScore": 83,
+    "score": 71,
+    "rawWeightedScore": 76,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
-    "honestSummary": "Seluruh 4 aplikasi utama sudah LIVE di produksi (HTTP 200): froyek.com (planner-lp2, 21196f0a), estimator.froyek.com (estimator, 21196f0a), froyek.com/app (monefyi-planner, 21196f0a), dan 3d.froyek.com (froyek-studio-3d, 4036c0bc) + 3d.intero.id. Hardening Supabase produksi juga sudah aktif (RLS 9 tabel public 0 ERROR, pencabutan RPC sensitif dari anon, migrasi work_item CPM/Fase 6/rab_price_tables/Disk I/O, serta Edge Functions planner-midtrans-webhook v2, planner-checkout v22, monefyi-public-config v29, dan planner-ai-proxy ACTIVE). Namun ekosistem BELUM layak untuk penawaran RAB otomatis mengikat tanpa review estimator karena Engine RAB masih terblokir 03-R1 & 03-R4, legacy JWT keys Supabase (07-R2) masih aktif sebagai masa transisi, serta kredensial Midtrans di Dashboard masih perlu diisi (01-R4).",
+    "honestSummary": "Seluruh 4 aplikasi utama sudah LIVE di produksi (HTTP 200): froyek.com (planner-lp2, 21196f0a), estimator.froyek.com (estimator, 21196f0a), froyek.com/app (monefyi-planner, 21196f0a), dan 3d.froyek.com (froyek-studio-3d, 4036c0bc) + 3d.intero.id. Pada Fase A0 telah ditambahkan Modul 08 Agen Manajer Otonom (baseline jujur 25/100 BELUM_LAYAK: skema 22 tabel agen di produksi masih 0 baris, 775 baris laporan pagi statis, planner-agent-run masih memiliki 4 bug & divergensi runtime.ts). Ekosistem BELUM layak otomatisasi penuh tanpa review manusia hingga Fase A1–A12 selesai, riset harga RAB (03-R1, 03-R4) tuntas, legacy JWT keys (07-R2) dinonaktifkan, dan kredensial Midtrans diisi (01-R4).",
     "readyToUseNow": [
       "[PRODUKSI LIVE] froyek.com — Landing Page, CRM & Developer Admin (commit 21196f0a, HTTP 200, READY)",
       "[PRODUKSI LIVE] estimator.froyek.com — Estimator Penawaran & PDF (commit 21196f0a, HTTP 200, READY)",
@@ -194,13 +244,14 @@
       "[PRODUKSI LIVE] Supabase Cloud & Edge Functions — RLS 0 ERROR, planner-ai-proxy, planner-checkout v22, planner-midtrans-webhook v2, & monefyi-public-config v29 ACTIVE"
     ],
     "notReadyYet": [
+      "Modul 08 Agen Manajer Otonom (25/100 BELUM_LAYAK — Fase A0 selesai; fondasi keamanan A1, kernel A2, profil A3, 5 spesialis A4–A8, Manajer A9, & Dashboard A10–A12 belum dibangun)",
       "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih INDIKATIF_BETA — menunggu riset harga BPS IKK/daerah 03-R1 & korpus kalibrasi >=15 RAB >90m2 03-R4)",
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 31,
-    "totalRemaining": 11,
-    "criticalBlockers": 3
+    "totalDone": 33,
+    "totalRemaining": 15,
+    "criticalBlockers": 6
   },
   "modules": [
     {
@@ -1023,6 +1074,113 @@
           "agent": "Orkestrator Stabilisasi Produksi",
           "summary": "Rollout produksi 21196f0a selesai untuk planner-lp2 (#47003595520), estimator (#47004219108), monefyi-planner (#47004584093), & Edge Functions Midtrans (#46983860735); semua 4 domain utama (froyek.com, estimator.froyek.com, froyek.com/app, 3d.froyek.com) terverifikasi HTTP 200. Skor tetap 74/100 menunggu penonaktifan legacy JWT keys (07-R2).",
           "scoreAfter": 74
+        }
+      ]
+    },
+    {
+      "id": "08-agen-manajer-otonom",
+      "code": "08",
+      "stageGroup": "extensions",
+      "name": "Agen Manajer Otonom (08a–08h)",
+      "shortName": "Agen Manajer Otonom",
+      "domainRoute": "planner-agent-run · agent-core · Telegram · /app",
+      "repoPaths": [
+        "agent-core/src/",
+        "agent-core/sop/",
+        "my-supabase-project/supabase/functions/planner-agent-run/",
+        "my-supabase-project/supabase/functions/_shared/agent/",
+        "docs/agent/PLAN-AGEN-FROYEK.md"
+      ],
+      "docPath": "docs/readiness/modules/08-agen-manajer-otonom.md",
+      "relatedDocs": [
+        "docs/agent/PLAN-AGEN-FROYEK.md",
+        "docs/agent/AGENT_MANUAL.md",
+        "PLAN_AGENT_100.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/08-agen-manajer-otonom.md",
+          "title": "Dokumen Modul 08 — Agen Manajer Otonom (08a–08h)",
+          "category": "modul"
+        },
+        {
+          "path": "docs/agent/PLAN-AGEN-FROYEK.md",
+          "title": "Rencana Induk Agen Manajer Otonom Froyek (Fase A0–A12)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/AGENT_MANUAL.md",
+          "title": "Manual Registry Tool Agen (12 Tool)",
+          "category": "panduan"
+        },
+        {
+          "path": "PLAN_AGENT_100.md",
+          "title": "Rencana Kesiapan Agent Otonom 100/100",
+          "category": "arsitektur"
+        }
+      ],
+      "weight": 0.12,
+      "subScores": {
+        "stabilitas": 30,
+        "akurasiData": 20,
+        "kelengkapanFitur": 25,
+        "keamananDeploy": 20,
+        "pengujianOtomatis": 30
+      },
+      "rawScore": 25,
+      "score": 25,
+      "targetScore": 90,
+      "status": "BELUM_LAYAK",
+      "capReason": "Berstatus INDIKATIF/BELUM SIAP karena masih ada 3 blocker KRITIS terbuka.",
+      "honestSummary": "Baseline A0 terverifikasi di produksi zzwqfmdyncxbolestkqp: 22 tabel agen sudah ada namun berisi 0 baris, planner_agent_reports berisi 775 baris teks statis tunggal, baru tersedia 12 tool & 10 SOP proyek/keuangan (tanpa SDM/Purchasing/CS/Manajer), fieldProgress.ts merujuk prepare_progress_update yang belum terdaftar, planner-agent-run/index.ts memiliki 4 bug, serta terdapat divergensi decideActionStatus antara agent-core/src/runtime.ts (L3 auto-execute) dan _shared/agent/runtime.ts (L3 draft).",
+      "doneItems": [
+        {
+          "id": "08-D1",
+          "title": "Audit Baseline A0 terverifikasi terhadap produksi Supabase (34 org, 23 proyek, 73 Edge Functions aktif) & rencana induk A0–A12",
+          "evidence": "Query SQL produksi zzwqfmdyncxbolestkqp, get_advisors security, & docs/agent/PLAN-AGEN-FROYEK.md pada branch feat/agent-a0"
+        },
+        {
+          "id": "08-D2",
+          "title": "Skema DB agen (22 tabel) + 12 tool registry + 10 SOP proyek/keuangan + adapter Telegram dasar tersedia di repo",
+          "evidence": "agent-core/src/registry.ts (12 tool), agent-core/sop/*.yaml (10 SOP), tg-webhook/tg-dispatch/tg-link/tg-secret v16 & planner-ai-proxy v11 ACTIVE"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "08-R1",
+          "severity": "KRITIS",
+          "title": "A1 Fondasi: Perbaiki 4 bug planner-agent-run, satukan & perbaiki decideActionStatus (plafon nominal, daily_cap_rupiah, daftar tidak-pernah-otonom), daftarkan prepare/commit_progress_update, hentikan laporan pagi statis 775 baris, & tutup 6 tabel non-RLS",
+          "impact": "L3 pada agent-core/src/runtime.ts mengabaikan plafon & daftar terlarang; planner-agent-run tidak valid; 775 laporan pagi bersifat placeholder statis",
+          "nextAction": "Jalankan Fase A1 dengan peninjau independen setelah konfirmasi pemilik atas laporan statis & RLS 6 tabel presentasi"
+        },
+        {
+          "id": "08-R2",
+          "severity": "KRITIS",
+          "title": "A2–A3 Kernel & Profil: Bangun AgentSpec, loop eksekusi SOP nyata, router bertingkat, blackboard (planner_agent_tasks/events/messages/inbox), & wizard profil perusahaan 20%",
+          "impact": "Belum ada orkestrasi nyata, event bus DB, idempotency lock, telemetri per run, maupun blokir SOP bila profil perusahaan kosong",
+          "nextAction": "Jalankan Fase A2 & A3 hingga 3 SOP lulus E2E di org uji dengan kill switch & kuota terverifikasi"
+        },
+        {
+          "id": "08-R3",
+          "severity": "KRITIS",
+          "title": "A4–A10 Tim Spesialis, Manajer & Dashboard: Bangun 5 spesialis (08b Proyek, 08c Keuangan, 08d SDM geofence, 08e Purchasing, 08f CS bukti-terikat), Manajer (antrean <=5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil",
+          "impact": "Sub-bagian 08b–08g belum berjalan end-to-end dengan evidence_refs dan kontrol pemilik terpadu",
+          "nextAction": "Eksekusi berurutan Fase A4–A10 beserta gerbang SQL/E2E Playwright masing-masing"
+        },
+        {
+          "id": "08-R4",
+          "severity": "TINGGI",
+          "title": "A11–A12 Keselamatan, Mode Bayangan & Pilot: Suite eval CI + LLM-as-judge, mode bayangan (>=30 keputusan, >=98% sepakat) untuk tangga otonomi per intent, & pilot 1–3 org nyata",
+          "impact": "Belum ada dasar terukur untuk menaikkan otonomi di atas L1 maupun data KPI pilot nyata",
+          "nextAction": "Jalankan Fase A11 (peninjau independen) lalu pilot Fase A12 setelah persetujuan pemilik"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A0)",
+          "summary": "Verifikasi baseline produksi zzwqfmdyncxbolestkqp & origin/main (5ae3cabb), penyusunan PLAN-AGEN-FROYEK.md, & penambahan Modul 08 (08a–08h) beserta 5 relasi (05->08, 06->08, 08->05, 08->06, 07->08) pada skor awal jujur 25/100 (BELUM_LAYAK).",
+          "scoreAfter": 25
         }
       ]
     }
