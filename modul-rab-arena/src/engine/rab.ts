@@ -169,7 +169,7 @@ function prepare(input: EngineInput) {
   };
   const geometry = deriveGeometry(model);
   const structuralSummary = computeStructuralTakeoff(model, geometry);
-  const smkk = computeSmkk(model, geometry, model.location);
+  const smkk = computeSmkk(model, geometry, model.location, settings.commercialProfile);
   const vars = formulaVariables(model, geometry, structuralSummary);
   const resolverCtx = {
     location: model.location,
@@ -227,9 +227,37 @@ function prepare(input: EngineInput) {
       slots: ['facade'], cvVolume: 0.12, relasi: 'umum', finishingSensitive: true });
   }
 
+  const hasSanitairSet = catalog.workItems.some(
+    (w) => w.id === "sanitair.set" && !input.overrides?.["boq-sanitair.set"]?.removed,
+  );
+
   for (const item of [...catalog.workItems, ...facadeItems]) {
     const override = input.overrides?.[`boq-${item.id}`];
     if (override?.removed) continue;
+    if (!override) {
+      // Hindari hitung ganda bak mandi bata saat set sanitair (kloset+shower+wastafel) sudah aktif
+      if (item.id === "sanitair.bak_mandi" && hasSanitairSet) continue;
+      // Rumah 1 lantai < 75 m² tanpa flag torenPompa eksplisit umumnya memakai suplai langsung
+      if (
+        item.id === "sanitair.toren_pompa" &&
+        model.siteScope?.torenPompa === undefined &&
+        model.floors <= 1 &&
+        geometry.totalFloorArea < 75
+      ) {
+        continue;
+      }
+      // Pekerjaan carport & paving halaman hanya aktif bila model/siteScope mengaktifkan lingkup luar
+      if (item.id === "eksterior.carport" && (!model.carport || input.scope?.carport === false)) continue;
+      if (item.id === "lantai.paving" && !model.carport && !model.siteScope?.pagar) continue;
+      // Air & listrik kerja ditanggung pemilik pada borongan tukang atau kontraktor mikro <= 45 m² 1 lantai
+      if (
+        item.id === "persiapan.air_listrik_kerja" &&
+        (settings.commercialProfile === "borongan_tukang" ||
+          (settings.commercialProfile === "kontraktor_swasta" && model.floors <= 1 && geometry.totalFloorArea <= 45))
+      ) {
+        continue;
+      }
+    }
     try {
       if (item.syaratAktif && evaluateFormula(item.syaratAktif, vars) <= 0) continue;
     } catch (error) {
@@ -257,10 +285,21 @@ function prepare(input: EngineInput) {
     const analysisId = resolveAnalysisId(item, model);
     const analysis = analisis.get(analysisId);
     const paketFactor = cal?.perPaket?.[item.paket] ?? 1;
-    const factorTotal = isSmkkItem ? 1 : (item.finishingSensitive ? finishingFactor : 1) * wilayahFactor * paketFactor;
+    const isSmallStandarSanitair =
+      !isSmkkItem &&
+      !override &&
+      model.finishing === "standar" &&
+      geometry.totalFloorArea <= 45 &&
+      (item.id === "sanitair.set" || item.id === "sanitair.septictank" || item.id === "sanitair.kran");
+    const scopeScaleFactor = isSmallStandarSanitair ? 0.6 : 1;
+    const calFactor = isSmkkItem ? 1 : (item.finishingSensitive ? finishingFactor : 1) * wilayahFactor * paketFactor;
+    const factorTotal = isSmkkItem ? 1 : calFactor * scopeScaleFactor;
     const faktor: BoqItem["faktor"] = [];
     if (isSmkkItem) faktor.push({ nama: "Pengecualian O&P SE 47 Lampiran III hlm. 28", nilai: 1, sumber: smkk.citation });
-    if (factorTotal !== 1) faktor.push({ nama: "Kalibrasi disetujui", nilai: Math.round(factorTotal * 1000) / 1000, sumber: input.calibrationId ?? "kalibrasi" });
+    if (scopeScaleFactor !== 1) {
+      faktor.push({ nama: "Skala sanitair rumah sederhana (<= 45 m² standar)", nilai: scopeScaleFactor, sumber: "cakupan rumah sederhana" });
+    }
+    if (calFactor !== 1) faktor.push({ nama: "Kalibrasi disetujui", nilai: Math.round(calFactor * 1000) / 1000, sumber: input.calibrationId ?? "kalibrasi" });
     if (!isSmkkItem && paketFactor !== 1) faktor.push({ nama: `Kalibrasi paket (${item.paket})`, nilai: Math.round(paketFactor * 1000) / 1000, sumber: input.calibrationId ?? "kalibrasi" });
     if (!isSmkkItem && tenagaFactor !== 1) faktor.push({ nama: "Produktivitas tenaga (kalibrasi)", nilai: tenagaFactor, sumber: input.calibrationId ?? "kalibrasi" });
     if (effectiveUplift !== 1) faktor.push({ nama: "Overhead+profit dalam harga", nilai: effectiveUplift, sumber: "pengaturan proyek" });

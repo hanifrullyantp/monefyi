@@ -8124,9 +8124,9 @@
     {
       "id": "dinding.keramik_basah",
       "paket": "dinding",
-      "uraian": "Keramik dinding 20×20 cm kamar mandi (t = 1,8 m)",
+      "uraian": "Keramik dinding 20×20 cm kamar mandi (t = 1,2 m standar / 2,0 m menengah+)",
       "satuan": "m²",
-      "rumus": "keliling_dinding_km * 1.5 + luas_backsplash_dapur",
+      "rumus": "keliling_dinding_km * (1.2 * finishing_standar + 2.0 * (1 - finishing_standar)) + luas_backsplash_dapur * (1 - finishing_standar)",
       "analisisId": "3.10.1.4",
       "kelasSumber": "terukur",
       "slots": [
@@ -8169,7 +8169,7 @@
       "paket": "lantai",
       "uraian": "Pasangan lantai keramik / homogenous tile sesuai kelas finishing",
       "satuan": "m²",
-      "rumus": "luas_lantai",
+      "rumus": "luas_bangunan_tertutup + luas_teras",
       "analisisId": "3.9.8.6",
       "analisisByFinishing": {
         "standar": "3.9.8.4",
@@ -8210,7 +8210,7 @@
       "uraian": "Perkerasan paving apron & jalan setapak keliling bangunan",
       "satuan": "m²",
       "rumus": "min(luas_luar, keliling_dasar * 0.6)",
-      "syaratAktif": "luas_luar",
+      "syaratAktif": "luas_luar * (1 - finishing_standar)",
       "analisisId": "7.1.1.1",
       "kelasSumber": "terukur",
       "slots": [

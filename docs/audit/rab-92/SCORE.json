@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T14:41:32.613Z",
-  "resultsSource": "docs/audit/rab-92/BASELINE.json",
+  "generatedAt": "2026-12-06T15:19:07.739Z",
+  "resultsSource": "docs/audit/rab-92/latest-results.json",
   "mode": "full",
-  "ujiPhase": "F0-BASELINE",
+  "ujiPhase": "F1",
   "ujiHash8": "c9686d15",
-  "total": 30.34,
-  "totalRounded": 30,
+  "total": 36.91,
+  "totalRounded": 37,
   "maxScore": 100,
   "maxPossibleWithoutHumanGates": 85,
   "humanGateBlockedPoints": 15,
@@ -24,27 +24,23 @@
   ],
   "categories": {
     "heldOutAccuracy": {
-      "score": 14.59,
+      "score": 20.11,
       "max": 35,
       "metrics": {
-        "medianRawPctError": 20.89,
+        "medianRawPctError": 15.37,
         "pctWithin15": 42.86,
         "p10p90CoveragePct": 71.43,
-        "extremeOutliersCount": 2,
+        "extremeOutliersCount": 1,
         "extremeOutliers": [
           {
             "id": "rab-06b-polmed-tipe30-kopel-medan",
-            "rabSignedPctError": 195.16
-          },
-          {
-            "id": "rab-08-poliban-45-banjarmasin",
-            "rabSignedPctError": 61.43
+            "rabSignedPctError": 119.44
           }
         ]
       },
       "breakdown": {
         "medianRaw": {
-          "score": 4.11,
+          "score": 9.63,
           "max": 15
         },
         "pctWithin15": {
@@ -62,15 +58,15 @@
       }
     },
     "volumeTakeoff": {
-      "score": 2.75,
+      "score": 1.3,
       "max": 10,
       "metrics": {
-        "nonStrukturUjiMedianPctDiff": 17.4,
-        "strukturUjiMedianPctDiff": 62.91
+        "nonStrukturUjiMedianPctDiff": 20.89,
+        "strukturUjiMedianPctDiff": 64.49
       },
       "breakdown": {
         "nonStrukturUji": {
-          "score": 2.75,
+          "score": 1.3,
           "max": 5
         },
         "strukturUji": {
@@ -80,7 +76,7 @@
       }
     },
     "coverage": {
-      "score": 0,
+      "score": 2.5,
       "max": 15,
       "metrics": {
         "top7MappedInKatalog": true,
@@ -90,9 +86,9 @@
         "scopeTestFilesCount": 0,
         "scopeTestsPassed": false,
         "ujiSmallUpTo45N": 5,
-        "ujiSmallUpTo45MedianPctError": 20.89,
+        "ujiSmallUpTo45MedianPctError": 20.3,
         "ujiOver90m2N": 1,
-        "ujiOver90m2MedianPctError": 22.82
+        "ujiOver90m2MedianPctError": 2.24
       },
       "breakdown": {
         "top7AndAntiDoubleCount": {
@@ -108,7 +104,7 @@
           "max": 2.5
         },
         "over90m2Uji": {
-          "score": 0,
+          "score": 2.5,
           "max": 2.5
         }
       }

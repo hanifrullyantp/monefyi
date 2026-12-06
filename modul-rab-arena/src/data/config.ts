@@ -159,6 +159,8 @@ export function createBuildingModel(input: Partial<BuildingModel> & { area: numb
   const area = Math.max(18, Math.min(CONFIG.maxArea, input.area));
   const fp = footprintFor(area, floors);
   const location = input.location ?? "Yogyakarta";
+  const bedrooms = input.bedrooms ?? (fp.total >= 65 ? 3 : fp.total >= 40 ? 2 : 1);
+  const bathrooms = input.bathrooms ?? (fp.total >= 65 ? 2 : 1);
   return {
     id: input.id ?? `bm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name: input.name ?? `Rumah tipe ${Math.round(fp.total)}`,
@@ -166,8 +168,8 @@ export function createBuildingModel(input: Partial<BuildingModel> & { area: numb
     area: fp.total,
     landArea: input.landArea ?? Math.round(fp.total * 1.7),
     floors,
-    bedrooms: input.bedrooms ?? (fp.total >= 65 ? 3 : fp.total >= 40 ? 2 : 1),
-    bathrooms: input.bathrooms ?? (fp.total >= 65 ? 2 : 1),
+    bedrooms,
+    bathrooms,
     levels: Array.from({ length: floors }, (_, index) => ({ index, height: 3.2, footprint: rectFootprint(fp.width, fp.depth) })),
     rooms: input.rooms ?? [],
     roof: input.roof ?? { type: "pelana", pitch: 30, overhang: 0.6 },
@@ -177,10 +179,10 @@ export function createBuildingModel(input: Partial<BuildingModel> & { area: numb
     location,
     regionIndex: regionIndexFor(location).bahan,
     ceilingHeight: input.ceilingHeight ?? 3.0,
-    doors: input.doors ?? Math.max(3, (input.bedrooms ?? 2) + (input.bathrooms ?? 1) + 2),
-    windows: input.windows ?? Math.max(4, (input.bedrooms ?? 2) * 2 + 2),
+    doors: input.doors ?? Math.max(3, bedrooms + bathrooms + 2),
+    windows: input.windows ?? Math.max(4, bedrooms * 2 + 2),
     electricalPoints: input.electricalPoints ?? Math.max(6, Math.ceil(fp.total / 7)),
-    waterPoints: input.waterPoints ?? Math.max(2, (input.bathrooms ?? 1) * 2 + 1),
+    waterPoints: input.waterPoints ?? Math.max(2, bathrooms * 2 + (fp.total >= 45 ? 1 : 0)),
     carport: input.carport ?? fp.total >= 45,
     created: input.created ?? iso(),
     updated: iso(),

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T21:30:00+07:00",
-  "updatedBy": "Fase F0 Pengukuran Jujur Engine RAB (feat/rab-92-jujur): Pemulihan Blocker KRITIS 03-R4 & Baseline Otomatis 25,34/100",
+  "updatedAt": "2026-12-06T22:18:00+07:00",
+  "updatedBy": "Fase F1 Bias Rumah Kecil (feat/rab-92-jujur): Kalibrasi 56,06%->28,08%, Uji 20,89%->15,37%, 03-R4 tetap KRITIS (64/100)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -569,6 +569,16 @@
           "path": "docs/audit/rab-92/UJI-LOG.md",
           "title": "Log Eksekusi Held-Out Split uji (UJI-LOG.md)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F1-HIPOTESIS.md",
+          "title": "Hipotesis & Atribusi Fase F1 — Bias Rumah Kecil (Split kalibrasi)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f1-backtest/REPORT.md",
+          "title": "Laporan Backtest F1 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
         }
       ],
       "weight": 0.2,
@@ -584,7 +594,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Audit independen F0 (2026-12-06) memulihkan penilaian jujur Engine RAB setelah skrip otomatis score-rab-readiness.ts mencatat F0-BASELINE = 25,34/100 (25/100; plafon 85/100 tanpa 2 gerbang data-manusia: realisasi-lapangan 10 poin & seed-live-verified 5 poin). Pada split held-out uji Config (b) (n=7, ujiHash8=c9686d15), median error mentah masih 20,89% dengan 2 outlier ekstrem (+61,43% rab-08 & +195,16% rab-06b), takeoff struktur uji 62,91%, non-struktur uji 17,4%, 0 realisasi proyek lapangan, dan status masih BELUM T1. Blocker 03-R4 dipulihkan sebagai KRITIS (membatasi Modul 03 maks. 74/100 SIAP_TERBATAS sesuai AGENTS.md) sementara 03-R1-DB (TINGGI) tetap terbuka untuk eksekusi SQL seed cloud.",
+      "honestSummary": "Fase F1 (Bias Rumah Kecil) menurunkan median error kalibrasi 56,06% -> 28,08% (<=60m2 76,84% -> 30,99%) dan held-out uji Config (b) (n=7, ujiHash8=c9686d15) 20,89% -> 15,37% (%<=10% 28,57% -> 42,86%, <=60m2 20,30%, >90m2 rab-21b 22,82% -> 2,24%, outlier ekstrem 2 -> 1 karena rab-08 turun +61,43% -> +20,30%). Namun 03-R4 wajib tetap KRITIS (skor Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100 sesuai AGENTS.md) karena masih tersisa 1 outlier ekstrem (+119,44% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi proyek lapangan, status BELUM T1, serta skor otomatis SCORE.json baru 31,91/100 sebelum re-score docs (plafon 85/100 tanpa 2 gerbang data-manusia). Blocker 03-R1-DB (TINGGI) juga tetap terbuka untuk eksekusi SQL seed cloud.",
       "doneItems": [
         {
           "id": "03-D1",
@@ -644,11 +654,17 @@
           "id": "03-R4",
           "severity": "KRITIS",
           "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1)",
-          "impact": "Audit independen 2026-12-06 mencatat status masih BELUM T1, 0 realisasi proyek lapangan, held-out Config (b) mentah 20,89% (2 outlier ekstrem +61,43% & +195,16%), takeoff struktur uji 62,91%, dan skor otomatis F0-BASELINE = 25,34/100 (25/100). Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS) sampai kalibrasi/akurasi held-out & gerbang manusia terpenuhi.",
-          "nextAction": "Selesaikan Fase F1–F7 (eskalasi tanggal acuan tunggal, cakupan SSH, takeoff struktur & non-struktur, kalibrasi held-out Config (b) <=15% tanpa outlier ekstrem) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
+          "impact": "Pasca-Fase F1 (2026-12-06), held-out Config (b) membaik ke median raw 15,37% (%<=10% 42,86%, <=60m2 20,30%, >90m2 rab-21b 2,24%, rab-08 keluar dari outlier +61,43% -> +20,30%), tetapi status tetap KRITIS karena masih ada 1 outlier ekstrem (+119,44% rab-06b), takeoff struktur uji 64,49% (non-struktur 20,89%), 0 realisasi proyek lapangan, status BELUM T1, dan skor otomatis SCORE.json 31,91/100 (sebelum re-score docs). Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
+          "nextAction": "Selesaikan Fase F2–F7 (eskalasi tanggal acuan tunggal, cakupan SSH, takeoff struktur & non-struktur, kalibrasi held-out Config (b) <=10–15% tanpa outlier ekstrem) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F1 Bias Rumah Kecil (feat/rab-92-jujur)",
+          "summary": "Mencatat hasil Fase F1 (SMKK profil komersial & risiko kecil SE 47, anti-double bak mandi/sanitair/carport, dinding bersih open-plan, bekisting 2 sisi 1 lt) di PROGRESS.md: kalibrasi 56,06% -> 28,08% (<=60m2 76,84% -> 30,99%), held-out uji Config (b) 20,89% -> 15,37% (%<=10% 28,57% -> 42,86%, <=60m2 20,30%, >90m2 rab-21b 22,82% -> 2,24%, outlier ekstrem 2 -> 1 karena rab-08 +61,43% -> +20,30%). SCORE.json sebelum re-score docs = 31,91/100; 03-R4 tetap KRITIS dan skor Modul 03 tetap 64/100 (SIAP_TERBATAS).",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F0 Pengukuran Jujur (feat/rab-92-jujur)",

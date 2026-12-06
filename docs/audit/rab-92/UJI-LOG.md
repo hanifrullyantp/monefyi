@@ -5,3 +5,4 @@ Setiap eksekusi `modul-rab-arena/scripts/backtest.ts --mode=full` tercatat otoma
 | timestamp | phase | gitSha | ujiHash8 | medianRawB | pct15RawB | p10p90CovB | nonStructVolUji | structVolUji | reason |
 |---|---|---|---|---:|---:|---:|---:|---:|---|
 | 2026-12-06T14:22:44.460Z | `F0-BASELINE` | `9ba7f90e` | `c9686d15` | 20.89% | 42.86% | 71.43% | 17.4% | 62.91% | Baseline audit F0 sebelum perbaikan |
+| 2026-12-06T15:15:55.823Z | `F1` | `c5ae6174` | `c9686d15` | 15.37% | 42.86% | 71.43% | 20.89% | 64.49% | Validasi F1 perbaikan bias rumah kecil (SMKK, sanitair, eksterior, dinding bersih, bekisting 2 sisi) |

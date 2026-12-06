@@ -127,6 +127,9 @@ export function computeStructuralTakeoff(
   const kolomPraktisCount = Math.max(0, totalKolomSites - kolomStrukturCount * floors);
 
   const levelAvgHeight = floors > 0 ? g.totalHeight / floors : 3.2;
+  // Rumah 1 lantai sederhana: kolom struktur & kolom praktis dicor di antara pasangan bata -> bekisting 2 sisi terbuka.
+  // Rumah >= 2 lantai: kolom struktur portal dicor bebas (4 sisi), kolom praktis tetap jepit dinding (2 sisi).
+  const ksBekistingSidesFactor = floors === 1 ? 1 : 2;
   const kolomStrukturLength = round2(kolomStrukturCount * g.totalHeight);
   const ksBeton = round2(kolomStrukturLength * sec.kolomStrukturW * sec.kolomStrukturD);
   const kolomStruktur: ElementTakeoff = {
@@ -134,7 +137,7 @@ export function computeStructuralTakeoff(
     length: kolomStrukturLength,
     betonM3: ksBeton,
     besiKg: round2(ksBeton * sec.kolomStrukturSteelKgM3),
-    bekistingM2: round2(kolomStrukturLength * 2 * (sec.kolomStrukturW + sec.kolomStrukturD)),
+    bekistingM2: round2(kolomStrukturLength * ksBekistingSidesFactor * (sec.kolomStrukturW + sec.kolomStrukturD)),
   };
 
   const kolomPraktisLength = round2(kolomPraktisCount * levelAvgHeight);
@@ -144,7 +147,7 @@ export function computeStructuralTakeoff(
     length: kolomPraktisLength,
     betonM3: kpBeton,
     besiKg: round2(kpBeton * sec.kolomPraktisSteelKgM3),
-    bekistingM2: round2(kolomPraktisLength * 2 * (sec.kolomPraktisW + sec.kolomPraktisD)),
+    bekistingM2: round2(kolomPraktisLength * (sec.kolomPraktisW + sec.kolomPraktisD)),
   };
 
   const kolom: ElementTakeoff = {

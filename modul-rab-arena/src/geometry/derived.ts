@@ -107,10 +107,27 @@ function summarizeOpenings(openings: readonly Opening[]): {
   };
 }
 
+const OUTDOOR_OPEN_ROOMS = new Set<Room["fungsi"]>(["teras", "carport"]);
+const INDOOR_OPEN_PLAN_ROOMS = new Set<Room["fungsi"]>([
+  "ruang_tamu",
+  "ruang_makan",
+  "ruang_keluarga",
+  "koridor",
+  "tangga",
+  "dapur",
+]);
+
+function roomCompactFactor(area: number, perim: number): number {
+  if (area <= 0 || perim <= 0) return 1;
+  // Normal rooms have perimeter <= 4.4 * sqrt(area); skinny BSP strips (> ~3:1) are scaled down.
+  return Math.min(1, (4.4 * Math.sqrt(area)) / perim);
+}
+
 /**
  * Geometri murni dari BuildingModel berbasis poligon.
- * - dinding luar = keliling footprint per lantai
- * - dinding dalam = Σ bidang bersama antar ruangan (dihitung sekali) + sisa perimeter ruangan yang tidak di batas footprint
+ * - dinding luar = keliling footprint tertutup (teras/carport terbuka dikecualikan dari batas luar dan dipindah ke bidang temu ruang terbuka ↔ ruang dalam)
+ * - dinding dalam = Σ bidang bersama ruang bersekat (zona open-plan tamu/makan/keluarga/koridor/tangga/dapur tidak bersekat bata penuh) + sisa perimeter tak tertutup
+ * - tinggi pasangan dinding netto = tinggi lantai dikurangi balok struktur/ring balok di atasnya
  * - luas bukaan = dari `model.openings` jika ada (pintu/pintu_geser/jendela/bouvenlight/kind), atau rumus lama `doors × 1,9 + windows × 1,2`
  */
 export function deriveGeometry(model: BuildingModel): DerivedGeometry {
@@ -131,21 +148,57 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
     const perimeter = polygonPerimeter(fp);
     const levelRooms = rooms.filter((room) => room.level === level.index);
 
-    let levelShared = 0;
+    let levelSharedRaw = 0;
+    let openToOpen = 0;
+    let openOuterOnFp = 0;
+    let openToIndoor = 0;
+    let enclosedShared = 0;
+
+    const roomStats = new Map<Room, { area: number; perim: number; compact: number }>();
+    for (const room of levelRooms) {
+      const rArea = polygonArea(room.polygon);
+      const rPerim = polygonPerimeter(room.polygon);
+      const compact = roomCompactFactor(rArea, rPerim);
+      roomStats.set(room, { area: rArea, perim: rPerim, compact });
+    }
+
     for (let i = 0; i < levelRooms.length; i++) {
+      const ra = levelRooms[i];
+      const aOut = OUTDOOR_OPEN_ROOMS.has(ra.fungsi);
+      const aPlan = INDOOR_OPEN_PLAN_ROOMS.has(ra.fungsi);
       for (let j = i + 1; j < levelRooms.length; j++) {
-        levelShared += sharedEdgeLength(levelRooms[i].polygon, levelRooms[j].polygon);
+        const rb = levelRooms[j];
+        const s = sharedEdgeLength(ra.polygon, rb.polygon);
+        if (s <= 0) continue;
+        levelSharedRaw += s;
+        const bOut = OUTDOOR_OPEN_ROOMS.has(rb.fungsi);
+        const bPlan = INDOOR_OPEN_PLAN_ROOMS.has(rb.fungsi);
+        if (aOut && bOut) {
+          openToOpen += s;
+          continue;
+        }
+        if (aOut !== bOut) {
+          openToIndoor += s;
+          continue;
+        }
+        if (aPlan && bPlan) continue;
+        const isServiceWet =
+          ra.fungsi === "kamar_mandi" ||
+          rb.fungsi === "kamar_mandi" ||
+          ra.fungsi === "cuci" ||
+          rb.fungsi === "cuci";
+        const scale = isServiceWet
+          ? Math.min(roomStats.get(ra)!.compact, roomStats.get(rb)!.compact)
+          : 1;
+        enclosedShared += s * scale;
       }
     }
-    // Dinding dalam: bidang bersama + tepi ruangan yang menempel batas footprint di atas keliling (ruang menonjol)
-    const roomPerimeterSum = levelRooms.reduce((s, r) => s + polygonPerimeter(r.polygon), 0);
-    const innerFromRooms = Math.max(levelShared, (roomPerimeterSum - perimeter) / 2);
 
     for (const room of levelRooms) {
       const ext = sharedEdgeLength(room.polygon, fp);
       exteriorByRoom[room.id] = round2(ext);
-      const rArea = polygonArea(room.polygon);
-      const rPerim = polygonPerimeter(room.polygon);
+      if (OUTDOOR_OPEN_ROOMS.has(room.fungsi)) openOuterOnFp += ext;
+      const { area: rArea, perim: rPerim, compact } = roomStats.get(room)!;
       if (room.fungsi === "carport") carportArea += rArea;
       else if (room.fungsi === "teras") terraceArea += rArea;
       else enclosedRoomsArea += rArea;
@@ -158,7 +211,7 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
         wetPerimeter += rPerim;
       }
       if (room.fungsi === "kamar_mandi") {
-        bathroomPerimeter += rPerim;
+        bathroomPerimeter += rPerim * compact;
         bathroomCount += 1;
       } else if (room.fungsi === "dapur") {
         hasKitchen = true;
@@ -167,13 +220,30 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
       }
     }
 
+    const roomPerimeterSum = levelRooms.reduce((s, r) => s + roomStats.get(r)!.perim, 0);
+    const extraUncovered = Math.max(0, (roomPerimeterSum - perimeter) / 2 - levelSharedRaw);
+    // Dinding pasangan bata netto mengecualikan sisi terbuka teras/carport & sekat open-plan
+    const masonryOuter = levelRooms.length > 0 ? Math.max(0, perimeter - openOuterOnFp + openToIndoor) : perimeter;
+    const masonryInner = Math.max(0, enclosedShared + extraUncovered);
+    // Panjang grid struktur: bangunan bertingkat menjaga kontinuitas portal (balok/sloof) di zona open-plan;
+    // rumah 1 lantai mengikuti dinding pemikul/bersekat nyata.
+    const structuralInner =
+      model.floors > 1
+        ? Math.max(0, Math.max(levelSharedRaw, (roomPerimeterSum - perimeter) / 2) - openToOpen)
+        : masonryInner;
+
+    // Tinggi bersih pasangan dinding (dikurangi ring balok / balok induk di puncak lantai)
+    const beamDeduct = level.index === model.levels.length - 1 ? 0.20 : 0.28;
+    const wallHeightOuter = Math.max(2.0, level.height - beamDeduct);
+    const wallHeightInner = Math.min(wallHeightOuter, ceilingHeight);
+
     outer += perimeter;
-    inner += innerFromRooms;
-    shared += levelShared;
-    if (level.index === 0) groundInner = innerFromRooms;
-    wallOuterArea += perimeter * level.height;
-    wallInnerArea += innerFromRooms * level.height;
-    wallAboveCeilingArea += (perimeter + innerFromRooms) * Math.max(0, level.height - ceilingHeight);
+    inner += structuralInner;
+    shared += levelSharedRaw;
+    if (level.index === 0) groundInner = structuralInner;
+    wallOuterArea += masonryOuter * wallHeightOuter;
+    wallInnerArea += masonryInner * wallHeightInner;
+    wallAboveCeilingArea += (masonryOuter + masonryInner) * Math.max(0, level.height - ceilingHeight);
     area += polygonArea(fp);
     totalHeight += level.height;
   });
@@ -282,9 +352,11 @@ export function formulaVariables(
         ? round2(Math.max(g.footprintWidth, g.footprintDepth) + model.roof.overhang * 2)
         : round2(Math.max(g.footprintWidth, g.footprintDepth) + Math.min(g.footprintWidth, g.footprintDepth) * 1.4);
   const panjangTalang =
-    model.roof.type === "pelana"
-      ? round2((Math.max(g.footprintWidth, g.footprintDepth) + model.roof.overhang * 2) * 2)
-      : g.roofPerimeter;
+    model.floors === 1 && model.roof.type === "pelana"
+      ? 0
+      : model.roof.type === "pelana"
+        ? round2((Math.max(g.footprintWidth, g.footprintDepth) + model.roof.overhang * 2) * 2)
+        : g.roofPerimeter;
   const panjangRailing = model.floors > 1 ? round2((model.floors - 1) * 6.0) : 0;
   const panjangPagar = model.siteScope?.pagar
     ? round2(Math.max(0, model.siteScope.panjangPagar ?? Math.sqrt(Math.max(0, model.landArea)) * 3))
