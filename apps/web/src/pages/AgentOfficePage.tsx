@@ -81,7 +81,7 @@ function stateBadge(state: 'idle' | 'working' | 'alert' | 'killed') {
 type OfficeTab = 'chat' | 'monitor' | 'settings';
 
 export default function AgentOfficePage() {
-  const { user, tenant, isDemoMode, uiViewMode, setCommandModalOpen } = useAppStore();
+  const { user, tenant, isDemoMode, platformRole, uiViewMode, setCommandModalOpen } = useAppStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
   const activeOfficeTab: OfficeTab =
@@ -93,7 +93,7 @@ export default function AgentOfficePage() {
 
   const orgId = isDemoMode ? 'demo' : (tenant?.id || user?.tenant_id || '');
   const demoActive = isDemoMode || orgId === 'demo';
-  const isWorker = showWorkerShell(user?.role, uiViewMode);
+  const isWorker = showWorkerShell(user?.role, platformRole, user?.email, uiViewMode);
   const canControlKillSwitch = !demoActive && (user?.role === 'owner' || user?.role === 'admin');
   const canUndo = !demoActive && (user?.role === 'owner' || user?.role === 'admin' || user?.role === 'manager');
 

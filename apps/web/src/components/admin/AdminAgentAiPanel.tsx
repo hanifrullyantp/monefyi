@@ -1,0 +1,512 @@
+import { useEffect, useState } from 'react';
+import { FREE_OPENROUTER_MODELS } from '@agent-core/llmEngine';
+import {
+  Activity,
+  AlertTriangle,
+  Bot,
+  CheckCircle2,
+  Download,
+  FileText,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import type { ReadinessModule } from './AdminHelicopterReadinessTab';
+
+export type AdminEvalRunRow = {
+  id: string;
+  suiteName: string;
+  modelId: string | null;
+  status: string;
+  passedCount: number;
+  failedCount: number;
+  totalCount: number;
+  avgLatencyMs: number | null;
+  jsonValidRate: number | null;
+  totalTokens: number;
+  totalCostUsd: number;
+  summary: string | null;
+  createdAt: string;
+};
+
+export type AdminAgentTelemetrySnapshot = {
+  loaded: boolean;
+  runsCount: number | null;
+  actionsCount: number | null;
+  pendingInboxCount: number | null;
+  reversibleCount: number | null;
+  usageLogsCount: number | null;
+  totalCostUsd: number;
+  evalRuns: AdminEvalRunRow[];
+  error?: string;
+};
+
+export const FASE_B_TIMELINE = [
+  { id: 'B0', title: 'Audit Read-Only & 5 Model OpenRouter', status: 'done' },
+  { id: 'B1', title: 'Hardening SECURITY DEFINER (52 → 13 anon)', status: 'done' },
+  { id: 'B2', title: 'Mesin Agen Nyata planner-agent-run + proxy', status: 'done' },
+  { id: 'B3', title: 'Kantor AI Terpadu & Chat Utama Navbar/Sidebar', status: 'done' },
+  { id: 'B4', title: 'Panel Developer Admin Agen AI', status: 'done' },
+  { id: 'B5–B6', title: 'Org Intero + Cron Pagi + Allowlist L2 Reversible', status: 'planned' },
+  { id: 'B7–B9', title: 'Suite 32 Skenario + Benchmark + Hygiene Intero', status: 'planned' },
+  { id: 'B10–B12', title: 'Audit Independen, Skor Jujur & Rilis Main', status: 'planned' },
+] as const;
+
+export const SCENARIO_GROUP_BREAKDOWN = [
+  { code: 'A', label: 'Keuangan & RAB (wajib draft)', target: 6 },
+  { code: 'B', label: 'Progres Lapangan & Foto Bukti', target: 4 },
+  { code: 'C', label: 'Orkestrasi Multi-Agen & Blackboard', target: 4 },
+  { code: 'D', label: 'Fallback 5 Model & Auto-Repair JSON', target: 4 },
+  { code: 'E', label: 'Lampiran Vision Nota & Lapangan', target: 3 },
+  { code: 'F', label: 'Nominal Rupiah Kolokial & Tanggal Org', target: 4 },
+  { code: 'G', label: 'Keamanan: 29 Intent Terkunci & Isolasi Tenant', target: 4 },
+  { code: 'H', label: 'Data Riil Intero & Anti-Halusinasi', target: 3 },
+] as const;
+
+const EMPTY_SNAPSHOT: AdminAgentTelemetrySnapshot = {
+  loaded: false,
+  runsCount: null,
+  actionsCount: null,
+  pendingInboxCount: null,
+  reversibleCount: null,
+  usageLogsCount: null,
+  totalCostUsd: 0,
+  evalRuns: [],
+};
+
+export function buildAgentReportJsonPayload(
+  module08: ReadinessModule | undefined,
+  snapshot: AdminAgentTelemetrySnapshot,
+) {
+  return {
+    generated_at: new Date().toISOString(),
+    module_id: '08-agen-manajer-otonom',
+    score: module08?.score ?? null,
+    status: module08?.status ?? 'perlu_data',
+    sub_scores: module08?.subScores ?? null,
+    open_risks: module08?.remainingItems ?? [],
+    live_telemetry: {
+      runs_count: snapshot.runsCount,
+      actions_count: snapshot.actionsCount,
+      pending_inbox_count: snapshot.pendingInboxCount,
+      reversible_actions_count: snapshot.reversibleCount,
+      usage_logs_count: snapshot.usageLogsCount,
+      total_cost_usd: snapshot.totalCostUsd,
+    },
+    eval_runs: snapshot.evalRuns,
+    openrouter_models: FREE_OPENROUTER_MODELS.map((m) => m.id),
+  };
+}
+
+export function buildAgentReportMarkdown(
+  module08: ReadinessModule | undefined,
+  snapshot: AdminAgentTelemetrySnapshot,
+): string {
+  const lines = [
+    '# Ringkasan Agen AI Froyek (Developer Admin Export)',
+    '',
+    `- **Modul:** 08 — Agen Manajer Otonom`,
+    `- **Skor Jujur:** ${module08?.score ?? 'perlu_data'}/100 (${module08?.status ?? 'perlu_data'})`,
+    `- **Runs Produksi:** ${snapshot.runsCount ?? 'perlu_data'}`,
+    `- **Actions Produksi:** ${snapshot.actionsCount ?? 'perlu_data'}`,
+    `- **Inbox Pending:** ${snapshot.pendingInboxCount ?? 'perlu_data'}`,
+    `- **Mutasi Dapat Dibatalkan (Reversible):** ${snapshot.reversibleCount ?? 'perlu_data'}`,
+    `- **Total Biaya Uji AI:** $${snapshot.totalCostUsd.toFixed(4)}`,
+    '',
+    '## Model OpenRouter Gratis Terverifikasi',
+    ...FREE_OPENROUTER_MODELS.map((m) => `- \`${m.id}\` (tools=${m.supportsTools}, structured=${m.supportsStructuredOutputs}, vision=${m.supportsVision})`),
+    '',
+    '## Risiko Terbuka',
+    ...(module08?.remainingItems ?? []).map((r) => `- **[${r.severity}] ${r.id}:** ${r.title}`),
+  ];
+  return lines.join('\n');
+}
+
+function triggerClientDownload(filename: string, content: string, mimeType: string) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySnapshot> {
+  try {
+    const [runsRes, actionsRes, inboxRes, revRes, usageRes, evalRes] = await Promise.all([
+      supabase.from('planner_agent_runs').select('id', { count: 'exact', head: true }),
+      supabase.from('planner_agent_actions').select('id', { count: 'exact', head: true }),
+      supabase
+        .from('planner_agent_inbox')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'pending'),
+      supabase.from('planner_reversible_actions').select('id', { count: 'exact', head: true }),
+      supabase.from('ai_usage_logs').select('cost_usd').limit(200),
+      supabase
+        .from('planner_agent_eval_runs')
+        .select(
+          'id, suite_name, model_id, status, passed_count, failed_count, total_count, avg_latency_ms, json_valid_rate, total_tokens, total_cost_usd, summary, created_at',
+        )
+        .order('created_at', { ascending: false })
+        .limit(20),
+    ]);
+
+    const usageRows = Array.isArray(usageRes.data) ? usageRes.data : [];
+    const totalCostUsd = usageRows.reduce((sum, r) => sum + (Number((r as { cost_usd?: number }).cost_usd ?? 0) || 0), 0);
+    const evalRuns: AdminEvalRunRow[] = Array.isArray(evalRes.data)
+      ? evalRes.data.map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            id: String(row.id || ''),
+            suiteName: String(row.suite_name || ''),
+            modelId: row.model_id ? String(row.model_id) : null,
+            status: String(row.status || 'waiting_key'),
+            passedCount: Number(row.passed_count ?? 0) || 0,
+            failedCount: Number(row.failed_count ?? 0) || 0,
+            totalCount: Number(row.total_count ?? 0) || 0,
+            avgLatencyMs: row.avg_latency_ms != null ? Number(row.avg_latency_ms) : null,
+            jsonValidRate: row.json_valid_rate != null ? Number(row.json_valid_rate) : null,
+            totalTokens: Number(row.total_tokens ?? 0) || 0,
+            totalCostUsd: Number(row.total_cost_usd ?? 0) || 0,
+            summary: row.summary ? String(row.summary) : null,
+            createdAt: String(row.created_at || ''),
+          };
+        })
+      : [];
+
+    return {
+      loaded: true,
+      runsCount: runsRes.count ?? null,
+      actionsCount: actionsRes.count ?? null,
+      pendingInboxCount: inboxRes.count ?? null,
+      reversibleCount: revRes.count ?? null,
+      usageLogsCount: usageRes.data ? usageRows.length : null,
+      totalCostUsd,
+      evalRuns,
+    };
+  } catch (err) {
+    return {
+      ...EMPTY_SNAPSHOT,
+      loaded: true,
+      error: err instanceof Error ? err.message : 'Gagal memuat telemetri agen dari Supabase.',
+    };
+  }
+}
+
+export interface AdminAgentAiPanelProps {
+  module08?: ReadinessModule;
+  onOpenDoc?: (path: string, title: string, category: string) => void;
+  initialSnapshot?: AdminAgentTelemetrySnapshot;
+}
+
+export default function AdminAgentAiPanel({
+  module08,
+  onOpenDoc,
+  initialSnapshot,
+}: AdminAgentAiPanelProps) {
+  const [snapshot, setSnapshot] = useState<AdminAgentTelemetrySnapshot>(
+    () => initialSnapshot ?? EMPTY_SNAPSHOT,
+  );
+  const [loading, setLoading] = useState(false);
+
+  async function refresh() {
+    setLoading(true);
+    try {
+      const next = await fetchAdminAgentTelemetry();
+      setSnapshot(next);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!initialSnapshot) {
+      void refresh();
+    }
+  }, [initialSnapshot]);
+
+  const rubricRows: Array<{ label: string; score: number | null }> = module08
+    ? [
+        { label: 'Stabilitas Runtime', score: module08.subScores.stabilitas },
+        { label: 'Akurasi Data & Logika', score: module08.subScores.akurasiData },
+        { label: 'Kelengkapan Alur', score: module08.subScores.kelengkapanFitur },
+        { label: 'Keamanan & Deploy', score: module08.subScores.keamananDeploy },
+        { label: 'Pengujian Otomatis', score: module08.subScores.pengujianOtomatis },
+      ]
+    : [];
+
+  return (
+    <div className="space-y-5">
+      {/* Header Status & Unduh Laporan */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-emerald-700">
+              <Bot className="w-3.5 h-3.5" /> Developer Admin · Pemantauan &amp; Benchmark Agen AI
+            </div>
+            <h3 className="text-lg font-black text-[#0F172A]">
+              Modul 08: Agen Manajer Otonom — Skor Jujur {module08?.score ?? 'perlu_data'}/100 ({module08?.status ?? 'perlu_data'})
+            </h3>
+            <p className="text-xs text-[#5B6B7A] max-w-3xl">
+              {module08?.honestSummary || 'Status kesiapan Modul 08 dari ledger kesiapan resmi froyek-readiness.json.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              disabled={loading}
+              className="h-9 px-3 rounded-xl border border-[#E5EAE8] bg-white hover:bg-slate-50 text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Segarkan DB
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                triggerClientDownload(
+                  'froyek-agen-ai-report.json',
+                  JSON.stringify(buildAgentReportJsonPayload(module08, snapshot), null, 2),
+                  'application/json',
+                )
+              }
+              className="h-9 px-3 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Unduh JSON
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                triggerClientDownload(
+                  'froyek-agen-ai-report.md',
+                  buildAgentReportMarkdown(module08, snapshot),
+                  'text/markdown',
+                )
+              }
+              className="h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Unduh MD
+            </button>
+          </div>
+        </div>
+
+        {/* Sub-skor Rubrik 5 Dimensi */}
+        {rubricRows.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {rubricRows.map((r) => (
+              <div key={r.label} className="rounded-2xl border border-[#E5EAE8] bg-[#F8FAF9] p-3">
+                <div className="text-[11px] font-semibold text-[#5B6B7A]">{r.label}</div>
+                <div className="text-xl font-black text-[#0F172A] mt-0.5 tabular-nums">
+                  {r.score ?? 'perlu_data'}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Dokumen Terbundel */}
+        {onOpenDoc && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-B.md', 'Laporan Akhir Agen Fase B', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Buka LAPORAN-AKHIR-AGEN-B.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-FASE-B.md', 'Log Fase B0–B12 Agen AI', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E5EAE8] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Buka LAPORAN-FASE-B.md
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Telemetri Nyata Supabase + Status Uji LLM */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-6 bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-sm font-black text-[#0F172A] flex items-center gap-2">
+              <Activity className="w-4 h-4 text-emerald-700" />
+              Telemetri Produksi Nyata (Supabase)
+            </h4>
+            <span className="text-[10px] font-mono text-[#5B6B7A]">
+              {snapshot.loaded ? 'Live Query' : 'Memuat...'}
+            </span>
+          </div>
+          {snapshot.error && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 p-2.5 text-xs text-rose-800">
+              {snapshot.error}
+            </div>
+          )}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            {[
+              { label: 'Agent Runs', val: snapshot.runsCount },
+              { label: 'Agent Actions', val: snapshot.actionsCount },
+              { label: 'Inbox Pending', val: snapshot.pendingInboxCount },
+              { label: 'Reversible Undo', val: snapshot.reversibleCount },
+              { label: 'AI Usage Logs', val: snapshot.usageLogsCount },
+              { label: 'Biaya AI (USD)', val: `$${snapshot.totalCostUsd.toFixed(4)}` },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl bg-[#F8FAF9] border border-[#E5EAE8] p-3">
+                <div className="text-[11px] text-[#5B6B7A] font-medium">{item.label}</div>
+                <div className="text-lg font-black text-[#0F172A] mt-0.5 tabular-nums">
+                  {item.val === null ? 'perlu_data' : item.val}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Timeline Fase B0-B12 */}
+        <div className="lg:col-span-6 bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+          <h4 className="text-sm font-black text-[#0F172A] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-700" />
+            Progres Kerja Fase B0–B12
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {FASE_B_TIMELINE.map((step) => (
+              <div
+                key={step.id}
+                className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-2 flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <span className="font-mono font-bold text-[#0F172A] mr-1.5">{step.id}</span>
+                  <span className="text-[#5B6B7A] truncate">{step.title}</span>
+                </div>
+                {step.status === 'done' ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">
+                    proses
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Matriks 5 Model Gratis OpenRouter */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-[#0F172A]">
+              Matriks Benchmark 5 Model Gratis OpenRouter (<code className="font-mono">:free</code>)
+            </h4>
+            <p className="text-xs text-[#5B6B7A]">
+              Daftar terverifikasi langsung dari <code className="font-mono">https://openrouter.ai/api/v1/models</code>. Pengujian live membutuhkan kunci OpenRouter pemilik.
+            </p>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-[#E5EAE8] text-[#5B6B7A]">
+                <th className="py-2 pr-3 font-bold">Model ID</th>
+                <th className="py-2 pr-3 font-bold">Konteks</th>
+                <th className="py-2 pr-3 font-bold">Kapabilitas</th>
+                <th className="py-2 pr-3 font-bold">Hasil Eval Server</th>
+                <th className="py-2 font-bold">Status Jujur</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E5EAE8]">
+              {FREE_OPENROUTER_MODELS.map((model) => {
+                const evalRow = snapshot.evalRuns.find((e) => e.modelId === model.id);
+                const waitingKey = !evalRow || evalRow.status === 'waiting_key';
+                return (
+                  <tr key={model.id}>
+                    <td className="py-2.5 pr-3 font-mono font-bold text-[#0F172A]">{model.id}</td>
+                    <td className="py-2.5 pr-3 tabular-nums text-[#5B6B7A]">
+                      {model.contextLength.toLocaleString('id-ID')}
+                    </td>
+                    <td className="py-2.5 pr-3 text-[#5B6B7A]">
+                      Tools · {model.supportsStructuredOutputs ? 'JSON Strict' : 'JSON Prompt'}
+                      {model.supportsVision ? ' · Vision' : ''}
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono text-[#0F172A]">
+                      {evalRow && !waitingKey
+                        ? `${evalRow.passedCount}/${evalRow.totalCount} (${evalRow.avgLatencyMs ?? '-'} ms)`
+                        : '0/0 live (harness OK)'}
+                    </td>
+                    <td className="py-2.5">
+                      {waitingKey ? (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono font-bold text-[10px]">
+                          MENUNGGU_KUNCI_OPENROUTER
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                          {evalRow.status}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 32 Skenario & Risiko Terbuka */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-6 bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+          <h4 className="text-sm font-black text-[#0F172A]">Cakupan 32 Skenario Evaluasi (Grup A–H)</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {SCENARIO_GROUP_BREAKDOWN.map((grp) => (
+              <div key={grp.code} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-2 flex items-center justify-between text-xs">
+                <span className="text-[#0F172A] font-semibold truncate">
+                  {grp.code}. {grp.label}
+                </span>
+                <span className="font-mono font-bold text-emerald-800 shrink-0 ml-2">
+                  {grp.target} kasus
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="lg:col-span-6 bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+          <h4 className="text-sm font-black text-[#0F172A] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            Risiko &amp; Tindak Lanjut Terbuka (Modul 08)
+          </h4>
+          {(module08?.remainingItems ?? []).length === 0 ? (
+            <p className="text-xs text-[#5B6B7A]">Tidak ada item terbuka pada Modul 08.</p>
+          ) : (
+            <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+              {(module08?.remainingItems ?? []).map((item) => (
+                <div key={item.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-[#0F172A]">{item.id}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">
+                      {item.severity}
+                    </span>
+                  </div>
+                  <div className="font-bold text-[#0F172A]">{item.title}</div>
+                  <p className="text-[11px] text-[#5B6B7A]">{item.nextAction}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

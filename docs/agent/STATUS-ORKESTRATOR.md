@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-06T23:11:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b3-kantor-ai`)  
-**Fase Berjalan:** **B3 Selesai → Lanjut B4 (Panel `Agen AI` Developer Admin)**
+**Terakhir Diperbarui:** 2026-12-06T23:18:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b4-admin-panel`)  
+**Fase Berjalan:** **B4 Selesai → Lanjut B5–B6 (Setup Org `Intero` + Cron Pagi Terbatas + Otonomi L2 Reversible)**
 
 ---
 
@@ -26,8 +26,9 @@
 | **B0** | ✅ SELESAI | `feat/fase-b0` (`e4dc7325`) | Verifikasi 9 temuan audit + `40` fungsi non-trigger & `12` trigger `SECURITY DEFINER` terbuka ke `anon`, org uji `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`), 5 ID persis OpenRouter gratis (`https://openrouter.ai/api/v1/models`), `ai_secret_count=0` (`MENUNGGU_KUNCI_OPENROUTER`), & buat `LAPORAN-FASE-B.md`. |
 | **B1** | ✅ SELESAI | `feat/fase-b1-security` (`a5af9bb5`) | Migrasi `20261206230000_b1_revoke_anon_security_definer.sql`: cabut `PUBLIC`/`anon` pada `39` fungsi `SECURITY DEFINER` (cron/backfill/migrasi ke `service_role` saja; RPC agen/profil/keuangan/household/stay ke `authenticated, service_role`), hardening `planner_find_user_id_by_email` & `seed_default_chart_of_accounts`. `anon_security_definer_function_executable` turun `52 → 13` (hanya RLS helpers & promo publik), `B1_SQL_GATE_PASS` (6 penolakan `42501` `anon` + call `authenticated` sukses). |
 | **B2** | ✅ SELESAI | `feat/fase-b2-agent-engine` (`f3766ad9`) | Migrasi `20261206231000` (`model_configs`, `chat_messages`, `test_snapshots`, `eval_runs` ber-RLS), `llmEngine.ts` (56 file sync, 5 model `:free`, JSON + 1x repair, fallback `429/402/5xx`, `llmEngine.test.ts` lulus), `planner-ai-proxy` **v12 `ACTIVE`**, dan `planner-agent-run` **v27 `ACTIVE`** (hapus `20/12/0`, panggil `runSopLoop` + OpenRouter proxy + telemetri nyata). |
-| **B3** | ✅ SELESAI | `feat/fase-b3-kantor-ai` | `kantorAiService.ts`, `KantorAiChatPanel.tsx`, `OpenRouterSettingsPanel.tsx`, `AgentOfficePage.tsx` (3 tab + link `/app/uji-agen`), `Layout.tsx` (navbar `✦` & sidebar `Agent` ke `/app/kantor-agen?tab=chat`), `kantorAiService.test.ts` (6/6), & `vite build` (`3687` modul) lulus. `08-R5` jujur terbuka: Chrome DevTools MCP timeout menunggu dialog `"Allow remote debugging?"`. |
-| **B4–B12** | 🔄 BERJALAN | `feat/fase-b*` | Eksekusi berurutan B4 (Developer Admin) → B5–B9 (`Intero` + benchmark + hygiene) → B10–B12 (audit + skor jujur + rilis). |
+| **B3** | ✅ SELESAI | `feat/fase-b3-kantor-ai` (`aa2a4878`) | `kantorAiService.ts`, `KantorAiChatPanel.tsx`, `OpenRouterSettingsPanel.tsx`, `AgentOfficePage.tsx` (3 tab + link `/app/uji-agen`), `Layout.tsx` (navbar `✦` & sidebar `Agent` ke `/app/kantor-agen?tab=chat`), `kantorAiService.test.ts` (6/6), & `vite build` (`3687` modul) lulus. `08-R5` jujur terbuka: Chrome DevTools MCP timeout menunggu dialog `"Allow remote debugging?"`. |
+| **B4** | ✅ SELESAI | `feat/fase-b4-admin-panel` | `AdminAgentAiPanel.tsx` + tab **`Agen AI`** pada `AdminHelicopterReadinessTab.tsx` (rubrik Modul 08, timeline B0–B12, query live DB, matriks 5 model `:free`, 32 skenario, risiko, dokumen terbundel, ekspor JSON/MD), `AdminAgentAiPanel.test.ts` (2/2) + `tsc --noEmit` (0 error) + `vite build` (`3688` modul) lulus. |
+| **B5–B12** | 🔄 BERJALAN | `feat/fase-b*` | Eksekusi berurutan B5–B9 (`Intero` + benchmark + hygiene) → B10–B12 (audit independen + skor jujur + rilis). |
 
 ---
 

@@ -94,3 +94,20 @@
    - `npm run build` di `apps/web` → **`dist/index.html` selesai dibangun (`3687` modul, `1m 18s`)**.
    - **Browser Live (`08-R5`):** Pratinjau Vite dijalankan di `http://127.0.0.1:4176/app/kantor-agen?tab=chat`, namun subagent `browser` gagal menghubungkan `chrome_devtools` (`context deadline exceeded` 1 menit menunggu persetujuan dialog *"Allow remote debugging?"* di Chrome). Tidak diulang agar tidak membuka popup berulang; `08-R5` tetap terbuka secara jujur sampai diuji oleh pemilik.
 5. **Keputusan Otonom B3:** `konteks` -> tombol navbar `✦` dan sidebar `Agent` sebelumnya membuka `CommandModal` lama; `opsi` -> mengganti total `CommandModal` vs mengarahkan `openCommandModal` ke `/app/kantor-agen?tab=chat` sambil mempertahankan sub-tab **Perintah Cepat** + pemicu modal klasik; `pilihan` -> opsi kedua agar chat utama menjadi pusat interaksi tanpa regresi fitur cepat/worker/estimator.
+
+---
+
+## Fase B4 — Panel `Agen AI` pada Developer Admin
+
+**Status:** ✅ **SELESAI** — Tab **`Agen AI`** aktif pada `AdminHelicopterReadinessTab` + verifikasi penuh `tsc --noEmit`, `vitest`, dan `vite build`.
+
+### Perubahan & Verifikasi
+1. **`apps/web/src/components/admin/AdminAgentAiPanel.tsx`:**
+   - Menampilkan skor jujur & 5 sub-skor rubrik Modul `08` (`stabilitas`, `akurasiData`, `kelengkapanFitur`, `keamananDeploy`, `pengujianOtomatis`), timeline progres Fase B0–B12, telemetri live Supabase (`planner_agent_runs`, `planner_agent_actions`, `planner_agent_inbox`, `planner_reversible_actions`, `planner_agent_eval_runs`, `ai_usage_logs`), matriks benchmark 5 model gratis OpenRouter (`MENUNGGU_KUNCI_OPENROUTER` bila belum ada kunci/run live), cakupan 32 skenario grup A–H, risiko terbuka (`08-R*`), tombol pembuka `LAPORAN-AKHIR-AGEN-B.md` & `LAPORAN-FASE-B.md` terbundel, serta ekspor laporan klien JSON & Markdown tanpa secret.
+2. **Integrasi `apps/web/src/components/admin/AdminHelicopterReadinessTab.tsx`:**
+   - Menambahkan tab `'agent_ai'` (**Agen AI**) dengan lencana skor Modul `08` serta label dinamis `Audit ${DATA.modules.length} Modul`.
+3. **Verifikasi Tes & Build:**
+   - Perbaikan 1 argumen `showWorkerShell(user?.role, platformRole, user?.email, uiViewMode)` di `AgentOfficePage.tsx`.
+   - `AdminAgentAiPanel.test.ts` (`2/2`) + `kantorAiService.test.ts` (`6/6`) → **`8/8` lulus**.
+   - `./node_modules/.bin/tsc --noEmit` (**0 error**) & `npm run build` (**3.688 modul, exit 0**).
+4. **Keputusan Otonom B4:** `konteks` -> seluruh `test.ts` harus berformat `.test.ts` karena `vite.config.ts` menetapkan `include: ['src/**/*.test.ts']`; `opsi` -> ubah `vite.config.ts` vs tulis tes SSR memakai `React.createElement` di `.test.ts`; `pilihan` -> pertahankan `vite.config.ts` stabil agar CI tidak terganggu dan gunakan `.test.ts`.
