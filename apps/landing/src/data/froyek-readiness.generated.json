@@ -249,7 +249,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 38,
+    "totalDone": 39,
     "totalRemaining": 13,
     "criticalBlockers": 4
   },
@@ -1131,18 +1131,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 71,
-        "akurasiData": 60,
-        "kelengkapanFitur": 62,
-        "keamananDeploy": 62,
-        "pengujianOtomatis": 64
+        "stabilitas": 73,
+        "akurasiData": 65,
+        "kelengkapanFitur": 66,
+        "keamananDeploy": 66,
+        "pengujianOtomatis": 70
       },
-      "rawScore": 64,
-      "score": 64,
+      "rawScore": 68,
+      "score": 68,
       "targetScore": 90,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase A5 (08c Agen Keuangan) selesai terverifikasi: 13 intent financeEntryEngine terhubung ke loop kontrol (debit=kredit, idempotensi konflik & replay, L1 draft untuk aksi terlarang), breakdown hutang/piutang per pihak per proyek (planner_v_party_debt_detail 53 baris riil), draf penagihan L1, rekonsiliasi harian + deteksi duplikat + perlu_data, kas 13 minggu <=400 token, draf gaji tukang, planner-agent-run v24 ACTIVE, & lulus audit peninjau independen.",
+      "honestSummary": "Fase A6 (08d Agen SDM) selesai terverifikasi: geofence proyek dihitung server-side via trigger trg_a6_validate_attendance_geofence + planner_haversine_meters (menimpa klaim is_offsite=false), tabel planner_hr_anomalies ber-RLS (9 kode anomali ber-evidence_refs), hrAgent.ts menyusun draft payroll berbasis absensi & kompensasi (L3 tetap draft, perlu_data saat tarif kosong), kontrol batas kasbon, & RBAC filterHrdRecordsByRole.",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1178,15 +1178,20 @@
           "id": "08-D7",
           "title": "Fase A5 Selesai Terverifikasi: Agen Keuangan (08c), 13 intent loop, piutang per pihak/proyek, draf penagihan L1, rekonsiliasi harian, kas 13 minggu, draf gaji tukang, & Peninjau Independen",
           "evidence": "Deploy planner-agent-run v24 ACTIVE (verify_jwt: true); migrasi 20261206193000 + 20261206194000 verified (53 baris detail, 0 ERROR); sync-agent-shared 41 files; financeAgent.test.ts + financeAgentEval.test.ts + audit peninjau independen lulus"
+        },
+        {
+          "id": "08-D8",
+          "title": "Fase A6 Selesai Terverifikasi: Agen SDM (08d), geofence server-side anti-spoof, 9 anomali absensi berbukti, draft payroll berbasis absensi, & kontrol batas kasbon",
+          "evidence": "Migrasi 20261206200000 verified (planner_haversine_meters, trg_a6_validate_attendance_geofence via transaksi rollback inside/offsite/gps_low_accuracy/offline_no_gps, planner_hr_anomalies RLS true, 0 residu, 0 ERROR); sync-agent-shared 43 files; hrAgent.test.ts 8/8 & 13/13 Vitest lulus"
         }
       ],
       "remainingItems": [
         {
           "id": "08-R3",
           "severity": "KRITIS",
-          "title": "A6–A10 Spesialis SDM/Purchasing/CS, Manajer & Dashboard: Bangun Agen SDM (geofence server-side + payroll draft), Purchasing (domain baru ber-RLS), CS (internal evidence_refs + portal klien), Manajer (antrean <=5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil",
-          "impact": "Sub-bagian 08d–08g belum berjalan end-to-end dengan evidence_refs dan kontrol pemilik terpadu",
-          "nextAction": "Eksekusi berurutan Fase A6–A10 beserta peninjau independen (A9) & gerbang SQL/E2E Playwright masing-masing"
+          "title": "A7–A10 Spesialis Purchasing, CS, Manajer & Dashboard: Bangun Agen Purchasing (domain baru PR/Quote/PO/GRN/Retur ber-RLS terhubung RAP, stok, & hutang), CS (internal evidence_refs + portal klien), Manajer (antrean <=5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil",
+          "impact": "Sub-bagian 08e–08g belum berjalan end-to-end dengan evidence_refs dan kontrol pemilik terpadu",
+          "nextAction": "Eksekusi berurutan Fase A7–A10 beserta peninjau independen (A9) & gerbang SQL/E2E Playwright masing-masing"
         },
         {
           "id": "08-R4",
@@ -1197,6 +1202,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A6)",
+          "summary": "Fase A6 (08d Agen SDM) selesai & rilis: migrasi geofence proyek server-side + trigger anti-spoof trg_a6_validate_attendance_geofence + tabel ber-RLS planner_hr_anomalies (0 ERROR, 0 residu), engine hrAgent.ts (deteksi 9 anomali, draft payroll L3 tetap draft & perlu_data tanpa tarif, kontrol plafon kasbon, RBAC gaji), sync 43 file, & 13/13 suite Vitest lulus.",
+          "scoreAfter": 68
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A5)",

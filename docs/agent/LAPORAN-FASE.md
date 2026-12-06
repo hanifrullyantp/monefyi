@@ -147,3 +147,25 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A5: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Sub-bagian `08c` selesai terverifikasi. Lanjut ke **Fase A6** (`08d` Agen SDM: geofence proyek server-side, anomali absensi, draft payroll & kontrol bon).
+
+---
+
+## Fase A6 — Agen SDM (`08d`)
+
+1. **Tujuan & Lingkup:**
+   - Membangun Agen SDM (`08d`) dengan geofence proyek yang divalidasi di sisi server (anti-spoof `is_offsite`), deteksi anomali absensi berbukti (`planner_hr_anomalies`, 9 kode anomali), penyusunan draft payroll dari absensi & kompensasi yang selalu tetap `'draft'` bahkan di `L3` (Aturan Besi #4) serta menolak estimasi (`perlu_data`), dan kontrol batas plafon kasbon pekerja.
+2. **Perubahan & File Utama:**
+   - `my-supabase-project/supabase/migrations/20261206200000_a6_hr_geofence_and_anomalies.sql` (+ rollback `rollbacks/20261206200000_*`).
+   - `agent-core/src/hrAgent.ts` (komposisi deterministik atas `hrdGovernance.ts`, `hrdPayroll.ts`, `journal.ts`, & `runtime.ts`).
+   - `scripts/sync-agent-shared.mjs` (43 file mirror) & `apps/web/src/lib/hrAgent.test.ts` (8 tes).
+3. **Verifikasi Nyata:**
+   - SQL produksi `zzwqfmdyncxbolestkqp`: `planner_haversine_meters` (`0` pada titik sama, `111.19` m/0.001 lat), trigger `trg_a6_validate_attendance_geofence` aktif, `planner_hr_anomalies` ber-RLS (`rowsecurity=true`), transaksi uji rollback memverifikasi `inside=(inside,f,22.24)`, `offsite=(offsite,t,333.58)` (menimpa spoof `is_offsite=false`), `gps_low_accuracy`, & `offline_no_gps` dengan `0` baris residu (`attendance_count=72`, `configured_geofence_projects=0`), dan `get_advisors(security)` = `0` `ERROR`.
+   - `sync-agent-shared.mjs --check` (`43` file), `13/13` suite Vitest (`96/96` tes termasuk `hrAgent.test.ts` 8/8), & `tsc --noEmit` lulus.
+4. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Menggunakan ulang `evaluateAttendanceFraudSignals`, `filterHrdRecordsByRole`, `buildDailyProjectLaborAccruals`, `buildOfficeMonthlyPayrollAccrual`, dan `computeKasbonSettlement` dari `packages/domain/` alih-alih menduplikasi logika hitung gaji atau anti-kecurangan di `hrAgent.ts`.
+   - Menempatkan validasi geofence di trigger `BEFORE INSERT OR UPDATE` PostgreSQL sehingga klien/aplikasi lama tetap aman tanpa menuntut refactor seluruh layanan absensi frontend sekaligus.
+5. **Skor & Biaya AI:**
+   - Skor Modul `08`: **64 → 68 / 100 (`SIAP_TERBATAS`)**.
+   - Biaya AI uji fase A6: **Rp 0** (kumulatif: **Rp 0**).
+6. **Sisa & Langkah Lanjut:**
+   - Sub-bagian `08d` selesai terverifikasi. Lanjut langsung ke **Fase A7** (`08e` Agen Purchasing: domain baru PR, penawaran vendor, PO, penerimaan, & retur ber-RLS terhubung ke RAP, stok, & hutang).

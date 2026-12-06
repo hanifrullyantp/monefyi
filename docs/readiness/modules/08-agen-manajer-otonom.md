@@ -4,20 +4,20 @@
 **Stage Group:** `extensions`  
 **Rute / Area:** `planner-agent-run` · `agent-core/` · `_shared/agent/` · `tg-webhook` / `tg-dispatch` / `tg-link` · `/app`  
 **Status Jujur Saat Ini:** `SIAP_TERBATAS`  
-**Skor Jujur Terkini (Fase A5):** **64 / 100** *(Raw Rubrik: 64/100; blocker KRITIS tersisa 1 item `08-R3` untuk A6–A10 — batas cap KRITIS 74)*  
+**Skor Jujur Terkini (Fase A6):** **68 / 100** *(Raw Rubrik: 68/100; blocker KRITIS tersisa 1 item `08-R3` untuk A7–A10 — batas cap KRITIS 74)*  
 **Target Skor Akhir:** **90 / 100** *(mengikuti bukti terukur Fase A11–A12)*
 
 ---
 
-## Rubrik 5 Dimensi (Fase A5 — 2026-12-06)
+## Rubrik 5 Dimensi (Fase A6 — 2026-12-06)
 
 | Dimensi | Nilai | Bobot | Alasan Jujur |
 |---|---:|---:|---|
-| Stabilitas Runtime | 71 | 25% | `planner-agent-run` v24 `ACTIVE` (`verify_jwt: true`) membaca kebijakan `(sop.id, sop.intent)` & `dailyUsedRupiah` riil; `tg-dispatch`/`tg-webhook` v17 tetap `ACTIVE`; RPC `planner_agent_commit_finance_entry` mengunci idempotensi level-DB dengan advisory lock & single immutable `INSERT`. |
-| Akurasi Data & Logika | 60 | 25% | Seluruh 13 intent `financeEntryEngine` terhubung ke loop dengan `debit === kredit > 0` integer rupiah, view `planner_v_party_debt_detail` (`security_invoker=true`, 53 baris riil), `perlu_data` saat saldo akhir bank / snapshot / forecast absen, & 218×2 gold eval 100%. |
-| Kelengkapan Fitur Alur | 62 | 20% | Sub-bagian `08c` (Agen Keuangan: 13 intent, piutang/hutang per pihak per proyek, draf penagihan proaktif `L1`, rekonsiliasi harian + duplikat, proyeksi 13 minggu, draf gaji tukang) selesai melengkapi `08a` & `08b`; `08d`–`08g` berjalan di A6–A10. |
-| Keamanan & Deploy | 62 | 15% | Temuan `A5 Independent Finance Safety Reviewer` (whitelist `reference_type='manual'`, proteksi pemilik semua variasi dividen/payroll, `created_by=auth.uid()`, `GRANT SELECT` view, & lookup policy) telah diperbaiki pada migrasi `20261206194000` (`get_advisors` `0` `ERROR`) + `sync-agent-shared` 41 file. |
-| Pengujian Otomatis | 64 | 15% | `financeAgent.test.ts` menguji seluruh 13 intent loop, idempotensi replay/`idempotency_konflik`/kedaluwarsa, matriks L0–L3, draf penagihan L1, rekonsiliasi + duplikat + `perlu_data`, kas 13 minggu, draf gaji tukang, dan 52 skenario campuran di atas 161 tes sebelumnya. |
+| Stabilitas Runtime | 73 | 25% | Trigger PostgreSQL `trg_a6_validate_attendance_geofence` memvalidasi jarak Haversine absensi di DB (`BEFORE INSERT OR UPDATE`); `planner-agent-run` v24 & `tg-dispatch`/`tg-webhook` v17 stabil `ACTIVE`. |
+| Akurasi Data & Logika | 65 | 25% | Draft payroll di `hrAgent.ts` memadukan `buildDailyProjectLaborAccruals`, `buildOfficeMonthlyPayrollAccrual`, & `computeKasbonSettlement` (`debit === kredit > 0`), serta menolak tebakan dengan `perlu_data` saat tarif kompensasi kosong. |
+| Kelengkapan Fitur Alur | 66 | 20% | Sub-bagian `08d` (Agen SDM: geofence anti-spoof, 9 kode anomali di `planner_hr_anomalies`, draft payroll dari absensi, kontrol plafon kasbon, RBAC gaji) selesai melengkapi `08a`–`08c`; `08e`–`08g` berjalan di A7–A10. |
+| Keamanan & Deploy | 66 | 15% | Migrasi `20261206200000` mengaktifkan RLS `planner_hr_anomalies` + trigger server-side anti-spoof `is_offsite` (`get_advisors` `0` `ERROR`), `payroll_final` terkunci `'draft'` hingga `L3`, & `filterHrdRecordsByRole` menyembunyikan gaji antar-pekerja/mandor. |
+| Pengujian Otomatis | 70 | 15% | `hrAgent.test.ts` (8/8) + 13/13 suite Vitest agen/HR (`96/96` tes) menguji geofence dalam/luar/spoof/GPS buruk/offline, 8 skenario anomali + shared mandor device sah, payroll L3 draft & `perlu_data`, kontrol bon, dan RBAC redaction. |
 
 ---
 
@@ -67,10 +67,12 @@
   - Bukti: `channelOutbox.ts`, `whiteboardIntake.ts`, `fieldAnomalies.ts`, `fieldProgress.ts`; migrasi `20261206190000_a4_channel_outbox_and_field_anomalies.sql` (`rowsecurity=true`, `23505`, `23514`, `0` residu); `tg-dispatch` & `tg-webhook` v17 `ACTIVE`; simulasi 7 hari × 1 proyek × 3 pekerja di `fieldProjectAgent.test.ts` lulus.
 - **[08-D7] Fase A5 Selesai Terverifikasi: Agen Keuangan (`08c`), Loop 13 Intent, Piutang per Pihak/Proyek, Kas 13 Minggu & Peninjau Independen**
   - Bukti: `financeEntryEngine.ts` + `financeAgent.ts`, `planner-agent-run` v24 `ACTIVE` (`verify_jwt: true`), migrasi `20261206193000` & `20261206194000` (`uq_planner_journal_entries_org_idempotency`, `planner_agent_commit_finance_entry`, `planner_v_party_debt_detail` 53 baris riil, `get_advisors` `0` `ERROR`), `financeAgent.test.ts` (11/11 file Vitest lulus), & tindak lanjut audit `A5 Independent Finance Safety Reviewer`.
+- **[08-D8] Fase A6 Selesai Terverifikasi: Agen SDM (`08d`), Geofence Server-Side Anti-Spoof, 9 Anomali Absensi Berbukti, Draft Payroll & Kontrol Kasbon**
+  - Bukti: `agent-core/src/hrAgent.ts`, `scripts/sync-agent-shared.mjs --check` (43 file), migrasi `20261206200000_a6_hr_geofence_and_anomalies.sql` verified (`planner_haversine_meters`, trigger `trg_a6_validate_attendance_geofence` via transaksi rollback `inside/offsite/gps_low_accuracy/offline_no_gps`, `planner_hr_anomalies` RLS `true`, `0` sisa baris uji, `get_advisors` `0` `ERROR`), & `hrAgent.test.ts` (8/8) + 13/13 suite Vitest lulus.
 
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 
-1. **[KRITIS] `08-R3` (Fase A6–A10 — Spesialis SDM, Purchasing, CS, Manajer & Dashboard):** Bangun agen SDM (geofence server-side + payroll draft), Purchasing (domain baru ber-RLS), CS (internal `evidence_refs` + portal klien), Manajer (antrean ≤5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil.
+1. **[KRITIS] `08-R3` (Fase A7–A10 — Spesialis Purchasing, CS, Manajer & Dashboard):** Bangun agen Purchasing (domain baru PR/Quote/PO/GRN/Retur ber-RLS terhubung RAP, stok, & hutang), CS (internal `evidence_refs` + portal klien), Manajer (antrean ≤5 keputusan & brief nyata), dan Dashboard Kantor Agen 3D/2D data riil.
 2. **[TINGGI] `08-R4` (Fase A11–A12 — Eval CI, Mode Bayangan & Pilot):** Suite eval per domain + LLM-as-judge pemblokir merge, mode bayangan (`planner_shadow_evaluations`) ≥30 keputusan & ≥98% kesepakatan untuk kenaikan otonomi per intent, serta pilot 1–3 org nyata 2–4 minggu dengan pengukuran data langsung.
 
 ---

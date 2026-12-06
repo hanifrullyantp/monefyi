@@ -4,6 +4,18 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A6] 2026-12-06 — Agen SDM (`08d`), Geofence Server-Side, Anomali Absensi, Draft Payroll & Kontrol Kasbon
+- **Branch / PR:** `feat/agent-a6`
+- **Fase:** Fase A6 — Agen SDM (`08d`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/hrAgent.ts` yang menyatukan evaluasi geofence anti-spoof (`evaluateProjectGeofence`), deteksi 9 jenis anomali SDM ber-`evidenceRefs` (`detectAttendanceAnomalies`: buddy punch vs shared mandor device sah, location jump, reused photo hash, abnormal hours, geofence outside, GPS akurasi rendah, offline tanpa GPS, missing checkout), penyusunan draft payroll dari absensi & kompensasi (`buildHrPayrollDraftFromAttendance`, `payroll_final` selalu `'draft'` bahkan di `L3`, `perlu_data` saat kompensasi kosong), serta kontrol plafon kasbon (`evaluateBonRequestControl`).
+  - Menyinkronkan 43 file lewat `scripts/sync-agent-shared.mjs --check`.
+- **Akun / Template Jurnal Tersentuh:** Menggunakan `buildDailyProjectLaborAccruals`, `buildOfficeMonthlyPayrollAccrual`, `computeKasbonSettlement`, dan `linesAreBalanced` (`packages/domain/src/hrdPayroll.ts` + `journal.ts`) sehingga seluruh draft payroll terjamin `debit === kredit > 0`.
+- **Migrasi SQL:** `20261206200000_a6_hr_geofence_and_anomalies.sql` (+ rollback `rollbacks/20261206200000_*`): kolom `geofence_lat`/`geofence_lng`/`geofence_radius_m` pada `planner_projects`, kolom `geofence_distance_m`/`geofence_status` + fungsi `planner_haversine_meters` & trigger server `trg_a6_validate_attendance_geofence` pada `planner_attendance_records`, serta tabel ber-RLS `planner_hr_anomalies` (9 kode anomali + `evidence_refs` minimal 1 elemen). Terverifikasi via SQL & transaksi rollback (`inside/offsite/gps_low_accuracy/offline_no_gps`, `0` sisa baris uji, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/hrAgent.test.ts` (8 tes: geofence dalam/luar/spoof/GPS buruk/offline/unconfigured, 8 skenario anomali + approved mandor device, draft payroll L3 tetap draft & `perlu_data` tanpa tarif, batas kasbon & `bon_limit_exceeded`, serta redaksi gaji RBAC `filterHrdRecordsByRole`).
+- **Dampak ke Tool Agent:** Tidak menambah tool baru ke registry (menjaga batas keras 8 tool per spesialis).
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206200000_a6_hr_geofence_and_anomalies.rollback.sql`.
+
 ## [AGENT-A5] 2026-12-06 — Agen Keuangan (`08c`), 13 Intent Loop, Piutang per Pihak/Proyek, Kas 13 Minggu & Peninjau Independen
 - **Branch / PR:** `feat/agent-a5`
 - **Fase:** Fase A5 — Agen Keuangan (`08c`) (`08-agen-manajer-otonom`)
