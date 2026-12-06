@@ -200,7 +200,8 @@ export async function interpretInbound(input: {
       return { kind: 'linked', identity: redeemed.identity, reachedAgent: false };
     }
     const ignored = intakeMessage(null, input.text);
-    return { kind: 'ignore', summary: ignored.summary, orgId: null, reachedAgent: false };
+    const summary = ignored.action === 'ignore' ? ignored.summary : '';
+    return { kind: 'ignore', summary, orgId: null, reachedAgent: false };
   }
   if (!input.openQuestion) {
     const logged = intakeMessage(input.identity, input.text);
@@ -213,5 +214,77 @@ export async function interpretInbound(input: {
     orgId: input.identity.orgId,
     role: input.identity.role,
     reachedAgent: true,
+  };
+}
+
+export type VoiceTranscriptInterpretation = {
+  stage: FieldStage | null;
+  progressPct: number | null;
+  confidence: number;
+  summary: string;
+};
+
+export type VoiceConfirmationCard = {
+  needsConfirmation: true;
+  needsPhoto: boolean;
+  confidence: number;
+  stage: FieldStage | null;
+  progressPct: number | null;
+  tool: 'prepare_progress_update';
+  cardText: string;
+  voicePath: string;
+  photoPath: string | null;
+};
+
+export function interpretVoiceTranscript(transcript: string): VoiceTranscriptInterpretation {
+  const clean = transcript.replace(/\s+/g, ' ').trim();
+  if (!clean) {
+    return { stage: null, progressPct: null, confidence: 0.35, summary: '' };
+  }
+  const lower = clean.toLowerCase();
+  const summary = clean.slice(0, 160);
+  const pctMatch = lower.match(/(\d{1,3})\s*(?:persen|%)/);
+  const rawPct = pctMatch ? Number(pctMatch[1]) : null;
+  const boundedPct = rawPct != null && Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : null;
+
+  if (/\b(kendala|terhambat|hujan|macet|material belum|tukang tidak masuk|rusak)\b/.test(lower)) {
+    return { stage: 'kendala', progressPct: boundedPct, confidence: 0.85, summary };
+  }
+  if (/\b(sudah selesai|selesai 100|beres semua|tuntas)\b/.test(lower) || boundedPct === 100) {
+    return { stage: 'selesai', progressPct: 100, confidence: 0.85, summary };
+  }
+  if (/\b(setengah|separuh|50%|50 persen)\b/.test(lower) || (boundedPct != null && boundedPct >= 0 && boundedPct < 100)) {
+    return { stage: 'belum', progressPct: boundedPct ?? 50, confidence: 0.82, summary };
+  }
+  if (/\b(belum|mulai|proses|kerjakan|pasang|cor|plester|aci)\b/.test(lower)) {
+    return { stage: 'belum', progressPct: boundedPct, confidence: 0.72, summary };
+  }
+  return { stage: null, progressPct: boundedPct, confidence: 0.35, summary };
+}
+
+export function buildVoiceConfirmationCard(input: {
+  projectId: string;
+  projectLabel: string;
+  workItemId: string;
+  stageLabel: string;
+  voicePath: string;
+  photoPath: string | null;
+  transcript: string;
+}): VoiceConfirmationCard {
+  const parsed = interpretVoiceTranscript(input.transcript);
+  const needsPhoto = parsed.stage === 'selesai' && !input.photoPath;
+  const stageText = parsed.stage ?? 'perlu_konfirmasi';
+  const pctText = parsed.progressPct != null ? ` (${parsed.progressPct}%)` : '';
+  const photoNote = needsPhoto ? ' Sertakan foto bukti untuk status selesai.' : '';
+  return {
+    needsConfirmation: true,
+    needsPhoto,
+    confidence: parsed.confidence,
+    stage: parsed.stage,
+    progressPct: parsed.progressPct,
+    tool: 'prepare_progress_update',
+    cardText: `Transkrip suara ${input.projectLabel} [${input.stageLabel}] terbaca: ${stageText}${pctText} — "${parsed.summary}". Mohon konfirmasi di aplikasi sebelum disimpan.${photoNote}`,
+    voicePath: input.voicePath,
+    photoPath: input.photoPath,
   };
 }

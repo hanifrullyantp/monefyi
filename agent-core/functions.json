@@ -318,5 +318,69 @@
       },
       "required": []
     }
+  },
+  {
+    "name": "prepare_progress_update",
+    "description": "Siapkan update progres pekerjaan lapangan selama 10 menit; tahap selesai wajib foto.",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "description": "Id proyek dari find_project."
+        },
+        "work_item_id": {
+          "type": "string",
+          "description": "Id item pekerjaan proyek."
+        },
+        "stage": {
+          "type": "string",
+          "description": "Tahap progres lapangan.",
+          "enum": [
+            "belum",
+            "mulai",
+            "setengah",
+            "selesai",
+            "kendala"
+          ]
+        },
+        "photo_path": {
+          "type": "string",
+          "description": "Path foto bukti, wajib saat selesai."
+        },
+        "note": {
+          "type": "string",
+          "description": "Catatan singkat kondisi lapangan."
+        }
+      },
+      "required": [
+        "project_id",
+        "work_item_id",
+        "stage"
+      ]
+    }
+  },
+  {
+    "name": "commit_progress_update",
+    "description": "Simpan update progres yang sudah disiapkan memakai token dan idempotency_key.",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "prepare_token": {
+          "type": "string",
+          "description": "Token dari prepare_progress_update."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "description": "Kunci unik mencegah update ganda."
+        }
+      },
+      "required": [
+        "prepare_token",
+        "idempotency_key"
+      ]
+    }
   }
 ]

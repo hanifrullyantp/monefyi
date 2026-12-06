@@ -63,6 +63,7 @@ const DIVISION_PROMPTS: Record<DivisionId, string> = {
   estimator: 'Pak Dimas, simulasi kalau harga material naik 10% bagaimana dampaknya ke margin?',
   hr: 'Bu Nadia, cek daftar tim, kasbon yang menunggu, dan tugas aktif hari ini',
   purchasing: 'Pak Hendra, cek item harga material di database master pricelist kita',
+  cs: 'Bu Laras, bagaimana status pertanyaan klien, tiket layanan, dan draf balasan?',
 };
 
 /** Render inline markdown (**bold**, *italic*, `code`) safely as React nodes without dangerouslySetInnerHTML. */
@@ -206,6 +207,7 @@ export default function ManagerWorkspaceModal({
       estimator: 0,
       hr: 0,
       purchasing: 0,
+      cs: 0,
     };
     for (const it of items) {
       if (!it.turn) continue;
@@ -436,6 +438,17 @@ export default function ManagerWorkspaceModal({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+            <button
+              type="button"
+              title="Buka halaman Kantor Agen 3D/2D & Antrean Keputusan"
+              className="text-xs px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-semibold whitespace-nowrap shrink-0"
+              onClick={() => {
+                onClose();
+                navigate('/app/kantor-agen');
+              }}
+            >
+              🏢 Kantor Agen
+            </button>
             <button
               type="button"
               title="Tes koneksi AI"

@@ -50,7 +50,7 @@ import {
   type ChatMessage,
 } from './aiProviderService';
 
-export type DivisionId = 'manager' | 'project' | 'finance' | 'estimator' | 'hr' | 'purchasing';
+export type DivisionId = 'manager' | 'project' | 'finance' | 'estimator' | 'hr' | 'purchasing' | 'cs';
 
 export const DIVISIONS: Record<
   DivisionId,
@@ -97,6 +97,13 @@ export const DIVISIONS: Record<
     role: 'Harga Material Master, Upah & Supplier',
     emoji: '📦',
     accent: 'teal',
+  },
+  cs: {
+    label: 'CS & Klien',
+    headName: 'Bu Laras (Client & Status Desk)',
+    role: 'Status Proyek Klien, Portal Read-Only & Tiket Layanan',
+    emoji: '🎧',
+    accent: 'sky',
   },
 };
 

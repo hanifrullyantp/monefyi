@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+/**
+ * Sinkronisasi satu sumber kebenaran modul runtime & tool agen dari `agent-core/src/`
+ * ke `my-supabase-project/supabase/functions/_shared/agent/` dan `apps/web/vendor/agent-core/`.
+ *
+ * Pemakaian:
+ *   node scripts/sync-agent-shared.mjs
+ *   node scripts/sync-agent-shared.mjs --check
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+const checkOnly = process.argv.includes('--check');
+
+function transformForSupabaseShared(source) {
+  return source
+    .replaceAll("'../../packages/domain/src/", "'../domain/")
+    .replaceAll('"../../packages/domain/src/', '"../domain/');
+}
+
+const syncPairs = [
+  // Supabase Edge Function shared modules (_shared/agent)
+  ...['runtime.ts', 'registry.ts', 'agentSpec.ts', 'loop.ts', 'profileCore.ts', 'profileWizard.ts', 'profileBootstrap.ts'].map((file) => ({
+    src: `agent-core/src/${file}`,
+    dest: `my-supabase-project/supabase/functions/_shared/agent/${file}`,
+    transform: transformForSupabaseShared,
+  })),
+  // Supabase Edge Function shared channel modules (_shared/channel)
+  ...['fieldProgress.ts', 'channelOutbox.ts', 'fieldAnomalies.ts', 'whiteboardIntake.ts'].map((file) => ({
+    src: `agent-core/src/${file}`,
+    dest: `my-supabase-project/supabase/functions/_shared/channel/${file}`,
+    transform: transformForSupabaseShared,
+  })),
+  // apps/web vendor mirror (dipakai oleh Vite alias @agent-core & Vitest)
+  ...[
+    'runtime.ts',
+    'prepare.ts',
+    'registry.ts',
+    'agentSpec.ts',
+    'loop.ts',
+    'profileCore.ts',
+    'profile.ts',
+    'profileWizard.ts',
+    'profileBootstrap.ts',
+    'fieldProgress.ts',
+    'channelOutbox.ts',
+    'fieldAnomalies.ts',
+    'whiteboardIntake.ts',
+    'financeEntryEngine.ts',
+    'financeAgent.ts',
+    'hrAgent.ts',
+    'purchasingAgent.ts',
+    'csAgent.ts',
+    'managerAgent.ts',
+  ].flatMap((file) => [
+    {
+      src: `agent-core/src/${file}`,
+      dest: `apps/web/vendor/agent-core/src/${file}`,
+      transform: (s) => s,
+    },
+    {
+      src: `agent-core/src/${file}`,
+      dest: `apps/web/vendor/agent-core/${file}`,
+      transform: (s) => s,
+    },
+  ]),
+];
+
+const drifted = [];
+
+for (const pair of syncPairs) {
+  const srcPath = path.join(ROOT, pair.src);
+  const destPath = path.join(ROOT, pair.dest);
+  const expected = pair.transform(fs.readFileSync(srcPath, 'utf8'));
+  const current = fs.existsSync(destPath) ? fs.readFileSync(destPath, 'utf8') : null;
+
+  if (current !== expected) {
+    if (checkOnly) {
+      drifted.push(pair.dest);
+    } else {
+      fs.mkdirSync(path.dirname(destPath), { recursive: true });
+      fs.writeFileSync(destPath, expected, 'utf8');
+      console.log(`SYNCED ${pair.dest}`);
+    }
+  }
+}
+
+if (checkOnly) {
+  if (drifted.length > 0) {
+    console.error(`SYNC_AGENT_SHARED_DRIFT: ${drifted.join(', ')}`);
+    process.exit(1);
+  }
+  console.log(`SYNC_AGENT_SHARED_OK files=${syncPairs.length}`);
+} else {
+  console.log(`SYNC_AGENT_SHARED_DONE checked=${syncPairs.length}`);
+}

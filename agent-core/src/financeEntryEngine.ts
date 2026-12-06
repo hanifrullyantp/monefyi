@@ -104,6 +104,9 @@ export type PrepareEntryInput = {
   now?: number;
   capitalizationThresholdIdr?: number;
   autoCommitThresholdIdr?: number;
+  isNewParty?: boolean;
+  isNewAccount?: boolean;
+  isFinalPayroll?: boolean;
   model?: string;
   candidateSelector?: ClosedCandidateSelector;
 };
@@ -208,7 +211,13 @@ export type CommitEntryResult =
   | {
     ok: false;
     error: {
-      code: 'token_kadaluarsa' | 'token_tidak_ditemukan' | 'idempotency_wajib' | 'butuh_persetujuan_pemilik';
+      code:
+      | 'token_kadaluarsa'
+      | 'token_tidak_ditemukan'
+      | 'idempotency_wajib'
+      | 'idempotency_konflik'
+      | 'jurnal_tidak_seimbang'
+      | 'butuh_persetujuan_pemilik';
       next: string;
     };
   };
@@ -1078,8 +1087,11 @@ export function prepareEntry(input: PrepareEntryInput): PrepareEntryResult {
   if (amountParsed.needsReview || dateParsed.needsReview) {
     confidence = Math.min(confidence, 0.55);
   }
+  if (input.isNewParty || input.isNewAccount || input.isFinalPayroll || intent === 'dividen') {
+    requiresOwnerApproval = true;
+  }
 
-  const bandInfo = mapConfidenceBand(confidence, amount, autoThreshold, requiresOwnerApproval || intent === 'dividen');
+  const bandInfo = mapConfidenceBand(confidence, amount, autoThreshold, requiresOwnerApproval);
   if (bandInfo.band === 'low') {
     return {
       ok: false,
@@ -1253,12 +1265,21 @@ export function commitEntry(input: CommitEntryInput): CommitEntryResult {
   }
 
   const existing = committedByIdempotency.get(key);
-  if (existing && existing.meta.prepare_token === input.prepareToken) {
+  if (existing) {
+    if (existing.meta.prepare_token === input.prepareToken) {
+      return {
+        ok: true,
+        status: 'idempotent_replay',
+        entry: existing,
+        summary: `Idempoten: transaksi Rp${existing.amount.toLocaleString('id-ID')} sudah tercatat sebelumnya.`,
+      };
+    }
     return {
-      ok: true,
-      status: 'idempotent_replay',
-      entry: existing,
-      summary: `Idempoten: transaksi Rp${existing.amount.toLocaleString('id-ID')} sudah tercatat sebelumnya.`,
+      ok: false,
+      error: {
+        code: 'idempotency_konflik',
+        next: 'Kunci idempotency_key sudah dipakai untuk transaksi lain. Gunakan kunci unik baru.',
+      },
     };
   }
 
@@ -1281,12 +1302,21 @@ export function commitEntry(input: CommitEntryInput): CommitEntryResult {
       },
     };
   }
+  if (!Array.isArray(prepared.lines) || prepared.lines.length < 2 || !linesAreBalanced(prepared.lines)) {
+    return {
+      ok: false,
+      error: {
+        code: 'jurnal_tidak_seimbang',
+        next: 'Baris jurnal debit dan kredit tidak seimbang.',
+      },
+    };
+  }
   if (prepared.requiresOwnerApproval && input.ownerApproved !== true) {
     return {
       ok: false,
       error: {
         code: 'butuh_persetujuan_pemilik',
-        next: 'Transaksi dividen wajib persetujuan eksplisit pemilik (owner_approved=true).',
+        next: 'Transaksi ini wajib persetujuan eksplisit pemilik (owner_approved=true).',
       },
     };
   }

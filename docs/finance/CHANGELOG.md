@@ -4,6 +4,139 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A10] 2026-12-06 — Halaman Kantor Agen 3D/2D Data Riil (`08g`), Tab CS & Kill Switch Instan
+- **Branch / PR:** `feat/agent-a10`
+- **Fase:** Fase A10 — Dashboard Kantor Agen (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `apps/web/src/services/agentOfficeService.ts`: pure view-model builder `buildAgentOfficeViewModel` (6 node hub-and-spoke, antrean pemilik `<=5`, saring `report_kind='legacy_placeholder'` + wajib `evidence_refs`, `perlu_data` tanpa angka tebakan saat data kosong, agregasi nyata `ai_usage_logs` memakai kolom `tenant_id`, dan daftar `planner_reversible_actions` terpisah) + query SQL terpadu `loadAgentOfficeSnapshot`, `toggleOrgAgentKillSwitch` (ukur latensi ms), `decideInboxItem` (simpan aturan koreksi valid ke `planner_agent_correction_memory`), & wrapper `undoAgentOfficeAction` yang memakai ulang `undoService.ts`.
+  - Menambahkan `apps/web/src/components/agent/AgentOfficeAtomCanvas.tsx` (kanvas 3D Three.js interaktif dengan deteksi WebGL, raycaster klik node, pembersihan resource GPU, animasi berhenti saat kill switch aktif, serta fallback SVG 2D & pill aksesibel).
+  - Menambahkan `apps/web/src/pages/AgentOfficePage.tsx` dan mendaftarkan rute `/app/kantor-agen` di `AppShell.tsx`; menambahkan divisi `'cs'` (`Bu Laras`) ke `managerAgentService.ts`, `ManagerWorkspaceModal.tsx`, dan `AgentHomePanel.tsx` (+ tombol pintas Kantor Agen & filter `.neq('report_kind', 'legacy_placeholder')`).
+- **Akun / Template Jurnal Tersentuh:** Read-only & pembatalan delegatif lewat `undoService.ts` (`planner_reversible_actions`); 0 mutasi langsung tabel jurnal oleh UI Kantor Agen.
+- **Migrasi SQL:** Tidak ada migrasi baru di A10; memakai skema produksi terverifikasi dari A1–A9.
+- **Tes Ditambah:** `apps/web/src/lib/agentOffice.test.ts` (8 tes termasuk paritas SQL, kill switch pada 6 node, batas `<=5` antrean pemilik, filter `legacy_placeholder`, normalisasi `evidence_refs`, `explainAction` + `reversibleUndoList`, agregasi `ai_usage_logs`, & `renderToStaticMarkup` HTML fallback 2D); diperbarui `managerAgentService.test.ts` (`7` key `DIVISIONS`); `18/18` suite Vitest (`223/223` tes) & `tsc --noEmit` lulus. Catatan jujur: uji browser Chrome DevTools MCP gagal terhubung (`list_pages` timeout menunggu persetujuan remote debugging) & Playwright CLI tidak terpasang lokal (`08-R5` dicatat terbuka).
+- **Dampak ke Tool Agent:** Tidak menambah tool baru melebihi batas 8 tool.
+- **Cara Rollback:** `git revert` commit PR ini.
+
+## [AGENT-A9] 2026-12-06 — Agen Manajer (`08g`), Orkestrasi Blackboard, Antrean Pemilik <=5/Hari, Brief Bukti-Terikat & Peninjau Independen
+- **Branch / PR:** `feat/agent-a9`
+- **Fase:** Fase A9 — Agen Manajer (`08g`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/managerAgent.ts`: sintesis blackboard + deduplikasi tugas kembar (`synthesizeBlackboardAndDedupeTasks` memakai `seenKeys` & `seenSigs`), deteksi 4 konflik lintas-spesialis (`detectCrossSpecialistConflicts`), memori koreksi penolakan pemilik ber-normalisasi + blokir wildcard (`recordOwnerRejectionMemory` / `matchCorrectionMemory`), antrean keputusan pemilik terkunci maks. 5 item/hari + akumulasi batch `dailyCapRupiah` (`buildOwnerDecisionQueue`), pembangkit brief pagi & mingguan 100% terikat `evidence_refs` & bebas fallback `NaN`/tebakan (`generateDailyBrief` / `generateWeeklyBrief`), serta auditor bukti ketat (`auditBriefEvidenceIntegrity`).
+  - Memperkuat `agent-core/src/runtime.ts:resolveToolRiskAndAmount` agar mengecek `isNeverAutonomousAction(normalizedTool)` sebelum fallback `sopId`.
+  - Menyinkronkan 49 file lewat `scripts/sync-agent-shared.mjs --check`.
+- **Akun / Template Jurnal Tersentuh:** Read-only agregasi posisi kas proyek, piutang, & hutang via `toRupiah` (`packages/domain/src/journal.ts`) dengan penolakan `NaN`/`Infinity` ke status `perlu_data`.
+- **Migrasi SQL:** `20261206213000_a9_manager_briefs_and_correction_memory.sql`, `20261206213500_a9_brief_upsert_conflict_target.sql`, & `20261206214500_a9_manager_safety_hardening.sql` (+ rollback `rollbacks/`): guard CHECK `planner_agent_reports` anti-placeholder & anti-elemen kosong (`planner_valid_evidence_refs`), GRANT & policy INSERT/UPDATE `planner_agent_reports`, tabel khusus ber-RLS `planner_manager_weekly_briefs` agar brief mingguan tidak menimpa brief harian, tabel ber-RLS `planner_agent_correction_memory` (`RESTRICTIVE` `created_by = auth.uid()`), serta RPC `planner_manager_write_evidence_brief` (`SECURITY INVOKER`). Terverifikasi SQL & transaksi rollback di `zzwqfmdyncxbolestkqp` (`rej_null=t`, `rej_blank=t`, `daily_coexists=t`, `weekly_coexists=t`, `775` baris legacy utuh, `0` sisa baris uji, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/managerAgent.test.ts` (simulasi 14 hari + 2 brief mingguan, 4 konflik lintas-spesialis, memori koreksi wildcard/case-insensitive & `active=false`, bypass auditor `10.00`/`NaN`/`5jt`/`07:30`/`['   ']`, akumulasi batch `dailyCap`, deduplikasi key/non-key, serta 13 aksi larangan di `resolveToolRiskAndAmount`) + lulus re-audit `A9 Independent Manager Safety & Evidence Reviewer` (`PASS`: `0 CRITICAL, 0 HIGH, 0 MEDIUM`).
+- **Dampak ke Tool Agent:** Memperkuat guard `runtime.ts` tanpa menambah tool baru melebihi batas 8 tool.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206214500_*`, `20261206213500_*`, dan `20261206213000_*`.
+
+## [AGENT-A8] 2026-12-06 — Agen CS (`08f`), Tanya-Jawab Internal Berbukti, Portal Klien Baca-Saja & Draft Pesan Keluar
+- **Branch / PR:** `feat/agent-a8`
+- **Fase:** Fase A8 — Agen CS (`08f`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/csAgent.ts`: tanya-jawab status internal lintas 6 domain (`answerInternalStatusQuestion` dengan wajib `evidenceRefs >= 1`, `perlu_data` tanpa tebakan angka bila data kosong, & pemblokiran kebocoran lintas-org via `crossOrgBlockedCount`), snapshot portal klien baca-saja terproteksi token (`buildReadOnlyClientPortalSnapshot`: tolak revoked/expired/scope-mismatch & strip seluruh field biaya/RAP/margin), antrean draft pesan keluar klien (`draftClientOutboundMessage`: tolak `whatsapp_unofficial`, wajib `evidenceRefs`, seluruh pesan keluar klien terkunci `'draft'` hingga `L3`), & triase tiket/lead Estimator (`triageClientTicketAndEstimatorLead`).
+  - Menyinkronkan 47 file lewat `scripts/sync-agent-shared.mjs --check`.
+- **Akun / Template Jurnal Tersentuh:** Read-only terhadap `planner_v_project_cash`, `planner_receivables`, & `planner_payables` melalui `toRupiah`; nol mutasi langsung tabel jurnal.
+- **Migrasi SQL:** `20261206210000_a8_cs_client_portal_and_tickets.sql` (+ rollback `rollbacks/20261206210000_*`): 3 tabel ber-RLS (`planner_client_portal_tokens`, `planner_cs_tickets`, `planner_cs_outbound_drafts`, masing-masing `policy_count=3`). Terverifikasi SQL + transaksi rollback 2 org di `zzwqfmdyncxbolestkqp` (`0` sisa baris uji, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/csAgent.test.ts` (5 blok tes mencakup **30 pertanyaan status Indonesia** lintas 6 domain dengan 0 angka tanpa `evidenceRefs`, isolasi lintas-org `Org A` vs `Org B`, `perlu_data` pada data kosong, validasi token & redaksi portal baca-saja, kunci `'draft'` hingga `L3` + tolak `whatsapp_unofficial`, serta triase tiket/lead).
+- **Dampak ke Tool Agent:** Tidak menambah tool baru melebihi batas 8 tool per spesialis.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206210000_a8_cs_client_portal_and_tickets.rollback.sql`.
+
+## [AGENT-A7] 2026-12-06 — Agen Purchasing (`08e`), Domain PR/Quote/PO/GRN/Retur Ber-RLS & Kontrol RAP
+- **Branch / PR:** `feat/agent-a7`
+- **Fase:** Fase A7 — Agen Purchasing (`08e`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/purchasingAgent.ts` yang mencakup evaluasi PR terhadap plafon `planner_rap_items` dan stok gudang `planner_inventory_items` (`evaluatePurchaseRequisitionAgainstRap`, menolak mengarang anggaran via status `unmapped_rap`), perbandingan penawaran vendor (`compareVendorQuotes`, kembalikan `perlu_data` saat kosong), penyusunan draft PO dengan penegakan Aturan Besi #4 (`buildPurchaseOrderDraft`: vendor baru/tanpa `vendorPartyId` dikunci `actionKey='transfer_pihak_baru'` -> selalu `'draft'` hingga `L3`), rekonsiliasi 3-arah PO × Penerimaan (GRN) × Retur terhadap delta stok, hutang bersih, & variansi RAP (`reconcileGoodsReceiptAndReturn`), serta isolasi lintas-org (`filterPurchasingRecordsByOrg`).
+  - Menyinkronkan 45 file lewat `scripts/sync-agent-shared.mjs --check`.
+- **Akun / Template Jurnal Tersentuh:** Memakai helper nominal `toRupiah` (`packages/domain/src/journal.ts`) dan menghubungkan PO/GRN ke `planner_payables`, `planner_inventory_items`, serta `planner_cost_realizations` tanpa mutasi tabel jurnal immutable.
+- **Migrasi SQL:** `20261206203000_a7_purchasing_domain.sql` (+ rollback `rollbacks/20261206203000_*`): 5 tabel ber-RLS (`planner_purchase_requisitions`, `planner_vendor_quotes`, `planner_purchase_orders`, `planner_purchase_receipts`, `planner_purchase_returns`, masing-masing `policy_count=3`) serta view `planner_v_purchasing_rap_variance` (`security_invoker=true`). Terverifikasi via SQL & transaksi rollback 2 org di `zzwqfmdyncxbolestkqp` (`orgA_total=7800000`, `rap=7500000`, `rec_val=7410000`, `ret_cred=390000`, `net=7020000`, `var=-480000`, `0` sisa baris uji, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/purchasingAgent.test.ts` (6 tes: PR vs stok cukup/parsial/over-RAP/`unmapped_rap`, ranking quote & `perlu_data`, PO vendor baru selalu `draft` di L3 vs L1/L2, rekonsiliasi 3-arah stok/hutang/RAP + deteksi anomali, serta isolasi 2 org).
+- **Dampak ke Tool Agent:** Tidak menambah tool baru melebihi batas 8 tool per spesialis.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206203000_a7_purchasing_domain.rollback.sql`.
+
+## [AGENT-A6] 2026-12-06 — Agen SDM (`08d`), Geofence Server-Side, Anomali Absensi, Draft Payroll & Kontrol Kasbon
+- **Branch / PR:** `feat/agent-a6`
+- **Fase:** Fase A6 — Agen SDM (`08d`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/hrAgent.ts` yang menyatukan evaluasi geofence anti-spoof (`evaluateProjectGeofence`), deteksi 9 jenis anomali SDM ber-`evidenceRefs` (`detectAttendanceAnomalies`: buddy punch vs shared mandor device sah, location jump, reused photo hash, abnormal hours, geofence outside, GPS akurasi rendah, offline tanpa GPS, missing checkout), penyusunan draft payroll dari absensi & kompensasi (`buildHrPayrollDraftFromAttendance`, `payroll_final` selalu `'draft'` bahkan di `L3`, `perlu_data` saat kompensasi kosong), serta kontrol plafon kasbon (`evaluateBonRequestControl`).
+  - Menyinkronkan 43 file lewat `scripts/sync-agent-shared.mjs --check`.
+- **Akun / Template Jurnal Tersentuh:** Menggunakan `buildDailyProjectLaborAccruals`, `buildOfficeMonthlyPayrollAccrual`, `computeKasbonSettlement`, dan `linesAreBalanced` (`packages/domain/src/hrdPayroll.ts` + `journal.ts`) sehingga seluruh draft payroll terjamin `debit === kredit > 0`.
+- **Migrasi SQL:** `20261206200000_a6_hr_geofence_and_anomalies.sql` (+ rollback `rollbacks/20261206200000_*`): kolom `geofence_lat`/`geofence_lng`/`geofence_radius_m` pada `planner_projects`, kolom `geofence_distance_m`/`geofence_status` + fungsi `planner_haversine_meters` & trigger server `trg_a6_validate_attendance_geofence` pada `planner_attendance_records`, serta tabel ber-RLS `planner_hr_anomalies` (9 kode anomali + `evidence_refs` minimal 1 elemen). Terverifikasi via SQL & transaksi rollback (`inside/offsite/gps_low_accuracy/offline_no_gps`, `0` sisa baris uji, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/hrAgent.test.ts` (8 tes: geofence dalam/luar/spoof/GPS buruk/offline/unconfigured, 8 skenario anomali + approved mandor device, draft payroll L3 tetap draft & `perlu_data` tanpa tarif, batas kasbon & `bon_limit_exceeded`, serta redaksi gaji RBAC `filterHrdRecordsByRole`).
+- **Dampak ke Tool Agent:** Tidak menambah tool baru ke registry (menjaga batas keras 8 tool per spesialis).
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206200000_a6_hr_geofence_and_anomalies.rollback.sql`.
+
+## [AGENT-A5] 2026-12-06 — Agen Keuangan (`08c`), 13 Intent Loop, Piutang per Pihak/Proyek, Kas 13 Minggu & Peninjau Independen
+- **Branch / PR:** `feat/agent-a5`
+- **Fase:** Fase A5 — Agen Keuangan (`08c`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Memperkuat `agent-core/src/financeEntryEngine.ts`: tambah flag `isNewParty`/`isNewAccount`/`isFinalPayroll`, error eksplisit `idempotency_konflik` (saat `idempotencyKey` sama dipakai untuk `prepareToken` berbeda) & `jurnal_tidak_seimbang`, serta penjagaan balance `>= 2` baris sebelum commit.
+  - Menambahkan `agent-core/src/financeAgent.ts`: menghubungkan seluruh 13 `FINANCE_AGENT_INTENTS` melalui loop kebijakan/plafon/kuota (`runFinanceIntentThroughLoop`, snapshot `<= 400` token + `perlu_data`), agregasi `buildPartyDebtBreakdown` ber-`evidenceRefs`, draf penagihan proaktif `L1 draft` (`prepareProactiveCollectionDrafts`), rekonsiliasi kas harian & deteksi duplikasi (`runDailyCashReconciliation` tanpa fallback diam-diam bila saldo akhir bank kosong), proyeksi kas 13 minggu (`buildCashForecast13WeeksBrief`), dan draf gaji tukang mingguan/bulanan (`prepareWorkerPayrollDraft`).
+  - Menyinkronkan 41 file lewat `scripts/sync-agent-shared.mjs --check`, serta memperbarui & men-deploy `planner-agent-run` **v24 `ACTIVE`** (`verify_jwt: true`) dengan resolusi `tool_name` + intent, lookup kebijakan `(sop.id, sop.intent)`, dan agregasi nyata `dailyUsedRupiah`.
+- **Akun / Template Jurnal Tersentuh:** Memakai template deterministik `packages/domain/src/journal.ts` (`linesAreBalanced`, `projectLaborAccrual`), menjaga `debit === kredit > 0` integer rupiah dan tabel jurnal tetap 100% immutable.
+- **Migrasi SQL:** `20261206193000_a5_finance_agent_party_debt_and_idempotency.sql` & `20261206194000_a5_finance_agent_safety_hardening.sql` (+ rollback `rollbacks/20261206193000_*` & `20261206194000_*`): kolom `idempotency_key` + unique index `uq_planner_journal_entries_org_idempotency`, RPC `planner_agent_commit_finance_entry` ber-RLS (`SECURITY INVOKER`, whitelist `reference_type` default `'manual'`, `created_by = auth.uid()`, lock idempotensi `pg_advisory_xact_lock`, proteksi pemilik `dividen`/`payroll_final`/`refund`/transfer baru), view `planner_v_party_debt_detail` (`security_invoker = true`), & RPC `planner_get_party_debt`. Terverifikasi di `zzwqfmdyncxbolestkqp` (`53` baris detail AP Rp 5.000.000 / AR Rp 14.110.257, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/financeAgent.test.ts` (13 intent loop, idempotensi replay vs `idempotency_konflik` vs kedaluwarsa, matriks `L0`–`L3` × 13 aksi larangan × `daily_cap_rupiah` × `kill_switch`, piutang per pihak/proyek, draf penagihan `L1`, rekonsiliasi bank + `bank_ending_balance_missing`, kas 13 minggu, draf gaji tukang, dan 52 skenario campuran dengan `0` selisih jurnal & `0` auto-commit terlarang) + lulus audit `A5 Independent Finance Safety Reviewer`.
+- **Dampak ke Tool Agent:** Tetap 8/8 tool pada spesialis `finance` (`assertRegistry()` hijau tanpa melampaui batas 8 tool).
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206194000_*` dan `20261206193000_*`.
+
+## [AGENT-A4] 2026-12-06 — Agen Proyek / Produksi (`08b`), Loop Telegram, Jam Tenang, Suara, Papan Tulis & Katalog Anomali
+- **Branch / PR:** `feat/agent-a4`
+- **Fase:** Fase A4 — Agen Proyek / Produksi (`08b`) & Loop Lapangan Telegram (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/channelOutbox.ts`: penegakan jam tenang organisasi (`isInQuietHours`, `nextNonQuietIso`), kuota proaktif harian `planner_org_proactive_budgets`, kill switch (`evaluateOutboxDispatch`), & stub adapter `whatsapp_cloud`/`in_app_push` (`createStubChannelProvider`) tanpa mengaktifkan WhatsApp tidak resmi.
+  - Memperluas `agent-core/src/fieldProgress.ts` dengan `interpretVoiceTranscript` & `buildVoiceConfirmationCard` (wajib konfirmasi aplikasi, memisahkan `voicePath` dari `photoPath`, serta tetap meminta foto bila status selesai).
+  - Menambahkan `agent-core/src/whiteboardIntake.ts`: pengurai foto papan tulis kiriman manusia dengan ambang kepercayaan `< 0.6` (`perlu_konfirmasi_manusia`) & penolakan keras sumber CCTV (`cctv_dilarang_kebijakan_privasi`, Aturan Besi #11).
+  - Menambahkan `agent-core/src/fieldAnomalies.ts`: katalog 5 anomali data-driven (`selesai_tanpa_foto`, `lonjakan_progres_tanpa_biaya_sdm`, `progres_mundur`, `tidak_menjawab_sla`, `deviasi_rap_progres`) dengan `evidenceRefs` wajib di setiap temuan.
+  - Memperbarui `_shared/channel/{dispatchDue,handleUpdate}.ts`, menyinkronkan 37 file via `scripts/sync-agent-shared.mjs`, & men-deploy `tg-dispatch` v17 + `tg-webhook` v17 (`verify_jwt: false`, `ACTIVE`).
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261206190000_a4_channel_outbox_and_field_anomalies.sql` (+ rollback `rollbacks/20261206190000_*`): tambah kolom `planner_channel_questions.voice_path`, tabel `planner_channel_outbox` & `planner_field_anomalies` ber-RLS (`evidence_refs` minimal 1 elemen, `UNIQUE(org_id, idempotency_key)`). Terverifikasi SQL di `zzwqfmdyncxbolestkqp` (`0` residu, `get_advisors` `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/fieldProjectAgent.test.ts` (simulasi 7 hari × 1 proyek × 3 pekerja, jam tenang & kuota proaktif, foto papan tulis vs blokir CCTV, serta seluruh 5 aturan anomali berbukti).
+- **Dampak ke Tool Agent:** Tidak mengubah tanda tangan registry tool; memperkuat alur lapangan di belakang `minta_update_progres_lapangan` dan `prepare/commit_progress_update`.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan `20261206190000_a4_channel_outbox_and_field_anomalies.rollback.sql`.
+
+## [AGENT-A3] 2026-12-06 — Profil Perusahaan 20%, Auto-Infer, Versi Ber-RLS & Blokir Prasyarat SOP
+- **Branch / PR:** `feat/agent-a3`
+- **Fase:** Fase A3 — Profil Perusahaan 20% & Blokir Prasyarat SOP (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Memisahkan `agent-core/src/profileCore.ts` (aman untuk Deno Edge Functions tanpa top-level import `@supabase/supabase-js` di `semanticSearch.ts`) sambil menjaga ekspor `@agent-core/profile` tetap kompatibel.
+  - Menambahkan `agent-core/src/profileBootstrap.ts`: `inferProfileFromOrgData` (inferensi timezone, `businessKind`, `ambang_konfirmasi_rupiah` median dibulatkan Rp 500rb, & `projectLeads` tanpa menimpa bidang yang sudah ada), `nextProfileQuestion` (maksimal 1 pertanyaan prioritas per giliran), `applyBootstrapAnswer`, `checkProfilePrerequisites` (kode `profil_belum_lengkap`), & `createVersionedProfileSnapshot`.
+  - Mengintegrasikan gerbang prasyarat profil ke `agent-core/src/loop.ts` (`runSopLoop` dengan `profile` & `enforceProfile`) sehingga SOP terblokir bersih sebelum `executor` dipanggil.
+  - Memperluas `scripts/sync-agent-shared.mjs` (25 file parity) serta menghubungkan `planner-agent-run/index.ts` (`v22 ACTIVE`) ke `checkProfilePrerequisites` sebelum konsumsi kuota/insert run.
+  - Menambahkan service web `apps/web/src/services/companyProfileService.ts` (`loadCompanyProfile`, `bootstrapCompanyProfileDraft`, `saveCompanyProfileVersion`).
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261206183000_a3_company_profile_rpc.sql` (+ rollback `rollbacks/20261206183000_*`): RPC atomik `planner_company_profile_upsert(p_org_id, p_document, p_expected_version)` ber-RLS (`auth.role() <> 'anon'`, `is_org_member(..., 'owner')`), snapshot versi ke `planner_company_profile_versions`, lock versi optimis `versi_profil_usang`, & sinkronisasi ke `planner_company_policies` dengan proteksi `keselamatan_platform`. Terverifikasi di `zzwqfmdyncxbolestkqp` (`0` baris residual).
+- **Tes Ditambah:** 4 skenario A3 baru di `apps/web/src/lib/companyProfile.test.ts` (profil kosong memblokir SOP sebelum `executor`, menjawab 1 pertanyaan/giliran & versi `1 -> 2` membuka blokir `runSopLoop`, auto-infer melewati bidang yang sudah diisi, serta keselamatan snapshot versi).
+- **Dampak ke Tool Agent:** Tidak menambah/mengubah skema tool; memvalidasi prasyarat profil sebelum eksekusi tool SOP.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan `20261206183000_a3_company_profile_rpc.rollback.sql`.
+
+## [AGENT-A2] 2026-12-06 — Kernel Agen (`AgentSpec`), Loop SOP, Router Bertingkat & Blackboard DB
+- **Branch / PR:** `feat/agent-a2`
+- **Fase:** Fase A2 — Kernel Agen, Orkestrasi & Blackboard Bersama (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/agentSpec.ts` (6 `AGENT_SPECS`: `manager`, `project`, `finance`, `hr`, `purchasing`, `cs`; hub-and-spoke murni hanya ke `manager`/`owner`; seluruh 10 SOP terpetakan).
+  - Menambahkan `agent-core/src/loop.ts` (`MODEL_BY_TIER`, `routeTiered`, `validateToolArgs`, `runSopLoop` state machine executor dengan `admitRun` per iterasi, `decideActionStatus`, stop bersih di `awaiting_approval` untuk mutasi `draft`, serta callback `onTelemetry`).
+  - Memperbarui `agent-core/src/registry.ts` (akses baca `cs` pada `find_project` & `get_project_cash`) dan `scripts/sync-agent-shared.mjs` (sinkronisasi 14 file antar `agent-core`, `apps/web/vendor/agent-core`, dan `_shared/agent`).
+  - Menghubungkan `planner-agent-run/index.ts` (deployed `v20 ACTIVE`) ke `specForSop`, `routeTiered`, `planner_agent_inbox` (saat `draft`), dan RPC `planner_agent_log_usage` ke `ai_usage_logs`.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261206180000_a2_agent_blackboard_and_triggers.sql` (+ rollback `rollbacks/20261206180000_*`): 4 tabel blackboard ber-RLS (`planner_agent_tasks`, `planner_agent_events`, `planner_agent_messages`, `planner_agent_inbox`), RPC lock atomik `planner_agent_claim_next_task`, RPC `planner_agent_log_usage`, serta 3 trigger non-blocking (`planner_cost_realizations`, `planner_work_items`, `planner_attendance_records`). Terverifikasi `BEGIN...ROLLBACK` di `zzwqfmdyncxbolestkqp`.
+- **Tes Ditambah:** `apps/web/src/lib/agentKernel.test.ts` (6 spec valid, validasi argumen, E2E 3 SOP `catat_biaya`/`update_progres_pekerjaan`/`laporan_harian_proyek`, kill switch, kuota N+1, >=90% tier rendah).
+- **Dampak ke Tool Agent:** Spesialis `cs` mendapat 2 tool baca (`<= 8` batas tetap terpenuhi).
+- **Cara Rollback:** `git revert` commit PR ini + jalankan `20261206180000_a2_agent_blackboard_and_triggers.rollback.sql`.
+
+## [AGENT-A1] 2026-12-06 — Penyatuan `runtime.ts`, Batas Plafon/Aksi Terlarang & Perbaikan `planner-agent-run`
+- **Branch / PR:** `feat/agent-a1`
+- **Fase:** Fase A1 — Perbaikan Fondasi & Keselamatan Agen (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menyatukan `agent-core/src/runtime.ts`, `apps/web/vendor/agent-core/`, dan `my-supabase-project/supabase/functions/_shared/agent/runtime.ts` lewat `scripts/sync-agent-shared.mjs --check`.
+  - Memperbaiki `decideActionStatus()` agar menegakkan `NEVER_AUTONOMOUS_ACTIONS` (13 aksi wajib `draft` di `L0`–`L3`), plafon tunggal `approvalLimitRupiah`, `dailyCapRupiah`, dan `gatePassed`; menambahkan `resolveToolRiskAndAmount()` dan cakupan SOP `minta_update_progres_lapangan` di `routeRequest()`.
+  - Menambahkan `prepareProgressUpdate` & `commitProgressUpdate` di `agent-core/src/prepare.ts` serta mendaftarkannya ke `agent-core/src/registry.ts` (+ sinkronisasi `AGENT_MANUAL.md`, `functions.json`, `mcp.json`, `fixtures.json`).
+  - Memperbaiki 4 bug di `planner-agent-run/index.ts`, menambahkan pembacaan `planner_autonomy_policies`, menandai 775 laporan statis `legacy_placeholder` & mematikan cron statis `planner-agent-morning`, serta menyiapkan migrasi RLS 6 tabel presentasi (tertinggal untuk branch test sebelum prod).
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261206170000_a1_agent_reports_legacy_flag_and_stop_static_cron.sql` & `20261206170500_a1_rls_presentation_tables.sql` (keduanya applied & verified di `zzwqfmdyncxbolestkqp`, `get_advisors(security)` `0` `ERROR`).
+- **Tes Ditambah / Diperbarui:** `apps/web/src/lib/agentRuntime.test.ts` (matriks `L0`–`L3`, 13 aksi larangan, `dailyCapRupiah`, `prepare/commitProgressUpdate`, regresi statis).
+- **Dampak ke Tool Agent:** Menambah tool ke-13 dan ke-14 (`prepare_progress_update`, `commit_progress_update`) untuk spesialis `project`.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL di `my-supabase-project/supabase/rollbacks/`.
+
 ## [DEPLOY-GATE-3-FIX] 2026-11-25 — Resolusi Benturan Nama Tabel Migrasi #16 (`planner_channel_gateway_identities`)
 - **Branch / PR:** `fix/deploy-gate3-g10-channel-table-name`
 - **Fase:** Gerbang 3 Migrasi SQL
