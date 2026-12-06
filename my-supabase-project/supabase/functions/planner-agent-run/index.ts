@@ -1,15 +1,24 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   admitRun,
+  canonicalizeActionKey,
   decideActionStatus,
   explainAction,
+  isNeverAutonomousAction,
   resolveToolRiskAndAmount,
   type Autonomy,
 } from "../_shared/agent/runtime.ts";
 import { specForSop } from "../_shared/agent/agentSpec.ts";
-import { TOOLS } from "../_shared/agent/registry.ts";
-import { routeTiered } from "../_shared/agent/loop.ts";
+import { TOOLS, toolsFor, type OrgRole, type Specialist } from "../_shared/agent/registry.ts";
+import { routeTiered, runSopLoop, type LoopExecutorResult } from "../_shared/agent/loop.ts";
+import {
+  DEFAULT_MODEL_FALLBACK_CHAIN,
+  DEFAULT_VISION_MODEL,
+  executeWithFallbackAndRepair,
+  type LlmCallRequest,
+  type LlmCallResult,
+} from "../_shared/agent/llmEngine.ts";
 import { checkProfilePrerequisites } from "../_shared/agent/profileBootstrap.ts";
 import type { CompanyProfile } from "../_shared/agent/profileCore.ts";
 import { SOP_CATALOG } from "../_shared/agent/sopData.ts";
@@ -62,7 +71,6 @@ function checkRateLimit(userId: string): { ok: true } | { ok: false; retryAfter:
   return { ok: true };
 }
 
-// Bersihkan entri lama setiap 5 menit
 setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of rateLimitStore.entries()) {
@@ -71,6 +79,197 @@ setInterval(() => {
     }
   }
 }, RATE_LIMIT_WINDOW_MS * 5);
+
+type AttachmentInput = { name: string; url: string; mimeType?: string };
+
+function sanitizeAttachments(raw: unknown): AttachmentInput[] {
+  if (!Array.isArray(raw)) return [];
+  const out: AttachmentInput[] = [];
+  for (const item of raw.slice(0, 4)) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const url = typeof obj.url === "string" ? obj.url.trim() : "";
+    if (!url || !/^https?:\/\/|^data:image\/(png|jpeg|jpg|webp);base64,/i.test(url)) continue;
+    out.push({
+      name: typeof obj.name === "string" ? obj.name.slice(0, 80) : "lampiran",
+      url,
+      mimeType: typeof obj.mimeType === "string" ? obj.mimeType.slice(0, 40) : undefined,
+    });
+  }
+  return out;
+}
+
+async function buildCompactOrgContext(
+  userClient: SupabaseClient,
+  orgId: string,
+): Promise<{ summary: Record<string, unknown>; evidenceRefs: Array<{ table: string; id: string }> }> {
+  const evidenceRefs: Array<{ table: string; id: string }> = [];
+
+  const [projRes, workRes, recRes] = await Promise.all([
+    userClient
+      .from("planner_projects")
+      .select("id, name, status, total_budget, total_spent, total_received")
+      .eq("org_id", orgId)
+      .is("deleted_at", null)
+      .order("updated_at", { ascending: false })
+      .limit(5),
+    userClient
+      .from("planner_work_items")
+      .select("id, project_id, name, progress_pct, attachments, planner_projects!inner(org_id, deleted_at)")
+      .eq("planner_projects.org_id", orgId)
+      .is("planner_projects.deleted_at", null)
+      .limit(25),
+    userClient
+      .from("planner_receivables")
+      .select("id, debtor_name, amount, paid_amount, due_date, status")
+      .eq("org_id", orgId)
+      .neq("status", "paid")
+      .order("due_date", { ascending: true })
+      .limit(10),
+  ]);
+
+  const projects = Array.isArray(projRes.data) ? projRes.data : [];
+  for (const p of projects.slice(0, 3)) {
+    if (p?.id) evidenceRefs.push({ table: "planner_projects", id: String(p.id) });
+  }
+
+  const workItems = Array.isArray(workRes.data) ? workRes.data : [];
+  const missingAttachmentItems = workItems.filter(
+    (w) => Number(w?.progress_pct ?? 0) > 0 && (!Array.isArray(w?.attachments) || w.attachments.length === 0),
+  );
+
+  const receivables = Array.isArray(recRes.data) ? recRes.data : [];
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const overdueReceivables = receivables.filter(
+    (r) => typeof r?.due_date === "string" && r.due_date < todayIso,
+  );
+
+  return {
+    summary: {
+      projects_sample: projects.map((p) => ({
+        id: p.id,
+        name: p.name,
+        status: p.status,
+        budget: p.total_budget,
+        spent: p.total_spent,
+        received: p.total_received,
+      })),
+      work_items_missing_attachments_count: missingAttachmentItems.length,
+      overdue_receivables_sample_count: overdueReceivables.length,
+      overdue_receivables_top: overdueReceivables.slice(0, 3).map((r) => ({
+        id: r.id,
+        debtor: r.debtor_name,
+        amount: r.amount,
+        paid: r.paid_amount,
+        due_date: r.due_date,
+      })),
+    },
+    evidenceRefs,
+  };
+}
+
+async function executeDbTool(
+  userClient: SupabaseClient,
+  orgId: string,
+  toolName: string,
+  args: Record<string, unknown>,
+  fallbackText: string,
+): Promise<LoopExecutorResult> {
+  if (toolName === "find_project") {
+    const query = String(args.query || fallbackText || "").trim();
+    const q = userClient
+      .from("planner_projects")
+      .select("id, name, status, total_budget, total_spent, total_received")
+      .eq("org_id", orgId)
+      .is("deleted_at", null)
+      .limit(5);
+    const { data } = query ? await q.ilike("name", `%${query.slice(0, 40)}%`) : await q;
+    const rows = Array.isArray(data) && data.length > 0
+      ? data
+      : ((await userClient
+          .from("planner_projects")
+          .select("id, name, status, total_budget, total_spent, total_received")
+          .eq("org_id", orgId)
+          .is("deleted_at", null)
+          .limit(5)).data ?? []);
+    return {
+      outcome: rows.length > 0 ? "success" : "not_found",
+      evidenceRefs: rows.map((r) => ({ table: "planner_projects", id: String(r.id) })),
+      tokens: 0,
+      costIdr: 0,
+      output: { projects: rows },
+    };
+  }
+
+  if (toolName === "get_project_cash") {
+    const projectId = String(args.project_id || "").trim();
+    const { data } = projectId
+      ? await userClient
+          .from("planner_projects")
+          .select("id, name, total_budget, total_spent, total_received")
+          .eq("org_id", orgId)
+          .eq("id", projectId)
+          .maybeSingle()
+      : await userClient
+          .from("planner_projects")
+          .select("id, name, total_budget, total_spent, total_received")
+          .eq("org_id", orgId)
+          .is("deleted_at", null)
+          .limit(1)
+          .maybeSingle();
+    if (!data) {
+      return { outcome: "not_found", evidenceRefs: [], tokens: 0, costIdr: 0, output: {} };
+    }
+    return {
+      outcome: "success",
+      evidenceRefs: [{ table: "planner_projects", id: String(data.id) }],
+      tokens: 0,
+      costIdr: 0,
+      output: data as Record<string, unknown>,
+    };
+  }
+
+  if (toolName === "find_party" || toolName === "get_party_debt") {
+    const { data } = await userClient
+      .from("planner_receivables")
+      .select("id, debtor_name, amount, paid_amount, due_date, status")
+      .eq("org_id", orgId)
+      .limit(5);
+    const rows = Array.isArray(data) ? data : [];
+    return {
+      outcome: rows.length > 0 ? "success" : "not_found",
+      evidenceRefs: rows.map((r) => ({ table: "planner_receivables", id: String(r.id) })),
+      tokens: 0,
+      costIdr: 0,
+      output: { receivables: rows },
+    };
+  }
+
+  if (toolName === "get_finance_snapshot" || toolName === "get_advisor_brief") {
+    const { data } = await userClient
+      .from("planner_projects")
+      .select("id, name, total_budget, total_spent, total_received")
+      .eq("org_id", orgId)
+      .is("deleted_at", null)
+      .limit(10);
+    const rows = Array.isArray(data) ? data : [];
+    return {
+      outcome: "success",
+      evidenceRefs: rows.slice(0, 5).map((r) => ({ table: "planner_projects", id: String(r.id) })),
+      tokens: 0,
+      costIdr: 0,
+      output: { projects_count: rows.length, projects: rows },
+    };
+  }
+
+  return {
+    outcome: toolName.startsWith("prepare_") ? "prepared" : "success",
+    evidenceRefs: [],
+    tokens: 0,
+    costIdr: 0,
+    output: { prepared_only: true, args },
+  };
+}
 
 serve(async (req) => {
   const corsResponse = handleCorsPreflightRequest(req);
@@ -102,7 +301,13 @@ serve(async (req) => {
       return json({ code: "input_kosong", message_id: "input_kosong", fix_hint: "Isi permintaan.", valid_options: [] }, 400);
     }
 
-    const userClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    const mode: "dry_run" | "execute" = body.mode === "dry_run" ? "dry_run" : "execute";
+    const attachments = sanitizeAttachments(body.attachments);
+    const modelOverride = typeof body.model_override === "string" ? body.model_override.trim() : "";
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: authData, error: authErr } = await userClient.auth.getUser();
@@ -111,7 +316,6 @@ serve(async (req) => {
     }
     userId = String(authData.user.id);
 
-    // Rate limit per user: maksimal 60 request per menit
     const rateLimit = checkRateLimit(userId);
     if (!rateLimit.ok) {
       return json({
@@ -139,22 +343,23 @@ serve(async (req) => {
       }, 409);
     }
     orgId = String(members[0].org_id);
-    const { data: org } = await userClient
-      .from("planner_organizations")
-      .select("plan_type, timezone")
-      .eq("id", orgId)
-      .maybeSingle();
-    const { data: settings } = await userClient
-      .from("planner_agent_settings")
-      .select("kill_switch, autonomy")
-      .eq("org_id", orgId)
-      .maybeSingle();
+    const memberRole = (members[0].role === "owner" || members[0].role === "manager" ? members[0].role : "worker") as OrgRole;
+
+    const [{ data: org }, { data: settings }, { data: modelConfig }] = await Promise.all([
+      userClient.from("planner_organizations").select("plan_type, timezone").eq("id", orgId).maybeSingle(),
+      userClient.from("planner_agent_settings").select("kill_switch, autonomy").eq("org_id", orgId).maybeSingle(),
+      userClient
+        .from("planner_agent_model_configs")
+        .select("primary_model, fallback_models, vision_model, max_retries, temperature")
+        .eq("org_id", orgId)
+        .maybeSingle(),
+    ]);
+
     const rawFailures = Number(body.failures || 0);
     const failures = Number.isFinite(rawFailures) ? Math.max(0, Math.min(10, Math.trunc(rawFailures))) : 0;
 
-    // Ambil penggunaan kuota hari ini dari database untuk admitRun yang akurat
     const v_tz = String(org?.timezone || "Asia/Jakarta");
-    const v_date = formatOrgDate(v_tz); // YYYY-MM-DD
+    const v_date = formatOrgDate(v_tz);
     const { data: usage } = await userClient
       .from("planner_agent_usage")
       .select("runs, tokens")
@@ -164,23 +369,36 @@ serve(async (req) => {
 
     const route = await monitorAsync(
       () => Promise.resolve(routeTiered({ text, failures, risk: "prepare" })),
-      {
-        operation: "route_request",
-        org_id: orgId,
-        user_id: userId,
-        metadata: { input: text, failures },
-      },
+      { operation: "route_request", org_id: orgId, user_id: userId, metadata: { input: text, failures } },
     );
     const agentSpec = specForSop(route.sopId);
     const sopDef = route.sopId ? (SOP_CATALOG.find((s) => s.id === route.sopId) ?? null) : null;
+    const requestedToolRaw = typeof body.tool_name === "string" ? body.tool_name.trim() : "";
+    const defaultTool = sopDef?.steps?.[0]?.tools?.[0] ?? "find_project";
+    const requestedTool = requestedToolRaw && TOOLS.some((t) => t.name === requestedToolRaw)
+      ? requestedToolRaw
+      : defaultTool;
+    const resolved = resolveToolRiskAndAmount(route.sopId, requestedTool, body as Record<string, unknown>);
+    const amountValue = resolved.amount ?? 0;
+    const amountBand: "small" | "medium" | "large" = amountValue <= 1_000_000
+      ? "small"
+      : amountValue <= 10_000_000
+        ? "medium"
+        : "large";
+    const isLockedRequest =
+      resolved.risk === "critical" ||
+      isNeverAutonomousAction(route.sopId) ||
+      isNeverAutonomousAction(sopDef?.intent) ||
+      isNeverAutonomousAction(resolved.actionKey);
     const policyIntentKeys = Array.from(
-      new Set([route.sopId, sopDef?.intent].filter((v): v is string => Boolean(v))),
+      new Set([route.sopId, sopDef?.intent].map((v) => canonicalizeActionKey(v)).filter(Boolean)),
     );
     const { data: policies } = policyIntentKeys.length > 0
       ? await userClient
           .from("planner_autonomy_policies")
           .select("intent, current_level, kill_switch_enabled, daily_cap_rupiah")
           .eq("org_id", orgId)
+          .eq("amount_band", amountBand)
           .in("intent", policyIntentKeys)
       : { data: [] };
     const policyRows = Array.isArray(policies) ? policies : [];
@@ -200,21 +418,17 @@ serve(async (req) => {
           };
         })
       : null;
+
     const orgAutonomy = (settings?.autonomy || "L1") as Autonomy;
     const policyLevel = (policy?.current_level || orgAutonomy) as Autonomy;
-    const autonomy: Autonomy =
+    const rawAutonomy: Autonomy =
       (AUTONOMY_RANK[policyLevel] ?? 1) < (AUTONOMY_RANK[orgAutonomy] ?? 1) ? policyLevel : orgAutonomy;
+    const autonomy: Autonomy =
+      (amountBand === "large" || isLockedRequest) && (AUTONOMY_RANK[rawAutonomy] ?? 1) > 1
+        ? "L1"
+        : rawAutonomy;
     const effectiveKillSwitch = Boolean(settings?.kill_switch) || Boolean(policy?.kill_switch_enabled);
-    logAgentEvent(orgId, userId, "route_request", {
-      input: text,
-      sop_id: route.sopId,
-      agent_id: agentSpec.id,
-      confidence: route.confidence,
-      tier: route.tier,
-      model_hint: route.modelHint,
-      escalate: route.escalate,
-      failures,
-    });
+
     const gate = await monitorAsync(
       () => Promise.resolve(admitRun({
         killSwitch: effectiveKillSwitch,
@@ -222,63 +436,27 @@ serve(async (req) => {
         usedRuns: usage?.runs ?? 0,
         usedTokens: usage?.tokens ?? 0,
         iteration: 1,
-        tokens: 32,
+        tokens: 0,
         costIdr: 0,
       })),
-      {
-        operation: "admit_run",
-        org_id: orgId,
-        user_id: userId,
-        metadata: { plan_type: org?.plan_type, kill_switch: effectiveKillSwitch },
-      },
+      { operation: "admit_run", org_id: orgId, user_id: userId, metadata: { plan_type: org?.plan_type, kill_switch: effectiveKillSwitch } },
     );
     if (!gate.ok) {
-      monitorEvent({
-        level: "warn",
-        message: "quota_rejected",
-        org_id: orgId,
-        user_id: userId,
-        error_code: gate.error.code,
-        metadata: { gate_error: gate.error.code },
-      });
       return json(gate.error, 429);
     }
-    if (!route.sopId) {
-      monitorEvent({
-        level: "warn",
-        message: "sop_not_matched",
-        org_id: orgId,
-        user_id: userId,
-        metadata: { input: text },
-      });
-      return json({
-        code: "sop_belum_yakin",
-        message_id: "sop_belum_yakin",
-        fix_hint: "Perjelas permintaan. Model yang lebih besar dipakai bila aturan tidak yakin.",
-        valid_options: [],
-        tier: route.tier,
-        escalate: route.escalate,
-      }, 422);
-    }
+
     const { data: profileRow } = await userClient
       .from("planner_company_profiles")
       .select("version, document")
       .eq("org_id", orgId)
       .maybeSingle();
+
     if (sopDef) {
       const prereq = checkProfilePrerequisites(
         sopDef,
         (profileRow?.document as CompanyProfile | undefined) ?? null,
       );
       if (!prereq.ok) {
-        monitorEvent({
-          level: "warn",
-          message: "profile_incomplete",
-          org_id: orgId,
-          user_id: userId,
-          error_code: prereq.error.code,
-          metadata: { sop_id: route.sopId, missing_keys: prereq.missingKeys },
-        });
         return json({
           ...prereq.error,
           next_question: prereq.nextQuestion,
@@ -287,25 +465,7 @@ serve(async (req) => {
         }, 422);
       }
     }
-    const quotaResult = await userClient.rpc("planner_agent_consume_quota", { p_org_id: orgId, p_tokens: 32 });
-    if (quotaResult.error || quotaResult.data?.ok === false) {
-      const code = quotaResult.data?.code || "kuota_gagal";
-      monitorEvent({
-        level: "warn",
-        message: "quota_consume_rejected",
-        org_id: orgId,
-        user_id: userId,
-        error_code: code,
-        metadata: { quota_code: code },
-      });
-      return json({ code, message_id: code, fix_hint: "Coba lagi besok atau minta pemilik menaikkan paket.", valid_options: [] }, 429);
-    }
-    const requestedToolRaw = typeof body.tool_name === "string" ? body.tool_name.trim() : "";
-    const defaultTool = sopDef?.steps?.[0]?.tools?.[0] ?? "find_project";
-    const requestedTool = requestedToolRaw && TOOLS.some((t) => t.name === requestedToolRaw)
-      ? requestedToolRaw
-      : defaultTool;
-    const resolved = resolveToolRiskAndAmount(route.sopId, requestedTool, body as Record<string, unknown>);
+
     const dailyCapRupiah = policy?.daily_cap_rupiah != null ? Number(policy.daily_cap_rupiah) : null;
     const approvalLimitRupiah = dailyCapRupiah != null ? Math.min(dailyCapRupiah, 1_000_000) : 0;
     const { data: todayActions } = await userClient
@@ -321,129 +481,377 @@ serve(async (req) => {
           return Number.isFinite(amt) && amt > 0 ? sum + amt : sum;
         }, 0)
       : 0;
-    const status = decideActionStatus(
-      autonomy,
-      resolved.risk,
-      resolved.amount,
-      approvalLimitRupiah,
-      false,
+
+    const orgCtx = await buildCompactOrgContext(userClient, orgId);
+    const allowedTools = toolsFor(agentSpec.id as Specialist, memberRole);
+
+    const configuredChain = Array.isArray(modelConfig?.fallback_models) && modelConfig.fallback_models.length > 0
+      ? modelConfig.fallback_models.map((m: unknown) => String(m)).filter(Boolean)
+      : [...DEFAULT_MODEL_FALLBACK_CHAIN];
+    const primaryModel = typeof modelConfig?.primary_model === "string" && modelConfig.primary_model.trim()
+      ? modelConfig.primary_model.trim()
+      : configuredChain[0];
+    const modelChain = modelOverride
+      ? [modelOverride, ...configuredChain.filter((m) => m !== modelOverride)]
+      : [primaryModel, ...configuredChain.filter((m) => m !== primaryModel)];
+
+    const startedAt = Date.now();
+    const proxyUrl = `${supabaseUrl}/functions/v1/planner-ai-proxy`;
+
+    const llmCaller = async (llmReq: LlmCallRequest): Promise<LlmCallResult> => {
+      const callStart = Date.now();
+      const userParts: Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }> = [
+        { type: "text", text: llmReq.repairMessage ? `${llmReq.userPrompt}\n\n${llmReq.repairMessage}` : llmReq.userPrompt },
+      ];
+      if (attachments.length > 0) {
+        for (const att of attachments) {
+          userParts.push({ type: "image_url", image_url: { url: att.url } });
+        }
+      }
+      try {
+        const res = await fetch(proxyUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: authHeader,
+          },
+          body: JSON.stringify({
+            action: "chat",
+            provider: "openrouter",
+            model: llmReq.model,
+            systemPrompt: llmReq.systemPrompt,
+            messages: [
+              {
+                role: "user",
+                content: attachments.length > 0 ? userParts : userParts[0].text,
+              },
+            ],
+            temperature: llmReq.temperature,
+            maxTokens: llmReq.maxTokens,
+            json: llmReq.useStructuredOutputs,
+          }),
+        });
+        const latencyMs = Math.max(0, Date.now() - callStart);
+        const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+        if (!res.ok) {
+          const errMsg = String(payload.error || res.statusText || "Proxy error");
+          const code = res.status === 404 && /not configured/i.test(errMsg)
+            ? "kunci_openrouter_belum_diatur"
+            : `http_${res.status}`;
+          return {
+            ok: false,
+            httpStatus: Number(payload.upstream_status || res.status),
+            code,
+            error: errMsg,
+            latencyMs,
+          };
+        }
+        const usageObj = (payload.usage ?? {}) as Record<string, unknown>;
+        return {
+          ok: true,
+          text: String(payload.text ?? ""),
+          model: String(payload.model || llmReq.model),
+          promptTokens: Math.max(0, Number(usageObj.prompt_tokens ?? 0) || 0),
+          completionTokens: Math.max(0, Number(usageObj.completion_tokens ?? 0) || 0),
+          costUsd: Math.max(0, Number(usageObj.cost_usd ?? 0) || 0),
+          latencyMs: Math.max(0, Number(payload.latency_ms ?? latencyMs) || latencyMs),
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          httpStatus: 504,
+          code: "proxy_timeout",
+          error: err instanceof Error ? err.message : "Gagal menghubungi planner-ai-proxy",
+          latencyMs: Math.max(0, Date.now() - callStart),
+        };
+      }
+    };
+
+    const llmOutcome = await executeWithFallbackAndRepair(
       {
-        actionKey: resolved.actionKey,
+        sopId: route.sopId,
+        agentId: agentSpec.id,
+        tier: route.tier,
+        userText: text,
+        contextSummary: orgCtx.summary,
+        allowedTools,
+        modelChain,
+        visionModel: String(modelConfig?.vision_model || DEFAULT_VISION_MODEL),
+        hasAttachments: attachments.length > 0,
+        maxRepairRetries: Number(modelConfig?.max_retries ?? 1),
+        temperature: Number(modelConfig?.temperature ?? 0.1),
+        killSwitch: effectiveKillSwitch,
+        planType: String(org?.plan_type || "free"),
+        usedRuns: usage?.runs ?? 0,
+        usedTokens: usage?.tokens ?? 0,
+      },
+      llmCaller,
+    );
+
+    const actualPromptTokens = llmOutcome.promptTokens;
+    const actualCompletionTokens = llmOutcome.completionTokens;
+    const actualTotalTokens = actualPromptTokens + actualCompletionTokens;
+    const actualCostUsd = llmOutcome.costUsd;
+    const modelUsed = llmOutcome.ok ? llmOutcome.modelUsed : (llmOutcome.attemptedModels[0] || primaryModel);
+
+    // Catat kuota dengan token NYATA (bukan hard-coded 32)
+    const quotaTokens = Math.min(4000, Math.max(0, actualTotalTokens));
+    const quotaResult = await userClient.rpc("planner_agent_consume_quota", { p_org_id: orgId, p_tokens: quotaTokens });
+    if (quotaResult.error || quotaResult.data?.ok === false) {
+      const code = quotaResult.data?.code || "kuota_gagal";
+      return json({ code, message_id: code, fix_hint: "Coba lagi besok atau minta pemilik menaikkan paket.", valid_options: [] }, 429);
+    }
+
+    // Jalankan runSopLoop nyata bila ada SOP cocok & butuh eksekusi alat DB
+    let loopResult: Awaited<ReturnType<typeof runSopLoop>> | null = null;
+    if (sopDef) {
+      const llmTool = llmOutcome.ok ? llmOutcome.turn.toolName : null;
+      const llmArgs = llmOutcome.ok ? llmOutcome.turn.toolArgs : {};
+      loopResult = await runSopLoop({
+        runId: crypto.randomUUID(),
+        sop: sopDef,
+        role: memberRole,
+        autonomy,
+        killSwitch: effectiveKillSwitch,
+        planType: String(org?.plan_type || "free"),
+        usedRuns: usage?.runs ?? 0,
+        usedTokens: (usage?.tokens ?? 0) + actualTotalTokens,
+        approvalLimitRupiah,
         dailyCapRupiah,
         dailyUsedRupiah,
-      },
+        tier: route.tier,
+        profile: (profileRow?.document as CompanyProfile | undefined) ?? null,
+        enforceProfile: false,
+        stepArgs: llmTool ? { [llmTool]: llmArgs } : undefined,
+        now: Date.now(),
+        executor: async (toolName, args) => {
+          if (mode === "dry_run" && !toolName.startsWith("find_") && !toolName.startsWith("get_")) {
+            return {
+              outcome: "prepared",
+              evidenceRefs: orgCtx.evidenceRefs,
+              tokens: 0,
+              costIdr: 0,
+              output: { dry_run: true, tool: toolName, args },
+            };
+          }
+          return await executeDbTool(userClient, orgId, toolName, args, text);
+        },
+      });
+    }
+
+    const chosenTool = (llmOutcome.ok && llmOutcome.turn.toolName) || requestedTool;
+    const finalArgs = llmOutcome.ok ? llmOutcome.turn.toolArgs : {};
+    const postResolved = resolveToolRiskAndAmount(route.sopId, chosenTool, {
+      ...(body as Record<string, unknown>),
+      ...finalArgs,
+    });
+    const effectiveAmount = postResolved.amount ?? resolved.amount;
+    const effectiveRisk = postResolved.risk === "critical" || resolved.risk === "critical"
+      ? "critical"
+      : postResolved.risk;
+    const effectiveActionKey = isNeverAutonomousAction(postResolved.actionKey)
+      ? postResolved.actionKey
+      : resolved.actionKey;
+    const postLocked =
+      effectiveRisk === "critical" ||
+      isLockedRequest ||
+      isNeverAutonomousAction(chosenTool) ||
+      isNeverAutonomousAction(effectiveActionKey) ||
+      (effectiveAmount != null && effectiveAmount > 10_000_000);
+    const effectiveAutonomy: Autonomy =
+      postLocked && (AUTONOMY_RANK[autonomy] ?? 1) > 1 ? "L1" : autonomy;
+
+    const status = decideActionStatus(
+      effectiveAutonomy,
+      effectiveRisk,
+      effectiveAmount,
+      approvalLimitRupiah,
+      false,
+      { actionKey: effectiveActionKey, dailyCapRupiah, dailyUsedRupiah },
     );
-    const startedAt = Date.now();
-    const { data: run, error: runErr } = await userClient.from("planner_agent_runs").insert({
-      org_id: orgId,
-      user_id: authData.user.id,
-      sop_id: route.sopId,
-      tier: route.tier,
-      autonomy,
-      status: "active",
-    }).select("id").single();
-    if (runErr || !run) {
-      monitorError(runErr ?? new Error("run_insert_null"), {
-        org_id: orgId,
-        user_id: userId,
-        message: "run_gagal_simpan",
-      });
-      return json({ code: "run_gagal_simpan", message_id: "run_gagal_simpan", fix_hint: "Coba lagi.", valid_options: [] }, 500);
-    }
-    const step = "cari_proyek";
-    const policyKey = policy ? `autonomy:${policy.intent}:${policy.current_level}` : null;
-    const explanation = explainAction({ sopId: route.sopId, sopStep: step, policyKey });
-    const { data: actionRow, error: actionErr } = await userClient.from("planner_agent_actions").insert({
-      run_id: run.id,
-      org_id: orgId,
-      tool_name: requestedTool,
-      status,
-      impact: {
-        text,
-        confidence: route.confidence,
-        sop_id: route.sopId,
-        agent_id: agentSpec.id,
-        model_hint: route.modelHint,
-        action_key: resolved.actionKey,
-        intent: typeof body.intent === "string" ? body.intent : null,
-        amount: resolved.amount ?? 0,
-      },
-      sop_step: step,
-      policy_key: policyKey,
-    }).select("id").maybeSingle();
-    if (actionErr) {
-      monitorError(actionErr, {
-        org_id: orgId,
-        user_id: userId,
-        message: "action_gagal_simpan",
-      });
-    }
-    if (status === "draft") {
-      const { error: inboxErr } = await userClient.from("planner_agent_inbox").insert({
-        org_id: orgId,
-        action_id: actionRow?.id ?? null,
-        agent_id: agentSpec.id,
-        title: `Butuh persetujuan: ${route.sopId}`,
-        reason: explanation,
-        priority_score: route.escalate ? 85 : 60,
-        impact_rupiah: resolved.amount ?? 0,
-        evidence_refs: [{ table: "planner_agent_runs", id: run.id }],
-        status: "pending",
-      });
-      if (inboxErr) {
-        monitorError(inboxErr, {
-          org_id: orgId,
-          user_id: userId,
-          message: "inbox_gagal_simpan",
-        });
+
+    const mergedEvidence = [
+      ...orgCtx.evidenceRefs,
+      ...(loopResult?.trace?.flatMap((t) => t.evidenceRefs) ?? []),
+    ];
+    if (llmOutcome.ok) {
+      for (const ref of llmOutcome.turn.evidenceRefs) {
+        const [tbl, id] = ref.split(":");
+        mergedEvidence.push({ table: tbl || "context", id: id || ref });
       }
     }
-    const latencyMs = Date.now() - startedAt;
+
+    const explanation = llmOutcome.ok
+      ? (llmOutcome.turn.needsClarification && llmOutcome.turn.question
+          ? llmOutcome.turn.question
+          : llmOutcome.turn.answer || llmOutcome.turn.thought || explainAction({ sopId: route.sopId || "umum", sopStep: "analisis", policyKey: null }))
+      : llmOutcome.code === "kunci_openrouter_belum_diatur"
+        ? "Kunci OpenRouter belum diatur di Pengaturan Kantor AI. Jalur deterministik DB berjalan dengan bukti riil, tetapi penalaran LLM menunggu kunci OpenRouter pemilik."
+        : `Eksekusi fallback: ${llmOutcome.error}`;
+
+    let runId: string | null = null;
+    if (mode === "execute") {
+      const { data: runRow, error: runErr } = await userClient
+        .from("planner_agent_runs")
+        .insert({
+          org_id: orgId,
+          user_id: userId,
+          sop_id: route.sopId || "chat_umum",
+          tier: route.tier,
+          autonomy: effectiveAutonomy,
+          status: loopResult?.ok === false ? "failed" : status === "draft" ? "awaiting_approval" : "done",
+        })
+        .select("id")
+        .single();
+      if (runErr) {
+        monitorError(runErr, { org_id: orgId, user_id: userId, message: "run_gagal_simpan" });
+      } else {
+        runId = runRow?.id ?? null;
+      }
+
+      if (runId) {
+        const policyKey = policy ? `autonomy:${policy.intent}:${policy.current_level}` : null;
+        const { data: actionRow } = await userClient
+          .from("planner_agent_actions")
+          .insert({
+            run_id: runId,
+            org_id: orgId,
+            tool_name: chosenTool,
+            status,
+            impact: {
+              text,
+              mode,
+              confidence: route.confidence,
+              sop_id: route.sopId,
+              agent_id: agentSpec.id,
+              model_used: modelUsed,
+              degraded: llmOutcome.degraded,
+              prompt_tokens: actualPromptTokens,
+              completion_tokens: actualCompletionTokens,
+              cost_usd: actualCostUsd,
+              retry_count: llmOutcome.retryCount,
+              validation_ok: llmOutcome.validationOk,
+              action_key: effectiveActionKey,
+              amount: effectiveAmount ?? 0,
+            },
+            sop_step: loopResult?.trace?.[0]?.stepId || "llm_step",
+            policy_key: policyKey,
+          })
+          .select("id")
+          .maybeSingle();
+
+        if (status === "draft") {
+          await userClient.from("planner_agent_inbox").insert({
+            org_id: orgId,
+            action_id: actionRow?.id ?? null,
+            agent_id: agentSpec.id,
+            title: `Butuh persetujuan: ${route.sopId || chosenTool}`,
+            reason: explanation.slice(0, 500),
+            priority_score: route.escalate ? 85 : 60,
+            impact_rupiah: effectiveAmount ?? 0,
+            evidence_refs: mergedEvidence.length > 0 ? mergedEvidence : [{ table: "planner_agent_runs", id: runId }],
+            status: "pending",
+          });
+        }
+
+        const latencyMs = Math.max(0, Date.now() - startedAt);
+        await userClient.from("planner_agent_chat_messages").insert([
+          {
+            org_id: orgId,
+            user_id: userId,
+            run_id: runId,
+            role: "user",
+            agent_id: "manager",
+            content: text,
+            attachments,
+            evidence_refs: [],
+          },
+          {
+            org_id: orgId,
+            user_id: userId,
+            run_id: runId,
+            role: "assistant",
+            agent_id: agentSpec.id,
+            content: explanation,
+            attachments: [],
+            tool_trace: loopResult?.trace ?? [],
+            evidence_refs: mergedEvidence,
+            model_used: modelUsed,
+            degraded: llmOutcome.degraded,
+            prompt_tokens: actualPromptTokens,
+            completion_tokens: actualCompletionTokens,
+            cost_usd: actualCostUsd,
+            latency_ms: latencyMs,
+          },
+        ]);
+      }
+    }
+
+    const latencyMs = Math.max(0, Date.now() - startedAt);
     const { error: usageLogErr } = await userClient.rpc("planner_agent_log_usage", {
       p_tenant_id: orgId,
       p_user_id: userId,
-      p_session_id: run.id,
-      p_provider: "agent-kernel",
-      p_model: route.modelHint,
-      p_success: true,
+      p_session_id: runId ?? crypto.randomUUID(),
+      p_provider: llmOutcome.ok ? "openrouter" : "agent-kernel",
+      p_model: modelUsed,
+      p_success: llmOutcome.ok || Boolean(loopResult?.ok),
       p_response_time_ms: latencyMs,
       p_confidence: route.confidence,
-      p_prompt_tokens: 20,
-      p_completion_tokens: 12,
-      p_cost_usd: 0,
+      p_prompt_tokens: actualPromptTokens,
+      p_completion_tokens: actualCompletionTokens,
+      p_cost_usd: actualCostUsd,
+      p_error_message: llmOutcome.ok ? null : llmOutcome.code,
     });
     if (usageLogErr) {
-      monitorError(usageLogErr, {
-        org_id: orgId,
-        user_id: userId,
-        message: "usage_log_gagal",
-      });
+      monitorError(usageLogErr, { org_id: orgId, user_id: userId, message: "usage_log_gagal" });
     }
-    logAgentEvent(orgId, userId, "run_started", {
-      run_id: run.id,
+
+    logAgentEvent(orgId, userId, "run_completed", {
+      run_id: runId,
+      mode,
       sop_id: route.sopId,
       agent_id: agentSpec.id,
-      tier: route.tier,
-      model_hint: route.modelHint,
-      autonomy,
+      model_used: modelUsed,
+      degraded: llmOutcome.degraded,
+      prompt_tokens: actualPromptTokens,
+      completion_tokens: actualCompletionTokens,
+      cost_usd: actualCostUsd,
+      retry_count: llmOutcome.retryCount,
+      validation_ok: llmOutcome.validationOk,
       status,
       latency_ms: latencyMs,
     });
+
     await writeAudit(userClient, {
       orgId,
       userId,
-      action: "agent_run_started",
-      metadata: { run_id: run.id, sop_id: route.sopId, agent_id: agentSpec.id, tier: route.tier, autonomy },
+      action: mode === "dry_run" ? "agent_dry_run" : "agent_run_executed",
+      metadata: { run_id: runId, sop_id: route.sopId, agent_id: agentSpec.id, model_used: modelUsed, status },
     });
+
     return json({
-      run_id: run.id,
+      run_id: runId,
+      mode,
       sop_id: route.sopId,
       agent_id: agentSpec.id,
       tier: route.tier,
-      model_hint: route.modelHint,
+      model_used: modelUsed,
+      degraded: llmOutcome.degraded,
+      attempted_models: llmOutcome.attemptedModels,
+      llm_status: llmOutcome.ok ? "ok" : llmOutcome.code,
+      telemetry: {
+        prompt_tokens: actualPromptTokens,
+        completion_tokens: actualCompletionTokens,
+        cost_usd: actualCostUsd,
+        latency_ms: latencyMs,
+        retry_count: llmOutcome.retryCount,
+        validation_ok: llmOutcome.validationOk,
+      },
       escalate: route.escalate,
       status,
       penjelasan: explanation,
+      evidence_refs: mergedEvidence,
+      tool_trace: loopResult?.trace ?? [],
     });
   } catch (error) {
     monitorError(error, {

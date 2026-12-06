@@ -38,9 +38,20 @@ import {
   Copy,
   CreditCard,
   Edit3,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
 } from "lucide-react";
+import {
+  DEFAULT_CRM_SORT,
+  sortCrmLeads,
+  toggleCrmSort,
+  type CrmSortKey,
+  type CrmSortState,
+} from "@/lib/crm/sortLeads";
 import { FollowUpPaymentWaModal } from "@/components/admin/crm/FollowUpPaymentWaModal";
 import { EditCustomerModal } from "@/components/admin/crm/EditCustomerModal";
+import { isTestAdminLead } from "@/lib/config/admin";
 import Link from "next/link";
 import { formatCurrency, formatDate, formatDateTimeWib, formatRelativeTime } from "@/lib/utils/format";
 import {
@@ -713,11 +724,13 @@ export default function CRMPage() {
     freeZeroUsage: number;
   } | null>(null);
   const [view, setView] = useState<"table" | "pipeline">("table");
+  const [showTestAdminLeads, setShowTestAdminLeads] = useState(false);
   const [mainTab, setMainTab] = useState<"leads" | "evergreen_funnel">("leads");
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isSyncing, setIsSyncing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [sortState, setSortState] = useState<CrmSortState>(DEFAULT_CRM_SORT);
   const headerCheckboxRef = useRef<HTMLInputElement>(null);
 
   // State untuk Modal Resend Email
@@ -950,62 +963,76 @@ export default function CRMPage() {
     fetchMayarStats(true);
   }, []);
 
-  const totalLeadsCount = leads.length;
-  const freeCount = leads.filter(
+  const visibleLeads = leads.filter(
+    (l) =>
+      showTestAdminLeads ||
+      !isTestAdminLead({
+        email: l.email,
+        name: l.name,
+        phone: l.phone,
+        tags: (l as Lead & { tags?: string[] }).tags,
+      }),
+  );
+
+  const totalLeadsCount = visibleLeads.length;
+  const freeCount = visibleLeads.filter(
     (l) => l.status === "free_active" || l.status === "free_draft" || l.planTier === "free" || Number(l.amount || 0) === 0
   ).length;
-  const abandonedCount = leads.filter(
+  const abandonedCount = visibleLeads.filter(
     (l) => l.status === "abandoned_checkout" && l.planTier !== "free" && Number(l.amount || 0) > 0
   ).length;
-  const pendingCount = leads.filter((l) => l.status === "pending_payment").length;
-  const wonCount = leads.filter(
+  const pendingCount = visibleLeads.filter((l) => l.status === "pending_payment").length;
+  const wonCount = visibleLeads.filter(
     (l) => l.status === "won" && Number(l.amount || 0) > 0 && l.planTier !== "free"
   ).length;
-  const potentialRecoveryValue = leads
+  const potentialRecoveryValue = visibleLeads
     .filter((l) => (l.status === "abandoned_checkout" || l.status === "pending_payment") && l.planTier !== "free")
     .reduce((sum, l) => sum + (l.amount || 99000), 0);
 
-  const needsAttentionCount = leads.filter((l) => Boolean(l.userTelemetry?.needsAttention)).length;
+  const needsAttentionCount = visibleLeads.filter((l) => Boolean(l.userTelemetry?.needsAttention)).length;
 
-  const filtered = leads.filter((l) => {
-    const matchSearch =
-      l.name.toLowerCase().includes(search.toLowerCase()) ||
-      (l.phone || "").toLowerCase().includes(search.toLowerCase()) ||
-      (l.email || "").toLowerCase().includes(search.toLowerCase()) ||
-      (l.paymentId || "").toLowerCase().includes(search.toLowerCase()) ||
-      (l.lynkRef || "").toLowerCase().includes(search.toLowerCase()) ||
-      (l.id || "").toLowerCase().includes(search.toLowerCase()) ||
-      (l.productId || "").toLowerCase().includes(search.toLowerCase()) ||
-      (l.sessionId || "").toLowerCase().includes(search.toLowerCase()) ||
-      l.projectType.toLowerCase().includes(search.toLowerCase()) ||
-      (l.city || "").toLowerCase().includes(search.toLowerCase());
+  const filtered = sortCrmLeads(
+    visibleLeads.filter((l) => {
+      const matchSearch =
+        l.name.toLowerCase().includes(search.toLowerCase()) ||
+        (l.phone || "").toLowerCase().includes(search.toLowerCase()) ||
+        (l.email || "").toLowerCase().includes(search.toLowerCase()) ||
+        (l.paymentId || "").toLowerCase().includes(search.toLowerCase()) ||
+        (l.lynkRef || "").toLowerCase().includes(search.toLowerCase()) ||
+        (l.id || "").toLowerCase().includes(search.toLowerCase()) ||
+        (l.productId || "").toLowerCase().includes(search.toLowerCase()) ||
+        (l.sessionId || "").toLowerCase().includes(search.toLowerCase()) ||
+        l.projectType.toLowerCase().includes(search.toLowerCase()) ||
+        (l.city || "").toLowerCase().includes(search.toLowerCase());
 
-    const matchStatus =
-      statusFilter === "all"
-        ? true
-        : statusFilter === "needs_attention"
-          ? Boolean(l.userTelemetry?.needsAttention)
-          : l.status === statusFilter;
-    const matchPlan =
-      planFilter === "all" ||
-      l.planTier === planFilter ||
-      l.projectType?.toLowerCase().includes(planFilter);
+      const matchStatus =
+        statusFilter === "all"
+          ? true
+          : statusFilter === "needs_attention"
+            ? Boolean(l.userTelemetry?.needsAttention)
+            : l.status === statusFilter;
+      const matchPlan =
+        planFilter === "all" ||
+        l.planTier === planFilter ||
+        l.projectType?.toLowerCase().includes(planFilter);
 
-    const tel = l.userTelemetry;
-    const matchHealth =
-      healthFilter === "all"
-        ? true
-        : healthFilter === "needs_attention"
-          ? Boolean(tel?.needsAttention)
-          : healthFilter === "struggling_login"
-            ? tel?.onboardingStatus === "struggling_no_account" ||
-              tel?.onboardingStatus === "struggling_never_logged_in"
-            : healthFilter === "zero_usage"
-              ? tel?.onboardingStatus === "logged_in_no_usage"
-              : tel?.onboardingStatus === "active_user";
+      const tel = l.userTelemetry;
+      const matchHealth =
+        healthFilter === "all"
+          ? true
+          : healthFilter === "needs_attention"
+            ? Boolean(tel?.needsAttention)
+            : healthFilter === "struggling_login"
+              ? tel?.onboardingStatus === "struggling_no_account" ||
+                tel?.onboardingStatus === "struggling_never_logged_in"
+              : healthFilter === "zero_usage"
+                ? tel?.onboardingStatus === "logged_in_no_usage"
+                : tel?.onboardingStatus === "active_user";
 
-    return matchSearch && matchStatus && matchPlan && matchHealth;
-  });
+      return matchSearch && matchStatus && matchPlan && matchHealth;
+    }),
+    sortState,
+  );
 
   // Checklist Selection Logic
   const isAllSelected = filtered.length > 0 && filtered.every((l) => l.id && selectedIds.has(l.id));
@@ -1812,6 +1839,21 @@ export default function CRMPage() {
             />
           </div>
 
+          {/* Toggle Akun Test / Verify */}
+          <button
+            type="button"
+            onClick={() => setShowTestAdminLeads((v) => !v)}
+            className={cn(
+              "px-3 py-2 rounded-xl font-black text-xs border shadow-sm cursor-pointer transition-all",
+              showTestAdminLeads
+                ? "bg-amber-50 text-amber-700 border-amber-200"
+                : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50"
+            )}
+            title="Sembunyikan/tampilkan akun test & verify"
+          >
+            {showTestAdminLeads ? "Test/Verify: ON" : "Test/Verify: OFF"}
+          </button>
+
           {/* Export CSV */}
           <button
             onClick={exportCSV}
@@ -1933,13 +1975,54 @@ export default function CRMPage() {
                       title={isAllSelected ? "Batalkan semua pilihan" : "Pilih semua data di tabel"}
                     />
                   </th>
-                  <th className="py-4 px-4 text-left whitespace-nowrap">TANGGAL</th>
-                  <th className="py-4 px-4 text-left">PROSPEK & KONTAK</th>
-                  <th className="py-4 px-4 text-left">PAKET & BUMP</th>
-                  <th className="py-4 px-4 text-left">LOGIN & PEMAKAIAN APP</th>
-                  <th className="py-4 px-4 text-left">STATUS CHECKOUT</th>
-                  <th className="py-4 px-4 text-left">TOTAL & METODE</th>
-                  <th className="py-4 px-4 text-left">STATUS EMAIL RESEND</th>
+                  {(
+                    [
+                      { key: "date", label: "TANGGAL", className: "whitespace-nowrap" },
+                      { key: "contact", label: "PROSPEK & KONTAK" },
+                      { key: "package", label: "PAKET & BUMP" },
+                      { key: "usage", label: "LOGIN & PEMAKAIAN APP" },
+                      { key: "status", label: "STATUS CHECKOUT" },
+                      { key: "amount", label: "TOTAL & METODE" },
+                      { key: "emailStatus", label: "STATUS EMAIL RESEND" },
+                    ] as Array<{ key: CrmSortKey; label: string; className?: string }>
+                  ).map((col) => {
+                    const isActive = sortState.key === col.key;
+                    const ariaSort = isActive
+                      ? sortState.dir === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : "none";
+                    return (
+                      <th
+                        key={col.key}
+                        aria-sort={ariaSort}
+                        className={cn("py-4 px-4 text-left", col.className)}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSortState((prev) => toggleCrmSort(prev, col.key))}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 uppercase tracking-[0.18em] transition-colors cursor-pointer select-none",
+                            isActive
+                              ? "text-slate-900 font-black"
+                              : "text-slate-400 hover:text-slate-700 font-black",
+                          )}
+                          title={`Urutkan ${col.label} (${isActive && sortState.dir === "desc" ? "Ascending" : "Descending"})`}
+                        >
+                          <span>{col.label}</span>
+                          {isActive ? (
+                            sortState.dir === "desc" ? (
+                              <ArrowDown className="w-3 h-3 text-emerald-600 shrink-0" />
+                            ) : (
+                              <ArrowUp className="w-3 h-3 text-emerald-600 shrink-0" />
+                            )
+                          ) : (
+                            <ArrowUpDown className="w-3 h-3 text-slate-300 shrink-0" />
+                          )}
+                        </button>
+                      </th>
+                    );
+                  })}
                   <th className="py-4 px-4 text-center">FOLLOW-UP WA</th>
                   <th className="py-4 px-4 text-center">TRIGGER EMAIL RESEND</th>
                   <th className="py-4 px-4 text-center">AKSI</th>

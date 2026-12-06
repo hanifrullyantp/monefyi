@@ -1,0 +1,5 @@
+-- Manual Rollback for 20261206221000_a11_manager_demote_policy.sql
+DROP POLICY IF EXISTS planner_autonomy_policies_manager_demote_update ON public.planner_autonomy_policies;
+DROP POLICY IF EXISTS planner_autonomy_policies_manager_demote_insert ON public.planner_autonomy_policies;
+DROP TRIGGER IF EXISTS trg_a11_guard_non_owner_autonomy_demote ON public.planner_autonomy_policies;
+DROP FUNCTION IF EXISTS public.planner_guard_non_owner_autonomy_demote();

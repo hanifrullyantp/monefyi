@@ -1,0 +1,254 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import KantorAiChatPanel from '../components/agent/KantorAiChatPanel';
+import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
+import { resolveOfficeTab } from '../pages/AgentOfficePage';
+import {
+  DEFAULT_ORG_MODEL_CONFIG,
+  getOpenRouterKeyStatus,
+  normalizeEvidenceRefs,
+  normalizeOrgModelConfig,
+  saveOpenRouterApiKey,
+  sendAgentChatMessage,
+} from '../services/kantorAiService';
+import { supabase } from './supabase';
+
+describe('kantorAiService & Kantor AI UI (B3)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('parses planner-ai-proxy providers string array cleanly in getOpenRouterKeyStatus', async () => {
+    const active = await getOpenRouterKeyStatus(async () => ({
+      data: {
+        ok: true,
+        providers: ['openrouter'],
+        configuredProviders: ['openrouter'],
+        hints: { openrouter: 'sk-or-...9a1b' },
+      },
+      error: null,
+    }));
+    expect(active.configured).toBe(true);
+    expect(active.hint).toBe('sk-or-...9a1b');
+
+    const empty = await getOpenRouterKeyStatus(async () => ({
+      data: { ok: true, providers: [], hints: {} },
+      error: null,
+    }));
+    expect(empty.configured).toBe(false);
+    expect(empty.hint).toBeNull();
+  });
+
+  it('normalizes model config bounds and fallback priority cleanly', () => {
+    const cfg = normalizeOrgModelConfig({
+      primaryModel: 'particle-ai/particle-1:free',
+      fallbackModels: ['particle-ai/particle-1:free', 'nvidia/nemotron-3.5-lightning:free'],
+      maxRetries: 9,
+      temperature: -1,
+    });
+    expect(cfg.primaryModel).toBe('particle-ai/particle-1:free');
+    expect(cfg.fallbackModels[0]).toBe('particle-ai/particle-1:free');
+    expect(cfg.fallbackModels.length).toBeGreaterThanOrEqual(5);
+    expect(cfg.maxRetries).toBe(2);
+    expect(cfg.temperature).toBe(0);
+  });
+
+  it('normalizes string and object evidence_refs safely', () => {
+    const refs = normalizeEvidenceRefs([
+      'planner_projects:p-1',
+      { table: 'planner_receivables', id: 'r-2' },
+    ]);
+    expect(refs).toEqual([
+      { table: 'planner_projects', id: 'p-1' },
+      { table: 'planner_receivables', id: 'r-2' },
+    ]);
+  });
+
+  it('rejects malformed OpenRouter keys client-side without invoking proxy', async () => {
+    const spy = vi.spyOn(supabase.functions, 'invoke');
+    const res = await saveOpenRouterApiKey('short');
+    expect(res.ok).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('returns honest MENUNGGU_KUNCI_OPENROUTER telemetry when owner key is missing', async () => {
+    const out = await sendAgentChatMessage({
+      text: 'proyek mana yang telat',
+      mode: 'execute',
+      invokeFn: async () => ({
+        data: {
+          run_id: 'run-1',
+          mode: 'execute',
+          sop_id: 'tinjau_proyek_berisiko',
+          agent_id: 'manager',
+          tier: 'rendah',
+          model_used: 'baidu/ernie-5.5-flash-preview:free',
+          degraded: false,
+          attempted_models: ['baidu/ernie-5.5-flash-preview:free'],
+          llm_status: 'kunci_openrouter_belum_diatur',
+          telemetry: {
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            cost_usd: 0,
+            latency_ms: 42,
+            retry_count: 0,
+            validation_ok: false,
+          },
+          status: 'draft',
+          penjelasan: 'Kunci OpenRouter belum diatur di Pengaturan Kantor AI.',
+          evidence_refs: [{ table: 'planner_projects', id: 'p-intero-1' }],
+          tool_trace: [],
+        },
+        error: null,
+      }),
+    });
+    expect(out.ok).toBe(true);
+    expect(out.llmStatus).toBe('kunci_openrouter_belum_diatur');
+    expect(out.telemetry.latencyMs).toBe(42);
+    expect(out.evidenceRefs[0]).toEqual({ table: 'planner_projects', id: 'p-intero-1' });
+  });
+
+  it('renders KantorAiChatPanel cleanly via SSR with degraded/evidence badges and quick commands', () => {
+    const html = renderToStaticMarkup(
+      createElement(KantorAiChatPanel, {
+        messages: [
+          {
+            id: 'm1',
+            runId: 'run-1',
+            role: 'assistant',
+            agentId: 'finance',
+            content: 'Draft penagihan piutang siap ditinjau.',
+            attachments: [],
+            toolTrace: [{ stepId: 'cari', tool: 'find_party', outcome: 'success', actionStatus: 'draft' }],
+            evidenceRefs: [{ table: 'planner_receivables', id: 'rec-1' }],
+            modelUsed: 'particle-ai/particle-1:free',
+            degraded: true,
+            promptTokens: 120,
+            completionTokens: 45,
+            costUsd: 0,
+            latencyMs: 310,
+            createdAt: '2026-12-06T12:00:00Z',
+          },
+        ],
+        ownerQueue: [],
+        reversibleUndoList: [],
+        isWorker: false,
+        demoActive: false,
+        openRouterConfigured: false,
+        sending: false,
+        busyInboxId: null,
+        busyUndoId: null,
+        canUndo: true,
+        onSendMessage: () => {},
+        onDecideInbox: () => {},
+        onUndoAction: () => {},
+        onOpenSettingsTab: () => {},
+        onOpenLegacyModal: () => {},
+      }),
+    );
+    expect(html).toContain('Chat Utama Kantor AI');
+    expect(html).toContain('MENUNGGU_KUNCI_OPENROUTER');
+    expect(html).toContain('particle-ai/particle-1:free');
+    expect(html).toContain('fallback/degraded');
+    expect(html).toContain('planner_receivables:rec-1');
+  });
+
+  it('renders OpenRouterSettingsPanel without exposing secret keys and lists all 5 free models', () => {
+    const html = renderToStaticMarkup(
+      createElement(OpenRouterSettingsPanel, {
+        openRouterStatus: { configured: false, hint: null },
+        modelConfig: DEFAULT_ORG_MODEL_CONFIG,
+        canEdit: true,
+        demoActive: false,
+        savingKey: false,
+        savingConfig: false,
+        onSaveKey: async () => true,
+        onDeleteKey: async () => {},
+        onSaveConfig: async () => {},
+      }),
+    );
+    expect(html).toContain('MENUNGGU_KUNCI_OPENROUTER');
+    expect(html).toContain('baidu/ernie-5.5-flash-preview:free');
+    expect(html).toContain('particle-ai/particle-1:free');
+    expect(html).toContain('nvidia/nemotron-3-ultra-550b-a55b:free');
+    expect(html).toContain('nvidia/nemotron-3.5-lightning:free');
+    expect(html).toContain('nvidia/nemotron-3.5-super-vl:free');
+  });
+
+  it('resolves /app/kantor-agen query tabs cleanly including ?tab=models alias & renders agent collaboration progress', () => {
+    expect(resolveOfficeTab(null)).toBe('chat');
+    expect(resolveOfficeTab('chat')).toBe('chat');
+    expect(resolveOfficeTab('models')).toBe('settings');
+    expect(resolveOfficeTab('settings')).toBe('settings');
+    expect(resolveOfficeTab('office')).toBe('monitor');
+    expect(resolveOfficeTab('monitor')).toBe('monitor');
+
+    const html = renderToStaticMarkup(
+      createElement(KantorAiChatPanel, {
+        messages: [
+          {
+            id: 'm-md',
+            runId: 'run-md',
+            role: 'assistant',
+            agentId: 'manager',
+            content: '**Ringkasan Progres:**\n- `Proyek Parit Bugis` aman\n- Cek bukti lampiran',
+            attachments: [],
+            toolTrace: [],
+            evidenceRefs: [],
+            modelUsed: 'baidu/ernie-5.5-flash-preview:free',
+            degraded: false,
+            promptTokens: 50,
+            completionTokens: 25,
+            costUsd: 0,
+            latencyMs: 120,
+            createdAt: '2026-12-06T12:05:00Z',
+          },
+        ],
+        agentTasks: [
+          {
+            id: 'task-1',
+            sop_id: 'minta_update_progres_lapangan',
+            assigned_agent: 'project',
+            status: 'queued',
+            priority: 80,
+            payload: { title: 'Foto progres Parit Bugis' },
+            evidence_refs: ['planner_work_items:w-1'],
+            last_error: null,
+            created_at: '2026-12-06T12:01:00Z',
+            updated_at: '2026-12-06T12:01:00Z',
+          },
+        ],
+        agentMessages: [
+          {
+            id: 'msg-1',
+            from_agent: 'manager',
+            to_agent: 'project',
+            message_type: 'handoff',
+            body: 'Verifikasi lampiran item Parit Bugis',
+            created_at: '2026-12-06T12:02:00Z',
+          },
+        ],
+        ownerQueue: [],
+        reversibleUndoList: [],
+        isWorker: false,
+        demoActive: false,
+        openRouterConfigured: true,
+        sending: false,
+        busyInboxId: null,
+        busyUndoId: null,
+        canUndo: true,
+        onSendMessage: () => {},
+        onDecideInbox: () => {},
+        onUndoAction: () => {},
+        onOpenSettingsTab: () => {},
+        onOpenLegacyModal: () => {},
+      }),
+    );
+
+    expect(html).toContain('Progres &amp; Koordinasi Agen');
+    expect(html).toContain('Foto progres Parit Bugis');
+    expect(html).toContain('manager → project');
+    expect(html).toContain('<strong class="font-bold">Ringkasan Progres:</strong>');
+  });
+});

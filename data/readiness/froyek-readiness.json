@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T18:25:00+07:00",
-  "updatedBy": "Agent-DOKUMEN — Fase F8 Final Audit, Laporan Akhir & Sinkronisasi Readiness PR (feat/rab-92-jujur): LAPORAN-AKHIR.md, f8-backtest/REPORT.md, PROGRESS.md (F0-F8), & modul-rab-arena/CHANGELOG.md sinkron penuh; SCORE.json 71,54/100 (84,16% dari plafon 85/100; 15 poin terkunci 2 gerbang manusia), isRabEnabled() false di produksi, 03-R4 tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS)",
+  "updatedAt": "2026-12-06T23:40:00+07:00",
+  "updatedBy": "Orchestrator Fase B — Audit B10, Kalibrasi Jujur Modul 08 & Rilis B12 (2026-12-06) + Agent-DOKUMEN — Fase F8 Final Audit, Laporan Akhir & Sinkronisasi Readiness PR (feat/rab-92-jujur): LAPORAN-AKHIR.md, f8-backtest/REPORT.md, PROGRESS.md (F0-F8), & modul-rab-arena/CHANGELOG.md sinkron penuh; SCORE.json 71,54/100 (84,16% dari plafon 85/100; 15 poin terkunci 2 gerbang manusia), isRabEnabled() false di produksi, 03-R4 tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -230,7 +230,7 @@
     }
   ],
   "overall": {
-    "score": 80,
+    "score": 79,
     "rawWeightedScore": 80,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
@@ -249,8 +249,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 45,
-    "totalRemaining": 13,
+    "totalDone": 52,
+    "totalRemaining": 15,
     "criticalBlockers": 2
   },
   "modules": [
@@ -359,6 +359,12 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
+        {
           "date": "2026-12-01",
           "agent": "Audit Ekosistem Awal",
           "summary": "Rekonsiliasi hasil FIX_FINAL_REPORT (fix/audit-1) dan ORCH Security Hardening (T0–T7).",
@@ -456,6 +462,12 @@
       ],
       "remainingItems": [],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
         {
           "date": "2026-12-01",
           "agent": "Studio 3D Architect Builder",
@@ -1060,6 +1072,12 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
+        {
           "date": "2026-12-01",
           "agent": "Audit Ekosistem Awal",
           "summary": "Kode perbaikan Fase 1–7 sudah lulus; skor ditahan di 74 (SIAP_TERBATAS) sampai migrasi SQL produksi & APK main bersih.",
@@ -1151,6 +1169,12 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
+        {
           "date": "2026-12-01",
           "agent": "Audit Ekosistem Awal",
           "summary": "Kalkulasi jujur sudah beres; menunggu uji tutup buku & impor mutasi bank untuk naik ke SIAP_PAKAI >=85.",
@@ -1238,6 +1262,11 @@
           "id": "07-D4",
           "title": "Perbaikan tes regresi g10ChannelsAndProactiveSim.test.ts, pemangkasan deploy Vercel 0-2/push, & isolasi PR feat/rab-design-system",
           "evidence": "g10ChannelsAndProactiveSim 4/4 & apps/web 117/117 (823/823 tes) + apps/landing 21/21 tes & build lulus; 7 webhook Git Vercel diputus + workflow terfilter"
+        },
+        {
+          "id": "07-D5",
+          "title": "Hardening SECURITY DEFINER Fase B1 (anon 52->13) & penguncian verify_jwt planner-ai-proxy",
+          "evidence": "Migrasi 20261206230000_b1_revoke_anon_security_definer.sql verified B1_SQL_GATE_PASS (39 SECURITY DEFINER + 3 INVOKER dicabut dari anon, get_advisors security 0 ERROR) & planner-ai-proxy verify_jwt=true di config.toml + CI"
         }
       ],
       "remainingItems": [
@@ -1250,6 +1279,18 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Fase B (B1 & B10)",
+          "summary": "Mencabut akses PUBLIC/anon pada 39 fungsi SECURITY DEFINER + 3 RPC agen (52->13), mengunci verify_jwt=true pada planner-ai-proxy, & menjaga get_advisors 0 ERROR. Skor efektif tetap dibatasi 74/100 oleh 07-R2.",
+          "scoreAfter": 74
+        },
         {
           "date": "2026-12-01",
           "agent": "Security & Infra Auditor",
@@ -1320,22 +1361,47 @@
           "path": "PLAN_AGENT_100.md",
           "title": "Rencana Kesiapan Agent Otonom 100/100",
           "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/CATATAN-PINDAH-FROYEK.md",
+          "title": "Inventaris Ketergantungan my-supabase-project & Porting Froyek",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/PILOT-KIT-A12.md",
+          "title": "Kit Persiapan Pilot 2–4 Minggu (Fase A12)",
+          "category": "panduan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN.md",
+          "title": "Laporan Akhir Pembangunan Tim Agen AI (A0–A12)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-B.md",
+          "title": "Laporan Checkpoint Fase B (B0–B12)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-B.md",
+          "title": "Laporan Akhir Fase B & Kalibrasi Jujur Agen AI (B0–B12)",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 85,
-        "akurasiData": 85,
-        "kelengkapanFitur": 84,
-        "keamananDeploy": 82,
-        "pengujianOtomatis": 83
+        "stabilitas": 78,
+        "akurasiData": 79,
+        "kelengkapanFitur": 76,
+        "keamananDeploy": 78,
+        "pengujianOtomatis": 74
       },
-      "rawScore": 84,
-      "score": 84,
+      "rawScore": 77,
+      "score": 77,
       "targetScore": 90,
-      "status": "SIAP_PAKAI",
+      "status": "SIAP_TERBATAS",
       "capReason": null,
-      "honestSummary": "Fase A10 (Dashboard Kantor Agen 3D/2D + Tab CS) selesai pada sisi kode, unit, render SSR 2D SVG, typecheck, & Vite singlefile build: rute /app/kantor-agen menghubungkan kanvas atom Three.js + fallback 2D dengan data SQL nyata (kill switch 1-ketuk, antrean <=5 + memori koreksi, panel undo terpisah via undoService, biaya nyata ai_usage_logs, filter legacy_placeholder, serta tab CS Bu Laras). Uji browser Chrome/Playwright live terautentikasi dicatat jujur terbuka pada 08-R5.",
+      "honestSummary": "Kalibrasi jujur Fase B0–B12 menurunkan Modul 08 dari 89 (SIAP_PAKAI) ke 77/100 (SIAP_TERBATAS): security RPC anon dipangkas 52->13 (B1), mesin agen nyata llmEngine + planner-agent-run v28 & planner-ai-proxy v12 aktif (B2), Kantor AI + chat utama + OpenRouter settings + tab Admin Agen AI selesai terbuild & 32/32 skenario lulus (B3-B4/B7-B8), serta konfigurasi eksklusif Intero + L2 reversible + B9 hygiene selesai aman (0 tenant lain tersentuh). Skor ditahan 77 menunggu kunci OpenRouter pemilik untuk uji live 5 model :free (08-R6 TINGGI), uji browser Chrome live (08-R5), tautan Telegram pemilik (08-R7), dan pilot berkelanjutan (08-R4).",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1396,25 +1462,93 @@
           "id": "08-D12",
           "title": "Fase A10 Selesai Terverifikasi Unit/SSR/Build: Halaman Kantor Agen 3D/2D (/app/kantor-agen), tab CS Bu Laras, kill switch instan, undo terpisah & filter legacy_placeholder",
           "evidence": "agentOfficeService.ts + AgentOfficeAtomCanvas.tsx + AgentOfficePage.tsx + AppShell.tsx + tab cs managerAgentService/ManagerWorkspaceModal + AgentHomePanel legacy filter; 18/18 Vitest (223/223 tes termasuk renderToStaticMarkup 2D SVG & g10 parity), tsc 0 error, & vite build lulus"
+        },
+        {
+          "id": "08-D13",
+          "title": "Fase A11 Selesai & Lulus Re-Audit Independen (PASS): Gerbang Eval CI 26 Suite, Mode Bayangan & Tangga Otonomi Per Intent + amount_band + Statement Trigger",
+          "evidence": "Re-audit A11 Independent Reviewer PASS (0 CRITICAL/HIGH/MEDIUM/LOW); autonomyEvalEngine.ts + runtime.ts (canonicalizeActionKey & EXTRA_HIGH_RISK_LOCKED_ACTIONS) + sync 51 file; planner-agent-run v26 ACTIVE; 5 migrasi (20261206220500-223000) verified A11_HARDENING_SQL_PASS & A11_223000_SQL_PASS (0 ERROR, 0 residu); .github/workflows/agent-eval.yml; 26/26 Vitest (271/271, --testTimeout=15000) & tsc 0 error lulus"
+        },
+        {
+          "id": "08-D14",
+          "title": "Fase A12 Selesai (Siap Pilot): Mesin 6 KPI pilotMeasurement.ts, Evaluasi Bayangan Read-Only (SELECT Only), PILOT-KIT-A12.md & LAPORAN-AKHIR-AGEN.md",
+          "evidence": "agent-core/src/pilotMeasurement.ts + sync 53 file + pilotMeasurement.test.ts (5/5) + CI .github/workflows/agent-eval.yml 27 suite; evaluasi bayangan SELECT-only zzwqfmdyncxbolestkqp (41 org, org-072144fe 80/100 siap_kandidat, keputusan perlu_data_pilot, 0 mutasi DB & 0 pesan keluar); docs/agent/PILOT-KIT-A12.md & LAPORAN-AKHIR-AGEN.md"
+        },
+        {
+          "id": "08-D15",
+          "title": "Fase B0–B2 Selesai Terverifikasi: Audit 9 Celah, Pencabutan anon SECURITY DEFINER (52->13), & Mesin Agen Nyata OpenRouter",
+          "evidence": "Migrasi 20261206230000 (B1_SQL_GATE_PASS, 0 ERROR) & 20261206231000 (4 tabel ber-RLS); llmEngine.ts (5 model :free, 1x JSON auto-repair, fallback 429/402/5xx); planner-ai-proxy v12 & planner-agent-run v28 ACTIVE (verify_jwt: true) tanpa nilai stub 20/12/0"
+        },
+        {
+          "id": "08-D16",
+          "title": "Fase B3–B4 Selesai Terverifikasi Unit/SSR/Build: Kantor AI Terpadu (/app/kantor-agen?tab=chat), Nav Utama & Tab Admin Agen AI",
+          "evidence": "KantorAiChatPanel.tsx + OpenRouterSettingsPanel.tsx + kantorAiService.ts + Layout.tsx (✦/Agent ke chat utama, paywall & worker terjaga) + AdminAgentAiPanel.tsx; kantorAiService.test.ts (7/7), AdminAgentAiPanel.test.ts (2/2), tsc 0 error, & vite build (3688 modul) lulus"
+        },
+        {
+          "id": "08-D17",
+          "title": "Fase B5–B10 Selesai Terverifikasi Produksi Intero & Audit Independen: Cron Opt-In, Allowlist L2, Suite 32 Skenario, Hygiene Reversible & Penutupan 7 Temuan B10",
+          "evidence": "Snapshot B5 & B9; migrasi 20261206232000 (dispatched_count=1 khusus Intero, 0 tenant lain); 120 shadow evals promosi L2 4 intent non-finansial; faseBScenarioSuite.test.ts (32/32, Group G 0 pelanggaran); 10 tugas + 10 undo 7 hari + 5 inbox DRAF di Intero; 7 temuan audit B10 tertutup (v28)"
+        },
+        {
+          "id": "08-D18",
+          "title": "Fase B13 Selesai: Penyatuan Dashboard Kantor AI Futuristic HQ (/app) & Command Center Chat (/app/kantor-agen)",
+          "evidence": "Port Futuristic HQ 407e0570 (hqAgentOfficeService.ts + futuristicAdapter.ts + Dashboard.tsx) terhubung ke planner_agent_inbox/tasks/messages/reports/weekly_briefs/Undo L2/planner-agent-run v28; rute kantor-agen/* + tab default chat + ?tab=models; Layout tombol Froyek AI; perbaikan agent-staging-canary.yml & 34 suite CI"
         }
       ],
       "remainingItems": [
         {
-          "id": "08-R4",
+          "id": "08-R6",
           "severity": "TINGGI",
-          "title": "A11–A12 Keselamatan, Mode Bayangan & Pilot: Suite eval CI + LLM-as-judge, mode bayangan (>=30 keputusan, >=98% sepakat) untuk tangga otonomi per intent, & pilot 1–3 org nyata",
-          "impact": "Belum ada dasar terukur untuk menaikkan otonomi di atas L1 maupun data KPI pilot nyata",
-          "nextAction": "Jalankan Fase A11 (peninjau independen) lalu pilot Fase A12 setelah persetujuan pemilik"
+          "title": "Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model :free",
+          "impact": "planner_user_ai_secrets memiliki 0 baris sehingga eksekusi live LLM OpenRouter berstatus MENUNGGU_KUNCI_OPENROUTER dan total biaya uji tercatat Rp 0",
+          "nextAction": "Pemilik mengisi kunci OpenRouter terenkripsi melalui /app/kantor-agen?tab=models lalu menjalankan uji langsung di Kantor AI & /app/uji-agen"
+        },
+        {
+          "id": "08-R4",
+          "severity": "SEDANG",
+          "title": "Eksekusi Pilot Hidup 2–4 Minggu pada Intero / Org Ramah (L1/L2 Reversible)",
+          "impact": "Konfigurasi Intero, brief opt-in, & L2 allowlist 4 intent sudah aktif, menunggu pengawasan operasi harian pasca pengisian kunci OpenRouter",
+          "nextAction": "Jalankan monitoring pilot 14+ hari pada Intero (072144fe) setelah kunci OpenRouter diisi dan evaluasi 6 KPI di AdminPanel"
         },
         {
           "id": "08-R5",
           "severity": "SEDANG",
           "title": "Verifikasi Browser Live & E2E Playwright Desktop/Mobile 375px untuk /app/kantor-agen",
-          "impact": "Render 2D sudah diuji via renderToStaticMarkup SSR, namun screenshot & interaksi DOM langsung pada browser Chromium terautentikasi tertahan timeout persetujuan Chrome remote debugging dan absennya biner Playwright lokal",
+          "impact": "Render 2D sudah diuji via renderToStaticMarkup SSR & vite build lulus, namun screenshot & interaksi DOM langsung browser Chromium terautentikasi tertahan dialog persetujuan Chrome remote debugging dan absennya biner Playwright lokal",
           "nextAction": "Jalankan uji E2E Chromium/Playwright pada viewport 1280x800 dan 375x812 setelah sesi remote debugging diizinkan atau via runner CI Playwright"
+        },
+        {
+          "id": "08-R7",
+          "severity": "SEDANG",
+          "title": "Penautan Akun Telegram Pemilik untuk Kanal Proaktif Pagi",
+          "impact": "planner_channel_identities untuk pemilik belum ditautkan sehingga pengiriman Telegram ke pemilik menunggu penautan",
+          "nextAction": "Tautkan akun Telegram pemilik lewat tg-link / pengaturan Kantor AI"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase B13",
+          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
+          "scoreAfter": 77
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Fase B (B0–B12)",
+          "summary": "Fase B0–B12 selesai: menindaklanjuti 9 temuan audit awal, mencabut anon pada 39 SECURITY DEFINER + 3 RPC (52->13), mengaktifkan mesin agen nyata OpenRouter (planner-agent-run v28 & planner-ai-proxy v12), menyatukan Kantor AI & chat utama navbar/sidebar, menambah tab Admin Agen AI, menyetel eksklusif Intero (morning_brief_enabled=true, L2 4 intent non-finansial reversible), meluluskan 32/32 skenario & hygiene B9 (10 tugas + 10 undo + 5 inbox DRAF), serta menutup 7 temuan Audit B10. Skor jujur diturunkan dari 89 (SIAP_PAKAI) ke 77/100 (SIAP_TERBATAS) menunggu kunci OpenRouter pemilik (08-R6 TINGGI), uji Chromium live (08-R5), penautan Telegram (08-R7), dan observasi pilot (08-R4).",
+          "scoreAfter": 77
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A12)",
+          "summary": "Fase A12 (08h Persiapan Pilot & Laporan Akhir A0-A12) selesai tanpa mengaktifkan org nyata: pilotMeasurement.ts + pilotMeasurement.test.ts (5/5), sync 53 file, CI 27 suite, evaluasi bayangan SELECT-only pada zzwqfmdyncxbolestkqp (41 org, org-072144fe 80/100 siap_kandidat, 0 mutasi, keputusan perlu_data_pilot), PILOT-KIT-A12.md & LAPORAN-AKHIR-AGEN.md. Skor Modul 08 dijaga jujur 89/100 (SIAP_PAKAI) menunggu pilot hidup 14+ hari (08-R4) & uji browser live (08-R5).",
+          "scoreAfter": 89
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Orchestrator Agen Froyek (Fase A11)",
+          "summary": "Fase A11 (08h Gerbang Eval CI, Mode Bayangan & Tangga Otonomi + Hardening) diimplementasikan & diverifikasi: autonomyEvalEngine.ts, kanonikalisasi intent Unicode, planner-agent-run v26 ACTIVE (amount_band & lock L1), 5 migrasi aditif (20261206220500-223000) terverifikasi SQL A11_HARDENING_SQL_PASS & A11_223000_SQL_PASS (0 ERROR, 0 residu), workflow CI 26 suite, & 26/26 Vitest (271/271) + tsc 0 error lulus.",
+          "scoreAfter": 88
+        },
         {
           "date": "2026-12-06",
           "agent": "Orchestrator Agen Froyek (Fase A10)",

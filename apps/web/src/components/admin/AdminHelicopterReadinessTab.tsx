@@ -28,12 +28,13 @@ import readinessRaw from '@froyek-readiness';
 import docsBundleRaw from '@froyek-docs-bundle';
 import { ALUR_KERJA_SVG_DATA_URI } from './workflowDiagramUri';
 import ReadinessDocViewerModal, { type BundledDocItem } from './ReadinessDocViewerModal';
+import AdminAgentAiPanel from './AdminAgentAiPanel';
 import { showToast } from '../../store/uiStore';
 
 type ModuleStatus = 'SIAP_PAKAI' | 'SIAP_TERBATAS' | 'INDIKATIF_BETA' | 'BELUM_LAYAK';
 type Severity = 'KRITIS' | 'TINGGI' | 'SEDANG' | 'RENDAH';
 type RelationKind = 'flow' | 'sync_2way' | 'feedback' | 'foundation';
-type AdminTab = 'overview' | 'modules' | 'blockers' | 'architecture' | 'docs';
+type AdminTab = 'overview' | 'modules' | 'blockers' | 'architecture' | 'docs' | 'agent_ai';
 
 export interface ReadinessStageGroup {
   id: string;
@@ -336,7 +337,8 @@ export default function AdminHelicopterReadinessTab() {
 
   const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
     { id: 'overview', label: 'Ringkasan & Kesiapan Jual' },
-    { id: 'modules', label: 'Audit 7 Modul', count: DATA.modules.length },
+    { id: 'modules', label: `Audit ${DATA.modules.length} Modul`, count: DATA.modules.length },
+    { id: 'agent_ai', label: 'Agen AI', count: moduleLookup['08-agen-manajer-otonom']?.score },
     { id: 'blockers', label: 'Blocker & Roadmap >90', count: allBlockers.length },
     { id: 'architecture', label: 'Arsitektur & Relasi', count: (DATA.relations || []).length },
     { id: 'docs', label: 'Pusat Dokumen', count: allDocs.length },
@@ -1260,6 +1262,14 @@ export default function AdminHelicopterReadinessTab() {
             })}
           </div>
         </section>
+      )}
+
+      {/* TAB 6: DEVELOPER ADMIN AGEN AI */}
+      {activeTab === 'agent_ai' && (
+        <AdminAgentAiPanel
+          module08={moduleLookup['08-agen-manajer-otonom']}
+          onOpenDoc={openDocument}
+        />
       )}
 
       {/* In-App Contextual Markdown Document Reader Modal */}

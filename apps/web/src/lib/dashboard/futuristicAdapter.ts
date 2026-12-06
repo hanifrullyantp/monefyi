@@ -1,0 +1,852 @@
+import type { ExtendedAgentOfficeRawData } from '../../services/hqAgentOfficeService';
+import type { AgentInboxItem, AgentInboxRow, AgentTaskRow } from '../../services/agentOfficeService';
+import type { DivisionId } from '../../services/managerAgentService';
+import type {
+  AgentActionDraftRow,
+  AgentOfficeSnapshot,
+  AppWideReportModel,
+  AutonomyLevel,
+  ControlQueueItem,
+  DivisionAgentCardModel,
+} from './agentOfficeModel';
+import type { CoreAgentsOverview } from './coreAgentsModel';
+
+export type AgentId = 'gm' | 'proyek' | 'keuangan' | 'estimator' | 'hrd' | 'cs';
+export type Autonomy = 'manual' | 'terbimbing' | 'semi' | 'penuh';
+export type AgentRuntimeMap = Record<AgentId, { online: boolean; autonomy: Autonomy }>;
+export type StepStatus = 'done' | 'active' | 'waiting' | 'blocked';
+export type StageKey = 'planning' | 'proses' | 'realisasi' | 'laporan' | 'analisa';
+export type Tone = 'up' | 'down' | 'flat';
+export type AgentIcon = 'manager' | 'project' | 'finance' | 'estimator' | 'hrd' | 'cs';
+
+export interface WorkItem {
+  title: string;
+  stage: StageKey;
+  note?: string;
+  flag?: 'persetujuan' | 'risiko';
+}
+
+export interface TimelineStep {
+  title: string;
+  time: string;
+  detail: string;
+  status: StepStatus;
+  sop?: string;
+  decisionId?: string;
+}
+
+export interface CompareRow {
+  project: string;
+  code: string;
+  plan: string;
+  real: string;
+  delta: number;
+  status: 'aman' | 'waspada' | 'kritis';
+}
+
+export interface Agent {
+  id: AgentId;
+  division: DivisionId;
+  name: string;
+  call: string;
+  role: string;
+  field: string;
+  initials: string;
+  icon: AgentIcon;
+  accent: string;
+  autonomy: Autonomy;
+  online: boolean;
+  waiting: boolean;
+  workItems: WorkItem[];
+  phase: string;
+  progress: number;
+  analysis: string;
+  headline: string;
+  headlineLabel: string;
+  focus: string;
+  pending: number;
+  lastActive: string;
+  mandate: string;
+  stats: { label: string; value: string }[];
+  timeline: TimelineStep[];
+  compare: CompareRow[];
+  impacts: { label: string; title: string; body: string; tone: 'emerald' | 'amber' | 'rose' | 'sky' }[];
+  recommendation: string;
+  risk: number;
+  moduleTab: string;
+}
+
+export interface Decision {
+  id: string;
+  agentId: AgentId;
+  kind: ControlQueueItem['kind'];
+  title: string;
+  detail: string;
+  impact: string;
+  cost: string;
+  priority: 'Tinggi' | 'Normal';
+  requested: string;
+  sopCode: string;
+  sop: string;
+  rawAction?: AgentActionDraftRow;
+  inboxItem?: AgentInboxItem;
+  evidenceRefs?: string[];
+  bonId?: string;
+  reminderId?: string;
+  projectId?: string;
+}
+
+export interface Report {
+  id: string;
+  title: string;
+  module: string;
+  moduleTab: string;
+  accent: string;
+  updated: string;
+  headline: string;
+  headlineLabel: string;
+  delta: string;
+  deltaTone: Tone;
+  kpis: { label: string; value: string; sub: string; tone?: 'up' | 'down' | 'flat' }[];
+  series: number[];
+  chartLabel: string;
+  chartUnit: string;
+  table: { name: string; meta: string; value: string; status: 'aman' | 'waspada' | 'kritis'; progress?: number }[];
+  conclusion: string;
+  recommendations: string[];
+}
+
+export interface ProjectItem {
+  id: string;
+  name: string;
+  code: string;
+  agent: AgentId;
+  type: string;
+  progress: number;
+  budget: string;
+  spent: string;
+  deviation: number;
+  status: 'aman' | 'waspada' | 'kritis';
+  milestone: string;
+  crew: string;
+  term: string;
+  risk: number;
+  action: string;
+}
+
+export interface LogEntry {
+  id: string;
+  time: string;
+  agentId: AgentId;
+  text: string;
+  type: 'done' | 'alert' | 'approve' | 'info';
+}
+
+export interface CashflowPoint {
+  day: number;
+  label: string;
+  inflow: number; // dalam juta rupiah (jt)
+  outflow: number; // dalam juta rupiah (jt)
+  net: number;
+}
+
+export interface FuturisticDashboardData {
+  agents: Agent[];
+  decisions: Decision[];
+  projects: ProjectItem[];
+  reports: Report[];
+  cashflow30d: CashflowPoint[];
+  logs: LogEntry[];
+  heroMetrics: {
+    activeProjects: number;
+    totalProjects: number;
+    avgProgress: number;
+    inflowJt: number;
+    outflowJt: number;
+    attendancePresent: number;
+    attendanceTotal: number;
+    pendingDecisions: number;
+  };
+  defaultAutonomy: Autonomy;
+}
+
+export const AUTONOMY_LEVELS: { level: Autonomy; name: string; tag: string; short: string; desc: string }[] = [
+  { level: 'manual', name: 'Manual', tag: 'Manual', short: 'Semua tindakan perlu persetujuan.', desc: 'Agen hanya mengamati. Tidak ada eksekusi otomatis.' },
+  { level: 'terbimbing', name: 'Terbimbing', tag: 'Terbimbing', short: 'Agen mengusulkan, Anda mengeksekusi.', desc: 'Setiap tindakan akhir berada di tangan Anda.' },
+  { level: 'semi', name: 'Semi-Otomatis', tag: 'Semi', short: 'Eksekusi rutin, keputusan besar ke Anda.', desc: 'Ambang nilai & risiko memicu human-in-the-loop.' },
+  { level: 'penuh', name: 'Otomatis Penuh', tag: 'Penuh', short: 'Eksekusi penuh dengan jejak audit.', desc: 'Agen bertindak sendiri dan melaporkan hasilnya.' },
+];
+
+export const REJECT_REASONS = [
+  'Dampak biaya belum sesuai prioritas',
+  'Jadwal & alokasi kru perlu ditinjau ulang',
+  'Dokumen SOP belum lengkap',
+  'Tunda sampai laporan lapangan masuk',
+];
+
+const CORE_TO_HQ_AGENT: Record<string, AgentId> = {
+  manager: 'gm',
+  gm: 'gm',
+  project: 'proyek',
+  proyek: 'proyek',
+  finance: 'keuangan',
+  keuangan: 'keuangan',
+  estimator: 'estimator',
+  purchasing: 'cs',
+  hr: 'hrd',
+  hrd: 'hrd',
+  cs: 'cs',
+};
+
+function normalizeCoreAgentKey(raw?: string | null): 'manager' | 'project' | 'finance' | 'hr' | 'purchasing' | 'cs' {
+  const clean = String(raw || '').trim().toLowerCase();
+  if (clean === 'project' || clean === 'finance' || clean === 'hr' || clean === 'purchasing' || clean === 'cs') {
+    return clean;
+  }
+  return 'manager';
+}
+
+function extractRefStrings(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && item.trim()) {
+      out.push(item.trim());
+    } else if (item && typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      const tbl = typeof rec.table === 'string' ? rec.table.trim() : '';
+      const id = typeof rec.id === 'string' || typeof rec.id === 'number' ? String(rec.id).trim() : '';
+      if (tbl && id) out.push(`${tbl}:${id}`);
+    }
+  }
+  return Array.from(new Set(out));
+}
+
+function mapInboxRowToDecision(row: AgentInboxRow): Decision {
+  const agentKey = normalizeCoreAgentKey(row.agent_id);
+  const agentId = CORE_TO_HQ_AGENT[agentKey] ?? 'gm';
+  const evidenceRefs = extractRefStrings(row.evidence_refs);
+  const amount = Number(row.impact_rupiah ?? 0) || 0;
+  return {
+    id: `inbox:${row.id}`,
+    agentId,
+    kind: 'agent_action',
+    title: row.title,
+    detail: row.reason,
+    impact: evidenceRefs.length > 0 ? `Bukti: ${evidenceRefs.slice(0, 2).join(', ')}` : 'Antrean DRAF agen otonom',
+    cost: amount > 0 ? formatCompactIdr(amount) : 'DRAF L1',
+    priority: row.priority_score >= 70 ? 'Tinggi' : 'Normal',
+    requested: row.created_at ? row.created_at.slice(0, 10) : 'Baru saja',
+    sopCode: `INBOX-${agentKey.toUpperCase()}`,
+    sop: 'Item antrean dari mesin agen backend (planner_agent_inbox) membutuhkan persetujuan pemilik.',
+    evidenceRefs,
+    inboxItem: {
+      id: row.id,
+      taskId: row.task_id ?? null,
+      actionId: row.action_id ?? null,
+      agentId: agentKey,
+      title: row.title,
+      reason: row.reason,
+      priorityScore: Number(row.priority_score ?? 0) || 0,
+      impactRupiah: amount,
+      evidenceRefs,
+      createdAt: row.created_at,
+    },
+  };
+}
+
+const DIVISION_TO_AGENT: Record<DivisionId, AgentId> = {
+  manager: 'gm',
+  project: 'proyek',
+  finance: 'keuangan',
+  estimator: 'estimator',
+  hr: 'hrd',
+  purchasing: 'cs',
+  cs: 'cs',
+};
+
+const AGENT_META: Record<
+  AgentId,
+  {
+    name: string;
+    call: string;
+    role: string;
+    field: string;
+    initials: string;
+    icon: AgentIcon;
+    accent: string;
+    mandate: string;
+    moduleTab: string;
+  }
+> = {
+  gm: {
+    name: 'Agent Manager',
+    call: 'GM',
+    role: 'General Manager',
+    field: 'Orkestrasi lintas divisi',
+    initials: 'GM',
+    icon: 'manager',
+    accent: '#10b981',
+    mandate: 'Menyelaraskan 5 divisi, menjaga SOP guardrail, dan mengeskalasi keputusan bernilai besar ke pemilik.',
+    moduleTab: 'home',
+  },
+  proyek: {
+    name: 'Agent Proyek',
+    call: 'Proyek',
+    role: 'Manajemen Lapangan & RAP',
+    field: 'Progres · Gantt · Risiko',
+    initials: 'PR',
+    icon: 'project',
+    accent: '#f7b955',
+    mandate: 'Memantau deviasi jadwal, progres harian, alokasi tukang, serta konsistensi antara RAB dan realisasi RAP.',
+    moduleTab: 'projects',
+  },
+  keuangan: {
+    name: 'Agent Keuangan',
+    call: 'Keuangan',
+    role: 'Arus Kas & Payroll',
+    field: 'Kas · Invoice · Termin',
+    initials: 'KU',
+    icon: 'finance',
+    accent: '#7cc9f2',
+    mandate: 'Mengawal arus kas masuk/keluar, piutang termin, pengajuan bon/kasbon, dan rekonsiliasi gaji bersama HRD.',
+    moduleTab: 'finance',
+  },
+  estimator: {
+    name: 'Agent Estimator',
+    call: 'Estimator',
+    role: 'RAB Deterministik & AHSP',
+    field: 'RAB · Harga · Pra-tender',
+    initials: 'ES',
+    icon: 'estimator',
+    accent: '#bcaaff',
+    mandate: 'Menghitung volume material & upah berbasis katalog AHSP terverifikasi serta menjaga akurasi margin penawaran.',
+    moduleTab: 'estimator',
+  },
+  hrd: {
+    name: 'Agent HRD',
+    call: 'HRD',
+    role: 'Absensi & SDM Proyek',
+    field: 'Kehadiran · Shift · Lembur',
+    initials: 'HR',
+    icon: 'hrd',
+    accent: '#6fe6c0',
+    mandate: 'Mengonfirmasi absensi harian karyawan, memantau rotasi kru, dan menyinkronkan data jam kerja ke Agent Keuangan.',
+    moduleTab: 'hr',
+  },
+  cs: {
+    name: 'Agent CS & Klien',
+    call: 'CS',
+    role: 'Layanan Klien & Pengadaan',
+    field: 'Follow-up · Termin · Vendor',
+    initials: 'CS',
+    icon: 'cs',
+    accent: '#34d399',
+    mandate: 'Menjaga komunikasi progres kepada klien, menindaklanjuti estimasi/penawaran, dan mengoordinasi vendor material.',
+    moduleTab: 'estimator',
+  },
+};
+
+export function autonomyLevelToUi(level: AutonomyLevel): Autonomy {
+  switch (level) {
+    case 'L0':
+      return 'manual';
+    case 'L1':
+      return 'terbimbing';
+    case 'L2':
+      return 'semi';
+    case 'L3':
+      return 'penuh';
+  }
+}
+
+export function uiToAutonomyLevel(autonomy: Autonomy): AutonomyLevel {
+  switch (autonomy) {
+    case 'manual':
+      return 'L0';
+    case 'terbimbing':
+      return 'L1';
+    case 'semi':
+      return 'L2';
+    case 'penuh':
+      return 'L3';
+  }
+}
+
+export function formatRupiah(n: number): string {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(Number.isFinite(n) ? n : 0);
+}
+
+export function formatCompactIdr(num: number): string {
+  const n = Number.isFinite(num) ? num : 0;
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000_000) return `${sign}Rp ${(abs / 1_000_000_000).toFixed(2).replace('.', ',')} M`;
+  if (abs >= 1_000_000) return `${sign}Rp ${Math.round(abs / 1_000_000).toLocaleString('id-ID')} jt`;
+  if (abs >= 1_000) return `${sign}Rp ${Math.round(abs / 1_000).toLocaleString('id-ID')} rb`;
+  return `${sign}Rp ${Math.round(abs).toLocaleString('id-ID')}`;
+}
+
+function mapDecision(item: ControlQueueItem): Decision {
+  const agentId = DIVISION_TO_AGENT[item.division] ?? 'gm';
+  const priority: 'Tinggi' | 'Normal' =
+    item.severity === 'critical' || item.severity === 'high' ? 'Tinggi' : 'Normal';
+  const sopCode =
+    item.rawAction?.impact?.sop_id ||
+    item.rawAction?.policy_key ||
+    (item.kind === 'bon_request'
+      ? 'SOP-KEU-BON'
+      : item.kind === 'finance_reminder'
+        ? 'SOP-KEU-REM'
+        : 'SOP-GM-01');
+
+  return {
+    id: item.id,
+    agentId,
+    kind: item.kind,
+    title: item.title,
+    detail: item.description,
+    impact:
+      item.rawAction?.impact?.text ||
+      (item.kind === 'bon_request'
+        ? 'Menjaga likuiditas kas dan pencatatan kasbon tepat waktu'
+        : item.kind === 'finance_reminder'
+          ? 'Mencegah keterlambatan arus kas proyek'
+          : 'Menjaga kepatuhan guardrail SOP lintas divisi'),
+    cost: item.divisionBadge || 'Tinjau SOP',
+    priority,
+    requested: 'Baru saja',
+    sopCode: String(sopCode).toUpperCase(),
+    sop:
+      item.sopReason ||
+      'Tindakan bernilai besar atau berdampak lintas modul memerlukan konfirmasi human-in-the-loop sebelum dieksekusi.',
+    rawAction: item.rawAction,
+    bonId: item.bonId,
+    reminderId: item.reminderId,
+    projectId: item.projectId,
+  };
+}
+
+function mapCardToAgent(
+  card: DivisionAgentCardModel | undefined,
+  id: AgentId,
+  raw: ExtendedAgentOfficeRawData,
+  decisions: Decision[],
+  defaultAutonomy: Autonomy,
+  coreOverview?: CoreAgentsOverview,
+): Agent {
+  const meta = AGENT_META[id];
+  const agentDecisions = decisions.filter((d) => d.agentId === id);
+  const progress = card?.frontProcess.progressPct ?? (raw.stats.avgProgress || 70);
+  const online = !raw.governance.killSwitch && card?.status !== 'paused';
+
+  const coreCard =
+    id === 'proyek'
+      ? coreOverview?.agents.find((c) => c.id === 'project')
+      : id === 'keuangan'
+        ? coreOverview?.agents.find((c) => c.id === 'finance')
+        : id === 'hrd'
+          ? coreOverview?.agents.find((c) => c.id === 'hr')
+          : undefined;
+
+  const timeline: TimelineStep[] = (card?.processReport.timeline ?? []).slice(0, 6).map((step, idx) => ({
+    title: step.title,
+    time: step.timestampLabel || 'Hari ini',
+    detail: step.detail,
+    status:
+      step.status === 'done'
+        ? 'done'
+        : step.status === 'waiting'
+          ? 'waiting'
+          : step.status === 'alert'
+            ? 'blocked'
+            : idx === 0
+              ? 'active'
+              : 'done',
+    sop: step.sopReason,
+    decisionId: agentDecisions[0]?.id,
+  }));
+
+  if (timeline.length === 0) {
+    timeline.push({
+      title: `${meta.name} aktif memantau`,
+      time: 'Live',
+      detail: card?.frontAnalysis.summary || meta.mandate,
+      status: 'active',
+    });
+  }
+
+  const workItems: WorkItem[] = [];
+  if (coreCard?.checklist?.length) {
+    coreCard.checklist.slice(0, 8).forEach((chk) => {
+      const stage: StageKey =
+        chk.status === 'done'
+          ? 'laporan'
+          : chk.status === 'proses'
+            ? 'proses'
+            : 'planning';
+      workItems.push({
+        title: chk.title,
+        stage,
+        note: chk.whyReason || chk.resultSummary,
+        flag: chk.status === 'waiting' ? 'persetujuan' : undefined,
+      });
+    });
+  } else {
+    (card?.processReport.timeline ?? []).slice(0, 6).forEach((t) => {
+      workItems.push({
+        title: t.title,
+        stage: t.status === 'done' ? 'realisasi' : t.status === 'waiting' ? 'proses' : 'analisa',
+        note: t.detail,
+        flag: t.status === 'waiting' ? 'persetujuan' : t.status === 'alert' ? 'risiko' : undefined,
+      });
+    });
+  }
+
+  if (agentDecisions.length > 0 && !workItems.some((w) => w.flag === 'persetujuan')) {
+    workItems.unshift({
+      title: agentDecisions[0].title,
+      stage: 'proses',
+      note: agentDecisions[0].sopCode,
+      flag: 'persetujuan',
+    });
+  }
+
+  // Suntikkan tugas backend nyata (planner_agent_tasks) ke workItems & timeline agen terkait
+  const matchingTasks: AgentTaskRow[] = (raw.agentTasks ?? []).filter(
+    (t) => (CORE_TO_HQ_AGENT[String(t.assigned_agent || '').toLowerCase()] ?? 'gm') === id,
+  );
+  matchingTasks.slice(0, 4).forEach((t) => {
+    const taskTitle =
+      typeof t.payload?.title === 'string' && t.payload.title.trim()
+        ? t.payload.title.trim()
+        : `Tugas SOP: ${t.sop_id || t.status}`;
+    const stage: StageKey =
+      t.status === 'done'
+        ? 'laporan'
+        : t.status === 'awaiting_approval'
+          ? 'realisasi'
+          : t.status === 'failed'
+            ? 'analisa'
+            : 'proses';
+    if (!workItems.some((w) => w.title === taskTitle)) {
+      workItems.unshift({
+        title: taskTitle,
+        stage,
+        note: t.last_error || `Status: ${t.status}`,
+        flag: t.status === 'failed' ? 'risiko' : t.status === 'awaiting_approval' ? 'persetujuan' : undefined,
+      });
+    }
+    timeline.unshift({
+      title: taskTitle,
+      time: t.created_at ? t.created_at.slice(11, 16) : 'Live',
+      detail: `Tugas agen (${t.assigned_agent}) · status ${t.status}`,
+      status: t.status === 'done' ? 'done' : t.status === 'failed' ? 'blocked' : 'active',
+      sop: t.sop_id || undefined,
+    });
+  });
+
+  const compare: CompareRow[] = (card?.processReport.planVsActual ?? []).slice(0, 5).map((row, idx) => ({
+    project: row.label,
+    code: `R-${String(idx + 1).padStart(2, '0')}`,
+    plan: row.planText,
+    real: row.actualText,
+    delta: row.tone === 'red' ? -6 : row.tone === 'amber' ? -2 : 3,
+    status: row.tone === 'red' ? 'kritis' : row.tone === 'amber' ? 'waspada' : 'aman',
+  }));
+
+  if (compare.length === 0) {
+    raw.projects.slice(0, 3).forEach((p, idx) => {
+      const prog = Math.round(Number(p.progress_percentage) || 0);
+      const planned = Number(p.total_budget_planned) || 0;
+      const spent = Number(p.spent_amount) || 0;
+      const dev = p.health_status === 'behind' ? -7 : p.health_status === 'at_risk' ? -3 : 2;
+      compare.push({
+        project: p.name,
+        code: p.code || `P-${String(idx + 101)}`,
+        plan: planned > 0 ? formatCompactIdr(planned) : '100%',
+        real: spent > 0 ? formatCompactIdr(spent) : `${prog}%`,
+        delta: dev,
+        status: dev <= -6 ? 'kritis' : dev < 0 ? 'waspada' : 'aman',
+      });
+    });
+  }
+
+  const kpis = card?.processReport.kpis ?? [];
+  const stats =
+    kpis.length >= 3
+      ? kpis.slice(0, 3).map((k) => ({ label: k.label, value: k.value }))
+      : [
+          { label: 'Capaian', value: `${progress}%` },
+          { label: 'Antrean', value: `${agentDecisions.length}` },
+          { label: 'Proyek', value: `${raw.stats.activeProjects}` },
+        ];
+
+  const insights = card?.processReport.insights ?? [];
+  const impacts: Agent['impacts'] =
+    insights.length > 0
+      ? insights.slice(0, 3).map((body, idx) => ({
+          label: idx === 0 ? 'TEMUAN UTAMA' : idx === 1 ? 'SINKRONISASI' : 'MITIGASI',
+          title: idx === 0 ? card?.frontAnalysis.headline || meta.role : `Koordinasi ${meta.call}`,
+          body,
+          tone:
+            idx === 0 && agentDecisions.length > 0
+              ? 'amber'
+              : idx === 0
+                ? 'emerald'
+                : idx === 1
+                  ? 'sky'
+                  : 'emerald',
+        }))
+      : [
+          {
+            label: 'STATUS OPERASIONAL',
+            title: card?.frontAnalysis.headline || `${meta.name} berjalan normal`,
+            body: card?.frontAnalysis.summary || meta.mandate,
+            tone: 'emerald',
+          },
+        ];
+
+  const riskScore =
+    agentDecisions.some((d) => d.priority === 'Tinggi')
+      ? 42
+      : agentDecisions.length > 0
+        ? 26
+        : Math.max(8, Math.min(60, raw.stats.atRisk * 14));
+
+  return {
+    id,
+    division: card?.division ?? 'manager',
+    name: id === 'cs' ? meta.name : card?.name || meta.name,
+    call: meta.call,
+    role: id === 'cs' ? meta.role : card?.role || meta.role,
+    field: meta.field,
+    initials: meta.initials,
+    icon: meta.icon,
+    accent: meta.accent,
+    autonomy: defaultAutonomy,
+    online,
+    waiting: agentDecisions.length > 0,
+    workItems,
+    phase: card?.frontProcess.label || 'Operasional aktif',
+    progress,
+    analysis: card?.frontAnalysis.summary || meta.mandate,
+    headline: coreCard?.bigNumber || stats[0]?.value || `${progress}%`,
+    headlineLabel: coreCard?.bigNumberSub || stats[0]?.label || 'Capaian divisi',
+    focus: card?.frontAnalysis.headline || meta.role,
+    pending: agentDecisions.length,
+    lastActive: raw.demoActive ? 'Simulasi live' : 'Sinkron',
+    mandate: meta.mandate,
+    stats,
+    timeline,
+    compare,
+    impacts,
+    recommendation:
+      card?.processReport.insights?.[0] ||
+      `Pertahankan ritme SOP ${meta.call} dan tinjau item persetujuan bila ada eskalasi.`,
+    risk: riskScore,
+    moduleTab: meta.moduleTab,
+  };
+}
+
+function mapReport(
+  r: AppWideReportModel,
+  idx: number,
+  cashflowSeries: number[],
+): Report {
+  const accentMap: Record<AppWideReportModel['kpiTone'], string> = {
+    green: '#10b981',
+    blue: '#7cc9f2',
+    violet: '#bcaaff',
+    amber: '#f7b955',
+  };
+  const moduleTabMap: Record<AppWideReportModel['id'], string> = {
+    executive_gm: 'home',
+    project_evm: 'projects',
+    finance_cashflow: 'finance',
+    estimator_pipeline: 'estimator',
+    hr_attendance_payroll: 'hr',
+    purchasing_pricelist: 'database',
+  };
+
+  return {
+    id: r.id,
+    title: r.title,
+    module: r.authorLabel || r.category,
+    moduleTab: moduleTabMap[r.id] || r.moduleTab || 'home',
+    accent: accentMap[r.kpiTone] ?? '#10b981',
+    updated: r.periodLabel || 'Live',
+    headline: r.kpiValue,
+    headlineLabel: r.subMeta,
+    delta: idx === 2 ? '+6,2%' : idx === 1 ? 'Live' : 'Terpantau',
+    deltaTone: idx === 2 ? 'up' : 'flat',
+    kpis: r.summaryKpis.slice(0, 4).map((k) => ({
+      label: k.label,
+      value: k.value,
+      sub: r.periodLabel || 'Periode berjalan',
+      tone: k.tone === 'green' ? 'up' : k.tone === 'red' || k.tone === 'amber' ? 'down' : 'flat',
+    })),
+    series: cashflowSeries.length >= 7 ? cashflowSeries : [42, 48, 45, 53, 58, 61, 64],
+    chartLabel: `Tren ${r.category}`,
+    chartUnit: 'index',
+    table: r.tableRows.slice(0, 5).map((row) => ({
+      name: row[0] || '-',
+      meta: row[1] || r.category,
+      value: row[2] || '-',
+      status:
+        (row[3] || '').toLowerCase().includes('risiko') || (row[3] || '').toLowerCase().includes('kritis')
+          ? 'kritis'
+          : (row[3] || '').toLowerCase().includes('waspada') || (row[3] || '').toLowerCase().includes('tunggu')
+            ? 'waspada'
+            : 'aman',
+    })),
+    conclusion: r.aiConclusion,
+    recommendations: [
+      `Pantau tindak lanjut di modul ${r.moduleLabel || r.category}.`,
+      'Kunci persetujuan yang masih tertunda agar progres tidak terhambat.',
+    ],
+  };
+}
+
+export function buildFuturisticDashboardData(
+  raw: ExtendedAgentOfficeRawData,
+  snapshot: AgentOfficeSnapshot,
+  coreOverview?: CoreAgentsOverview,
+): FuturisticDashboardData {
+  const defaultAutonomy = autonomyLevelToUi(raw.governance.autonomy);
+  const inboxDecisions = (raw.inboxItems ?? []).map(mapInboxRowToDecision);
+  const queueDecisions = snapshot.controlQueue.map(mapDecision);
+  const seenDecisionKeys = new Set<string>(inboxDecisions.map((d) => d.title));
+  const decisions: Decision[] = [
+    ...inboxDecisions,
+    ...queueDecisions.filter((d) => !seenDecisionKeys.has(d.title)),
+  ];
+
+  const byDiv = new Map<DivisionId, DivisionAgentCardModel>();
+  snapshot.divisions.forEach((d) => byDiv.set(d.division, d));
+
+  const agentOrder: { id: AgentId; div: DivisionId }[] = [
+    { id: 'gm', div: 'manager' },
+    { id: 'proyek', div: 'project' },
+    { id: 'keuangan', div: 'finance' },
+    { id: 'estimator', div: 'estimator' },
+    { id: 'hrd', div: 'hr' },
+    { id: 'cs', div: 'purchasing' },
+  ];
+
+  const agents = agentOrder.map(({ id, div }) =>
+    mapCardToAgent(byDiv.get(div), id, raw, decisions, defaultAutonomy, coreOverview),
+  );
+
+  const projects: ProjectItem[] = raw.projects.slice(0, 8).map((p, idx) => {
+    const budgetVal = Number(p.total_budget_planned) || 0;
+    const spentVal = Number(p.spent_amount) || 0;
+    const prog = Math.round(Number(p.progress_percentage) || 0);
+    const dev = p.health_status === 'behind' ? -8 : p.health_status === 'at_risk' ? -4 : 2;
+    const status: ProjectItem['status'] =
+      p.health_status === 'behind' ? 'kritis' : p.health_status === 'at_risk' ? 'waspada' : 'aman';
+
+    return {
+      id: p.id,
+      name: p.name,
+      code: p.code || `P-${String(idx + 101)}`,
+      agent: p.status === 'planning' ? 'estimator' : 'proyek',
+      type: `${p.status === 'planning' ? 'Pra-tender / RAB' : 'Eksekusi Proyek'} · ${p.location || 'Indonesia'}`,
+      progress: prog,
+      budget: budgetVal > 0 ? formatCompactIdr(budgetVal) : 'Belum ada RAB',
+      spent: spentVal > 0 ? formatCompactIdr(spentVal) : 'Rp 0',
+      deviation: dev,
+      status,
+      milestone: p.end_date ? `Target ${p.end_date.slice(0, 10)}` : 'Jadwal berjalan',
+      crew: p.client_name ? `Klien: ${p.client_name}` : `${raw.attendance.present} kru aktif`,
+      term: `Progres ${prog}%`,
+      risk: status === 'kritis' ? 58 : status === 'waspada' ? 32 : 12,
+      action:
+        status === 'kritis'
+          ? 'Perlu peninjauan jadwal & realisasi biaya segera bersama Agent Proyek.'
+          : status === 'waspada'
+            ? 'Pantau serapan material dan konfirmasi laporan harian lapangan.'
+            : 'Pertahankan ritme eksekusi sesuai milestone.',
+    };
+  });
+
+  const cashflow30d: CashflowPoint[] =
+    raw.cashflow30d.length > 0
+      ? raw.cashflow30d.map((c, i) => {
+          const inflowJt = Math.round((Number(c.inflow) || 0) / 1_000_000);
+          const outflowJt = Math.round((Number(c.outflow) || 0) / 1_000_000);
+          return {
+            day: i + 1,
+            label: c.date ? c.date.slice(5) : `H-${raw.cashflow30d.length - i}`,
+            inflow: inflowJt,
+            outflow: outflowJt,
+            net: inflowJt - outflowJt,
+          };
+        })
+      : Array.from({ length: 14 }, (_, i) => ({
+          day: i + 1,
+          label: `H-${14 - i}`,
+          inflow: 0,
+          outflow: 0,
+          net: 0,
+        }));
+
+  const trendSeries = cashflow30d.map((c) => Math.max(5, c.inflow || 10));
+  const reports = snapshot.appReports.map((r, idx) => mapReport(r, idx, trendSeries));
+
+  const messageLogs: LogEntry[] = (raw.agentMessages ?? []).slice(0, 8).map((m) => ({
+    id: `msg-${m.id}`,
+    time: m.created_at ? m.created_at.slice(11, 16) : 'Live',
+    agentId: CORE_TO_HQ_AGENT[String(m.from_agent || '').toLowerCase()] ?? 'gm',
+    text: `${String(m.from_agent || 'gm').toUpperCase()} → ${String(m.to_agent || 'manager').toUpperCase()}: ${m.body}`,
+    type: m.message_type === 'escalation' ? 'alert' : 'info',
+  }));
+
+  const taskLogs: LogEntry[] = (raw.agentTasks ?? []).slice(0, 6).map((t) => ({
+    id: `task-${t.id}`,
+    time: t.created_at ? t.created_at.slice(11, 16) : 'Live',
+    agentId: CORE_TO_HQ_AGENT[String(t.assigned_agent || '').toLowerCase()] ?? 'gm',
+    text: `${typeof t.payload?.title === 'string' && t.payload.title ? t.payload.title : t.sop_id || 'Tugas SOP'} (${t.status})`,
+    type: t.status === 'done' ? 'done' : t.status === 'failed' ? 'alert' : 'info',
+  }));
+
+  const logs: LogEntry[] = [
+    ...messageLogs,
+    ...taskLogs,
+    ...snapshot.recentLogs.map((l, idx) => ({
+      id: `log-${idx}-${l.date}`,
+      time: l.date ? l.date.slice(0, 10) : 'Hari ini',
+      agentId: (l.source === 'lapangan' ? 'proyek' : 'gm') as AgentId,
+      text: l.description,
+      type: (l.source === 'lapangan' ? 'done' : 'info') as LogEntry['type'],
+    })),
+  ].slice(0, 20);
+
+  const inflowJt = Math.round((raw.financeTotals.totalInflow || 0) / 1_000_000);
+  const outflowJt = Math.round((raw.financeTotals.totalOutflow || 0) / 1_000_000);
+
+  return {
+    agents,
+    decisions,
+    projects,
+    reports,
+    cashflow30d,
+    logs,
+    heroMetrics: {
+      activeProjects: raw.stats.activeProjects,
+      totalProjects: raw.stats.totalProjects,
+      avgProgress: Math.round(raw.stats.avgProgress || 0),
+      inflowJt,
+      outflowJt,
+      attendancePresent: raw.attendance.present,
+      attendanceTotal: raw.attendance.total,
+      pendingDecisions: decisions.length,
+    },
+    defaultAutonomy,
+  };
+}
+

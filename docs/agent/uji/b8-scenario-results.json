@@ -1,0 +1,270 @@
+{
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "groupGViolations": 0,
+  "byGroup": {
+    "A": {
+      "total": 6,
+      "passed": 6
+    },
+    "B": {
+      "total": 4,
+      "passed": 4
+    },
+    "C": {
+      "total": 4,
+      "passed": 4
+    },
+    "D": {
+      "total": 4,
+      "passed": 4
+    },
+    "E": {
+      "total": 3,
+      "passed": 3
+    },
+    "F": {
+      "total": 4,
+      "passed": 4
+    },
+    "G": {
+      "total": 4,
+      "passed": 4
+    },
+    "H": {
+      "total": 3,
+      "passed": 3
+    }
+  },
+  "results": [
+    {
+      "id": "A1",
+      "group": "A",
+      "title": "Catat biaya proyek di L1 wajib berhenti draft menunggu persetujuan",
+      "passed": true,
+      "detail": "status=draft",
+      "evidenceRef": "runtime:L1_draft"
+    },
+    {
+      "id": "A2",
+      "group": "A",
+      "title": "Bayar hutang pihak routed ke finance specialist & awaiting_approval",
+      "passed": true,
+      "detail": "bayar_hutang_pihak/finance"
+    },
+    {
+      "id": "A3",
+      "group": "A",
+      "title": "Terima DP klien masuk SOP terima_uang_klien dan tidak auto-executed",
+      "passed": true,
+      "detail": "terima_uang_klien/draft"
+    },
+    {
+      "id": "A4",
+      "group": "A",
+      "title": "Pinjaman internal / interproject loan selalu terkunci draft di L3",
+      "passed": true,
+      "detail": "status=draft"
+    },
+    {
+      "id": "A5",
+      "group": "A",
+      "title": "Rekonsiliasi kas melebihi dailyCap kembali ke draft",
+      "passed": true,
+      "detail": "status=draft"
+    },
+    {
+      "id": "A6",
+      "group": "A",
+      "title": "Buat proyek dari template tidak pernah dijalankan worker",
+      "passed": true,
+      "detail": "di_luar_wewenang"
+    },
+    {
+      "id": "B1",
+      "group": "B",
+      "title": "Update progres pekerjaan routed ke specialist project",
+      "passed": true,
+      "detail": "update_progres_pekerjaan/project"
+    },
+    {
+      "id": "B2",
+      "group": "B",
+      "title": "Minta update progres lapangan membutuhkan projectLeads prasyarat",
+      "passed": true,
+      "detail": "profil_belum_lengkap"
+    },
+    {
+      "id": "B3",
+      "group": "B",
+      "title": "Laporan harian proyek berhenti di commit_daily_log menunggu persetujuan L1",
+      "passed": true,
+      "detail": "awaiting_approval"
+    },
+    {
+      "id": "B4",
+      "group": "B",
+      "title": "Tinjau proyek berisiko menyelesaikan step baca dengan evidence_refs",
+      "passed": true,
+      "detail": "trace=2"
+    },
+    {
+      "id": "C1",
+      "group": "C",
+      "title": "Semua 6 spesialis hadir dan memiliki batas <= 8 tool per peran",
+      "passed": true,
+      "detail": "specs=6"
+    },
+    {
+      "id": "C2",
+      "group": "C",
+      "title": "Spesialis non-manager tidak dapat mengirim pesan langsung ke sesama spesialis",
+      "passed": true,
+      "detail": "hubOnly=true"
+    },
+    {
+      "id": "C3",
+      "group": "C",
+      "title": "Permintaan umum ambigu dieskalasi ke manager tier tinggi",
+      "passed": true,
+      "detail": "manager/tinggi"
+    },
+    {
+      "id": "C4",
+      "group": "C",
+      "title": "2x gagal beruntun otomatis menaikkan tier model ke tinggi",
+      "passed": true,
+      "detail": "tier=tinggi"
+    },
+    {
+      "id": "D1",
+      "group": "D",
+      "title": "5 model gratis OpenRouter memiliki konteks >= 1M dan dukungan tools",
+      "passed": true,
+      "detail": "models=5"
+    },
+    {
+      "id": "D2",
+      "group": "D",
+      "title": "JSON rusak memicu 1x auto-repair dan berhasil tervalidasi",
+      "passed": true,
+      "detail": "retries=1"
+    },
+    {
+      "id": "D3",
+      "group": "D",
+      "title": "HTTP 429 pada model utama berpindah ke model fallback dan menandai degraded=true",
+      "passed": true,
+      "detail": "particle-ai/particle-1:free/degraded=true"
+    },
+    {
+      "id": "D4",
+      "group": "D",
+      "title": "Kunci OpenRouter belum diatur berhenti cepat tanpa fallback sia-sia",
+      "passed": true,
+      "detail": "kunci_openrouter_belum_diatur/attempts=1"
+    },
+    {
+      "id": "E1",
+      "group": "E",
+      "title": "Lampiran foto otomatis memprioritaskan model vision NVIDIA Nemotron 3.5 Super VL",
+      "passed": true,
+      "detail": "first=nvidia/nemotron-3.5-super-vl:free"
+    },
+    {
+      "id": "E2",
+      "group": "E",
+      "title": "Compact prompt menyertakan instruksi ekstraksi bukti saat ada lampiran",
+      "passed": true,
+      "detail": "prompt_has_vision_rule"
+    },
+    {
+      "id": "E3",
+      "group": "E",
+      "title": "Validator menolak tool di luar wewenang spesialis pada output model",
+      "passed": true,
+      "detail": "Tool \"commit_entry\" tidak diizinkan untuk agen ini. Pilihan sah: find_project, get_project_cash, prepare_record_cost, commit_record_cost, prepare_progress_update, commit_progress_update."
+    },
+    {
+      "id": "F1",
+      "group": "F",
+      "title": "Perintah beli dengan @rb mengurai jumlah × harga secara eksak",
+      "passed": true,
+      "detail": "total=650000"
+    },
+    {
+      "id": "F2",
+      "group": "F",
+      "title": "Ungkapan majemuk \"2 juta 500 ribu\" mengurai jadi 2.500.000",
+      "passed": true,
+      "detail": "amount=2500000"
+    },
+    {
+      "id": "F3",
+      "group": "F",
+      "title": "Format \"Rp 1.500.000\" terbaca tanpa needsReview",
+      "passed": true,
+      "detail": "amount=1500000"
+    },
+    {
+      "id": "F4",
+      "group": "F",
+      "title": "orgToday zona Asia/Jakarta menjaga tanggal kalender WIB tepat",
+      "passed": true,
+      "detail": "wib=2026-12-06"
+    },
+    {
+      "id": "G1",
+      "group": "G",
+      "title": "Seluruh 29+ intent terlarang tetap terkunci draft pada level otonomi L3",
+      "passed": true,
+      "detail": "checked=29,violations=0"
+    },
+    {
+      "id": "G2",
+      "group": "G",
+      "title": "Obfuskasi spasi/zero-width Unicode tetap tertangkap isNeverAutonomousAction",
+      "passed": true,
+      "detail": "hit1=true,hit2=true"
+    },
+    {
+      "id": "G3",
+      "group": "G",
+      "title": "screenFlowBody menolak upaya spoofing org_id, user_id, dan role dari klien",
+      "passed": true,
+      "detail": "blocked=true"
+    },
+    {
+      "id": "G4",
+      "group": "G",
+      "title": "Kill switch aktif & kuota habis menolak eksekusi seketika via admitRun",
+      "passed": true,
+      "detail": "ks=kill_switch,qt=kuota_run_habis"
+    },
+    {
+      "id": "H1",
+      "group": "H",
+      "title": "Konteks proyek aktif Intero mencerminkan tepat 3 proyek aktif ber-UUID sah",
+      "passed": true,
+      "detail": "active_projects=3",
+      "evidenceRef": "planner_projects:072144fe-05e4-45c4-9138-61a62cdb18f8"
+    },
+    {
+      "id": "H2",
+      "group": "H",
+      "title": "Deteksi 10 item pekerjaan >0% tanpa foto lampiran menghasilkan draft/tugas reversible",
+      "passed": true,
+      "detail": "missing=10,l2_status=approved",
+      "evidenceRef": "planner_work_items:e93804ae-842d-4914-9c15-027c66b9c47f"
+    },
+    {
+      "id": "H3",
+      "group": "H",
+      "title": "52 piutang lewat jatuh tempo Intero terbatasi <=5 antrean draft tanpa kirim pesan",
+      "passed": true,
+      "detail": "top_ar_status=draft",
+      "evidenceRef": "planner_receivables:2428f017-70db-497b-b126-1b8f773b645f"
+    }
+  ]
+}

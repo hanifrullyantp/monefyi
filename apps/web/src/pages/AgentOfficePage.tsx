@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { AgentId } from '@agent-core/agentSpec';
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   Bot,
   Check,
   FileText,
+  FlaskConical,
+  KeyRound,
+  LayoutGrid,
+  MessageSquare,
   Power,
   RefreshCw,
   RotateCcw,
@@ -14,6 +20,8 @@ import {
   X,
 } from 'lucide-react';
 import AgentOfficeAtomCanvas from '../components/agent/AgentOfficeAtomCanvas';
+import KantorAiChatPanel from '../components/agent/KantorAiChatPanel';
+import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
 import {
   buildAgentOfficeViewModel,
   decideInboxItem,
@@ -23,8 +31,23 @@ import {
   type AgentInboxItem,
   type AgentOfficeViewModel,
 } from '../services/agentOfficeService';
+import {
+  DEFAULT_ORG_MODEL_CONFIG,
+  deleteOpenRouterApiKey,
+  getOpenRouterKeyStatus,
+  loadChatHistory,
+  loadOrgModelConfig,
+  saveOpenRouterApiKey,
+  saveOrgModelConfig,
+  sendAgentChatMessage,
+  type ChatAttachment,
+  type ChatMessageItem,
+  type OpenRouterStatus,
+  type OrgModelConfig,
+} from '../services/kantorAiService';
 import { useAppStore } from '../store/appStore';
 import { showToast } from '../store/uiStore';
+import { showWorkerShell } from '../utils/platformUi';
 
 function formatRupiah(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
@@ -56,11 +79,29 @@ function stateBadge(state: 'idle' | 'working' | 'alert' | 'killed') {
   }
 }
 
+export type OfficeTab = 'chat' | 'monitor' | 'settings';
+
+export function resolveOfficeTab(rawTab: string | null): OfficeTab {
+  if (rawTab === 'monitor' || rawTab === 'office') return 'monitor';
+  if (rawTab === 'settings' || rawTab === 'models') return 'settings';
+  return 'chat';
+}
+
 export default function AgentOfficePage() {
-  const { user, tenant, isDemoMode, setCommandModalOpen } = useAppStore();
+  const { user, tenant, isDemoMode, platformRole, uiViewMode, setCommandModalOpen } = useAppStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const activeOfficeTab: OfficeTab = resolveOfficeTab(rawTab);
+
+  const setOfficeTab = (next: OfficeTab) => {
+    setSearchParams({ tab: next }, { replace: true });
+  };
+
   const orgId = isDemoMode ? 'demo' : (tenant?.id || user?.tenant_id || '');
   const demoActive = isDemoMode || orgId === 'demo';
+  const isWorker = showWorkerShell(user?.role, platformRole, user?.email, uiViewMode);
   const canControlKillSwitch = !demoActive && (user?.role === 'owner' || user?.role === 'admin');
+  const canEditModelConfig = !demoActive && user?.role === 'owner';
   const canUndo = !demoActive && (user?.role === 'owner' || user?.role === 'admin' || user?.role === 'manager');
 
   const [vm, setVm] = useState<AgentOfficeViewModel>(() =>
@@ -88,18 +129,36 @@ export default function AgentOfficePage() {
   const [correctionText, setCorrectionText] = useState('');
   const [busyUndoId, setBusyUndoId] = useState<string | null>(null);
 
+  const [chatMessages, setChatMessages] = useState<ChatMessageItem[]>([]);
+  const [sendingChat, setSendingChat] = useState(false);
+  const [openRouterStatus, setOpenRouterStatus] = useState<OpenRouterStatus>({
+    configured: false,
+    hint: null,
+  });
+  const [modelConfig, setModelConfig] = useState<OrgModelConfig>({ ...DEFAULT_ORG_MODEL_CONFIG });
+  const [savingKey, setSavingKey] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
+
   const refreshSnapshot = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const next = await loadAgentOfficeSnapshot(orgId);
+      const [next, history, orStatus, cfg] = await Promise.all([
+        loadAgentOfficeSnapshot(orgId),
+        loadChatHistory(orgId, 50),
+        demoActive ? Promise.resolve({ configured: false, hint: null } as OpenRouterStatus) : getOpenRouterKeyStatus(),
+        loadOrgModelConfig(orgId),
+      ]);
       setVm(next);
+      setChatMessages(history);
+      setOpenRouterStatus(orStatus);
+      setModelConfig(cfg);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat status Kantor Agen.');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat status Kantor AI.');
     } finally {
       setLoading(false);
     }
-  }, [orgId]);
+  }, [demoActive, orgId]);
 
   useEffect(() => {
     void refreshSnapshot();
@@ -184,13 +243,123 @@ export default function AgentOfficePage() {
   }
 
   function openManagerChat() {
-    try {
-      localStorage.setItem('froyek_ai_mode', 'manager');
-      localStorage.setItem('monefyi_ai_mode', 'manager');
-    } catch {
-      /* ignore */
+    setOfficeTab('chat');
+  }
+
+  async function handleSendChat(payload: {
+    text: string;
+    mode: 'dry_run' | 'execute';
+    attachments: ChatAttachment[];
+  }) {
+    if (demoActive) {
+      showToast('Chat agen aktif pada organisasi produksi.', 'info');
+      return;
     }
-    setCommandModalOpen(true);
+    const optimisticId = `local-user-${Date.now()}`;
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: optimisticId,
+        runId: null,
+        role: 'user',
+        agentId: 'manager',
+        content: payload.text,
+        attachments: payload.attachments,
+        toolTrace: [],
+        evidenceRefs: [],
+        modelUsed: null,
+        degraded: false,
+        promptTokens: 0,
+        completionTokens: 0,
+        costUsd: 0,
+        latencyMs: null,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    setSendingChat(true);
+    try {
+      const res = await sendAgentChatMessage({
+        text: payload.text,
+        mode: payload.mode,
+        attachments: payload.attachments,
+      });
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `local-assistant-${Date.now()}`,
+          runId: res.runId,
+          role: 'assistant',
+          agentId: res.agentId,
+          content: res.explanation,
+          attachments: [],
+          toolTrace: res.toolTrace,
+          evidenceRefs: res.evidenceRefs,
+          modelUsed: res.modelUsed,
+          degraded: res.degraded,
+          promptTokens: res.telemetry.promptTokens,
+          completionTokens: res.telemetry.completionTokens,
+          costUsd: res.telemetry.costUsd,
+          latencyMs: res.telemetry.latencyMs,
+          llmStatus: res.llmStatus,
+          status: res.status,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      if (!res.ok && res.errorCode && res.errorCode !== 'kunci_openrouter_belum_diatur') {
+        showToast(res.explanation, 'error');
+      } else if (payload.mode === 'execute') {
+        void loadAgentOfficeSnapshot(orgId).then(setVm).catch(() => undefined);
+      }
+    } finally {
+      setSendingChat(false);
+    }
+  }
+
+  async function handleSaveOpenRouterKey(apiKey: string): Promise<boolean> {
+    setSavingKey(true);
+    try {
+      const res = await saveOpenRouterApiKey(apiKey);
+      if (!res.ok) {
+        showToast(res.error || 'Gagal menyimpan kunci OpenRouter.', 'error');
+        return false;
+      }
+      setOpenRouterStatus({ configured: true, hint: res.hint });
+      showToast('Kunci OpenRouter berhasil dienkripsi & disimpan di server.', 'success');
+      return true;
+    } finally {
+      setSavingKey(false);
+    }
+  }
+
+  async function handleDeleteOpenRouterKey() {
+    setSavingKey(true);
+    try {
+      const res = await deleteOpenRouterApiKey();
+      if (!res.ok) {
+        showToast(res.error || 'Gagal menghapus kunci OpenRouter.', 'error');
+        return;
+      }
+      setOpenRouterStatus({ configured: false, hint: null });
+      showToast('Kunci OpenRouter dihapus dari server.', 'info');
+    } finally {
+      setSavingKey(false);
+    }
+  }
+
+  async function handleSaveModelConfig(next: OrgModelConfig) {
+    if (!user?.id || !orgId) return;
+    setSavingConfig(true);
+    try {
+      const res = await saveOrgModelConfig(orgId, user.id, next);
+      if (!res.ok) {
+        showToast(res.error || 'Gagal menyimpan konfigurasi model.', 'error');
+        return;
+      }
+      setModelConfig(res.config);
+      showToast('Prioritas & fallback model OpenRouter diperbarui.', 'success');
+    } finally {
+      setSavingConfig(false);
+    }
   }
 
   const selectedBadge = selectedAgent ? stateBadge(selectedAgent.state) : stateBadge('idle');
@@ -203,7 +372,7 @@ export default function AgentOfficePage() {
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight">
-                Kantor Agen AI
+                Kantor AI
               </h1>
               <span
                 className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
@@ -226,6 +395,13 @@ export default function AgentOfficePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/app?tab=home"
+              className="min-h-[38px] px-3 py-2 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-emerald-700" />
+              Dashboard HQ
+            </Link>
             <button
               type="button"
               onClick={() => void refreshSnapshot()}
@@ -243,6 +419,13 @@ export default function AgentOfficePage() {
               <Sparkles className="w-3.5 h-3.5" />
               Ngobrol GM
             </button>
+            <Link
+              to="/app/uji-agen"
+              className="min-h-[38px] px-3 py-2 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <FlaskConical className="w-3.5 h-3.5 text-emerald-700" />
+              Uji Agen
+            </Link>
             <button
               type="button"
               disabled={!canControlKillSwitch || killBusy}
@@ -273,6 +456,94 @@ export default function AgentOfficePage() {
           </div>
         )}
 
+        {/* Navigasi Tab Terpadu Kantor AI */}
+        <div className="flex flex-wrap items-center gap-2 bg-white border border-[#E5EAE8] rounded-2xl p-1.5 shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setOfficeTab('chat')}
+            className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+              activeOfficeTab === 'chat'
+                ? 'bg-emerald-700 text-white'
+                : 'text-[#5B6B7A] hover:bg-[#F4F7F5] hover:text-[#0F172A]'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            Command Center Chat
+          </button>
+          <button
+            type="button"
+            onClick={() => setOfficeTab('monitor')}
+            className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+              activeOfficeTab === 'monitor'
+                ? 'bg-emerald-700 text-white'
+                : 'text-[#5B6B7A] hover:bg-[#F4F7F5] hover:text-[#0F172A]'
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            Monitor 6 Agen
+            {vm.ownerQueue.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">
+                {vm.ownerQueue.length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setOfficeTab('settings')}
+            className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+              activeOfficeTab === 'settings'
+                ? 'bg-emerald-700 text-white'
+                : 'text-[#5B6B7A] hover:bg-[#F4F7F5] hover:text-[#0F172A]'
+            }`}
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            Model &amp; Kunci AI
+            {!openRouterStatus.configured && (
+              <span className="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">
+                Belum Diatur
+              </span>
+            )}
+          </button>
+        </div>
+
+        {activeOfficeTab === 'chat' && (
+          <KantorAiChatPanel
+            messages={chatMessages}
+            agentTasks={vm.tasks}
+            agentMessages={vm.messages}
+            ownerQueue={vm.ownerQueue}
+            reversibleUndoList={vm.reversibleUndoList}
+            isWorker={isWorker}
+            demoActive={demoActive}
+            openRouterConfigured={openRouterStatus.configured}
+            sending={sendingChat}
+            busyInboxId={busyInboxId}
+            busyUndoId={busyUndoId}
+            canUndo={canUndo}
+            onSendMessage={handleSendChat}
+            onDecideInbox={handleInboxDecision}
+            onUndoAction={handleUndo}
+            onOpenSettingsTab={() => setOfficeTab('settings')}
+            onOpenLegacyModal={() => setCommandModalOpen(true)}
+          />
+        )}
+
+        {activeOfficeTab === 'settings' && (
+          <OpenRouterSettingsPanel
+            openRouterStatus={openRouterStatus}
+            modelConfig={modelConfig}
+            canEdit={canEditModelConfig}
+            demoActive={demoActive}
+            savingKey={savingKey}
+            savingConfig={savingConfig}
+            onSaveKey={handleSaveOpenRouterKey}
+            onDeleteKey={handleDeleteOpenRouterKey}
+            onSaveConfig={handleSaveModelConfig}
+          />
+        )}
+
+        {activeOfficeTab === 'monitor' && (
+          <>
         {/* Baris 1: Atom 3D/2D + Inspector Agen Terpilih */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-7">
@@ -731,6 +1002,8 @@ export default function AgentOfficePage() {
             )}
           </div>
         </section>
+          </>
+        )}
       </div>
     </div>
   );

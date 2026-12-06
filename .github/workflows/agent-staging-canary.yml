@@ -35,7 +35,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+          cache-dependency-path: apps/web/package-lock.json
       - name: Install dependencies
+        working-directory: apps/web
         run: npm ci
       - name: Run agent eval gate
         run: npx vitest run src/lib/agentEval.test.ts src/lib/agentRuntime.test.ts src/lib/agentTools.test.ts src/lib/financeEntryEngine.test.ts src/lib/financeAgentEval.test.ts src/lib/rapLearningEval.test.ts

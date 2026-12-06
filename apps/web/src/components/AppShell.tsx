@@ -255,8 +255,8 @@ export default function AppShell() {
         <Route path="rab/*" element={<RabShell />} />
         <Route path="estimator/*" element={<EstimatorShell />} />
         <Route path="finance-v2/*" element={<FinanceV2Shell />} />
-        <Route path="uji-agen" element={<Layout><AgentTrialPage /></Layout>} />
-        <Route path="kantor-agen" element={<Layout><AgentOfficePage /></Layout>} />
+        <Route path="uji-agen/*" element={<Layout><AgentTrialPage /></Layout>} />
+        <Route path="kantor-agen/*" element={<Layout><AgentOfficePage /></Layout>} />
       </Routes>
   );
 }

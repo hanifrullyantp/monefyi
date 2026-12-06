@@ -1,0 +1,673 @@
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  Bot,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ImagePlus,
+  KeyRound,
+  RotateCcw,
+  Send,
+  Sparkles,
+  Wand2,
+  X,
+} from 'lucide-react';
+import { getCommandQuickList } from '../CommandModal';
+import type {
+  AgentInboxItem,
+  AgentInterAgentMessageRow,
+  AgentTaskRow,
+  ReversibleUndoItem,
+} from '../../services/agentOfficeService';
+import type { ChatAttachment, ChatMessageItem } from '../../services/kantorAiService';
+
+function renderInlineMarkdown(text: string, isUser = false): ReactNode[] {
+  if (!text) return [text];
+  const tokenRe = /(\*\*[^*\n]+?\*\*|`[^`\n]+?`|\*[^\s*\n](?:[^*\n]*?[^\s*\n])?\*)/g;
+  const nodes: ReactNode[] = [];
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIdx) nodes.push(text.slice(lastIdx, match.index));
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      nodes.push(<strong key={`b-${key++}`} className="font-bold">{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      nodes.push(
+        <code
+          key={`c-${key++}`}
+          className={`px-1 py-0.5 rounded font-mono text-[11px] ${
+            isUser ? 'bg-emerald-800 text-emerald-100' : 'bg-slate-100 text-slate-800'
+          }`}
+        >
+          {token.slice(1, -1)}
+        </code>,
+      );
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      nodes.push(<em key={`i-${key++}`} className="italic">{token.slice(1, -1)}</em>);
+    } else {
+      nodes.push(token);
+    }
+    lastIdx = tokenRe.lastIndex;
+  }
+  if (lastIdx < text.length) nodes.push(text.slice(lastIdx));
+  return nodes;
+}
+
+export function renderChatMarkdown(content: string, isUser = false): ReactNode {
+  const lines = String(content || '').split('\n');
+  return (
+    <div className="space-y-1">
+      {lines.map((line, i) => {
+        const trimmed = line.trimStart();
+        if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
+          return (
+            <div key={i} className="flex items-start gap-1.5 pl-1">
+              <span className="mt-0.5 select-none">•</span>
+              <span>{renderInlineMarkdown(trimmed.slice(2), isUser)}</span>
+            </div>
+          );
+        }
+        return (
+          <div key={i} className={line === '' ? 'h-1.5' : undefined}>
+            {line ? renderInlineMarkdown(line, isUser) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const AGENT_BADGE: Record<string, { label: string; cls: string }> = {
+  manager: { label: 'GM · General Manager', cls: 'bg-emerald-900 text-white' },
+  project: { label: 'PM · Proyek', cls: 'bg-sky-800 text-white' },
+  finance: { label: 'Finance Controller', cls: 'bg-amber-800 text-white' },
+  hr: { label: 'HR & Payroll', cls: 'bg-indigo-800 text-white' },
+  purchasing: { label: 'Purchasing', cls: 'bg-teal-800 text-white' },
+  cs: { label: 'CS & Klien', cls: 'bg-slate-800 text-white' },
+};
+
+function agentBadgeFor(agentId: string) {
+  return AGENT_BADGE[agentId] ?? { label: agentId, cls: 'bg-slate-800 text-white' };
+}
+
+export interface KantorAiChatPanelProps {
+  messages: ChatMessageItem[];
+  agentTasks?: AgentTaskRow[];
+  agentMessages?: AgentInterAgentMessageRow[];
+  ownerQueue: AgentInboxItem[];
+  reversibleUndoList: ReversibleUndoItem[];
+  isWorker: boolean;
+  demoActive: boolean;
+  openRouterConfigured: boolean;
+  sending: boolean;
+  busyInboxId: string | null;
+  busyUndoId: string | null;
+  canUndo: boolean;
+  onSendMessage: (payload: {
+    text: string;
+    mode: 'dry_run' | 'execute';
+    attachments: ChatAttachment[];
+  }) => Promise<void> | void;
+  onDecideInbox: (item: AgentInboxItem, decision: 'approved' | 'rejected') => Promise<void> | void;
+  onUndoAction: (actionId: string) => Promise<void> | void;
+  onOpenSettingsTab: () => void;
+  onOpenLegacyModal: () => void;
+}
+
+export default function KantorAiChatPanel({
+  messages,
+  agentTasks = [],
+  agentMessages = [],
+  ownerQueue,
+  reversibleUndoList,
+  isWorker,
+  demoActive,
+  openRouterConfigured,
+  sending,
+  busyInboxId,
+  busyUndoId,
+  canUndo,
+  onSendMessage,
+  onDecideInbox,
+  onUndoAction,
+  onOpenSettingsTab,
+  onOpenLegacyModal,
+}: KantorAiChatPanelProps) {
+  const [innerTab, setInnerTab] = useState<'chat' | 'quick'>('chat');
+  const [draftText, setDraftText] = useState('');
+  const [mode, setMode] = useState<'execute' | 'dry_run'>('execute');
+  const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
+  const scrollAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    scrollAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages.length, sending]);
+
+  function handleComposerKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!sending && draftText.trim() && !demoActive) {
+        void submitDraft();
+      }
+    }
+  }
+
+  const quickCommands = getCommandQuickList(isWorker);
+
+  function toggleTrace(id: string) {
+    setExpandedTraceIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    setAttachmentError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setAttachmentError('Ukuran foto maksimal 2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAttachments((prev) => [
+          ...prev.slice(0, 3),
+          { name: file.name, url: reader.result as string, mimeType: file.type },
+        ]);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+
+  async function submitDraft() {
+    const clean = draftText.trim();
+    if (!clean || sending) return;
+    setDraftText('');
+    const currentAttachments = [...attachments];
+    setAttachments([]);
+    await onSendMessage({
+      text: clean,
+      mode,
+      attachments: currentAttachments,
+    });
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    await submitDraft();
+  }
+
+  function handleQuickSelect(template: string) {
+    setInnerTab('chat');
+    setDraftText(template);
+  }
+
+  return (
+    <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      {/* Kolom Kiri: Percakapan Utama Manusia <-> GM */}
+      <div className="lg:col-span-8 rounded-2xl border border-[#E5EAE8] bg-white shadow-sm flex flex-col overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E5EAE8] bg-[#F8FAF9] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-black text-[#0F172A]">Chat Utama Kantor AI</h2>
+              <p className="text-[11px] text-[#5B6B7A]">
+                Pemilik &amp; Manager berkonsultasi dengan General Manager dan 5 agen spesialis.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-white border border-[#E5EAE8] rounded-xl p-1">
+            <button
+              type="button"
+              onClick={() => setInnerTab('chat')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                innerTab === 'chat'
+                  ? 'bg-emerald-700 text-white'
+                  : 'text-[#5B6B7A] hover:text-[#0F172A]'
+              }`}
+            >
+              Chat Manager
+            </button>
+            <button
+              type="button"
+              onClick={() => setInnerTab('quick')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors ${
+                innerTab === 'quick'
+                  ? 'bg-emerald-700 text-white'
+                  : 'text-[#5B6B7A] hover:text-[#0F172A]'
+              }`}
+            >
+              <Wand2 className="w-3 h-3" />
+              Perintah Cepat
+            </button>
+          </div>
+        </div>
+
+        {!openRouterConfigured && (
+          <div className="mx-4 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                Status OpenRouter: <code className="font-mono font-bold">MENUNGGU_KUNCI_OPENROUTER</code>. Alat DB deterministik tetap jalan, tetapi penalaran LLM memerlukan kunci pemilik.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenSettingsTab}
+              className="px-2.5 py-1 rounded-lg bg-amber-900 hover:bg-amber-950 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+            >
+              <KeyRound className="w-3 h-3" />
+              Atur Kunci OpenRouter
+            </button>
+          </div>
+        )}
+
+        {innerTab === 'quick' ? (
+          <div className="p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-[#0F172A]">Perintah Cepat (Kompatibel CommandModal)</h3>
+                <p className="text-xs text-[#5B6B7A]">
+                  Pilih template di bawah untuk langsung dikirim lewat chat Kantor AI, atau buka modal parser cepat klasik.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenLegacyModal}
+                className="px-3 py-1.5 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A]"
+              >
+                Buka Modal Perintah Klasik
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {quickCommands.map((cmd) => (
+                <button
+                  key={cmd.intent}
+                  type="button"
+                  onClick={() => handleQuickSelect(cmd.template)}
+                  className="text-left rounded-xl border border-[#E5EAE8] hover:border-emerald-400 bg-[#F8FAF9] hover:bg-emerald-50/40 p-3 transition flex items-start gap-3"
+                >
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${cmd.color}`}>
+                    <cmd.icon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#0F172A]">{cmd.label}</div>
+                    <div className="text-[11px] font-mono text-[#5B6B7A] truncate mt-0.5">{cmd.template}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Alur Pesan Chat — Tampilan Percakapan Modern */}
+            <div className="flex-1 p-4 space-y-3 min-h-[400px] max-h-[560px] overflow-y-auto bg-[#F4F7F5]/60">
+              {messages.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#E5EAE8] bg-white p-5 text-center space-y-3">
+                  <Bot className="w-8 h-8 text-emerald-700 mx-auto" />
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold text-[#0F172A]">
+                      Mulai Percakapan dengan General Manager AI
+                    </div>
+                    <p className="text-xs text-[#5B6B7A] max-w-md mx-auto">
+                      Tanyakan proyek yang berisiko telat, minta draft penagihan piutang, catat biaya proyek, atau unggah foto progres lapangan.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    {[
+                      'proyek mana yang telat dan butuh perhatian?',
+                      'ringkasan piutang jatuh tempo organisasi',
+                      'beli semen 10 sak 65000',
+                    ].map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => setDraftText(prompt)}
+                        className="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-semibold text-emerald-900"
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                messages.map((msg) => {
+                  const isUser = msg.role === 'user';
+                  const badge = agentBadgeFor(msg.agentId);
+                  const traceOpen = Boolean(expandedTraceIds[msg.id]);
+                  const totalTokens = msg.promptTokens + msg.completionTokens;
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-[92%] sm:max-w-[82%] rounded-2xl p-3.5 text-xs space-y-2 border ${
+                          isUser
+                            ? 'bg-emerald-700 text-white border-emerald-800'
+                            : 'bg-white text-[#0F172A] border-[#E5EAE8] shadow-2xs'
+                        }`}
+                      >
+                        {!isUser && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badge.cls}`}>
+                              {badge.label}
+                            </span>
+                            {msg.modelUsed && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                {msg.modelUsed}
+                              </span>
+                            )}
+                            {msg.degraded && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                fallback/degraded
+                              </span>
+                            )}
+                            {msg.llmStatus === 'kunci_openrouter_belum_diatur' && (
+                              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                MENUNGGU_KUNCI_OPENROUTER
+                              </span>
+                            )}
+                            {(totalTokens > 0 || msg.latencyMs != null) && (
+                              <span className="text-[10px] font-mono text-[#5B6B7A] ml-auto">
+                                {totalTokens} tok · {msg.latencyMs ?? 0} ms · ${msg.costUsd.toFixed(4)}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="text-xs sm:text-sm leading-relaxed">
+                          {renderChatMarkdown(msg.content, isUser)}
+                        </div>
+
+                        {msg.attachments.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {msg.attachments.map((att, idx) => (
+                              <span
+                                key={`${msg.id}-att-${idx}`}
+                                className={`text-[10px] font-mono px-2 py-0.5 rounded ${
+                                  isUser ? 'bg-emerald-800 text-emerald-100' : 'bg-slate-100 text-slate-700'
+                                }`}
+                              >
+                                Lampiran: {att.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {!isUser && msg.evidenceRefs.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {msg.evidenceRefs.map((ref, idx) => (
+                              <span
+                                key={`${msg.id}-ev-${idx}`}
+                                className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900"
+                              >
+                                {ref.table}:{ref.id}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {!isUser && msg.toolTrace.length > 0 && (
+                          <div className="pt-1 border-t border-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => toggleTrace(msg.id)}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5B6B7A] hover:text-[#0F172A]"
+                            >
+                              {traceOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                              Jejak Langkah SOP ({msg.toolTrace.length})
+                            </button>
+                            {traceOpen && (
+                              <ul className="mt-1.5 space-y-1">
+                                {msg.toolTrace.map((t, i) => (
+                                  <li
+                                    key={`${msg.id}-tr-${i}`}
+                                    className="rounded-lg bg-[#F8FAF9] border border-[#E5EAE8] px-2.5 py-1.5 text-[11px] font-mono flex flex-wrap justify-between gap-2"
+                                  >
+                                    <span>
+                                      {t.stepId || 'step'} → {t.tool || '-'}
+                                    </span>
+                                    <span>
+                                      {t.outcome || '-'} ({t.actionStatus || 'draft'})
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+              {sending && (
+                <div className="flex justify-start">
+                  <div className="rounded-2xl border border-emerald-200 bg-white px-3.5 py-2.5 text-xs text-emerald-900 shadow-2xs flex items-center gap-2">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
+                    <span>General Manager &amp; tim agen sedang berkoordinasi...</span>
+                  </div>
+                </div>
+              )}
+              <div ref={scrollAnchorRef} />
+            </div>
+
+            {/* Form Input Chat */}
+            <form onSubmit={handleSubmit} className="p-3.5 border-t border-[#E5EAE8] bg-white space-y-2.5">
+              {attachmentError && (
+                <div className="text-[11px] text-rose-700 font-semibold">{attachmentError}</div>
+              )}
+
+              {attachments.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {attachments.map((att, idx) => (
+                    <div
+                      key={`${att.name}-${idx}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px]"
+                    >
+                      <span className="truncate max-w-[140px]">{att.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-slate-500 hover:text-rose-700"
+                        aria-label={`Hapus lampiran ${att.name}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Mode eksekusi agen"
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value === 'dry_run' ? 'dry_run' : 'execute')}
+                  className="h-10 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-2.5 text-xs font-bold text-[#0F172A] outline-none focus:border-emerald-600"
+                >
+                  <option value="execute">Eksekusi (Simpan &amp; Draft)</option>
+                  <option value="dry_run">Simulasi (Dry Run)</option>
+                </select>
+
+                <label className="h-10 px-2.5 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 cursor-pointer">
+                  <ImagePlus className="w-4 h-4 text-emerald-700" />
+                  <span className="hidden sm:inline">Foto</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="sr-only"
+                  />
+                </label>
+
+                <textarea
+                  rows={2}
+                  value={draftText}
+                  onChange={(e) => setDraftText(e.target.value)}
+                  onKeyDown={handleComposerKeyDown}
+                  disabled={sending}
+                  placeholder="Ngobrol seperti Chat AI: tanya progres kerja antar agen, minta analisa cashflow, atau delegasi SOP (Enter kirim, Shift+Enter baris baru)..."
+                  className="flex-1 min-w-[200px] rounded-xl border border-[#E5EAE8] px-3.5 py-2 text-xs sm:text-sm text-[#0F172A] outline-none focus:border-emerald-600 resize-none leading-snug"
+                />
+
+                <button
+                  type="submit"
+                  disabled={sending || !draftText.trim() || demoActive}
+                  className="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45 shrink-0"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {sending ? 'Memproses...' : 'Kirim'}
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
+
+      {/* Kolom Kanan: Progres Antar-Agen, Persetujuan Cepat & Undo Inline */}
+      <div className="lg:col-span-4 space-y-4">
+        <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-[#0F172A] inline-flex items-center gap-1.5">
+              <Activity className="w-4 h-4 text-emerald-700" />
+              Progres &amp; Koordinasi Agen
+            </h3>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+              {agentTasks.length} tugas
+            </span>
+          </div>
+          {agentTasks.length === 0 && agentMessages.length === 0 ? (
+            <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
+              Belum ada koordinasi antar-agen atau tugas aktif.
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1 text-xs">
+              {agentMessages.slice(0, 4).map((m) => (
+                <div key={m.id} className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-2.5 space-y-0.5">
+                  <div className="text-[10px] font-mono font-bold text-indigo-900 uppercase">
+                    {m.from_agent} → {m.to_agent}
+                  </div>
+                  <p className="text-[11px] text-[#0F172A] line-clamp-2">{m.body}</p>
+                </div>
+              ))}
+              {agentTasks.slice(0, 5).map((t) => (
+                <div key={t.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#0F172A] truncate">
+                      {typeof t.payload?.title === 'string' && t.payload.title
+                        ? t.payload.title
+                        : t.sop_id || 'Tugas SOP'}
+                    </div>
+                    <div className="text-[10px] font-mono text-[#5B6B7A]">
+                      {t.assigned_agent} · {t.status}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 uppercase">
+                    {t.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-[#0F172A]">Persetujuan Cepat (Inbox)</h3>
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+              {ownerQueue.length} pending
+            </span>
+          </div>
+          {ownerQueue.length === 0 ? (
+            <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
+              Belum ada draft menunggu persetujuan.
+            </p>
+          ) : (
+            <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+              {ownerQueue.map((item) => (
+                <div key={item.id} className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-2 text-xs">
+                  <div className="font-bold text-[#0F172A]">{item.title}</div>
+                  <p className="text-[11px] text-[#5B6B7A] line-clamp-2">{item.reason}</p>
+                  <div className="flex flex-wrap gap-1">
+                    {item.evidenceRefs.slice(0, 2).map((ref) => (
+                      <span key={ref} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200">
+                        {ref}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={demoActive || busyInboxId === item.id}
+                      onClick={() => void onDecideInbox(item, 'approved')}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-45"
+                    >
+                      <Check className="w-3 h-3" /> Setujui
+                    </button>
+                    <button
+                      type="button"
+                      disabled={demoActive || busyInboxId === item.id}
+                      onClick={() => void onDecideInbox(item, 'rejected')}
+                      className="px-2.5 py-1 rounded-lg border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-45"
+                    >
+                      <X className="w-3 h-3" /> Tolak
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-[#0F172A]">Urungkan Mutasi (Undo)</h3>
+            <span className="text-[10px] font-mono text-[#5B6B7A]">L2 reversible</span>
+          </div>
+          {reversibleUndoList.length === 0 ? (
+            <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
+              Belum ada mutasi aktif yang dapat dibatalkan.
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+              {reversibleUndoList.slice(0, 4).map((u) => (
+                <div
+                  key={u.id}
+                  className="rounded-xl border border-sky-200 bg-sky-50/50 p-2.5 text-xs flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#0F172A] truncate">{u.label}</div>
+                    <div className="text-[10px] font-mono text-[#5B6B7A] truncate">
+                      {u.entityType}:{u.entityId}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!canUndo || busyUndoId === u.id}
+                    onClick={() => void onUndoAction(u.id)}
+                    className="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-45 shrink-0"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Urungkan
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

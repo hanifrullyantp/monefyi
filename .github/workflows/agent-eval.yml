@@ -5,13 +5,38 @@ on:
   push:
     paths:
       - "agent-core/**"
+      - "apps/web/vendor/agent-core/**"
       - "evals/**"
       - "packages/domain/**"
-      - "apps/web/src/lib/agentEval.test.ts"
-      - "apps/web/src/lib/financeAgentEval.test.ts"
+      - "my-supabase-project/supabase/functions/**"
+      - "my-supabase-project/supabase/migrations/**"
+      - "scripts/sync-agent-shared.mjs"
+      - "scripts/sync-readiness.mjs"
+      - "scripts/docs-gate-check.mjs"
+      - "data/readiness/froyek-readiness.json"
+      - "apps/web/src/lib/agent*.test.ts"
+      - "apps/web/src/lib/*Agent*.test.ts"
+      - "apps/web/src/lib/*Eval*.test.ts"
+      - "apps/web/src/lib/companyProfile.test.ts"
       - "apps/web/src/lib/financeEntryEngine.test.ts"
-      - "apps/web/src/lib/rapLearningEval.test.ts"
-      - "apps/web/src/lib/financeV2/__tests__/fullBusinessCycleE2E.test.ts"
+      - "apps/web/src/lib/channel.test.ts"
+      - "apps/web/src/lib/flowEngine.test.ts"
+      - "apps/web/src/lib/docsGateCheck.test.ts"
+      - "apps/web/src/lib/pilotMeasurement.test.ts"
+      - "apps/web/src/lib/llmEngine.test.ts"
+      - "apps/web/src/lib/faseBScenarioSuite.test.ts"
+      - "apps/web/src/lib/kantorAiService.test.ts"
+      - "apps/web/src/lib/dashboard/**"
+      - "apps/web/src/components/admin/AdminAgentAiPanel.test.ts"
+      - "apps/web/src/components/admin/AdminAgentAiPanel.tsx"
+      - "apps/web/src/components/admin/AdminHelicopterReadinessTab.tsx"
+      - "apps/web/src/components/agent/KantorAiChatPanel.tsx"
+      - "apps/web/src/pages/Dashboard.tsx"
+      - "apps/web/src/pages/AgentOfficePage.tsx"
+      - "apps/web/src/services/kantorAiService.ts"
+      - "apps/web/src/services/hqAgentOfficeService.ts"
+      - "apps/web/src/services/managerAgentService.test.ts"
+      - "apps/web/src/lib/financeV2/__tests__/**"
       - ".github/workflows/agent-eval.yml"
 
 jobs:
@@ -22,6 +47,8 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -29,8 +56,14 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - name: Install
         run: npm ci
-      - name: Docs gate
+      - name: Sync & readiness checks
         working-directory: .
-        run: node scripts/docs-gate-check.mjs
-      - name: Gerbang tier rendah
-        run: npx vitest run src/lib/agentEval.test.ts src/lib/agentRuntime.test.ts src/lib/agentTools.test.ts src/lib/financeEntryEngine.test.ts src/lib/financeAgentEval.test.ts src/lib/rapLearningEval.test.ts src/lib/financeV2/__tests__/fullBusinessCycleE2E.test.ts
+        run: |
+          node scripts/sync-agent-shared.mjs --check
+          node scripts/sync-readiness.mjs --check
+          node scripts/docs-gate-check.mjs
+      - name: Gerbang eval & keselamatan semua domain agen
+        env:
+          VITE_SUPABASE_URL: https://placeholder.supabase.co
+          VITE_SUPABASE_ANON_KEY: placeholder-anon-key
+        run: npx vitest run --testTimeout=15000 src/lib/agentEval.test.ts src/lib/agentRuntime.test.ts src/lib/agentTools.test.ts src/lib/agentKernel.test.ts src/lib/agentOffice.test.ts src/lib/autonomyEval.test.ts src/lib/companyProfile.test.ts src/lib/fieldProjectAgent.test.ts src/lib/financeAgent.test.ts src/lib/financeAgentEval.test.ts src/lib/financeEntryEngine.test.ts src/lib/hrAgent.test.ts src/lib/purchasingAgent.test.ts src/lib/csAgent.test.ts src/lib/managerAgent.test.ts src/lib/pilotMeasurement.test.ts src/lib/llmEngine.test.ts src/lib/faseBScenarioSuite.test.ts src/lib/kantorAiService.test.ts src/components/admin/AdminAgentAiPanel.test.ts src/lib/dashboard/__tests__/futuristicAdapter.test.ts src/lib/dashboard/agentOfficeModel.test.ts src/lib/dashboard/coreAgentsModel.test.ts src/lib/rapLearningEval.test.ts src/lib/channel.test.ts src/lib/flowEngine.test.ts src/lib/docsGateCheck.test.ts src/services/managerAgentService.test.ts src/lib/financeV2/__tests__/fullBusinessCycleE2E.test.ts src/lib/financeV2/__tests__/g10UnifiedAgentParity.test.ts src/lib/financeV2/__tests__/g5TrustAndAttackSim.test.ts src/lib/financeV2/__tests__/g10ChannelsAndProactiveSim.test.ts src/lib/financeV2/__tests__/g8AntiFraudRbacAndGate.test.ts src/lib/financeV2/__tests__/productionMoneyFeatureFlags.test.ts

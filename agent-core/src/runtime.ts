@@ -27,11 +27,41 @@ export const NEVER_AUTONOMOUS_ACTIONS = [
   'ubah_akses_anggota',
 ] as const;
 
-const NEVER_AUTONOMOUS_SET = new Set<string>(NEVER_AUTONOMOUS_ACTIONS);
+export const EXTRA_HIGH_RISK_LOCKED_ACTIONS = [
+  'bagi_dividen',
+  'dividend',
+  'dividend_project_cash',
+  'dividend_business_cash',
+  'dividend_project_offset',
+  'tutup_proyek',
+  'project_close',
+  'tutup_periode',
+  'period_close',
+  'write_off',
+  'pinjaman_antar_proyek',
+  'interproject_loan',
+  'pinjam_internal',
+  'internal_loan',
+  'prepare_internal_loan',
+  'commit_internal_loan',
+] as const;
+
+const LOCKED_ACTION_SET = new Set<string>([
+  ...NEVER_AUTONOMOUS_ACTIONS,
+  ...EXTRA_HIGH_RISK_LOCKED_ACTIONS,
+]);
+
+export function canonicalizeActionKey(actionKey?: string | null): string {
+  if (!actionKey) return '';
+  return String(actionKey)
+    .replace(/[\s\u00A0\u200B-\u200D\uFEFF]+/g, '')
+    .toLowerCase();
+}
 
 export function isNeverAutonomousAction(actionKey?: string | null): boolean {
-  if (!actionKey) return false;
-  return NEVER_AUTONOMOUS_SET.has(actionKey.trim().toLowerCase());
+  const norm = canonicalizeActionKey(actionKey);
+  if (!norm) return false;
+  return LOCKED_ACTION_SET.has(norm);
 }
 
 export function resolveToolRiskAndAmount(

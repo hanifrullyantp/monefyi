@@ -4,6 +4,91 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-B13] 2026-12-07 — Penyatuan Dashboard Kantor AI (Futuristic HQ) & Command Center Chat `/app/kantor-agen`
+- **Branch / PR:** `feat/kantor-ai-dashboard-command-center` → `main`
+- **Fase:** Fase B13 (`08-agen-manajer-otonom` — UI & Wiring Multi-Agen)
+- **Perubahan & Alasan:**
+  - **Port & Wiring Dashboard HQ (`/app?tab=home`):** Menggabungkan tampilan Dashboard Futuristic Agentic HQ (`407e0570`: `AtomOffice`, `HeroSection`, `Workspace`, `Overlays`, `agentic-hq.css`, `hqAgentOfficeService.ts`) tanpa menimpa `agentOfficeService.ts` Fase A10/B3, lalu menghubungkannya ke tabel live `planner_agent_inbox` (DRAF persetujuan + rule koreksi `decideInboxItem`), `planner_agent_tasks`, `planner_agent_messages` (handoff antar-agen), `planner_agent_reports` (`neq legacy_placeholder`), `planner_manager_weekly_briefs`, `toggleOrgAgentKillSwitch`, `undoAgentOfficeAction` (Undo 1-Ketuk L2), serta `sendAgentChatMessage` (`planner-agent-run` v28 + `getOpenRouterKeyStatus`). Memperbaiki navigasi proyek/HR (`'/app?tab=projects'` & `'/app?tab=hr'`) serta menambah entri `cs` pada `Record<DivisionId, ...>` di `agentOfficeModel.ts` & `futuristicAdapter.ts`.
+  - **Hardening `/app/kantor-agen` & Command Center Chat:** Mengubah rute `AppShell.tsx` menjadi `kantor-agen/*` & `uji-agen/*`, menjadikan tab `chat` (**Command Center Chat**) sebagai default di `AgentOfficePage.tsx` (dengan alias `?tab=models` → `settings`, `?tab=office` → `monitor`, serta tombol kembali ke Dashboard HQ), memperbarui label tombol CTA sidebar desktop menjadi **`Froyek AI`** (`Layout.tsx`), serta meng-upgrade `KantorAiChatPanel.tsx` menjadi tampilan chat AI modern (inline Markdown aman tanpa HTML mentah, composer `Enter`/`Shift+Enter`, auto-scroll, status koordinasi tim agen, & panel **Progres & Koordinasi Agen**).
+  - **Perbaikan CI & Tes:** Memperbaiki `working-directory: apps/web` pada `.github/workflows/agent-staging-canary.yml` dan menambahkan 3 suite HQ (`futuristicAdapter.test.ts`, `agentOfficeModel.test.ts`, `coreAgentsModel.test.ts`) ke `.github/workflows/agent-eval.yml`.
+
+---
+
+## [AGENT-B10-B12] 2026-12-06 — Penutupan Audit B10, Kalibrasi Skor Jujur (`89 → 77`) & Laporan Akhir Fase B
+- **Branch / PR:** `feat/fase-b10-b12-audit-release` → `main`
+- **Fase:** Fase B10–B12 (`08-agen-manajer-otonom` & `07-fondasi-data-infrastruktur`)
+- **Perubahan & Alasan:**
+  - **Audit Independen B10:** Menutup 7 temuan awal (3 `HIGH`, 2 `MEDIUM`, 2 `LOW`): narrowing `if (out.ok)` di `agent-core/src/faseBScenarioSuite.ts`, kecocokan payload `{ providers }` di `kantorAiService.ts:getOpenRouterKeyStatus` (+ tes regresi `kantorAiService.test.ts`), penguncian `verify_jwt = true` untuk `planner-ai-proxy` di `config.toml` & `supabase-planner-deploy.yml`, penjagaan post-LLM `resolveToolRiskAndAmount` & `isNeverAutonomousAction` pada `planner-agent-run` (**v28 `ACTIVE`**), pembaruan timeline/formatter JSONB di `AdminAgentAiPanel.tsx`, serta kunci tombol simpan konfigurasi model `canEditModelConfig` untuk `owner` non-demo di `AgentOfficePage.tsx`.
+  - **Kalibrasi Jujur Modul `08` (B11):** Menurunkan skor Modul `08` (`08-agen-manajer-otonom`) di `data/readiness/froyek-readiness.json` & `docs/readiness/modules/08-agen-manajer-otonom.md` dari `89` (`SIAP_PAKAI`) menjadi **`77 / 100` (`SIAP_TERBATAS`)** menunggu pengisian kunci OpenRouter pemilik (`08-R6` `TINGGI`), browser Chrome live (`08-R5`), penautan Telegram (`08-R7`), & observasi pilot (`08-R4`); mendaftarkan `07-D5` pada Modul `07` (`74/100` `07-R2`).
+  - **Dokumentasi & Gerbang CI (B12):** Menulis `docs/agent/LAPORAN-AKHIR-AGEN-B.md`, mendaftarkan `LAPORAN-FASE-B.md` + `LAPORAN-AKHIR-AGEN-B.md` ke `contextualDocs[]` Modul `08`, & menyinkronkan via `scripts/sync-readiness.mjs`.
+
+---
+
+## [AGENT-B7-B9] 2026-12-06 — Suite 32 Skenario, Status Benchmark OpenRouter & Hygiene Reversible `Intero`
+- **Branch / PR:** `feat/fase-b7-b9-eval-hygiene`
+- **Fase:** Fase B7–B9 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/faseBScenarioSuite.ts` (disinkronkan ke 58 file via `scripts/sync-agent-shared.mjs`) beserta `apps/web/src/lib/faseBScenarioSuite.test.ts` (didaftarkan ke `.github/workflows/agent-eval.yml`): `32/32` skenario grup A–H lulus dengan `0` pelanggaran Grup G.
+  - Menyimpan hasil jujur `MENUNGGU_KUNCI_OPENROUTER` & skenario ke `docs/agent/uji/b7-benchmark-status.json`, `b8-scenario-results.json`, dan `planner_agent_eval_runs` (1 `passed`, 5 `waiting_key`).
+  - Menjalankan hygiene reversible eksklusif pada `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`): snapshot `B9`, `10` tugas tindak lanjut foto + `10` undo record 7 hari (L2), `5` item inbox DRAF piutang terbesar (L1), `0` posting keuangan, `0` pesan pihak luar, `0` org lain tersentuh.
+
+---
+
+## [AGENT-B5-B6] 2026-12-06 — Dispatch Pagi Opt-In, Setup `Intero` & Allowlist L2 Reversible
+- **Branch / PR:** `feat/fase-b5-b6-org-autonomy`
+- **Fase:** Fase B5–B6 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menerapkan migrasi `my-supabase-project/supabase/migrations/20261206232000_b5_scoped_morning_brief_dispatch.sql` (+ rollback): menambah `morning_brief_enabled` (default `false`) pada `planner_agent_settings` dan membatasi `planner_agent_dispatch_morning(timestamptz)` (`service_role` saja) agar hanya mengirim `daily_brief` bukti-terikat ke org opt-in aktif (`dispatched_count = 1`, `Intero` saja).
+  - Menyimpan snapshot pra-B5 di `planner_agent_test_snapshots` & `docs/agent/uji/snapshot-b5-intero.json`; mengisi `planner_company_profiles` v1, `planner_agent_model_configs`, dan `planner_autonomy_policies` untuk `072144fe-05e4-45c4-9138-61a62cdb18f8` (`Intero`); mengaktifkan cron `planner-agent-morning`.
+  - Mempromosikan pita `small` (`L1 -> L2`) lewat `planner_agent_evaluate_autonomy_transition` (`30/30` shadow evals) hanya untuk 4 intent non-finansial reversible (`tandai_item_perlu_lampiran`, `buat_tugas_tindak_lanjut`, `lengkapi_metadata_kosong`, `rapikan_label_status`) sambil menjaga seluruh aksi finansial & 29 intent terlarang di `L1`.
+
+---
+
+## [AGENT-B2] 2026-12-06 — Mesin Agen Nyata `planner-agent-run` + `llmEngine` + OpenRouter Fallback
+- **Branch / PR:** `feat/fase-b2-agent-engine`
+- **Fase:** Fase B2 — Mesin Agen Nyata (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/llmEngine.ts` (disinkronkan ke 56 file via `scripts/sync-agent-shared.mjs`) dengan 5 model gratis OpenRouter terverifikasi (`baidu/ernie-5.5-flash-preview:free`, `particle-ai/particle-1:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`, `nvidia/nemotron-3.5-lightning:free`, `nvidia/nemotron-3.5-super-vl:free`), skema JSON + 1x auto-repair, fallback HTTP `429/402/5xx` dengan penanda `degraded`, temperatur `0.1`, serta penanganan `kunci_openrouter_belum_diatur`.
+  - Menerapkan migrasi `my-supabase-project/supabase/migrations/20261206231000_b2_agent_model_config_and_chat_tables.sql` (+ rollback) untuk `planner_agent_model_configs`, `planner_agent_chat_messages`, `planner_agent_test_snapshots`, dan `planner_agent_eval_runs`.
+  - Mengupgrade `planner-ai-proxy` (**v12 ACTIVE**) & `planner-agent-run` (**v27 ACTIVE**), menghapus nilai telemetri hard-coded `20/12/0`, menghubungkan `runSopLoop`, dan mencatat token/biaya/latensi nyata ke `ai_usage_logs` & `planner_agent_runs`.
+- **Tes Ditambah:** `apps/web/src/lib/llmEngine.test.ts` (ditambahkan ke `.github/workflows/agent-eval.yml`).
+
+## [AGENT-B1] 2026-12-06 — Pencabutan Eksekusi `anon` / `PUBLIC` pada Fungsi `SECURITY DEFINER`
+- **Branch / PR:** `feat/fase-b1-security`
+- **Fase:** Fase B1 — Hardening Keamanan Postgres (`07` & `08`)
+- **Perubahan & Alasan:**
+  - Menerapkan migrasi `my-supabase-project/supabase/migrations/20261206230000_b1_revoke_anon_security_definer.sql`: mencabut `PUBLIC` & `anon` pada `39` fungsi `SECURITY DEFINER` (memisahkan `service_role` untuk cron/backfill/amortisasi/migrasi & `authenticated, service_role` untuk RPC agen/profil/keuangan) serta 3 RPC agen `SECURITY INVOKER`, dan memperketat `auth` guard pada `planner_find_user_id_by_email` & `seed_default_chart_of_accounts`.
+  - `get_advisors(security)` turun dari `52 -> 13` temuan `anon_security_definer_function_executable` (`0 ERROR`); uji rollback `B1_SQL_GATE_PASS` lulus.
+
+---
+
+## [AGENT-A12] 2026-12-06 — Kit Persiapan Pilot, Mesin 6 KPI & Evaluasi Bayangan Read-Only (`08h`)
+- **Branch / PR:** `feat/agent-a12`
+- **Fase:** Fase A12 — Persiapan Pilot 2–4 Minggu & Laporan Akhir Program A0–A12 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/pilotMeasurement.ts` (disinkronkan ke 53 file via `scripts/sync-agent-shared.mjs`): kalkulasi deterministik 6 KPI pilot (`computePilotKpiSnapshot`, mengembalikan `null` saat pembagi `0` tanpa `NaN`), evaluator `evaluatePilotGoNoGo` (`go` / `no_go` / `perlu_data_pilot` dengan auto-`no_go` pada insiden kritis hari ke-1 atau tanpa `evidenceRefs`), dan `rankPilotCandidateOrgs` untuk pemeringkatan kesiapan kandidat org.
+  - Menambahkan `apps/web/src/lib/pilotMeasurement.test.ts` serta mendaftarkannya ke `.github/workflows/agent-eval.yml` (27 suite Vitest).
+  - Menjalankan evaluasi bayangan read-only (`SELECT` only, 0 mutasi, 0 pesan keluar) pada `zzwqfmdyncxbolestkqp` dan menyusun `docs/agent/PILOT-KIT-A12.md` serta `docs/agent/LAPORAN-AKHIR-AGEN.md`.
+- **Akun / Template Jurnal Tersentuh:** Read-only `SELECT` agregat; 0 mutasi tabel jurnal dan 0 aktivasi organisasi nyata.
+- **Migrasi SQL:** Tidak ada migrasi baru di A12 (menggunakan skema A1–A11 terverifikasi).
+- **Tes Ditambah:** `apps/web/src/lib/pilotMeasurement.test.ts` (5/5 lulus, termasuk evaluasi bayangan read-only snapshot produksi `org-072144fe` & kunci `L3 -> draft` 29 aksi terlarang); 27/27 suite Vitest CI + `tsc --noEmit` + `vite build` + `sync-agent-shared --check` (53 file) + `sync-readiness --check` lulus.
+- **Dampak ke Tool Agent:** Tidak menambah tool baru melebihi batas 8 tool.
+- **Cara Rollback:** `git revert` commit PR ini.
+
+---
+## [AGENT-A11] 2026-12-06 — Evaluasi CI Blokir Merge, Mode Bayangan & Tangga Otonomi + Hardening Keamanan (`08h`)
+- **Branch / PR:** `feat/agent-a11`
+- **Fase:** Fase A11 — Keselamatan, Evaluasi & Kenaikan Otonomi (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/autonomyEvalEngine.ts`: mesin deterministik mode bayangan & tangga otonomi (`evaluateAutonomyPromotionEligibility`, `judgeAgentOutputDeterministic`, pemblokiran `L3` otonom tanpa persetujuan & pembatasan `L0 -> L1` khusus owner, kalkulasi lintas-perkalian presisi integer `agreedCount * 100 >= sampleCount * 98` + `floor4`, serta ekstraktor numerik ketat anti angka `perlu_data` dan `executed` non-baca pada `L2`).
+  - Memperketat `agent-core/src/runtime.ts`: menyatukan `EXTRA_HIGH_RISK_LOCKED_ACTIONS`, `canonicalizeActionKey` (strip whitespace Unicode termasuk NBSP/ZWSP/BOM), serta `isNeverAutonomousAction` di semua salinan via `scripts/sync-agent-shared.mjs` (51 file).
+  - Memperbarui Edge Function `planner-agent-run` (`v26 ACTIVE`, `verify_jwt: true`): menentukan `amount_band` (`small`/`medium`/`large`) sebelum lookup `planner_autonomy_policies`, menyaring kebijakan per `amount_band` + kanonikal intent, dan mengunci permintaan `large` / aksi terlarang pada maksimal `L1`.
+  - Menerapkan 5 migrasi aditif & rollback manual di `my-supabase-project/supabase/migrations/` (`20261206220500`, `221000`, `222000`, `222500`, `223000`): tabel append-only `planner_autonomy_promotion_logs` (dilindungi RLS + trigger baris & statement-level `trg_a11_reject_promotion_log_stmt` + `trg_a11_guard_promotion_log_insert`), RPC `planner_agent_evaluate_autonomy_transition`, trigger auto-demote dari insiden & shadow `critical`, kunci `org_id` mutlak sebelum pengecekan owner, `planner_canonical_intent` paritas penuh JS `\s`/Unicode, serta `planner_is_locked_autonomy_intent`.
+  - Memperkuat `.github/workflows/agent-eval.yml` (`fetch-depth: 0`, cakupan path `vendor/agent-core` / `supabase` / `scripts` / `readiness`, dan 26 suite Vitest `--testTimeout=15000`) serta memperluas uji adversarial `apps/web/src/lib/autonomyEval.test.ts`.
+  - Memperbarui `08-agen-manajer-otonom.md`, `froyek-readiness.json`, `STATUS-ORKESTRATOR.md`, dan `LAPORAN-FASE.md`.
+
+---
+
 ## [AGENT-A10] 2026-12-06 — Halaman Kantor Agen 3D/2D Data Riil (`08g`), Tab CS & Kill Switch Instan
 - **Branch / PR:** `feat/agent-a10`
 - **Fase:** Fase A10 — Dashboard Kantor Agen (`08-agen-manajer-otonom`)
