@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useMarketingStore } from "@/lib/store/marketingStore";
 import { authedFetch } from "@/lib/auth/authedFetch";
+import { isTestAdminLead } from "@/lib/config/admin";
 import { cn } from "@/lib/utils/cn";
 
 interface PaidOrderRow {
@@ -295,7 +296,8 @@ export function AdsFinanceAnalysisPanel() {
       const wonPaid = rows.filter(
         (r) =>
           (r.status === "won" || r.verifiedViaMayar || r.verifiedViaLynk) &&
-          Number(r.amount || 0) > 0
+          Number(r.amount || 0) > 0 &&
+          !isTestAdminLead({ email: r.email, name: r.name })
       );
       setPaidOrders(wonPaid);
 

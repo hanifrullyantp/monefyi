@@ -535,7 +535,14 @@ export default function AdminDashboard() {
         }
         return true;
       })
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      .sort((a, b) => {
+        const toMs = (l: typeof a) => {
+          const paid = Date.parse(String((l as any).paidAt || ""));
+          const created = Date.parse(String(l.createdAt || ""));
+          return Math.max(Number.isFinite(paid) ? paid : 0, Number.isFinite(created) ? created : 0);
+        };
+        return toMs(b) - toMs(a);
+      });
   }, [validRealLeads, statusFilter, timePreset, search, customStartDate, customEndDate]);
 
   return (

@@ -1111,11 +1111,16 @@ export async function GET(req: NextRequest) {
         },
       };
     })
-    .sort(
-      (a, b) =>
-        new Date(b.createdAt || b.updatedAt).getTime() -
-        new Date(a.createdAt || a.updatedAt).getTime(),
-    );
+    .sort((a, b) => {
+      const toMs = (iso?: string | null) => {
+        if (!iso) return 0;
+        const ms = Date.parse(iso);
+        return Number.isFinite(ms) ? ms : 0;
+      };
+      const aTime = Math.max(toMs(a.paidAt), toMs(a.createdAt)) || toMs(a.updatedAt);
+      const bTime = Math.max(toMs(b.paidAt), toMs(b.createdAt)) || toMs(b.updatedAt);
+      return bTime - aTime;
+    });
 
   const strugglingSummary = telemetryAvailable ? summarizeStrugglingLeads(leads) : null;
 
