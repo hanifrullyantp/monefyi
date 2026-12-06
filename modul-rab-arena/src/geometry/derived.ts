@@ -432,13 +432,7 @@ export function formulaVariables(
   const kelilingDindingKm = round2(
     Math.max(0, g.bathroomPerimeter - Math.max(0, g.bathroomCount) * 0.7),
   );
-  const electricalConfirmed = model.assumptions?.electrical?.confirmed === true;
-  const jumlahTitikListrik = electricalConfirmed
-    ? model.electricalPoints
-    : Math.max(
-        model.electricalPoints,
-        Math.round(g.roomCount * 1.25 + model.bedrooms * 0.6 + (model.floors > 1 ? 3.5 : 0)),
-      );
+  const jumlahTitikListrik = model.electricalPoints;
 
   return {
     luas_lantai: g.totalFloorArea,

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T16:48:42.489Z",
+  "generatedAt": "2026-12-06T17:10:59.857Z",
   "resultsSource": "docs/audit/rab-92/latest-results.json",
   "mode": "full",
-  "ujiPhase": "F4",
+  "ujiPhase": "F5",
   "ujiHash8": "c9686d15",
-  "total": 67.19,
+  "total": 66.54,
   "totalRounded": 67,
   "maxScore": 100,
   "maxPossibleWithoutHumanGates": 85,
@@ -24,23 +24,23 @@
   ],
   "categories": {
     "heldOutAccuracy": {
-      "score": 24.09,
+      "score": 24.32,
       "max": 35,
       "metrics": {
-        "medianRawPctError": 14.96,
+        "medianRawPctError": 14.73,
         "pctWithin15": 57.14,
-        "p10p90CoveragePct": 71.43,
+        "p10p90CoveragePct": 85.71,
         "extremeOutliersCount": 1,
         "extremeOutliers": [
           {
             "id": "rab-06b-polmed-tipe30-kopel-medan",
-            "rabSignedPctError": 121.67
+            "rabSignedPctError": 122.41
           }
         ]
       },
       "breakdown": {
         "medianRaw": {
-          "score": 10.04,
+          "score": 10.27,
           "max": 15
         },
         "pctWithin15": {
@@ -58,15 +58,15 @@
       }
     },
     "volumeTakeoff": {
-      "score": 8.1,
+      "score": 7.22,
       "max": 10,
       "metrics": {
-        "nonStrukturUjiMedianPctDiff": 13.54,
+        "nonStrukturUjiMedianPctDiff": 15.65,
         "strukturUjiMedianPctDiff": 31.28
       },
       "breakdown": {
         "nonStrukturUji": {
-          "score": 4.36,
+          "score": 3.48,
           "max": 5
         },
         "strukturUji": {
@@ -86,7 +86,7 @@
         "scopeTestFilesCount": 1,
         "scopeTestsPassed": true,
         "ujiSmallUpTo45N": 5,
-        "ujiSmallUpTo45MedianPctError": 15.35,
+        "ujiSmallUpTo45MedianPctError": 15.14,
         "ujiOver90m2N": 1,
         "ujiOver90m2MedianPctError": 5.2
       },

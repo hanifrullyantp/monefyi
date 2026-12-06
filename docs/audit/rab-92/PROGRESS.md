@@ -231,3 +231,53 @@
 
 ### Verdict QA Fase F4
 - **PROGRES SIGNIFIKAN (`volumeTakeoff` `1,30 -> 8,10/10`, `heldOutAccuracy` `15,84 -> 24,09/35`, `SCORE.json` `52,14 -> 67,19/100` pasca-sync, `kalibrasi` lolos `10,07%` & `23,17%`), tetapi Gerbang Ketat F4 (`<=12%` & `<=25%` pada `uji`) berstatus `TERTUNDA` (`13,54%` & `31,28%`) dan `03-R4` wajib tetap `KRITIS`.**
+
+---
+
+## Fase F5 — Kalibrasi Ketidakpastian P10–P90 & Transparansi UI
+
+- **Tanggal:** `2026-12-06`
+- **Branch / Worktree:** `feat/rab-92-jujur` (`/Users/user/.gemini/antigravity/brain/1acadf70-911d-41c6-8f57-4f66ab3dc0e9/scratch/rab-92-jujur`)
+- **Commit Dasar F4:** `b0e61d1b` (commit F5 menyusul setelah `PROGRESS.md`, `sync-readiness`, dan verifikasi `score-rab-readiness.ts` lolos)
+- **`ujiHash8` Terkunci:** `c9686d15` (`UJI-LOG.md` baris `F5`, `mode=full`, `2026-12-06T17:07:25.402Z`, 1× eksekusi held-out sesuai Rule A2)
+- **Sumber Data Eksak:** `docs/audit/rab-92/F5-KALIBRASI-MC.md`, `docs/audit/rab-92/kalibrasi-latest/REPORT.md`, `docs/audit/rab-92/f5-backtest/REPORT.md`, `docs/audit/rab-92/f5-backtest/results.json`, `docs/audit/rab-92/SCORE.json`, `docs/audit/rab-92/SCORE.md`
+
+### Apa & Mengapa Dilakukan
+1. **Model Faktor Bersama (*Common-Factor* Monte Carlo) Terkalibrasi MAD/IQR (`modul-rab-arena/src/data/config.ts`, `modul-rab-arena/src/engine/rab.ts`, `modul-rab-arena/src/engine/uncertainty.test.ts`):**
+   - Mengatasi penyempitan variansi semu (*artificial variance collapse*, $\sqrt{H} \approx 0,21$) akibat penarikan acak independen antar item pekerjaan dan antar jenis komponen (`tenaga`, `bahan`, `alat`) dengan memperbarui `CONFIG.uncertainty` di `config.ts` (`hargaBelum = 0.17`, `hargaIkkNasional = 0.105`, `hargaTerverifikasi = 0.06`, `hargaBasiTambahan = 0.05`, `koefisienBelum = 0.11`, `koefisienTerverifikasi = 0.05`, `volumeTerkonfirmasi = 0.04`, `luasBelumKonfirmasi = 0.12`, `lokasiBelumKonfirmasi = 0.06`, `strukturBelumKonfirmasi = 0.20`, `strukturTerkonfirmasi = 0.04`, `korelasiHarga = 0.58`, `korelasiVolume = 0.58`, `korelasiKoefisien = 0.60`).
+   - Memperbarui `prepare()` dan `monteCarloRange()` di `rab.ts` untuk membedakan harga referensi nasional berindeks `IKK` (`sumberJenis === "riset_resmi"` & pola `\bIKK\b` -> `hargaIkkNasional`) dari harga lokal terverifikasi, serta mendekomposisi guncangan menjadi faktor pasar/takeoff/produktivitas bersama + faktor struktur/tanah bersama (`!model.structureConfirmed`).
+   - Seluruh parameter dikalibrasi **murni dari sebaran robust MAD/IQR residual split `kalibrasi`** (`n = 10`, non-ekstrem `n = 8` dengan $\text{SD}(y_i) = 23,59\% \implies$ lebar teoritis 80% $= 60,47\%$; tanpa hardcode kasus/kota dan tanpa menyentuh `uji` maupun rubrik `score-rab-readiness.ts`): cakupan `kalibrasi` Config `(b)` naik **`30,00% -> 60,00%`** (`3/10 -> 6/10`) dengan lebar median **`38,51% -> 60,06%`** (Config `(a)`: `30,00% -> 60,00%`, lebar `40,47% -> 60,88%`).
+   - Menambahkan `modul-rab-arena/src/engine/uncertainty.test.ts` (**`6/6`** tes lulus): memverifikasi `P10 < total < P90` dengan lebar realistis `15%–90%` (`36`/`70`/`120` m²), determinisme seed tetap, proyek asumsi lebih lebar daripada proyek terkonfirmasi & harga lokal terverifikasi, serta penurunan lebar interval saat `area` dan `structureConfirmed` dikonfirmasi.
+2. **Peningkatan Transparansi UI Rentang P10–P90 (`modul-rab-arena/src/ui/screens/RabDetail.tsx`, `modul-rab-arena/src/ui/ui.test.tsx`):**
+   - Memperbarui kartu total pada `RabDetail.tsx` (`data-testid="p10-p90-range"`) untuk menampilkan nilai rupiah exact `P10` (`rab-p10`) dan `P90` (`rab-p90`), persentase lebar rentang & penyimpangan terhadap estimasi utama (`rab-p10-p90-spread`), serta keterangan eksplisit tingkat keyakinan **`80%`** berdasarkan konfirmasi data proyek dan sumber harga.
+   - Menambahkan tes DOM pada `modul-rab-arena/src/ui/ui.test.tsx` (`5/5` tes pada `ui.test.tsx` lulus).
+3. **Penyelarasan Invarian `cepat vs detail` (`0%` Selisih Total) & Dampak Jujur pada Takeoff Non-Struktur (`modul-rab-arena/src/geometry/derived.ts`, `modul-rab-arena/src/data/config.ts`):**
+   - Memindahkan estimasi default `electricalPoints` dari cabang `assumptions.electrical?.confirmed` di `derived.ts` ke `createBuildingModel` (`config.ts`: `Math.max(6, Math.ceil(fp.total / 7), Math.round(bedrooms * 2.5 + bathrooms * 1.5 + (floors > 1 ? 5 : 3)))`), dan menyederhanakan `derived.ts` menjadi `const jumlahTitikListrik = model.electricalPoints;`.
+   - Perbaikan ini menghilangkan perbedaan volume `listrik.titik` saat `confirmAll(quick)` mengubah `assumptions.electrical.confirmed` dari `false` ke `true`, sehingga seluruh **`41/41`** tes `engine.test.ts` lulus (termasuk `cepat vs detail 0%` selisih total untuk `100/150/200` m² dan `listrik.titik = 11` saat `electricalPoints: 11`).
+   - **Dampak jujur pada `nonStrukturUjiMedianPctDiff`:** Penyeragaman rumus default `electricalPoints` di `createBuildingModel` sedikit menggeser estimasi jumlah titik listrik pada kasus `uji` yang tidak menetapkan `electricalPoints` secara eksplisit, sehingga `nonStrukturUjiMedianPctDiff` bergeser **`13,54% -> 15,65%`** (`volumeTakeoff` `8,10 -> 7,22 / 10`), sementara `medianRawPctError` keseluruhan justru membaik **`14,96% -> 14,73%`**.
+
+### Angka Sebelum vs Sesudah (`f4-backtest` F4 vs `f5-backtest` F5, Held-Out `uji` Config `(b)`)
+
+| Split / Metrik | Sebelum (F4 Pasca-Sync) | Sesudah (F5) | Perubahan / Keterangan |
+|---|---:|---:|---|
+| **`kalibrasi` (`n = 10`) — `pctInP10P90` Config `(b)`** | `30.00%` (`3/10`) | **`60.00%`** (`6/10`) | Lebar median `38.51% -> 60.06%` (Config `(a)`: `40.47% -> 60.88%`) |
+| **`uji` (`n = 7`) — `pctInP10P90` Config `(b)`** | `71.43%` (`5/7`) | **`85.71%`** (`6/7`) | Outlier ekstrem `rab-06b` (`+122.41%`) tetap di luar; gabungan 17 kasus naik **`47.06% -> 70.59%`** |
+| **`uji` (`n = 7`) — Lebar Median P10–P90 Config `(b)`** | `38.00%` | **`59.90%`** | Config `(a)`: `40.31% -> 61.02%` |
+| **Skor Rubrik P10–P90 (`p10p90Coverage`, `SCORE.json`)** | `4.76 / 5` | **`4.76 / 5`** | Keterbatasan diskrit $n = 7$: `5/7 = 71.43%` & `6/7 = 85.71%` sama-sama `4.76 / 5` |
+| **`uji` (`n = 7`) Config `(b)` — `medianRawPctError`** | `14.96%` | **`14.73%`** | **Membaik `-0.23 pp`** (`10.04 -> 10.27 / 15`) |
+| **`uji` Config `(b)` — `pctWithin15` (`<= 15%`)** | `57.14%` (`4/7`) | **`57.14%`** (`4/7`) | Tetap `9.29 / 10` (`% <= 10%` tetap `42.86%`) |
+| **`uji` Config `(b)` — Outlier Ekstrem (`>+40%`/`<-30%`)** | `1` (`+121.67%`) | **`1` (`+122.41%`)** | `rab-06b-polmed-tipe30-kopel-medan` (`0 / 5`); tier tetap **`BELUM T1`** |
+| **Skor Kategori `heldOutAccuracy` (`SCORE.json`)** | `24.09 / 35` | **`24.32 / 35`** | **`+0.23 poin`** |
+| **`uji` Volume `non_struktur` (`nonStrukturUjiMedianPctDiff`)** | `13.54%` | **`15.65%`** | Pergeseran akibat penyelarasan default `electricalPoints` di `createBuildingModel` (`4.36 -> 3.48 / 5`) |
+| **`uji` Volume `struktur_tanah` (`strukturUjiMedianPctDiff`)** | `31.28%` | **`31.28%`** | Tetap (`3.74 / 5`) |
+| **Skor Kategori `volumeTakeoff` (`SCORE.json`)** | `8.10 / 10` | **`7.22 / 10`** | `-0.88 poin` (gabungan 105 pasangan: `12.44% -> 14.29%`) |
+| **Kategori `coverage` & `priceData` (`SCORE.json`)** | `15 / 15` & `10 / 10` | **`15 / 15` & `10 / 10`** | `<=45 m²` membaik `15.35% -> 15.14%`, `>90 m²` tetap `5.20%`, `253` non-outlier valid |
+| **Skor Otomatis Total (`SCORE.json`, pra-sync -> pasca-sync)** | `67.19 / 100` (`67`) | **`61.54 / 100`** (`62`) -> **`66.54 / 100`** (`67`) | `+5` dari `docsAndLedgerConsistent` pasca-`sync-readiness`; plafon tanpa 2 gerbang manusia = **`85 / 100`** |
+| **Readiness Ledger Modul `03` (`froyek-readiness.json`)** | `64 / 100` (`SIAP_TERBATAS`) | **`64 / 100` (`SIAP_TERBATAS`)** | `03-R4` wajib tetap **`KRITIS`** (maks. `74 / 100` di ledger sesuai Rule A1) |
+
+### Keterbatasan Diskrit $n = 7$ (`4,76 / 5`) & Alasan `03-R4` Tetap `KRITIS` (Rule A1)
+1. **Keterbatasan diskrit ukuran sampel `uji` ($n = 7$):** Pada rubrik beku `scripts/score-rab-readiness.ts` (Rule A1, bobot maks. `5` poin), nilai penuh `5,00 / 5` mensyaratkan $75\% \le p \le 85\%$. Karena $p = \frac{k}{7} \times 100\%$ hanya dapat mengambil nilai diskrit $5/7 = 71,43\%$ atau $6/7 = 85,71\%$, **tidak ada bilangan bulat $k$ yang dapat jatuh tepat di dalam rentang $[75\%, 85\%]$**. Skor maksimal matematis yang mungkin dicapai pada split `uji` ($n=7$) tanpa melanggar Rule A1 adalah **`4,76 / 5`**.
+2. **`03-R4` tetap `KRITIS`:** `medianRawPctError` `uji` **`14,73%`** (`> 10%`), `% <= 15%` = `57,14%` (`< 60%`), masih ada `1` outlier ekstrem held-out (`rab-06b` `+122,41%`), takeoff volume `uji` (`15,65%` & `31,28%`) masih di atas target ketat (`<= 12%` & `<= 25%`), `0` proyek realisasi lapangan non-sintetik di `data/kalibrasi/realisasi-terverifikasi.json` (`BELUM T1`), dan `2` gerbang manusia masih terbuka (`humanGateBlockedPoints = 15`, plafon `85/100`). Oleh karena itu `03-R4` wajib tetap **`KRITIS`** dan skor Modul `03` tetap **`64 / 100` (`SIAP_TERBATAS`)**.
+
+### Verdict QA Fase F5
+- **LULUS Kalibrasi Ketidakpastian P10–P90 & UI Transparansi F5 (`kalibrasi` P10–P90 `30% -> 60%`, lebar `38,51% -> 60,06%`; held-out `uji` P10–P90 `71,43% -> 85,71%` dengan skor maksimal matematis `4,76/5`; `uncertainty.test.ts` `6/6`, `engine.test.ts` `41/41` termasuk invarian `cepat vs detail 0%`, `ui.test.tsx` `5/5`, `SCORE.json` pasca-sync `66,54/100`), dan `03-R4` tetap `KRITIS`.**

@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { EstimatorModule } from "../EstimatorModule";
 import { EstimatorProvider, useEstimator, useRab } from "./context";
+import { numberId, rupiah } from "./format";
 import { LayoutEditorScreen } from "./screens/LayoutEditor";
+import { RabDetailScreen } from "./screens/RabDetail";
 
 afterEach(() => cleanup());
 
@@ -120,5 +122,54 @@ describe("T6. UI Editor Denah", () => {
     // 5. Maksimal 3 peringatan aktif tampil di panel
     const warningItems = container.querySelectorAll(".border-\\[\\#FDE68A\\]");
     expect(warningItems.length).toBeLessThanOrEqual(3);
+  });
+});
+
+function RabDetailP10P90Harness() {
+  const { projects } = useEstimator();
+  const project = projects[0];
+  const { rab } = useRab(project);
+  return (
+    <div>
+      <output data-testid="engine-total">{rab ? String(rab.total) : ""}</output>
+      <output data-testid="engine-p10">{rab ? String(rab.p10) : ""}</output>
+      <output data-testid="engine-p90">{rab ? String(rab.p90) : ""}</output>
+      <RabDetailScreen project={project} />
+    </div>
+  );
+}
+
+describe("F5. Transparansi rentang P10–P90 di RabDetail", () => {
+  it("menampilkan nilai rupiah exact P10–P90, persentase lebar/penyimpangan, dan keterangan keyakinan 80% di DOM", async () => {
+    render(
+      <EstimatorProvider host={{}}>
+        <RabDetailP10P90Harness />
+      </EstimatorProvider>
+    );
+
+    const p10Node = await screen.findByTestId("rab-p10", undefined, { timeout: 5000 });
+    const p90Node = screen.getByTestId("rab-p90");
+    const spreadNode = screen.getByTestId("rab-p10-p90-spread");
+    const rangeBox = screen.getByTestId("p10-p90-range");
+
+    const total = Number(screen.getByTestId("engine-total").textContent);
+    const p10 = Number(screen.getByTestId("engine-p10").textContent);
+    const p90 = Number(screen.getByTestId("engine-p90").textContent);
+
+    expect(total).toBeGreaterThan(0);
+    expect(p10).toBeLessThan(total);
+    expect(p90).toBeGreaterThan(total);
+
+    expect(p10Node.textContent).toBe(rupiah(p10));
+    expect(p90Node.textContent).toBe(rupiah(p90));
+
+    const widthPct = ((p90 - p10) / total) * 100;
+    const lowPct = ((total - p10) / total) * 100;
+    const highPct = ((p90 - total) / total) * 100;
+
+    expect(spreadNode.textContent).toContain(`${numberId(widthPct, 1)}%`);
+    expect(spreadNode.textContent).toContain(`-${numberId(lowPct, 1)}%`);
+    expect(spreadNode.textContent).toContain(`+${numberId(highPct, 1)}%`);
+    expect(rangeBox.textContent).toMatch(/tingkat keyakinan 80%/i);
   });
 });

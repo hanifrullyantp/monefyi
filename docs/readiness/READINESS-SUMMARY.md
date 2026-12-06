@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-06T23:55:00+07:00 (Agent-DOKUMEN — Fase F4 Takeoff Struktur & Non-Struktur (feat/rab-92-jujur): volumeTakeoff 1,30->8,10/10, heldOutAccuracy 15,84->24,09/35, SCORE.json 52,14->67,19/100 (target ketat uji 13,54% & 31,28% TERTUNDA), 03-R4 tetap KRITIS (64/100))
+- **Pembaruan Terakhir:** 2026-12-06T17:12:00+07:00 (Agent-DOKUMEN — Fase F5 Kalibrasi Ketidakpastian P10-P90 & UI Transparansi (feat/rab-92-jujur): P10-P90 uji 71,43%->85,71% (4,76/5), medianRaw 14,96%->14,73%, nonStruktur 13,54%->15,65%, SCORE.json 61,54->66,54/100 pasca-sync, 03-R4 tetap KRITIS (64/100))
 - **Skor Keseluruhan Jujur:** **80 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 80/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 8 modul · 16 relasi · 45 selesai · 13 belum selesai (**2 blocker KRITIS**)
@@ -45,7 +45,7 @@
 
 - **[TINGGI] 01 · Akuisisi & Onboarding (01-R1)**: OwnerWizard langkah 2 & 3 masih berupa placeholder tanpa form input langsung — _Tambahkan form cepat proyek pertama & undang tim pada apps/web/src/pages/onboarding/OwnerWizard.tsx_
 - **[TINGGI] 03 · Engine RAB & AHSP (03-R1-DB)**: Eksekusi Seed SQL Live Supabase & Deploy Rilis Produksi feat/rab-perfect-90-plus — _Jalankan scripts/supabase-seed-rab-prices.sql di Supabase SQL Editor lalu merge & deploy feat/rab-perfect-90-plus setelah persetujuan user_
-- **[KRITIS] 03 · Engine RAB & AHSP (03-R4)**: Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1) — _Selesaikan Fase F5–F7 (kalibrasi kasus/outlier & perluasan SSH daerah, held-out Config (b) <=10–15% tanpa outlier ekstrem, & staging/UI) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2._
+- **[KRITIS] 03 · Engine RAB & AHSP (03-R4)**: Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1) — _Selesaikan Fase F6–F7 (perbaikan outlier/kasus spesifik & perluasan SSH daerah, held-out Config (b) <=10–15% tanpa outlier ekstrem, & staging/UI) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2._
 - **[TINGGI] 05 · Proyek & SDM Lapangan (05-R2)**: Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens untuk push notifikasi native Android APK — _Tambahkan migrasi froyek_fcm_tokens & deploy Edge Function planner-push-notify ke Supabase produksi_
 - **[TINGGI] 06 · Finance V2 & CFO (06-R1)**: Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2 — _Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi_
 - **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a — _Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API_

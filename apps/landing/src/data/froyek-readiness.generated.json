@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T23:55:00+07:00",
-  "updatedBy": "Agent-DOKUMEN — Fase F4 Takeoff Struktur & Non-Struktur (feat/rab-92-jujur): volumeTakeoff 1,30->8,10/10, heldOutAccuracy 15,84->24,09/35, SCORE.json 52,14->67,19/100 (target ketat uji 13,54% & 31,28% TERTUNDA), 03-R4 tetap KRITIS (64/100)",
+  "updatedAt": "2026-12-06T17:12:00+07:00",
+  "updatedBy": "Agent-DOKUMEN — Fase F5 Kalibrasi Ketidakpastian P10-P90 & UI Transparansi (feat/rab-92-jujur): P10-P90 uji 71,43%->85,71% (4,76/5), medianRaw 14,96%->14,73%, nonStruktur 13,54%->15,65%, SCORE.json 61,54->66,54/100 pasca-sync, 03-R4 tetap KRITIS (64/100)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -609,6 +609,16 @@
           "path": "docs/audit/rab-92/f4-backtest/REPORT.md",
           "title": "Laporan Backtest F4 Full Validation (ujiHash8 c9686d15)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F5-KALIBRASI-MC.md",
+          "title": "Kalibrasi Interval Ketidakpastian P10–P90 Monte Carlo Berbasis MAD/IQR (Fase F5)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f5-backtest/REPORT.md",
+          "title": "Laporan Backtest F5 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
         }
       ],
       "weight": 0.2,
@@ -624,7 +634,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase F4 (Takeoff Struktur & Non-Struktur) menerapkan perbaikan geometri/SNI umum tanpa hardcode ID/kota (derived.ts, structuralTakeoff.ts, katalog.json, f4-takeoff.test.ts): split kalibrasi lolos target (non_struktur 13,09%->10,07%, struktur_tanah 60,06%->23,17%, >90m2 1,34%->0,21%). Pada 1x eksekusi held-out uji (n=7, Config (b)): nonStrukturUjiMedianPctDiff turun 20,89%->13,54%, strukturUjiMedianPctDiff turun 64,49%->31,28%, volumeTakeoff naik 1,30->8,10/10, medianRawPctError membaik 18,69%->14,96%, pctWithin15 naik 42,86%->57,14%, pctInP10P90 naik 57,14%->71,43%, over90m2 6,27%->5,20%, heldOutAccuracy naik 15,84->24,09/35, dan SCORE.json naik 52,14->67,19/100 (62,19 pra-sync). Namun gerbang ketat F4 (<=12% & <=25% pada uji) berstatus TERTUNDA (+1,54 pp & +6,28 pp karena variasi kedalaman pondasi/tanah keras lokal & proporsi galian vs pasangan; Rule A2 melarang uji ulang/overfit uji). Sesuai Rule A1, 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100) karena 0 realisasi lapangan, BELUM T1, & outlier rab-06b (+121,67%).",
+      "honestSummary": "Fase F5 (Kalibrasi Ketidakpastian P10–P90 & Transparansi UI) menerapkan model faktor bersama Monte Carlo di config.ts & rab.ts (dikalibrasi murni dari MAD/IQR split kalibrasi: cakupan kalibrasi 30%->60%, lebar 38,51%->60,06%; uncertainty.test.ts 6/6), meningkatkan transparansi RabDetail.tsx (nilai rupiah exact P10–P90, persentase lebar/penyimpangan, keterangan 80%; ui.test.tsx 5/5), serta memindahkan estimasi default electricalPoints dari derived.ts ke createBuildingModel agar invarian cepat vs detail 0% lulus (engine.test.ts 41/41). Pada 1x held-out uji (n=7, Config (b)): pctInP10P90 naik 71,43%->85,71% (6/7, gabungan 47,06%->70,59%, lebar 59,90%; skor rubrik maksimal diskrit n=7 = 4,76/5), medianRawPctError membaik 14,96%->14,73%, heldOutAccuracy naik 24,09->24,32/35, sementara penyeragaman electricalPoints menggeser nonStrukturUjiMedianPctDiff 13,54%->15,65% (volumeTakeoff 8,10->7,22/10) dan SCORE.json pasca-sync menjadi 66,54/100 (61,54 pra-sync). Sesuai Rule A1, 03-R4 wajib tetap KRITIS (Modul 03 ditahan 64/100 SIAP_TERBATAS, maks. 74/100) karena 0 realisasi lapangan, BELUM T1, & outlier rab-06b (+122,41%).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -684,11 +694,17 @@
           "id": "03-R4",
           "severity": "KRITIS",
           "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1)",
-          "impact": "Pasca-Fase F4 (2026-12-06), perbaikan geometri/SNI tanpa hardcode ID/kota (derived.ts, structuralTakeoff.ts, katalog.json, f4-takeoff.test.ts) meloloskan split kalibrasi (non_struktur 13,09%->10,07%, struktur_tanah 60,06%->23,17%, >90m2 1,34%->0,21%) dan menaikkan held-out uji Config (b): non_struktur 20,89%->13,54%, struktur_tanah 64,49%->31,28%, volumeTakeoff 1,30->8,10/10, medianRawPctError 18,69%->14,96%, pctWithin15 42,86%->57,14%, pctInP10P90 57,14%->71,43%, over90m2 6,27%->5,20%, heldOutAccuracy 15,84->24,09/35, serta SCORE.json 52,14->67,19/100 (62,19 pra-sync). Namun gerbang ketat F4 (<=12% & <=25% pada uji) TERTUNDA (+1,54 pp & +6,28 pp akibat perbedaan kedalaman pondasi telapak/tanah keras lokal & proporsi galian vs pasangan; Rule A2 1x uji/fase), raw median 14,96% (>10%), masih ada 1 outlier ekstrem (+121,67% rab-06b), 0 realisasi proyek lapangan, status BELUM T1, dan plafon tanpa gerbang manusia 85/100. Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
-          "nextAction": "Selesaikan Fase F5–F7 (kalibrasi kasus/outlier & perluasan SSH daerah, held-out Config (b) <=10–15% tanpa outlier ekstrem, & staging/UI) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
+          "impact": "Pasca-Fase F5 (2026-12-06), model faktor bersama Monte Carlo (config.ts, rab.ts, uncertainty.test.ts 6/6), transparansi RabDetail.tsx (ui.test.tsx 5/5), dan penyelarasan default electricalPoints ke createBuildingModel (engine.test.ts 41/41, cepat vs detail 0%) menaikkan P10-P90 uji 71,43%->85,71% (4,76/5 akibat diskrit n=7, lebar 59,90%), medianRawPctError 14,96%->14,73%, dan heldOutAccuracy 24,09->24,32/35; namun penyeragaman electricalPoints menggeser nonStrukturUjiMedianPctDiff 13,54%->15,65% (volumeTakeoff 8,10->7,22/10) sehingga SCORE.json menjadi 66,54/100 (61,54 pra-sync). Raw median 14,73% (>10%), takeoff uji 15,65% & 31,28% (>12% & >25%), masih ada 1 outlier ekstrem (+122,41% rab-06b), 0 realisasi proyek lapangan, status BELUM T1, dan plafon tanpa gerbang manusia 85/100. Sesuai AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
+          "nextAction": "Selesaikan Fase F6–F7 (perbaikan outlier/kasus spesifik & perluasan SSH daerah, held-out Config (b) <=10–15% tanpa outlier ekstrem, & staging/UI) serta penuhi >=5 realisasi proyek non-sintetik di data/kalibrasi/realisasi-terverifikasi.json untuk mencapai minimal T1/T2."
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F5 Kalibrasi Ketidakpastian P10–P90 & Transparansi UI (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F5 di PROGRESS.md & mendaftarkan F5-KALIBRASI-MC.md serta f5-backtest/REPORT.md ke contextualDocs. Model faktor bersama Monte Carlo (config.ts, rab.ts, uncertainty.test.ts 6/6) dikalibrasi murni dari MAD/IQR kalibrasi (30%->60%, lebar 38,51%->60,06%); UI RabDetail.tsx menampilkan nilai rupiah exact P10-P90, lebar/penyimpangan %, & keterangan 80% (ui.test.tsx 5/5); default electricalPoints dipindah ke createBuildingModel agar cepat vs detail 0% lulus (engine.test.ts 41/41). Pada 1x uji held-out (n=7, Config (b)): P10-P90 71,43%->85,71% (6/7, gabungan 47,06%->70,59%, lebar 59,90%; skor rubrik maksimal diskrit n=7 = 4,76/5), medianRaw 14,96%->14,73%, heldOutAccuracy 24,09->24,32/35, nonStrukturUji 13,54%->15,65% (volumeTakeoff 8,10->7,22/10), SCORE.json 61,54 pra-sync -> 66,54/100 pasca-sync. 03-R4 tetap KRITIS (BELUM T1, 0 realisasi lapangan, outlier rab-06b +122,41%) & Modul 03 tetap 64/100.",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F4 Takeoff Struktur & Non-Struktur (feat/rab-92-jujur)",

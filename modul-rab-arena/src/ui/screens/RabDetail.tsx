@@ -53,6 +53,23 @@ function itemPriceSourceInfo(item: BoqItem): { label: string; tone: "green" | "b
   return { label: "Asumsi", tone: "amber" };
 }
 
+function computeUncertaintySpread(total: number, p10: number, p90: number) {
+  if (total <= 0) {
+    return { widthPct: 0, lowDeltaPct: 0, highDeltaPct: 0 };
+  }
+  return {
+    widthPct: Math.max(0, ((p90 - p10) / total) * 100),
+    lowDeltaPct: ((p10 - total) / total) * 100,
+    highDeltaPct: ((p90 - total) / total) * 100,
+  };
+}
+
+function formatSignedPct(deltaPct: number): string {
+  const rounded = Math.round(Math.abs(deltaPct) * 10) / 10;
+  if (rounded === 0) return "0%";
+  return `${deltaPct < 0 ? "-" : "+"}${numberId(Math.abs(deltaPct), 1)}%`;
+}
+
 export function RabDetailScreen({ project }: { project: Project }) {
   const { rab, error } = useRab(project);
   if (!rab) return <div className="space-y-3 pt-4" aria-label="Menghitung RAB">{error ? <p role="alert" className="text-[13px] text-danger">Engine gagal: {error}</p> : <><div className="skeleton h-40 rounded-[20px]" /><div className="skeleton h-64 rounded-[18px]" /></>}</div>;
@@ -63,6 +80,7 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
   const { state, regionIkk, navigate, toast, addCorrection, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, createQuotation, has3dStudio, open3dStudio } = useEstimator();
   const activeIkk = findRegionIkk(regionIkk, project.model.location);
   const checks = rab.checks;
+  const spread = computeUncertaintySpread(rab.total, rab.p10, rab.p90);
   const versions = state.versions.filter((version) => version.projectId === project.id);
   const [exportOpen, setExportOpen] = useState(false);
   const [creatingQuote, setCreatingQuote] = useState(false);
@@ -179,7 +197,19 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
           <div>
             <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em]"><FileText className="h-2.5 w-2.5" /> {rab.label === "INDIKATIF" ? "RAB indikatif" : "RAB detail"}</span><ConfidenceBadge label={rab.confidence} className="border-white/20 bg-white/10 text-white" /><span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-[#d8f6ea]">{activeIkk ? `IKK BPS 2025: ${activeIkk.ikk.toFixed(2)}` : "IKK fallback wilayah"}</span></div>
             <p className="mt-2 text-[31px] font-extrabold leading-none tracking-[-0.045em] sm:text-[38px]">{rupiah(rab.total)}</p>
-            <p className="mt-1.5 text-[11px] font-medium text-[#c6eedf]">Kisaran P10–P90 <strong className="text-white">{rupiah(rab.p10)}</strong> – <strong className="text-white">{rupiah(rab.p90)}</strong></p>
+            <div className="mt-1.5 space-y-0.5 text-[11px] font-medium text-[#c6eedf]" data-testid="p10-p90-range">
+              <p>
+                Kisaran P10–P90{" "}
+                <strong className="text-white" data-testid="rab-p10">{rupiah(rab.p10)}</strong> –{" "}
+                <strong className="text-white" data-testid="rab-p90">{rupiah(rab.p90)}</strong>
+              </p>
+              <p className="text-[10.5px] font-semibold text-[#d8f6ea]" data-testid="rab-p10-p90-spread">
+                Lebar rentang {numberId(spread.widthPct, 1)}% ({formatSignedPct(spread.lowDeltaPct)} s.d. {formatSignedPct(spread.highDeltaPct)} terhadap estimasi utama)
+              </p>
+              <p className="text-[10px] leading-4 text-[#b9e9d7]">
+                Rentang P10–P90 mencerminkan tingkat keyakinan 80% berdasarkan konfirmasi data proyek &amp; sumber harga.
+              </p>
+            </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-[#c6eedf]">
               <span>{rupiah(rab.perM2)}/m²</span><span>PPN {rab.rap.ppnEnabled ? `${state.settings.ppnPercent}%` : "nonaktif"}</span><span>Overhead {state.settings.overheadPercent}% · profit {state.settings.profitPercent}%</span>
             </div>

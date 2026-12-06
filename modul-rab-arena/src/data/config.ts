@@ -52,16 +52,22 @@ export const CONFIG = {
     Balikpapan: { tenaga: 1.2, bahan: 1.15, alat: 1.12 },
     Lainnya: { tenaga: 1.0, bahan: 1.0, alat: 1.0 },
   } as Record<string, RegionIndex>,
-  /** Ketidakpastian (koefisien variasi) yang dipakai Monte Carlo. CONTOH. */
+  /** Ketidakpastian (koefisien variasi & korelasi faktor bersama) untuk Monte Carlo P10–P90. */
   uncertainty: {
-    hargaBelum: 0.12,
-    hargaTerverifikasi: 0.05,
+    hargaBelum: 0.17,
+    hargaIkkNasional: 0.105,
+    hargaTerverifikasi: 0.06,
     hargaBasiTambahan: 0.05,
-    koefisienBelum: 0.1,
-    koefisienTerverifikasi: 0.04,
-    volumeTerkonfirmasi: 0.03,
+    koefisienBelum: 0.11,
+    koefisienTerverifikasi: 0.05,
+    volumeTerkonfirmasi: 0.04,
     luasBelumKonfirmasi: 0.12,
     lokasiBelumKonfirmasi: 0.06,
+    strukturBelumKonfirmasi: 0.2,
+    strukturTerkonfirmasi: 0.04,
+    korelasiHarga: 0.58,
+    korelasiVolume: 0.58,
+    korelasiKoefisien: 0.6,
   },
   /** Kunci variabel penting untuk "Kelengkapan data". */
   completenessKeys: [
@@ -181,7 +187,13 @@ export function createBuildingModel(input: Partial<BuildingModel> & { area: numb
     ceilingHeight: input.ceilingHeight ?? 3.0,
     doors: input.doors ?? Math.max(3, bedrooms + bathrooms + 2),
     windows: input.windows ?? Math.max(4, bedrooms * 2 + 2),
-    electricalPoints: input.electricalPoints ?? Math.max(6, Math.ceil(fp.total / 7)),
+    electricalPoints:
+      input.electricalPoints ??
+      Math.max(
+        6,
+        Math.ceil(fp.total / 7),
+        Math.round(bedrooms * 2.5 + bathrooms * 1.5 + (floors > 1 ? 5 : 3)),
+      ),
     waterPoints: input.waterPoints ?? Math.max(2, bathrooms * 2 + (fp.total >= 45 ? 1 : 0)),
     carport: input.carport ?? fp.total >= 45,
     ...(input.siteScope ? { siteScope: input.siteScope } : {}),
