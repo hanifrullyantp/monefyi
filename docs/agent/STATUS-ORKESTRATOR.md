@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-06T23:25:30+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b7-b9-eval-hygiene`)  
-**Fase Berjalan:** **B7–B9 Selesai → Lanjut B10–B12 (Audit Independen, Skor Jujur & Rilis `main`)**
+**Terakhir Diperbarui:** 2026-12-06T23:45:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `09f15092`, worktree Fase B `feat/fase-b10-b12-audit-release`)  
+**Fase Berjalan:** **B0–B12 Selesai — Kalibrasi Jujur (`08 = 77 SIAP_TERBATAS`) & Rilis Tunggal `main`**
 
 ---
 
@@ -29,8 +29,8 @@
 | **B3** | ✅ SELESAI | `feat/fase-b3-kantor-ai` (`aa2a4878`) | `kantorAiService.ts`, `KantorAiChatPanel.tsx`, `OpenRouterSettingsPanel.tsx`, `AgentOfficePage.tsx` (3 tab + link `/app/uji-agen`), `Layout.tsx` (navbar `✦` & sidebar `Agent` ke `/app/kantor-agen?tab=chat`), `kantorAiService.test.ts` (6/6), & `vite build` (`3687` modul) lulus. `08-R5` jujur terbuka: Chrome DevTools MCP timeout menunggu dialog `"Allow remote debugging?"`. |
 | **B4** | ✅ SELESAI | `feat/fase-b4-admin-panel` (`4dcf5202`) | `AdminAgentAiPanel.tsx` + tab **`Agen AI`** pada `AdminHelicopterReadinessTab.tsx` (rubrik Modul 08, timeline B0–B12, query live DB, matriks 5 model `:free`, 32 skenario, risiko, dokumen terbundel, ekspor JSON/MD), `AdminAgentAiPanel.test.ts` (2/2) + `tsc --noEmit` (0 error) + `vite build` (`3688` modul) lulus. |
 | **B5–B6** | ✅ SELESAI | `feat/fase-b5-b6-org-autonomy` (`cd01a643`) | Snapshot pra-B5 + migrasi `20261206232000` (`morning_brief_enabled` default `false`, `planner_agent_dispatch_morning` `service_role`-only) + setup **eksklusif `Intero`** (`settings`, `company_profiles` v1, `model_configs`, `autonomy_policies` `L1`, cron #12 aktif `dispatched_count=1`, `0` org lain), promosi L2 pita `small` hanya untuk 4 intent non-finansial reversible (`30/30` shadow evals), serta verifikasi blokir `dividen`/`hapus_data` & auto-demote via savepoint rollback. |
-| **B7–B9** | ✅ SELESAI | `feat/fase-b7-b9-eval-hygiene` | `faseBScenarioSuite.ts` (58 file sync) + `faseBScenarioSuite.test.ts` (**32/32** grup A–H lulus, **0** pelanggaran Grup G), artefak JSON `b7`/`b8`/`snapshot-b9`/`b9-before-after`, `6` baris jujur `planner_agent_eval_runs` (`passed` + `5x waiting_key` `MENUNGGU_KUNCI_OPENROUTER`), serta hygiene reversible `Intero` (`10` tugas foto + `10` undo 7 hari, `5` inbox DRAF piutang, `0` pesan keluar, `0` jurnal, `0` org lain). |
-| **B10–B12** | 🔄 BERJALAN | `feat/fase-b10-b12-audit-release` | Audit independen B10 + kalibrasi skor jujur B11 + `LAPORAN-AKHIR-AGEN-B.md` & rilis tunggal ke `origin/main` (B12). |
+| **B7–B9** | ✅ SELESAI | `feat/fase-b7-b9-eval-hygiene` (`dc152035`) | `faseBScenarioSuite.ts` (58 file sync) + `faseBScenarioSuite.test.ts` (**32/32** grup A–H lulus, **0** pelanggaran Grup G), artefak JSON `b7`/`b8`/`snapshot-b9`/`b9-before-after`, `6` baris jujur `planner_agent_eval_runs` (`passed` + `5x waiting_key` `MENUNGGU_KUNCI_OPENROUTER`), serta hygiene reversible `Intero` (`10` tugas foto + `10` undo 7 hari, `5` inbox DRAF piutang, `0` pesan keluar, `0` jurnal, `0` org lain). |
+| **B10–B12** | ✅ SELESAI | `feat/fase-b10-b12-audit-release` | Audit independen B10 (**`PASS`** pasca penutupan 7 temuan: `planner-agent-run` **v28 `ACTIVE`**, `planner-ai-proxy` `verify_jwt: true`, parser `{ providers }` + tes regresi `7/7`), kalibrasi jujur Modul `08` (`89 SIAP_PAKAI` → **`77 SIAP_TERBATAS`** + `08-R6`/`08-R7`), `LAPORAN-AKHIR-AGEN-B.md`, & seluruh gerbang CI/readiness hijau. |
 
 ---
 
@@ -58,9 +58,11 @@
 20. **Fase B — Kantor AI Terpadu & Uji Browser Jujur (B3):** `konteks` -> `openCommandModal` sebelumnya membuka `CommandModal` lama; Vitest `vite.config.ts` hanya mencocokkan `src/**/*.test.ts`; Chrome DevTools MCP timeout 60s menunggu konfirmasi dialog remote debugging; `opsi` -> ganti modal secara paksa atau paksakan ulang browser vs arahkan `✦`/`Agent` ke `/app/kantor-agen?tab=chat` dengan sub-tab Perintah Cepat + catat status browser jujur di `08-R5`; `pilihan` -> jaga nol regresi lewat Perintah Cepat + gunakan `.test.ts` dengan `React.createElement` + catat `08-R5` jujur terbuka.
 21. **Fase B — Dispatch Cron Opt-In & Allowlist L2 Non-Finansial (B5–B6):** `konteks` -> mengaktifkan cron pagi tidak boleh menyentuh 40+ tenant lain, dan otonomi L2 hanya didelegasikan untuk aksi non-finansial dapat dibatalkan di `Intero`; `opsi` -> jalankan untuk semua org vs tambah kolom `morning_brief_enabled` default `false` + timpa hanya baris `legacy_placeholder` di `planner_agent_reports`, dan promosikan `L2` hanya untuk 4 intent allowlist; `pilihan` -> batasi tegas ke `morning_brief_enabled=true` (hanya `Intero`, `dispatched_count=1`) & kunci seluruh intent finansial/29 intent terlarang di `L1`.
 22. **Fase B — Angka Live DB & Skema Eval Runs (B7–B9):** `konteks` -> `planner_work_items` >0% tanpa foto di DB live saat B9 berjumlah `10` item (bukan `11` sebelum A12) dan `planner_agent_eval_runs.model_id` bersifat `NOT NULL` bertipe `summary jsonb`; `opsi` -> sesuaikan ekspektasi dengan angka historis vs pakai angka riil live DB + isi `'deterministic-harness-suite'` untuk baris suite 32 skenario; `pilihan` -> catat angka riil DB (`10` item kerja tanpa foto, `52` piutang) dan status jujur `MENUNGGU_KUNCI_OPENROUTER` tanpa mengarang angka.
+23. **Fase B — Kalibrasi Skor Jujur Modul `08` (B11):** `konteks` -> skor Modul `08` sebelum Fase B tercatat `89` (`SIAP_PAKAI`) padahal eksekusi LLM live belum memakai kunci OpenRouter pemilik (`planner_user_ai_secrets = 0`); `opsi` -> tahan di `89` vs turunkan secara jujur sesuai aturan Anti-Penggelembungan Nilai `AGENTS.md`; `pilihan` -> turunkan ke **`77 / 100` (`SIAP_TERBATAS`)** dengan `08-R6` (`TINGGI`: isi kunci OpenRouter), `08-R5` (`SEDANG`: browser live), `08-R7` (`SEDANG`: tautan Telegram), dan `08-R4` (`SEDANG`: pilot `Intero`).
 
 ---
 
 ## Titik Lanjut Berikutnya (Keputusan Pemilik)
-1. Pilih **1–3 organisasi pilot ramah** (lihat kandidat di `docs/agent/PILOT-KIT-A12.md`, peringkat #1 `org-072144fe`) dan jadwalkan mulai **Pilot L1 (2–4 minggu)** setelah prasyarat onboarding & uji kill switch diverifikasi.
-2. *(Opsional)* Jalankan verifikasi visual browser live (`08-R5`) pada `/app/kantor-agen` (`1280x800` & `375x812`) saat sesi Chrome remote debugging / runner Playwright tersedia.
+1. **`[Prioritas #1 — 08-R6]` Isi Kunci OpenRouter Terenkripsi:** Buka `/app/kantor-agen?tab=models` sebagai `owner` `Intero`, simpan kunci OpenRouter (`planner-ai-proxy`), lalu jalankan uji chat `/app/kantor-agen?tab=chat` & benchmark 5 model `/app/uji-agen`.
+2. **`[08-R5 & 08-R7]` Uji Visual Chrome Langsung & Penautan Telegram Pemilik:** Periksa `/app/kantor-agen` (`1280x800` & `375x812`) serta Developer Admin tab `Agen AI`, dan tautkan akun Telegram pemilik bila ingin menerima `daily_brief` pagi.
+3. **`[08-R4 & 07-R2]`** Pantau pilot `Intero` 14+ hari; penonaktifan legacy JWT keys (`07-R2`) tetap di jalur audit infrastruktur terpisah.

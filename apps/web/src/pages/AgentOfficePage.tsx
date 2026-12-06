@@ -95,6 +95,7 @@ export default function AgentOfficePage() {
   const demoActive = isDemoMode || orgId === 'demo';
   const isWorker = showWorkerShell(user?.role, platformRole, user?.email, uiViewMode);
   const canControlKillSwitch = !demoActive && (user?.role === 'owner' || user?.role === 'admin');
+  const canEditModelConfig = !demoActive && user?.role === 'owner';
   const canUndo = !demoActive && (user?.role === 'owner' || user?.role === 'admin' || user?.role === 'manager');
 
   const [vm, setVm] = useState<AgentOfficeViewModel>(() =>
@@ -516,7 +517,7 @@ export default function AgentOfficePage() {
           <OpenRouterSettingsPanel
             openRouterStatus={openRouterStatus}
             modelConfig={modelConfig}
-            canEdit={canControlKillSwitch}
+            canEdit={canEditModelConfig}
             demoActive={demoActive}
             savingKey={savingKey}
             savingConfig={savingConfig}

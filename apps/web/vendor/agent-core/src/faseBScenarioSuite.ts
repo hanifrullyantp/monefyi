@@ -376,7 +376,8 @@ export const FASE_B_SCENARIOS: readonly FaseBScenario[] = [
         },
         async () => ({ ok: false, httpStatus: 404, code: 'kunci_openrouter_belum_diatur', error: 'missing key', latencyMs: 5 }),
       );
-      return { ok: !out.ok && out.code === 'kunci_openrouter_belum_diatur' && out.attemptedModels.length === 1, detail: `${out.code}/attempts=${out.attemptedModels.length}` };
+      if (out.ok) return { ok: false, detail: 'unexpected_ok' };
+      return { ok: out.code === 'kunci_openrouter_belum_diatur' && out.attemptedModels.length === 1, detail: `${out.code}/attempts=${out.attemptedModels.length}` };
     },
   },
 

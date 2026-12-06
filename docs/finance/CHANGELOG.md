@@ -4,6 +4,16 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-B10-B12] 2026-12-06 — Penutupan Audit B10, Kalibrasi Skor Jujur (`89 → 77`) & Laporan Akhir Fase B
+- **Branch / PR:** `feat/fase-b10-b12-audit-release` → `main`
+- **Fase:** Fase B10–B12 (`08-agen-manajer-otonom` & `07-fondasi-data-infrastruktur`)
+- **Perubahan & Alasan:**
+  - **Audit Independen B10:** Menutup 7 temuan awal (3 `HIGH`, 2 `MEDIUM`, 2 `LOW`): narrowing `if (out.ok)` di `agent-core/src/faseBScenarioSuite.ts`, kecocokan payload `{ providers }` di `kantorAiService.ts:getOpenRouterKeyStatus` (+ tes regresi `kantorAiService.test.ts`), penguncian `verify_jwt = true` untuk `planner-ai-proxy` di `config.toml` & `supabase-planner-deploy.yml`, penjagaan post-LLM `resolveToolRiskAndAmount` & `isNeverAutonomousAction` pada `planner-agent-run` (**v28 `ACTIVE`**), pembaruan timeline/formatter JSONB di `AdminAgentAiPanel.tsx`, serta kunci tombol simpan konfigurasi model `canEditModelConfig` untuk `owner` non-demo di `AgentOfficePage.tsx`.
+  - **Kalibrasi Jujur Modul `08` (B11):** Menurunkan skor Modul `08` (`08-agen-manajer-otonom`) di `data/readiness/froyek-readiness.json` & `docs/readiness/modules/08-agen-manajer-otonom.md` dari `89` (`SIAP_PAKAI`) menjadi **`77 / 100` (`SIAP_TERBATAS`)** menunggu pengisian kunci OpenRouter pemilik (`08-R6` `TINGGI`), browser Chrome live (`08-R5`), penautan Telegram (`08-R7`), & observasi pilot (`08-R4`); mendaftarkan `07-D5` pada Modul `07` (`74/100` `07-R2`).
+  - **Dokumentasi & Gerbang CI (B12):** Menulis `docs/agent/LAPORAN-AKHIR-AGEN-B.md`, mendaftarkan `LAPORAN-FASE-B.md` + `LAPORAN-AKHIR-AGEN-B.md` ke `contextualDocs[]` Modul `08`, & menyinkronkan via `scripts/sync-readiness.mjs`.
+
+---
+
 ## [AGENT-B7-B9] 2026-12-06 — Suite 32 Skenario, Status Benchmark OpenRouter & Hygiene Reversible `Intero`
 - **Branch / PR:** `feat/fase-b7-b9-eval-hygiene`
 - **Fase:** Fase B7–B9 (`08-agen-manajer-otonom`)

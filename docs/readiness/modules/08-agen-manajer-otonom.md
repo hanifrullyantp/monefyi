@@ -3,21 +3,21 @@
 **Kode Modul:** `08-agen-manajer-otonom`  
 **Stage Group:** `extensions`  
 **Rute / Area:** `planner-agent-run` · `agent-core/` · `_shared/agent/` · `tg-webhook` / `tg-dispatch` / `tg-link` · `/app`  
-**Status Jujur Saat Ini:** `SIAP_PAKAI`  
-**Skor Jujur Terkini (Fase A12):** **89 / 100** *(0 blocker KRITIS tersisa; `08-R4` `SEDANG` untuk eksekusi pilot hidup 2–4 minggu pada 1–3 org ramah menunggu pilihan pemilik, serta `08-R5` `SEDANG` untuk uji browser Playwright/Chrome live)*  
-**Target Skor Akhir:** **90 / 100** *(mengikuti bukti terukur Fase A12)*
+**Status Jujur Saat Ini:** `SIAP_TERBATAS`  
+**Skor Jujur Terkini (Fase B11 — Kalibrasi Jujur):** **77 / 100** *(diturunkan secara jujur dari `89` `SIAP_PAKAI` karena verifikasi Fase B0 membuktikan eksekusi LLM nyata baru berjalan di Fase B2–B10 dan kunci OpenRouter pemilik belum diisi [`08-R6` `TINGGI`], ditambah `08-R4`, `08-R5`, dan `08-R7` `SEDANG`)*  
+**Target Skor Akhir:** **90 / 100** *(setelah kunci OpenRouter diisi, benchmark live 5 model lulus, & pilot `L1/L2` berjalan)*
 
 ---
 
-## Rubrik 5 Dimensi (Fase A12 — 2026-12-06)
+## Rubrik 5 Dimensi (Fase B11 — 2026-12-06)
 
 | Dimensi | Nilai | Bobot | Alasan Jujur |
 |---|---:|---:|---|
-| Stabilitas Runtime | 89 | 25% | `autonomyEvalEngine.ts` + `runtime.ts` (`canonicalizeActionKey` & kunci `EXTRA_HIGH_RISK_LOCKED_ACTIONS`) menjaga keputusan status deterministik tanpa panik maupun bypass karakter Unicode di Edge Function `planner-agent-run` v26. |
-| Akurasi Data & Logika | 89 | 25% | Kalkulasi kelulusan mode bayangan berbasis integer eksak (`agreed*100 >= sample*98`), auditor `judgeAgentOutputDeterministic` menolak angka pada status `perlu_data` dan `executed` non-baca di `L2`, serta filter `amount_band` sebelum lookup kebijakan. |
-| Kelengkapan Fitur Alur | 88 | 20% | Tangga otonomi per intent (`L0–L2`, blokir `L3` otonom tanpa syarat), `planner_autonomy_promotion_logs` append-only, auto-demote trigger, instrumen 6 KPI pilot (`pilotMeasurement.ts`) & workflow CI `.github/workflows/agent-eval.yml` 27 suite aktif. |
-| Keamanan & Deploy | 89 | 15% | 5 migrasi A11 (`20261206220500`–`223000`) + rollback manual terverifikasi `A11_HARDENING_SQL_PASS` + `A11_223000_SQL_PASS`, `trg_a11_reject_promotion_log_stmt`, `trg_a11_guard_promotion_log_insert`, `planner-agent-run` v26 `ACTIVE` (`verify_jwt: true`), `0` ERROR & `0` temuan A11 di `get_advisors`. |
-| Pengujian Otomatis | 90 | 15% | `27/27` suite Vitest CI (`--testTimeout=15000`, termasuk `pilotMeasurement.test.ts` 5/5 & simulasi bayangan read-only), `npx tsc --noEmit` (`0` error), `vite build`, `sync-agent-shared --check` (`53` file), & `docs-gate-check.mjs` lulus; uji Chrome live tetap di `08-R5`. |
+| Stabilitas Runtime | 78 | 25% | `planner-agent-run` v28 & `llmEngine.ts` (fallback + 1x JSON auto-repair + guard post-LLM) ter-deploy & diuji deterministik, tetapi inferensi LLM OpenRouter live menunggu kunci pemilik (`08-R6`). |
+| Akurasi Data & Logika | 79 | 25% | Angka `Intero` terikat data live (`3` proyek aktif, `10` item tanpa foto, `52` piutang jatuh tempo, biaya LLM `Rp 0`), `32/32` skenario B8 lulus & `10` tugas reversible B9 tercatat; akurasi LLM live belum teruji (`08-R6`). |
+| Kelengkapan Fitur Alur | 76 | 20% | Kantor AI terpadu (`/app/kantor-agen?tab=chat`), tombol nav `✦`/sidebar `Agent`, Pengaturan OpenRouter, tab Admin `Agen AI`, cron opt-in `Intero`, & L2 reversible aktif; uji browser live (`08-R5`) & Telegram pemilik (`08-R7`) masih terbuka. |
+| Keamanan & Deploy | 78 | 15% | Pencabutan `anon` pada `39` `SECURITY DEFINER` + `3` RPC (`52->13`), `planner-ai-proxy` v12 (`verify_jwt: true`), `planner-agent-run` v28 (`verify_jwt: true`), `0 ERROR` di `get_advisors`, & 7 temuan audit B10 tertutup. |
+| Pengujian Otomatis | 74 | 15% | Seluruh suite deterministik CI + `llmEngine.test.ts` + `kantorAiService.test.ts` + `AdminAgentAiPanel.test.ts` + `faseBScenarioSuite.test.ts` (`32/32`) lulus, namun uji LLM live 5 model (`B7`) & Chromium E2E (`08-R5`) belum berjalan. |
 
 ---
 
@@ -82,11 +82,19 @@
 
 - **[08-D14] Fase A12 Selesai (Siap Pilot): Mesin 6 KPI (`pilotMeasurement.ts`), Evaluasi Bayangan Read-Only (`SELECT` Only), `PILOT-KIT-A12.md`, & `LAPORAN-AKHIR-AGEN.md`**
   - Bukti: `agent-core/src/pilotMeasurement.ts` (sync `53` file), `pilotMeasurement.test.ts` (4/4), CI `.github/workflows/agent-eval.yml` (`27` suite), query `SELECT`-only `zzwqfmdyncxbolestkqp` (`org-072144fe` `80/100` `siap_kandidat`, keputusan `perlu_data_pilot`, `0` mutasi DB & `0` pesan keluar), `docs/agent/PILOT-KIT-A12.md`, & `docs/agent/LAPORAN-AKHIR-AGEN.md`.
+- **[08-D15] Fase B1–B2 Selesai Terverifikasi: Hardening `SECURITY DEFINER` (`52->13 anon`) & Mesin Agen Nyata OpenRouter (`planner-agent-run` v28 + `planner-ai-proxy` v12)**
+  - Bukti: Migrasi `20261206230000` (`B1_SQL_GATE_PASS`, `0` `ERROR`), `20261206231000` (`model_configs/chat_messages/test_snapshots/eval_runs` ber-RLS), `llmEngine.ts` (58 file sync, 5 model `:free`, JSON + 1x repair, fallback `429/402/5xx`), serta penghapusan telemetri stub `20/12/0`.
+- **[08-D16] Fase B3–B4 Selesai Terverifikasi Unit/SSR/Build: Kantor AI Terpadu (`/app/kantor-agen?tab=chat`), `Layout.tsx` Nav/Sidebar, & Tab Developer Admin `Agen AI`**
+  - Bukti: `KantorAiChatPanel.tsx`, `OpenRouterSettingsPanel.tsx`, `kantorAiService.ts`, `AdminAgentAiPanel.tsx`, `AdminHelicopterReadinessTab.tsx`; `kantorAiService.test.ts` (`7/7`), `AdminAgentAiPanel.test.ts` (`2/2`), `tsc --noEmit`, & `vite build` (`3688` modul) lulus.
+- **[08-D17] Fase B5–B10 Selesai Terverifikasi Produksi `Intero` & Audit Independen: Cron Opt-In, Allowlist L2 (4 Intent), Suite 32 Skenario, Hygiene Reversible, & Penutupan 7 Temuan B10**
+  - Bukti: Snapshot `B5` & `B9`, migrasi `20261206232000` (`dispatched_count=1` khusus `Intero`), `120` shadow evals promosi L2 (`4` intent non-finansial reversible), `faseBScenarioSuite.ts` (`32/32` Grup A–H, `0` pelanggaran Grup G), `10` tugas + `10` undo 7 hari + `5` DRAF inbox di `Intero` (`0` pesan luar, `0` jurnal, `0` tenant lain), & penutupan 7 temuan Audit B10 (`planner-agent-run` v28).
 
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 
-1. **[SEDANG] `08-R4` (Eksekusi Pilot Hidup 2–4 Minggu pada 1–3 Org Ramah L1):** Mesin KPI & kit pilot A12 telah siap, namun aktivasi organisasi pilot hidup menunggu keputusan pemilihan org dan verifikasi onboarding oleh pemilik.
-2. **[SEDANG] `08-R5` (Verifikasi Browser Live Desktop & Mobile 375px):** Uji E2E Playwright / Chrome DevTools terautentikasi langsung pada `/app/kantor-agen` (1280×800 & 375×812) belum berjalan karena biner Playwright belum terpasang lokal dan koneksi Chrome DevTools MCP menunggu persetujuan dialog remote debugging.
+1. **[TINGGI] `08-R6` (Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model `:free`):** Baris `planner_user_ai_secrets` masih `0`, sehingga eksekusi live OpenRouter berstatus `MENUNGGU_KUNCI_OPENROUTER` (total biaya uji `Rp 0`).
+2. **[SEDANG] `08-R4` (Eksekusi Pilot Hidup 2–4 Minggu pada `Intero` / Org Ramah):** Mesin KPI, brief opt-in, & L2 allowlist siap, menunggu pengawasan pilot berjalan pasca pengisian kunci OpenRouter.
+3. **[SEDANG] `08-R5` (Verifikasi Browser Live & E2E Playwright Desktop/Mobile 375px untuk `/app/kantor-agen`):** Chrome DevTools MCP terhenti oleh dialog persetujuan remote debugging (`Allow remote debugging?`) & Playwright belum terpasang lokal.
+4. **[SEDANG] `08-R7` (Penautan Akun Telegram Pemilik):** `planner_channel_identities` belum ditautkan oleh pemilik sehingga notifikasi proaktif Telegram ke pemilik menunggu penautan (`/app/kantor-agen` atau `tg-link`).
 
 ---
 

@@ -639,13 +639,35 @@ serve(async (req) => {
       });
     }
 
+    const chosenTool = (llmOutcome.ok && llmOutcome.turn.toolName) || requestedTool;
+    const finalArgs = llmOutcome.ok ? llmOutcome.turn.toolArgs : {};
+    const postResolved = resolveToolRiskAndAmount(route.sopId, chosenTool, {
+      ...(body as Record<string, unknown>),
+      ...finalArgs,
+    });
+    const effectiveAmount = postResolved.amount ?? resolved.amount;
+    const effectiveRisk = postResolved.risk === "critical" || resolved.risk === "critical"
+      ? "critical"
+      : postResolved.risk;
+    const effectiveActionKey = isNeverAutonomousAction(postResolved.actionKey)
+      ? postResolved.actionKey
+      : resolved.actionKey;
+    const postLocked =
+      effectiveRisk === "critical" ||
+      isLockedRequest ||
+      isNeverAutonomousAction(chosenTool) ||
+      isNeverAutonomousAction(effectiveActionKey) ||
+      (effectiveAmount != null && effectiveAmount > 10_000_000);
+    const effectiveAutonomy: Autonomy =
+      postLocked && (AUTONOMY_RANK[autonomy] ?? 1) > 1 ? "L1" : autonomy;
+
     const status = decideActionStatus(
-      autonomy,
-      resolved.risk,
-      resolved.amount,
+      effectiveAutonomy,
+      effectiveRisk,
+      effectiveAmount,
       approvalLimitRupiah,
       false,
-      { actionKey: resolved.actionKey, dailyCapRupiah, dailyUsedRupiah },
+      { actionKey: effectiveActionKey, dailyCapRupiah, dailyUsedRupiah },
     );
 
     const mergedEvidence = [
@@ -676,7 +698,7 @@ serve(async (req) => {
           user_id: userId,
           sop_id: route.sopId || "chat_umum",
           tier: route.tier,
-          autonomy,
+          autonomy: effectiveAutonomy,
           status: loopResult?.ok === false ? "failed" : status === "draft" ? "awaiting_approval" : "done",
         })
         .select("id")
@@ -688,7 +710,6 @@ serve(async (req) => {
       }
 
       if (runId) {
-        const chosenTool = (llmOutcome.ok && llmOutcome.turn.toolName) || requestedTool;
         const policyKey = policy ? `autonomy:${policy.intent}:${policy.current_level}` : null;
         const { data: actionRow } = await userClient
           .from("planner_agent_actions")
@@ -710,8 +731,8 @@ serve(async (req) => {
               cost_usd: actualCostUsd,
               retry_count: llmOutcome.retryCount,
               validation_ok: llmOutcome.validationOk,
-              action_key: resolved.actionKey,
-              amount: resolved.amount ?? 0,
+              action_key: effectiveActionKey,
+              amount: effectiveAmount ?? 0,
             },
             sop_step: loopResult?.trace?.[0]?.stepId || "llm_step",
             policy_key: policyKey,
@@ -727,7 +748,7 @@ serve(async (req) => {
             title: `Butuh persetujuan: ${route.sopId || chosenTool}`,
             reason: explanation.slice(0, 500),
             priority_score: route.escalate ? 85 : 60,
-            impact_rupiah: resolved.amount ?? 0,
+            impact_rupiah: effectiveAmount ?? 0,
             evidence_refs: mergedEvidence.length > 0 ? mergedEvidence : [{ table: "planner_agent_runs", id: runId }],
             status: "pending",
           });

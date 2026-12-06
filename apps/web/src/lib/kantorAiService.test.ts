@@ -5,6 +5,7 @@ import KantorAiChatPanel from '../components/agent/KantorAiChatPanel';
 import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
 import {
   DEFAULT_ORG_MODEL_CONFIG,
+  getOpenRouterKeyStatus,
   normalizeEvidenceRefs,
   normalizeOrgModelConfig,
   saveOpenRouterApiKey,
@@ -15,6 +16,27 @@ import { supabase } from './supabase';
 describe('kantorAiService & Kantor AI UI (B3)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('parses planner-ai-proxy providers string array cleanly in getOpenRouterKeyStatus', async () => {
+    const active = await getOpenRouterKeyStatus(async () => ({
+      data: {
+        ok: true,
+        providers: ['openrouter'],
+        configuredProviders: ['openrouter'],
+        hints: { openrouter: 'sk-or-...9a1b' },
+      },
+      error: null,
+    }));
+    expect(active.configured).toBe(true);
+    expect(active.hint).toBe('sk-or-...9a1b');
+
+    const empty = await getOpenRouterKeyStatus(async () => ({
+      data: { ok: true, providers: [], hints: {} },
+      error: null,
+    }));
+    expect(empty.configured).toBe(false);
+    expect(empty.hint).toBeNull();
   });
 
   it('normalizes model config bounds and fallback priority cleanly', () => {

@@ -158,9 +158,18 @@ export function normalizeEvidenceRefs(raw: unknown): ChatEvidenceRef[] {
   return out;
 }
 
-export async function getOpenRouterKeyStatus(): Promise<OpenRouterStatus> {
+export async function getOpenRouterKeyStatus(
+  invokeFn?: (
+    functionName: string,
+    options: { body: Record<string, unknown> },
+  ) => Promise<{ data: unknown; error: { message?: string } | null }>,
+): Promise<OpenRouterStatus> {
   try {
-    const { data, error } = await supabase.functions.invoke('planner-ai-proxy', {
+    const invoker =
+      invokeFn ??
+      ((fnName: string, opts: { body: Record<string, unknown> }) =>
+        supabase.functions.invoke(fnName, opts));
+    const { data, error } = await invoker('planner-ai-proxy', {
       body: { action: 'status' },
     });
     if (error) {
@@ -171,12 +180,20 @@ export async function getOpenRouterKeyStatus(): Promise<OpenRouterStatus> {
       };
     }
     const payload = (data ?? {}) as {
-      providers?: Record<string, boolean>;
+      providers?: string[] | Record<string, boolean>;
+      configuredProviders?: string[];
       hints?: Record<string, string | null>;
+      keyHints?: Record<string, string | null>;
     };
+    const configured = Array.isArray(payload.providers)
+      ? payload.providers.includes('openrouter')
+      : Array.isArray(payload.configuredProviders)
+        ? payload.configuredProviders.includes('openrouter')
+        : Boolean((payload.providers as Record<string, boolean> | undefined)?.openrouter);
+    const hint = payload.hints?.openrouter ?? payload.keyHints?.openrouter ?? null;
     return {
-      configured: Boolean(payload.providers?.openrouter),
-      hint: payload.hints?.openrouter ?? null,
+      configured,
+      hint,
     };
   } catch (err) {
     return {

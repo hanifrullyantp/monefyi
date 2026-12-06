@@ -47,9 +47,9 @@ export const FASE_B_TIMELINE = [
   { id: 'B2', title: 'Mesin Agen Nyata planner-agent-run + proxy', status: 'done' },
   { id: 'B3', title: 'Kantor AI Terpadu & Chat Utama Navbar/Sidebar', status: 'done' },
   { id: 'B4', title: 'Panel Developer Admin Agen AI', status: 'done' },
-  { id: 'B5–B6', title: 'Org Intero + Cron Pagi + Allowlist L2 Reversible', status: 'planned' },
-  { id: 'B7–B9', title: 'Suite 32 Skenario + Benchmark + Hygiene Intero', status: 'planned' },
-  { id: 'B10–B12', title: 'Audit Independen, Skor Jujur & Rilis Main', status: 'planned' },
+  { id: 'B5–B6', title: 'Org Intero + Cron Pagi + Allowlist L2 Reversible', status: 'done' },
+  { id: 'B7–B9', title: 'Suite 32 Skenario + Benchmark + Hygiene Intero', status: 'done' },
+  { id: 'B10–B12', title: 'Audit Independen, Skor Jujur & Rilis Main', status: 'done' },
 ] as const;
 
 export const SCENARIO_GROUP_BREAKDOWN = [
@@ -172,7 +172,16 @@ export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySna
             jsonValidRate: row.json_valid_rate != null ? Number(row.json_valid_rate) : null,
             totalTokens: Number(row.total_tokens ?? 0) || 0,
             totalCostUsd: Number(row.total_cost_usd ?? 0) || 0,
-            summary: row.summary ? String(row.summary) : null,
+            summary:
+              typeof row.summary === 'string'
+                ? row.summary
+                : row.summary && typeof row.summary === 'object'
+                  ? String(
+                      (row.summary as Record<string, unknown>).note ??
+                        (row.summary as Record<string, unknown>).status ??
+                        JSON.stringify(row.summary),
+                    )
+                  : null,
             createdAt: String(row.created_at || ''),
           };
         })

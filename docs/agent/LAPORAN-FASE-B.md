@@ -159,3 +159,31 @@
    - **Jalur L1 Draf (`siapkan_penagihan_draft`):** Menambahkan **`5` item antrean pemilik** (`status='pending'`, label **`DRAF`** eksplisit, lengkap `evidence_refs`) untuk 5 piutang lewat tempo terbesar di `Intero`. **0 pesan dikirim ke pihak ketiga dan 0 posting jurnal keuangan dilakukan.**
    - **Isolasi Tenant:** `non_intero_tasks = 0`, `non_intero_inbox = 0`, `non_intero_runs = 0`; ringkasan tersimpan di `docs/agent/uji/b9-before-after.json`.
 3. **Keputusan Otonom B7–B9:** `konteks` -> `planner_work_items` >0% tanpa foto di DB live saat B9 berjumlah `10` item (bukan `11` seperti hitungan historis sebelum A12) dan `planner_agent_eval_runs.model_id` bersifat `NOT NULL`; `opsi` -> pakai angka riil `10` + isi `'deterministic-harness-suite'` pada baris suite non-LLM; `pilihan` -> catat sesuai observasi DB live (`10` item, `52` piutang) tanpa membengkokkan angka.
+
+---
+
+## Fase B10 — Audit Independen & Penutupan 7 Temuan
+
+**Status:** ✅ **SELESAI** — 7 temuan awal Auditor Independen B10 (3 `HIGH`, 2 `MEDIUM`, 2 `LOW`; `0 CRITICAL`, `0` kebocoran secret) ditutup tuntas & diverifikasi ulang.
+
+### Ringkasan Audit & Perbaikan B10
+1. **`HIGH-1` (`TS2339` `out.code` di `faseBScenarioSuite.ts:379`):** Menambahkan penyempitan tipe `if (out.ok)` sebelum akses `out.code` → `tsc --noEmit --incremental` exit `0` (`0` error).
+2. **`HIGH-2` (Parser status kunci OpenRouter di `kantorAiService.ts:getOpenRouterKeyStatus`):** Mencocokkan payload aktual `planner-ai-proxy` `{ providers: string[], configuredProviders, keyHints }` agar UI Kantor AI membaca status kunci terenkripsi secara akurat + tes regresi di `kantorAiService.test.ts` (`7/7` lulus).
+3. **`HIGH-3` (`verify_jwt` config drift `planner-ai-proxy`):** Menambahkan `[functions.planner-ai-proxy]` `verify_jwt = true` di `my-supabase-project/supabase/config.toml` dan menghapus `planner-ai-proxy` dari daftar `--no-verify-jwt` di `.github/workflows/supabase-planner-deploy.yml`.
+4. **`MEDIUM-1` (Penjagaan post-LLM `chosenTool` & `toolArgs` di `planner-agent-run/index.ts`):** Mengevaluasi ulang `resolveToolRiskAndAmount(chosenTool, toolArgs)` & `isNeverAutonomousAction(chosenTool)` sesudah pilihan LLM agar model gratis tidak pernah memaksa eksekusi L2 pada aksi terlarang/berisiko/bernominal di luar pita `small`; re-deploy via MCP → **`planner-agent-run` v28 `ACTIVE` (`verify_jwt: true`)**.
+5. **`MEDIUM-2` & `LOW-2` (`AdminAgentAiPanel.tsx` & `AgentOfficePage.tsx`):** Memperbarui `FASE_B_TIMELINE` (`B5–B6`, `B7–B9`, `B10–B12`), memformat `eval_runs.summary` JSONB agar tidak tampil `[object Object]`, serta mengunci tombol simpan konfigurasi model agar hanya muncul untuk `owner` non-demo sesuai RLS `planner_agent_model_configs`.
+6. **`LOW-1` (Sinkronisasi shared `faseBScenarioSuite.ts`):** Menjalankan `node scripts/sync-agent-shared.mjs --check` (`58` file tersinkron).
+7. **Verifikasi Ulang & Putusan Auditor B10:** `sync-agent-shared.mjs --check` (`58` file) + `faseBScenarioSuite.test.ts`, `AdminAgentAiPanel.test.ts`, `kantorAiService.test.ts` (`3/3` suite, `12/12` tes lulus) + `tsc --noEmit` (`0` error), lalu re-audit oleh **Auditor Independen Fase B (`90651a61`)** memberi status **`PASS`** penuh.
+
+---
+
+## Fase B11 & B12 — Kalibrasi Skor Jujur (`89 → 77`), Laporan Akhir & Gerbang Rilis
+
+**Status:** ✅ **SELESAI** — Modul `08` dikalibrasi jujur ke **`77 / 100` (`SIAP_TERBATAS`)**, `LAPORAN-AKHIR-AGEN-B.md` ditulis, & seluruh gerbang CI/readiness terverifikasi hijau.
+
+### Ringkasan B11–B12
+1. **Kalibrasi Skor Jujur (`froyek-readiness.json` & `08-agen-manajer-otonom.md`):**
+   - Skor Modul `08` diturunkan dari `89` (`SIAP_PAKAI`) menjadi **`77 / 100` (`SIAP_TERBATAS`)** (`stabilitas=78, akurasiData=79, kelengkapanFitur=76, keamananDeploy=78, pengujianOtomatis=74`) dengan `08-R6` (`TINGGI`: isi kunci OpenRouter pemilik), `08-R4` (`SEDANG`: pilot `Intero`), `08-R5` (`SEDANG`: Chrome live), dan `08-R7` (`SEDANG`: penautan Telegram).
+   - Modul `07` (`07-fondasi-data-infrastruktur.md` + ledger) menerima `07-D5` (hardening B1 `52→13` + `planner-ai-proxy verify_jwt=true`, skor tetap dibatasi `74/100` oleh `07-R2`).
+2. **Bundel Dokumen & `CHANGELOG.md`:** `LAPORAN-FASE-B.md` dan `LAPORAN-AKHIR-AGEN-B.md` didaftarkan ke `contextualDocs[]` Modul `08`, `[AGENT-B10-B12]` ditambahkan ke `docs/finance/CHANGELOG.md`, dan `STATUS-ORKESTRATOR.md` ditandai selesai.
+3. **Sinkronisasi Readiness:** `node scripts/sync-readiness.mjs && node scripts/sync-readiness.mjs --check` (`score=84/100`, `modules=8`, `relations=16`, `docs=42/42`, `critical=1`).
