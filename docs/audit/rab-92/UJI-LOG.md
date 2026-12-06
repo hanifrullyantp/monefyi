@@ -10,3 +10,4 @@ Setiap eksekusi `modul-rab-arena/scripts/backtest.ts --mode=full` tercatat otoma
 | 2026-12-06T16:25:39.650Z | `F3` | `bfc19c43` | `c9686d15` | 18.69% | 42.86% | 57.14% | 20.89% | 64.49% | Validasi F3 pemetaan 7 item hilang, label keyakinan jujur, & guard anti-hitung-ganda |
 | 2026-12-06T16:45:31.783Z | `F4` | `9b0b5cfa` | `c9686d15` | 14.96% | 57.14% | 71.43% | 13.54% | 31.28% | Validasi F4 perbaikan geometri takeoff struktur & non-struktur berbasis denah |
 | 2026-12-06T17:07:25.402Z | `F5` | `b0e61d1b` | `c9686d15` | 14.73% | 57.14% | 85.71% | 15.65% | 31.28% | Validasi F5 kalibrasi ketidakpastian Monte Carlo P10-P90 berbasis MAD residual kalibrasi |
+| 2026-12-06T18:19:21.109Z | `F8-FINAL` | `bbee2337` | `c9686d15` | 14.73% | 57.14% | 85.71% | 15.65% | 31.28% | Verifikasi akhir F8 sebelum pengajuan PR ke main |

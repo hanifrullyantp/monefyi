@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T18:11:46.998Z",
+  "generatedAt": "2026-12-06T18:24:00.982Z",
   "resultsSource": "docs/audit/rab-92/latest-results.json",
   "mode": "full",
-  "ujiPhase": "F5",
+  "ujiPhase": "F8-FINAL",
   "ujiHash8": "c9686d15",
   "total": 71.54,
   "totalRounded": 72,

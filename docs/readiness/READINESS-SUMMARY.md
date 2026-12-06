@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-06T18:15:00+07:00 (Agent-DOKUMEN — Fase F7 Produksi, Kejujuran UI, Seed/Verifikator SQL & CI Gate [MENUNGGU EKSEKUSI PEMILIK] (feat/rab-92-jujur): generate-supabase-seed.ts & SOURCES.md 64-hex sinkron (10 sumber, 552 IKK, 253 terbit + 15 draft), verify-rab-supabase-seed.sql + EKSEKUSI-SEED-PEMILIK.md siap (SEED-LIVE-VERIFIED.json belum ada -> 5 poin tertunda), flag isRabEnabled() default false & banner/ekspor/WA [PERINGATAN INDIKATIF RAB]+P10-P90 lulus (modul-rab-arena 34/34 303/303, apps/web 4/4 23/23, both builds OK), SCORE.json 66,54 -> 71,54/100 (plafon 85/100), 03-R4 tetap KRITIS (64/100))
+- **Pembaruan Terakhir:** 2026-12-06T18:25:00+07:00 (Agent-DOKUMEN — Fase F8 Final Audit, Laporan Akhir & Sinkronisasi Readiness PR (feat/rab-92-jujur): LAPORAN-AKHIR.md, f8-backtest/REPORT.md, PROGRESS.md (F0-F8), & modul-rab-arena/CHANGELOG.md sinkron penuh; SCORE.json 71,54/100 (84,16% dari plafon 85/100; 15 poin terkunci 2 gerbang manusia), isRabEnabled() false di produksi, 03-R4 tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS))
 - **Skor Keseluruhan Jujur:** **80 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 80/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 8 modul · 16 relasi · 45 selesai · 13 belum selesai (**2 blocker KRITIS**)

@@ -361,3 +361,37 @@
 
 ### Verdict QA Fase F7
 - **LULUS Gerbang Teknis, UI Kejujuran, Build, & CI (`SCORE.json` `66.54 -> 71.54 / 100`, `stagingProductionVerified = 5/5`), tetapi Gerbang Manusia 5 Poin (`seed-live-verified`) berstatus `MENUNGGU EKSEKUSI PEMILIK`:** `SEED-LIVE-VERIFIED.json` belum ada sesuai Rule A6, `realisasi-lapangan` (10 poin) juga masih menunggu data user, sehingga total `15` poin tetap terblokir di bawah plafon `85 / 100` dan **`03-R4` wajib tetap `KRITIS`** (Modul `03` dipertahankan di **`64 / 100` `SIAP_TERBATAS`**).
+
+---
+
+## Fase F8 — Final Audit, Laporan Akhir, & Sinkronisasi Readiness PR
+
+- **Tanggal:** `2026-12-06`
+- **Branch / Worktree:** `feat/rab-92-jujur` (`/Users/user/.gemini/antigravity/brain/1acadf70-911d-41c6-8f57-4f66ab3dc0e9/scratch/rab-92-jujur`)
+- **Commit Dasar F7:** `bbee2337` (commit final F8 menyusul setelah `LAPORAN-AKHIR.md`, `PROGRESS.md`, `CHANGELOG.md`, `sync-readiness`, dan `score-rab-readiness.ts` lulus penuh)
+- **`ujiHash8` Terkunci:** `c9686d15` (`UJI-LOG.md` baris `F8-FINAL`, `mode=full`, `2026-12-06T18:19:21.109Z`, `1×` verifikasi akhir prasyarat PR sesuai Rule A2)
+- **Sumber Data Eksak:** `docs/audit/rab-92/LAPORAN-AKHIR.md`, `docs/audit/rab-92/f8-backtest/REPORT.md`, `docs/audit/rab-92/f8-backtest/results.json`, `docs/audit/rab-92/latest-results.json`, `docs/audit/rab-92/SCORE.json`, `docs/audit/rab-92/SCORE.md`
+
+### Apa & Mengapa Dilakukan
+1. **Verifikasi Akhir Held-Out Split `uji` (`docs/audit/rab-92/f8-backtest/REPORT.md` & `UJI-LOG.md`):**
+   - Menjalankan 1× `backtest.ts --mode=full --verify-uji-hash --phase=F8-FINAL` untuk memastikan reproduksibilitas deterministik seluruh metrik terhadap split `uji` (`n = 7`) tanpa kebocoran data dan dengan `ujiHash8 = c9686d15` utuh.
+2. **Penyusunan Laporan Akhir & Deskripsi PR (`docs/audit/rab-92/LAPORAN-AKHIR.md`):**
+   - Mendokumentasikan perbandingan penuh Baseline F0 (`25.34 / 100`, `30.34` pasca-docs) vs Skor Final F8 (**`71.54 / 100`**, `72 / 100` dibulatkan, atau **`84,16%`** dari plafon jujur **`85 / 100`**), transparansi `15` poin yang terkunci oleh 2 gerbang manusia (`realisasi-lapangan` 10 poin + `seed-live-verified` 5 poin), tabel sebelum-vs-sesudah held-out `uji` Config `(b)`, status kronologis F0–F8, audit kepatuhan Aturan A1–A8 (`0` pelanggaran), daftar aksi pemilik, serta rekomendasi pemakaian jujur saat ini.
+3. **Pembaruan Changelog & Sinkronisasi Ledger Readiness (`modul-rab-arena/CHANGELOG.md`, `03-engine-rab-ahsp.md`, `04-estimator-penawaran.md`, `froyek-readiness.json`):**
+   - Mendaftarkan `LAPORAN-AKHIR.md` & `f8-backtest/REPORT.md` ke `contextualDocs` Modul `03` (dan `LAPORAN-AKHIR.md` ke Modul `04`), memperbarui `CHANGELOG.md`, menjaga Modul `03` tetap di **`64 / 100` (`SIAP_TERBATAS`)** serta **`03-R4` berstatus `KRITIS`** (Rule A1), dan menjalankan `sync-readiness.mjs` + `score-rab-readiness.ts --verify-ci --check-no-regression`.
+
+### Angka Akhir F0 Baseline vs F8 Final (`SCORE.json` & Held-Out `uji` Config `(b)`)
+
+| Metrik / Kategori | F0 Baseline (`BASELINE.json`) | F8 Final (`SCORE.json` pasca-sync) | Keterangan |
+|---|---:|---:|---|
+| **Skor Otomatis Total** | `25.34 / 100` *(30.34 pasca-docs)* | **`71.54 / 100`** (`72` dibulatkan) | **`84,16%`** dari plafon `85 / 100` (`15` poin terkunci 2 gerbang manusia) |
+| — `heldOutAccuracy` | `14.59 / 35` | **`24.32 / 35`** | `medianRaw = 14.73%`, `<=15% = 57.14%`, `P10-P90 = 85.71%` (`4.76/5`), outlier `1` (`rab-06b` `+122.41%`) |
+| — `volumeTakeoff` | `2.75 / 10` | **`7.22 / 10`** | `nonStrukturUji = 15.65%` (`3.48/5`), `strukturUji = 31.28%` (`3.74/5`) |
+| — `coverage` | `0.00 / 15` | **`15.00 / 15`** | Top 7 + anti-double `5/5`, `scopeCheck` `5/5`, `<=45m²` `15.14%` (`2.5/2.5`), `>90m²` `5.20%` (`2.5/2.5`) |
+| — `priceData` | `3.00 / 10` | **`10.00 / 10`** | `unifiedRefDate = "2026-11"`, `253` non-outlier valid, `CAKUPAN-SSH.md` (`2/17` SSH lokal, `17/17` IKK) |
+| — `fieldActuals` `[GERBANG MANUSIA]` | `0.00 / 10` | **`0.00 / 10`** | `realisasiFileExists = false`, `tierAchieved = BELUM T1` (`MENUNGGU DATA USER`) |
+| — `productionQuality` | `5.00 / 20` | **`15.00 / 20`** | `ciWorkflow = 5/5`, `seedLiveVerified = 0/5` `[GERBANG MANUSIA]`, `stagingProductionVerified = 5/5`, `docsAndLedgerConsistent = 5/5` |
+| **Readiness Ledger Modul `03`** | `64 / 100` (`SIAP_TERBATAS`) | **`64 / 100` (`SIAP_TERBATAS`)** | `03-R4` wajib tetap **`KRITIS`** (Rule A1, maks. `74 / 100` di ledger) |
+
+### Verdict QA Fase F8
+- **LULUS Final Audit & PR Readiness (`SCORE.json = 71.54 / 100` / `84,16%` plafon `85`, `docsAndLedgerConsistent = 5/5`, `READINESS_SYNC_OK`, `0` pelanggaran Aturan A1–A8):** Branch `feat/rab-92-jujur` siap diajukan sebagai PR ke `main` dengan `isRabEnabled() === false` di produksi dan `03-R4` tetap **`KRITIS`** hingga pemilik mengeksekusi Aksi 1 (`realisasi-terverifikasi.json` + `>=13` RAB) dan Aksi 2 (`SEED-LIVE-VERIFIED.json`).

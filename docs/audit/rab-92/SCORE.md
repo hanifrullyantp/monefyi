@@ -1,4 +1,4 @@
-# Skor Kesiapan Engine RAB Jujur (`F5`)
+# Skor Kesiapan Engine RAB Jujur (`F8-FINAL`)
 
 - **Skor Total:** **71.54 / 100** (dibulatkan: **72 / 100**)
 - **Maksimum Tanpa Gerbang Manusia:** **85 / 100** (`humanGateBlockedPoints = 15`)

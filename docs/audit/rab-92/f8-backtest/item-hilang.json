@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-12-06T18:19:20.868Z",
+  "items": [
+    {
+      "kategori": "paket_eksternal",
+      "label": "Paket sumber \"eksternal\" tidak memiliki pasangan di engine",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-04-umt-bogor-2lt"
+      ],
+      "totalRupiahSumber": 60719695,
+      "catatan": "Tidak ada workItem/paket eksterior/luar bangunan atau belum terpetakan di engine."
+    },
+    {
+      "kategori": "paket_lain_lain",
+      "label": "Paket sumber \"lain_lain\" tidak memiliki pasangan di engine",
+      "frekuensiKasus": 3,
+      "kasus": [
+        "rab-04-umt-bogor-2lt",
+        "rab-06a-polmed-tipe30-tunggal-medan",
+        "rab-06b-polmed-tipe30-kopel-medan"
+      ],
+      "totalRupiahSumber": 23942278,
+      "catatan": "Tidak ada workItem/paket eksterior/luar bangunan atau belum terpetakan di engine."
+    },
+    {
+      "kategori": "railing_tangga_balkon",
+      "label": "Railing tangga & railing balkon",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-20-unsrat-70-purikelapagading-minut"
+      ],
+      "totalRupiahSumber": 4900000,
+      "catatan": "Komponen finishing 2 lantai; belum terwakili workItem terpisah."
+    },
+    {
+      "kategori": "elemen_beton_tambahan",
+      "label": "Meja dapur beton / pilar fasad",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 2069552,
+      "catatan": "Ada di BOQ nyata, belum ada workItem khusus di katalog SE 47 app."
+    },
+    {
+      "kategori": "arsitektur_eksterior_khusus",
+      "label": "Elemen fasad/talang beton/kanopi/ruang luar",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 1516226,
+      "catatan": "Temuan D-02 (eksterior/kanopi/drainase)."
+    },
+    {
+      "kategori": "tanah_pasir_pondasi_aanstamping",
+      "label": "Lantai kerja, batu kosong/aanstamping, & urugan pasir bawah pondasi",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 1197120,
+      "catatan": "Temuan D-02: terhitung di BOQ nyata, belum ada di workItems aktif."
+    },
+    {
+      "kategori": "item_lain_Pek. Plat Beton tbl 7 cm",
+      "label": "Pek. Plat Beton tbl 7 cm camp 1:2:3",
+      "frekuensiKasus": 1,
+      "kasus": [
+        "rab-19-unsrat-60-greenhill-minut"
+      ],
+      "totalRupiahSumber": 1010313,
+      "catatan": "Ada di BOQ nyata, belum ada workItem khusus di katalog SE 47 app."
+    }
+  ]
+}
