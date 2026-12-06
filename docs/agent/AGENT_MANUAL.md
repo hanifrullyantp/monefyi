@@ -118,3 +118,24 @@ Risiko: read. Peran minimum: manager.
 
 - `focus` (string): Fokus ringkasan advisor, default ringkasan. Pilihan: ringkasan, kas_13_minggu, margin_proyek, prioritas_hutang.
 - `project_id` (string): Id proyek dari find_project bila fokus margin.
+
+## prepare_progress_update
+
+Siapkan update progres pekerjaan lapangan selama 10 menit; tahap selesai wajib foto.
+
+Risiko: prepare. Peran minimum: worker.
+
+- `project_id` (string, wajib): Id proyek dari find_project.
+- `work_item_id` (string, wajib): Id item pekerjaan proyek.
+- `stage` (string, wajib): Tahap progres lapangan. Pilihan: belum, mulai, setengah, selesai, kendala.
+- `photo_path` (string): Path foto bukti, wajib saat selesai.
+- `note` (string): Catatan singkat kondisi lapangan.
+
+## commit_progress_update
+
+Simpan update progres yang sudah disiapkan memakai token dan idempotency_key.
+
+Risiko: commit. Peran minimum: worker.
+
+- `prepare_token` (string, wajib): Token dari prepare_progress_update.
+- `idempotency_key` (string, wajib): Kunci unik mencegah update ganda.

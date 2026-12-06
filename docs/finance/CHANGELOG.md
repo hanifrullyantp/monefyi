@@ -4,6 +4,20 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A1] 2026-12-06 — Penyatuan `runtime.ts`, Batas Plafon/Aksi Terlarang & Perbaikan `planner-agent-run`
+- **Branch / PR:** `feat/agent-a1`
+- **Fase:** Fase A1 — Perbaikan Fondasi & Keselamatan Agen (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menyatukan `agent-core/src/runtime.ts`, `apps/web/vendor/agent-core/`, dan `my-supabase-project/supabase/functions/_shared/agent/runtime.ts` lewat `scripts/sync-agent-shared.mjs --check`.
+  - Memperbaiki `decideActionStatus()` agar menegakkan `NEVER_AUTONOMOUS_ACTIONS` (13 aksi wajib `draft` di `L0`–`L3`), plafon tunggal `approvalLimitRupiah`, `dailyCapRupiah`, dan `gatePassed`; menambahkan `resolveToolRiskAndAmount()` dan cakupan SOP `minta_update_progres_lapangan` di `routeRequest()`.
+  - Menambahkan `prepareProgressUpdate` & `commitProgressUpdate` di `agent-core/src/prepare.ts` serta mendaftarkannya ke `agent-core/src/registry.ts` (+ sinkronisasi `AGENT_MANUAL.md`, `functions.json`, `mcp.json`, `fixtures.json`).
+  - Memperbaiki 4 bug di `planner-agent-run/index.ts`, menambahkan pembacaan `planner_autonomy_policies`, menandai 775 laporan statis `legacy_placeholder` & mematikan cron statis `planner-agent-morning`, serta menyiapkan migrasi RLS 6 tabel presentasi (tertinggal untuk branch test sebelum prod).
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261206170000_a1_agent_reports_legacy_flag_and_stop_static_cron.sql` & `20261206170500_a1_rls_presentation_tables.sql` (keduanya applied & verified di `zzwqfmdyncxbolestkqp`, `get_advisors(security)` `0` `ERROR`).
+- **Tes Ditambah / Diperbarui:** `apps/web/src/lib/agentRuntime.test.ts` (matriks `L0`–`L3`, 13 aksi larangan, `dailyCapRupiah`, `prepare/commitProgressUpdate`, regresi statis).
+- **Dampak ke Tool Agent:** Menambah tool ke-13 dan ke-14 (`prepare_progress_update`, `commit_progress_update`) untuk spesialis `project`.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL di `my-supabase-project/supabase/rollbacks/`.
+
 ## [DEPLOY-GATE-3-FIX] 2026-11-25 — Resolusi Benturan Nama Tabel Migrasi #16 (`planner_channel_gateway_identities`)
 - **Branch / PR:** `fix/deploy-gate3-g10-channel-table-name`
 - **Fase:** Gerbang 3 Migrasi SQL

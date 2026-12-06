@@ -193,6 +193,37 @@ export const TOOLS: ToolDef[] = [
       { name: 'project_id', type: 'string', required: false, description: 'Id proyek dari find_project bila fokus margin.' },
     ],
   },
+  {
+    name: 'prepare_progress_update',
+    description: 'Siapkan update progres pekerjaan lapangan selama 10 menit; tahap selesai wajib foto.',
+    risk: 'prepare',
+    minRole: 'worker',
+    specialists: ['project'],
+    args: [
+      { name: 'project_id', type: 'string', required: true, description: 'Id proyek dari find_project.' },
+      { name: 'work_item_id', type: 'string', required: true, description: 'Id item pekerjaan proyek.' },
+      {
+        name: 'stage',
+        type: 'string',
+        required: true,
+        enum: ['belum', 'mulai', 'setengah', 'selesai', 'kendala'],
+        description: 'Tahap progres lapangan.',
+      },
+      { name: 'photo_path', type: 'string', required: false, description: 'Path foto bukti, wajib saat selesai.' },
+      { name: 'note', type: 'string', required: false, description: 'Catatan singkat kondisi lapangan.' },
+    ],
+  },
+  {
+    name: 'commit_progress_update',
+    description: 'Simpan update progres yang sudah disiapkan memakai token dan idempotency_key.',
+    risk: 'commit',
+    minRole: 'worker',
+    specialists: ['project'],
+    args: [
+      { name: 'prepare_token', type: 'string', required: true, description: 'Token dari prepare_progress_update.' },
+      { name: 'idempotency_key', type: 'string', required: true, description: 'Kunci unik mencegah update ganda.' },
+    ],
+  },
 ];
 
 export function toolsFor(specialist: Specialist, role: OrgRole): ToolDef[] {

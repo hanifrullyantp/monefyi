@@ -1,10 +1,81 @@
-import { structuredError, type StructuredError } from "../domain/errors.ts";
-import { orgToday } from "../domain/dates.ts";
+import { structuredError, type StructuredError } from '../domain/errors.ts';
+import { orgToday } from '../domain/dates.ts';
 import { routeCatatBiaya } from './sop.ts';
 
 export type Autonomy = 'L0' | 'L1' | 'L2' | 'L3';
 export type ModelTier = 'rendah' | 'menengah' | 'tinggi';
 export type ActionStatus = 'draft' | 'approved' | 'rejected' | 'executed';
+export type ActionRisk = 'read' | 'prepare' | 'commit' | 'critical';
+
+/**
+ * Daftar aksi yang TIDAK PERNAH otonom (Aturan Besi #4).
+ * Wajib selalu berstatus 'draft' dan meminta persetujuan pemilik di level L0–L3 mana pun.
+ */
+export const NEVER_AUTONOMOUS_ACTIONS = [
+  'dividen',
+  'transfer_rekening_baru',
+  'transfer_pihak_baru',
+  'payroll_final',
+  'refund',
+  'kirim_harga_klien',
+  'kirim_penawaran_klien',
+  'ubah_data_master',
+  'ubah_harga',
+  'ubah_kebijakan',
+  'hapus_data',
+  'ubah_peran_anggota',
+  'ubah_akses_anggota',
+] as const;
+
+const NEVER_AUTONOMOUS_SET = new Set<string>(NEVER_AUTONOMOUS_ACTIONS);
+
+export function isNeverAutonomousAction(actionKey?: string | null): boolean {
+  if (!actionKey) return false;
+  return NEVER_AUTONOMOUS_SET.has(actionKey.trim().toLowerCase());
+}
+
+export function resolveToolRiskAndAmount(
+  sopId: string | null,
+  toolName: string,
+  payload: Record<string, unknown> = {},
+): { risk: ActionRisk; amount: number | null; actionKey: string | null } {
+  const normalizedTool = toolName.trim().toLowerCase();
+  const rawActionKey = typeof payload.action_key === 'string' ? payload.action_key : null;
+  const rawIntent = typeof payload.intent === 'string' ? payload.intent : null;
+
+  if (isNeverAutonomousAction(rawActionKey)) {
+    return { risk: 'critical', amount: extractNumericAmount(payload), actionKey: rawActionKey!.trim().toLowerCase() };
+  }
+  if (isNeverAutonomousAction(rawIntent)) {
+    return { risk: 'critical', amount: extractNumericAmount(payload), actionKey: rawIntent!.trim().toLowerCase() };
+  }
+  const explicitAction = rawActionKey ?? rawIntent;
+  if (payload.is_new_party === true || payload.is_new_account === true) {
+    return { risk: 'critical', amount: extractNumericAmount(payload), actionKey: 'transfer_pihak_baru' };
+  }
+  if (payload.is_final_payroll === true) {
+    return { risk: 'critical', amount: extractNumericAmount(payload), actionKey: 'payroll_final' };
+  }
+  if (normalizedTool.startsWith('find_') || normalizedTool.startsWith('get_')) {
+    return { risk: 'read', amount: null, actionKey: normalizedTool };
+  }
+  if (normalizedTool === 'commit_progress_update') {
+    return { risk: 'commit', amount: 0, actionKey: sopId ?? normalizedTool };
+  }
+  if (normalizedTool.startsWith('commit_')) {
+    return { risk: 'commit', amount: extractNumericAmount(payload), actionKey: sopId ?? normalizedTool };
+  }
+  if (normalizedTool.startsWith('prepare_') || normalizedTool === 'propose_notification') {
+    return { risk: 'prepare', amount: extractNumericAmount(payload), actionKey: sopId ?? normalizedTool };
+  }
+  return { risk: 'prepare', amount: extractNumericAmount(payload), actionKey: sopId ?? normalizedTool };
+}
+
+function extractNumericAmount(payload: Record<string, unknown>): number | null {
+  const raw = payload.amount ?? payload.total ?? payload.nominal;
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  return null;
+}
 
 const QUOTA: Record<string, { runs: number; tokens: number }> = {
   free: { runs: 10, tokens: 20_000 },
@@ -48,6 +119,9 @@ export function routeRequest(text: string, failures: number, risk: 'read' | 'pre
   } else if (/terima|pelunasan|dp klien/.test(normalized)) {
     sopId = 'terima_uang_klien';
     confidence = 0.8;
+  } else if (/minta update progres|progres lapangan|belum update progres|cek progres tukang/.test(normalized)) {
+    sopId = 'minta_update_progres_lapangan';
+    confidence = 0.86;
   } else if (/progres|pekerjaan selesai/.test(normalized)) {
     sopId = 'update_progres_pekerjaan';
     confidence = 0.84;
@@ -100,17 +174,58 @@ export function admitRun(input: {
   return { ok: true };
 }
 
+export type DecideActionOptions = {
+  actionKey?: string | null;
+  dailyCapRupiah?: number | null;
+  dailyUsedRupiah?: number;
+};
+
 export function decideActionStatus(
   autonomy: Autonomy,
-  risk: 'read' | 'prepare' | 'commit' | 'critical',
+  risk: ActionRisk,
   amount: number | null,
   approvalLimitRupiah: number,
   gatePassed = false,
+  options: DecideActionOptions = {},
 ): ActionStatus {
-  if (risk === 'critical' || autonomy === 'L3' || autonomy === 'L1') return 'draft';
-  if (autonomy === 'L0' && risk === 'read') return 'executed';
-  if (gatePassed && autonomy === 'L2' && risk !== 'read' && amount != null && amount <= approvalLimitRupiah) return 'approved';
-  if (autonomy === 'L0') return 'draft';
+  // Aturan Besi #4: aksi berisiko critical dan daftar tidak-pernah-otonom SELALU draft di level mana pun
+  if (risk === 'critical' || isNeverAutonomousAction(options.actionKey)) {
+    return 'draft';
+  }
+  // Operasi baca murni tidak mengubah state
+  if (risk === 'read') {
+    return 'executed';
+  }
+  // L0 dan L1 selalu membutuhkan persetujuan pemilik untuk aksi ubah/siapkan
+  if (autonomy === 'L0' || autonomy === 'L1') {
+    return 'draft';
+  }
+  // L2 & L3 wajib lulus gerbang evaluasi & memiliki nominal valid dalam plafon tunggal + harian
+  if (!gatePassed || amount == null || !Number.isFinite(amount) || amount < 0) {
+    return 'draft';
+  }
+  if (!Number.isFinite(approvalLimitRupiah) || approvalLimitRupiah < 0 || amount > approvalLimitRupiah) {
+    return 'draft';
+  }
+  const dailyCap = options.dailyCapRupiah;
+  if (dailyCap != null) {
+    const dailyUsed = options.dailyUsedRupiah ?? 0;
+    if (
+      !Number.isFinite(dailyCap) ||
+      dailyCap < 0 ||
+      !Number.isFinite(dailyUsed) ||
+      dailyUsed < 0 ||
+      dailyUsed + amount > dailyCap
+    ) {
+      return 'draft';
+    }
+  }
+  if (autonomy === 'L2') {
+    return 'approved';
+  }
+  if (autonomy === 'L3') {
+    return 'executed';
+  }
   return 'draft';
 }
 

@@ -1,10 +1,27 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { admitRun, decideActionStatus, explainAction, routeRequest, type Autonomy } from "../_shared/agent/runtime.ts";
+import {
+  admitRun,
+  decideActionStatus,
+  explainAction,
+  resolveToolRiskAndAmount,
+  routeRequest,
+  type Autonomy,
+} from "../_shared/agent/runtime.ts";
 import { screenFlowBody } from "../_shared/agent/flow.ts";
 import { writeAudit } from "../_shared/audit.ts";
 import { getCorsHeaders, handleCorsPreflightRequest } from "../_shared/cors.ts";
 import { monitorEvent, monitorError, monitorAsync } from "../_shared/monitoring.ts";
+
+const AUTONOMY_RANK: Record<Autonomy, number> = { L0: 0, L1: 1, L2: 2, L3: 3 };
+
+function formatOrgDate(timeZone: string): string {
+  try {
+    return new Date().toLocaleDateString("en-CA", { timeZone });
+  } catch {
+    return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  }
+}
 
 function logAgentEvent(
   orgId: string,
@@ -64,9 +81,8 @@ serve(async (req) => {
     return json({ code: "metode_salah", message_id: "metode_salah", fix_hint: "Pakai POST.", valid_options: [] }, 405);
   }
 
-  if (req.method !== "POST") {
-    return json({ code: "metode_salah", message_id: "metode_salah", fix_hint: "Pakai POST.", valid_options: [] }, 405);
-  }
+  let orgId = "";
+  let userId = "";
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -88,7 +104,7 @@ serve(async (req) => {
     if (authErr || !authData?.user) {
       return json({ code: "sesi_tidak_sah", message_id: "sesi_tidak_sah", fix_hint: "Masuk ulang.", valid_options: [] }, 401);
     }
-    const userId = String(authData.user.id);
+    userId = String(authData.user.id);
 
     // Rate limit per user: maksimal 60 request per menit
     const rateLimit = checkRateLimit(userId);
@@ -117,16 +133,23 @@ serve(async (req) => {
         valid_options: [],
       }, 409);
     }
-    const orgId = String(members[0].org_id);
-    const userId = String(authData.user.id);
-    const { data: org } = await userClient.from("planner_organizations").select("plan_type").eq("id", orgId).maybeSingle();
-    const { data: settings } = await userClient.from("planner_agent_settings").select("kill_switch, autonomy").eq("org_id", orgId).maybeSingle();
-    const autonomy = (settings?.autonomy || "L1") as Autonomy;
-    const failures = Number(body.failures || 0);
+    orgId = String(members[0].org_id);
+    const { data: org } = await userClient
+      .from("planner_organizations")
+      .select("plan_type, timezone")
+      .eq("id", orgId)
+      .maybeSingle();
+    const { data: settings } = await userClient
+      .from("planner_agent_settings")
+      .select("kill_switch, autonomy")
+      .eq("org_id", orgId)
+      .maybeSingle();
+    const rawFailures = Number(body.failures || 0);
+    const failures = Number.isFinite(rawFailures) ? Math.max(0, Math.min(10, Math.trunc(rawFailures))) : 0;
 
     // Ambil penggunaan kuota hari ini dari database untuk admitRun yang akurat
     const v_tz = String(org?.timezone || "Asia/Jakarta");
-    const v_date = new Date().toLocaleDateString("en-CA", { timeZone: v_tz }); // YYYY-MM-DD
+    const v_date = formatOrgDate(v_tz); // YYYY-MM-DD
     const { data: usage } = await userClient
       .from("planner_agent_usage")
       .select("runs, tokens")
@@ -143,6 +166,35 @@ serve(async (req) => {
         metadata: { input: text, failures },
       },
     );
+    const { data: policies } = route.sopId
+      ? await userClient
+          .from("planner_autonomy_policies")
+          .select("intent, current_level, kill_switch_enabled, daily_cap_rupiah")
+          .eq("org_id", orgId)
+          .eq("intent", route.sopId)
+      : { data: [] };
+    const policyRows = Array.isArray(policies) ? policies : [];
+    const policy = policyRows.length > 0
+      ? policyRows.reduce((acc, row) => {
+          const curLevel = (row.current_level || "L1") as Autonomy;
+          const accLevel = (acc.current_level || "L1") as Autonomy;
+          const lowestLevel = (AUTONOMY_RANK[curLevel] ?? 1) < (AUTONOMY_RANK[accLevel] ?? 1) ? curLevel : accLevel;
+          const rowCap = row.daily_cap_rupiah != null ? Number(row.daily_cap_rupiah) : null;
+          const accCap = acc.daily_cap_rupiah != null ? Number(acc.daily_cap_rupiah) : null;
+          const minCap = rowCap != null && accCap != null ? Math.min(rowCap, accCap) : (rowCap ?? accCap);
+          return {
+            intent: acc.intent,
+            current_level: lowestLevel,
+            kill_switch_enabled: Boolean(acc.kill_switch_enabled) || Boolean(row.kill_switch_enabled),
+            daily_cap_rupiah: minCap,
+          };
+        })
+      : null;
+    const orgAutonomy = (settings?.autonomy || "L1") as Autonomy;
+    const policyLevel = (policy?.current_level || orgAutonomy) as Autonomy;
+    const autonomy: Autonomy =
+      (AUTONOMY_RANK[policyLevel] ?? 1) < (AUTONOMY_RANK[orgAutonomy] ?? 1) ? policyLevel : orgAutonomy;
+    const effectiveKillSwitch = Boolean(settings?.kill_switch) || Boolean(policy?.kill_switch_enabled);
     logAgentEvent(orgId, userId, "route_request", {
       input: text,
       sop_id: route.sopId,
@@ -153,7 +205,7 @@ serve(async (req) => {
     });
     const gate = await monitorAsync(
       () => Promise.resolve(admitRun({
-        killSwitch: Boolean(settings?.kill_switch),
+        killSwitch: effectiveKillSwitch,
         planType: String(org?.plan_type || "free"),
         usedRuns: usage?.runs ?? 0,
         usedTokens: usage?.tokens ?? 0,
@@ -165,7 +217,7 @@ serve(async (req) => {
         operation: "admit_run",
         org_id: orgId,
         user_id: userId,
-        metadata: { plan_type: org?.plan_type, kill_switch: settings?.kill_switch },
+        metadata: { plan_type: org?.plan_type, kill_switch: effectiveKillSwitch },
       },
     );
     if (!gate.ok) {
@@ -209,7 +261,21 @@ serve(async (req) => {
       });
       return json({ code, message_id: code, fix_hint: "Coba lagi besok atau minta pemilik menaikkan paket.", valid_options: [] }, 429);
     }
-    const status = decideActionStatus(autonomy, "prepare", null, 0);
+    const resolved = resolveToolRiskAndAmount(route.sopId, "find_project", body as Record<string, unknown>);
+    const dailyCapRupiah = policy?.daily_cap_rupiah != null ? Number(policy.daily_cap_rupiah) : null;
+    const approvalLimitRupiah = dailyCapRupiah != null ? Math.min(dailyCapRupiah, 1_000_000) : 0;
+    const status = decideActionStatus(
+      autonomy,
+      resolved.risk,
+      resolved.amount,
+      approvalLimitRupiah,
+      false,
+      {
+        actionKey: resolved.actionKey,
+        dailyCapRupiah,
+        dailyUsedRupiah: 0,
+      },
+    );
     const startedAt = Date.now();
     const { data: run, error: runErr } = await userClient.from("planner_agent_runs").insert({
       org_id: orgId,
@@ -228,16 +294,24 @@ serve(async (req) => {
       return json({ code: "run_gagal_simpan", message_id: "run_gagal_simpan", fix_hint: "Coba lagi.", valid_options: [] }, 500);
     }
     const step = "cari_proyek";
-    const explanation = explainAction({ sopId: route.sopId, sopStep: step, policyKey: null });
-    await userClient.from("planner_agent_actions").insert({
+    const policyKey = policy ? `autonomy:${policy.intent}:${policy.current_level}` : null;
+    const explanation = explainAction({ sopId: route.sopId, sopStep: step, policyKey });
+    const { error: actionErr } = await userClient.from("planner_agent_actions").insert({
       run_id: run.id,
       org_id: orgId,
       tool_name: "find_project",
       status,
       impact: { text, confidence: route.confidence, sop_id: route.sopId },
       sop_step: step,
-      policy_key: null,
+      policy_key: policyKey,
     });
+    if (actionErr) {
+      monitorError(actionErr, {
+        org_id: orgId,
+        user_id: userId,
+        message: "action_gagal_simpan",
+      });
+    }
     logAgentEvent(orgId, userId, "run_started", {
       run_id: run.id,
       sop_id: route.sopId,
@@ -261,7 +335,11 @@ serve(async (req) => {
       penjelasan: explanation,
     });
   } catch (error) {
-    monitorError(error, { org_id: orgId, user_id: userId, message: "planner-agent-run gagal" });
+    monitorError(error, {
+      org_id: orgId || undefined,
+      user_id: userId || undefined,
+      message: "planner-agent-run gagal",
+    });
     return json({ code: "agen_gagal", message_id: "agen_gagal", fix_hint: "Coba lagi.", valid_options: [] }, 500);
   }
 });

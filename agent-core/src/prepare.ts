@@ -126,3 +126,124 @@ export function commitRecordCost(input: {
   }
   return { ok: true, cost };
 }
+
+const PROGRESS_LOCK = 'progres-pekerjaan-v1';
+const VALID_PROGRESS_STAGES = new Set(['belum', 'mulai', 'setengah', 'selesai', 'kendala'] as const);
+export type ProgressStage = 'belum' | 'mulai' | 'setengah' | 'selesai' | 'kendala';
+
+export type LockedProgressUpdate = {
+  projectId: string;
+  workItemId: string;
+  stage: ProgressStage;
+  photoPath: string | null;
+  note: string | null;
+  expiresAt: number;
+};
+
+export type PrepareProgressOk = {
+  ok: true;
+  token: string;
+  expiresAt: number;
+  impact: string;
+  progress: LockedProgressUpdate;
+};
+
+function encodeProgress(progress: LockedProgressUpdate): string {
+  const body = JSON.stringify(progress);
+  return `${body}.${checksum(body + PROGRESS_LOCK)}`;
+}
+
+function decodeProgress(token: string): LockedProgressUpdate | null {
+  const splitAt = token.lastIndexOf('.');
+  if (splitAt <= 0) return null;
+  const body = token.slice(0, splitAt);
+  const sig = token.slice(splitAt + 1);
+  if (checksum(body + PROGRESS_LOCK) !== sig) return null;
+  try {
+    const progress = JSON.parse(body) as LockedProgressUpdate;
+    if (
+      !progress ||
+      typeof progress.projectId !== 'string' ||
+      typeof progress.workItemId !== 'string' ||
+      typeof progress.expiresAt !== 'number' ||
+      !Number.isFinite(progress.expiresAt) ||
+      !VALID_PROGRESS_STAGES.has(progress.stage)
+    ) {
+      return null;
+    }
+    return progress;
+  } catch {
+    return null;
+  }
+}
+
+export function prepareProgressUpdate(input: {
+  projectId: string;
+  workItemId: string;
+  stage: string;
+  photoPath?: string | null;
+  note?: string | null;
+  now: number;
+}): PrepareProgressOk | PrepareFail {
+  const projectId = input.projectId.trim();
+  const workItemId = input.workItemId.trim();
+  const stage = input.stage.trim().toLowerCase() as ProgressStage;
+  const photoPath = input.photoPath?.trim() || null;
+  const note = input.note?.trim() || null;
+
+  if (!projectId) {
+    return { ok: false, error: structuredError('proyek_wajib', 'Pilih proyek dari hasil find_project.') };
+  }
+  if (!workItemId) {
+    return { ok: false, error: structuredError('item_pekerjaan_wajib', 'Pilih item pekerjaan yang dilaporkan.') };
+  }
+  if (!VALID_PROGRESS_STAGES.has(stage)) {
+    return {
+      ok: false,
+      error: structuredError('tahap_progres_tidak_sah', 'Pilih tahap progres yang valid.', [
+        'belum',
+        'mulai',
+        'setengah',
+        'selesai',
+        'kendala',
+      ]),
+    };
+  }
+  if (stage === 'selesai' && !photoPath) {
+    return { ok: false, error: structuredError('foto_bukti_wajib', 'Unggah foto bukti sebelum menandai pekerjaan selesai.') };
+  }
+  const progress: LockedProgressUpdate = {
+    projectId,
+    workItemId,
+    stage,
+    photoPath,
+    note,
+    expiresAt: input.now + TEN_MINUTES_MS,
+  };
+  return {
+    ok: true,
+    token: encodeProgress(progress),
+    expiresAt: progress.expiresAt,
+    impact: `Update progres ${workItemId} menjadi ${stage}${photoPath ? ' (dengan foto)' : ''}`,
+    progress,
+  };
+}
+
+export function commitProgressUpdate(input: {
+  prepareToken: string;
+  idempotencyKey: string;
+  now: number;
+}): { ok: true; progress: LockedProgressUpdate } | PrepareFail {
+  const key = input.idempotencyKey.trim();
+  if (!key || key.length > 80) {
+    return { ok: false, error: structuredError('kunci_idempoten_wajib', 'Kirim idempotency_key yang sama saat mencoba ulang.') };
+  }
+  const progress = decodeProgress(input.prepareToken);
+  if (!progress) {
+    return { ok: false, error: structuredError('token_tidak_sah', 'Siapkan ulang update progres. Token rusak.') };
+  }
+  if (input.now > progress.expiresAt) {
+    return { ok: false, error: structuredError('token_kedaluwarsa', 'Siapkan ulang update progres. Token berlaku 10 menit.') };
+  }
+  return { ok: true, progress };
+}
