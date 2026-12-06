@@ -4,6 +4,18 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-A7] 2026-12-06 — Agen Purchasing (`08e`), Domain PR/Quote/PO/GRN/Retur Ber-RLS & Kontrol RAP
+- **Branch / PR:** `feat/agent-a7`
+- **Fase:** Fase A7 — Agen Purchasing (`08e`) (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - Menambahkan `agent-core/src/purchasingAgent.ts` yang mencakup evaluasi PR terhadap plafon `planner_rap_items` dan stok gudang `planner_inventory_items` (`evaluatePurchaseRequisitionAgainstRap`, menolak mengarang anggaran via status `unmapped_rap`), perbandingan penawaran vendor (`compareVendorQuotes`, kembalikan `perlu_data` saat kosong), penyusunan draft PO dengan penegakan Aturan Besi #4 (`buildPurchaseOrderDraft`: vendor baru/tanpa `vendorPartyId` dikunci `actionKey='transfer_pihak_baru'` -> selalu `'draft'` hingga `L3`), rekonsiliasi 3-arah PO × Penerimaan (GRN) × Retur terhadap delta stok, hutang bersih, & variansi RAP (`reconcileGoodsReceiptAndReturn`), serta isolasi lintas-org (`filterPurchasingRecordsByOrg`).
+  - Menyinkronkan 45 file lewat `scripts/sync-agent-shared.mjs --check`.
+- **Akun / Template Jurnal Tersentuh:** Memakai helper nominal `toRupiah` (`packages/domain/src/journal.ts`) dan menghubungkan PO/GRN ke `planner_payables`, `planner_inventory_items`, serta `planner_cost_realizations` tanpa mutasi tabel jurnal immutable.
+- **Migrasi SQL:** `20261206203000_a7_purchasing_domain.sql` (+ rollback `rollbacks/20261206203000_*`): 5 tabel ber-RLS (`planner_purchase_requisitions`, `planner_vendor_quotes`, `planner_purchase_orders`, `planner_purchase_receipts`, `planner_purchase_returns`, masing-masing `policy_count=3`) serta view `planner_v_purchasing_rap_variance` (`security_invoker=true`). Terverifikasi via SQL & transaksi rollback 2 org di `zzwqfmdyncxbolestkqp` (`orgA_total=7800000`, `rap=7500000`, `rec_val=7410000`, `ret_cred=390000`, `net=7020000`, `var=-480000`, `0` sisa baris uji, `get_advisors(security)` = `0` `ERROR`).
+- **Tes Ditambah:** `apps/web/src/lib/purchasingAgent.test.ts` (6 tes: PR vs stok cukup/parsial/over-RAP/`unmapped_rap`, ranking quote & `perlu_data`, PO vendor baru selalu `draft` di L3 vs L1/L2, rekonsiliasi 3-arah stok/hutang/RAP + deteksi anomali, serta isolasi 2 org).
+- **Dampak ke Tool Agent:** Tidak menambah tool baru melebihi batas 8 tool per spesialis.
+- **Cara Rollback:** `git revert` commit PR ini + jalankan rollback SQL `20261206203000_a7_purchasing_domain.rollback.sql`.
+
 ## [AGENT-A6] 2026-12-06 — Agen SDM (`08d`), Geofence Server-Side, Anomali Absensi, Draft Payroll & Kontrol Kasbon
 - **Branch / PR:** `feat/agent-a6`
 - **Fase:** Fase A6 — Agen SDM (`08d`) (`08-agen-manajer-otonom`)

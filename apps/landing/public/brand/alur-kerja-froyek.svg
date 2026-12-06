@@ -28,9 +28,9 @@
     <g transform="translate(1985, 16)">
       <rect width="328" height="86" rx="16" fill="#0F172A" />
       <text x="20" y="28" font-size="11" font-weight="700" fill="#94A3B8">SKOR KESELURUHAN JUJUR</text>
-      <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">75<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
+      <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">76<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
       <text x="150" y="42" font-size="12" font-weight="700" fill="#FDA4AF">4 Blocker KRITIS</text>
-      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">39 Selesai / 13 Sisa</text>
+      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">40 Selesai / 13 Sisa</text>
     </g>
   </g>
   <text x="60" y="174" font-size="13" font-weight="800" fill="#334155" letter-spacing="0.6">TAHAP HULU: AKUISISI KLIEN, DESAIN 3D AI &amp; KALKULASI RAB</text>
@@ -222,11 +222,11 @@
     <text x="68" y="53" font-size="11.5" font-weight="500" fill="#F8FAFC" opacity="0.9">planner-agent-run · agent-core · Telegram · /app</text>
 
     <rect x="18" y="84" width="2244" height="56" rx="12" fill="#F0F9FF" stroke="#7DD3FC" />
-    <text x="32" y="119" font-size="28" font-weight="900" fill="#0369A1">68<tspan font-size="13" fill="#64748B">/100</tspan></text>
+    <text x="32" y="119" font-size="28" font-weight="900" fill="#0369A1">72<tspan font-size="13" fill="#64748B">/100</tspan></text>
     <rect x="2110" y="98" width="136" height="26" rx="13" fill="#E0F2FE" stroke="#7DD3FC" />
     <text x="2178" y="115" font-size="10.5" font-weight="800" fill="#0369A1" text-anchor="middle">SIAP_TERBATAS</text>
 
-    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (8)</text>
+    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (9)</text>
     <text x="20" y="186" font-size="12" fill="#1E293B">✓ Audit Baseline A0 terverifikasi terhadap produksi Supabase (34 org, 23 proyek, 73 Edge Functions aktif) &amp; rencana induk A0–A12</text>
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Skema DB agen (22 tabel) + 12 tool registry awal + 10 SOP proyek/keuangan + adapter Telegram dasar tersedia di repo</text>
     <text x="20" y="230" font-size="12" fill="#1E293B">✓ Fase A1 Selesai Terverifikasi Penuh: 4 bug planner-agent-run (v19 ACTIVE), runtime.ts tunggal, decideActionStatus plafon/13 aksi larangan L0–L3, 14 tool progres, cron laporan statis dimatikan, &amp; RLS 6 tabel presentasi aktif</text>
@@ -234,7 +234,7 @@
     <text x="20" y="274" font-size="11.5" font-weight="800" fill="#BE123C">BELUM SELESAI / BLOCKER (2 · 1 KRITIS)</text>
     <rect x="20" y="288" width="54" height="18" rx="9" fill="#E11D48" />
     <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">KRITIS</text>
-    <text x="82" y="301" font-size="12" fill="#334155">A7–A10 Spesialis Purchasing, CS, Manajer &amp; Dashboard: Bangun Agen Purchasing (domain baru PR/Quote/PO/GRN/Retur ber-RLS terhubung RAP, stok, &amp; hutang), CS (internal evidence_refs + portal klien), Manajer (antrean &lt;=5 keputusan &amp; brief nyata), dan Dashboard Kantor Agen 3D/2D data riil</text>
+    <text x="82" y="301" font-size="12" fill="#334155">A8–A10 Spesialis CS, Manajer &amp; Dashboard: Bangun Agen CS (internal evidence_refs + portal klien baca-saja), Manajer (antrean &lt;=5 keputusan &amp; brief nyata), dan Dashboard Kantor Agen 3D/2D data riil</text>
     <rect x="20" y="318" width="54" height="18" rx="9" fill="#D97706" />
     <text x="47" y="330" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">TINGGI</text>
     <text x="82" y="331" font-size="12" fill="#334155">A11–A12 Keselamatan, Mode Bayangan &amp; Pilot: Suite eval CI + LLM-as-judge, mode bayangan (&gt;=30 keputusan, &gt;=98% sepakat) untuk tangga otonomi per intent, &amp; pilot 1–3 org nyata</text>

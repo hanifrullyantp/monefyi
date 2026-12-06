@@ -169,3 +169,25 @@ Dokumen ini mencatat laporan 6 poin wajib untuk setiap fase (A0–A12).
    - Biaya AI uji fase A6: **Rp 0** (kumulatif: **Rp 0**).
 6. **Sisa & Langkah Lanjut:**
    - Sub-bagian `08d` selesai terverifikasi. Lanjut langsung ke **Fase A7** (`08e` Agen Purchasing: domain baru PR, penawaran vendor, PO, penerimaan, & retur ber-RLS terhubung ke RAP, stok, & hutang).
+
+---
+
+## Fase A7 — Agen Purchasing (`08e`)
+
+1. **Tujuan & Lingkup:**
+   - Membangun domain Purchasing lengkap ber-RLS per org (`planner_purchase_requisitions`, `planner_vendor_quotes`, `planner_purchase_orders`, `planner_purchase_receipts`, `planner_purchase_returns`, dan view `planner_v_purchasing_rap_variance`) beserta engine deterministik `agent-core/src/purchasingAgent.ts` yang menghubungkan pengadaan ke plafon RAP, stok gudang, dan hutang vendor tanpa kebocoran lintas organisasi.
+2. **Perubahan & File Utama:**
+   - `my-supabase-project/supabase/migrations/20261206203000_a7_purchasing_domain.sql` (+ rollback `rollbacks/20261206203000_*`).
+   - `agent-core/src/purchasingAgent.ts` (`evaluatePurchaseRequisitionAgainstRap`, `compareVendorQuotes`, `buildPurchaseOrderDraft`, `reconcileGoodsReceiptAndReturn`, `filterPurchasingRecordsByOrg`).
+   - `scripts/sync-agent-shared.mjs` (45 file mirror) & `apps/web/src/lib/purchasingAgent.test.ts` (6 tes).
+3. **Verifikasi Nyata:**
+   - SQL produksi `zzwqfmdyncxbolestkqp`: seluruh 5 tabel purchasing ber-RLS (`relrowsecurity=true`, `policy_count=3`), view `planner_v_purchasing_rap_variance` (`security_invoker=true`), `get_advisors(security)` = `0` `ERROR` (`0` temuan purchasing); uji transaksi rollback 2 org membuktikan alur PR→Quote→PO→GRN→Retur menghitung `orgA_total=7800000`, `rap=7500000`, `rec_val=7410000`, `ret_cred=390000`, `net=7020000`, `var=-480000` secara persis dengan `0` baris tersisa pasca-rollback.
+   - `sync-agent-shared.mjs --check` (`45` file), `14/14` suite Vitest (termasuk `purchasingAgent.test.ts` 6/6), `tsc --noEmit` (exit 0), dan `npm run build` (`3672` modul, `dist/index.html 11,843.70 kB`) seluruhnya lulus.
+4. **Keputusan Mandiri & Alternatif yang Ditolak:**
+   - Mengagregasi penerimaan (GRN) dan retur pada subquery terpisah di `planner_v_purchasing_rap_variance` alih-alih join langsung agar jumlah penerimaan & retur tidak saling mengalikan baris saat ada beberapa GRN dan retur per satu PO.
+   - Mengarahkan PO ke vendor baru/belum terlink ke `actionKey: 'transfer_pihak_baru'` pada `decideActionStatus` agar Aturan Besi #4 mengunci `'draft'` hingga level `L3`.
+5. **Skor & Biaya AI:**
+   - Skor Modul `08`: **68 → 72 / 100 (`SIAP_TERBATAS`)**.
+   - Biaya AI uji fase A7: **Rp 0** (kumulatif: **Rp 0**).
+6. **Sisa & Langkah Lanjut:**
+   - Sub-bagian `08e` selesai terverifikasi. Lanjut langsung ke **Fase A8** (`08f` Agen CS: CS internal wajib `evidence_refs`, portal klien baca-saja, tiket komplain & lead Estimator, serta pesan keluar klien selalu `draft`).
