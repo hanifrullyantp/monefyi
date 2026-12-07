@@ -3,11 +3,9 @@ import {
   ArrowUpRight,
   ChevronRight,
   Send,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import {
-  AUTONOMY_LEVELS,
   formatCompactIdr,
   type Agent,
   type AgentId,
@@ -79,7 +77,6 @@ export function HeroSection({
   projects,
   runtime,
   systemActive,
-  autonomy,
   decisions,
   businessHealthSlot,
   onSelectAgent,
@@ -96,7 +93,7 @@ export function HeroSection({
   projects: ProjectItem[];
   runtime: AgentRuntimeMap;
   systemActive: boolean;
-  autonomy: Autonomy;
+  autonomy?: Autonomy;
   decisions: Decision[];
   businessHealthSlot?: ReactNode;
   onSelectAgent: (id: AgentId, triggerEl?: HTMLElement | null) => void;
@@ -107,8 +104,6 @@ export function HeroSection({
   onOpenMonitor?: () => void;
 }) {
   const pendingIds = new Set(decisions.map((d) => d.agentId));
-  const autoMeta =
-    AUTONOMY_LEVELS.find((l) => l.level === autonomy) ?? AUTONOMY_LEVELS[2];
 
   const todayLabel = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
@@ -148,9 +143,6 @@ export function HeroSection({
                   {orgName || 'FROYEK HQ'} · {todayLabel}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-mint">
-                <ShieldCheck size={12} /> Mode {autoMeta.tag}
-              </span>
             </div>
 
             <div>
@@ -158,9 +150,7 @@ export function HeroSection({
                 Selamat datang, {userName}.
               </h1>
               <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-mist">
-                Kantor utama memantau{' '}
-                <span className="font-medium text-bone">{agents.length} agen otonom</span>{' '}
-                dari proses SOP, koordinasi proyek, keuangan, hingga eksekusi lintas modul.
+                Ringkasan proyek, arus kas, dan aktivitas tim Anda hari ini.
               </p>
             </div>
 

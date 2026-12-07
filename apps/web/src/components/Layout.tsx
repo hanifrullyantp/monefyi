@@ -311,12 +311,8 @@ export default function Layout({ children }: LayoutProps) {
       return;
     }
     setSidebarOpen(false);
-    if (isWorker) {
-      setCommandModalOpen(true);
-      return;
-    }
-    setActiveTab('home');
-    navigate('/app?tab=home&view=chat');
+    useUiStore.getState().openAiChatPopup();
+    setCommandModalOpen(true);
   };
 
   const getSyncIndicator = () => {
@@ -943,9 +939,11 @@ export default function Layout({ children }: LayoutProps) {
       </AnimatePresence>
 
       {/* Froyek AI Chat Popup Modal */}
-      <AnimatePresence>
-        {commandModalOpen && <FroyekAiChatModal />}
-      </AnimatePresence>
+      <ErrorBoundary componentName="FroyekAiChatModal">
+        <AnimatePresence>
+          {commandModalOpen && <FroyekAiChatModal />}
+        </AnimatePresence>
+      </ErrorBoundary>
       <ToastHost />
       <EstimatorLaunchPromoAdminModal />
       <UndoToast />

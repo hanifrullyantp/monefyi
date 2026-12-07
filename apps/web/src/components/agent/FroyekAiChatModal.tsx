@@ -63,7 +63,7 @@ export default function FroyekAiChatModal() {
 
   const memoTransactions = useMemo(
     () =>
-      transactions.map((t) => ({
+      (transactions ?? []).map((t) => ({
         type: t.type,
         amount: t.amount,
         date: t.date,
@@ -73,7 +73,7 @@ export default function FroyekAiChatModal() {
 
   const memoTodos = useMemo(
     () =>
-      todos.map((t) => ({
+      (todos ?? []).map((t) => ({
         id: t.id,
         title: t.title,
         status: t.status,
@@ -117,7 +117,7 @@ export default function FroyekAiChatModal() {
     demoActive,
     userId,
     userRole,
-    projects,
+    projects: projects ?? [],
     transactions: memoTransactions,
     todos: memoTodos,
     onNavigate: (path) => {
@@ -135,7 +135,7 @@ export default function FroyekAiChatModal() {
     orgId,
     demoActive,
     userRole,
-    projects,
+    projects: projects ?? [],
     onNotify: notify,
   });
 

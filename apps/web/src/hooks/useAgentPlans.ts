@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import type { FixClass } from '@agent-core/planOrchestrator';
 import {
   approvePlanStepsBatch,
@@ -60,24 +60,30 @@ export function useAgentPlans(params: {
       setOverview((prev) => (prev.plans.length > 0 ? prev : createDemoAuditFixture(projects)));
       return;
     }
-    const [nextOverview, quota] = await Promise.all([
-      loadOrchestratorOverview(orgId, selectedPlanId),
-      getOpenRouterQuota(),
-    ]);
-    setOverview(nextOverview);
-    setQuotaInfo(quota);
+    try {
+      const [nextOverview, quota] = await Promise.all([
+        loadOrchestratorOverview(orgId, selectedPlanId),
+        getOpenRouterQuota(),
+      ]);
+      setOverview(nextOverview);
+      setQuotaInfo(quota);
+    } catch {
+      // Abaikan error sementara saat sinkronisasi latar belakang
+    }
   }, [demoActive, orgId, projects, selectedPlanId]);
 
   useEffect(() => {
     void refreshPlans();
   }, [refreshPlans]);
 
+  const channelSuffix = useId().replace(/:/g, '');
+
   // Realtime subscription + fallback polling saat menyusun/berjalan
   useEffect(() => {
     if (demoActive || !orgId || orgId === 'demo') return;
 
     const channel = supabase
-      .channel(`orchestrator-${orgId}`)
+      .channel(`orchestrator-${orgId}-${channelSuffix}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'planner_agent_notices', filter: `org_id=eq.${orgId}` }, () => {
         void refreshPlans();
       })

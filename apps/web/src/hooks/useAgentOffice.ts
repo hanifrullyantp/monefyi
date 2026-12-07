@@ -15,6 +15,7 @@ import {
   acknowledgeProactiveReminder,
   approveOrRejectAgentAction,
   approveOrRejectBonRequest,
+  buildLocalFallbackOfficeRawData,
   fetchAgentOfficeRawData,
   loadAgentSopConfig,
   loadChecklistOverrides,
@@ -99,7 +100,16 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
 
   const orgDisplayName = resolveOrgDisplayName(demoActive, tenantName);
 
-  const [rawData, setRawData] = useState<ExtendedAgentOfficeRawData | null>(null);
+  const [rawData, setRawData] = useState<ExtendedAgentOfficeRawData>(() =>
+    buildLocalFallbackOfficeRawData({
+      orgId,
+      orgName: orgDisplayName,
+      demoActive,
+      projects,
+      transactions,
+      todos,
+    }),
+  );
   const [sopConfig, setSopConfig] = useState<OrgAgentSopConfig | null>(null);
   const [officeVm, setOfficeVm] = useState<AgentOfficeViewModel>(() =>
     buildAgentOfficeViewModel({
@@ -131,7 +141,7 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
     hint: null,
   });
   const [modelConfig, setModelConfig] = useState<OrgModelConfig>({ ...DEFAULT_ORG_MODEL_CONFIG });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [sendingChat, setSendingChat] = useState(false);
   const [savingKey, setSavingKey] = useState(false);
@@ -145,9 +155,8 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
   const [busyUndoId, setBusyUndoId] = useState<string | null>(null);
 
   const loadData = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoading(true);
-      else setRefreshing(true);
+    async (_silent = false) => {
+      setRefreshing(true);
       try {
         const activeProj = projects.find((p) => p.status === 'active') ?? projects[0];
         const [data, nextVm, sessionList, orStatus, cfg] = await Promise.all([
