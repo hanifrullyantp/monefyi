@@ -365,6 +365,12 @@
       "agentHistory": [
         {
           "date": "2026-12-07",
+          "agent": "Landing Deployment Engineer",
+          "summary": "Mengganti landing page froyek.com (FroyekHome + FroyekLandingDev) dengan desain froyek-landing-page-development (CSS ter-scope ke .froyek-lp-root, dialog margin auto, hapus localStorage admin bypass ke auth Supabase useLandingAdmin + tombol Masuk->/login|/app, formulir pendaftar terhubung ke POST /api/crm/lead + Meta Pixel). Host estimator.froyek.com tetap utuh; typecheck, 28/28 unit test, next build (74 halaman), & Playwright desktop/mobile lulus.",
+          "scoreAfter": 77
+        },
+        {
+          "date": "2026-12-07",
           "agent": "Orchestrator Fase B13",
           "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
           "scoreAfter": 77

@@ -59,16 +59,17 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!isFroyekMarketingHost(host)) return estimatorMetadata;
   return {
     title: {
-      default: "froyek — Agent for your project",
-      template: "%s — froyek",
+      default: "Froyek — Fokus Jualan, Sisanya Froyek",
+      template: "%s — Froyek",
     },
     description:
-      "froyek — Agent for your project. Manajemen proyek dan estimasi untuk jasa.",
+      "Fokus Jualan, Sisanya Froyek. Agen AI membantu RAB, keuangan proyek, absensi, gaji, dan laporan untuk kontraktor, vendor interior, dan bengkel las.",
     openGraph: {
-      title: "froyek",
-      description: "Agent for your project.",
+      title: "Froyek — Fokus Jualan, Sisanya Froyek",
+      description:
+        "Agen AI membantu RAB, keuangan proyek, absensi, gaji, dan laporan untuk kontraktor, vendor interior, dan bengkel las.",
       type: "website",
-      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "froyek" }],
+      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Froyek" }],
     },
   };
 }
@@ -77,7 +78,7 @@ export async function generateViewport(): Promise<Viewport> {
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host") || "";
   return {
-    themeColor: isFroyekMarketingHost(host) ? "#0A3A2E" : brand.themeColor,
+    themeColor: isFroyekMarketingHost(host) ? "#11654c" : brand.themeColor,
     width: "device-width",
     initialScale: 1,
   };
