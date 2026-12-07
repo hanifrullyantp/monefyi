@@ -339,10 +339,12 @@ export default function Layout({ children }: LayoutProps) {
     }] : []),
   ];
 
-  const showRightPanel =
-    /^\/app\/projects\/[^/]+$/.test(location.pathname)
-    || location.pathname.startsWith('/app/finance-v2')
-    || location.pathname.startsWith('/app/database');
+  // Hidden from display per UX request (kode RightPanel tetap dipertahankan tanpa dihapus):
+  const showRightPanel = false;
+  // Original condition:
+  // /^\/app\/projects\/[^/]+$/.test(location.pathname)
+  // || location.pathname.startsWith('/app/finance-v2')
+  // || location.pathname.startsWith('/app/database');
 
   const {
     breadcrumb,

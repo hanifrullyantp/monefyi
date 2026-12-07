@@ -10,8 +10,11 @@ import {
   FileSpreadsheet,
   Info,
   Lock,
+  MessageSquarePlus,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
+  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -555,6 +558,7 @@ export function DecisionQueue({
   agents,
   onApprove,
   onReject,
+  onInstruct,
   handledCount,
   readOnly = false,
 }: {
@@ -562,15 +566,37 @@ export function DecisionQueue({
   agents: Agent[];
   onApprove: (id: string) => void;
   onReject: (id: string, reason: string) => void;
+  onInstruct?: (decision: Decision, instruction: string) => void;
   handledCount: number;
   readOnly?: boolean;
 }) {
   const [openSop, setOpenSop] = useState<string | null>(decisions[0]?.id ?? null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
+  const [deferredIds, setDeferredIds] = useState<Set<string>>(() => new Set());
+  const [commentsById, setCommentsById] = useState<Record<string, string>>({});
+
+  const activeDecisions = decisions.filter((d) => !deferredIds.has(d.id));
+  const deferredDecisions = decisions.filter((d) => deferredIds.has(d.id));
+
+  const deferDecision = (id: string) => {
+    setDeferredIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  };
+
+  const restoreDecision = (id: string) => {
+    setDeferredIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  };
 
   return (
-    <div className="panel overflow-hidden">
+    <div className="panel overflow-hidden" data-testid="decision-queue-card">
       <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="grid h-6 w-6 place-items-center rounded-md border border-amber/25 bg-amber/[0.08] text-amber">
@@ -585,28 +611,40 @@ export function DecisionQueue({
             </h3>
           </div>
         </div>
-        <Chip color="#f7b955">{decisions.length} menunggu</Chip>
+        <div className="flex items-center gap-1.5">
+          {deferredDecisions.length > 0 && (
+            <span className="rounded-full border border-line bg-[var(--wash)] px-2 py-0.5 font-mono text-[11px] text-muted">
+              {deferredDecisions.length} ditunda
+            </span>
+          )}
+          <Chip color="#f7b955">{activeDecisions.length} menunggu</Chip>
+        </div>
       </div>
 
-      <div className="space-y-2 p-3">
-        {decisions.length === 0 && (
+      <div className="space-y-2.5 p-3">
+        {activeDecisions.length === 0 && (
           <div className="rounded-xl border border-emerald/20 bg-emerald/[0.04] p-4 text-center">
             <CheckCircle2 size={20} className="mx-auto text-emerald" />
-            <p className="mt-2 text-[11.5px] text-bone">Antrean bersih.</p>
+            <p className="mt-2 text-[11.5px] text-bone">Antrean aktif bersih.</p>
             <p className="mt-1 text-[11px] leading-relaxed text-muted">
-              Semua keputusan sudah Anda tandatangani. Agen melanjutkan pekerjaannya.
+              {deferredDecisions.length > 0
+                ? 'Item yang Anda abaikan sementara ada di bagian bawah untuk ditinjau kembali.'
+                : 'Semua keputusan sudah Anda tandatangani. Agen melanjutkan pekerjaannya.'}
             </p>
           </div>
         )}
 
-        {decisions.map((d) => {
+        {activeDecisions.map((d) => {
           const agent = findAgent(agents, d.agentId);
           const Glyph = AGENT_ICONS[agent?.icon ?? 'manager'];
           const sopOpen = openSop === d.id;
           const isRejecting = rejecting === d.id;
+          const customComment = commentsById[d.id] ?? '';
+
           return (
             <div
               key={d.id}
+              data-testid={`decision-card-${d.id}`}
               className="rounded-xl border border-line/80 bg-[var(--wash)]/50 p-3 transition-colors hover:border-mist/25"
             >
               <div className="flex items-center gap-2">
@@ -634,23 +672,50 @@ export function DecisionQueue({
                   {d.priority}
                 </span>
                 <span className="font-mono text-[11px] text-muted">{d.requested}</span>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={() => deferDecision(d.id)}
+                    aria-label={`Abaikan dulu ${d.title}`}
+                    title="Abaikan dulu (turunkan ke bawah)"
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-transparent text-muted transition-colors hover:border-line hover:bg-[var(--lift)] hover:text-bone"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
               </div>
 
-              <h4 className="mt-2 text-[11.5px] font-medium leading-snug text-bone">
-                {d.title}
-              </h4>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                {d.detail}
-              </p>
+              {/* 3 Bagian Terstruktur: Problem, Yang Akan Dikerjakan, Hasil Jika Dikerjakan */}
+              <div className="mt-2.5 space-y-2">
+                <div className="rounded-lg border border-rose/20 bg-rose/[0.04] px-2.5 py-2">
+                  <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-rose">
+                    Problemnya
+                  </div>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-bone">
+                    {d.detail || d.title}
+                  </p>
+                </div>
 
-              <div className="mt-2 flex items-start gap-1.5 rounded-md bg-emerald/[0.05] px-2 py-1.5">
-                <Zap size={9} className="mt-[2px] shrink-0 text-emerald/80" />
-                <span className="text-[11px] leading-relaxed text-emerald/90">
-                  {d.impact}
-                </span>
-                <span className="ml-auto shrink-0 font-mono text-[11px] text-muted">
-                  {d.cost}
-                </span>
+                <div className="rounded-lg border border-sky/20 bg-sky/[0.04] px-2.5 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-sky">
+                      Yang mau dikerjakan
+                    </span>
+                    <span className="font-mono text-[11px] text-muted">{d.cost}</span>
+                  </div>
+                  <p className="mt-0.5 text-[11.5px] font-medium leading-snug text-bone">
+                    {d.title}
+                  </p>
+                </div>
+
+                <div className="rounded-lg border border-emerald/20 bg-emerald/[0.05] px-2.5 py-2">
+                  <div className="flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald">
+                    <Zap size={10} /> Hasil jika dikerjakan
+                  </div>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-emerald/90">
+                    {d.impact}
+                  </p>
+                </div>
               </div>
 
               <button
@@ -680,6 +745,45 @@ export function DecisionQueue({
                 </p>
               )}
 
+              {/* Textbox komentar / arahan penyesuaian */}
+              {!readOnly && (
+                <div className="mt-2.5 space-y-1.5">
+                  <label
+                    htmlFor={`decision-note-${d.id}`}
+                    className="block font-mono text-[11px] text-muted"
+                  >
+                    Komentar / arahan jika tidak sesuai rekomendasi:
+                  </label>
+                  <div className="flex flex-col gap-1.5 sm:flex-row">
+                    <textarea
+                      id={`decision-note-${d.id}`}
+                      rows={2}
+                      value={customComment}
+                      onChange={(e) =>
+                        setCommentsById((prev) => ({ ...prev, [d.id]: e.target.value }))
+                      }
+                      placeholder="Tulis apa yang harus dilakukan agen jika rekomendasi ini perlu diubah..."
+                      className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-[var(--field)] px-2.5 py-1.5 text-[11.5px] text-bone placeholder:text-muted/75 outline-none focus:border-emerald/50"
+                    />
+                    {onInstruct && (
+                      <button
+                        type="button"
+                        disabled={!customComment.trim()}
+                        onClick={() => {
+                          const txt = customComment.trim();
+                          if (!txt) return;
+                          onInstruct(d, txt);
+                        }}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-sky/35 bg-sky/10 px-2.5 py-2 text-[11px] font-medium text-sky transition-colors hover:bg-sky/15 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <MessageSquarePlus size={12} />
+                        Kirim arahan
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {readOnly ? (
                 <div className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-line/70 bg-[var(--wash)] px-2.5 py-2">
                   <Lock size={10} className="shrink-0 text-muted" />
@@ -694,7 +798,7 @@ export function DecisionQueue({
                     onClick={() => onApprove(d.id)}
                     className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald px-2 py-2 text-[11px] font-medium text-on-accent transition-all hover:bg-[#34d399]"
                   >
-                    <Check size={11} strokeWidth={2.6} /> Setujui & eksekusi
+                    <Check size={11} strokeWidth={2.6} /> Setujui &amp; eksekusi
                   </button>
                   <button
                     type="button"
@@ -737,12 +841,15 @@ export function DecisionQueue({
                     <button
                       type="button"
                       onClick={() => {
-                        onReject(d.id, reason);
+                        const finalReason = customComment.trim()
+                          ? `${reason} — ${customComment.trim()}`
+                          : reason;
+                        onReject(d.id, finalReason);
                         setRejecting(null);
                       }}
                       className="flex-1 rounded-md border border-rose/30 bg-rose/10 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-rose hover:bg-rose/15"
                     >
-                      Kirim & catat SOP
+                      Kirim &amp; catat SOP
                     </button>
                   </div>
                 </div>
@@ -750,6 +857,45 @@ export function DecisionQueue({
             </div>
           );
         })}
+
+        {/* Item yang disilang / diabaikan sementara turun ke bawah */}
+        {deferredDecisions.length > 0 && (
+          <div className="rounded-xl border border-dashed border-line/80 bg-[var(--wash)]/30 p-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+                Diabaikan sementara ({deferredDecisions.length})
+              </span>
+              <span className="text-[11px] text-muted">
+                Bisa ditampilkan lagi kapan saja
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {deferredDecisions.map((d) => (
+                <div
+                  key={d.id}
+                  data-testid={`deferred-decision-${d.id}`}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line/60 bg-[var(--field)] px-2.5 py-2 opacity-80"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[11.5px] font-medium text-mist">
+                      {d.title}
+                    </p>
+                    <p className="truncate text-[11px] text-muted">
+                      {d.detail}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => restoreDecision(d.id)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-[var(--wash)] px-2 py-1 text-[11px] font-medium text-bone hover:border-emerald/40 hover:text-emerald"
+                  >
+                    <RotateCcw size={11} /> Tampilkan lagi
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {handledCount > 0 && (
           <div className="flex items-center gap-2 rounded-lg border border-emerald/15 bg-emerald/[0.03] px-2.5 py-2">
@@ -775,6 +921,7 @@ export function KendaliSection(props: {
   handledCount: number;
   onApprove: (id: string) => void;
   onReject: (id: string, reason: string) => void;
+  onInstruct?: (decision: Decision, instruction: string) => void;
   onOpenReport: (id: string) => void;
   onOpenAgent: (id: AgentId) => void;
   onExport: () => void;
@@ -808,6 +955,7 @@ export function KendaliSection(props: {
                 agents={props.agents}
                 onApprove={props.onApprove}
                 onReject={props.onReject}
+                onInstruct={props.onInstruct}
                 handledCount={props.handledCount}
                 readOnly={props.readOnly}
               />

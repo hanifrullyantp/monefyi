@@ -50,7 +50,7 @@ import NotificationAiCard from '../components/dashboard/orchestrator/Notificatio
 import OrchestratorPlanCard from '../components/dashboard/orchestrator/OrchestratorPlanCard';
 import OrchestratorPlanPage from '../components/dashboard/orchestrator/OrchestratorPlanPage';
 import PlanExecutionResultPage from '../components/dashboard/orchestrator/PlanExecutionResultPage';
-import { AtomOffice } from '../components/dashboard/futuristic/AtomOffice';
+import { AtomOffice3d } from '../components/dashboard/futuristic/AtomOffice3d';
 import {
   DataQuickPopover,
   type DataQuickPopoverPayload,
@@ -995,23 +995,6 @@ export default function Dashboard({
             {/* VIEW: RINGKASAN HQ */}
             {activeView === 'ringkasan' && (
               <>
-                {/* D4 Kartu Rencana Orkestrator saat rencana aktif ada */}
-                {planOverview.activePlan && (
-                  <OrchestratorPlanCard
-                    plan={planOverview.activePlan}
-                    steps={planOverview.steps.filter((s) => s.planId === planOverview.activePlan?.id)}
-                    onOpenPlan={openPlanPage}
-                    onOpenExecution={openExecutionPage}
-                    onDiscussPlan={(p) =>
-                      openDashboardChat(`Bahas rencana v${p.version}:`, {
-                        text: `${p.title} — ${p.summary}`,
-                        scopeLabel: `Rencana v${p.version}`,
-                        scopeId: p.id,
-                      })
-                    }
-                  />
-                )}
-
                 <HeroSection
                   userName={userName}
                   orgName={orgDisplayName}
@@ -1063,6 +1046,16 @@ export default function Dashboard({
                   handledCount={handledCount}
                   onApprove={handleApprove}
                   onReject={handleReject}
+                  onInstruct={(d, instruction) =>
+                    openDashboardChat(
+                      `Penyesuaian untuk keputusan "${d.title}": ${instruction}`,
+                      {
+                        text: `Problem: ${d.detail}\nRencana semula: ${d.title}\nArahan pemilik: ${instruction}`,
+                        scopeLabel: `Keputusan ${d.sopCode}`,
+                        scopeId: d.id,
+                      },
+                    )
+                  }
                   onOpenReport={(id) => setReportId(id)}
                   onOpenAgent={(id) => handleSelectAgentQuick(id)}
                   onExport={handleExportCsv}
@@ -1184,9 +1177,25 @@ export default function Dashboard({
             {/* VIEW: MONITOR 6 AGEN & KONTROL PER-AGEN PERSISTEN */}
             {activeView === 'monitor' && (
               <div className="space-y-4">
+                {planOverview.activePlan && (
+                  <OrchestratorPlanCard
+                    plan={planOverview.activePlan}
+                    steps={planOverview.steps.filter((s) => s.planId === planOverview.activePlan?.id)}
+                    onOpenPlan={openPlanPage}
+                    onOpenExecution={openExecutionPage}
+                    onDiscussPlan={(p) =>
+                      openDashboardChat(`Bahas rencana v${p.version}:`, {
+                        text: `${p.title} — ${p.summary}`,
+                        scopeLabel: `Rencana v${p.version}`,
+                        scopeId: p.id,
+                      })
+                    }
+                  />
+                )}
+
                 <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                   <div className="lg:col-span-7">
-                    <AtomOffice
+                    <AtomOffice3d
                       agents={hqData.agents}
                       runtime={runtime}
                       systemActive={systemActive}
