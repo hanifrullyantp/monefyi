@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-07T07:35:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `6aa7fceb` → rilis **Fase C** `feat/fase-c-kantor-ai-dashboard`)  
-**Fase Berjalan:** **C0–C8 Selesai — Unifikasi Kantor AI di Dashboard `/app?tab=home`, Default Light Mode AA, & Verifikasi Playwright C5**
+**Terakhir Diperbarui:** 2026-12-07T10:25:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `277ff943` → branch `feat/fase-d-orchestrator-plans`)  
+**Fase Berjalan:** **D0–D2 Selesai (Milestone 1 Terverifikasi); lanjut ke Milestone 2 (D3 & D6 Backend/Edge Functions)**
 
 ---
 
@@ -10,6 +10,7 @@
 
 | Fase | Status | Branch / Commit | Keterangan & Evidensi |
 |---|---|---|---|
+| **D0–D2** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` | Audit `information_schema` (`129` tabel) + `docs/agent/D-DESAIN.md`; migrasi `20261207100000` + `20261207100500` terpasang di `zzwqfmdyncxbolestkqp` (`D1_RLS_ROLLBACK_PASS` `0` residu, `4` tabel Realtime, `get_advisors` `0` ERROR); `agent-core/src/businessAuditor.ts` (`61` file sinkron, `businessAuditor.test.ts` `4/4`, `tsc --noEmit` `0` error). |
 | **A0** | ✅ SELESAI | `feat/agent-a0` (`25249398`) | Audit live DB `zzwqfmdyncxbolestkqp` & repo; buat Modul `08` + `PLAN-AGEN-FROYEK.md`; `sync-readiness.mjs --check` hijau (`score=71/100`, Modul `08=25`). |
 | **A1** | ✅ SELESAI | `feat/agent-a1` (`f05817eb`) | Rilis ke `origin/main`. Fix 4 bug `planner-agent-run` (`v19`), satukan `runtime.ts` + `decideActionStatus`, 14 tool progres, 775 laporan statis ditandai + cron dimatikan, RLS 6 tabel presentasi (`get_advisors` `0` `ERROR`), lulus peninjau independen. |
 | **A2** | ✅ SELESAI | `feat/agent-a2` (`64863d93`) | Rilis ke `origin/main`. `AgentSpec` (6 agen hub-and-spoke), `runSopLoop` + `validateToolArgs` + `routeTiered`, 4 tabel blackboard ber-RLS (`tasks/events/messages/inbox`) + lock atomik `SKIP LOCKED` + trigger DB + telemetri `ai_usage_logs`, `planner-agent-run` v20 `ACTIVE`, `agentKernel.test.ts` lulus. |

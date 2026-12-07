@@ -4,6 +4,16 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-D0-D2] 2026-12-07 — Fase D1 Tabel Orkestrator Ber-RLS & D2 Mesin Pemeriksa Bisnis Deterministik
+- **Branch / PR:** `feat/fase-d-orchestrator-plans` (Milestone 1 — belum push ke `main`)
+- **Fase:** Fase D0–D2 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **D0 (`docs/agent/D-DESAIN.md`):** Inventaris skema nyata (`129` tabel `information_schema` pada `zzwqfmdyncxbolestkqp`), pemetaan reuse jalur agen (`registry.ts`, `runtime.ts`, `undoService.ts`), rumus **Skor Kerapian Bisnis (0–100)** terpisah dari Skor Kesiapan Aplikasi, anggaran permintaan (`<= 60` per rencana), dan peta route di shell `/app?tab=home`.
+  - **D1 (`20261207100000_d1_agent_orchestrator_tables.sql`, `20261207100500_d1_limitations_strict_org_rls.sql`, & rollback):** Menambahkan 7 tabel aditif (`planner_agent_findings`, `planner_agent_notices`, `planner_agent_plans`, `planner_agent_plan_steps`, `planner_agent_plan_events`, `planner_agent_limitations`, `planner_agent_chat_sessions`) + kolom `session_id`/`mode` pada `planner_agent_chat_messages` (beserta backfill sesi bawaan), RLS ketat `is_org_member` (`0` privilege `anon`), serta Realtime publication pada `notices`, `plans`, `plan_steps`, `plan_events`. Uji SQL rollback lulus (`D1_RLS_ROLLBACK_PASS`, `0` baris residu) & `get_advisors(security)` = `0` ERROR.
+  - **D2 (`agent-core/src/businessAuditor.ts`):** Detektor deterministik lintas 6 domain (`proyek`, `keuangan`, `sdm`, `purchasing`, `cs`, `kualitas_data`) + Pengamat Terbuka (`reviewOnly: true`) + Skor Kerapian Bisnis (`perlu_data` untuk domain kosong) + pemicu notifikasi 0-LLM, disinkronkan via `scripts/sync-agent-shared.mjs` (`61` file) dan diuji di `apps/web/src/lib/businessAuditor.test.ts` (`4/4` lulus).
+
+---
+
 ## [AGENT-B13] 2026-12-07 — Penyatuan Dashboard Kantor AI (Futuristic HQ) & Command Center Chat `/app/kantor-agen`
 - **Branch / PR:** `feat/kantor-ai-dashboard-command-center` → `main`
 - **Fase:** Fase B13 (`08-agen-manajer-otonom` — UI & Wiring Multi-Agen)
