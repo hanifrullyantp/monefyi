@@ -7535,7 +7535,8 @@
       "penyusun": [
         "5.1.8.2"
       ],
-      "alasan": "5.1.8.2 SE 47 (26,4 m kabel BC 95 mm2 + 6 rod + busbar tembaga = Rp 7,63 jt) ditujukan untuk gardu/gedung; rumah tinggal memakai 1 batang pembumian + material bantu."
+      "alasan": "5.1.8.2 SE 47 (26,4 m kabel BC 95 mm2 + 6 rod + busbar tembaga = Rp 7,63 jt) ditujukan untuk gardu/gedung; rumah tinggal memakai 1 batang pembumian + material bantu.",
+      "verifikasiMetode": "belum"
     },
     {
       "id": "A.SNT.SEPTIK_RUMAH",
@@ -7570,7 +7571,8 @@
       "penyusun": [
         "6.2.1.1"
       ],
-      "alasan": "6.2.1.1 SE 47 memakai 1,5 unit STP komersial 2 m3 (Rp 5,98 jt); rumah tinggal tapak memakai 1 unit septic tank standar rumah tinggal + resapan."
+      "alasan": "6.2.1.1 SE 47 memakai 1,5 unit STP komersial 2 m3 (Rp 5,98 jt); rumah tinggal tapak memakai 1 unit septic tank standar rumah tinggal + resapan.",
+      "verifikasiMetode": "belum"
     },
     {
       "id": "A.DPR.MEJA_BETON",
@@ -7622,7 +7624,261 @@
         "2.2.1.5.4",
         "3.10.1.4"
       ],
-      "alasan": "Menutup temuan item hilang #4/#7 pada korpus RAB rumah nyata: pekerjaan meja dapur beton cor setempat + lapis keramik."
+      "alasan": "Menutup temuan item hilang #4/#7 pada korpus RAB rumah nyata: pekerjaan meja dapur beton cor setempat + lapis keramik.",
+      "verifikasiMetode": "belum"
+    },
+    {
+      "id": "A.EKS.DRAINASE",
+      "pekerjaanId": "P.EKS.DRAINASE",
+      "uraian": "Saluran drainase terbuka pasangan bata diplester + lantai kerja (30×30 cm) per m'",
+      "satuan": "m",
+      "komponen": [
+        {
+          "komponenId": "L.01",
+          "koefisien": 0.4563
+        },
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.0141
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 0.1563
+        },
+        {
+          "komponenId": "L.03",
+          "koefisien": 0.0156
+        },
+        {
+          "komponenId": "B.BTR.BH",
+          "koefisien": 43.146
+        },
+        {
+          "komponenId": "B.SMN.KG",
+          "koefisien": 20.913
+        },
+        {
+          "komponenId": "B.PSR",
+          "koefisien": 0.0456
+        },
+        {
+          "komponenId": "B.PSR.BT.KG",
+          "koefisien": 21.775
+        },
+        {
+          "komponenId": "B.KRK.KG",
+          "koefisien": 25.225
+        },
+        {
+          "komponenId": "B.AIR",
+          "koefisien": 5.05
+        },
+        {
+          "komponenId": "A.MOL",
+          "koefisien": 0.0037
+        }
+      ],
+      "sumber": {
+        "regulasi": "Komposit modul rumah tinggal (adaptasi 1.2.1.1.1, 2.2.1.5.1, 3.6.1.7, 3.7.4)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit",
+      "verifikasiMetode": "belum",
+      "penyusun": [
+        "1.2.1.1.1",
+        "2.2.1.5.1",
+        "3.6.1.7",
+        "3.7.4"
+      ],
+      "alasan": "Saluran drainase terbuka pasangan bata diplester per m' keliling rumah — Lampiran VI SE 47/SE/Dk/2026 hanya memuat saluran beton pracetak U-ditch (8.1.1.x)."
+    },
+    {
+      "id": "A.EKS.PILAR_FASAD",
+      "pekerjaanId": "P.EKS.PILAR_FASAD",
+      "uraian": "Pilar beton bertulang muka teras/fasad 20×20 cm tinggi 3 m (beton, besi, bekisting, plester & aci)",
+      "satuan": "unit",
+      "komponen": [
+        {
+          "komponenId": "L.01",
+          "koefisien": 2.688
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 1.314
+        },
+        {
+          "komponenId": "L.03",
+          "koefisien": 0.1314
+        },
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.0566
+        },
+        {
+          "komponenId": "B.SMN.KG",
+          "koefisien": 64.536
+        },
+        {
+          "komponenId": "B.PSR.BT.KG",
+          "koefisien": 94.8
+        },
+        {
+          "komponenId": "B.KRK.KG",
+          "koefisien": 121.08
+        },
+        {
+          "komponenId": "B.AIR",
+          "koefisien": 24.24
+        },
+        {
+          "komponenId": "A.MOL",
+          "koefisien": 0.0177
+        },
+        {
+          "komponenId": "B.BSI.PLS",
+          "koefisien": 15.75
+        },
+        {
+          "komponenId": "B.KWT.BND",
+          "koefisien": 0.42
+        },
+        {
+          "komponenId": "A.CUT.BSI",
+          "koefisien": 0.006
+        },
+        {
+          "komponenId": "A.BND.BSI",
+          "koefisien": 0.006
+        },
+        {
+          "komponenId": "B.PKU",
+          "koefisien": 0.96
+        },
+        {
+          "komponenId": "B.MNY.BKS",
+          "koefisien": 0.48
+        },
+        {
+          "komponenId": "B.KYU.BLK.II",
+          "koefisien": 0.0112
+        },
+        {
+          "komponenId": "B.PLW.12",
+          "koefisien": 0.3049
+        },
+        {
+          "komponenId": "B.DLK",
+          "koefisien": 1.56
+        },
+        {
+          "komponenId": "B.PSR",
+          "koefisien": 0.0576
+        }
+      ],
+      "sumber": {
+        "regulasi": "Komposit modul rumah tinggal (adaptasi 2.2.1.5.4, 2.2.1.1.4, 2.2.1.3.3, 3.7.4, 3.7.8)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit",
+      "verifikasiMetode": "belum",
+      "penyusun": [
+        "2.2.1.5.4",
+        "2.2.1.1.4",
+        "2.2.1.3.3",
+        "3.7.4",
+        "3.7.8"
+      ],
+      "alasan": "Pilar beton muka teras/fasad per unit lengkap pembesian, bekisting & finishing — Lampiran VI SE 47 memisahkan beton, besi, bekisting, plester, dan acian."
+    },
+    {
+      "id": "A.STR.PLAT_TIPIS",
+      "pekerjaanId": "P.STR.PLAT_TIPIS",
+      "uraian": "Plat beton ringan tebal 7 cm dak/kanopi/meja luar (beton f'c 10 MPa + wiremesh + bekisting)",
+      "satuan": "m³",
+      "komponen": [
+        {
+          "komponenId": "L.01",
+          "koefisien": 3.7275
+        },
+        {
+          "komponenId": "L.02",
+          "koefisien": 1.6575
+        },
+        {
+          "komponenId": "L.03",
+          "koefisien": 0.1658
+        },
+        {
+          "komponenId": "L.04",
+          "koefisien": 0.1528
+        },
+        {
+          "komponenId": "B.SMN.KG",
+          "koefisien": 267
+        },
+        {
+          "komponenId": "B.PSR.BT.KG",
+          "koefisien": 871
+        },
+        {
+          "komponenId": "B.KRK.KG",
+          "koefisien": 1009
+        },
+        {
+          "komponenId": "B.AIR",
+          "koefisien": 202
+        },
+        {
+          "komponenId": "A.MOL",
+          "koefisien": 0.1475
+        },
+        {
+          "komponenId": "B.WMS",
+          "koefisien": 35.7
+        },
+        {
+          "komponenId": "B.KWT.BND",
+          "koefisien": 0.175
+        },
+        {
+          "komponenId": "B.PKU",
+          "koefisien": 1.6
+        },
+        {
+          "komponenId": "B.MNY.BKS",
+          "koefisien": 0.8
+        },
+        {
+          "komponenId": "B.KYU.BLK.II",
+          "koefisien": 0.0186
+        },
+        {
+          "komponenId": "B.PLW.12",
+          "koefisien": 0.508
+        },
+        {
+          "komponenId": "B.DLK",
+          "koefisien": 7.8
+        }
+      ],
+      "sumber": {
+        "regulasi": "Komposit modul rumah tinggal (adaptasi 2.2.1.5.1, 2.2.1.1.10, 2.2.1.3.5)",
+        "tahun": 2026,
+        "halaman": null
+      },
+      "keyakinan": "belum",
+      "jenisAnalisis": "komposit",
+      "verifikasiMetode": "belum",
+      "penyusun": [
+        "2.2.1.5.1",
+        "2.2.1.1.10",
+        "2.2.1.3.5"
+      ],
+      "alasan": "Plat beton tipis 7 cm dak/kanopi/meja luar per m³ termasuk tulangan wiremesh & bekisting — Lampiran VI SE 47 memisahkan beton f'c 10 MPa (2.2.1.5.1 hlm. 5360), wiremesh (2.2.1.1.10 hlm. 5344), dan bekisting (2.2.1.3.5 hlm. 5348)."
     }
   ],
   "workItems": [
@@ -7631,7 +7887,7 @@
       "paket": "persiapan",
       "uraian": "Pembersihan lahan & pengupasan awal",
       "satuan": "m²",
-      "rumus": "min(luas_tanah, luas_dasar * 1.5)",
+      "rumus": "luas_tanah",
       "analisisId": "1.1.3.1",
       "kelasSumber": "terukur",
       "slots": [
@@ -7730,7 +7986,7 @@
       "paket": "tanah_pondasi",
       "uraian": "Urugan kembali galian tanah",
       "satuan": "m³",
-      "rumus": "(panjang_pondasi_menerus * lebar_galian_pondasi * dalam_galian + vol_galian_footplat) * 0.35",
+      "rumus": "(panjang_pondasi_menerus * lebar_galian_pondasi * dalam_galian + vol_galian_footplat) * 0.32",
       "analisisId": "1.3.1.1",
       "kelasSumber": "turunan",
       "slots": [
@@ -8124,9 +8380,9 @@
     {
       "id": "dinding.keramik_basah",
       "paket": "dinding",
-      "uraian": "Keramik dinding 20×20 cm kamar mandi (t = 1,8 m)",
+      "uraian": "Keramik dinding 20×20 cm kamar mandi (t = 1,2 m standar / 2,0 m menengah+)",
       "satuan": "m²",
-      "rumus": "keliling_dinding_km * 1.5 + luas_backsplash_dapur",
+      "rumus": "keliling_dinding_km * (1.2 * finishing_standar + 2.0 * (1 - finishing_standar)) + luas_backsplash_dapur * (1 - finishing_standar)",
       "analisisId": "3.10.1.4",
       "kelasSumber": "terukur",
       "slots": [
@@ -8169,7 +8425,7 @@
       "paket": "lantai",
       "uraian": "Pasangan lantai keramik / homogenous tile sesuai kelas finishing",
       "satuan": "m²",
-      "rumus": "luas_lantai",
+      "rumus": "luas_bangunan_tertutup + luas_teras",
       "analisisId": "3.9.8.6",
       "analisisByFinishing": {
         "standar": "3.9.8.4",
@@ -8210,7 +8466,7 @@
       "uraian": "Perkerasan paving apron & jalan setapak keliling bangunan",
       "satuan": "m²",
       "rumus": "min(luas_luar, keliling_dasar * 0.6)",
-      "syaratAktif": "luas_luar",
+      "syaratAktif": "luas_luar * (1 - finishing_standar)",
       "analisisId": "7.1.1.1",
       "kelasSumber": "terukur",
       "slots": [
@@ -8554,7 +8810,7 @@
       "paket": "listrik_air",
       "uraian": "Titik instalasi lampu",
       "satuan": "titik",
-      "rumus": "jumlah_titik_listrik * 0.6",
+      "rumus": "round(jumlah_titik_listrik * 0.63)",
       "analisisId": "5.3.1.1",
       "kelasSumber": "terukur",
       "slots": [
@@ -8568,7 +8824,7 @@
       "paket": "listrik_air",
       "uraian": "Titik instalasi stop kontak",
       "satuan": "titik",
-      "rumus": "jumlah_titik_listrik * 0.4",
+      "rumus": "jumlah_titik_listrik - round(jumlah_titik_listrik * 0.63)",
       "analisisId": "5.1.5.13",
       "kelasSumber": "terukur",
       "slots": [
@@ -8629,6 +8885,82 @@
       "cvVolume": 0.15,
       "relasi": "umum",
       "finishingSensitive": true
+    },
+    {
+      "id": "struktur.plat_beton_tipis",
+      "paket": "struktur",
+      "uraian": "Plat beton ringan tebal 7 cm dak/kanopi/meja luar",
+      "satuan": "m³",
+      "rumus": "vol_plat_tipis",
+      "syaratAktif": "vol_plat_tipis",
+      "analisisId": "A.STR.PLAT_TIPIS",
+      "kelasSumber": "estimasi_struktur",
+      "slots": [
+        "area",
+        "roof"
+      ],
+      "cvVolume": 0.18,
+      "relasi": "struktur"
+    },
+    {
+      "id": "eksterior.drainase",
+      "paket": "eksterior",
+      "uraian": "Saluran drainase terbuka pasangan bata keliling rumah",
+      "satuan": "m",
+      "rumus": "panjang_drainase",
+      "syaratAktif": "luas_drainase_aktif",
+      "analisisId": "A.EKS.DRAINASE",
+      "kelasSumber": "turunan",
+      "slots": [
+        "landArea"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "umum"
+    },
+    {
+      "id": "eksterior.pilar_fasad",
+      "paket": "eksterior",
+      "uraian": "Pilar beton bertulang muka teras/fasad",
+      "satuan": "unit",
+      "rumus": "jumlah_pilar_fasad",
+      "syaratAktif": "jumlah_pilar_fasad * (1 - min(1, ceil(tampak_kolom)))",
+      "analisisId": "A.EKS.PILAR_FASAD",
+      "kelasSumber": "turunan",
+      "slots": [
+        "area"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "umum"
+    },
+    {
+      "id": "eksterior.kanopi",
+      "paket": "eksterior",
+      "uraian": "Kanopi teras / carport rangka baja ringan",
+      "satuan": "m²",
+      "rumus": "luas_kanopi_aktif",
+      "syaratAktif": "luas_kanopi_aktif * (1 - min(1, ceil(tampak_kanopi)))",
+      "analisisId": "A.TMP.KANOPI",
+      "kelasSumber": "terukur",
+      "slots": [
+        "area"
+      ],
+      "cvVolume": 0.12,
+      "relasi": "umum"
+    },
+    {
+      "id": "tangga.railing_balkon",
+      "paket": "kusen",
+      "uraian": "Railing pengaman balkon lantai atas",
+      "satuan": "m",
+      "rumus": "panjang_railing_balkon",
+      "syaratAktif": "panjang_railing_balkon * (1 - min(1, ceil(tampak_balkon)))",
+      "analisisId": "3.13.5",
+      "kelasSumber": "turunan",
+      "slots": [
+        "floors"
+      ],
+      "cvVolume": 0.15,
+      "relasi": "umum"
     }
   ]
 }

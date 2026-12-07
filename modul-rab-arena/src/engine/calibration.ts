@@ -128,13 +128,14 @@ export function runBacktest(rows: BacktestRow[], ctx: { settings: AppSettings; c
 
 /** Usulan kalibrasi dari data realisasi per paket, daerah, & pengguna. Tidak diterapkan sampai disetujui. */
 export function proposeCalibration(actuals: ActualRecord[]): { factors: CalibrationFactors; details: FactorDetail[] } {
+  const eligible = actuals.filter((a) => a.synthetic !== true);
   const finLogs = new Map<string, number[]>();
   const locLogs = new Map<string, number[]>();
   const pkgLogs = new Map<string, number[]>();
   const userLogs = new Map<string, number[]>();
   const prodLogs: number[] = [];
   const sumOf = (rec: Record<string, number>, keys: string[]) => keys.reduce((s, k) => s + (rec[k] ?? 0), 0);
-  for (const a of actuals) {
+  for (const a of eligible) {
     const finA = sumOf(a.perPaket, FINISHING_PAKET);
     const finE = sumOf(a.estimateAtRecord.perPaket, FINISHING_PAKET);
     if (finA > 0 && finE > 0) {
@@ -150,9 +151,11 @@ export function proposeCalibration(actuals: ActualRecord[]): { factors: Calibrat
         pkgLogs.set(pkgKey, arr);
       }
     }
-    const totA = Object.values(a.perPaket).reduce((s, v) => s + v, 0);
     const keys = Object.keys(a.perPaket);
-    const totE = sumOf(a.estimateAtRecord.perPaket, keys);
+    const pkgSumA = Object.values(a.perPaket).reduce((s, v) => s + v, 0);
+    const pkgSumE = sumOf(a.estimateAtRecord.perPaket, keys);
+    const totA = pkgSumA > 0 && pkgSumE > 0 ? pkgSumA : (a.actualTotal ?? 0);
+    const totE = pkgSumA > 0 && pkgSumE > 0 ? pkgSumE : a.estimateAtRecord.total;
     if (totA > 0 && totE > 0) {
       const arr = locLogs.get(a.context.location) ?? [];
       arr.push(Math.log(totA / totE));
@@ -181,7 +184,7 @@ export function proposeCalibration(actuals: ActualRecord[]): { factors: Calibrat
     perPengguna: {},
     produktivitas: 1,
     sampleCounts: {
-      total: actuals.length,
+      total: eligible.length,
       wilayah: Object.fromEntries([...locLogs.entries()].map(([k, v]) => [k, v.length])),
       perPaket: Object.fromEntries([...pkgLogs.entries()].map(([k, v]) => [k, v.length])),
       finishing: Object.fromEntries([...finLogs.entries()].map(([k, v]) => [k, v.length])),

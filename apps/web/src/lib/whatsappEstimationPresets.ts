@@ -9,6 +9,7 @@ import {
   buildWhatsAppQuotationMessage,
   type WhatsAppTemplateConfig,
 } from './whatsappQuotationMessage';
+import { extractRabNoteHighlights } from '../services/rabService';
 import type { EstimationFormDraft } from '../types/estimator';
 import type { PdfSettings } from '../types/pdfSettings';
 import type { ProjectIncome } from '../services/estimationPaymentService';
@@ -35,10 +36,13 @@ export function buildWhatsAppFollowUpMessage(
   const name = draft.customer_name.trim() || 'Bapak/Ibu';
   const sal = salutation.trim();
   const greeting = sal ? `${sal} ${name}` : name;
+  const { indicativeLine, p10P90Label } = extractRabNoteHighlights(draft.notes);
   return [
     `Halo ${greeting},`,
     '',
     `Mengingatkan terkait estimasi *${draft.title.trim() || draft.code}*.`,
+    p10P90Label && !indicativeLine?.includes(p10P90Label) ? p10P90Label : '',
+    indicativeLine || '',
     'Apakah ada pertanyaan atau hal yang perlu kami follow up?',
     '',
     settings.company_name || '',

@@ -28,8 +28,8 @@
     <g transform="translate(1985, 16)">
       <rect width="328" height="86" rx="16" fill="#0F172A" />
       <text x="20" y="28" font-size="11" font-weight="700" fill="#94A3B8">SKOR KESELURUHAN JUJUR</text>
-      <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">84<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
-      <text x="150" y="42" font-size="12" font-weight="700" fill="#FDA4AF">1 Blocker KRITIS</text>
+      <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">79<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
+      <text x="150" y="42" font-size="12" font-weight="700" fill="#FDA4AF">2 Blocker KRITIS</text>
       <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">53 Selesai / 15 Sisa</text>
     </g>
   </g>
@@ -88,32 +88,32 @@
     <text x="340" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Target 92/100 · Bobot 15%</text>
   </g>
   <g transform="translate(1660, 186)">
-    <rect width="680" height="440" rx="18" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="2" filter="url(#cardShadow)" />
-    <path d="M 0 18 Q 0 0 18 0 L 662 0 Q 680 0 680 18 L 680 68 L 0 68 Z" fill="#059669" />
+    <rect width="680" height="440" rx="18" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="2" filter="url(#cardShadow)" />
+    <path d="M 0 18 Q 0 0 18 0 L 662 0 Q 680 0 680 18 L 680 68 L 0 68 Z" fill="#0369A1" />
     <rect x="18" y="16" width="38" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.2" />
     <text x="37" y="40" font-size="15" font-weight="800" fill="#FFFFFF" text-anchor="middle">03</text>
     <text x="68" y="34" font-size="16.5" font-weight="800" fill="#FFFFFF">Engine RAB &amp; AHSP</text>
     <text x="68" y="53" font-size="11.5" font-weight="500" fill="#F8FAFC" opacity="0.9">/app/rab · modul-rab-arena</text>
 
-    <rect x="18" y="84" width="644" height="56" rx="12" fill="#ECFDF5" stroke="#6EE7B7" />
-    <text x="32" y="119" font-size="28" font-weight="900" fill="#065F46">92<tspan font-size="13" fill="#64748B">/100</tspan></text>
-    <rect x="510" y="98" width="136" height="26" rx="13" fill="#D1FAE5" stroke="#6EE7B7" />
-    <text x="578" y="115" font-size="10.5" font-weight="800" fill="#065F46" text-anchor="middle">SIAP_PAKAI</text>
+    <rect x="18" y="84" width="644" height="56" rx="12" fill="#F0F9FF" stroke="#7DD3FC" />
+    <text x="32" y="119" font-size="28" font-weight="900" fill="#0369A1">64<tspan font-size="13" fill="#64748B">/100</tspan></text>
+    <rect x="510" y="98" width="136" height="26" rx="13" fill="#E0F2FE" stroke="#7DD3FC" />
+    <text x="578" y="115" font-size="10.5" font-weight="800" fill="#0369A1" text-anchor="middle">SIAP_TERBATAS</text>
 
     <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (9)</text>
     <text x="20" y="186" font-size="12" fill="#1E293B">✓ Fase A Kejujuran Label Keyakinan &amp; Blokir Verifikasi Massal Palsu (F-01, F-02)</text>
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Kalkulator RAP/Overhead/Margin/PPN, P10–P90 Monte Carlo, Optimizer &amp; Bridge 3D</text>
     <text x="20" y="230" font-size="12" fill="#1E293B">✓ Fase B+C Infrastruktur Riset Harga (draft) &amp; Alat Ukur Backtest 15 RAB Nyata</text>
     <line x1="18" y1="252" x2="662" y2="252" stroke="#E2E8F0" />
-    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (2 · 0 KRITIS)</text>
+    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#BE123C">BELUM SELESAI / BLOCKER (2 · 1 KRITIS)</text>
     <rect x="20" y="288" width="54" height="18" rx="9" fill="#D97706" />
     <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">TINGGI</text>
-    <text x="82" y="301" font-size="12" fill="#334155">Eksekusi Seed SQL Live Supabase &amp; Deploy Rilis Produksi feat/rab-perfect-90-plus</text>
-    <rect x="20" y="318" width="54" height="18" rx="9" fill="#64748B" />
-    <text x="47" y="330" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
-    <text x="82" y="331" font-size="12" fill="#334155">Input &gt;=5 Realisasi Proyek Nyata per Daerah di Actuals.tsx untuk Kalibrasi T3/T4</text>
+    <text x="82" y="301" font-size="12" fill="#334155">Eksekusi Seed SQL Live Supabase &amp; Verifikasi Pemilik (MENUNGGU EKSEKUSI PEMILIK)</text>
+    <rect x="20" y="318" width="54" height="18" rx="9" fill="#E11D48" />
+    <text x="47" y="330" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">KRITIS</text>
+    <text x="82" y="331" font-size="12" fill="#334155">Akurasi Held-Out Raw, Takeoff Struktur Uji &amp; Kalibrasi Realisasi Lapangan Belum…</text>
     <rect x="18" y="392" width="644" height="32" rx="10" fill="#F8FAFC" stroke="#E2E8F0" />
-    <text x="340" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Target 95/100 · Bobot 20%</text>
+    <text x="340" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS t…</text>
   </g>
   <line x1="744" y1="406" x2="850" y2="406" stroke="#157F5F" stroke-width="3.5" marker-end="url(#arrowEmerald)" />
   <rect x="743" y="360" width="108" height="24" rx="12" fill="#FFFFFF" stroke="#BAE6FD" />

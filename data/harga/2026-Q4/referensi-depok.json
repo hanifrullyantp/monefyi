@@ -100,6 +100,20 @@
     "periode": "2026-Q4"
   },
   {
+    "id": "depok-B.BTR",
+    "komponenKode": "B.BTR",
+    "lokasi": "Kota Depok",
+    "harga": 1100000,
+    "satuan": "ribu",
+    "satuanSumber": "Buah",
+    "sourceId": "depok-perwali-25-2024",
+    "halaman": "134",
+    "uraianAsli": "Batu Bata biasa [Konversi per buah -> 1000 buah (1 ribu)]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
+  },
+  {
     "id": "depok-B.KRM",
     "komponenKode": "B.KRM",
     "lokasi": "Kota Depok",
@@ -173,17 +187,15 @@
     "id": "depok-B.CAT",
     "komponenKode": "B.CAT",
     "lokasi": "Kota Depok",
-    "harga": 100300,
+    "harga": 55700,
     "satuan": "kg",
     "satuanSumber": "Kg",
     "sourceId": "depok-perwali-25-2024",
     "halaman": "19",
-    "uraianAsli": "Cat Tembok Eksterior [Langsung per kg cat tembok]",
+    "uraianAsli": "Cat Tembok setara Vinilex [Langsung per kg cat tembok]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
-    "periode": "2026-Q4",
-    "outlier": true,
-    "catatanTinjau": "Di atas 2× median (2.09×)"
+    "periode": "2026-Q4"
   },
   {
     "id": "depok-B.JDL",
@@ -228,20 +240,6 @@
     "periode": "2026-Q4"
   },
   {
-    "id": "depok-B.PNL",
-    "komponenKode": "B.PNL",
-    "lokasi": "Kota Depok",
-    "harga": 382000,
-    "satuan": "unit",
-    "satuanSumber": "Unit",
-    "sourceId": "depok-perwali-25-2024",
-    "halaman": "100",
-    "uraianAsli": "Box MCB Hager 12 group Inbow VF112TM [Panel listrik / MCB box rumah.]",
-    "tanggalBerlaku": "2025-01-01",
-    "status": "draft",
-    "periode": "2026-Q4"
-  },
-  {
     "id": "depok-B.GRD",
     "komponenKode": "B.GRD",
     "lokasi": "Kota Depok",
@@ -265,6 +263,20 @@
     "sourceId": "depok-perwali-25-2024",
     "halaman": "17",
     "uraianAsli": "Semen Portland 40 Kg [Konversi zak 40 kg -> per kg (× 1/40)]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
+  },
+  {
+    "id": "depok-B.BTR.BH",
+    "komponenKode": "B.BTR.BH",
+    "lokasi": "Kota Depok",
+    "harga": 1100,
+    "satuan": "buah",
+    "satuanSumber": "Buah",
+    "sourceId": "depok-perwali-25-2024",
+    "halaman": "134",
+    "uraianAsli": "Batu Bata biasa [Langsung per buah]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4"
@@ -315,17 +327,17 @@
     "id": "depok-B.CAT.EKS",
     "komponenKode": "B.CAT.EKS",
     "lokasi": "Kota Depok",
-    "harga": 144900,
+    "harga": 165375,
     "satuan": "kg",
-    "satuanSumber": "Kg",
+    "satuanSumber": "Pail",
     "sourceId": "depok-perwali-25-2024",
     "halaman": "19",
-    "uraianAsli": "Cat Tembok Eksterior [Langsung per kg cat tembok eksterior]",
+    "uraianAsli": "Cat Tembok outdoor (Premium) 20 kg, cat luar ruangan tahan cuaca [Konversi pail N kg -> dibagi N per kg]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4",
     "outlier": true,
-    "catatanTinjau": "Di atas 2× median (2.03×)"
+    "catatanTinjau": "Di atas 2× median (2.31×)"
   },
   {
     "id": "depok-B.PKU",
@@ -443,12 +455,12 @@
     "id": "depok-B.KYU.BKS",
     "komponenKode": "B.KYU.BKS",
     "lokasi": "Kota Depok",
-    "harga": 6036300,
+    "harga": 2625000,
     "satuan": "m³",
     "satuanSumber": "M3",
     "sourceId": "depok-perwali-25-2024",
     "halaman": "19",
-    "uraianAsli": "Papan Kayu Meranti Kls I [Papan kayu kelas III bekisting per m³.]",
+    "uraianAsli": "Kayu papan klas 3 (Albasia) [Papan kayu kelas III bekisting per m³.]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4"
@@ -603,6 +615,20 @@
     "sourceId": "depok-perwali-25-2024",
     "halaman": "19",
     "uraianAsli": "Cat dasar [Langsung per kg cat dasar]",
+    "tanggalBerlaku": "2025-01-01",
+    "status": "draft",
+    "periode": "2026-Q4"
+  },
+  {
+    "id": "depok-B.CAT.PLF",
+    "komponenKode": "B.CAT.PLF",
+    "lokasi": "Kota Depok",
+    "harga": 55700,
+    "satuan": "kg",
+    "satuanSumber": "Kg",
+    "sourceId": "depok-perwali-25-2024",
+    "halaman": "19",
+    "uraianAsli": "Cat Tembok setara Vinilex [Langsung per kg cat plafond/interior]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4"

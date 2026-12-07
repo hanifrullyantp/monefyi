@@ -168,11 +168,20 @@ function RabWorkspace() {
               uraian: it.uraian,
               jenis: 'bahan' as const,
               satuan: it.satuan,
-              harga: it.unitPrice,
+              harga: Math.round(it.directUnitPrice ?? it.unitPrice),
               wilayah: updatedProject.location,
               volume: it.volume,
-              paket: it.packageKey,
+              paket: it.packageLabel,
             }));
+            const structureConfirmed = Boolean(updatedProject.model.structureConfirmed);
+            const isUncalibrated =
+              rab.label !== 'RAB DETAIL' || rab.indikator.hargaDasar < 100 || !structureConfirmed;
+            const overheadPercent =
+              rab.rap.direct > 0 ? Math.round((rab.rap.overhead / rab.rap.direct) * 1000) / 10 : 0;
+            const ppnPercent =
+              rab.rap.ppnEnabled && rab.rap.sellingPrice > 0
+                ? Math.round((rab.rap.ppn / rab.rap.sellingPrice) * 1000) / 10
+                : 11;
             const draft = rabProjectToEstimationDraft(
               {
                 id: updatedProject.id,
@@ -181,6 +190,21 @@ function RabWorkspace() {
                 location: updatedProject.location,
               },
               items as unknown as RabCatalogItem[],
+              {
+                label: rab.label,
+                confidence: rab.confidence,
+                indikator: rab.indikator,
+                overheadPercent,
+                profitPercent: rab.rap.marginPercent,
+                ppnPercent,
+                ppnEnabled: rab.rap.ppnEnabled,
+                commercialProfile: rab.rap.commercialProfile,
+                markupBasis: rab.rap.markupBasis,
+                structureConfirmed,
+                isUncalibrated,
+                p10: rab.p10,
+                p90: rab.p90,
+              },
             );
             await createEstimation(user.tenant_id, user.id, draft);
             setLastQuotationCreated(updatedProject.name);

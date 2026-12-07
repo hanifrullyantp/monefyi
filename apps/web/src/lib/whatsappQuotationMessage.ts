@@ -2,6 +2,7 @@ import { calcEstimationSummary, countedEstimationItems, effectiveItemSelling, su
 import { formatRupiahFull } from './estimatorFormat';
 import type { EstimationFormDraft } from '../types/estimator';
 import type { PdfSettings } from '../types/pdfSettings';
+import { extractRabNoteHighlights } from '../services/rabService';
 
 export const DEFAULT_WHATSAPP_BODY = `Halo {{salutation}} {{customer_name}}, berikut harga penawaran {{title}} ({{subtitle}})
 
@@ -107,7 +108,16 @@ export function buildWhatsAppQuotationMessage(
     code: draft.code,
   };
 
-  return applyPlaceholders(config.body, vars).replace(/\n{3,}/g, '\n\n').trim();
+  const body = applyPlaceholders(config.body, vars).replace(/\n{3,}/g, '\n\n').trim();
+  const { indicativeLine, p10P90Label } = extractRabNoteHighlights(draft.notes);
+  const extras: string[] = [];
+  if (p10P90Label && !body.includes(p10P90Label) && !indicativeLine?.includes(p10P90Label)) {
+    extras.push(p10P90Label);
+  }
+  if (indicativeLine && !body.includes(indicativeLine)) {
+    extras.push(indicativeLine);
+  }
+  return extras.length > 0 ? `${body}\n\n${extras.join('\n')}` : body;
 }
 
 export function toWaPhone(phone: string): string {

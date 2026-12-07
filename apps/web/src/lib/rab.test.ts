@@ -1,9 +1,35 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canAccessRab, isRabEnabled, isRabSuperAdmin } from './rab';
 
 describe('lib/rab — fitur guard RAB', () => {
-  it('isRabEnabled default OFF (produksi) saat tidak ada env', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('isRabEnabled default OFF (produksi) saat tidak ada env atau bernilai selain "true"', () => {
     expect(isRabEnabled()).toBe(false);
+
+    for (const badVal of ['false', 'FALSE', '0', '1', '', 'yes', 'on']) {
+      vi.stubEnv('VITE_RAB_ENABLED', badVal);
+      vi.stubEnv('NEXT_PUBLIC_RAB_ENABLED', '');
+      expect(isRabEnabled()).toBe(false);
+    }
+
+    vi.unstubAllEnvs();
+    vi.stubEnv('NEXT_PUBLIC_RAB_ENABLED', 'false');
+    expect(isRabEnabled()).toBe(false);
+
+    vi.stubEnv('NEXT_PUBLIC_RAB_ENABLED', '1');
+    expect(isRabEnabled()).toBe(false);
+  });
+
+  it('isRabEnabled hanya mengembalikan true bila env disetel tepat "true"', () => {
+    vi.stubEnv('VITE_RAB_ENABLED', 'true');
+    expect(isRabEnabled()).toBe(true);
+
+    vi.unstubAllEnvs();
+    vi.stubEnv('NEXT_PUBLIC_RAB_ENABLED', ' true ');
+    expect(isRabEnabled()).toBe(true);
   });
 
   it('canAccessRab mengizinkan hanif terverifikasi meski isRabEnabled() false', () => {

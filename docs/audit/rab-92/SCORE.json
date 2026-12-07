@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-07T00:19:42.523Z",
+  "resultsSource": "docs/audit/rab-92/latest-results.json",
+  "mode": "full",
+  "ujiPhase": "F8-FINAL",
+  "ujiHash8": "c9686d15",
+  "total": 76.54,
+  "totalRounded": 77,
+  "maxScore": 100,
+  "maxPossibleWithoutHumanGates": 85,
+  "humanGateBlockedPoints": 10,
+  "humanGatesPending": [
+    {
+      "id": "realisasi-lapangan",
+      "points": 10,
+      "requirement": "data/kalibrasi/realisasi-terverifikasi.json (>=5 proyek non-sintetik di >=1 daerah) & tierEvaluation.tierAchieved !== 'BELUM T1'"
+    }
+  ],
+  "categories": {
+    "heldOutAccuracy": {
+      "score": 24.32,
+      "max": 35,
+      "metrics": {
+        "medianRawPctError": 14.73,
+        "pctWithin15": 57.14,
+        "p10p90CoveragePct": 85.71,
+        "extremeOutliersCount": 1,
+        "extremeOutliers": [
+          {
+            "id": "rab-06b-polmed-tipe30-kopel-medan",
+            "rabSignedPctError": 122.41
+          }
+        ]
+      },
+      "breakdown": {
+        "medianRaw": {
+          "score": 10.27,
+          "max": 15
+        },
+        "pctWithin15": {
+          "score": 9.29,
+          "max": 10
+        },
+        "p10p90Coverage": {
+          "score": 4.76,
+          "max": 5
+        },
+        "noExtremeOutliers": {
+          "score": 0,
+          "max": 5
+        }
+      }
+    },
+    "volumeTakeoff": {
+      "score": 7.22,
+      "max": 10,
+      "metrics": {
+        "nonStrukturUjiMedianPctDiff": 15.65,
+        "strukturUjiMedianPctDiff": 31.28
+      },
+      "breakdown": {
+        "nonStrukturUji": {
+          "score": 3.48,
+          "max": 5
+        },
+        "strukturUji": {
+          "score": 3.74,
+          "max": 5
+        }
+      }
+    },
+    "coverage": {
+      "score": 15,
+      "max": 15,
+      "metrics": {
+        "top7MappedInKatalog": true,
+        "antiDoubleTestFilesCount": 1,
+        "antiDoubleTestPassed": true,
+        "rabHasScopeCheck": true,
+        "scopeTestFilesCount": 1,
+        "scopeTestsPassed": true,
+        "ujiSmallUpTo45N": 5,
+        "ujiSmallUpTo45MedianPctError": 15.14,
+        "ujiOver90m2N": 1,
+        "ujiOver90m2MedianPctError": 5.2
+      },
+      "breakdown": {
+        "top7AndAntiDoubleCount": {
+          "score": 5,
+          "max": 5
+        },
+        "scopeCheckTested": {
+          "score": 5,
+          "max": 5
+        },
+        "smallUpTo45Uji": {
+          "score": 2.5,
+          "max": 2.5
+        },
+        "over90m2Uji": {
+          "score": 2.5,
+          "max": 2.5
+        }
+      }
+    },
+    "priceData": {
+      "score": 10,
+      "max": 10,
+      "metrics": {
+        "hasF2Doc": true,
+        "hasEskalasiTs": true,
+        "hasUnifiedRefDate": true,
+        "unifiedRefDate": "2026-11",
+        "nonOutlierCount": 253,
+        "provenanceValid": true,
+        "sshMatchedCount": 2,
+        "corpusCount": 17,
+        "sshReportConsistent": true
+      },
+      "breakdown": {
+        "unifiedEscalation": {
+          "score": 4,
+          "max": 4
+        },
+        "priceProvenance": {
+          "score": 3,
+          "max": 3
+        },
+        "sshCoverageReport": {
+          "score": 3,
+          "max": 3
+        }
+      }
+    },
+    "fieldActuals": {
+      "score": 0,
+      "max": 10,
+      "humanGate": true,
+      "metrics": {
+        "realisasiFileExists": false,
+        "tierAchieved": "BELUM T1",
+        "realisasiValid": false
+      }
+    },
+    "productionQuality": {
+      "score": 20,
+      "max": 20,
+      "breakdown": {
+        "ciWorkflow": {
+          "score": 5,
+          "max": 5,
+          "passed": true
+        },
+        "seedLiveVerified": {
+          "score": 5,
+          "max": 5,
+          "humanGate": true,
+          "passed": true
+        },
+        "stagingProductionVerified": {
+          "score": 5,
+          "max": 5,
+          "passed": true
+        },
+        "docsAndLedgerConsistent": {
+          "score": 5,
+          "max": 5,
+          "passed": true,
+          "details": {
+            "hasProgressDoc": true,
+            "hasMod03Doc": true,
+            "hasChangelog": true,
+            "syncReadinessOk": true
+          }
+        }
+      }
+    }
+  }
+}

@@ -156,23 +156,12 @@
   {
     "komponenKode": "B.CAT",
     "lokasi": "Kota Malang",
-    "uraianAsli": "Cat tembok exterior 5 kg",
-    "satuanSumber": "Buah",
+    "uraianAsli": "Cat tembok -",
+    "satuanSumber": "Galon",
     "satuanTarget": "kg",
-    "hargaSumber": 188500,
+    "hargaSumber": 638700,
     "halaman": 172,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok exterior 5 kg\" (Buah → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.CAT",
-    "lokasi": "Kota Malang",
-    "uraianAsli": "Cat tembok interior 5kg",
-    "satuanSumber": "Buah",
-    "satuanTarget": "kg",
-    "hargaSumber": 145300,
-    "halaman": 172,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok interior 5kg\" (Buah → kg).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok -\" (Galon → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -266,23 +255,12 @@
   {
     "komponenKode": "B.CAT.INT",
     "lokasi": "Kota Malang",
-    "uraianAsli": "Cat tembok exterior 5 kg",
-    "satuanSumber": "Buah",
+    "uraianAsli": "Cat tembok -",
+    "satuanSumber": "Galon",
     "satuanTarget": "kg",
-    "hargaSumber": 188500,
+    "hargaSumber": 638700,
     "halaman": 172,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok exterior 5 kg\" (Buah → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.CAT.INT",
-    "lokasi": "Kota Malang",
-    "uraianAsli": "Cat tembok interior 5kg",
-    "satuanSumber": "Buah",
-    "satuanTarget": "kg",
-    "hargaSumber": 145300,
-    "halaman": 172,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok interior 5kg\" (Buah → kg).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok -\" (Galon → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -316,17 +294,6 @@
     "hargaSumber": 12800,
     "halaman": 339,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Splitter TV Kabel Isi 2\" (Set → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.CAT.PLF",
-    "lokasi": "Kota Malang",
-    "uraianAsli": "Cat tembok interior 5kg",
-    "satuanSumber": "Buah",
-    "satuanTarget": "kg",
-    "hargaSumber": 145300,
-    "halaman": 172,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat tembok interior 5kg\" (Buah → kg).",
     "status": "perlu_tinjau"
   },
   {

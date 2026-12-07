@@ -12,10 +12,13 @@
  *
  * Catatan: tidak menyentuh `backtest-baseline.ts` maupun engine produksi.
  */
+import crypto from "node:crypto";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { computeRab } from "../src/engine/rab";
+import { UNIFIED_PRICE_REF_DATE } from "../src/engine/eskalasi";
 import { findRegionIkk } from "../src/engine/priceResolver";
 import { DEFAULT_SETTINGS, createBuildingModel } from "../src/data/config";
 import { SEED_CATALOG } from "../src/data/catalog";
@@ -161,6 +164,7 @@ interface CaseRunResult {
   rabAbsPctError: number;
   rabSignedPctError: number;
   rabWithin10: boolean;
+  rabWithin15: boolean;
   ihpbAdjustedDocTotal: number | null;
   ihpbFactorToNow: number | null;
   ihpbAdjustedAbsPctError: number | null;
@@ -172,11 +176,18 @@ interface CaseRunResult {
   extraEnginePackages: { paket: string; subtotal: number }[];
 }
 
+interface ExtremeOutlier {
+  id: string;
+  rabSignedPctError: number;
+}
+
 interface GroupSummary {
   n: number;
   medianAbsPctError: number;
   meanAbsPctError: number;
   pctWithin10: number;
+  pctWithin15: number;
+  extremeOutliers: ExtremeOutlier[];
   meanPackageMape: number | null;
   medianP10P90WidthPct: number;
   pctInP10P90: number;
@@ -210,15 +221,75 @@ const REPO_ROOT = path.resolve(HERE, "../..");
 const BENCHMARK_DIR = path.join(REPO_ROOT, "data/benchmark/rab-nyata");
 const KATALOG_PATH = path.join(REPO_ROOT, "data/katalog/se-47-2026/katalog.json");
 const DRAFT_REFS_PATH = path.join(REPO_ROOT, "data/harga/2026-Q4/referensi-draft.json");
-function resolveOutDir(): string {
-  const idx = process.argv.indexOf("--out");
-  if (idx !== -1 && process.argv[idx + 1]) {
-    const raw = process.argv[idx + 1];
-    return path.isAbsolute(raw) ? raw : path.join(REPO_ROOT, raw);
-  }
-  return path.join(REPO_ROOT, "docs/audit/backtest/2026-12-02-faseBC");
+const AUDIT_RAB92_DIR = path.join(REPO_ROOT, "docs/audit/rab-92");
+const UJI_HASH_PATH = path.join(AUDIT_RAB92_DIR, "UJI-HASH.json");
+const UJI_LOG_PATH = path.join(AUDIT_RAB92_DIR, "UJI-LOG.md");
+const KALIBRASI_DEFAULT_OUT = path.join(AUDIT_RAB92_DIR, "kalibrasi-latest");
+const FULL_DEFAULT_OUT = path.join(AUDIT_RAB92_DIR, "latest");
+
+interface CliArgs {
+  mode: "kalibrasi" | "full";
+  outDir: string;
+  ujiPhase: string | null;
+  ujiReason: string | null;
+  allowRerun: boolean;
+  initUjiHash: boolean;
+  verifyUjiHash: boolean;
+  force: boolean;
 }
-const OUT_DIR = resolveOutDir();
+
+function readFlagValue(argv: string[], name: string): string | null {
+  const eqPrefix = `--${name}=`;
+  const eqArg = argv.find((a) => a.startsWith(eqPrefix));
+  if (eqArg) return eqArg.slice(eqPrefix.length);
+  const idx = argv.indexOf(`--${name}`);
+  if (idx !== -1 && argv[idx + 1] && !argv[idx + 1].startsWith("--")) {
+    return argv[idx + 1];
+  }
+  return null;
+}
+
+function parseCliArgs(argv: string[]): CliArgs {
+  const initUjiHash = argv.includes("--init-uji-hash");
+  const verifyUjiHash = argv.includes("--verify-uji-hash");
+  const allowRerun = argv.includes("--allow-rerun");
+  const force = argv.includes("--force");
+  const rawMode = readFlagValue(argv, "mode");
+  if (rawMode !== null && rawMode !== "kalibrasi" && rawMode !== "full") {
+    console.error(`Error: --mode tidak valid "${rawMode}". Gunakan --mode=kalibrasi atau --mode=full.`);
+    process.exit(1);
+  }
+  const mode: "kalibrasi" | "full" = rawMode === "full" ? "full" : "kalibrasi";
+  const rawOut = readFlagValue(argv, "out");
+  let outDir = mode === "kalibrasi" ? KALIBRASI_DEFAULT_OUT : FULL_DEFAULT_OUT;
+  if (rawOut) {
+    const resolved = path.isAbsolute(rawOut) ? path.resolve(rawOut) : path.resolve(REPO_ROOT, rawOut);
+    if (mode === "kalibrasi") {
+      const rel = path.relative(KALIBRASI_DEFAULT_OUT, resolved);
+      if (rel.startsWith("..") || path.isAbsolute(rel)) {
+        console.error(
+          `PELANGGARAN A2: --mode=kalibrasi hanya boleh menulis ke ${KALIBRASI_DEFAULT_OUT} (diberikan: ${resolved}).`,
+        );
+        process.exit(1);
+      }
+    }
+    outDir = resolved;
+  }
+  const ujiPhase = readFlagValue(argv, "uji-phase")?.trim() || null;
+  const ujiReason = readFlagValue(argv, "uji-reason")?.trim() || null;
+  if (!initUjiHash && !verifyUjiHash && mode === "full") {
+    if (!ujiPhase || !ujiReason) {
+      console.error(
+        "Error: --mode=full wajib menyertakan --uji-phase=<tag> dan --uji-reason=<text> (Aturan A2).",
+      );
+      process.exit(1);
+    }
+  }
+  return { mode, outDir, ujiPhase, ujiReason, allowRerun, initUjiHash, verifyUjiHash, force };
+}
+
+const CLI = parseCliArgs(process.argv.slice(2));
+const OUT_DIR = CLI.outDir;
 
 const MERGE_GROUPS: Record<string, { label: string; engKeys: string[] }> = {
   arsitektur_gabungan: {
@@ -489,13 +560,17 @@ function comparePackages(boq: BenchmarkBoq, result: RabResult): {
   return { comparisons, unmatchedDocPackages, extraEnginePackages };
 }
 
-function resolveIhpbFactor(tahunHarga: number, indices: MaterialPriceIndexPoint[], now: Date): number | null {
+function resolveIhpbFactor(
+  tahunHarga: number,
+  indices: MaterialPriceIndexPoint[],
+  refYm: string = UNIFIED_PRICE_REF_DATE,
+): number | null {
   if (tahunHarga < 2023 || indices.length === 0) return null;
   const sorted = [...indices].sort((a, b) => a.periode.localeCompare(b.periode));
-  const nowYm = now.toISOString().slice(0, 7);
-  const target = [...sorted].reverse().find((p) => p.periode <= nowYm) ?? sorted[sorted.length - 1];
+  const target = [...sorted].reverse().find((p) => p.periode <= refYm) ?? sorted[sorted.length - 1];
   if (!target || target.indeks <= 0) return null;
-  if (tahunHarga >= Number(nowYm.slice(0, 4))) return 1;
+  const refYear = Number(refYm.slice(0, 4));
+  if (tahunHarga >= refYear) return 1;
   const yearPoints = sorted.filter((p) => p.periode.startsWith(`${tahunHarga}-`));
   const base = yearPoints[yearPoints.length - 1] ?? sorted[0];
   if (!base || base.indeks <= 0) return null;
@@ -513,6 +588,10 @@ function summarize(cases: CaseRunResult[]): GroupSummary {
     medianAbsPctError: round2(median(errs)),
     meanAbsPctError: round2(mean(errs)),
     pctWithin10: round2((cases.filter((c) => c.rabWithin10).length / Math.max(1, cases.length)) * 100),
+    pctWithin15: round2((cases.filter((c) => c.rabWithin15).length / Math.max(1, cases.length)) * 100),
+    extremeOutliers: cases
+      .filter((c) => c.rabSignedPctError > 40 || c.rabSignedPctError < -30)
+      .map((c) => ({ id: c.id, rabSignedPctError: c.rabSignedPctError })),
     meanPackageMape: round2(mean(pkgMapes)),
     medianP10P90WidthPct: round2(median(widths)),
     pctInP10P90: round2((cases.filter((c) => c.inP10P90).length / Math.max(1, cases.length)) * 100),
@@ -552,7 +631,7 @@ function runConfig(
     const diff = rab.total - boq.totalRabAhsp;
     const signed = (diff / boq.totalRabAhsp) * 100;
     const abs = Math.abs(signed);
-    const ihpbFactor = resolveIhpbFactor(meta.tahunHarga, materialIndices, now);
+    const ihpbFactor = resolveIhpbFactor(meta.tahunHarga, materialIndices, UNIFIED_PRICE_REF_DATE);
     const ihpbAdjDoc = ihpbFactor !== null ? Math.round(boq.totalRabAhsp * ihpbFactor) : null;
     const ihpbSigned = ihpbAdjDoc !== null && ihpbAdjDoc > 0 ? round2(((rab.total - ihpbAdjDoc) / ihpbAdjDoc) * 100) : null;
     const ihpbAbs = ihpbSigned !== null ? round2(Math.abs(ihpbSigned)) : null;
@@ -591,6 +670,7 @@ function runConfig(
       rabAbsPctError: round2(abs),
       rabSignedPctError: round2(signed),
       rabWithin10: abs <= 10,
+      rabWithin15: abs <= 15,
       ihpbAdjustedDocTotal: ihpbAdjDoc,
       ihpbFactorToNow: ihpbFactor,
       ihpbAdjustedAbsPctError: ihpbAbs,
@@ -608,7 +688,18 @@ function runConfig(
   const sumUji = summarize(uji);
   const sumKal = summarize(kal);
   const sumAll = summarize(results);
+  const smallUpTo45 = summarize(results.filter((r) => r.luasBangunanM2 <= 45));
+  const smallUpTo60 = summarize(results.filter((r) => r.luasBangunanM2 <= 60));
   const over90 = summarize(results.filter((r) => r.luasBangunanM2 > 90));
+  const pre2023 = summarize(results.filter((r) => r.tahunHarga < 2023));
+  const ihpb2023Plus = summarize(results.filter((r) => r.tahunHarga >= 2023));
+  const ujiSubgroups = {
+    smallUpTo45: summarize(uji.filter((r) => r.luasBangunanM2 <= 45)),
+    smallUpTo60: summarize(uji.filter((r) => r.luasBangunanM2 <= 60)),
+    over90m2: summarize(uji.filter((r) => r.luasBangunanM2 > 90)),
+    pre2023: summarize(uji.filter((r) => r.tahunHarga < 2023)),
+    ihpb2023Plus: summarize(uji.filter((r) => r.tahunHarga >= 2023)),
+  };
   const byJenis = {
     rab_ahsp: summarize(results.filter((r) => r.jenisDokumen === "rab_ahsp")),
     komparasi_rab_vs_aktual: summarize(results.filter((r) => r.jenisDokumen === "komparasi_rab_vs_aktual")),
@@ -621,7 +712,12 @@ function runConfig(
       uji: sumUji,
       kalibrasi: sumKal,
       gabungan: sumAll,
+      smallUpTo45,
+      smallUpTo60,
       over90m2: over90,
+      pre2023,
+      ihpb2023Plus,
+      ujiSubgroups,
       byJenisDokumen: byJenis,
     },
     scoreHeadlineUji: computeConfidenceScore(sumUji.medianAbsPctError, sumUji.pctWithin10, sumUji.meanPackageMape ?? 100, rubricBreakdown),
@@ -629,7 +725,202 @@ function runConfig(
   };
 }
 
+interface UjiHashCaseEntry {
+  id: string;
+  dir: string;
+  metaSha256: string;
+  boqSha256: string;
+  combinedCaseSha256: string;
+}
+
+interface UjiHashManifest {
+  schemaVersion: 1;
+  generatedAt: string;
+  algorithm: "sha256";
+  count: number;
+  cases: UjiHashCaseEntry[];
+  combinedSha256: string;
+}
+
+function sha256File(filePath: string): string {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function sha256Text(text: string): string {
+  return crypto.createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+function collectCurrentUjiHashCases(): { cases: UjiHashCaseEntry[]; combinedSha256: string } {
+  const dirs = fs.readdirSync(BENCHMARK_DIR).filter((d) => d.startsWith("rab-")).sort();
+  const cases: UjiHashCaseEntry[] = [];
+  for (const d of dirs) {
+    const mp = path.join(BENCHMARK_DIR, d, "meta.json");
+    const bp = path.join(BENCHMARK_DIR, d, "boq.json");
+    if (!fs.existsSync(mp) || !fs.existsSync(bp)) continue;
+    const meta = JSON.parse(fs.readFileSync(mp, "utf8")) as BenchmarkMeta;
+    if (meta.status !== "aktif" || meta.split !== "uji") continue;
+    const metaSha256 = sha256File(mp);
+    const boqSha256 = sha256File(bp);
+    const combinedCaseSha256 = sha256Text(`${meta.id}:${metaSha256}:${boqSha256}`);
+    cases.push({ id: meta.id, dir: d, metaSha256, boqSha256, combinedCaseSha256 });
+  }
+  cases.sort((a, b) => a.id.localeCompare(b.id));
+  const combinedSha256 = sha256Text(cases.map((c) => `${c.id}:${c.metaSha256}:${c.boqSha256}`).join("\n"));
+  return { cases, combinedSha256 };
+}
+
+function initUjiHashManifest(): void {
+  if (fs.existsSync(UJI_HASH_PATH) && !CLI.force) {
+    console.error(
+      `PELANGGARAN A2: ${UJI_HASH_PATH} sudah ada. Dilarang menginisialisasi ulang hash split uji tanpa --force.`,
+    );
+    process.exit(1);
+  }
+  const { cases, combinedSha256 } = collectCurrentUjiHashCases();
+  if (cases.length === 0) {
+    console.error("Error: Tidak ada kasus aktif dengan split === \"uji\" ditemukan.");
+    process.exit(1);
+  }
+  const manifest: UjiHashManifest = {
+    schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
+    algorithm: "sha256",
+    count: cases.length,
+    cases,
+    combinedSha256,
+  };
+  fs.mkdirSync(AUDIT_RAB92_DIR, { recursive: true });
+  fs.writeFileSync(UJI_HASH_PATH, JSON.stringify(manifest, null, 2) + "\n");
+  console.log(`UJI_HASH_INIT_OK count=${manifest.count} combinedSha256=${manifest.combinedSha256}`);
+  console.log(`Cases: ${manifest.cases.map((c) => c.id).join(", ")}`);
+}
+
+function verifyUjiHashManifest(): UjiHashManifest {
+  if (!fs.existsSync(UJI_HASH_PATH)) {
+    console.error(
+      `PELANGGARAN A2/A4: ${UJI_HASH_PATH} tidak ditemukan. Jalankan --init-uji-hash terlebih dahulu.`,
+    );
+    process.exit(1);
+  }
+  const expected = JSON.parse(fs.readFileSync(UJI_HASH_PATH, "utf8")) as UjiHashManifest;
+  const actual = collectCurrentUjiHashCases();
+  const problems: string[] = [];
+
+  const expectedById = new Map(expected.cases.map((c) => [c.id, c]));
+  const actualById = new Map(actual.cases.map((c) => [c.id, c]));
+
+  for (const exp of expected.cases) {
+    const act = actualById.get(exp.id);
+    if (!act) {
+      problems.push(`Kasus uji hilang/dinonaktifkan/diubah split-nya: ${exp.id}`);
+      continue;
+    }
+    if (act.metaSha256 !== exp.metaSha256) {
+      problems.push(`meta.json berubah pada ${exp.id} (expected ${exp.metaSha256.slice(0, 12)}, actual ${act.metaSha256.slice(0, 12)})`);
+    }
+    if (act.boqSha256 !== exp.boqSha256) {
+      problems.push(`boq.json berubah pada ${exp.id} (expected ${exp.boqSha256.slice(0, 12)}, actual ${act.boqSha256.slice(0, 12)})`);
+    }
+  }
+  for (const act of actual.cases) {
+    if (!expectedById.has(act.id)) {
+      problems.push(`Kasus uji baru ditambahkan tanpa izin: ${act.id}`);
+    }
+  }
+  if (actual.combinedSha256 !== expected.combinedSha256 && problems.length === 0) {
+    problems.push(`combinedSha256 tidak cocok (expected ${expected.combinedSha256}, actual ${actual.combinedSha256})`);
+  }
+
+  if (problems.length > 0) {
+    console.error("PELANGGARAN A2/A4: Integritas split `uji` (UJI-HASH.json) gagal diverifikasi!");
+    for (const p of problems) console.error(`  - ${p}`);
+    process.exit(1);
+  }
+  return expected;
+}
+
+function readLoggedUjiPhases(): Set<string> {
+  const phases = new Set<string>();
+  if (!fs.existsSync(UJI_LOG_PATH)) return phases;
+  const lines = fs.readFileSync(UJI_LOG_PATH, "utf8").split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("|")) continue;
+    const cols = trimmed.split("|").map((c) => c.trim());
+    // cols: ["", timestamp, phase, ...]
+    if (cols.length < 4) continue;
+    const phaseCell = cols[2].replace(/^`|`$/g, "").trim();
+    if (!phaseCell || phaseCell === "phase" || /^-+$/.test(phaseCell)) continue;
+    phases.add(phaseCell);
+  }
+  return phases;
+}
+
+function ensureUjiPhaseAllowed(phase: string, allowRerun: boolean): void {
+  const existing = readLoggedUjiPhases();
+  if (existing.has(phase) && !allowRerun) {
+    console.error(
+      `PELANGGARAN A2: Fase uji "${phase}" sudah pernah dijalankan dan tercatat di ${UJI_LOG_PATH}. Gunakan tag fase baru atau sertakan --allow-rerun bersama --uji-reason tertulis.`,
+    );
+    process.exit(1);
+  }
+}
+
+function appendUjiLogRow(params: {
+  phase: string;
+  ujiHash8: string;
+  medianRawB: number;
+  pct15RawB: number;
+  p10p90CovB: number;
+  nonStructVolUji: number;
+  structVolUji: number;
+  reason: string;
+  allowRerun: boolean;
+}): void {
+  fs.mkdirSync(AUDIT_RAB92_DIR, { recursive: true });
+  if (!fs.existsSync(UJI_LOG_PATH)) {
+    const header = [
+      "# Log Eksekusi Held-Out Split `uji` (`UJI-LOG.md`)",
+      "",
+      "Setiap eksekusi `modul-rab-arena/scripts/backtest.ts --mode=full` tercatat otomatis di bawah ini (Aturan A2).",
+      "",
+      "| timestamp | phase | gitSha | ujiHash8 | medianRawB | pct15RawB | p10p90CovB | nonStructVolUji | structVolUji | reason |",
+      "|---|---|---|---|---:|---:|---:|---:|---:|---|",
+      "",
+    ].join("\n");
+    fs.writeFileSync(UJI_LOG_PATH, header);
+  }
+  let gitSha = "unknown";
+  try {
+    gitSha = execSync("git rev-parse --short HEAD", { cwd: REPO_ROOT, stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim() || "unknown";
+  } catch {
+    gitSha = "unknown";
+  }
+  const cleanReason = params.reason.replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+  const reasonCell = params.allowRerun ? `[RERUN] ${cleanReason}` : cleanReason;
+  const row = `| ${new Date().toISOString()} | \`${params.phase}\` | \`${gitSha}\` | \`${params.ujiHash8}\` | ${params.medianRawB}% | ${params.pct15RawB}% | ${params.p10p90CovB}% | ${params.nonStructVolUji}% | ${params.structVolUji}% | ${reasonCell} |`;
+  fs.appendFileSync(UJI_LOG_PATH, row + "\n");
+}
+
 function main() {
+  if (CLI.initUjiHash) {
+    initUjiHashManifest();
+    return;
+  }
+  if (CLI.verifyUjiHash) {
+    const manifest = verifyUjiHashManifest();
+    console.log(`UJI_HASH_OK count=${manifest.count} combinedSha256=${manifest.combinedSha256}`);
+    return;
+  }
+
+  let verifiedUjiManifest: UjiHashManifest | null = null;
+  if (CLI.mode === "full") {
+    verifiedUjiManifest = verifyUjiHashManifest();
+    ensureUjiPhaseAllowed(CLI.ujiPhase!, CLI.allowRerun);
+  }
+
   const catalogRaw = JSON.parse(fs.readFileSync(KATALOG_PATH, "utf8")) as Catalog;
   const catalog: Catalog = { ...SEED_CATALOG, ...catalogRaw };
 
@@ -651,6 +942,7 @@ function main() {
     if (!fs.existsSync(mp) || !fs.existsSync(bp)) continue;
     const meta = JSON.parse(fs.readFileSync(mp, "utf8")) as BenchmarkMeta;
     if (meta.status !== "aktif") continue;
+    if (CLI.mode === "kalibrasi" && meta.split !== "kalibrasi") continue;
     const boq = JSON.parse(fs.readFileSync(bp, "utf8")) as BenchmarkBoq;
     const hargaDasar = fs.existsSync(hp) ? (JSON.parse(fs.readFileSync(hp, "utf8")) as HargaDasarFile) : undefined;
     activeCases.push({ meta, boq, hargaDasar });
@@ -1048,8 +1340,13 @@ function main() {
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const over90Cases = activeCases.filter((c) => c.meta.luasBangunanM2 > 90);
+  const ujiHash8 = verifiedUjiManifest ? verifiedUjiManifest.combinedSha256.slice(0, 8) : null;
   const payload = {
     generatedAt: new Date().toISOString(),
+    unifiedRefDate: UNIFIED_PRICE_REF_DATE,
+    mode: CLI.mode,
+    ujiPhase: CLI.ujiPhase,
+    ujiHash8,
     tierEvaluation: {
       tierAchieved: tierStatus,
       p10p90TargetPct: 80,
@@ -1123,19 +1420,35 @@ function main() {
   const ikkMatchedCount = corpusSshMatch.filter((x) => x.adaIkkBps2025).length;
   lines.push(`# Laporan Backtest Terukur 3 Uji — ${path.basename(OUT_DIR)} (\`2026-12-06\`)`);
   lines.push("");
-  lines.push(`- **Korpus aktif:** **${activeCases.length} kasus** (**${payload.corpus.kalibrasi} kalibrasi** / **${payload.corpus.uji} uji**, headline resmi = split **\`uji\`**).`);
+  lines.push(
+    CLI.mode === "kalibrasi"
+      ? `- **Mode eksekusi:** \`kalibrasi\` (hanya mengevaluasi split \`kalibrasi\`; split \`uji\` tidak dievaluasi dan \`UJI-LOG.md\` tidak disentuh).`
+      : `- **Mode eksekusi:** \`full\` · **Fase:** \`${CLI.ujiPhase}\` · **UJI-HASH:** \`${ujiHash8}\` · **Alasan:** ${CLI.ujiReason}`,
+  );
+  lines.push(`- **Korpus aktif (${CLI.mode}):** **${activeCases.length} kasus** (**${payload.corpus.kalibrasi} kalibrasi** / **${payload.corpus.uji} uji**, headline resmi = split **\`uji\`**).`);
   lines.push(`- **Katalog aktif:** \`${(catalogRaw as { versiKatalog?: string }).versiKatalog ?? "SE-47-2026"}\` (${catalog.analisis.length} analisis, ${catalog.workItems.length} workItems).`);
   lines.push(`- **Sebaran:** 2 lantai = ${payload.corpus.twoFloors.length} kasus (\`${payload.corpus.twoFloors.join("`, `")}\`); kasus \`> 90 m²\` = **${over90Cases.length}** (\`${over90Cases.map((c) => c.meta.id).join("`, `")}\`, luas maks ${maxArea} m²).`);
   lines.push(`- **Referensi harga & indeks resmi:** Config \`(a)\` memakai fallback asumsi × IKK BPS 2025; Config \`(b)\` mengaktifkan **${activePublishedRefs.length} entri non-outlier \`2026-Q4\`** (${payload.referencesStatus.nationalIkkNormalizedCount} komponen nasional ternormalisasi IKK + ${sshCities.size} daerah SSH) + **${regionIkk.length} entri BPS IKK 2025** + **${materialIndices.length} titik BPS IHPB 2023–2026**.`);
+  lines.push(`- **Tanggal acuan harga seragam (\`unifiedRefDate\`):** \`${UNIFIED_PRICE_REF_DATE}\` (eskalasi IHPB BPS di engine hanya diterapkan pada komponen \`bahan\`; perbandingan \`ihpbAdjusted\` untuk dokumen \`tahunHarga >= 2023\` memakai acuan seragam \`${UNIFIED_PRICE_REF_DATE}\`, sementara dokumen \`< 2023\` dilaporkan terpisah tanpa ekstrapolasi).`);
   lines.push(`- **Kecocokan wilayah korpus:** IKK BPS 2025 cocok = **${ikkMatchedCount}/${corpusSshMatch.length} kasus**; SSH Pemda lokal 2026-Q4 = **${sshMatchedCount}/${corpusSshMatch.length} kasus** (${corpusSshMatch.filter((x) => x.adaSsh2026Q4).map((x) => x.lokasi).join(", ") || "—"}).`);
   lines.push("");
-  lines.push("## 1. Ringkasan Skor (Headline Split `uji`, n = " + payload.corpus.uji + ")");
+  const headlineSummaryA = CLI.mode === "kalibrasi" ? configA.summary.kalibrasi : configA.summary.uji;
+  const headlineSummaryB = CLI.mode === "kalibrasi" ? configB.summary.kalibrasi : configB.summary.uji;
+  const headlineLabel = CLI.mode === "kalibrasi" ? "kalibrasi" : "uji";
+  lines.push(`## 1. Ringkasan Skor (Split \`${headlineLabel}\`, n = ${headlineSummaryB.n})`);
   lines.push("");
-  lines.push(`| Konfigurasi | Median Selisih Total (\`uji\`) | % Kasus ≤ 10% (\`uji\`) | MAPE Paket (\`uji\`) | Dalam P10–P90 (\`uji\`) | Lebar P10–P90 | Skor Backtest (60%) | Skor Rubrik (40%) | Skor Gabungan |`);
-  lines.push(`|---|---:|---:|---:|---:|---:|---:|---:|---:|`);
-  lines.push(`| **(a) Baseline tanpa referensi 2026-Q4** (+ IKK 2025) | ${configA.summary.uji.medianAbsPctError}% | ${configA.summary.uji.pctWithin10}% | ${configA.summary.uji.meanPackageMape ?? "—"}% | ${configA.summary.uji.pctInP10P90}% | ${configA.summary.uji.medianP10P90WidthPct}% | ${configA.scoreHeadlineUji.skorBacktest} | ${configA.scoreHeadlineUji.skorRubrik} | **${configA.scoreHeadlineUji.skorGabungan}** |`);
-  lines.push(`| **(b) Referensi 2026-Q4 aktif** (${activePublishedRefs.length} non-outlier + IKK 2025 + IHPB) | ${configB.summary.uji.medianAbsPctError}% | ${configB.summary.uji.pctWithin10}% | ${configB.summary.uji.meanPackageMape ?? "—"}% | ${configB.summary.uji.pctInP10P90}% | ${configB.summary.uji.medianP10P90WidthPct}% | ${configB.scoreHeadlineUji.skorBacktest} | ${configB.scoreHeadlineUji.skorRubrik} | **${configB.scoreHeadlineUji.skorGabungan}** |`);
+  lines.push(`| Konfigurasi | Median Selisih Total (\`${headlineLabel}\`) | % ≤ 10% | % ≤ 15% | Outlier Ekstrem (>+40%/<-30%) | MAPE Paket | Dalam P10–P90 | Lebar P10–P90 |`);
+  lines.push(`|---|---:|---:|---:|---:|---:|---:|---:|`);
+  lines.push(`| **(a) Baseline tanpa referensi 2026-Q4** (+ IKK 2025) | ${headlineSummaryA.medianAbsPctError}% | ${headlineSummaryA.pctWithin10}% | ${headlineSummaryA.pctWithin15}% | ${headlineSummaryA.extremeOutliers.length} | ${headlineSummaryA.meanPackageMape ?? "—"}% | ${headlineSummaryA.pctInP10P90}% | ${headlineSummaryA.medianP10P90WidthPct}% |`);
+  lines.push(`| **(b) Referensi 2026-Q4 aktif** (${activePublishedRefs.length} non-outlier + IKK 2025 + IHPB) | ${headlineSummaryB.medianAbsPctError}% | ${headlineSummaryB.pctWithin10}% | ${headlineSummaryB.pctWithin15}% | ${headlineSummaryB.extremeOutliers.length} | ${headlineSummaryB.meanPackageMape ?? "—"}% | ${headlineSummaryB.pctInP10P90}% | ${headlineSummaryB.medianP10P90WidthPct}% |`);
   lines.push("");
+  if (headlineSummaryB.extremeOutliers.length > 0) {
+    lines.push(
+      `- **Outlier Ekstrem Config \`(b)\` (\`${headlineLabel}\`, >+40% atau <-30%):** ${headlineSummaryB.extremeOutliers.map((o) => `\`${o.id}\` (${o.rabSignedPctError > 0 ? "+" : ""}${o.rabSignedPctError}%)`).join(", ")}`,
+    );
+  } else {
+    lines.push(`- **Outlier Ekstrem Config \`(b)\` (\`${headlineLabel}\`):** 0 kasus.`);
+  }
   lines.push(`- **Rincian Skor Rubrik Config \`(b)\` (${rubricB.total}/100):** Katalog SE 47 = ${rubricB.catalogSe47}, IKK BPS 2025 = ${rubricB.bpsIkk2025}, IHPB BPS = ${rubricB.bpsIhpb}, Referensi Harga 2026-Q4 = ${rubricB.publishedRefs}, Takeoff QS & Korpus >90m² = ${rubricB.qsTakeoffAndCorpus}, Audit & Profil Komersial = ${rubricB.auditCommercial}.`);
   lines.push(`- **Tingkat Kepercayaan Tercapai:** **${tierStatus}** (Config \`(b)\`: uji ${configB.summary.uji.pctInP10P90}% dalam P10–P90, gabungan ${configB.summary.gabungan.pctInP10P90}%, lebar median ${configB.summary.gabungan.medianP10P90WidthPct}%).`);
   if (!t1Met) {
@@ -1143,26 +1456,45 @@ function main() {
     for (const c of top3Causes) lines.push(`  - ${c}`);
   }
   lines.push("");
-  lines.push("### Ringkasan Lintas Split, Jenis Dokumen, Kelas `> 90 m²`, & Penyesuaian IHPB BPS (`tahunHarga >= 2023`)");
+  lines.push("### Ringkasan Lintas Split, Sub-grup Ukuran/Tahun, Jenis Dokumen & Penyesuaian IHPB BPS (`tahunHarga >= 2023`)");
   lines.push("");
-  lines.push("| Kelompok | n | Median Selisih `(a)` | Median Selisih `(b)` | % ≤10% `(b)` | MAPE Paket `(b)` | n IHPB ≥2023 | Median `(b)` Terskala IHPB |");
-  lines.push("|---|---:|---:|---:|---:|---:|---:|---:|");
+  lines.push("| Kelompok | n | Median Selisih `(a)` | Median Selisih `(b)` | % ≤10% `(b)` | % ≤15% `(b)` | Outlier Ekstrem `(b)` | MAPE Paket `(b)` | n IHPB ≥2023 | Median `(b)` Terskala IHPB |");
+  lines.push("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
   const rowsTable: [string, GroupSummary, GroupSummary][] = [
-    ["Split `uji` (headline)", configA.summary.uji, configB.summary.uji],
+    ...(CLI.mode === "full"
+      ? ([["Split `uji` (headline)", configA.summary.uji, configB.summary.uji]] as [string, GroupSummary, GroupSummary][])
+      : []),
     ["Split `kalibrasi`", configA.summary.kalibrasi, configB.summary.kalibrasi],
-    ["Gabungan semua aktif", configA.summary.gabungan, configB.summary.gabungan],
-    ["Kelas `> 90 m²`", configA.summary.over90m2, configB.summary.over90m2],
+    ["Gabungan aktif", configA.summary.gabungan, configB.summary.gabungan],
+    ...(CLI.mode === "full"
+      ? ([
+          ["`uji`: Luas `<= 45 m²` (`smallUpTo45`)", configA.summary.ujiSubgroups.smallUpTo45, configB.summary.ujiSubgroups.smallUpTo45],
+          ["`uji`: Luas `<= 60 m²` (`smallUpTo60`)", configA.summary.ujiSubgroups.smallUpTo60, configB.summary.ujiSubgroups.smallUpTo60],
+          ["`uji`: Luas `> 90 m²` (`over90m2`)", configA.summary.ujiSubgroups.over90m2, configB.summary.ujiSubgroups.over90m2],
+          ["`uji`: Tahun `< 2023` (`pre2023`)", configA.summary.ujiSubgroups.pre2023, configB.summary.ujiSubgroups.pre2023],
+          ["`uji`: Tahun `>= 2023` (`ihpb2023Plus`)", configA.summary.ujiSubgroups.ihpb2023Plus, configB.summary.ujiSubgroups.ihpb2023Plus],
+        ] as [string, GroupSummary, GroupSummary][])
+      : []),
+    ["Gabungan: Luas `<= 45 m²`", configA.summary.smallUpTo45, configB.summary.smallUpTo45],
+    ["Gabungan: Luas `<= 60 m²`", configA.summary.smallUpTo60, configB.summary.smallUpTo60],
+    ["Gabungan: Luas `> 90 m²`", configA.summary.over90m2, configB.summary.over90m2],
+    ["Gabungan: Tahun `< 2023`", configA.summary.pre2023, configB.summary.pre2023],
+    ["Gabungan: Tahun `>= 2023`", configA.summary.ihpb2023Plus, configB.summary.ihpb2023Plus],
     ["Jenis `rab_ahsp`", configA.summary.byJenisDokumen.rab_ahsp, configB.summary.byJenisDokumen.rab_ahsp],
     ["Jenis `komparasi_rab_vs_aktual`", configA.summary.byJenisDokumen.komparasi_rab_vs_aktual, configB.summary.byJenisDokumen.komparasi_rab_vs_aktual],
     ["Jenis `rab_kontraktor`", configA.summary.byJenisDokumen.rab_kontraktor, configB.summary.byJenisDokumen.rab_kontraktor],
   ];
   for (const [label, a, b] of rowsTable) {
     lines.push(
-      `| ${label} | ${a.n} | ${a.medianAbsPctError}% | ${b.medianAbsPctError}% | ${b.pctWithin10}% | ${b.meanPackageMape ?? "—"}% | ${b.ihpbEligibleN ?? 0} | ${b.ihpbAdjustedMedianAbsPctError !== null && b.ihpbAdjustedMedianAbsPctError !== undefined ? b.ihpbAdjustedMedianAbsPctError + "%" : "—"} |`,
+      `| ${label} | ${a.n} | ${a.medianAbsPctError}% | ${b.medianAbsPctError}% | ${b.pctWithin10}% | ${b.pctWithin15}% | ${b.extremeOutliers.length} | ${b.meanPackageMape ?? "—"}% | ${b.ihpbEligibleN ?? 0} | ${b.ihpbAdjustedMedianAbsPctError !== null && b.ihpbAdjustedMedianAbsPctError !== undefined ? b.ihpbAdjustedMedianAbsPctError + "%" : "—"} |`,
     );
   }
   lines.push("");
-  lines.push("> **Catatan IHPB BPS:** Penyesuaian waktu hanya dihitung secara resmi untuk kasus dengan `tahunHarga >= 2023` (dalam cakupan seri BPS IHPB basis `2023=100` s.d. `2026-11 = 113,49`); dokumen tahun `<= 2022` (`rab-07`, `rab-08`, `rab-17`, `rab-19`) tidak diekstrapolasi dan dilaporkan mentah (`raw`).");
+  const pre2023Ids = activeCases
+    .filter((c) => c.meta.tahunHarga < 2023)
+    .map((c) => `\`${c.meta.id.split("-").slice(0, 2).join("-")}\``)
+    .join(", ");
+  lines.push(`> **Catatan IHPB BPS (acuan tunggal \`${UNIFIED_PRICE_REF_DATE}\`):** Penyesuaian waktu hanya dihitung secara resmi ke tanggal acuan seragam \`${UNIFIED_PRICE_REF_DATE}\` untuk kasus dengan \`tahunHarga >= 2023\` (dalam cakupan seri BPS IHPB basis \`2023=100\`, \`2026-11 = 113,49\`); dokumen tahun \`<= 2022\` (${pre2023Ids || "—"}) tidak diekstrapolasi dan dilaporkan terpisah pada baris \`Tahun < 2023\` secara mentah (\`raw\`).`);
   lines.push("");
   lines.push("## 2. Uji 1 — Akurasi Volume (Takeoff Geometri vs BOQ Nyata)");
   lines.push("");
@@ -1195,6 +1527,22 @@ function main() {
   });
 
   fs.writeFileSync(path.join(OUT_DIR, "REPORT.md"), lines.join("\n"));
+
+  if (CLI.mode === "full" && verifiedUjiManifest) {
+    appendUjiLogRow({
+      phase: CLI.ujiPhase!,
+      ujiHash8: verifiedUjiManifest.combinedSha256.slice(0, 8),
+      medianRawB: configB.summary.uji.medianAbsPctError,
+      pct15RawB: configB.summary.uji.pctWithin15,
+      p10p90CovB: configB.summary.uji.pctInP10P90,
+      nonStructVolUji: payload.uji1Volume.nonStruktur.ujiMedianAbsPctDiff,
+      structVolUji: payload.uji1Volume.strukturDanTanah.ujiMedianAbsPctDiff,
+      reason: CLI.ujiReason!,
+      allowRerun: CLI.allowRerun,
+    });
+    console.log(`UJI-LOG.md updated for phase=${CLI.ujiPhase}`);
+  }
+
   console.log("=== BACKTEST 3 UJI SELESAI ===");
   console.log(`Output -> ${OUT_DIR}`);
   console.log("Headline (uji, n=" + payload.corpus.uji + ") Config (a):", JSON.stringify(configA.summary.uji), "Skor:", configA.scoreHeadlineUji.skorGabungan);

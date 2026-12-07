@@ -88,7 +88,7 @@
       "exclude": ["putih", "warna", "grout", "mortar", "instan", "serat", "ekspos", "stucco", "acian", "perekat"],
       "unitRules": [
         { "unit": "sak", "requirePattern": "50\\s*kg|portland", "excludePattern": "40\\s*kg", "faktorKonversi": 1, "alasan": "Langsung per sak 50 kg" },
-        { "unit": "zak", "requirePattern": "50\\s*kg", "excludePattern": "40\\s*kg", "faktorKonversi": 1, "alasan": "Langsung per zak 50 kg" },
+        { "unit": "zak", "requirePattern": "50\\s*kg|portland", "excludePattern": "40\\s*kg", "faktorKonversi": 1, "alasan": "Langsung per zak 50 kg" },
         { "unit": "sak", "requirePattern": "40\\s*kg", "faktorKonversi": 1.25, "alasan": "Konversi sak 40 kg -> 50 kg (× 50/40 = 1,25)" },
         { "unit": "zak", "requirePattern": "40\\s*kg", "faktorKonversi": 1.25, "alasan": "Konversi zak 40 kg -> 50 kg (× 50/40 = 1,25)" },
         { "unit": "kg", "excludePattern": "(?:40|50)\\s*kg", "faktorKonversi": 50, "alasan": "Konversi harga per kg Semen Portland -> sak 50 kg (× 50)" }
@@ -189,8 +189,8 @@
       "uraianKatalog": "Bata merah",
       "satuanKatalog": "ribu",
       "semarangKode": ["M.55"],
-      "pola": ["^bata\\s+merah"],
-      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "m2", "m3", "oven", "klingker", "klinker"],
+      "pola": ["^bata\\s+merah", "^batu\\s+bata(?:\\s+biasa|\\s+merah|\\s+ukuran|\\s+\\d|\\s|$)"],
+      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "pres\\b", "mesin", "ringan", "beton", "batako", "rooster", "roster", "karawang", "pelapis", "tahan\\s*api", "m2", "m3", "oven", "klingker", "klinker"],
       "unitRules": [
         { "unit": "ribu", "faktorKonversi": 1, "alasan": "Langsung per 1000 buah" },
         { "unit": "buah", "faktorKonversi": 1000, "alasan": "Konversi per buah -> 1000 buah (1 ribu)" },
@@ -244,10 +244,12 @@
       "uraianKatalog": "Pelapis kedap air (waterproofing)",
       "satuanKatalog": "kg",
       "semarangKode": ["M.316", "M.319"],
-      "pola": ["water\\s*proofing|pelapis\\s+kedap\\s+air|pelapis\\s+anti\\s+bocor"],
+      "pola": ["water\\s*proofing|water\\s*prop|pelapis\\s+kedap\\s+air|pelapis\\s+anti\\s+bocor"],
       "exclude": ["membran", "pasang", "pekerjaan"],
       "unitRules": [
-        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg waterproofing" }
+        { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg waterproofing" },
+        { "unit": "galon", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi galon N kg -> per kg" },
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> per kg" }
       ],
       "catatan": "Waterproofing berbahan kg."
     },
@@ -303,13 +305,14 @@
       "komponenKode": "B.CAT",
       "uraianKatalog": "Cat tembok (cat dasar + cat finish)",
       "satuanKatalog": "kg",
-      "semarangKode": ["M.70", "M.66"],
-      "pola": ["cat\\s+(?:tembok|dinding|penutup\\s+interior|dasar\\s+tembok|eksterior|interior)"],
-      "exclude": ["kayu", "besi", "genteng", "pilox", "minyak", "epoxy", "marka", "coating", "tempa", "liter", "ltr"],
+      "semarangKode": ["M.70"],
+      "pola": ["cat\\s+(?:tembok|dinding|penutup\\s+interior|interior)"],
+      "exclude": ["eksterior", "exterior", "luar", "outdoor", "weathershield", "weatherbond", "dasar", "alkali", "kayu", "besi", "genteng", "pilox", "minyak", "epoxy", "marka", "coating", "tempa", "stucco", "lapangan", "tennokote", "tenokote", "anti\\s+bocor", "waterproof", "no\\s*drop", "kuas", "liter", "ltr"],
       "unitRules": [
         { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat tembok" },
         { "unit": "kaleng", "requirePattern": "@?\\s*(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kaleng N kg -> dibagi N menjadi per kg" },
-        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> dibagi N menjadi per kg" }
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> dibagi N menjadi per kg" },
+        { "unit": "buah", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kemasan N kg -> dibagi N menjadi per kg" }
       ],
       "catatan": "Cat tembok per kg atau kaleng/pail bermassa kg eksplisit; satuan liter masuk perlu_tinjau."
     },
@@ -394,12 +397,12 @@
       "komponenKode": "B.PNL",
       "uraianKatalog": "Panel listrik + MCB",
       "satuanKatalog": "unit",
-      "semarangKode": ["M.712"],
-      "pola": ["(?:box|bok)\\s+(?:panel|mcb)|mcb\\s+box|panel\\s+listrik"],
-      "exclude": ["tiang", "kwh", "kubikel", "sdp", "mdp"],
+      "semarangKode": [],
+      "pola": ["panel\\s+listrik"],
+      "exclude": ["tiang", "kwh", "kubikel", "sdp", "mdp", "box\\s*mcb", "mcb\\s*box", "box\\s*panel", "bok\\s*panel", "isi\\s*\\d+\\s*mcb", "kosong", "backdrop", "solar\\s*sel", "surya"],
       "allowedUnits": ["unit", "buah", "set"],
       "faktorKonversi": 1,
-      "catatan": "Panel listrik / MCB box rumah."
+      "catatan": "Panel listrik + MCB lengkap (tidak mencocokkan box MCB/box panel kosong)."
     },
     {
       "komponenKode": "B.GRD",
@@ -587,7 +590,7 @@
       "unitRules": [
         { "unit": "kg", "excludePattern": "(?:40|50)\\s*kg", "faktorKonversi": 1, "alasan": "Langsung per kg Semen Portland" },
         { "unit": "sak", "requirePattern": "50\\s*kg|portland", "excludePattern": "40\\s*kg", "faktorKonversi": 0.02, "alasan": "Konversi sak 50 kg -> per kg (× 1/50)" },
-        { "unit": "zak", "requirePattern": "50\\s*kg", "excludePattern": "40\\s*kg", "faktorKonversi": 0.02, "alasan": "Konversi zak 50 kg -> per kg (× 1/50)" },
+        { "unit": "zak", "requirePattern": "50\\s*kg|portland", "excludePattern": "40\\s*kg", "faktorKonversi": 0.02, "alasan": "Konversi zak 50 kg -> per kg (× 1/50)" },
         { "unit": "sak", "requirePattern": "40\\s*kg", "faktorKonversi": 0.025, "alasan": "Konversi sak 40 kg -> per kg (× 1/40)" },
         { "unit": "zak", "requirePattern": "40\\s*kg", "faktorKonversi": 0.025, "alasan": "Konversi zak 40 kg -> per kg (× 1/40)" }
       ],
@@ -598,8 +601,8 @@
       "uraianKatalog": "Bata merah (satuan buah)",
       "satuanKatalog": "buah",
       "semarangKode": ["M.55"],
-      "pola": ["^bata\\s+merah"],
-      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "m2", "m3", "oven", "klingker", "klinker"],
+      "pola": ["^bata\\s+merah", "^batu\\s+bata(?:\\s+biasa|\\s+merah|\\s+ukuran|\\s+\\d|\\s|$)"],
+      "exclude": ["pasang", "dinding", "ekspos", "hias", "press", "pres\\b", "mesin", "ringan", "beton", "batako", "rooster", "roster", "karawang", "pelapis", "tahan\\s*api", "m2", "m3", "oven", "klingker", "klinker"],
       "unitRules": [
         { "unit": "buah", "faktorKonversi": 1, "alasan": "Langsung per buah" },
         { "unit": "biji", "faktorKonversi": 1, "alasan": "Langsung per biji (1 buah)" },
@@ -640,11 +643,12 @@
       "satuanKatalog": "kg",
       "semarangKode": ["M.70"],
       "pola": ["cat\\s+(?:tembok|dinding)(?:.*interior)?|cat\\s+penutup\\s+interior"],
-      "exclude": ["eksterior", "luar", "dasar", "kayu", "besi", "genteng", "pilox", "minyak", "epoxy", "marka", "coating", "tempa", "liter", "ltr"],
+      "exclude": ["eksterior", "exterior", "luar", "outdoor", "weathershield", "weatherbond", "dasar", "alkali", "kayu", "besi", "genteng", "pilox", "minyak", "epoxy", "marka", "coating", "tempa", "stucco", "lapangan", "tennokote", "tenokote", "anti\\s+bocor", "waterproof", "no\\s*drop", "kuas", "liter", "ltr"],
       "unitRules": [
         { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat tembok interior" },
         { "unit": "kaleng", "requirePattern": "@?\\s*(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kaleng N kg -> dibagi N per kg" },
-        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> dibagi N per kg" }
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> dibagi N per kg" },
+        { "unit": "buah", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kemasan N kg -> dibagi N per kg" }
       ],
       "catatan": "Cat tembok interior per kg."
     },
@@ -652,13 +656,14 @@
       "komponenKode": "B.CAT.EKS",
       "uraianKatalog": "Cat tembok eksterior",
       "satuanKatalog": "kg",
-      "semarangKode": ["M.66"],
-      "pola": ["cat\\s+(?:tembok|dinding).*eksterior|cat\\s+eksterior"],
+      "semarangKode": [],
+      "pola": ["cat\\s+(?:tembok|dinding).*(?:eksterior|exterior|luar|weathershield|weatherbond)|cat\\s+(?:eksterior|exterior|outdoor)"],
       "exclude": ["interior", "dasar", "kayu", "besi", "genteng", "pilox", "minyak", "epoxy", "marka", "coating", "liter", "ltr"],
       "unitRules": [
         { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat tembok eksterior" },
         { "unit": "kaleng", "requirePattern": "@?\\s*(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kaleng N kg -> dibagi N per kg" },
-        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> dibagi N per kg" }
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> dibagi N per kg" },
+        { "unit": "buah", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kemasan N kg -> dibagi N per kg" }
       ],
       "catatan": "Cat tembok eksterior per kg."
     },
@@ -740,7 +745,7 @@
       "satuanKatalog": "batang",
       "semarangKode": [],
       "pola": ["dolken"],
-      "exclude": ["m3", "m³"],
+      "exclude": ["m3", "m³", "pj\\.?\\s*(?:[6-9]|1\\d)\\s*m", "600\\s*[ce]m", "1[02]\\s*[-–]\\s*15"],
       "allowedUnits": ["btg", "batang", "bt"],
       "faktorKonversi": 1,
       "catatan": "Dolken kayu galam per batang."
@@ -772,8 +777,8 @@
       "uraianKatalog": "Papan kayu kelas III (bekisting)",
       "satuanKatalog": "m³",
       "semarangKode": [],
-      "pola": ["(?:papan\\s+kayu|kayu\\s+papan).*(?:kelas\\s*iii|klas\\s*iii|klas\\s*3|meranti|sengon|albasia|bekisting)"],
-      "exclude": ["lembar", "batang", "btg", "pasang", "lisplank"],
+      "pola": ["(?:papan\\s+kayu|kayu\\s+papan).*(?:kelas\\s*iii|klas\\s*iii|klas\\s*3|sengon|albasia|bekisting|begesting)"],
+      "exclude": ["lembar", "batang", "btg", "pasang", "lisplank", "klas\\s*(?:i|1|ii|2)\\b", "kelas\\s*(?:i|1|ii|2)\\b", "kls\\s*(?:i|1|ii|2)\\b", "meranti\\s+batu", "expose"],
       "allowedUnits": ["m3", "m³"],
       "faktorKonversi": 1,
       "catatan": "Papan kayu kelas III bekisting per m³."
@@ -827,7 +832,7 @@
       "uraianKatalog": "Baja ringan profil C75 canai dingin (batang 6 m)",
       "satuanKatalog": "batang",
       "semarangKode": [],
-      "pola": ["(?:baja\\s+ringan|canal|kanal).*(?:c75|c\\.75|c-75)"],
+      "pola": ["(?:baja\\s+ringan|canal|kanal).*(?:c\\s*[-.]?\\s*75)", "(?:c\\s*[-.]?\\s*75).*(?:baja\\s+ringan|canal|kanal)"],
       "exclude": ["m2", "m²", "pasang", "reng"],
       "allowedUnits": ["btg", "batang"],
       "faktorKonversi": 1,
@@ -838,7 +843,7 @@
       "uraianKatalog": "Reng / roof batten baja ringan (batang 6 m)",
       "satuanKatalog": "batang",
       "semarangKode": [],
-      "pola": ["reng\\s+(?:baja\\s+ringan|galvalum)"],
+      "pola": ["reng\\s+(?:baja\\s+ringan|galvalum)", "reng\\b.*baja\\s+ringan"],
       "exclude": ["m2", "m²", "pasang", "kayu"],
       "allowedUnits": ["btg", "batang"],
       "faktorKonversi": 1,
@@ -861,7 +866,7 @@
       "satuanKatalog": "buah",
       "semarangKode": [],
       "pola": ["^genteng\\s+beton|bahan\\s+bangunan\\s+dan\\s+konstruksi\\s+genteng\\s+beton"],
-      "exclude": ["nok", "bubung", "pasang", "cat", "m2", "m²", "starter", "siku"],
+      "exclude": ["nok", "bubung", "pasang", "cat", "m2", "m²", "starter", "siku", "tepi", "kiri", "kanan", "sudut", "apex", "bawah", "double", "ujung"],
       "allowedUnits": ["bh", "buah"],
       "faktorKonversi": 1,
       "catatan": "Genteng beton per buah."
@@ -941,7 +946,7 @@
       "komponenKode": "B.CAT.DSR",
       "uraianKatalog": "Cat dasar tembok / alkali sealer",
       "satuanKatalog": "kg",
-      "semarangKode": [],
+      "semarangKode": ["M.66"],
       "pola": ["^cat\\s+dasar(?:\\s+tembok|\\s+dinding|\\s|$)|alkali\\s+(?:sealer|resisting)"],
       "exclude": ["kayu", "besi", "tube", "liter", "ltr", "pasang"],
       "unitRules": [
@@ -956,11 +961,12 @@
       "satuanKatalog": "kg",
       "semarangKode": ["M.70"],
       "pola": ["cat\\s+(?:plafon|plafond|penutup\\s+interior)|cat\\s+tembok\\s+(?:setara|kw2|interior)"],
-      "exclude": ["dasar", "eksterior", "luar", "kayu", "besi", "liter", "ltr", "premium"],
+      "exclude": ["dasar", "eksterior", "exterior", "luar", "outdoor", "weathershield", "weatherbond", "kayu", "besi", "liter", "ltr", "premium"],
       "unitRules": [
         { "unit": "kg", "faktorKonversi": 1, "alasan": "Langsung per kg cat plafond/interior" },
         { "unit": "kaleng", "requirePattern": "@?\\s*(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kaleng N kg -> per kg" },
-        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> per kg" }
+        { "unit": "pail", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi pail N kg -> per kg" },
+        { "unit": "buah", "requirePattern": "(\\d+(?:[.,]\\d+)?)\\s*kg", "divideByRegexGroup": 1, "alasan": "Konversi kemasan N kg -> per kg" }
       ],
       "catatan": "Cat plafond interior per kg."
     },

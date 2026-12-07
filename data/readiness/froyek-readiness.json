@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-06T23:40:00+07:00",
-  "updatedBy": "Orchestrator Fase B — Audit B10, Kalibrasi Jujur Modul 08 & Rilis B12 (2026-12-06)",
+  "updatedAt": "2026-12-07T07:45:00+07:00",
+  "updatedBy": "Orchestrator Fase C (2026-12-07): Unifikasi Kantor AI di Dashboard, Default Light Mode AA, Playwright C5 & Audit C8 PASS + Agent-DOKUMEN — Fase F8 Final Audit, Laporan Akhir & Sinkronisasi Readiness PR (feat/rab-92-jujur): LAPORAN-AKHIR.md, f8-backtest/REPORT.md, PROGRESS.md (F0-F8), & modul-rab-arena/CHANGELOG.md sinkron penuh; SCORE.json 71,54/100 (84,16% dari plafon 85/100; 15 poin terkunci 2 gerbang manusia), isRabEnabled() false di produksi, 03-R4 tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -230,8 +230,8 @@
     }
   ],
   "overall": {
-    "score": 84,
-    "rawWeightedScore": 85,
+    "score": 79,
+    "rawWeightedScore": 80,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -251,7 +251,7 @@
     ],
     "totalDone": 53,
     "totalRemaining": 15,
-    "criticalBlockers": 1
+    "criticalBlockers": 2
   },
   "modules": [
     {
@@ -566,22 +566,112 @@
           "path": "modul-rab-arena/CHANGELOG.md",
           "title": "Changelog Engine RAB (modul-rab-arena)",
           "category": "panduan"
+        },
+        {
+          "path": "docs/audit/rab-92/BASELINE-SCORE.md",
+          "title": "Skor Kesiapan Engine RAB Jujur F0-BASELINE (25.34/100)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/PROGRESS.md",
+          "title": "Progress Audit & Perbaikan Jujur Engine RAB (rab-92-jujur)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/UJI-LOG.md",
+          "title": "Log Eksekusi Held-Out Split uji (UJI-LOG.md)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F1-HIPOTESIS.md",
+          "title": "Hipotesis & Atribusi Fase F1 — Bias Rumah Kecil (Split kalibrasi)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f1-backtest/REPORT.md",
+          "title": "Laporan Backtest F1 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F2-WAKTU-HARGA.md",
+          "title": "Analisis Pemisahan Efek Waktu vs Data & Config (a) vs (b) (Fase F2)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/CAKUPAN-SSH.md",
+          "title": "Audit Cakupan SSH Pemda 2026-Q4 (2/17) & IKK BPS 2025 (17/17)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f2-backtest/REPORT.md",
+          "title": "Laporan Backtest F2 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f3-backtest/REPORT.md",
+          "title": "Laporan Backtest F3 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F4-TAKEOFF-GEOMETRI.md",
+          "title": "Derivasi Geometri Takeoff Struktur & Non-Struktur serta Kalibrasi (Fase F4)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f4-backtest/REPORT.md",
+          "title": "Laporan Backtest F4 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F5-KALIBRASI-MC.md",
+          "title": "Kalibrasi Interval Ketidakpastian P10–P90 Monte Carlo Berbasis MAD/IQR (Fase F5)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/f5-backtest/REPORT.md",
+          "title": "Laporan Backtest F5 Full Validation (ujiHash8 c9686d15)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/PERMINTAAN-DATA-USER.md",
+          "title": "Permintaan Data Pemilik — Ekspansi Korpus RAB (>=13 Berkas) & Realisasi Lapangan (Fase F6)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/F7-PRODUKSI.md",
+          "title": "Laporan Verifikasi Produksi, Staging, Build, UI, & CI Gate (Fase F7)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/EKSEKUSI-SEED-PEMILIK.md",
+          "title": "Panduan Eksekusi Seed SQL & Verifikasi Live Supabase oleh Pemilik (Fase F7)",
+          "category": "panduan"
+        },
+        {
+          "path": "docs/audit/rab-92/f8-backtest/REPORT.md",
+          "title": "Laporan Backtest Final F8-FINAL (ujiHash8 c9686d15)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/LAPORAN-AKHIR.md",
+          "title": "Laporan Akhir Audit & Perbaikan Jujur Engine RAB F0–F8 (PR feat/rab-92-jujur)",
+          "category": "audit"
         }
       ],
       "weight": 0.2,
       "subScores": {
-        "stabilitas": 95,
-        "akurasiData": 86,
-        "kelengkapanFitur": 94,
-        "keamananDeploy": 86,
-        "pengujianOtomatis": 97
+        "stabilitas": 82,
+        "akurasiData": 30,
+        "kelengkapanFitur": 65,
+        "keamananDeploy": 75,
+        "pengujianOtomatis": 75
       },
-      "rawScore": 92,
-      "score": 92,
+      "rawScore": 64,
+      "score": 64,
       "targetScore": 95,
-      "status": "SIAP_PAKAI",
-      "capReason": null,
-      "honestSummary": "Engine RAB deterministik kini mengaktifkan 552 entri BPS IKK 2025 (38 provinsi + 514 kab/kota), 16 titik BPS IHPB 2023-2026, 258 referensi SSH 2026-Q4 (243 bersih non-outlier + 47 referensi nasional n>=2), katalog SE 47 v2.1 (67 workItems / 134 analisis), optimasi performa <200 ms untuk 300 item, serta 17 kasus benchmark LULUS (termasuk 2 kasus >90 m2: 120 m2 Padang). Backtest 2026-12-06-faseH Config (b) split uji mencatat median selisih IHPB-adjusted 8,12% (66,67% <=10%), P10-P90 71,43%, Skor Rubrik 87,97/100 (raw lintas tahun 20,89%). Tidak ada lagi blocker KRITIS di kode/data lokal; tersisa eksekusi SQL seed cloud live (03-R1-DB TINGGI) dan pengisian >=5 realisasi T3 per daerah (03-R4-T3 SEDANG).",
+      "status": "SIAP_TERBATAS",
+      "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
+      "honestSummary": "Fase F8 (Final Audit, Laporan Akhir & Sinkronisasi Readiness PR) memverifikasi ulang split uji terkunci (ujiHash8 c9686d15, f8-backtest/REPORT.md) dan merangkum hasil F0–F8 pada docs/audit/rab-92/LAPORAN-AKHIR.md, PROGRESS.md, serta modul-rab-arena/CHANGELOG.md. Skor otomatis score-rab-readiness.ts naik dari baseline F0 25,34/100 (30,34 pasca-docs) menjadi 71,54/100 (72 dibulatkan), setara 84,16% dari plafon maksimal agen 85/100 (15 poin terkunci pada 2 gerbang manusia: realisasi-lapangan 10 poin & seed-live-verified 5 poin). Flag produksi isRabEnabled() tetap false, 0 pelanggaran Aturan A1–A8, dan sesuai Rule A1 blocker 03-R4 wajib tetap KRITIS sehingga Modul 03 ditahan pada 64/100 (SIAP_TERBATAS, maks. 74/100).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -633,24 +723,72 @@
         {
           "id": "03-R1-DB",
           "severity": "TINGGI",
-          "title": "Eksekusi Seed SQL Live Supabase & Deploy Rilis Produksi feat/rab-perfect-90-plus",
-          "impact": "Bundel lokal priceDefaults.ts sudah lengkap (552 IKK + 16 IHPB + 243 SSH bersih), namun scripts/supabase-seed-rab-prices.sql perlu dijalankan di SQL Editor Supabase (zzwqfmdyncxbolestkqp) untuk sinkronisasi tabel cloud",
-          "nextAction": "Jalankan scripts/supabase-seed-rab-prices.sql di Supabase SQL Editor lalu merge & deploy feat/rab-perfect-90-plus setelah persetujuan user"
+          "title": "Eksekusi Seed SQL Live Supabase & Verifikasi Pemilik (MENUNGGU EKSEKUSI PEMILIK)",
+          "impact": "Generator generate-supabase-seed.ts (SEED_CHECK_OK), perbaikan SHA-256 SOURCES.md, scripts/supabase-seed-rab-prices.sql, migrasi 20261206220000_rab_price_seed_2026q4_ikk2025.sql (10 sumber SHA-256 valid, 552 BPS IKK 2025, 253 terbit + 15 draft outlier), verifikator read-only scripts/verify-rab-supabase-seed.sql, & EKSEKUSI-SEED-PEMILIK.md sudah siap. Sesuai Rule A6, eksekusi SQL live dan pembuatan docs/audit/rab-92/SEED-LIVE-VERIFIED.json (gerbang manusia 5 poin seed-live-verified) wajib dilakukan langsung oleh pemilik.",
+          "nextAction": "Pemilik menjalankan scripts/supabase-seed-rab-prices.sql (atau supabase db push) di Supabase live, memverifikasi gate_seed_live_passed = true lewat scripts/verify-rab-supabase-seed.sql, lalu membuat docs/audit/rab-92/SEED-LIVE-VERIFIED.json sesuai EKSEKUSI-SEED-PEMILIK.md"
         },
         {
-          "id": "03-R4-T3",
-          "severity": "SEDANG",
-          "title": "Input >=5 Realisasi Proyek Nyata per Daerah di Actuals.tsx untuk Kalibrasi T3/T4",
-          "impact": "Backtest raw lintas tahun masih 20,89% (BELUM T1 formal) hingga data aktual kontraktor mengisi faktor kalibrasi daerah",
-          "nextAction": "Kumpulkan >=5 realisasi proyek selesai per daerah pada layar Actuals (kartu Kesiapan Kalibrasi T3) & ulangi backtest.ts"
+          "id": "03-R4",
+          "severity": "KRITIS",
+          "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1 — F6 MENUNGGU DATA USER)",
+          "impact": "Pada finalisasi Fase F8 (2026-12-06, LAPORAN-AKHIR.md & f8-backtest/REPORT.md), seluruh verifikasi teknis, UI, build, & CI gate hijau dan SCORE.json mencapai 71,54/100 (84,16% dari plafon agen 85/100). Namun 15 poin tetap terblokir oleh 2 gerbang manusia (realisasi-lapangan 10 poin & seed-live-verified 5 poin), 0 proyek realisasi lapangan non-sintetik (BELUM T1), raw median uji 14,73% (>10%), takeoff uji 15,65% & 31,28%, dan masih ada 1 outlier ekstrem (+122,41% rab-06b). Sesuai Rule A1 & AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
+          "nextAction": "Tindak lanjuti PERMINTAAN-DATA-USER.md & EKSEKUSI-SEED-PEMILIK.md: kumpulkan >=5 realisasi proyek non-sintetik di >=1 daerah pada data/kalibrasi/realisasi-terverifikasi.json dan >=13 berkas RAB rumah tinggal (termasuk >90 m2 2 lantai independen), serta verifikasi seed live sebelum menutup 03-R4."
         }
       ],
       "agentHistory": [
         {
-          "date": "2026-12-07",
-          "agent": "Orchestrator Fase B13",
-          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
-          "scoreAfter": 77
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F8 Final Audit, Laporan Akhir & Sinkronisasi Readiness PR (feat/rab-92-jujur)",
+          "summary": "Menjalankan verifikasi akhir held-out split uji (f8-backtest/REPORT.md, ujiHash8 c9686d15), menerbitkan docs/audit/rab-92/LAPORAN-AKHIR.md (siap deskripsi PR feat/rab-92-jujur -> main), melengkapi PROGRESS.md (F8) dan modul-rab-arena/CHANGELOG.md (F0-F8), serta mendaftarkan LAPORAN-AKHIR.md & f8-backtest/REPORT.md ke contextualDocs Modul 03. Skor otomatis SCORE.json pasca-sync = 71,54/100 (72 dibulatkan; 84,16% dari plafon 85/100; docsAndLedgerConsistent = 5/5; READINESS_SYNC_OK) dengan 0 pelanggaran Aturan A1-A8. Karena 2 gerbang manusia (realisasi-lapangan 10 poin + seed-live-verified 5 poin) masih terbuka, 03-R4 tetap KRITIS dan Modul 03 tetap 64/100 (SIAP_TERBATAS).",
+          "scoreAfter": 64
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F7 Produksi, Kejujuran UI, Seed/Verifikator SQL & CI Gate [MENUNGGU EKSEKUSI PEMILIK] (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F7 di PROGRESS.md & mendaftarkan F7-PRODUKSI.md serta EKSEKUSI-SEED-PEMILIK.md ke contextualDocs Modul 03. Menyinkronkan generate-supabase-seed.ts, perbaikan 1 digit SHA-256 SOURCES.md, supabase-seed-rab-prices.sql & migrasi 20261206220000_rab_price_seed_2026q4_ikk2025.sql (10 sumber SHA-256 valid, 552 IKK 2025, 268 entri = 253 terbit + 15 draft outlier), verifikator read-only scripts/verify-rab-supabase-seed.sql, & runbook pemilik. Mengaudit flag produksi isRabEnabled() default false (apps/web/src/lib/rab.ts), banner 3 kondisi + P10-P90 (RabDetail.tsx), tag [PERINGATAN INDIKATIF RAB] + P10-P90 lintas exporters.ts/RabPage.tsx/rabService.ts/whatsappQuotationMessage.ts/whatsappEstimationPresets.ts, & perbaikan poligon L e02-carport.test.ts. Verifikasi berurutan lulus penuh: modul-rab-arena (typecheck, vite build 1,984.24 kB, 34/34 files 303/303 tests), apps/web (typecheck, vite build 12,308.13 kB, 4/4 files 23/23 tests), validasi-benchmark.ts, SEED_CHECK_OK, IKK_CHECK_OK, UJI_HASH_OK, READINESS_SYNC_OK. SCORE.json naik 66,54 -> 71,54/100 (72 dibulatkan; stagingProductionVerified = 5/5); 15 poin tetap terblokir oleh 2 gerbang manusia (SEED-LIVE-VERIFIED.json belum ada sesuai Rule A6, realisasi-lapangan belum ada) di bawah plafon 85/100. 03-R4 tetap KRITIS & Modul 03 tetap 64/100.",
+          "scoreAfter": 64
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F6 Audit Korpus & Realisasi Lapangan [MENUNGGU DATA USER] (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F6 di PROGRESS.md & mendaftarkan PERMINTAAN-DATA-USER.md ke contextualDocs serta Sumber Bukti Modul 03. Audit penuh mengonfirmasi 17 kasus aktif (10 kalibrasi + 7 uji; <=45 m2=11, 46-90 m2=4, >90 m2=2 kurang kasus independen 2 lt; 7 dikecualikan; 5 induk PDF) dan 0 proyek realisasi lapangan non-sintetik (BELUM T1). Peningkatan UI input/impor/ekspor Actuals.tsx + actualsExchange.ts + calibration.ts + types.ts + context.tsx (synthetic===true ditolak, sumber wajib, indikator jujur BELUM T1) lulus tsc --noEmit & 4/4 file (14/14 tes: actuals.test.tsx 3/3, ui.test.tsx 5/5, auditFixes.test.tsx 3/3, phaseFG.test.ts 3/3). Status gerbang F6: MENUNGGU DATA USER (fieldActuals 0/10, SCORE.json tetap 66,54/100, plafon 85/100), 03-R4 tetap KRITIS, & Modul 03 tetap 64/100.",
+          "scoreAfter": 64
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F5 Kalibrasi Ketidakpastian P10–P90 & Transparansi UI (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F5 di PROGRESS.md & mendaftarkan F5-KALIBRASI-MC.md serta f5-backtest/REPORT.md ke contextualDocs. Model faktor bersama Monte Carlo (config.ts, rab.ts, uncertainty.test.ts 6/6) dikalibrasi murni dari MAD/IQR kalibrasi (30%->60%, lebar 38,51%->60,06%); UI RabDetail.tsx menampilkan nilai rupiah exact P10-P90, lebar/penyimpangan %, & keterangan 80% (ui.test.tsx 5/5); default electricalPoints dipindah ke createBuildingModel agar cepat vs detail 0% lulus (engine.test.ts 41/41). Pada 1x uji held-out (n=7, Config (b)): P10-P90 71,43%->85,71% (6/7, gabungan 47,06%->70,59%, lebar 59,90%; skor rubrik maksimal diskrit n=7 = 4,76/5), medianRaw 14,96%->14,73%, heldOutAccuracy 24,09->24,32/35, nonStrukturUji 13,54%->15,65% (volumeTakeoff 8,10->7,22/10), SCORE.json 61,54 pra-sync -> 66,54/100 pasca-sync. 03-R4 tetap KRITIS (BELUM T1, 0 realisasi lapangan, outlier rab-06b +122,41%) & Modul 03 tetap 64/100.",
+          "scoreAfter": 64
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F4 Takeoff Struktur & Non-Struktur (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F4 di PROGRESS.md & mendaftarkan F4-TAKEOFF-GEOMETRI.md serta f4-backtest/REPORT.md ke contextualDocs. Perbaikan geometri/SNI umum tanpa hardcode (derived.ts, structuralTakeoff.ts, katalog.json, f4-takeoff.test.ts) meloloskan kalibrasi (non_struktur 13,09%->10,07%, struktur_tanah 60,06%->23,17%, >90m2 1,34%->0,21%) dan menaikkan 1x uji held-out Config (b): nonStruktur 20,89%->13,54%, struktur 64,49%->31,28%, volumeTakeoff 1,30->8,10/10, medianRaw 18,69%->14,96%, pctWithin15 42,86%->57,14%, pctInP10P90 57,14%->71,43%, over90m2 6,27%->5,20%, heldOutAccuracy 15,84->24,09/35, SCORE.json 52,14->67,19/100 (62,19 pra-sync). Target ketat F4 pada uji (<=12% & <=25%) TERTUNDA karena perbedaan kedalaman pondasi/tanah keras lokal & proporsi galian vs pasangan (Rule A2). 03-R4 tetap KRITIS (BELUM T1, 0 realisasi lapangan) & Modul 03 tetap 64/100.",
+          "scoreAfter": 64
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F3 Cakupan 7 Item Hilang & Anti-Double-Count (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F3 di PROGRESS.md & mendaftarkan f3-backtest/REPORT.md ke contextualDocs. Perubahan types.ts (SiteScope), config.ts (teruskan siteScope), variables.ts/derived.ts, katalog.json (67->72 workItems, 134->137 analisis, semua komposit berlabel jujur keyakinan='belum' & verifikasiMetode='belum' sesuai A5), rab.ts (scopeCheck, seenWorkItemIds, guard anti-double-count), serta tes antiDoubleCount.test.ts (5/5) & scopeCheck.test.ts (4/4). Kategori Cakupan naik 5->15/15 dan skor SCORE.json naik 44,25->52,14/100 (47,14 pra-sync); penambahan item aktif (drainase/kanopi) menggeser medianRawPctError held-out uji Config (b) dari 16,58% (F2) ke 18,69% (F3) (%<=10% naik 14,29%->42,86%). 03-R4 tetap KRITIS (BELUM T1, 0 realisasi lapangan) & Modul 03 tetap 64/100 (SIAP_TERBATAS).",
+          "scoreAfter": 64
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F2 Pisahkan Efek Waktu & Data (feat/rab-92-jujur)",
+          "summary": "Mencatat Fase F2 di PROGRESS.md & mendaftarkan F2-WAKTU-HARGA.md, CAKUPAN-SSH.md, dan f2-backtest/REPORT.md ke contextualDocs. Perubahan eskalasi.ts (UNIFIED_PRICE_REF_DATE='2026-11', IHPB khusus bahan), priceResolver.ts (provenance tetap ssh_daerah/riset_resmi), pemetaan-komponen.json & ekstrak-ssh.ts (253/253 non-outlier valid 100%, 2/17 SSH lokal, 17/17 IKK BPS 2025): held-out uji Config (b) vs (a) raw median 16,58% vs 14,21%, mean 28,71% vs 30,33%, ihpb2023Plus 15,51% vs 18,11%, <=45m2 18,69% vs 22,01%, >90m2 6,27%, pre2023 (rab-08) 16,58%, Uji 2 57,43% -> 53,86%. Skor otomatis naik 36,91 -> 44,25/100 (Data harga 10/10, <=45m2 & >90m2 5/5); 03-R4 tetap KRITIS dan Modul 03 tetap 64/100 (SIAP_TERBATAS).",
+          "scoreAfter": 64
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F1 Bias Rumah Kecil (feat/rab-92-jujur)",
+          "summary": "Mencatat hasil Fase F1 (SMKK profil komersial & risiko kecil SE 47, anti-double bak mandi/sanitair/carport, dinding bersih open-plan, bekisting 2 sisi 1 lt) di PROGRESS.md: kalibrasi 56,06% -> 28,08% (<=60m2 76,84% -> 30,99%), held-out uji Config (b) 20,89% -> 15,37% (%<=10% 28,57% -> 42,86%, <=60m2 20,30%, >90m2 rab-21b 22,82% -> 2,24%, outlier ekstrem 2 -> 1 karena rab-08 +61,43% -> +20,30%). SCORE.json sebelum re-score docs = 31,91/100; 03-R4 tetap KRITIS dan skor Modul 03 tetap 64/100 (SIAP_TERBATAS).",
+          "scoreAfter": 64
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F0 Pengukuran Jujur (feat/rab-92-jujur)",
+          "summary": "Memulihkan blocker 03-R4 menjadi KRITIS (membatasi Modul 03 maks. 74/100 SIAP_TERBATAS sesuai AGENTS.md) dan menurunkan subScores jujur (82/30/65/75/75 -> raw 64, skor 64/100) berdasarkan F0-BASELINE score-rab-readiness.ts = 25,34/100 (plafon 85/100 tanpa 2 gerbang manusia, held-out Config (b) raw 20,89%, 2 outlier ekstrem +61,43% & +195,16%, takeoff struktur uji 62,91%, status BELUM T1). Mendaftarkan BASELINE-SCORE.md, PROGRESS.md, dan UJI-LOG.md serta mengunci ujiHash8 c9686d15.",
+          "scoreAfter": 64
         },
         {
           "date": "2026-12-06",
@@ -757,6 +895,16 @@
           "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
           "title": "Launcher Studio 3D dari Estimator",
           "category": "arsitektur"
+        },
+        {
+          "path": "docs/audit/rab-92/F7-PRODUKSI.md",
+          "title": "Laporan Verifikasi Produksi, Staging, Build, UI, & CI Gate (Fase F7)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-92/LAPORAN-AKHIR.md",
+          "title": "Laporan Akhir Audit & Perbaikan Jujur Engine RAB F0–F8 (PR feat/rab-92-jujur)",
+          "category": "audit"
         }
       ],
       "weight": 0.16,
@@ -811,10 +959,16 @@
       ],
       "agentHistory": [
         {
-          "date": "2026-12-07",
-          "agent": "Orchestrator Fase B13",
-          "summary": "Menyatukan Dashboard Futuristic Agentic HQ (/app) dan Command Center Chat (/app/kantor-agen?tab=chat) ke backend nyata Fase A/B (planner_agent_inbox, tasks, messages, brief, Undo L2, planner-agent-run v28), memperbaiki alias ?tab=models & rute kantor-agen/*, label tombol Froyek AI di sidebar, serta memperbaiki CI agent-staging-canary.yml + menambah 3 suite HQ ke CI (34 suite). Skor Modul 08 dijaga jujur 77/100 (SIAP_TERBATAS) menunggu 08-R6 & 08-R5.",
-          "scoreAfter": 77
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F8 Final Audit & Sinkronisasi Laporan Akhir (feat/rab-92-jujur)",
+          "summary": "Mendaftarkan docs/audit/rab-92/LAPORAN-AKHIR.md ke contextualDocs Modul 04 sebagai bukti kesiapan alur RAB->Estimator (estimasi awal klien LAYAK DENGAN SYARAT dengan label INDIKATIF, P10-P90, & [PERINGATAN INDIKATIF RAB]; penawaran mengikat menunggu Harga Saya & konfirmasi struktur). Skor Modul 04 tetap 92/100 (04-R1 RENDAH).",
+          "scoreAfter": 92
+        },
+        {
+          "date": "2026-12-06",
+          "agent": "Agent-DOKUMEN — Fase F7 Verifikasi Kejujuran UI/WhatsApp & Build apps/web (feat/rab-92-jujur)",
+          "summary": "Memverifikasi RabPage.tsx, rabService.ts (rabProjectToEstimationDraft, buildRabShareSummary, extractRabNoteHighlights), whatsappQuotationMessage.ts, dan whatsappEstimationPresets.ts selalu mempertahankan [PERINGATAN INDIKATIF RAB] beserta kisaran P10-P90 ketika belum terkalibrasi penuh, serta flag isRabEnabled() default false di apps/web/src/lib/rab.ts. Verifikasi apps/web lulus penuh: typecheck, vite build (12,308.13 kB, 3682 modul), dan 4/4 file (23/23 tes: rab.test.ts 8/8, rabService.test.ts 7/7, whatsappEstimationPresets.test.ts 5/5, rabPriceService.test.ts 3/3). Skor Modul 04 tetap 92/100.",
+          "scoreAfter": 92
         },
         {
           "date": "2026-12-06",

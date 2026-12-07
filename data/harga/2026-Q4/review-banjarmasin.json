@@ -1,16 +1,5 @@
 [
   {
-    "komponenKode": "B.SMN",
-    "lokasi": "Kota Banjarmasin",
-    "uraianAsli": "Semen Portland Tonasa",
-    "satuanSumber": "Zak",
-    "satuanTarget": "sak",
-    "hargaSumber": 83000,
-    "halaman": 59,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Semen Portland Tonasa\" (Zak → sak).",
-    "status": "perlu_tinjau"
-  },
-  {
     "komponenKode": "B.BSI",
     "lokasi": "Kota Banjarmasin",
     "uraianAsli": "Besi Beton Polos Diameter 6 mm",
@@ -55,28 +44,6 @@
     "status": "perlu_tinjau"
   },
   {
-    "komponenKode": "B.CAT",
-    "lokasi": "Kota Banjarmasin",
-    "uraianAsli": "CAT TEMBOK LUAR Avitex Exterior",
-    "satuanSumber": "Kaleng",
-    "satuanTarget": "kg",
-    "hargaSumber": 283000,
-    "halaman": 41,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"CAT TEMBOK LUAR Avitex Exterior\" (Kaleng → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.SMN.KG",
-    "lokasi": "Kota Banjarmasin",
-    "uraianAsli": "Semen Portland Tonasa",
-    "satuanSumber": "Zak",
-    "satuanTarget": "kg",
-    "hargaSumber": 83000,
-    "halaman": 59,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Semen Portland Tonasa\" (Zak → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
     "komponenKode": "B.BSI.PLS",
     "lokasi": "Kota Banjarmasin",
     "uraianAsli": "Besi Beton Polos Diameter 6 mm",
@@ -96,6 +63,17 @@
     "hargaSumber": 50200,
     "halaman": 13,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Polos Diameter 8 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.EKS",
+    "lokasi": "Kota Banjarmasin",
+    "uraianAsli": "CAT TEMBOK LUAR Avitex Exterior",
+    "satuanSumber": "Kaleng",
+    "satuanTarget": "kg",
+    "hargaSumber": 283000,
+    "halaman": 41,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"CAT TEMBOK LUAR Avitex Exterior\" (Kaleng → kg).",
     "status": "perlu_tinjau"
   },
   {

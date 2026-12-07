@@ -150,5 +150,8 @@ describe("Perbaikan Audit RAB (Persistensi, AHSP SE 47/2026, & Buat Penawaran)",
     expect(payload.project.id).toBeTruthy();
     expect(payload.items.length).toBeGreaterThan(0);
     expect(payload.items.some((item) => (item.volume ?? 0) > 0 && item.harga > 0)).toBe(true);
+    expect(typeof payload.meta?.p10).toBe("number");
+    expect(typeof payload.meta?.p90).toBe("number");
+    expect(payload.meta!.p90!).toBeGreaterThan(payload.meta!.p10!);
   });
 });

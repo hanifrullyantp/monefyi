@@ -68,12 +68,12 @@
   {
     "komponenKode": "B.BSI",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Besi Beton Ø6 mm",
+    "uraianAsli": "Baja tulangan polos 98 Besi Beton Ø6 mm",
     "satuanSumber": "Batang",
     "satuanTarget": "kg",
     "hargaSumber": 40000,
     "halaman": 22,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Ø6 mm\" (Batang → kg).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Baja tulangan polos 98 Besi Beton Ø6 mm\" (Batang → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -101,12 +101,12 @@
   {
     "komponenKode": "B.WMS",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Wiremesh ukuran M5",
+    "uraianAsli": "Besi anyaman, 1484 Wiremesh ukuran M5",
     "satuanSumber": "Lembar",
     "satuanTarget": "kg",
     "hargaSumber": 399000,
     "halaman": 86,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Wiremesh ukuran M5\" (Lembar → kg).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi anyaman, 1484 Wiremesh ukuran M5\" (Lembar → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -134,12 +134,12 @@
   {
     "komponenKode": "B.BRG",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Bata Ringan 60 cm",
+    "uraianAsli": "Ukuran 7,5 x 20 x 80 Bata Ringan 60 cm",
     "satuanSumber": "Buah",
     "satuanTarget": "m³",
     "hargaSumber": 9200,
     "halaman": 21,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Bata Ringan 60 cm\" (Buah → m³).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Ukuran 7,5 x 20 x 80 Bata Ringan 60 cm\" (Buah → m³).",
     "status": "perlu_tinjau"
   },
   {
@@ -151,39 +151,6 @@
     "hargaSumber": 12000,
     "halaman": 21,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Ukuran 10 x 20 x 60 82 Bata Ringan cm\" (Buah → m³).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.MRT",
-    "lokasi": "Kota Cimahi",
-    "uraianAsli": "Perekat Keramik, 20 696 Mortar Zak",
-    "satuanSumber": "kg",
-    "satuanTarget": "kg",
-    "hargaSumber": 75000,
-    "halaman": 47,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Perekat Keramik, 20 696 Mortar Zak\" (kg → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.MRT",
-    "lokasi": "Kota Cimahi",
-    "uraianAsli": "Perekat Keramik, 25 697 Mortar Zak",
-    "satuanSumber": "kg",
-    "satuanTarget": "kg",
-    "hargaSumber": 109000,
-    "halaman": 47,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Perekat Keramik, 25 697 Mortar Zak\" (kg → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.MRT",
-    "lokasi": "Kota Cimahi",
-    "uraianAsli": "Perekat Keramik, 40 698 Mortar Zak",
-    "satuanSumber": "kg",
-    "satuanTarget": "kg",
-    "hargaSumber": 143000,
-    "halaman": 47,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Perekat Keramik, 40 698 Mortar Zak\" (kg → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -222,34 +189,34 @@
   {
     "komponenKode": "B.CAT",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Kuas cat dinding 646 Kuas ukuran 1\"",
+    "uraianAsli": "(NFA) 1300 Rol Cat Tembok Ukuran rol besar",
     "satuanSumber": "Buah",
     "satuanTarget": "kg",
-    "hargaSumber": 5700,
-    "halaman": 44,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 646 Kuas ukuran 1\"\" (Buah → kg).",
+    "hargaSumber": 40000,
+    "halaman": 78,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"(NFA) 1300 Rol Cat Tembok Ukuran rol besar\" (Buah → kg).",
     "status": "perlu_tinjau"
   },
   {
     "komponenKode": "B.CAT",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Kuas cat dinding 647 Kuas ukuran 1,5\"",
+    "uraianAsli": "(NFA) 1300 Rol Cat Tembok Ukuran rol besar",
     "satuanSumber": "Buah",
     "satuanTarget": "kg",
-    "hargaSumber": 6900,
-    "halaman": 44,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 647 Kuas ukuran 1,5\"\" (Buah → kg).",
+    "hargaSumber": 40000,
+    "halaman": 78,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"(NFA) 1300 Rol Cat Tembok Ukuran rol besar\" (Buah → kg).",
     "status": "perlu_tinjau"
   },
   {
     "komponenKode": "B.CAT",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Kuas cat dinding 648 Kuas ukuran 2\"",
+    "uraianAsli": "40.000 1301 Rol Cat Tembok Ukuran rol kecil",
     "satuanSumber": "Buah",
     "satuanTarget": "kg",
-    "hargaSumber": 12000,
-    "halaman": 44,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 648 Kuas ukuran 2\"\" (Buah → kg).",
+    "hargaSumber": 29000,
+    "halaman": 78,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"40.000 1301 Rol Cat Tembok Ukuran rol kecil\" (Buah → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -266,12 +233,12 @@
   {
     "komponenKode": "B.BSI.PLS",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Besi Beton Ø6 mm",
+    "uraianAsli": "Baja tulangan polos 98 Besi Beton Ø6 mm",
     "satuanSumber": "Batang",
     "satuanTarget": "kg",
     "hargaSumber": 40000,
     "halaman": 22,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Besi Beton Ø6 mm\" (Batang → kg).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Baja tulangan polos 98 Besi Beton Ø6 mm\" (Batang → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -299,6 +266,17 @@
   {
     "komponenKode": "B.BSI.ULR",
     "lokasi": "Kota Cimahi",
+    "uraianAsli": "Baja tulangan ulir 105 Besi Beton D10 mm",
+    "satuanSumber": "Batang",
+    "satuanTarget": "kg",
+    "hargaSumber": 92000,
+    "halaman": 22,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Baja tulangan ulir 105 Besi Beton D10 mm\" (Batang → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.BSI.ULR",
+    "lokasi": "Kota Cimahi",
     "uraianAsli": "Baja tulangan ulir 106 Besi Beton D13 mm",
     "satuanSumber": "Batang",
     "satuanTarget": "kg",
@@ -308,47 +286,36 @@
     "status": "perlu_tinjau"
   },
   {
-    "komponenKode": "B.BSI.ULR",
+    "komponenKode": "B.CAT.INT",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Baja tulangan ulir 107 Besi Beton D16 mm",
-    "satuanSumber": "Batang",
+    "uraianAsli": "(NFA) 1300 Rol Cat Tembok Ukuran rol besar",
+    "satuanSumber": "Buah",
     "satuanTarget": "kg",
-    "hargaSumber": 223000,
-    "halaman": 22,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Baja tulangan ulir 107 Besi Beton D16 mm\" (Batang → kg).",
+    "hargaSumber": 40000,
+    "halaman": 78,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"(NFA) 1300 Rol Cat Tembok Ukuran rol besar\" (Buah → kg).",
     "status": "perlu_tinjau"
   },
   {
     "komponenKode": "B.CAT.INT",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Kuas cat dinding 646 Kuas ukuran 1\"",
+    "uraianAsli": "(NFA) 1300 Rol Cat Tembok Ukuran rol besar",
     "satuanSumber": "Buah",
     "satuanTarget": "kg",
-    "hargaSumber": 5700,
-    "halaman": 44,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 646 Kuas ukuran 1\"\" (Buah → kg).",
+    "hargaSumber": 40000,
+    "halaman": 78,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"(NFA) 1300 Rol Cat Tembok Ukuran rol besar\" (Buah → kg).",
     "status": "perlu_tinjau"
   },
   {
     "komponenKode": "B.CAT.INT",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Kuas cat dinding 647 Kuas ukuran 1,5\"",
+    "uraianAsli": "40.000 1301 Rol Cat Tembok Ukuran rol kecil",
     "satuanSumber": "Buah",
     "satuanTarget": "kg",
-    "hargaSumber": 6900,
-    "halaman": 44,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 647 Kuas ukuran 1,5\"\" (Buah → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.CAT.INT",
-    "lokasi": "Kota Cimahi",
-    "uraianAsli": "Kuas cat dinding 648 Kuas ukuran 2\"",
-    "satuanSumber": "Buah",
-    "satuanTarget": "kg",
-    "hargaSumber": 12000,
-    "halaman": 44,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Kuas cat dinding 648 Kuas ukuran 2\"\" (Buah → kg).",
+    "hargaSumber": 29000,
+    "halaman": 78,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"40.000 1301 Rol Cat Tembok Ukuran rol kecil\" (Buah → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -409,7 +376,7 @@
   {
     "komponenKode": "B.KYU.KSO",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Kayu Kaso uk. 5/7 cm (4 m)",
+    "uraianAsli": "Jenis kayu Meranti, 527 Kayu Kaso uk. 5/7 cm (4 m)",
     "satuanSumber": "Batang",
     "satuanTarget": "m³",
     "hargaSumber": 69000,
@@ -429,17 +396,6 @@
     "status": "perlu_tinjau"
   },
   {
-    "komponenKode": "B.GTG.BTN.BH",
-    "lokasi": "Kota Cimahi",
-    "uraianAsli": "Genteng Beton Buah",
-    "satuanSumber": "M",
-    "satuanTarget": "buah",
-    "hargaSumber": 70000,
-    "halaman": 33,
-    "alasan": "Satuan sumber \"M\" tidak cocok dengan satuan target \"buah\".",
-    "status": "perlu_tinjau"
-  },
-  {
     "komponenKode": "B.CAT.KYU",
     "lokasi": "Kota Cimahi",
     "uraianAsli": "Cat pelapis kayu 261 Cat Kayu dan Besi dan besi",
@@ -453,12 +409,12 @@
   {
     "komponenKode": "B.CAT.KYU",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Cat Kayu dan Besi dan besi",
+    "uraianAsli": "Cat pelapis kayu 261 Cat Kayu dan Besi dan besi",
     "satuanSumber": "Liter",
     "satuanTarget": "kg",
     "hargaSumber": 95000,
     "halaman": 29,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Kayu dan Besi dan besi\" (Liter → kg).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat pelapis kayu 261 Cat Kayu dan Besi dan besi\" (Liter → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -475,12 +431,12 @@
   {
     "komponenKode": "B.BRG.100.BH",
     "lokasi": "Kota Cimahi",
-    "uraianAsli": "Bata Ringan 60 cm",
+    "uraianAsli": "Ukuran 7,5 x 20 x 80 Bata Ringan 60 cm",
     "satuanSumber": "Buah",
     "satuanTarget": "buah",
     "hargaSumber": 9200,
     "halaman": 21,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Bata Ringan 60 cm\" (Buah → buah).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Ukuran 7,5 x 20 x 80 Bata Ringan 60 cm\" (Buah → buah).",
     "status": "perlu_tinjau"
   },
   {

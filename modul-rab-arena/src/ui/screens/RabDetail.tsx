@@ -53,6 +53,23 @@ function itemPriceSourceInfo(item: BoqItem): { label: string; tone: "green" | "b
   return { label: "Asumsi", tone: "amber" };
 }
 
+function computeUncertaintySpread(total: number, p10: number, p90: number) {
+  if (total <= 0) {
+    return { widthPct: 0, lowDeltaPct: 0, highDeltaPct: 0 };
+  }
+  return {
+    widthPct: Math.max(0, ((p90 - p10) / total) * 100),
+    lowDeltaPct: ((p10 - total) / total) * 100,
+    highDeltaPct: ((p90 - total) / total) * 100,
+  };
+}
+
+function formatSignedPct(deltaPct: number): string {
+  const rounded = Math.round(Math.abs(deltaPct) * 10) / 10;
+  if (rounded === 0) return "0%";
+  return `${deltaPct < 0 ? "-" : "+"}${numberId(Math.abs(deltaPct), 1)}%`;
+}
+
 export function RabDetailScreen({ project }: { project: Project }) {
   const { rab, error } = useRab(project);
   if (!rab) return <div className="space-y-3 pt-4" aria-label="Menghitung RAB">{error ? <p role="alert" className="text-[13px] text-danger">Engine gagal: {error}</p> : <><div className="skeleton h-40 rounded-[20px]" /><div className="skeleton h-64 rounded-[18px]" /></>}</div>;
@@ -63,6 +80,7 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
   const { state, regionIkk, navigate, toast, addCorrection, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, createQuotation, has3dStudio, open3dStudio } = useEstimator();
   const activeIkk = findRegionIkk(regionIkk, project.model.location);
   const checks = rab.checks;
+  const spread = computeUncertaintySpread(rab.total, rab.p10, rab.p90);
   const versions = state.versions.filter((version) => version.projectId === project.id);
   const [exportOpen, setExportOpen] = useState(false);
   const [creatingQuote, setCreatingQuote] = useState(false);
@@ -123,6 +141,8 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
           markupBasis: rab.rap.markupBasis ?? state.settings.markupBasis,
           structureConfirmed,
           isUncalibrated,
+          p10: rab.p10,
+          p90: rab.p90,
         },
       });
     } finally {
@@ -158,7 +178,7 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
           <BackChip label="Proyek" onClick={() => navigate({ name: "project", projectId: project.id })} />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <h1 className="text-[23px] font-extrabold tracking-[-0.035em] text-ink sm:text-[27px]">RAB lengkap</h1>
-            <Badge tone={rab.label === "RAB DETAIL" ? "blue" : "green"}>{rab.label}</Badge>
+            <Badge tone={rab.label === "RAB DETAIL" ? "blue" : "amber"}>{rab.label}</Badge>
             <Badge tone="neutral">v{Math.max(1, versions.length + 1)}</Badge>
           </div>
           <p className="mt-1 text-[10.5px] font-medium text-muted">{project.name} · {project.model.area} m² · {project.model.location}</p>
@@ -179,7 +199,19 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
           <div>
             <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em]"><FileText className="h-2.5 w-2.5" /> {rab.label === "INDIKATIF" ? "RAB indikatif" : "RAB detail"}</span><ConfidenceBadge label={rab.confidence} className="border-white/20 bg-white/10 text-white" /><span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-[#d8f6ea]">{activeIkk ? `IKK BPS 2025: ${activeIkk.ikk.toFixed(2)}` : "IKK fallback wilayah"}</span></div>
             <p className="mt-2 text-[31px] font-extrabold leading-none tracking-[-0.045em] sm:text-[38px]">{rupiah(rab.total)}</p>
-            <p className="mt-1.5 text-[11px] font-medium text-[#c6eedf]">Kisaran P10–P90 <strong className="text-white">{rupiah(rab.p10)}</strong> – <strong className="text-white">{rupiah(rab.p90)}</strong></p>
+            <div className="mt-1.5 space-y-0.5 text-[11px] font-medium text-[#c6eedf]" data-testid="p10-p90-range">
+              <p>
+                Kisaran P10–P90{" "}
+                <strong className="text-white" data-testid="rab-p10">{rupiah(rab.p10)}</strong> –{" "}
+                <strong className="text-white" data-testid="rab-p90">{rupiah(rab.p90)}</strong>
+              </p>
+              <p className="text-[10.5px] font-semibold text-[#d8f6ea]" data-testid="rab-p10-p90-spread">
+                Lebar rentang {numberId(spread.widthPct, 1)}% ({formatSignedPct(spread.lowDeltaPct)} s.d. {formatSignedPct(spread.highDeltaPct)} terhadap estimasi utama)
+              </p>
+              <p className="text-[10px] leading-4 text-[#b9e9d7]">
+                Rentang P10–P90 mencerminkan tingkat keyakinan 80% berdasarkan konfirmasi data proyek &amp; sumber harga.
+              </p>
+            </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-[#c6eedf]">
               <span>{rupiah(rab.perM2)}/m²</span><span>PPN {rab.rap.ppnEnabled ? `${state.settings.ppnPercent}%` : "nonaktif"}</span><span>Overhead {state.settings.overheadPercent}% · profit {state.settings.profitPercent}%</span>
             </div>
@@ -255,13 +287,21 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
             <div className="mt-2.5 flex flex-wrap gap-1.5"><Badge tone="violet">output AI tak masuk RAB</Badge><Badge tone="violet">validasi zod</Badge><Badge tone="violet">audit per baris</Badge></div>
           </AIInsightCard>
         </div>
-        <div className="mt-3 rounded-xl border border-[#f5dfb0] bg-[#fffaf0] px-3.5 py-2.5 text-[10px] leading-4 text-[#8b621d]">
-          {rab.indikator.hargaDasar < 100 || !project.model.structureConfirmed ? (
+        <div className="mt-3 rounded-xl border border-[#f5dfb0] bg-[#fffaf0] px-3.5 py-2.5 text-[10px] leading-4 text-[#8b621d]" data-testid="rab-honesty-banner">
+          {rab.label === "INDIKATIF" ? (
             <>
-              <strong>BELUM PENUH TERKALIBRASI LOKAL ({rab.label}).</strong> Katalog memakai analisis SE 47 (koefisien {rab.indikator.koefisien}%), namun harga dasar bersumber lokal baru {rab.indikator.hargaDasar}% dan volume terkonfirmasi {rab.indikator.volume}%. Lengkapi buku <strong>Harga Saya</strong> serta konfirmasi denah &amp; struktur sebelum dijadikan penawaran mengikat.
+              <strong>STATUS INDIKATIF ({rab.confidence}).</strong>{" "}
+              Kelengkapan data {rab.completeness}%
+              {rab.missingAnalysis.length > 0 ? ` · ${rab.missingAnalysis.length} item tanpa AHSP` : ""}
+              {rab.warnings.some((w) => /batas cakupan|scope/i.test(w)) ? " · di luar batas cakupan proyek standar" : ""}.
+              {" "}Harga dasar bersumber lokal {rab.indikator.hargaDasar}%, koefisien {rab.indikator.koefisien}%, volume {rab.indikator.volume}%, struktur {project.model.structureConfirmed ? "terkonfirmasi" : "estimasi"}. Lengkapi variabel, buku <strong>Harga Saya</strong>, dan gambar struktur sebelum penawaran mengikat.
+            </>
+          ) : rab.indikator.hargaDasar < 100 || !project.model.structureConfirmed ? (
+            <>
+              <strong>BELUM PENUH TERKALIBRASI LOKAL ({rab.label}).</strong> Katalog memakai analisis SE 47 (koefisien {rab.indikator.koefisien}%), namun harga dasar bersumber lokal baru {rab.indikator.hargaDasar}%, volume terkonfirmasi {rab.indikator.volume}%, dan struktur masih {project.model.structureConfirmed ? "terkonfirmasi" : "asumsi estimasi"}. Lengkapi buku <strong>Harga Saya</strong> serta konfirmasi denah &amp; struktur sebelum dijadikan penawaran mengikat.
             </>
           ) : (
-            <>“Hasil RAB memakai harga dasar bersumber {rab.indikator.hargaDasar}%, koefisien {rab.indikator.koefisien}%, volume {rab.indikator.volume}%. Hitung ulang bila gambar kerja atau spesifikasi lapangan berubah.”</>
+            <>“Hasil {rab.label} memakai harga dasar bersumber {rab.indikator.hargaDasar}%, koefisien {rab.indikator.koefisien}%, volume {rab.indikator.volume}%, dan struktur terkonfirmasi. Hitung ulang bila gambar kerja atau spesifikasi lapangan berubah.”</>
           )}
         </div>
       </section>
@@ -359,7 +399,7 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
                 <div key={labor.kode} className="flex items-center justify-between rounded-lg border border-[#eef2f0] bg-[#fbfdfc] px-2.5 py-2 text-[11px]"><span className="font-semibold text-[#405160]">{labor.uraian}</span><span className="text-label">{numberId(labor.qty, 1)} {labor.satuan}</span><span className="font-bold text-ink">{shortRupiah(labor.cost)}</span></div>
               ))}
             </div>
-            <p className="mt-3 flex items-center gap-1 text-[10px] text-label"><AlertTriangle className="h-2.5 w-2.5 text-warning" /> Koefisien dan upah masih CONTOH, belum terverifikasi.</p>
+            <p className="mt-3 flex items-center gap-1 text-[10px] text-label"><AlertTriangle className="h-2.5 w-2.5 text-warning" /> {rab.indikator.hargaDasar < 100 || rab.indikator.koefisien < 100 ? `Analisis ${rab.indikator.koefisien}% · harga dasar bersumber lokal ${rab.indikator.hargaDasar}% — lengkapi Harga Saya untuk upah/bahan lokal.` : `Upah & bahan bersumber terverifikasi (${rab.indikator.hargaDasar}%).`}</p>
           </Card>
         </div>
       </section>
