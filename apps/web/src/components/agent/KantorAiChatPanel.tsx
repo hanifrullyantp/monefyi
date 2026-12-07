@@ -116,6 +116,7 @@ export interface KantorAiChatPanelProps {
   onUndoAction: (actionId: string) => Promise<void> | void;
   onOpenSettingsTab: () => void;
   onOpenLegacyModal: () => void;
+  initialDraft?: string;
 }
 
 export default function KantorAiChatPanel({
@@ -136,14 +137,22 @@ export default function KantorAiChatPanel({
   onUndoAction,
   onOpenSettingsTab,
   onOpenLegacyModal,
+  initialDraft,
 }: KantorAiChatPanelProps) {
   const [innerTab, setInnerTab] = useState<'chat' | 'quick'>('chat');
-  const [draftText, setDraftText] = useState('');
-  const [mode, setMode] = useState<'execute' | 'dry_run'>('execute');
+  const [draftText, setDraftText] = useState(initialDraft ?? '');
+  const [mode, setMode] = useState<'execute' | 'dry_run'>('dry_run');
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
   const scrollAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (typeof initialDraft === 'string' && initialDraft.trim().length > 0) {
+      setInnerTab('chat');
+      setDraftText(initialDraft);
+    }
+  }, [initialDraft]);
 
   useEffect(() => {
     scrollAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });

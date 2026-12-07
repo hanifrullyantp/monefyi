@@ -1,0 +1,48 @@
+{
+  "baseUrl": "http://127.0.0.1:4179",
+  "checkedAt": "2026-12-07T00:24:34.772Z",
+  "assertions": {
+    "desktopInitialLight": {
+      "hasLightClass": true,
+      "panelBg": "rgba(0, 0, 0, 0)",
+      "hasInteroStudio": false,
+      "scrollWidth": 1280,
+      "innerWidth": 1280
+    },
+    "chatDefaultMode": "dry_run",
+    "desktopDarkToggle": {
+      "hasLightClass": false,
+      "panelBg": "rgba(0, 0, 0, 0)"
+    },
+    "sidebarAgentUrl": "http://127.0.0.1:4179/app?tab=home&view=chat",
+    "kantorAgenRedirectUrl": "http://127.0.0.1:4179/app?tab=home&view=monitor",
+    "mobileRingkasanLight": {
+      "scrollWidth": 380,
+      "innerWidth": 380
+    },
+    "mobileCenterNavUrl": "http://127.0.0.1:4179/app?tab=home&view=chat",
+    "mobileChatLight": {
+      "scrollWidth": 380,
+      "innerWidth": 380
+    },
+    "mobileMonitorLight": {
+      "scrollWidth": 380,
+      "innerWidth": 380
+    }
+  },
+  "screenshots": [
+    "desktop-ringkasan-light.png",
+    "desktop-chat-light.png",
+    "desktop-monitor-light.png",
+    "desktop-model-light.png",
+    "desktop-audit-light.png",
+    "desktop-ringkasan-dark.png",
+    "desktop-chat-dark.png",
+    "mobile-ringkasan-light.png",
+    "mobile-chat-light.png",
+    "mobile-monitor-light.png",
+    "mobile-ringkasan-dark.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": []
+}

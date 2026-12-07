@@ -347,7 +347,7 @@ serve(async (req) => {
 
     const [{ data: org }, { data: settings }, { data: modelConfig }] = await Promise.all([
       userClient.from("planner_organizations").select("plan_type, timezone").eq("id", orgId).maybeSingle(),
-      userClient.from("planner_agent_settings").select("kill_switch, autonomy").eq("org_id", orgId).maybeSingle(),
+      userClient.from("planner_agent_settings").select("kill_switch, autonomy, paused_agents").eq("org_id", orgId).maybeSingle(),
       userClient
         .from("planner_agent_model_configs")
         .select("primary_model, fallback_models, vision_model, max_retries, temperature")
@@ -443,6 +443,22 @@ serve(async (req) => {
     );
     if (!gate.ok) {
       return json(gate.error, 429);
+    }
+
+    const pausedAgents = Array.isArray((settings as Record<string, unknown> | null)?.paused_agents)
+      ? ((settings as Record<string, unknown>).paused_agents as unknown[]).map((v) => String(v || "").trim().toLowerCase())
+      : [];
+    if (pausedAgents.includes(agentSpec.id)) {
+      return json(
+        {
+          code: "agen_dijeda",
+          message_id: "agen_dijeda",
+          agent_id: agentSpec.id,
+          fix_hint: `Agen ${agentSpec.name} sedang dijeda oleh pemilik di Dashboard Kantor AI. Aktifkan kembali untuk menjalankan SOP ini.`,
+          valid_options: ["Lanjutkan di Chat", "Aktifkan Agen di Monitor"],
+        },
+        423,
+      );
     }
 
     const { data: profileRow } = await userClient

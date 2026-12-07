@@ -131,8 +131,8 @@ export function Chip({
         color
           ? {
               color,
-              borderColor: `${color}38`,
-              background: `${color}12`,
+              borderColor: `color-mix(in srgb, ${color} 26%, transparent)`,
+              background: `color-mix(in srgb, ${color} 9%, transparent)`,
             }
           : undefined
       }
@@ -212,7 +212,7 @@ export function AgentAvatar({
         height: size,
         fontSize: size * 0.29,
         color: muted ? 'var(--color-muted)' : agent.accent,
-        borderColor: muted ? '#1c2a2c' : `${agent.accent}38`,
+        borderColor: muted ? 'var(--color-line)' : `${agent.accent}38`,
         background: muted
           ? 'linear-gradient(150deg,var(--color-panel-3),var(--color-ink))'
           : `radial-gradient(120% 120% at 20% 0%, ${agent.accent}2e 0%, ${agent.accent}0d 48%, var(--color-ink) 100%)`,
@@ -224,7 +224,7 @@ export function AgentAvatar({
       <span
         className="absolute right-1 top-1 h-[5px] w-[5px] rounded-full"
         style={{
-          background: muted ? '#3c4f49' : agent.accent,
+          background: muted ? 'var(--color-muted)' : agent.accent,
           boxShadow: muted ? 'none' : `0 0 6px ${agent.accent}`,
         }}
       />
@@ -546,7 +546,7 @@ export function ModalShell({
       />
       <div
         className={cn(
-          'relative z-10 w-full overflow-hidden border border-line bg-panel force-dark overlay-dark shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9)]',
+          'relative z-10 w-full overflow-hidden border border-line bg-panel shadow-[0_24px_80px_-20px_rgba(15,23,42,0.35)]',
           position === 'bottom'
             ? 'rounded-t-[22px] sm:rounded-[18px]'
             : 'rounded-t-[22px] sm:rounded-[18px]',

@@ -52,6 +52,21 @@ export const FASE_B_TIMELINE = [
   { id: 'B10–B12', title: 'Audit Independen, Skor Jujur & Rilis Main', status: 'done' },
 ] as const;
 
+export const FASE_C_TIMELINE = [
+  { id: 'C0–C1', title: 'Audit Konsolidasi, Migrasi paused_agents & Edge v29', status: 'done' },
+  { id: 'C2–C3', title: 'Penyatuan Kantor AI di /app?tab=home & Default Light AA', status: 'done' },
+  { id: 'C4 & C6', title: 'Status 5 Model :free & Uji Intero (MENUNGGU_KUNCI_OPENROUTER)', status: 'pending' },
+  { id: 'C5', title: 'Playwright Chromium 1280px & 380px Light/Dark (0 Overflow)', status: 'done' },
+  { id: 'C7–C8', title: 'Tab Developer Admin AI, Skor Jujur 79 & Audit Independen', status: 'done' },
+] as const;
+
+export const FASE_C_BROWSER_CHECKS = [
+  '1280x800 Light Default (Ringkasan, Chat AI dry_run, Monitor, Model, Audit)',
+  '1280x800 Dark Mode Toggle & Kontras Panel/Drawer',
+  '380x812 Mobile Viewport Light/Dark + BottomNav ✦ + Sidebar Agent CTA',
+  'Redirect /app/kantor-agen?tab=monitor → /app?tab=home&view=monitor',
+] as const;
+
 export const SCENARIO_GROUP_BREAKDOWN = [
   { code: 'A', label: 'Keuangan & RAB (wajib draft)', target: 6 },
   { code: 'B', label: 'Progres Lapangan & Foto Bukti', target: 4 },
@@ -326,22 +341,32 @@ export default function AdminAgentAiPanel({
             <button
               type="button"
               onClick={() =>
-                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-B.md', 'Laporan Akhir Agen Fase B', 'agent')
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-C.md', 'Laporan Akhir Agen Fase C', 'agent')
               }
               className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5"
             >
               <FileText className="w-3.5 h-3.5" />
-              Buka LAPORAN-AKHIR-AGEN-B.md
+              Buka LAPORAN-AKHIR-AGEN-C.md
             </button>
             <button
               type="button"
               onClick={() =>
-                onOpenDoc('docs/agent/LAPORAN-FASE-B.md', 'Log Fase B0–B12 Agen AI', 'agent')
+                onOpenDoc('docs/agent/PARITAS-FITUR-KANTOR-AI.md', 'Matriks Paritas Fitur Kantor AI', 'agent')
               }
               className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E5EAE8] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
             >
               <FileText className="w-3.5 h-3.5" />
-              Buka LAPORAN-FASE-B.md
+              Matriks Paritas
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-B.md', 'Laporan Akhir Agen Fase B', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E5EAE8] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              LAPORAN-AKHIR-AGEN-B.md
             </button>
           </div>
         )}
@@ -387,7 +412,7 @@ export default function AdminAgentAiPanel({
         <div className="lg:col-span-6 bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
           <h4 className="text-sm font-black text-[#0F172A] flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-700" />
-            Progres Kerja Fase B0–B12
+            Progres Kerja Fase B0–B12 &amp; Fase C (Unifikasi Kantor AI)
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {FASE_B_TIMELINE.map((step) => (
@@ -408,6 +433,46 @@ export default function AdminAgentAiPanel({
                 )}
               </div>
             ))}
+          </div>
+
+          <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+            <div className="text-[11px] font-bold text-[#0F172A]">
+              Fase C — Unifikasi HQ, Light Mode &amp; Verifikasi Playwright C5
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {FASE_C_TIMELINE.map((step) => (
+                <div
+                  key={step.id}
+                  className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-[#0F172A] mr-1.5">{step.id}</span>
+                    <span className="text-[#5B6B7A]">{step.title}</span>
+                  </div>
+                  {step.status === 'done' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  ) : (
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">
+                      MENUNGGU_KUNCI_OPENROUTER
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-[#E5EAE8] space-y-1">
+            <div className="text-[11px] font-bold text-[#0F172A]">
+              Bukti Verifikasi Browser Playwright C5 (Demo Mode · Rp 0)
+            </div>
+            <ul className="space-y-1 text-[11px] text-[#5B6B7A]">
+              {FASE_C_BROWSER_CHECKS.map((chk) => (
+                <li key={chk} className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{chk}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>

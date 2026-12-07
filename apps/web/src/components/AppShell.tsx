@@ -22,7 +22,7 @@ import { useEntitlement } from '../hooks/useEntitlement';
 import { isAdminFullAccess, isEstimatorOnlyPlan } from '../lib/entitlement';
 import PlannerModuleGuard from './entitlement/PlannerModuleGuard';
 import AgentTrialPage from '../pages/AgentTrialPage';
-import AgentOfficePage from '../pages/AgentOfficePage';
+import { mapKantorAgenTabToView } from '../lib/dashboard/dashboardView';
 import { hydrateAIConfigFromAccount } from '../services/aiConfigSync';
 import {
   clearTelegramLocalCache,
@@ -245,6 +245,12 @@ function RabShell() {
   );
 }
 
+function KantorAgenRedirect() {
+  const [params] = useSearchParams();
+  const targetView = mapKantorAgenTabToView(params.get('tab'));
+  return <Navigate to={`/app?tab=home&view=${targetView}`} replace />;
+}
+
 export default function AppShell() {
   return (
     <Routes>
@@ -256,7 +262,7 @@ export default function AppShell() {
         <Route path="estimator/*" element={<EstimatorShell />} />
         <Route path="finance-v2/*" element={<FinanceV2Shell />} />
         <Route path="uji-agen/*" element={<Layout><AgentTrialPage /></Layout>} />
-        <Route path="kantor-agen/*" element={<Layout><AgentOfficePage /></Layout>} />
+        <Route path="kantor-agen/*" element={<KantorAgenRedirect />} />
       </Routes>
   );
 }

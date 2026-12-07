@@ -102,12 +102,12 @@ export function HeroSection({
     <section aria-label="Ringkasan Kantor Utama">
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
         {/* Left command card */}
-        <div className="panel force-dark noise panel-accent relative flex flex-col justify-between overflow-hidden p-5 sm:p-6">
+        <div className="panel noise panel-accent relative flex flex-col justify-between overflow-hidden p-5 sm:p-6">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Chip color={systemActive ? '#10b981' : '#f7b955'}>
-                  <LiveDot color={systemActive ? '#10b981' : '#f7b955'} />
+                <Chip color={systemActive ? 'var(--color-emerald)' : 'var(--color-amber)'}>
+                  <LiveDot color={systemActive ? 'var(--color-emerald)' : 'var(--color-amber)'} />
                   {systemActive ? 'Sistem aktif' : 'Sistem dijeda'}
                 </Chip>
                 <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
@@ -135,7 +135,7 @@ export function HeroSection({
                 suffix={`/${metrics.totalProjects}`}
                 label="Proyek aktif"
                 sub={`Progres rata-rata ${metrics.avgProgress}%`}
-                toneColor="#10b981"
+                toneColor="var(--color-emerald)"
               />
               <CountMetric
                 target={metrics.inflowJt}
@@ -143,20 +143,20 @@ export function HeroSection({
                 suffix=" jt"
                 label="Kas masuk"
                 sub={`Keluar Rp ${metrics.outflowJt} jt`}
-                toneColor="#7cc9f2"
+                toneColor="var(--color-sky)"
               />
               <CountMetric
                 target={metrics.attendancePresent}
                 suffix={`/${metrics.attendanceTotal}`}
                 label="SDM hadir"
                 sub="Absensi hari ini"
-                toneColor="#6fe6c0"
+                toneColor="var(--color-mint)"
               />
               <CountMetric
                 target={metrics.pendingDecisions}
                 label="Menunggu Anda"
                 sub="Guardrail SOP aktif"
-                toneColor={metrics.pendingDecisions > 0 ? '#f7b955' : '#10b981'}
+                toneColor={metrics.pendingDecisions > 0 ? 'var(--color-amber)' : 'var(--color-emerald)'}
               />
             </div>
           </div>

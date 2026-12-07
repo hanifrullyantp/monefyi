@@ -198,6 +198,19 @@ const CORE_TO_HQ_AGENT: Record<string, AgentId> = {
   cs: 'cs',
 };
 
+export const HQ_TO_CORE_AGENT: Record<AgentId, 'manager' | 'project' | 'finance' | 'hr' | 'purchasing' | 'cs'> = {
+  gm: 'manager',
+  proyek: 'project',
+  keuangan: 'finance',
+  estimator: 'manager',
+  hrd: 'hr',
+  cs: 'cs',
+};
+
+export function hqAgentToCoreAgent(id: AgentId): 'manager' | 'project' | 'finance' | 'hr' | 'purchasing' | 'cs' {
+  return HQ_TO_CORE_AGENT[id] ?? 'manager';
+}
+
 function normalizeCoreAgentKey(raw?: string | null): 'manager' | 'project' | 'finance' | 'hr' | 'purchasing' | 'cs' {
   const clean = String(raw || '').trim().toLowerCase();
   if (clean === 'project' || clean === 'finance' || clean === 'hr' || clean === 'purchasing' || clean === 'cs') {
@@ -442,7 +455,14 @@ function mapCardToAgent(
   const meta = AGENT_META[id];
   const agentDecisions = decisions.filter((d) => d.agentId === id);
   const progress = card?.frontProcess.progressPct ?? (raw.stats.avgProgress || 70);
-  const online = !raw.governance.killSwitch && card?.status !== 'paused';
+  const pausedSet = new Set(
+    (raw.pausedAgents ?? []).map((p) => String(p || '').trim().toLowerCase()),
+  );
+  const coreAgentId = hqAgentToCoreAgent(id);
+  const online =
+    !raw.governance.killSwitch &&
+    !pausedSet.has(coreAgentId) &&
+    card?.status !== 'paused';
 
   const coreCard =
     id === 'proyek'

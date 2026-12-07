@@ -66,6 +66,7 @@ export interface HqAgentMessageRow {
 export interface ExtendedAgentOfficeRawData extends AgentOfficeRawInput {
   members: OrgMember[];
   absentMemberNames: string[];
+  pausedAgents?: string[];
   inboxItems?: AgentInboxRow[];
   agentTasks?: AgentTaskRow[];
   agentMessages?: HqAgentMessageRow[];
@@ -167,7 +168,7 @@ export async function fetchAgentOfficeRawData(params: {
     }));
 
     return {
-      orgName,
+      orgName: orgName || 'Demo Workspace (Simulasi)',
       projects: liveProjects,
       stats: {
         totalProjects: liveProjects.length,
@@ -202,6 +203,7 @@ export async function fetchAgentOfficeRawData(params: {
       financeReminders: [],
       proactiveAuditLogs: [],
       inboxItems: [],
+      pausedAgents: [],
       agentTasks: [],
       agentMessages: [],
       weeklyBriefs: [],
@@ -239,7 +241,7 @@ export async function fetchAgentOfficeRawData(params: {
     weeklyBriefsRes,
     reversibleUndoRes,
   ] = await Promise.allSettled([
-    supabase.from('planner_agent_settings').select('kill_switch, autonomy').eq('org_id', orgId).maybeSingle(),
+    supabase.from('planner_agent_settings').select('kill_switch, autonomy, paused_agents').eq('org_id', orgId).maybeSingle(),
     supabase
       .from('planner_agent_reports')
       .select('id, report_date, report_kind, body, evidence_refs, created_at')
@@ -316,10 +318,13 @@ export async function fetchAgentOfficeRawData(params: {
     listRecentUndoable(orgId, 10),
   ]);
 
-  const settingsRow = settledData<{ kill_switch?: boolean; autonomy?: string } | null>(
+  const settingsRow = settledData<{ kill_switch?: boolean; autonomy?: string; paused_agents?: string[] | null } | null>(
     settingsRes,
     null,
   );
+  const pausedAgents = Array.isArray(settingsRow?.paused_agents)
+    ? settingsRow!.paused_agents.map((v) => String(v || '').trim().toLowerCase()).filter(Boolean)
+    : [];
   const usageRows = settledData<AgentUsageRow[]>(usageRes, []);
   const usageRow = usageRows[0];
 
@@ -408,6 +413,7 @@ export async function fetchAgentOfficeRawData(params: {
     financeReminders: settledData<FinanceReminderLite[]>(remindersRes, []),
     proactiveAuditLogs: settledData<ProactiveAuditLite[]>(auditRes, []),
     inboxItems: settledData<AgentInboxRow[]>(inboxRes, []),
+    pausedAgents,
     agentTasks: settledData<AgentTaskRow[]>(agentTasksRes, []),
     agentMessages: settledData<HqAgentMessageRow[]>(agentMessagesRes, []),
     weeklyBriefs: settledData<ManagerWeeklyBriefRow[]>(weeklyBriefsRes, []),
@@ -420,14 +426,21 @@ export async function fetchAgentOfficeRawData(params: {
 
 export async function saveAgentGovernanceSettings(
   orgId: string,
-  patch: { kill_switch?: boolean; autonomy?: AutonomyLevel },
+  patch: { kill_switch?: boolean; autonomy?: AutonomyLevel; paused_agents?: string[] },
 ): Promise<{ ok: boolean; error?: string }> {
+  if (patch.autonomy === 'L3') {
+    return {
+      ok: false,
+      error: 'Otonomi L3 dikunci di server. Gunakan changeOrgAutonomySafe.',
+    };
+  }
   const payload: Record<string, unknown> = {
     org_id: orgId,
     updated_at: new Date().toISOString(),
   };
   if (typeof patch.kill_switch === 'boolean') payload.kill_switch = patch.kill_switch;
   if (patch.autonomy) payload.autonomy = patch.autonomy;
+  if (Array.isArray(patch.paused_agents)) payload.paused_agents = patch.paused_agents;
 
   const { error } = await supabase.from('planner_agent_settings').upsert(payload, { onConflict: 'org_id' });
   if (error) return { ok: false, error: error.message };

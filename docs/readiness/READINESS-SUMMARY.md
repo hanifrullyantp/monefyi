@@ -5,7 +5,7 @@
 - **Pembaruan Terakhir:** 2026-12-06T23:40:00+07:00 (Orchestrator Fase B — Audit B10, Kalibrasi Jujur Modul 08 & Rilis B12 (2026-12-06))
 - **Skor Keseluruhan Jujur:** **84 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 85/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 8 modul · 16 relasi · 52 selesai · 15 belum selesai (**1 blocker KRITIS**)
+- **Statistik:** 8 modul · 16 relasi · 53 selesai · 15 belum selesai (**1 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -18,7 +18,7 @@
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 2 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 10% | **74/100** (raw 82) | `SIAP_TERBATAS` | 5 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
-| 08 | **Agen Manajer Otonom** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 18 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
+| 08 | **Agen Manajer Otonom** | 12% | **79/100** (raw 79) | `SIAP_TERBATAS` | 19 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
 
 ## Peta Hubungan Antar-Bagian (`relations[]`)
 
@@ -48,4 +48,4 @@
 - **[TINGGI] 05 · Proyek & SDM Lapangan (05-R2)**: Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens untuk push notifikasi native Android APK — _Tambahkan migrasi froyek_fcm_tokens & deploy Edge Function planner-push-notify ke Supabase produksi_
 - **[TINGGI] 06 · Finance V2 & CFO (06-R1)**: Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2 — _Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi_
 - **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a — _Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API_
-- **[TINGGI] 08 · Agen Manajer Otonom (08-R6)**: Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model :free — _Pemilik mengisi kunci OpenRouter terenkripsi melalui /app/kantor-agen?tab=models lalu menjalankan uji langsung di Kantor AI & /app/uji-agen_
+- **[TINGGI] 08 · Agen Manajer Otonom (08-R6)**: Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model :free + Sesi Intero — _Pemilik mengisi kunci OpenRouter terenkripsi melalui /app?tab=home&view=model lalu menjalankan uji langsung di Chat AI & /app/uji-agen_

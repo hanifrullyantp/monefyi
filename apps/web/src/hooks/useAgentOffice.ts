@@ -1,0 +1,575 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { AgentId as CoreAgentId } from '@agent-core/agentSpec';
+import {
+  buildAgentOfficeViewModel,
+  changeOrgAutonomySafe,
+  decideInboxItem,
+  loadAgentOfficeSnapshot,
+  saveOrgPausedAgents,
+  toggleOrgAgentKillSwitch,
+  undoAgentOfficeAction,
+  type AgentInboxItem,
+  type AgentOfficeViewModel,
+} from '../services/agentOfficeService';
+import {
+  acknowledgeProactiveReminder,
+  approveOrRejectAgentAction,
+  approveOrRejectBonRequest,
+  fetchAgentOfficeRawData,
+  loadAgentSopConfig,
+  loadChecklistOverrides,
+  loadCustomAgentTodos,
+  saveAgentGovernanceSettings,
+  type ExtendedAgentOfficeRawData,
+} from '../services/hqAgentOfficeService';
+import {
+  DEFAULT_ORG_MODEL_CONFIG,
+  deleteOpenRouterApiKey,
+  getOpenRouterKeyStatus,
+  loadChatHistory,
+  loadOrgModelConfig,
+  saveOpenRouterApiKey,
+  saveOrgModelConfig,
+  sendAgentChatMessage,
+  type AgentRunResponse,
+  type ChatAttachment,
+  type ChatMessageItem,
+  type OpenRouterStatus,
+  type OrgModelConfig,
+} from '../services/kantorAiService';
+import { buildAgentOfficeSnapshot } from '../lib/dashboard/agentOfficeModel';
+import {
+  buildCoreAgentsOverview,
+  buildDefaultSopConfig,
+  type OrgAgentSopConfig,
+} from '../lib/dashboard/coreAgentsModel';
+import {
+  buildFuturisticDashboardData,
+  uiToAutonomyLevel,
+  type AgentId as HqAgentId,
+  type AgentRuntimeMap,
+  type Autonomy as UiAutonomy,
+  type Decision,
+  type FuturisticDashboardData,
+} from '../lib/dashboard/futuristicAdapter';
+import type { Project, UserRole } from '../store/appStore';
+
+export interface UseAgentOfficeParams {
+  orgId: string;
+  tenantName?: string | null;
+  demoActive: boolean;
+  userId: string;
+  userRole: UserRole;
+  projects: Project[];
+  transactions: Array<{ type: 'income' | 'expense' | 'transfer'; amount: number; date: string }>;
+  todos: Array<{ id: string; title: string; status: string; priority: string; due_date?: string | null }>;
+  onNavigate: (path: string) => void;
+  onNotify: (title: string, desc?: string, kind?: 'info' | 'success' | 'warn' | 'error') => void;
+}
+
+export function resolveOrgDisplayName(demoActive: boolean, tenantName?: string | null): string {
+  if (demoActive) return 'Demo Workspace (Simulasi)';
+  const clean = String(tenantName ?? '').trim();
+  return clean || 'Organisasi Anda';
+}
+
+export function useAgentOffice(params: UseAgentOfficeParams) {
+  const {
+    orgId,
+    tenantName,
+    demoActive,
+    userId,
+    userRole,
+    projects,
+    transactions,
+    todos,
+    onNavigate,
+    onNotify,
+  } = params;
+
+  const orgDisplayName = resolveOrgDisplayName(demoActive, tenantName);
+
+  const [rawData, setRawData] = useState<ExtendedAgentOfficeRawData | null>(null);
+  const [sopConfig, setSopConfig] = useState<OrgAgentSopConfig | null>(null);
+  const [officeVm, setOfficeVm] = useState<AgentOfficeViewModel>(() =>
+    buildAgentOfficeViewModel({
+      orgId,
+      killSwitch: false,
+      defaultAutonomy: 'L1',
+      pausedAgents: [],
+      policies: [],
+      tasks: [],
+      inbox: [],
+      actions: [],
+      reports: [],
+      weeklyBriefs: [],
+      reversibleActions: [],
+      usageLogs: [],
+    }),
+  );
+  const [chatMessages, setChatMessages] = useState<ChatMessageItem[]>([]);
+  const [openRouterStatus, setOpenRouterStatus] = useState<OpenRouterStatus>({
+    configured: false,
+    hint: null,
+  });
+  const [modelConfig, setModelConfig] = useState<OrgModelConfig>({ ...DEFAULT_ORG_MODEL_CONFIG });
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [sendingChat, setSendingChat] = useState(false);
+  const [savingKey, setSavingKey] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [killBusy, setKillBusy] = useState(false);
+  const [killLatencyMs, setKillLatencyMs] = useState<number | null>(null);
+  const [busyInboxId, setBusyInboxId] = useState<string | null>(null);
+  const [busyUndoId, setBusyUndoId] = useState<string | null>(null);
+
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      else setRefreshing(true);
+      try {
+        const activeProj = projects.find((p) => p.status === 'active') ?? projects[0];
+        const [data, nextVm, history, orStatus, cfg] = await Promise.all([
+          fetchAgentOfficeRawData({
+            orgId,
+            orgName: orgDisplayName,
+            demoActive,
+            projects,
+            transactions,
+            todos: todos.map((t) => ({
+              id: t.id,
+              title: t.title,
+              status: t.status,
+              priority: t.priority,
+              due_date: t.due_date ?? undefined,
+            })),
+            firstActiveProjectId: activeProj?.id,
+          }),
+          loadAgentOfficeSnapshot(orgId),
+          loadChatHistory(orgId, 50),
+          demoActive || !orgId || orgId === 'demo'
+            ? Promise.resolve<OpenRouterStatus>({ configured: false, hint: null })
+            : getOpenRouterKeyStatus(),
+          loadOrgModelConfig(orgId),
+        ]);
+
+        setRawData(data);
+        setOfficeVm(nextVm);
+        setChatMessages(history);
+        setOpenRouterStatus(orStatus);
+        setModelConfig(cfg);
+
+        const sop = await loadAgentSopConfig(orgId, data.members, demoActive);
+        setSopConfig(sop);
+      } catch (err) {
+        onNotify(
+          'Gagal memuat data Kantor AI',
+          err instanceof Error ? err.message : 'Menggunakan state terakhir.',
+          'warn',
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [demoActive, onNotify, orgDisplayName, orgId, projects, todos, transactions],
+  );
+
+  useEffect(() => {
+    void loadData(false);
+  }, [loadData]);
+
+  const hqData: FuturisticDashboardData | null = useMemo(() => {
+    if (!rawData) return null;
+    const snapshot = buildAgentOfficeSnapshot(rawData);
+    const core = buildCoreAgentsOverview({
+      ...rawData,
+      sopConfig: sopConfig ?? buildDefaultSopConfig(rawData.members, demoActive),
+      checklistOverrides: loadChecklistOverrides(orgId),
+      customTodosByAgent: loadCustomAgentTodos(orgId),
+    });
+    return buildFuturisticDashboardData(rawData, snapshot, core);
+  }, [demoActive, orgId, rawData, sopConfig]);
+
+  const systemActive = rawData ? !rawData.governance.killSwitch : !officeVm.killSwitch;
+  const autonomy: UiAutonomy = hqData?.defaultAutonomy ?? 'terbimbing';
+
+  const runtime: AgentRuntimeMap = useMemo(() => {
+    const pausedSet = new Set(officeVm.pausedAgents);
+    return {
+      gm: { online: systemActive && !pausedSet.has('manager'), autonomy },
+      proyek: { online: systemActive && !pausedSet.has('project'), autonomy },
+      keuangan: { online: systemActive && !pausedSet.has('finance'), autonomy },
+      estimator: { online: systemActive && !pausedSet.has('manager'), autonomy },
+      hrd: { online: systemActive && !pausedSet.has('hr'), autonomy },
+      cs: { online: systemActive && !pausedSet.has('cs'), autonomy },
+    };
+  }, [autonomy, officeVm.pausedAgents, systemActive]);
+
+  const toggleKillSwitch = useCallback(async () => {
+    if (!rawData) return;
+    if (demoActive || !orgId || orgId === 'demo') {
+      onNotify('Saklar darurat hanya aktif pada organisasi produksi.', undefined, 'info');
+      return;
+    }
+    const nextKillSwitch = !rawData.governance.killSwitch;
+    setKillBusy(true);
+    setRawData({
+      ...rawData,
+      governance: { ...rawData.governance, killSwitch: nextKillSwitch },
+    });
+    try {
+      const res = await toggleOrgAgentKillSwitch(orgId, nextKillSwitch);
+      setKillLatencyMs(res.latencyMs);
+      if (!res.ok) {
+        await loadData(true);
+        onNotify('Gagal mengubah saklar darurat', res.error, 'error');
+        return;
+      }
+      onNotify(
+        nextKillSwitch ? `Semua agen dijeda (${res.latencyMs} ms)` : `Semua agen aktif (${res.latencyMs} ms)`,
+        'Status kill switch tersinkron dengan server.',
+        nextKillSwitch ? 'warn' : 'success',
+      );
+      await loadData(true);
+    } finally {
+      setKillBusy(false);
+    }
+  }, [demoActive, loadData, onNotify, orgId, rawData]);
+
+  const toggleAgentPause = useCallback(
+    async (coreAgentId: CoreAgentId, nextPaused: boolean) => {
+      if (demoActive || !orgId || orgId === 'demo') {
+        onNotify('Jeda agen per-peran tersimpan hanya di organisasi nyata.', undefined, 'info');
+        return false;
+      }
+      const prevPaused = officeVm.pausedAgents;
+      const nextList: CoreAgentId[] = nextPaused
+        ? Array.from(new Set([...prevPaused, coreAgentId]))
+        : prevPaused.filter((id) => id !== coreAgentId);
+
+      setOfficeVm((prev) => ({
+        ...prev,
+        pausedAgents: nextList,
+        agents: prev.agents.map((a) => (a.id === coreAgentId ? { ...a, paused: nextPaused } : a)),
+      }));
+      if (rawData) {
+        setRawData({ ...rawData, pausedAgents: nextList });
+      }
+
+      const res = await saveOrgPausedAgents(orgId, nextList);
+      if (!res.ok) {
+        setOfficeVm((prev) => ({ ...prev, pausedAgents: prevPaused }));
+        if (rawData) setRawData({ ...rawData, pausedAgents: prevPaused });
+        onNotify('Gagal memperbarui status jeda agen', res.error, 'error');
+        return false;
+      }
+
+      onNotify(
+        nextPaused ? `Agen ${coreAgentId} dijeda di server` : `Agen ${coreAgentId} aktif kembali`,
+        'Status jeda diterapkan langsung oleh planner-agent-run.',
+        nextPaused ? 'warn' : 'success',
+      );
+      return true;
+    },
+    [demoActive, officeVm.pausedAgents, onNotify, orgId, rawData],
+  );
+
+  const changeAutonomy = useCallback(
+    async (nextUi: UiAutonomy) => {
+      if (!rawData) return false;
+      const targetLevel = uiToAutonomyLevel(nextUi);
+      const currentLevel = rawData.governance.autonomy;
+      if (demoActive || !orgId || orgId === 'demo') {
+        if (targetLevel === 'L3') {
+          onNotify(
+            'Otonomi Penuh (L3) dikunci platform',
+            'Maksimal L2 untuk 4 intent aman non-finansial yang lolos gerbang bukti.',
+            'warn',
+          );
+          return false;
+        }
+        setRawData({
+          ...rawData,
+          governance: { ...rawData.governance, autonomy: targetLevel },
+        });
+        onNotify(`Pratinjau otonomi: ${targetLevel}`, 'Simulasi demo saja.', 'info');
+        return true;
+      }
+
+      const res = await changeOrgAutonomySafe({
+        orgId,
+        currentAutonomy: currentLevel,
+        targetAutonomy: targetLevel,
+      });
+
+      if (!res.ok) {
+        onNotify('Perubahan otonomi ditahan guardrail', res.error, 'warn');
+        return false;
+      }
+
+      setRawData({
+        ...rawData,
+        governance: { ...rawData.governance, autonomy: res.appliedLevel },
+      });
+      onNotify(
+        `Otonomi ${res.mode === 'promoted' ? 'dinaikkan' : 'diturunkan'} ke ${res.appliedLevel}`,
+        'Kebijakan disimpan dan dicatat ke log promosi.',
+        'success',
+      );
+      await loadData(true);
+      return true;
+    },
+    [demoActive, loadData, onNotify, orgId, rawData],
+  );
+
+  const sendChat = useCallback(
+    async (payload: { text: string; mode: 'dry_run' | 'execute'; attachments: ChatAttachment[] }): Promise<AgentRunResponse | null> => {
+      if (demoActive || !orgId || orgId === 'demo') {
+        onNotify('Chat LLM agen hanya aktif pada organisasi produksi.', undefined, 'info');
+        return null;
+      }
+      const optimisticId = `local-user-${Date.now()}`;
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: optimisticId,
+          runId: null,
+          role: 'user',
+          agentId: 'manager',
+          content: payload.text,
+          attachments: payload.attachments,
+          toolTrace: [],
+          evidenceRefs: [],
+          modelUsed: null,
+          degraded: false,
+          promptTokens: 0,
+          completionTokens: 0,
+          costUsd: 0,
+          latencyMs: null,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      setSendingChat(true);
+      try {
+        const res = await sendAgentChatMessage({
+          text: payload.text,
+          mode: payload.mode,
+          attachments: payload.attachments,
+        });
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: `local-assistant-${Date.now()}`,
+            runId: res.runId,
+            role: 'assistant',
+            agentId: res.agentId,
+            content: res.explanation,
+            attachments: [],
+            toolTrace: res.toolTrace,
+            evidenceRefs: res.evidenceRefs,
+            modelUsed: res.modelUsed,
+            degraded: res.degraded,
+            promptTokens: res.telemetry.promptTokens,
+            completionTokens: res.telemetry.completionTokens,
+            costUsd: res.telemetry.costUsd,
+            latencyMs: res.telemetry.latencyMs,
+            llmStatus: res.llmStatus,
+            status: res.status,
+            createdAt: new Date().toISOString(),
+          },
+        ]);
+        if (!res.ok && res.errorCode && res.errorCode !== 'kunci_openrouter_belum_diatur') {
+          onNotify('Respon agen perlu perhatian', res.explanation, 'warn');
+        } else if (payload.mode === 'execute') {
+          void loadData(true);
+        }
+        return res;
+      } finally {
+        setSendingChat(false);
+      }
+    },
+    [demoActive, loadData, onNotify, orgId],
+  );
+
+  const decideInbox = useCallback(
+    async (item: AgentInboxItem, decision: 'approved' | 'rejected', correctionNote?: string) => {
+      if (demoActive || !userId || !orgId || orgId === 'demo') {
+        onNotify('Persetujuan antrean agen hanya aktif pada organisasi produksi.', undefined, 'info');
+        return false;
+      }
+      setBusyInboxId(item.id);
+      try {
+        const res = await decideInboxItem({
+          orgId,
+          userId,
+          item,
+          decision,
+          correctionNote,
+        });
+        if (!res.ok) {
+          onNotify('Gagal memproses antrean', res.error, 'error');
+          return false;
+        }
+        onNotify(
+          decision === 'approved' ? 'Keputusan disetujui' : 'Keputusan ditolak & aturan koreksi dicatat',
+          item.title,
+          decision === 'approved' ? 'success' : 'warn',
+        );
+        await loadData(true);
+        return true;
+      } finally {
+        setBusyInboxId(null);
+      }
+    },
+    [demoActive, loadData, onNotify, orgId, userId],
+  );
+
+  const decideHqDecision = useCallback(
+    async (decision: Decision, outcome: 'approved' | 'rejected', reason = '') => {
+      if (decision.inboxItem) {
+        return decideInbox(decision.inboxItem, outcome, outcome === 'rejected' ? reason : undefined);
+      }
+      let result = { ok: true, message: outcome === 'approved' ? 'Keputusan disetujui.' : 'Keputusan ditolak.' };
+      if (decision.kind === 'agent_action' && decision.rawAction) {
+        result = await approveOrRejectAgentAction({
+          item: decision.rawAction,
+          decision: outcome,
+          userId: userId || 'owner',
+          orgId,
+          projects,
+          onNavigate,
+          onRefreshProjects: () => loadData(true),
+        });
+      } else if (decision.kind === 'bon_request' && decision.bonId) {
+        result = await approveOrRejectBonRequest({
+          bonId: decision.bonId,
+          decision: outcome,
+          reviewerId: userId || 'owner',
+        });
+      } else if (decision.kind === 'finance_reminder' && decision.reminderId && outcome === 'approved') {
+        result = await acknowledgeProactiveReminder(decision.reminderId);
+      }
+      onNotify(
+        result.ok ? (outcome === 'approved' ? 'Keputusan dieksekusi' : 'Keputusan ditolak') : 'Gagal memproses',
+        result.message,
+        result.ok ? (outcome === 'approved' ? 'success' : 'warn') : 'error',
+      );
+      await loadData(true);
+      return result.ok;
+    },
+    [decideInbox, loadData, onNavigate, onNotify, orgId, projects, userId],
+  );
+
+  const undoAction = useCallback(
+    async (actionId: string) => {
+      if (demoActive || !userId || !orgId || orgId === 'demo') {
+        onNotify('Undo hanya tersedia di organisasi produksi.', undefined, 'info');
+        return false;
+      }
+      setBusyUndoId(actionId);
+      try {
+        await undoAgentOfficeAction(actionId, userId, userRole);
+        onNotify('Mutasi berhasil dibatalkan (Undo)', undefined, 'success');
+        await loadData(true);
+        return true;
+      } catch (err) {
+        onNotify(
+          'Gagal menjalankan undo',
+          err instanceof Error ? err.message : 'Coba ulangi.',
+          'error',
+        );
+        return false;
+      } finally {
+        setBusyUndoId(null);
+      }
+    },
+    [demoActive, loadData, onNotify, orgId, userId, userRole],
+  );
+
+  const handleSaveOpenRouterKey = useCallback(
+    async (apiKey: string): Promise<boolean> => {
+      setSavingKey(true);
+      try {
+        const res = await saveOpenRouterApiKey(apiKey);
+        if (!res.ok) {
+          onNotify('Gagal menyimpan kunci OpenRouter', res.error, 'error');
+          return false;
+        }
+        setOpenRouterStatus({ configured: true, hint: res.hint });
+        onNotify('Kunci OpenRouter disimpan terenkripsi di server', undefined, 'success');
+        return true;
+      } finally {
+        setSavingKey(false);
+      }
+    },
+    [onNotify],
+  );
+
+  const handleDeleteOpenRouterKey = useCallback(async () => {
+    setSavingKey(true);
+    try {
+      const res = await deleteOpenRouterApiKey();
+      if (!res.ok) {
+        onNotify('Gagal menghapus kunci OpenRouter', res.error, 'error');
+        return;
+      }
+      setOpenRouterStatus({ configured: false, hint: null });
+      onNotify('Kunci OpenRouter dihapus dari server', undefined, 'info');
+    } finally {
+      setSavingKey(false);
+    }
+  }, [onNotify]);
+
+  const handleSaveModelConfig = useCallback(
+    async (next: OrgModelConfig) => {
+      if (!userId || !orgId || demoActive) return;
+      setSavingConfig(true);
+      try {
+        const res = await saveOrgModelConfig(orgId, userId, next);
+        if (!res.ok) {
+          onNotify('Gagal menyimpan konfigurasi model', res.error, 'error');
+          return;
+        }
+        setModelConfig(res.config);
+        onNotify('Prioritas & fallback 5 model diperbarui', undefined, 'success');
+      } finally {
+        setSavingConfig(false);
+      }
+    },
+    [demoActive, onNotify, orgId, userId],
+  );
+
+  return {
+    orgDisplayName,
+    rawData,
+    hqData,
+    officeVm,
+    chatMessages,
+    openRouterStatus,
+    modelConfig,
+    runtime,
+    systemActive,
+    autonomy,
+    loading,
+    refreshing,
+    sendingChat,
+    savingKey,
+    savingConfig,
+    killBusy,
+    killLatencyMs,
+    busyInboxId,
+    busyUndoId,
+    refresh: loadData,
+    toggleKillSwitch,
+    toggleAgentPause,
+    changeAutonomy,
+    sendChat,
+    decideInbox,
+    decideHqDecision,
+    undoAction,
+    saveOpenRouterKey: handleSaveOpenRouterKey,
+    deleteOpenRouterKey: handleDeleteOpenRouterKey,
+    saveModelConfig: handleSaveModelConfig,
+  };
+}

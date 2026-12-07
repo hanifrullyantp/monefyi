@@ -249,7 +249,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 52,
+    "totalDone": 53,
     "totalRemaining": 15,
     "criticalBlockers": 1
   },
@@ -1232,22 +1232,37 @@
           "path": "docs/agent/LAPORAN-AKHIR-AGEN-B.md",
           "title": "Laporan Akhir Fase B & Kalibrasi Jujur Agen AI (B0–B12)",
           "category": "laporan"
+        },
+        {
+          "path": "docs/agent/PARITAS-FITUR-KANTOR-AI.md",
+          "title": "Matriks Paritas Fitur Kantor AI & Audit Konsolidasi (C0)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-C.md",
+          "title": "Laporan Checkpoint Fase C (C0–C8)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-C.md",
+          "title": "Laporan Akhir Fase C — Unifikasi Dashboard Kantor AI & Light Mode",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 78,
+        "stabilitas": 80,
         "akurasiData": 79,
-        "kelengkapanFitur": 76,
-        "keamananDeploy": 78,
-        "pengujianOtomatis": 74
+        "kelengkapanFitur": 81,
+        "keamananDeploy": 80,
+        "pengujianOtomatis": 75
       },
-      "rawScore": 77,
-      "score": 77,
+      "rawScore": 79,
+      "score": 79,
       "targetScore": 90,
       "status": "SIAP_TERBATAS",
       "capReason": null,
-      "honestSummary": "Kalibrasi jujur Fase B0–B12 menurunkan Modul 08 dari 89 (SIAP_PAKAI) ke 77/100 (SIAP_TERBATAS): security RPC anon dipangkas 52->13 (B1), mesin agen nyata llmEngine + planner-agent-run v28 & planner-ai-proxy v12 aktif (B2), Kantor AI + chat utama + OpenRouter settings + tab Admin Agen AI selesai terbuild & 32/32 skenario lulus (B3-B4/B7-B8), serta konfigurasi eksklusif Intero + L2 reversible + B9 hygiene selesai aman (0 tenant lain tersentuh). Skor ditahan 77 menunggu kunci OpenRouter pemilik untuk uji live 5 model :free (08-R6 TINGGI), uji browser Chrome live (08-R5), tautan Telegram pemilik (08-R7), dan pilot berkelanjutan (08-R4).",
+      "honestSummary": "Kalibrasi jujur Fase C menaikkan Modul 08 secara terukur dari 77 ke 79/100 (SIAP_TERBATAS): seluruh Kantor AI (/app/kantor-agen) telah disatukan penuh ke Dashboard /app?tab=home (?view=ringkasan|chat|monitor|model|audit) + redirect /app/kantor-agen/*, default Light mode WCAG AA (froyek.hq.theme.v2), jeda per-agen tersimpan di server (paused_agents, planner-agent-run v29), chat default dry_run, kunci L3 & gerbang promosi RPC (changeOrgAutonomySafe), serta 11 screenshot Playwright C5 1280x800 & 380x812 lulus tanpa overflow. Skor dijaga jujur <80 menunggu pengisian kunci OpenRouter pemilik (08-R6 TINGGI), uji browser sesi owner terautentikasi (08-R5), tautan Telegram (08-R7), dan pilot 2–4 minggu (08-R4).",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1338,15 +1353,20 @@
           "id": "08-D18",
           "title": "Fase B13 Selesai: Penyatuan Dashboard Kantor AI Futuristic HQ (/app) & Command Center Chat (/app/kantor-agen)",
           "evidence": "Port Futuristic HQ 407e0570 (hqAgentOfficeService.ts + futuristicAdapter.ts + Dashboard.tsx) terhubung ke planner_agent_inbox/tasks/messages/reports/weekly_briefs/Undo L2/planner-agent-run v28; rute kantor-agen/* + tab default chat + ?tab=models; Layout tombol Froyek AI; perbaikan agent-staging-canary.yml & 34 suite CI"
+        },
+        {
+          "id": "08-D19",
+          "title": "Fase C Selesai Terverifikasi Playwright C5 & Deploy Backend v29: Unifikasi Kantor AI di Dashboard (/app?tab=home), Default Light AA, Jeda Per-Agen Server & Redirect /app/kantor-agen",
+          "evidence": "Migrasi 20261207070000_c2_paused_agents_column + rollback; planner-agent-run v29 ACTIVE (verify_jwt: true, HTTP 423 agen_dijeda); useAgentOffice.ts + changeOrgAutonomySafe + chat dry_run default + Dashboard ?view=ringkasan|chat|monitor|model|audit + AppShell redirect + hqTheme froyek.hq.theme.v2 + hapus AgentHomePanel; 11 screenshot Playwright C5 (1280x800 & 380x812 Light/Dark) + 36 suite CI + tsc + vite build lulus"
         }
       ],
       "remainingItems": [
         {
           "id": "08-R6",
           "severity": "TINGGI",
-          "title": "Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model :free",
-          "impact": "planner_user_ai_secrets memiliki 0 baris sehingga eksekusi live LLM OpenRouter berstatus MENUNGGU_KUNCI_OPENROUTER dan total biaya uji tercatat Rp 0",
-          "nextAction": "Pemilik mengisi kunci OpenRouter terenkripsi melalui /app/kantor-agen?tab=models lalu menjalankan uji langsung di Kantor AI & /app/uji-agen"
+          "title": "Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model :free + Sesi Intero",
+          "impact": "Query produksi zzwqfmdyncxbolestkqp mencatat owner_openrouter_secrets=0 (1 baris non-Intero provider gemini), sehingga eksekusi live LLM OpenRouter di C4/C6 jujur berstatus MENUNGGU_KUNCI_OPENROUTER dan biaya uji Rp 0",
+          "nextAction": "Pemilik mengisi kunci OpenRouter terenkripsi melalui /app?tab=home&view=model lalu menjalankan uji langsung di Chat AI & /app/uji-agen"
         },
         {
           "id": "08-R4",
@@ -1358,9 +1378,9 @@
         {
           "id": "08-R5",
           "severity": "SEDANG",
-          "title": "Verifikasi Browser Live & E2E Playwright Desktop/Mobile 375px untuk /app/kantor-agen",
-          "impact": "Render 2D sudah diuji via renderToStaticMarkup SSR & vite build lulus, namun screenshot & interaksi DOM langsung browser Chromium terautentikasi tertahan dialog persetujuan Chrome remote debugging dan absennya biner Playwright lokal",
-          "nextAction": "Jalankan uji E2E Chromium/Playwright pada viewport 1280x800 dan 375x812 setelah sesi remote debugging diizinkan atau via runner CI Playwright"
+          "title": "Verifikasi Browser Live Sesi Pemilik Terautentikasi untuk Dashboard Kantor AI",
+          "impact": "Playwright Chromium C5 pada Demo Mode (1280x800 & 380x812 Light/Dark, 0 overflow, 0 page errors) sudah lulus dan terdokumentasi di screenshots/c5/, namun alur eksekusi LLM dengan akun pemilik Intero terautentikasi menunggu pengisian kunci OpenRouter (08-R6)",
+          "nextAction": "Jalankan inspeksi browser pada akun pemilik Intero di froyek.com/app?tab=home&view=chat setelah kunci OpenRouter disimpan"
         },
         {
           "id": "08-R7",
@@ -1371,6 +1391,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase C (C0–C8)",
+          "summary": "Unifikasi total Kantor AI ke Dashboard /app?tab=home (?view=ringkasan|chat|monitor|model|audit), redirect /app/kantor-agen/*, perbaikan 6 bug wiring (paused_agents server + planner-agent-run v29, changeOrgAutonomySafe kunci L3 + RPC promosi, dry_run default, hapus Intero Studio & AgentHomePanel.tsx), default Light mode AA (froyek.hq.theme.v2), 11 screenshot Playwright Chromium C5 (1280x800 & 380x812), Admin AI update, & re-audit independen C8. Skor Modul 08 dikalibrasi jujur 77->79/100 (SIAP_TERBATAS) karena owner_openrouter_secrets=0 (08-R6 MENUNGGU_KUNCI_OPENROUTER, biaya uji Rp 0).",
+          "scoreAfter": 79
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase B13",

@@ -77,6 +77,8 @@ describe('AdminAgentAiPanel (B4)', () => {
     expect(html).toContain('nvidia/nemotron-3.5-super-vl:free');
     expect(html).toContain('Unduh JSON');
     expect(html).toContain('Unduh MD');
+    expect(html).toContain('LAPORAN-AKHIR-AGEN-C.md');
+    expect(html).toContain('Playwright C5');
   });
 
   it('builds sanitized JSON and Markdown export reports without secrets', () => {

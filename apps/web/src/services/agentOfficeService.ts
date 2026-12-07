@@ -116,6 +116,7 @@ export type AgentOfficeRawInput = {
   orgId: string;
   killSwitch: boolean;
   defaultAutonomy: Autonomy;
+  pausedAgents?: AgentId[];
   policies: AutonomyPolicyRow[];
   tasks: AgentTaskRow[];
   messages?: AgentInterAgentMessageRow[];
@@ -147,6 +148,7 @@ export type AgentNodeStatus = {
   roleLabel: string;
   domain: string;
   isHub: boolean;
+  paused: boolean;
   state: AgentNodeVisualState;
   activeTasks: number;
   pendingInboxCount: number;
@@ -213,6 +215,7 @@ export type AgentOfficeViewModel = {
   orgId: string;
   killSwitch: boolean;
   defaultAutonomy: Autonomy;
+  pausedAgents: AgentId[];
   agents: AgentNodeStatus[];
   tasks: AgentTaskRow[];
   messages: AgentInterAgentMessageRow[];
@@ -384,7 +387,19 @@ function summarizeAiUsage(logs: AiUsageLogRow[]): AiUsageSummary {
  * Menjamin parity penuh antara kartu agen, antrean pemilik <=5, brief bukti-terikat,
  * dan panel undo terpisah.
  */
+export function normalizePausedAgents(raw?: readonly string[] | null): AgentId[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<AgentId>();
+  for (const entry of raw) {
+    const clean = String(entry ?? '').trim().toLowerCase() as AgentId;
+    if (VALID_AGENT_IDS.has(clean)) seen.add(clean);
+  }
+  return Array.from(seen);
+}
+
 export function buildAgentOfficeViewModel(input: AgentOfficeRawInput): AgentOfficeViewModel {
+  const pausedAgentsList = normalizePausedAgents(input.pausedAgents);
+  const pausedSet = new Set<AgentId>(pausedAgentsList);
   const auditLog = (input.actions || []).map(mapActionToAuditItem);
   const pendingInboxAll = (input.inbox || [])
     .filter((row) => row.status === 'pending')
@@ -420,9 +435,12 @@ export function buildAgentOfficeViewModel(input: AgentOfficeRawInput): AgentOffi
     ).length;
     const agentActions = auditLog.filter((a) => a.agentId === spec.id);
 
+    const paused = pausedSet.has(spec.id);
     let state: AgentNodeVisualState = 'idle';
     if (input.killSwitch) {
       state = 'killed';
+    } else if (paused) {
+      state = 'idle';
     } else if (failedTasks > 0 || pendingInboxCount > 0) {
       state = 'alert';
     } else if (activeTasks > 0) {
@@ -435,6 +453,7 @@ export function buildAgentOfficeViewModel(input: AgentOfficeRawInput): AgentOffi
       roleLabel: spec.roleLabel,
       domain: spec.domain,
       isHub: spec.id === 'manager',
+      paused,
       state,
       activeTasks,
       pendingInboxCount,
@@ -516,6 +535,7 @@ export function buildAgentOfficeViewModel(input: AgentOfficeRawInput): AgentOffi
     orgId: input.orgId,
     killSwitch: input.killSwitch,
     defaultAutonomy: input.defaultAutonomy,
+    pausedAgents: pausedAgentsList,
     agents,
     tasks: input.tasks || [],
     messages: input.messages || [],
@@ -563,7 +583,7 @@ export async function loadAgentOfficeSnapshot(orgId: string): Promise<AgentOffic
   ] = await Promise.all([
     supabase
       .from('planner_agent_settings')
-      .select('kill_switch, autonomy')
+      .select('kill_switch, autonomy, paused_agents')
       .eq('org_id', orgId)
       .maybeSingle(),
     supabase
@@ -609,7 +629,7 @@ export async function loadAgentOfficeSnapshot(orgId: string): Promise<AgentOffic
       .eq('org_id', orgId)
       .order('week_end_date', { ascending: false })
       .limit(3),
-    listRecentUndoable(orgId, 15).catch(() => [] as ReversibleAction[]),
+    listRecentUndoable(orgId, 30).catch(() => [] as ReversibleAction[]),
     supabase
       .from('ai_usage_logs')
       .select('id, tenant_id, provider, model, success, response_time_ms, prompt_tokens, completion_tokens, cost_usd, created_at')
@@ -618,7 +638,7 @@ export async function loadAgentOfficeSnapshot(orgId: string): Promise<AgentOffic
       .limit(100),
   ]);
 
-  const settingsData = settingsRes.data as { kill_switch?: boolean; autonomy?: Autonomy } | null;
+  const settingsData = settingsRes.data as { kill_switch?: boolean; autonomy?: Autonomy; paused_agents?: string[] | null } | null;
   const rawAutonomy = settingsData?.autonomy ?? 'L1';
   const defaultAutonomy: Autonomy =
     rawAutonomy === 'L0' || rawAutonomy === 'L1' || rawAutonomy === 'L2' || rawAutonomy === 'L3'
@@ -629,6 +649,7 @@ export async function loadAgentOfficeSnapshot(orgId: string): Promise<AgentOffic
     orgId,
     killSwitch: Boolean(settingsData?.kill_switch),
     defaultAutonomy,
+    pausedAgents: normalizePausedAgents(settingsData?.paused_agents),
     policies: ((policiesRes.data as AutonomyPolicyRow[] | null) ?? []),
     tasks: ((tasksRes.data as AgentTaskRow[] | null) ?? []),
     messages: ((messagesRes.data as AgentInterAgentMessageRow[] | null) ?? []),
@@ -762,4 +783,161 @@ export async function undoAgentOfficeAction(
   actorRole: UserRole,
 ): Promise<void> {
   await undoReversibleAction(actionId, userId, actorRole);
+}
+
+export async function saveOrgPausedAgents(
+  orgId: string,
+  pausedAgents: readonly string[],
+): Promise<{ ok: boolean; pausedAgents: AgentId[]; error?: string }> {
+  const normalized = normalizePausedAgents(pausedAgents);
+  if (!orgId || orgId === 'demo') {
+    return {
+      ok: false,
+      pausedAgents: normalized,
+      error: 'Jeda agen per-peran disimpan di server hanya untuk organisasi aktif.',
+    };
+  }
+  const { error } = await supabase
+    .from('planner_agent_settings')
+    .upsert(
+      {
+        org_id: orgId,
+        paused_agents: normalized,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'org_id' },
+    );
+  if (error) {
+    return {
+      ok: false,
+      pausedAgents: normalized,
+      error: error.message || 'Gagal memperbarui daftar agen yang dijeda.',
+    };
+  }
+  return { ok: true, pausedAgents: normalized };
+}
+
+const AUTONOMY_RANK: Record<Autonomy, number> = { L0: 0, L1: 1, L2: 2, L3: 3 };
+
+export type SafeAutonomyResult = {
+  ok: boolean;
+  appliedLevel: Autonomy;
+  mode: 'demoted' | 'promoted' | 'blocked';
+  error?: string;
+};
+
+export async function changeOrgAutonomySafe(params: {
+  orgId: string;
+  currentAutonomy: Autonomy;
+  targetAutonomy: Autonomy;
+  intent?: string;
+  category?: string;
+  amountBand?: 'small' | 'medium' | 'large';
+  evidenceRefs?: string[];
+  rpcFn?: (
+    fnName: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: { message?: string } | null }>;
+  upsertFn?: (
+    orgId: string,
+    level: Autonomy,
+  ) => Promise<{ error: { message?: string } | null }>;
+}): Promise<SafeAutonomyResult> {
+  const { orgId, currentAutonomy, targetAutonomy } = params;
+  if (targetAutonomy === 'L3') {
+    return {
+      ok: false,
+      appliedLevel: currentAutonomy,
+      mode: 'blocked',
+      error:
+        'Otonomi Penuh (L3) dikunci platform — maksimal L2 untuk 4 intent aman non-finansial yang lolos gerbang bukti.',
+    };
+  }
+  if (!orgId || orgId === 'demo') {
+    return {
+      ok: false,
+      appliedLevel: currentAutonomy,
+      mode: 'blocked',
+      error: 'Perubahan level otonomi server hanya aktif pada organisasi nyata.',
+    };
+  }
+
+  const doUpsert =
+    params.upsertFn ??
+    (async (id: string, level: Autonomy) =>
+      supabase
+        .from('planner_agent_settings')
+        .upsert(
+          {
+            org_id: id,
+            autonomy: level,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'org_id' },
+        ));
+
+  if ((AUTONOMY_RANK[targetAutonomy] ?? 1) <= (AUTONOMY_RANK[currentAutonomy] ?? 1)) {
+    const { error } = await doUpsert(orgId, targetAutonomy);
+    if (error) {
+      return {
+        ok: false,
+        appliedLevel: currentAutonomy,
+        mode: 'blocked',
+        error: error.message || 'Gagal menurunkan level otonomi.',
+      };
+    }
+    return { ok: true, appliedLevel: targetAutonomy, mode: 'demoted' };
+  }
+
+  const rpcCaller =
+    params.rpcFn ??
+    (async (fnName: string, args: Record<string, unknown>) =>
+      supabase.rpc(fnName, args));
+
+  const safeEvidence =
+    Array.isArray(params.evidenceRefs) && params.evidenceRefs.length > 0
+      ? params.evidenceRefs.filter((v) => typeof v === 'string' && v.trim().length > 0)
+      : [`planner_agent_settings:${orgId}`];
+
+  const { data, error } = await rpcCaller('planner_agent_evaluate_autonomy_transition', {
+    p_org_id: orgId,
+    p_intent: params.intent ?? 'update_progres_pekerjaan',
+    p_category: params.category ?? 'proyek',
+    p_amount_band: params.amountBand ?? 'small',
+    p_target_level: targetAutonomy,
+    p_evidence_refs: safeEvidence,
+    p_reason: 'dashboard_owner_request',
+  });
+
+  const rec = (data ?? {}) as {
+    ok?: boolean;
+    blocked?: boolean;
+    block_reason?: string | null;
+    reason?: string | null;
+  };
+
+  if (error || rec.blocked || rec.ok !== true) {
+    return {
+      ok: false,
+      appliedLevel: currentAutonomy,
+      mode: 'blocked',
+      error:
+        rec.block_reason ||
+        rec.reason ||
+        error?.message ||
+        'Belum memenuhi gerbang promosi (min 30 sampel shadow & 98% akurasi).',
+    };
+  }
+
+  const { error: upsertErr } = await doUpsert(orgId, targetAutonomy);
+  if (upsertErr) {
+    return {
+      ok: false,
+      appliedLevel: currentAutonomy,
+      mode: 'blocked',
+      error: upsertErr.message || 'Gagal menyimpan promosi level otonomi.',
+    };
+  }
+
+  return { ok: true, appliedLevel: targetAutonomy, mode: 'promoted' };
 }

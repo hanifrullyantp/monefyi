@@ -444,7 +444,7 @@ export default function ManagerWorkspaceModal({
               className="text-xs px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-semibold whitespace-nowrap shrink-0"
               onClick={() => {
                 onClose();
-                navigate('/app/kantor-agen');
+                navigate('/app?tab=home&view=chat');
               }}
             >
               🏢 Kantor Agen

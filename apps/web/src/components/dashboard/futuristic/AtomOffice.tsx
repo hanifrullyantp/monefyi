@@ -38,7 +38,7 @@ export function AtomOffice({
   if (!core) return null;
 
   return (
-    <div className="panel force-dark noise panel-accent relative flex h-full flex-col justify-between overflow-hidden p-4 sm:p-5">
+    <div className="panel noise panel-accent relative flex h-full flex-col justify-between overflow-hidden p-4 sm:p-5">
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 -z-0 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[90px]"
         style={{
@@ -171,7 +171,7 @@ export function AtomOffice({
             aria-label={`Buka laporan ${core.name}`}
             className="group absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 focus-visible:outline-none"
           >
-            <div className="relative grid h-[76px] w-[76px] place-items-center rounded-full border border-emerald/45 bg-[radial-gradient(circle_at_30%_25%,rgba(16,185,129,0.34),rgba(7,13,15,0.96)_72%)] shadow-[0_0_40px_-8px_rgba(16,185,129,0.55)] transition-transform duration-300 group-hover:scale-105">
+            <div className="relative grid h-[76px] w-[76px] place-items-center rounded-full border border-emerald/45 bg-[radial-gradient(circle_at_30%_25%,rgba(16,185,129,0.28),var(--color-panel)_74%)] shadow-[0_0_32px_-8px_rgba(16,185,129,0.42)] transition-transform duration-300 group-hover:scale-105">
               <span
                 className="ring-pulse pointer-events-none absolute inset-[-6px] rounded-full border border-emerald/40"
                 aria-hidden
@@ -214,19 +214,19 @@ export function AtomOffice({
                         ? 'rgba(247,185,85,0.45)'
                         : `${a.accent}38`,
                     background: isHover
-                      ? `linear-gradient(155deg, ${a.accent}24, rgba(7,13,15,0.96))`
-                      : 'rgba(10,17,20,0.92)',
+                      ? `linear-gradient(155deg, ${a.accent}24, var(--color-panel))`
+                      : 'var(--color-panel)',
                     boxShadow: isHover
-                      ? `0 10px 28px -10px ${a.accent}70`
-                      : '0 10px 24px -14px rgba(0,0,0,0.85)',
+                      ? `0 10px 28px -10px ${a.accent}60`
+                      : '0 8px 20px -12px rgba(13,54,35,0.22)',
                   }}
                 >
                   <span
                     className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border"
                     style={{
-                      borderColor: `${a.accent}40`,
+                      borderColor: `${a.accent}45`,
                       background: `${a.accent}18`,
-                      color: active ? a.accent : '#667a73',
+                      color: active ? a.accent : 'var(--color-muted)',
                     }}
                   >
                     <Glyph size={14} strokeWidth={1.8} />

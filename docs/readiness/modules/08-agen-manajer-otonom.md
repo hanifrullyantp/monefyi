@@ -4,20 +4,20 @@
 **Stage Group:** `extensions`  
 **Rute / Area:** `planner-agent-run` · `agent-core/` · `_shared/agent/` · `tg-webhook` / `tg-dispatch` / `tg-link` · `/app`  
 **Status Jujur Saat Ini:** `SIAP_TERBATAS`  
-**Skor Jujur Terkini (Fase B11 — Kalibrasi Jujur):** **77 / 100** *(diturunkan secara jujur dari `89` `SIAP_PAKAI` karena verifikasi Fase B0 membuktikan eksekusi LLM nyata baru berjalan di Fase B2–B10 dan kunci OpenRouter pemilik belum diisi [`08-R6` `TINGGI`], ditambah `08-R4`, `08-R5`, dan `08-R7` `SEDANG`)*  
+**Skor Jujur Terkini (Fase C — Kalibrasi Jujur Pasca Unifikasi HQ & Playwright C5):** **79 / 100** *(naik terukur dari `77` setelah seluruh fitur Kantor AI dipadukan ke `/app?tab=home`, mode Light AA menjadi default `froyek.hq.theme.v2`, `paused_agents` ditegakkan server di `planner-agent-run` v29, dan verifikasi Playwright Chromium 1280×800 & 380×812 lulus 0 overflow; tetap jujur di bawah 80 karena `08-R6` `TINGGI` menunggu kunci OpenRouter pemilik, `08-R5` menyisakan sesi owner live terautentikasi, ditambah `08-R4` & `08-R7`)*  
 **Target Skor Akhir:** **90 / 100** *(setelah kunci OpenRouter diisi, benchmark live 5 model lulus, & pilot `L1/L2` berjalan)*
 
 ---
 
-## Rubrik 5 Dimensi (Fase B11 — 2026-12-06)
+## Rubrik 5 Dimensi (Fase C — 2026-12-07)
 
 | Dimensi | Nilai | Bobot | Alasan Jujur |
 |---|---:|---:|---|
-| Stabilitas Runtime | 78 | 25% | `planner-agent-run` v28 & `llmEngine.ts` (fallback + 1x JSON auto-repair + guard post-LLM) ter-deploy & diuji deterministik, tetapi inferensi LLM OpenRouter live menunggu kunci pemilik (`08-R6`). |
-| Akurasi Data & Logika | 79 | 25% | Angka `Intero` terikat data live (`3` proyek aktif, `10` item tanpa foto, `52` piutang jatuh tempo, biaya LLM `Rp 0`), `32/32` skenario B8 lulus & `10` tugas reversible B9 tercatat; akurasi LLM live belum teruji (`08-R6`). |
-| Kelengkapan Fitur Alur | 76 | 20% | Kantor AI terpadu (`/app/kantor-agen?tab=chat`), tombol nav `✦`/sidebar `Agent`, Pengaturan OpenRouter, tab Admin `Agen AI`, cron opt-in `Intero`, & L2 reversible aktif; uji browser live (`08-R5`) & Telegram pemilik (`08-R7`) masih terbuka. |
-| Keamanan & Deploy | 78 | 15% | Pencabutan `anon` pada `39` `SECURITY DEFINER` + `3` RPC (`52->13`), `planner-ai-proxy` v12 (`verify_jwt: true`), `planner-agent-run` v28 (`verify_jwt: true`), `0 ERROR` di `get_advisors`, & 7 temuan audit B10 tertutup. |
-| Pengujian Otomatis | 74 | 15% | Seluruh suite deterministik CI + `llmEngine.test.ts` + `kantorAiService.test.ts` + `AdminAgentAiPanel.test.ts` + `faseBScenarioSuite.test.ts` (`32/32`) lulus, namun uji LLM live 5 model (`B7`) & Chromium E2E (`08-R5`) belum berjalan. |
+| Stabilitas Runtime | 80 | 25% | `planner-agent-run` v29 (`verify_jwt: true`, `paused_agents` HTTP 423) & `useAgentOffice` + `changeOrgAutonomySafe` aktif; inferensi LLM live tetap menunggu kunci OpenRouter pemilik (`08-R6`). |
+| Akurasi Data & Logika | 79 | 25% | Fallback palsu `'Intero Studio'` dihapus (`Demo Workspace (Simulasi)`), chat default aman `'dry_run'`, `pausedAgents` & `L3` lock teruji; akurasi LLM live 5 model belum teruji (`08-R6`). |
+| Kelengkapan Fitur Alur | 81 | 20% | Kantor AI terpadu penuh di Dashboard `/app?tab=home` (`?view=ringkasan|chat|monitor|model|audit`), `/app/kantor-agen` redirect mulus, tombol `✦` & sidebar `Agent`, default Light mode AA, + `AgentHomePanel` mati dihapus. |
+| Keamanan & Deploy | 80 | 15% | Migrasi `20261207070000_c2_paused_agents_column` + rollback, `planner-agent-run` v29 (`verify_jwt: true`), `0 ERROR` `get_advisors`, & `changeOrgAutonomySafe` mengunci L3 / meminta RPC promosi L2. |
+| Pengujian Otomatis | 75 | 15% | `36` suite Vitest CI (`useAgentOffice.test.ts`, `hqTheme.test.ts`), `tsc 0` error, `vite build`, + **11 screenshot Playwright C5** desktop `1280x800` & mobile `380x812` Light/Dark lulus; uji LLM live 5 model (`08-R6`) & sesi owner terautentikasi (`08-R5`) masih terbuka. |
 
 ---
 
@@ -90,13 +90,15 @@
   - Bukti: Snapshot `B5` & `B9`, migrasi `20261206232000` (`dispatched_count=1` khusus `Intero`), `120` shadow evals promosi L2 (`4` intent non-finansial reversible), `faseBScenarioSuite.ts` (`32/32` Grup A–H, `0` pelanggaran Grup G), `10` tugas + `10` undo 7 hari + `5` DRAF inbox di `Intero` (`0` pesan luar, `0` jurnal, `0` tenant lain), & penutupan 7 temuan Audit B10 (`planner-agent-run` v28).
 - **[08-D18] Fase B13 Selesai: Penyatuan Dashboard Kantor AI Futuristic HQ (`/app`) & Command Center Chat (`/app/kantor-agen`)**
   - Bukti: Port `AtomOffice`/`HeroSection`/`Workspace`/`Overlays` (`hqAgentOfficeService.ts` + `futuristicAdapter.ts`) terhubung langsung ke `planner_agent_inbox`/`tasks`/`messages`/`reports`/`weekly_briefs`/Undo L2/`planner-agent-run` v28; rute `kantor-agen/*`, tab default `chat` + `?tab=models`, `KantorAiChatPanel.tsx` conversational UI + Progres Antar-Agen, `Layout.tsx` tombol `Froyek AI`, serta `34` suite Vitest CI (`agent-eval.yml`) + `agent-staging-canary.yml` lulus.
+- **[08-D19] Fase C Selesai Terverifikasi Playwright C5 & Deploy Backend v29: Unifikasi Penuh Kantor AI di Dashboard (`/app?tab=home`), Default Light AA, Jeda Per-Agen Server & Redirect `/app/kantor-agen`**
+  - Bukti: Migrasi `20261207070000_c2_paused_agents_column` + rollback, `planner-agent-run` v29 `ACTIVE` (`verify_jwt: true`, blokir agen dijeda HTTP 423), `useAgentOffice.ts` + `changeOrgAutonomySafe` (kunci L3 + RPC promosi), `KantorAiChatPanel.tsx` default `'dry_run'`, `Dashboard.tsx` (`?view=ringkasan|chat|monitor|model|audit`), `AppShell.tsx` redirect `/app/kantor-agen/*`, `hqTheme.ts` (`froyek.hq.theme.v2` default Light AA + HeroSection `var(--color-*)`), hapus `AgentHomePanel.tsx`, serta 11 screenshot Playwright Chromium (`1280x800` & `380x812` Light/Dark, `0` overflow, `0` page errors) dan `36` suite Vitest + `tsc` + `vite build` lulus.
 
 ## Item Belum Selesai / Blocker Terbuka (`remainingItems`)
 
-1. **[TINGGI] `08-R6` (Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model `:free`):** Baris `planner_user_ai_secrets` masih `0`, sehingga eksekusi live OpenRouter berstatus `MENUNGGU_KUNCI_OPENROUTER` (total biaya uji `Rp 0`).
+1. **[TINGGI] `08-R6` (Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model `:free` + Sesi `Intero`):** DB live `zzwqfmdyncxbolestkqp` membuktikan `owner_openrouter_secrets = 0` (`1` baris non-`Intero` provider `gemini`), sehingga C4 & C6 jujur berstatus `MENUNGGU_KUNCI_OPENROUTER` (total biaya uji `Rp 0`).
 2. **[SEDANG] `08-R4` (Eksekusi Pilot Hidup 2–4 Minggu pada `Intero` / Org Ramah):** Mesin KPI, brief opt-in, & L2 allowlist siap, menunggu pengawasan pilot berjalan pasca pengisian kunci OpenRouter.
-3. **[SEDANG] `08-R5` (Verifikasi Browser Live & E2E Playwright Desktop/Mobile 375px untuk `/app/kantor-agen`):** Chrome DevTools MCP terhenti oleh dialog persetujuan remote debugging (`Allow remote debugging?`) & Playwright belum terpasang lokal.
-4. **[SEDANG] `08-R7` (Penautan Akun Telegram Pemilik):** `planner_channel_identities` belum ditautkan oleh pemilik sehingga notifikasi proaktif Telegram ke pemilik menunggu penautan (`/app/kantor-agen` atau `tg-link`).
+3. **[SEDANG] `08-R5` (Verifikasi Browser Live Sesi Pemilik Terautentikasi di `froyek.com`):** Render Demo Mode 1280×800 & 380×812 Light/Dark sudah lulus Playwright C5 (`0` overflow, `0` error); verifikasi end-to-end dengan akun pemilik `Intero` aktif menunggu pengisian kunci OpenRouter agar chat & mutasi DB dapat diinspeksi langsung.
+4. **[SEDANG] `08-R7` (Penautan Akun Telegram Pemilik):** `planner_channel_identities` belum ditautkan oleh pemilik sehingga notifikasi proaktif Telegram ke pemilik menunggu penautan (`/app?tab=home&view=model` atau `tg-link`).
 
 ---
 

@@ -194,7 +194,7 @@ export function AgentDrawer({
         onClick={onClose}
         aria-label="Tutup laporan proses"
       />
-      <aside className="drawer-in force-dark relative flex h-full w-full flex-col border-l border-line bg-ink shadow-[-40px_0_100px_-30px_rgba(0,0,0,0.9)] md:max-w-[600px]">
+      <aside className="drawer-in relative flex h-full w-full flex-col border-l border-line bg-ink shadow-[-24px_0_70px_-24px_rgba(15,23,42,0.35)] md:max-w-[600px]">
         {/* identity */}
         <div className="relative z-10 shrink-0 border-b border-line/70 bg-panel px-4 pb-0 pt-4 sm:px-5">
           <div className="flex items-center justify-between gap-2">
@@ -924,7 +924,7 @@ export function ReportSheet({
         onClick={onClose}
         aria-label="Tutup laporan"
       />
-      <div className="report-sheet force-dark relative flex h-[92svh] w-full flex-col overflow-hidden rounded-t-[22px] border border-line bg-ink shadow-[0_-30px_100px_-20px_rgba(0,0,0,0.9)] md:h-full md:max-w-[640px] md:rounded-none md:border-y-0 md:border-r-0 md:shadow-[-40px_0_100px_-30px_rgba(0,0,0,0.9)]">
+      <div className="report-sheet relative flex h-[92svh] w-full flex-col overflow-hidden rounded-t-[22px] border border-line bg-ink shadow-[0_-20px_70px_-20px_rgba(15,23,42,0.35)] md:h-full md:max-w-[640px] md:rounded-none md:border-y-0 md:border-r-0 md:shadow-[-24px_0_70px_-24px_rgba(15,23,42,0.35)]">
         <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line md:hidden" />
         <div className="relative shrink-0 border-b border-line/70 bg-panel px-4 pb-4 pt-3 sm:px-5">
           <div className="flex items-center justify-between gap-2">

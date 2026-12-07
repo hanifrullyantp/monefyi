@@ -1,0 +1,85 @@
+{
+  "phase": "C4_C6",
+  "checkedAt": "2026-12-07T07:15:00+07:00",
+  "projectRef": "zzwqfmdyncxbolestkqp",
+  "testOrg": {
+    "id": "072144fe-05e4-45c4-9138-61a62cdb18f8",
+    "name": "Intero",
+    "ownerEmail": "hanif.rullyant@gmail.com",
+    "ownerUserId": "3a7bd51b-b8b4-412d-b548-3e78e21ddc55"
+  },
+  "openRouterKeyStatus": {
+    "status": "MENUNGGU_KUNCI_OPENROUTER",
+    "totalRowsInPlannerUserAiSecrets": 1,
+    "ownerOpenRouterSecrets": 0,
+    "otherSecretRow": {
+      "provider": "gemini",
+      "inIntero": 0
+    },
+    "note": "planner-ai-proxy mewajibkan user_id = user.id AND provider = 'openrouter' untuk chat OpenRouter. Kunci pemilik Intero untuk provider openrouter belum disimpan."
+  },
+  "verifiedFreeModels": [
+    {
+      "id": "baidu/ernie-5.5-flash-preview:free",
+      "contextLength": 1024000,
+      "pricingPrompt": "0",
+      "pricingCompletion": "0",
+      "supportsTools": true,
+      "supportsStructuredOutputs": true,
+      "liveRunStatus": "menunggu_kunci_valid"
+    },
+    {
+      "id": "particle-ai/particle-1:free",
+      "contextLength": 1048576,
+      "pricingPrompt": "0",
+      "pricingCompletion": "0",
+      "supportsTools": true,
+      "supportsStructuredOutputs": true,
+      "supportsVision": true,
+      "liveRunStatus": "menunggu_kunci_valid"
+    },
+    {
+      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "contextLength": 1000000,
+      "pricingPrompt": "0",
+      "pricingCompletion": "0",
+      "supportsTools": true,
+      "supportsStructuredOutputs": false,
+      "liveRunStatus": "menunggu_kunci_valid"
+    },
+    {
+      "id": "nvidia/nemotron-3.5-lightning:free",
+      "contextLength": 1000000,
+      "pricingPrompt": "0",
+      "pricingCompletion": "0",
+      "supportsTools": true,
+      "supportsStructuredOutputs": false,
+      "liveRunStatus": "menunggu_kunci_valid"
+    },
+    {
+      "id": "nvidia/nemotron-3.5-super-vl:free",
+      "contextLength": 1000000,
+      "pricingPrompt": "0",
+      "pricingCompletion": "0",
+      "supportsTools": true,
+      "supportsStructuredOutputs": true,
+      "supportsVision": true,
+      "liveRunStatus": "menunggu_kunci_valid"
+    }
+  ],
+  "liveExecutionInteroC6": {
+    "status": "MENUNGGU_KUNCI_OPENROUTER",
+    "reason": "Tidak ada panggilan LLM palsu atau bypass kunci; uji live di Intero menunggu pemilik mengisi API key OpenRouter di tab Dashboard -> Model & AI.",
+    "existingProdCounters": {
+      "intero_chat_msgs": 0,
+      "intero_runs": 1,
+      "intero_actions": 2,
+      "intero_tasks": 10,
+      "intero_pending_inbox": 5,
+      "intero_waiting_evals": 5,
+      "intero_active_undo": 10
+    },
+    "realAiSpendIdr": 0,
+    "realAiSpendUsd": 0
+  }
+}

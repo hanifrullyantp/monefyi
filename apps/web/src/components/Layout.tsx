@@ -154,7 +154,6 @@ export default function Layout({ children }: LayoutProps) {
         && !location.pathname.startsWith('/app/finance-v2')
         && !location.pathname.startsWith('/app/database')
         && !location.pathname.startsWith('/app/settings')
-        && !location.pathname.startsWith('/app/kantor-agen')
         && !location.pathname.startsWith('/app/uji-agen');
     }
     return activeTab === tabId;
@@ -287,7 +286,12 @@ export default function Layout({ children }: LayoutProps) {
       return;
     }
     setSidebarOpen(false);
-    navigate('/app/kantor-agen?tab=chat');
+    if (isWorker) {
+      setCommandModalOpen(true);
+      return;
+    }
+    setActiveTab('home');
+    navigate('/app?tab=home&view=chat');
   };
 
   const getSyncIndicator = () => {
@@ -427,12 +431,12 @@ export default function Layout({ children }: LayoutProps) {
                 : 'w-full h-11 rounded-xl gap-2'
                 }`}
               style={{ background: 'linear-gradient(135deg, #0A3A2E 0%, #047857 55%, #10B981 100%)' }}
-              aria-label="Command Center Chat (Froyek AI)"
-              title="Command Center Chat (Froyek AI)"
+              aria-label="Agent Command Center Chat (Froyek AI)"
+              title="Agent Command Center Chat (Froyek AI)"
             >
               <Sparkles className="w-5 h-5 text-white shrink-0" />
               {!navSidebarCollapsed && (
-                <span className="text-sm font-bold text-white">Froyek AI</span>
+                <span className="text-sm font-bold text-white">Agent · Froyek AI</span>
               )}
               {pendingSyncCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 bg-amber-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">

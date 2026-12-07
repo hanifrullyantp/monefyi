@@ -1,63 +1,54 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  Activity,
+  AlertTriangle,
+  Bot,
+  Check,
+  FileText,
+  FlaskConical,
+  KeyRound,
+  LayoutGrid,
   Lock,
   MessageSquare,
   Moon,
   Pause,
   Play,
+  Power,
   RefreshCw,
   RotateCcw,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
+  X,
 } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
+import { useAgentOffice } from '../hooks/useAgentOffice';
 import {
-  acknowledgeProactiveReminder,
-  approveOrRejectAgentAction,
-  approveOrRejectBonRequest,
-  fetchAgentOfficeRawData,
-  loadAgentSopConfig,
-  loadChecklistOverrides,
-  loadCustomAgentTodos,
-  saveAgentGovernanceSettings,
-  type ExtendedAgentOfficeRawData,
-} from '../services/hqAgentOfficeService';
-import {
-  decideInboxItem,
-  toggleOrgAgentKillSwitch,
-  undoAgentOfficeAction,
-} from '../services/agentOfficeService';
-import {
-  getOpenRouterKeyStatus,
-  sendAgentChatMessage,
-  type OpenRouterStatus,
-} from '../services/kantorAiService';
-import { buildAgentOfficeSnapshot } from '../lib/dashboard/agentOfficeModel';
-import {
-  buildCoreAgentsOverview,
-  buildDefaultSopConfig,
-  type OrgAgentSopConfig,
-} from '../lib/dashboard/coreAgentsModel';
-import {
-  buildFuturisticDashboardData,
-  uiToAutonomyLevel,
-  type AgentId,
-  type AgentRuntimeMap,
-  type Autonomy,
+  hqAgentToCoreAgent,
+  type AgentId as HqAgentId,
   type LogEntry,
 } from '../lib/dashboard/futuristicAdapter';
-import { runNeverFailPipeline } from '../lib/commandPipeline';
-import { executeIntent } from '../lib/intentExecutor';
-import { loadWorkItems } from '../services/workItemService';
+import {
+  DASHBOARD_VIEW_OPTIONS,
+  resolveDashboardView,
+  type DashboardView,
+} from '../lib/dashboard/dashboardView';
+import {
+  readInitialHqTheme,
+  saveHqTheme,
+  type HqTheme,
+} from '../lib/dashboard/hqTheme';
+import { showWorkerShell } from '../utils/platformUi';
+import KantorAiChatPanel from '../components/agent/KantorAiChatPanel';
+import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
+import { AtomOffice } from '../components/dashboard/futuristic/AtomOffice';
 import { HeroSection } from '../components/dashboard/futuristic/HeroSection';
 import { KendaliSection } from '../components/dashboard/futuristic/Workspace';
 import {
   AgentDrawer,
-  CommandModal,
   ReportSheet,
-  SettingsModal,
   ToastStack,
   type DrawerTab,
   type ToastItem,
@@ -66,7 +57,39 @@ import {
 import { LiveDot } from '../components/dashboard/futuristic/primitives';
 import { cn } from '../utils/cn';
 
-const THEME_STORAGE_KEY = 'froyek.hq.theme';
+function formatRupiah(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
+  return `Rp ${safe.toLocaleString('id-ID')}`;
+}
+
+function formatDateTime(iso: string): string {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function nodeStateBadge(state: 'idle' | 'working' | 'alert' | 'killed', paused: boolean) {
+  if (state === 'killed') {
+    return { text: 'Dimatikan', cls: 'bg-rose-100 text-rose-800 border-rose-200' };
+  }
+  if (paused) {
+    return { text: 'Dijeda', cls: 'bg-slate-200 text-slate-800 border-slate-300' };
+  }
+  switch (state) {
+    case 'working':
+      return { text: 'Bekerja', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+    case 'alert':
+      return { text: 'Butuh Pemilik', cls: 'bg-amber-100 text-amber-800 border-amber-200' };
+    default:
+      return { text: 'Siaga', cls: 'bg-sky-100 text-sky-800 border-sky-200' };
+  }
+}
 
 export default function Dashboard({
   onOpenProject,
@@ -74,6 +97,7 @@ export default function Dashboard({
   onOpenProject: (id: string) => void;
 }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     user,
     tenant,
@@ -81,48 +105,50 @@ export default function Dashboard({
     transactions,
     todos,
     isDemoMode,
+    platformRole,
+    uiViewMode,
     setActiveTab,
+    setCommandModalOpen,
   } = useAppStore();
 
-  const orgId = tenant?.id ?? 'demo';
-  const orgName = tenant?.name ?? 'Intero Studio';
-  const userName =
-    user?.name ||
-    user?.email?.split('@')[0] ||
-    'Owner';
+  const orgId = isDemoMode ? 'demo' : (tenant?.id || user?.tenant_id || 'demo');
+  const demoActive = isDemoMode || orgId === 'demo';
+  const userId = user?.id ?? '';
+  const userRole = user?.role ?? 'worker';
+  const userName = user?.name || user?.email?.split('@')[0] || 'Owner';
+  const isWorker = showWorkerShell(user?.role, platformRole, user?.email, uiViewMode);
 
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === 'light' ? 'light' : 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
+  const canControlKillSwitch = !demoActive && (userRole === 'owner' || userRole === 'admin');
+  const canEditModelConfig = !demoActive && userRole === 'owner';
+  const canUndo = !demoActive && (userRole === 'owner' || userRole === 'admin' || userRole === 'manager');
 
-  const [rawData, setRawData] = useState<ExtendedAgentOfficeRawData | null>(null);
-  const [sopConfig, setSopConfig] = useState<OrgAgentSopConfig | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const activeView: DashboardView = resolveDashboardView(searchParams.get('view'));
 
-  const [selectedAgent, setSelectedAgent] = useState<AgentId | null>(null);
+  const setDashboardView = useCallback(
+    (next: DashboardView) => {
+      const nextParams = new URLSearchParams(searchParams);
+      if (!nextParams.get('tab')) nextParams.set('tab', 'home');
+      if (next === 'ringkasan') nextParams.delete('view');
+      else nextParams.set('view', next);
+      setSearchParams(nextParams, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const [theme, setTheme] = useState<HqTheme>(() => readInitialHqTheme());
+  const [selectedAgent, setSelectedAgent] = useState<HqAgentId | null>(null);
+  const [monitorAgentId, setMonitorAgentId] = useState<HqAgentId>('gm');
   const [agentTab, setAgentTab] = useState<DrawerTab>('proses');
   const [reportId, setReportId] = useState<string | null>(null);
-  const [commandOpen, setCommandOpen] = useState(false);
-  const [commandTarget, setCommandTarget] = useState<AgentId | 'all'>('all');
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [chatPrefill, setChatPrefill] = useState<string | undefined>(undefined);
 
   const [handledIds, setHandledIds] = useState<Set<string>>(() => new Set());
   const [handledCount, setHandledCount] = useState(0);
   const [extraLogs, setExtraLogs] = useState<LogEntry[]>([]);
-  const [openRouterStatus, setOpenRouterStatus] = useState<OpenRouterStatus>({ configured: false, hint: null });
-  const [busyUndoId, setBusyUndoId] = useState<string | null>(null);
+  const [rejectDraftId, setRejectDraftId] = useState<string | null>(null);
+  const [correctionText, setCorrectionText] = useState('');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeq = useRef(1);
-
-  const [runtimeOverrides, setRuntimeOverrides] = useState<
-    Partial<AgentRuntimeMap>
-  >({});
 
   const notify = useCallback(
     (title: string, desc?: string, kind: ToastKind = 'info') => {
@@ -135,85 +161,63 @@ export default function Dashboard({
     [],
   );
 
-  const loadData = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoading(true);
-      else setRefreshing(true);
-      try {
-        const activeProj = projects.find((p) => p.status === 'active') ?? projects[0];
-        const data = await fetchAgentOfficeRawData({
-          orgId,
-          orgName,
-          demoActive: isDemoMode,
-          projects,
-          transactions: transactions.map((t) => ({
-            type: t.type,
-            amount: t.amount,
-            date: t.date,
-          })),
-          todos: todos.map((t) => ({
-            id: t.id,
-            title: t.title,
-            status: t.status,
-            priority: t.priority,
-            due_date: t.due_date,
-          })),
-          firstActiveProjectId: activeProj?.id,
-        });
-        setRawData(data);
-        const cfg = await loadAgentSopConfig(orgId, data.members, isDemoMode);
-        setSopConfig(cfg);
-        if (!isDemoMode && orgId && orgId !== 'demo') {
-          getOpenRouterKeyStatus().then(setOpenRouterStatus).catch(() => undefined);
-        }
-      } catch (err) {
-        notify(
-          'Gagal memuat data kantor',
-          err instanceof Error ? err.message : 'Menggunakan cache terakhir.',
-          'warn',
-        );
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [orgId, orgName, isDemoMode, projects, transactions, todos, notify],
+  const memoTransactions = useMemo(
+    () =>
+      transactions.map((t) => ({
+        type: t.type,
+        amount: t.amount,
+        date: t.date,
+      })),
+    [transactions],
   );
 
+  const {
+    orgDisplayName,
+    rawData,
+    hqData,
+    officeVm,
+    chatMessages,
+    openRouterStatus,
+    modelConfig,
+    runtime,
+    systemActive,
+    autonomy,
+    loading,
+    refreshing,
+    sendingChat,
+    savingKey,
+    savingConfig,
+    killBusy,
+    killLatencyMs,
+    busyInboxId,
+    busyUndoId,
+    refresh,
+    toggleKillSwitch,
+    toggleAgentPause,
+    changeAutonomy,
+    sendChat,
+    decideInbox,
+    decideHqDecision,
+    undoAction,
+    saveOpenRouterKey,
+    deleteOpenRouterKey,
+    saveModelConfig,
+  } = useAgentOffice({
+    orgId,
+    tenantName: tenant?.name,
+    demoActive,
+    userId,
+    userRole,
+    projects,
+    transactions: memoTransactions,
+    todos,
+    onNavigate: (path) => navigate(path),
+    onNotify: notify,
+  });
+
   useEffect(() => {
-    void loadData(false);
-  }, [loadData]);
-
-  const hqData = useMemo(() => {
-    if (!rawData) return null;
-    const snapshot = buildAgentOfficeSnapshot(rawData);
-    const core = buildCoreAgentsOverview({
-      ...rawData,
-      sopConfig: sopConfig ?? buildDefaultSopConfig(rawData.members, isDemoMode),
-      checklistOverrides: loadChecklistOverrides(orgId),
-      customTodosByAgent: loadCustomAgentTodos(orgId),
-    });
-    return buildFuturisticDashboardData(rawData, snapshot, core);
-  }, [rawData, sopConfig, orgId]);
-
-  const systemActive = rawData ? !rawData.governance.killSwitch : true;
-  const autonomy: Autonomy = hqData?.defaultAutonomy ?? 'semi';
-
-  const runtime: AgentRuntimeMap = useMemo(() => {
-    const base: AgentRuntimeMap = {
-      gm: { online: systemActive, autonomy },
-      proyek: { online: systemActive, autonomy },
-      keuangan: { online: systemActive, autonomy },
-      estimator: { online: systemActive, autonomy },
-      hrd: { online: systemActive, autonomy },
-      cs: { online: systemActive, autonomy },
-    };
-    (Object.keys(runtimeOverrides) as AgentId[]).forEach((k) => {
-      const ov = runtimeOverrides[k];
-      if (ov) base[k] = { ...base[k], ...ov };
-    });
-    return base;
-  }, [systemActive, autonomy, runtimeOverrides]);
+    saveHqTheme(theme);
+  }, [theme]);
 
   const visibleDecisions = useMemo(
     () => (hqData?.decisions ?? []).filter((d) => !handledIds.has(d.id)),
@@ -226,7 +230,7 @@ export default function Dashboard({
   );
 
   const appendLog = useCallback(
-    (agentId: AgentId, text: string, type: LogEntry['type']) => {
+    (agentId: HqAgentId, text: string, type: LogEntry['type']) => {
       const now = new Date();
       const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       setExtraLogs((prev) => [
@@ -238,94 +242,29 @@ export default function Dashboard({
   );
 
   const handleToggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      /* ignore */
-    }
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
 
-  const handleToggleSystem = async () => {
-    if (!rawData) return;
-    const nextKillSwitch = !rawData.governance.killSwitch;
-    setRawData({
-      ...rawData,
-      governance: { ...rawData.governance, killSwitch: nextKillSwitch },
-    });
-    const res =
-      !isDemoMode && orgId && orgId !== 'demo'
-        ? await toggleOrgAgentKillSwitch(orgId, nextKillSwitch)
-        : await saveAgentGovernanceSettings(orgId, { kill_switch: nextKillSwitch });
-    notify(
-      nextKillSwitch ? 'Sistem agen dijeda' : 'Sistem agen diaktifkan',
-      res.error ?? 'Pengaturan tata kelola agen diperbarui.',
-      nextKillSwitch ? 'warn' : 'success',
-    );
-  };
-
-  const handleChangeAutonomy = async (next: Autonomy) => {
-    if (!rawData) return;
-    const level = uiToAutonomyLevel(next);
-    setRawData({
-      ...rawData,
-      governance: { ...rawData.governance, autonomy: level },
-    });
-    const res = await saveAgentGovernanceSettings(orgId, {
-      autonomy: level,
-    });
-    notify(
-      `Mode otonomi: ${next}`,
-      res.error ?? 'Level otonomi organisasi diperbarui.',
-      res.ok ? 'success' : 'warn',
-    );
-  };
+  const openDashboardChat = useCallback(
+    (prefill?: string) => {
+      if (prefill && prefill.trim()) {
+        setChatPrefill(prefill.trim());
+      }
+      setSelectedAgent(null);
+      setDashboardView('chat');
+    },
+    [setDashboardView],
+  );
 
   const handleApprove = async (id: string) => {
     const decision = visibleDecisions.find((d) => d.id === id);
     if (!decision) return;
     setHandledIds((prev) => new Set(prev).add(id));
     setHandledCount((c) => c + 1);
-
-    let result = { ok: true, message: 'Keputusan disetujui.' };
-    if (decision.inboxItem) {
-      const r = await decideInboxItem({
-        orgId,
-        userId: user?.id ?? 'owner',
-        item: decision.inboxItem,
-        decision: 'approved',
-      });
-      result = {
-        ok: r.ok,
-        message: r.ok ? 'Draf antrean disetujui & dicatat ke ledger agen.' : r.error || 'Gagal menyetujui draf.',
-      };
-    } else if (decision.kind === 'agent_action' && decision.rawAction) {
-      result = await approveOrRejectAgentAction({
-        item: decision.rawAction,
-        decision: 'approved',
-        userId: user?.id ?? 'owner',
-        orgId,
-        projects,
-        onNavigate: (path) => navigate(path),
-        onRefreshProjects: () => loadData(true),
-      });
-    } else if (decision.kind === 'bon_request' && decision.bonId) {
-      result = await approveOrRejectBonRequest({
-        bonId: decision.bonId,
-        decision: 'approved',
-        reviewerId: user?.id ?? 'owner',
-      });
-    } else if (decision.kind === 'finance_reminder' && decision.reminderId) {
-      result = await acknowledgeProactiveReminder(decision.reminderId);
+    const ok = await decideHqDecision(decision, 'approved');
+    if (ok) {
+      appendLog(decision.agentId, `Disetujui: ${decision.title}`, 'approve');
     }
-
-    appendLog(decision.agentId, `Disetujui: ${decision.title}`, 'approve');
-    notify(
-      result.ok ? 'Keputusan dieksekusi' : 'Gagal mengeksekusi',
-      result.message,
-      result.ok ? 'success' : 'error',
-    );
   };
 
   const handleReject = async (id: string, reason: string) => {
@@ -333,39 +272,8 @@ export default function Dashboard({
     if (!decision) return;
     setHandledIds((prev) => new Set(prev).add(id));
     setHandledCount((c) => c + 1);
-
-    if (decision.inboxItem) {
-      await decideInboxItem({
-        orgId,
-        userId: user?.id ?? 'owner',
-        item: decision.inboxItem,
-        decision: 'rejected',
-        correctionNote: reason,
-      });
-    } else if (decision.kind === 'agent_action' && decision.rawAction) {
-      await approveOrRejectAgentAction({
-        item: decision.rawAction,
-        decision: 'rejected',
-        userId: user?.id ?? 'owner',
-        orgId,
-        projects,
-        onNavigate: (path) => navigate(path),
-        onRefreshProjects: () => loadData(true),
-      });
-    } else if (decision.kind === 'bon_request' && decision.bonId) {
-      await approveOrRejectBonRequest({
-        bonId: decision.bonId,
-        decision: 'rejected',
-        reviewerId: user?.id ?? 'owner',
-      });
-    }
-
-    appendLog(
-      decision.agentId,
-      `Ditolak (${reason}): ${decision.title}`,
-      'alert',
-    );
-    notify('Keputusan ditolak & dicatat SOP', reason, 'warn');
+    await decideHqDecision(decision, 'rejected', reason);
+    appendLog(decision.agentId, `Ditolak (${reason}): ${decision.title}`, 'alert');
   };
 
   const handleOpenModule = useCallback(
@@ -385,112 +293,11 @@ export default function Dashboard({
         setActiveTab('hr');
         navigate('/app?tab=hr');
       } else {
-        navigate('/app');
+        navigate('/app?tab=home');
       }
     },
     [navigate, setActiveTab],
   );
-
-  const handleCommandSubmit = async (payload: {
-    target: AgentId | 'all';
-    instruction: string;
-    priority: 'normal' | 'urgent';
-    report: boolean;
-  }) => {
-    const targetAgent: AgentId = payload.target === 'all' ? 'gm' : payload.target;
-    try {
-      if (!isDemoMode && orgId && orgId !== 'demo') {
-        const aiRes = await sendAgentChatMessage({
-          text: payload.instruction,
-          mode: 'execute',
-        });
-        appendLog(
-          targetAgent,
-          `${payload.instruction} → [${aiRes.agentId.toUpperCase()}${aiRes.modelUsed ? ` · ${aiRes.modelUsed}` : ''}] ${aiRes.explanation}`,
-          aiRes.ok ? 'done' : 'alert',
-        );
-        notify(
-          aiRes.llmStatus === 'kunci_openrouter_belum_diatur'
-            ? 'MENUNGGU_KUNCI_OPENROUTER'
-            : aiRes.ok
-              ? 'Dijalankan oleh ' + aiRes.agentId.toUpperCase()
-              : 'Perlu perhatian agen',
-          aiRes.explanation,
-          aiRes.llmStatus === 'kunci_openrouter_belum_diatur'
-            ? 'warn'
-            : aiRes.ok
-              ? 'success'
-              : 'warn',
-        );
-        setCommandOpen(false);
-        await loadData(true);
-        return;
-      }
-
-      const pipeline = await runNeverFailPipeline(
-        payload.instruction,
-        {
-          orgId,
-          projects: projects.map((p) => ({
-            id: p.id,
-            name: p.name,
-            status: p.status,
-          })),
-          current_project: projects[0]?.name ?? null,
-          work_items: [],
-        },
-        [],
-      );
-
-      if (pipeline.intent && pipeline.intent !== 'unknown') {
-        const res = await executeIntent(
-          {
-            intent: pipeline.intent,
-            params: pipeline.params,
-            confidence: pipeline.confidence,
-            raw: payload.instruction,
-          },
-          {
-            userId: user?.id ?? 'owner',
-            orgId,
-            projects,
-            currentProject: projects[0] ?? null,
-            workItems: [],
-            onNavigate: (path) => navigate(path),
-            onRefreshProjects: async () => {
-              await loadData(true);
-            },
-            loadWorkItemsForProject: (pid) => loadWorkItems(pid),
-          },
-        );
-        appendLog(targetAgent, `${payload.instruction} → ${res.message}`, res.success ? 'done' : 'alert');
-        notify(
-          res.success ? 'Perintah dijalankan' : 'Perlu detail tambahan',
-          res.message,
-          res.success ? 'success' : 'warn',
-        );
-      } else {
-        appendLog(
-          targetAgent,
-          `Arahan [${payload.priority.toUpperCase()}]: ${payload.instruction}`,
-          'info',
-        );
-        notify(
-          'Perintah diteruskan ke Ruang GM',
-          `${targetAgent.toUpperCase()} mencatat instruksi Anda.`,
-          'success',
-        );
-      }
-      setCommandOpen(false);
-      await loadData(true);
-    } catch (err) {
-      notify(
-        'Gagal menjalankan perintah',
-        err instanceof Error ? err.message : 'Coba ulangi instruksi.',
-        'error',
-      );
-    }
-  };
 
   const handleExportCsv = () => {
     if (!hqData) return;
@@ -517,7 +324,7 @@ export default function Dashboard({
     notify('CSV diekspor', 'Ringkasan 6 modul berhasil diunduh.', 'success');
   };
 
-  const openAgent = (id: AgentId, tab: DrawerTab = 'proses') => {
+  const openAgentDrawer = (id: HqAgentId, tab: DrawerTab = 'proses') => {
     setSelectedAgent(id);
     setAgentTab(tab);
   };
@@ -534,10 +341,21 @@ export default function Dashboard({
       ? hqData.reports.find((r) => r.id === reportId) ?? null
       : null;
 
+  const monitorCoreId = hqAgentToCoreAgent(monitorAgentId);
+  const monitorCoreNode =
+    officeVm.agents.find((a) => a.id === monitorCoreId) ?? officeVm.agents[0];
+  const monitorHqObj =
+    hqData?.agents.find((a) => a.id === monitorAgentId) ?? hqData?.agents[0] ?? null;
+
+  const pendingAgentIds = useMemo(
+    () => new Set(visibleDecisions.map((d) => d.agentId)),
+    [visibleDecisions],
+  );
+
   return (
     <div
       className={cn(
-        'froyek-agentic-hq app-bg relative min-h-[calc(100vh-4rem)] rounded-2xl transition-colors duration-300',
+        'froyek-agentic-hq app-bg relative min-h-[calc(100vh-4rem)] rounded-2xl transition-colors duration-300 overflow-x-hidden',
         theme === 'light' && 'light',
       )}
     >
@@ -546,91 +364,153 @@ export default function Dashboard({
         aria-hidden
       />
 
-      <div className="relative z-10 mx-auto max-w-[1380px] space-y-6 px-3 py-4 sm:px-5 sm:py-5">
-        {/* Compact Command Strip */}
-        <div className="panel flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-full bg-emerald" />
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-bone">
-              FROYEK COMMAND OS
-            </span>
-            <span className="hidden items-center gap-1 rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[8.5px] uppercase text-mint sm:inline-flex">
-              <LiveDot color={systemActive ? '#10b981' : '#f7b955'} />
-              {isDemoMode ? 'mode demo' : 'supabase live'}
-            </span>
+      <div className="relative z-10 mx-auto max-w-[1380px] space-y-5 px-3 py-4 sm:px-5 sm:py-5">
+        {/* Top Command Strip + Unified View Tabs */}
+        <header className="panel space-y-3 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald" />
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-bone">
+                FROYEK COMMAND OS · KANTOR AI
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[9px] uppercase text-mint">
+                <LiveDot color={systemActive ? '#10b981' : '#f7b955'} />
+                {demoActive ? 'mode demo' : 'supabase live'}
+              </span>
+              {killLatencyMs !== null && (
+                <span className="hidden sm:inline-flex items-center rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[9px] text-mist">
+                  Respon saklar: {killLatencyMs} ms
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {visibleDecisions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setDashboardView('audit')}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber/35 bg-amber/10 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-amber hover:bg-amber/15"
+                >
+                  <Lock size={10} /> {visibleDecisions.length} menunggu
+                </button>
+              )}
+              <Link
+                to="/app/uji-agen"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-mist hover:border-emerald/35 hover:text-emerald"
+              >
+                <FlaskConical size={11} />
+                <span className="hidden sm:inline">Uji Agen</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => void refresh(true)}
+                disabled={refreshing}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-mist hover:border-emerald/35 hover:text-emerald disabled:opacity-60"
+              >
+                <RefreshCw
+                  size={11}
+                  className={refreshing ? 'animate-spin' : undefined}
+                />
+                <span className="hidden sm:inline">Segarkan</span>
+              </button>
+              <button
+                type="button"
+                disabled={killBusy || (!demoActive && !canControlKillSwitch)}
+                onClick={() => void toggleKillSwitch()}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] disabled:opacity-50',
+                  systemActive
+                    ? 'border-line bg-[var(--lift)] text-mist hover:border-rose/40 hover:text-rose'
+                    : 'border-rose/40 bg-rose/10 text-rose hover:bg-rose/20',
+                )}
+                title={
+                  canControlKillSwitch
+                    ? systemActive
+                      ? 'Jeda seluruh eksekusi agen (Kill Switch)'
+                      : 'Aktifkan kembali seluruh agen'
+                    : 'Kill Switch server khusus owner/admin'
+                }
+              >
+                {systemActive ? <Pause size={11} /> : <Play size={11} />}
+                <span className="hidden sm:inline">
+                  {systemActive ? 'Aktif' : 'Dimatikan'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label={theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'}
+                title={theme === 'light' ? 'Ganti ke Dark mode' : 'Ganti ke Light mode'}
+                className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-[var(--lift)] text-mist hover:border-emerald/35 hover:text-emerald"
+              >
+                {theme === 'light' ? <Moon size={12} /> : <Sun size={12} />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDashboardView('model')}
+                aria-label="Pengaturan Model & Kunci AI"
+                title="Model & Kunci AI"
+                className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-[var(--lift)] text-mist hover:border-emerald/35 hover:text-emerald"
+              >
+                <Settings size={12} />
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => navigate('/app/kantor-agen?tab=chat')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald/40 bg-emerald/15 px-2.5 py-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-emerald hover:bg-emerald/25"
-            >
-              <MessageSquare size={11} />
-              <span>Command Center Chat</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/app/kantor-agen?tab=settings')}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em]',
-                openRouterStatus.configured
-                  ? 'border-emerald/35 bg-emerald/10 text-mint hover:bg-emerald/20'
-                  : 'border-amber/35 bg-amber/10 text-amber hover:bg-amber/20',
-              )}
-            >
-              <Sparkles size={11} />
-              <span>{openRouterStatus.configured ? 'OpenRouter Aktif' : 'Atur Kunci AI'}</span>
-            </button>
-            {visibleDecisions.length > 0 && (
-              <a
-                href="#keputusan"
-                className="inline-flex items-center gap-1 rounded-lg border border-amber/35 bg-amber/10 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-amber hover:bg-amber/15"
-              >
-                <Lock size={10} /> {visibleDecisions.length} menunggu
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => void loadData(true)}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-mist hover:border-emerald/35 hover:text-emerald disabled:opacity-60"
-            >
-              <RefreshCw
-                size={11}
-                className={refreshing ? 'animate-spin' : undefined}
-              />
-              <span className="hidden sm:inline">Segarkan</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleToggleSystem}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-mist hover:border-emerald/35 hover:text-bone"
-              title={systemActive ? 'Jeda semua agen' : 'Aktifkan semua agen'}
-            >
-              {systemActive ? <Pause size={11} /> : <Play size={11} />}
-              <span className="hidden sm:inline">
-                {systemActive ? 'Aktif' : 'Dijeda'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={handleToggleTheme}
-              aria-label="Ganti tema gelap/terang"
-              className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-[var(--lift)] text-mist hover:border-emerald/35 hover:text-emerald"
-            >
-              {theme === 'dark' ? <Sun size={12} /> : <Moon size={12} />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Pengaturan AI"
-              className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-[var(--lift)] text-mist hover:border-emerald/35 hover:text-emerald"
-            >
-              <Settings size={12} />
-            </button>
+          {/* Segmented View Switcher inside Dashboard */}
+          <nav
+            aria-label="Navigasi Kantor AI"
+            className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5"
+          >
+            {DASHBOARD_VIEW_OPTIONS.map((opt) => {
+              const active = activeView === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setDashboardView(opt.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors',
+                    active
+                      ? 'bg-emerald text-on-accent shadow-xs'
+                      : 'border border-line bg-[var(--lift)] text-mist hover:border-emerald/35 hover:text-bone',
+                  )}
+                >
+                  {opt.id === 'chat' && <MessageSquare size={12} />}
+                  {opt.id === 'monitor' && <LayoutGrid size={12} />}
+                  {opt.id === 'model' && <KeyRound size={12} />}
+                  {opt.id === 'audit' && <ShieldCheck size={12} />}
+                  <span>{opt.label}</span>
+                  {opt.id === 'monitor' && officeVm.ownerQueue.length > 0 && (
+                    <span className="rounded-full bg-amber-400 px-1.5 py-0.2 text-[10px] font-black text-slate-950">
+                      {officeVm.ownerQueue.length}
+                    </span>
+                  )}
+                  {opt.id === 'model' && !openRouterStatus.configured && (
+                    <span
+                      className={cn(
+                        'rounded-full px-1.5 py-0.2 text-[9px] font-bold',
+                        active
+                          ? 'bg-white/25 text-white'
+                          : 'bg-amber-100 text-amber-900',
+                      )}
+                    >
+                      Belum Diatur
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </header>
+
+        {demoActive && (
+          <div className="panel-flat px-4 py-2.5 text-xs text-mist flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong className="text-bone">Mode Demo / Pratinjau:</strong> data SQL produksi belum dimuat. Nilai audit, antrean, dan pemakaian AI tampil jujur sebagai <code className="font-mono font-bold text-emerald">perlu_data</code> tanpa angka rekayasa.
+            </span>
           </div>
-        </div>
+        )}
 
         {loading || !hqData ? (
           <div className="panel grid min-h-[360px] place-items-center p-8 text-center">
@@ -640,168 +520,818 @@ export default function Dashboard({
                 className="mx-auto animate-spin text-emerald"
               />
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-mist">
-                Menyinkronkan 6 agen & data proyek…
+                Menyinkronkan 6 agen, chat GM &amp; data proyek…
               </p>
             </div>
           </div>
         ) : (
           <>
-            <HeroSection
-              userName={userName}
-              orgName={orgName}
-              metrics={hqData.heroMetrics}
-              agents={hqData.agents}
-              runtime={runtime}
-              systemActive={systemActive}
-              autonomy={autonomy}
-              decisions={visibleDecisions}
-              onApprove={handleApprove}
-              onSelectAgent={(id) => openAgent(id, 'proses')}
-              onOpenCommand={() => {
-                setCommandTarget('all');
-                setCommandOpen(true);
-              }}
-            />
+            {/* VIEW: RINGKASAN HQ */}
+            {activeView === 'ringkasan' && (
+              <>
+                <HeroSection
+                  userName={userName}
+                  orgName={orgDisplayName}
+                  metrics={hqData.heroMetrics}
+                  agents={hqData.agents}
+                  runtime={runtime}
+                  systemActive={systemActive}
+                  autonomy={autonomy}
+                  decisions={visibleDecisions}
+                  onApprove={handleApprove}
+                  onSelectAgent={(id) => openAgentDrawer(id, 'proses')}
+                  onOpenCommand={() => openDashboardChat()}
+                />
 
-            {/* Orkestrasi Skill AI, Brief GM & Panel Undo 1-Ketuk */}
-            <section className="panel px-4 py-3.5 sm:px-5 space-y-3" aria-label="Orkestrasi Multi-Agen & Undo">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Sparkles size={14} className="text-emerald" />
-                  <div>
-                    <h2 className="text-[12.5px] font-semibold text-bone">
-                      Orkestrasi Skill AI · Brief GM &amp; Undo Reversible
-                    </h2>
-                    <p className="text-[10px] text-mist">
-                      Tugas aktif ({rawData?.agentTasks?.length ?? 0}) · Pesan antar-agen ({rawData?.agentMessages?.length ?? 0}) · Mutasi bisa dibatalkan ({rawData?.reversibleActions?.length ?? 0})
-                    </p>
+                {/* Ringkasan Orkestrasi Skill AI · Brief GM & Undo */}
+                <section
+                  className="panel px-4 py-3.5 sm:px-5 space-y-3"
+                  aria-label="Orkestrasi Multi-Agen & Undo"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Sparkles size={14} className="text-emerald" />
+                      <div>
+                        <h2 className="text-[12.5px] font-semibold text-bone">
+                          Orkestrasi Skill AI · Brief GM &amp; Undo Reversible
+                        </h2>
+                        <p className="text-[10px] text-mist">
+                          Tugas aktif ({officeVm.tasks.length}) · Pesan antar-agen ({officeVm.messages.length}) · Mutasi bisa dibatalkan ({officeVm.reversibleUndoList.length})
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openDashboardChat()}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald px-3 py-1.5 text-[10.5px] font-medium text-on-accent hover:bg-emerald-deep"
+                      >
+                        <MessageSquare size={12} /> Buka Chat LLM Antar-Agen
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDashboardView('monitor')}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-3 py-1.5 text-[10.5px] text-mist hover:text-bone"
+                      >
+                        Monitor 6 Agen Atom 3D
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => navigate('/app/kantor-agen?tab=chat')}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald px-3 py-1.5 text-[10.5px] font-medium text-on-accent hover:bg-[#34d399]"
-                  >
-                    <MessageSquare size={12} /> Buka Chat LLM Antar-Agen
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/app/kantor-agen?tab=monitor')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-3 py-1.5 text-[10.5px] text-mist hover:text-bone"
-                  >
-                    Monitor 6 Agen Atom 3D
-                  </button>
-                </div>
-              </div>
 
-              <div className="grid gap-3 md:grid-cols-3">
-                <div className="rounded-xl border border-line/70 bg-[var(--wash)] p-3 space-y-1.5">
-                  <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-emerald">
-                    Brief Harian &amp; Mingguan GM
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-bone">
-                    {rawData?.agentReports?.[0]?.body ||
-                      'Brief harian menunggu dispatch atau data aktif organisasi.'}
-                  </p>
-                  {rawData?.weeklyBriefs?.[0]?.body && (
-                    <p className="text-[10px] text-mist border-t border-line/50 pt-1.5">
-                      Mingguan: {rawData.weeklyBriefs[0].body}
-                    </p>
-                  )}
-                </div>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <div className="panel-flat p-3 space-y-1.5">
+                      <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-emerald">
+                        Brief Harian &amp; Mingguan GM
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-bone">
+                        {officeVm.dailyReport.status === 'ready' && officeVm.dailyReport.report
+                          ? officeVm.dailyReport.report.body
+                          : 'perlu_data — Brief harian menunggu dispatch atau data aktif bukti-terikat.'}
+                      </p>
+                      {officeVm.weeklyBrief.status === 'ready' && officeVm.weeklyBrief.brief && (
+                        <p className="text-[10px] text-mist border-t border-line/50 pt-1.5">
+                          Mingguan: {officeVm.weeklyBrief.brief.body}
+                        </p>
+                      )}
+                    </div>
 
-                <div className="rounded-xl border border-line/70 bg-[var(--wash)] p-3 space-y-1.5">
-                  <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-sky-300">
-                    Progres Tugas &amp; Kolaborasi Agen
-                  </div>
-                  {(rawData?.agentTasks?.length ?? 0) === 0 ? (
-                    <p className="text-[10.5px] text-muted">
-                      Belum ada tugas delegasi aktif saat ini.
-                    </p>
-                  ) : (
-                    <ul className="space-y-1 text-[10.5px] text-mist">
-                      {(rawData?.agentTasks ?? []).slice(0, 4).map((t) => (
-                        <li key={t.id} className="flex items-center justify-between gap-2">
-                          <span className="truncate text-bone">
-                            {typeof t.payload?.title === 'string' && t.payload.title
-                              ? t.payload.title
-                              : t.sop_id || 'Tugas SOP'}
-                          </span>
-                          <span className="shrink-0 font-mono text-[8.5px] uppercase text-emerald">
-                            {t.assigned_agent} · {t.status}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                    <div className="panel-flat p-3 space-y-1.5">
+                      <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-sky">
+                        Progres Tugas &amp; Kolaborasi Agen
+                      </div>
+                      {officeVm.tasks.length === 0 ? (
+                        <p className="text-[10.5px] text-muted">
+                          Belum ada tugas delegasi aktif saat ini.
+                        </p>
+                      ) : (
+                        <ul className="space-y-1 text-[10.5px] text-mist">
+                          {officeVm.tasks.slice(0, 4).map((t) => (
+                            <li key={t.id} className="flex items-center justify-between gap-2">
+                              <span className="truncate text-bone">
+                                {typeof t.payload?.title === 'string' && t.payload.title
+                                  ? t.payload.title
+                                  : t.sop_id || 'Tugas SOP'}
+                              </span>
+                              <span className="shrink-0 font-mono text-[8.5px] uppercase text-emerald">
+                                {t.assigned_agent} · {t.status}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
 
-                <div className="rounded-xl border border-line/70 bg-[var(--wash)] p-3 space-y-1.5">
-                  <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-amber">
-                    Undo 1-Ketuk (Otonomi L2)
-                  </div>
-                  {(rawData?.reversibleActions?.length ?? 0) === 0 ? (
-                    <p className="text-[10.5px] text-muted">
-                      Tidak ada mutasi L2 yang perlu dibatalkan.
-                    </p>
-                  ) : (
-                    <ul className="space-y-1.5 text-[10.5px]">
-                      {(rawData?.reversibleActions ?? []).slice(0, 3).map((act) => (
-                        <li key={act.id} className="flex items-center justify-between gap-2">
-                          <span className="truncate text-bone">
-                            {act.action_type} · {act.entity_type}
-                          </span>
+                    <div className="panel-flat p-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-amber">
+                          Undo 1-Ketuk (Otonomi L2)
+                        </div>
+                        {officeVm.reversibleUndoList.length > 0 && (
                           <button
                             type="button"
-                            disabled={busyUndoId === act.id || isDemoMode}
-                            onClick={async () => {
-                              setBusyUndoId(act.id);
-                              try {
-                                await undoAgentOfficeAction(
-                                  act.id,
-                                  user?.id ?? '',
-                                  user?.role ?? 'owner',
-                                );
-                                notify('Mutasi dibatalkan', `Aksi ${act.action_type} diurungkan.`, 'success');
-                                await loadData(true);
-                              } catch (e) {
-                                notify(
-                                  'Gagal membatalkan mutasi',
-                                  e instanceof Error ? e.message : 'Coba ulangi.',
-                                  'error',
-                                );
-                              } finally {
-                                setBusyUndoId(null);
-                              }
-                            }}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[8.5px] text-sky-300 hover:border-sky-400/50 disabled:opacity-50"
+                            onClick={() => setDashboardView('audit')}
+                            className="font-mono text-[8.5px] text-sky hover:underline"
                           >
-                            <RotateCcw size={9} /> Undo
+                            Lihat semua ({officeVm.reversibleUndoList.length})
                           </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            </section>
+                        )}
+                      </div>
+                      {officeVm.reversibleUndoList.length === 0 ? (
+                        <p className="text-[10.5px] text-muted">
+                          Tidak ada mutasi 7 hari terakhir yang perlu dibatalkan.
+                        </p>
+                      ) : (
+                        <ul className="space-y-1.5 text-[10.5px]">
+                          {officeVm.reversibleUndoList.slice(0, 3).map((act) => (
+                            <li key={act.id} className="flex items-center justify-between gap-2">
+                              <span className="truncate text-bone">
+                                {act.label} · {act.entityType}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={!canUndo || busyUndoId === act.id}
+                                onClick={() => void undoAction(act.id)}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[8.5px] text-sky hover:border-sky/50 disabled:opacity-50"
+                              >
+                                <RotateCcw size={9} /> Undo
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                </section>
 
-            <KendaliSection
-              projects={hqData.projects}
-              agents={hqData.agents}
-              decisions={visibleDecisions}
-              reports={hqData.reports}
-              cashflow={hqData.cashflow30d}
-              logs={combinedLogs}
-              handledCount={handledCount}
-              onApprove={handleApprove}
-              onReject={handleReject}
-              onOpenReport={(id) => setReportId(id)}
-              onOpenAgent={(id) => openAgent(id, 'proses')}
-              onOpenProject={onOpenProject}
-              onExport={handleExportCsv}
-            />
+                <KendaliSection
+                  projects={hqData.projects}
+                  agents={hqData.agents}
+                  decisions={visibleDecisions}
+                  reports={hqData.reports}
+                  cashflow={hqData.cashflow30d}
+                  logs={combinedLogs}
+                  handledCount={handledCount}
+                  onApprove={handleApprove}
+                  onReject={handleReject}
+                  onOpenReport={(id) => setReportId(id)}
+                  onOpenAgent={(id) => openAgentDrawer(id, 'proses')}
+                  onOpenProject={onOpenProject}
+                  onExport={handleExportCsv}
+                />
+              </>
+            )}
+
+            {/* VIEW: CHAT AI UTAMA DI DASHBOARD */}
+            {activeView === 'chat' && (
+              <div className="space-y-4">
+                <KantorAiChatPanel
+                  messages={chatMessages}
+                  agentTasks={officeVm.tasks}
+                  agentMessages={officeVm.messages}
+                  ownerQueue={officeVm.ownerQueue}
+                  reversibleUndoList={officeVm.reversibleUndoList}
+                  isWorker={isWorker}
+                  demoActive={demoActive}
+                  openRouterConfigured={openRouterStatus.configured}
+                  sending={sendingChat}
+                  busyInboxId={busyInboxId}
+                  busyUndoId={busyUndoId}
+                  canUndo={canUndo}
+                  initialDraft={chatPrefill}
+                  onSendMessage={async (payload) => {
+                    setChatPrefill(undefined);
+                    await sendChat(payload);
+                  }}
+                  onDecideInbox={async (item, decision) => {
+                    await decideInbox(item, decision);
+                  }}
+                  onUndoAction={async (actionId) => {
+                    await undoAction(actionId);
+                  }}
+                  onOpenSettingsTab={() => setDashboardView('model')}
+                  onOpenLegacyModal={() => setCommandModalOpen(true)}
+                />
+              </div>
+            )}
+
+            {/* VIEW: MONITOR 6 AGEN & KONTROL PER-AGEN PERSISTEN */}
+            {activeView === 'monitor' && (
+              <div className="space-y-4">
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-7">
+                    <AtomOffice
+                      agents={hqData.agents}
+                      runtime={runtime}
+                      systemActive={systemActive}
+                      pendingAgentIds={pendingAgentIds}
+                      onSelectAgent={(id) => setMonitorAgentId(id)}
+                    />
+                  </div>
+
+                  <div className="lg:col-span-5 panel p-4 sm:p-5 flex flex-col justify-between gap-4">
+                    {monitorCoreNode && monitorHqObj ? (
+                      <div className="space-y-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <Bot className="w-5 h-5 text-emerald shrink-0" />
+                              <h2 className="text-lg font-bold text-bone">
+                                {monitorHqObj.name}
+                              </h2>
+                            </div>
+                            <p className="text-xs text-mist mt-0.5">
+                              {monitorCoreNode.roleLabel} · Core <code className="font-mono">{monitorCoreNode.id}</code>
+                            </p>
+                          </div>
+                          {(() => {
+                            const badge = nodeStateBadge(monitorCoreNode.state, monitorCoreNode.paused);
+                            return (
+                              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${badge.cls}`}>
+                                {badge.text}
+                              </span>
+                            );
+                          })()}
+                        </div>
+
+                        <div className="panel-flat p-3 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-semibold text-bone">
+                              Status Agen di Server ({monitorCoreNode.id})
+                            </div>
+                            <div className="text-[10.5px] text-mist">
+                              {monitorCoreNode.paused
+                                ? 'Dijeda di planner_agent_settings.paused_agents (HTTP 423 di Edge Function).'
+                                : 'Aktif melayani permintaan & SOP sesuai otonomi.'}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={demoActive || !canControlKillSwitch}
+                            onClick={() =>
+                              void toggleAgentPause(monitorCoreNode.id, !monitorCoreNode.paused)
+                            }
+                            className={cn(
+                              'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-45',
+                              monitorCoreNode.paused
+                                ? 'border-emerald/40 bg-emerald text-on-accent hover:bg-emerald-deep'
+                                : 'border-rose/40 bg-rose/10 text-rose hover:bg-rose/20',
+                            )}
+                          >
+                            <Power size={12} />
+                            {monitorCoreNode.paused ? 'Aktifkan Agen' : 'Jeda Agen'}
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="panel-flat p-2.5">
+                            <div className="text-lg font-black text-bone">
+                              {monitorCoreNode.activeTasks}
+                            </div>
+                            <div className="text-[11px] text-mist">Tugas Aktif</div>
+                          </div>
+                          <div className="panel-flat p-2.5">
+                            <div className="text-lg font-black text-amber">
+                              {monitorCoreNode.pendingInboxCount}
+                            </div>
+                            <div className="text-[11px] text-mist">Antrean Draft</div>
+                          </div>
+                          <div className="panel-flat p-2.5">
+                            <div className="text-lg font-black text-rose">
+                              {monitorCoreNode.failedTasks}
+                            </div>
+                            <div className="text-[11px] text-mist">Kendala/Gagal</div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                            Aktivitas Terbaru ({monitorCoreNode.recentActionsCount})
+                          </h3>
+                          {monitorCoreNode.recentActions.length === 0 ? (
+                            <p className="text-xs text-mist rounded-xl border border-dashed border-line p-3">
+                              Status: <span className="font-mono font-semibold text-bone">perlu_data</span> — belum ada tindakan tercatat di <code className="font-mono">planner_agent_actions</code>.
+                            </p>
+                          ) : (
+                            <ul className="space-y-2 max-h-[210px] overflow-y-auto pr-1">
+                              {monitorCoreNode.recentActions.map((act) => (
+                                <li key={act.id} className="panel-flat p-2.5 text-xs space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-bold text-bone truncate">{act.summary}</span>
+                                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-line bg-[var(--lift)] shrink-0 text-mist">
+                                      {act.status}
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-mist">{act.explanation}</p>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => openAgentDrawer(monitorHqObj.id, 'proses')}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-xs font-semibold text-bone hover:border-emerald/40"
+                          >
+                            Buka Laporan Detail
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openDashboardChat(`Status terkini dan prioritas divisi ${monitorHqObj.call}`)
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald px-3 py-2 text-xs font-semibold text-on-accent hover:bg-emerald-deep"
+                          >
+                            <MessageSquare size={12} /> Diskusikan di Chat
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </section>
+
+                {/* Pesan Antar-Agen & Tugas Backend */}
+                <section className="panel p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold text-bone">
+                      Koordinasi Antar-Agen &amp; Antrean Tugas Server
+                    </h2>
+                    <span className="text-[11px] font-mono text-mist">
+                      {officeVm.messages.length} pesan · {officeVm.tasks.length} tugas
+                    </span>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <div className="panel-flat p-3 space-y-2">
+                      <div className="font-mono text-[9.5px] uppercase tracking-wider text-mist">
+                        Komunikasi Antar-Agen
+                      </div>
+                      {officeVm.messages.length === 0 ? (
+                        <p className="text-xs text-muted">
+                          Belum ada komunikasi antar-agen tercatat.
+                        </p>
+                      ) : (
+                        <ul className="space-y-1.5 max-h-[200px] overflow-y-auto pr-1 text-xs">
+                          {officeVm.messages.slice(0, 8).map((m) => (
+                            <li key={m.id} className="rounded-lg border border-line/60 bg-[var(--panel)] p-2">
+                              <div className="font-mono text-[10px] font-bold text-emerald uppercase">
+                                {m.from_agent} → {m.to_agent} ({m.message_type})
+                              </div>
+                              <p className="text-bone mt-0.5">{m.body}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="panel-flat p-3 space-y-2">
+                      <div className="font-mono text-[9.5px] uppercase tracking-wider text-mist">
+                        Tugas Delegasi SOP
+                      </div>
+                      {officeVm.tasks.length === 0 ? (
+                        <p className="text-xs text-muted">
+                          Belum ada tugas delegasi aktif di <code className="font-mono">planner_agent_tasks</code>.
+                        </p>
+                      ) : (
+                        <ul className="space-y-1.5 max-h-[200px] overflow-y-auto pr-1 text-xs">
+                          {officeVm.tasks.slice(0, 8).map((t) => (
+                            <li key={t.id} className="rounded-lg border border-line/60 bg-[var(--panel)] p-2 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="font-semibold text-bone truncate">
+                                  {typeof t.payload?.title === 'string' && t.payload.title
+                                    ? t.payload.title
+                                    : t.sop_id || 'Tugas SOP'}
+                                </div>
+                                <div className="text-[10px] font-mono text-mist">
+                                  Agen: {t.assigned_agent}{t.last_error ? ` · ${t.last_error}` : ''}
+                                </div>
+                              </div>
+                              <span className="shrink-0 font-mono text-[10px] px-2 py-0.5 rounded border border-line text-mist uppercase">
+                                {t.status}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* VIEW: MODEL & KUNCI OPENROUTER */}
+            {activeView === 'model' && (
+              <div className="space-y-4">
+                <OpenRouterSettingsPanel
+                  openRouterStatus={openRouterStatus}
+                  modelConfig={modelConfig}
+                  canEdit={canEditModelConfig}
+                  demoActive={demoActive}
+                  savingKey={savingKey}
+                  savingConfig={savingConfig}
+                  onSaveKey={saveOpenRouterKey}
+                  onDeleteKey={deleteOpenRouterKey}
+                  onSaveConfig={saveModelConfig}
+                />
+              </div>
+            )}
+
+            {/* VIEW: AUDIT, ANTREAN PEMILIK, UNDO 7 HARI, AI USAGE & KEBIJAKAN */}
+            {activeView === 'audit' && (
+              <div className="space-y-4">
+                {/* Baris 1: Antrean Keputusan Pemilik (dengan Catatan Koreksi) & Brief Bukti-Terikat */}
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-6 rounded-2xl border border-[#E5EAE8] bg-white p-4 sm:p-5 shadow-sm space-y-3 text-[#0F172A]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-black text-[#0F172A]">
+                          Antrean Keputusan Pemilik (Maks. 5)
+                        </h2>
+                        <p className="text-xs text-[#5B6B7A]">
+                          Urut prioritas &amp; dampak rupiah. Penolakan dapat menyimpan aturan koreksi agen.
+                        </p>
+                      </div>
+                      {officeVm.overflowInboxCount > 0 && (
+                        <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                          +{officeVm.overflowInboxCount} antrean lain di server
+                        </span>
+                      )}
+                    </div>
+
+                    {officeVm.ownerQueue.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-[#E5EAE8] p-4 text-xs text-[#5B6B7A]">
+                        Antrean keputusan pemilik kosong. Tidak ada draft tertunda saat ini.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {officeVm.ownerQueue.map((item) => {
+                          const isRejectOpen = rejectDraftId === item.id;
+                          const busy = busyInboxId === item.id;
+                          return (
+                            <div
+                              key={item.id}
+                              className="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 space-y-2"
+                            >
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div className="space-y-0.5 min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-900 text-white">
+                                      {item.agentId}
+                                    </span>
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                                      Prioritas {item.priorityScore}
+                                    </span>
+                                    {item.impactRupiah > 0 && (
+                                      <span className="text-[11px] font-bold text-[#0F172A]">
+                                        {formatRupiah(item.impactRupiah)}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <h3 className="text-sm font-bold text-[#0F172A]">{item.title}</h3>
+                                </div>
+                                <span className="text-[10px] text-[#5B6B7A] shrink-0">
+                                  {formatDateTime(item.createdAt)}
+                                </span>
+                              </div>
+
+                              <p className="text-xs text-slate-700">{item.reason}</p>
+
+                              <div className="flex flex-wrap gap-1">
+                                {item.evidenceRefs.length > 0 ? (
+                                  item.evidenceRefs.map((ref) => (
+                                    <span
+                                      key={ref}
+                                      className="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700"
+                                    >
+                                      {ref}
+                                    </span>
+                                  ))
+                                ) : (
+                                  <span className="text-[10px] font-mono text-rose-700">
+                                    evidence_refs: perlu_data
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  disabled={busy || demoActive}
+                                  onClick={() => void decideInbox(item, 'approved')}
+                                  className="min-h-[34px] px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-45"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  Setujui 1-Ketuk
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy || demoActive}
+                                  onClick={() => {
+                                    setRejectDraftId(isRejectOpen ? null : item.id);
+                                    setCorrectionText('');
+                                  }}
+                                  className="min-h-[34px] px-3 py-1.5 rounded-lg border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1 disabled:opacity-45"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  Tolak
+                                </button>
+                              </div>
+
+                              {isRejectOpen && (
+                                <div className="pt-2 border-t border-amber-200/80 space-y-2">
+                                  <label className="block text-[11px] font-semibold text-slate-700">
+                                    Aturan koreksi opsional (disimpan ke memori agen):
+                                    <input
+                                      type="text"
+                                      value={correctionText}
+                                      onChange={(e) => setCorrectionText(e.target.value)}
+                                      placeholder="Contoh: Biaya lembur wajib dilampiri bukti foto mandor"
+                                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-rose-500 focus:outline-none"
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={async () => {
+                                      const ok = await decideInbox(item, 'rejected', correctionText);
+                                      if (ok) {
+                                        setRejectDraftId(null);
+                                        setCorrectionText('');
+                                      }
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-45"
+                                  >
+                                    Konfirmasi Tolak &amp; Simpan Aturan
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Brief Harian & Mingguan Bukti-Terikat */}
+                  <div className="lg:col-span-6 rounded-2xl border border-[#E5EAE8] bg-white p-4 sm:p-5 shadow-sm space-y-4 text-[#0F172A]">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-emerald-700" />
+                        <h2 className="text-base font-black text-[#0F172A]">Brief Harian &amp; Mingguan</h2>
+                      </div>
+                      {officeVm.dailyReport.filteredLegacyCount > 0 && (
+                        <span className="text-[10px] font-mono text-[#5B6B7A]">
+                          {officeVm.dailyReport.filteredLegacyCount} placeholder lama disaring
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-[#5B6B7A]">
+                          Brief Harian Pemilik
+                        </h3>
+                        <span className="text-[11px] font-mono text-[#5B6B7A]">
+                          {officeVm.dailyReport.status === 'ready' && officeVm.dailyReport.report
+                            ? officeVm.dailyReport.report.reportDate
+                            : 'perlu_data'}
+                        </span>
+                      </div>
+                      {officeVm.dailyReport.status === 'ready' && officeVm.dailyReport.report ? (
+                        <>
+                          <p className="text-xs sm:text-sm text-[#0F172A] whitespace-pre-line">
+                            {officeVm.dailyReport.report.body}
+                          </p>
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {officeVm.dailyReport.report.evidenceRefs.map((ref) => (
+                              <span
+                                key={ref}
+                                className="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800"
+                              >
+                                {ref}
+                              </span>
+                            ))}
+                          </div>
+                        </>
+                      ) : (
+                        <p className="text-xs text-[#5B6B7A]">
+                          Status: <span className="font-mono font-bold">perlu_data</span> — belum ada laporan harian bukti-terikat yang sah.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-[#5B6B7A]">
+                          Brief Eksekutif Mingguan
+                        </h3>
+                        <span className="text-[11px] font-mono text-[#5B6B7A]">
+                          {officeVm.weeklyBrief.status === 'ready' && officeVm.weeklyBrief.brief
+                            ? `s.d. ${officeVm.weeklyBrief.brief.weekEndDate}`
+                            : 'perlu_data'}
+                        </span>
+                      </div>
+                      {officeVm.weeklyBrief.status === 'ready' && officeVm.weeklyBrief.brief ? (
+                        <>
+                          <p className="text-xs sm:text-sm text-[#0F172A] whitespace-pre-line">
+                            {officeVm.weeklyBrief.brief.body}
+                          </p>
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {officeVm.weeklyBrief.brief.evidenceRefs.map((ref) => (
+                              <span
+                                key={ref}
+                                className="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800"
+                              >
+                                {ref}
+                              </span>
+                            ))}
+                          </div>
+                        </>
+                      ) : (
+                        <p className="text-xs text-[#5B6B7A]">
+                          Status: <span className="font-mono font-bold">perlu_data</span> — belum ada ringkasan mingguan bukti-terikat di <code className="font-mono">planner_manager_weekly_briefs</code>.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </section>
+
+                {/* Baris 2: Audit Aksi & Undo 7 Hari Penuh */}
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-6 rounded-2xl border border-[#E5EAE8] bg-white p-4 sm:p-5 shadow-sm space-y-3 text-[#0F172A]">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                      <h2 className="text-base font-black text-[#0F172A]">Log Audit Tindakan Agen</h2>
+                    </div>
+                    {officeVm.auditLog.length === 0 ? (
+                      <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
+                        Belum ada catatan tindakan di <code className="font-mono">planner_agent_actions</code>.
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                        {officeVm.auditLog.slice(0, 15).map((item) => (
+                          <div key={item.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs space-y-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px]">
+                                  {item.agentId}
+                                </span>
+                                <span className="font-bold text-[#0F172A] truncate">{item.summary}</span>
+                              </div>
+                              <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white border border-slate-200">
+                                {item.status}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#5B6B7A]">{item.explanation}</p>
+                            <div className="flex items-center justify-between text-[10px] text-[#5B6B7A]">
+                              <span>Tool: <code className="font-mono">{item.toolName}</code></span>
+                              <span>
+                                {item.amountRupiah != null && item.amountRupiah > 0
+                                  ? formatRupiah(item.amountRupiah)
+                                  : formatDateTime(item.createdAt)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="lg:col-span-6 rounded-2xl border border-[#E5EAE8] bg-white p-4 sm:p-5 shadow-sm space-y-3 text-[#0F172A]">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <RotateCcw className="w-4 h-4 text-sky-700" />
+                        <h2 className="text-base font-black text-[#0F172A]">Mutasi Dapat Dibatalkan (Undo 7 Hari)</h2>
+                      </div>
+                      <span className="text-[10px] font-mono text-[#5B6B7A]">planner_reversible_actions</span>
+                    </div>
+                    {officeVm.reversibleUndoList.length === 0 ? (
+                      <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
+                        Tidak ada riwayat mutasi aktif dalam jendela pembatalan 7 hari.
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                        {officeVm.reversibleUndoList.map((u) => (
+                          <div
+                            key={u.id}
+                            className="rounded-xl border border-sky-200 bg-sky-50/50 p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="font-bold text-[#0F172A]">{u.label}</div>
+                              <div className="text-[11px] text-[#5B6B7A] font-mono truncate">
+                                {u.entityType}:{u.entityId} · Berlaku s.d. {formatDateTime(u.expiresAt)}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={!canUndo || busyUndoId === u.id}
+                              onClick={() => void undoAction(u.id)}
+                              className="min-h-[34px] px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-45 shrink-0"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              {busyUndoId === u.id ? 'Membatalkan...' : 'Batalkan (Undo)'}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* Baris 3: Pemakaian & Biaya AI Nyata + Kebijakan Otonomi per Intent */}
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-6 rounded-2xl border border-[#E5EAE8] bg-white p-4 sm:p-5 shadow-sm space-y-3 text-[#0F172A]">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-emerald-700" />
+                        <h2 className="text-base font-black text-[#0F172A]">Pemakaian &amp; Biaya AI Nyata</h2>
+                      </div>
+                      <span className="text-[10px] font-mono text-[#5B6B7A]">ai_usage_logs</span>
+                    </div>
+
+                    {officeVm.aiUsage.status === 'perlu_data' ? (
+                      <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
+                        Status: <span className="font-mono font-bold">perlu_data</span> — belum ada log pemakaian LLM pada <code className="font-mono">ai_usage_logs</code>.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                          <div className="rounded-xl bg-[#F4F7F5] p-2.5 border border-[#E5EAE8]">
+                            <div className="text-base font-black">{officeVm.aiUsage.logCount}</div>
+                            <div className="text-[11px] text-[#5B6B7A]">Total Run</div>
+                          </div>
+                          <div className="rounded-xl bg-[#F4F7F5] p-2.5 border border-[#E5EAE8]">
+                            <div className="text-base font-black">{officeVm.aiUsage.totalTokens.toLocaleString('id-ID')}</div>
+                            <div className="text-[11px] text-[#5B6B7A]">Total Token</div>
+                          </div>
+                          <div className="rounded-xl bg-[#F4F7F5] p-2.5 border border-[#E5EAE8]">
+                            <div className="text-base font-black">${officeVm.aiUsage.totalCostUsd.toFixed(4)}</div>
+                            <div className="text-[11px] text-[#5B6B7A]">Biaya USD</div>
+                          </div>
+                          <div className="rounded-xl bg-[#F4F7F5] p-2.5 border border-[#E5EAE8]">
+                            <div className="text-base font-black">
+                              {officeVm.aiUsage.avgLatencyMs !== null ? `${officeVm.aiUsage.avgLatencyMs} ms` : '-'}
+                            </div>
+                            <div className="text-[11px] text-[#5B6B7A]">Rata-rata Latensi</div>
+                          </div>
+                        </div>
+
+                        {officeVm.aiUsage.byModel.length > 0 && (
+                          <div className="space-y-1">
+                            {officeVm.aiUsage.byModel.map((m) => (
+                              <div key={m.model} className="flex items-center justify-between text-xs px-3 py-1.5 rounded-lg bg-[#F8FAF9] border border-[#E5EAE8]">
+                                <span className="font-mono font-semibold text-[#0F172A] truncate">{m.model}</span>
+                                <span className="text-[#5B6B7A] shrink-0">
+                                  {m.calls}x · {m.tokens.toLocaleString('id-ID')} tok · ${m.costUsd.toFixed(4)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="lg:col-span-6 rounded-2xl border border-[#E5EAE8] bg-white p-4 sm:p-5 shadow-sm space-y-3 text-[#0F172A]">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-base font-black text-[#0F172A]">Kebijakan Otonomi per Intent</h2>
+                      <span className="text-[10px] font-mono text-[#5B6B7A]">planner_autonomy_policies</span>
+                    </div>
+                    {officeVm.autonomySummary.length === 0 ? (
+                      <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
+                        Semua intent memakai standar aman bawaan: <strong className="text-[#0F172A]">{officeVm.defaultAutonomy}</strong> (semua mutasi berupa draft sampai disetujui pemilik).
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-[240px] overflow-y-auto pr-1">
+                        {officeVm.autonomySummary.map((pol) => (
+                          <div
+                            key={pol.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 text-xs"
+                          >
+                            <div>
+                              <div className="font-mono font-bold text-[#0F172A]">{pol.intent}</div>
+                              <div className="text-[11px] text-[#5B6B7A]">
+                                Cap harian: {pol.daily_cap_rupiah != null ? formatRupiah(pol.daily_cap_rupiah) : 'Tidak diset'}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px]">
+                                {pol.current_level}
+                              </span>
+                              {pol.kill_switch_enabled && (
+                                <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">
+                                  Dimatikan
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -818,25 +1348,14 @@ export default function Dashboard({
           onApprove={handleApprove}
           onReject={handleReject}
           onCommand={(id) => {
-            setSelectedAgent(null);
-            setCommandTarget(id);
-            setCommandOpen(true);
+            openDashboardChat(`Koordinasi prioritas untuk ${id.toUpperCase()}: `);
           }}
           onToggleOnline={(id, online) => {
-            setRuntimeOverrides((prev) => ({
-              ...prev,
-              [id]: {
-                autonomy: prev[id]?.autonomy ?? autonomy,
-                online,
-              },
-            }));
-            notify(
-              online ? `${activeAgentObj.name} aktif` : `${activeAgentObj.name} dijeda`,
-              undefined,
-              online ? 'success' : 'warn',
-            );
+            void toggleAgentPause(hqAgentToCoreAgent(id), !online);
           }}
-          onChangeAutonomy={handleChangeAutonomy}
+          onChangeAutonomy={(next) => {
+            void changeAutonomy(next);
+          }}
           onOpenModule={handleOpenModule}
         />
       )}
@@ -849,24 +1368,8 @@ export default function Dashboard({
           onOpenModule={handleOpenModule}
           onOpenSettings={() => {
             setReportId(null);
-            setSettingsOpen(true);
+            setDashboardView('model');
           }}
-        />
-      )}
-
-      {commandOpen && hqData && (
-        <CommandModal
-          agents={hqData.agents}
-          defaultTarget={commandTarget}
-          onClose={() => setCommandOpen(false)}
-          onSubmit={handleCommandSubmit}
-        />
-      )}
-
-      {settingsOpen && (
-        <SettingsModal
-          onClose={() => setSettingsOpen(false)}
-          onNotify={notify}
         />
       )}
 
