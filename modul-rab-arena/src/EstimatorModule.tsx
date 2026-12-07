@@ -16,6 +16,7 @@ import { ActualsScreen } from "./ui/screens/Actuals";
 import { LayoutEditorScreen } from "./ui/screens/LayoutEditor";
 import { PlannerScreen } from "./ui/screens/Planner";
 import { UploadRabScreen } from "./ui/screens/UploadRab";
+import { CorpusModerationScreen } from "./ui/screens/CorpusModeration";
 import { Button, Card } from "./ui/components";
 import { FolderSearch } from "lucide-react";
 
@@ -47,6 +48,7 @@ function Router({ host }: { host: EstimatorModuleProps }) {
     return <PlannerScreen project={activeProject} />;
   }
   if (route.name === "upload") return <UploadRabScreen uploadId={route.uploadId} />;
+  if (route.name === "moderation") return <CorpusModerationScreen />;
   return <HomeScreen host={host} />;
 }
 

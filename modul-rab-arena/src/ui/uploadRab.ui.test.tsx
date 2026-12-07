@@ -290,10 +290,13 @@ describe("F-U1 UI: Analisa Upload RAB (Aturan U1, U9, U10)", () => {
     const piiCsv = [
       "No;Uraian Pekerjaan;Satuan;Volume;Harga Satuan;Jumlah Harga",
       "I;Kontraktor PT Contoh Jaya - Pemilik Ir. Budi Santoso - SPK/099/2026 - WA 081234567890 - budi@contoh.id;;;;",
-      "1;Pasangan dinding bata ringan untuk Ir. Budi Santoso (PT Contoh Jaya, 081234567890, budi@contoh.id, SPK/099/2026);m2;80;160000;12800000",
-      "2;Plesteran dinding camp. 1:5 di Jl. Anggrek No. 12 RT 03/RW 04 Cibinong Kab. Bogor 16914;m2;160;50000;8000000",
-      ";SUBTOTAL 1;;;;20800000",
-      ";GRAND TOTAL;;;;20800000",
+      "1;Pasangan dinding bata ringan untuk Ir. Budi Santoso (PT Contoh Jaya, 081234567890, budi@contoh.id, SPK/099/2026);m2;140;180000;25200000",
+      "2;Plesteran dinding camp. 1:5 di Jl. Anggrek No. 12 RT 03/RW 04 Cibinong Kab. Bogor 16914;m2;280;95000;26600000",
+      "3;Beton sloof kolom ring balok K225;m3;12;4200000;50400000",
+      "4;Pemasangan rangka atap baja ringan & genteng;m2;95;340000;32300000",
+      "5;Pemasangan keramik lantai 60x60;m2;70;260000;18200000",
+      ";SUBTOTAL 1;;;;152700000",
+      ";GRAND TOTAL;;;;152700000",
     ].join("\r\n");
 
     render(
@@ -322,13 +325,13 @@ describe("F-U1 UI: Analisa Upload RAB (Aturan U1, U9, U10)", () => {
     await act(async () => {
       fireEvent.change(fileInput);
     });
-    await screen.findByText("2 baris item siap dipetakan ke katalog AHSP.");
+    await screen.findByText("5 baris item siap dipetakan ke katalog AHSP.");
 
     fireEvent.change(screen.getByLabelText(/Nama Proyek/i), {
       target: { value: "Proyek Rumah Ir. Budi Santoso" },
     });
     fireEvent.change(screen.getByLabelText(/Lokasi \/ Kab-Kota/i), {
-      target: { value: "Jl. Anggrek No. 12 RT 03/RW 04 Cibinong Kab. Bogor 16914" },
+      target: { value: "Jl. Anggrek No. 12 RT 03/RW 04 Cibinong, Kab. Bogor 16914" },
     });
     fireEvent.change(screen.getByLabelText(/Luas Bangunan/i), {
       target: { value: "70" },
@@ -382,7 +385,7 @@ describe("F-U1 UI: Analisa Upload RAB (Aturan U1, U9, U10)", () => {
     expect(jsonText).not.toContain("budi@contoh.id");
     expect(jsonText).not.toContain("SPK/099/2026");
 
-    // 3. Centang opt-in & konfirmasi pratinjau -> status menjadi "kandidat" (bukan "aktif")
+    // 3. Centang opt-in & konfirmasi pratinjau -> lewat validasi U5 otomatis (bukan "aktif" langsung)
     const previewCheckbox = panel.getByLabelText(/Saya telah memeriksa pratinjau data persis/i) as HTMLInputElement;
     expect(previewCheckbox.checked).toBe(false);
     await act(async () => {
@@ -396,13 +399,18 @@ describe("F-U1 UI: Analisa Upload RAB (Aturan U1, U9, U10)", () => {
     });
 
     await waitFor(() => {
-      expect(panel.getByTestId("u4-session-status").textContent).toBe("Status: kandidat");
+      expect(panel.getByTestId("u4-session-status").textContent).toMatch(/^Status: (tervalidasi|ditolak)$/);
     });
+    expect(panel.getByTestId("u5-candidate-summary").textContent).not.toContain("Gagal");
+    expect(panel.getByTestId("u4-session-status").textContent).toBe("Status: tervalidasi");
     const activeCard = panel.getByTestId("u4-active-consent-card");
     expect(activeCard.textContent).toContain(CONSENT_TEXT_VERSION);
     expect(activeCard.textContent).toContain("internal_calibration");
+    expect(panel.getByTestId("u5-assigned-split").textContent).toMatch(/^(kalibrasi|uji)$/);
     const afterGrant = savedSessions[savedSessions.length - 1];
-    expect(afterGrant.status).toBe("kandidat");
+    expect(afterGrant.status).toBe("tervalidasi");
+    expect(afterGrant.status).not.toBe("aktif");
+    expect(afterGrant.candidate?.assignedSplit).toMatch(/^(kalibrasi|uji)$/);
     expect(afterGrant.consent?.optedIn).toBe(true);
     expect(afterGrant.consent?.consentedAt).toBeTruthy();
     expect(filterActiveContributedRecords([afterGrant])).toHaveLength(1);

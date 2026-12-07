@@ -35,11 +35,13 @@ import {
   SEPARATED_FROM_TOS_NOTICE,
 } from "../../upload/consent";
 import { mapRabRowsToCatalog, reconfirmMappingRow } from "../../upload/mapper";
+import { createCorpusCandidate } from "../../upload/validator";
 import type {
   AnonymizationResult,
   ConfidenceBand,
   ConsentRecord,
   ConsentTier,
+  CorpusCandidateRecord,
   CorpusDocType,
   MappedRabRow,
   MappingResult,
@@ -517,6 +519,9 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
     createProjectFromUpload,
     deleteUploadRawFile,
     currentUserId,
+    corpusCandidates,
+    submitCandidateFromSession,
+    revokeCandidateAction,
     navigate,
     toast,
   } = useEstimator();
@@ -556,6 +561,9 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
   const [consent, setConsent] = useState<ConsentRecord | null>(
     () => existingSession?.consent ?? null,
   );
+  const [candidate, setCandidate] = useState<CorpusCandidateRecord | null>(
+    () => existingSession?.candidate ?? null,
+  );
   const [rawDeletedAt, setRawDeletedAt] = useState<string | null>(
     () => existingSession?.rawDeletedAt ?? null,
   );
@@ -592,6 +600,7 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
       setSessionStatus("terproses");
       setAnonymization(null);
       setConsent(null);
+      setCandidate(null);
       setRawDeletedAt(null);
       setSelectedTier("private_only");
       setCheckedOptIn(false);
@@ -681,7 +690,11 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
     setStep(3);
 
     const nextStatus: UploadLifecycleStatus =
-      sessionStatus === "kandidat" || sessionStatus === "dicabut"
+      sessionStatus === "kandidat" ||
+      sessionStatus === "tervalidasi" ||
+      sessionStatus === "aktif" ||
+      sessionStatus === "ditolak" ||
+      sessionStatus === "dicabut"
         ? sessionStatus
         : "terproses";
     setSessionStatus(nextStatus);
@@ -700,6 +713,7 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
       report: output.report,
       anonymization: anonymization ?? undefined,
       consent: consent ?? undefined,
+      candidate: candidate ?? undefined,
       rawDeletedAt,
       linkedProjectId: linkedProjectId || undefined,
     };
@@ -724,6 +738,7 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
       report,
       anonymization: anonymization ?? undefined,
       consent: consent ?? undefined,
+      candidate: candidate ?? undefined,
       rawDeletedAt,
       linkedProjectId: linkedProjectId || undefined,
     };
@@ -787,16 +802,27 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
         preview: activeConsentPreview.preview,
         acceptedSeparateFromTos: checkedOptIn,
       });
-      // U3: masuk sebagai "kandidat", TIDAK langsung "aktif"
-      const nextStatus: UploadLifecycleStatus = "kandidat";
+      // U5: validasi otomatis + split deterministik sebelum review admin (TIDAK pernah langsung "aktif")
+      const created = createCorpusCandidate({
+        sessionId: activeUploadId,
+        documentId: activeUploadId,
+        fileSha256: parsedDoc.fileSha256,
+        anonymized: activeConsentPreview.anonymization.candidate,
+        consent: granted,
+        actor: currentUserId,
+        existingRecords: corpusCandidates.filter((c) => c.sessionId !== activeUploadId),
+      });
+      const candidateRecord = created.record;
+      const nextStatus: UploadLifecycleStatus = candidateRecord.status;
       setConsent(granted);
       setAnonymization(activeConsentPreview.anonymization);
+      setCandidate(candidateRecord);
       setSessionStatus(nextStatus);
 
       const session: UploadedRabSession = {
         id: activeUploadId,
         createdAt: existingSession?.createdAt ?? granted.createdAt,
-        updatedAt: granted.updatedAt,
+        updatedAt: candidateRecord.updatedAt,
         status: nextStatus,
         fileName: parsedDoc.fileName,
         fileFormat: parsedDoc.fileFormat,
@@ -807,13 +833,16 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
         report,
         anonymization: activeConsentPreview.anonymization,
         consent: granted,
+        candidate: candidateRecord,
         rawDeletedAt,
         linkedProjectId: linkedProjectId || undefined,
       };
-      await saveUploadSession(session);
+      await submitCandidateFromSession(session, candidateRecord, created.auditEntries);
       toast(
-        "Kandidat korpus tercatat",
-        `Status: kandidat (${granted.tier}) · menunggu validasi tahap berikutnya.`,
+        candidateRecord.status === "tervalidasi"
+          ? "Kandidat tervalidasi (menunggu moderasi admin)"
+          : "Kandidat ditolak pada cek otomatis",
+        `Status: ${candidateRecord.status} · Split: ${candidateRecord.assignedSplit}.`,
       );
     } catch (err) {
       setConsentError(
@@ -825,33 +854,37 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
   const handleRevokeCorpusConsent = async () => {
     if (!parsedDoc || !mapping || !consent) return;
     setConsentError(null);
-    const revoked = revokeConsent(consent, "Dicabut oleh pemilik data");
+    const updated = await revokeCandidateAction(activeUploadId, "Dicabut oleh pemilik data");
+    const revoked = updated?.consent ?? revokeConsent(consent, "Dicabut oleh pemilik data");
     const nextStatus: UploadLifecycleStatus = "dicabut";
     setConsent(revoked);
+    if (updated?.candidate) setCandidate(updated.candidate);
     setSessionStatus(nextStatus);
     setSelectedTier("private_only");
     setCheckedOptIn(false);
     setCheckedPreviewed(false);
 
-    const session: UploadedRabSession = {
-      id: activeUploadId,
-      createdAt: existingSession?.createdAt ?? revoked.createdAt,
-      updatedAt: revoked.updatedAt,
-      status: nextStatus,
-      fileName: parsedDoc.fileName,
-      fileFormat: parsedDoc.fileFormat,
-      fileSha256: parsedDoc.fileSha256,
-      parsed: parsedDoc,
-      mapping,
-      params,
-      report: report ?? undefined,
-      anonymization: anonymization ?? undefined,
-      consent: revoked,
-      rawDeletedAt,
-      linkedProjectId: linkedProjectId || undefined,
-    };
-    await saveUploadSession(session);
-    toast("Persetujuan dicabut", "Kandidat berstatus dicabut dan dikeluarkan dari korpus aktif.", "info");
+    if (!updated) {
+      const session: UploadedRabSession = {
+        id: activeUploadId,
+        createdAt: existingSession?.createdAt ?? revoked.createdAt,
+        updatedAt: revoked.updatedAt,
+        status: nextStatus,
+        fileName: parsedDoc.fileName,
+        fileFormat: parsedDoc.fileFormat,
+        fileSha256: parsedDoc.fileSha256,
+        parsed: parsedDoc,
+        mapping,
+        params,
+        report: report ?? undefined,
+        anonymization: anonymization ?? undefined,
+        consent: revoked,
+        candidate: candidate ?? undefined,
+        rawDeletedAt,
+        linkedProjectId: linkedProjectId || undefined,
+      };
+      await saveUploadSession(session);
+    }
   };
 
   const handleDeleteRawFile = async () => {
@@ -1375,6 +1408,7 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
                         setSessionStatus(s.status);
                         setAnonymization(s.anonymization ?? null);
                         setConsent(s.consent ?? null);
+                        setCandidate(s.candidate ?? null);
                         setRawDeletedAt(s.rawDeletedAt ?? null);
                         setSelectedTier(s.consent?.tier ?? "private_only");
                         setCheckedOptIn(false);
@@ -1671,11 +1705,13 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
                   <span data-testid="u4-session-status">
                     <Badge
                       tone={
-                        sessionStatus === "kandidat"
-                          ? "blue"
-                          : sessionStatus === "dicabut"
-                            ? "red"
-                            : "neutral"
+                        sessionStatus === "aktif"
+                          ? "green"
+                          : sessionStatus === "kandidat" || sessionStatus === "tervalidasi"
+                            ? "blue"
+                            : sessionStatus === "dicabut" || sessionStatus === "ditolak"
+                              ? "red"
+                              : "neutral"
                       }
                     >
                       Status: {sessionStatus}
@@ -1708,13 +1744,44 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-[13px] font-extrabold text-[#1e3a8a]">
-                        Persetujuan Aktif · Kandidat Menunggu Validasi (bukan aktif publik)
+                        Persetujuan Aktif ·{" "}
+                        {candidate?.status === "ditolak"
+                          ? "Ditolak Cek Otomatis (bukan aktif publik)"
+                          : candidate?.status === "aktif"
+                            ? "Aktif di Korpus"
+                            : "Kandidat Tervalidasi Menunggu Moderasi Admin (bukan aktif publik)"}
                       </p>
                       <p className="mt-0.5 text-[11px] text-[#1e40af]">
                         Tingkat: <strong>{consent.tier}</strong> · Versi:{" "}
                         <code>{consent.consentTextVersion}</code> · Disetujui:{" "}
                         <span>{consent.consentedAt}</span>
                       </p>
+                      {candidate && (
+                        <div className="mt-2 space-y-1 text-[11px] text-[#1e3a8a]" data-testid="u5-candidate-summary">
+                          <p>
+                            Split deterministik (read-only):{" "}
+                            <strong data-testid="u5-assigned-split">{candidate.assignedSplit}</strong> · Lolos cek otomatis:{" "}
+                            <strong>{candidate.validation.eligible ? "Ya" : "Tidak"}</strong>
+                            {candidate.duplicateOfCaseId ? ` · Duplikat dari ${candidate.duplicateOfCaseId}` : ""}
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            {candidate.validation.checks.map((chk) => (
+                              <span
+                                key={chk.code}
+                                title={chk.message}
+                                className={cn(
+                                  "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                                  chk.passed
+                                    ? "bg-[#dcfce7] text-[#166534]"
+                                    : "bg-[#fee2e2] text-[#991b1b]",
+                                )}
+                              >
+                                {chk.name}: {chk.passed ? "OK" : "Gagal"}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                       {consent.previewPayloadSha256 && (
                         <p className="mt-0.5 font-mono text-[10px] text-[#1e40af]">
                           SHA-256 pratinjau: {consent.previewPayloadSha256}

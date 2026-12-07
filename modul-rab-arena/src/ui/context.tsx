@@ -24,12 +24,19 @@ import { projectRepository, type PersistedState } from "../integration/repositor
 import { createEngineClient, type EngineClient } from "../integration/engineClient";
 import { applyHouseSceneToProject, exportHouseScene, houseSceneV1Schema, type HouseSceneV1 } from "../integration/houseScene";
 import { buildComparisonProject } from "../upload/analyzer";
+import { revokeConsent } from "../upload/consent";
 import { parseCsvGrid } from "../upload/csvParser";
 import { sha256BytesHex } from "../upload/sha256";
 import { extractRabFromGrid } from "../upload/tableExtractor";
-import type { ParsedRabDocument, UploadedRabSession } from "../upload/types";
+import type {
+  CorpusAuditLogEntry,
+  CorpusCandidateRecord,
+  ParsedRabDocument,
+  UploadedRabSession,
+} from "../upload/types";
+import { moderateCorpusCandidate, revokeCorpusCandidate } from "../upload/validator";
 
-export type ScreenName = "home" | "project" | "rab" | "upload" | "prices" | "pricebook" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
+export type ScreenName = "home" | "project" | "rab" | "upload" | "moderation" | "prices" | "pricebook" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
 export interface Route { name: ScreenName; projectId?: string; uploadId?: string }
 type Source = "pengguna" | "usulan_ai" | "aturan_parametrik" | "default_config";
 
@@ -129,6 +136,20 @@ interface Store {
   createProjectFromUpload: (session: UploadedRabSession) => Project;
   deleteUploadRawFile: (uploadId: string) => Promise<string | null>;
   currentUserId: string;
+  /** F-U2 Fase U5: Moderasi korpus & audit log (Admin-only fail-closed). */
+  isSuperAdmin: boolean;
+  corpusCandidates: CorpusCandidateRecord[];
+  corpusAuditLog: CorpusAuditLogEntry[];
+  submitCandidateFromSession: (
+    session: UploadedRabSession,
+    candidateRecord: CorpusCandidateRecord,
+    auditEntries: CorpusAuditLogEntry[],
+  ) => Promise<void>;
+  moderateCandidateAction: (
+    candidateId: string,
+    decision: { approve: boolean; note: string },
+  ) => CorpusCandidateRecord | null;
+  revokeCandidateAction: (sessionId: string, reason?: string) => Promise<UploadedRabSession | null>;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -149,6 +170,8 @@ const freshState = (): PersistedState => ({
   priceBook: [],
   priceReferences: DEFAULT_PUBLISHED_REFERENCES,
   uploadSessions: [],
+  corpusCandidates: [],
+  corpusAuditLog: [],
 });
 
 const assumption = (source: Source, confirmed: boolean, note?: string, answered?: boolean) => ({ source, confirmed, confidence: confirmed ? 0.92 : 0.4, note, answered });
@@ -271,6 +294,8 @@ function sanitize(saved: PersistedState): PersistedState {
         ? saved.priceReferences
         : DEFAULT_PUBLISHED_REFERENCES,
     uploadSessions: Array.isArray(saved.uploadSessions) ? saved.uploadSessions : [],
+    corpusCandidates: Array.isArray(saved.corpusCandidates) ? saved.corpusCandidates : [],
+    corpusAuditLog: Array.isArray(saved.corpusAuditLog) ? saved.corpusAuditLog : [],
   };
 }
 
@@ -1277,6 +1302,167 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   );
 
   const currentUserId = host.currentUser?.email || host.currentUser?.name || "pemilik-lokal";
+  const isSuperAdmin = host.isSuperAdmin === true;
+
+  const submitCandidateFromSession = useCallback(
+    async (
+      session: UploadedRabSession,
+      candidateRecord: CorpusCandidateRecord,
+      auditEntries: CorpusAuditLogEntry[],
+    ) => {
+      const now = new Date().toISOString();
+      const updatedSession: UploadedRabSession = {
+        ...session,
+        candidate: candidateRecord,
+        updatedAt: now,
+      };
+      setState((prev) => {
+        const restSessions = (prev.uploadSessions ?? []).filter((s) => s.id !== updatedSession.id);
+        const restCandidates = (prev.corpusCandidates ?? []).filter(
+          (c) => c.id !== candidateRecord.id && c.sessionId !== updatedSession.id,
+        );
+        return {
+          ...prev,
+          uploadSessions: [updatedSession, ...restSessions].slice(0, 30),
+          corpusCandidates: [candidateRecord, ...restCandidates],
+          corpusAuditLog: [...(prev.corpusAuditLog ?? []), ...auditEntries],
+        };
+      });
+      if (hostRef.current.saveUploadedSession) {
+        try {
+          await hostRef.current.saveUploadedSession(updatedSession);
+        } catch (err) {
+          console.warn("[RAB] gagal simpan kandidat korpus ke host:", err);
+        }
+      }
+      emit("corpus_candidate_submitted", {
+        candidateId: candidateRecord.id,
+        sessionId: updatedSession.id,
+        status: candidateRecord.status,
+        assignedSplit: candidateRecord.assignedSplit,
+      });
+    },
+    [emit],
+  );
+
+  const moderateCandidateAction = useCallback(
+    (candidateId: string, decision: { approve: boolean; note: string }): CorpusCandidateRecord | null => {
+      if (hostRef.current.isSuperAdmin !== true) {
+        toast("Akses ditolak", "Hanya Super Admin yang dapat memoderasi korpus.");
+        return null;
+      }
+      const target = (stateRef.current.corpusCandidates ?? []).find((c) => c.id === candidateId);
+      if (!target) return null;
+      const adminId = hostRef.current.currentUser?.email || hostRef.current.currentUser?.name || "super-admin";
+      const result = moderateCorpusCandidate(target, {
+        approve: decision.approve,
+        adminId,
+        note: decision.note,
+      });
+      const updatedRecord = result.record;
+      const now = updatedRecord.updatedAt;
+      let updatedSessionForHost: UploadedRabSession | null = null;
+      setState((prev) => {
+        const nextSessions = (prev.uploadSessions ?? []).map((s) => {
+          if (s.id !== updatedRecord.sessionId) return s;
+          const nextS: UploadedRabSession = {
+            ...s,
+            status: updatedRecord.status,
+            candidate: updatedRecord,
+            updatedAt: now,
+          };
+          updatedSessionForHost = nextS;
+          return nextS;
+        });
+        return {
+          ...prev,
+          uploadSessions: nextSessions,
+          corpusCandidates: (prev.corpusCandidates ?? []).map((c) =>
+            c.id === candidateId ? updatedRecord : c,
+          ),
+          corpusAuditLog: [...(prev.corpusAuditLog ?? []), result.auditEntry],
+        };
+      });
+      if (updatedSessionForHost && hostRef.current.saveUploadedSession) {
+        void Promise.resolve(hostRef.current.saveUploadedSession(updatedSessionForHost)).catch(() => undefined);
+      }
+      emit("corpus_candidate_moderated", {
+        candidateId: updatedRecord.id,
+        status: updatedRecord.status,
+        approve: decision.approve,
+      });
+      toast(
+        decision.approve ? "Disetujui ke Korpus Aktif" : "Kandidat Ditolak",
+        `${updatedRecord.anonymized.caseId} kini berstatus ${updatedRecord.status}.`,
+      );
+      return updatedRecord;
+    },
+    [emit, toast],
+  );
+
+  const revokeCandidateAction = useCallback(
+    async (sessionId: string, reason = "Dicabut oleh pemilik akun"): Promise<UploadedRabSession | null> => {
+      const targetSession = (stateRef.current.uploadSessions ?? []).find((s) => s.id === sessionId);
+      const targetCandidate =
+        (stateRef.current.corpusCandidates ?? []).find((c) => c.sessionId === sessionId) ??
+        targetSession?.candidate;
+      if (!targetSession && !targetCandidate) return null;
+
+      const now = new Date().toISOString();
+      const nextConsent = targetSession?.consent
+        ? revokeConsent(targetSession.consent, reason, now)
+        : targetCandidate
+          ? revokeConsent(targetCandidate.consent, reason, now)
+          : undefined;
+
+      let revokedCandidate: CorpusCandidateRecord | undefined;
+      const newAuditEntries: CorpusAuditLogEntry[] = [];
+      if (targetCandidate) {
+        const res = revokeCorpusCandidate(
+          nextConsent ? { ...targetCandidate, consent: nextConsent } : targetCandidate,
+          reason,
+          now,
+        );
+        revokedCandidate = res.record;
+        newAuditEntries.push(res.auditEntry);
+      }
+
+      const updatedSession: UploadedRabSession | null = targetSession
+        ? {
+            ...targetSession,
+            status: "dicabut",
+            consent: nextConsent ?? targetSession.consent,
+            candidate: revokedCandidate ?? targetSession.candidate,
+            updatedAt: now,
+          }
+        : null;
+
+      setState((prev) => ({
+        ...prev,
+        uploadSessions: updatedSession
+          ? (prev.uploadSessions ?? []).map((s) => (s.id === sessionId ? updatedSession : s))
+          : (prev.uploadSessions ?? []),
+        corpusCandidates: revokedCandidate
+          ? (prev.corpusCandidates ?? []).map((c) =>
+              c.id === revokedCandidate!.id || c.sessionId === sessionId ? revokedCandidate! : c,
+            )
+          : (prev.corpusCandidates ?? []),
+        corpusAuditLog: [...(prev.corpusAuditLog ?? []), ...newAuditEntries],
+      }));
+
+      if (updatedSession && hostRef.current.saveUploadedSession) {
+        try {
+          await hostRef.current.saveUploadedSession(updatedSession);
+        } catch (err) {
+          console.warn("[RAB] gagal sinkronisasi pencabutan ke host:", err);
+        }
+      }
+      emit("corpus_consent_revoked", { sessionId, candidateId: revokedCandidate?.id ?? null });
+      toast("Persetujuan dicabut", "Kandidat langsung dikeluarkan dari korpus aktif.");
+      return updatedSession;
+    },
+    [emit, toast],
+  );
 
   const value = useMemo<Store>(() => ({
     state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration,
@@ -1296,7 +1482,11 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     hasRemotePublish, publishReferencesToRemote,
     uploadSessions: state.uploadSessions ?? [],
     parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload, deleteUploadRawFile, currentUserId,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote, parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload, deleteUploadRawFile, currentUserId]);
+    isSuperAdmin,
+    corpusCandidates: state.corpusCandidates ?? [],
+    corpusAuditLog: state.corpusAuditLog ?? [],
+    submitCandidateFromSession, moderateCandidateAction, revokeCandidateAction,
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote, parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload, deleteUploadRawFile, currentUserId, isSuperAdmin, submitCandidateFromSession, moderateCandidateAction, revokeCandidateAction]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

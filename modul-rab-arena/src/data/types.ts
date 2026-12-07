@@ -732,6 +732,8 @@ export interface EstimatorModuleProps {
   saveUploadedSession?: (session: UploadedRabSession) => Promise<void>;
   /** Hapus berkas mentah dari bucket privat host (`rab-uploads-private`) kapan saja. */
   deleteUploadedRawFile?: (uploadId: string, fileName: string) => Promise<void>;
+  /** Apakah pengguna saat ini adalah Super Admin terverifikasi (akses Moderasi Korpus U5). */
+  isSuperAdmin?: boolean;
 }
 
 /* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */

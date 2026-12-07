@@ -595,10 +595,16 @@ export interface ValidationReport {
 
 export interface CorpusCandidateRecord {
   id: string;
+  caseId: string;
   sessionId: string;
   documentId: string;
   fileSha256: string;
   candidateHash: string;
+  contentFingerprint: string;
+  assignedSplit: "kalibrasi" | "uji";
+  splitHash: string;
+  splitAssignedBeforeEval: boolean;
+  duplicateOfCaseId?: string | null;
   status: UploadLifecycleStatus;
   docType: CorpusDocType;
   consent: ConsentRecord;
@@ -610,6 +616,9 @@ export interface CorpusCandidateRecord {
   rejectedAt?: string;
   rejectionReason?: string;
   revokedAt?: string;
+  moderatedBy?: string | null;
+  moderationNote?: string | null;
+  moderatedAt?: string | null;
 }
 
 export interface CorpusAuditLogEntry {
@@ -644,6 +653,17 @@ export interface CorpusCoverageReport {
   byConsentTier: Record<ConsentTier, number>;
   byRegion: Record<string, number>;
   byFinishing: Partial<Record<Finishing, number>>;
+  byAreaClass: Record<"<=45m2" | "46-90m2" | ">90m2", number>;
+  bySplit: { kalibrasi: number; uji: number };
+  byRegionAndDocType: Record<
+    string,
+    {
+      rab_perencanaan: number;
+      realisasi_lapangan: number;
+      kalibrasi: number;
+      uji: number;
+    }
+  >;
   medianCoverageByValue: number;
   regionsMeetingThreshold: string[];
   minSamplesPerRegionThreshold: number;

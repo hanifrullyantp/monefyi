@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Target, Archive, ArrowLeft, ArrowUpRight, BarChart3, BookOpen, ChevronLeft, Command, Database, FilePlus2, FileUp, FolderSearch,
-  HelpCircle, Import, LayoutGrid as MenuIcon, Plus, Search, Settings as SettingsIcon, Sparkles, X,
+  HelpCircle, Import, LayoutGrid as MenuIcon, Plus, Search, Settings as SettingsIcon, ShieldCheck, Sparkles, X,
 } from "lucide-react";
 import { useEstimator, type ScreenName } from "./context";
 import type { EstimatorModuleProps } from "../data/types";
@@ -62,6 +62,7 @@ const menuItems: { id: ScreenName | "home" | "new" | "exit"; label: string; desc
   { id: "lessons", label: "Pelajaran AI", description: "Pola dari koreksimu", icon: BookOpen, tone: "bg-[#fdf2f8] text-[#be185d]" },
   { id: "actuals", label: "Realisasi & kalibrasi", description: "Biaya aktual per paket", icon: BarChart3, tone: "bg-[#ecfeff] text-[#0e7490]" },
   { id: "planner", label: "Planner harga", description: "Target, optimizer, skenario", icon: Target, tone: "bg-[#eef2ff] text-[#4338ca]" },
+  { id: "moderation", label: "Moderasi Korpus (Admin)", description: "Antrean kandidat korpus teranonimisasi · Khusus Admin", icon: ShieldCheck, tone: "bg-[#fef3c7] text-[#b45309]" },
 ];
 
 export function ModuleShell({ children, host }: { children: ReactNode; host: EstimatorModuleProps }) {
@@ -234,6 +235,7 @@ function CommandPalette({ open, onClose, onNewProject }: { open: boolean; onClos
       { id: "backtest", label: "Jalankan back-test", hint: "Ukur error historis", icon: BarChart3, action: () => { navigate({ name: "backtest" }); onClose(); } },
       { id: "archive", label: "Arsip proyek", hint: "Pulihkan proyek", icon: Archive, action: () => { navigate({ name: "archive" }); onClose(); } },
       { id: "actuals", label: "Input realisasi", hint: "Kalibrasi dari biaya aktual", icon: BarChart3, action: () => { navigate({ name: "actuals" }); onClose(); } },
+      { id: "moderation", label: "Moderasi Korpus (Admin)", hint: "Antrean validasi & split korpus · Khusus Admin", icon: ShieldCheck, action: () => { navigate({ name: "moderation" }); onClose(); } },
     ];
     const projectCommands = projects.filter((project) => !project.archived).map((project) => ({
       id: project.id,

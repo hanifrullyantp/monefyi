@@ -39,7 +39,7 @@ function readAhspBadgeSummary(): { total: number; perAnalisis: number; massal: n
 }
 
 function RabWorkspace() {
-  const { user } = useAppStore();
+  const { user, emailVerified } = useAppStore();
   const navigate = useNavigate();
   const [lastQuotationCreated, setLastQuotationCreated] = useState<string | null>(null);
   const [studioRequest, setStudioRequest] = useState<{
@@ -102,6 +102,7 @@ function RabWorkspace() {
             name: user?.name || 'Super Admin',
             email: user?.email || '',
           },
+          isSuperAdmin: isRabSuperAdmin(user?.email, emailVerified),
           onNavigateBack: () => navigate('/app'),
           onOpenAhspCatalog: () => navigate('/app/rab/ahsp-import'),
           onOpen3dStudio: (payload) => {
