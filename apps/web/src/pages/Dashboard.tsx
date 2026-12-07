@@ -186,6 +186,8 @@ export default function Dashboard({
     refreshing,
     sendingChat,
     savingKey,
+    testingConnection,
+    connectionTestResult,
     savingConfig,
     killBusy,
     killLatencyMs,
@@ -201,6 +203,7 @@ export default function Dashboard({
     undoAction,
     saveOpenRouterKey,
     deleteOpenRouterKey,
+    testConnection,
     saveModelConfig,
   } = useAgentOffice({
     orgId,
@@ -694,6 +697,8 @@ export default function Dashboard({
                   demoActive={demoActive}
                   openRouterConfigured={openRouterStatus.configured}
                   sending={sendingChat}
+                  testingConnection={testingConnection}
+                  connectionTestResult={connectionTestResult}
                   busyInboxId={busyInboxId}
                   busyUndoId={busyUndoId}
                   canUndo={canUndo}
@@ -710,6 +715,7 @@ export default function Dashboard({
                   }}
                   onOpenSettingsTab={() => setDashboardView('model')}
                   onOpenLegacyModal={() => setCommandModalOpen(true)}
+                  onTestConnection={() => testConnection()}
                 />
               </div>
             )}
@@ -929,9 +935,12 @@ export default function Dashboard({
                   demoActive={demoActive}
                   savingKey={savingKey}
                   savingConfig={savingConfig}
+                  testingConnection={testingConnection}
+                  connectionTestResult={connectionTestResult}
                   onSaveKey={saveOpenRouterKey}
                   onDeleteKey={deleteOpenRouterKey}
                   onSaveConfig={saveModelConfig}
+                  onTestConnection={testConnection}
                 />
               </div>
             )}

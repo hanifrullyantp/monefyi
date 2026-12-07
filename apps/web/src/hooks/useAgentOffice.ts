@@ -19,7 +19,6 @@ import {
   loadAgentSopConfig,
   loadChecklistOverrides,
   loadCustomAgentTodos,
-  saveAgentGovernanceSettings,
   type ExtendedAgentOfficeRawData,
 } from '../services/hqAgentOfficeService';
 import {
@@ -31,9 +30,11 @@ import {
   saveOpenRouterApiKey,
   saveOrgModelConfig,
   sendAgentChatMessage,
+  testOpenRouterConnection,
   type AgentRunResponse,
   type ChatAttachment,
   type ChatMessageItem,
+  type OpenRouterConnectionTestResult,
   type OpenRouterStatus,
   type OrgModelConfig,
 } from '../services/kantorAiService';
@@ -117,6 +118,9 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
   const [refreshing, setRefreshing] = useState(false);
   const [sendingChat, setSendingChat] = useState(false);
   const [savingKey, setSavingKey] = useState(false);
+  const [testingConnection, setTestingConnection] = useState(false);
+  const [connectionTestResult, setConnectionTestResult] =
+    useState<OpenRouterConnectionTestResult | null>(null);
   const [savingConfig, setSavingConfig] = useState(false);
   const [killBusy, setKillBusy] = useState(false);
   const [killLatencyMs, setKillLatencyMs] = useState<number | null>(null);
@@ -497,6 +501,7 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
           return false;
         }
         setOpenRouterStatus({ configured: true, hint: res.hint });
+        setConnectionTestResult(null);
         onNotify('Kunci OpenRouter disimpan terenkripsi di server', undefined, 'success');
         return true;
       } finally {
@@ -515,11 +520,46 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
         return;
       }
       setOpenRouterStatus({ configured: false, hint: null });
+      setConnectionTestResult(null);
       onNotify('Kunci OpenRouter dihapus dari server', undefined, 'info');
     } finally {
       setSavingKey(false);
     }
   }, [onNotify]);
+
+  const handleTestConnection = useCallback(
+    async (opts?: { model?: string; apiKey?: string }): Promise<OpenRouterConnectionTestResult | null> => {
+      if (demoActive || !orgId || orgId === 'demo') {
+        onNotify('Tes koneksi OpenRouter hanya tersedia pada organisasi produksi.', undefined, 'info');
+        return null;
+      }
+      setTestingConnection(true);
+      try {
+        const res = await testOpenRouterConnection({
+          model: opts?.model || modelConfig.primaryModel,
+          apiKey: opts?.apiKey,
+        });
+        setConnectionTestResult(res);
+        if (res.ok) {
+          onNotify(
+            `Koneksi OpenRouter tersambung (${res.model})`,
+            `Latensi ${res.latencyMs} ms · ${res.usage?.promptTokens ?? 0}+${res.usage?.completionTokens ?? 0} tok`,
+            'success',
+          );
+        } else {
+          onNotify(
+            res.keyValid ? 'Kunci valid, model belum merespons' : 'Tes koneksi OpenRouter gagal',
+            res.error,
+            res.keyValid ? 'warn' : 'error',
+          );
+        }
+        return res;
+      } finally {
+        setTestingConnection(false);
+      }
+    },
+    [demoActive, modelConfig.primaryModel, onNotify, orgId],
+  );
 
   const handleSaveModelConfig = useCallback(
     async (next: OrgModelConfig) => {
@@ -555,6 +595,8 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
     refreshing,
     sendingChat,
     savingKey,
+    testingConnection,
+    connectionTestResult,
     savingConfig,
     killBusy,
     killLatencyMs,
@@ -570,6 +612,7 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
     undoAction,
     saveOpenRouterKey: handleSaveOpenRouterKey,
     deleteOpenRouterKey: handleDeleteOpenRouterKey,
+    testConnection: handleTestConnection,
     saveModelConfig: handleSaveModelConfig,
   };
 }

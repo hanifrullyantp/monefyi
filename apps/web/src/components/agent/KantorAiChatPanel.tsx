@@ -8,6 +8,7 @@ import {
   ChevronUp,
   ImagePlus,
   KeyRound,
+  PlugZap,
   RotateCcw,
   Send,
   Sparkles,
@@ -21,7 +22,11 @@ import type {
   AgentTaskRow,
   ReversibleUndoItem,
 } from '../../services/agentOfficeService';
-import type { ChatAttachment, ChatMessageItem } from '../../services/kantorAiService';
+import type {
+  ChatAttachment,
+  ChatMessageItem,
+  OpenRouterConnectionTestResult,
+} from '../../services/kantorAiService';
 
 function renderInlineMarkdown(text: string, isUser = false): ReactNode[] {
   if (!text) return [text];
@@ -104,6 +109,8 @@ export interface KantorAiChatPanelProps {
   demoActive: boolean;
   openRouterConfigured: boolean;
   sending: boolean;
+  testingConnection?: boolean;
+  connectionTestResult?: OpenRouterConnectionTestResult | null;
   busyInboxId: string | null;
   busyUndoId: string | null;
   canUndo: boolean;
@@ -116,6 +123,7 @@ export interface KantorAiChatPanelProps {
   onUndoAction: (actionId: string) => Promise<void> | void;
   onOpenSettingsTab: () => void;
   onOpenLegacyModal: () => void;
+  onTestConnection?: () => Promise<unknown> | void;
   initialDraft?: string;
 }
 
@@ -129,6 +137,8 @@ export default function KantorAiChatPanel({
   demoActive,
   openRouterConfigured,
   sending,
+  testingConnection = false,
+  connectionTestResult = null,
   busyInboxId,
   busyUndoId,
   canUndo,
@@ -137,6 +147,7 @@ export default function KantorAiChatPanel({
   onUndoAction,
   onOpenSettingsTab,
   onOpenLegacyModal,
+  onTestConnection,
   initialDraft,
 }: KantorAiChatPanelProps) {
   const [innerTab, setInnerTab] = useState<'chat' | 'quick'>('chat');
@@ -145,7 +156,8 @@ export default function KantorAiChatPanel({
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
-  const scrollAnchorRef = useRef<HTMLDivElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const lastMessageId = messages[messages.length - 1]?.id ?? '';
 
   useEffect(() => {
     if (typeof initialDraft === 'string' && initialDraft.trim().length > 0) {
@@ -155,8 +167,10 @@ export default function KantorAiChatPanel({
   }, [initialDraft]);
 
   useEffect(() => {
-    scrollAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, sending]);
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [messages.length, lastMessageId, sending]);
 
   function handleComposerKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -234,32 +248,90 @@ export default function KantorAiChatPanel({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-white border border-[#E5EAE8] rounded-xl p-1">
-            <button
-              type="button"
-              onClick={() => setInnerTab('chat')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-                innerTab === 'chat'
-                  ? 'bg-emerald-700 text-white'
-                  : 'text-[#5B6B7A] hover:text-[#0F172A]'
-              }`}
-            >
-              Chat Manager
-            </button>
-            <button
-              type="button"
-              onClick={() => setInnerTab('quick')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors ${
-                innerTab === 'quick'
-                  ? 'bg-emerald-700 text-white'
-                  : 'text-[#5B6B7A] hover:text-[#0F172A]'
-              }`}
-            >
-              <Wand2 className="w-3 h-3" />
-              Perintah Cepat
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onTestConnection && (
+              <button
+                type="button"
+                disabled={demoActive || testingConnection}
+                onClick={() => void onTestConnection()}
+                className="px-2.5 py-1.5 rounded-xl border border-[#E5EAE8] bg-white hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5 transition-colors disabled:opacity-45"
+              >
+                <PlugZap className={`w-3.5 h-3.5 text-emerald-700 ${testingConnection ? 'animate-pulse' : ''}`} />
+                {testingConnection ? 'Menguji...' : 'Tes Koneksi'}
+              </button>
+            )}
+            <div className="flex items-center gap-1.5 bg-white border border-[#E5EAE8] rounded-xl p-1">
+              <button
+                type="button"
+                onClick={() => setInnerTab('chat')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                  innerTab === 'chat'
+                    ? 'bg-emerald-700 text-white'
+                    : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                }`}
+              >
+                Chat Manager
+              </button>
+              <button
+                type="button"
+                onClick={() => setInnerTab('quick')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors ${
+                  innerTab === 'quick'
+                    ? 'bg-emerald-700 text-white'
+                    : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                }`}
+              >
+                <Wand2 className="w-3 h-3" />
+                Perintah Cepat
+              </button>
+            </div>
           </div>
         </div>
+
+        {connectionTestResult && (
+          <div
+            className={`mx-4 mt-3 rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${
+              connectionTestResult.ok
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                : connectionTestResult.keyValid
+                  ? 'border-amber-200 bg-amber-50 text-amber-950'
+                  : 'border-rose-200 bg-rose-50 text-rose-950'
+            }`}
+          >
+            <div className="space-y-0.5 min-w-0">
+              <div className="font-bold flex flex-wrap items-center gap-2">
+                <span>
+                  {connectionTestResult.ok
+                    ? `Koneksi OpenRouter OK (${connectionTestResult.model})`
+                    : connectionTestResult.keyValid
+                      ? `Kunci valid, model ${connectionTestResult.model} belum merespons`
+                      : 'Koneksi OpenRouter gagal'}
+                </span>
+                <span className="font-mono text-[10px] opacity-80">
+                  {connectionTestResult.latencyMs} ms
+                  {connectionTestResult.hint ? ` · hint ${connectionTestResult.hint}` : ''}
+                </span>
+              </div>
+              {connectionTestResult.ok && connectionTestResult.replyPreview ? (
+                <div className="text-[11px] opacity-90">
+                  Balasan uji: <code className="font-mono">{connectionTestResult.replyPreview}</code>
+                </div>
+              ) : connectionTestResult.error ? (
+                <div className="text-[11px] opacity-95">{connectionTestResult.error}</div>
+              ) : null}
+            </div>
+            {!connectionTestResult.ok && (
+              <button
+                type="button"
+                onClick={onOpenSettingsTab}
+                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-950 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+              >
+                <KeyRound className="w-3 h-3" />
+                Atur Kunci
+              </button>
+            )}
+          </div>
+        )}
 
         {!openRouterConfigured && (
           <div className="mx-4 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
@@ -319,157 +391,193 @@ export default function KantorAiChatPanel({
           </div>
         ) : (
           <>
-            {/* Alur Pesan Chat — Tampilan Percakapan Modern */}
-            <div className="flex-1 p-4 space-y-3 min-h-[400px] max-h-[560px] overflow-y-auto bg-[#F4F7F5]/60">
-              {messages.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#E5EAE8] bg-white p-5 text-center space-y-3">
-                  <Bot className="w-8 h-8 text-emerald-700 mx-auto" />
-                  <div className="space-y-1">
-                    <div className="text-sm font-bold text-[#0F172A]">
-                      Mulai Percakapan dengan General Manager AI
+            {/* Alur Pesan Chat — Chat terbaru selalu menempel di bagian bawah */}
+            <div
+              ref={scrollContainerRef}
+              className="flex-1 min-h-[400px] max-h-[560px] overflow-y-auto bg-[#F4F7F5]/60 flex flex-col"
+            >
+              {messages.length === 0 && !sending ? (
+                <div className="my-auto p-4">
+                  <div className="rounded-xl border border-dashed border-[#E5EAE8] bg-white p-5 text-center space-y-3">
+                    <Bot className="w-8 h-8 text-emerald-700 mx-auto" />
+                    <div className="space-y-1">
+                      <div className="text-sm font-bold text-[#0F172A]">
+                        Mulai Percakapan dengan General Manager AI
+                      </div>
+                      <p className="text-xs text-[#5B6B7A] max-w-md mx-auto">
+                        Tanyakan proyek yang berisiko telat, minta draft penagihan piutang, catat biaya proyek, atau unggah foto progres lapangan.
+                      </p>
                     </div>
-                    <p className="text-xs text-[#5B6B7A] max-w-md mx-auto">
-                      Tanyakan proyek yang berisiko telat, minta draft penagihan piutang, catat biaya proyek, atau unggah foto progres lapangan.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-1.5">
-                    {[
-                      'proyek mana yang telat dan butuh perhatian?',
-                      'ringkasan piutang jatuh tempo organisasi',
-                      'beli semen 10 sak 65000',
-                    ].map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        onClick={() => setDraftText(prompt)}
-                        className="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-semibold text-emerald-900"
-                      >
-                        {prompt}
-                      </button>
-                    ))}
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                      {[
+                        'proyek mana yang telat dan butuh perhatian?',
+                        'ringkasan piutang jatuh tempo organisasi',
+                        'beli semen 10 sak 65000',
+                      ].map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => setDraftText(prompt)}
+                          className="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-semibold text-emerald-900"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               ) : (
-                messages.map((msg) => {
-                  const isUser = msg.role === 'user';
-                  const badge = agentBadgeFor(msg.agentId);
-                  const traceOpen = Boolean(expandedTraceIds[msg.id]);
-                  const totalTokens = msg.promptTokens + msg.completionTokens;
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
-                    >
+                <div className="mt-auto p-4 space-y-3">
+                  {messages.map((msg) => {
+                    const isUser = msg.role === 'user';
+                    const badge = agentBadgeFor(msg.agentId);
+                    const traceOpen = Boolean(expandedTraceIds[msg.id]);
+                    const totalTokens = msg.promptTokens + msg.completionTokens;
+                    const needsKeyFixShortcut =
+                      !isUser &&
+                      (msg.llmStatus === 'kunci_openrouter_belum_diatur' ||
+                        /401|missing authentication|kunci api openrouter|format kunci openrouter/i.test(
+                          msg.content,
+                        ));
+                    return (
                       <div
-                        className={`max-w-[92%] sm:max-w-[82%] rounded-2xl p-3.5 text-xs space-y-2 border ${
-                          isUser
-                            ? 'bg-emerald-700 text-white border-emerald-800'
-                            : 'bg-white text-[#0F172A] border-[#E5EAE8] shadow-2xs'
-                        }`}
+                        key={msg.id}
+                        className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
                       >
-                        {!isUser && (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badge.cls}`}>
-                              {badge.label}
-                            </span>
-                            {msg.modelUsed && (
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                                {msg.modelUsed}
+                        <div
+                          className={`max-w-[92%] sm:max-w-[82%] rounded-2xl p-3.5 text-xs space-y-2 border ${
+                            isUser
+                              ? 'bg-emerald-700 text-white border-emerald-800'
+                              : 'bg-white text-[#0F172A] border-[#E5EAE8] shadow-2xs'
+                          }`}
+                        >
+                          {!isUser && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badge.cls}`}>
+                                {badge.label}
                               </span>
-                            )}
-                            {msg.degraded && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
-                                fallback/degraded
-                              </span>
-                            )}
-                            {msg.llmStatus === 'kunci_openrouter_belum_diatur' && (
-                              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
-                                MENUNGGU_KUNCI_OPENROUTER
-                              </span>
-                            )}
-                            {(totalTokens > 0 || msg.latencyMs != null) && (
-                              <span className="text-[10px] font-mono text-[#5B6B7A] ml-auto">
-                                {totalTokens} tok · {msg.latencyMs ?? 0} ms · ${msg.costUsd.toFixed(4)}
-                              </span>
-                            )}
-                          </div>
-                        )}
+                              {msg.modelUsed && (
+                                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                  {msg.modelUsed}
+                                </span>
+                              )}
+                              {msg.degraded && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                  fallback/degraded
+                                </span>
+                              )}
+                              {msg.llmStatus === 'kunci_openrouter_belum_diatur' && (
+                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                  MENUNGGU_KUNCI_OPENROUTER
+                                </span>
+                              )}
+                              {(totalTokens > 0 || msg.latencyMs != null) && (
+                                <span className="text-[10px] font-mono text-[#5B6B7A] ml-auto">
+                                  {totalTokens} tok · {msg.latencyMs ?? 0} ms · ${msg.costUsd.toFixed(4)}
+                                </span>
+                              )}
+                            </div>
+                          )}
 
-                        <div className="text-xs sm:text-sm leading-relaxed">
-                          {renderChatMarkdown(msg.content, isUser)}
+                          <div className="text-xs sm:text-sm leading-relaxed">
+                            {renderChatMarkdown(msg.content, isUser)}
+                          </div>
+
+                          {msg.attachments.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {msg.attachments.map((att, idx) => (
+                                <span
+                                  key={`${msg.id}-att-${idx}`}
+                                  className={`text-[10px] font-mono px-2 py-0.5 rounded ${
+                                    isUser ? 'bg-emerald-800 text-emerald-100' : 'bg-slate-100 text-slate-700'
+                                  }`}
+                                >
+                                  Lampiran: {att.name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {!isUser && msg.evidenceRefs.length > 0 && (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {msg.evidenceRefs.map((ref, idx) => (
+                                <span
+                                  key={`${msg.id}-ev-${idx}`}
+                                  className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900"
+                                >
+                                  {ref.table}:{ref.id}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {needsKeyFixShortcut && (
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              {onTestConnection && (
+                                <button
+                                  type="button"
+                                  disabled={demoActive || testingConnection}
+                                  onClick={() => void onTestConnection()}
+                                  className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-[#0F172A] inline-flex items-center gap-1 disabled:opacity-45"
+                                >
+                                  <PlugZap className="w-3 h-3 text-emerald-700" />
+                                  {testingConnection ? 'Menguji...' : 'Tes Koneksi'}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={onOpenSettingsTab}
+                                className="px-2.5 py-1 rounded-lg bg-amber-900 hover:bg-amber-950 text-white text-[11px] font-bold inline-flex items-center gap-1"
+                              >
+                                <KeyRound className="w-3 h-3" />
+                                Perbarui Kunci OpenRouter
+                              </button>
+                            </div>
+                          )}
+
+                          {!isUser && msg.toolTrace.length > 0 && (
+                            <div className="pt-1 border-t border-slate-100">
+                              <button
+                                type="button"
+                                onClick={() => toggleTrace(msg.id)}
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5B6B7A] hover:text-[#0F172A]"
+                              >
+                                {traceOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                                Jejak Langkah SOP ({msg.toolTrace.length})
+                              </button>
+                              {traceOpen && (
+                                <ul className="mt-1.5 space-y-1">
+                                  {msg.toolTrace.map((t, i) => (
+                                    <li
+                                      key={`${msg.id}-tr-${i}`}
+                                      className="rounded-lg bg-[#F8FAF9] border border-[#E5EAE8] px-2.5 py-1.5 text-[11px] font-mono flex flex-wrap justify-between gap-2"
+                                    >
+                                      <span>
+                                        {t.stepId || 'step'} → {t.tool || '-'}
+                                      </span>
+                                      <span>
+                                        {t.outcome || '-'} ({t.actionStatus || 'draft'})
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          )}
                         </div>
-
-                        {msg.attachments.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {msg.attachments.map((att, idx) => (
-                              <span
-                                key={`${msg.id}-att-${idx}`}
-                                className={`text-[10px] font-mono px-2 py-0.5 rounded ${
-                                  isUser ? 'bg-emerald-800 text-emerald-100' : 'bg-slate-100 text-slate-700'
-                                }`}
-                              >
-                                Lampiran: {att.name}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        {!isUser && msg.evidenceRefs.length > 0 && (
-                          <div className="flex flex-wrap gap-1 pt-0.5">
-                            {msg.evidenceRefs.map((ref, idx) => (
-                              <span
-                                key={`${msg.id}-ev-${idx}`}
-                                className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900"
-                              >
-                                {ref.table}:{ref.id}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        {!isUser && msg.toolTrace.length > 0 && (
-                          <div className="pt-1 border-t border-slate-100">
-                            <button
-                              type="button"
-                              onClick={() => toggleTrace(msg.id)}
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5B6B7A] hover:text-[#0F172A]"
-                            >
-                              {traceOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                              Jejak Langkah SOP ({msg.toolTrace.length})
-                            </button>
-                            {traceOpen && (
-                              <ul className="mt-1.5 space-y-1">
-                                {msg.toolTrace.map((t, i) => (
-                                  <li
-                                    key={`${msg.id}-tr-${i}`}
-                                    className="rounded-lg bg-[#F8FAF9] border border-[#E5EAE8] px-2.5 py-1.5 text-[11px] font-mono flex flex-wrap justify-between gap-2"
-                                  >
-                                    <span>
-                                      {t.stepId || 'step'} → {t.tool || '-'}
-                                    </span>
-                                    <span>
-                                      {t.outcome || '-'} ({t.actionStatus || 'draft'})
-                                    </span>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </div>
-                        )}
+                      </div>
+                    );
+                  })}
+                  {sending && (
+                    <div className="flex justify-start">
+                      <div className="rounded-2xl border border-emerald-200 bg-white px-3.5 py-2.5 text-xs text-emerald-900 shadow-2xs flex items-center gap-2">
+                        <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
+                        <span>General Manager &amp; tim agen sedang berkoordinasi...</span>
                       </div>
                     </div>
-                  );
-                })
-              )}
-              {sending && (
-                <div className="flex justify-start">
-                  <div className="rounded-2xl border border-emerald-200 bg-white px-3.5 py-2.5 text-xs text-emerald-900 shadow-2xs flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
-                    <span>General Manager &amp; tim agen sedang berkoordinasi...</span>
-                  </div>
+                  )}
                 </div>
               )}
-              <div ref={scrollAnchorRef} />
             </div>
 
             {/* Form Input Chat */}

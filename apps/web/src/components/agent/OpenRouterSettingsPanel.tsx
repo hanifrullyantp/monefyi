@@ -1,7 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, CheckCircle2, KeyRound, Save, ShieldAlert, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  PlugZap,
+  Save,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react';
 import {
   AVAILABLE_FREE_MODELS,
+  isSuspiciousOpenRouterHint,
+  type OpenRouterConnectionTestResult,
   type OpenRouterStatus,
   type OrgModelConfig,
 } from '../../services/kantorAiService';
@@ -13,9 +27,12 @@ export interface OpenRouterSettingsPanelProps {
   demoActive: boolean;
   savingKey: boolean;
   savingConfig: boolean;
+  testingConnection?: boolean;
+  connectionTestResult?: OpenRouterConnectionTestResult | null;
   onSaveKey: (apiKey: string) => Promise<boolean>;
   onDeleteKey: () => Promise<void>;
   onSaveConfig: (next: OrgModelConfig) => Promise<void>;
+  onTestConnection?: (opts?: { model?: string; apiKey?: string }) => Promise<unknown>;
 }
 
 export default function OpenRouterSettingsPanel({
@@ -25,11 +42,16 @@ export default function OpenRouterSettingsPanel({
   demoActive,
   savingKey,
   savingConfig,
+  testingConnection = false,
+  connectionTestResult = null,
   onSaveKey,
   onDeleteKey,
   onSaveConfig,
+  onTestConnection,
 }: OpenRouterSettingsPanelProps) {
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [showKey, setShowKey] = useState(false);
+  const [localValidationError, setLocalValidationError] = useState<string | null>(null);
   const [draftConfig, setDraftConfig] = useState<OrgModelConfig>(() => ({
     ...modelConfig,
     fallbackModels: [...modelConfig.fallbackModels],
@@ -42,13 +64,24 @@ export default function OpenRouterSettingsPanel({
     });
   }, [modelConfig]);
 
+  const suspiciousStoredHint =
+    openRouterStatus.configured && isSuspiciousOpenRouterHint(openRouterStatus.hint);
+
   async function handleSaveKeySubmit(e: FormEvent) {
     e.preventDefault();
+    setLocalValidationError(null);
     const cleaned = apiKeyInput.trim();
     if (!cleaned || savingKey) return;
+    if (!cleaned.startsWith('sk-or-') || cleaned.length < 24) {
+      setLocalValidationError(
+        'Format kunci OpenRouter tidak valid. Pastikan diawali sk-or-v1-... (±73 karakter) dan bukan isi otomatis browser.',
+      );
+      return;
+    }
     const ok = await onSaveKey(cleaned);
     if (ok) {
       setApiKeyInput('');
+      setShowKey(false);
     }
   }
 
@@ -111,19 +144,56 @@ export default function OpenRouterSettingsPanel({
           )}
         </div>
 
-        <form onSubmit={handleSaveKeySubmit} className="space-y-2.5">
+        {suspiciousStoredHint && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="font-bold">
+                Kunci tersimpan terdeteksi tidak standar (<code className="font-mono">{openRouterStatus.hint}</code>)
+              </div>
+              <p className="text-[11px] leading-relaxed">
+                Kemungkinan kunci terpotong atau terisi otomatis oleh pengelola sandi browser saat disimpan. Klik{' '}
+                <strong>Hapus Kunci</strong>, tempel ulang API Key penuh dari <code className="font-mono">openrouter.ai/keys</code>{' '}
+                (diawali <code className="font-mono">sk-or-v1-...</code>), klik <strong>Simpan Kunci</strong>, lalu uji dengan{' '}
+                <strong>Tes Koneksi</strong>.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSaveKeySubmit} autoComplete="off" className="space-y-2.5">
           <label className="block text-xs font-bold text-[#0F172A]">
             {openRouterStatus.configured ? 'Perbarui Kunci OpenRouter' : 'Masukkan Kunci OpenRouter'}
-            <input
-              type="password"
-              autoComplete="off"
-              value={apiKeyInput}
-              onChange={(e) => setApiKeyInput(e.target.value)}
-              disabled={!canEdit || demoActive || savingKey}
-              placeholder="sk-or-v1-..."
-              className="mt-1 w-full h-10 rounded-xl border border-[#E5EAE8] px-3 text-xs font-mono text-[#0F172A] outline-none focus:border-emerald-600 disabled:bg-slate-50"
-            />
+            <div className="mt-1 relative flex items-center">
+              <input
+                type={showKey ? 'text' : 'password'}
+                name="openrouter_api_key_manual"
+                autoComplete="new-password"
+                spellCheck={false}
+                data-1p-ignore="true"
+                data-lpignore="true"
+                value={apiKeyInput}
+                onChange={(e) => {
+                  setLocalValidationError(null);
+                  setApiKeyInput(e.target.value);
+                }}
+                disabled={!canEdit || demoActive || savingKey}
+                placeholder="sk-or-v1-..."
+                className="w-full h-10 rounded-xl border border-[#E5EAE8] pl-3 pr-10 text-xs font-mono text-[#0F172A] outline-none focus:border-emerald-600 disabled:bg-slate-50"
+              />
+              <button
+                type="button"
+                onClick={() => setShowKey((prev) => !prev)}
+                aria-label={showKey ? 'Sembunyikan kunci' : 'Lihat kunci'}
+                className="absolute right-2 p-1.5 rounded-lg text-[#5B6B7A] hover:text-[#0F172A] hover:bg-slate-100"
+              >
+                {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
           </label>
+          {localValidationError && (
+            <div className="text-[11px] text-rose-700 font-semibold">{localValidationError}</div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="submit"
@@ -133,6 +203,26 @@ export default function OpenRouterSettingsPanel({
               <Save className="w-3.5 h-3.5" />
               {savingKey ? 'Menyimpan...' : 'Simpan Kunci'}
             </button>
+            {onTestConnection && (
+              <button
+                type="button"
+                disabled={
+                  demoActive ||
+                  testingConnection ||
+                  (!openRouterStatus.configured && apiKeyInput.trim().length < 10)
+                }
+                onClick={() =>
+                  void onTestConnection({
+                    model: draftConfig.primaryModel,
+                    apiKey: apiKeyInput.trim() || undefined,
+                  })
+                }
+                className="h-9 px-3.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45"
+              >
+                <PlugZap className={`w-3.5 h-3.5 ${testingConnection ? 'animate-pulse' : ''}`} />
+                {testingConnection ? 'Menguji Koneksi...' : 'Tes Koneksi'}
+              </button>
+            )}
             {openRouterStatus.configured && (
               <button
                 type="button"
@@ -146,6 +236,50 @@ export default function OpenRouterSettingsPanel({
             )}
           </div>
         </form>
+
+        {connectionTestResult && (
+          <div
+            className={`rounded-xl border p-3 text-xs space-y-1.5 ${
+              connectionTestResult.ok
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                : connectionTestResult.keyValid
+                  ? 'border-amber-200 bg-amber-50 text-amber-950'
+                  : 'border-rose-200 bg-rose-50 text-rose-950'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold">
+                {connectionTestResult.ok
+                  ? 'Hasil Tes Koneksi: Tersambung'
+                  : connectionTestResult.keyValid
+                    ? 'Hasil Tes Koneksi: Kunci Valid, Model Bermasalah'
+                    : 'Hasil Tes Koneksi: Gagal Autentikasi / Format'}
+              </span>
+              <span className="font-mono text-[10px]">
+                {connectionTestResult.latencyMs} ms
+                {connectionTestResult.upstreamStatus ? ` · HTTP ${connectionTestResult.upstreamStatus}` : ''}
+              </span>
+            </div>
+            <div className="font-mono text-[11px] flex flex-wrap gap-x-3 gap-y-1">
+              <span>model: {connectionTestResult.model}</span>
+              {connectionTestResult.hint && <span>hint: {connectionTestResult.hint}</span>}
+              {connectionTestResult.keyLabel && <span>label: {connectionTestResult.keyLabel}</span>}
+              {connectionTestResult.usage && (
+                <span>
+                  tok: {connectionTestResult.usage.promptTokens}+{connectionTestResult.usage.completionTokens}
+                </span>
+              )}
+            </div>
+            {connectionTestResult.ok && connectionTestResult.replyPreview && (
+              <div className="text-[11px]">
+                Balasan model: <code className="font-mono">{connectionTestResult.replyPreview}</code>
+              </div>
+            )}
+            {connectionTestResult.error && (
+              <div className="text-[11px] font-medium">{connectionTestResult.error}</div>
+            )}
+          </div>
+        )}
 
         {!canEdit && (
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-[#5B6B7A] flex items-center gap-1.5">

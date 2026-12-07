@@ -530,6 +530,7 @@ serve(async (req) => {
           headers: {
             "Content-Type": "application/json",
             Authorization: authHeader,
+            apikey: supabaseAnonKey,
           },
           body: JSON.stringify({
             action: "chat",
@@ -697,13 +698,21 @@ serve(async (req) => {
       }
     }
 
+    const isAuthKeyRejected =
+      !llmOutcome.ok &&
+      (llmOutcome.code === "http_401" ||
+        llmOutcome.code === "http_403" ||
+        /401|missing authentication|invalid api key|unauthorized/i.test(llmOutcome.error || ""));
+
     const explanation = llmOutcome.ok
       ? (llmOutcome.turn.needsClarification && llmOutcome.turn.question
           ? llmOutcome.turn.question
           : llmOutcome.turn.answer || llmOutcome.turn.thought || explainAction({ sopId: route.sopId || "umum", sopStep: "analisis", policyKey: null }))
       : llmOutcome.code === "kunci_openrouter_belum_diatur"
         ? "Kunci OpenRouter belum diatur di Pengaturan Kantor AI. Jalur deterministik DB berjalan dengan bukti riil, tetapi penalaran LLM menunggu kunci OpenRouter pemilik."
-        : `Eksekusi fallback: ${llmOutcome.error}`;
+        : isAuthKeyRejected
+          ? "Kunci API OpenRouter ditolak (401). Kemungkinan kunci yang tersimpan terpotong, salah format, atau terisi otomatis oleh browser. Buka tab Model & AI, masukkan ulang kunci OpenRouter utuh (diawali sk-or-v1-...), lalu klik Tes Koneksi."
+          : `Eksekusi fallback: ${llmOutcome.error}`;
 
     let runId: string | null = null;
     if (mode === "execute") {
@@ -770,7 +779,8 @@ serve(async (req) => {
           });
         }
 
-        const latencyMs = Math.max(0, Date.now() - startedAt);
+        const finishedMs = Math.max(Date.now(), startedAt + 1);
+        const latencyMs = Math.max(0, finishedMs - startedAt);
         await userClient.from("planner_agent_chat_messages").insert([
           {
             org_id: orgId,
@@ -781,6 +791,7 @@ serve(async (req) => {
             content: text,
             attachments,
             evidence_refs: [],
+            created_at: new Date(startedAt).toISOString(),
           },
           {
             org_id: orgId,
@@ -798,6 +809,7 @@ serve(async (req) => {
             completion_tokens: actualCompletionTokens,
             cost_usd: actualCostUsd,
             latency_ms: latencyMs,
+            created_at: new Date(finishedMs).toISOString(),
           },
         ]);
       }

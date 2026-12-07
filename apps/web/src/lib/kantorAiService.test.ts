@@ -7,10 +7,13 @@ import { resolveOfficeTab } from '../pages/AgentOfficePage';
 import {
   DEFAULT_ORG_MODEL_CONFIG,
   getOpenRouterKeyStatus,
+  isSuspiciousOpenRouterHint,
   normalizeEvidenceRefs,
   normalizeOrgModelConfig,
   saveOpenRouterApiKey,
   sendAgentChatMessage,
+  sortChatMessagesChronologically,
+  testOpenRouterConnection,
 } from '../services/kantorAiService';
 import { supabase } from './supabase';
 
@@ -250,5 +253,178 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
     expect(html).toContain('Foto progres Parit Bugis');
     expect(html).toContain('manager → project');
     expect(html).toContain('<strong class="font-bold">Ringkasan Progres:</strong>');
+    expect(html).toContain('mt-auto p-4 space-y-3');
+  });
+
+  it('rejects non-sk-or keys client-side and normalizes valid Bearer keys on saveOpenRouterApiKey', async () => {
+    const invoker = vi.fn(async () => ({
+      data: { ok: true, hint: 'sk-...cdef' },
+      error: null,
+    }));
+
+    const rejected = await saveOpenRouterApiKey('abcdef1293', invoker);
+    expect(rejected.ok).toBe(false);
+    expect(rejected.error).toContain('sk-or-v1-');
+    expect(invoker).not.toHaveBeenCalled();
+
+    const accepted = await saveOpenRouterApiKey('  "Bearer sk-or-v1-1234567890abcdef1234567890"  ', invoker);
+    expect(accepted.ok).toBe(true);
+    expect(invoker).toHaveBeenCalledWith('planner-ai-proxy', {
+      body: {
+        action: 'set_key',
+        provider: 'openrouter',
+        apiKey: 'sk-or-v1-1234567890abcdef1234567890',
+      },
+    });
+  });
+
+  it('handles connected, invalid_format, and model_error in testOpenRouterConnection', async () => {
+    const okRes = await testOpenRouterConnection({
+      model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+      invokeFn: async () => ({
+        data: {
+          ok: true,
+          stage: 'connected',
+          keyValid: true,
+          chatOk: true,
+          provider: 'openrouter',
+          model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+          hint: 'sk-...9a1b',
+          latency_ms: 410,
+          replyPreview: 'OK',
+          usage: { prompt_tokens: 10, completion_tokens: 1, cost_usd: 0 },
+        },
+        error: null,
+      }),
+    });
+    expect(okRes.ok).toBe(true);
+    expect(okRes.stage).toBe('connected');
+    expect(okRes.replyPreview).toBe('OK');
+
+    const badFormat = await testOpenRouterConnection({
+      invokeFn: async () => ({
+        data: {
+          ok: false,
+          stage: 'invalid_format',
+          keyValid: false,
+          chatOk: false,
+          hint: '••••93',
+          error: 'Format kunci OpenRouter tidak valid',
+        },
+        error: null,
+      }),
+    });
+    expect(badFormat.ok).toBe(false);
+    expect(badFormat.keyValid).toBe(false);
+    expect(isSuspiciousOpenRouterHint(badFormat.hint)).toBe(true);
+    expect(isSuspiciousOpenRouterHint('sk-...9a1b')).toBe(false);
+
+    const modelErr = await testOpenRouterConnection({
+      invokeFn: async () => ({
+        data: {
+          ok: false,
+          stage: 'model_error',
+          keyValid: true,
+          chatOk: false,
+          upstream_status: 429,
+          error: 'Rate limit model',
+        },
+        error: null,
+      }),
+    });
+    expect(modelErr.ok).toBe(false);
+    expect(modelErr.keyValid).toBe(true);
+    expect(modelErr.upstreamStatus).toBe(429);
+  });
+
+  it('sorts chat messages chronologically with newest at the bottom and user before assistant on ties', () => {
+    const base = {
+      runId: 'r1',
+      agentId: 'manager',
+      attachments: [],
+      toolTrace: [],
+      evidenceRefs: [],
+      modelUsed: null,
+      degraded: false,
+      promptTokens: 0,
+      completionTokens: 0,
+      costUsd: 0,
+      latencyMs: null,
+    };
+    const sorted = sortChatMessagesChronologically([
+      { ...base, id: 'a2', role: 'assistant', content: 'balasan 2', createdAt: '2026-12-07T02:00:00.000Z' },
+      { ...base, id: 'a1', role: 'assistant', content: 'balasan 1', createdAt: '2026-12-07T01:00:00.000Z' },
+      { ...base, id: 'u1', role: 'user', content: 'tanya 1', createdAt: '2026-12-07T01:00:00.000Z' },
+      { ...base, id: 'u2', role: 'user', content: 'tanya 2', createdAt: '2026-12-07T01:59:59.000Z' },
+    ]);
+    expect(sorted.map((m) => m.id)).toEqual(['u1', 'a1', 'u2', 'a2']);
+  });
+
+  it('renders Tes Koneksi button and diagnostic states in KantorAiChatPanel and OpenRouterSettingsPanel', () => {
+    const chatHtml = renderToStaticMarkup(
+      createElement(KantorAiChatPanel, {
+        messages: [],
+        ownerQueue: [],
+        reversibleUndoList: [],
+        isWorker: false,
+        demoActive: false,
+        openRouterConfigured: true,
+        sending: false,
+        testingConnection: false,
+        connectionTestResult: {
+          ok: true,
+          stage: 'connected',
+          keyValid: true,
+          chatOk: true,
+          provider: 'openrouter',
+          model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+          hint: 'sk-...9a1b',
+          latencyMs: 350,
+          replyPreview: 'OK',
+        },
+        busyInboxId: null,
+        busyUndoId: null,
+        canUndo: true,
+        onSendMessage: () => {},
+        onDecideInbox: () => {},
+        onUndoAction: () => {},
+        onOpenSettingsTab: () => {},
+        onOpenLegacyModal: () => {},
+        onTestConnection: () => {},
+      }),
+    );
+    expect(chatHtml).toContain('Tes Koneksi');
+    expect(chatHtml).toContain('Koneksi OpenRouter OK');
+
+    const settingsHtml = renderToStaticMarkup(
+      createElement(OpenRouterSettingsPanel, {
+        openRouterStatus: { configured: true, hint: '••••93' },
+        modelConfig: DEFAULT_ORG_MODEL_CONFIG,
+        canEdit: true,
+        demoActive: false,
+        savingKey: false,
+        savingConfig: false,
+        testingConnection: false,
+        connectionTestResult: {
+          ok: false,
+          stage: 'invalid_format',
+          keyValid: false,
+          chatOk: false,
+          provider: 'openrouter',
+          model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+          hint: '••••93',
+          latencyMs: 0,
+          error: 'Format kunci OpenRouter tidak valid',
+        },
+        onSaveKey: async () => true,
+        onDeleteKey: async () => {},
+        onSaveConfig: async () => {},
+        onTestConnection: async () => {},
+      }),
+    );
+    expect(settingsHtml).toContain('Tes Koneksi');
+    expect(settingsHtml).toContain('Kunci tersimpan terdeteksi tidak standar');
+    expect(settingsHtml).toContain('••••93');
+    expect(settingsHtml).toContain('Hasil Tes Koneksi: Gagal Autentikasi / Format');
   });
 });

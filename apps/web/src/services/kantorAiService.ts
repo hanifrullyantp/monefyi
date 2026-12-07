@@ -52,6 +52,85 @@ export type OpenRouterStatus = {
   error?: string;
 };
 
+export type OpenRouterConnectionTestResult = {
+  ok: boolean;
+  stage:
+    | 'connected'
+    | 'no_key'
+    | 'decrypt_failed'
+    | 'invalid_format'
+    | 'auth_failed'
+    | 'model_error'
+    | 'network_error';
+  keyValid: boolean;
+  chatOk: boolean;
+  provider: string;
+  model: string;
+  hint: string | null;
+  latencyMs: number;
+  keyLabel?: string;
+  isFreeTier?: boolean;
+  replyPreview?: string;
+  usage?: {
+    promptTokens: number;
+    completionTokens: number;
+    costUsd: number;
+  };
+  upstreamStatus?: number;
+  error?: string;
+};
+
+export function normalizeClientApiKey(raw: string): string {
+  let out = String(raw ?? '').trim();
+  if (
+    (out.startsWith('"') && out.endsWith('"')) ||
+    (out.startsWith("'") && out.endsWith("'"))
+  ) {
+    out = out.slice(1, -1).trim();
+  }
+  if (/^bearer\s+/i.test(out)) {
+    out = out.replace(/^bearer\s+/i, '').trim();
+  }
+  if (
+    (out.startsWith('"') && out.endsWith('"')) ||
+    (out.startsWith("'") && out.endsWith("'"))
+  ) {
+    out = out.slice(1, -1).trim();
+  }
+  return out;
+}
+
+export function isSuspiciousOpenRouterHint(hint: string | null | undefined): boolean {
+  const clean = String(hint ?? '').trim();
+  if (!clean) return false;
+  return !clean.toLowerCase().startsWith('sk-');
+}
+
+async function extractInvokeErrorMessage(error: unknown, fallback: string): Promise<string> {
+  if (!error || typeof error !== 'object') return fallback;
+  const errObj = error as { message?: unknown; context?: unknown };
+  const ctx = errObj.context as { clone?: () => { json?: () => Promise<unknown> }; json?: () => Promise<unknown> } | undefined;
+  if (ctx) {
+    try {
+      const target = typeof ctx.clone === 'function' ? ctx.clone() : ctx;
+      if (typeof target.json === 'function') {
+        const parsed = (await target.json()) as Record<string, unknown> | null;
+        if (parsed) {
+          const msg =
+            (typeof parsed.error === 'string' && parsed.error) ||
+            (typeof parsed.fix_hint === 'string' && parsed.fix_hint) ||
+            (typeof parsed.penjelasan === 'string' && parsed.penjelasan) ||
+            (typeof parsed.message === 'string' && parsed.message);
+          if (msg) return msg;
+        }
+      }
+    } catch {
+      // Abaikan jika body bukan JSON
+    }
+  }
+  return typeof errObj.message === 'string' && errObj.message.trim() ? errObj.message : fallback;
+}
+
 export type OrgModelConfig = {
   primaryModel: string;
   fallbackModels: string[];
@@ -206,18 +285,27 @@ export async function getOpenRouterKeyStatus(
 
 export async function saveOpenRouterApiKey(
   apiKey: string,
+  invokeFn?: (
+    functionName: string,
+    options: { body: Record<string, unknown> },
+  ) => Promise<{ data: unknown; error: { message?: string; context?: unknown } | null }>,
 ): Promise<{ ok: boolean; hint: string | null; error?: string }> {
-  const trimmed = String(apiKey ?? '').trim();
-  if (trimmed.length < 10) {
+  const trimmed = normalizeClientApiKey(apiKey);
+  if (!trimmed.startsWith('sk-or-') || trimmed.length < 24) {
     return {
       ok: false,
       hint: null,
-      error: 'Kunci API OpenRouter tidak valid atau terlalu pendek.',
+      error:
+        'Format kunci OpenRouter tidak valid. Pastikan diawali sk-or-v1-... (±73 karakter) dan bukan hasil autofill browser.',
     };
   }
 
   try {
-    const { data, error } = await supabase.functions.invoke('planner-ai-proxy', {
+    const invoker =
+      invokeFn ??
+      ((fnName: string, opts: { body: Record<string, unknown> }) =>
+        supabase.functions.invoke(fnName, opts));
+    const { data, error } = await invoker('planner-ai-proxy', {
       body: {
         action: 'set_key',
         provider: 'openrouter',
@@ -228,7 +316,7 @@ export async function saveOpenRouterApiKey(
       return {
         ok: false,
         hint: null,
-        error: error.message || 'Gagal menyimpan kunci OpenRouter.',
+        error: await extractInvokeErrorMessage(error, 'Gagal menyimpan kunci OpenRouter.'),
       };
     }
     const payload = (data ?? {}) as { ok?: boolean; hint?: string; error?: string };
@@ -245,6 +333,89 @@ export async function saveOpenRouterApiKey(
       ok: false,
       hint: null,
       error: err instanceof Error ? err.message : 'Gagal menyimpan kunci OpenRouter.',
+    };
+  }
+}
+
+export async function testOpenRouterConnection(params?: {
+  model?: string;
+  apiKey?: string;
+  invokeFn?: (
+    functionName: string,
+    options: { body: Record<string, unknown> },
+  ) => Promise<{ data: unknown; error: { message?: string; context?: unknown } | null }>;
+}): Promise<OpenRouterConnectionTestResult> {
+  const model = (params?.model || DEFAULT_ORG_MODEL_CONFIG.primaryModel).trim();
+  const cleanedKey = params?.apiKey ? normalizeClientApiKey(params.apiKey) : '';
+
+  try {
+    const invoker =
+      params?.invokeFn ??
+      ((fnName: string, opts: { body: Record<string, unknown> }) =>
+        supabase.functions.invoke(fnName, opts));
+
+    const { data, error } = await invoker('planner-ai-proxy', {
+      body: {
+        action: 'test_connection',
+        provider: 'openrouter',
+        model,
+        ...(cleanedKey ? { apiKey: cleanedKey } : {}),
+      },
+    });
+
+    if (error && !data) {
+      return {
+        ok: false,
+        stage: 'network_error',
+        keyValid: false,
+        chatOk: false,
+        provider: 'openrouter',
+        model,
+        hint: null,
+        latencyMs: 0,
+        error: await extractInvokeErrorMessage(error, 'Gagal menghubungi planner-ai-proxy.'),
+      };
+    }
+
+    const p = (data ?? {}) as Record<string, unknown>;
+    const usageRaw = (p.usage ?? null) as Record<string, unknown> | null;
+    return {
+      ok: Boolean(p.ok),
+      stage: (typeof p.stage === 'string'
+        ? p.stage
+        : p.ok
+          ? 'connected'
+          : 'network_error') as OpenRouterConnectionTestResult['stage'],
+      keyValid: Boolean(p.keyValid),
+      chatOk: Boolean(p.chatOk),
+      provider: String(p.provider || 'openrouter'),
+      model: String(p.model || model),
+      hint: typeof p.hint === 'string' ? p.hint : null,
+      latencyMs: Math.max(0, Number(p.latency_ms ?? 0) || 0),
+      keyLabel: typeof p.keyLabel === 'string' ? p.keyLabel : undefined,
+      isFreeTier: typeof p.isFreeTier === 'boolean' ? p.isFreeTier : undefined,
+      replyPreview: typeof p.replyPreview === 'string' ? p.replyPreview : undefined,
+      usage: usageRaw
+        ? {
+            promptTokens: Math.max(0, Number(usageRaw.prompt_tokens ?? 0) || 0),
+            completionTokens: Math.max(0, Number(usageRaw.completion_tokens ?? 0) || 0),
+            costUsd: Math.max(0, Number(usageRaw.cost_usd ?? 0) || 0),
+          }
+        : undefined,
+      upstreamStatus: p.upstream_status != null ? Number(p.upstream_status) : undefined,
+      error: typeof p.error === 'string' ? p.error : undefined,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      stage: 'network_error',
+      keyValid: false,
+      chatOk: false,
+      provider: 'openrouter',
+      model,
+      hint: null,
+      latencyMs: 0,
+      error: err instanceof Error ? err.message : 'Gagal menjalankan tes koneksi OpenRouter.',
     };
   }
 }
@@ -332,6 +503,26 @@ export async function saveOrgModelConfig(
   return { ok: true, config: { ...normalized, updatedAt: nowIso } };
 }
 
+const ROLE_ORDER: Record<ChatMessageItem['role'], number> = {
+  user: 0,
+  assistant: 1,
+  system: 2,
+};
+
+export function sortChatMessagesChronologically(items: ChatMessageItem[]): ChatMessageItem[] {
+  return [...items].sort((a, b) => {
+    const ta = Date.parse(a.createdAt || '');
+    const tb = Date.parse(b.createdAt || '');
+    const aMs = Number.isFinite(ta) ? ta : 0;
+    const bMs = Number.isFinite(tb) ? tb : 0;
+    if (aMs !== bMs) return aMs - bMs;
+    const ra = ROLE_ORDER[a.role] ?? 1;
+    const rb = ROLE_ORDER[b.role] ?? 1;
+    if (ra !== rb) return ra - rb;
+    return String(a.id).localeCompare(String(b.id));
+  });
+}
+
 export async function loadChatHistory(orgId: string, limit = 50): Promise<ChatMessageItem[]> {
   if (!orgId || orgId === 'demo') return [];
   const { data, error } = await supabase
@@ -340,11 +531,11 @@ export async function loadChatHistory(orgId: string, limit = 50): Promise<ChatMe
       'id, run_id, role, agent_id, content, attachments, tool_trace, evidence_refs, model_used, degraded, prompt_tokens, completion_tokens, cost_usd, latency_ms, created_at',
     )
     .eq('org_id', orgId)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
     .limit(limit);
 
   if (error || !Array.isArray(data)) return [];
-  return data.map((row) => {
+  const mapped = data.map((row) => {
     const r = row as Record<string, unknown>;
     return {
       id: String(r.id || ''),
@@ -364,6 +555,7 @@ export async function loadChatHistory(orgId: string, limit = 50): Promise<ChatMe
       createdAt: String(r.created_at || ''),
     };
   });
+  return sortChatMessagesChronologically(mapped);
 }
 
 export async function sendAgentChatMessage(params: {
@@ -421,6 +613,7 @@ export async function sendAgentChatMessage(params: {
     });
 
     if (error && !data) {
+      const errMsg = await extractInvokeErrorMessage(error, 'Gagal menghubungi planner-agent-run.');
       return {
         ok: false,
         runId: null,
@@ -441,7 +634,7 @@ export async function sendAgentChatMessage(params: {
           validationOk: false,
         },
         status: 'draft',
-        explanation: error.message || 'Gagal menghubungi planner-agent-run.',
+        explanation: errMsg,
         evidenceRefs: [],
         toolTrace: [],
         errorCode: 'invoke_error',

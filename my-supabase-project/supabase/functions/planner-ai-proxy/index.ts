@@ -88,6 +88,36 @@ function sanitizeError(raw: string, secrets: string[]): string {
   return out.slice(0, 400);
 }
 
+function normalizeApiKey(raw: string): string {
+  let out = raw.trim();
+  if (
+    (out.startsWith('"') && out.endsWith('"')) ||
+    (out.startsWith("'") && out.endsWith("'"))
+  ) {
+    out = out.slice(1, -1).trim();
+  }
+  if (/^bearer\s+/i.test(out)) {
+    out = out.replace(/^bearer\s+/i, "").trim();
+  }
+  if (
+    (out.startsWith('"') && out.endsWith('"')) ||
+    (out.startsWith("'") && out.endsWith("'"))
+  ) {
+    out = out.slice(1, -1).trim();
+  }
+  return out;
+}
+
+function validateOpenRouterKeyFormat(apiKey: string): string | null {
+  if (!apiKey.startsWith("sk-or-")) {
+    return `Format kunci OpenRouter tidak valid (${apiKey.length} karakter, hint: ${maskKeyHint(apiKey)}). Kunci OpenRouter asli diawali sk-or-v1-... (±73 karakter) — pastikan browser tidak mengisi otomatis field password.`;
+  }
+  if (apiKey.length < 24) {
+    return `Kunci OpenRouter terlalu pendek (${apiKey.length} karakter, hint: ${maskKeyHint(apiKey)}). Salin ulang kunci penuh dari openrouter.ai/keys.`;
+  }
+  return null;
+}
+
 function resolveEncryptionKey(): string {
   return (Deno.env.get("AI_SECRET_KEY") ?? Deno.env.get("CHANNEL_SECRET_KEY") ?? "").trim();
 }
@@ -463,11 +493,17 @@ serve(async (req) => {
         : typeof payload.api_key === "string"
         ? payload.api_key
         : "";
-      const apiKey = rawKey.trim();
+      const apiKey = normalizeApiKey(rawKey);
       if (apiKey) secrets.push(apiKey);
 
       if (!apiKey || apiKey.length > 1024) {
         return jsonResponse(req, { error: "Valid non-empty apiKey is required" }, 400);
+      }
+      if (provider === "openrouter") {
+        const formatErr = validateOpenRouterKeyFormat(apiKey);
+        if (formatErr) {
+          return jsonResponse(req, { error: formatErr }, 400);
+        }
       }
 
       const secretKey = resolveEncryptionKey();
@@ -571,7 +607,7 @@ serve(async (req) => {
 
       let apiKey: string;
       try {
-        apiKey = (await openSecret(String(secretRow.ciphertext), secretKey)).trim();
+        apiKey = normalizeApiKey(await openSecret(String(secretRow.ciphertext), secretKey));
       } catch (decryptErr) {
         const msg = decryptErr instanceof Error ? decryptErr.message : String(decryptErr);
         console.error("planner-ai-proxy decrypt error:", sanitizeError(msg, secrets));
@@ -581,6 +617,12 @@ serve(async (req) => {
         return jsonResponse(req, { error: "Stored AI key is empty" }, 500);
       }
       secrets.push(apiKey);
+      if (provider === "openrouter") {
+        const formatErr = validateOpenRouterKeyFormat(apiKey);
+        if (formatErr) {
+          return jsonResponse(req, { error: formatErr }, 400);
+        }
+      }
 
       const ctrl = new AbortController();
       const timerId = setTimeout(() => ctrl.abort(), PROVIDER_TIMEOUT_MS);
@@ -641,6 +683,209 @@ serve(async (req) => {
         return jsonResponse(req, { ok: true, text, provider, model: usedModel, usage, latency_ms: latencyMs });
       } finally {
         clearTimeout(timerId);
+      }
+    }
+
+    if (action === "test_connection") {
+      const provider = parseProvider(payload.provider ?? "openrouter");
+      if (!provider || provider !== "openrouter") {
+        return jsonResponse(req, { error: "Tes koneksi saat ini mendukung provider openrouter" }, 400);
+      }
+
+      const rawModel = typeof payload.model === "string" ? payload.model.trim() : "";
+      if (rawModel && (rawModel.length > 200 || /[\s?#]/.test(rawModel))) {
+        return jsonResponse(req, { error: "Invalid model identifier" }, 400);
+      }
+      const model = rawModel || "nvidia/nemotron-3-ultra-550b-a55b:free";
+
+      const inlineRaw = typeof payload.apiKey === "string"
+        ? payload.apiKey
+        : typeof payload.api_key === "string"
+        ? payload.api_key
+        : "";
+      let apiKey = normalizeApiKey(inlineRaw);
+      let hint = apiKey ? maskKeyHint(apiKey) : null;
+
+      if (!apiKey) {
+        const secretKey = resolveEncryptionKey();
+        if (!secretKey) {
+          return jsonResponse(req, { error: "Server encryption key is not configured" }, 503);
+        }
+        secrets.push(secretKey);
+
+        const { data: secretRow, error: selErr } = await admin
+          .from("planner_user_ai_secrets")
+          .select("ciphertext, key_hint")
+          .eq("user_id", user.id)
+          .eq("provider", provider)
+          .maybeSingle();
+
+        if (selErr) {
+          console.error("planner-ai-proxy test_connection lookup error:", sanitizeError(selErr.message, secrets));
+          return jsonResponse(req, { error: "Failed to load AI key" }, 500);
+        }
+        if (!secretRow?.ciphertext) {
+          return jsonResponse(req, {
+            ok: false,
+            stage: "no_key",
+            keyValid: false,
+            chatOk: false,
+            provider,
+            model,
+            hint: null,
+            latency_ms: 0,
+            error: "Kunci OpenRouter belum disimpan di server.",
+          });
+        }
+        hint = typeof secretRow.key_hint === "string" ? secretRow.key_hint : null;
+        try {
+          apiKey = normalizeApiKey(await openSecret(String(secretRow.ciphertext), secretKey));
+          hint = maskKeyHint(apiKey);
+        } catch (decryptErr) {
+          const msg = decryptErr instanceof Error ? decryptErr.message : String(decryptErr);
+          console.error("planner-ai-proxy test_connection decrypt error:", sanitizeError(msg, secrets));
+          return jsonResponse(req, {
+            ok: false,
+            stage: "decrypt_failed",
+            keyValid: false,
+            chatOk: false,
+            provider,
+            model,
+            hint,
+            latency_ms: 0,
+            error: "Gagal mendekripsi kunci tersimpan di server. Hapus lalu simpan ulang kunci Anda.",
+          });
+        }
+      }
+
+      if (apiKey) secrets.push(apiKey);
+
+      const formatErr = validateOpenRouterKeyFormat(apiKey);
+      if (formatErr) {
+        return jsonResponse(req, {
+          ok: false,
+          stage: "invalid_format",
+          keyValid: false,
+          chatOk: false,
+          provider,
+          model,
+          hint: hint ?? maskKeyHint(apiKey),
+          key_length: apiKey.length,
+          latency_ms: 0,
+          error: `${formatErr} Hapus kunci lama lalu tempel ulang kunci penuh dan klik Simpan Kunci.`,
+        });
+      }
+
+      const startedAt = Date.now();
+      const authCtrl = new AbortController();
+      const authTimer = setTimeout(() => authCtrl.abort(), 15_000);
+      let keyLabel: string | undefined;
+      let isFreeTier: boolean | undefined;
+
+      try {
+        const keyRes = await fetch("https://openrouter.ai/api/v1/auth/key", {
+          method: "GET",
+          signal: authCtrl.signal,
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "HTTP-Referer": "https://froyek.com",
+            "X-Title": "Froyek",
+          },
+        });
+        if (!keyRes.ok) {
+          const errMsg = sanitizeError(await readProviderError(keyRes), secrets);
+          return jsonResponse(req, {
+            ok: false,
+            stage: "auth_failed",
+            keyValid: false,
+            chatOk: false,
+            provider,
+            model,
+            upstream_status: keyRes.status,
+            hint: maskKeyHint(apiKey),
+            latency_ms: Math.max(0, Date.now() - startedAt),
+            error: `Kunci ditolak OpenRouter (HTTP ${keyRes.status}: ${errMsg}). Pastikan kunci masih aktif di openrouter.ai/keys.`,
+          });
+        }
+        const keyJson = (await keyRes.json().catch(() => ({}))) as {
+          data?: { label?: unknown; is_free_tier?: unknown };
+        };
+        if (typeof keyJson?.data?.label === "string" && keyJson.data.label.trim()) {
+          keyLabel = keyJson.data.label.trim();
+        }
+        if (typeof keyJson?.data?.is_free_tier === "boolean") {
+          isFreeTier = keyJson.data.is_free_tier;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Gagal memeriksa kunci ke OpenRouter";
+        return jsonResponse(req, {
+          ok: false,
+          stage: "network_error",
+          keyValid: false,
+          chatOk: false,
+          provider,
+          model,
+          hint: maskKeyHint(apiKey),
+          latency_ms: Math.max(0, Date.now() - startedAt),
+          error: sanitizeError(msg, secrets),
+        });
+      } finally {
+        clearTimeout(authTimer);
+      }
+
+      const chatCtrl = new AbortController();
+      const chatTimer = setTimeout(() => chatCtrl.abort(), 25_000);
+      try {
+        const openRes = await callOpenAICompatible({
+          url: "https://openrouter.ai/api/v1/chat/completions",
+          apiKey,
+          model,
+          messages: [{ role: "user", content: "Balas tepat satu kata: OK" }],
+          temperature: 0,
+          maxTokens: 16,
+          jsonMode: false,
+          extraHeaders: {
+            "HTTP-Referer": "https://froyek.com",
+            "X-Title": "Froyek",
+          },
+          signal: chatCtrl.signal,
+        });
+        return jsonResponse(req, {
+          ok: true,
+          stage: "connected",
+          keyValid: true,
+          chatOk: true,
+          provider,
+          model: openRes.model || model,
+          hint: maskKeyHint(apiKey),
+          keyLabel,
+          isFreeTier,
+          replyPreview: openRes.text.slice(0, 60),
+          usage: openRes.usage,
+          latency_ms: Math.max(0, Date.now() - startedAt),
+        });
+      } catch (chatErr) {
+        const upstreamStatus = chatErr instanceof UpstreamProviderError ? chatErr.upstreamStatus : 502;
+        const safeErr = sanitizeError(
+          chatErr instanceof Error ? chatErr.message : String(chatErr),
+          secrets,
+        );
+        return jsonResponse(req, {
+          ok: false,
+          stage: "model_error",
+          keyValid: true,
+          chatOk: false,
+          provider,
+          model,
+          upstream_status: upstreamStatus,
+          hint: maskKeyHint(apiKey),
+          keyLabel,
+          isFreeTier,
+          latency_ms: Math.max(0, Date.now() - startedAt),
+          error: `Kunci OpenRouter VALID, tetapi model ${model} belum merespons (${safeErr}). Coba pilih model gratis lain atau ulangi sebentar lagi.`,
+        });
+      } finally {
+        clearTimeout(chatTimer);
       }
     }
 
