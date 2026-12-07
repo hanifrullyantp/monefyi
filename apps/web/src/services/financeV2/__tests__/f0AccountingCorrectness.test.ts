@@ -242,6 +242,9 @@ function createQueryBuilder(table: string) {
     limit() {
       return builder;
     },
+    range() {
+      return builder;
+    },
     async single() {
       const res = await exec();
       if (res.error) return res;
@@ -433,7 +436,7 @@ describe('F0-T2 & F0-T5: Laba tidak terhitung dua kali & HPP berbasis akun/jenis
     mockRpc.mockClear();
   });
 
-  it('T5: biaya proyek tanpa kata "stok" di deskripsi masuk ke HPP, bukan otherExpense', async () => {
+  it('T5: biaya proyek tanpa kata "stok" di deskripsi masuk ke HPP, bukan otherExpense (COA F1)', async () => {
     await createJournalEntry({
       orgId: 'org-1',
       entryDate: '2026-11-05',
@@ -442,7 +445,7 @@ describe('F0-T2 & F0-T5: Laba tidak terhitung dua kali & HPP berbasis akun/jenis
       referenceId: 'inc-1',
       lines: [
         { accountId: 'acc-kas-proj', debit: 100_000_000, credit: 0, projectId: 'proj-1' },
-        { accountId: 'acc-laba', debit: 0, credit: 100_000_000, projectId: 'proj-1' },
+        { accountId: 'acc-pendapatan-proyek', debit: 0, credit: 100_000_000, projectId: 'proj-1' },
       ],
     });
     await createJournalEntry({
@@ -452,7 +455,7 @@ describe('F0-T2 & F0-T5: Laba tidak terhitung dua kali & HPP berbasis akun/jenis
       referenceType: 'project_expense',
       referenceId: 'cost-1',
       lines: [
-        { accountId: 'acc-laba', debit: 60_000_000, credit: 0, projectId: 'proj-1' },
+        { accountId: 'acc-hpp-material', debit: 60_000_000, credit: 0, projectId: 'proj-1' },
         { accountId: 'acc-kas-proj', debit: 0, credit: 60_000_000, projectId: 'proj-1' },
       ],
     });
@@ -474,7 +477,7 @@ describe('F0-T2 & F0-T5: Laba tidak terhitung dua kali & HPP berbasis akun/jenis
     expect(pl.netProfit).toBe(40_000_000);
   });
 
-  it('T2: closeProjectFinance lalu closeFinancePeriod memindahkan laba hanya sekali (saldo Laba Periode = 0, Laba Ditahan = 40jt)', async () => {
+  it('T2: closeProjectFinance lalu closeFinancePeriod memindahkan laba hanya sekali (saldo laba bersih tertahan = 0, Laba Ditahan = 40jt)', async () => {
     await createJournalEntry({
       orgId: 'org-1',
       entryDate: '2026-11-05',
@@ -483,7 +486,7 @@ describe('F0-T2 & F0-T5: Laba tidak terhitung dua kali & HPP berbasis akun/jenis
       referenceId: 'inc-1',
       lines: [
         { accountId: 'acc-kas-proj', debit: 100_000_000, credit: 0, projectId: 'proj-1' },
-        { accountId: 'acc-laba', debit: 0, credit: 100_000_000, projectId: 'proj-1' },
+        { accountId: 'acc-pendapatan-proyek', debit: 0, credit: 100_000_000, projectId: 'proj-1' },
       ],
     });
     await createJournalEntry({
@@ -493,7 +496,7 @@ describe('F0-T2 & F0-T5: Laba tidak terhitung dua kali & HPP berbasis akun/jenis
       referenceType: 'project_expense',
       referenceId: 'cost-1',
       lines: [
-        { accountId: 'acc-laba', debit: 60_000_000, credit: 0, projectId: 'proj-1' },
+        { accountId: 'acc-hpp-material', debit: 60_000_000, credit: 0, projectId: 'proj-1' },
         { accountId: 'acc-kas-proj', debit: 0, credit: 60_000_000, projectId: 'proj-1' },
       ],
     });
@@ -528,8 +531,8 @@ describe('F0-T2 & F0-T5: Laba tidak terhitung dua kali & HPP berbasis akun/jenis
 
     // Laba hanya pindah satu kali ke Laba Ditahan (40jt, bukan 80jt)
     expect(labaDitahan).toBe(40_000_000);
-    // Saldo Laba Periode setelah tutup periode = 0
-    expect(labaPeriode).toBe(0);
+    // Pada COA F1/G0-3, penggulungan laba berjalan (pendapatan - beban = +40jt) + offset tutup periode (-40jt) = 0
+    expect(labaPeriode + plAfterClose.netProfit).toBe(0);
   });
 });
 

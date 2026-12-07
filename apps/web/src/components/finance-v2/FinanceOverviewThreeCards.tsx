@@ -9,10 +9,20 @@ interface Props {
 }
 
 export default function FinanceOverviewThreeCards({ data, onOpenKas, onOpenLaporan }: Props) {
-  const { card1CashDebt: c1, card2Projects: c2, card3BusinessMonth: c3 } = data;
+  const { card1CashDebt: c1, card2Projects: c2, card3BusinessMonth: c3, invariants } = data;
 
   return (
-    <section aria-label="Ringkasan Keuangan 3 Kartu" className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <section aria-label="Ringkasan Keuangan 3 Kartu" className="space-y-3">
+      {invariants && !invariants.ok && (
+        <div
+          role="alert"
+          className="bg-rose-50 border-2 border-rose-300 text-rose-900 rounded-2xl p-4 text-xs space-y-1"
+        >
+          <div className="font-black text-sm">Peringatan Integritas Buku Besar (Wajib Periksa)</div>
+          <p>{invariants.bannerMessage}</p>
+        </div>
+      )}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {/* Kartu 1: Uang & Hutang-Piutang */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
         <div className="flex items-center justify-between">
@@ -77,9 +87,19 @@ export default function FinanceOverviewThreeCards({ data, onOpenKas, onOpenLapor
                   </span>
                 </div>
                 <div className="flex justify-between text-[11px] text-slate-500">
-                  <span>Omzet {formatFinanceRupiah(p.revenue)}</span>
+                  <span>Omzet Akuntansi {formatFinanceRupiah(p.revenue)}</span>
                   <span>HPP {formatFinanceRupiah(p.hpp)}</span>
                 </div>
+                <div className="flex justify-between text-[11px] text-slate-600">
+                  <span>Posisi Kas (DP − biaya)</span>
+                  <span className={`font-semibold tabular-nums ${p.cashPosition >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                    {formatFinanceRupiah(p.cashPosition)}
+                    {p.unrecognizedDp > 0 ? ` (DP tertahan ${formatFinanceRupiah(p.unrecognizedDp)})` : ''}
+                  </span>
+                </div>
+                {(p.profit < 0 || p.unrecognizedDp > 0) && (
+                  <p className="text-[11px] text-slate-500 leading-snug">{p.profitExplanation}</p>
+                )}
                 <div className="flex justify-between text-[11px] text-slate-600">
                   <span>RAP vs Realisasi</span>
                   <span className="tabular-nums">
@@ -128,6 +148,7 @@ export default function FinanceOverviewThreeCards({ data, onOpenKas, onOpenLapor
           </div>
         </div>
       </div>
+    </div>
     </section>
   );
 }

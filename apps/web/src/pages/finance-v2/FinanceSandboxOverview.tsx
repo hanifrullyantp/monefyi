@@ -9,7 +9,11 @@ import {
   Users,
   Lock,
   ChevronDown,
+  FileSpreadsheet,
+  CalendarCheck,
+  ShieldAlert,
 } from 'lucide-react';
+import { monthRangeWib, todayWib } from '@domain/dates';
 import { useAppStore, type Project } from '../../store/appStore';
 import { showToast } from '../../store/uiStore';
 import { getFinanceV2Snapshot } from '../../services/financeV2/balanceSheetService';
@@ -76,10 +80,9 @@ export default function FinanceSandboxOverview() {
   }>({ open: false, kind: null, project: null });
 
   const monthRange = useMemo(() => {
-    const d = new Date();
-    const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
-    const to = d.toISOString().slice(0, 10);
-    return { from, to };
+    const today = todayWib();
+    const range = monthRangeWib(today);
+    return { from: range.dateFrom, to: today };
   }, []);
 
   const load = useCallback(async () => {
@@ -110,7 +113,7 @@ export default function FinanceSandboxOverview() {
       }
       setThreeCardsData(
         buildOverviewThreeCards({
-          todayIso: new Date().toISOString().slice(0, 10),
+          todayIso: todayWib(),
           monthLabel: monthRange.from.slice(0, 7),
           accounts: [],
           monthLines: [],
@@ -253,6 +256,41 @@ export default function FinanceSandboxOverview() {
     );
   }
 
+  const k1QuickActionsBar = (
+    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+        {threeCardsData?.invariants && !threeCardsData.invariants.ok ? (
+          <span className="inline-flex items-center gap-1.5 text-rose-700 bg-rose-100 px-2.5 py-1 rounded-full">
+            <ShieldAlert className="w-3.5 h-3.5" /> Perlu Cek Invarian K1
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Invarian K1 Lulus
+          </span>
+        )}
+        <span className="text-slate-500 font-semibold hidden sm:inline">Akurasi Nyata K0–K3 aktif</span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => navigate(`${BASE}/laporan`)}
+          className="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-800 transition-colors"
+        >
+          <CalendarCheck className="w-3.5 h-3.5" />
+          Buka Laporan Bulanan (1 Hal) &amp; Tutup Bulan
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate(`${BASE}/kasbank`)}
+          className="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-emerald-700 transition-colors"
+        >
+          <FileSpreadsheet className="w-3.5 h-3.5" />
+          Rekonsiliasi Mutasi Bank (CSV)
+        </button>
+      </div>
+    </div>
+  );
+
   const balanceBadge = balanceCheck && (
     <button
       type="button"
@@ -359,6 +397,8 @@ export default function FinanceSandboxOverview() {
             </div>
           </button>
         </div>
+
+        {k1QuickActionsBar}
 
         {/* Integrasi Jurnal Panel */}
         {!demoActive && tenant?.id && (
@@ -657,6 +697,8 @@ export default function FinanceSandboxOverview() {
             </div>
           </button>
         </div>
+
+        {k1QuickActionsBar}
 
         {!demoActive && tenant?.id && (
           <FinanceIntegrationPanel orgId={tenant.id} userId={user?.id} compact />

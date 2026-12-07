@@ -1,4 +1,5 @@
 import { accountRouteForType, calcQuickRatio, isBalanceSheetBalanced } from '../../lib/financeV2Calc';
+import { toRupiah } from '@domain/journal';
 import { computePeriodProfitFromAccounts, ensureChartOfAccounts, loadAccounts } from './accountService';
 import type { BalanceSheetData, FinanceKpis } from '../../types/financeV2';
 
@@ -11,43 +12,47 @@ export async function getFinanceV2Snapshot(orgId: string): Promise<{
   const accounts = await loadAccounts(orgId);
 
   const aktivaRows = accounts
-    .filter(a => a.category === 'aktiva' && a.current_balance !== 0)
+    .filter(a => a.category === 'aktiva' && toRupiah(a.current_balance) !== 0)
     .map(a => ({
       accountId: a.id,
       name: a.name,
       type: a.type,
-      balance: a.current_balance,
+      balance: toRupiah(a.current_balance),
       route: accountRouteForType(a.type),
     }))
     .sort((a, b) => b.balance - a.balance);
 
   const pasivaRows = accounts
-    .filter(a => a.category === 'pasiva' && a.type !== 'laba' && a.current_balance !== 0)
+    .filter(a => a.category === 'pasiva' && a.type !== 'laba' && toRupiah(a.current_balance) !== 0)
     .map(a => ({
       accountId: a.id,
       name: a.name,
       type: a.type,
-      balance: a.current_balance,
+      balance: toRupiah(a.current_balance),
       route: accountRouteForType(a.type),
     }));
 
-  const pendapatanTotal = accounts
-    .filter(a => a.category === 'pendapatan')
-    .reduce((s, a) => s + a.current_balance, 0);
-  const bebanTotal = accounts
-    .filter(a => a.category === 'beban')
-    .reduce((s, a) => s + a.current_balance, 0);
-  const computedCurrentProfit = Math.round((pendapatanTotal - bebanTotal) * 100) / 100;
+  const pendapatanTotal = toRupiah(
+    accounts
+      .filter(a => a.category === 'pendapatan')
+      .reduce((s, a) => s + toRupiah(a.current_balance), 0),
+  );
+  const bebanTotal = toRupiah(
+    accounts
+      .filter(a => a.category === 'beban')
+      .reduce((s, a) => s + toRupiah(a.current_balance), 0),
+  );
+  const computedCurrentProfit = toRupiah(pendapatanTotal - bebanTotal);
 
   const legacyLabaAccounts = accounts.filter(a => a.category === 'pasiva' && a.type === 'laba');
-  const legacyLaba = legacyLabaAccounts.reduce((s, a) => s + a.current_balance, 0);
-  const combinedCurrentProfit = Math.round((legacyLaba + computedCurrentProfit) * 100) / 100;
+  const legacyLaba = toRupiah(legacyLabaAccounts.reduce((s, a) => s + toRupiah(a.current_balance), 0));
+  const combinedCurrentProfit = toRupiah(legacyLaba + computedCurrentProfit);
 
-  if (Math.abs(combinedCurrentProfit) >= 0.01) {
+  if (combinedCurrentProfit !== 0) {
     pasivaRows.push({
       accountId: legacyLabaAccounts[0]?.id || 'computed-current-profit',
       name:
-        Math.abs(computedCurrentProfit) >= 0.01
+        computedCurrentProfit !== 0
           ? 'Laba Periode Berjalan (Dari Buku Besar)'
           : (legacyLabaAccounts[0]?.name || 'Laba Periode Berjalan'),
       type: 'laba',
@@ -58,9 +63,9 @@ export async function getFinanceV2Snapshot(orgId: string): Promise<{
 
   pasivaRows.sort((a, b) => b.balance - a.balance);
 
-  const totalAktiva = Math.round(aktivaRows.reduce((s, r) => s + r.balance, 0) * 100) / 100;
-  const totalPasiva = Math.round(pasivaRows.reduce((s, r) => s + r.balance, 0) * 100) / 100;
-  const variance = Math.round((totalAktiva - totalPasiva) * 100) / 100;
+  const totalAktiva = toRupiah(aktivaRows.reduce((s, r) => s + r.balance, 0));
+  const totalPasiva = toRupiah(pasivaRows.reduce((s, r) => s + r.balance, 0));
+  const variance = toRupiah(totalAktiva - totalPasiva);
 
   const balanceSheet: BalanceSheetData = {
     aktiva: aktivaRows,
@@ -71,18 +76,20 @@ export async function getFinanceV2Snapshot(orgId: string): Promise<{
     variance,
   };
 
-  const labaPeriode = computePeriodProfitFromAccounts(accounts);
+  const labaPeriode = toRupiah(computePeriodProfitFromAccounts(accounts));
 
-  const cashFlow = accounts
-    .filter(a => a.type === 'kas')
-    .reduce((s, a) => s + a.current_balance, 0);
+  const cashFlow = toRupiah(
+    accounts
+      .filter(a => a.type === 'kas')
+      .reduce((s, a) => s + toRupiah(a.current_balance), 0),
+  );
 
   const kpis: FinanceKpis = {
     totalAktiva,
     totalPasiva,
     netWorth: variance,
-    labaPeriode: Math.round(labaPeriode * 100) / 100,
-    cashFlow: Math.round(cashFlow * 100) / 100,
+    labaPeriode,
+    cashFlow,
     quickRatio: calcQuickRatio(accounts),
   };
 

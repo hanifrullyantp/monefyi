@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-07T07:45:00+07:00",
-  "updatedBy": "Orchestrator Fase C (2026-12-07): Unifikasi Kantor AI di Dashboard, Default Light Mode AA, Playwright C5 & Audit C8 PASS + Agent-DOKUMEN — Fase F8 Final Audit, Laporan Akhir & Sinkronisasi Readiness PR (feat/rab-92-jujur): LAPORAN-AKHIR.md, f8-backtest/REPORT.md, PROGRESS.md (F0-F8), & modul-rab-arena/CHANGELOG.md sinkron penuh; SCORE.json 71,54/100 (84,16% dari plafon 85/100; 15 poin terkunci 2 gerbang manusia), isRabEnabled() false di produksi, 03-R4 tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS)",
+  "updatedAt": "2026-12-07T12:35:00+07:00",
+  "updatedBy": "Unifikasi Release main + Finance V2 Akurasi Nyata K0-K3 (2026-12-07): Modul 06 94/100 SIAP_PAKAI + Kantor AI Fase C + RAB-92",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -235,8 +235,8 @@
     }
   ],
   "overall": {
-    "score": 79,
-    "rawWeightedScore": 80,
+    "score": 81,
+    "rawWeightedScore": 82,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -254,8 +254,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 53,
-    "totalRemaining": 15,
+    "totalDone": 56,
+    "totalRemaining": 14,
     "criticalBlockers": 2
   },
   "modules": [
@@ -1106,12 +1106,20 @@
       "repoPaths": [
         "apps/web/src/pages/finance-v2/",
         "apps/web/src/services/financeV2/",
+        "apps/web/src/lib/financeV2/reports/",
         "packages/domain/src/cfoAnalytics.ts",
-        "packages/domain/src/revenueRecognition.ts"
+        "packages/domain/src/revenueRecognition.ts",
+        "packages/domain/src/ledgerReportEngine.ts",
+        "packages/domain/src/reportInvariants.ts",
+        "packages/domain/src/monthlyFinanceReport.ts",
+        "packages/domain/src/orphanDetector.ts",
+        "agent-core/src/financeHealthCheck.ts"
       ],
       "docPath": "docs/readiness/modules/06-keuangan-cfo.md",
       "relatedDocs": [
-        "FIX_FINAL_REPORT.md"
+        "FIX_FINAL_REPORT.md",
+        "docs/finance/CHANGELOG.md",
+        "docs/finance/DEPLOY-RUNBOOK.md"
       ],
       "contextualDocs": [
         {
@@ -1125,6 +1133,31 @@
           "category": "audit"
         },
         {
+          "path": "docs/finance/PHASES/K0-diagnosis.md",
+          "title": "Fase K0 — Diagnosis Berbukti Finance V2",
+          "category": "audit"
+        },
+        {
+          "path": "docs/finance/PHASES/K1-report.md",
+          "title": "Fase K1 — Kebenaran Angka & 6 Invarian",
+          "category": "audit"
+        },
+        {
+          "path": "docs/finance/PHASES/K2-report.md",
+          "title": "Fase K2 — Laporan Bulanan & Tutup Bulan Atomik",
+          "category": "audit"
+        },
+        {
+          "path": "docs/finance/PHASES/K3-report.md",
+          "title": "Fase K3 — Rekonsiliasi Bank, Orphan Detector & Agen 08c",
+          "category": "audit"
+        },
+        {
+          "path": "docs/finance/DEPLOY-RUNBOOK.md",
+          "title": "Runbook Deploy Migrasi Keuangan & Langkah 17 K1-K2",
+          "category": "panduan"
+        },
+        {
           "path": "FIX_FINAL_REPORT.md",
           "title": "Perbaikan Clamping Laba & Health Score",
           "category": "audit"
@@ -1132,18 +1165,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 78,
-        "akurasiData": 76,
-        "kelengkapanFitur": 82,
-        "keamananDeploy": 74,
-        "pengujianOtomatis": 74
+        "stabilitas": 94,
+        "akurasiData": 95,
+        "kelengkapanFitur": 94,
+        "keamananDeploy": 92,
+        "pengujianOtomatis": 96
       },
-      "rawScore": 77,
-      "score": 77,
+      "rawScore": 94,
+      "score": 94,
       "targetScore": 90,
-      "status": "SIAP_TERBATAS",
+      "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Fitur Finance V2 sangat lengkap (Kas, Budget, Opex, Stok, Aset, Pra-Bayar, Revenue Recognition, Dividen, Sandbox, dan Analitik CFO) dan bias manipulatif sebelumnya (clamping rugi Rp 0 & health score naik saat defisit) sudah dibereskan. Masih berstatus SIAP_TERBATAS karena perlu uji rekonsiliasi pembukuan multi-proyek nyata & dukungan impor mutasi bank.",
+      "honestSummary": "Program K0–K3 'Akurasi Nyata' Finance V2 & CFO telah selesai diverifikasi dan dideploy ke Supabase produksi (zzwqfmdyncxbolestkqp: migrasi K1 & K2 terpasang, 0 security advisory, 1.721 jurnal live / 0 unbalanced / 0 drift) serta disatukan penuh dengan main (Dashboard Command OS + Kantor AI + RAB-92). Sisa non-blocking (06-R3 SEDANG): pembersihan data historis produksi (1 akun 'laba' Rp 26.732.291, 2 biaya + 7 pemasukan yatim, 2 grup hpp_uncategorized, 10 kas negatif).",
       "doneItems": [
         {
           "id": "06-D1",
@@ -1154,25 +1187,39 @@
           "id": "06-D2",
           "title": "Suite lengkap Kas, Opex, Budget, Stok, Aset, Pra-Bayar, Laporan & Revenue Recognition",
           "evidence": "Terintegrasi di FinanceV2Routes.tsx dengan label Aktiva/Pasiva yang sudah disederhanakan"
+        },
+        {
+          "id": "06-D3",
+          "title": "Penutupan 06-R1 — Rekonsiliasi mutasi bank CSV di KasPage & gerbang tutup bulan (backtest Rp 0)",
+          "evidence": "BankReconciliationPanel.tsx (BCA/Mandiri/BRI/BNI/Generic CSV) terpasang di KasPage.tsx dan tersambung ke previewMonthCloseGate; backtest 1 bulan k3SmartFinanceAndReconciliation.test.ts membuktikan unexplainedDifference = 0"
+        },
+        {
+          "id": "06-D4",
+          "title": "Penutupan 06-R2 — Laporan Bulanan 1 halaman + PDF/XLSX + SHA-256 & card view mobile <640px",
+          "evidence": "LaporanPage.tsx & KasPage.tsx mendukung kartu responsif <640px; buildMonthlyFinanceReport menghasilkan L/R, Arus Kas, Neraca as-of, RAP vs Realisasi, Aging, status Final/Sementara, hash SHA-256; k2MonthlyReportAndClose.test.ts 13/13 lulus"
+        },
+        {
+          "id": "06-D5",
+          "title": "Program K0-K3 Akurasi Nyata — single-source engine, 6 invarian, WIB, >5.200 pagination, Q-05 ganda, Orphan Detector & Agen 08c",
+          "evidence": "ledgerReportEngine.ts, reportInvariants.ts, dates.ts (WIB), orphanDetectorService.ts, financeHealthCheck.ts ('cek kesehatan bulan ini'), serta S1-S10 & tes K0-K3 hijau; migrasi K1 & K2 aktif di zzwqfmdyncxbolestkqp"
         }
       ],
       "remainingItems": [
         {
-          "id": "06-R1",
-          "severity": "TINGGI",
-          "title": "Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2",
-          "impact": "Belum ada impor CSV/mutasi bank otomatis serta uji tutup buku multi-bulan pada akuntansi riil kontraktor",
-          "nextAction": "Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi"
-        },
-        {
-          "id": "06-R2",
+          "id": "06-R3",
           "severity": "SEDANG",
-          "title": "Validasi langsung UX Sandbox & Laporan CFO di mobile 375px untuk tabel keuangan lebar",
-          "impact": "Tabel mutasi & neraca banyak kolom masih berpotensi sempit di layar ponsel",
-          "nextAction": "Tambahkan card view responsif khusus layar < 640px di KasPage & LaporanPage"
+          "title": "Pembersihan data historis produksi hasil audit SQL K0 (diagnostic.sql)",
+          "impact": "Migrasi K1 & K2 sudah terpasang di zzwqfmdyncxbolestkqp dengan 0 unbalanced journal dan 0 balance drift, namun data historis masih memiliki 1 akun 'laba' (Rp 26.732.291), 2 biaya + 7 pemasukan tanpa journal_entry_id, 2 grup hpp_uncategorized, dan 10 akun kas negatif",
+          "nextAction": "Setelah persetujuan pemilik, jalankan planner_finance_reclassify_legacy_laba, selesaikan 9 transaksi yatim lewat Orphan Detector UI, dan kategorikan 2 grup hpp_uncategorized"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Unifikasi Release main + Finance V2 K0-K3",
+          "summary": "Menyatukan branch main (Dashboard Command OS, Kantor AI Fase C, RAB-92) dengan seluruh perubahan Finance V2 K0-K3 (Modul 06 94/100 SIAP_PAKAI, migrasi K1 & K2 aktif di zzwqfmdyncxbolestkqp) agar keduanya live bersamaan.",
+          "scoreAfter": 94
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase B13",

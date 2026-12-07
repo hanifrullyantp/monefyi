@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { monthRangeWib, todayWib } from '@domain/dates';
 import {
   buildOverviewThreeCards,
   type FinanceOverviewThreeCardsData,
@@ -17,17 +18,15 @@ function currentMonthRange(now = new Date()): {
   year: number;
   monthLabel: string;
 } {
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
-  const lastDay = new Date(year, month, 0).getDate();
-  const mm = String(month).padStart(2, '0');
+  const todayIso = todayWib(now);
+  const range = monthRangeWib(todayIso);
   return {
-    todayIso: now.toISOString().slice(0, 10),
-    monthStart: `${year}-${mm}-01`,
-    monthEnd: `${year}-${mm}-${String(lastDay).padStart(2, '0')}`,
-    month,
-    year,
-    monthLabel: `${year}-${mm}`,
+    todayIso,
+    monthStart: range.dateFrom,
+    monthEnd: range.dateTo,
+    month: range.month,
+    year: range.year,
+    monthLabel: range.monthYm,
   };
 }
 
@@ -107,4 +106,3 @@ export async function loadOverviewThreeCards(
     monthlyOpexPlanned,
   });
 }
-

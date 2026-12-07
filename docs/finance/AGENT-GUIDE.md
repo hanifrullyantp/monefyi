@@ -38,7 +38,7 @@ Sumber tunggal definisi tool: `agent-core/src/registry.ts` (`agent-core/function
 
 - `find_project(query)` / `find_party(query)` / `find_wallet(query, project_id?)` — *read* (maks. 5 kandidat).
 - `get_project_cash(project_id)` & `get_party_debt(party_id, project_id?)` — *read*, cek kas / hutang.
-- `get_finance_snapshot(kind?, project_id?)` — *read*, min `manager` (<= 400 token).
+- `get_finance_snapshot(kind?, project_id?)` — *read*, min `manager` (<= 400 token; `kind='kesehatan_bulanan'` jalankan invarian K1 lewat `evaluateMonthlyFinanceHealthForAgent` dan tolak menyimpulkan bila ada invarian gagal).
 - `get_advisor_brief(focus?, project_id?)` — *read*, domain `advisor`, min `manager` (`<= 400` token, `buildAdvisorBriefTool`). Seluruh angka dihitung kode deterministik (`financialAdvisor.ts`); narasi wajib lolos `verifyNarrativeNumbersMatchSource` (`advisorNarrationGuard.ts`) & menyertakan `"Bukan nasihat hukum/pajak berlisensi"`.
 - `prepare_entry(intent, text, project_id?, party_id?, wallet_id?, entry_date?)` — *prepare*, **13 intent tertutup**: `catat_biaya_proyek`, `catat_opex`, `catat_pemasukan`, `bayar_hutang`, `terima_piutang`, `kasbon`, `transfer_kas`, `dividen`, `tanya_saldo`, `catat_invoice_terbit` (`receivable_accrual`), `catat_termin_diterima` (`client_termin`), `catat_retensi` (`client_retention_hold`/`release`), `catat_gaji` (`project_cost_labor`/`opex_expense`).
   - Klasifikasi: `org_rule` -> `domain_rule` -> `llm_closed_choice` (<= 5 kandidat); pita `high` (`auto_commit`), `medium` (`confirm_one_tap`), `low` (`ask_back`).

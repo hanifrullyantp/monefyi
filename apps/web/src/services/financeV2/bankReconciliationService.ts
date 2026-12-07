@@ -151,6 +151,48 @@ function mapReconciliationRecord(row: Record<string, unknown>): BankReconciliati
 }
 
 /**
+ * Memuat daftar baris mutasi bank yang tersimpan untuk satu dompet kas/bank.
+ */
+export async function loadBankStatementRows(
+  orgId: string,
+  walletAccountId: string,
+  limit = 100,
+): Promise<BankStatementRowRecord[]> {
+  if (!orgId || !walletAccountId) return [];
+  const { data, error } = await supabase
+    .from('planner_bank_statement_rows')
+    .select('*')
+    .eq('org_id', orgId)
+    .eq('wallet_account_id', walletAccountId)
+    .order('entry_date', { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(error.message);
+  return (data || []).map((row) => mapStatementRecord(row as Record<string, unknown>));
+}
+
+/**
+ * Memuat riwayat rekonsiliasi bank terakhir untuk satu dompet kas/bank.
+ */
+export async function loadBankReconciliations(
+  orgId: string,
+  walletAccountId: string,
+  limit = 20,
+): Promise<BankReconciliationRecord[]> {
+  if (!orgId || !walletAccountId) return [];
+  const { data, error } = await supabase
+    .from('planner_bank_reconciliations')
+    .select('*')
+    .eq('org_id', orgId)
+    .eq('wallet_account_id', walletAccountId)
+    .order('period_month', { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(error.message);
+  return (data || []).map((row) => mapReconciliationRecord(row as Record<string, unknown>));
+}
+
+/**
  * Memuat baris kas buku besar pada akun dompet tertentu (membaca planner_journal_entries + planner_journal_lines).
  */
 export async function loadWalletLedgerCashLines(

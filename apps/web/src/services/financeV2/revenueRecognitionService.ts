@@ -4,10 +4,12 @@ import {
   toRupiah,
   type JournalAccountRole,
 } from '@domain/journal';
+import { monthRangeWib } from '@domain/dates';
 import {
   buildScheduledRecognitionPlan,
   normalizePeriodMonth,
   normalizeRevenueRecognitionMethod,
+  resolveEffectiveRevenueRecognitionMethod,
   type RevenueRecognitionMethod,
   type ScheduledRecognitionPlanItem,
   type ScheduledRecognitionProjectInput,
@@ -75,10 +77,7 @@ function isRelationOrColumnMissing(error: { code?: string; message?: string } | 
 }
 
 function monthEnd(periodMonthIso: string): string {
-  const year = Number(periodMonthIso.slice(0, 4));
-  const month = Number(periodMonthIso.slice(5, 7));
-  const lastDay = new Date(year, month, 0).getDate();
-  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+  return monthRangeWib(periodMonthIso).dateTo;
 }
 
 async function loadProjectsForRecognition(
@@ -128,9 +127,11 @@ async function loadProjectsForRecognition(
         name: (r.name as string) || '',
         total_budget: Number(r.total_budget) || 0,
         progress_pct: Number(r.progress_pct) || 0,
-        revenue_recognition_method: normalizeRevenueRecognitionMethod(
-          r.revenue_recognition_method as string | null | undefined,
-        ),
+        revenue_recognition_method: resolveEffectiveRevenueRecognitionMethod({
+          configuredMethod: r.revenue_recognition_method as string | null | undefined,
+          explicitOverride: r.revenue_recognition_method === 'termin' && Boolean((r.settings as Record<string, unknown> | undefined)?.explicit_termin_recognition),
+          progressPct: Number(r.progress_pct) || 0,
+        }),
       };
     });
 }

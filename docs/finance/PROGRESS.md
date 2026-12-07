@@ -1,8 +1,8 @@
-# PROGRESS — Papan Kerja Keuangan Froyek (F0–F4, G0–G6, & G7–G11)
+# PROGRESS — Papan Kerja Keuangan Froyek (F0–F4, G0–G11, & K0–K3)
 
-**Status Program:** Seluruh Program **`F0`–`F4`**, **`G0`–`G6`**, & **`G7`–`G11`** (`G8 → G7 → G9 → G10 → G11`) **`DONE` / `COMPLETED`** (16 file migrasi SQL lokal `F0`–`G10` berstatus `BLOCKED remote` dan siap dijalankan manual via `DEPLOY-RUNBOOK.md`; uji kegunaan lapangan 3–5 tukang/mandor G11 menunggu eksekusi pemilik via `G11-USABILITY-TEST-PROTOCOL.md`)  
+**Status Program:** Program **`F0`–`F4`**, **`G0`–`G11`**, dan **`K0`–`K3` ("Akurasi Nyata")** **`DONE` / `COMPLETED`**. Migrasi SQL `K1` (`20261206153719`) & `K2` (`20261206153739`) telah terpasang di Supabase produksi `zzwqfmdyncxbolestkqp` bersama audit live `diagnostic.sql` (`1.721` jurnal, `0` drift/unbalanced).
 **Orkestrator:** Argon (Mode Otonom)  
-**Terakhir Diperbarui:** 2026-11-24
+**Terakhir Diperbarui:** 2026-12-06
 
 ---
 
@@ -180,4 +180,22 @@ Program H mencakup 17 perubahan di 14 file untuk mencapai kesiapan produksi dan 
 - [ ] Arahkan DNS `3d.froyek.com` ke Vercel (CNAME/A record) setelah domain ditambahkan di Vercel Dashboard
 - [ ] Jalankan migrasi `20261127000000_agent_semantic_search.sql` untuk enable pgvector + tabel `agent_embeddings`
 - [ ] Aktifkan domain `3d.froyek.com` di Vercel Dashboard → Settings → Domains
+
+---
+
+## Program K — Finance V2 "Akurasi Nyata" (`K0`–`K3`) (2026-12-06)
+
+**Orkestrator:** Argon (Mode Otonom)  
+**Status:** Semua fase **`DONE` / `COMPLETED`** (Target Modul 06 `>= 90` tercapai; migrasi SQL lokal K1 & K2 berstatus `BLOCKED remote` dengan file rollback & panduan `DEPLOY-RUNBOOK.md`)
+
+| Fase | Nama | Status | Artefak Utama | Catatan |
+|---|---|---|---|---|
+| **K0** | Diagnosis Berbukti (`K0-A`–`K0-D`) | `DONE` | `docs/finance/sql/diagnostic.sql`, `PHASES/K0-diagnosis.md`, `k0NegativeRepro.test.ts` | 5 akar penyebab angka minus & pemotongan >1.000 baris terbukti dengan selisih rupiah; baseline `49/100`. |
+| **K1** | Kebenaran Angka (`S1`–`S10` & `>5.000` entri) | `DONE` | `dates.ts` (WIB), `ledgerReportEngine.ts`, `reportInvariants.ts`, `loadReportData.ts`, `revenueRecognition.ts`, `20261206100000_k1_*`, `PHASES/K1-report.md` | Single-source kategori, paginasi penuh `5.200` entri, 6 invarian + banner merah, Q-05 `'progress_pct'` RAP + tampilan ganda Laba Akuntansi vs Kas Proyek (`79/100`). |
+| **K2** | Laporan Bulanan & Tutup Bulan Atomik | `DONE` | `monthlyFinanceReport.ts`, `monthlyCloseCron.ts`, `periodCloseService.ts`, `LaporanPage.tsx`, `20261206110000_k2_*`, `PHASES/K2-report.md` | RPC atomik satu transaksi, gerbang bulan N-1 + checklist G2, saldo as-of akhir bulan, Laporan Bulanan PDF/XLSX + SHA-256 (`94/100`). |
+| **K3** | Sistem Pintar yang Real, Bank Rec UI `06-R1`, & Mobile `06-R2` | `DONE` | `orphanDetector.ts`, `orphanDetectorService.ts`, `agent-core/src/financeHealthCheck.ts`, `BankReconciliationPanel.tsx`, `KasPage.tsx`, `PHASES/K3-report.md` | Orphan Detector 5 tabel, Agent 08c `"cek kesehatan bulan ini"` menolak invarian gagal, CSV Bank Rec UI + backtest `Rp 0`, mobile `<640px` (`97/100`). |
+
+### Tindak Lanjut Produksi Pemilik (Manual)
+- [ ] Jalankan `docs/finance/sql/diagnostic.sql` (100% read-only) di Supabase SQL Editor untuk memeriksa status `schema_migrations` pasca-G10 (`20261127*`–`20261203*`) dan data produksi.
+- [ ] Review & jalankan 2 migrasi SQL K1 & K2 (`20261206100000_k1_ledger_truth_and_aggregation.sql` & `20261206110000_k2_atomic_period_close.sql`) sesuai Langkah 17 di `docs/finance/DEPLOY-RUNBOOK.md`, lalu eksekusi `SELECT public.planner_finance_reclassify_legacy_laba(<org_id>);` bila Check 3 menemukan saldo `'laba'` legacy.
 

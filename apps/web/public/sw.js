@@ -1,5 +1,5 @@
 /* froyek — service worker (offline shell + stale-while-revalidate assets) */
-const CACHE = 'froyek-web-v1';
+const CACHE = 'froyek-web-v2';
 const SHELL = [
   '/',
   '/index.html',

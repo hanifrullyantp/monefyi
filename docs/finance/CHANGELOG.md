@@ -4,6 +4,17 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [PROGRAM-K-UNIFIED-RELEASE] 2026-12-07 — Unifikasi `main` (Kantor AI + Command OS + RAB-92) dengan Finance V2 "Akurasi Nyata" (K0–K3)
+- **Branch / PR:** `feat/finance-v2-k0-k3-release` → `main`
+- **Fase:** K0 -> K1 -> K2 -> K3 + Deploy Produksi Supabase (`zzwqfmdyncxbolestkqp`) & Vercel (`monefyi-planner` + `planner-lp2`)
+- **Perubahan & Verifikasi:**
+  - **K0–K1 (`dates.ts`, `ledgerReportEngine.ts`, `reportInvariants.ts`, `revenueRecognition.ts`, `loadReportData.ts`, `profitLossReport.ts`, `projectReport.ts`, `balanceSheetReport.ts`, `cashFlowReport.ts`, `overviewCards.ts`, `FinanceOverviewThreeCards.tsx`, `FinanceSandboxOverview.tsx`, `FinanceSandboxTabsContent.tsx`):** Mesin laporan tunggal berbasis kategori akun F1 tanpa heuristik `'laba'`/`'kas'`; paginasi `.range()` penuh (`>5.200` entri); 6 invarian K1 otomatis + banner merah; helper WIB `Asia/Jakarta`; kebijakan Q-05 `progress_pct` + tampilan ganda **Laba Akuntansi** & **Posisi Kas Proyek**; bar pintasan cepat di bagian atas `/app/finance-v2` + bump `sw.js` `froyek-web-v2`.
+  - **K2 (`monthlyFinanceReport.ts`, `monthlyCloseCron.ts`, `periodCloseService.ts`, `LaporanPage.tsx`, `exportPdf.ts`, `exportXlsx.ts`):** Tutup bulan atomik via `planner_finance_close_period_atomic`, gerbang bulan `N-1` + checklist G2, saldo *as-of* akhir bulan, Laporan Bulanan 1 halaman PDF/XLSX + SHA-256 + badge `Sementara`/`Final` + kartu mobile `< 640px`, & cron draf akhir bulan (`autoClosed: false`).
+  - **K3 (`orphanDetector.ts`, `orphanDetectorService.ts`, `agent-core/src/financeHealthCheck.ts`, `financeEntryEngine.ts`, `registry.ts`, `BankReconciliationPanel.tsx`, `KasPage.tsx`):** Orphan Detector 5 tabel, Agen 08c intent `"cek kesehatan bulan ini"` (`kesehatan_bulanan`) yang menolak menyimpulkan bila invarian K1 gagal, & UI CSV Rekonsiliasi Bank BCA/Mandiri/BRI/BNI/Generic (`Rp 0` backtest).
+  - **Migrasi SQL Aktif di `zzwqfmdyncxbolestkqp`:** `20261206153719` (`k1_ledger_truth_and_aggregation`) & `20261206153739` (`k2_atomic_period_close`), rollback di `my-supabase-project/supabase/rollbacks/`.
+
+---
+
 ## [AGENT-B13] 2026-12-07 — Penyatuan Dashboard Kantor AI (Futuristic HQ) & Command Center Chat `/app/kantor-agen`
 - **Branch / PR:** `feat/kantor-ai-dashboard-command-center` → `main`
 - **Fase:** Fase B13 (`08-agen-manajer-otonom` — UI & Wiring Multi-Agen)
