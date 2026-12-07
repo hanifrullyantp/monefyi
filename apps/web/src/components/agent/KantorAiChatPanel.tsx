@@ -1,16 +1,29 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Archive,
+  AtSign,
   Bot,
   Check,
   ChevronDown,
   ChevronUp,
+  Edit3,
+  GitBranch,
+  Hash,
   ImagePlus,
   KeyRound,
+  Layers,
+  PanelLeft,
+  Pin,
+  Play,
   PlugZap,
+  Plus,
+  Quote,
   RotateCcw,
+  Search,
   Send,
+  Slash,
   Sparkles,
   Wand2,
   X,
@@ -22,11 +35,21 @@ import type {
   AgentTaskRow,
   ReversibleUndoItem,
 } from '../../services/agentOfficeService';
+import {
+  filterAndSortSessions,
+  type ChatScopeType,
+  type ChatSessionItem,
+} from '../../services/agentChatSessionService';
+import type {
+  AgentFindingRecord,
+  AgentPlanRecord,
+} from '../../services/agentPlanService';
 import type {
   ChatAttachment,
   ChatMessageItem,
   OpenRouterConnectionTestResult,
 } from '../../services/kantorAiService';
+import type { Project } from '../../store/appStore';
 
 function renderInlineMarkdown(text: string, isUser = false): ReactNode[] {
   if (!text) return [text];
@@ -118,6 +141,9 @@ export interface KantorAiChatPanelProps {
     text: string;
     mode: 'dry_run' | 'execute';
     attachments: ChatAttachment[];
+    scopeType?: ChatScopeType;
+    scopeId?: string | null;
+    scopeLabel?: string | null;
   }) => Promise<void> | void;
   onDecideInbox: (item: AgentInboxItem, decision: 'approved' | 'rejected') => Promise<void> | void;
   onUndoAction: (actionId: string) => Promise<void> | void;
@@ -125,6 +151,28 @@ export interface KantorAiChatPanelProps {
   onOpenLegacyModal: () => void;
   onTestConnection?: () => Promise<unknown> | void;
   initialDraft?: string;
+  // Multi-Sesi & Orkestrasi (D7)
+  sessions?: ChatSessionItem[];
+  activeSessionId?: string | null;
+  onSelectSession?: (sessionId: string) => void;
+  onCreateSession?: (opts?: {
+    withRollingSummary?: boolean;
+    forkFromMessage?: ChatMessageItem;
+    scopeType?: ChatScopeType;
+    scopeId?: string | null;
+    scopeLabel?: string | null;
+  }) => void;
+  onRenameSession?: (sessionId: string, title: string) => void;
+  onPinSession?: (session: ChatSessionItem) => void;
+  onArchiveSession?: (session: ChatSessionItem, archived?: boolean) => void;
+  quotedDraft?: { text: string; scopeLabel?: string; scopeId?: string } | null;
+  onClearQuotedDraft?: () => void;
+  activePlan?: AgentPlanRecord | null;
+  onOpenPlanPage?: (planId: string) => void;
+  onRunActivePlan?: (planId: string) => void;
+  onReviseActivePlan?: (planId: string, instruction: string) => void;
+  projects?: Project[];
+  findings?: AgentFindingRecord[];
 }
 
 export default function KantorAiChatPanel({
@@ -149,6 +197,21 @@ export default function KantorAiChatPanel({
   onOpenLegacyModal,
   onTestConnection,
   initialDraft,
+  sessions = [],
+  activeSessionId = null,
+  onSelectSession,
+  onCreateSession,
+  onRenameSession,
+  onPinSession,
+  onArchiveSession,
+  quotedDraft = null,
+  onClearQuotedDraft,
+  activePlan = null,
+  onOpenPlanPage,
+  onRunActivePlan,
+  onReviseActivePlan,
+  projects = [],
+  findings = [],
 }: KantorAiChatPanelProps) {
   const [innerTab, setInnerTab] = useState<'chat' | 'quick'>('chat');
   const [draftText, setDraftText] = useState(initialDraft ?? '');
@@ -156,8 +219,34 @@ export default function KantorAiChatPanel({
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sessionSearch, setSessionSearch] = useState('');
+  const [showArchivedSessions, setShowArchivedSessions] = useState(false);
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [scopeOverride, setScopeOverride] = useState<{
+    scopeType: ChatScopeType;
+    scopeId: string | null;
+    scopeLabel: string | null;
+  } | null>(null);
+  const [reviseInputOpen, setReviseInputOpen] = useState(false);
+  const [reviseDraft, setReviseDraft] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const lastMessageId = messages[messages.length - 1]?.id ?? '';
+
+  const activeSession = useMemo(
+    () => sessions.find((s) => s.id === activeSessionId) ?? sessions[0] ?? null,
+    [activeSessionId, sessions],
+  );
+  const visibleSessions = useMemo(
+    () => filterAndSortSessions(sessions, sessionSearch, showArchivedSessions),
+    [sessionSearch, sessions, showArchivedSessions],
+  );
+
+  // Chip autocomplete ketika user mengetik @, #, atau /
+  const activeTriggerMatch = draftText.match(/(?:^|\s)([@#/][^\s]*)$/);
+  const triggerPrefix = activeTriggerMatch?.[1]?.[0] ?? null;
+  const triggerQuery = (activeTriggerMatch?.[1]?.slice(1) ?? '').toLowerCase();
 
   useEffect(() => {
     if (typeof initialDraft === 'string' && initialDraft.trim().length > 0) {
@@ -175,7 +264,7 @@ export default function KantorAiChatPanel({
   function handleComposerKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if (!sending && draftText.trim() && !demoActive) {
+      if (!sending && draftText.trim()) {
         void submitDraft();
       }
     }
@@ -211,14 +300,28 @@ export default function KantorAiChatPanel({
   async function submitDraft() {
     const clean = draftText.trim();
     if (!clean || sending) return;
+    const textWithQuote = quotedDraft?.text
+      ? `[Konteks Kutipan: ${quotedDraft.text}]\n${clean}`
+      : clean;
     setDraftText('');
+    onClearQuotedDraft?.();
     const currentAttachments = [...attachments];
     setAttachments([]);
     await onSendMessage({
-      text: clean,
+      text: textWithQuote,
       mode,
       attachments: currentAttachments,
+      scopeType: scopeOverride?.scopeType ?? activeSession?.scopeType,
+      scopeId: scopeOverride?.scopeId ?? activeSession?.scopeId,
+      scopeLabel: scopeOverride?.scopeLabel ?? activeSession?.scopeLabel,
     });
+  }
+
+  function applyChipCompletion(token: string, newScope?: { scopeType: ChatScopeType; scopeId: string; scopeLabel: string }) {
+    setDraftText((prev) => prev.replace(/([@#/][^\s]*)$/, `${token} `));
+    if (newScope) {
+      setScopeOverride(newScope);
+    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -232,11 +335,155 @@ export default function KantorAiChatPanel({
   }
 
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      {/* Kolom Kiri: Percakapan Utama Manusia <-> GM */}
-      <div className="lg:col-span-8 rounded-2xl border border-[#E5EAE8] bg-white shadow-sm flex flex-col overflow-hidden">
+    <section className="grid grid-cols-1 lg:grid-cols-12 gap-4" data-testid="kantor-ai-chat-panel">
+      {/* Kolom Kiri (opsional saat sesi tersedia): Sidebar Sesi Chat D7 */}
+      {sessions.length > 0 && sidebarOpen && (
+        <aside className="lg:col-span-3 rounded-2xl border border-[#E5EAE8] bg-white shadow-sm p-3 flex flex-col gap-2.5 max-h-[680px]">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-xs font-black text-[#0F172A]">Sesi Percakapan ({visibleSessions.length})</span>
+            {onCreateSession && (
+              <button
+                type="button"
+                onClick={() => onCreateSession()}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                <Plus className="w-3 h-3" /> Baru
+              </button>
+            )}
+          </div>
+
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+            <input
+              type="text"
+              value={sessionSearch}
+              onChange={(e) => setSessionSearch(e.target.value)}
+              placeholder="Cari riwayat sesi..."
+              className="w-full rounded-lg border border-slate-200 bg-[#F8FAF9] pl-8 pr-2.5 py-1 text-xs text-[#0F172A] outline-none"
+            />
+          </div>
+
+          {onCreateSession && messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onCreateSession({ withRollingSummary: true })}
+              className="w-full text-left rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900"
+            >
+              + Sesi baru dengan ringkasan sesi ini
+            </button>
+          )}
+
+          <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5">
+            {visibleSessions.map((sess) => {
+              const isAct = activeSession?.id === sess.id;
+              const isEditingTitle = editingSessionId === sess.id;
+              return (
+                <div
+                  key={sess.id}
+                  className={`rounded-xl border p-2 text-xs transition ${
+                    isAct ? 'border-emerald-500 bg-emerald-50/60' : 'border-slate-200 bg-[#F8FAF9] hover:border-slate-300'
+                  }`}
+                >
+                  {isEditingTitle ? (
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={renameDraft}
+                        onChange={(e) => setRenameDraft(e.target.value)}
+                        className="flex-1 rounded border border-slate-300 px-1.5 py-0.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onRenameSession?.(sess.id, renameDraft);
+                          setEditingSessionId(null);
+                        }}
+                        className="px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold"
+                      >
+                        OK
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onSelectSession?.(sess.id)}
+                        className="text-left flex-1 min-w-0"
+                      >
+                        <div className="font-bold text-[#0F172A] truncate">
+                          {sess.pinned ? '📌 ' : ''}
+                          {sess.title}
+                        </div>
+                        <div className="text-[10px] text-[#5B6B7A] truncate">
+                          {sess.scopeLabel || 'Global'} {sess.archived ? '· Diarsipkan' : ''}
+                        </div>
+                      </button>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        {onPinSession && (
+                          <button
+                            type="button"
+                            onClick={() => onPinSession(sess)}
+                            title={sess.pinned ? 'Lepas sematan' : 'Sematkan'}
+                            className="p-1 text-slate-500 hover:text-emerald-700"
+                          >
+                            <Pin className="w-3 h-3" />
+                          </button>
+                        )}
+                        {onRenameSession && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSessionId(sess.id);
+                              setRenameDraft(sess.title);
+                            }}
+                            title="Ubah judul sesi"
+                            className="p-1 text-slate-500 hover:text-slate-900"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                          </button>
+                        )}
+                        {onArchiveSession && (
+                          <button
+                            type="button"
+                            onClick={() => onArchiveSession(sess, !sess.archived)}
+                            title={sess.archived ? 'Keluarkan dari arsip' : 'Arsipkan (riwayat tetap aman)'}
+                            className="p-1 text-slate-500 hover:text-amber-700"
+                          >
+                            <Archive className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowArchivedSessions((v) => !v)}
+            className="text-[11px] font-semibold text-[#475569] hover:text-[#0F172A] text-left"
+          >
+            {showArchivedSessions ? 'Sembunyikan sesi arsip' : 'Tampilkan sesi diarsipkan'}
+          </button>
+        </aside>
+      )}
+
+      {/* Kolom Tengah: Percakapan Utama Manusia <-> GM */}
+      <div className={`${sessions.length > 0 && sidebarOpen ? 'lg:col-span-6' : 'lg:col-span-8'} rounded-2xl border border-[#E5EAE8] bg-white shadow-sm flex flex-col overflow-hidden`}>
         <div className="px-4 py-3 border-b border-[#E5EAE8] bg-[#F8FAF9] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
+            {sessions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen((v) => !v)}
+                aria-label="Tampilkan/sembunyikan daftar sesi chat"
+                className="w-8 h-8 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-700"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
+            )}
             <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
@@ -349,6 +596,70 @@ export default function KantorAiChatPanel({
               <KeyRound className="w-3 h-3" />
               Atur Kunci OpenRouter
             </button>
+          </div>
+        )}
+
+        {/* Kartu Rencana Tersinkron di Dalam Chat (D7) */}
+        {activePlan && (
+          <div className="mx-4 mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-bold text-[#0F172A] inline-flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-emerald-700" />
+                {activePlan.title} (v{activePlan.version} · {activePlan.status.replace(/_/g, ' ')})
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onOpenPlanPage && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPlanPage(activePlan.id)}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[11px]"
+                  >
+                    Buka Rencana
+                  </button>
+                )}
+                {onRunActivePlan && activePlan.status === 'menunggu_persetujuan' && (
+                  <button
+                    type="button"
+                    onClick={() => onRunActivePlan(activePlan.id)}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                  >
+                    <Play className="w-3 h-3" /> Jalankan
+                  </button>
+                )}
+                {onReviseActivePlan && (
+                  <button
+                    type="button"
+                    onClick={() => setReviseInputOpen((v) => !v)}
+                    className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[#0F172A] font-bold text-[11px]"
+                  >
+                    Revisi
+                  </button>
+                )}
+              </div>
+            </div>
+            {reviseInputOpen && onReviseActivePlan && (
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="text"
+                  value={reviseDraft}
+                  onChange={(e) => setReviseDraft(e.target.value)}
+                  placeholder="Instruksi revisi ke General Manager..."
+                  className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={!reviseDraft.trim()}
+                  onClick={() => {
+                    onReviseActivePlan(activePlan.id, reviseDraft.trim());
+                    setReviseDraft('');
+                    setReviseInputOpen(false);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]"
+                >
+                  Buat v{activePlan.version + 1}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -535,6 +846,20 @@ export default function KantorAiChatPanel({
                             </div>
                           )}
 
+                          {!isUser && (
+                            <div className="pt-1 flex flex-wrap items-center gap-2">
+                              {onCreateSession && (
+                                <button
+                                  type="button"
+                                  onClick={() => onCreateSession({ forkFromMessage: msg })}
+                                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-600 hover:text-emerald-800"
+                                >
+                                  <GitBranch className="w-3 h-3" /> Fork cabang dari sini
+                                </button>
+                              )}
+                            </div>
+                          )}
+
                           {!isUser && msg.toolTrace.length > 0 && (
                             <div className="pt-1 border-t border-slate-100">
                               <button
@@ -580,8 +905,93 @@ export default function KantorAiChatPanel({
               )}
             </div>
 
-            {/* Form Input Chat */}
+            {/* Form Input Chat + Autocomplete @proyek / #temuan / /perintah */}
             <form onSubmit={handleSubmit} className="p-3.5 border-t border-[#E5EAE8] bg-white space-y-2.5">
+              {(quotedDraft || scopeOverride || activeSession?.scopeLabel) && (
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  {(scopeOverride?.scopeLabel || activeSession?.scopeLabel) && (
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 border border-sky-200 px-2 py-0.5 font-bold text-sky-900">
+                      Konteks: {scopeOverride?.scopeLabel || activeSession?.scopeLabel}
+                      {scopeOverride && (
+                        <button type="button" onClick={() => setScopeOverride(null)} aria-label="Hapus konteks">
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </span>
+                  )}
+                  {quotedDraft && (
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-semibold text-emerald-900 max-w-full">
+                      <Quote className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{quotedDraft.text}</span>
+                      {onClearQuotedDraft && (
+                        <button type="button" onClick={onClearQuotedDraft} aria-label="Hapus kutipan">
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {triggerPrefix && (
+                <div className="rounded-xl border border-slate-200 bg-[#F8FAF9] p-2 flex flex-wrap gap-1.5 text-[11px]">
+                  {triggerPrefix === '@' &&
+                    projects
+                      .filter((p) => p.name.toLowerCase().includes(triggerQuery))
+                      .slice(0, 5)
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() =>
+                            applyChipCompletion(`@${p.name.replace(/\s+/g, '_')}`, {
+                              scopeType: 'proyek',
+                              scopeId: p.id,
+                              scopeLabel: p.name,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-300 px-2 py-1 font-bold text-[#0F172A] hover:border-emerald-500"
+                        >
+                          <AtSign className="w-3 h-3 text-emerald-700" /> {p.name}
+                        </button>
+                      ))}
+                  {triggerPrefix === '#' &&
+                    findings
+                      .filter((f) => f.title.toLowerCase().includes(triggerQuery) || f.detector.toLowerCase().includes(triggerQuery))
+                      .slice(0, 5)
+                      .map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() =>
+                            applyChipCompletion(`#${f.detector}`, {
+                              scopeType: 'temuan',
+                              scopeId: f.id,
+                              scopeLabel: f.title.slice(0, 32),
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-300 px-2 py-1 font-bold text-[#0F172A] hover:border-amber-500"
+                        >
+                          <Hash className="w-3 h-3 text-amber-700" /> {f.title.slice(0, 34)}
+                        </button>
+                      ))}
+                  {triggerPrefix === '/' &&
+                    quickCommands
+                      .filter((c) => c.label.toLowerCase().includes(triggerQuery))
+                      .slice(0, 5)
+                      .map((c) => (
+                        <button
+                          key={c.intent}
+                          type="button"
+                          onClick={() => applyChipCompletion(c.template)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-300 px-2 py-1 font-bold text-[#0F172A] hover:border-sky-500"
+                        >
+                          <Slash className="w-3 h-3 text-sky-700" /> {c.label}
+                        </button>
+                      ))}
+                </div>
+              )}
+
               {attachmentError && (
                 <div className="text-[11px] text-rose-700 font-semibold">{attachmentError}</div>
               )}
@@ -641,7 +1051,7 @@ export default function KantorAiChatPanel({
 
                 <button
                   type="submit"
-                  disabled={sending || !draftText.trim() || demoActive}
+                  disabled={sending || !draftText.trim()}
                   className="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -654,7 +1064,7 @@ export default function KantorAiChatPanel({
       </div>
 
       {/* Kolom Kanan: Progres Antar-Agen, Persetujuan Cepat & Undo Inline */}
-      <div className="lg:col-span-4 space-y-4">
+      <div className={`${sessions.length > 0 && sidebarOpen ? 'lg:col-span-3' : 'lg:col-span-4'} space-y-4`}>
         <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-black text-[#0F172A] inline-flex items-center gap-1.5">

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { FREE_OPENROUTER_MODELS } from '@agent-core/llmEngine';
 import {
+  evaluateFaseDModelMatrix,
+  MINIMAL_PAID_UPGRADE_CANDIDATES,
+} from '@agent-core/faseDModelStudy';
+import {
   Activity,
   AlertTriangle,
   Bot,
@@ -38,6 +42,10 @@ export type AdminAgentTelemetrySnapshot = {
   usageLogsCount: number | null;
   totalCostUsd: number;
   evalRuns: AdminEvalRunRow[];
+  findingsCount?: number | null;
+  plansCount?: number | null;
+  limitationsCount?: number | null;
+  chatSessionsCount?: number | null;
   error?: string;
 };
 
@@ -65,6 +73,21 @@ export const FASE_C_BROWSER_CHECKS = [
   '1280x800 Dark Mode Toggle & Kontras Panel/Drawer',
   '380x812 Mobile Viewport Light/Dark + BottomNav ✦ + Sidebar Agent CTA',
   'Redirect /app/kantor-agen?tab=monitor → /app?tab=home&view=monitor',
+] as const;
+
+export const FASE_D_TIMELINE = [
+  { id: 'D0–D2', title: 'Audit 129 Tabel, Migrasi 7 Tabel D1 (RLS+Realtime) & businessAuditor', status: 'done' },
+  { id: 'D3 & D6b', title: 'Edge planner-agent-plan, execute-plan, proxy quota & sesi run v31', status: 'done' },
+  { id: 'D4–D7', title: 'Notifikasi AI, Rencana, Perbaikan, Popup 7 Tab, Keluhan & Chat Multi-Sesi', status: 'done' },
+  { id: 'D8', title: 'Studi Kecukupan 5 Model :free + Rekomendasi Berbayar Minimal (Read-Only)', status: 'done' },
+  { id: 'D9', title: 'Playwright 1280px/380px Light+Dark, Developer Admin & Gerbang Kesiapan', status: 'done' },
+] as const;
+
+export const FASE_D_BROWSER_CHECKS = [
+  '1280x800 Light Default: Notifikasi AI sebagai kartu pertama + Rencana Orkestrator',
+  'Halaman Rencana (?view=rencana) & Perbaikan (?view=perbaikan) + Keluhan Sistem',
+  'Popup Agen 7 Tab + Kanban Aman & Mobile Full-Sheet (380x812, 0 overflow)',
+  'Chat Multi-Sesi (?view=chat) persisten saat berpindah tab/view',
 ] as const;
 
 export const SCENARIO_GROUP_BREAKDOWN = [
@@ -152,7 +175,7 @@ function triggerClientDownload(filename: string, content: string, mimeType: stri
 
 export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySnapshot> {
   try {
-    const [runsRes, actionsRes, inboxRes, revRes, usageRes, evalRes] = await Promise.all([
+    const [runsRes, actionsRes, inboxRes, revRes, usageRes, evalRes, findRes, planRes, limRes, sessRes] = await Promise.all([
       supabase.from('planner_agent_runs').select('id', { count: 'exact', head: true }),
       supabase.from('planner_agent_actions').select('id', { count: 'exact', head: true }),
       supabase
@@ -168,6 +191,10 @@ export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySna
         )
         .order('created_at', { ascending: false })
         .limit(20),
+      supabase.from('planner_agent_findings').select('id', { count: 'exact', head: true }),
+      supabase.from('planner_agent_plans').select('id', { count: 'exact', head: true }),
+      supabase.from('planner_agent_limitations').select('id', { count: 'exact', head: true }),
+      supabase.from('planner_agent_chat_sessions').select('id', { count: 'exact', head: true }),
     ]);
 
     const usageRows = Array.isArray(usageRes.data) ? usageRes.data : [];
@@ -211,6 +238,10 @@ export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySna
       usageLogsCount: usageRes.data ? usageRows.length : null,
       totalCostUsd,
       evalRuns,
+      findingsCount: findRes.count ?? null,
+      plansCount: planRes.count ?? null,
+      limitationsCount: limRes.count ?? null,
+      chatSessionsCount: sessRes.count ?? null,
     };
   } catch (err) {
     return {
@@ -341,6 +372,16 @@ export default function AdminAgentAiPanel({
             <button
               type="button"
               onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-D.md', 'Laporan Akhir Agen Fase D (Orkestrator)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-xs font-bold text-white inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Buka LAPORAN-AKHIR-AGEN-D.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
                 onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-C.md', 'Laporan Akhir Agen Fase C', 'agent')
               }
               className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5"
@@ -397,6 +438,10 @@ export default function AdminAgentAiPanel({
               { label: 'Reversible Undo', val: snapshot.reversibleCount },
               { label: 'AI Usage Logs', val: snapshot.usageLogsCount },
               { label: 'Biaya AI (USD)', val: `$${snapshot.totalCostUsd.toFixed(4)}` },
+              { label: 'Temuan Orkestrator', val: snapshot.findingsCount ?? null },
+              { label: 'Rencana Disusun', val: snapshot.plansCount ?? null },
+              { label: 'Keluhan Sistem', val: snapshot.limitationsCount ?? null },
+              { label: 'Sesi Chat AI', val: snapshot.chatSessionsCount ?? null },
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-[#F8FAF9] border border-[#E5EAE8] p-3">
                 <div className="text-[11px] text-[#5B6B7A] font-medium">{item.label}</div>
@@ -474,6 +519,66 @@ export default function AdminAgentAiPanel({
               ))}
             </ul>
           </div>
+
+          <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+            <div className="text-[11px] font-bold text-[#0F172A]">
+              Fase D — Orkestrator Rencana Perbaikan &amp; Audit Bisnis (D0–D9)
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {FASE_D_TIMELINE.map((step) => (
+                <div
+                  key={step.id}
+                  className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-[#0F172A] mr-1.5">{step.id}</span>
+                    <span className="text-[#5B6B7A]">{step.title}</span>
+                  </div>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                </div>
+              ))}
+            </div>
+            <ul className="space-y-1 text-[11px] text-[#5B6B7A]">
+              {FASE_D_BROWSER_CHECKS.map((chk) => (
+                <li key={chk} className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{chk}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Studi Kecukupan Model Fase D8 (Tier 0/1/2 + Rekomendasi Berbayar Minimal) */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+        <div>
+          <h4 className="text-sm font-black text-[#0F172A]">
+            Studi Kecukupan Model Fase D8 (Tier 0/1/2 &amp; Rekomendasi Berbayar Minimal)
+          </h4>
+          <p className="text-xs text-[#5B6B7A]">
+            Rekomendasi baca-saja (tidak pernah mengganti konfigurasi aktif secara otomatis). Rekomendasi berbayar minimal: <code className="font-mono font-bold text-[#0F172A]">{MINIMAL_PAID_UPGRADE_CANDIDATES[0].id}</code> (~${MINIMAL_PAID_UPGRADE_CANDIDATES[0].estimatedPlanRunUsd.toFixed(4)}/rencana).
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
+          {evaluateFaseDModelMatrix({
+            ownerSecretPresent: snapshot.evalRuns.some((e) => e.status === 'passed') || (module08?.remainingItems ?? []).every((r) => r.id !== '08-R6'),
+          }).freeModelVerdicts.map((v) => (
+            <div key={v.modelId} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs space-y-1">
+              <div className="font-mono font-bold text-[#0F172A] truncate" title={v.modelId}>
+                {v.modelId}
+              </div>
+              <div className="text-[11px] text-[#334155]">
+                Tier 1: <strong>{v.tier1AdequacyPct}%</strong> · Tier 2: <strong>{v.tier2AdequacyPct}%</strong>
+              </div>
+              <div className="text-[10.5px] text-[#5B6B7A] leading-snug">{v.recommendedRole}</div>
+              {!v.stillFreeInLiveCatalog && (
+                <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9.5px] font-bold">
+                  Perubahan Katalog :free
+                </span>
+              )}
+            </div>
+          ))}
         </div>
       </section>
 

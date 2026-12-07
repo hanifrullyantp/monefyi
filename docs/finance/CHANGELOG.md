@@ -4,6 +4,17 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-D4-D9] 2026-12-07 — UI 6-Langkah Orkestrator, Chat Multi-Sesi Persisten, Studi Model D8, Playwright D9 & Kalibrasi Jujur Modul 08 (82/100)
+- **Branch / PR:** `feat/fase-d-orchestrator-plans` → `main`
+- **Fase:** Fase D4–D9 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **UI Orkestrator 6-Langkah (`D4–D6`):** Menambahkan `apps/web/src/services/agentPlanService.ts`, `apps/web/src/hooks/useAgentPlans.ts` (Realtime 4 tabel + fallback polling 3 dtk), `NotificationAiCard.tsx`, `OrchestratorPlanCard.tsx`, `OrchestratorPlanPage.tsx` (`?view=rencana&plan=<id>`), `PlanExecutionResultPage.tsx` (`?view=perbaikan&plan=<id>` + Antrean Keluhan Sistem Kelas D), serta `AgentDetailModal.tsx` (7 tab + Kanban aman + Jeda agen server).
+  - **Chat Multi-Sesi Persisten (`D7`):** Menambahkan `apps/web/src/services/agentChatSessionService.ts`, memperbarui `useAgentOffice.ts`, `kantorAiService.ts` (+ `getOpenRouterQuota`), dan `KantorAiChatPanel.tsx` (sidebar sesi, cari/pin/ubah judul/arsip tanpa hapus, ringkasan bergulir, fork sesi, chip `@`/`#`/`/`, kutipan & kartu rencana tersinkron).
+  - **Studi Model D8 & Admin AI:** Menambahkan `agent-core/src/faseDModelStudy.ts` (sync `67` file), `docs/agent/uji/d8-model-study.json`, serta pembaruan `AdminAgentAiPanel.tsx` (timeline D0–D9, cek browser D9, matriks Tier 0/1/2 & rekomendasi `google/gemini-2.5-flash-lite`, penghitung live tabel D1). Mencatat jujur temuan OpenRouter bahwa `baidu/ernie-5.5-flash-preview:free` kehilangan sufiks `:free` di katalog publik sehingga `particle-ai/particle-1:free` direkomendasikan sebagai primer `:free`.
+  - **Playwright D9, Audit Independen & Kalibrasi Modul `08`:** 10 screenshot `1280×800` & `380×812` Light/Dark (`docs/agent/uji/screenshots/d/` + `d9-browser-report.json`), perbaikan layout mobile `NotificationAiCard` & `<select>` `OrchestratorPlanPage` + kontras gelap, penutupan seluruh temuan Audit Independen Ronde 1–3 (**`VERDICT: PASS`**, `planner-agent-plan` v2, `planner-agent-execute-plan` v3 `ACTIVE`, `verify_jwt: true`), `40/40` Vitest (`336/336`), `tsc 0` error, vite build `3710` modul, `LAPORAN-AKHIR-AGEN-D.md`, serta kalibrasi Modul `08` (`79 → 82/100 SIAP_TERBATAS` dengan `maxStatus`, `08-R6 TINGGI` tetap terbuka menunggu sesi pemilik terautentikasi karena `sk-...c401` tersimpan namun `realAiSpendUsd=0`).
+
+---
+
 ## [AGENT-D3-BACKEND] 2026-12-07 — Penyusun Rencana Bertahap, Eksekutor Rencana, Kuota OpenRouter & Sesi Chat Persisten
 - **Branch / PR:** `feat/fase-d-orchestrator-plans` (Milestone 2 — lokal worktree, belum push ke `main`)
 - **Fase:** Fase D3 & Backend D6–D7 (`08-agen-manajer-otonom`)

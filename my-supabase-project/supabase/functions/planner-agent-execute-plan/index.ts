@@ -10,6 +10,38 @@ import {
 import { getCorsHeaders, handleCorsPreflightRequest } from "../_shared/cors.ts";
 import { monitorError } from "../_shared/monitoring.ts";
 
+function mapOwnerAgentToCoreAgent(
+  agent: string,
+): "manager" | "project" | "finance" | "hr" | "purchasing" | "cs" {
+  const norm = String(agent || "").trim().toLowerCase();
+  if (norm === "proyek" || norm === "project") return "project";
+  if (norm === "keuangan" || norm === "finance") return "finance";
+  if (norm === "sdm" || norm === "hr") return "hr";
+  if (norm === "purchasing") return "purchasing";
+  if (norm === "cs") return "cs";
+  return "manager";
+}
+
+function expandPausedAgentsAliases(rawList: unknown): string[] {
+  if (!Array.isArray(rawList)) return [];
+  const out = new Set<string>();
+  const aliases: Record<string, string[]> = {
+    project: ["project", "proyek"],
+    proyek: ["project", "proyek"],
+    finance: ["finance", "keuangan"],
+    keuangan: ["finance", "keuangan"],
+    hr: ["hr", "sdm"],
+    sdm: ["hr", "sdm"],
+  };
+  for (const item of rawList) {
+    const key = String(item || "").trim().toLowerCase();
+    if (!key) continue;
+    out.add(key);
+    for (const alt of aliases[key] ?? []) out.add(alt);
+  }
+  return Array.from(out);
+}
+
 async function runStepRealAllowlistAction(
   client: SupabaseClient,
   orgId: string,
@@ -44,12 +76,12 @@ async function runStepRealAllowlistAction(
       .insert({
         org_id: orgId,
         sop_id: step.intent || "tindak_lanjut_orkestrator",
-        assigned_agent: step.ownerAgent,
-        status: "pending",
+        assigned_agent: mapOwnerAgentToCoreAgent(step.ownerAgent),
+        status: "queued",
         priority: step.risk === "kritis" ? 1 : 2,
         idempotency_key: idemKey,
         payload: step.params,
-        evidence_refs: [],
+        evidence_refs: [`planner_agent_plan_steps:${step.id}`],
       })
       .select("id")
       .single();
@@ -61,7 +93,7 @@ async function runStepRealAllowlistAction(
     return {
       ok: true,
       beforeState: { task_id: taskRow.id, existed: false },
-      afterState: { task_id: taskRow.id, status: "pending" },
+      afterState: { task_id: taskRow.id, status: "queued" },
       resultPayload: { created_task_id: taskRow.id },
       evidenceRefs: [`planner_agent_tasks:${taskRow.id}`],
       reversibleEntityType: "planner_agent_tasks",
@@ -142,12 +174,12 @@ async function runStepRealAllowlistAction(
     .from("planner_agent_inbox")
     .insert({
       org_id: orgId,
-      agent_id: step.ownerAgent,
+      agent_id: mapOwnerAgentToCoreAgent(step.ownerAgent),
       title: `Draf siap finalisasi: ${step.title}`,
       reason: `Langkah rencana (${step.fixClass}) telah disetujui pemilik (${userId}) dan disiapkan untuk eksekusi transaksi/draf terkontrol.`,
       priority_score: step.risk === "kritis" ? 95 : 80,
       impact_rupiah: step.rupiahImpact,
-      evidence_refs: [{ table: "planner_agent_plan_steps", id: step.id }],
+      evidence_refs: [`planner_agent_plan_steps:${step.id}`],
       status: "approved",
       decided_by: userId,
       decided_at: new Date().toISOString(),
@@ -214,6 +246,74 @@ serve(async (req) => {
     const orgId = String(member.org_id);
     const isOwner = member.role === "owner";
 
+    if (action === "review_limitation") {
+      const limitationId = typeof body.limitation_id === "string" ? body.limitation_id.trim() : "";
+      const nextStatus = typeof body.status === "string" ? body.status.trim() : "";
+      const reviewerNote = typeof body.reviewer_note === "string" ? body.reviewer_note.trim() : null;
+      if (!limitationId) return json({ error: "limitation_id wajib" }, 400);
+      if (!["ditinjau", "diterima", "ditolak", "selesai"].includes(nextStatus)) {
+        return json({ error: "Status keluhan tidak valid" }, 400);
+      }
+
+      const nowIso = new Date().toISOString();
+      const { data: updatedLim, error: limErr } = await userClient
+        .from("planner_agent_limitations")
+        .update({
+          status: nextStatus,
+          reviewer_note: reviewerNote,
+          reviewed_by: userId,
+          reviewed_at: nowIso,
+          updated_at: nowIso,
+        })
+        .eq("id", limitationId)
+        .eq("org_id", orgId)
+        .select("*")
+        .single();
+      if (limErr || !updatedLim) {
+        return json({ error: limErr?.message || "Keluhan sistem tidak ditemukan" }, limErr ? 400 : 404);
+      }
+      return json({ ok: true, limitation: updatedLim });
+    }
+
+    if (action === "reject_step") {
+      const stepId = typeof body.step_id === "string" ? body.step_id.trim() : "";
+      const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+      if (!stepId) return json({ error: "step_id wajib" }, 400);
+
+      const { data: stepRow, error: sErr } = await userClient
+        .from("planner_agent_plan_steps")
+        .select("*")
+        .eq("id", stepId)
+        .eq("org_id", orgId)
+        .single();
+      if (sErr || !stepRow) return json({ error: "Langkah rencana tidak ditemukan" }, 404);
+
+      const nowIso = new Date().toISOString();
+      const { data: updatedStep, error: updErr } = await userClient
+        .from("planner_agent_plan_steps")
+        .update({
+          status: "ditolak",
+          kanban_column: "gagal_dibatalkan",
+          ...(reason ? { directive: reason } : {}),
+          updated_at: nowIso,
+        })
+        .eq("id", stepId)
+        .eq("org_id", orgId)
+        .select("*")
+        .single();
+      if (updErr) return json({ error: updErr.message }, 500);
+
+      await userClient.from("planner_agent_plan_events").insert({
+        org_id: orgId,
+        plan_id: stepRow.plan_id,
+        step_id: stepId,
+        stage: "persetujuan",
+        level: "peringatan",
+        message: `Langkah #${stepRow.seq} (${stepRow.title}) ditolak oleh ${userId}${reason ? `: ${reason}` : "."}`,
+      });
+      return json({ ok: true, step: updatedStep });
+    }
+
     if (action === "undo_step") {
       const stepId = typeof body.step_id === "string" ? body.step_id.trim() : "";
       if (!stepId) return json({ error: "step_id wajib" }, 400);
@@ -237,44 +337,73 @@ serve(async (req) => {
       if (!rev || rev.status !== "active") {
         return json({ error: "Reversible action sudah dibatalkan atau kedaluwarsa" }, 409);
       }
+      if (rev.expires_at && new Date(String(rev.expires_at)).getTime() < Date.now()) {
+        return json({ error: "Masa berlaku undo 7 hari telah berakhir" }, 409);
+      }
 
+      const nowIso = new Date().toISOString();
       const beforeState = (rev.before_state ?? {}) as Record<string, unknown>;
+      let restoreError: string | null = null;
       if (rev.entity_type === "planner_projects" && beforeState.id) {
-        await userClient
+        const { error: rErr } = await userClient
           .from("planner_projects")
           .update({
             total_spent: beforeState.total_spent,
             total_received: beforeState.total_received,
-            updated_at: new Date().toISOString(),
+            updated_at: nowIso,
           })
           .eq("id", String(beforeState.id))
           .eq("org_id", orgId);
+        if (rErr) restoreError = rErr.message;
       } else if (rev.entity_type === "planner_agent_tasks" && rev.entity_id) {
-        await userClient
+        const { error: rErr } = await userClient
           .from("planner_agent_tasks")
-          .update({ status: "cancelled", updated_at: new Date().toISOString() })
+          .update({ status: "cancelled", updated_at: nowIso })
           .eq("id", String(rev.entity_id))
           .eq("org_id", orgId);
+        if (rErr) restoreError = rErr.message;
       } else if (rev.entity_type === "planner_client_portal_tokens" && Array.isArray(beforeState.tokens)) {
         for (const tok of beforeState.tokens as Array<{ id: string; revoked_at: string | null }>) {
-          await userClient
+          const { error: rErr } = await userClient
             .from("planner_client_portal_tokens")
             .update({ revoked_at: tok.revoked_at ?? null })
             .eq("id", String(tok.id))
             .eq("org_id", orgId);
+          if (rErr) {
+            restoreError = rErr.message;
+            break;
+          }
         }
+      } else if (rev.entity_type === "planner_agent_inbox" && rev.entity_id) {
+        const { error: rErr } = await userClient
+          .from("planner_agent_inbox")
+          .update({
+            status: "cancelled",
+            decided_by: userId,
+            decided_at: nowIso,
+          })
+          .eq("id", String(rev.entity_id))
+          .eq("org_id", orgId);
+        if (rErr) restoreError = rErr.message;
+      } else {
+        return json({ error: `Tipe entitas undo belum didukung: ${String(rev.entity_type)}` }, 400);
       }
 
-      const nowIso = new Date().toISOString();
-      await Promise.all([
+      if (restoreError) {
+        return json({ error: `Gagal memulihkan data sebelum undo: ${restoreError}` }, 500);
+      }
+
+      const [revRes, stepRes, evRes] = await Promise.all([
         userClient
           .from("planner_reversible_actions")
           .update({ status: "undone", undone_at: nowIso, undone_by: userId })
-          .eq("id", rev.id),
+          .eq("id", rev.id)
+          .eq("org_id", orgId),
         userClient
           .from("planner_agent_plan_steps")
           .update({ status: "diurungkan", kanban_column: "gagal_dibatalkan", updated_at: nowIso })
-          .eq("id", stepId),
+          .eq("id", stepId)
+          .eq("org_id", orgId),
         userClient.from("planner_agent_plan_events").insert({
           org_id: orgId,
           plan_id: step.plan_id,
@@ -284,61 +413,146 @@ serve(async (req) => {
           message: `Langkah #${step.seq} (${step.title}) diurungkan oleh ${userId}.`,
         }),
       ]);
+      if (revRes.error || stepRes.error || evRes.error) {
+        return json(
+          { error: revRes.error?.message || stepRes.error?.message || evRes.error?.message || "Gagal memperbarui status undo" },
+          500,
+        );
+      }
 
       return json({ ok: true, undone_step_id: stepId, reversible_action_id: rev.id });
     }
 
     if (!planId) return json({ error: "plan_id wajib" }, 400);
 
-    if (action === "pause" || action === "resume" || action === "cancel") {
-      const nextStatus = action === "pause" ? "dijeda" : action === "resume" ? "berjalan" : "dibatalkan";
-      const { data: updated } = await userClient
+    if (action === "approve_batch") {
+      const stepIds = Array.isArray(body.step_ids) ? body.step_ids.map(String).filter(Boolean) : [];
+      const classFilter = typeof body.class_filter === "string" ? body.class_filter.trim() : "";
+      const { data: planSteps, error: psErr } = await userClient
+        .from("planner_agent_plan_steps")
+        .select("*")
+        .eq("plan_id", planId)
+        .eq("org_id", orgId);
+      if (psErr) return json({ error: psErr.message }, 500);
+
+      const candidates = (planSteps ?? []).filter((s) => {
+        if (s.fix_class === "D_keterbatasan_sistem") return false;
+        if (!["diusulkan", "antre", "disetujui"].includes(String(s.status))) return false;
+        if (stepIds.length > 0 && !stepIds.includes(String(s.id))) return false;
+        if (classFilter && String(s.fix_class) !== classFilter) return false;
+        return true;
+      });
+
+      const forbiddenCritical = candidates.filter((s) => !isOwner && s.risk === "kritis");
+      if (forbiddenCritical.length > 0) {
+        return json(
+          { error: "Langkah berisiko kritis / 29 intent terlarang wajib disetujui langsung oleh Owner." },
+          403,
+        );
+      }
+
+      const approvableIds = candidates.map((s) => String(s.id));
+      const nowIso = new Date().toISOString();
+      if (approvableIds.length > 0) {
+        const { error: appErr } = await userClient
+          .from("planner_agent_plan_steps")
+          .update({
+            status: "disetujui",
+            kanban_column: "direncanakan",
+            approved_by: userId,
+            approved_at: nowIso,
+            updated_at: nowIso,
+          })
+          .in("id", approvableIds)
+          .eq("org_id", orgId);
+        if (appErr) return json({ error: appErr.message }, 500);
+
+        await userClient.from("planner_agent_plan_events").insert({
+          org_id: orgId,
+          plan_id: planId,
+          stage: "persetujuan",
+          level: "sukses",
+          message: `${approvableIds.length} langkah disetujui oleh ${userId}.`,
+        });
+      }
+
+      return json({ ok: true, approved_count: approvableIds.length, approved_step_ids: approvableIds });
+    }
+
+    const effectiveMode =
+      action === "execute_batch" && typeof body.mode === "string" && body.mode.trim()
+        ? body.mode.trim()
+        : action;
+
+    if (effectiveMode === "pause" || effectiveMode === "resume" || effectiveMode === "cancel") {
+      const nextStatus = effectiveMode === "pause" ? "dijeda" : effectiveMode === "resume" ? "berjalan" : "dibatalkan";
+      const { data: updated, error: updErr } = await userClient
         .from("planner_agent_plans")
         .update({ status: nextStatus, updated_at: new Date().toISOString() })
         .eq("id", planId)
         .eq("org_id", orgId)
         .select("*")
         .single();
+      if (updErr) return json({ error: updErr.message }, 500);
       await userClient.from("planner_agent_plan_events").insert({
         org_id: orgId,
         plan_id: planId,
         stage: "eksekusi",
-        level: action === "cancel" ? "peringatan" : "info",
+        level: effectiveMode === "cancel" ? "peringatan" : "info",
         message: `Rencana diubah status menjadi "${nextStatus}" oleh ${userId}.`,
       });
       return json({ ok: true, plan: updated });
     }
 
     // execute_batch
-    const [{ data: plan }, { data: rawSteps }, { data: settings }] = await Promise.all([
+    const startOfDayIso = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
+    const [{ data: plan }, { data: rawSteps }, { data: settings }, { data: ownerRows }, { data: todaySteps }] = await Promise.all([
       userClient.from("planner_agent_plans").select("*").eq("id", planId).eq("org_id", orgId).single(),
       userClient.from("planner_agent_plan_steps").select("*").eq("plan_id", planId).order("seq", { ascending: true }),
       userClient.from("planner_agent_settings").select("kill_switch, autonomy, paused_agents").eq("org_id", orgId).maybeSingle(),
+      userClient.from("planner_org_members").select("user_id").eq("org_id", orgId).eq("role", "owner").eq("status", "active"),
+      userClient
+        .from("planner_agent_plan_steps")
+        .select("rupiah_impact, idempotency_key")
+        .eq("org_id", orgId)
+        .eq("status", "selesai")
+        .gte("executed_at", startOfDayIso),
     ]);
     if (!plan) return json({ error: "Rencana tidak ditemukan" }, 404);
     if (plan.status === "dibatalkan") return json({ error: "Rencana sudah dibatalkan" }, 409);
 
-    const stepsList = Array.isArray(rawSteps) ? rawSteps : [];
-    const execSteps: ExecutableStepInput[] = stepsList.map((s) => ({
-      id: String(s.id),
-      seq: Number(s.seq),
-      ownerAgent: s.owner_agent,
-      title: String(s.title),
-      fixClass: s.fix_class,
-      risk: s.risk,
-      rupiahImpact: Number(s.rupiah_impact || 0),
-      toolName: (s.tool_name as string | null) ?? null,
-      intent: (s.intent as string | null) ?? null,
-      params: (s.params ?? {}) as Record<string, unknown>,
-      dependsOnStepIds: Array.isArray(s.depends_on) ? s.depends_on.map(String) : [],
-      status: s.status,
-      approvedBy: isOwner ? (s.approved_by ? String(s.approved_by) : null) : (s.risk === "kritis" ? null : s.approved_by ? String(s.approved_by) : null),
-      idempotencyKey: (s.idempotency_key as string | null) ?? null,
-    }));
+    const ownerUserIds = new Set((ownerRows ?? []).map((r) => String(r.user_id)));
+    const dailyUsedRupiah = (todaySteps ?? []).reduce((sum, r) => sum + Math.max(0, Number(r.rupiah_impact ?? 0)), 0);
+    const alreadyExecutedKeys = new Set(
+      [
+        ...(todaySteps ?? []).map((r) => (r.idempotency_key ? String(r.idempotency_key) : "")),
+        ...(Array.isArray(rawSteps) ? rawSteps.filter((s) => s.status === "selesai").map((s) => (s.idempotency_key ? String(s.idempotency_key) : "")) : []),
+      ].filter(Boolean),
+    );
 
-    const pausedAgents = Array.isArray(settings?.paused_agents)
-      ? settings.paused_agents.map((a: unknown) => String(a))
-      : [];
+    const stepsList = Array.isArray(rawSteps) ? rawSteps : [];
+    const execSteps: ExecutableStepInput[] = stepsList.map((s) => {
+      const approver = s.approved_by ? String(s.approved_by) : null;
+      const isValidCriticalApproval = s.risk !== "kritis" || (isOwner && Boolean(approver && ownerUserIds.has(approver)));
+      return {
+        id: String(s.id),
+        seq: Number(s.seq),
+        ownerAgent: s.owner_agent,
+        title: String(s.title),
+        fixClass: s.fix_class,
+        risk: s.risk,
+        rupiahImpact: Number(s.rupiah_impact || 0),
+        toolName: (s.tool_name as string | null) ?? null,
+        intent: (s.intent as string | null) ?? null,
+        params: (s.params ?? {}) as Record<string, unknown>,
+        dependsOnStepIds: Array.isArray(s.depends_on) ? s.depends_on.map(String) : [],
+        status: s.status,
+        approvedBy: isValidCriticalApproval ? approver : null,
+        idempotencyKey: (s.idempotency_key as string | null) ?? null,
+      };
+    });
+
+    const pausedAgents = expandPausedAgentsAliases(settings?.paused_agents);
 
     const nowIso = new Date().toISOString();
     if (!plan.started_at) {
@@ -351,7 +565,8 @@ serve(async (req) => {
       killSwitch: Boolean(settings?.kill_switch),
       pausedAgents,
       dailyCapRupiah: 25_000_000,
-      dailyUsedRupiah: 0,
+      dailyUsedRupiah,
+      alreadyExecutedKeys,
       maxSteps: Math.min(10, Math.max(1, Number(body.max_steps ?? 5) || 5)),
       runner: (step, idemKey) => runStepRealAllowlistAction(userClient, orgId, userId, step, idemKey),
     });

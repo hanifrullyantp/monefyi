@@ -65,6 +65,9 @@ export function computeModuleReadiness(mod, weights) {
     status = score < 40 ? 'BELUM_LAYAK' : 'INDIKATIF_BETA';
   } else if (criticalCount === 1) {
     status = score < 55 ? 'INDIKATIF_BETA' : 'SIAP_TERBATAS';
+  } else if (score >= 80 && mod.maxStatus === 'SIAP_TERBATAS') {
+    status = 'SIAP_TERBATAS';
+    capReason = mod.capReason || 'Dibatasi SIAP_TERBATAS sesuai aturan Anti-Penggelembungan Nilai.';
   } else if (score >= 80) {
     status = 'SIAP_PAKAI';
   } else if (score >= 60) {

@@ -1,0 +1,138 @@
+{
+  "phase": "D8",
+  "checkedAt": "2026-12-07T04:31:11.643Z",
+  "source": "https://openrouter.ai/api/v1/models",
+  "ownerKeyDbStatus": {
+    "projectRef": "zzwqfmdyncxbolestkqp",
+    "ownerOrgId": "072144fe-05e4-45c4-9138-61a62cdb18f8",
+    "ownerOpenRouterSecretPresent": true,
+    "keyHint": "sk-...c401",
+    "liveAuthenticatedEvalStatus": "MENUNGGU_SESI_PEMILIK",
+    "realAiSpendUsd": 0,
+    "interoBusinessMutations": 0
+  },
+  "freeModelsCatalogCheck": [
+    {
+      "id": "baidu/ernie-5.5-flash-preview:free",
+      "activeAsFreeInCatalog": false,
+      "fallbackPaidIdPresent": true,
+      "contextLength": 1024000,
+      "supportsTools": true,
+      "supportsStructuredOutputs": true,
+      "inputModalities": [
+        "text"
+      ]
+    },
+    {
+      "id": "particle-ai/particle-1:free",
+      "activeAsFreeInCatalog": true,
+      "fallbackPaidIdPresent": true,
+      "contextLength": 1048576,
+      "supportsTools": true,
+      "supportsStructuredOutputs": true,
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "activeAsFreeInCatalog": true,
+      "fallbackPaidIdPresent": true,
+      "contextLength": 1000000,
+      "supportsTools": true,
+      "supportsStructuredOutputs": false,
+      "inputModalities": [
+        "text"
+      ]
+    },
+    {
+      "id": "nvidia/nemotron-3.5-lightning:free",
+      "activeAsFreeInCatalog": true,
+      "fallbackPaidIdPresent": true,
+      "contextLength": 1000000,
+      "supportsTools": true,
+      "supportsStructuredOutputs": false,
+      "inputModalities": [
+        "text"
+      ]
+    },
+    {
+      "id": "nvidia/nemotron-3.5-super-vl:free",
+      "activeAsFreeInCatalog": true,
+      "fallbackPaidIdPresent": true,
+      "contextLength": 1000000,
+      "supportsTools": true,
+      "supportsStructuredOutputs": true,
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ]
+    }
+  ],
+  "paidUpgradeCandidates": [
+    {
+      "id": "google/gemini-2.5-flash-lite",
+      "present": true,
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": "0.0000001",
+        "completion": "0.0000004",
+        "image": "0.0000001",
+        "audio": "0.0000003",
+        "input_audio_cache": "0.00000003",
+        "web_search": "0.014",
+        "internal_reasoning": "0.0000004",
+        "input_cache_read": "0.00000001",
+        "input_cache_write": "0.0000000833333333333333"
+      },
+      "supportsTools": true,
+      "supportsStructuredOutputs": true,
+      "inputModalities": [
+        "text",
+        "image",
+        "file",
+        "audio",
+        "video"
+      ]
+    },
+    {
+      "id": "openai/gpt-4o-mini",
+      "present": true,
+      "contextLength": 128000,
+      "pricing": {
+        "prompt": "0.00000015",
+        "completion": "0.0000006",
+        "input_cache_read": "0.000000075"
+      },
+      "supportsTools": true,
+      "supportsStructuredOutputs": true,
+      "inputModalities": [
+        "text",
+        "image",
+        "file"
+      ]
+    },
+    {
+      "id": "deepseek/deepseek-chat-v3-0324",
+      "present": true,
+      "contextLength": 163840,
+      "pricing": {
+        "prompt": "0.00000025",
+        "completion": "0.000001"
+      },
+      "supportsTools": true,
+      "supportsStructuredOutputs": true,
+      "inputModalities": [
+        "text"
+      ]
+    }
+  ],
+  "recommendation": {
+    "autoSwitchOrgModel": false,
+    "recommendedPrimaryFreeModel": "particle-ai/particle-1:free",
+    "recommendedMinimalPaidModel": "google/gemini-2.5-flash-lite",
+    "reason": "particle-ai/particle-1:free aktif gratis dengan tools, structured_outputs, dan vision; baidu/ernie-5.5-flash-preview kehilangan sufiks :free di katalog OpenRouter 2026-12-07. google/gemini-2.5-flash-lite adalah opsi berbayar termurah ($0.10/$0.40 per 1M token) bila diperlukan SLA Tier 2."
+  }
+}

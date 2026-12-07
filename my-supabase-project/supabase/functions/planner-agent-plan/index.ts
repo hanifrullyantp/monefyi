@@ -877,7 +877,13 @@ serve(async (req) => {
 
       if (!res.ok) return json({ error: res.error }, 400);
 
-      const shouldAutoApprove = Boolean(body.approve_after_revise) && !res.nominalChanged;
+      const isOwner = role === "owner";
+      const canAutoApprove =
+        Boolean(body.approve_after_revise) &&
+        !res.nominalChanged &&
+        step.fix_class !== "D_keterbatasan_sistem" &&
+        (isOwner || step.risk !== "kritis");
+      const mustClearCriticalApproval = !isOwner && step.risk === "kritis";
       const { data: updatedStep, error: uErr } = await userClient
         .from("planner_agent_plan_steps")
         .update({
@@ -886,9 +892,13 @@ serve(async (req) => {
           params: res.updatedParams,
           directive: directive ?? step.directive,
           previous_snapshot: res.previousSnapshot,
-          ...(shouldAutoApprove
+          ...(canAutoApprove
             ? { status: "disetujui", kanban_column: "direncanakan", approved_by: userId, approved_at: new Date().toISOString() }
-            : { status: "diusulkan", kanban_column: "menunggu_persetujuan" }),
+            : {
+                status: "diusulkan",
+                kanban_column: "menunggu_persetujuan",
+                ...(mustClearCriticalApproval ? { approved_by: null, approved_at: null } : {}),
+              }),
           updated_at: new Date().toISOString(),
         })
         .eq("id", stepId)

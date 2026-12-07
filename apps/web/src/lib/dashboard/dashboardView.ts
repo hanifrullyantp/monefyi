@@ -1,4 +1,4 @@
-export type DashboardView = 'ringkasan' | 'chat' | 'monitor' | 'model' | 'audit';
+export type DashboardView = 'ringkasan' | 'chat' | 'monitor' | 'model' | 'audit' | 'rencana' | 'perbaikan';
 
 export const DASHBOARD_VIEW_OPTIONS: ReadonlyArray<{
   id: DashboardView;
@@ -9,6 +9,8 @@ export const DASHBOARD_VIEW_OPTIONS: ReadonlyArray<{
   { id: 'monitor', label: 'Monitor 6 Agen' },
   { id: 'model', label: 'Model & AI' },
   { id: 'audit', label: 'Audit & Undo' },
+  { id: 'rencana', label: 'Rencana' },
+  { id: 'perbaikan', label: 'Perbaikan' },
 ];
 
 export function resolveDashboardView(raw: string | null): DashboardView {
@@ -17,6 +19,8 @@ export function resolveDashboardView(raw: string | null): DashboardView {
   if (clean === 'monitor' || clean === 'office') return 'monitor';
   if (clean === 'model' || clean === 'models' || clean === 'settings') return 'model';
   if (clean === 'audit' || clean === 'undo' || clean === 'queue') return 'audit';
+  if (clean === 'rencana' || clean === 'plan' || clean === 'plans') return 'rencana';
+  if (clean === 'perbaikan' || clean === 'hasil' || clean === 'execution') return 'perbaikan';
   return 'ringkasan';
 }
 

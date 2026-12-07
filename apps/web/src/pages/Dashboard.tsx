@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import { useAgentOffice } from '../hooks/useAgentOffice';
+import { useAgentPlans } from '../hooks/useAgentPlans';
 import {
   hqAgentToCoreAgent,
   type AgentId as HqAgentId,
@@ -43,14 +44,17 @@ import {
 import { showWorkerShell } from '../utils/platformUi';
 import KantorAiChatPanel from '../components/agent/KantorAiChatPanel';
 import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
+import AgentDetailModal from '../components/dashboard/orchestrator/AgentDetailModal';
+import NotificationAiCard from '../components/dashboard/orchestrator/NotificationAiCard';
+import OrchestratorPlanCard from '../components/dashboard/orchestrator/OrchestratorPlanCard';
+import OrchestratorPlanPage from '../components/dashboard/orchestrator/OrchestratorPlanPage';
+import PlanExecutionResultPage from '../components/dashboard/orchestrator/PlanExecutionResultPage';
 import { AtomOffice } from '../components/dashboard/futuristic/AtomOffice';
 import { HeroSection } from '../components/dashboard/futuristic/HeroSection';
 import { KendaliSection } from '../components/dashboard/futuristic/Workspace';
 import {
-  AgentDrawer,
   ReportSheet,
   ToastStack,
-  type DrawerTab,
   type ToastItem,
   type ToastKind,
 } from '../components/dashboard/futuristic/Overlays';
@@ -123,13 +127,20 @@ export default function Dashboard({
   const canUndo = !demoActive && (userRole === 'owner' || userRole === 'admin' || userRole === 'manager');
 
   const activeView: DashboardView = resolveDashboardView(searchParams.get('view'));
+  const selectedPlanId = searchParams.get('plan');
 
   const setDashboardView = useCallback(
-    (next: DashboardView) => {
+    (next: DashboardView, extra?: { planId?: string | null }) => {
       const nextParams = new URLSearchParams(searchParams);
       if (!nextParams.get('tab')) nextParams.set('tab', 'home');
-      if (next === 'ringkasan') nextParams.delete('view');
-      else nextParams.set('view', next);
+      if (next === 'ringkasan') {
+        nextParams.delete('view');
+        nextParams.delete('plan');
+      } else {
+        nextParams.set('view', next);
+        if (extra?.planId) nextParams.set('plan', extra.planId);
+        else if (next !== 'rencana' && next !== 'perbaikan') nextParams.delete('plan');
+      }
       setSearchParams(nextParams, { replace: true });
     },
     [searchParams, setSearchParams],
@@ -138,9 +149,9 @@ export default function Dashboard({
   const [theme, setTheme] = useState<HqTheme>(() => readInitialHqTheme());
   const [selectedAgent, setSelectedAgent] = useState<HqAgentId | null>(null);
   const [monitorAgentId, setMonitorAgentId] = useState<HqAgentId>('gm');
-  const [agentTab, setAgentTab] = useState<DrawerTab>('proses');
   const [reportId, setReportId] = useState<string | null>(null);
   const [chatPrefill, setChatPrefill] = useState<string | undefined>(undefined);
+  const [quotedDraft, setQuotedDraft] = useState<{ text: string; scopeLabel?: string; scopeId?: string } | null>(null);
 
   const [handledIds, setHandledIds] = useState<Set<string>>(() => new Set());
   const [handledCount, setHandledCount] = useState(0);
@@ -177,6 +188,8 @@ export default function Dashboard({
     hqData,
     officeVm,
     chatMessages,
+    chatSessions,
+    activeSessionId,
     openRouterStatus,
     modelConfig,
     runtime,
@@ -198,6 +211,11 @@ export default function Dashboard({
     toggleAgentPause,
     changeAutonomy,
     sendChat,
+    selectChatSession,
+    createNewChatSession,
+    renameChatSession,
+    togglePinChatSession,
+    archiveChatSession,
     decideInbox,
     decideHqDecision,
     undoAction,
@@ -217,6 +235,40 @@ export default function Dashboard({
     onNavigate: (path) => navigate(path),
     onNotify: notify,
   });
+
+  const {
+    overview: planOverview,
+    quotaInfo,
+    scanning: planScanning,
+    synthesizing: planSynthesizing,
+    executing: planExecuting,
+    busyStepId,
+    runScan,
+    snoozeActiveNotice,
+    synthesizePlan,
+    approveBatch,
+    rejectStep,
+    reviseStep,
+    revisePlanVersion,
+    runPlanExecution,
+    undoStep,
+    moveStepKanbanSafe,
+    reviewLimitation,
+  } = useAgentPlans({
+    orgId,
+    demoActive,
+    userRole,
+    projects,
+    selectedPlanId,
+    onNotify: notify,
+  });
+
+  const selectedPlanRecord = useMemo(
+    () =>
+      (selectedPlanId ? planOverview.plans.find((p) => p.id === selectedPlanId) : null) ??
+      planOverview.activePlan,
+    [planOverview.activePlan, planOverview.plans, selectedPlanId],
+  );
 
   useEffect(() => {
     saveHqTheme(theme);
@@ -249,12 +301,31 @@ export default function Dashboard({
   };
 
   const openDashboardChat = useCallback(
-    (prefill?: string) => {
+    (prefill?: string, quote?: { text: string; scopeLabel?: string; scopeId?: string }) => {
       if (prefill && prefill.trim()) {
         setChatPrefill(prefill.trim());
       }
+      if (quote) {
+        setQuotedDraft(quote);
+      }
       setSelectedAgent(null);
       setDashboardView('chat');
+    },
+    [setDashboardView],
+  );
+
+  const openPlanPage = useCallback(
+    (planId: string) => {
+      setSelectedAgent(null);
+      setDashboardView('rencana', { planId });
+    },
+    [setDashboardView],
+  );
+
+  const openExecutionPage = useCallback(
+    (planId: string) => {
+      setSelectedAgent(null);
+      setDashboardView('perbaikan', { planId });
     },
     [setDashboardView],
   );
@@ -327,18 +398,14 @@ export default function Dashboard({
     notify('CSV diekspor', 'Ringkasan 6 modul berhasil diunduh.', 'success');
   };
 
-  const openAgentDrawer = (id: HqAgentId, tab: DrawerTab = 'proses') => {
+  const openAgentDrawer = (id: HqAgentId) => {
     setSelectedAgent(id);
-    setAgentTab(tab);
   };
 
   const activeAgentObj =
     selectedAgent && hqData
       ? hqData.agents.find((a) => a.id === selectedAgent) ?? null
       : null;
-  const activeAgentDecision = activeAgentObj
-    ? visibleDecisions.find((d) => d.agentId === activeAgentObj.id)
-    : undefined;
   const activeReport =
     reportId && hqData
       ? hqData.reports.find((r) => r.id === reportId) ?? null
@@ -532,6 +599,46 @@ export default function Dashboard({
             {/* VIEW: RINGKASAN HQ */}
             {activeView === 'ringkasan' && (
               <>
+                {/* D4 Kartu Pertama: Notifikasi AI (6 status + kuota + rumus skor) */}
+                <NotificationAiCard
+                  overview={planOverview}
+                  quotaInfo={quotaInfo}
+                  openRouterConfigured={openRouterStatus.configured}
+                  demoActive={demoActive}
+                  scanning={planScanning}
+                  synthesizing={planSynthesizing}
+                  executing={planExecuting}
+                  onScanNow={() => void runScan()}
+                  onSnoozeNotice={() => void snoozeActiveNotice(24)}
+                  onStartOrContinuePlan={(existingId) => {
+                    void synthesizePlan(existingId).then((pid) => {
+                      if (pid && !existingId) {
+                        openPlanPage(pid);
+                      }
+                    });
+                  }}
+                  onOpenPlanPage={openPlanPage}
+                  onOpenExecutionPage={openExecutionPage}
+                  onOpenModelSettings={() => setDashboardView('model')}
+                />
+
+                {/* D4 Kartu Rencana Orkestrator saat rencana aktif ada */}
+                {planOverview.activePlan && (
+                  <OrchestratorPlanCard
+                    plan={planOverview.activePlan}
+                    steps={planOverview.steps.filter((s) => s.planId === planOverview.activePlan?.id)}
+                    onOpenPlan={openPlanPage}
+                    onOpenExecution={openExecutionPage}
+                    onDiscussPlan={(p) =>
+                      openDashboardChat(`Bahas rencana v${p.version}:`, {
+                        text: `${p.title} — ${p.summary}`,
+                        scopeLabel: `Rencana v${p.version}`,
+                        scopeId: p.id,
+                      })
+                    }
+                  />
+                )}
+
                 <HeroSection
                   userName={userName}
                   orgName={orgDisplayName}
@@ -542,7 +649,7 @@ export default function Dashboard({
                   autonomy={autonomy}
                   decisions={visibleDecisions}
                   onApprove={handleApprove}
-                  onSelectAgent={(id) => openAgentDrawer(id, 'proses')}
+                  onSelectAgent={(id) => openAgentDrawer(id)}
                   onOpenCommand={() => openDashboardChat()}
                 />
 
@@ -677,14 +784,64 @@ export default function Dashboard({
                   onApprove={handleApprove}
                   onReject={handleReject}
                   onOpenReport={(id) => setReportId(id)}
-                  onOpenAgent={(id) => openAgentDrawer(id, 'proses')}
+                  onOpenAgent={(id) => openAgentDrawer(id)}
                   onOpenProject={onOpenProject}
                   onExport={handleExportCsv}
                 />
               </>
             )}
 
-            {/* VIEW: CHAT AI UTAMA DI DASHBOARD */}
+            {/* VIEW: HALAMAN RENCANA ORKESTRATOR (D5) */}
+            {activeView === 'rencana' && (
+              <OrchestratorPlanPage
+                overview={planOverview}
+                selectedPlan={selectedPlanRecord}
+                demoActive={demoActive}
+                synthesizing={planSynthesizing}
+                executing={planExecuting}
+                busyStepId={busyStepId}
+                onSelectPlanId={(id) => setDashboardView('rencana', { planId: id })}
+                onBackToSummary={() => setDashboardView('ringkasan')}
+                onOpenExecutionPage={openExecutionPage}
+                onContinuePlan={(id) => void synthesizePlan(id)}
+                onApproveBatch={approveBatch}
+                onRejectStep={rejectStep}
+                onReviseStep={reviseStep}
+                onCreateRevision={async (pid, instr) => {
+                  const nextId = await revisePlanVersion(pid, instr);
+                  if (nextId) openPlanPage(nextId);
+                }}
+                onExecuteAction={async (pid, mode) => {
+                  await runPlanExecution(pid, mode);
+                  if (mode === 'execute_batch') {
+                    openExecutionPage(pid);
+                  }
+                }}
+                onSendQuoteToChat={(quoteText, scopeLabel, scopeId) =>
+                  openDashboardChat('Analisa dan beri arahan untuk bagian ini:', {
+                    text: quoteText,
+                    scopeLabel,
+                    scopeId,
+                  })
+                }
+              />
+            )}
+
+            {/* VIEW: HALAMAN HASIL PERBAIKAN, UNDO & KELUHAN SISTEM (D6 + D7) */}
+            {activeView === 'perbaikan' && (
+              <PlanExecutionResultPage
+                overview={planOverview}
+                selectedPlan={selectedPlanRecord}
+                busyStepId={busyStepId}
+                onSelectPlanId={(id) => setDashboardView('perbaikan', { planId: id })}
+                onOpenPlanPage={openPlanPage}
+                onBackToSummary={() => setDashboardView('ringkasan')}
+                onUndoStep={undoStep}
+                onReviewLimitation={reviewLimitation}
+              />
+            )}
+
+            {/* VIEW: CHAT AI UTAMA DI DASHBOARD (MULTI-SESI D7) */}
             {activeView === 'chat' && (
               <div className="space-y-4">
                 <KantorAiChatPanel
@@ -703,6 +860,28 @@ export default function Dashboard({
                   busyUndoId={busyUndoId}
                   canUndo={canUndo}
                   initialDraft={chatPrefill}
+                  sessions={chatSessions}
+                  activeSessionId={activeSessionId}
+                  onSelectSession={(sid) => void selectChatSession(sid)}
+                  onCreateSession={(opts) => void createNewChatSession(opts)}
+                  onRenameSession={(sid, title) => void renameChatSession(sid, title)}
+                  onPinSession={(sess) => void togglePinChatSession(sess)}
+                  onArchiveSession={(sess, arch) => void archiveChatSession(sess, arch)}
+                  quotedDraft={quotedDraft}
+                  onClearQuotedDraft={() => setQuotedDraft(null)}
+                  activePlan={planOverview.activePlan}
+                  onOpenPlanPage={openPlanPage}
+                  onRunActivePlan={(pid) => {
+                    void runPlanExecution(pid, 'execute_batch');
+                    openExecutionPage(pid);
+                  }}
+                  onReviseActivePlan={(pid, instr) => {
+                    void revisePlanVersion(pid, instr).then((nid) => {
+                      if (nid) openPlanPage(nid);
+                    });
+                  }}
+                  projects={projects}
+                  findings={planOverview.findings}
                   onSendMessage={async (payload) => {
                     setChatPrefill(undefined);
                     await sendChat(payload);
@@ -837,7 +1016,7 @@ export default function Dashboard({
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           <button
                             type="button"
-                            onClick={() => openAgentDrawer(monitorHqObj.id, 'proses')}
+                            onClick={() => openAgentDrawer(monitorHqObj.id)}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-xs font-semibold text-bone hover:border-emerald/40"
                           >
                             Buka Laporan Detail
@@ -1346,24 +1525,31 @@ export default function Dashboard({
       </div>
 
       {activeAgentObj && (
-        <AgentDrawer
+        <AgentDetailModal
           agent={activeAgentObj}
           runtime={runtime[activeAgentObj.id]}
           systemActive={systemActive}
-          tab={agentTab}
-          onTab={setAgentTab}
+          officeVm={officeVm}
+          activePlan={selectedPlanRecord}
+          steps={planOverview.steps}
+          limitations={planOverview.limitations}
+          modelConfig={modelConfig}
+          userRole={userRole}
+          demoActive={demoActive}
           onClose={() => setSelectedAgent(null)}
-          decision={activeAgentDecision}
-          onApprove={handleApprove}
-          onReject={handleReject}
-          onCommand={(id) => {
-            openDashboardChat(`Koordinasi prioritas untuk ${id.toUpperCase()}: `);
-          }}
-          onToggleOnline={(id, online) => {
-            void toggleAgentPause(hqAgentToCoreAgent(id), !online);
+          onTogglePause={(nextPaused) => {
+            void toggleAgentPause(hqAgentToCoreAgent(activeAgentObj.id), nextPaused);
           }}
           onChangeAutonomy={(next) => {
             void changeAutonomy(next);
+          }}
+          onOpenChat={(prefill) => openDashboardChat(prefill)}
+          onOpenPlanPage={openPlanPage}
+          onMoveKanban={(step, col) => {
+            void moveStepKanbanSafe(step, col);
+          }}
+          onReviewLimitation={(lim, status, note) => {
+            void reviewLimitation(lim, status, note);
           }}
           onOpenModule={handleOpenModule}
         />

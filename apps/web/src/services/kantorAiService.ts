@@ -43,6 +43,8 @@ export type ChatMessageItem = {
   latencyMs: number | null;
   llmStatus?: string;
   status?: string;
+  sessionId?: string | null;
+  mode?: 'dry_run' | 'execute';
   createdAt: string;
 };
 
@@ -151,6 +153,7 @@ export type AgentRunResponse = {
   degraded: boolean;
   attemptedModels: string[];
   llmStatus: string;
+  sessionId?: string | null;
   telemetry: {
     promptTokens: number;
     completionTokens: number;
@@ -420,6 +423,89 @@ export async function testOpenRouterConnection(params?: {
   }
 }
 
+export type OpenRouterQuotaInfo = {
+  ok: boolean;
+  configured: boolean;
+  isFreeTier?: boolean;
+  limit?: number | null;
+  limitRemaining?: number | null;
+  usageDaily?: number | null;
+  rateLimit?: { requests?: number; interval?: string } | null;
+  hint?: string | null;
+  error?: string;
+};
+
+export async function getOpenRouterQuota(
+  invokeFn?: (
+    functionName: string,
+    options: { body: Record<string, unknown> },
+  ) => Promise<{ data: unknown; error: { message?: string } | null }>,
+): Promise<OpenRouterQuotaInfo> {
+  try {
+    const invoker =
+      invokeFn ??
+      ((fnName: string, opts: { body: Record<string, unknown> }) =>
+        supabase.functions.invoke(fnName, opts));
+    const { data, error } = await invoker('planner-ai-proxy', {
+      body: { action: 'quota', provider: 'openrouter' },
+    });
+    if (error && !data) {
+      return {
+        ok: false,
+        configured: false,
+        error: await extractInvokeErrorMessage(error, 'Gagal mengambil kuota OpenRouter.'),
+      };
+    }
+    const p = (data ?? {}) as Record<string, unknown>;
+    const rawIsFree =
+      typeof p.isFreeTier === 'boolean'
+        ? p.isFreeTier
+        : typeof p.is_free_tier === 'boolean'
+          ? p.is_free_tier
+          : undefined;
+    const rawLimit = p.limit != null ? Number(p.limit) : null;
+    const rawRemaining =
+      p.limitRemaining != null
+        ? Number(p.limitRemaining)
+        : p.remaining != null
+          ? Number(p.remaining)
+          : null;
+    const rawUsageDaily =
+      p.usageDaily != null
+        ? Number(p.usageDaily)
+        : p.usage_daily != null
+          ? Number(p.usage_daily)
+          : p.free_model_daily_requests != null
+            ? Number(p.free_model_daily_requests)
+            : null;
+    const rawRateLimit =
+      (p.rateLimit as { requests?: number; interval?: string } | null) ??
+      (p.rate_limit_requests != null || p.rate_limit_interval != null
+        ? {
+            requests: p.rate_limit_requests != null ? Number(p.rate_limit_requests) : 20,
+            interval: typeof p.rate_limit_interval === 'string' ? p.rate_limit_interval : '1m',
+          }
+        : null);
+    return {
+      ok: Boolean(p.ok),
+      configured: Boolean(p.configured ?? p.ok),
+      isFreeTier: rawIsFree,
+      limit: Number.isFinite(rawLimit) ? rawLimit : null,
+      limitRemaining: rawRemaining !== null && Number.isFinite(rawRemaining) ? rawRemaining : null,
+      usageDaily: rawUsageDaily !== null && Number.isFinite(rawUsageDaily) ? rawUsageDaily : null,
+      rateLimit: rawRateLimit,
+      hint: typeof p.hint === 'string' ? p.hint : null,
+      error: typeof p.error === 'string' ? p.error : undefined,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      configured: false,
+      error: err instanceof Error ? err.message : 'Gagal menghubungi planner-ai-proxy.',
+    };
+  }
+}
+
 export async function deleteOpenRouterApiKey(): Promise<{ ok: boolean; error?: string }> {
   try {
     const { data, error } = await supabase.functions.invoke('planner-ai-proxy', {
@@ -523,16 +609,26 @@ export function sortChatMessagesChronologically(items: ChatMessageItem[]): ChatM
   });
 }
 
-export async function loadChatHistory(orgId: string, limit = 50): Promise<ChatMessageItem[]> {
+export async function loadChatHistory(
+  orgId: string,
+  limit = 50,
+  sessionId?: string | null,
+): Promise<ChatMessageItem[]> {
   if (!orgId || orgId === 'demo') return [];
-  const { data, error } = await supabase
+  let query = supabase
     .from('planner_agent_chat_messages')
     .select(
-      'id, run_id, role, agent_id, content, attachments, tool_trace, evidence_refs, model_used, degraded, prompt_tokens, completion_tokens, cost_usd, latency_ms, created_at',
+      'id, session_id, run_id, role, agent_id, content, attachments, tool_trace, evidence_refs, model_used, degraded, prompt_tokens, completion_tokens, cost_usd, latency_ms, mode, created_at',
     )
     .eq('org_id', orgId)
     .order('created_at', { ascending: false })
     .limit(limit);
+
+  if (sessionId) {
+    query = query.eq('session_id', sessionId);
+  }
+
+  const { data, error } = await query;
 
   if (error || !Array.isArray(data)) return [];
   const mapped = data.map((row) => {
@@ -553,6 +649,8 @@ export async function loadChatHistory(orgId: string, limit = 50): Promise<ChatMe
       costUsd: Number(r.cost_usd ?? 0) || 0,
       latencyMs: r.latency_ms != null ? Number(r.latency_ms) : null,
       createdAt: String(r.created_at || ''),
+      sessionId: r.session_id ? String(r.session_id) : null,
+      mode: r.mode === 'execute' ? ('execute' as const) : ('dry_run' as const),
     };
   });
   return sortChatMessagesChronologically(mapped);
@@ -563,6 +661,11 @@ export async function sendAgentChatMessage(params: {
   mode?: 'dry_run' | 'execute';
   attachments?: ChatAttachment[];
   modelOverride?: string;
+  sessionId?: string | null;
+  scopeType?: 'global' | 'proyek' | 'domain' | 'rencana' | 'langkah' | 'temuan';
+  scopeId?: string | null;
+  scopeLabel?: string | null;
+  rollingSummary?: string | null;
   invokeFn?: (
     functionName: string,
     options: { body: Record<string, unknown> },
@@ -609,6 +712,11 @@ export async function sendAgentChatMessage(params: {
         mode,
         attachments: params.attachments ?? [],
         ...(params.modelOverride ? { model_override: params.modelOverride } : {}),
+        ...(params.sessionId ? { session_id: params.sessionId } : {}),
+        ...(params.scopeType ? { scope_type: params.scopeType } : {}),
+        ...(params.scopeId ? { scope_id: params.scopeId } : {}),
+        ...(params.scopeLabel ? { scope_label: params.scopeLabel } : {}),
+        ...(params.rollingSummary ? { rolling_summary: params.rollingSummary } : {}),
       },
     });
 
@@ -663,6 +771,7 @@ export async function sendAgentChatMessage(params: {
       degraded: Boolean(p.degraded),
       attemptedModels: Array.isArray(p.attempted_models) ? p.attempted_models.map(String) : [],
       llmStatus,
+      sessionId: p.session_id ? String(p.session_id) : params.sessionId ?? null,
       telemetry: {
         promptTokens: Number(tel.prompt_tokens ?? 0) || 0,
         completionTokens: Number(tel.completion_tokens ?? 0) || 0,
