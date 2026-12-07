@@ -10,6 +10,7 @@ const TARGET_FILES = [
   'apps/web/src/components/dashboard/SafeDecisionCard.tsx',
   'apps/web/src/components/dashboard/QuickExpenseModal.tsx',
   'apps/web/src/components/dashboard/UnpaidReceivablesDrawer.tsx',
+  'apps/web/src/components/dashboard/cleanup/RapikanBisnisWizard.tsx',
   'apps/web/src/components/dashboard/futuristic/HeroSection.tsx',
   'apps/web/src/components/dashboard/futuristic/ProjectPortfolioCard.tsx',
   'apps/web/src/components/dashboard/futuristic/AtomOffice.tsx',

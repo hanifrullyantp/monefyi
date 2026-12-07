@@ -4,6 +4,15 @@ Seluruh perubahan pada Dashboard, Metric Registry, dan Pemandu Perapian Data waj
 
 ---
 
+## [ux/P2-T1-rapikan-bisnis-wizard-cleanup-engine] — 2026-12-07
+- **Apa:** Pembuatan migrasi SQL lokal `20261207180000_ux_data_cleanup_snapshots.sql` (+ rollback, berstatus `BLOCKED remote`, tanpa policy `DELETE`), `dataCleanupEngine.ts` (dry-run, snapshot sebelum/sesudah, skor `runBusinessAudit` langsung, Undo penuh bit-for-bit), dan `RapikanBisnisWizard.tsx` (ringkasan N/X/Y, tombol 1-klik "Rapikan yang aman", 1 pertanyaan per layar dengan tebakan terbaik, tombol "Nanti", indikator menit, & Undo langsung).
+- **Kenapa:** Menjalankan urutan wajib B5 Tahap 1: merapikan data lama secara proaktif, bebas takut salah, dan tanpa penghapusan.
+- **File terkait:** `20261207180000_ux_data_cleanup_snapshots.sql`, `dataCleanupEngine.ts`, `RapikanBisnisWizard.tsx`, `dataCleanupEngine.test.ts`, `Dashboard.tsx`, `OPEN-DECISIONS.md`, `docs/ux/OPEN-QUESTIONS.md`.
+- **Tes:** `tsc --noEmit`, `dataCleanupEngine.test.ts`, `ux-jargon-lint.mjs`.
+- **Rollback:** `git revert` commit PR `ux/P2-T1-rapikan-bisnis-wizard-cleanup-engine` (tabel DB memakai rollback lokal bila nanti diterapkan).
+
+---
+
 ## [ux/P1-T1-beranda-3-lapis-bahasa-awam-aksi-aman] — 2026-12-07
 - **Apa:** Refaktor Beranda Dashboard menjadi 3 Lapis (`1. Yang perlu Anda lakukan hari ini`, `2. Kondisi bisnis`, `3. Rincian usaha` terlipat), pembuatan `SafeDecisionCard.tsx` (alasan langsung terlihat, pratinjau `"Tidak mengirim pesan..."`, tombol hasil, `"Tidak yakin? Tanya AI"`, `"Lihat rencana"`), `QuickExpenseModal.tsx` (T4 1 layar tanpa menyentuh jalur tulis keuangan), `UnpaidReceivablesDrawer.tsx` (T2), sumbu Y Rupiah di `CashFlow`, pengelompokan + bahasa manusiawi + konfirmasi Undo di `LogPanel`, `Kelengkapan data` di `ProjectPortfolioCard`, legenda & penjelasan di `AtomOffice`, pemindahan tombol merah `Keluar` ke menu profil di `Layout.tsx`, serta gerbang `ux-jargon-lint.mjs` + `jargonAndMetricGate.test.ts`.
 - **Kenapa:** Menutup akar masalah L6, L9–L13 serta menyederhanakan alur T1–T8 bagi pemilik usaha awam (teks utama `>= 14px`, 1 bar navigasi, tidak takut salah tekan).

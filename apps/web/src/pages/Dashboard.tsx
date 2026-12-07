@@ -65,6 +65,8 @@ import {
 } from '../components/dashboard/futuristic/Workspace';
 import { AtomOffice } from '../components/dashboard/futuristic/AtomOffice';
 import { ProjectPortfolioCard } from '../components/dashboard/futuristic/ProjectPortfolioCard';
+import type { BusinessAuditSnapshot } from '@agent-core/businessAuditor';
+import { RapikanBisnisWizard } from '../components/dashboard/cleanup/RapikanBisnisWizard';
 import {
   QuickExpenseModal,
   type QuickExpenseSubmission,
@@ -187,6 +189,7 @@ export default function Dashboard({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
   const [receivablesOpen, setReceivablesOpen] = useState(false);
+  const [cleanupWizardOpen, setCleanupWizardOpen] = useState(false);
   const [localQuickExpenses, setLocalQuickExpenses] = useState<QuickExpenseSubmission[]>([]);
   const [localUndoItems, setLocalUndoItems] = useState<ReversibleUndoItem[]>([]);
   const actionsMenuRef = useRef<HTMLDivElement>(null);
@@ -682,6 +685,52 @@ export default function Dashboard({
   const monitorHqObj =
     hqData?.agents.find((a) => a.id === monitorAgentId) ?? hqData?.agents[0] ?? null;
 
+  const cleanupSnapshot = useMemo<BusinessAuditSnapshot>(
+    () => ({
+      orgId: orgId || 'demo',
+      todayIso: new Date().toISOString().slice(0, 10),
+      projects: projects.map((p) => ({
+        id: p.id,
+        name: p.name,
+        status: p.status,
+        progress_pct: p.progress_percentage ?? 0,
+        planned_start: p.start_date || null,
+        planned_end: p.end_date || null,
+        total_budget: p.total_budget_planned ?? 0,
+        client_name: p.client_name || null,
+      })),
+      workItems: [],
+      rapItems: [],
+      costRealizations: [],
+      dailyLogs: [],
+      receivables: (hqData?.receivables ?? []).map((r) => ({
+        id: r.id,
+        debtor_name: r.debtor_name,
+        debtor_project_id: r.debtor_project_id,
+        amount: r.amount,
+        paid_amount: r.paid_amount,
+        due_date: r.due_date,
+        status: r.status,
+      })),
+      payables: [],
+      journalEntries: [],
+      journalLines: [],
+      financeAccounts: [],
+      parties: [],
+      orgMembers: [],
+      attendanceRecords: [],
+      payrollEntries: [],
+      bonRequests: [],
+      purchaseRequisitions: [],
+      purchaseOrders: [],
+      purchaseReceipts: [],
+      clientPortalTokens: [],
+      csTickets: [],
+      estimations: [],
+    }),
+    [hqData?.receivables, orgId, projects],
+  );
+
   const combinedReversibleUndoList = useMemo(
     () => [...localUndoItems, ...officeVm.reversibleUndoList],
     [localUndoItems, officeVm.reversibleUndoList],
@@ -805,7 +854,7 @@ export default function Dashboard({
                   onToggleDetails={() => setDetailsOpen((v) => !v)}
                   onOpenQuickExpense={() => setQuickExpenseOpen(true)}
                   onOpenReceivables={() => setReceivablesOpen(true)}
-                  onOpenCleanupWizard={() => openPlanPage()}
+                  onOpenCleanupWizard={() => setCleanupWizardOpen(true)}
                   onOpenProjectsModule={() => handleOpenModule('projects')}
                   decisionsSlot={
                     <DecisionQueue
@@ -856,7 +905,7 @@ export default function Dashboard({
                           }
                         });
                       }}
-                      onOpenCleanupWizard={() => openPlanPage()}
+                      onOpenCleanupWizard={() => setCleanupWizardOpen(true)}
                       onOpenPlanPage={openPlanPage}
                       onOpenExecutionPage={openExecutionPage}
                       canConfigureAi={isSuperAdmin}
@@ -1712,6 +1761,33 @@ export default function Dashboard({
           );
         }}
         onOpenFinanceModule={() => handleOpenModule('finance')}
+      />
+
+      <RapikanBisnisWizard
+        open={cleanupWizardOpen}
+        initialSnapshot={cleanupSnapshot}
+        actorUserId={userId || 'owner'}
+        onClose={() => setCleanupWizardOpen(false)}
+        onCompletedRun={({ scoreBefore, scoreAfter, itemCount }) => {
+          appendLog(
+            'gm',
+            `Merapikan ${itemCount} data usaha (Skor Kerapian ${scoreBefore} -> ${scoreAfter}/100)`,
+            'done',
+          );
+          notify(
+            'Data dirapikan dengan aman',
+            `Skor kerapian naik dari ${scoreBefore} menjadi ${scoreAfter}/100 (0 penghapusan, bisa dibatalkan).`,
+            'success',
+          );
+        }}
+        onUndoneRun={({ scoreRestored }) => {
+          appendLog('gm', `Membatalkan perapian data (skor kembali ${scoreRestored}/100)`, 'info');
+          notify(
+            'Perubahan perapian dibatalkan',
+            `Data dikembalikan seperti semula (skor ${scoreRestored}/100).`,
+            'info',
+          );
+        }}
       />
 
       <DataQuickPopover
