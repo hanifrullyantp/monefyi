@@ -4,6 +4,14 @@ Seluruh perubahan pada Dashboard, Metric Registry, dan Pemandu Perapian Data waj
 
 ---
 
+## [ux/P3-T1-proaktif-harian-dan-rencana-eksekusi] — 2026-12-07
+- **Apa:** Pembuatan `proactiveGuard.ts` + `MorningCheckInCard.tsx` (Tahap 2 pemeriksaan pagi maksimal 3 pertanyaan + snooze harian + validasi lembut), penyederhanaan label Kelas A/B/C/D pada `OrchestratorPlanPage.tsx` dan integrasi `"Lihat langkah lengkap di Rencana"`, pembaruan `AdminAgentAiPanel.tsx`, `froyek-readiness.json`, `08-agen-manajer-otonom.md`, `sync-readiness.mjs`, gerbang `ux-docs-gate-check.mjs`, serta laporan akhir `FINAL-REPORT.md`.
+- **Kenapa:** Menuntaskan Tahap 2 penjagaan data harian proaktif tanpa spam, merangkai saran ke Rencana v1 tanpa mesin paralel, dan memverifikasi seluruh gerbang Tahap D.
+- **Tes:** `tsc --noEmit`, 13 berkas Vitest, `ux-jargon-lint.mjs`, `ux-docs-gate-check.mjs`, `docs-gate-check.mjs`, `sync-agent-shared.mjs --check`, `sync-readiness.mjs --check`, `vite build` produksi, E2E Playwright (T1–T8), tes pemahaman `flash_lite`, dan Review Independen.
+- **Rollback:** `git revert` commit PR `ux/P3-T1-proaktif-harian-dan-rencana-eksekusi`.
+
+---
+
 ## [ux/P2-T1-rapikan-bisnis-wizard-cleanup-engine] — 2026-12-07
 - **Apa:** Pembuatan migrasi SQL lokal `20261207180000_ux_data_cleanup_snapshots.sql` (+ rollback, berstatus `BLOCKED remote`, tanpa policy `DELETE`), `dataCleanupEngine.ts` (dry-run, snapshot sebelum/sesudah, skor `runBusinessAudit` langsung, Undo penuh bit-for-bit), dan `RapikanBisnisWizard.tsx` (ringkasan N/X/Y, tombol 1-klik "Rapikan yang aman", 1 pertanyaan per layar dengan tebakan terbaik, tombol "Nanti", indikator menit, & Undo langsung).
 - **Kenapa:** Menjalankan urutan wajib B5 Tahap 1: merapikan data lama secara proaktif, bebas takut salah, dan tanpa penghapusan.

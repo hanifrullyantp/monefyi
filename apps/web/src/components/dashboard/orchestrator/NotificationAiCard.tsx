@@ -38,6 +38,7 @@ interface NotificationAiCardProps {
   onOpenExecutionPage: (planId?: string) => void;
   onOpenModelSettings: () => void;
   onOpenCleanupWizard?: () => void;
+  cashInflowAllRp?: number;
   canConfigureAi?: boolean;
 }
 
@@ -140,6 +141,7 @@ export default function NotificationAiCard({
   onOpenExecutionPage,
   onOpenModelSettings,
   onOpenCleanupWizard,
+  cashInflowAllRp,
   canConfigureAi = true,
 }: NotificationAiCardProps) {
   const [showFormula, setShowFormula] = useState(false);
@@ -225,7 +227,7 @@ export default function NotificationAiCard({
   const totalSteps = overview.steps.length;
   const latestEvent = overview.events[0];
   const scoreDisplay = hasMeasuredScore && score !== null ? `${score}/100` : 'Belum ada data';
-  const summaryText =
+  const rawSummary =
     state === 'belum_dipindai'
       ? 'Belum ada catatan proyek, belanja, atau absensi yang cukup. Isi transaksi pertama agar kondisi usaha bisa diukur.'
       : state === 'ada_masalah' && notice?.summary
@@ -235,6 +237,12 @@ export default function NotificationAiCard({
           : state === 'menyusun' && latestEvent
             ? latestEvent.message
             : `Dihitung dari ${activeDomainCount} bagian usaha aktif (${findingCount} hal perlu dirapikan).`;
+  const summaryText = rawSummary
+    .replace(/Simulasi Demo dari (\d+) akar masalah:\s*/i, 'Simulasi dari $1 catatan perbaikan: ')
+    .replace(/\bKelas A\b/g, 'otomatis aman')
+    .replace(/\bKelas B\b/g, 'perlu izin Anda')
+    .replace(/\bKelas C\b/g, 'perlu jawaban singkat')
+    .replace(/Keluhan Sistem \(Kelas D\)/g, 'perlu bantuan teknis');
 
   if (compact) {
     return (
@@ -267,7 +275,7 @@ export default function NotificationAiCard({
           </span>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           <Metric
             id="business_tidiness_score"
             value={hasMeasuredScore && score !== null ? score : null}
@@ -289,6 +297,7 @@ export default function NotificationAiCard({
           <Metric
             id="business_tidiness_impact_rp"
             value={rupiahImpact > 0 ? rupiahImpact : null}
+            sanityParentValue={cashInflowAllRp}
             subLabel={
               rupiahImpact > 0
                 ? 'Nilai unik yang berisiko salah catat (setelah penggabungan catatan ganda)'

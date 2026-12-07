@@ -86,18 +86,7 @@ export default function Layout({ children }: LayoutProps) {
     };
     window.addEventListener('froyek:migration-flags-changed', handler);
     window.addEventListener('monefyi:migration-flags-changed', handler);
-    useEffect(() => {
-    if (!profileMenuOpen) return;
-    const onOutside = (e: MouseEvent) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
-        setProfileMenuOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', onOutside);
-    return () => window.removeEventListener('mousedown', onOutside);
-  }, [profileMenuOpen]);
-
-  return () => {
+    return () => {
       window.removeEventListener('froyek:migration-flags-changed', handler);
       window.removeEventListener('monefyi:migration-flags-changed', handler);
     };
@@ -135,18 +124,7 @@ export default function Layout({ children }: LayoutProps) {
       .catch(() => {
         if (active) setOpenRouterConfigured(false);
       });
-    useEffect(() => {
-    if (!profileMenuOpen) return;
-    const onOutside = (e: MouseEvent) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
-        setProfileMenuOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', onOutside);
-    return () => window.removeEventListener('mousedown', onOutside);
-  }, [profileMenuOpen]);
-
-  return () => {
+    return () => {
       active = false;
     };
   }, [isSuperAdmin, isDemoMode, tenant?.id, location.search]);
@@ -156,18 +134,7 @@ export default function Layout({ children }: LayoutProps) {
   useEffect(() => {
     if (entitlementLoading) return;
     applyEstimatorDocumentBrand(showEstimatorBrand);
-    useEffect(() => {
-    if (!profileMenuOpen) return;
-    const onOutside = (e: MouseEvent) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
-        setProfileMenuOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', onOutside);
-    return () => window.removeEventListener('mousedown', onOutside);
-  }, [profileMenuOpen]);
-
-  return () => {
+    return () => {
       if (showEstimatorBrand) applyEstimatorDocumentBrand(false);
     };
   }, [showEstimatorBrand, entitlementLoading]);
@@ -263,18 +230,7 @@ export default function Layout({ children }: LayoutProps) {
     };
     window.addEventListener('froyek:open-upgrade', handler);
     window.addEventListener('monefyi:open-upgrade', handler);
-    useEffect(() => {
-    if (!profileMenuOpen) return;
-    const onOutside = (e: MouseEvent) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
-        setProfileMenuOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', onOutside);
-    return () => window.removeEventListener('mousedown', onOutside);
-  }, [profileMenuOpen]);
-
-  return () => {
+    return () => {
       window.removeEventListener('froyek:open-upgrade', handler);
       window.removeEventListener('monefyi:open-upgrade', handler);
     };

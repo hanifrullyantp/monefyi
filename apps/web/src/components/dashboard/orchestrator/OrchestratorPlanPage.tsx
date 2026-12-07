@@ -55,10 +55,10 @@ interface OrchestratorPlanPageProps {
 }
 
 const CLASS_LABELS: Record<FixClass, { label: string; cls: string }> = {
-  A_otomatis_reversible: { label: 'Kelas A · Otomatis Reversible', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
-  B_draf_persetujuan: { label: 'Kelas B · Draf Persetujuan', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
-  C_tanya_manusia: { label: 'Kelas C · Tanya Manusia', cls: 'bg-sky-100 text-sky-900 border-sky-300' },
-  D_keterbatasan_sistem: { label: 'Kelas D · Keluhan Sistem', cls: 'bg-rose-100 text-rose-900 border-rose-300' },
+  A_otomatis_reversible: { label: 'Otomatis & Bisa Dibatalkan', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+  B_draf_persetujuan: { label: 'Perlu Izin Anda (Draf)', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
+  C_tanya_manusia: { label: 'Butuh Jawaban Anda', cls: 'bg-sky-100 text-sky-900 border-sky-300' },
+  D_keterbatasan_sistem: { label: 'Butuh Penanganan Tim Teknis', cls: 'bg-rose-100 text-rose-900 border-rose-300' },
 };
 
 export default function OrchestratorPlanPage({

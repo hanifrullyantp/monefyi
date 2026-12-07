@@ -686,6 +686,21 @@ export default function AdminAgentAiPanel({
           )}
         </div>
       </section>
+
+      {/* Hasil Audit UX Pengguna Awam & Pemandu Rapikan Bisnis */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-sm font-black text-[#0F172A]">
+            Perombakan UX Pengguna Awam &amp; Kebenaran Angka (Beranda 3 Lapis)
+          </h4>
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px]">
+            Terintegrasi · Lokal Verified
+          </span>
+        </div>
+        <p className="text-xs text-[#334155] leading-relaxed">
+          Beranda disederhanakan menjadi 3 lapis (Yang perlu Anda lakukan hari ini, Kondisi bisnis 4 Metric terpadu, dan Rincian usaha terlipat), dilengkapi format Rupiah jujur (deduplikasi per entitas di businessAuditor), tombol hasil tanpa jargon, serta pemandu Rapikan Bisnis (dry-run, snapshot sebelum/sesudah, 0 penghapusan, Undo). Migrasi DB snapshot perapian (`20261207180000_ux_data_cleanup_snapshots.sql`) tercatat `BLOCKED remote`.
+        </p>
+      </section>
     </div>
   );
 }

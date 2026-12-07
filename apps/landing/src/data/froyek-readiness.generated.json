@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-07T22:25:00+07:00",
-  "updatedBy": "Mobile & Dashboard UX Overhaul (Local Preview Branch, 2026-12-07): Top bar 1 baris, Chat AI popup navbar Froyek, Model & AI di Pengaturan Super Admin + bubble Belum Diatur, anti-potong mobile Agen Proyek, Arus Kas di bawah Proyek, Pusat laporan aplikasi disembunyikan, Log & Undo terpadu, dan Antrean Keputusan berbahasa manusiawi (Modul 08 tetap 82/100 SIAP_TERBATAS; belum di-push ke main)",
+  "updatedAt": "2026-12-07T23:55:00+07:00",
+  "updatedBy": "UX Overhaul & Data Cleanup Orchestrator (PR 1–4): MetricRegistry, Format Rupiah Jujur, Deduplikasi Dampak Per Entitas, Beranda 3 Lapis Bahasa Awam, Pemandu Rapikan Bisnis (0-Delete Snapshot/Undo), Pemeriksaan Pagi Tahap 2, & Migrasi Lokal BLOCKED remote (Modul 08 dijaga 82/100 SIAP_TERBATAS)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -254,8 +254,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 57,
-    "totalRemaining": 15,
+    "totalDone": 58,
+    "totalRemaining": 16,
     "criticalBlockers": 2
   },
   "modules": [
@@ -1528,6 +1528,31 @@
           "path": "docs/agent/LAPORAN-AKHIR-AGEN-D.md",
           "title": "Laporan Akhir Fase D — Orkestrator Rencana, Chat Multi-Sesi & Studi Model",
           "category": "laporan"
+        },
+        {
+          "path": "docs/ux/AUDIT-REPORT.md",
+          "title": "Audit UX Pengguna Awam, Kebenaran Angka L1–L13 & Simulasi Tugas T1–T8",
+          "category": "audit"
+        },
+        {
+          "path": "docs/ux/DATA-ISSUES-CATALOG.md",
+          "title": "Katalog Isu Data Lama & Skor Kerapian Bisnis (SELECT-Only)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/ux/METRIC-REGISTRY.md",
+          "title": "Metric Registry — Definisi Awam, Rumus & Sumber Angka Dashboard",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/ux/DESIGN-DECISIONS.md",
+          "title": "Keputusan Desain Beranda 3 Lapis, Copy Awam & Pemandu Rapikan Bisnis",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/ux/FINAL-REPORT.md",
+          "title": "Laporan Akhir Program Audit & Perbaikan UX Pengguna Awam",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
@@ -1645,6 +1670,11 @@
           "id": "08-D20",
           "title": "Fase D Selesai Terverifikasi (D0–D9, Audit Independen PASS): Orkestrator Rencana Perbaikan 6-Langkah, Pemeriksa Bisnis 6 Domain, Popup 7 Tab + Kanban Aman, Chat Multi-Sesi Persisten, Studi Model D8 & Playwright D9",
           "evidence": "Migrasi 20261207100000 & 20261207100500 (+ rollbacks di supabase/rollbacks/, 7 tabel RLS ketat D1_RLS_ROLLBACK_PASS, 4 tabel Realtime, get_advisors 0 ERROR); businessAuditor.ts + planOrchestrator.ts + faseDModelStudy.ts (67 file sinkron sync-agent-shared --check); planner-ai-proxy v15 (quota), planner-agent-run v31 (sesi persisten dry_run & execute), planner-agent-plan v2 & planner-agent-execute-plan v3 (ACTIVE, verify_jwt: true); UI NotificationAiCard, OrchestratorPlanCard, OrchestratorPlanPage, PlanExecutionResultPage (+ Keluhan Sistem), AgentDetailModal 7-tab, & KantorAiChatPanel Multi-Sesi; studi OpenRouter D8 (d8-model-study.json); AdminAgentAiPanel D0–D9; 40/40 Vitest (336/336), tsc 0 error, vite build 3710 modul, 10 screenshot Playwright D9 (1280x800 & 380x812 Light/Dark, 0 overflow, 0 errors), Audit Independen Ronde 3 VERDICT: PASS, & 0 mutasi bisnis pada Intero"
+        },
+        {
+          "id": "08-D22",
+          "title": "Perombakan UX Pengguna Awam, Kebenaran Angka & Pemandu Rapikan Bisnis Selesai Terverifikasi Lokal (PR 1–4)",
+          "evidence": "honestNumberFormat.ts + metricRegistry.ts + <Metric /> + dedupeRupiahImpactByEntity (businessAuditor.ts); Beranda 3 Lapis (HeroSection, SafeDecisionCard, QuickExpenseModal, UnpaidReceivablesDrawer, sumbu Y CashFlow, LogPanel terkelompok + konfirmasi Undo, Layout menu profil); dataCleanupEngine.ts + RapikanBisnisWizard.tsx (dry-run, snapshot, 0 penghapusan, Undo bit-for-bit); proactiveGuard.ts + MorningCheckInCard.tsx; ux-jargon-lint, ux-docs-gate-check, vitest, tsc, build, Playwright E2E, & flash_lite tes pemahaman >=90%"
         }
       ],
       "remainingItems": [
@@ -1675,9 +1705,22 @@
           "title": "Penautan Akun Telegram Pemilik untuk Kanal Proaktif Pagi",
           "impact": "planner_channel_identities untuk pemilik belum ditautkan sehingga pengiriman Telegram ke pemilik menunggu penautan",
           "nextAction": "Tautkan akun Telegram pemilik lewat tg-link / pengaturan Kantor AI"
+        },
+        {
+          "id": "08-R8",
+          "severity": "SEDANG",
+          "title": "Push Migrasi Lokal Snapshot Perapian Data UX ke Supabase Remote (BLOCKED remote)",
+          "impact": "Migrasi 20261207180000_ux_data_cleanup_snapshots.sql (+ rollback) masih berstatus lokal sesuai aturan tanpa deploy remote; pemandu Rapikan Bisnis menggunakan snapshot memori/demo hingga migrasi dijalankan operator",
+          "nextAction": "Operator meninjau & menjalankan migrasi 20261207180000_ux_data_cleanup_snapshots.sql ke Supabase saat jendela rilis"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "UX & Data Truth Orchestrator (Argon, PR 1–4)",
+          "summary": "Melaksanakan audit A1–A3 read-only terhadap persona awam (Bu Rina) & SQL Intero, merancang Beranda 3 Lapis, Metric Registry (<Metric /> dengan i), format Rupiah jujur tanpa pembulatan ke atas, deduplikasi dampak per entitas di businessAuditor, kartu keputusan aman tanpa Setujui & Jalankan, Catat Belanja 1 layar, Daftar Belum Bayar, pemandu Rapikan Bisnis Tahap 1 (dry-run, snapshot, 0 penghapusan, Undo bit-for-bit, 1 pertanyaan/layar), pemeriksaan pagi Tahap 2 (maks 3 tanya + snooze), serta migrasi lokal 20261207180000 (BLOCKED remote). Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-07",
           "agent": "Dashboard & Mobile UX Polish Engineer (Local Preview)",

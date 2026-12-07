@@ -29,6 +29,7 @@ export function HeroSection({
   decisions,
   decisionsSlot,
   businessHealthSlot,
+  morningCheckInSlot,
   detailsSlot,
   detailsOpen = false,
   onToggleDetails,
@@ -51,6 +52,7 @@ export function HeroSection({
   decisions: Decision[];
   decisionsSlot?: ReactNode;
   businessHealthSlot?: ReactNode;
+  morningCheckInSlot?: ReactNode;
   detailsSlot?: ReactNode;
   detailsOpen?: boolean;
   onToggleDetails?: () => void;
@@ -212,6 +214,8 @@ export function HeroSection({
           </div>
           <div>{businessHealthSlot}</div>
         </div>
+
+        {morningCheckInSlot}
       </section>
 
       {/* LAPIS 2: Kondisi bisnis (4 angka kunci jujur & sumber terpadu) */}

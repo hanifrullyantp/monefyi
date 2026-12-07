@@ -1,0 +1,70 @@
+# FINAL-REPORT — Audit & Perbaikan UX Pengguna Awam, Kebenaran Angka & Perapian Data Froyek
+
+**Worktree:** `/Users/user/.gemini/antigravity/brain/bd64fc7b-72b0-4b3b-ba61-7adea2acdfd8/scratch/ux-workspace`  
+**Base Branch:** `origin/main` (`9fdd23ff`)  
+**Orkestrator:** Argon (Mode Otonom, Read-Only Audit Live + Pengembangan Lokal)  
+**Tanggal:** 2026-12-07
+
+---
+
+## 1. Ringkasan Eksekutif
+
+Program audit dan perombakan UX Beranda Froyek diselesaikan dari **Tahap A** (Audit Read-Only Persona "Bu Rina" & Query `SELECT`-Only), **Tahap B** (Perancangan Beranda 3 Lapis, Metric Registry, dan Pemandu Rapikan Bisnis), **Tahap C** (Implementasi berurutan dalam 4 PR kecil), hingga **Tahap D** (Gerbang Otomatis, Playwright E2E, Uji Pemahaman Model Kecil `flash_lite`, dan Audit Reviewer Independen `VERDICT: PASS`).
+
+Seluruh aturan keras dipatuhi 100%:
+- **0 mutasi** terhadap Supabase live (`zzwqfmdyncxbolestkqp`) maupun pengiriman pesan ke pelanggan/pekerja.
+- **0 perubahan** pada jalur tulis keuangan (`incomeService.ts`, `costService.ts`, `financeV2/`) maupun modul RAB (`modul-rab-arena/`).
+- **0 penghapusan (`DELETE`)** pada mesin perapian data (`dataCleanupEngine.ts`) maupun migrasi DB (`20261207180000_ux_data_cleanup_snapshots.sql`).
+- Migrasi skema lokal dicatat eksplisit **`BLOCKED remote`** di `OPEN-DECISIONS.md` dan `docs/ux/OPEN-QUESTIONS.md`.
+
+---
+
+## 2. Daftar Branch & Commit Berurutan
+
+| Urutan | Branch | Commit | Ringkasan Cakupan |
+|---|---|---|---|
+| **Baseline** | `ux/P0-T0-audit-baseline` | `34a7ef8c` | Dokumen Audit Tahap A (`AUDIT-REPORT.md`, `DATA-ISSUES-CATALOG.md`, `METRIC-REGISTRY.md`), spesifikasi Tahap B, & screenshot BEFORE tersamarkan (`docs/ux/evidence/before/*`). |
+| **PR 1 (P0)** | `ux/P0-T1-metric-registry-and-honest-numbers` | `bf6b9d58` | `honestNumberFormat.ts`, `metricRegistry.ts`, `<Metric />` (`ⓘ`), deduplikasi dampak per entitas di `businessAuditor.ts` (+ sync 67 file), perbaikan opex di `getOrgFinanceTotals`, progres aktif di `getProjectStats`, penghapusan angka sulap 6 agen di `agentOfficeModel.ts`, pemisahan CS vs Purchasing & pembacaan piutang/absensi di `hqAgentOfficeService.ts` + `futuristicAdapter.ts`, serta tes rekonsiliasi 0 selisih. |
+| **PR 2 (P1)** | `ux/P1-T1-beranda-3-lapis-bahasa-awam-aksi-aman` | `5abf0c52` | Refaktor Beranda menjadi **3 Lapis** (`HeroSection.tsx`, `Dashboard.tsx`), `SafeDecisionCard.tsx` (alasan langsung terlihat, pratinjau `"Tidak mengirim pesan..."`, tombol hasil, `"Tidak yakin? Tanya AI"`, `"Lihat rencana"`), `QuickExpenseModal.tsx`, `UnpaidReceivablesDrawer.tsx`, sumbu Y Rupiah di `CashFlow`, pengelompokan + bahasa manusiawi + konfirmasi Undo di `LogPanel`, label `Kelengkapan data` di `ProjectPortfolioCard`, legenda warna di `AtomOffice`, pemindahan tombol merah `Keluar` ke menu profil di `Layout.tsx`, & gerbang `ux-jargon-lint.mjs`. |
+| **PR 3 (P2)** | `ux/P2-T1-rapikan-bisnis-wizard-cleanup-engine` | `493837d4` | Migrasi lokal `20261207180000_ux_data_cleanup_snapshots.sql` (+ rollback, tanpa policy `DELETE`, `BLOCKED remote`), `dataCleanupEngine.ts` (dry-run imutabel, snapshot sebelum/sesudah, 0 delete, Undo bit-for-bit, hitung ulang `runBusinessAudit`), `RapikanBisnisWizard.tsx` (ringkasan N/X/Y, 1-klik "Rapikan yang aman", 1 pertanyaan/layar + saran terbaik + indikator menit), & tes unit `dataCleanupEngine.test.ts`. |
+| **PR 4 (P3)** | `ux/P3-T1-proaktif-harian-dan-rencana-eksekusi` | *(commit penutup PR 4)* | `proactiveGuard.ts` + `MorningCheckInCard.tsx` (Tahap 2 maks. 3 tanya/hari, snooze, validasi lembut), penyederhanaan label Kelas A–D di `OrchestratorPlanPage.tsx`, `ux-docs-gate-check.mjs`, pembaruan `AdminAgentAiPanel.tsx`, `froyek-readiness.json`, `08-agen-manajer-otonom.md`, `sync-readiness.mjs`, & laporan akhir ini. |
+
+---
+
+## 3. Perbandingan Terukur Sebelum vs Sesudah (`Before` vs `After`)
+
+| Indikator / Tugas Persona Bu Rina | Sebelum (`Before`) | Sesudah (`After`) | Status |
+|---|---|---|---|
+| **T1 — "Bisnis sehat atau tidak?"** | Harus membandingkan angka kas masuk all-time vs grafik 30h defisit & 5 kartu ambigu | **0 klik** (langsung terlihat di Lapis 2 `Uang bersih (30 hari)` + Lapis 1 `Skor kerapian`) | Lulus |
+| **T2 — "Siapa belum bayar & berapa?"** | Tidak ada laci daftar piutang di Beranda; nominal dibulatkan ke atas (`Rp 1,504 jt -> Rp 2 jt`) | **1 klik** (`Siapa belum bayar?`) → `UnpaidReceivablesDrawer` ber-Rp tepat & penanda belanja internal | Lulus |
+| **T3 — "Apa yang harus dikerjakan sekarang?"** | 9+ kartu antrean dengan tombol `"Setujui & Jalankan"` & alasan tersembunyi | **0 klik** (maks. 3 `SafeDecisionCard` di Lapis 1, alasan terbuka, pratinjau aman tanpa kirim pesan) | Lulus |
+| **T4 — "Catat belanja engsel Rp 50.000"** | Tidak ada di Beranda | **2 klik** (`Catat belanja` → isi 3 kolom + pratinjau → Simpan, bisa Undo) | Lulus |
+| **T5 — "Proyek mana yang bermasalah?"** | Tertimbun istilah `"Akurasi 0%"` | **1 klik** (`Buka rincian` → `Daftar proyek` berlabel `Kelengkapan data`, urut risiko di atas) | Lulus |
+| **T6 — "Arti skor 29/100 & cara menaikkan"** | Hanya 5 tombol teknis (`Lanjutkan rencana`, `Pindai`, dll.) & dampak ganda `Rp 924,3 jt` | **2 klik** (`Rapikan data bisnis` → `RapikanBisnisWizard` N/X/Y + pratinjau dry-run + 1 tanya/layar) | Lulus |
+| **T7 — "Salah tekan, bagaimana membatalkan?"** | Baris `buat_tugas_tindak_lanjut` berulang tanpa konfirmasi Undo | **3 klik** (Lapis 3 → `Batalkan` → modal konfirmasi `"Ya, Batalkan Perubahan"`; grup aktivitas identik + tanggal/jam) | Lulus |
+| **T8 — "Pengguna baru, isi apa?"** | Tidak ada panduan keadaan kosong (`0/12`, `0/17`) | **1 klik** (Panduan ramah 2 langkah saat proyek & kas kosong; absensi kosong tampil `"Belum ada data"`) | Lulus |
+| **Jargon Terlarang di Beranda** | `FROYEK COMMAND OS`, `SUPABASE LIVE`, `Setujui & Jalankan`, `Akurasi`, `buat_tugas_tindak_lanjut`, `perlu_data` | **0 pelanggaran** (`UX_JARGON_LINT_OK files=10 violations=0` & Playwright `false`) | Lulus |
+| **Overflow Horizontal (1280×800 & 390×844)** | Bar padat, tombol Keluar ganda | **`0` overflow** di Desktop 1280px (`scrollWidth: 1280`) & Mobile 390px (`scrollWidth: 390`) | Lulus |
+| **Rekonsiliasi & Deduplikasi Audit** | `raw_sum = Rp 924.303.701` (termasuk double-count & biaya berjurnal `Rp 454,7 jt`) | `dedupeRupiahImpactByEntity` 0 selisih (`reconciliation.test.ts` lulus) | Lulus |
+| **Skor Perapian pada Fixture Kotor (`dataCleanupEngine.test.ts`)** | Data kotor dengan proyek selesai `0%`, tanggal piutang `20266`, & biaya tanpa link jurnal | Skor audit terukur naik otomatis pasca `executeCleanupBatch` (`deletionsCount = 0`) & pulih bit-for-bit saat Undo | Lulus |
+| **Uji Pemahaman Model Kecil (`flash_lite`, 20 pertanyaan Bu Rina)** | *N/A* (membingungkan awam) | **20 / 20 (100%)** hanya dari teks Beranda ter-render (`>= 90%` lulus) | Lulus |
+| **Audit Reviewer Independen** | *N/A* | **`VERDICT: PASS`** (`0` temuan blocker) | Lulus |
+
+---
+
+## 4. Status `BLOCKED remote` & Risiko Tersisa
+
+1. **`08-R8` (`BLOCKED remote` — Migrasi DB Lokal):**
+   - File `my-supabase-project/supabase/migrations/20261207180000_ux_data_cleanup_snapshots.sql` (bersama rollback `20261207180000_ux_data_cleanup_snapshots_rollback.sql`) hanya ditulis lokal dan **TIDAK** di-push ke instance Supabase live `zzwqfmdyncxbolestkqp`. Saat ini wizard `Rapikan Bisnis` berjalan penuh via snapshot memori/demo tanpa mengubah baris produksi sebelum migrasi diterapkan operator.
+2. **Data Kotor Historis Produksi (`Intero`):**
+   - Dari audit `SELECT`-only Tahap `A3`, tercatat `694` temuan lintas `607` entitas unik pada `Intero` (`52` piutang lewat tempo >90 hari termasuk baris bernama internal/workshop, `12` proyek selesai berprogres `< 100%`, dll.) tetap berada di kondisi sebelum perbaikan sampai pemilik menjalankan Pemandu `Rapikan Bisnis` pada data produksi setelah migrasi disetujui.
+3. **Catatan Umpan Balik Ringan Tester Awam (`flash_lite`):**
+   - Teks penjelasan sekunder pada metrik dampak kerapian (`"setelah penggabungan catatan ganda"`) dan beberapa tautan aksi dalam satu kartu (`Tanya AI`, `Lihat langkah lengkap`, `Tulis arahan`) dapat disederhanakan lebih lanjut pada iterasi pasca-rilis sesuai penggunaan nyata Bu Rina.
+
+---
+
+## 5. `TINDAKAN PEMILIK` (Checklist Operator Sebelum/Saat Rilis)
+
+1. Review rangkaian commit PR 1–4 pada branch `ux/P3-T1-proaktif-harian-dan-rencana-eksekusi` dan merge ke `main` sesuai prosedur rilis tim (repo lokal saat ini **tidak** di-push).
+2. Tinjau lalu jalankan migrasi SQL `my-supabase-project/supabase/migrations/20261207180000_ux_data_cleanup_snapshots.sql` pada environment staging/produksi bila siap mengaktifkan pencatatan snapshot server-side.
+3. Login sebagai pemilik di `/app?tab=home` untuk menjalankan **Pemandu Rapikan Data Bisnis** terhadap `Intero` (gunakan `"Rapikan yang aman"` + pratinjau dry-run, lalu jawab pertanyaan piutang internal vs pelanggan & status proyek selesai), serta jalankan `08-R6` (uji live OpenRouter pada sesi pemilik terautentikasi).

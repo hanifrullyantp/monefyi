@@ -66,6 +66,12 @@ import {
 import { AtomOffice } from '../components/dashboard/futuristic/AtomOffice';
 import { ProjectPortfolioCard } from '../components/dashboard/futuristic/ProjectPortfolioCard';
 import type { BusinessAuditSnapshot } from '@agent-core/businessAuditor';
+import { MorningCheckInCard } from '../components/dashboard/MorningCheckInCard';
+import {
+  generateMorningCheckInItems,
+  loadProactiveState,
+  saveProactiveState,
+} from '../lib/dashboard/proactiveGuard';
 import { RapikanBisnisWizard } from '../components/dashboard/cleanup/RapikanBisnisWizard';
 import {
   QuickExpenseModal,
@@ -190,6 +196,10 @@ export default function Dashboard({
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
   const [receivablesOpen, setReceivablesOpen] = useState(false);
   const [cleanupWizardOpen, setCleanupWizardOpen] = useState(false);
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [proactiveState, setProactiveState] = useState(() =>
+    loadProactiveState(orgId || 'demo', new Date().toISOString().slice(0, 10)),
+  );
   const [localQuickExpenses, setLocalQuickExpenses] = useState<QuickExpenseSubmission[]>([]);
   const [localUndoItems, setLocalUndoItems] = useState<ReversibleUndoItem[]>([]);
   const actionsMenuRef = useRef<HTMLDivElement>(null);
@@ -609,7 +619,7 @@ export default function Dashboard({
         ],
         warningListTitle:
           project.dataAccuracy.missing.length > 0
-            ? 'Komponen akurasi data yang masih kurang'
+            ? 'Bagian kelengkapan data yang masih kurang'
             : undefined,
         warningItems: project.dataAccuracy.missing,
         note: project.action,
@@ -730,6 +740,23 @@ export default function Dashboard({
     }),
     [hqData?.receivables, orgId, projects],
   );
+
+  const morningCheckIn = useMemo(() => {
+    const projs = hqData?.projects ?? [];
+    const missingRap = projs.filter((p) =>
+      p.dataAccuracy.missing.some((m) => m.toUpperCase().includes('RAP')),
+    ).length;
+    const overdueCount = projs.filter((p) => p.isActive && p.status === 'kritis').length;
+    return generateMorningCheckInItems({
+      orgId: orgId || 'demo',
+      todayIso,
+      projectsMissingRapCount: missingRap,
+      overdueProjectsCount: overdueCount,
+      unpaidNeedsReviewCount: hqData?.heroMetrics.receivablesNeedsReviewCount ?? 0,
+      hasAttendanceToday: hqData?.heroMetrics.hasAttendanceRecordsToday ?? false,
+      stateOverride: proactiveState,
+    });
+  }, [hqData, orgId, proactiveState, todayIso]);
 
   const combinedReversibleUndoList = useMemo(
     () => [...localUndoItems, ...officeVm.reversibleUndoList],
@@ -906,10 +933,44 @@ export default function Dashboard({
                         });
                       }}
                       onOpenCleanupWizard={() => setCleanupWizardOpen(true)}
+                      cashInflowAllRp={hqData.heroMetrics.inflowRp}
                       onOpenPlanPage={openPlanPage}
                       onOpenExecutionPage={openExecutionPage}
                       canConfigureAi={isSuperAdmin}
                       onOpenModelSettings={() => navigate('/app?tab=settings&st=model_ai')}
+                    />
+                  }
+                  morningCheckInSlot={
+                    <MorningCheckInCard
+                      items={morningCheckIn.items}
+                      onTriggerAction={(item) => {
+                        if (item.targetAction === 'cleanup_wizard') {
+                          setCleanupWizardOpen(true);
+                        } else if (item.targetAction === 'open_receivables') {
+                          setReceivablesOpen(true);
+                        } else if (item.targetAction === 'open_hr') {
+                          handleOpenModule('hr');
+                        } else {
+                          handleOpenModule('projects');
+                        }
+                      }}
+                      onDismissItem={(id) => {
+                        const next = {
+                          ...proactiveState,
+                          dismissedIds: [...proactiveState.dismissedIds, id],
+                        };
+                        setProactiveState(next);
+                        saveProactiveState(orgId || 'demo', todayIso, next);
+                      }}
+                      onSnoozeToday={() => {
+                        const next = {
+                          ...proactiveState,
+                          snoozedDate: todayIso,
+                        };
+                        setProactiveState(next);
+                        saveProactiveState(orgId || 'demo', todayIso, next);
+                        notify('Ditunda ke besok', 'Pertanyaan pagi tidak akan muncul lagi hari ini.', 'info');
+                      }}
                     />
                   }
                   detailsSlot={

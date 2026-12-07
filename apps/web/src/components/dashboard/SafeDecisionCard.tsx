@@ -122,7 +122,7 @@ export function SafeDecisionCard({
             type="button"
             onClick={() => onDefer(d.id)}
             title="Lewati dulu, lihat lagi nanti"
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[13px] text-mist hover:text-bone"
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[14px] text-mist hover:text-bone"
           >
             <X size={14} /> Nanti dulu
           </button>
@@ -189,7 +189,7 @@ export function SafeDecisionCard({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[13px]">
+          <div className="flex flex-wrap items-center gap-3 text-[14px]">
             {onAskAi && (
               <button
                 type="button"
