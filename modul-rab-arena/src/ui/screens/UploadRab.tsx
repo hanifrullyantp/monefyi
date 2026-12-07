@@ -4,28 +4,49 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Eye,
   FileSpreadsheet,
   FileText,
   FileUp,
   FolderPlus,
   Info,
   Layers,
+  Scale,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { CONFIG, FINISHING_LABEL, PACKAGE_LABELS } from "../../data/config";
 import type { Finishing, Foundation, RoofType, Soil } from "../../data/types";
 import { analyzeUploadedRab, CURRENT_RAB_READINESS_STATUS } from "../../upload/analyzer";
+import { anonymizeRabUpload } from "../../upload/anonymizer";
+import {
+  buildConsentPreview,
+  CONSENT_TEXT_VERSION,
+  CONSENT_TIER_OPTIONS,
+  createDefaultConsent,
+  filterActiveContributedRecords,
+  grantConsent,
+  isConsentActiveForCorpus,
+  LEGAL_REVIEW_MARKER,
+  LEGAL_REVIEW_STATUS,
+  revokeConsent,
+  SEPARATED_FROM_TOS_NOTICE,
+} from "../../upload/consent";
 import { mapRabRowsToCatalog, reconfirmMappingRow } from "../../upload/mapper";
 import type {
+  AnonymizationResult,
   ConfidenceBand,
+  ConsentRecord,
+  ConsentTier,
   CorpusDocType,
   MappedRabRow,
   MappingResult,
   ParsedRabDocument,
   RabDiffReport,
   UploadedRabSession,
+  UploadLifecycleStatus,
   UploadProjectParams,
 } from "../../upload/types";
 import { useEstimator } from "../context";
@@ -494,6 +515,8 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
     saveUploadSession,
     linkUploadToProject,
     createProjectFromUpload,
+    deleteUploadRawFile,
+    currentUserId,
     navigate,
     toast,
   } = useEstimator();
@@ -524,6 +547,28 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
   const [linkedProjectId, setLinkedProjectId] = useState<string>(
     () => existingSession?.linkedProjectId ?? "",
   );
+  const [sessionStatus, setSessionStatus] = useState<UploadLifecycleStatus>(
+    () => existingSession?.status ?? "terproses",
+  );
+  const [anonymization, setAnonymization] = useState<AnonymizationResult | null>(
+    () => existingSession?.anonymization ?? null,
+  );
+  const [consent, setConsent] = useState<ConsentRecord | null>(
+    () => existingSession?.consent ?? null,
+  );
+  const [rawDeletedAt, setRawDeletedAt] = useState<string | null>(
+    () => existingSession?.rawDeletedAt ?? null,
+  );
+
+  // State UI Panel F-U2 (Opt-In Terpisah, default private_only & tidak tercentang bawaan)
+  const [selectedTier, setSelectedTier] = useState<ConsentTier>(
+    () => existingSession?.consent?.tier ?? "private_only",
+  );
+  const [checkedOptIn, setCheckedOptIn] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [checkedPreviewed, setCheckedPreviewed] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  const [deletingRaw, setDeletingRaw] = useState(false);
 
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -544,6 +589,15 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
       setReport(null);
       setSessionId(nextSessionId);
       setLinkedProjectId("");
+      setSessionStatus("terproses");
+      setAnonymization(null);
+      setConsent(null);
+      setRawDeletedAt(null);
+      setSelectedTier("private_only");
+      setCheckedOptIn(false);
+      setPreviewOpen(false);
+      setCheckedPreviewed(false);
+      setConsentError(null);
 
       const now = new Date().toISOString();
       const draftSession: UploadedRabSession = {
@@ -621,13 +675,22 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
     });
     const now = new Date().toISOString();
     setReport(output.report);
+    setAnonymization(null);
+    setPreviewOpen(false);
+    setCheckedPreviewed(false);
     setStep(3);
+
+    const nextStatus: UploadLifecycleStatus =
+      sessionStatus === "kandidat" || sessionStatus === "dicabut"
+        ? sessionStatus
+        : "terproses";
+    setSessionStatus(nextStatus);
 
     const session: UploadedRabSession = {
       id: sid,
       createdAt: existingSession?.createdAt ?? now,
       updatedAt: now,
-      status: "terproses",
+      status: nextStatus,
       fileName: parsedDoc.fileName,
       fileFormat: parsedDoc.fileFormat,
       fileSha256: parsedDoc.fileSha256,
@@ -635,6 +698,9 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
       mapping,
       params,
       report: output.report,
+      anonymization: anonymization ?? undefined,
+      consent: consent ?? undefined,
+      rawDeletedAt,
       linkedProjectId: linkedProjectId || undefined,
     };
     await saveUploadSession(session);
@@ -648,7 +714,7 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
       id: sid,
       createdAt: existingSession?.createdAt ?? now,
       updatedAt: now,
-      status: "terproses",
+      status: sessionStatus,
       fileName: parsedDoc.fileName,
       fileFormat: parsedDoc.fileFormat,
       fileSha256: parsedDoc.fileSha256,
@@ -656,6 +722,9 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
       mapping,
       params,
       report,
+      anonymization: anonymization ?? undefined,
+      consent: consent ?? undefined,
+      rawDeletedAt,
       linkedProjectId: linkedProjectId || undefined,
     };
     await saveUploadSession(session);
@@ -668,6 +737,132 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
 
     const created = createProjectFromUpload(session);
     navigate({ name: "rab", projectId: created.id });
+  };
+
+  const activeUploadId = sessionId ?? (parsedDoc ? `up-${parsedDoc.fileSha256.slice(0, 12)}` : "up-draft");
+
+  const activeConsentPreview = useMemo(() => {
+    if (!previewOpen || !parsedDoc || !mapping) return null;
+    const anon =
+      anonymization ??
+      anonymizeRabUpload({
+        caseId: activeUploadId,
+        fileName: parsedDoc.fileName,
+        parsed: parsedDoc,
+        mapping,
+        projectParams: params,
+        report: report ?? undefined,
+      });
+    return {
+      anonymization: anon,
+      preview: buildConsentPreview(anon, selectedTier),
+    };
+  }, [previewOpen, parsedDoc, mapping, anonymization, activeUploadId, params, report, selectedTier]);
+
+  const handleOpenConsentPreview = () => {
+    if (!parsedDoc || !mapping) return;
+    setConsentError(null);
+    const anon = anonymizeRabUpload({
+      caseId: activeUploadId,
+      fileName: parsedDoc.fileName,
+      parsed: parsedDoc,
+      mapping,
+      projectParams: params,
+      report: report ?? undefined,
+    });
+    setAnonymization(anon);
+    setPreviewOpen(true);
+    setCheckedPreviewed(false);
+  };
+
+  const handleConfirmCorpusConsent = async () => {
+    if (!parsedDoc || !mapping || !report || !activeConsentPreview) return;
+    setConsentError(null);
+    try {
+      const baseRecord =
+        consent ?? createDefaultConsent(activeUploadId, currentUserId);
+      const granted = grantConsent(baseRecord, {
+        tier: selectedTier,
+        checkedOptIn,
+        preview: activeConsentPreview.preview,
+        acceptedSeparateFromTos: checkedOptIn,
+      });
+      // U3: masuk sebagai "kandidat", TIDAK langsung "aktif"
+      const nextStatus: UploadLifecycleStatus = "kandidat";
+      setConsent(granted);
+      setAnonymization(activeConsentPreview.anonymization);
+      setSessionStatus(nextStatus);
+
+      const session: UploadedRabSession = {
+        id: activeUploadId,
+        createdAt: existingSession?.createdAt ?? granted.createdAt,
+        updatedAt: granted.updatedAt,
+        status: nextStatus,
+        fileName: parsedDoc.fileName,
+        fileFormat: parsedDoc.fileFormat,
+        fileSha256: parsedDoc.fileSha256,
+        parsed: parsedDoc,
+        mapping,
+        params,
+        report,
+        anonymization: activeConsentPreview.anonymization,
+        consent: granted,
+        rawDeletedAt,
+        linkedProjectId: linkedProjectId || undefined,
+      };
+      await saveUploadSession(session);
+      toast(
+        "Kandidat korpus tercatat",
+        `Status: kandidat (${granted.tier}) · menunggu validasi tahap berikutnya.`,
+      );
+    } catch (err) {
+      setConsentError(
+        err instanceof Error ? err.message : "Gagal mencatat persetujuan korpus.",
+      );
+    }
+  };
+
+  const handleRevokeCorpusConsent = async () => {
+    if (!parsedDoc || !mapping || !consent) return;
+    setConsentError(null);
+    const revoked = revokeConsent(consent, "Dicabut oleh pemilik data");
+    const nextStatus: UploadLifecycleStatus = "dicabut";
+    setConsent(revoked);
+    setSessionStatus(nextStatus);
+    setSelectedTier("private_only");
+    setCheckedOptIn(false);
+    setCheckedPreviewed(false);
+
+    const session: UploadedRabSession = {
+      id: activeUploadId,
+      createdAt: existingSession?.createdAt ?? revoked.createdAt,
+      updatedAt: revoked.updatedAt,
+      status: nextStatus,
+      fileName: parsedDoc.fileName,
+      fileFormat: parsedDoc.fileFormat,
+      fileSha256: parsedDoc.fileSha256,
+      parsed: parsedDoc,
+      mapping,
+      params,
+      report: report ?? undefined,
+      anonymization: anonymization ?? undefined,
+      consent: revoked,
+      rawDeletedAt,
+      linkedProjectId: linkedProjectId || undefined,
+    };
+    await saveUploadSession(session);
+    toast("Persetujuan dicabut", "Kandidat berstatus dicabut dan dikeluarkan dari korpus aktif.", "info");
+  };
+
+  const handleDeleteRawFile = async () => {
+    if (!parsedDoc || deletingRaw) return;
+    setDeletingRaw(true);
+    try {
+      const deletedAt = await deleteUploadRawFile(activeUploadId);
+      setRawDeletedAt(deletedAt ?? new Date().toISOString());
+    } finally {
+      setDeletingRaw(false);
+    }
   };
 
   const pendingConfirmCount = useMemo(
@@ -1177,6 +1372,14 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
                         setReport(s.report ?? null);
                         setSessionId(s.id);
                         setLinkedProjectId(s.linkedProjectId ?? "");
+                        setSessionStatus(s.status);
+                        setAnonymization(s.anonymization ?? null);
+                        setConsent(s.consent ?? null);
+                        setRawDeletedAt(s.rawDeletedAt ?? null);
+                        setSelectedTier(s.consent?.tier ?? "private_only");
+                        setCheckedOptIn(false);
+                        setPreviewOpen(false);
+                        setCheckedPreviewed(false);
                         setStep(s.report ? 3 : s.mapping ? 2 : 1);
                       }}
                     >
@@ -1417,47 +1620,333 @@ export function UploadRabScreen({ uploadId }: { uploadId?: string }) {
             fileFormat={parsedDoc?.fileFormat}
           />
 
-          <Card className="p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <Eyebrow>Tautkan ke Proyek RAB</Eyebrow>
-                <p className="mt-1 text-[12px] text-muted">
-                  Simpan hasil analisa ini ke proyek baru atau proyek yang sudah ada agar dapat
-                  ditinjau kapan saja pada tab <strong>Analisa Upload</strong> di Detail RAB.
+            <Card className="p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <Eyebrow>Tautkan ke Proyek RAB</Eyebrow>
+                  <p className="mt-1 text-[12px] text-muted">
+                    Simpan hasil analisa ini ke proyek baru atau proyek yang sudah ada agar dapat
+                    ditinjau kapan saja pada tab <strong>Analisa Upload</strong> di Detail RAB.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {projects.filter((p) => !p.archived).length > 0 && (
+                    <select
+                      aria-label="Pilih proyek tujuan penautan"
+                      className="h-10 rounded-xl border border-line bg-white px-3 text-[12px] font-medium text-ink"
+                      value={linkedProjectId}
+                      onChange={(e) => setLinkedProjectId(e.target.value)}
+                    >
+                      <option value="">Buat proyek pembanding baru</option>
+                      {projects
+                        .filter((p) => !p.archived)
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            Tautkan ke: {p.name}
+                          </option>
+                        ))}
+                    </select>
+                  )}
+                  <Button onClick={() => void handleLinkAndOpenRabDetail()}>
+                    <FolderPlus className="h-4 w-4" />
+                    Buat/Tautkan ke Proyek &amp; Buka Analisa di Detail RAB
+                  </Button>
+                </div>
+              </div>
+            </Card>
+
+            {/* Panel Opsional Kontribusi Korpus (F-U2 — Aturan U1, U2, U3, U6, U8) */}
+            <Card className="space-y-4 p-5" data-testid="u4-corpus-panel">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <Eyebrow tone="muted">Opsional · Kontribusi Korpus Teranonimisasi (F-U2)</Eyebrow>
+                  <h3 className="mt-1 text-[15px] font-extrabold text-ink">
+                    Bagikan Data Teknis Teranonimisasi (Sukarela &amp; Terpisah dari Layanan)
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span data-testid="u4-legal-status-badge">
+                    <Badge tone="amber">{LEGAL_REVIEW_STATUS}</Badge>
+                  </span>
+                  <span data-testid="u4-session-status">
+                    <Badge
+                      tone={
+                        sessionStatus === "kandidat"
+                          ? "blue"
+                          : sessionStatus === "dicabut"
+                            ? "red"
+                            : "neutral"
+                      }
+                    >
+                      Status: {sessionStatus}
+                    </Badge>
+                  </span>
+                </div>
+              </div>
+
+              {/* Banner Penanda Hukum U8 */}
+              <div
+                role="note"
+                data-testid="u4-legal-review-banner"
+                className="rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3.5 text-[11.5px] leading-5 text-[#92400e]"
+              >
+                <p className="flex items-start gap-2 font-bold">
+                  <Scale className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{LEGAL_REVIEW_MARKER}</span>
+                </p>
+                <p className="mt-1.5 text-[11px] font-medium text-[#7c5314]">
+                  {SEPARATED_FROM_TOS_NOTICE}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {projects.filter((p) => !p.archived).length > 0 && (
-                  <select
-                    aria-label="Pilih proyek tujuan penautan"
-                    className="h-10 rounded-xl border border-line bg-white px-3 text-[12px] font-medium text-ink"
-                    value={linkedProjectId}
-                    onChange={(e) => setLinkedProjectId(e.target.value)}
-                  >
-                    <option value="">Buat proyek pembanding baru</option>
-                    {projects
-                      .filter((p) => !p.archived)
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          Tautkan ke: {p.name}
-                        </option>
-                      ))}
-                  </select>
-                )}
-                <Button onClick={() => void handleLinkAndOpenRabDetail()}>
-                  <FolderPlus className="h-4 w-4" />
-                  Buat/Tautkan ke Proyek &amp; Buka Analisa di Detail RAB
+
+              {/* Status aktif atau dicabut */}
+              {consent && isConsentActiveForCorpus(consent) ? (
+                <div
+                  data-testid="u4-active-consent-card"
+                  className="space-y-3 rounded-2xl border border-[#bfdbfe] bg-[#eff6ff] p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[13px] font-extrabold text-[#1e3a8a]">
+                        Persetujuan Aktif · Kandidat Menunggu Validasi (bukan aktif publik)
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#1e40af]">
+                        Tingkat: <strong>{consent.tier}</strong> · Versi:{" "}
+                        <code>{consent.consentTextVersion}</code> · Disetujui:{" "}
+                        <span>{consent.consentedAt}</span>
+                      </p>
+                      {consent.previewPayloadSha256 && (
+                        <p className="mt-0.5 font-mono text-[10px] text-[#1e40af]">
+                          SHA-256 pratinjau: {consent.previewPayloadSha256}
+                        </p>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={() => void handleRevokeCorpusConsent()}
+                    >
+                      Cabut Persetujuan Sekarang
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {consent?.revokedAt && (
+                    <div
+                      data-testid="u4-revoked-banner"
+                      className="rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3 text-[11.5px] text-[#991b1b]"
+                    >
+                      <strong>Persetujuan telah dicabut</strong> pada {consent.revokedAt} (
+                      {consent.revocationReason}). Status sesi menjadi <code>dicabut</code> — masuk
+                      korpus aktif:{" "}
+                      <strong>
+                        {
+                          filterActiveContributedRecords([
+                            { status: sessionStatus, consent },
+                          ]).length
+                        }
+                      </strong>
+                      .
+                    </div>
+                  )}
+
+                  {/* Pilihan 3 Tingkat (CONSENT_TIER_OPTIONS) */}
+                  <div className="space-y-2" role="radiogroup" aria-label="Pilihan tingkat persetujuan korpus">
+                    {CONSENT_TIER_OPTIONS.map((opt) => (
+                      <label
+                        key={opt.tier}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors",
+                          selectedTier === opt.tier
+                            ? "border-[#a7d7c6] bg-[#f4fbf7]"
+                            : "border-line bg-white hover:bg-[#fafcfb]",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="u4-consent-tier"
+                          value={opt.tier}
+                          checked={selectedTier === opt.tier}
+                          onChange={() => {
+                            setSelectedTier(opt.tier);
+                            setConsentError(null);
+                            if (opt.tier === "private_only") {
+                              setCheckedOptIn(false);
+                              setCheckedPreviewed(false);
+                            }
+                          }}
+                          className="mt-1"
+                        />
+                        <div className="min-w-0 flex-1 text-[11.5px]">
+                          <p className="font-bold text-ink">{opt.title}</p>
+                          <p className="mt-0.5 leading-4 text-muted">{opt.description}</p>
+                          {opt.dataShared.length > 0 && (
+                            <p className="mt-1 text-[10.5px] text-[#047857]">
+                              Dibagikan (teranonimisasi): {opt.dataShared.join(" · ")}
+                            </p>
+                          )}
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+
+                  {/* Checkbox 1: Opt-In Sukarela Terpisah dari ToS (tidak tercentang bawaan) */}
+                  <label className="flex items-start gap-2.5 rounded-xl border border-line bg-[#fbfdfc] p-3 text-[12px] font-semibold text-ink">
+                    <input
+                      type="checkbox"
+                      checked={checkedOptIn}
+                      onChange={(e) => {
+                        setCheckedOptIn(e.target.checked);
+                        setConsentError(null);
+                      }}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      Saya menyetujui secara sukarela (opt-in) kontribusi data teknis
+                      teranonimisasi untuk berkas ini, terpisah dari Syarat Layanan Froyek.
+                    </span>
+                  </label>
+
+                  {/* Tombol & Section Pratinjau Data Persis */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleOpenConsentPreview}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      {previewOpen ? "Segarkan Pratinjau Data Persis" : "Lihat Pratinjau Data Persis"}
+                    </Button>
+                  </div>
+
+                  {activeConsentPreview && (
+                    <div
+                      data-testid="u4-consent-preview"
+                      className="space-y-3 rounded-2xl border border-[#d7e7df] bg-[#f8fcfa] p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <strong className="text-[13px] text-ink">
+                          Pratinjau Payload Persis yang Akan Disimpan ({activeConsentPreview.preview.tier})
+                        </strong>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone="blue">
+                            Lokasi kasar: {activeConsentPreview.preview.lokasiKabKota},{" "}
+                            {activeConsentPreview.preview.provinsi}
+                          </Badge>
+                          <span data-testid="u4-leak-count-badge">
+                            <Badge tone={activeConsentPreview.preview.leakCount === 0 ? "green" : "red"}>
+                              Kebocoran PII (leakCount): {activeConsentPreview.preview.leakCount}
+                            </Badge>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid gap-2.5 sm:grid-cols-3 text-[11.5px]">
+                        <div className="rounded-xl border border-line bg-white p-2.5">
+                          <p className="text-[10px] font-bold uppercase text-label">Item &amp; Total</p>
+                          <p className="mt-0.5 font-bold text-ink">
+                            {activeConsentPreview.preview.itemCount} item teknis ·{" "}
+                            {rupiah(activeConsentPreview.preview.totalRab)}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-line bg-white p-2.5">
+                          <p className="text-[10px] font-bold uppercase text-label">PII Dibersihkan</p>
+                          <p className="mt-0.5 font-bold text-ink">
+                            {activeConsentPreview.anonymization.redactionSummary.totalRedacted}{" "}
+                            redaksi (lokasi &amp; teks bebas)
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-line bg-white p-2.5">
+                          <p className="text-[10px] font-bold uppercase text-label">Retensi Berkas Asli</p>
+                          <p className="mt-0.5 text-[10.5px] text-muted">
+                            Tetap privat di <code>{activeConsentPreview.preview.rawFileBucket}</code>{" "}
+                            atau lokal saja; bisa dihapus kapan saja.
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="text-[11px] leading-4 text-muted">
+                        {activeConsentPreview.preview.rawFileRetentionPolicy}
+                      </p>
+
+                      <pre
+                        data-testid="u4-consent-preview-json"
+                        className="max-h-56 overflow-auto rounded-xl border border-line bg-white p-3 font-mono text-[10.5px] leading-4 text-ink"
+                      >
+                        {activeConsentPreview.preview.payloadJson}
+                      </pre>
+
+                      {/* Checkbox 2: Konfirmasi telah memeriksa pratinjau */}
+                      <label className="flex items-start gap-2.5 rounded-xl border border-line bg-white p-3 text-[12px] font-semibold text-ink">
+                        <input
+                          type="checkbox"
+                          checked={checkedPreviewed}
+                          onChange={(e) => {
+                            setCheckedPreviewed(e.target.checked);
+                            setConsentError(null);
+                          }}
+                          className="mt-0.5"
+                        />
+                        <span>
+                          Saya telah memeriksa pratinjau data persis di atas dan memastikan tidak
+                          ada informasi pribadi yang ikut tersimpan.
+                        </span>
+                      </label>
+                    </div>
+                  )}
+
+                  {consentError && <ErrorState message={consentError} />}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                    <span className="text-[10.5px] text-label">
+                      Versi naskah: <code>{CONSENT_TEXT_VERSION}</code>
+                    </span>
+                    <Button
+                      type="button"
+                      disabled={
+                        selectedTier === "private_only" ||
+                        !checkedOptIn ||
+                        !activeConsentPreview ||
+                        !checkedPreviewed ||
+                        activeConsentPreview.preview.leakCount > 0
+                      }
+                      onClick={() => void handleConfirmCorpusConsent()}
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      Konfirmasi Persetujuan Kontribusi Korpus
+                    </Button>
+                  </div>
+                </>
+              )}
+
+              {/* Kontrol Hapus Berkas Asli kapan saja */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                <div className="text-[11px] text-muted">
+                  <Layers className="mr-1 inline h-3.5 w-3.5 align-text-bottom" />
+                  Berkas mentah ({parsedDoc?.fileName}) tidak pernah dikirim ke korpus.
+                  {rawDeletedAt && (
+                    <span data-testid="u4-raw-deleted-badge" className="ml-2 inline-block">
+                      <Badge tone="green">
+                        Berkas asli dihapus pada {rawDeletedAt}
+                      </Badge>
+                    </span>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  disabled={Boolean(rawDeletedAt) || deletingRaw}
+                  onClick={() => void handleDeleteRawFile()}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {rawDeletedAt ? "Berkas Asli Dihapus" : "Hapus Berkas Asli"}
                 </Button>
               </div>
-            </div>
-
-            {/* Slot catatan Fase U4 (default private_only sesuai Aturan U1) */}
-            <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-2.5 text-[11px] text-label">
-              <Layers className="h-3.5 w-3.5 shrink-0" />
-              Penyimpanan default bersifat privat (<code>private_only</code>). Opsi persetujuan
-              kontribusi anonim ke korpus (opt-in terpisah) disiapkan pada tahap berikutnya.
-            </p>
-          </Card>
+            </Card>
 
           <div className="flex justify-start">
             <Button variant="secondary" onClick={() => setStep(2)}>

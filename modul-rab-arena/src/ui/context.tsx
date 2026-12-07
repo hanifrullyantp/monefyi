@@ -127,6 +127,8 @@ interface Store {
   saveUploadSession: (session: UploadedRabSession) => Promise<void>;
   linkUploadToProject: (uploadId: string, projectId: string) => void;
   createProjectFromUpload: (session: UploadedRabSession) => Project;
+  deleteUploadRawFile: (uploadId: string) => Promise<string | null>;
+  currentUserId: string;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -1240,6 +1242,42 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     [emit, toast],
   );
 
+  const deleteUploadRawFile = useCallback(
+    async (uploadId: string): Promise<string | null> => {
+      const target = (stateRef.current.uploadSessions ?? []).find((s) => s.id === uploadId);
+      if (!target) return null;
+      const deletedAt = new Date().toISOString();
+      const cb = hostRef.current.deleteUploadedRawFile;
+      if (cb) {
+        try {
+          await cb(uploadId, target.fileName);
+        } catch (err) {
+          console.warn("[RAB] gagal hapus berkas asli dari storage host:", err);
+        }
+      }
+      const updatedSession: UploadedRabSession = {
+        ...target,
+        rawDeletedAt: deletedAt,
+        updatedAt: deletedAt,
+      };
+      setState((prev) => ({
+        ...prev,
+        uploadSessions: (prev.uploadSessions ?? []).map((s) =>
+          s.id === uploadId ? updatedSession : s,
+        ),
+      }));
+      if (hostRef.current.saveUploadedSession) {
+        void Promise.resolve(hostRef.current.saveUploadedSession(updatedSession)).catch(() => undefined);
+      }
+      emit("upload_raw_deleted", { uploadId, deletedAt });
+      toast("Berkas asli dihapus", `Berkas mentah "${target.fileName}" ditandai terhapus.`);
+      return deletedAt;
+    },
+    [emit, toast],
+  );
+
+  const currentUserId = host.currentUser?.email || host.currentUser?.name || "pemilik-lokal";
+
   const value = useMemo<Store>(() => ({
     state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration,
     navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption,
@@ -1257,8 +1295,8 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences,
     hasRemotePublish, publishReferencesToRemote,
     uploadSessions: state.uploadSessions ?? [],
-    parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote, parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload]);
+    parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload, deleteUploadRawFile, currentUserId,
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote, parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload, deleteUploadRawFile, currentUserId]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

@@ -730,6 +730,8 @@ export interface EstimatorModuleProps {
   parseUploadedFile?: (file: File) => Promise<ParsedRabDocument>;
   /** Simpan sesi unggahan RAB ke penyimpanan host/cloud (opsional; fallback lokal tetap aktif). */
   saveUploadedSession?: (session: UploadedRabSession) => Promise<void>;
+  /** Hapus berkas mentah dari bucket privat host (`rab-uploads-private`) kapan saja. */
+  deleteUploadedRawFile?: (uploadId: string, fileName: string) => Promise<void>;
 }
 
 /* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */

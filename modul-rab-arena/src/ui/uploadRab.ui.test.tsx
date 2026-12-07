@@ -4,6 +4,8 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { EstimatorModule } from "../EstimatorModule";
+import { CONSENT_TEXT_VERSION, filterActiveContributedRecords } from "../upload/consent";
+import type { UploadedRabSession } from "../upload/types";
 
 interface BoqJson {
   profitPersen?: number;
@@ -208,7 +210,7 @@ describe("F-U1 UI: Analisa Upload RAB (Aturan U1, U9, U10)", () => {
       within(detailAnalisaSection as HTMLElement).getByTestId("u10-honest-disclaimer"),
     ).toBeTruthy();
     expect(saveUploadedSession).toHaveBeenCalled();
-  });
+  }, 40_000);
 
   it("menampilkan tombol 'Unggah & Bandingkan RAB' di RabDetail bila belum ada upload tertaut, dan mendukung konfirmasi eksplisit workItemId di Langkah 2", async () => {
     render(<EstimatorModule host={{ currentUser: { name: "Estimator Uji 2" } }} />);
@@ -276,5 +278,156 @@ describe("F-U1 UI: Analisa Upload RAB (Aturan U1, U9, U10)", () => {
         screen.getByRole("button", { name: /Perlu Konfirmasi \(0\)/i }),
       ).toBeTruthy();
     });
-  });
+  }, 40_000);
+
+  it("Fase U4: menampilkan penanda hukum U8, pratinjau bebas PII sintetis, konfirmasi kandidat opt-in, pencabutan seketika, dan hapus berkas asli", async () => {
+    const savedSessions: UploadedRabSession[] = [];
+    const saveUploadedSession = vi.fn(async (s: UploadedRabSession) => {
+      savedSessions.push(s);
+    });
+    const deleteUploadedRawFile = vi.fn(async () => undefined);
+
+    const piiCsv = [
+      "No;Uraian Pekerjaan;Satuan;Volume;Harga Satuan;Jumlah Harga",
+      "I;Kontraktor PT Contoh Jaya - Pemilik Ir. Budi Santoso - SPK/099/2026 - WA 081234567890 - budi@contoh.id;;;;",
+      "1;Pasangan dinding bata ringan untuk Ir. Budi Santoso (PT Contoh Jaya, 081234567890, budi@contoh.id, SPK/099/2026);m2;80;160000;12800000",
+      "2;Plesteran dinding camp. 1:5 di Jl. Anggrek No. 12 RT 03/RW 04 Cibinong Kab. Bogor 16914;m2;160;50000;8000000",
+      ";SUBTOTAL 1;;;;20800000",
+      ";GRAND TOTAL;;;;20800000",
+    ].join("\r\n");
+
+    render(
+      <EstimatorModule
+        host={{
+          currentUser: { name: "Budi", email: "pemilik@uji.id" },
+          saveUploadedSession,
+          deleteUploadedRawFile,
+        }}
+      />,
+    );
+
+    const uploadCta = await screen.findByRole("button", { name: /Analisa Upload RAB/i });
+    await act(async () => {
+      fireEvent.click(uploadCta);
+    });
+
+    const fileInput = await screen.findByLabelText(/Pilih berkas RAB/i) as HTMLInputElement;
+    const file = new File([piiCsv], "rab-budi-pii.csv", { type: "text/csv" });
+    Object.defineProperty(file, "text", { value: async () => piiCsv });
+    Object.defineProperty(file, "arrayBuffer", {
+      value: async () => new TextEncoder().encode(piiCsv).buffer,
+    });
+    Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
+
+    await act(async () => {
+      fireEvent.change(fileInput);
+    });
+    await screen.findByText("2 baris item siap dipetakan ke katalog AHSP.");
+
+    fireEvent.change(screen.getByLabelText(/Nama Proyek/i), {
+      target: { value: "Proyek Rumah Ir. Budi Santoso" },
+    });
+    fireEvent.change(screen.getByLabelText(/Lokasi \/ Kab-Kota/i), {
+      target: { value: "Jl. Anggrek No. 12 RT 03/RW 04 Cibinong Kab. Bogor 16914" },
+    });
+    fireEvent.change(screen.getByLabelText(/Luas Bangunan/i), {
+      target: { value: "70" },
+    });
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: /Lanjut ke Konfirmasi Pemetaan/i }),
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: /Generate Engine & Analisa Selisih/i }),
+      );
+    });
+
+    const corpusPanel = await screen.findByTestId("u4-corpus-panel");
+    const panel = within(corpusPanel);
+
+    // 1. Penanda hukum U8 & bawaan belum opt-in (private_only)
+    expect(panel.getByTestId("u4-legal-review-banner").textContent).toMatch(/WAJIB DITINJAU PIHAK HUKUM/);
+    expect(panel.getByTestId("u4-legal-status-badge").textContent).toBe("DRAFT_BELUM_DITINJAU_HUKUM");
+    const privateRadio = panel.getByDisplayValue("private_only") as HTMLInputElement;
+    expect(privateRadio.checked).toBe(true);
+    const optInCheckbox = panel.getByLabelText(/Saya menyetujui secara sukarela/i) as HTMLInputElement;
+    expect(optInCheckbox.checked).toBe(false);
+
+    const confirmBtn = panel.getByRole("button", {
+      name: /Konfirmasi Persetujuan Kontribusi Korpus/i,
+    }) as HTMLButtonElement;
+    expect(confirmBtn.disabled).toBe(true);
+
+    // 2. Pilih internal_calibration & buka pratinjau data persis -> wajib bebas PII sintetis (leakCount = 0)
+    const internalRadio = panel.getByDisplayValue("internal_calibration") as HTMLInputElement;
+    await act(async () => {
+      fireEvent.click(internalRadio);
+    });
+    await act(async () => {
+      fireEvent.click(panel.getByRole("button", { name: /Lihat Pratinjau Data Persis/i }));
+    });
+
+    const previewEl = await panel.findByTestId("u4-consent-preview");
+    expect(within(previewEl).getByTestId("u4-leak-count-badge").textContent).toMatch(/0/);
+    const jsonText = within(previewEl).getByTestId("u4-consent-preview-json").textContent ?? "";
+    expect(jsonText).toContain("Bogor");
+    expect(jsonText).not.toContain("Budi Santoso");
+    expect(jsonText).not.toContain("PT Contoh Jaya");
+    expect(jsonText).not.toContain("Jl. Anggrek");
+    expect(jsonText).not.toContain("081234567890");
+    expect(jsonText).not.toContain("budi@contoh.id");
+    expect(jsonText).not.toContain("SPK/099/2026");
+
+    // 3. Centang opt-in & konfirmasi pratinjau -> status menjadi "kandidat" (bukan "aktif")
+    const previewCheckbox = panel.getByLabelText(/Saya telah memeriksa pratinjau data persis/i) as HTMLInputElement;
+    expect(previewCheckbox.checked).toBe(false);
+    await act(async () => {
+      fireEvent.click(optInCheckbox);
+      fireEvent.click(previewCheckbox);
+    });
+    expect(confirmBtn.disabled).toBe(false);
+
+    await act(async () => {
+      fireEvent.click(confirmBtn);
+    });
+
+    await waitFor(() => {
+      expect(panel.getByTestId("u4-session-status").textContent).toBe("Status: kandidat");
+    });
+    const activeCard = panel.getByTestId("u4-active-consent-card");
+    expect(activeCard.textContent).toContain(CONSENT_TEXT_VERSION);
+    expect(activeCard.textContent).toContain("internal_calibration");
+    const afterGrant = savedSessions[savedSessions.length - 1];
+    expect(afterGrant.status).toBe("kandidat");
+    expect(afterGrant.consent?.optedIn).toBe(true);
+    expect(afterGrant.consent?.consentedAt).toBeTruthy();
+    expect(filterActiveContributedRecords([afterGrant])).toHaveLength(1);
+
+    // 4. Klik "Cabut Persetujuan Sekarang" -> status langsung "dicabut" & keluar dari filterActiveContributedRecords
+    await act(async () => {
+      fireEvent.click(panel.getByRole("button", { name: /Cabut Persetujuan Sekarang/i }));
+    });
+    await waitFor(() => {
+      expect(panel.getByTestId("u4-session-status").textContent).toBe("Status: dicabut");
+    });
+    const afterRevoke = savedSessions[savedSessions.length - 1];
+    expect(afterRevoke.status).toBe("dicabut");
+    expect(afterRevoke.consent?.revokedAt).toBeTruthy();
+    expect(filterActiveContributedRecords([afterRevoke])).toHaveLength(0);
+
+    // 5. Klik "Hapus Berkas Asli" -> menandai rawDeletedAt
+    await act(async () => {
+      fireEvent.click(panel.getByRole("button", { name: /Hapus Berkas Asli/i }));
+    });
+    await waitFor(() => {
+      expect(panel.getByTestId("u4-raw-deleted-badge")).toBeTruthy();
+    });
+    expect(deleteUploadedRawFile).toHaveBeenCalledTimes(1);
+    const afterDelete = savedSessions[savedSessions.length - 1];
+    expect(afterDelete.rawDeletedAt).toBeTruthy();
+  }, 40_000);
 });

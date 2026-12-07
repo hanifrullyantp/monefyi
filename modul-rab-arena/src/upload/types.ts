@@ -442,20 +442,25 @@ export interface RabDiffReport {
 
 /* ---------- U4: Anonimisasi & Zero-PII Gate ---------- */
 
+export type PiiCategory =
+  | "nama_orang"
+  | "perusahaan"
+  | "telepon"
+  | "email"
+  | "nik_npwp"
+  | "rekening"
+  | "kontrak"
+  | "alamat_spesifik"
+  | "kop_ttd"
+  | "url_internal"
+  | "forbidden_term"
+  | "lainnya";
+
 export interface PiiLeakFinding {
   id: string;
   field: string;
   rowIndex?: number;
-  category:
-    | "nama_orang"
-    | "perusahaan"
-    | "telepon"
-    | "email"
-    | "nik_npwp"
-    | "rekening"
-    | "alamat_spesifik"
-    | "url_internal"
-    | "lainnya";
+  category: PiiCategory;
   matchedSample: string;
   action: "redacted" | "flagged_manual";
   replacement?: string;
@@ -474,18 +479,29 @@ export interface AnonymizedRabItem {
 }
 
 export interface AnonymizedRabCandidate {
+  caseId: string;
   candidateHash: string;
+  contentFingerprint: string;
   sourceFileSha256: string;
   docType: CorpusDocType;
+  lokasiKabKota: string;
+  provinsi: string;
   regionProvince: string;
   regionCity: string;
   areaBand: string;
+  luasBangunanM2: number;
   areaM2: number;
   floors: number;
   finishing: Finishing;
+  roofType?: RoofType;
+  foundation?: Foundation;
+  soil?: Soil;
+  siteScope?: SiteScope;
   year: number;
+  totalRab: number;
   totalAmount: number;
   perM2: number;
+  rekapPaket: Record<string, number>;
   perPaket: Record<string, number>;
   items: AnonymizedRabItem[];
   mappingCoverageByValue: number;
@@ -493,9 +509,17 @@ export interface AnonymizedRabCandidate {
   anonymizedAt: string;
 }
 
+export interface RedactionSummary {
+  totalRedacted: number;
+  byCategory: Record<string, number>;
+  redactedLocationFields: string[];
+}
+
 export interface AnonymizationResult {
   candidate: AnonymizedRabCandidate;
   findings: PiiLeakFinding[];
+  redactionSummary: RedactionSummary;
+  leakCheck: PiiLeakFinding[];
   redactedCount: number;
   unresolvedHighRiskCount: number;
   passedZeroPiiGate: boolean;
@@ -504,24 +528,45 @@ export interface AnonymizationResult {
 
 /* ---------- U5: Consent, Validasi & Tata Kelola Korpus ---------- */
 
+export type LegalReviewStatus =
+  | "DRAFT_BELUM_DITINJAU_HUKUM"
+  | "DISETUJUI_HUKUM";
+
 export interface ConsentRecord {
   id: string;
-  documentId: string;
-  fileSha256: string;
+  uploadId: string;
+  userId: string;
+  documentId?: string;
+  fileSha256?: string;
+  optedIn: boolean;
   tier: ConsentTier;
-  granted: boolean;
-  grantedAt: string;
-  grantedBy?: string;
-  revokedAt?: string;
-  revocationReason?: string;
-  policyVersion: string;
-  textHash: string;
+  separatedFromTos: boolean;
+  consentTextVersion: string;
+  legalReviewStatus: LegalReviewStatus;
+  previewPayloadSha256: string | null;
+  consentedAt: string | null;
+  revokedAt: string | null;
+  revocationReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ConsentPreview {
   tier: ConsentTier;
   title: string;
   description: string;
+  separatedFromTosNotice: string;
+  legalReviewStatus: LegalReviewStatus;
+  legalReviewMarker: string;
+  rawFileBucket: string;
+  rawFileRetentionPolicy: string;
+  itemCount: number;
+  totalRab: number;
+  lokasiKabKota: string;
+  provinsi: string;
+  leakCount: number;
+  payloadJson: string;
+  payloadSha256: string;
   dataShared: string[];
   dataRetainedLocallyOnly: string[];
   canRevokeAnytime: boolean;
@@ -622,5 +667,6 @@ export interface UploadedRabSession {
   consent?: ConsentRecord;
   candidate?: CorpusCandidateRecord;
   linkedProjectId?: string;
+  rawDeletedAt?: string | null;
   notes?: string;
 }

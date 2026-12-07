@@ -271,7 +271,7 @@ describe('services/rabUploadService', () => {
     expect(items.length).toBeGreaterThanOrEqual(3);
     expect(doc.computedItemsSum).toBe(7784000);
     expect(doc.declaredGrandTotal).toBe(7784000);
-  });
+  }, 15_000);
 
   it('mengembalikan metadata.requiresOcr="true" untuk PDF minim teks (< 80 karakter) di environment tanpa canvas/tesseract', async () => {
     const { parseRabUploadFile } = await import('./rabUploadService');

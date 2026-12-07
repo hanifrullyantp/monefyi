@@ -988,6 +988,7 @@ export async function saveRabUploadSessionRemote(
       file_size_bytes: Math.max(0, Math.round(session.parsed.fileSizeBytes ?? 0)),
       raw_storage_bucket: RAB_UPLOAD_PRIVATE_BUCKET,
       raw_storage_path: localRecord.rawStoragePath ?? null,
+      raw_deleted_at: session.rawDeletedAt ?? null,
       parse_method: session.parsed.metadata?.parseMethod ?? session.fileFormat,
       parse_accuracy_hint:
         session.mapping?.metrics.averageConfidence !== undefined
@@ -1067,13 +1068,13 @@ export async function saveRabUploadSessionRemote(
       const consentPayload = {
         upload_id: remoteUploadId,
         owner_id: userId,
-        opted_in: session.consent.granted,
+        opted_in: session.consent.optedIn,
         consent_tier: session.consent.tier,
-        separated_from_tos: true,
-        consent_text_version: session.consent.policyVersion,
-        legal_review_status: 'DRAFT_BELUM_DITINJAU_HUKUM',
-        preview_payload_sha256: session.consent.textHash,
-        consented_at: session.consent.granted ? session.consent.grantedAt : null,
+        separated_from_tos: session.consent.separatedFromTos,
+        consent_text_version: session.consent.consentTextVersion,
+        legal_review_status: session.consent.legalReviewStatus,
+        preview_payload_sha256: session.consent.previewPayloadSha256,
+        consented_at: session.consent.optedIn ? session.consent.consentedAt : null,
         revoked_at: session.consent.revokedAt ?? null,
         revocation_reason: session.consent.revocationReason ?? null,
       };
