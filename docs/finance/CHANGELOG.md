@@ -4,6 +4,20 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-D3-BACKEND] 2026-12-07 — Penyusun Rencana Bertahap, Eksekutor Rencana, Kuota OpenRouter & Sesi Chat Persisten
+- **Branch / PR:** `feat/fase-d-orchestrator-plans` (Milestone 2 — lokal worktree, belum push ke `main`)
+- **Fase:** Fase D3 & Backend D6–D7 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **`agent-core/src/planOrchestrator.ts` (sync `64` file via `scripts/sync-agent-shared.mjs`):** Klasterisasi deterministik berdasarkan akar masalah & peringkat dependensi acyclic (`seq 1..N`), validasi langkah terhadap `TOOLS` + `validateToolArgs` + allowlist Kelas A (`recalc_project_derived_totals`, `create_field_followup_task`, `mark_portal_token_expired`, `propose_notification`), penguncian wajib 29 intent terlarang ke Kelas B (`approved_by` pemilik), penurunan otomatis keterbatasan tool/skema ke Kelas D (`LimitationDraft`), kalkulasi diff revisi arahan pemilik, dan eksekutor batch idempoten (`executePlanBatchPure`).
+  - **Edge Functions Deployed (`verify_jwt: true` via `supabase_mcp`):**
+    - `planner-ai-proxy` (**v15 `ACTIVE`**): tambah aksi `quota` (`GET https://openrouter.ai/api/v1/key`) mengembalikan metadata kuota non-rahasia.
+    - `planner-agent-run` (**v31 `ACTIVE`**): dukungan `session_id`, `scope_type`, `scope_id`, `scope_label`, `rolling_summary` serta persistensi pesan `planner_agent_chat_messages` di mode `dry_run` maupun `execute` (sementara `dry_run` tetap 0 baris runs/actions/inbox/bisnis).
+    - `planner-agent-plan` (**v1 `ACTIVE`**) + `_shared/agent/businessSnapshotLoader.ts`: aksi `scan_only`, `snooze_notice`, `start_plan`, `continue_plan` (bertahap `<= 60` req OpenRouter + fallback deterministik + `planner_agent_plan_events`), `revise_step` (+ memori koreksi), `revise_plan` (`parent_plan_id` v2+).
+    - `planner-agent-execute-plan` (**v1 `ACTIVE`**): aksi `approve_batch`, `reject_step`, `execute_batch` (Kelas A + draf Kelas B ber-`planner_reversible_actions` + pause/resume/stop), `undo_step`, `review_limitation`.
+  - **Uji Unit:** `apps/web/src/lib/planOrchestrator.test.ts` ditambahkan & didaftarkan di `.github/workflows/agent-eval.yml`.
+
+---
+
 ## [AGENT-D0-D2] 2026-12-07 — Fase D1 Tabel Orkestrator Ber-RLS & D2 Mesin Pemeriksa Bisnis Deterministik
 - **Branch / PR:** `feat/fase-d-orchestrator-plans` (Milestone 1 — belum push ke `main`)
 - **Fase:** Fase D0–D2 (`08-agen-manajer-otonom`)

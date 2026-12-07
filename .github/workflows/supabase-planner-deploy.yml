@@ -98,6 +98,8 @@ jobs:
           for fn in \
             planner-ai-proxy \
             planner-agent-run \
+            planner-agent-plan \
+            planner-agent-execute-plan \
             planner-agent-health \
             planner-agent-monitoring \
             planner-analyze \
