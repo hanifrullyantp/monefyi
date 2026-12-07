@@ -4,8 +4,8 @@ Dokumen ini mencatat keputusan bisnis yang perlu ditinjau pemilik serta migrasi/
 
 ---
 
-## 1. Status `BLOCKED remote` (Untuk Dieksekusi Pemilik)
-- `BLOCKED remote`: Migrasi SQL lokal `my-supabase-project/supabase/migrations/20261207180000_ux_data_cleanup_snapshots.sql` (tabel `planner_data_cleanup_runs` & `planner_data_cleanup_items` untuk riwayat snapshot sebelum/sesudah & Undo perapian data di server, dilengkapi rollback `20261207180000_ux_data_cleanup_snapshots_rollback.sql`) hanya ditulis lokal dan **TIDAK** di-push ke remote `zzwqfmdyncxbolestkqp`. Aplikasi berjalan penuh memakai engine snapshot lokal/demo tanpa menghapus satu baris data pun.
+## 1. Status Migrasi Database (`DEPLOYED` atas izin pemilik)
+- **DEPLOYED (`2026-12-07/08`):** Migrasi `20261207180000_ux_data_cleanup_snapshots.sql` (`ux_data_cleanup_snapshots` — tabel `planner_data_cleanup_runs` & `planner_data_cleanup_items`, RLS aktif 3 policy `TO authenticated` per tabel tanpa policy `DELETE`, `0` temuan security advisor) telah diterapkan ke Supabase `zzwqfmdyncxbolestkqp` atas instruksi eksplisit pemilik. Rollback tersimpan di `20261207180000_ux_data_cleanup_snapshots_rollback.sql`.
 
 ## 2. Pertanyaan Bisnis untuk Pemilik (Dari Audit Data `A3`)
 1. **Piutang yang bernama pemilik / pembelian material workshop (`52` baris, mis. belanja galvanis, thinner, gaji tukang, atau nama pemilik):** Apakah catatan di tabel piutang tersebut sebenarnya adalah **catatan belanja/kasbon internal** yang salah masuk menu Piutang, atau memang tagihan proyek ke klien? *(Rekomendasi default aman: tandai/arsipkan sebagai catatan internal atau pindahkan lewat pemandu perapian tanpa menghapus, menunggu konfirmasi pemilik).*

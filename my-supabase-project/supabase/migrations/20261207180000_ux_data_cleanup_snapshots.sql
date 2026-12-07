@@ -1,5 +1,4 @@
--- Local migration for UX Data Cleanup Snapshots & Undo (Phase P2)
--- STATUS: BLOCKED remote (do NOT push/deploy to production Supabase without explicit operator approval)
+-- Migration for UX Data Cleanup Snapshots & Undo (Phase P2)
 -- HARD INVARIANT: NO DELETE policies on cleanup snapshot tables.
 
 CREATE TABLE IF NOT EXISTS public.planner_data_cleanup_runs (
@@ -36,6 +35,9 @@ CREATE INDEX IF NOT EXISTS idx_planner_data_cleanup_runs_org_created
 CREATE INDEX IF NOT EXISTS idx_planner_data_cleanup_items_run
   ON public.planner_data_cleanup_items(run_id);
 
+CREATE INDEX IF NOT EXISTS idx_planner_data_cleanup_items_org_id
+  ON public.planner_data_cleanup_items(org_id);
+
 ALTER TABLE public.planner_data_cleanup_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.planner_data_cleanup_items ENABLE ROW LEVEL SECURITY;
 
@@ -43,18 +45,21 @@ DROP POLICY IF EXISTS planner_data_cleanup_runs_select ON public.planner_data_cl
 CREATE POLICY planner_data_cleanup_runs_select
   ON public.planner_data_cleanup_runs
   FOR SELECT
+  TO authenticated
   USING (public.is_org_member(org_id, 'manager'));
 
 DROP POLICY IF EXISTS planner_data_cleanup_runs_insert ON public.planner_data_cleanup_runs;
 CREATE POLICY planner_data_cleanup_runs_insert
   ON public.planner_data_cleanup_runs
   FOR INSERT
+  TO authenticated
   WITH CHECK (public.is_org_member(org_id, 'manager'));
 
 DROP POLICY IF EXISTS planner_data_cleanup_runs_update ON public.planner_data_cleanup_runs;
 CREATE POLICY planner_data_cleanup_runs_update
   ON public.planner_data_cleanup_runs
   FOR UPDATE
+  TO authenticated
   USING (public.is_org_member(org_id, 'manager'))
   WITH CHECK (public.is_org_member(org_id, 'manager'));
 
@@ -62,17 +67,20 @@ DROP POLICY IF EXISTS planner_data_cleanup_items_select ON public.planner_data_c
 CREATE POLICY planner_data_cleanup_items_select
   ON public.planner_data_cleanup_items
   FOR SELECT
+  TO authenticated
   USING (public.is_org_member(org_id, 'manager'));
 
 DROP POLICY IF EXISTS planner_data_cleanup_items_insert ON public.planner_data_cleanup_items;
 CREATE POLICY planner_data_cleanup_items_insert
   ON public.planner_data_cleanup_items
   FOR INSERT
+  TO authenticated
   WITH CHECK (public.is_org_member(org_id, 'manager'));
 
 DROP POLICY IF EXISTS planner_data_cleanup_items_update ON public.planner_data_cleanup_items;
 CREATE POLICY planner_data_cleanup_items_update
   ON public.planner_data_cleanup_items
   FOR UPDATE
+  TO authenticated
   USING (public.is_org_member(org_id, 'manager'))
   WITH CHECK (public.is_org_member(org_id, 'manager'));

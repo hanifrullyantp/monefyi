@@ -89,9 +89,8 @@ Dokumen ini mencatat item ambigu, blokir infrastruktur remote, serta implikasi b
 
 ---
 
-## 8. Migrasi Snapshot & Undo Perapian Data UX (`ux/P2-T1` — `BLOCKED remote`)
+## 8. Migrasi Snapshot & Undo Perapian Data UX (`ux/P2-T1` — **DEPLOYED** atas instruksi pemilik)
 
-- **Artefak Lokal Siap Deploy (TIDAK di-push ke Remote `zzwqfmdyncxbolestkqp`):**
-  - `my-supabase-project/supabase/migrations/20261207180000_ux_data_cleanup_snapshots.sql`: menambah tabel `planner_data_cleanup_runs` dan `planner_data_cleanup_items` beserta RLS `public.is_org_member(org_id, 'manager')` dan **tanpa policy DELETE** untuk menyimpan snapshot sebelum/sesudah dan status Undo perapian data.
-  - `my-supabase-project/supabase/rollbacks/20261207180000_ux_data_cleanup_snapshots_rollback.sql`.
-- **Status Eksekusi Remote:** `BLOCKED remote` (aturan keras melarang push skema ke Supabase live). Pemandu "Rapikan Bisnis" tetap berjalan aman secara deterministik dengan snapshot in-memory / demo fallback tanpa menyentuh tabel produksi sebelum migrasi diterapkan operator.
+- **Artefak & Status Eksekusi Remote (`zzwqfmdyncxbolestkqp`):**
+  - `my-supabase-project/supabase/migrations/20261207180000_ux_data_cleanup_snapshots.sql` (`ux_data_cleanup_snapshots`) **sudah diterapkan ke Supabase remote** atas instruksi eksplisit pemilik (`planner_data_cleanup_runs` & `planner_data_cleanup_items`, `rls_enabled = true`, 3 policy `TO authenticated` per tabel via `public.is_org_member(org_id, 'manager')`, tanpa policy `DELETE`, dan `0` temuan security advisor).
+  - Rollback tersedia di `my-supabase-project/supabase/rollbacks/20261207180000_ux_data_cleanup_snapshots_rollback.sql`.

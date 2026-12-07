@@ -15,7 +15,7 @@ Seluruh aturan keras dipatuhi 100%:
 - **0 mutasi** terhadap Supabase live (`zzwqfmdyncxbolestkqp`) maupun pengiriman pesan ke pelanggan/pekerja.
 - **0 perubahan** pada jalur tulis keuangan (`incomeService.ts`, `costService.ts`, `financeV2/`) maupun modul RAB (`modul-rab-arena/`).
 - **0 penghapusan (`DELETE`)** pada mesin perapian data (`dataCleanupEngine.ts`) maupun migrasi DB (`20261207180000_ux_data_cleanup_snapshots.sql`).
-- Migrasi skema lokal dicatat eksplisit **`BLOCKED remote`** di `OPEN-DECISIONS.md` dan `docs/ux/OPEN-QUESTIONS.md`.
+- Migrasi skema lokal (`20261207180000_ux_data_cleanup_snapshots.sql`) pada awalnya berstatus `BLOCKED remote`, kemudian **telah diterapkan ke Supabase `zzwqfmdyncxbolestkqp`** atas instruksi eksplisit pemilik (`"push databasenya"`) dan terverifikasi (`rls_enabled = true`, 3 policy `TO authenticated`, 0 policy `DELETE`, 0 temuan advisor).
 
 ---
 
@@ -52,12 +52,12 @@ Seluruh aturan keras dipatuhi 100%:
 
 ---
 
-## 4. Status `BLOCKED remote` & Risiko Tersisa
+## 4. Status Migrasi DB & Risiko Tersisa
 
-1. **`08-R8` (`BLOCKED remote` — Migrasi DB Lokal):**
-   - File `my-supabase-project/supabase/migrations/20261207180000_ux_data_cleanup_snapshots.sql` (bersama rollback `20261207180000_ux_data_cleanup_snapshots_rollback.sql`) hanya ditulis lokal dan **TIDAK** di-push ke instance Supabase live `zzwqfmdyncxbolestkqp`. Saat ini wizard `Rapikan Bisnis` berjalan penuh via snapshot memori/demo tanpa mengubah baris produksi sebelum migrasi diterapkan operator.
+1. **Migrasi DB Snapshot (`ux_data_cleanup_snapshots` — `DEPLOYED` ke `zzwqfmdyncxbolestkqp`):**
+   - Atas instruksi eksplisit pemilik (`"push databasenya"`), migrasi `my-supabase-project/supabase/migrations/20261207180000_ux_data_cleanup_snapshots.sql` (tabel `planner_data_cleanup_runs` & `planner_data_cleanup_items`, `rls_enabled = true`, 3 policy `TO authenticated` per tabel, tanpa policy `DELETE`) telah berhasil diterapkan dan diverifikasi via SQL + `get_advisors` (`0` temuan). Rollback tersedia di `20261207180000_ux_data_cleanup_snapshots_rollback.sql`.
 2. **Data Kotor Historis Produksi (`Intero`):**
-   - Dari audit `SELECT`-only Tahap `A3`, tercatat `694` temuan lintas `607` entitas unik pada `Intero` (`52` piutang lewat tempo >90 hari termasuk baris bernama internal/workshop, `12` proyek selesai berprogres `< 100%`, dll.) tetap berada di kondisi sebelum perbaikan sampai pemilik menjalankan Pemandu `Rapikan Bisnis` pada data produksi setelah migrasi disetujui.
+   - Dari audit `SELECT`-only Tahap `A3`, tercatat `694` temuan lintas `607` entitas unik pada `Intero` (`52` piutang lewat tempo >90 hari termasuk baris bernama internal/workshop, `12` proyek selesai berprogres `< 100%`, dll.) tetap berada di kondisi sebelum perbaikan sampai pemilik menjalankan Pemandu `Rapikan Bisnis` pada sesi login pemilik.
 3. **Catatan Umpan Balik Ringan Tester Awam (`flash_lite`):**
    - Teks penjelasan sekunder pada metrik dampak kerapian (`"setelah penggabungan catatan ganda"`) dan beberapa tautan aksi dalam satu kartu (`Tanya AI`, `Lihat langkah lengkap`, `Tulis arahan`) dapat disederhanakan lebih lanjut pada iterasi pasca-rilis sesuai penggunaan nyata Bu Rina.
 
@@ -65,6 +65,5 @@ Seluruh aturan keras dipatuhi 100%:
 
 ## 5. `TINDAKAN PEMILIK` (Checklist Operator Sebelum/Saat Rilis)
 
-1. Review rangkaian commit PR 1–4 pada branch `ux/P3-T1-proaktif-harian-dan-rencana-eksekusi` dan merge ke `main` sesuai prosedur rilis tim (repo lokal saat ini **tidak** di-push).
-2. Tinjau lalu jalankan migrasi SQL `my-supabase-project/supabase/migrations/20261207180000_ux_data_cleanup_snapshots.sql` pada environment staging/produksi bila siap mengaktifkan pencatatan snapshot server-side.
-3. Login sebagai pemilik di `/app?tab=home` untuk menjalankan **Pemandu Rapikan Data Bisnis** terhadap `Intero` (gunakan `"Rapikan yang aman"` + pratinjau dry-run, lalu jawab pertanyaan piutang internal vs pelanggan & status proyek selesai), serta jalankan `08-R6` (uji live OpenRouter pada sesi pemilik terautentikasi).
+1. Review rangkaian commit PR 1–4 pada branch `ux/P3-T1-proaktif-harian-dan-rencana-eksekusi` dan merge ke `main` sesuai prosedur rilis tim (repo lokal saat ini **tidak** di-push ke GitHub).
+2. Buka pratinjau lokal (`/app?tab=home`), login sebagai pemilik pada organisasi `Intero` untuk menjalankan **Pemandu Rapikan Data Bisnis** terhadap `694` temuan lama serta menyelesaikan uji live sesi pemilik (`08-R6`).

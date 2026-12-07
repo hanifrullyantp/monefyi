@@ -255,7 +255,7 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 58,
-    "totalRemaining": 16,
+    "totalRemaining": 15,
     "criticalBlockers": 2
   },
   "modules": [
@@ -1673,8 +1673,8 @@
         },
         {
           "id": "08-D22",
-          "title": "Perombakan UX Pengguna Awam, Kebenaran Angka & Pemandu Rapikan Bisnis Selesai Terverifikasi Lokal (PR 1–4)",
-          "evidence": "honestNumberFormat.ts + metricRegistry.ts + <Metric /> + dedupeRupiahImpactByEntity (businessAuditor.ts); Beranda 3 Lapis (HeroSection, SafeDecisionCard, QuickExpenseModal, UnpaidReceivablesDrawer, sumbu Y CashFlow, LogPanel terkelompok + konfirmasi Undo, Layout menu profil); dataCleanupEngine.ts + RapikanBisnisWizard.tsx (dry-run, snapshot, 0 penghapusan, Undo bit-for-bit); proactiveGuard.ts + MorningCheckInCard.tsx; ux-jargon-lint, ux-docs-gate-check, vitest, tsc, build, Playwright E2E, & flash_lite tes pemahaman >=90%"
+          "title": "Perombakan UX Pengguna Awam, Kebenaran Angka, Pemandu Rapikan Bisnis & Migrasi DB Snapshot Terpasang (PR 1–4)",
+          "evidence": "honestNumberFormat.ts + metricRegistry.ts + <Metric /> + dedupeRupiahImpactByEntity (businessAuditor.ts); Beranda 3 Lapis (HeroSection, SafeDecisionCard, QuickExpenseModal, UnpaidReceivablesDrawer, sumbu Y CashFlow, LogPanel terkelompok + konfirmasi Undo, Layout menu profil); dataCleanupEngine.ts + RapikanBisnisWizard.tsx (dry-run, snapshot, 0 penghapusan, Undo bit-for-bit); proactiveGuard.ts + MorningCheckInCard.tsx; migrasi ux_data_cleanup_snapshots APPLIED di zzwqfmdyncxbolestkqp (rls_enabled=true, 3 policies/tabel tanpa DELETE, get_advisors 0 temuan); ux-jargon-lint, ux-docs-gate-check, vitest 13/13 (55/55), tsc 0 error, vite build, Playwright E2E, flash_lite 20/20, & Audit Independen PASS"
         }
       ],
       "remainingItems": [
@@ -1705,13 +1705,6 @@
           "title": "Penautan Akun Telegram Pemilik untuk Kanal Proaktif Pagi",
           "impact": "planner_channel_identities untuk pemilik belum ditautkan sehingga pengiriman Telegram ke pemilik menunggu penautan",
           "nextAction": "Tautkan akun Telegram pemilik lewat tg-link / pengaturan Kantor AI"
-        },
-        {
-          "id": "08-R8",
-          "severity": "SEDANG",
-          "title": "Push Migrasi Lokal Snapshot Perapian Data UX ke Supabase Remote (BLOCKED remote)",
-          "impact": "Migrasi 20261207180000_ux_data_cleanup_snapshots.sql (+ rollback) masih berstatus lokal sesuai aturan tanpa deploy remote; pemandu Rapikan Bisnis menggunakan snapshot memori/demo hingga migrasi dijalankan operator",
-          "nextAction": "Operator meninjau & menjalankan migrasi 20261207180000_ux_data_cleanup_snapshots.sql ke Supabase saat jendela rilis"
         }
       ],
       "agentHistory": [
