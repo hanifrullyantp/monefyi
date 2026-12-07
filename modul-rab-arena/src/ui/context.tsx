@@ -23,9 +23,14 @@ import { applyApprovedDefaults, correctionFromEdit, derivePatterns, matchingPatt
 import { projectRepository, type PersistedState } from "../integration/repository";
 import { createEngineClient, type EngineClient } from "../integration/engineClient";
 import { applyHouseSceneToProject, exportHouseScene, houseSceneV1Schema, type HouseSceneV1 } from "../integration/houseScene";
+import { buildComparisonProject } from "../upload/analyzer";
+import { parseCsvGrid } from "../upload/csvParser";
+import { sha256BytesHex } from "../upload/sha256";
+import { extractRabFromGrid } from "../upload/tableExtractor";
+import type { ParsedRabDocument, UploadedRabSession } from "../upload/types";
 
-export type ScreenName = "home" | "project" | "rab" | "prices" | "pricebook" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
-export interface Route { name: ScreenName; projectId?: string }
+export type ScreenName = "home" | "project" | "rab" | "upload" | "prices" | "pricebook" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
+export interface Route { name: ScreenName; projectId?: string; uploadId?: string }
 type Source = "pengguna" | "usulan_ai" | "aturan_parametrik" | "default_config";
 
 interface Store {
@@ -116,6 +121,12 @@ interface Store {
   publishPriceReferences: (periode: string, refs: PriceReference[]) => number;
   hasRemotePublish: boolean;
   publishReferencesToRemote: (periode: string, refs: PriceReference[]) => Promise<{ count: number; error?: string }>;
+  /** F-U1: Sesi unggahan RAB & pembandingan benchmark (bekerja penuh tanpa opt-in korpus). */
+  uploadSessions: UploadedRabSession[];
+  parseUploadedFile: (file: File) => Promise<ParsedRabDocument>;
+  saveUploadSession: (session: UploadedRabSession) => Promise<void>;
+  linkUploadToProject: (uploadId: string, projectId: string) => void;
+  createProjectFromUpload: (session: UploadedRabSession) => Project;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -135,6 +146,7 @@ const freshState = (): PersistedState => ({
   dataset: null,
   priceBook: [],
   priceReferences: DEFAULT_PUBLISHED_REFERENCES,
+  uploadSessions: [],
 });
 
 const assumption = (source: Source, confirmed: boolean, note?: string, answered?: boolean) => ({ source, confirmed, confidence: confirmed ? 0.92 : 0.4, note, answered });
@@ -256,6 +268,7 @@ function sanitize(saved: PersistedState): PersistedState {
       Array.isArray(saved.priceReferences) && saved.priceReferences.length > 0
         ? saved.priceReferences
         : DEFAULT_PUBLISHED_REFERENCES,
+    uploadSessions: Array.isArray(saved.uploadSessions) ? saved.uploadSessions : [],
   };
 }
 
@@ -1093,6 +1106,140 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     [publishPriceReferences],
   );
 
+  const parseUploadedFile = useCallback(async (file: File): Promise<ParsedRabDocument> => {
+    const hostParser = hostRef.current.parseUploadedFile;
+    if (hostParser) {
+      return hostParser(file);
+    }
+    const lowerName = file.name.trim().toLowerCase();
+    const mime = (file.type ?? "").toLowerCase();
+    const isCsv =
+      lowerName.endsWith(".csv") ||
+      lowerName.endsWith(".txt") ||
+      lowerName.endsWith(".tsv") ||
+      mime === "text/csv" ||
+      mime === "application/csv" ||
+      mime === "text/plain" ||
+      mime === "text/tab-separated-values";
+    if (!isCsv) {
+      throw new Error(
+        `Adapter browser untuk "${file.name}" belum tersedia di mode standalone. Gunakan berkas CSV/TXT atau buka melalui aplikasi web Froyek.`,
+      );
+    }
+    const bytes =
+      typeof file.arrayBuffer === "function"
+        ? new Uint8Array(await file.arrayBuffer())
+        : new Uint8Array(await new Response(file).arrayBuffer());
+    const text =
+      typeof file.text === "function"
+        ? await file.text()
+        : new TextDecoder("utf-8").decode(bytes);
+    const grid = parseCsvGrid(text);
+    return extractRabFromGrid(grid, {
+      fileName: file.name,
+      format: "csv",
+      fileFormat: "csv",
+      parseMethod: "csv_grid_standalone",
+      fileSizeBytes: file.size || bytes.byteLength,
+      fileSha256: sha256BytesHex(bytes),
+    });
+  }, []);
+
+  const saveUploadSession = useCallback(
+    async (session: UploadedRabSession): Promise<void> => {
+      const normalized: UploadedRabSession = {
+        ...session,
+        updatedAt: new Date().toISOString(),
+      };
+      setState((prev) => {
+        const list = prev.uploadSessions ?? [];
+        const rest = list.filter((s) => s.id !== normalized.id);
+        return { ...prev, uploadSessions: [normalized, ...rest].slice(0, 30) };
+      });
+      const hostSave = hostRef.current.saveUploadedSession;
+      if (hostSave) {
+        try {
+          await hostSave(normalized);
+        } catch (err) {
+          console.warn("[RAB] gagal sinkronisasi sesi unggahan ke host:", err);
+        }
+      }
+      emit("upload_session_saved", { id: normalized.id, status: normalized.status });
+    },
+    [emit],
+  );
+
+  const linkUploadToProject = useCallback(
+    (uploadId: string, projectId: string) => {
+      let linkedSession: UploadedRabSession | null = null;
+      setState((prev) => {
+        const nextSessions = (prev.uploadSessions ?? []).map((s) => {
+          if (s.id !== uploadId) return s;
+          linkedSession = {
+            ...s,
+            linkedProjectId: projectId,
+            updatedAt: new Date().toISOString(),
+          };
+          return linkedSession;
+        });
+        return { ...prev, uploadSessions: nextSessions };
+      });
+      if (linkedSession && hostRef.current.saveUploadedSession) {
+        void Promise.resolve(hostRef.current.saveUploadedSession(linkedSession)).catch(() => undefined);
+      }
+      emit("upload_linked_to_project", { uploadId, projectId });
+    },
+    [emit],
+  );
+
+  const createProjectFromUpload = useCallback(
+    (session: UploadedRabSession): Project => {
+      const now = new Date().toISOString();
+      const params = session.params ?? {
+        projectName: session.fileName.replace(/\.[^.]+$/, ""),
+        location: "Yogyakarta",
+        area: 70,
+        floors: 1,
+        finishing: "menengah" as const,
+        docType: session.parsed.docType ?? ("rab_perencanaan" as const),
+      };
+      const uniqueId = `proj-up-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+      const baseProject = buildComparisonProject(params, {
+        id: uniqueId,
+        projectName:
+          params.projectName?.trim() ||
+          `Pembanding ${session.fileName.replace(/\.[^.]+$/, "")}`,
+        timestamp: now,
+      });
+      const project: Project = {
+        ...baseProject,
+        facade: baseProject.facade ?? defaultFacade("minimalis", baseProject.model.floors),
+      };
+      const updatedSession: UploadedRabSession = {
+        ...session,
+        linkedProjectId: project.id,
+        updatedAt: now,
+      };
+      setState((prev) => {
+        const list = prev.uploadSessions ?? [];
+        const rest = list.filter((s) => s.id !== updatedSession.id);
+        return {
+          ...prev,
+          projects: [project, ...prev.projects],
+          uploadSessions: [updatedSession, ...rest].slice(0, 30),
+        };
+      });
+      if (hostRef.current.saveUploadedSession) {
+        void Promise.resolve(hostRef.current.saveUploadedSession(updatedSession)).catch(() => undefined);
+      }
+      hostRef.current.onProjectCreated?.(project);
+      emit("upload_project_created", { uploadId: updatedSession.id, projectId: project.id });
+      toast("Proyek pembanding dibuat", `${project.name} ditautkan dengan hasil analisa upload.`);
+      return project;
+    },
+    [emit, toast],
+  );
+
   const value = useMemo<Store>(() => ({
     state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration,
     navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption,
@@ -1109,7 +1256,9 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     materialIndices,
     upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences,
     hasRemotePublish, publishReferencesToRemote,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote]);
+    uploadSessions: state.uploadSessions ?? [],
+    parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload,
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote, parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

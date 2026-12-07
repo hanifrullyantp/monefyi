@@ -1,8 +1,10 @@
 import type {
+  CommercialProfileId,
   Finishing,
   Foundation,
   LabelRab,
   RoofType,
+  SiteScope,
   Soil,
   WorkItem,
 } from "../data/types";
@@ -204,16 +206,36 @@ export interface UploadProjectParams {
   area: number;
   landArea?: number;
   floors: number;
+  bedrooms?: number;
+  bathrooms?: number;
   finishing: Finishing;
   roofType?: RoofType;
   foundation?: Foundation;
   soil?: Soil;
+  carport?: boolean;
+  siteScope?: SiteScope;
   year?: number;
   docType: CorpusDocType;
+  commercialProfile?: CommercialProfileId;
   overheadIncludedInUnitPrices?: boolean;
+  overheadPercent?: number;
+  profitPercent?: number;
   ppnIncluded?: boolean;
+  ppnEnabled?: boolean;
   ppnPercent?: number;
   notes?: string;
+}
+
+export interface TotalComparison {
+  userSubtotal: number;
+  userTotal: number;
+  engineSubtotal: number;
+  engineTotal: number;
+  engineP10: number;
+  engineP90: number;
+  diffRp: number;
+  diffPct: number | null;
+  withinP10P90: boolean;
 }
 
 export interface PackageDiffRow {
@@ -234,6 +256,15 @@ export interface PackageDiffRow {
     | "sejalan"
     | "hanya_unggahan"
     | "hanya_acuan";
+}
+
+export interface PackageComparisonRow extends PackageDiffRow {
+  packageKey: string;
+  userAmount: number;
+  engineAmount: number;
+  diffRp: number;
+  diffPct: number | null;
+  unconfirmedCountInPackage: number;
 }
 
 export interface ItemDiffRow {
@@ -262,6 +293,53 @@ export interface ItemDiffRow {
     | "tidak_ada_di_unggahan";
 }
 
+export interface ItemComparisonRow extends ItemDiffRow {
+  workItemId: string;
+  userVolume: number;
+  engineVolume: number;
+  userUnitPrice: number;
+  engineUnitPrice: number;
+  userAmount: number;
+  engineAmount: number;
+  diffRp: number;
+  diffPct: number | null;
+  confidence: number;
+  userConfirmed: boolean;
+  unitMismatch: boolean;
+  rowIndices: number[];
+}
+
+export interface MissingInEngineItem {
+  rowIndex: number;
+  workItemId: string | null;
+  paket: string | null;
+  uraian: string;
+  satuan?: string;
+  volume?: number;
+  unitPrice?: number;
+  amount: number;
+  band: ConfidenceBand;
+  needsConfirmation: boolean;
+  userConfirmed: boolean;
+  reason: "tidak_terpetakan" | "menunggu_konfirmasi" | "tidak_aktif_di_engine";
+}
+
+export interface MissingInUserItem {
+  workItemId: string;
+  paket: string;
+  paketLabel: string;
+  uraian: string;
+  satuan: string;
+  engineVolume: number;
+  engineUnitPrice: number;
+  engineAmount: number;
+}
+
+export interface MissingItemsReport {
+  missingInEngine: MissingInEngineItem[];
+  missingInUser: MissingInUserItem[];
+}
+
 export interface UnitPriceOutlier {
   rowIndex: number;
   workItemId: string;
@@ -273,6 +351,7 @@ export interface UnitPriceOutlier {
   ratio: number;
   diffPercent: number;
   direction: "tinggi" | "rendah";
+  label: "di_atas_referensi" | "di_bawah_referensi";
   severity: "info" | "warning" | "critical";
   reason: string;
 }
@@ -297,6 +376,7 @@ export interface ArithmeticIssue {
   kind:
     | "line_mismatch"
     | "subtotal_mismatch"
+    | "ppn_mismatch"
     | "grand_total_mismatch"
     | "negative_value"
     | "zero_or_missing_qty";
@@ -317,6 +397,15 @@ export interface HonestDisclaimer {
   basis?: string;
 }
 
+export interface HonestDisclaimerSummary {
+  notProofUserWrong: true;
+  readinessScore: number;
+  maxWithoutHumanGates: number;
+  engineLabel: LabelRab;
+  fieldCalibrationTier: string;
+  text: string;
+}
+
 export interface RabDiffReport {
   id: string;
   documentId: string;
@@ -324,6 +413,8 @@ export interface RabDiffReport {
   params: UploadProjectParams;
   benchmarkLabel: LabelRab;
   benchmarkEngineVersion?: string;
+  readinessScore: number;
+  unconfirmedMappingCount: number;
   uploadedSubtotal: number;
   uploadedGrandTotal: number;
   uploadedPerM2: number;
@@ -336,12 +427,17 @@ export interface RabDiffReport {
   totalDiffPercent: number | null;
   withinP10P90: boolean;
   mappingCoverageByValue: number;
+  totalComparison: TotalComparison;
   packageDiffs: PackageDiffRow[];
+  packageComparisons: PackageComparisonRow[];
   itemDiffs: ItemDiffRow[];
+  itemComparisons: ItemComparisonRow[];
+  missingItems: MissingItemsReport;
   unitPriceOutliers: UnitPriceOutlier[];
   volumeAnomalies: VolumeAnomaly[];
   arithmeticIssues: ArithmeticIssue[];
   disclaimers: HonestDisclaimer[];
+  honestDisclaimer: HonestDisclaimerSummary;
 }
 
 /* ---------- U4: Anonimisasi & Zero-PII Gate ---------- */

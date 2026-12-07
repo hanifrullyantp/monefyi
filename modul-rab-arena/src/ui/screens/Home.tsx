@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Command, FolderOpen, Layers,
+  ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Command, FileUp, FolderOpen, Layers,
   Loader2, MapPin, Mic, MicOff, MoreHorizontal, Plus, Search, Sparkles, X,
   Box, AlertTriangle, CloudCheck, Ruler, ArrowDownWideNarrow, MessageSquareText,
 } from "lucide-react";
@@ -208,7 +208,10 @@ export function HomeScreen({ host }: { host: EstimatorModuleProps }) {
       <div className="workspace-body">
         <section ref={projectSectionRef} className="projects-section" aria-labelledby="projects-title">
           <div className="project-heading"><div><p className="section-kicker"><span/> PORTOFOLIO</p><h2 id="projects-title">Proyek saya <span>{active.length}</span></h2></div>
-            <Button onClick={createBlankProject} className="new-project"><Plus size={16}/> Proyek baru</Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" onClick={() => navigate({ name: "upload" })}><FileUp size={16}/> Analisa Upload RAB</Button>
+              <Button onClick={createBlankProject} className="new-project"><Plus size={16}/> Proyek baru</Button>
+            </div>
           </div>
           <div className="project-filters">
             <div className="filter-segment" role="group" aria-label="Filter status proyek">{(['semua','indikatif','detail'] as const).map(f => <button key={f} aria-pressed={filter === f} className={filter === f ? 'selected' : ''} onClick={() => setFilter(f)}>{f === 'semua' ? 'Semua' : f === 'detail' ? 'RAB detail' : 'Indikatif'}</button>)}</div>
