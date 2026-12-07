@@ -32,9 +32,10 @@ interface NotificationAiCardProps {
   onScanNow: () => void;
   onSnoozeNotice: () => void;
   onStartOrContinuePlan: (existingPlanId?: string) => void;
-  onOpenPlanPage: (planId: string) => void;
-  onOpenExecutionPage: (planId: string) => void;
+  onOpenPlanPage: (planId?: string) => void;
+  onOpenExecutionPage: (planId?: string) => void;
   onOpenModelSettings: () => void;
+  canConfigureAi?: boolean;
 }
 
 type NoticeVisualState =
@@ -135,6 +136,7 @@ export default function NotificationAiCard({
   onOpenPlanPage,
   onOpenExecutionPage,
   onOpenModelSettings,
+  canConfigureAi = true,
 }: NotificationAiCardProps) {
   const [showFormula, setShowFormula] = useState(false);
 
@@ -316,7 +318,7 @@ export default function NotificationAiCard({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald px-2.5 py-1.5 text-[11px] font-semibold text-on-accent hover:bg-[#34d399] disabled:opacity-50"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                {synthesizing ? 'Menyusun...' : 'Susun rencana perbaikan'}
+                {synthesizing ? 'Menyusun...' : 'Susun rencana'}
               </button>
             )}
 
@@ -328,43 +330,40 @@ export default function NotificationAiCard({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${synthesizing ? 'animate-spin' : ''}`} />
-                {synthesizing ? 'Menjalankan...' : 'Lanjutkan penyusunan'}
-              </button>
-            )}
-
-            {state === 'rencana_siap' && plan && (
-              <button
-                type="button"
-                onClick={() => onOpenPlanPage(plan.id)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald px-2.5 py-1.5 text-[11px] font-semibold text-on-accent hover:bg-[#34d399]"
-              >
-                Buka Halaman Rencana (v{plan.version})
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            )}
-
-            {(state === 'berjalan' || state === 'selesai') && plan && (
-              <button
-                type="button"
-                onClick={() => onOpenExecutionPage(plan.id)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald px-2.5 py-1.5 text-[11px] font-semibold text-on-accent hover:bg-[#34d399]"
-              >
-                Buka Halaman Perbaikan ({doneCount}/{totalSteps})
-                <ArrowRight className="w-3.5 h-3.5" />
+                {synthesizing ? 'Menjalankan...' : 'Lanjutkan rencana'}
               </button>
             )}
 
             <button
               type="button"
-              disabled={scanning}
-              onClick={onScanNow}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line/80 bg-[var(--wash)] px-2.5 py-1.5 text-[11px] font-medium text-mist hover:text-bone disabled:opacity-50"
+              onClick={() => onOpenPlanPage(plan?.id)}
+              data-testid="card-rencana-btn"
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald/40 bg-emerald/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald hover:bg-emerald/25"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${scanning ? 'animate-spin' : ''}`} />
-              {scanning ? 'Memindai...' : 'Pindai ulang'}
+              Rencana{plan ? ` v${plan.version}` : ''}
+              <ArrowRight className="w-3 h-3" />
             </button>
 
-            {!openRouterConfigured && !demoActive && (
+            <button
+              type="button"
+              onClick={() => onOpenExecutionPage(plan?.id)}
+              data-testid="card-perbaikan-btn"
+              className="inline-flex items-center gap-1 rounded-lg border border-line/80 bg-[var(--lift)] px-2.5 py-1.5 text-[11px] font-semibold text-bone hover:border-emerald/40 hover:text-emerald"
+            >
+              Perbaikan{totalSteps > 0 ? ` (${doneCount}/${totalSteps})` : ''}
+            </button>
+
+            <button
+              type="button"
+              disabled={scanning}
+              onClick={onScanNow}
+              className="inline-flex items-center gap-1 rounded-lg border border-line/80 bg-[var(--wash)] px-2 py-1.5 text-[11px] font-medium text-mist hover:text-bone disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3 h-3 ${scanning ? 'animate-spin' : ''}`} />
+              {scanning ? 'Memindai...' : 'Pindai'}
+            </button>
+
+            {canConfigureAi && !openRouterConfigured && !demoActive && (
               <button
                 type="button"
                 onClick={onOpenModelSettings}

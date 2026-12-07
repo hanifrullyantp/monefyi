@@ -18,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  CORE_TO_HQ_AGENT,
   REJECT_REASONS,
   formatCompactIdr,
   type Agent,
@@ -28,6 +29,10 @@ import {
   type LogEntry,
   type Report,
 } from '../../../lib/dashboard/futuristicAdapter';
+import type {
+  AgentActionAuditItem,
+  ReversibleUndoItem,
+} from '../../../services/agentOfficeService';
 import { cn } from '../../../utils/cn';
 import {
   AGENT_ICONS,
@@ -367,79 +372,305 @@ const TYPE_META = {
   info: { color: '#93a69f', icon: Info },
 } as const;
 
+type UnifiedLogRow = {
+  id: string;
+  time: string;
+  agentId: AgentId;
+  title: string;
+  detail: string;
+  statusLabel: string;
+  type: keyof typeof TYPE_META;
+  undoId?: string;
+  undoEntity?: string;
+  amountRupiah?: number | null;
+};
+
+function formatTimeShort(raw: string): string {
+  if (!raw) return 'Live';
+  if (/^\d{2}:\d{2}/.test(raw)) return raw;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw.slice(0, 10);
+  return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+}
+
 export function LogPanel({
   logs,
   agents,
+  auditLog = [],
+  reversibleUndoList = [],
+  canUndo = false,
+  busyUndoId = null,
+  onUndoAction,
+  onOpenAuditDetail,
   onOpenAgent,
 }: {
   logs: LogEntry[];
   agents: Agent[];
+  auditLog?: AgentActionAuditItem[];
+  reversibleUndoList?: ReversibleUndoItem[];
+  canUndo?: boolean;
+  busyUndoId?: string | null;
+  onUndoAction?: (actionId: string) => Promise<boolean> | Promise<void> | void;
+  onOpenAuditDetail?: () => void;
   onOpenAgent: (id: AgentId) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const shown = showAll ? logs : logs.slice(0, 4);
+  const [filterMode, setFilterMode] = useState<'all' | 'undo'>('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  // Satukan log terbaru, auditLog (planner_agent_actions), & daftar Undo menjadi 1 daftar tanpa duplikasi
+  const unifiedRows: UnifiedLogRow[] = (() => {
+    const out: UnifiedLogRow[] = [];
+    const seenTitles = new Set<string>();
+
+    for (const u of reversibleUndoList) {
+      const key = u.label.trim().toLowerCase();
+      seenTitles.add(key);
+      out.push({
+        id: `undo-${u.id}`,
+        time: formatTimeShort(u.createdAt),
+        agentId: 'gm',
+        title: u.label,
+        detail: `Perubahan pada ${u.entityType.replace(/_/g, ' ')} masih dapat dibatalkan kapan saja sebelum kedaluwarsa.`,
+        statusLabel: 'Bisa di-Undo',
+        type: 'approve',
+        undoId: u.id,
+        undoEntity: `${u.entityType}:${u.entityId}`,
+      });
+    }
+
+    for (const a of auditLog) {
+      const cleanSummary = a.summary.trim();
+      const key = cleanSummary.toLowerCase();
+      if (seenTitles.has(key)) continue;
+      seenTitles.add(key);
+      const agentId = CORE_TO_HQ_AGENT[a.agentId] ?? 'gm';
+      const statusLower = String(a.status || '').toLowerCase();
+      const type: UnifiedLogRow['type'] =
+        statusLower === 'rejected' || statusLower === 'failed'
+          ? 'alert'
+          : statusLower === 'approved' || statusLower === 'executed'
+            ? 'approve'
+            : statusLower === 'undone'
+              ? 'info'
+              : 'done';
+      out.push({
+        id: `audit-${a.id}`,
+        time: formatTimeShort(a.createdAt),
+        agentId,
+        title: cleanSummary,
+        detail: a.explanation || 'Tercatat otomatis oleh asisten agen.',
+        statusLabel:
+          statusLower === 'executed'
+            ? 'Selesai'
+            : statusLower === 'approved'
+              ? 'Disetujui'
+              : statusLower === 'rejected'
+                ? 'Ditolak'
+                : statusLower === 'undone'
+                  ? 'Dibatalkan'
+                  : a.status,
+        type,
+        amountRupiah: a.amountRupiah,
+      });
+    }
+
+    for (const l of logs) {
+      const cleanText = l.text.trim();
+      const key = cleanText.toLowerCase();
+      if (seenTitles.has(key)) continue;
+      seenTitles.add(key);
+      out.push({
+        id: `log-${l.id}`,
+        time: l.time || 'Live',
+        agentId: l.agentId,
+        title: cleanText,
+        detail: 'Aktivitas operasional yang terekam secara otomatis.',
+        statusLabel:
+          l.type === 'approve'
+            ? 'Disetujui'
+            : l.type === 'alert'
+              ? 'Perhatian'
+              : l.type === 'done'
+                ? 'Selesai'
+                : 'Info',
+        type: l.type,
+      });
+    }
+
+    return out;
+  })();
+
+  const filtered =
+    filterMode === 'undo'
+      ? unifiedRows.filter((r) => Boolean(r.undoId))
+      : unifiedRows;
+  const shown = showAll ? filtered : filtered.slice(0, 5);
 
   return (
-    <div className="panel overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-2.5">
+    <div className="panel overflow-hidden" data-testid="unified-log-undo-panel">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-            Log terbaru
+          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+            Log aktivitas &amp; undo
           </span>
           <Chip color="#6fe6c0">
             <LiveDot color="#6fe6c0" /> live
           </Chip>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowAll((v) => !v)}
-          className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted transition-colors hover:text-emerald"
-        >
-          {showAll ? 'ringkas' : 'lihat semua'}{' '}
-          <ChevronDown
-            size={10}
-            className={cn('transition-transform', showAll && 'rotate-180')}
-          />
-        </button>
-      </div>
-      <div className="divide-y divide-line/40">
-        {shown.map((l) => {
-          const agent = findAgent(agents, l.agentId);
-          const meta = TYPE_META[l.type];
-          const Icon = meta.icon;
-          return (
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setFilterMode('all')}
+            className={cn(
+              'rounded-lg border px-2 py-0.5 font-mono text-[10.5px] transition-colors',
+              filterMode === 'all'
+                ? 'border-emerald/45 bg-emerald/15 text-emerald font-semibold'
+                : 'border-line bg-[var(--wash)] text-muted hover:text-bone',
+            )}
+          >
+            Semua ({unifiedRows.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterMode('undo')}
+            className={cn(
+              'rounded-lg border px-2 py-0.5 font-mono text-[10.5px] transition-colors',
+              filterMode === 'undo'
+                ? 'border-sky/45 bg-sky/15 text-sky font-semibold'
+                : 'border-line bg-[var(--wash)] text-muted hover:text-bone',
+            )}
+          >
+            Bisa di-Undo ({reversibleUndoList.length})
+          </button>
+          {onOpenAuditDetail && (
             <button
-              key={l.id}
               type="button"
-              onClick={() => onOpenAgent(l.agentId)}
-              className="log-in group flex w-full items-start gap-2.5 px-4 py-2 text-left transition-colors hover:bg-[var(--lift)]"
+              onClick={onOpenAuditDetail}
+              data-testid="open-full-audit-btn"
+              className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[10.5px] text-mist hover:border-emerald/40 hover:text-emerald"
             >
-              <span className="mt-[3px] num font-mono text-[11px] text-muted">
-                {l.time}
-              </span>
-              <span
-                className="mt-[2px] grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border border-line bg-[var(--wash)] font-mono text-[11px]"
-                style={{ color: agent?.accent ?? '#10b981' }}
-              >
-                {agent?.initials ?? 'GM'}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[11px] leading-snug text-mist">
-                  {l.text}
-                </span>
-                <span className="mt-0.5 flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.05em] text-muted/80">
-                  <Icon size={8} style={{ color: meta.color }} />{' '}
-                  {agent?.name ?? 'Agent Manager'}
-                </span>
-              </span>
-              <ArrowRight
-                size={11}
-                className="mt-1 shrink-0 text-line transition-all group-hover:translate-x-0.5 group-hover:text-mist"
-              />
+              Audit Lengkap
             </button>
-          );
-        })}
+          )}
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted transition-colors hover:text-emerald"
+          >
+            {showAll ? 'ringkas' : 'semua'}{' '}
+            <ChevronDown
+              size={10}
+              className={cn('transition-transform', showAll && 'rotate-180')}
+            />
+          </button>
+        </div>
       </div>
+
+      {shown.length === 0 ? (
+        <div className="px-4 py-6 text-center text-[12px] text-muted">
+          {filterMode === 'undo'
+            ? 'Belum ada perubahan terbaru yang bisa dibatalkan (Undo).'
+            : 'Belum ada aktivitas terbaru.'}
+        </div>
+      ) : (
+        <div className="divide-y divide-line/40">
+          {shown.map((item) => {
+            const agent = findAgent(agents, item.agentId);
+            const meta = TYPE_META[item.type];
+            const Icon = meta.icon;
+            const isExpanded = expandedId === item.id;
+            const isUndoing = Boolean(item.undoId && busyUndoId === item.undoId);
+
+            return (
+              <div key={item.id} className="log-in transition-colors hover:bg-[var(--lift)]/70">
+                <div className="flex items-start gap-2.5 px-4 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : item.id)}
+                    aria-expanded={isExpanded}
+                    className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
+                  >
+                    <span className="mt-[2px] num shrink-0 font-mono text-[11px] text-muted">
+                      {item.time}
+                    </span>
+                    <span
+                      className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border border-line bg-[var(--wash)] font-mono text-[10.5px]"
+                      style={{ color: agent?.accent ?? '#10b981' }}
+                    >
+                      {agent?.initials ?? 'GM'}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11.5px] font-medium leading-snug text-bone break-words">
+                        {item.title}
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] text-muted">
+                        <Icon size={9} style={{ color: meta.color }} />
+                        <span>{agent?.call ?? 'GM'}</span>
+                        <span>·</span>
+                        <span style={{ color: meta.color }}>{item.statusLabel}</span>
+                        {item.amountRupiah != null && item.amountRupiah > 0 && (
+                          <>
+                            <span>·</span>
+                            <span className="text-bone">{formatCompactIdr(item.amountRupiah)}</span>
+                          </>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+
+                  {item.undoId && onUndoAction ? (
+                    <button
+                      type="button"
+                      disabled={!canUndo || isUndoing}
+                      onClick={() => void onUndoAction(item.undoId!)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky/40 bg-sky/15 px-2.5 py-1 text-[11px] font-semibold text-sky transition-colors hover:bg-sky/25 disabled:opacity-45"
+                    >
+                      <RotateCcw size={11} className={cn(isUndoing && 'animate-spin')} />
+                      <span>{isUndoing ? 'Memproses...' : 'Undo'}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(isExpanded ? null : item.id)}
+                      aria-label={isExpanded ? 'Tutup review aktivitas' : 'Review detail aktivitas'}
+                      className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-line/80 bg-[var(--wash)] px-2 py-0.5 font-mono text-[10.5px] text-mist hover:border-emerald/40 hover:text-emerald"
+                    >
+                      <span>{isExpanded ? 'Tutup' : 'Review'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {isExpanded && (
+                  <div className="fade-in mx-4 mb-2.5 rounded-xl border border-line/70 bg-[var(--wash)]/70 p-2.5 text-[11px] space-y-2">
+                    <p className="leading-relaxed text-mist">{item.detail}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line/50">
+                      <button
+                        type="button"
+                        onClick={() => onOpenAgent(item.agentId)}
+                        className="inline-flex items-center gap-1 font-mono text-[10.5px] text-emerald hover:underline"
+                      >
+                        Buka Proses {agent?.call ?? 'GM'} <ArrowRight size={10} />
+                      </button>
+                      {item.undoId && onUndoAction && (
+                        <button
+                          type="button"
+                          disabled={!canUndo || isUndoing}
+                          onClick={() => void onUndoAction(item.undoId!)}
+                          className="inline-flex items-center gap-1 rounded-md bg-sky/20 border border-sky/35 px-2 py-1 font-semibold text-sky hover:bg-sky/30 disabled:opacity-45"
+                        >
+                          <RotateCcw size={10} /> Batalkan Perubahan
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -450,27 +681,44 @@ export function ReportsCenter({
   cashflowMeta,
   logs,
   agents,
+  auditLog,
+  reversibleUndoList,
+  canUndo,
+  busyUndoId,
+  onUndoAction,
+  onOpenAuditDetail,
   onOpenReport,
   onOpenAgent,
   onExport,
   onSelectCashflow,
   onRetryCashflow,
   onOpenFinance,
+  showReportsGrid = false,
+  showCashflow = true,
 }: {
   reports: Report[];
   cashflow: CashflowPoint[];
   cashflowMeta?: FuturisticDashboardData['cashflowMeta'];
   logs: LogEntry[];
   agents: Agent[];
+  auditLog?: AgentActionAuditItem[];
+  reversibleUndoList?: ReversibleUndoItem[];
+  canUndo?: boolean;
+  busyUndoId?: string | null;
+  onUndoAction?: (actionId: string) => Promise<boolean> | Promise<void> | void;
+  onOpenAuditDetail?: () => void;
   onOpenReport: (id: string) => void;
   onOpenAgent: (id: AgentId) => void;
   onExport: () => void;
   onSelectCashflow?: (range: '7' | '30', triggerEl?: HTMLElement | null) => void;
   onRetryCashflow?: () => void;
   onOpenFinance?: () => void;
+  showReportsGrid?: boolean;
+  showCashflow?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-3">
+      {showReportsGrid && (
       <div className="panel overflow-hidden p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
@@ -540,15 +788,28 @@ export function ReportsCenter({
           ))}
         </div>
       </div>
+      )}
 
-      <CashFlow
-        cashflow={cashflow}
-        cashflowMeta={cashflowMeta}
-        onSelectCashflow={onSelectCashflow}
-        onRetry={onRetryCashflow}
-        onOpenFinance={onOpenFinance}
+      {showCashflow && (
+        <CashFlow
+          cashflow={cashflow}
+          cashflowMeta={cashflowMeta}
+          onSelectCashflow={onSelectCashflow}
+          onRetry={onRetryCashflow}
+          onOpenFinance={onOpenFinance}
+        />
+      )}
+      <LogPanel
+        logs={logs}
+        agents={agents}
+        auditLog={auditLog}
+        reversibleUndoList={reversibleUndoList}
+        canUndo={canUndo}
+        busyUndoId={busyUndoId}
+        onUndoAction={onUndoAction}
+        onOpenAuditDetail={onOpenAuditDetail}
+        onOpenAgent={onOpenAgent}
       />
-      <LogPanel logs={logs} agents={agents} onOpenAgent={onOpenAgent} />
     </div>
   );
 }
@@ -570,7 +831,7 @@ export function DecisionQueue({
   handledCount: number;
   readOnly?: boolean;
 }) {
-  const [openSop, setOpenSop] = useState<string | null>(decisions[0]?.id ?? null);
+  const [openSop, setOpenSop] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
   const [deferredIds, setDeferredIds] = useState<Set<string>>(() => new Set());
@@ -603,11 +864,11 @@ export function DecisionQueue({
             <Lock size={11} />
           </span>
           <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+            <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
               Antrean keputusan
             </div>
-            <h3 className="text-[12.5px] font-medium text-bone">
-              Menunggu persetujuan Anda
+            <h3 className="text-[13px] font-semibold text-bone">
+              Perlu persetujuan Anda
             </h3>
           </div>
         </div>
@@ -625,11 +886,11 @@ export function DecisionQueue({
         {activeDecisions.length === 0 && (
           <div className="rounded-xl border border-emerald/20 bg-emerald/[0.04] p-4 text-center">
             <CheckCircle2 size={20} className="mx-auto text-emerald" />
-            <p className="mt-2 text-[11.5px] text-bone">Antrean aktif bersih.</p>
+            <p className="mt-2 text-[12px] font-medium text-bone">Semua sudah beres!</p>
             <p className="mt-1 text-[11px] leading-relaxed text-muted">
               {deferredDecisions.length > 0
-                ? 'Item yang Anda abaikan sementara ada di bagian bawah untuk ditinjau kembali.'
-                : 'Semua keputusan sudah Anda tandatangani. Agen melanjutkan pekerjaannya.'}
+                ? 'Masih ada item yang Anda tunda sementara di bagian bawah untuk dilihat lagi nanti.'
+                : 'Belum ada keputusan atau izin baru yang perlu Anda tinjau saat ini.'}
             </p>
           </div>
         )}
@@ -685,34 +946,36 @@ export function DecisionQueue({
                 )}
               </div>
 
-              {/* 3 Bagian Terstruktur: Problem, Yang Akan Dikerjakan, Hasil Jika Dikerjakan */}
+              {/* 3 Bagian Terstruktur dalam bahasa manusiawi */}
               <div className="mt-2.5 space-y-2">
-                <div className="rounded-lg border border-rose/20 bg-rose/[0.04] px-2.5 py-2">
-                  <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-rose">
-                    Problemnya
+                <div className="rounded-lg border border-rose/20 bg-rose/[0.04] px-3 py-2">
+                  <div className="text-[11px] font-semibold text-rose">
+                    Kondisi saat ini
                   </div>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-bone">
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-bone">
                     {d.detail || d.title}
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-sky/20 bg-sky/[0.04] px-2.5 py-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-sky">
-                      Yang mau dikerjakan
+                <div className="rounded-lg border border-sky/20 bg-sky/[0.04] px-3 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-sky">
+                      Langkah yang disarankan
                     </span>
-                    <span className="font-mono text-[11px] text-muted">{d.cost}</span>
+                    <span className="rounded-full border border-line/70 bg-[var(--field)] px-2 py-0.5 text-[10.5px] font-medium text-mist">
+                      {d.cost}
+                    </span>
                   </div>
-                  <p className="mt-0.5 text-[11.5px] font-medium leading-snug text-bone">
+                  <p className="mt-0.5 text-[12px] font-medium leading-snug text-bone">
                     {d.title}
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-emerald/20 bg-emerald/[0.05] px-2.5 py-2">
-                  <div className="flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald">
-                    <Zap size={10} /> Hasil jika dikerjakan
+                <div className="rounded-lg border border-emerald/20 bg-emerald/[0.05] px-3 py-2">
+                  <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald">
+                    <Zap size={11} /> Manfaat jika disetujui
                   </div>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-emerald/90">
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-emerald/95">
                     {d.impact}
                   </p>
                 </div>
@@ -724,15 +987,12 @@ export function DecisionQueue({
                 aria-expanded={sopOpen}
                 className="mt-2 flex w-full items-center gap-1.5 text-left"
               >
-                <ShieldCheck size={9} className="shrink-0 text-amber/80" />
-                <span className="font-mono text-[11px] uppercase tracking-[0.05em] text-amber/90">
-                  {d.sopCode}
-                </span>
+                <ShieldCheck size={11} className="shrink-0 text-amber/80" />
                 <span className="flex-1 truncate text-[11px] text-muted">
-                  alasan SOP
+                  Mengapa perlu persetujuan Anda?
                 </span>
                 <ChevronDown
-                  size={10}
+                  size={11}
                   className={cn(
                     'shrink-0 text-muted transition-transform',
                     sopOpen && 'rotate-180',
@@ -740,7 +1000,7 @@ export function DecisionQueue({
                 />
               </button>
               {sopOpen && (
-                <p className="fade-in mt-1 rounded-md border-l border-amber/30 bg-amber/[0.04] px-2 py-1.5 text-[11px] leading-relaxed text-mist/90">
+                <p className="fade-in mt-1 rounded-md border-l border-amber/30 bg-amber/[0.04] px-2.5 py-1.5 text-[11.5px] leading-relaxed text-mist/90">
                   {d.sop}
                 </p>
               )}
@@ -750,9 +1010,9 @@ export function DecisionQueue({
                 <div className="mt-2.5 space-y-1.5">
                   <label
                     htmlFor={`decision-note-${d.id}`}
-                    className="block font-mono text-[11px] text-muted"
+                    className="block text-[11px] font-medium text-muted"
                   >
-                    Komentar / arahan jika tidak sesuai rekomendasi:
+                    Kurang cocok? Tulis arahan Anda sendiri:
                   </label>
                   <div className="flex flex-col gap-1.5 sm:flex-row">
                     <textarea
@@ -762,7 +1022,7 @@ export function DecisionQueue({
                       onChange={(e) =>
                         setCommentsById((prev) => ({ ...prev, [d.id]: e.target.value }))
                       }
-                      placeholder="Tulis apa yang harus dilakukan agen jika rekomendasi ini perlu diubah..."
+                      placeholder="Contoh: Tunda dulu sampai minggu depan, atau minta mandor cek ulang di lapangan..."
                       className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-[var(--field)] px-2.5 py-1.5 text-[11.5px] text-bone placeholder:text-muted/75 outline-none focus:border-emerald/50"
                     />
                     {onInstruct && (
@@ -774,10 +1034,10 @@ export function DecisionQueue({
                           if (!txt) return;
                           onInstruct(d, txt);
                         }}
-                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-sky/35 bg-sky/10 px-2.5 py-2 text-[11px] font-medium text-sky transition-colors hover:bg-sky/15 disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-sky/35 bg-sky/10 px-3 py-2 text-[11.5px] font-medium text-sky transition-colors hover:bg-sky/15 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <MessageSquarePlus size={12} />
-                        Kirim arahan
+                        Kirim Arahan
                       </button>
                     )}
                   </div>
@@ -796,9 +1056,9 @@ export function DecisionQueue({
                   <button
                     type="button"
                     onClick={() => onApprove(d.id)}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald px-2 py-2 text-[11px] font-medium text-on-accent transition-all hover:bg-[#34d399]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald px-2.5 py-2 text-[11.5px] font-semibold text-on-accent transition-all hover:bg-[#34d399]"
                   >
-                    <Check size={11} strokeWidth={2.6} /> Setujui &amp; eksekusi
+                    <Check size={12} strokeWidth={2.6} /> Setujui &amp; Jalankan
                   </button>
                   <button
                     type="button"
@@ -806,16 +1066,16 @@ export function DecisionQueue({
                       setRejecting(d.id);
                       setReason(REJECT_REASONS[0]);
                     }}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-line px-2.5 py-2 text-[11px] text-mist transition-colors hover:border-rose/35 hover:text-rose"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-line px-3 py-2 text-[11.5px] text-mist transition-colors hover:border-rose/35 hover:text-rose"
                   >
                     Tolak
                   </button>
                 </div>
               ) : (
-                <div className="fade-in mt-2.5 rounded-lg border border-rose/20 bg-rose/[0.035] p-2">
+                <div className="fade-in mt-2.5 rounded-lg border border-rose/20 bg-rose/[0.035] p-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-rose">
-                      Alasan penolakan wajib
+                    <span className="text-[11px] font-semibold text-rose">
+                      Pilih alasan penolakan
                     </span>
                     <button
                       type="button"
@@ -829,7 +1089,7 @@ export function DecisionQueue({
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     aria-label="Alasan penolakan"
-                    className="mt-1.5 w-full appearance-none rounded-md border border-line bg-[var(--field)] px-2 py-1.5 text-[11px] text-mist outline-none focus:border-rose/40"
+                    className="mt-1.5 w-full appearance-none rounded-md border border-line bg-[var(--field)] px-2.5 py-1.5 text-[11.5px] text-mist outline-none focus:border-rose/40"
                   >
                     {REJECT_REASONS.map((r) => (
                       <option key={r} value={r}>
@@ -847,9 +1107,9 @@ export function DecisionQueue({
                         onReject(d.id, finalReason);
                         setRejecting(null);
                       }}
-                      className="flex-1 rounded-md border border-rose/30 bg-rose/10 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-rose hover:bg-rose/15"
+                      className="flex-1 rounded-md border border-rose/30 bg-rose/10 py-1.5 text-[11px] font-semibold text-rose hover:bg-rose/15"
                     >
-                      Kirim &amp; catat SOP
+                      Konfirmasi Tolak
                     </button>
                   </div>
                 </div>
@@ -918,6 +1178,12 @@ export function KendaliSection(props: {
   cashflow: CashflowPoint[];
   cashflowMeta?: FuturisticDashboardData['cashflowMeta'];
   logs: LogEntry[];
+  auditLog?: AgentActionAuditItem[];
+  reversibleUndoList?: ReversibleUndoItem[];
+  canUndo?: boolean;
+  busyUndoId?: string | null;
+  onUndoAction?: (actionId: string) => Promise<boolean> | Promise<void> | void;
+  onOpenAuditDetail?: () => void;
   handledCount: number;
   onApprove: (id: string) => void;
   onReject: (id: string, reason: string) => void;
@@ -932,49 +1198,64 @@ export function KendaliSection(props: {
 }) {
   return (
     <section id="kendali" className="scroll-mt-24">
-      <SectionHead
-        index="02"
-        eyebrow="Keputusan · arus kas · laporan"
-        title="Ringkasan operasional."
-        description="Antrean persetujuan SOP, arus kas 30 hari real-time, dan laporan analitik lintas modul."
-        right={
-          <div className="hidden items-center gap-2 sm:flex">
-            <Chip color="#10b981">
-              <ShieldCheck size={11} /> guardrail aktif
-            </Chip>
-          </div>
-        }
-        className="mb-4"
-      />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-        <div className="flex flex-col gap-4">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)] xl:grid-rows-[auto_1fr]">
+        {/* Mobile order 1 (langsung di bawah Proyek), Desktop kolom kanan baris 1 (langsung di bawah Proyek) */}
+        <div
+          id="arus-kas"
+          className="order-1 scroll-mt-24 xl:col-start-2 xl:row-start-1"
+        >
+          <CashFlow
+            cashflow={props.cashflow}
+            cashflowMeta={props.cashflowMeta}
+            onSelectCashflow={props.onSelectCashflow}
+            onRetry={props.onRetryCashflow}
+            onOpenFinance={props.onOpenFinance}
+          />
+        </div>
+
+        {/* Mobile order 2, Desktop kolom kiri */}
+        <div
+          id="keputusan"
+          className="order-2 flex flex-col gap-4 scroll-mt-24 xl:col-start-1 xl:row-start-1 xl:row-span-2"
+        >
           <Reveal>
-            <div id="keputusan" className="scroll-mt-24">
-              <DecisionQueue
-                decisions={props.decisions}
-                agents={props.agents}
-                onApprove={props.onApprove}
-                onReject={props.onReject}
-                onInstruct={props.onInstruct}
-                handledCount={props.handledCount}
-                readOnly={props.readOnly}
-              />
-            </div>
+            <DecisionQueue
+              decisions={props.decisions}
+              agents={props.agents}
+              onApprove={props.onApprove}
+              onReject={props.onReject}
+              onInstruct={props.onInstruct}
+              handledCount={props.handledCount}
+              readOnly={props.readOnly}
+            />
           </Reveal>
         </div>
-        <div id="laporan" className="scroll-mt-24">
+
+        {/* Mobile order 3, Desktop kolom kanan baris 2 (Log, Review & Undo; Pusat laporan disembunyikan) */}
+        <div
+          id="laporan"
+          className="order-3 scroll-mt-24 xl:col-start-2 xl:row-start-2"
+        >
           <ReportsCenter
             reports={props.reports}
             cashflow={props.cashflow}
             cashflowMeta={props.cashflowMeta}
             logs={props.logs}
             agents={props.agents}
+            auditLog={props.auditLog}
+            reversibleUndoList={props.reversibleUndoList}
+            canUndo={props.canUndo}
+            busyUndoId={props.busyUndoId}
+            onUndoAction={props.onUndoAction}
+            onOpenAuditDetail={props.onOpenAuditDetail}
             onOpenReport={props.onOpenReport}
             onOpenAgent={props.onOpenAgent}
             onExport={props.onExport}
             onSelectCashflow={props.onSelectCashflow}
             onRetryCashflow={props.onRetryCashflow}
             onOpenFinance={props.onOpenFinance}
+            showReportsGrid={false}
+            showCashflow={false}
           />
         </div>
       </div>

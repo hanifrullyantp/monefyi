@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-07T15:45:00+07:00 (Orchestrator Fase D + Unified main (2026-12-07): Modul 08 (82/100 SIAP_TERBATAS, Orkestrator Rencana 6-Langkah, Chat Multi-Sesi, D8, Playwright D9 & Audit Ronde 3 VERDICT: PASS) + Finance V2 K0–K3 (Modul 06 94/100 SIAP_PAKAI) + Dashboard UX Overhaul + Jalur Upload RAB & Korpus Berpersetujuan U0-U7 (Supabase Cloud gate_u0_schema_passed=true pada zzwqfmdyncxbolestkqp; U8 UU PDP masih DRAFT_BELUM_DITINJAU_HUKUM; isRabEnabled() false; Modul 03 64/100 SIAP_TERBATAS))
+- **Pembaruan Terakhir:** 2026-12-07T22:25:00+07:00 (Mobile & Dashboard UX Overhaul (Local Preview Branch, 2026-12-07): Top bar 1 baris, Chat AI popup navbar Froyek, Model & AI di Pengaturan Super Admin + bubble Belum Diatur, anti-potong mobile Agen Proyek, Arus Kas di bawah Proyek, Pusat laporan aplikasi disembunyikan, Log & Undo terpadu, dan Antrean Keputusan berbahasa manusiawi (Modul 08 tetap 82/100 SIAP_TERBATAS; belum di-push ke main))
 - **Skor Keseluruhan Jujur:** **81 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 8 modul · 16 relasi · 57 selesai · 15 belum selesai (**2 blocker KRITIS**)

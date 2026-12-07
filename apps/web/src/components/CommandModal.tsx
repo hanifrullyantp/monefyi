@@ -170,7 +170,15 @@ function intentLabel(intent: string): string {
   return INTENT_OPTIONS.find(o => o.value === intent)?.label || intent.replace(/_/g, ' ');
 }
 
-export default function CommandModal() {
+export interface CommandModalProps {
+  forceQuickMode?: boolean;
+  onSwitchToChat?: () => void;
+}
+
+export default function CommandModal({
+  forceQuickMode = false,
+  onSwitchToChat,
+}: CommandModalProps = {}) {
   const navigate = useNavigate();
   const {
     setCommandModalOpen,
@@ -193,7 +201,7 @@ export default function CommandModal() {
   const visibleIntentOptions = useMemo(() => getIntentOptionsForRole(isWorker), [isWorker]);
   const [input, setInput] = useState('');
   const [managerMode, setManagerMode] = useState<boolean>(() => {
-    if (isWorker) return false;
+    if (forceQuickMode || isWorker) return false;
     try {
       const mode = localStorage.getItem('froyek_ai_mode') ?? localStorage.getItem('monefyi_ai_mode');
       return mode !== 'quick';
@@ -202,10 +210,10 @@ export default function CommandModal() {
     }
   });
   useEffect(() => {
-    if (isWorker && managerMode) {
+    if ((forceQuickMode || isWorker) && managerMode) {
       setManagerMode(false);
     }
-  }, [isWorker, managerMode]);
+  }, [forceQuickMode, isWorker, managerMode]);
   const [stage, setStage] = useState<Stage>('idle');
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -826,7 +834,7 @@ export default function CommandModal() {
 
   return (
     <>
-      {!isWorker && (
+      {!isWorker && !forceQuickMode && (
         <div className={managerMode ? 'contents' : 'hidden'} aria-hidden={!managerMode}>
           <ManagerWorkspaceModal
             onClose={() => setCommandModalOpen(false)}
@@ -844,8 +852,8 @@ export default function CommandModal() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        aria-hidden={!isWorker && managerMode}
-        className={`${!isWorker && managerMode ? 'hidden' : 'flex'} fixed inset-0 bg-black/50 backdrop-blur-sm z-50 items-end sm:items-center justify-center p-0 sm:p-4`}
+        aria-hidden={!isWorker && !forceQuickMode && managerMode}
+        className={`${!isWorker && !forceQuickMode && managerMode ? 'hidden' : 'flex'} fixed inset-0 bg-black/50 backdrop-blur-sm z-[95] items-end sm:items-center justify-center p-0 sm:p-4`}
         onClick={(e) => { if (e.target === e.currentTarget) setCommandModalOpen(false); }}
       >
       <motion.div
@@ -875,6 +883,10 @@ export default function CommandModal() {
               <button
                 type="button"
                 onClick={() => {
+                  if (onSwitchToChat) {
+                    onSwitchToChat();
+                    return;
+                  }
                   try {
                     localStorage.setItem('froyek_ai_mode', 'manager');
                     localStorage.setItem('monefyi_ai_mode', 'manager');
@@ -883,7 +895,7 @@ export default function CommandModal() {
                 }}
                 className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition-colors"
               >
-                👔 Ruang GM
+                Chat AI
               </button>
             )}
             <button

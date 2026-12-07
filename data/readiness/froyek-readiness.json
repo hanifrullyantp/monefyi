@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-07T15:45:00+07:00",
-  "updatedBy": "Orchestrator Fase D + Unified main (2026-12-07): Modul 08 (82/100 SIAP_TERBATAS, Orkestrator Rencana 6-Langkah, Chat Multi-Sesi, D8, Playwright D9 & Audit Ronde 3 VERDICT: PASS) + Finance V2 K0–K3 (Modul 06 94/100 SIAP_PAKAI) + Dashboard UX Overhaul + Jalur Upload RAB & Korpus Berpersetujuan U0-U7 (Supabase Cloud gate_u0_schema_passed=true pada zzwqfmdyncxbolestkqp; U8 UU PDP masih DRAFT_BELUM_DITINJAU_HUKUM; isRabEnabled() false; Modul 03 64/100 SIAP_TERBATAS)",
+  "updatedAt": "2026-12-07T22:25:00+07:00",
+  "updatedBy": "Mobile & Dashboard UX Overhaul (Local Preview Branch, 2026-12-07): Top bar 1 baris, Chat AI popup navbar Froyek, Model & AI di Pengaturan Super Admin + bubble Belum Diatur, anti-potong mobile Agen Proyek, Arus Kas di bawah Proyek, Pusat laporan aplikasi disembunyikan, Log & Undo terpadu, dan Antrean Keputusan berbahasa manusiawi (Modul 08 tetap 82/100 SIAP_TERBATAS; belum di-push ke main)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1678,6 +1678,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Dashboard & Mobile UX Polish Engineer (Local Preview)",
+          "summary": "Menyempurnakan UX Dashboard & Mobile di pratinjau lokal (belum di-push ke main): bar atas 1 baris tanpa sub-tab, Chat AI menjadi popup global dari navbar Froyek, Model & AI dipindah ke Pengaturan khusus Super Admin dengan bubble Belum Diatur, perbaikan card terpotong Agen Proyek di mobile 390px (AgentDrawer Rencana/Realisasi/Analisa), Arus Kas dipindah langsung di bawah Proyek (mobile & desktop), Pusat laporan aplikasi disembunyikan tanpa hapus kode, Log Aktivitas disatukan dengan Review & Undo, serta copy Antrean Keputusan ditulis ulang ke bahasa manusiawi. Terverifikasi tsc, 5 suite Vitest (28/28), vite build, dan verifikasi Chrome DevTools 390x844 & 1280x800; skor Modul 08 dijaga tetap 82/100.",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase D (D0–D9)",

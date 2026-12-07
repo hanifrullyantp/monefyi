@@ -87,6 +87,7 @@ export function HeroSection({
   onSelectKpi,
   onViewAllProjects,
   onOpenCommand,
+  onOpenMonitor,
 }: {
   userName: string;
   orgName: string;
@@ -103,6 +104,7 @@ export function HeroSection({
   onSelectKpi: (kpi: HeroKpiKey, triggerEl?: HTMLElement | null) => void;
   onViewAllProjects: () => void;
   onOpenCommand: () => void;
+  onOpenMonitor?: () => void;
 }) {
   const pendingIds = new Set(decisions.map((d) => d.agentId));
   const autoMeta =
@@ -133,7 +135,7 @@ export function HeroSection({
         {/* Left command card: greeting + 4 KPI + 1-row Agent Froyek + Data Kerapian Bisnis + command CTA */}
         <div
           data-testid="hero-left-card"
-          className="panel noise panel-accent relative flex flex-col justify-between gap-4 overflow-hidden p-5 sm:p-6"
+          className="panel noise panel-accent relative flex flex-col justify-between gap-4 overflow-hidden p-3.5 sm:p-6"
         >
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -205,6 +207,7 @@ export function HeroSection({
             systemActive={systemActive}
             pendingAgentIds={pendingIds}
             onSelectAgent={onSelectAgent}
+            onOpenMonitor={onOpenMonitor}
           />
 
           {/* Data Kerapian Bisnis ringkas & tombol komando */}
@@ -240,7 +243,7 @@ export function HeroSection({
         {/* Right Proyek Card matching height of Left Card */}
         <div
           data-testid="hero-right-card"
-          className="relative flex min-h-[460px] flex-col xl:min-h-0"
+          className="relative flex min-h-[260px] flex-col xl:min-h-0"
         >
           <div className="flex-1 min-h-0 xl:absolute xl:inset-0">
             <ProjectPortfolioCard

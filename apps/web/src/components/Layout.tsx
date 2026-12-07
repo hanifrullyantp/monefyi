@@ -12,7 +12,7 @@ import { isPlatformAdmin } from '../services/adminService';
 import { showWorkerShell, canAccessManagerFeatures } from '../utils/platformUi';
 import { isRabEnabled, isRabSuperAdmin } from '../lib/rab';
 import { AppHeader, AccountMenu, BottomNav } from './common';
-import CommandModal from './CommandModal';
+import FroyekAiChatModal from './agent/FroyekAiChatModal';
 import NotificationPanel from './NotificationPanel';
 import ErrorBoundary from './ErrorBoundary';
 import PreviewModeMenu from './layout/PreviewModeMenu';
@@ -40,6 +40,7 @@ import { isAdminFullAccess, canAccessPlannerNavModule, plannerNavModuleLabel, is
 import UserMenuDropdown from './estimator/shell/UserMenuDropdown';
 import EstimatorBottomNavItem from './estimator/shell/EstimatorBottomNavItem';
 import CustomerSupportWidget from './common/CustomerSupportWidget';
+import { getOpenRouterKeyStatus } from '../services/kantorAiService';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -102,6 +103,31 @@ export default function Layout({ children }: LayoutProps) {
   const hasEstimatorAccess = hasEstimatorLicenseAccess(entitlement, adminFullAccess);
   const showEstimatorBrand =
     !adminFullAccess && shouldShowEstimatorProductBrand(entitlement);
+
+  const [openRouterConfigured, setOpenRouterConfigured] = useState(true);
+  useEffect(() => {
+    if (!isSuperAdmin) {
+      setOpenRouterConfigured(true);
+      return;
+    }
+    if (isDemoMode || !tenant?.id || tenant.id === 'demo') {
+      setOpenRouterConfigured(false);
+      return;
+    }
+    let active = true;
+    getOpenRouterKeyStatus()
+      .then((res) => {
+        if (active) setOpenRouterConfigured(Boolean(res.configured));
+      })
+      .catch(() => {
+        if (active) setOpenRouterConfigured(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isSuperAdmin, isDemoMode, tenant?.id, location.search]);
+
+  const showModelAiSetupBubble = isSuperAdmin && !openRouterConfigured;
 
   useEffect(() => {
     if (entitlementLoading) return;
@@ -569,7 +595,7 @@ export default function Layout({ children }: LayoutProps) {
           setSidebarOpen(false);
         }}
         onOpenFullSettings={() => {
-          void goSettingsTab(defaultSettingsTab);
+          void goSettingsTab(showModelAiSetupBubble ? 'model_ai' : defaultSettingsTab);
           setSidebarOpen(false);
         }}
         onLogout={() => {
@@ -581,6 +607,7 @@ export default function Layout({ children }: LayoutProps) {
         estimatorOnly={estimatorOnly}
         showEstimator={hasEstimatorAccess}
         showRab={isPlatformAdmin(platformRole, user?.email) && isRabSuperAdmin(user?.email, emailVerified)}
+        showSettingsBubble={showModelAiSetupBubble}
       />
 
       {/* Main Content Area */}
@@ -731,12 +758,18 @@ export default function Layout({ children }: LayoutProps) {
 
             <button
               type="button"
-              onClick={() => goSettingsTab(defaultSettingsTab)}
-              className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#F4F7F5] text-[#5B6B7A] hover:text-[#0F172A] transition-colors"
-              aria-label={canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
-              title={canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
+              onClick={() => goSettingsTab(showModelAiSetupBubble ? 'model_ai' : defaultSettingsTab)}
+              className="relative w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#F4F7F5] text-[#5B6B7A] hover:text-[#0F172A] transition-colors"
+              aria-label={showModelAiSetupBubble ? 'Pengaturan (Model & AI belum diatur)' : canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
+              title={showModelAiSetupBubble ? 'Pengaturan · Model & AI belum diatur' : canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
             >
               <Settings className="w-5 h-5" />
+              {showModelAiSetupBubble && (
+                <span
+                  data-testid="settings-ai-unconfigured-bubble"
+                  className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white"
+                />
+              )}
             </button>
 
             <button
@@ -909,9 +942,9 @@ export default function Layout({ children }: LayoutProps) {
         )}
       </AnimatePresence>
 
-      {/* Command Modal */}
+      {/* Froyek AI Chat Popup Modal */}
       <AnimatePresence>
-        {commandModalOpen && <CommandModal />}
+        {commandModalOpen && <FroyekAiChatModal />}
       </AnimatePresence>
       <ToastHost />
       <EstimatorLaunchPromoAdminModal />

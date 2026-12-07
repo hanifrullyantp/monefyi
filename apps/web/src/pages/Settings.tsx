@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   User, Globe, LogOut, Edit3, Check, Building2, Bell, Shield,
   Info, RefreshCw, Loader2, ChevronRight, Lock, Users, Wifi, WifiOff, Sparkles, Wallet,
-  CreditCard, FlaskConical, Bot, Bug, FileSpreadsheet, Database,
+  CreditCard, FlaskConical, Bot, Bug, FileSpreadsheet, Database, KeyRound,
 } from 'lucide-react';
 import { setActiveOrgTimeZone } from '../lib/adapters';
 import { useAppStore } from '../store/appStore';
@@ -31,6 +31,19 @@ import TelegramLinkPanel from '../components/settings/TelegramLinkPanel';
 import FieldCoordinationPanel from '../components/settings/FieldCoordinationPanel';
 import EstimatorSettingsPanel from '../components/estimator/settings/EstimatorSettingsPanel';
 import ErrorTraceDiagnosticsPanel from '../components/settings/ErrorTraceDiagnosticsPanel';
+import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
+import {
+  DEFAULT_ORG_MODEL_CONFIG,
+  deleteOpenRouterApiKey,
+  getOpenRouterKeyStatus,
+  loadOrgModelConfig,
+  saveOpenRouterApiKey,
+  saveOrgModelConfig,
+  testOpenRouterConnection,
+  type OpenRouterConnectionTestResult,
+  type OpenRouterStatus,
+  type OrgModelConfig,
+} from '../services/kantorAiService';
 import DatabaseMaster from './DatabaseMaster';
 import { formatPlanPriceIdr, planForOrg, type PricingPlan } from '../lib/pricingPlans';
 import { countProjectsCreatedThisMonth, loadPricingPlans } from '../services/pricingPlanService';
@@ -39,14 +52,14 @@ import { entitlementPlanLabel, isAdminFullAccess, isEstimatorOnlyPlan } from '..
 import { hasEstimatorLicenseAccess } from '../lib/appProductBrand';
 import { canAccessManagerFeatures } from '../utils/platformUi';
 
-type SettingsTab = 'profil' | 'estimator' | 'akun' | 'koordinasi' | 'organisasi' | 'pricelist' | 'database' | 'domain' | 'notifikasi' | 'keamanan' | 'diagnostik' | 'tentang' | 'developer';
+type SettingsTab = 'profil' | 'estimator' | 'akun' | 'model_ai' | 'koordinasi' | 'organisasi' | 'pricelist' | 'database' | 'domain' | 'notifikasi' | 'keamanan' | 'diagnostik' | 'tentang' | 'developer';
 
 const VALID_SETTINGS_TABS: SettingsTab[] = [
-  'profil', 'estimator', 'akun', 'koordinasi', 'organisasi', 'pricelist', 'database', 'domain', 'notifikasi', 'keamanan', 'diagnostik', 'tentang', 'developer',
+  'profil', 'estimator', 'akun', 'model_ai', 'koordinasi', 'organisasi', 'pricelist', 'database', 'domain', 'notifikasi', 'keamanan', 'diagnostik', 'tentang', 'developer',
 ];
 
 const OWNER_ONLY_TABS: SettingsTab[] = ['organisasi', 'pricelist', 'domain', 'developer'];
-const ADMIN_ONLY_TABS: SettingsTab[] = ['diagnostik', 'developer'];
+const ADMIN_ONLY_TABS: SettingsTab[] = ['model_ai', 'diagnostik', 'developer'];
 
 const TIMEZONES = [
   'Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura', 'Asia/Singapore', 'UTC',
@@ -154,6 +167,13 @@ export default function Settings() {
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [projectsThisMonth, setProjectsThisMonth] = useState<number | null>(null);
 
+  const [openRouterStatus, setOpenRouterStatus] = useState<OpenRouterStatus>({ configured: false, hint: null });
+  const [modelConfig, setModelConfig] = useState<OrgModelConfig>({ ...DEFAULT_ORG_MODEL_CONFIG });
+  const [savingOpenRouterKey, setSavingOpenRouterKey] = useState(false);
+  const [savingModelConfig, setSavingModelConfig] = useState(false);
+  const [testingModelConn, setTestingModelConn] = useState(false);
+  const [modelConnResult, setModelConnResult] = useState<OpenRouterConnectionTestResult | null>(null);
+
   const currentPlan = planForOrg(tenant?.plan, pricingPlans);
 
   const selectTab = (id: SettingsTab) => {
@@ -235,12 +255,21 @@ export default function Settings() {
       ]);
       setPricingPlans(plans);
       setProjectsThisMonth(monthCount);
+
+      if (showAdminLink && tenant?.id && tenant.id !== 'demo') {
+        const [keySt, cfg] = await Promise.all([
+          getOpenRouterKeyStatus().catch(() => ({ configured: false, hint: null })),
+          loadOrgModelConfig(tenant.id).catch(() => ({ ...DEFAULT_ORG_MODEL_CONFIG })),
+        ]);
+        setOpenRouterStatus(keySt);
+        setModelConfig(cfg);
+      }
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
     }
-  }, [user?.id, user?.name, user?.position, user?.department, tenant?.id, tenant?.name, tenant?.timezone, canEditOrg, tenant?.currency, tenant?.business_type, demoActive, projects.length]);
+  }, [user?.id, user?.name, user?.position, user?.department, tenant?.id, tenant?.name, tenant?.timezone, canEditOrg, tenant?.currency, tenant?.business_type, demoActive, projects.length, showAdminLink]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -444,10 +473,91 @@ export default function Settings() {
     navigate('/app?tab=hr');
   };
 
-  const tabs: { id: SettingsTab; label: string; icon: typeof User; show: boolean }[] = [
+  const handleSaveOpenRouterKey = async (apiKey: string): Promise<boolean> => {
+    if (!showAdminLink) return false;
+    setSavingOpenRouterKey(true);
+    try {
+      const res = await saveOpenRouterApiKey(apiKey);
+      if (!res.ok) {
+        showToast(res.error || 'Gagal menyimpan kunci OpenRouter', 'error');
+        return false;
+      }
+      setOpenRouterStatus({ configured: true, hint: res.hint });
+      setModelConnResult(null);
+      showToast('Kunci OpenRouter disimpan terenkripsi di server', 'success');
+      return true;
+    } finally {
+      setSavingOpenRouterKey(false);
+    }
+  };
+
+  const handleDeleteOpenRouterKey = async (): Promise<void> => {
+    if (!showAdminLink) return;
+    setSavingOpenRouterKey(true);
+    try {
+      const res = await deleteOpenRouterApiKey();
+      if (!res.ok) {
+        showToast(res.error || 'Gagal menghapus kunci OpenRouter', 'error');
+        return;
+      }
+      setOpenRouterStatus({ configured: false, hint: null });
+      setModelConnResult(null);
+      showToast('Kunci OpenRouter dihapus dari server', 'info');
+    } finally {
+      setSavingOpenRouterKey(false);
+    }
+  };
+
+  const handleTestModelConn = async (opts?: { model?: string; apiKey?: string }) => {
+    if (demoActive || !tenant?.id || tenant.id === 'demo') {
+      showToast('Tes koneksi OpenRouter hanya tersedia pada organisasi produksi.', 'info');
+      return null;
+    }
+    setTestingModelConn(true);
+    try {
+      const res = await testOpenRouterConnection({
+        model: opts?.model || modelConfig.primaryModel,
+        apiKey: opts?.apiKey,
+      });
+      setModelConnResult(res);
+      if (res.ok) {
+        showToast(`Koneksi OpenRouter tersambung (${res.model})`, 'success');
+      } else {
+        showToast(res.error || 'Tes koneksi OpenRouter gagal', 'error');
+      }
+      return res;
+    } finally {
+      setTestingModelConn(false);
+    }
+  };
+
+  const handleSaveOrgModelConfig = async (next: OrgModelConfig): Promise<void> => {
+    if (!showAdminLink || !user?.id || !tenant?.id || demoActive) return;
+    setSavingModelConfig(true);
+    try {
+      const res = await saveOrgModelConfig(tenant.id, user.id, next);
+      if (!res.ok) {
+        showToast(res.error || 'Gagal menyimpan konfigurasi model', 'error');
+        return;
+      }
+      setModelConfig(res.config);
+      showToast('Prioritas & fallback 5 model diperbarui', 'success');
+    } finally {
+      setSavingModelConfig(false);
+    }
+  };
+
+  const tabs: { id: SettingsTab; label: string; icon: typeof User; show: boolean; badge?: string }[] = [
     { id: 'profil', label: 'Profil', icon: User, show: true },
     { id: 'estimator', label: 'Estimator', icon: FileSpreadsheet, show: hasEstimatorAccess },
     { id: 'akun', label: 'Akun & AI', icon: Sparkles, show: true },
+    {
+      id: 'model_ai',
+      label: 'Model & AI',
+      icon: KeyRound,
+      show: showAdminLink,
+      badge: !openRouterStatus.configured ? 'Belum Diatur' : undefined,
+    },
     { id: 'koordinasi', label: 'Koordinasi AI & Bot Telegram', icon: Bot, show: canManageTeam && !estimatorOnly },
     { id: 'organisasi', label: 'Organisasi', icon: Building2, show: canEditOrg },
     { id: 'pricelist', label: 'Pricelist', icon: CreditCard, show: canEditOrg && !estimatorOnly },
@@ -534,6 +644,18 @@ export default function Settings() {
             >
               <t.icon className="w-3.5 h-3.5" />
               {t.label}
+              {t.badge && (
+                <span
+                  data-testid={`settings-tab-badge-${t.id}`}
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                    tab === t.id
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-amber-100 text-amber-900 border border-amber-300'
+                  }`}
+                >
+                  {t.badge}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -898,6 +1020,25 @@ export default function Settings() {
             <button onClick={handleLogoutAll} className="w-full flex items-center justify-center gap-2 py-3 text-sm text-slate-600 hover:bg-slate-100 rounded-2xl border border-slate-200 transition-colors">
               Keluar dari semua perangkat
             </button>
+          </div>
+        )}
+
+        {tab === 'model_ai' && showAdminLink && (
+          <div className="space-y-4" data-testid="settings-model-ai-panel">
+            <OpenRouterSettingsPanel
+              openRouterStatus={openRouterStatus}
+              modelConfig={modelConfig}
+              canEdit={showAdminLink}
+              demoActive={demoActive}
+              savingKey={savingOpenRouterKey}
+              savingConfig={savingModelConfig}
+              testingConnection={testingModelConn}
+              connectionTestResult={modelConnResult}
+              onSaveKey={handleSaveOpenRouterKey}
+              onDeleteKey={handleDeleteOpenRouterKey}
+              onSaveConfig={handleSaveOrgModelConfig}
+              onTestConnection={handleTestModelConn}
+            />
           </div>
         )}
 

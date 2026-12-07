@@ -173,6 +173,7 @@ export interface KantorAiChatPanelProps {
   onReviseActivePlan?: (planId: string, instruction: string) => void;
   projects?: Project[];
   findings?: AgentFindingRecord[];
+  hideSideWidgets?: boolean;
 }
 
 export default function KantorAiChatPanel({
@@ -212,6 +213,7 @@ export default function KantorAiChatPanel({
   onReviseActivePlan,
   projects = [],
   findings = [],
+  hideSideWidgets = false,
 }: KantorAiChatPanelProps) {
   const [innerTab, setInnerTab] = useState<'chat' | 'quick'>('chat');
   const [draftText, setDraftText] = useState(initialDraft ?? '');
@@ -219,7 +221,9 @@ export default function KantorAiChatPanel({
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+  );
   const [sessionSearch, setSessionSearch] = useState('');
   const [showArchivedSessions, setShowArchivedSessions] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
@@ -471,7 +475,17 @@ export default function KantorAiChatPanel({
       )}
 
       {/* Kolom Tengah: Percakapan Utama Manusia <-> GM */}
-      <div className={`${sessions.length > 0 && sidebarOpen ? 'lg:col-span-6' : 'lg:col-span-8'} rounded-2xl border border-[#E5EAE8] bg-white shadow-sm flex flex-col overflow-hidden`}>
+      <div
+        className={`${
+          hideSideWidgets
+            ? sessions.length > 0 && sidebarOpen
+              ? 'lg:col-span-9'
+              : 'lg:col-span-12'
+            : sessions.length > 0 && sidebarOpen
+              ? 'lg:col-span-6'
+              : 'lg:col-span-8'
+        } rounded-2xl border border-[#E5EAE8] bg-white shadow-sm flex flex-col overflow-hidden`}
+      >
         <div className="px-4 py-3 border-b border-[#E5EAE8] bg-[#F8FAF9] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {sessions.length > 0 && (
@@ -1058,13 +1072,31 @@ export default function KantorAiChatPanel({
                   {sending ? 'Memproses...' : 'Kirim'}
                 </button>
               </div>
+
+              {hideSideWidgets && reversibleUndoList.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-1.5 text-[11px] text-sky-950">
+                  <span className="truncate font-medium">
+                    {reversibleUndoList.length} perubahan agen dapat dibatalkan ·{' '}
+                    <span className="font-bold">{reversibleUndoList[0].label}</span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!canUndo || busyUndoId === reversibleUndoList[0].id}
+                    onClick={() => void onUndoAction(reversibleUndoList[0].id)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-sky-700 hover:bg-sky-800 px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-45 shrink-0"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Urungkan
+                  </button>
+                </div>
+              )}
             </form>
           </>
         )}
       </div>
 
-      {/* Kolom Kanan: Progres Antar-Agen, Persetujuan Cepat & Undo Inline */}
-      <div className={`${sessions.length > 0 && sidebarOpen ? 'lg:col-span-3' : 'lg:col-span-4'} space-y-4`}>
+      {/* Kolom Kanan: Progres Antar-Agen, Persetujuan Cepat & Undo Inline (disembunyikan saat mode popup agar tidak tumpang tindih dengan Log & Undo Dashboard) */}
+      {!hideSideWidgets && (
+        <div className={`${sessions.length > 0 && sidebarOpen ? 'lg:col-span-3' : 'lg:col-span-4'} space-y-4`}>
         <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-black text-[#0F172A] inline-flex items-center gap-1.5">
@@ -1195,6 +1227,7 @@ export default function KantorAiChatPanel({
           )}
         </div>
       </div>
+      )}
     </section>
   );
 }

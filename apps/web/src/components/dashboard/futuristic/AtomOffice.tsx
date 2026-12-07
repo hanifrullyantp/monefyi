@@ -1,4 +1,4 @@
-import { Crown } from 'lucide-react';
+import { Crown, LayoutGrid } from 'lucide-react';
 import type {
   Agent,
   AgentId,
@@ -34,6 +34,7 @@ export function AtomOffice({
   systemActive,
   pendingAgentIds,
   onSelectAgent,
+  onOpenMonitor,
   embedded = false,
 }: {
   agents: Agent[];
@@ -42,6 +43,7 @@ export function AtomOffice({
   pendingAgentIds: Set<AgentId>;
   pendingDecisionsCount?: number;
   onSelectAgent: (id: AgentId) => void;
+  onOpenMonitor?: () => void;
   embedded?: boolean;
 }) {
   const orderedAgents = [...agents].sort((a, b) => {
@@ -61,16 +63,29 @@ export function AtomOffice({
           : 'panel p-4 sm:p-5',
       )}
     >
-      {/* Header bersih: hanya judul Agent Froyek */}
-      <div className="mb-3 flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-emerald" />
-        <h2 className="mono-label text-[11px] font-semibold text-bone">
-          Agent Froyek
-        </h2>
+      {/* Header Agent Froyek + tombol Monitor 6 Agen */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-emerald" />
+          <h2 className="mono-label truncate text-[11px] font-semibold text-bone">
+            Agent Froyek
+          </h2>
+        </div>
+        {onOpenMonitor && (
+          <button
+            type="button"
+            onClick={onOpenMonitor}
+            data-testid="open-monitor-6-agen-btn"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-[11px] font-medium text-mist transition-colors hover:border-emerald/45 hover:text-emerald"
+          >
+            <LayoutGrid size={12} />
+            <span>Monitor 6 Agen</span>
+          </button>
+        )}
       </div>
 
       {/* 1 baris 6 agent berjejer */}
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 sm:gap-2">
         {orderedAgents.map((a) => {
           const Glyph = AGENT_ICONS[a.icon] ?? Crown;
           const active = systemActive && (runtime[a.id]?.online ?? a.online);
@@ -86,7 +101,7 @@ export function AtomOffice({
               data-testid={`atom-node-${a.id}`}
               aria-label={`Buka detail ${a.name} (${a.call})`}
               title={`${a.name} · ${statusTitle}`}
-              className="group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-2 py-2.5 text-center transition-all hover:-translate-y-0.5 hover:border-emerald/45 hover:bg-[var(--color-panel-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60"
+              className="group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-1.5 py-2 text-center transition-all hover:-translate-y-0.5 hover:border-emerald/45 hover:bg-[var(--color-panel-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60 sm:px-1 sm:py-2.5"
             >
               <span
                 className="relative grid h-8 w-8 shrink-0 place-items-center rounded-xl border"
@@ -102,7 +117,7 @@ export function AtomOffice({
                   style={{ background: statusColor }}
                 />
               </span>
-              <span className="w-full truncate text-[11.5px] font-semibold leading-tight text-bone">
+              <span className="w-full truncate text-[11px] font-semibold leading-tight text-bone">
                 {a.call}
               </span>
               <span className="num font-mono text-[11px] leading-none text-mist">

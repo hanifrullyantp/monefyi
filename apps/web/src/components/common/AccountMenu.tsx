@@ -47,6 +47,7 @@ type Props = {
   estimatorOnly?: boolean;
   showEstimator?: boolean;
   showRab?: boolean;
+  showSettingsBubble?: boolean;
 };
 
 export default function AccountMenu({
@@ -70,6 +71,7 @@ export default function AccountMenu({
   estimatorOnly = false,
   showEstimator = false,
   showRab = false,
+  showSettingsBubble = false,
 }: Props) {
   const initial = userName.charAt(0).toLowerCase() || 'u';
 
@@ -81,7 +83,6 @@ export default function AccountMenu({
     : [
         { id: 'home' as const, label: 'Dashboard', icon: Home },
         { id: 'projects' as const, label: 'Proyek', icon: FolderOpen },
-        { id: 'database' as const, label: 'Database', icon: Database },
         ...(showEstimator ? [{ id: 'estimator' as const, label: 'Estimator', icon: Receipt }] : []),
         { id: 'finance' as const, label: 'Keuangan Bisnis', icon: Wallet },
         ...(showRab ? [{ id: 'rab' as const, label: 'RAB', icon: ClipboardList }] : []),
@@ -287,7 +288,14 @@ export default function AccountMenu({
                     >
                       <Sliders className="w-5 h-5 shrink-0 text-slate-600" />
                       <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-sm text-[#0F172A]">Semua Pengaturan</div>
+                        <div className="font-semibold text-sm text-[#0F172A] flex items-center gap-1.5">
+                          <span>Semua Pengaturan</span>
+                          {showSettingsBubble && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold shrink-0">
+                              AI Belum Diatur
+                            </span>
+                          )}
+                        </div>
                         <div className="text-[11px] text-[#5B6B7A] truncate">
                           Profil, AI provider, domain &amp; notifikasi
                         </div>

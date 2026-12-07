@@ -3,9 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   Bot,
   Check,
-  ChevronDown,
   FileText,
   FlaskConical,
   KeyRound,
@@ -24,8 +24,10 @@ import {
   X,
 } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
+import { useUiStore } from '../store/uiStore';
 import { useAgentOffice } from '../hooks/useAgentOffice';
 import { useAgentPlans } from '../hooks/useAgentPlans';
+import { isPlatformAdmin } from '../services/adminService';
 import {
   formatCompactIdr,
   hqAgentToCoreAgent,
@@ -34,7 +36,6 @@ import {
   type ProjectItem,
 } from '../lib/dashboard/futuristicAdapter';
 import {
-  DASHBOARD_VIEW_OPTIONS,
   resolveDashboardView,
   type DashboardView,
 } from '../lib/dashboard/dashboardView';
@@ -44,8 +45,6 @@ import {
   type HqTheme,
 } from '../lib/dashboard/hqTheme';
 import { showWorkerShell } from '../utils/platformUi';
-import KantorAiChatPanel from '../components/agent/KantorAiChatPanel';
-import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
 import NotificationAiCard from '../components/dashboard/orchestrator/NotificationAiCard';
 import OrchestratorPlanCard from '../components/dashboard/orchestrator/OrchestratorPlanCard';
 import OrchestratorPlanPage from '../components/dashboard/orchestrator/OrchestratorPlanPage';
@@ -133,9 +132,9 @@ export default function Dashboard({
   const userRole = user?.role ?? 'worker';
   const userName = user?.name || user?.email?.split('@')[0] || 'Owner';
   const isWorker = showWorkerShell(user?.role, platformRole, user?.email, uiViewMode);
+  const isSuperAdmin = isPlatformAdmin(platformRole, user?.email);
 
   const canControlKillSwitch = !demoActive && (userRole === 'owner' || userRole === 'admin');
-  const canEditModelConfig = !demoActive && userRole === 'owner';
   const canUndo = !demoActive && (userRole === 'owner' || userRole === 'admin' || userRole === 'manager');
 
   const activeView: DashboardView = resolveDashboardView(searchParams.get('view'));
@@ -163,8 +162,6 @@ export default function Dashboard({
   const [agentTab, setAgentTab] = useState<DrawerTab>('proses');
   const [monitorAgentId, setMonitorAgentId] = useState<HqAgentId>('gm');
   const [reportId, setReportId] = useState<string | null>(null);
-  const [chatPrefill, setChatPrefill] = useState<string | undefined>(undefined);
-  const [quotedDraft, setQuotedDraft] = useState<{ text: string; scopeLabel?: string; scopeId?: string } | null>(null);
 
   const [handledIds, setHandledIds] = useState<Set<string>>(() => new Set());
   const [handledCount, setHandledCount] = useState(0);
@@ -221,21 +218,12 @@ export default function Dashboard({
     rawData,
     hqData,
     officeVm,
-    chatMessages,
-    chatSessions,
-    activeSessionId,
     openRouterStatus,
-    modelConfig,
     runtime,
     systemActive,
     autonomy,
     loading,
     refreshing,
-    sendingChat,
-    savingKey,
-    testingConnection,
-    connectionTestResult,
-    savingConfig,
     killBusy,
     killLatencyMs,
     busyInboxId,
@@ -244,19 +232,9 @@ export default function Dashboard({
     toggleKillSwitch,
     toggleAgentPause,
     changeAutonomy,
-    sendChat,
-    selectChatSession,
-    createNewChatSession,
-    renameChatSession,
-    togglePinChatSession,
-    archiveChatSession,
     decideInbox,
     decideHqDecision,
     undoAction,
-    saveOpenRouterKey,
-    deleteOpenRouterKey,
-    testConnection,
-    saveModelConfig,
   } = useAgentOffice({
     orgId,
     tenantName: tenant?.name,
@@ -336,32 +314,43 @@ export default function Dashboard({
 
   const openDashboardChat = useCallback(
     (prefill?: string, quote?: { text: string; scopeLabel?: string; scopeId?: string }) => {
-      if (prefill && prefill.trim()) {
-        setChatPrefill(prefill.trim());
-      }
-      if (quote) {
-        setQuotedDraft(quote);
-      }
       setSelectedAgent(null);
-      setDashboardView('chat');
+      useUiStore.getState().openAiChatPopup({ prefill, quote: quote ?? null });
+      setCommandModalOpen(true);
     },
-    [setDashboardView],
+    [setCommandModalOpen],
   );
 
+  useEffect(() => {
+    if (activeView === 'chat') {
+      useUiStore.getState().openAiChatPopup();
+      setCommandModalOpen(true);
+      setDashboardView('ringkasan');
+    } else if (activeView === 'model') {
+      if (isSuperAdmin) {
+        navigate('/app?tab=settings&st=model_ai', { replace: true });
+      } else {
+        setDashboardView('ringkasan');
+      }
+    }
+  }, [activeView, isSuperAdmin, navigate, setCommandModalOpen, setDashboardView]);
+
   const openPlanPage = useCallback(
-    (planId: string) => {
+    (planId?: string) => {
       setSelectedAgent(null);
-      setDashboardView('rencana', { planId });
+      const targetId = planId || planOverview.activePlan?.id || planOverview.plans[0]?.id || null;
+      setDashboardView('rencana', { planId: targetId });
     },
-    [setDashboardView],
+    [planOverview.activePlan?.id, planOverview.plans, setDashboardView],
   );
 
   const openExecutionPage = useCallback(
-    (planId: string) => {
+    (planId?: string) => {
       setSelectedAgent(null);
-      setDashboardView('perbaikan', { planId });
+      const targetId = planId || planOverview.activePlan?.id || planOverview.plans[0]?.id || null;
+      setDashboardView('perbaikan', { planId: targetId });
     },
-    [setDashboardView],
+    [planOverview.activePlan?.id, planOverview.plans, setDashboardView],
   );
 
   const handleApprove = async (id: string) => {
@@ -758,40 +747,102 @@ export default function Dashboard({
       />
 
       <div className="relative z-10 mx-auto max-w-[1380px] space-y-5 px-3 pt-4 pb-24 sm:px-5 sm:pt-5 sm:pb-20">
-        {/* Top Command Strip + Unified View Tabs */}
-        <header className="panel space-y-3 px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald" />
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-bone">
-                FROYEK COMMAND OS · KANTOR AI
+        {/* 1-Row Top Command Strip (tanpa sub-tab navigasi) */}
+        <header
+          data-testid="hq-top-command-bar"
+          className="panel px-3 py-2 sm:px-4 sm:py-2.5"
+        >
+          <div className="flex flex-nowrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {activeView !== 'ringkasan' && (
+                <button
+                  type="button"
+                  onClick={() => setDashboardView('ringkasan')}
+                  data-testid="hq-back-summary-btn"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2 py-1 text-[11px] font-semibold text-bone transition-colors hover:border-emerald/40 hover:text-emerald"
+                >
+                  <ArrowLeft size={12} />
+                  <span>Ringkasan</span>
+                </button>
+              )}
+              <LiveDot color={systemActive ? '#10b981' : '#f7b955'} />
+              <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-[0.11em] text-bone">
+                FROYEK COMMAND OS
               </span>
               <span
                 data-testid="hq-unified-sync-badge"
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-[var(--lift)] px-2.5 py-0.5 font-mono text-[11px] uppercase text-mint"
+                className="hidden md:inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-[var(--lift)] px-2.5 py-0.5 font-mono text-[10.5px] uppercase text-mint"
               >
-                <LiveDot color={systemActive ? '#10b981' : '#f7b955'} />
                 {syncBadgeLabel}
               </span>
+              <span className="inline-flex md:hidden shrink-0 items-center rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[10px] uppercase text-mint">
+                {demoActive ? 'Demo' : syncStatus === 'synced' ? 'Live' : 'Sync'}
+              </span>
               {killLatencyMs !== null && (
-                <span className="hidden sm:inline-flex items-center rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[11px] text-mist">
-                  Respon saklar: {killLatencyMs} ms
+                <span className="hidden xl:inline-flex shrink-0 items-center rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[10.5px] text-mist">
+                  {killLatencyMs} ms
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {visibleDecisions.length > 0 && (
                 <button
                   type="button"
                   data-testid="hq-header-pending-btn"
-                  onClick={() => setDashboardView('audit')}
+                  onClick={() => {
+                    if (activeView !== 'ringkasan') {
+                      setDashboardView('ringkasan');
+                    }
+                    window.setTimeout(() => {
+                      document.getElementById('keputusan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 80);
+                  }}
                   title={pendingBreakdownTitle}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber/35 bg-amber/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.05em] text-amber hover:bg-amber/15"
+                  aria-label={`${visibleDecisions.length} keputusan menunggu`}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-amber/35 bg-amber/10 px-2 font-mono text-[11px] font-semibold text-amber hover:bg-amber/15"
                 >
-                  <Lock size={11} /> {visibleDecisions.length} menunggu
+                  <Lock size={12} />
+                  <span>{visibleDecisions.length}</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                data-testid="hq-header-monitor-btn"
+                onClick={() => setDashboardView(activeView === 'monitor' ? 'ringkasan' : 'monitor')}
+                title={activeView === 'monitor' ? 'Kembali ke Ringkasan' : 'Monitor 6 Agen'}
+                aria-label="Monitor 6 Agen"
+                className={cn(
+                  'grid h-8 w-8 place-items-center rounded-lg border transition-colors',
+                  activeView === 'monitor'
+                    ? 'border-emerald bg-emerald text-on-accent'
+                    : 'border-line bg-[var(--lift)] text-mist hover:border-emerald/40 hover:text-emerald',
+                )}
+              >
+                <LayoutGrid size={14} />
+              </button>
+
+              <button
+                type="button"
+                disabled={refreshing}
+                onClick={() => void refresh(true)}
+                title="Segarkan data kantor"
+                aria-label="Segarkan data kantor"
+                className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-[var(--lift)] text-mist transition-colors hover:border-emerald/40 hover:text-emerald disabled:opacity-50"
+              >
+                <RefreshCw size={13} className={cn(refreshing && 'animate-spin')} />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                title={theme === 'light' ? 'Mode Gelap' : 'Mode Terang'}
+                aria-label={theme === 'light' ? 'Ganti ke Mode Gelap' : 'Ganti ke Mode Terang'}
+                className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-[var(--lift)] text-mist transition-colors hover:border-emerald/40 hover:text-emerald"
+              >
+                {theme === 'light' ? <Moon size={13} /> : <Sun size={13} />}
+              </button>
 
               <div ref={actionsMenuRef} className="relative">
                 <button
@@ -799,15 +850,12 @@ export default function Dashboard({
                   data-testid="hq-actions-menu-btn"
                   aria-expanded={actionsMenuOpen}
                   aria-haspopup="menu"
+                  aria-label="Menu Aksi Dashboard"
+                  title="Menu Aksi & Audit"
                   onClick={() => setActionsMenuOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-bone transition-colors hover:border-emerald/40 hover:text-emerald"
+                  className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-[var(--lift)] text-bone transition-colors hover:border-emerald/40 hover:text-emerald"
                 >
-                  <Settings size={12} />
-                  <span>Aksi</span>
-                  <ChevronDown
-                    size={12}
-                    className={cn('transition-transform', actionsMenuOpen && 'rotate-180')}
-                  />
+                  <Settings size={14} />
                 </button>
 
                 {actionsMenuOpen && (
@@ -831,20 +879,16 @@ export default function Dashboard({
                     <button
                       type="button"
                       role="menuitem"
-                      disabled={refreshing}
                       onClick={() => {
                         setActionsMenuOpen(false);
-                        void refresh(true);
+                        setDashboardView('audit');
                       }}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12px] text-bone transition-colors hover:bg-[var(--lift)] hover:text-emerald disabled:opacity-60"
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12px] text-bone transition-colors hover:bg-[var(--lift)] hover:text-emerald"
                     >
                       <span className="flex items-center gap-2">
-                        <RefreshCw
-                          size={13}
-                          className={cn('text-sky', refreshing && 'animate-spin')}
-                        />
-                        {refreshing ? 'Menyegarkan data…' : 'Segarkan data kantor'}
+                        <RotateCcw size={13} className="text-sky" /> Detail Audit, Brief &amp; Kuota
                       </span>
+                      <span className="font-mono text-[11px] text-muted">Buka</span>
                     </button>
 
                     <button
@@ -884,90 +928,33 @@ export default function Dashboard({
                       </span>
                     </button>
 
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        handleToggleTheme();
-                        setActionsMenuOpen(false);
-                      }}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12px] text-bone transition-colors hover:bg-[var(--lift)] hover:text-emerald"
-                    >
-                      <span className="flex items-center gap-2">
-                        {theme === 'light' ? (
-                          <Moon size={13} className="text-sky" />
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActionsMenuOpen(false);
+                          navigate('/app?tab=settings&st=model_ai');
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12px] text-bone transition-colors hover:bg-[var(--lift)] hover:text-emerald"
+                      >
+                        <span className="flex items-center gap-2">
+                          <KeyRound size={13} className="text-mint" /> Model &amp; Kunci AI
+                        </span>
+                        {!openRouterStatus.configured ? (
+                          <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
+                            Belum Diatur
+                          </span>
                         ) : (
-                          <Sun size={13} className="text-amber" />
+                          <span className="font-mono text-[11px] text-muted">Pengaturan</span>
                         )}
-                        {theme === 'light' ? 'Ganti ke Mode Gelap' : 'Ganti ke Mode Terang'}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setActionsMenuOpen(false);
-                        setDashboardView('model');
-                      }}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12px] text-bone transition-colors hover:bg-[var(--lift)] hover:text-emerald"
-                    >
-                      <span className="flex items-center gap-2">
-                        <KeyRound size={13} className="text-mint" /> Model & Kunci AI
-                      </span>
-                      <span className="font-mono text-[11px] text-muted">Setelan</span>
-                    </button>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
             </div>
           </div>
-
-          {/* Segmented View Switcher inside Dashboard */}
-          <nav
-            aria-label="Navigasi Kantor AI"
-            className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5"
-          >
-            {DASHBOARD_VIEW_OPTIONS.map((opt) => {
-              const active = activeView === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setDashboardView(opt.id)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors',
-                    active
-                      ? 'bg-emerald text-on-accent shadow-xs'
-                      : 'border border-line bg-[var(--lift)] text-mist hover:border-emerald/35 hover:text-bone',
-                  )}
-                >
-                  {opt.id === 'chat' && <MessageSquare size={12} />}
-                  {opt.id === 'monitor' && <LayoutGrid size={12} />}
-                  {opt.id === 'model' && <KeyRound size={12} />}
-                  {opt.id === 'audit' && <ShieldCheck size={12} />}
-                  <span>{opt.label}</span>
-                  {opt.id === 'monitor' && officeVm.ownerQueue.length > 0 && (
-                    <span className="rounded-full bg-amber-400 px-1.5 py-0.2 text-[11px] font-black text-slate-950">
-                      {officeVm.ownerQueue.length}
-                    </span>
-                  )}
-                  {opt.id === 'model' && !openRouterStatus.configured && (
-                    <span
-                      className={cn(
-                        'rounded-full px-1.5 py-0.2 text-[11px] font-bold',
-                        active
-                          ? 'bg-white/25 text-white'
-                          : 'bg-amber-100 text-amber-900',
-                      )}
-                    >
-                      Belum Diatur
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
         </header>
 
         {demoActive && (
@@ -1026,7 +1013,8 @@ export default function Dashboard({
                       }}
                       onOpenPlanPage={openPlanPage}
                       onOpenExecutionPage={openExecutionPage}
-                      onOpenModelSettings={() => setDashboardView('model')}
+                      canConfigureAi={isSuperAdmin}
+                      onOpenModelSettings={() => navigate('/app?tab=settings&st=model_ai')}
                     />
                   }
                   onSelectAgent={(id) => openAgentDrawer(id, 'proses')}
@@ -1034,6 +1022,7 @@ export default function Dashboard({
                   onSelectKpi={(kpi) => handleSelectKpi(kpi)}
                   onViewAllProjects={() => handleOpenModule('projects')}
                   onOpenCommand={() => openDashboardChat()}
+                  onOpenMonitor={() => setDashboardView('monitor')}
                 />
 
                 <KendaliSection
@@ -1043,15 +1032,21 @@ export default function Dashboard({
                   cashflow={hqData.cashflow30d}
                   cashflowMeta={hqData.cashflowMeta}
                   logs={combinedLogs}
+                  auditLog={officeVm.auditLog}
+                  reversibleUndoList={officeVm.reversibleUndoList}
+                  canUndo={canUndo}
+                  busyUndoId={busyUndoId}
+                  onUndoAction={undoAction}
+                  onOpenAuditDetail={() => setDashboardView('audit')}
                   handledCount={handledCount}
                   onApprove={handleApprove}
                   onReject={handleReject}
                   onInstruct={(d, instruction) =>
                     openDashboardChat(
-                      `Penyesuaian untuk keputusan "${d.title}": ${instruction}`,
+                      `Penyesuaian untuk rekomendasi "${d.title}": ${instruction}`,
                       {
-                        text: `Problem: ${d.detail}\nRencana semula: ${d.title}\nArahan pemilik: ${instruction}`,
-                        scopeLabel: `Keputusan ${d.sopCode}`,
+                        text: `Situasi: ${d.detail}\nRekomendasi: ${d.title}\nArahan Anda: ${instruction}`,
+                        scopeLabel: `Keputusan`,
                         scopeId: d.id,
                       },
                     )
@@ -1114,64 +1109,6 @@ export default function Dashboard({
                 onUndoStep={undoStep}
                 onReviewLimitation={reviewLimitation}
               />
-            )}
-
-            {/* VIEW: CHAT AI UTAMA DI DASHBOARD (MULTI-SESI D7) */}
-            {activeView === 'chat' && (
-              <div className="space-y-4">
-                <KantorAiChatPanel
-                  messages={chatMessages}
-                  agentTasks={officeVm.tasks}
-                  agentMessages={officeVm.messages}
-                  ownerQueue={officeVm.ownerQueue}
-                  reversibleUndoList={officeVm.reversibleUndoList}
-                  isWorker={isWorker}
-                  demoActive={demoActive}
-                  openRouterConfigured={openRouterStatus.configured}
-                  sending={sendingChat}
-                  testingConnection={testingConnection}
-                  connectionTestResult={connectionTestResult}
-                  busyInboxId={busyInboxId}
-                  busyUndoId={busyUndoId}
-                  canUndo={canUndo}
-                  initialDraft={chatPrefill}
-                  sessions={chatSessions}
-                  activeSessionId={activeSessionId}
-                  onSelectSession={(sid) => void selectChatSession(sid)}
-                  onCreateSession={(opts) => void createNewChatSession(opts)}
-                  onRenameSession={(sid, title) => void renameChatSession(sid, title)}
-                  onPinSession={(sess) => void togglePinChatSession(sess)}
-                  onArchiveSession={(sess, arch) => void archiveChatSession(sess, arch)}
-                  quotedDraft={quotedDraft}
-                  onClearQuotedDraft={() => setQuotedDraft(null)}
-                  activePlan={planOverview.activePlan}
-                  onOpenPlanPage={openPlanPage}
-                  onRunActivePlan={(pid) => {
-                    void runPlanExecution(pid, 'execute_batch');
-                    openExecutionPage(pid);
-                  }}
-                  onReviseActivePlan={(pid, instr) => {
-                    void revisePlanVersion(pid, instr).then((nid) => {
-                      if (nid) openPlanPage(nid);
-                    });
-                  }}
-                  projects={projects}
-                  findings={planOverview.findings}
-                  onSendMessage={async (payload) => {
-                    setChatPrefill(undefined);
-                    await sendChat(payload);
-                  }}
-                  onDecideInbox={async (item, decision) => {
-                    await decideInbox(item, decision);
-                  }}
-                  onUndoAction={async (actionId) => {
-                    await undoAction(actionId);
-                  }}
-                  onOpenSettingsTab={() => setDashboardView('model')}
-                  onOpenLegacyModal={() => setCommandModalOpen(true)}
-                  onTestConnection={() => testConnection()}
-                />
-              </div>
             )}
 
             {/* VIEW: MONITOR 6 AGEN & KONTROL PER-AGEN PERSISTEN */}
@@ -1392,26 +1329,6 @@ export default function Dashboard({
                     </div>
                   </div>
                 </section>
-              </div>
-            )}
-
-            {/* VIEW: MODEL & KUNCI OPENROUTER */}
-            {activeView === 'model' && (
-              <div className="space-y-4">
-                <OpenRouterSettingsPanel
-                  openRouterStatus={openRouterStatus}
-                  modelConfig={modelConfig}
-                  canEdit={canEditModelConfig}
-                  demoActive={demoActive}
-                  savingKey={savingKey}
-                  savingConfig={savingConfig}
-                  testingConnection={testingConnection}
-                  connectionTestResult={connectionTestResult}
-                  onSaveKey={saveOpenRouterKey}
-                  onDeleteKey={deleteOpenRouterKey}
-                  onSaveConfig={saveModelConfig}
-                  onTestConnection={testConnection}
-                />
               </div>
             )}
 
@@ -1848,7 +1765,11 @@ export default function Dashboard({
           onOpenModule={handleOpenModule}
           onOpenSettings={() => {
             setReportId(null);
-            setDashboardView('model');
+            if (isSuperAdmin) {
+              navigate('/app?tab=settings&st=model_ai');
+            } else {
+              navigate('/app?tab=settings');
+            }
           }}
         />
       )}

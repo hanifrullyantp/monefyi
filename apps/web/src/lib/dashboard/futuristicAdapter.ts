@@ -211,13 +211,13 @@ export const AUTONOMY_LEVELS: { level: Autonomy; name: string; tag: string; shor
 ];
 
 export const REJECT_REASONS = [
-  'Dampak biaya belum sesuai prioritas',
-  'Jadwal & alokasi kru perlu ditinjau ulang',
-  'Dokumen SOP belum lengkap',
-  'Tunda sampai laporan lapangan masuk',
+  'Belum sesuai dengan kondisi lapangan saat ini',
+  'Nominal atau anggaran perlu dicek ulang dulu',
+  'Tunda dulu untuk dikerjakan minggu depan',
+  'Sudah ditangani langsung oleh tim',
 ];
 
-const CORE_TO_HQ_AGENT: Record<string, AgentId> = {
+export const CORE_TO_HQ_AGENT: Record<string, AgentId> = {
   manager: 'gm',
   gm: 'gm',
   project: 'proyek',
@@ -268,23 +268,57 @@ function extractRefStrings(raw: unknown): string[] {
   return Array.from(new Set(out));
 }
 
+function cleanDraftPrefix(raw: string): string {
+  return String(raw || '')
+    .replace(/^(?:DRAF|DRAFT)\s+/i, '')
+    .replace(/_/g, ' ')
+    .trim();
+}
+
+function humanImpactForAgent(agentId: AgentId, amount: number): string {
+  if (agentId === 'keuangan') {
+    return amount > 0
+      ? `Menjaga kas senilai ${formatCompactIdr(amount)} tetap aman dan tagihan tidak terlewat.`
+      : 'Menjaga arus kas proyek tetap lancar dan pencatatan keuangan rapi.';
+  }
+  if (agentId === 'proyek') {
+    return 'Data progres lapangan tetap akurat dan keterlambatan bisa segera ditangani sebelum biaya membengkak.';
+  }
+  if (agentId === 'hrd') {
+    return amount > 0
+      ? `Membantu kebutuhan tim sebesar ${formatCompactIdr(amount)} dengan potongan gaji tercatat otomatis.`
+      : 'Jadwal kerja, kehadiran, dan urusan tim tetap tertib.';
+  }
+  if (agentId === 'estimator') {
+    return 'Perhitungan RAB dan margin keuntungan penawaran tetap terjaga.';
+  }
+  if (agentId === 'cs') {
+    return 'Komunikasi dengan klien maupun vendor berjalan cepat dan jelas.';
+  }
+  return 'Koordinasi antar bagian berjalan lancar sesuai rencana kerja Anda.';
+}
+
 function mapInboxRowToDecision(row: AgentInboxRow): Decision {
   const agentKey = normalizeCoreAgentKey(row.agent_id);
   const agentId = CORE_TO_HQ_AGENT[agentKey] ?? 'gm';
   const evidenceRefs = extractRefStrings(row.evidence_refs);
   const amount = Number(row.impact_rupiah ?? 0) || 0;
+  const cleanTitle = cleanDraftPrefix(row.title) || 'Tinjau usulan tindakan baru';
+  const cleanReason =
+    String(row.reason || '').trim() ||
+    'Tim menyiapkan usulan tindakan ini agar pekerjaan berjalan lebih lancar.';
   return {
     id: `inbox:${row.id}`,
     agentId,
     kind: 'agent_action',
-    title: row.title,
-    detail: row.reason,
-    impact: evidenceRefs.length > 0 ? `Bukti: ${evidenceRefs.slice(0, 2).join(', ')}` : 'Antrean DRAF agen otonom',
-    cost: amount > 0 ? formatCompactIdr(amount) : 'DRAF L1',
+    title: cleanTitle,
+    detail: cleanReason,
+    impact: humanImpactForAgent(agentId, amount),
+    cost: amount > 0 ? formatCompactIdr(amount) : AGENT_META[agentId].call,
     priority: row.priority_score >= 70 ? 'Tinggi' : 'Normal',
     requested: row.created_at ? row.created_at.slice(0, 10) : 'Baru saja',
     sopCode: `INBOX-${agentKey.toUpperCase()}`,
-    sop: 'Item antrean dari mesin agen backend (planner_agent_inbox) membutuhkan persetujuan pemilik.',
+    sop: 'Usulan ini berdampak langsung ke operasional atau keuangan sehingga memerlukan persetujuan Anda terlebih dahulu.',
     evidenceRefs,
     inboxItem: {
       id: row.id,
@@ -450,26 +484,33 @@ function mapDecision(item: ControlQueueItem): Decision {
         ? 'SOP-KEU-REM'
         : 'SOP-GM-01');
 
+  const toolName = String(item.rawAction?.tool_name || '').toLowerCase();
+  const amountGuess = Number(item.rawAction?.impact?.params?.amount ?? 0) || 0;
+  const computedImpact =
+    item.kind === 'bon_request'
+      ? 'Karyawan terbantu dan potongan kasbon tercatat rapi saat hitung gaji nanti.'
+      : item.kind === 'finance_reminder'
+        ? 'Tagihan tidak terlewat sehingga uang kas selalu siap untuk belanja material dan upah.'
+        : item.kind === 'project_risk'
+          ? 'Mencegah proyek terlambat dan menjaga keuntungan proyek tidak tergerus.'
+          : toolName.includes('progress')
+            ? 'Data progres proyek tetap akurat dan masalah di lapangan bisa segera dibereskan.'
+            : humanImpactForAgent(agentId, amountGuess);
+
   return {
     id: item.id,
     agentId,
     kind: item.kind,
-    title: item.title,
+    title: cleanDraftPrefix(item.title),
     detail: item.description,
-    impact:
-      item.rawAction?.impact?.text ||
-      (item.kind === 'bon_request'
-        ? 'Menjaga likuiditas kas dan pencatatan kasbon tepat waktu'
-        : item.kind === 'finance_reminder'
-          ? 'Mencegah keterlambatan arus kas proyek'
-          : 'Menjaga kepatuhan guardrail SOP lintas divisi'),
-    cost: item.divisionBadge || 'Tinjau SOP',
+    impact: computedImpact,
+    cost: item.divisionBadge || AGENT_META[agentId].call,
     priority,
     requested: 'Baru saja',
     sopCode: String(sopCode).toUpperCase(),
     sop:
       item.sopReason ||
-      'Tindakan bernilai besar atau berdampak lintas modul memerlukan konfirmasi human-in-the-loop sebelum dieksekusi.',
+      'Perubahan yang memengaruhi biaya, jadwal proyek, atau data penting selalu menunggu persetujuan Anda sebelum dijalankan.',
     rawAction: item.rawAction,
     bonId: item.bonId,
     reminderId: item.reminderId,

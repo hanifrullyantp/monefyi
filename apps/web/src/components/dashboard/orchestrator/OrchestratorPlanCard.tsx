@@ -68,25 +68,25 @@ export default function OrchestratorPlanCard({
           <p className="text-xs text-mist leading-relaxed">{plan.summary}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => onDiscussPlan(plan)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-xs font-semibold text-bone hover:border-emerald/40"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-xs font-semibold text-bone hover:border-emerald/40"
           >
             <MessageSquare size={12} /> Bahas di Chat
           </button>
           <button
             type="button"
             onClick={() => onOpenExecution(plan.id)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-xs font-semibold text-bone hover:border-emerald/40"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-xs font-semibold text-bone hover:border-emerald/40"
           >
             Hasil &amp; Undo ({doneCount}/{steps.length})
           </button>
           <button
             type="button"
             onClick={() => onOpenPlan(plan.id)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald px-3.5 py-2 text-xs font-bold text-on-accent hover:bg-emerald-deep"
+            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald px-3.5 py-2 text-xs font-bold text-on-accent hover:bg-emerald-deep"
           >
             Buka Halaman Rencana <ArrowRight size={13} />
           </button>
@@ -113,7 +113,7 @@ export default function OrchestratorPlanCard({
         {byAgents.map((ag) => {
           const pct = ag.total > 0 ? Math.round((ag.done / ag.total) * 100) : 0;
           return (
-            <div key={ag.agent} className="panel-flat p-2.5 space-y-1.5">
+            <div key={ag.agent} className="panel-flat min-w-0 p-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-bone">
                 <span className="truncate">{ag.label}</span>
                 <span className="font-mono text-[10px] text-mist shrink-0">
@@ -126,7 +126,7 @@ export default function OrchestratorPlanCard({
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <div className="text-[10px] text-mist flex justify-between">
+              <div className="text-[10px] text-mist flex flex-wrap justify-between gap-1">
                 <span>Menunggu: {ag.waitingApproval}</span>
                 {ag.failed > 0 && <span className="text-rose font-semibold">{ag.failed} gagal</span>}
               </div>
