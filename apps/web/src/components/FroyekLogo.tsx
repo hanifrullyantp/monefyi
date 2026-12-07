@@ -35,7 +35,7 @@ export function FroyekLogo({
     <img
       src={resolveSpaAssetUrl(horizontalSrc)}
       alt={alt}
-      className={className ? `object-contain shrink-0 ${className}` : 'h-8 w-auto object-contain shrink-0'}
+      className={className ? `object-contain shrink-0 ${className}` : 'h-7 w-auto object-contain shrink-0'}
     />
   );
 }

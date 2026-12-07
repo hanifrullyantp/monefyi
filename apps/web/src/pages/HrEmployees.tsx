@@ -33,6 +33,7 @@ import InviteMemberModal from '../components/team/InviteMemberModal';
 import TeamTodoBoard from '../components/team/TeamTodoBoard';
 import EmployeeDetailSheet from '../components/hr/EmployeeDetailSheet';
 import { showToast, useUiStore } from '../store/uiStore';
+import { RabEditorialAside, RabEditorialHero } from '../components/common/RabEditorialShell';
 import { useUndoableAction } from '../hooks/useUndoableAction';
 import { listRecentUndoable, actionTypeLabel, undoReversibleAction, type ReversibleAction } from '../services/undoService';
 import type { OrgMember, JoinRequest, AuditLogEntry, InvitationRecord, MemberRole } from '../types/onboarding';
@@ -334,6 +335,8 @@ export default function HrEmployees() {
   return (
     <div className="min-h-screen bg-[#F4F7F5] pb-24 md:pb-12 text-[#0F172A]">
       <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6">
+        {/* ─── MOBILE HEADER & KPI (TETAP RINGKAS) ─── */}
+        <div className="md:hidden space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-black text-[#0F172A] flex items-center gap-2">
@@ -363,8 +366,8 @@ export default function HrEmployees() {
           </div>
         </div>
 
-        {/* RAB-style Gradient Hero + 2 Gradient Stat Cards */}
-        <div className="space-y-3" data-testid="hr-rab-dashboard">
+        {/* Mobile RAB-style Gradient Hero + 2 Gradient Stat Cards */}
+        <div className="space-y-3" data-testid="hr-rab-dashboard-mobile">
           <section
             className="relative overflow-hidden rounded-[20px] px-5 py-5 text-white"
             style={{
@@ -476,6 +479,126 @@ export default function HrEmployees() {
             </button>
           </div>
         </div>
+        </div>
+
+        {/* ─── DESKTOP EDITORIAL HERO (/app/rab style) ─── */}
+        <div className="hidden md:block">
+          <RabEditorialHero
+            testId="hr-rab-dashboard"
+            icon={Users}
+            eyebrow="FROYEK · RUANG KERJA"
+            title="HR & Karyawan"
+            statusLabel={`${checkedInToday}/${members.length} hadir hari ini`}
+            rightActions={
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={load}
+                  aria-label="Segarkan data HR"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5EAE8] bg-white text-[#5B6B7A] hover:bg-slate-50"
+                >
+                  <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                </button>
+                {!demoActive && canInvite && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAiHrdModal(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5EAE8] bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] shadow-2xs hover:bg-slate-50"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#0A4D38]" />
+                    <span>AI HRD</span>
+                  </button>
+                )}
+                {canInvite && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (demoActive) {
+                        showToast('Undang karyawan tidak tersedia di mode demo', 'info');
+                        return;
+                      }
+                      setInviteOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B5A42] hover:bg-[#0A3A2E] px-3.5 py-2 text-xs font-bold text-white shadow-xs"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>Undang Karyawan</span>
+                  </button>
+                )}
+              </div>
+            }
+            assistantOverline="MANAJEMEN SDM & PAYROLL"
+            headline="Pantau tim, absensi & payroll."
+            subtitle="Kelola kehadiran harian lapangan, persetujuan kasbon, slip gaji bulanan, serta kinerja seluruh anggota."
+            searchValue={search}
+            onSearchChange={(val) => {
+              setSearch(val);
+              if (tab !== 'karyawan') setTab('karyawan');
+            }}
+            searchPlaceholder="Cari nama, jabatan, atau departemen..."
+            onSubmitSearch={() => setTab('karyawan')}
+            quickChips={[
+              {
+                label: `Hadir hari ini (${checkedInToday})`,
+                onClick: () => {
+                  setTab('karyawan');
+                  setRoleFilter('all');
+                  setAttendanceFilter('checked_in');
+                },
+              },
+              {
+                label: `Karyawan lapangan (${workers.length})`,
+                onClick: () => {
+                  setTab('karyawan');
+                  setRoleFilter('worker');
+                  setAttendanceFilter('all');
+                },
+              },
+              {
+                label: 'Payroll bulan ini',
+                onClick: () => setTab('payroll'),
+              },
+              {
+                label: 'Absensi',
+                onClick: () => setTab('absensi'),
+              },
+            ]}
+          />
+        </div>
+
+        {/* ─── BODY: Desktop 2-kolom ala /app/rab + Ikhtisar SDM ─── */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_310px] lg:gap-6 lg:items-start">
+          <div className="min-w-0 space-y-5">
+            <div className="hidden md:flex items-center justify-between gap-3">
+              <div>
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5B6B7A] flex items-center gap-2">
+                  <span className="inline-block h-[1px] w-4 bg-[#5B6B7A]" />
+                  DIREKTORI SDM
+                </p>
+                <div className="mt-0.5 flex items-center gap-2.5">
+                  <h2 className="text-xl font-black text-[#0F172A]">Tim &amp; Karyawan</h2>
+                  <span className="rounded-full border border-[#E5EAE8] bg-white px-2.5 py-0.5 text-xs font-bold text-[#334155]">
+                    {members.length}
+                  </span>
+                </div>
+              </div>
+              {canInvite && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (demoActive) {
+                      showToast('Undang karyawan tidak tersedia di mode demo', 'info');
+                      return;
+                    }
+                    setInviteOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0B5A42] hover:bg-[#0A3A2E] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition-colors"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>Anggota baru</span>
+                </button>
+              )}
+            </div>
 
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           {tabs.filter(t => t.show).map(t => (
@@ -688,7 +811,7 @@ export default function HrEmployees() {
             </div>
 
             {viewLayout === 'card' ? (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid sm:grid-cols-2 gap-4">
                 {filtered.map(m => {
                   const att = todayAttendance.get(m.user_id);
                   const comp = compByUser[m.user_id];
@@ -1485,6 +1608,67 @@ export default function HrEmployees() {
             </div>
           </div>
         )}
+          </div>
+
+          <div className="hidden lg:block sticky top-5">
+            {(() => {
+              const ownerCount = members.filter(m => m.role === 'owner').length;
+              const totalCount = Math.max(members.length, 1);
+              return (
+                <RabEditorialAside
+                  summaryTitle="Ikhtisar SDM & Payroll"
+                  summarySubtitle="Total payroll net bulan ini"
+                  totalLabel={formatCurrency(totalPayrollNet)}
+                  parts={[
+                    {
+                      label: `Karyawan lapangan (${workers.length})`,
+                      valueLabel: `${workers.length} orang`,
+                      ratio: workers.length / totalCount,
+                      color: '#237f62',
+                    },
+                    {
+                      label: `Manager (${managers.length})`,
+                      valueLabel: `${managers.length} orang`,
+                      ratio: managers.length / totalCount,
+                      color: '#9ec5ab',
+                    },
+                    {
+                      label: `Owner & Pengelola (${ownerCount})`,
+                      valueLabel: `${ownerCount} orang`,
+                      ratio: ownerCount / totalCount,
+                      color: '#e8b963',
+                    },
+                  ]}
+                  summaryLinkLabel={pendingBon.length + requests.length > 0 ? `${pendingBon.length} bon · ${requests.length} join menunggu` : 'Kelola Payroll & Slip Gaji'}
+                  onSummaryLink={() => setTab(requests.length > 0 ? 'requests' : 'payroll')}
+                  shortcuts={[
+                    {
+                      label: 'Absensi Harian',
+                      hint: `${checkedInToday} dari ${members.length} check-in hari ini`,
+                      icon: Clock,
+                      tone: 'green',
+                      onClick: () => setTab('absensi'),
+                    },
+                    {
+                      label: 'Payroll & Kasbon',
+                      hint: `${currentMonthPayroll.length} slip · ${pendingBon.length} bon pending`,
+                      icon: Wallet,
+                      tone: 'blue',
+                      onClick: () => setTab('payroll'),
+                    },
+                    {
+                      label: 'Laporan Kinerja SDM',
+                      hint: `${workerLogs.length} log lapangan (30 hari)`,
+                      icon: Bot,
+                      tone: 'purple',
+                      onClick: () => setTab('laporan'),
+                    },
+                  ]}
+                />
+              );
+            })()}
+          </div>
+        </div>
 
         {!demoActive && (
           <EmployeeDetailSheet

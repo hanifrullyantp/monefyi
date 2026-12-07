@@ -399,13 +399,15 @@ export default function Layout({ children }: LayoutProps) {
             {!navSidebarCollapsed && (
               <div className="flex-1 min-w-0">
                 {showEstimatorBrand ? (
-                  <div className="font-black text-sm leading-tight text-[#0F172A]">Estimator</div>
+                  <>
+                    <div className="font-black text-sm leading-tight text-[#0F172A]">Estimator</div>
+                    <div className="text-[11px] text-[#5B6B7A] font-medium truncate">
+                      Froyek Workspace
+                    </div>
+                  </>
                 ) : (
-                  <PlannerLogo variant="lockup" className="h-9 w-auto max-w-[152px]" />
+                  <PlannerLogo variant="lockup" className="h-7 w-auto max-w-[122px]" />
                 )}
-                <div className="text-[11px] text-[#5B6B7A] font-medium truncate">
-                  {showEstimatorBrand ? 'Froyek Workspace' : 'Agent for your Project'}
-                </div>
               </div>
             )}
             <button

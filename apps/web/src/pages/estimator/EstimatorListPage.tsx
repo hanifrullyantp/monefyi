@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
-import { Loader2, BookOpen, ChevronRight } from 'lucide-react';
+import { Loader2, BookOpen, ChevronRight, Plus, Receipt, Tag, Columns3, LayoutList } from 'lucide-react';
+import { RabEditorialAside, RabEditorialHero } from '../../components/common/RabEditorialShell';
+import { formatDashboardValue } from '../../lib/estimatorListDashboard';
 import { useAppStore } from '../../store/appStore';
 import { useUiStore } from '../../store/uiStore';
 import EstimationKanbanView from '../../components/estimator/EstimationKanbanView';
@@ -818,7 +820,7 @@ export default function EstimatorListPage() {
       : null;
 
   return (
-    <div className="max-w-6xl mx-auto pb-24 lg:pb-6 min-h-full bg-[#F4F7F5] overflow-x-hidden">
+    <div className="max-w-7xl mx-auto pb-24 lg:pb-8 min-h-full bg-[#F4F7F5] overflow-x-hidden">
       {postPurchaseProduct && (
         <div className="px-4 pt-4 lg:px-0 lg:pt-4">
           <PostPurchaseBanner
@@ -853,75 +855,189 @@ export default function EstimatorListPage() {
         </div>
       )}
 
-      {/* Banner Panduan Penggunaan Estimator & Trik Anti-Boncos */}
-      <div className="mx-4 mt-3 mb-1 rounded-2xl bg-white border border-slate-200/90 p-3 shadow-2xs flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
-            <BookOpen className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs font-black text-slate-900 truncate">
-              Panduan Aplikasi Froyek Estimator Resmi
+      {/* ─── MOBILE HEADER & DASHBOARD (TETAP UTUH) ─── */}
+      <div className="md:hidden">
+        <div className="mx-4 mt-3 mb-1 rounded-2xl bg-white border border-slate-200/90 p-3 shadow-2xs flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
+              <BookOpen className="w-4 h-4" />
             </div>
-            <p className="text-[11px] text-slate-500 truncate">
-              Kalkulator margin, rumus waste 8%, kop surat kustom, &amp; kirim WA
-            </p>
+            <div className="min-w-0">
+              <div className="text-xs font-black text-slate-900 truncate">
+                Panduan Aplikasi Froyek Estimator Resmi
+              </div>
+              <p className="text-[11px] text-slate-500 truncate">
+                Kalkulator margin, rumus waste 8%, kop surat kustom, &amp; kirim WA
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => navigate('/app/estimator/guide')}
+            className="shrink-0 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-xl transition-all shadow-xs flex items-center gap-1.5"
+          >
+            <span>Buka Panduan</span>
+            <ChevronRight className="w-3.5 h-3.5 text-emerald-400" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/app/estimator/guide')}
-          className="shrink-0 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-xl transition-all shadow-xs flex items-center gap-1.5"
-        >
-          <span>Buka Panduan</span>
-          <ChevronRight className="w-3.5 h-3.5 text-emerald-400" />
-        </button>
-      </div>
 
-      <div className="pt-2">
-        <EstimatorListDashboard
-          stats={dashboardStats}
-          activeFilter={dashboardFilter}
-          onToggleFilter={toggleDashboardFilter}
-          onCreate={goNew}
-          onOpenPricelist={() => navigate('/app/estimator/pricelist')}
+        <div className="pt-2">
+          <EstimatorListDashboard
+            stats={dashboardStats}
+            activeFilter={dashboardFilter}
+            onToggleFilter={toggleDashboardFilter}
+            onCreate={goNew}
+            onOpenPricelist={() => navigate('/app/estimator/pricelist')}
+          />
+        </div>
+
+        <EstimatorListToolbar
+          title={listTitle}
+          count={sortedRows.length}
+          search={searchInput}
+          searchOpen={searchOpen}
+          onSearchOpen={() => setSearchOpen(true)}
+          onSearchClose={() => {
+            setSearchOpen(false);
+            setSearchInput('');
+          }}
+          onSearchChange={setSearchInput}
+          onOpenFilter={() => {
+            setSheetMode('filter');
+            setSheetOpen(true);
+          }}
+          onOpenSort={() => {
+            setSheetMode('sort');
+            setSheetOpen(true);
+          }}
+          activeFilterLabel={hasActiveFilter ? listTitle : null}
+          onClearFilter={clearListFilter}
+          staleArchiveCount={dashboardFilter === 'stale' ? dashboardStats.staleCount : 0}
+          onArchiveStale={() => { void handleArchiveStale(); }}
+          archiveStaleBusy={archiveBusy}
+          selectionMode={selectionMode}
+          onToggleSelectionMode={toggleSelectionMode}
+          selectionModeDisabled={listViewMode === 'kanban'}
+          listSectionOpen={listSectionOpen}
+          onToggleListSection={
+            listViewMode === 'kanban' || sortedRows.length === 0
+              ? undefined
+              : () => setListSectionOpen(v => !v)
+          }
         />
       </div>
 
-      <EstimatorListToolbar
-        title={listTitle}
-        count={sortedRows.length}
-        search={searchInput}
-        searchOpen={searchOpen}
-        onSearchOpen={() => setSearchOpen(true)}
-        onSearchClose={() => {
-          setSearchOpen(false);
-          setSearchInput('');
-        }}
-        onSearchChange={setSearchInput}
-        onOpenFilter={() => {
-          setSheetMode('filter');
-          setSheetOpen(true);
-        }}
-        onOpenSort={() => {
-          setSheetMode('sort');
-          setSheetOpen(true);
-        }}
-        activeFilterLabel={hasActiveFilter ? listTitle : null}
-        onClearFilter={clearListFilter}
-        staleArchiveCount={dashboardFilter === 'stale' ? dashboardStats.staleCount : 0}
-        onArchiveStale={() => { void handleArchiveStale(); }}
-        archiveStaleBusy={archiveBusy}
-        selectionMode={selectionMode}
-        onToggleSelectionMode={toggleSelectionMode}
-        selectionModeDisabled={listViewMode === 'kanban'}
-        listSectionOpen={listSectionOpen}
-        onToggleListSection={
-          listViewMode === 'kanban' || sortedRows.length === 0
-            ? undefined
-            : () => setListSectionOpen(v => !v)
-        }
-      />
+      {/* ─── DESKTOP EDITORIAL HERO (/app/rab style) ─── */}
+      <div className="hidden md:block px-6 pt-5">
+        <RabEditorialHero
+          testId="estimator-rab-desktop-hero"
+          icon={Receipt}
+          eyebrow="FROYEK · RUANG KERJA"
+          title="Estimator Penawaran"
+          statusLabel={`${dashboardStats.totalOpen} estimasi aktif`}
+          rightActions={
+            <button
+              type="button"
+              onClick={() => navigate('/app/estimator/guide')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5EAE8] bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] shadow-2xs transition-colors hover:bg-slate-50"
+            >
+              <BookOpen className="w-4 h-4 text-[#0A4D38]" />
+              <span>Buka Panduan</span>
+            </button>
+          }
+          assistantOverline="ASISTEN PENAWARAN & RAB"
+          headline="Susun penawaran & kontrol margin."
+          subtitle="Kelola lead klien, hitung RAB cepat dari pricelist master, dan kirim quotation PDF profesional via WhatsApp."
+          searchValue={searchInput}
+          onSearchChange={setSearchInput}
+          searchPlaceholder="Cari judul penawaran, klien, atau kode..."
+          quickChips={[
+            { label: `Aktif (${dashboardStats.activeCount})`, onClick: () => toggleDashboardFilter('active') },
+            { label: `Leads (${dashboardStats.leadCount})`, onClick: () => toggleDashboardFilter('lead') },
+            { label: 'Buka Pricelist', onClick: () => navigate('/app/estimator/pricelist') },
+            { label: 'Estimasi baru', onClick: goNew },
+          ]}
+        />
+      </div>
+
+      {/* ─── SHARED PORTFOLIO BODY (Desktop 2-col / Mobile 1-col) ─── */}
+      <div className="md:px-6 md:pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_310px] lg:gap-6 lg:items-start">
+        <div className="min-w-0 space-y-3">
+          {/* Desktop Editorial Portfolio Header + Segmented Filters */}
+          <div className="hidden md:block space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5B6B7A] flex items-center gap-2">
+                  <span className="inline-block h-[1px] w-4 bg-[#5B6B7A]" />
+                  PENAWARAN
+                </p>
+                <div className="mt-0.5 flex items-center gap-2.5">
+                  <h2 className="text-xl font-black text-[#0F172A]">{listTitle}</h2>
+                  <span className="rounded-full border border-[#E5EAE8] bg-white px-2.5 py-0.5 text-xs font-bold text-[#334155]">
+                    {sortedRows.length}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/app/estimator/pricelist')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5EAE8] bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] hover:bg-slate-50"
+                >
+                  <Tag className="w-3.5 h-3.5 text-[#0A4D38]" />
+                  <span>Pricelist</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={goNew}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0B5A42] hover:bg-[#0A3A2E] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Estimasi baru</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#E5EAE8] bg-white p-1">
+                {[
+                  { id: 'all' as const, label: 'Semua', active: !hasActiveFilter, onClick: clearListFilter },
+                  { id: 'active' as const, label: `Aktif (${dashboardStats.activeCount})`, active: dashboardFilter === 'active', onClick: () => toggleDashboardFilter('active') },
+                  { id: 'lead' as const, label: `Leads (${dashboardStats.leadCount})`, active: dashboardFilter === 'lead', onClick: () => toggleDashboardFilter('lead') },
+                  { id: 'stale' as const, label: `Stale (${dashboardStats.staleCount})`, active: dashboardFilter === 'stale', onClick: () => toggleDashboardFilter('stale') },
+                ].map(item => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={item.onClick}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                      item.active ? 'bg-[#0A4D38] text-white shadow-2xs' : 'text-[#5B6B7A] hover:text-[#0F172A] hover:bg-slate-50'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setSheetMode('filter'); setSheetOpen(true); }}
+                  className="rounded-xl border border-[#E5EAE8] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-slate-50"
+                >
+                  Filter lanjut
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setListView(listViewMode === 'kanban' ? 'standard' : 'kanban')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5EAE8] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-slate-50"
+                >
+                  {listViewMode === 'kanban' ? <LayoutList className="w-3.5 h-3.5" /> : <Columns3 className="w-3.5 h-3.5" />}
+                  <span>{listViewMode === 'kanban' ? 'Daftar' : 'Kanban'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
 
       {!loading && sortedRows.length > 0 && listViewMode !== 'kanban' && !listSectionOpen && (
         <div className="pb-2">
@@ -1013,6 +1129,68 @@ export default function EstimatorListPage() {
           />
         </div>
       )}
+        </div>
+
+        {/* Desktop Right Sticky Ikhtisar & Akses Cepat */}
+        <div className="hidden lg:block sticky top-5">
+          {(() => {
+            const totalPipeline = dashboardStats.activeValue + dashboardStats.leadValue;
+            const denom = Math.max(totalPipeline, 1);
+            return (
+              <RabEditorialAside
+                summaryTitle="Ikhtisar penawaran"
+                summarySubtitle="Total nilai estimasi aktif & leads"
+                totalLabel={formatDashboardValue(totalPipeline)}
+                parts={[
+                  {
+                    label: `Aktif (${dashboardStats.activeCount} estimasi)`,
+                    valueLabel: formatDashboardValue(dashboardStats.activeValue),
+                    ratio: dashboardStats.activeValue / denom,
+                    color: '#237f62',
+                  },
+                  {
+                    label: `Leads (${dashboardStats.leadCount} prospek)`,
+                    valueLabel: formatDashboardValue(dashboardStats.leadValue),
+                    ratio: dashboardStats.leadValue / denom,
+                    color: '#9ec5ab',
+                  },
+                  {
+                    label: 'Baru (30 hari)',
+                    valueLabel: `${dashboardStats.newInWindow} draf`,
+                    ratio: dashboardStats.totalOpen > 0 ? (dashboardStats.newInWindow / dashboardStats.totalOpen) * 0.25 : 0,
+                    color: '#e8b963',
+                  },
+                ]}
+                summaryLinkLabel="Buka Pricelist & Margin"
+                onSummaryLink={() => navigate('/app/estimator/pricelist')}
+                shortcuts={[
+                  {
+                    label: 'Pricelist & Biaya Master',
+                    hint: 'Atur biaya modal, margin & harga jual',
+                    icon: Tag,
+                    tone: 'green',
+                    onClick: () => navigate('/app/estimator/pricelist'),
+                  },
+                  {
+                    label: 'Panduan Estimator',
+                    hint: 'Rumus waste, kop PDF & kirim WA',
+                    icon: BookOpen,
+                    tone: 'blue',
+                    onClick: () => navigate('/app/estimator/guide'),
+                  },
+                  {
+                    label: listViewMode === 'kanban' ? 'Tampilan Daftar' : 'Tampilan Kanban',
+                    hint: 'Ubah layout pipeline penawaran',
+                    icon: Columns3,
+                    tone: 'purple',
+                    onClick: () => setListView(listViewMode === 'kanban' ? 'standard' : 'kanban'),
+                  },
+                ]}
+              />
+            );
+          })()}
+        </div>
+      </div>
 
       <EstimatorListOptionsSheet
         open={sheetOpen}

@@ -361,10 +361,12 @@ export function LoginPage() {
               </div>
             ) : (
               <div>
-                <PlannerLogo variant="lockup" className="h-10 w-auto max-w-[180px]" />
-                <div className="text-xs text-slate-500 mt-2">
-                  {resetMode ? 'Buat password baru' : (customDomainContext ? loginTitle : loginSubtitle)}
-                </div>
+                <PlannerLogo variant="lockup" className="h-8 w-auto max-w-[144px]" />
+                {(resetMode || customDomainContext) && (
+                  <div className="text-xs text-slate-500 mt-2">
+                    {resetMode ? 'Buat password baru' : loginTitle}
+                  </div>
+                )}
               </div>
             )}
           </div>
