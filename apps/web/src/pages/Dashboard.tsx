@@ -746,7 +746,7 @@ export default function Dashboard({
         aria-hidden
       />
 
-      <div className="relative z-10 mx-auto max-w-[1380px] space-y-5 px-3 pt-4 pb-24 sm:px-5 sm:pt-5 sm:pb-20">
+      <div className="relative z-10 mx-auto w-full max-w-[1380px] min-w-0 space-y-5 px-3 pt-4 pb-24 sm:px-5 sm:pt-5 sm:pb-20">
         {/* 1-Row Top Command Strip (tanpa sub-tab navigasi) */}
         <header
           data-testid="hq-top-command-bar"
