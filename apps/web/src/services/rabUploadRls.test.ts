@@ -55,7 +55,7 @@ function extractFunctionBlock(sql: string, fnName: string): string {
 // Simulator Kebijakan RLS, Storage, Trigger & RPC (Fase U0)
 // ============================================================================
 
-type ActorRole = 'anon' | 'authenticated';
+type ActorRole = 'anon' | 'authenticated' | 'service_role';
 
 interface SimActor {
   role: ActorRole;
@@ -180,11 +180,23 @@ class RabUploadRlsSimulator {
     return `${prefix}-0000-4000-8000-${n}`;
   }
 
+  private isServiceRole(actor: SimActor): boolean {
+    return actor.role === 'service_role';
+  }
+
   private assertAuthenticated(actor: SimActor): string {
-    if (actor.role === 'anon' || !actor.uid) {
+    if (actor.role === 'anon' || (!this.isServiceRole(actor) && !actor.uid)) {
       throw new Error('permission denied: anon role has no table privileges');
     }
-    return actor.uid;
+    return actor.uid ?? 'service-role-uid';
+  }
+
+  private isUploadOwnedBy(uploadId: string, uid: string): boolean {
+    return this.uploads.some((u) => u.id === uploadId && u.owner_id === uid);
+  }
+
+  private isConsentOwnedBy(consentId: string, uid: string): boolean {
+    return this.consents.some((c) => c.id === consentId && c.owner_id === uid);
   }
 
   private isSuperAdmin(actor: SimActor): boolean {
@@ -323,8 +335,9 @@ class RabUploadRlsSimulator {
     input: Partial<RabUploadItemRow> & Pick<RabUploadItemRow, 'upload_id' | 'raw_description'>,
   ): RabUploadItemRow {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     const ownerId = input.owner_id ?? uid;
-    if (ownerId !== uid) {
+    if (!serviceRole && (ownerId !== uid || !this.isUploadOwnedBy(input.upload_id, uid))) {
       throw new Error('new row violates row-level security policy for table "rab_upload_item"');
     }
     const row: RabUploadItemRow = {
@@ -347,11 +360,16 @@ class RabUploadRlsSimulator {
 
   updateUploadItem(actor: SimActor, id: string, patch: Partial<RabUploadItemRow>): number {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     let count = 0;
     this.items = this.items.map((r) => {
-      if (r.id === id && r.owner_id === uid) {
+      if (r.id === id && (serviceRole || r.owner_id === uid)) {
+        const nextRow = { ...r, ...patch };
+        if (!serviceRole && (nextRow.owner_id !== uid || !this.isUploadOwnedBy(nextRow.upload_id, uid))) {
+          throw new Error('new row violates row-level security policy for table "rab_upload_item"');
+        }
         count++;
-        return { ...r, ...patch };
+        return nextRow;
       }
       return r;
     });
@@ -364,8 +382,9 @@ class RabUploadRlsSimulator {
     input: Partial<RabUploadAnalysisRow> & Pick<RabUploadAnalysisRow, 'upload_id' | 'engine_total' | 'user_total'>,
   ): RabUploadAnalysisRow {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     const ownerId = input.owner_id ?? uid;
-    if (ownerId !== uid) {
+    if (!serviceRole && (ownerId !== uid || !this.isUploadOwnedBy(input.upload_id, uid))) {
       throw new Error('new row violates row-level security policy for table "rab_upload_analysis"');
     }
     const row: RabUploadAnalysisRow = {
@@ -388,11 +407,16 @@ class RabUploadRlsSimulator {
 
   updateUploadAnalysis(actor: SimActor, id: string, patch: Partial<RabUploadAnalysisRow>): number {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     let count = 0;
     this.analyses = this.analyses.map((r) => {
-      if (r.id === id && r.owner_id === uid) {
+      if (r.id === id && (serviceRole || r.owner_id === uid)) {
+        const nextRow = { ...r, ...patch };
+        if (!serviceRole && (nextRow.owner_id !== uid || !this.isUploadOwnedBy(nextRow.upload_id, uid))) {
+          throw new Error('new row violates row-level security policy for table "rab_upload_analysis"');
+        }
         count++;
-        return { ...r, ...patch };
+        return nextRow;
       }
       return r;
     });
@@ -405,8 +429,9 @@ class RabUploadRlsSimulator {
     input: Partial<RabCorpusConsentRow> & Pick<RabCorpusConsentRow, 'upload_id'>,
   ): RabCorpusConsentRow {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     const ownerId = input.owner_id ?? uid;
-    if (ownerId !== uid) {
+    if (!serviceRole && (ownerId !== uid || !this.isUploadOwnedBy(input.upload_id, uid))) {
       throw new Error('new row violates row-level security policy for table "rab_corpus_consent"');
     }
     const separatedFromTos = input.separated_from_tos ?? true;
@@ -440,19 +465,28 @@ class RabUploadRlsSimulator {
 
   updateConsent(actor: SimActor, id: string, patch: Partial<RabCorpusConsentRow>): number {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     let count = 0;
     let revokedTriggered: RabCorpusConsentRow | null = null;
-    let prevRevokedAt: string | null = null;
 
     this.consents = this.consents.map((r) => {
-      if (r.id === id && r.owner_id === uid) {
+      if (r.id === id && (serviceRole || r.owner_id === uid)) {
         if (patch.separated_from_tos === false) {
           throw new Error('violates check constraint "rab_corpus_consent_separated_from_tos_check"');
         }
-        prevRevokedAt = r.revoked_at;
+        const prevRevokedAt = r.revoked_at;
+        const prevOptedIn = r.opted_in;
+        const prevTier = r.consent_tier;
         const updated = { ...r, ...patch };
+        if (!serviceRole && (updated.owner_id !== uid || !this.isUploadOwnedBy(updated.upload_id, uid))) {
+          throw new Error('new row violates row-level security policy for table "rab_corpus_consent"');
+        }
         count++;
-        if (updated.revoked_at !== null && prevRevokedAt === null) {
+        const revokedByTimestamp = updated.revoked_at !== null && prevRevokedAt === null;
+        const revokedByOptOut = prevOptedIn === true && updated.opted_in === false;
+        const revokedByTierDowngrade =
+          prevTier !== 'private_only' && updated.consent_tier === 'private_only';
+        if (revokedByTimestamp || revokedByOptOut || revokedByTierDowngrade) {
           revokedTriggered = updated;
         }
         return updated;
@@ -493,6 +527,8 @@ class RabUploadRlsSimulator {
           upload_id: revoked.upload_id,
           revoked_at: revoked.revoked_at,
           revocation_reason: revoked.revocation_reason,
+          opted_in: revoked.opted_in,
+          consent_tier: revoked.consent_tier,
           candidates_revoked: candidatesRevoked,
         },
         created_at: new Date().toISOString(),
@@ -532,10 +568,8 @@ class RabUploadRlsSimulator {
       >,
   ): RabCorpusCandidateRow {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     const ownerId = input.owner_id ?? uid;
-    if (ownerId !== uid) {
-      throw new Error('new row violates row-level security policy for table "rab_corpus_candidate"');
-    }
     const row: RabCorpusCandidateRow = {
       id: input.id ?? this.nextUuid('55555555'),
       case_id: input.case_id,
@@ -559,6 +593,22 @@ class RabUploadRlsSimulator {
       moderation_note: input.moderation_note ?? null,
       moderated_at: input.moderated_at ?? null,
     };
+
+    if (!serviceRole) {
+      if (
+        ownerId !== uid ||
+        row.status !== 'kandidat' ||
+        row.validation_passed !== false ||
+        row.moderated_by !== null ||
+        row.moderated_at !== null ||
+        row.moderation_note !== null ||
+        (row.upload_id !== null && !this.isUploadOwnedBy(row.upload_id, uid)) ||
+        !this.isConsentOwnedBy(row.consent_id, uid)
+      ) {
+        throw new Error('new row violates row-level security policy for table "rab_corpus_candidate"');
+      }
+    }
+
     this.runGuardAktifTrigger(row);
     this.candidates.push(row);
     return { ...row };
@@ -566,10 +616,11 @@ class RabUploadRlsSimulator {
 
   selectCandidates(actor: SimActor): RabCorpusCandidateRow[] {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     const superAdmin = this.isSuperAdmin(actor);
     return this.candidates
       .filter((r) => {
-        if (r.owner_id === uid) return true;
+        if (serviceRole || r.owner_id === uid) return true;
         if (
           superAdmin &&
           ['kandidat', 'tervalidasi', 'aktif', 'ditolak'].includes(r.status) &&
@@ -588,6 +639,7 @@ class RabUploadRlsSimulator {
     patch: Partial<RabCorpusCandidateRow>,
   ): number {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     const superAdmin = this.isSuperAdmin(actor);
     let count = 0;
 
@@ -599,17 +651,11 @@ class RabUploadRlsSimulator {
         ['kandidat', 'tervalidasi', 'aktif', 'ditolak'].includes(oldRow.status) &&
         this.isConsentActive(oldRow.consent_id);
 
-      if (!canOwnerUpdate && !canAdminModerateUpdate) {
+      if (!serviceRole && !canOwnerUpdate && !canAdminModerateUpdate) {
         return oldRow;
       }
 
       const nextRow: RabCorpusCandidateRow = { ...oldRow, ...patch };
-
-      if (!canOwnerUpdate && canAdminModerateUpdate) {
-        if (!['aktif', 'ditolak'].includes(nextRow.status)) {
-          throw new Error('new row violates row-level security policy for table "rab_corpus_candidate"');
-        }
-      }
 
       // Trigger: trg_rab_corpus_candidate_immutable_split
       if (
@@ -619,8 +665,44 @@ class RabUploadRlsSimulator {
         throw new Error('assigned_split_dan_split_hash_immutable');
       }
 
+      // Trigger: trg_rab_corpus_candidate_guard_moderation_fields
+      if (!serviceRole && !canAdminModerateUpdate) {
+        if (['tervalidasi', 'aktif', 'ditolak'].includes(nextRow.status)) {
+          throw new Error('perubahan_status_moderasi_ditolak');
+        }
+        if (nextRow.validation_passed !== oldRow.validation_passed) {
+          throw new Error('perubahan_validation_passed_ditolak');
+        }
+        if (
+          nextRow.moderated_by !== oldRow.moderated_by ||
+          nextRow.moderated_at !== oldRow.moderated_at ||
+          nextRow.moderation_note !== oldRow.moderation_note
+        ) {
+          throw new Error('perubahan_field_moderasi_ditolak');
+        }
+      }
+
       // Trigger: trg_rab_corpus_candidate_guard_aktif
       this.runGuardAktifTrigger(nextRow);
+
+      // RLS WITH CHECK
+      if (!serviceRole) {
+        if (canAdminModerateUpdate) {
+          if (!['aktif', 'ditolak'].includes(nextRow.status)) {
+            throw new Error('new row violates row-level security policy for table "rab_corpus_candidate"');
+          }
+        } else if (canOwnerUpdate) {
+          if (
+            nextRow.owner_id !== uid ||
+            !['kandidat', 'dicabut'].includes(nextRow.status) ||
+            (nextRow.upload_id !== null && !this.isUploadOwnedBy(nextRow.upload_id, uid)) ||
+            !this.isConsentOwnedBy(nextRow.consent_id, uid)
+          ) {
+            throw new Error('new row violates row-level security policy for table "rab_corpus_candidate"');
+          }
+        }
+      }
+
       count++;
       return nextRow;
     });
@@ -634,12 +716,18 @@ class RabUploadRlsSimulator {
     input: Omit<RabCorpusAuditLogRow, 'id' | 'created_at'>,
   ): RabCorpusAuditLogRow {
     const uid = this.assertAuthenticated(actor);
+    const serviceRole = this.isServiceRole(actor);
     const superAdmin = this.isSuperAdmin(actor);
-    if (input.actor_user_id !== uid && !superAdmin) {
-      throw new Error('new row violates row-level security policy for table "rab_corpus_audit_log"');
-    }
-    if (input.actor_role === 'super_admin' && !superAdmin) {
-      throw new Error('new row violates row-level security policy for table "rab_corpus_audit_log"');
+    if (!serviceRole) {
+      if (input.actor_user_id !== uid) {
+        throw new Error('new row violates row-level security policy for table "rab_corpus_audit_log"');
+      }
+      if (
+        input.actor_role !== 'owner' &&
+        !(input.actor_role === 'super_admin' && superAdmin)
+      ) {
+        throw new Error('new row violates row-level security policy for table "rab_corpus_audit_log"');
+      }
     }
     const row: RabCorpusAuditLogRow = {
       ...input,
@@ -917,6 +1005,71 @@ describe('Fase U0 SQL Migration & Read-Only Verify Script Completeness', () => {
     expect(VERIFY_SQL).toContain('has_table_privilege');
     expect(VERIFY_SQL).toContain('has_function_privilege');
   });
+
+  it('menerapkan 4 hardening Red-Team U0 pada SQL migrasi (kandidat owner guard, FK cross-owner WITH CHECK, audit log role, cascade revoke)', () => {
+    // 1. rab_corpus_candidate: owner INSERT/UPDATE terpisah & trigger guard field moderasi
+    expect(MIGRATION_SQL).not.toMatch(/CREATE\s+POLICY\s+rab_corpus_candidate_owner_all/i);
+    expect(MIGRATION_SQL).toMatch(
+      /CREATE\s+POLICY\s+rab_corpus_candidate_owner_insert[\s\S]*?status\s*=\s*'kandidat'[\s\S]*?validation_passed\s*=\s*false[\s\S]*?moderated_by\s+IS\s+NULL[\s\S]*?moderated_at\s+IS\s+NULL/i,
+    );
+    expect(MIGRATION_SQL).toMatch(
+      /CREATE\s+POLICY\s+rab_corpus_candidate_owner_update[\s\S]*?status\s+IN\s*\('kandidat',\s*'dicabut'\)/i,
+    );
+    expect(MIGRATION_SQL).toContain('TRIGGER trg_rab_corpus_candidate_guard_moderation_fields');
+    const modGuardFn = extractFunctionBlock(
+      MIGRATION_SQL,
+      'fn_rab_corpus_candidate_guard_moderation_fields',
+    );
+    expect(modGuardFn).toContain("current_setting('app.rab_corpus_moderation_rpc', true) = 'on'");
+    expect(modGuardFn).toContain('service_role');
+    expect(modGuardFn).toContain('NEW.validation_passed IS DISTINCT FROM OLD.validation_passed');
+    expect(modGuardFn).toContain('NEW.moderated_by IS DISTINCT FROM OLD.moderated_by');
+    expect(modGuardFn).toContain('NEW.moderated_at IS DISTINCT FROM OLD.moderated_at');
+
+    // 2. FK cross-owner guard pada WITH CHECK 4 tabel
+    for (const policyName of [
+      'rab_upload_item_owner_all',
+      'rab_upload_analysis_owner_all',
+      'rab_corpus_consent_owner_all',
+      'rab_corpus_candidate_owner_insert',
+      'rab_corpus_candidate_owner_update',
+    ]) {
+      const regex = new RegExp(
+        `CREATE\\s+POLICY\\s+${policyName}[\\s\\S]*?WITH\\s+CHECK\\s*\\([\\s\\S]*?FROM\\s+public\\.rab_upload\\s+u[\\s\\S]*?u\\.id\\s*=\\s*upload_id[\\s\\S]*?u\\.owner_id\\s*=\\s*auth\\.uid\\(\\)`,
+        'i',
+      );
+      expect(MIGRATION_SQL).toMatch(regex);
+    }
+    for (const candPolicy of [
+      'rab_corpus_candidate_owner_insert',
+      'rab_corpus_candidate_owner_update',
+    ]) {
+      const regex = new RegExp(
+        `CREATE\\s+POLICY\\s+${candPolicy}[\\s\\S]*?FROM\\s+public\\.rab_corpus_consent\\s+c[\\s\\S]*?c\\.id\\s*=\\s*consent_id[\\s\\S]*?c\\.owner_id\\s*=\\s*auth\\.uid\\(\\)`,
+        'i',
+      );
+      expect(MIGRATION_SQL).toMatch(regex);
+    }
+
+    // 3. rab_corpus_audit_log_insert: user biasa hanya boleh actor_role = 'owner'
+    const auditInsertMatch = MIGRATION_SQL.match(
+      /CREATE\s+POLICY\s+rab_corpus_audit_log_insert[\s\S]*?;/i,
+    );
+    expect(auditInsertMatch).not.toBeNull();
+    expect(auditInsertMatch![0]).toContain("actor_role = 'owner'");
+    expect(auditInsertMatch![0]).toContain("actor_role = 'super_admin' AND public.is_super_admin()");
+    expect(auditInsertMatch![0]).not.toContain("actor_role <> 'super_admin'");
+
+    // 4. trg_rab_consent_revoke_cascade: memantau revoked_at, opted_in, dan consent_tier
+    expect(MIGRATION_SQL).toMatch(
+      /CREATE\s+TRIGGER\s+trg_rab_consent_revoke_cascade[\s\S]*?AFTER\s+INSERT\s+OR\s+UPDATE\s+OF\s+revoked_at,\s*opted_in,\s*consent_tier\s+ON\s+public\.rab_corpus_consent/i,
+    );
+    const revokeFn = extractFunctionBlock(MIGRATION_SQL, 'fn_rab_consent_revoke_cascade');
+    expect(revokeFn).toContain('OLD.opted_in IS TRUE');
+    expect(revokeFn).toContain('NEW.opted_in IS FALSE');
+    expect(revokeFn).toContain("OLD.consent_tier <> 'private_only'");
+    expect(revokeFn).toContain("NEW.consent_tier = 'private_only'");
+  });
 });
 
 // ============================================================================
@@ -952,6 +1105,12 @@ describe('Fase U0 RLS, Storage, Trigger & RPC Isolation Simulator', () => {
     role: 'authenticated',
     uid: '88888888-8888-4888-8888-888888888888',
     email: 'hanif.rullyant@gmail.com',
+    emailVerified: false,
+  };
+  const serviceRole: SimActor = {
+    role: 'service_role',
+    uid: '00000000-0000-4000-8000-000000000001',
+    email: null,
     emailVerified: false,
   };
 
@@ -1177,9 +1336,14 @@ describe('Fase U0 RLS, Storage, Trigger & RPC Isolation Simulator', () => {
       sim.updateCandidateDirect(userA, cand.id, { split_hash: 'hash-baru' }),
     ).toThrow(/immutable/);
 
-    // Tidak boleh masuk status 'aktif' sebelum validation_passed = true
+    // Owner biasa tidak boleh langsung mengubah status menjadi 'aktif'
     expect(() =>
       sim.updateCandidateDirect(userA, cand.id, { status: 'aktif' }),
+    ).toThrow(/perubahan_status_moderasi_ditolak/);
+
+    // Bahkan service_role tidak boleh masuk status 'aktif' sebelum validation_passed = true
+    expect(() =>
+      sim.updateCandidateDirect(serviceRole, cand.id, { status: 'aktif' }),
     ).toThrow(/kandidat_belum_lolos_validasi/);
   });
 
@@ -1201,12 +1365,18 @@ describe('Fase U0 RLS, Storage, Trigger & RPC Isolation Simulator', () => {
       upload_id: u.id,
       consent_id: consent.id,
       consent_tier: 'internal_calibration',
-      status: 'tervalidasi',
+      status: 'kandidat',
       assigned_split: 'kalibrasi',
       split_hash: 'hash-a-003',
       content_fingerprint: 'fp-a-003',
-      validation_passed: true,
+      validation_passed: false,
       pii_leak_count: 0,
+    });
+
+    // Pipeline server (service_role) memvalidasi kandidat menjadi tervalidasi
+    sim.updateCandidateDirect(serviceRole, cand.id, {
+      status: 'tervalidasi',
+      validation_passed: true,
     });
 
     // Non-admin & unverified admin ditolak pada RPC
@@ -1277,6 +1447,400 @@ describe('Fase U0 RLS, Storage, Trigger & RPC Isolation Simulator', () => {
             log.action === 'consent_revoked_cascade' &&
             log.actor_role === 'system_trigger' &&
             log.candidate_case_id === 'CASE-A-003',
+        ),
+    ).toBe(true);
+  });
+
+  it('Hardening 1 (Red-Team): menolak owner INSERT/UPDATE status moderasi, validation_passed, atau field moderated_* pada rab_corpus_candidate', () => {
+    const sim = new RabUploadRlsSimulator();
+    const u = sim.insertUpload(userA, {
+      file_format: 'xlsx',
+      file_size_bytes: 4096,
+    });
+    const consent = sim.insertConsent(userA, {
+      upload_id: u.id,
+      opted_in: true,
+      consent_tier: 'internal_calibration',
+      consented_at: '2026-12-07T01:20:00Z',
+    });
+
+    // Tes negatif INSERT: owner dilarang menyisipkan status != 'kandidat', validation_passed = true, atau moderated_* terisi
+    expect(() =>
+      sim.insertCandidate(userA, {
+        case_id: 'CASE-RED-1',
+        upload_id: u.id,
+        consent_id: consent.id,
+        consent_tier: 'internal_calibration',
+        status: 'tervalidasi',
+        assigned_split: 'kalibrasi',
+        split_hash: 'hash-red-1',
+        content_fingerprint: 'fp-red-1',
+      }),
+    ).toThrow(/row-level security/);
+
+    expect(() =>
+      sim.insertCandidate(userA, {
+        case_id: 'CASE-RED-2',
+        upload_id: u.id,
+        consent_id: consent.id,
+        consent_tier: 'internal_calibration',
+        status: 'aktif',
+        validation_passed: true,
+        assigned_split: 'kalibrasi',
+        split_hash: 'hash-red-2',
+        content_fingerprint: 'fp-red-2',
+      }),
+    ).toThrow(/row-level security/);
+
+    expect(() =>
+      sim.insertCandidate(userA, {
+        case_id: 'CASE-RED-3',
+        upload_id: u.id,
+        consent_id: consent.id,
+        consent_tier: 'internal_calibration',
+        status: 'kandidat',
+        validation_passed: true,
+        assigned_split: 'kalibrasi',
+        split_hash: 'hash-red-3',
+        content_fingerprint: 'fp-red-3',
+      }),
+    ).toThrow(/row-level security/);
+
+    expect(() =>
+      sim.insertCandidate(userA, {
+        case_id: 'CASE-RED-4',
+        upload_id: u.id,
+        consent_id: consent.id,
+        consent_tier: 'internal_calibration',
+        status: 'kandidat',
+        validation_passed: false,
+        moderated_by: userA.uid,
+        assigned_split: 'kalibrasi',
+        split_hash: 'hash-red-4',
+        content_fingerprint: 'fp-red-4',
+      }),
+    ).toThrow(/row-level security/);
+
+    expect(() =>
+      sim.insertCandidate(userA, {
+        case_id: 'CASE-RED-5',
+        upload_id: u.id,
+        consent_id: consent.id,
+        consent_tier: 'internal_calibration',
+        status: 'kandidat',
+        validation_passed: false,
+        moderated_at: '2026-12-07T01:30:00Z',
+        assigned_split: 'kalibrasi',
+        split_hash: 'hash-red-5',
+        content_fingerprint: 'fp-red-5',
+      }),
+    ).toThrow(/row-level security/);
+
+    // INSERT sah dengan status 'kandidat' & validation_passed = false
+    const cand = sim.insertCandidate(userA, {
+      case_id: 'CASE-RED-OK',
+      upload_id: u.id,
+      consent_id: consent.id,
+      consent_tier: 'internal_calibration',
+      assigned_split: 'kalibrasi',
+      split_hash: 'hash-red-ok',
+      content_fingerprint: 'fp-red-ok',
+    });
+
+    // Tes negatif UPDATE: owner tidak boleh menaikkan status ke tervalidasi/aktif/ditolak atau memalsukan validation_passed / moderated_*
+    expect(() =>
+      sim.updateCandidateDirect(userA, cand.id, { status: 'tervalidasi' }),
+    ).toThrow(/perubahan_status_moderasi_ditolak/);
+    expect(() =>
+      sim.updateCandidateDirect(userA, cand.id, { status: 'ditolak' }),
+    ).toThrow(/perubahan_status_moderasi_ditolak/);
+    expect(() =>
+      sim.updateCandidateDirect(userA, cand.id, { validation_passed: true }),
+    ).toThrow(/perubahan_validation_passed_ditolak/);
+    expect(() =>
+      sim.updateCandidateDirect(userA, cand.id, { moderated_by: superAdmin.uid }),
+    ).toThrow(/perubahan_field_moderasi_ditolak/);
+    expect(() =>
+      sim.updateCandidateDirect(userA, cand.id, { moderated_at: '2026-12-07T01:35:00Z' }),
+    ).toThrow(/perubahan_field_moderasi_ditolak/);
+    expect(() =>
+      sim.updateCandidateDirect(userA, cand.id, { moderation_note: 'bypass' }),
+    ).toThrow(/perubahan_field_moderasi_ditolak/);
+
+    // Tes positif UPDATE owner: memperbarui muatan teranonimisasi pada status 'kandidat' dan mencabut ke 'dicabut'
+    expect(
+      sim.updateCandidateDirect(userA, cand.id, {
+        anonymized_payload: { items: [{ deskripsi: 'Galian tanah', volume: 12 }] },
+      }),
+    ).toBe(1);
+    expect(sim.updateCandidateDirect(userA, cand.id, { status: 'dicabut' })).toBe(1);
+    expect(sim.selectCandidates(userA)[0].status).toBe('dicabut');
+  });
+
+  it('Hardening 2 (Red-Team): memblokir FK cross-owner upload_id & consent_id di rab_upload_item, rab_upload_analysis, rab_corpus_consent, dan rab_corpus_candidate', () => {
+    const sim = new RabUploadRlsSimulator();
+    const b = seedUserBPrivateWorkspace(sim);
+
+    const consentBOpted = sim.insertUpload(userB, {
+      file_format: 'csv',
+      file_size_bytes: 2048,
+    });
+    const consentB = sim.insertConsent(userB, {
+      upload_id: consentBOpted.id,
+      opted_in: true,
+      consent_tier: 'internal_calibration',
+      consented_at: '2026-12-07T01:00:00Z',
+    });
+
+    const uploadA = sim.insertUpload(userA, {
+      file_format: 'xlsx',
+      file_size_bytes: 2048,
+    });
+    const consentA = sim.insertConsent(userA, {
+      upload_id: uploadA.id,
+      opted_in: true,
+      consent_tier: 'internal_calibration',
+      consented_at: '2026-12-07T01:05:00Z',
+    });
+    const itemA = sim.insertUploadItem(userA, {
+      upload_id: uploadA.id,
+      raw_description: 'Item A',
+    });
+    const analysisA = sim.insertUploadAnalysis(userA, {
+      upload_id: uploadA.id,
+      engine_total: 100_000_000,
+      user_total: 102_000_000,
+    });
+    const candA = sim.insertCandidate(userA, {
+      case_id: 'CASE-FK-A',
+      upload_id: uploadA.id,
+      consent_id: consentA.id,
+      consent_tier: 'internal_calibration',
+      assigned_split: 'uji',
+      split_hash: 'hash-fk-a',
+      content_fingerprint: 'fp-fk-a',
+    });
+
+    // userA tidak boleh menyisipkan baris dengan owner_id = userA tetapi upload_id / consent_id milik userB
+    expect(() =>
+      sim.insertUploadItem(userA, {
+        upload_id: b.upload.id,
+        raw_description: 'Cross-owner item',
+      }),
+    ).toThrow(/row-level security/);
+    expect(() =>
+      sim.insertUploadAnalysis(userA, {
+        upload_id: b.upload.id,
+        engine_total: 1,
+        user_total: 1,
+      }),
+    ).toThrow(/row-level security/);
+    expect(() =>
+      sim.insertConsent(userA, {
+        upload_id: b.upload.id,
+      }),
+    ).toThrow(/row-level security/);
+    expect(() =>
+      sim.insertCandidate(userA, {
+        case_id: 'CASE-FK-CROSS-UPLOAD',
+        upload_id: b.upload.id,
+        consent_id: consentA.id,
+        consent_tier: 'internal_calibration',
+        assigned_split: 'kalibrasi',
+        split_hash: 'hash-fk-cross-1',
+        content_fingerprint: 'fp-fk-cross-1',
+      }),
+    ).toThrow(/row-level security/);
+    expect(() =>
+      sim.insertCandidate(userA, {
+        case_id: 'CASE-FK-CROSS-CONSENT',
+        upload_id: uploadA.id,
+        consent_id: consentB.id,
+        consent_tier: 'internal_calibration',
+        assigned_split: 'kalibrasi',
+        split_hash: 'hash-fk-cross-2',
+        content_fingerprint: 'fp-fk-cross-2',
+      }),
+    ).toThrow(/row-level security/);
+
+    // userA juga tidak boleh memindahkan FK miliknya ke upload_id / consent_id milik userB via UPDATE
+    expect(() => sim.updateUploadItem(userA, itemA.id, { upload_id: b.upload.id })).toThrow(
+      /row-level security/,
+    );
+    expect(() => sim.updateUploadAnalysis(userA, analysisA.id, { upload_id: b.upload.id })).toThrow(
+      /row-level security/,
+    );
+    expect(() => sim.updateConsent(userA, consentA.id, { upload_id: b.upload.id })).toThrow(
+      /row-level security/,
+    );
+    expect(() => sim.updateCandidateDirect(userA, candA.id, { upload_id: b.upload.id })).toThrow(
+      /row-level security/,
+    );
+    expect(() => sim.updateCandidateDirect(userA, candA.id, { consent_id: consentB.id })).toThrow(
+      /row-level security/,
+    );
+  });
+
+  it('Hardening 3 (Red-Team): user biasa hanya boleh menyisipkan actor_role = owner pada rab_corpus_audit_log', () => {
+    const sim = new RabUploadRlsSimulator();
+
+    expect(() =>
+      sim.insertAuditLog(userA, {
+        actor_user_id: userA.uid,
+        actor_role: 'system_trigger',
+        action: 'spoofed_system_trigger',
+        target_table: 'rab_corpus_consent',
+        target_id: null,
+        candidate_case_id: null,
+        details: {},
+      }),
+    ).toThrow(/row-level security/);
+
+    expect(() =>
+      sim.insertAuditLog(userA, {
+        actor_user_id: userA.uid,
+        actor_role: 'super_admin',
+        action: 'spoofed_admin',
+        target_table: 'rab_corpus_candidate',
+        target_id: null,
+        candidate_case_id: null,
+        details: {},
+      }),
+    ).toThrow(/row-level security/);
+
+    expect(() =>
+      sim.insertAuditLog(userA, {
+        actor_user_id: userB.uid,
+        actor_role: 'owner',
+        action: 'spoofed_actor_uid',
+        target_table: 'rab_corpus_consent',
+        target_id: null,
+        candidate_case_id: null,
+        details: {},
+      }),
+    ).toThrow(/row-level security/);
+
+    // Bahkan superAdmin tidak boleh langsung menyisipkan actor_role = 'system_trigger' atau memalsukan actor_user_id
+    expect(() =>
+      sim.insertAuditLog(superAdmin, {
+        actor_user_id: superAdmin.uid,
+        actor_role: 'system_trigger',
+        action: 'spoofed_trigger',
+        target_table: 'rab_corpus_consent',
+        target_id: null,
+        candidate_case_id: null,
+        details: {},
+      }),
+    ).toThrow(/row-level security/);
+
+    const validOwnerLog = sim.insertAuditLog(userA, {
+      actor_user_id: userA.uid,
+      actor_role: 'owner',
+      action: 'consent_opted_in',
+      target_table: 'rab_corpus_consent',
+      target_id: null,
+      candidate_case_id: null,
+      details: {},
+    });
+    expect(validOwnerLog.actor_role).toBe('owner');
+  });
+
+  it('Hardening 4 (Red-Team): trg_rab_consent_revoke_cascade terpicu saat opted_in -> false maupun consent_tier -> private_only tanpa mengisi revoked_at', () => {
+    const sim = new RabUploadRlsSimulator();
+
+    // Skenario A: opted_in berubah dari true -> false tanpa mengubah revoked_at
+    const u1 = sim.insertUpload(userA, {
+      file_format: 'xlsx',
+      file_size_bytes: 5000,
+      lifecycle_status: 'tervalidasi',
+    });
+    const c1 = sim.insertConsent(userA, {
+      upload_id: u1.id,
+      opted_in: false,
+      consent_tier: 'private_only',
+    });
+    // Opt-in dari awal tidak boleh memicu cascade pencabutan
+    sim.updateConsent(userA, c1.id, {
+      opted_in: true,
+      consent_tier: 'internal_calibration',
+      consented_at: '2026-12-07T01:00:00Z',
+    });
+    expect(
+      sim.selectAuditLogs(userA).some((l) => l.action === 'consent_revoked_cascade'),
+    ).toBe(false);
+
+    const cand1 = sim.insertCandidate(userA, {
+      case_id: 'CASE-OPT-OUT',
+      upload_id: u1.id,
+      consent_id: c1.id,
+      consent_tier: 'internal_calibration',
+      assigned_split: 'kalibrasi',
+      split_hash: 'hash-opt-out',
+      content_fingerprint: 'fp-opt-out',
+    });
+    sim.updateCandidateDirect(serviceRole, cand1.id, {
+      status: 'tervalidasi',
+      validation_passed: true,
+    });
+    sim.rpcAdminModerateCandidate(superAdmin, cand1.id, 'aktif', 'Aktif sebelum opt-out');
+    expect(sim.selectCandidates(superAdmin).some((c) => c.id === cand1.id)).toBe(true);
+
+    sim.updateConsent(userA, c1.id, { opted_in: false });
+
+    expect(sim.selectUploads(userA).find((u) => u.id === u1.id)?.lifecycle_status).toBe('dicabut');
+    expect(sim.selectCandidates(userA).find((c) => c.id === cand1.id)?.status).toBe('dicabut');
+    expect(sim.selectCandidates(superAdmin).some((c) => c.id === cand1.id)).toBe(false);
+    expect(
+      sim
+        .selectAuditLogs(userA)
+        .some(
+          (l) =>
+            l.action === 'consent_revoked_cascade' &&
+            l.actor_role === 'system_trigger' &&
+            l.candidate_case_id === 'CASE-OPT-OUT',
+        ),
+    ).toBe(true);
+
+    // Skenario B: consent_tier berubah menjadi 'private_only' tanpa mengubah revoked_at atau opted_in
+    const u2 = sim.insertUpload(userA, {
+      file_format: 'csv',
+      file_size_bytes: 3000,
+      lifecycle_status: 'tervalidasi',
+    });
+    const c2 = sim.insertConsent(userA, {
+      upload_id: u2.id,
+      opted_in: true,
+      consent_tier: 'internal_plus_aggregate',
+      consented_at: '2026-12-07T01:10:00Z',
+    });
+    const cand2 = sim.insertCandidate(userA, {
+      case_id: 'CASE-TIER-DOWNGRADE',
+      upload_id: u2.id,
+      consent_id: c2.id,
+      consent_tier: 'internal_plus_aggregate',
+      assigned_split: 'uji',
+      split_hash: 'hash-tier-downgrade',
+      content_fingerprint: 'fp-tier-downgrade',
+    });
+    sim.updateCandidateDirect(serviceRole, cand2.id, {
+      status: 'tervalidasi',
+      validation_passed: true,
+    });
+    sim.rpcAdminModerateCandidate(superAdmin, cand2.id, 'aktif', 'Aktif sebelum downgrade tier');
+
+    sim.updateConsent(userA, c2.id, { consent_tier: 'private_only' });
+
+    expect(sim.selectUploads(userA).find((u) => u.id === u2.id)?.lifecycle_status).toBe('dicabut');
+    expect(sim.selectCandidates(userA).find((c) => c.id === cand2.id)?.status).toBe('dicabut');
+    expect(sim.selectCandidates(superAdmin).some((c) => c.id === cand2.id)).toBe(false);
+    expect(
+      sim
+        .selectAuditLogs(userA)
+        .some(
+          (l) =>
+            l.action === 'consent_revoked_cascade' &&
+            l.actor_role === 'system_trigger' &&
+            l.candidate_case_id === 'CASE-TIER-DOWNGRADE',
         ),
     ).toBe(true);
   });

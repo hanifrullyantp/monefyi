@@ -307,7 +307,15 @@ CREATE POLICY rab_upload_item_owner_all
   FOR ALL
   TO authenticated
   USING (owner_id = auth.uid())
-  WITH CHECK (owner_id = auth.uid());
+  WITH CHECK (
+    owner_id = auth.uid()
+    AND EXISTS (
+      SELECT 1
+      FROM public.rab_upload u
+      WHERE u.id = upload_id
+        AND u.owner_id = auth.uid()
+    )
+  );
 
 DROP POLICY IF EXISTS rab_upload_analysis_owner_all ON public.rab_upload_analysis;
 CREATE POLICY rab_upload_analysis_owner_all
@@ -315,7 +323,15 @@ CREATE POLICY rab_upload_analysis_owner_all
   FOR ALL
   TO authenticated
   USING (owner_id = auth.uid())
-  WITH CHECK (owner_id = auth.uid());
+  WITH CHECK (
+    owner_id = auth.uid()
+    AND EXISTS (
+      SELECT 1
+      FROM public.rab_upload u
+      WHERE u.id = upload_id
+        AND u.owner_id = auth.uid()
+    )
+  );
 
 DROP POLICY IF EXISTS rab_corpus_consent_owner_all ON public.rab_corpus_consent;
 CREATE POLICY rab_corpus_consent_owner_all
@@ -323,19 +339,93 @@ CREATE POLICY rab_corpus_consent_owner_all
   FOR ALL
   TO authenticated
   USING (owner_id = auth.uid())
-  WITH CHECK (owner_id = auth.uid());
+  WITH CHECK (
+    owner_id = auth.uid()
+    AND EXISTS (
+      SELECT 1
+      FROM public.rab_upload u
+      WHERE u.id = upload_id
+        AND u.owner_id = auth.uid()
+    )
+  );
 
 -- 4e. Kebijakan rab_corpus_candidate:
--- - Pemilik boleh ALL pada miliknya
+-- - Pemilik boleh SELECT & DELETE miliknya
+-- - Pemilik hanya boleh INSERT dengan status = 'kandidat', validation_passed = false, moderated_by/at/note IS NULL,
+--   serta upload_id (jika ada) & consent_id milik auth.uid()
+-- - Pemilik hanya boleh UPDATE miliknya untuk memperbarui muatan teranonimisasi atau pencabutan (status IN ('kandidat', 'dicabut')),
+--   serta upload_id (jika ada) & consent_id milik auth.uid()
 -- - Super admin hanya boleh SELECT baris yang berstatus valid & consent aktif (bukan dicabut / private_only)
 -- - Super admin TIDAK boleh UPDATE status lewat SQL bebas (hanya via RPC moderasi yang menyetel GUC transaksi)
 DROP POLICY IF EXISTS rab_corpus_candidate_owner_all ON public.rab_corpus_candidate;
-CREATE POLICY rab_corpus_candidate_owner_all
+DROP POLICY IF EXISTS rab_corpus_candidate_owner_select ON public.rab_corpus_candidate;
+CREATE POLICY rab_corpus_candidate_owner_select
   ON public.rab_corpus_candidate
-  FOR ALL
+  FOR SELECT
+  TO authenticated
+  USING (owner_id = auth.uid());
+
+DROP POLICY IF EXISTS rab_corpus_candidate_owner_insert ON public.rab_corpus_candidate;
+CREATE POLICY rab_corpus_candidate_owner_insert
+  ON public.rab_corpus_candidate
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    owner_id = auth.uid()
+    AND status = 'kandidat'
+    AND validation_passed = false
+    AND moderated_by IS NULL
+    AND moderated_at IS NULL
+    AND moderation_note IS NULL
+    AND (
+      upload_id IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM public.rab_upload u
+        WHERE u.id = upload_id
+          AND u.owner_id = auth.uid()
+      )
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.rab_corpus_consent c
+      WHERE c.id = consent_id
+        AND c.owner_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS rab_corpus_candidate_owner_update ON public.rab_corpus_candidate;
+CREATE POLICY rab_corpus_candidate_owner_update
+  ON public.rab_corpus_candidate
+  FOR UPDATE
   TO authenticated
   USING (owner_id = auth.uid())
-  WITH CHECK (owner_id = auth.uid());
+  WITH CHECK (
+    owner_id = auth.uid()
+    AND status IN ('kandidat', 'dicabut')
+    AND (
+      upload_id IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM public.rab_upload u
+        WHERE u.id = upload_id
+          AND u.owner_id = auth.uid()
+      )
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.rab_corpus_consent c
+      WHERE c.id = consent_id
+        AND c.owner_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS rab_corpus_candidate_owner_delete ON public.rab_corpus_candidate;
+CREATE POLICY rab_corpus_candidate_owner_delete
+  ON public.rab_corpus_candidate
+  FOR DELETE
+  TO authenticated
+  USING (owner_id = auth.uid());
 
 DROP POLICY IF EXISTS rab_corpus_candidate_super_admin_select ON public.rab_corpus_candidate;
 CREATE POLICY rab_corpus_candidate_super_admin_select
@@ -379,8 +469,11 @@ CREATE POLICY rab_corpus_audit_log_insert
   FOR INSERT
   TO authenticated
   WITH CHECK (
-    (actor_user_id = auth.uid() OR public.is_super_admin())
-    AND (actor_role <> 'super_admin' OR public.is_super_admin())
+    actor_user_id = auth.uid()
+    AND (
+      actor_role = 'owner'
+      OR (actor_role = 'super_admin' AND public.is_super_admin())
+    )
   );
 
 -- ============================================================================
@@ -462,7 +555,56 @@ CREATE TRIGGER trg_rab_corpus_candidate_guard_aktif
   FOR EACH ROW
   EXECUTE FUNCTION public.fn_rab_corpus_candidate_guard_aktif();
 
--- 5c. Trigger 3: Cascade pencabutan persetujuan (revoked_at diisi -> dicabut di candidate, upload, & audit log)
+-- 5b-2. Trigger guard field moderasi & validation_passed pada UPDATE rab_corpus_candidate:
+-- Perubahan status ke ('tervalidasi', 'aktif', 'ditolak') atau perubahan validation_passed / moderated_* / moderation_note
+-- HANYA diizinkan jika app.rab_corpus_moderation_rpc = 'on' (oleh super_admin) atau oleh peran service_role.
+CREATE OR REPLACE FUNCTION public.fn_rab_corpus_candidate_guard_moderation_fields()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_is_moderation_rpc BOOLEAN := (
+    current_setting('app.rab_corpus_moderation_rpc', true) = 'on'
+    AND public.is_super_admin()
+  );
+  v_is_service_role BOOLEAN := (
+    COALESCE(auth.role(), '') = 'service_role'
+    OR current_user IN ('service_role', 'postgres', 'supabase_admin')
+  );
+BEGIN
+  IF NOT (v_is_moderation_rpc OR v_is_service_role) THEN
+    IF NEW.status IN ('tervalidasi', 'aktif', 'ditolak') THEN
+      RAISE EXCEPTION 'perubahan_status_moderasi_ditolak'
+        USING ERRCODE = '42501';
+    END IF;
+
+    IF NEW.validation_passed IS DISTINCT FROM OLD.validation_passed THEN
+      RAISE EXCEPTION 'perubahan_validation_passed_ditolak'
+        USING ERRCODE = '42501';
+    END IF;
+
+    IF NEW.moderated_by IS DISTINCT FROM OLD.moderated_by
+       OR NEW.moderated_at IS DISTINCT FROM OLD.moderated_at
+       OR NEW.moderation_note IS DISTINCT FROM OLD.moderation_note THEN
+      RAISE EXCEPTION 'perubahan_field_moderasi_ditolak'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.fn_rab_corpus_candidate_guard_moderation_fields() FROM PUBLIC, anon;
+
+DROP TRIGGER IF EXISTS trg_rab_corpus_candidate_guard_moderation_fields ON public.rab_corpus_candidate;
+CREATE TRIGGER trg_rab_corpus_candidate_guard_moderation_fields
+  BEFORE UPDATE ON public.rab_corpus_candidate
+  FOR EACH ROW
+  EXECUTE FUNCTION public.fn_rab_corpus_candidate_guard_moderation_fields();
+
+-- 5c. Trigger 3: Cascade pencabutan persetujuan (revoked_at diisi, opted_in -> false, atau consent_tier -> 'private_only')
 CREATE OR REPLACE FUNCTION public.fn_rab_consent_revoke_cascade()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -472,8 +614,22 @@ AS $$
 DECLARE
   v_case_id TEXT;
   v_candidates_updated INT := 0;
+  v_revoked_by_timestamp BOOLEAN := (
+    NEW.revoked_at IS NOT NULL
+    AND (TG_OP = 'INSERT' OR OLD.revoked_at IS NULL)
+  );
+  v_revoked_by_opt_out BOOLEAN := (
+    TG_OP = 'UPDATE'
+    AND OLD.opted_in IS TRUE
+    AND NEW.opted_in IS FALSE
+  );
+  v_revoked_by_tier_downgrade BOOLEAN := (
+    TG_OP = 'UPDATE'
+    AND OLD.consent_tier <> 'private_only'
+    AND NEW.consent_tier = 'private_only'
+  );
 BEGIN
-  IF NEW.revoked_at IS NOT NULL AND (TG_OP = 'INSERT' OR OLD.revoked_at IS NULL) THEN
+  IF v_revoked_by_timestamp OR v_revoked_by_opt_out OR v_revoked_by_tier_downgrade THEN
     SELECT c.case_id INTO v_case_id
     FROM public.rab_corpus_candidate c
     WHERE c.consent_id = NEW.id
@@ -512,6 +668,8 @@ BEGIN
         'upload_id', NEW.upload_id,
         'revoked_at', NEW.revoked_at,
         'revocation_reason', NEW.revocation_reason,
+        'opted_in', NEW.opted_in,
+        'consent_tier', NEW.consent_tier,
         'candidates_revoked', v_candidates_updated
       )
     );
@@ -525,7 +683,7 @@ REVOKE ALL ON FUNCTION public.fn_rab_consent_revoke_cascade() FROM PUBLIC, anon;
 
 DROP TRIGGER IF EXISTS trg_rab_consent_revoke_cascade ON public.rab_corpus_consent;
 CREATE TRIGGER trg_rab_consent_revoke_cascade
-  AFTER INSERT OR UPDATE OF revoked_at ON public.rab_corpus_consent
+  AFTER INSERT OR UPDATE OF revoked_at, opted_in, consent_tier ON public.rab_corpus_consent
   FOR EACH ROW
   EXECUTE FUNCTION public.fn_rab_consent_revoke_cascade();
 
