@@ -363,86 +363,118 @@ export default function HrEmployees() {
           </div>
         </div>
 
-        {/* KPI Summary Strip Interaktif ala RAB */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          {[
-            {
-              label: 'Total Anggota',
-              value: String(members.length),
-              sub: `${managers.length} manager · ${workers.length} lapangan`,
-              icon: Users,
-              color: 'text-[#059669]',
-              active: tab === 'karyawan' && roleFilter === 'all' && attendanceFilter === 'all',
-              onClick: () => {
-                setTab('karyawan');
-                setRoleFilter('all');
-                setAttendanceFilter('all');
-              },
-            },
-            {
-              label: 'Karyawan Lapangan',
-              value: String(workers.length),
-              sub: 'Tim pelaksana & tukang',
-              icon: Briefcase,
-              color: 'text-[#059669]',
-              active: tab === 'karyawan' && roleFilter === 'worker',
-              onClick: () => {
+        {/* RAB-style Gradient Hero + 2 Gradient Stat Cards */}
+        <div className="space-y-3" data-testid="hr-rab-dashboard">
+          <section
+            className="relative overflow-hidden rounded-[20px] px-5 py-5 text-white"
+            style={{
+              background: 'linear-gradient(135deg, #064E3B 0%, #047857 52%, #059669 100%)',
+              boxShadow: '0 10px 28px rgba(6, 78, 59, 0.22)',
+            }}
+          >
+            <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/[0.08]" aria-hidden />
+            <div className="pointer-events-none absolute -bottom-14 left-12 h-36 w-36 rounded-full bg-white/[0.06]" aria-hidden />
+            <div className="relative flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold tracking-[0.08em] text-emerald-100/90 uppercase">
+                  Kehadiran hari ini · {members.length} anggota terdaftar
+                </p>
+                <div className="mt-2 flex items-baseline gap-2.5 flex-wrap">
+                  <span className="text-4xl sm:text-5xl font-black leading-none tabular-nums">
+                    {checkedInToday}
+                  </span>
+                  <span className="text-xs sm:text-sm font-medium text-emerald-50/90">
+                    dari {members.length} hadir hari ini
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setTab('payroll')}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold active:scale-95 transition-all backdrop-blur-xs"
+                >
+                  <Wallet className="w-4 h-4 text-emerald-200" />
+                  <span>Payroll</span>
+                </button>
+                {canInvite && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (demoActive) {
+                        showToast('Undang karyawan tidak tersedia di mode demo', 'info');
+                        return;
+                      }
+                      setInviteOpen(true);
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-full bg-white text-emerald-800 text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition-transform"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>Undang</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="relative mt-5 h-1.5 rounded-full bg-white/20 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-white transition-all"
+                style={{ width: `${members.length > 0 ? Math.min(Math.round((checkedInToday / members.length) * 100), 100) : 0}%` }}
+              />
+            </div>
+          </section>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => {
                 setTab('karyawan');
                 setRoleFilter(roleFilter === 'worker' ? 'all' : 'worker');
                 setAttendanceFilter('all');
-              },
-            },
-            {
-              label: 'Hadir Hari Ini',
-              value: `${checkedInToday}/${members.length}`,
-              sub: `${members.length > 0 ? Math.round((checkedInToday / members.length) * 100) : 0}% check-in`,
-              icon: Clock,
-              color: 'text-[#D97706]',
-              active: tab === 'karyawan' && attendanceFilter === 'checked_in',
-              onClick: () => {
-                setTab('karyawan');
-                setRoleFilter('all');
-                setAttendanceFilter(attendanceFilter === 'checked_in' ? 'all' : 'checked_in');
-              },
-            },
-            {
-              label: 'Payroll Bulan Ini',
-              value: formatCurrency(totalPayrollNet),
-              sub: `${currentMonthPayroll.length} slip diproses`,
-              icon: Wallet,
-              color: 'text-[#059669]',
-              active: tab === 'payroll',
-              onClick: () => setTab('payroll'),
-            },
-            {
-              label: 'Pending Bon / Join',
-              value: String(pendingBon.length + requests.length),
-              sub: `${pendingBon.length} bon · ${requests.length} join`,
-              icon: AlertCircle,
-              color: pendingBon.length + requests.length > 0 ? 'text-rose-600' : 'text-[#059669]',
-              active: tab === 'requests' || (tab === 'payroll' && pendingBon.length > 0),
-              onClick: () => setTab(pendingBon.length > 0 ? 'payroll' : requests.length > 0 ? 'requests' : 'overview'),
-            },
-          ].map((kpi, i) => (
-            <motion.button
-              key={kpi.label}
-              type="button"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04 }}
-              onClick={kpi.onClick}
-              className={`text-left bg-white rounded-2xl p-4 border shadow-sm transition-all hover:border-[#059669] active:scale-[0.99] ${
-                kpi.active ? 'border-[#059669] ring-2 ring-[#059669]/15' : 'border-[#E5EAE8]'
-              }`}
+              }}
+              aria-pressed={tab === 'karyawan' && roleFilter === 'worker'}
+              className="relative overflow-hidden rounded-[18px] p-4 text-left text-white transition-transform active:scale-[0.99]"
+              style={{
+                background: 'linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%)',
+                boxShadow: '0 10px 24px rgba(30, 58, 138, 0.2)',
+              }}
             >
-              <div className="flex items-center gap-2 mb-1">
-                <kpi.icon className={`w-4 h-4 ${kpi.color}`} />
-                <span className="text-xs text-[#5B6B7A] font-bold uppercase tracking-wider truncate">{kpi.label}</span>
+              <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" aria-hidden />
+              <div className="relative flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-blue-100">
+                  Karyawan &amp; Tim
+                </span>
+                <UserCheck className="w-4 h-4 text-blue-100" />
               </div>
-              <div className="text-xl font-black text-[#0F172A] truncate mt-1">{kpi.value}</div>
-              <div className="text-[11px] text-[#5B6B7A] truncate mt-0.5">{kpi.sub}</div>
-            </motion.button>
-          ))}
+              <div className="relative mt-1.5 text-3xl font-black tabular-nums">{members.length}</div>
+              <div className="relative mt-1 text-xs font-medium text-blue-100/90">
+                {workers.length} lapangan · {managers.length} manager
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab(pendingBon.length > 0 || requests.length > 0 ? (requests.length > 0 ? 'requests' : 'payroll') : 'payroll')}
+              className="relative overflow-hidden rounded-[18px] p-4 text-left text-white transition-transform active:scale-[0.99]"
+              style={{
+                background: 'linear-gradient(135deg, #4C1D95 0%, #7C3AED 55%, #A21CAF 100%)',
+                boxShadow: '0 10px 24px rgba(76, 29, 149, 0.2)',
+              }}
+            >
+              <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" aria-hidden />
+              <div className="relative flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-purple-100">
+                  Payroll &amp; Pengajuan
+                </span>
+                <Wallet className="w-4 h-4 text-purple-100" />
+              </div>
+              <div className="relative mt-1.5 text-2xl sm:text-3xl font-black tabular-nums truncate">
+                {formatCurrency(totalPayrollNet)}
+              </div>
+              <div className="relative mt-1 text-xs font-medium text-purple-100/90">
+                {currentMonthPayroll.length} slip · {pendingBon.length} bon · {requests.length} join
+              </div>
+            </button>
+          </div>
         </div>
 
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">

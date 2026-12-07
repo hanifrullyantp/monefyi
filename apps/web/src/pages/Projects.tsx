@@ -72,7 +72,7 @@ import ProjectTransactionModals, { type ModalKind } from '../components/projects
 import { PROJECT_THRESHOLDS } from '../lib/projectThresholds';
 
 type ProjectView = 'list' | 'kanban' | 'timeline' | 'calendar' | 'grid';
-const VIEW_STORAGE_KEY = 'monefyi_projects_view';
+const VIEW_STORAGE_KEY = 'monefyi_projects_view_v2';
 
 function readStoredView(estimatorOnlyDefaultList: boolean): ProjectView {
   try {
@@ -1308,104 +1308,118 @@ export default function Projects({
       <div className="hidden md:block space-y-6">
         {!fullscreenGantt && (
           <>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl md:text-3xl font-black text-[#0F172A]">
-                  Manajemen Proyek
-                </h1>
-                <p className="text-sm text-[#5B6B7A] mt-0.5">
-                  Monitoring, perencanaan, dan kontrol seluruh proyek.
-                </p>
-              </div>
-              {canCreate && (
+            {/* RAB-style Hero + 2 Gradient Stat Cards */}
+            <div className="space-y-3" data-testid="projects-rab-dashboard">
+              <section
+                className="relative overflow-hidden rounded-[20px] px-5 py-5 text-white"
+                style={{
+                  background: 'linear-gradient(135deg, #064E3B 0%, #047857 52%, #059669 100%)',
+                  boxShadow: '0 10px 28px rgba(6, 78, 59, 0.22)',
+                }}
+              >
+                <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/[0.08]" aria-hidden />
+                <div className="pointer-events-none absolute -bottom-14 left-12 h-36 w-36 rounded-full bg-white/[0.06]" aria-hidden />
+                <div className="relative flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold tracking-[0.08em] text-emerald-100/90 uppercase">
+                      Proyek aktif · Progres rata-rata {Math.round(stats.avgProgress)}%
+                    </p>
+                    <div className="mt-2 flex items-baseline gap-2.5 flex-wrap">
+                      <span className="text-4xl sm:text-5xl font-black leading-none tabular-nums">
+                        {stats.active}
+                      </span>
+                      <span className="text-xs sm:text-sm font-medium text-emerald-50/90">
+                        dari {stats.total} total proyek
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setView(projectView === 'timeline' ? 'list' : 'timeline')}
+                      className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold active:scale-95 transition-all backdrop-blur-xs"
+                    >
+                      <GanttChart className="w-4 h-4 text-emerald-200" />
+                      <span>{projectView === 'timeline' ? 'Kartu Proyek' : 'Timeline Gantt'}</span>
+                    </button>
+                    {canCreate && (
+                      <button
+                        type="button"
+                        onClick={() => setShowCreate(true)}
+                        className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-full bg-white text-emerald-800 text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition-transform"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Baru</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="relative mt-5 h-1.5 rounded-full bg-white/20 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-white transition-all"
+                    style={{ width: `${Math.min(Math.round(stats.avgProgress), 100)}%` }}
+                  />
+                </div>
+              </section>
+
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowCreate(true)}
-                  className="flex items-center gap-2 bg-[#059669] hover:bg-[#047857] text-white font-bold h-11 px-5 rounded-xl shadow-sm transition-colors"
+                  onClick={() => {
+                    const next = filter === 'active' ? 'all' : 'active';
+                    setFilter(next);
+                    setProjectsListFilter(next);
+                    if (projectView === 'timeline') setView('list');
+                  }}
+                  aria-pressed={filter === 'active'}
+                  className={`relative overflow-hidden rounded-[18px] p-4 text-left text-white transition-transform active:scale-[0.99] ${filter === 'active' ? 'ring-2 ring-white ring-offset-2 ring-offset-[#F4F7F5]' : ''}`}
+                  style={{
+                    background: 'linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%)',
+                    boxShadow: '0 10px 24px rgba(30, 58, 138, 0.2)',
+                  }}
                 >
-                  <Plus className="w-5 h-5" /> Buat Proyek Baru
+                  <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" aria-hidden />
+                  <div className="relative flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-blue-100">
+                      Proyek Aktif
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-blue-100" />
+                  </div>
+                  <div className="relative mt-1.5 text-3xl font-black tabular-nums">{stats.active}</div>
+                  <div className="relative mt-1 text-xs font-medium text-blue-100/90 tabular-nums">
+                    Total Budget {formatCompact(stats.totalBudget)}
+                  </div>
                 </button>
-              )}
-            </div>
 
-            {projects.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
-                {[
-                  {
-                    label: 'Total Proyek',
-                    value: String(stats.total),
-                    icon: FolderOpen,
-                    color: 'text-[#059669]',
-                    progress: null as number | null,
-                    filterTarget: 'all' as const,
-                  },
-                  {
-                    label: 'Aktif',
-                    value: String(stats.active),
-                    icon: TrendingUp,
-                    color: 'text-[#059669]',
-                    progress: null,
-                    filterTarget: 'active' as const,
-                  },
-                  {
-                    label: 'Perlu Perhatian',
-                    value: String(stats.atRisk),
-                    icon: AlertTriangle,
-                    color: 'text-[#D97706]',
-                    progress: null,
-                    filterTarget: 'at_risk' as const,
-                  },
-                  {
-                    label: 'Total Budget',
-                    value: formatRupiah(stats.totalBudget),
-                    icon: Sparkles,
-                    color: 'text-[#059669]',
-                    progress: null,
-                    filterTarget: null,
-                  },
-                  {
-                    label: 'Progres Rata-rata',
-                    value: `${Math.round(stats.avgProgress)}%`,
-                    icon: GanttChart,
-                    color: 'text-[#059669]',
-                    progress: stats.avgProgress,
-                    filterTarget: null,
-                  },
-                ].map((s, i) => {
-                  const isActiveFilter = s.filterTarget !== null && filter === s.filterTarget;
-                  const interactive = s.filterTarget !== null;
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      disabled={!interactive}
-                      onClick={() => {
-                        if (!s.filterTarget) return;
-                        const next = filter === s.filterTarget && s.filterTarget !== 'all' ? 'all' : s.filterTarget;
-                        setFilter(next);
-                        setProjectsListFilter(next);
-                        if (projectView === 'timeline') setView('list');
-                      }}
-                      className={`text-left bg-white rounded-2xl p-4 border shadow-sm transition-all ${interactive ? 'cursor-pointer hover:border-[#059669] active:scale-[0.99]' : 'cursor-default'} ${isActiveFilter ? 'border-[#059669] ring-2 ring-[#059669]/15' : 'border-[#E5EAE8]'}`}
-                    >
-                      <div className="flex items-center gap-2 mb-1">
-                        <s.icon className={`w-4 h-4 ${s.color}`} />
-                        <span className="text-xs text-[#5B6B7A] font-bold uppercase tracking-wider">{s.label}</span>
-                      </div>
-                      <div className="text-xl font-black text-[#0F172A] truncate mt-1">{s.value}</div>
-                      {s.progress !== null && (
-                        <div className="mt-2.5 h-1.5 bg-[#F4F7F5] rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-[#059669] rounded-full transition-all"
-                            style={{ width: `${Math.min(s.progress, 100)}%` }}
-                          />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = filter === 'at_risk' ? 'all' : 'at_risk';
+                    setFilter(next);
+                    setProjectsListFilter(next);
+                    if (projectView === 'timeline') setView('list');
+                  }}
+                  aria-pressed={filter === 'at_risk'}
+                  className={`relative overflow-hidden rounded-[18px] p-4 text-left text-white transition-transform active:scale-[0.99] ${filter === 'at_risk' ? 'ring-2 ring-white ring-offset-2 ring-offset-[#F4F7F5]' : ''}`}
+                  style={{
+                    background: 'linear-gradient(135deg, #4C1D95 0%, #7C3AED 55%, #A21CAF 100%)',
+                    boxShadow: '0 10px 24px rgba(76, 29, 149, 0.2)',
+                  }}
+                >
+                  <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" aria-hidden />
+                  <div className="relative flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-purple-100">
+                      Perlu Perhatian
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-purple-100" />
+                  </div>
+                  <div className="relative mt-1.5 text-3xl font-black tabular-nums">{stats.atRisk}</div>
+                  <div className="relative mt-1 text-xs font-medium text-purple-100/90">
+                    {stats.atRisk > 0 ? 'Jadwal atau RAP berisiko' : 'Semua jadwal & RAP aman'}
+                  </div>
+                </button>
               </div>
-            )}
+            </div>
           </>
         )}
 
