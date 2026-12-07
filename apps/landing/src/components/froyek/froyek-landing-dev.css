@@ -428,7 +428,7 @@ html:has(.froyek-lp-root) { scroll-behavior: smooth; scroll-padding-top: 88px; }
 .froyek-lp-root .footer-copy{color:var(--muted);font-size:.88rem;font-weight:600}
 
 /* ---------- REVEAL ---------- */
-.froyek-lp-root .reveal{opacity:0;transform:translateY(18px);transition:opacity .65s var(--ease),transform .65s var(--ease)}
+.froyek-lp-root .reveal{opacity:1;transform:none;transition:opacity .65s var(--ease),transform .65s var(--ease)}
 .froyek-lp-root .reveal.in-view{opacity:1;transform:none}
 .froyek-lp-root .steps-grid .step-card:nth-child(2){transition-delay:.09s}
 .froyek-lp-root .steps-grid .step-card:nth-child(3){transition-delay:.18s}

@@ -14,6 +14,7 @@ export interface FroyekDevLead {
 export interface FroyekLandingDevOptions {
   getIsAdmin: () => boolean;
   getIsLoggedIn: () => boolean;
+  onOpenLogin?: () => void;
   onLeadSubmit: (lead: FroyekDevLead) => Promise<void>;
   onNavigate?: (url: string) => void;
 }
@@ -678,6 +679,7 @@ export function initFroyekLandingDev(
   let editSnapshot: SavedContentPayload | null = null;
 
   const loginBtn = byId<HTMLButtonElement>("loginBtn");
+  const adminPanelBtn = byId<HTMLAnchorElement>("adminPanelBtn");
   const toolbar = byId("adminToolbar");
   const editToggleBtn = byId<HTMLButtonElement>("editToggleBtn");
   const saveBtn = byId<HTMLButtonElement>("saveBtn");
@@ -778,6 +780,7 @@ export function initFroyekLandingDev(
 
     root.classList.toggle("admin-active", isAdmin);
     if (toolbar) toolbar.hidden = !isAdmin;
+    if (adminPanelBtn) adminPanelBtn.hidden = !isAdmin;
 
     if (loginBtn) {
       loginBtn.textContent = isLoggedIn ? "Buka Aplikasi" : "Masuk";
@@ -792,7 +795,13 @@ export function initFroyekLandingDev(
   loginBtn?.addEventListener(
     "click",
     () => {
-      navigate(opts.getIsLoggedIn() ? "/app" : "/login");
+      if (opts.getIsLoggedIn()) {
+        navigate("/app");
+      } else if (opts.onOpenLogin) {
+        opts.onOpenLogin();
+      } else {
+        navigate("/login");
+      }
     },
     { signal },
   );
