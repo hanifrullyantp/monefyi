@@ -83,7 +83,7 @@ function readStoredView(estimatorOnlyDefaultList: boolean): ProjectView {
   } catch {
     /* ignore */
   }
-  return estimatorOnlyDefaultList ? 'list' : 'timeline';
+  return 'list';
 }
 
 function formatCompact(num: number): string {
@@ -1337,6 +1337,7 @@ export default function Projects({
                     icon: FolderOpen,
                     color: 'text-[#059669]',
                     progress: null as number | null,
+                    filterTarget: 'all' as const,
                   },
                   {
                     label: 'Aktif',
@@ -1344,6 +1345,7 @@ export default function Projects({
                     icon: TrendingUp,
                     color: 'text-[#059669]',
                     progress: null,
+                    filterTarget: 'active' as const,
                   },
                   {
                     label: 'Perlu Perhatian',
@@ -1351,6 +1353,7 @@ export default function Projects({
                     icon: AlertTriangle,
                     color: 'text-[#D97706]',
                     progress: null,
+                    filterTarget: 'at_risk' as const,
                   },
                   {
                     label: 'Total Budget',
@@ -1358,6 +1361,7 @@ export default function Projects({
                     icon: Sparkles,
                     color: 'text-[#059669]',
                     progress: null,
+                    filterTarget: null,
                   },
                   {
                     label: 'Progres Rata-rata',
@@ -1365,27 +1369,41 @@ export default function Projects({
                     icon: GanttChart,
                     color: 'text-[#059669]',
                     progress: stats.avgProgress,
+                    filterTarget: null,
                   },
-                ].map((s, i) => (
-                  <div
-                    key={i}
-                    className="bg-white rounded-2xl p-4 border border-[#E5EAE8] shadow-sm"
-                  >
-                    <div className="flex items-center gap-2 mb-1">
-                      <s.icon className={`w-4 h-4 ${s.color}`} />
-                      <span className="text-xs text-[#5B6B7A] font-bold uppercase tracking-wider">{s.label}</span>
-                    </div>
-                    <div className="text-xl font-black text-[#0F172A] truncate mt-1">{s.value}</div>
-                    {s.progress !== null && (
-                      <div className="mt-2.5 h-1.5 bg-[#F4F7F5] rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-[#059669] rounded-full transition-all"
-                          style={{ width: `${Math.min(s.progress, 100)}%` }}
-                        />
+                ].map((s, i) => {
+                  const isActiveFilter = s.filterTarget !== null && filter === s.filterTarget;
+                  const interactive = s.filterTarget !== null;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      disabled={!interactive}
+                      onClick={() => {
+                        if (!s.filterTarget) return;
+                        const next = filter === s.filterTarget && s.filterTarget !== 'all' ? 'all' : s.filterTarget;
+                        setFilter(next);
+                        setProjectsListFilter(next);
+                        if (projectView === 'timeline') setView('list');
+                      }}
+                      className={`text-left bg-white rounded-2xl p-4 border shadow-sm transition-all ${interactive ? 'cursor-pointer hover:border-[#059669] active:scale-[0.99]' : 'cursor-default'} ${isActiveFilter ? 'border-[#059669] ring-2 ring-[#059669]/15' : 'border-[#E5EAE8]'}`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <s.icon className={`w-4 h-4 ${s.color}`} />
+                        <span className="text-xs text-[#5B6B7A] font-bold uppercase tracking-wider">{s.label}</span>
                       </div>
-                    )}
-                  </div>
-                ))}
+                      <div className="text-xl font-black text-[#0F172A] truncate mt-1">{s.value}</div>
+                      {s.progress !== null && (
+                        <div className="mt-2.5 h-1.5 bg-[#F4F7F5] rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-[#059669] rounded-full transition-all"
+                            style={{ width: `${Math.min(s.progress, 100)}%` }}
+                          />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </>

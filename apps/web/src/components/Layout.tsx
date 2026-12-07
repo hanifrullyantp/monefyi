@@ -168,7 +168,6 @@ export default function Layout({ children }: LayoutProps) {
     : [
       { id: 'home', label: 'Dashboard', icon: Home },
       { id: 'projects', label: 'Proyek', icon: FolderOpen },
-      { id: 'database', label: 'Database', icon: Database },
       ...(hasEstimatorAccess ? [{ id: 'estimator', label: 'Estimator', icon: Receipt }] : []),
         { id: 'finance', label: 'Keuangan Bisnis', icon: Wallet },
         ...(isPlatformAdmin(platformRole, user?.email) && isRabSuperAdmin(user?.email, emailVerified)
@@ -402,7 +401,7 @@ export default function Layout({ children }: LayoutProps) {
                 {showEstimatorBrand ? (
                   <div className="font-black text-sm leading-tight text-[#0F172A]">Estimator</div>
                 ) : (
-                  <PlannerLogo variant="lockup" />
+                  <PlannerLogo variant="lockup" className="h-9 w-auto max-w-[152px]" />
                 )}
                 <div className="text-[11px] text-[#5B6B7A] font-medium truncate">
                   {showEstimatorBrand ? 'Froyek Workspace' : 'Agent for your Project'}

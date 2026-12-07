@@ -1,13 +1,13 @@
 /** Brand froyek — tanda "f" dan wordmark. Bukan logo Estimator. */
 import { resolveSpaAssetUrl } from './spaAssets';
 
-const V = '2026-11-16-froyek';
+const V = '2026-12-07-froyek';
 
-/** Tanda f di atas terang. Lockup dirakit di komponen agar wordmark memakai Poppins. */
+/** Tanda crystal froyek di atas terang & gelap. */
 export const PLANNER_LOGO_SRC = `/icons/froyek/mark-dark.svg?v=${V}`;
 export const PLANNER_LOGO_ON_DARK_SRC = `/icons/froyek/mark-white.svg?v=${V}`;
-export const PLANNER_FAVICON_SRC = `/icons/froyek/favicon.svg?v=${V}`;
-export const PLANNER_APPLE_ICON_SRC = `/icons/froyek/favicon.svg?v=${V}`;
+export const PLANNER_FAVICON_SRC = `/favicon.svg?v=${V}`;
+export const PLANNER_APPLE_ICON_SRC = `/apple-touch-icon.png?v=${V}`;
 
 export const PLANNER_BRAND_NAME = 'froyek';
 export const PLANNER_TAGLINE = 'Agent for your Project';

@@ -361,7 +361,7 @@ export function LoginPage() {
               </div>
             ) : (
               <div>
-                <PlannerLogo variant="lockup" />
+                <PlannerLogo variant="lockup" className="h-10 w-auto max-w-[180px]" />
                 <div className="text-xs text-slate-500 mt-2">
                   {resetMode ? 'Buat password baru' : (customDomainContext ? loginTitle : loginSubtitle)}
                 </div>

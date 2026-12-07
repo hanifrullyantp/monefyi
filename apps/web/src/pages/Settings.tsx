@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   User, Globe, LogOut, Edit3, Check, Building2, Bell, Shield,
   Info, RefreshCw, Loader2, ChevronRight, Lock, Users, Wifi, WifiOff, Sparkles, Wallet,
-  CreditCard, FlaskConical, Bot, Bug, FileSpreadsheet,
+  CreditCard, FlaskConical, Bot, Bug, FileSpreadsheet, Database,
 } from 'lucide-react';
 import { setActiveOrgTimeZone } from '../lib/adapters';
 import { useAppStore } from '../store/appStore';
@@ -31,6 +31,7 @@ import TelegramLinkPanel from '../components/settings/TelegramLinkPanel';
 import FieldCoordinationPanel from '../components/settings/FieldCoordinationPanel';
 import EstimatorSettingsPanel from '../components/estimator/settings/EstimatorSettingsPanel';
 import ErrorTraceDiagnosticsPanel from '../components/settings/ErrorTraceDiagnosticsPanel';
+import DatabaseMaster from './DatabaseMaster';
 import { formatPlanPriceIdr, planForOrg, type PricingPlan } from '../lib/pricingPlans';
 import { countProjectsCreatedThisMonth, loadPricingPlans } from '../services/pricingPlanService';
 import { useEntitlement } from '../hooks/useEntitlement';
@@ -38,10 +39,10 @@ import { entitlementPlanLabel, isAdminFullAccess, isEstimatorOnlyPlan } from '..
 import { hasEstimatorLicenseAccess } from '../lib/appProductBrand';
 import { canAccessManagerFeatures } from '../utils/platformUi';
 
-type SettingsTab = 'profil' | 'estimator' | 'akun' | 'koordinasi' | 'organisasi' | 'pricelist' | 'domain' | 'notifikasi' | 'keamanan' | 'diagnostik' | 'tentang' | 'developer';
+type SettingsTab = 'profil' | 'estimator' | 'akun' | 'koordinasi' | 'organisasi' | 'pricelist' | 'database' | 'domain' | 'notifikasi' | 'keamanan' | 'diagnostik' | 'tentang' | 'developer';
 
 const VALID_SETTINGS_TABS: SettingsTab[] = [
-  'profil', 'estimator', 'akun', 'koordinasi', 'organisasi', 'pricelist', 'domain', 'notifikasi', 'keamanan', 'diagnostik', 'tentang', 'developer',
+  'profil', 'estimator', 'akun', 'koordinasi', 'organisasi', 'pricelist', 'database', 'domain', 'notifikasi', 'keamanan', 'diagnostik', 'tentang', 'developer',
 ];
 
 const OWNER_ONLY_TABS: SettingsTab[] = ['organisasi', 'pricelist', 'domain', 'developer'];
@@ -163,8 +164,8 @@ export default function Settings() {
   const isTabRestricted = useCallback((candidate: SettingsTab) => {
     if (OWNER_ONLY_TABS.includes(candidate) && !isOwner) return true;
     if (ADMIN_ONLY_TABS.includes(candidate) && !showAdminLink) return true;
-    if (estimatorOnly && (candidate === 'koordinasi' || candidate === 'pricelist' || candidate === 'domain')) return true;
-    if (candidate === 'koordinasi' && !canManageTeam) return true;
+    if (estimatorOnly && (candidate === 'koordinasi' || candidate === 'pricelist' || candidate === 'database' || candidate === 'domain')) return true;
+    if ((candidate === 'koordinasi' || candidate === 'database') && !canManageTeam) return true;
     if (candidate === 'estimator' && !entitlement.isLoading && !hasEstimatorAccess) return true;
     return false;
   }, [isOwner, showAdminLink, estimatorOnly, canManageTeam, entitlement.isLoading, hasEstimatorAccess]);
@@ -450,6 +451,7 @@ export default function Settings() {
     { id: 'koordinasi', label: 'Koordinasi AI & Bot Telegram', icon: Bot, show: canManageTeam && !estimatorOnly },
     { id: 'organisasi', label: 'Organisasi', icon: Building2, show: canEditOrg },
     { id: 'pricelist', label: 'Pricelist', icon: CreditCard, show: canEditOrg && !estimatorOnly },
+    { id: 'database', label: 'Database', icon: Database, show: canManageTeam && !estimatorOnly },
     { id: 'domain', label: 'Custom Domain', icon: Globe, show: canEditOrg && !estimatorOnly },
     { id: 'notifikasi', label: 'Notifikasi', icon: Bell, show: true },
     { id: 'keamanan', label: 'Keamanan', icon: Shield, show: true },
@@ -468,7 +470,7 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-[#F4F7F5] pb-24 md:pb-12 text-[#0F172A]">
-      <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-6">
+      <div className={`p-4 md:p-6 mx-auto space-y-6 ${tab === 'database' ? 'max-w-7xl' : 'max-w-4xl'}`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-black text-[#0F172A]">Pengaturan</h1>
@@ -907,6 +909,12 @@ export default function Settings() {
           ) : (
             <ErrorTraceDiagnosticsPanel />
           )
+        )}
+
+        {tab === 'database' && canManageTeam && !estimatorOnly && (
+          <div className="bg-white rounded-[20px] border border-[#E5EAE8] overflow-hidden shadow-sm">
+            <DatabaseMaster />
+          </div>
         )}
 
         {tab === 'developer' && showAdminLink && user?.id && (

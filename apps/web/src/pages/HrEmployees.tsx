@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import {
   Users, UserPlus, Loader2, RefreshCw, Clock, Wallet, Briefcase,
   CheckCircle2, XCircle, AlertCircle, Search, UserCheck, Bot, Sparkles,
+  Grid, List, ArrowUpDown,
 } from 'lucide-react';
 import AiHrdPayrollModal from '../components/hr/AiHrdPayrollModal';
 import { useAppStore } from '../store/appStore';
@@ -61,7 +62,7 @@ function roleBadge(role: string) {
 export default function HrEmployees() {
   const { tenant, user, projects, isDemoMode } = useAppStore();
   const demoActive = isDemoMode || tenant?.id === 'demo';
-  const [tab, setTab] = useState<HrTab>('overview');
+  const [tab, setTab] = useState<HrTab>('karyawan');
   const [members, setMembers] = useState<OrgMember[]>([]);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [invitations, setInvitations] = useState<InvitationRecord[]>([]);
@@ -89,6 +90,9 @@ export default function HrEmployees() {
   const [selectedMember, setSelectedMember] = useState<OrgMember | null>(null);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
+  const [attendanceFilter, setAttendanceFilter] = useState<'all' | 'checked_in' | 'not_checked_in'>('all');
+  const [sortBy, setSortBy] = useState<'name' | 'attendance' | 'recent'>('name');
+  const [viewLayout, setViewLayout] = useState<'card' | 'list'>('card');
   const [access, setAccess] = useState({
     allow_join_request: true,
     allow_email_domain_signup: false,
@@ -185,12 +189,34 @@ export default function HrEmployees() {
   );
 
   const filtered = useMemo(() => {
-    return members.filter(m => {
-      const matchSearch = !search || m.profile?.name?.toLowerCase().includes(search.toLowerCase());
+    const q = search.trim().toLowerCase();
+    const list = members.filter(m => {
+      const matchSearch =
+        !q ||
+        m.profile?.name?.toLowerCase().includes(q) ||
+        m.position?.toLowerCase().includes(q) ||
+        m.department?.toLowerCase().includes(q);
       const matchRole = roleFilter === 'all' || m.role === roleFilter;
-      return matchSearch && matchRole;
+      const att = todayAttendance.get(m.user_id);
+      const isIn = att?.status === 'in';
+      const matchAtt =
+        attendanceFilter === 'all' ||
+        (attendanceFilter === 'checked_in' && isIn) ||
+        (attendanceFilter === 'not_checked_in' && !isIn);
+      return matchSearch && matchRole && matchAtt;
     });
-  }, [members, search, roleFilter]);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'attendance') {
+        const da = monthAttendanceStats.get(a.user_id)?.daysPresent ?? 0;
+        const db = monthAttendanceStats.get(b.user_id)?.daysPresent ?? 0;
+        return db - da;
+      }
+      if (sortBy === 'recent') {
+        return new Date(b.last_active_at || 0).getTime() - new Date(a.last_active_at || 0).getTime();
+      }
+      return (a.profile?.name || '').localeCompare(b.profile?.name || '', 'id-ID');
+    });
+  }, [members, search, roleFilter, attendanceFilter, sortBy, todayAttendance, monthAttendanceStats]);
 
   const projectNameMap = useMemo(
     () => Object.fromEntries(projects.map(p => [p.id, p.name])),
@@ -287,8 +313,8 @@ export default function HrEmployees() {
   };
 
   const tabs: { id: HrTab; label: string; show: boolean }[] = [
-    { id: 'overview', label: 'Ringkasan', show: true },
     { id: 'karyawan', label: 'Karyawan', show: true },
+    { id: 'overview', label: 'Ringkasan', show: true },
     { id: 'absensi', label: 'Absensi', show: true },
     { id: 'payroll', label: 'Payroll', show: true },
     { id: 'laporan', label: 'Laporan', show: true },
@@ -335,6 +361,88 @@ export default function HrEmployees() {
               </button>
             )}
           </div>
+        </div>
+
+        {/* KPI Summary Strip Interaktif ala RAB */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          {[
+            {
+              label: 'Total Anggota',
+              value: String(members.length),
+              sub: `${managers.length} manager · ${workers.length} lapangan`,
+              icon: Users,
+              color: 'text-[#059669]',
+              active: tab === 'karyawan' && roleFilter === 'all' && attendanceFilter === 'all',
+              onClick: () => {
+                setTab('karyawan');
+                setRoleFilter('all');
+                setAttendanceFilter('all');
+              },
+            },
+            {
+              label: 'Karyawan Lapangan',
+              value: String(workers.length),
+              sub: 'Tim pelaksana & tukang',
+              icon: Briefcase,
+              color: 'text-[#059669]',
+              active: tab === 'karyawan' && roleFilter === 'worker',
+              onClick: () => {
+                setTab('karyawan');
+                setRoleFilter(roleFilter === 'worker' ? 'all' : 'worker');
+                setAttendanceFilter('all');
+              },
+            },
+            {
+              label: 'Hadir Hari Ini',
+              value: `${checkedInToday}/${members.length}`,
+              sub: `${members.length > 0 ? Math.round((checkedInToday / members.length) * 100) : 0}% check-in`,
+              icon: Clock,
+              color: 'text-[#D97706]',
+              active: tab === 'karyawan' && attendanceFilter === 'checked_in',
+              onClick: () => {
+                setTab('karyawan');
+                setRoleFilter('all');
+                setAttendanceFilter(attendanceFilter === 'checked_in' ? 'all' : 'checked_in');
+              },
+            },
+            {
+              label: 'Payroll Bulan Ini',
+              value: formatCurrency(totalPayrollNet),
+              sub: `${currentMonthPayroll.length} slip diproses`,
+              icon: Wallet,
+              color: 'text-[#059669]',
+              active: tab === 'payroll',
+              onClick: () => setTab('payroll'),
+            },
+            {
+              label: 'Pending Bon / Join',
+              value: String(pendingBon.length + requests.length),
+              sub: `${pendingBon.length} bon · ${requests.length} join`,
+              icon: AlertCircle,
+              color: pendingBon.length + requests.length > 0 ? 'text-rose-600' : 'text-[#059669]',
+              active: tab === 'requests' || (tab === 'payroll' && pendingBon.length > 0),
+              onClick: () => setTab(pendingBon.length > 0 ? 'payroll' : requests.length > 0 ? 'requests' : 'overview'),
+            },
+          ].map((kpi, i) => (
+            <motion.button
+              key={kpi.label}
+              type="button"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.04 }}
+              onClick={kpi.onClick}
+              className={`text-left bg-white rounded-2xl p-4 border shadow-sm transition-all hover:border-[#059669] active:scale-[0.99] ${
+                kpi.active ? 'border-[#059669] ring-2 ring-[#059669]/15' : 'border-[#E5EAE8]'
+              }`}
+            >
+              <div className="flex items-center gap-2 mb-1">
+                <kpi.icon className={`w-4 h-4 ${kpi.color}`} />
+                <span className="text-xs text-[#5B6B7A] font-bold uppercase tracking-wider truncate">{kpi.label}</span>
+              </div>
+              <div className="text-xl font-black text-[#0F172A] truncate mt-1">{kpi.value}</div>
+              <div className="text-[11px] text-[#5B6B7A] truncate mt-0.5">{kpi.sub}</div>
+            </motion.button>
+          ))}
         </div>
 
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
@@ -467,77 +575,235 @@ export default function HrEmployees() {
         )}
 
         {tab === 'karyawan' && (
-          <>
-            <div className="flex flex-wrap gap-3">
-              <div className="relative flex-1 min-w-[200px] max-w-xs">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8A99A6]" />
-                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari nama karyawan..." className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#E5EAE8] bg-white text-sm text-[#0F172A] placeholder:text-[#8A99A6] focus:border-[#059669] focus:outline-none" />
+          <div className="space-y-4">
+            {/* Toolbar ala RAB: Cari, Urutkan, Mode Kartu/Baris & Filter Pill */}
+            <div className="bg-white rounded-2xl p-4 border border-[#E5EAE8] shadow-sm space-y-3">
+              <div className="flex flex-col md:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5B6B7A]" />
+                  <input
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder="Cari nama, jabatan, atau departemen..."
+                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#E5EAE8] bg-white text-sm text-[#0F172A] placeholder:text-[#8A99A6] focus:border-[#059669] focus:outline-none"
+                  />
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <div className="relative">
+                    <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5B6B7A] pointer-events-none" />
+                    <select
+                      value={sortBy}
+                      onChange={e => setSortBy(e.target.value as 'name' | 'attendance' | 'recent')}
+                      className="h-11 pl-9 pr-4 rounded-xl border border-[#E5EAE8] bg-white text-sm text-[#0F172A] appearance-none focus:border-[#059669] focus:outline-none"
+                    >
+                      <option value="name">Nama A–Z</option>
+                      <option value="attendance">Kehadiran Tertinggi</option>
+                      <option value="recent">Aktif Terakhir</option>
+                    </select>
+                  </div>
+                  <div className="flex bg-[#F4F7F5] border border-[#E5EAE8] p-1 rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => setViewLayout('card')}
+                      aria-label="Tampilan Kartu"
+                      title="Kartu"
+                      className={`p-2 min-h-9 min-w-9 rounded-lg flex items-center justify-center transition-colors ${
+                        viewLayout === 'card' ? 'bg-white text-[#059669] shadow-xs' : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                      }`}
+                    >
+                      <Grid className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewLayout('list')}
+                      aria-label="Tampilan Tabel"
+                      title="Tabel Ringkas"
+                      className={`p-2 min-h-9 min-w-9 rounded-lg flex items-center justify-center transition-colors ${
+                        viewLayout === 'list' ? 'bg-white text-[#059669] shadow-xs' : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                      }`}
+                    >
+                      <List className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
               </div>
-              <select value={roleFilter} onChange={e => setRoleFilter(e.target.value as RoleFilter)} className="h-11 px-4 rounded-xl border border-[#E5EAE8] bg-white text-sm text-[#0F172A] focus:border-[#059669] focus:outline-none">
-                <option value="all">Semua role</option>
-                <option value="worker">Karyawan</option>
-                <option value="manager">Manager</option>
-                <option value="owner">Owner</option>
-              </select>
+
+              <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                {[
+                  { id: 'all', label: 'Semua', count: members.length, active: roleFilter === 'all' && attendanceFilter === 'all', apply: () => { setRoleFilter('all'); setAttendanceFilter('all'); } },
+                  { id: 'in', label: 'Hadir Hari Ini', count: checkedInToday, active: attendanceFilter === 'checked_in', apply: () => { setRoleFilter('all'); setAttendanceFilter(attendanceFilter === 'checked_in' ? 'all' : 'checked_in'); } },
+                  { id: 'worker', label: 'Karyawan', count: workers.length, active: roleFilter === 'worker', apply: () => { setRoleFilter(roleFilter === 'worker' ? 'all' : 'worker'); setAttendanceFilter('all'); } },
+                  { id: 'manager', label: 'Manager', count: managers.length, active: roleFilter === 'manager', apply: () => { setRoleFilter(roleFilter === 'manager' ? 'all' : 'manager'); setAttendanceFilter('all'); } },
+                  { id: 'owner', label: 'Owner', count: members.filter(m => m.role === 'owner').length, active: roleFilter === 'owner', apply: () => { setRoleFilter(roleFilter === 'owner' ? 'all' : 'owner'); setAttendanceFilter('all'); } },
+                ].map(p => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={p.apply}
+                    className={`flex items-center gap-2 h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                      p.active
+                        ? 'bg-[#0F172A] text-white shadow-xs'
+                        : 'bg-white border border-[#E5EAE8] text-[#5B6B7A] hover:bg-slate-50'
+                    }`}
+                  >
+                    <span>{p.label}</span>
+                    <span className={`px-1.5 py-0.5 rounded-full text-[11px] ${p.active ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#5B6B7A]'}`}>
+                      {p.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filtered.map(m => {
-                const att = todayAttendance.get(m.user_id);
-                const comp = compByUser[m.user_id];
-                const monthAtt = monthAttendanceStats.get(m.user_id);
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      if (demoActive) {
-                        showToast('Detail karyawan tidak tersedia di mode demo', 'info');
-                        return;
-                      }
-                      setSelectedMember(m);
-                    }}
-                    className="bg-white rounded-2xl border border-[#E5EAE8] p-4 hover:border-[#059669] hover:shadow-md transition-all text-left w-full shadow-sm"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800 font-bold text-lg shrink-0">
-                        {(m.profile?.name || '?')[0]?.toUpperCase()}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-bold text-[#0F172A] truncate">{m.profile?.name || '—'}</div>
-                        <div className="text-xs text-[#5B6B7A] truncate">{m.position || m.department || '—'}</div>
-                        <div className="flex flex-wrap gap-1.5 mt-2">
-                          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full capitalize ${roleBadge(m.role)}`}>{m.role}</span>
-                          {att?.status === 'in' && (
-                            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#059669]">
-                              Hadir {att.checkIn}
-                            </span>
-                          )}
-                          {(monthAtt?.partialCount ?? 0) > 0 && (
-                            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                              {monthAtt!.partialCount} hari kurang jam
-                            </span>
-                          )}
+            {viewLayout === 'card' ? (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filtered.map(m => {
+                  const att = todayAttendance.get(m.user_id);
+                  const comp = compByUser[m.user_id];
+                  const monthAtt = monthAttendanceStats.get(m.user_id);
+                  const daysPresent = monthAtt?.daysPresent ?? 0;
+                  const attPct = Math.min(Math.round((daysPresent / 26) * 100), 100);
+                  const userPendingBon = pendingBon.filter(b => b.user_id === m.user_id).length;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        if (demoActive) {
+                          showToast('Detail karyawan tidak tersedia di mode demo', 'info');
+                          return;
+                        }
+                        setSelectedMember(m);
+                      }}
+                      className="bg-white rounded-2xl border border-[#E5EAE8] p-4 hover:border-[#059669] hover:shadow-md transition-all text-left w-full shadow-sm flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-start gap-3">
+                          <div className="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800 font-bold text-lg shrink-0">
+                            {(m.profile?.name || '?')[0]?.toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-bold text-[#0F172A] truncate">{m.profile?.name || '—'}</div>
+                            <div className="text-xs text-[#5B6B7A] truncate">{m.position || m.department || 'Belum ada jabatan'}</div>
+                            <div className="flex flex-wrap gap-1.5 mt-2">
+                              <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full capitalize ${roleBadge(m.role)}`}>{m.role}</span>
+                              {att?.status === 'in' ? (
+                                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#059669] border border-emerald-200">
+                                  Hadir {att.checkIn}
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-[#5B6B7A]">
+                                  Belum check-in
+                                </span>
+                              )}
+                              {userPendingBon > 0 && (
+                                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                                  {userPendingBon} bon
+                                </span>
+                              )}
+                              {(monthAtt?.partialCount ?? 0) > 0 && (
+                                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                                  {monthAtt!.partialCount} kurang jam
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 pt-3 border-t border-[#E5EAE8] space-y-2">
+                          <div className="grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                              <div className="text-[11px] text-[#5B6B7A]">Gaji / Upah</div>
+                              <div className="font-bold text-[#0F172A] truncate">{formatSalaryLabel(comp)}</div>
+                            </div>
+                            <div>
+                              <div className="text-[11px] text-[#5B6B7A]">Hadir Bulan Ini</div>
+                              <div className="font-bold text-[#0F172A]">{daysPresent} hari ({attPct}%)</div>
+                            </div>
+                          </div>
+                          <div className="h-1.5 bg-[#F4F7F5] rounded-full overflow-hidden">
+                            <div className="h-full bg-[#059669] rounded-full transition-all" style={{ width: `${attPct}%` }} />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="mt-3 pt-3 border-t border-[#E5EAE8] grid grid-cols-2 gap-2 text-xs text-[#5B6B7A]">
-                      <span>Gaji: {formatSalaryLabel(comp)}</span>
-                      <span>Absensi: {monthAtt?.daysPresent ?? 0} hari</span>
-                    </div>
-                    <div className="mt-2 flex items-center justify-between text-xs text-[#5B6B7A]">
-                      <span>Last seen: {lastSeenLabel(m.last_active_at)}</span>
-                      <span className="text-[#059669] font-bold">Detail →</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+
+                      <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-[#5B6B7A]">
+                        <span>Aktif: {lastSeenLabel(m.last_active_at)}</span>
+                        <span className="text-[#059669] font-bold">Detail →</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border border-[#E5EAE8] overflow-hidden shadow-sm">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-[#E5EAE8] bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-[#5B6B7A]">
+                        <th className="py-3 px-4">Karyawan</th>
+                        <th className="py-3 px-3">Role</th>
+                        <th className="py-3 px-3">Hari Ini</th>
+                        <th className="py-3 px-3">Hadir (Bln)</th>
+                        <th className="py-3 px-3">Gaji / Upah</th>
+                        <th className="py-3 px-4 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E5EAE8]">
+                      {filtered.map(m => {
+                        const att = todayAttendance.get(m.user_id);
+                        const comp = compByUser[m.user_id];
+                        const monthAtt = monthAttendanceStats.get(m.user_id);
+                        return (
+                          <tr key={m.id} className="hover:bg-slate-50/60">
+                            <td className="py-3 px-4">
+                              <div className="font-bold text-[#0F172A]">{m.profile?.name || '—'}</div>
+                              <div className="text-xs text-[#5B6B7A]">{m.position || m.department || '—'}</div>
+                            </td>
+                            <td className="py-3 px-3">
+                              <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full capitalize ${roleBadge(m.role)}`}>{m.role}</span>
+                            </td>
+                            <td className="py-3 px-3 text-xs">
+                              {att?.status === 'in' ? (
+                                <span className="font-semibold text-[#059669]">Hadir {att.checkIn}</span>
+                              ) : (
+                                <span className="text-[#5B6B7A]">Belum check-in</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-xs font-semibold text-[#0F172A]">
+                              {monthAtt?.daysPresent ?? 0} hari
+                            </td>
+                            <td className="py-3 px-3 text-xs font-semibold text-[#0F172A]">
+                              {formatSalaryLabel(comp)}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (demoActive) {
+                                    showToast('Detail karyawan tidak tersedia di mode demo', 'info');
+                                    return;
+                                  }
+                                  setSelectedMember(m);
+                                }}
+                                className="text-xs font-bold text-[#059669] hover:underline"
+                              >
+                                Detail →
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {filtered.length === 0 && (
               <div className="bg-white rounded-2xl border border-[#E5EAE8] p-12 text-center shadow-sm">
                 <Users className="w-10 h-10 text-[#8A99A6] mx-auto mb-3" />
-                <p className="text-[#5B6B7A]">Belum ada karyawan.</p>
+                <p className="text-[#5B6B7A]">Tidak ada karyawan yang sesuai filter.</p>
                 {canInvite && (
                   <button type="button" onClick={() => setInviteOpen(true)} className="min-h-11 mt-3 text-[#059669] font-bold text-sm hover:underline">
                     Undang karyawan pertama →
@@ -545,7 +811,7 @@ export default function HrEmployees() {
                 )}
               </div>
             )}
-          </>
+          </div>
         )}
 
         {tab === 'absensi' && (
