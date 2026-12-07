@@ -21,7 +21,7 @@ type LedgerAccount = {
   id: string;
   name: string;
   type: JournalLineEnriched['accountType'];
-  category: 'aktiva' | 'pasiva';
+  category: 'aktiva' | 'pasiva' | 'pendapatan' | 'beban';
   projectId: string | null;
   balance: number;
 };
@@ -32,7 +32,7 @@ type LedgerPosting = {
   description: string;
   referenceType: string;
   referenceId: string | null;
-  lines: Array<{ accountId: string; debit: number; credit: number }>;
+  lines: Array<{ accountId: string; debit: number; credit: number; projectId?: string | null }>;
 };
 
 function createLedgerHarness() {
@@ -44,6 +44,9 @@ function createLedgerHarness() {
     { id: 'modal', name: 'Modal Disetor', type: 'modal_disetor', category: 'pasiva', projectId: null, balance: 0 },
     { id: 'laba-ditahan', name: 'Laba Ditahan', type: 'laba_ditahan', category: 'pasiva', projectId: null, balance: 0 },
     { id: 'laba', name: 'Laba Periode Berjalan', type: 'laba', category: 'pasiva', projectId: null, balance: 0 },
+    { id: 'pendapatan-proyek', name: 'Pendapatan Proyek', type: 'pendapatan_proyek', category: 'pendapatan', projectId: null, balance: 0 },
+    { id: 'hpp-material', name: 'HPP Material', type: 'hpp_material', category: 'beban', projectId: null, balance: 0 },
+    { id: 'beban-opex', name: 'Beban Operasional', type: 'beban_opex', category: 'beban', projectId: null, balance: 0 },
   ];
 
   const postings: LedgerPosting[] = [];
@@ -54,6 +57,7 @@ function createLedgerHarness() {
       accountId: l.accountId,
       debit: toRupiah(l.debit),
       credit: toRupiah(l.credit),
+      projectId: l.projectId ?? null,
     }));
     expect(linesAreBalanced(rounded)).toBe(true);
 
@@ -79,6 +83,7 @@ function createLedgerHarness() {
         accountId: l.accountId,
         debit: l.credit,
         credit: l.debit,
+        projectId: l.projectId,
       })),
     });
   }
@@ -98,7 +103,7 @@ function createLedgerHarness() {
           accountName: acc.name,
           accountType: acc.type,
           accountCategory: acc.category,
-          projectId: acc.projectId,
+          projectId: l.projectId ?? acc.projectId,
           debit: l.debit,
           credit: l.credit,
         });
@@ -109,7 +114,10 @@ function createLedgerHarness() {
 
   function totalsByCategory() {
     const aktiva = accounts.filter((a) => a.category === 'aktiva').reduce((s, a) => s + a.balance, 0);
-    const pasiva = accounts.filter((a) => a.category === 'pasiva').reduce((s, a) => s + a.balance, 0);
+    const pendapatan = accounts.filter((a) => a.category === 'pendapatan').reduce((s, a) => s + a.balance, 0);
+    const beban = accounts.filter((a) => a.category === 'beban').reduce((s, a) => s + a.balance, 0);
+    const pasivaRiil = accounts.filter((a) => a.category === 'pasiva').reduce((s, a) => s + a.balance, 0);
+    const pasiva = pasivaRiil + (pendapatan - beban);
     return { aktiva, pasiva };
   }
 
@@ -139,8 +147,8 @@ describe('F0 Invarian Buku Besar', () => {
       referenceType: 'project_income',
       referenceId: 'inc-a1',
       lines: [
-        { accountId: 'kas-p1', debit: 100_000_000, credit: 0 },
-        { accountId: 'laba', debit: 0, credit: 100_000_000 },
+        { accountId: 'kas-p1', debit: 100_000_000, credit: 0, projectId: 'p1' },
+        { accountId: 'pendapatan-proyek', debit: 0, credit: 100_000_000, projectId: 'p1' },
       ],
     });
     const jCostA1 = ledger.post({
@@ -149,8 +157,8 @@ describe('F0 Invarian Buku Besar', () => {
       referenceType: 'project_expense',
       referenceId: 'cost-a1',
       lines: [
-        { accountId: 'laba', debit: 50_000_000, credit: 0 },
-        { accountId: 'kas-p1', debit: 0, credit: 50_000_000 },
+        { accountId: 'hpp-material', debit: 50_000_000, credit: 0, projectId: 'p1' },
+        { accountId: 'kas-p1', debit: 0, credit: 50_000_000, projectId: 'p1' },
       ],
     });
     // Edit biaya Proyek A -> balik 50jt, posting ulang 55jt
@@ -161,8 +169,8 @@ describe('F0 Invarian Buku Besar', () => {
       referenceType: 'project_expense',
       referenceId: 'cost-a1',
       lines: [
-        { accountId: 'laba', debit: 55_000_000, credit: 0 },
-        { accountId: 'kas-p1', debit: 0, credit: 55_000_000 },
+        { accountId: 'hpp-material', debit: 55_000_000, credit: 0, projectId: 'p1' },
+        { accountId: 'kas-p1', debit: 0, credit: 55_000_000, projectId: 'p1' },
       ],
     });
     // Biaya salah catat di Proyek A Rp 5.000.000 lalu dihapus (soft-delete + reversal)
@@ -172,8 +180,8 @@ describe('F0 Invarian Buku Besar', () => {
       referenceType: 'project_expense',
       referenceId: 'cost-a-wrong',
       lines: [
-        { accountId: 'laba', debit: 5_000_000, credit: 0 },
-        { accountId: 'kas-p1', debit: 0, credit: 5_000_000 },
+        { accountId: 'hpp-material', debit: 5_000_000, credit: 0, projectId: 'p1' },
+        { accountId: 'kas-p1', debit: 0, credit: 5_000_000, projectId: 'p1' },
       ],
     });
     ledger.reverse(jCostWrong, '2026-11-08', 'Batal biaya duplikat');
@@ -197,8 +205,8 @@ describe('F0 Invarian Buku Besar', () => {
       referenceType: 'project_income',
       referenceId: 'inc-b1',
       lines: [
-        { accountId: 'kas-p2', debit: 60_000_000, credit: 0 },
-        { accountId: 'laba', debit: 0, credit: 60_000_000 },
+        { accountId: 'kas-p2', debit: 60_000_000, credit: 0, projectId: 'p2' },
+        { accountId: 'pendapatan-proyek', debit: 0, credit: 60_000_000, projectId: 'p2' },
       ],
     });
     ledger.post({
@@ -207,8 +215,8 @@ describe('F0 Invarian Buku Besar', () => {
       referenceType: 'project_expense',
       referenceId: 'cost-b1',
       lines: [
-        { accountId: 'laba', debit: 40_000_000, credit: 0 },
-        { accountId: 'kas-p2', debit: 0, credit: 40_000_000 },
+        { accountId: 'hpp-material', debit: 40_000_000, credit: 0, projectId: 'p2' },
+        { accountId: 'kas-p2', debit: 0, credit: 40_000_000, projectId: 'p2' },
       ],
     });
 
@@ -219,7 +227,7 @@ describe('F0 Invarian Buku Besar', () => {
       referenceType: 'opex',
       referenceId: 'opex-1',
       lines: [
-        { accountId: 'laba', debit: 12_000_000, credit: 0 },
+        { accountId: 'beban-opex', debit: 12_000_000, credit: 0 },
         { accountId: 'kas-bisnis', debit: 0, credit: 12_000_000 },
       ],
     });
@@ -289,8 +297,9 @@ describe('F0 Invarian Buku Besar', () => {
       ],
     });
 
-    // Saldo Laba Periode kembali 0, Laba Ditahan = -10jt (dividen) + 53jt (netProfit) = 43jt, Neraca tetap seimbang
-    expect(ledger.accounts.find((a) => a.id === 'laba')!.balance).toBe(0);
+    // Saldo penggulungan laba berjalan (pendapatan - beban = 53jt) + offset tutup periode (-53jt) = 0,
+    // Laba Ditahan = -10jt (dividen) + 53jt (netProfit) = 43jt, Neraca tetap seimbang
+    expect(ledger.accounts.find((a) => a.id === 'laba')!.balance + pl.netProfit).toBe(0);
     expect(ledger.accounts.find((a) => a.id === 'laba-ditahan')!.balance).toBe(43_000_000);
     const bsFinal = ledger.totalsByCategory();
     expect(isBalanceSheetBalanced(bsFinal.aktiva, bsFinal.pasiva)).toBe(true);

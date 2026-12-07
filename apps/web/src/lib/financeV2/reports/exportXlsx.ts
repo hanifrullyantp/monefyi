@@ -1,9 +1,60 @@
 import * as XLSX from 'xlsx';
+import type { MonthlyFinanceReport } from '@domain/monthlyFinanceReport';
 import type { FinanceReportBundle, ReportKind } from './types';
 
-export function downloadFinanceReportXlsx(bundle: FinanceReportBundle, kind: ReportKind): void {
+export function downloadFinanceReportXlsx(
+  bundle: FinanceReportBundle,
+  kind: ReportKind,
+  monthlyReport?: MonthlyFinanceReport | null,
+): void {
   const wb = XLSX.utils.book_new();
   const pl = bundle.profitLoss;
+
+  if (kind === 'monthly' && monthlyReport) {
+    const wsSummary = XLSX.utils.aoa_to_sheet([
+      ['Organisasi', monthlyReport.orgName],
+      ['Periode', monthlyReport.periodLabel],
+      ['Status', monthlyReport.statusLabel],
+      ['Kesehatan', monthlyReport.health.status],
+      ['Alasan', monthlyReport.health.reasons.join(' ')],
+      ['SHA-256', monthlyReport.deterministicHash],
+      ['Invarian K1', monthlyReport.invariants.ok ? 'LOLOS' : 'GAGAL'],
+      [],
+      ['Laba Rugi', 'Nominal'],
+      ['Pendapatan', monthlyReport.profitLoss.revenue],
+      ['HPP', monthlyReport.profitLoss.hpp],
+      ['Laba Kotor', monthlyReport.profitLoss.grossProfit],
+      ['Beban Operasional', monthlyReport.profitLoss.opex],
+      ['Laba Bersih', monthlyReport.profitLoss.netProfit],
+      [],
+      ['Arus Kas', 'Nominal'],
+      ['Saldo Awal', monthlyReport.cashFlow.openingBalance],
+      ['Penerimaan', monthlyReport.cashFlow.inflows],
+      ['Pengeluaran', monthlyReport.cashFlow.outflows],
+      ['Saldo Akhir', monthlyReport.cashFlow.closingBalance],
+      [],
+      ['Neraca as-of', monthlyReport.balanceSheet.asOfDate],
+      ['Total Aktiva', monthlyReport.balanceSheet.totalAktiva],
+      ['Total Pasiva', monthlyReport.balanceSheet.totalPasiva],
+    ]);
+    XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan Bulanan');
+
+    const wsProjects = XLSX.utils.aoa_to_sheet([
+      ['Proyek', 'RAP', 'Realisasi', 'Sisa RAP', 'Pendapatan', 'Laba Akuntansi', 'Posisi Kas', 'DP Belum Diakui', 'Penjelasan'],
+      ...monthlyReport.projects.map(p => [
+        p.projectName,
+        p.rapPlanned,
+        p.rapActual,
+        p.rapRemaining,
+        p.revenue,
+        p.accountingProfit,
+        p.cashPosition,
+        p.unrecognizedDp,
+        p.profitExplanation,
+      ]),
+    ]);
+    XLSX.utils.book_append_sheet(wb, wsProjects, 'RAP & Proyek');
+  }
 
   if (kind === 'pl' || kind === 'project') {
     const ws = XLSX.utils.aoa_to_sheet([
@@ -50,8 +101,16 @@ export function downloadFinanceReportXlsx(bundle: FinanceReportBundle, kind: Rep
 
   if (kind === 'project') {
     const ws = XLSX.utils.aoa_to_sheet([
-      ['Proyek', 'Pendapatan', 'Biaya', 'Net'],
-      ...bundle.projects.map(r => [r.projectName, r.revenue, r.expense, r.net]),
+      ['Proyek', 'Pendapatan', 'Biaya (HPP)', 'Laba Akuntansi', 'Posisi Kas', 'DP Tertahan', 'Penjelasan'],
+      ...bundle.projects.map(r => [
+        r.projectName,
+        r.revenue,
+        r.expense,
+        r.accountingProfit,
+        r.cashPosition,
+        r.unrecognizedDp,
+        r.profitExplanation,
+      ]),
     ]);
     XLSX.utils.book_append_sheet(wb, ws, 'Proyek');
   }
@@ -66,6 +125,13 @@ export function downloadFinanceReportXlsx(bundle: FinanceReportBundle, kind: Rep
     XLSX.utils.book_append_sheet(wb, ws, 'Investor');
   }
 
-  const label = { pl: 'Laba-Rugi', neraca: 'Neraca', cashflow: 'Arus-Kas', project: 'Proyek', investor: 'Investor' }[kind];
+  const label = {
+    monthly: 'Bulanan',
+    pl: 'Laba-Rugi',
+    neraca: 'Neraca',
+    cashflow: 'Arus-Kas',
+    project: 'Proyek',
+    investor: 'Investor',
+  }[kind];
   XLSX.writeFile(wb, `Laporan-${label}-${bundle.filters.dateFrom}_${bundle.filters.dateTo}.xlsx`);
 }

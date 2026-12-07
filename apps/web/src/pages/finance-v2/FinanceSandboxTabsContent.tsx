@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Banknote } from 'lucide-react';
+import { monthRangeWib, todayWib } from '@domain/dates';
 import { useAppStore } from '../../store/appStore';
 import { showToast } from '../../store/uiStore';
 import { loadPayables, createPayable, recordPayablePayment } from '../../services/financeV2/payableService';
@@ -286,10 +287,9 @@ export function FinanceLabaRugiTab() {
   const [report, setReport] = useState<Awaited<ReturnType<typeof buildFinanceReportBundle>>['profitLoss'] | null>(null);
 
   const monthRange = useMemo(() => {
-    const d = new Date();
-    const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
-    const to = d.toISOString().slice(0, 10);
-    return { from, to };
+    const today = todayWib();
+    const range = monthRangeWib(today);
+    return { from: range.dateFrom, to: today };
   }, []);
 
   useEffect(() => {

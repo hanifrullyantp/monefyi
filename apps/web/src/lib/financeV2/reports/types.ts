@@ -1,6 +1,12 @@
 import type { AccountCategory, AccountType } from '../../../types/financeV2';
+import type {
+  HppRapBucketKey,
+  LedgerIntegrityWarning,
+  SingleSourceProjectProfitRow,
+} from '@domain/ledgerReportEngine';
+import type { ReportInvariantsSummary } from '@domain/reportInvariants';
 
-export type ReportKind = 'pl' | 'neraca' | 'cashflow' | 'project' | 'investor';
+export type ReportKind = 'monthly' | 'pl' | 'neraca' | 'cashflow' | 'project' | 'investor';
 
 export interface ReportFilters {
   orgId: string;
@@ -29,6 +35,12 @@ export interface JournalLineEnriched {
   credit: number;
 }
 
+export interface LoadedJournalLinesResult {
+  lines: JournalLineEnriched[];
+  integrityWarnings: LedgerIntegrityWarning[];
+  entriesFetched: number;
+}
+
 export interface ProfitLossReport {
   revenue: number;
   hpp: number;
@@ -38,8 +50,9 @@ export interface ProfitLossReport {
   netProfit: number;
   revenueByProject: { projectId: string | null; projectName: string; amount: number }[];
   hppBreakdown: { label: string; amount: number }[];
-  hppByRapType?: Record<'material' | 'labor' | 'equipment' | 'overhead' | 'other' | 'uncategorized', number>;
+  hppByRapType?: Record<HppRapBucketKey, number>;
   opexBreakdown: { categoryId: string; categoryName: string; amount: number }[];
+  integrityWarnings?: LedgerIntegrityWarning[];
 }
 
 export interface BalanceSheetReport {
@@ -60,13 +73,7 @@ export interface CashFlowReport {
   byAccount: { name: string; inflow: number; outflow: number; net: number }[];
 }
 
-export interface ProjectFinanceReport {
-  projectId: string;
-  projectName: string;
-  revenue: number;
-  expense: number;
-  net: number;
-}
+export type ProjectFinanceReport = SingleSourceProjectProfitRow;
 
 export interface InvestorReportRow {
   investorId: string;
@@ -85,4 +92,6 @@ export interface FinanceReportBundle {
   cashFlow: CashFlowReport;
   projects: ProjectFinanceReport[];
   investors: InvestorReportRow[];
+  invariants?: ReportInvariantsSummary;
+  integrityWarnings?: LedgerIntegrityWarning[];
 }

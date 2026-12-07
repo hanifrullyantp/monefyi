@@ -123,7 +123,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2 py-[3px] font-mono text-[9.5px] uppercase tracking-[0.07em]',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-[3px] font-mono text-[11px] uppercase tracking-[0.06em]',
         bordered ? 'border' : '',
         className,
       )}
@@ -160,7 +160,7 @@ export function DeltaChip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md px-1.5 py-[2px] font-mono text-[9.5px] font-medium',
+        'inline-flex items-center gap-1 rounded-md px-1.5 py-[2px] font-mono text-[11px] font-medium',
         className,
       )}
       style={style}
@@ -436,7 +436,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(opt.value)}
             className={cn(
               'rounded-[6px] font-mono uppercase tracking-[0.06em] transition-all duration-200',
-              compact ? 'px-2 py-[3px] text-[9px]' : 'px-2.5 py-[5px] text-[10px]',
+              compact ? 'px-2 py-[3px] text-[11px]' : 'px-2.5 py-[5px] text-[11.5px]',
               active
                 ? 'bg-[var(--seg-active)] text-emerald shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]'
                 : 'text-muted hover:bg-[var(--lift)] hover:text-mist',
@@ -499,7 +499,7 @@ export function SectionHead({
           <span className="h-1 w-1 rounded-full bg-emerald" />
           <span className="mono-label text-emerald/80">{eyebrow}</span>
           {index && (
-            <span className="font-mono text-[9px] text-muted/70">/ {index}</span>
+            <span className="font-mono text-[11px] text-muted">/ {index}</span>
           )}
         </div>
         <h2 className="mt-2 text-[21px] font-medium leading-tight tracking-[-0.025em] text-bone sm:text-[24px]">

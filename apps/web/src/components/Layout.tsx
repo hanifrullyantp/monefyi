@@ -664,16 +664,18 @@ export default function Layout({ children }: LayoutProps) {
             {headerTitle}
           </div>
           <div className="flex items-center gap-1.5">
-            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${syncStatus === 'synced' ? 'bg-emerald-50 text-[#047857] border-emerald-200' :
-              syncStatus === 'syncing' ? 'bg-amber-50 text-amber-800 border-amber-200' :
-                syncStatus === 'error' ? 'bg-rose-50 text-rose-700 border-rose-200' :
-                  'bg-slate-100 text-slate-700 border-slate-200'
-              }`}>
-              <div className={`w-2 h-2 rounded-full ${sync.color}`} />
-              <span className="hidden sm:inline">{sync.text}</span>
-              <span className="hidden lg:inline text-[#5B6B7A] font-normal">· {lastSyncText}</span>
-              {isOnline ? <Wifi className="w-3.5 h-3.5 text-[#047857]" /> : <WifiOff className="w-3.5 h-3.5 text-slate-500" />}
-            </div>
+            {!(activeTab === 'home' && location.pathname === '/app') && (
+              <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${syncStatus === 'synced' ? 'bg-emerald-50 text-[#047857] border-emerald-200' :
+                syncStatus === 'syncing' ? 'bg-amber-50 text-amber-800 border-amber-200' :
+                  syncStatus === 'error' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                    'bg-slate-100 text-slate-700 border-slate-200'
+                }`}>
+                <div className={`w-2 h-2 rounded-full ${sync.color}`} />
+                <span className="hidden sm:inline">{sync.text}</span>
+                <span className="hidden lg:inline text-[#5B6B7A] font-normal">· {lastSyncText}</span>
+                {isOnline ? <Wifi className="w-3.5 h-3.5 text-[#047857]" /> : <WifiOff className="w-3.5 h-3.5 text-slate-500" />}
+              </div>
+            )}
 
             {showRightPanel && (
               <button

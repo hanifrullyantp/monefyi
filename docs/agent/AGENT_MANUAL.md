@@ -97,7 +97,7 @@ Ringkasan kas, piutang, hutang, laba rugi, dan RAP proyek dari buku besar.
 
 Risiko: read. Peran minimum: manager.
 
-- `kind` (string): Jenis ringkasan laporan, default ringkasan. Pilihan: ringkasan, laba_rugi, neraca, arus_kas.
+- `kind` (string): Jenis ringkasan laporan, default ringkasan. Pilihan: ringkasan, laba_rugi, neraca, arus_kas, kesehatan_bulanan.
 - `project_id` (string): Batasi ke satu id proyek.
 
 ## propose_notification
