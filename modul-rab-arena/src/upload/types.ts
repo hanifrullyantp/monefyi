@@ -1,0 +1,524 @@
+import type {
+  Finishing,
+  Foundation,
+  LabelRab,
+  RoofType,
+  Soil,
+  WorkItem,
+} from "../data/types";
+
+/* ---------- Core Enums & Status Types ---------- */
+
+export type UploadFileFormat = "csv" | "xlsx" | "pdf" | "pdf_ocr";
+
+export type UploadLifecycleStatus =
+  | "unggahan"
+  | "terproses"
+  | "kandidat"
+  | "tervalidasi"
+  | "aktif"
+  | "ditolak"
+  | "dicabut";
+
+export type ConsentTier =
+  | "private_only"
+  | "internal_calibration"
+  | "internal_plus_aggregate";
+
+export type CorpusDocType = "rab_perencanaan" | "realisasi_lapangan";
+
+export type ConfidenceBand = "tinggi" | "sedang" | "rendah" | "unmapped";
+
+export type ParsedRowKind =
+  | "section_header"
+  | "item"
+  | "subtotal"
+  | "overhead"
+  | "ppn"
+  | "grand_total"
+  | "note";
+
+/* ---------- U1: Parsing & Format Adapters ---------- */
+
+export interface ParsedRabRow {
+  rowIndex: number;
+  sourceSheet?: string;
+  sourcePage?: number;
+  kind: ParsedRowKind;
+  kode?: string;
+  uraian: string;
+  satuan?: string;
+  volume?: number;
+  hargaSatuan?: number;
+  jumlah?: number;
+  paketHint?: string;
+  rawCells: string[];
+  rawText?: string;
+  arithmeticValid?: boolean;
+  arithmeticDiff?: number;
+  parseConfidence?: number;
+  warnings?: string[];
+}
+
+export interface ParsedSummaryRow {
+  rowIndex: number;
+  kind: Extract<ParsedRowKind, "subtotal" | "overhead" | "ppn" | "grand_total">;
+  label: string;
+  paketHint?: string;
+  percent?: number;
+  amount: number;
+  computedAmount?: number;
+  diff?: number;
+  rawCells: string[];
+}
+
+export interface ParsedRabDocument {
+  id: string;
+  fileName: string;
+  fileFormat: UploadFileFormat;
+  fileSizeBytes: number;
+  fileSha256: string;
+  parsedAt: string;
+  docType?: CorpusDocType;
+  sheetNames?: string[];
+  selectedSheet?: string;
+  pageCount?: number;
+  rows: ParsedRabRow[];
+  summaries: ParsedSummaryRow[];
+  declaredSubtotal?: number;
+  declaredOverhead?: number;
+  declaredPpn?: number;
+  declaredGrandTotal?: number;
+  computedItemsSum: number;
+  currency: "IDR";
+  metadata?: Record<string, string>;
+  warnings: string[];
+}
+
+export interface XlsxAdapter {
+  name: string;
+  readSheets(
+    buffer: ArrayBuffer | Uint8Array,
+  ): Promise<{ name: string; rows: string[][] }[]>;
+}
+
+export interface PdfPageText {
+  pageNumber: number;
+  text: string;
+  lines?: string[];
+  items?: {
+    text: string;
+    x: number;
+    y: number;
+    width?: number;
+    height?: number;
+  }[];
+  hasEmbeddedText: boolean;
+  ocrUsed?: boolean;
+  confidence?: number;
+}
+
+export interface OcrProvider {
+  name: string;
+  isAvailable(): Promise<boolean> | boolean;
+  extractTextFromImage(
+    image: ArrayBuffer | Uint8Array,
+    mimeType?: string,
+  ): Promise<{ text: string; confidence?: number; lines?: string[] }>;
+  extractPdfPages?(buffer: ArrayBuffer | Uint8Array): Promise<PdfPageText[]>;
+}
+
+/* ---------- U2: Semantic Mapping ke WorkItem Katalog ---------- */
+
+export interface WorkItemCandidate {
+  workItemId: string;
+  paket: string;
+  uraian: string;
+  satuan: string;
+  analisisId: string;
+  kelasSumber: WorkItem["kelasSumber"];
+  relasi?: WorkItem["relasi"];
+  score: number;
+  matchReasons: string[];
+  unitCompatible: boolean;
+  unitConversionFactor?: number;
+}
+
+export interface MappedRabRow {
+  rowIndex: number;
+  sourceRow: ParsedRabRow;
+  workItemId: string | null;
+  paket: string | null;
+  matchedUraian?: string;
+  matchedSatuan?: string;
+  confidence: number;
+  band: ConfidenceBand;
+  candidates: WorkItemCandidate[];
+  unitMismatch: boolean;
+  unitConversionFactor?: number;
+  manualOverride?: boolean;
+  manualNote?: string;
+  excludedFromComparison?: boolean;
+  matchReasons: string[];
+}
+
+export interface MappingMetrics {
+  totalItemRows: number;
+  mappedCount: number;
+  unmappedCount: number;
+  tinggiCount: number;
+  sedangCount: number;
+  rendahCount: number;
+  unitMismatchCount: number;
+  manualOverrideCount: number;
+  coverageByCount: number;
+  coverageByValue: number;
+  mappedAmount: number;
+  unmappedAmount: number;
+  totalAmount: number;
+  averageConfidence: number;
+}
+
+export interface MappingResult {
+  documentId: string;
+  catalogVersion: string;
+  mappedAt: string;
+  rows: MappedRabRow[];
+  metrics: MappingMetrics;
+  unmappedRows: MappedRabRow[];
+  warnings: string[];
+}
+
+/* ---------- U3: Pembandingan Benchmark, Outlier & Kejujuran ---------- */
+
+export interface UploadProjectParams {
+  projectName?: string;
+  location: string;
+  regionCode?: string;
+  area: number;
+  landArea?: number;
+  floors: number;
+  finishing: Finishing;
+  roofType?: RoofType;
+  foundation?: Foundation;
+  soil?: Soil;
+  year?: number;
+  docType: CorpusDocType;
+  overheadIncludedInUnitPrices?: boolean;
+  ppnIncluded?: boolean;
+  ppnPercent?: number;
+  notes?: string;
+}
+
+export interface PackageDiffRow {
+  paket: string;
+  paketLabel: string;
+  uploadedAmount: number;
+  benchmarkAmount: number;
+  diffAmount: number;
+  diffPercent: number | null;
+  uploadedSharePercent: number;
+  benchmarkSharePercent: number;
+  uploadedItemCount: number;
+  benchmarkItemCount: number;
+  unmappedAmountInPackage: number;
+  status:
+    | "lebih_tinggi"
+    | "lebih_rendah"
+    | "sejalan"
+    | "hanya_unggahan"
+    | "hanya_acuan";
+}
+
+export interface ItemDiffRow {
+  workItemId: string | null;
+  paket: string;
+  uraian: string;
+  satuan: string;
+  uploadedRowIndex?: number;
+  uploadedVolume?: number;
+  uploadedUnitPrice?: number;
+  uploadedAmount: number;
+  benchmarkVolume?: number;
+  benchmarkUnitPrice?: number;
+  benchmarkAmount: number;
+  diffAmount: number;
+  diffPercent: number | null;
+  unitPriceRatio?: number | null;
+  volumeRatio?: number | null;
+  confidenceBand: ConfidenceBand;
+  status:
+    | "sesuai"
+    | "lebih_mahal"
+    | "lebih_murah"
+    | "hanya_unggahan"
+    | "tidak_terpetakan"
+    | "tidak_ada_di_unggahan";
+}
+
+export interface UnitPriceOutlier {
+  rowIndex: number;
+  workItemId: string;
+  paket: string;
+  uraian: string;
+  satuan: string;
+  uploadedUnitPrice: number;
+  benchmarkUnitPrice: number;
+  ratio: number;
+  diffPercent: number;
+  direction: "tinggi" | "rendah";
+  severity: "info" | "warning" | "critical";
+  reason: string;
+}
+
+export interface VolumeAnomaly {
+  rowIndex: number;
+  workItemId: string;
+  paket: string;
+  uraian: string;
+  satuan: string;
+  uploadedVolume: number;
+  benchmarkVolume: number;
+  ratio: number;
+  diffPercent: number;
+  direction: "tinggi" | "rendah";
+  severity: "info" | "warning" | "critical";
+  reason: string;
+}
+
+export interface ArithmeticIssue {
+  rowIndex: number;
+  kind:
+    | "line_mismatch"
+    | "subtotal_mismatch"
+    | "grand_total_mismatch"
+    | "negative_value"
+    | "zero_or_missing_qty";
+  uraian: string;
+  expectedValue: number;
+  declaredValue: number;
+  diff: number;
+  diffPercent: number | null;
+  severity: "warning" | "error";
+  message: string;
+}
+
+export interface HonestDisclaimer {
+  code: string;
+  severity: "info" | "warning" | "critical";
+  title: string;
+  message: string;
+  basis?: string;
+}
+
+export interface RabDiffReport {
+  id: string;
+  documentId: string;
+  generatedAt: string;
+  params: UploadProjectParams;
+  benchmarkLabel: LabelRab;
+  benchmarkEngineVersion?: string;
+  uploadedSubtotal: number;
+  uploadedGrandTotal: number;
+  uploadedPerM2: number;
+  benchmarkSubtotal: number;
+  benchmarkTotal: number;
+  benchmarkP10: number;
+  benchmarkP90: number;
+  benchmarkPerM2: number;
+  totalDiffAmount: number;
+  totalDiffPercent: number | null;
+  withinP10P90: boolean;
+  mappingCoverageByValue: number;
+  packageDiffs: PackageDiffRow[];
+  itemDiffs: ItemDiffRow[];
+  unitPriceOutliers: UnitPriceOutlier[];
+  volumeAnomalies: VolumeAnomaly[];
+  arithmeticIssues: ArithmeticIssue[];
+  disclaimers: HonestDisclaimer[];
+}
+
+/* ---------- U4: Anonimisasi & Zero-PII Gate ---------- */
+
+export interface PiiLeakFinding {
+  id: string;
+  field: string;
+  rowIndex?: number;
+  category:
+    | "nama_orang"
+    | "perusahaan"
+    | "telepon"
+    | "email"
+    | "nik_npwp"
+    | "rekening"
+    | "alamat_spesifik"
+    | "url_internal"
+    | "lainnya";
+  matchedSample: string;
+  action: "redacted" | "flagged_manual";
+  replacement?: string;
+  severity: "low" | "medium" | "high";
+}
+
+export interface AnonymizedRabItem {
+  workItemId: string | null;
+  paket: string;
+  uraianRedacted: string;
+  satuan: string;
+  volume: number;
+  unitPrice: number;
+  amount: number;
+  confidenceBand: ConfidenceBand;
+}
+
+export interface AnonymizedRabCandidate {
+  candidateHash: string;
+  sourceFileSha256: string;
+  docType: CorpusDocType;
+  regionProvince: string;
+  regionCity: string;
+  areaBand: string;
+  areaM2: number;
+  floors: number;
+  finishing: Finishing;
+  year: number;
+  totalAmount: number;
+  perM2: number;
+  perPaket: Record<string, number>;
+  items: AnonymizedRabItem[];
+  mappingCoverageByValue: number;
+  arithmeticIssueCount: number;
+  anonymizedAt: string;
+}
+
+export interface AnonymizationResult {
+  candidate: AnonymizedRabCandidate;
+  findings: PiiLeakFinding[];
+  redactedCount: number;
+  unresolvedHighRiskCount: number;
+  passedZeroPiiGate: boolean;
+  summary: string;
+}
+
+/* ---------- U5: Consent, Validasi & Tata Kelola Korpus ---------- */
+
+export interface ConsentRecord {
+  id: string;
+  documentId: string;
+  fileSha256: string;
+  tier: ConsentTier;
+  granted: boolean;
+  grantedAt: string;
+  grantedBy?: string;
+  revokedAt?: string;
+  revocationReason?: string;
+  policyVersion: string;
+  textHash: string;
+}
+
+export interface ConsentPreview {
+  tier: ConsentTier;
+  title: string;
+  description: string;
+  dataShared: string[];
+  dataRetainedLocallyOnly: string[];
+  canRevokeAnytime: boolean;
+  anonymizedSample: AnonymizedRabCandidate;
+}
+
+export interface ValidationCheckResult {
+  code: string;
+  name: string;
+  passed: boolean;
+  severity: "blocker" | "warning" | "info";
+  message: string;
+  metricValue?: number | string;
+  threshold?: number | string;
+}
+
+export interface ValidationReport {
+  candidateId: string;
+  validatedAt: string;
+  eligible: boolean;
+  recommendedStatus: UploadLifecycleStatus;
+  checks: ValidationCheckResult[];
+  blockerCount: number;
+  warningCount: number;
+}
+
+export interface CorpusCandidateRecord {
+  id: string;
+  sessionId: string;
+  documentId: string;
+  fileSha256: string;
+  candidateHash: string;
+  status: UploadLifecycleStatus;
+  docType: CorpusDocType;
+  consent: ConsentRecord;
+  anonymized: AnonymizedRabCandidate;
+  validation: ValidationReport;
+  createdAt: string;
+  updatedAt: string;
+  activatedAt?: string;
+  rejectedAt?: string;
+  rejectionReason?: string;
+  revokedAt?: string;
+}
+
+export interface CorpusAuditLogEntry {
+  id: string;
+  timestamp: string;
+  actor: string;
+  action:
+    | "uploaded"
+    | "parsed"
+    | "mapped"
+    | "anonymized"
+    | "consent_granted"
+    | "consent_revoked"
+    | "submitted_candidate"
+    | "validated"
+    | "activated"
+    | "rejected"
+    | "deleted";
+  targetId: string;
+  fromStatus?: UploadLifecycleStatus;
+  toStatus?: UploadLifecycleStatus;
+  detail: string;
+  payloadHash?: string;
+}
+
+export interface CorpusCoverageReport {
+  generatedAt: string;
+  totalCandidates: number;
+  activeCount: number;
+  byStatus: Record<UploadLifecycleStatus, number>;
+  byDocType: Record<CorpusDocType, number>;
+  byConsentTier: Record<ConsentTier, number>;
+  byRegion: Record<string, number>;
+  byFinishing: Partial<Record<Finishing, number>>;
+  medianCoverageByValue: number;
+  regionsMeetingThreshold: string[];
+  minSamplesPerRegionThreshold: number;
+}
+
+/* ---------- U6: State Lokal Sesi Unggahan ---------- */
+
+export interface UploadedRabSession {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  status: UploadLifecycleStatus;
+  fileName: string;
+  fileFormat: UploadFileFormat;
+  fileSha256: string;
+  parsed: ParsedRabDocument;
+  mapping?: MappingResult;
+  params?: UploadProjectParams;
+  report?: RabDiffReport;
+  anonymization?: AnonymizationResult;
+  consent?: ConsentRecord;
+  candidate?: CorpusCandidateRecord;
+  linkedProjectId?: string;
+  notes?: string;
+}
