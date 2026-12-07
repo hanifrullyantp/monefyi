@@ -21,6 +21,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  Target,
   TrendingUp,
   X,
   Zap,
@@ -122,12 +123,22 @@ export function ToastStack({
   );
 }
 
-export type DrawerTab = 'proses' | 'analisa';
+export type DrawerTab = 'rencana' | 'proses' | 'realisasi' | 'analisa';
 
 const DRAWER_TABS: { id: DrawerTab; num: string; label: string; full: string }[] = [
+  { id: 'rencana', num: '00', label: 'Rencana', full: 'Rencana · Kanban Kerja' },
   { id: 'proses', num: '01', label: 'Proses', full: 'Proses & Jejak SOP' },
-  { id: 'analisa', num: '02', label: 'Analisa', full: 'Analisa & Kendali' },
+  { id: 'realisasi', num: '02', label: 'Realisasi', full: 'Planning vs Realisasi' },
+  { id: 'analisa', num: '03', label: 'Analisa', full: 'Analisa & Kendali' },
 ];
+
+const KANBAN_COLS = [
+  { key: 'planning', title: 'Planning' },
+  { key: 'proses', title: 'Proses' },
+  { key: 'realisasi', title: 'Realisasi' },
+  { key: 'laporan', title: 'Laporan' },
+  { key: 'analisa', title: 'Analisa' },
+] as const;
 
 const TONE: Record<string, string> = {
   emerald: '#10b981',
@@ -169,7 +180,7 @@ export function AgentDrawer({
   const [reason, setReason] = useState(REJECT_REASONS[0]);
   const active = runtime.online && systemActive;
   const doneCount = agent.timeline.filter((s) => s.status === 'done').length;
-  const currentTab: DrawerTab = tab === 'analisa' ? 'analisa' : 'proses';
+  const currentTab: DrawerTab = tab;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -288,8 +299,12 @@ export function AgentDrawer({
                 >
                   {t.num}
                 </span>
-                <span className="text-[12px] sm:hidden">{t.label}</span>
-                <span className="hidden text-[12px] sm:inline">{t.full}</span>
+                <span
+                  className="text-[12px] font-medium"
+                  title={t.full}
+                >
+                  {t.label}
+                </span>
               </button>
             ))}
           </div>
@@ -516,6 +531,138 @@ export function AgentDrawer({
             </div>
           )}
 
+          {currentTab === 'realisasi' && (
+            <div className="fade-in space-y-3">
+              <div className="flex items-end justify-between gap-2">
+                <div>
+                  <span className="mono-label text-[11px]">Komparasi lapangan</span>
+                  <h3 className="mt-1 text-[13px] font-medium text-bone">
+                    Planning vs realisasi
+                  </h3>
+                </div>
+                <span className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                  live sync
+                </span>
+              </div>
+
+              <div className="panel-flat overflow-hidden">
+                <div className="overflow-x-auto no-scrollbar">
+                  <table className="w-full min-w-[420px] border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-line/70">
+                        {['Proyek / Item', 'Plan', 'Realisasi', 'Δ'].map((h) => (
+                          <th
+                            key={h}
+                            className="px-2.5 py-2 font-mono text-[11px] font-normal uppercase tracking-[0.08em] text-muted"
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {agent.compare.map((row) => (
+                        <tr
+                          key={`${row.code}-${row.project}`}
+                          className="border-b border-line/40 last:border-0"
+                        >
+                          <td className="px-2.5 py-2.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-[11px] text-mist">
+                                {row.project}
+                              </span>
+                              <span className="shrink-0 font-mono text-[11px] text-muted/80">
+                                {row.code}
+                              </span>
+                            </div>
+                            <div className="mt-1">
+                              <span
+                                className={cn(
+                                  'rounded px-1.5 py-[1px] font-mono text-[11px] uppercase tracking-[0.04em]',
+                                  row.status === 'aman'
+                                    ? 'bg-emerald/10 text-emerald/90'
+                                    : row.status === 'waspada'
+                                      ? 'bg-amber/10 text-amber'
+                                      : 'bg-rose/10 text-rose',
+                                )}
+                              >
+                                {row.status}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="num px-2.5 py-2.5 font-mono text-[11px] text-muted">
+                            {row.plan}
+                          </td>
+                          <td className="num px-2.5 py-2.5 font-mono text-[11px] font-medium text-bone">
+                            {row.real}
+                          </td>
+                          <td className="px-2.5 py-2.5">
+                            <DeltaChip
+                              value={`${row.delta > 0 ? '+' : ''}${row.delta}%`}
+                              tone={row.delta >= 0 ? 'up' : 'down'}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="panel-flat p-2.5">
+                  <div className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
+                    <Target size={11} /> deviasi terjauh
+                  </div>
+                  <div className="num mt-1 text-[16px] font-medium text-bone">
+                    {agent.compare.length
+                      ? Math.min(...agent.compare.map((c) => c.delta))
+                      : 0}
+                    %
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    dipantau oleh {agent.call}
+                  </p>
+                </div>
+                <div className="panel-flat p-2.5">
+                  <div className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
+                    <TrendingUp size={11} /> capaian
+                  </div>
+                  <div
+                    className="num mt-1 text-[16px] font-medium"
+                    style={{ color: agent.accent }}
+                  >
+                    {agent.progress}%
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    progres keseluruhan divisi
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="rounded-xl border p-3"
+                style={{
+                  borderColor: `${agent.accent}25`,
+                  background: `${agent.accent}08`,
+                }}
+              >
+                <div className="flex items-center gap-1.5">
+                  <Sparkles size={11} style={{ color: agent.accent }} />
+                  <span
+                    className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                    style={{ color: agent.accent }}
+                  >
+                    analisa selisih
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-mist">
+                  {agent.analysis}
+                </p>
+              </div>
+            </div>
+          )}
+
           {currentTab === 'analisa' && (
             <div className="fade-in space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -636,6 +783,88 @@ export function AgentDrawer({
                     <ArrowUpRight size={10} /> Buka modul
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {currentTab === 'rencana' && (
+            <div className="fade-in">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <span className="mono-label text-[11px]">
+                    Kanban kerja {agent.call}
+                  </span>
+                  <h3 className="mt-1 text-[13px] font-medium text-bone">
+                    Dari planning sampai analisa.
+                  </h3>
+                </div>
+                <span className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                  {agent.workItems.length} kartu · live
+                </span>
+              </div>
+
+              <div className="no-scrollbar -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
+                {KANBAN_COLS.map((col) => {
+                  const items = agent.workItems.filter((w) => w.stage === col.key);
+                  return (
+                    <div key={col.key} className="w-[172px] shrink-0 snap-start">
+                      <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-line/70 bg-[var(--wash)] px-2.5 py-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-mist">
+                          {col.title}
+                        </span>
+                        <span
+                          className="grid h-5 min-w-5 place-items-center rounded-full px-1 font-mono text-[11px]"
+                          style={{
+                            background: `${agent.accent}16`,
+                            color: agent.accent,
+                          }}
+                        >
+                          {items.length}
+                        </span>
+                      </div>
+                      <div className="flex min-h-[130px] flex-col gap-1.5 rounded-b-lg border border-line/60 bg-[var(--wash)]/40 p-2">
+                        {items.length === 0 && (
+                          <span className="grid flex-1 place-items-center rounded-md border border-dashed border-line/70 py-4 text-center font-mono text-[11px] uppercase tracking-[0.05em] text-muted/80">
+                            kosong
+                          </span>
+                        )}
+                        {items.map((w, idx) => (
+                          <div
+                            key={`${w.title}-${idx}`}
+                            className="rounded-lg border border-line/70 bg-[var(--field)] p-2 transition-colors hover:border-emerald/40"
+                          >
+                            <p className="text-[11px] font-medium leading-snug text-bone">
+                              {w.title}
+                            </p>
+                            {w.note && (
+                              <p className="mt-1 line-clamp-2 font-mono text-[11px] text-muted">
+                                {w.note}
+                              </p>
+                            )}
+                            {w.flag && (
+                              <span
+                                className="mt-1.5 inline-flex items-center gap-1 rounded px-1.5 py-[1px] font-mono text-[11px] uppercase tracking-[0.04em]"
+                                style={{
+                                  color:
+                                    w.flag === 'persetujuan' ? '#f7b955' : '#ff8181',
+                                  background:
+                                    w.flag === 'persetujuan'
+                                      ? 'rgba(247,185,85,0.1)'
+                                      : 'rgba(255,129,129,0.1)',
+                                }}
+                              >
+                                <Lock size={9} />{' '}
+                                {w.flag === 'persetujuan'
+                                  ? 'perlu persetujuan'
+                                  : 'risiko'}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

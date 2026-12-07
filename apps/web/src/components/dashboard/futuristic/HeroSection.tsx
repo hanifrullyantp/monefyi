@@ -1,10 +1,7 @@
+import type { ReactNode } from 'react';
 import {
-  AlertTriangle,
   ArrowUpRight,
-  Check,
-  CheckCircle2,
   ChevronRight,
-  Lock,
   Send,
   ShieldCheck,
   Sparkles,
@@ -47,7 +44,10 @@ function KpiCardButton({
       aria-label={`${label}: ${valueText}. ${sub}. Klik untuk ringkasan`}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className="whitespace-nowrap text-[11px] font-semibold tracking-[-0.01em] text-muted" title={label}>
+        <span
+          className="whitespace-nowrap text-[11px] font-semibold tracking-[-0.01em] text-muted"
+          title={label}
+        >
           {label}
         </span>
         <ChevronRight
@@ -81,7 +81,7 @@ export function HeroSection({
   systemActive,
   autonomy,
   decisions,
-  onApprove,
+  businessHealthSlot,
   onSelectAgent,
   onSelectProject,
   onSelectKpi,
@@ -97,7 +97,7 @@ export function HeroSection({
   systemActive: boolean;
   autonomy: Autonomy;
   decisions: Decision[];
-  onApprove: (id: string) => void;
+  businessHealthSlot?: ReactNode;
   onSelectAgent: (id: AgentId, triggerEl?: HTMLElement | null) => void;
   onSelectProject: (project: ProjectItem, triggerEl?: HTMLElement | null) => void;
   onSelectKpi: (kpi: HeroKpiKey, triggerEl?: HTMLElement | null) => void;
@@ -105,7 +105,6 @@ export function HeroSection({
   onOpenCommand: () => void;
 }) {
   const pendingIds = new Set(decisions.map((d) => d.agentId));
-  const topDecision = decisions[0];
   const autoMeta =
     AUTONOMY_LEVELS.find((l) => l.level === autonomy) ?? AUTONOMY_LEVELS[2];
 
@@ -131,7 +130,7 @@ export function HeroSection({
   return (
     <section aria-label="Ringkasan Kantor Utama">
       <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)]">
-        {/* Left command card: greeting + 4 KPI + embedded 3D AtomOffice + approval */}
+        {/* Left command card: greeting + 4 KPI + 1-row Agent Froyek + Data Kerapian Bisnis + command CTA */}
         <div
           data-testid="hero-left-card"
           className="panel noise panel-accent relative flex flex-col justify-between gap-4 overflow-hidden p-5 sm:p-6"
@@ -198,64 +197,19 @@ export function HeroSection({
             </div>
           </div>
 
-          {/* Embedded 3D Atom Hive filling remaining space inside Hero Card */}
-          <div className="flex flex-1 flex-col min-h-[290px]">
-            <AtomOffice
-              embedded
-              agents={agents}
-              runtime={runtime}
-              systemActive={systemActive}
-              pendingAgentIds={pendingIds}
-              pendingDecisionsCount={decisions.length}
-              onSelectAgent={onSelectAgent}
-            />
-          </div>
+          {/* 1-row 6-agent strip: Agent Froyek */}
+          <AtomOffice
+            embedded
+            agents={agents}
+            runtime={runtime}
+            systemActive={systemActive}
+            pendingAgentIds={pendingIds}
+            onSelectAgent={onSelectAgent}
+          />
 
-          {/* Bottom command bar & top pending decision */}
-          <div className="space-y-2.5">
-            {topDecision ? (
-              <div className="rounded-xl border border-amber/30 bg-amber/[0.06] p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-amber">
-                      <AlertTriangle size={12} /> Butuh tanda tangan · {topDecision.sopCode}
-                    </div>
-                    <p
-                      className="mt-1 truncate text-[12.5px] font-medium text-bone"
-                      title={topDecision.title}
-                    >
-                      {topDecision.title}
-                    </p>
-                    <p
-                      className="mt-0.5 truncate text-[11.5px] text-mist"
-                      title={topDecision.impact}
-                    >
-                      {topDecision.impact}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onApprove(topDecision.id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald px-3 py-1.5 text-[11.5px] font-medium text-on-accent transition-colors hover:bg-[#34d399]"
-                  >
-                    <Check size={12} strokeWidth={2.5} /> Setujui
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2.5 rounded-xl border border-emerald/25 bg-emerald/[0.05] px-3 py-2.5">
-                <CheckCircle2 size={15} className="shrink-0 text-emerald" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-medium text-bone">
-                    Tidak ada eskalasi tertunda
-                  </p>
-                  <p className="text-[11px] text-muted">
-                    Seluruh agen menjalankan SOP rutin sesuai batas kewenangan.
-                  </p>
-                </div>
-                <Lock size={13} className="shrink-0 text-emerald/70" />
-              </div>
-            )}
+          {/* Data Kerapian Bisnis ringkas & tombol komando */}
+          <div className="space-y-3">
+            {businessHealthSlot}
 
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -269,7 +223,7 @@ export function HeroSection({
                 href="#kendali"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3.5 py-2.5 text-[12px] text-mist transition-colors hover:border-emerald/35 hover:text-bone"
               >
-                <Sparkles size={13} className="text-emerald" /> Ringkasan & Laporan
+                <Sparkles size={13} className="text-emerald" /> Ringkasan &amp; Laporan
                 <ChevronRight size={13} />
               </a>
               <button
@@ -283,10 +237,10 @@ export function HeroSection({
           </div>
         </div>
 
-        {/* Right Project Portfolio Card matching height of Left Card */}
+        {/* Right Proyek Card matching height of Left Card */}
         <div
           data-testid="hero-right-card"
-          className="relative flex min-h-[520px] flex-col xl:min-h-0"
+          className="relative flex min-h-[460px] flex-col xl:min-h-0"
         >
           <div className="flex-1 min-h-0 xl:absolute xl:inset-0">
             <ProjectPortfolioCard

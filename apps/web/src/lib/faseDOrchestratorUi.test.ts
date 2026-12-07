@@ -256,4 +256,60 @@ describe('Fase D Orchestrator UI, Multi-Session Chat & Safe Kanban (D4–D7)', (
     expect(validateKanbanTransition(criticalStep, 'direncanakan', 'manager').allowed).toBe(false);
     expect(validateKanbanTransition(criticalStep, 'direncanakan', 'owner').allowed).toBe(true);
   });
+
+  it('NotificationAiCard never claims mock 100/100 when health & notice are absent and renders compact Data Kerapian Bisnis', () => {
+    const emptyOverview = {
+      notice: null,
+      health: null,
+      plans: [],
+      activePlan: null,
+      steps: [],
+      events: [],
+      findings: [],
+      limitations: [],
+    };
+    const emptyCompactHtml = renderToStaticMarkup(
+      createElement(NotificationAiCard, {
+        overview: emptyOverview,
+        quotaInfo: null,
+        openRouterConfigured: false,
+        demoActive: false,
+        scanning: false,
+        synthesizing: false,
+        executing: false,
+        compact: true,
+        onScanNow: () => {},
+        onSnoozeNotice: () => {},
+        onStartOrContinuePlan: () => {},
+        onOpenPlanPage: () => {},
+        onOpenExecutionPage: () => {},
+        onOpenModelSettings: () => {},
+      }),
+    );
+    expect(emptyCompactHtml).toContain('Data Kerapian Bisnis');
+    expect(emptyCompactHtml).toContain('Belum ada data');
+    expect(emptyCompactHtml).not.toContain('100/100');
+
+    const measuredOverview = createDemoAuditFixture();
+    const measuredCompactHtml = renderToStaticMarkup(
+      createElement(NotificationAiCard, {
+        overview: measuredOverview,
+        quotaInfo: null,
+        openRouterConfigured: false,
+        demoActive: true,
+        scanning: false,
+        synthesizing: false,
+        executing: false,
+        compact: true,
+        onScanNow: () => {},
+        onSnoozeNotice: () => {},
+        onStartOrContinuePlan: () => {},
+        onOpenPlanPage: () => {},
+        onOpenExecutionPage: () => {},
+        onOpenModelSettings: () => {},
+      }),
+    );
+    expect(measuredCompactHtml).toContain('Data Kerapian Bisnis');
+    expect(measuredCompactHtml).toContain(`${measuredOverview.health?.totalScore}/100`);
+  });
 });

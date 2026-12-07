@@ -760,6 +760,337 @@ export function createDemoAuditFixture(projects: Project[] = []): OrchestratorOv
   };
 }
 
+async function fetchClientChunks<T>(
+  ids: string[],
+  chunkSize: number,
+  loader: (chunk: string[]) => Promise<T[]>,
+): Promise<T[]> {
+  if (ids.length === 0) return [];
+  const out: T[] = [];
+  for (let i = 0; i < ids.length; i += chunkSize) {
+    const rows = await loader(ids.slice(i, i + chunkSize));
+    out.push(...rows);
+  }
+  return out;
+}
+
+async function safeQueryRows(
+  queryPromise: PromiseLike<{ data: unknown[] | null; error: unknown }>,
+): Promise<Record<string, unknown>[]> {
+  try {
+    const res = await queryPromise;
+    return Array.isArray(res.data) ? (res.data as Record<string, unknown>[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function runLiveClientBusinessAudit(orgId: string): Promise<{
+  health: BusinessHealthReport;
+  notice: AgentNoticeRecord | null;
+  findings: AgentFindingRecord[];
+  activeDomainCount: number;
+}> {
+  const [
+    projects,
+    receivables,
+    payables,
+    journalEntries,
+    financeAccounts,
+    opexRealizations,
+    parties,
+    orgMembers,
+    attendanceRecords,
+    payrollEntries,
+    bonRequests,
+    purchaseRequisitions,
+    purchaseOrders,
+    purchaseReceipts,
+    clientPortalTokens,
+    csTickets,
+    estimations,
+    inventoryItems,
+  ] = await Promise.all([
+    safeQueryRows(
+      supabase
+        .from('planner_projects')
+        .select('id, name, client_name, planned_start, planned_end, actual_start, actual_end, status, progress_pct, total_budget, total_spent, total_received, finance_status, updated_at, deleted_at')
+        .eq('org_id', orgId)
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: false })
+        .limit(200),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_receivables')
+        .select('id, debtor_name, debtor_project_id, amount, paid_amount, due_date, status, party_id')
+        .eq('org_id', orgId)
+        .limit(400),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_payables')
+        .select('id, creditor_name, creditor_project_id, amount, paid_amount, due_date, status, party_id')
+        .eq('org_id', orgId)
+        .limit(400),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_journal_entries')
+        .select('id, entry_date, description, reference_type, total_amount, source')
+        .eq('org_id', orgId)
+        .order('created_at', { ascending: false })
+        .limit(300),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_finance_accounts')
+        .select('id, type, category, name, current_balance, is_active')
+        .eq('org_id', orgId)
+        .limit(200),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_opex_realizations')
+        .select('id, category_id, paid_date, amount, attachment_url, notes')
+        .eq('org_id', orgId)
+        .order('paid_date', { ascending: false })
+        .limit(300),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_parties')
+        .select('id, display_name, normalized_name, kind')
+        .eq('org_id', orgId)
+        .limit(400),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_org_members')
+        .select('id, user_id, role, status, position, phone, bank_account, last_active_at, joined_at, removed_at')
+        .eq('org_id', orgId)
+        .is('removed_at', null)
+        .limit(200),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_attendance_records')
+        .select('id, user_id, type, recorded_at, project_id, is_offsite, geofence_status')
+        .eq('org_id', orgId)
+        .order('recorded_at', { ascending: false })
+        .limit(500),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_payroll_entries')
+        .select('id, user_id, period_month, days_present, base_amount, bonus_amount, deduction_amount, net_amount, status')
+        .eq('org_id', orgId)
+        .order('period_month', { ascending: false })
+        .limit(200),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_bon_requests')
+        .select('id, user_id, amount, status, created_at, payroll_entry_id, journal_entry_id')
+        .eq('org_id', orgId)
+        .limit(200),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_purchase_requisitions')
+        .select('id, project_id, pr_number, estimated_total, status, created_at')
+        .eq('org_id', orgId)
+        .limit(300),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_purchase_orders')
+        .select('id, project_id, rap_item_id, vendor_party_id, vendor_name, po_number, total_amount, rap_budget_amount, status, created_at')
+        .eq('org_id', orgId)
+        .limit(300),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_purchase_receipts')
+        .select('id, po_id, received_qty, accepted_qty, delivery_note_ref, photo_path')
+        .eq('org_id', orgId)
+        .limit(300),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_client_portal_tokens')
+        .select('id, project_id, client_name, expires_at, revoked_at, created_at')
+        .eq('org_id', orgId)
+        .limit(200),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_cs_tickets')
+        .select('id, project_id, ticket_number, priority, status, client_name, created_at, updated_at')
+        .eq('org_id', orgId)
+        .limit(300),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_estimations')
+        .select('id, code, title, customer_name, total_selling_price, discount_amount, tax_pct, status, updated_at, deleted_at')
+        .eq('org_id', orgId)
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: false })
+        .limit(200),
+    ),
+    safeQueryRows(
+      supabase
+        .from('planner_inventory_items')
+        .select('id, name, qty, min_stock')
+        .eq('org_id', orgId)
+        .limit(300),
+    ),
+  ]);
+
+  const projectIds = projects.map((p) => String(p.id)).filter(Boolean);
+  const journalIds = journalEntries.map((j) => String(j.id)).filter(Boolean);
+
+  const [workItems, rapItems, costRealizations, dailyLogs, projectIncomes, journalLines] = await Promise.all([
+    fetchClientChunks(projectIds, 50, (ids) =>
+      safeQueryRows(
+        supabase
+          .from('planner_work_items')
+          .select('id, project_id, name, planned_start, planned_end, weight, progress_pct, status, assigned_member_id, updated_at')
+          .in('project_id', ids)
+          .limit(800),
+      ),
+    ),
+    fetchClientChunks(projectIds, 50, (ids) =>
+      safeQueryRows(
+        supabase
+          .from('planner_rap_items')
+          .select('id, project_id, name, quantity, unit_price, is_critical')
+          .in('project_id', ids)
+          .limit(1000),
+      ),
+    ),
+    fetchClientChunks(projectIds, 50, (ids) =>
+      safeQueryRows(
+        supabase
+          .from('planner_cost_realizations')
+          .select('id, project_id, rap_item_id, date, description, quantity, unit_price, total_amount, receipt_url, supplier, party_id, status, journal_entry_id, deleted_at')
+          .in('project_id', ids)
+          .is('deleted_at', null)
+          .limit(1000),
+      ),
+    ),
+    fetchClientChunks(projectIds, 50, (ids) =>
+      safeQueryRows(
+        supabase
+          .from('planner_daily_logs')
+          .select('id, project_id, work_item_id, date, description, progress_increment, photo_urls')
+          .in('project_id', ids)
+          .limit(500),
+      ),
+    ),
+    fetchClientChunks(projectIds, 50, (ids) =>
+      safeQueryRows(
+        supabase
+          .from('planner_project_incomes')
+          .select('id, project_id, date, amount, status, deleted_at')
+          .in('project_id', ids)
+          .is('deleted_at', null)
+          .limit(500),
+      ),
+    ),
+    fetchClientChunks(journalIds, 80, (ids) =>
+      safeQueryRows(
+        supabase
+          .from('planner_journal_lines')
+          .select('id, journal_id, account_id, debit, credit, project_id, party_id, needs_review')
+          .in('journal_id', ids)
+          .limit(1200),
+      ),
+    ),
+  ]);
+
+  const snapshot: BusinessAuditSnapshot = {
+    orgId,
+    todayIso: new Date().toISOString().slice(0, 10),
+    projects: projects as BusinessAuditSnapshot['projects'],
+    workItems: workItems as BusinessAuditSnapshot['workItems'],
+    rapItems: rapItems as BusinessAuditSnapshot['rapItems'],
+    costRealizations: costRealizations as BusinessAuditSnapshot['costRealizations'],
+    dailyLogs: dailyLogs as BusinessAuditSnapshot['dailyLogs'],
+    projectIncomes: projectIncomes as BusinessAuditSnapshot['projectIncomes'],
+    receivables: receivables as BusinessAuditSnapshot['receivables'],
+    payables: payables as BusinessAuditSnapshot['payables'],
+    journalEntries: journalEntries as BusinessAuditSnapshot['journalEntries'],
+    journalLines: journalLines as BusinessAuditSnapshot['journalLines'],
+    financeAccounts: financeAccounts as BusinessAuditSnapshot['financeAccounts'],
+    opexRealizations: opexRealizations as BusinessAuditSnapshot['opexRealizations'],
+    parties: parties as BusinessAuditSnapshot['parties'],
+    orgMembers: orgMembers as BusinessAuditSnapshot['orgMembers'],
+    attendanceRecords: attendanceRecords as BusinessAuditSnapshot['attendanceRecords'],
+    payrollEntries: payrollEntries as BusinessAuditSnapshot['payrollEntries'],
+    bonRequests: bonRequests as BusinessAuditSnapshot['bonRequests'],
+    purchaseRequisitions: purchaseRequisitions as BusinessAuditSnapshot['purchaseRequisitions'],
+    purchaseOrders: purchaseOrders as BusinessAuditSnapshot['purchaseOrders'],
+    purchaseReceipts: purchaseReceipts as BusinessAuditSnapshot['purchaseReceipts'],
+    clientPortalTokens: clientPortalTokens as BusinessAuditSnapshot['clientPortalTokens'],
+    csTickets: csTickets as BusinessAuditSnapshot['csTickets'],
+    estimations: estimations as BusinessAuditSnapshot['estimations'],
+    inventoryItems: inventoryItems as BusinessAuditSnapshot['inventoryItems'],
+  };
+
+  const audit = runBusinessAudit(snapshot, { killSwitch: false });
+  const nowIso = new Date().toISOString();
+  const activeDomainCount = audit.health.domains.filter(
+    (d) => d.status !== 'perlu_data' && d.score !== null,
+  ).length;
+
+  const findings: AgentFindingRecord[] = audit.findings.map((f, i) => ({
+    id: `live-client-finding-${i + 1}`,
+    orgId,
+    domain: f.domain,
+    detector: f.detector,
+    severity: f.severity,
+    title: f.title,
+    description: f.description,
+    rupiahImpact: f.rupiahImpact,
+    entityType: f.entityType,
+    entityId: f.entityId,
+    evidenceRefs: f.evidenceRefs,
+    metadata: f.metadata ?? {},
+    dedupeKey: f.dedupeKey,
+    status: 'baru',
+    rootCauseKey: f.rootCauseKey,
+    firstSeenAt: nowIso,
+    lastSeenAt: nowIso,
+    resolvedAt: null,
+  }));
+
+  const notice: AgentNoticeRecord | null =
+    activeDomainCount > 0 && audit.notice
+      ? {
+          id: `live-client-notice-${orgId}`,
+          orgId,
+          kind: audit.notice.kind,
+          severity: audit.notice.severity,
+          title: audit.notice.title,
+          summary: audit.notice.summary,
+          findingCount: audit.notice.findingCount,
+          rupiahImpact: audit.notice.rupiahImpact,
+          healthScore: audit.health.totalScore,
+          affectedDomains: audit.health.affectedDomains,
+          planId: null,
+          status: 'baru',
+          snoozedUntil: null,
+          dedupeKey: `live-client:${orgId}`,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        }
+      : null;
+
+  return { health: audit.health, notice, findings, activeDomainCount };
+}
+
 // ---------- Supabase Live API ----------
 export async function loadOrchestratorOverview(
   orgId: string,
@@ -797,14 +1128,15 @@ export async function loadOrchestratorOverview(
       .limit(100),
   ]);
 
-  const notice = noticeRes.data ? mapNoticeRow(noticeRes.data as Record<string, unknown>) : null;
+  let notice = noticeRes.data ? mapNoticeRow(noticeRes.data as Record<string, unknown>) : null;
   const plans = Array.isArray(plansRes.data)
     ? plansRes.data.map((r) => mapPlanRow(r as Record<string, unknown>))
     : [];
 
+  const initialNoticePlanId = notice?.planId ?? null;
   const targetPlan =
     (selectedPlanId ? plans.find((p) => p.id === selectedPlanId) : null) ??
-    (notice?.planId ? plans.find((p) => p.id === notice.planId) : null) ??
+    (initialNoticePlanId ? plans.find((p) => p.id === initialNoticePlanId) : null) ??
     plans[0] ??
     null;
 
@@ -832,16 +1164,28 @@ export async function loadOrchestratorOverview(
       : [];
   }
 
+  let health = targetPlan?.analysis.healthAfterBreakdown ?? targetPlan?.analysis.healthBeforeBreakdown ?? null;
+  let findings = Array.isArray(findingsRes.data)
+    ? findingsRes.data.map((r) => mapFindingRow(r as Record<string, unknown>))
+    : [];
+
+  if (!health || !notice) {
+    const liveAudit = await runLiveClientBusinessAudit(orgId).catch(() => null);
+    if (liveAudit) {
+      if (!health) health = liveAudit.health;
+      if (!notice && liveAudit.notice) notice = liveAudit.notice;
+      if (findings.length === 0 && liveAudit.findings.length > 0) findings = liveAudit.findings;
+    }
+  }
+
   return {
     notice,
-    health: targetPlan?.analysis.healthAfterBreakdown ?? targetPlan?.analysis.healthBeforeBreakdown ?? null,
+    health,
     plans,
     activePlan: targetPlan,
     steps,
     events,
-    findings: Array.isArray(findingsRes.data)
-      ? findingsRes.data.map((r) => mapFindingRow(r as Record<string, unknown>))
-      : [],
+    findings,
     limitations: Array.isArray(limRes.data)
       ? limRes.data.map((r) => mapLimitationRow(r as Record<string, unknown>))
       : [],

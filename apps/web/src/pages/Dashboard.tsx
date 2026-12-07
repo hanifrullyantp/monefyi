@@ -46,7 +46,6 @@ import {
 import { showWorkerShell } from '../utils/platformUi';
 import KantorAiChatPanel from '../components/agent/KantorAiChatPanel';
 import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
-import AgentDetailModal from '../components/dashboard/orchestrator/AgentDetailModal';
 import NotificationAiCard from '../components/dashboard/orchestrator/NotificationAiCard';
 import OrchestratorPlanCard from '../components/dashboard/orchestrator/OrchestratorPlanCard';
 import OrchestratorPlanPage from '../components/dashboard/orchestrator/OrchestratorPlanPage';
@@ -62,8 +61,10 @@ import {
 } from '../components/dashboard/futuristic/HeroSection';
 import { KendaliSection } from '../components/dashboard/futuristic/Workspace';
 import {
+  AgentDrawer,
   ReportSheet,
   ToastStack,
+  type DrawerTab,
   type ToastItem,
   type ToastKind,
 } from '../components/dashboard/futuristic/Overlays';
@@ -159,6 +160,7 @@ export default function Dashboard({
 
   const [theme, setTheme] = useState<HqTheme>(() => readInitialHqTheme());
   const [selectedAgent, setSelectedAgent] = useState<HqAgentId | null>(null);
+  const [agentTab, setAgentTab] = useState<DrawerTab>('proses');
   const [monitorAgentId, setMonitorAgentId] = useState<HqAgentId>('gm');
   const [reportId, setReportId] = useState<string | null>(null);
   const [chatPrefill, setChatPrefill] = useState<string | undefined>(undefined);
@@ -430,8 +432,9 @@ export default function Dashboard({
     notify('CSV diekspor', 'Ringkasan 6 modul berhasil diunduh.', 'success');
   };
 
-  const openAgentDrawer = (id: HqAgentId, _tab?: string) => {
+  const openAgentDrawer = (id: HqAgentId, tab: DrawerTab = 'proses') => {
     setSelectedAgent(id);
+    setAgentTab(tab);
   };
 
   const handleSelectKpi = useCallback(
@@ -992,29 +995,6 @@ export default function Dashboard({
             {/* VIEW: RINGKASAN HQ */}
             {activeView === 'ringkasan' && (
               <>
-                {/* D4 Kartu Pertama: Notifikasi AI (6 status + kuota + rumus skor) */}
-                <NotificationAiCard
-                  overview={planOverview}
-                  quotaInfo={quotaInfo}
-                  openRouterConfigured={openRouterStatus.configured}
-                  demoActive={demoActive}
-                  scanning={planScanning}
-                  synthesizing={planSynthesizing}
-                  executing={planExecuting}
-                  onScanNow={() => void runScan()}
-                  onSnoozeNotice={() => void snoozeActiveNotice(24)}
-                  onStartOrContinuePlan={(existingId) => {
-                    void synthesizePlan(existingId).then((pid) => {
-                      if (pid && !existingId) {
-                        openPlanPage(pid);
-                      }
-                    });
-                  }}
-                  onOpenPlanPage={openPlanPage}
-                  onOpenExecutionPage={openExecutionPage}
-                  onOpenModelSettings={() => setDashboardView('model')}
-                />
-
                 {/* D4 Kartu Rencana Orkestrator saat rencana aktif ada */}
                 {planOverview.activePlan && (
                   <OrchestratorPlanCard
@@ -1042,8 +1022,31 @@ export default function Dashboard({
                   systemActive={systemActive}
                   autonomy={autonomy}
                   decisions={visibleDecisions}
-                  onApprove={handleApprove}
-                  onSelectAgent={(id) => openAgentDrawer(id)}
+                  businessHealthSlot={
+                    <NotificationAiCard
+                      compact
+                      overview={planOverview}
+                      quotaInfo={quotaInfo}
+                      openRouterConfigured={openRouterStatus.configured}
+                      demoActive={demoActive}
+                      scanning={planScanning}
+                      synthesizing={planSynthesizing}
+                      executing={planExecuting}
+                      onScanNow={() => void runScan()}
+                      onSnoozeNotice={() => void snoozeActiveNotice(24)}
+                      onStartOrContinuePlan={(existingId) => {
+                        void synthesizePlan(existingId).then((pid) => {
+                          if (pid && !existingId) {
+                            openPlanPage(pid);
+                          }
+                        });
+                      }}
+                      onOpenPlanPage={openPlanPage}
+                      onOpenExecutionPage={openExecutionPage}
+                      onOpenModelSettings={() => setDashboardView('model')}
+                    />
+                  }
+                  onSelectAgent={(id) => openAgentDrawer(id, 'proses')}
                   onSelectProject={(proj) => handleSelectProjectQuick(proj)}
                   onSelectKpi={(kpi) => handleSelectKpi(kpi)}
                   onViewAllProjects={() => handleOpenModule('projects')}
@@ -1804,33 +1807,27 @@ export default function Dashboard({
       </div>
 
       {activeAgentObj && (
-        <AgentDetailModal
+        <AgentDrawer
           agent={activeAgentObj}
           runtime={runtime[activeAgentObj.id]}
           systemActive={systemActive}
-          officeVm={officeVm}
-          activePlan={selectedPlanRecord}
-          steps={planOverview.steps}
-          limitations={planOverview.limitations}
-          modelConfig={modelConfig}
-          userRole={userRole}
-          demoActive={demoActive}
+          tab={agentTab}
+          onTab={setAgentTab}
           onClose={() => setSelectedAgent(null)}
-          onTogglePause={(nextPaused) => {
-            void toggleAgentPause(hqAgentToCoreAgent(activeAgentObj.id), nextPaused);
+          decision={visibleDecisions.find((d) => d.agentId === activeAgentObj.id)}
+          onApprove={handleApprove}
+          onReject={handleReject}
+          onCommand={(id) => openDashboardChat(`Arahan untuk ${id.toUpperCase()}: `)}
+          onToggleOnline={(id, online) => {
+            void toggleAgentPause(hqAgentToCoreAgent(id), !online);
           }}
           onChangeAutonomy={(next) => {
             void changeAutonomy(next);
           }}
-          onOpenChat={(prefill) => openDashboardChat(prefill)}
-          onOpenPlanPage={openPlanPage}
-          onMoveKanban={(step, col) => {
-            void moveStepKanbanSafe(step, col);
+          onOpenModule={(moduleTab) => {
+            setSelectedAgent(null);
+            handleOpenModule(moduleTab);
           }}
-          onReviewLimitation={(lim, status, note) => {
-            void reviewLimitation(lim, status, note);
-          }}
-          onOpenModule={handleOpenModule}
         />
       )}
 

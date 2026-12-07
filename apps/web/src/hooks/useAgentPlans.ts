@@ -10,6 +10,7 @@ import {
   rejectPlanStep,
   reviewSystemLimitation,
   revisePlanStep,
+  runLiveClientBusinessAudit,
   snoozeNotice,
   startPlanSynthesis,
   triggerBusinessScan,
@@ -119,6 +120,23 @@ export function useAgentPlans(params: {
     try {
       const { error } = await triggerBusinessScan(orgId);
       if (error) {
+        const liveAudit = await runLiveClientBusinessAudit(orgId).catch(() => null);
+        if (liveAudit) {
+          setOverview((prev) => ({
+            ...prev,
+            health: liveAudit.health,
+            notice: prev.notice ?? liveAudit.notice,
+            findings: prev.findings.length > 0 ? prev.findings : liveAudit.findings,
+          }));
+          onNotify(
+            liveAudit.activeDomainCount > 0 ? 'Pindai lokal selesai' : 'Belum ada data operasional',
+            liveAudit.activeDomainCount > 0
+              ? `Skor dihitung langsung dari ${liveAudit.activeDomainCount} domain aktif (${liveAudit.findings.length} temuan).`
+              : 'Tambahkan proyek, RAP, atau realisasi untuk menghitung skor nyata.',
+            liveAudit.activeDomainCount > 0 ? 'success' : 'info',
+          );
+          return liveAudit.notice;
+        }
         onNotify('Gagal memindai data bisnis', error.message, 'error');
         return null;
       }
