@@ -312,20 +312,6 @@
     "periode": "2026-Q4"
   },
   {
-    "id": "semarang-B.PNL",
-    "komponenKode": "B.PNL",
-    "lokasi": "Kota Semarang",
-    "harga": 408600,
-    "satuan": "unit",
-    "satuanSumber": "Unit",
-    "sourceId": "semarang-perwali-6-2025",
-    "halaman": "31",
-    "uraianAsli": "MCB Box dan Aksesoris [Panel listrik / MCB box rumah.]",
-    "tanggalBerlaku": "2025-01-01",
-    "status": "draft",
-    "periode": "2026-Q4"
-  },
-  {
     "id": "semarang-B.GRD",
     "komponenKode": "B.GRD",
     "lokasi": "Kota Semarang",
@@ -410,15 +396,15 @@
     "periode": "2026-Q4"
   },
   {
-    "id": "semarang-B.CAT.EKS",
-    "komponenKode": "B.CAT.EKS",
+    "id": "semarang-B.CAT.DSR",
+    "komponenKode": "B.CAT.DSR",
     "lokasi": "Kota Semarang",
     "harga": 47300,
     "satuan": "kg",
     "satuanSumber": "Kg",
     "sourceId": "semarang-perwali-6-2025",
     "halaman": "23",
-    "uraianAsli": "Cat Dasar [Langsung per kg cat tembok eksterior]",
+    "uraianAsli": "Cat Dasar [Langsung per kg cat dasar]",
     "tanggalBerlaku": "2025-01-01",
     "status": "draft",
     "periode": "2026-Q4"

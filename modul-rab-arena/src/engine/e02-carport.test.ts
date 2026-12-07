@@ -142,11 +142,22 @@ describe("E-02 — Perhitungan deterministik carport, teras, & anti-hitung-ganda
     expect(item21!.volume).toBe(21);
     expect(rab21.total).toBeGreaterThan(rab15.total);
 
-    // Hapus carport dari denah & nonaktifkan scope carport -> biaya Rupiah turun secara deterministik
+    // Hapus carport dari denah (termasuk menyusutkan footprint lantai dasar 48 m² -> 33 m²)
+    // & nonaktifkan scope carport -> biaya Rupiah turun secara deterministik
     const catWithCarportItem = cloneCatalog();
+    const footprintWithoutCarport = [
+      { x: 3, y: 0 },
+      { x: 6, y: 0 },
+      { x: 6, y: 8 },
+      { x: 0, y: 8 },
+      { x: 0, y: 5 },
+      { x: 3, y: 5 },
+    ];
     const modelRemovedCarport: BuildingModel = {
       ...m15,
+      area: 33,
       carport: false,
+      levels: [{ index: 0, height: 3.2, footprint: { shape: "polygon", width: 6, depth: 8, points: footprintWithoutCarport } }],
       rooms: m15.rooms.filter((r) => r.fungsi !== "carport"),
     };
     const rabRemoved = computeRab({

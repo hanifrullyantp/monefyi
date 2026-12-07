@@ -31,6 +31,8 @@ export interface DerivedGeometry {
   ceilingPerimeter: number;
   /** Luas ruang carport di dalam denah (m²). */
   carportArea: number;
+  /** Luas ruang carport pada lantai dasar saja (m²). */
+  groundCarportArea: number;
   /** Luas ruang teras di dalam denah (m²). */
   terraceArea: number;
   /** Luas lantai ruang tertutup selain carport & teras (m²). */
@@ -107,10 +109,27 @@ function summarizeOpenings(openings: readonly Opening[]): {
   };
 }
 
+const OUTDOOR_OPEN_ROOMS = new Set<Room["fungsi"]>(["teras", "carport"]);
+const INDOOR_OPEN_PLAN_ROOMS = new Set<Room["fungsi"]>([
+  "ruang_tamu",
+  "ruang_makan",
+  "ruang_keluarga",
+  "koridor",
+  "tangga",
+  "dapur",
+]);
+
+function roomCompactFactor(area: number, perim: number): number {
+  if (area <= 0 || perim <= 0) return 1;
+  // Normal rooms have perimeter <= 4.4 * sqrt(area); skinny BSP strips (> ~3:1) are scaled down.
+  return Math.min(1, (4.4 * Math.sqrt(area)) / perim);
+}
+
 /**
  * Geometri murni dari BuildingModel berbasis poligon.
- * - dinding luar = keliling footprint per lantai
- * - dinding dalam = Σ bidang bersama antar ruangan (dihitung sekali) + sisa perimeter ruangan yang tidak di batas footprint
+ * - dinding luar = keliling footprint tertutup (teras/carport terbuka dikecualikan dari batas luar dan dipindah ke bidang temu ruang terbuka ↔ ruang dalam)
+ * - dinding dalam = Σ bidang bersama ruang bersekat (zona open-plan tamu/makan/keluarga/koridor/tangga/dapur tidak bersekat bata penuh) + sisa perimeter tak tertutup
+ * - tinggi pasangan dinding netto = tinggi lantai dikurangi balok struktur/ring balok di atasnya
  * - luas bukaan = dari `model.openings` jika ada (pintu/pintu_geser/jendela/bouvenlight/kind), atau rumus lama `doors × 1,9 + windows × 1,2`
  */
 export function deriveGeometry(model: BuildingModel): DerivedGeometry {
@@ -121,7 +140,7 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
 
   let outer = 0, inner = 0, groundInner = 0, wallOuterArea = 0, wallInnerArea = 0, wallAboveCeilingArea = 0;
   let area = 0, wetArea = 0, wetPerimeter = 0, totalHeight = 0, shared = 0;
-  let ceilingArea = 0, ceilingPerimeter = 0, carportArea = 0, terraceArea = 0, enclosedRoomsArea = 0;
+  let ceilingArea = 0, ceilingPerimeter = 0, carportArea = 0, groundCarportArea = 0, terraceArea = 0, enclosedRoomsArea = 0;
   let bathroomPerimeter = 0, bathroomCount = 0, kitchenBacksplashArea = 0, hasKitchen = false;
   const ceilingHeight = Math.max(2.2, model.ceilingHeight ?? 3.0);
   const exteriorByRoom: Record<string, number> = {};
@@ -131,22 +150,61 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
     const perimeter = polygonPerimeter(fp);
     const levelRooms = rooms.filter((room) => room.level === level.index);
 
-    let levelShared = 0;
+    let levelSharedRaw = 0;
+    let openToOpen = 0;
+    let openOuterOnFp = 0;
+    let openToIndoor = 0;
+    let enclosedShared = 0;
+
+    const roomStats = new Map<Room, { area: number; perim: number; compact: number }>();
+    for (const room of levelRooms) {
+      const rArea = polygonArea(room.polygon);
+      const rPerim = polygonPerimeter(room.polygon);
+      const compact = roomCompactFactor(rArea, rPerim);
+      roomStats.set(room, { area: rArea, perim: rPerim, compact });
+    }
+
     for (let i = 0; i < levelRooms.length; i++) {
+      const ra = levelRooms[i];
+      const aOut = OUTDOOR_OPEN_ROOMS.has(ra.fungsi);
+      const aPlan = INDOOR_OPEN_PLAN_ROOMS.has(ra.fungsi);
       for (let j = i + 1; j < levelRooms.length; j++) {
-        levelShared += sharedEdgeLength(levelRooms[i].polygon, levelRooms[j].polygon);
+        const rb = levelRooms[j];
+        const s = sharedEdgeLength(ra.polygon, rb.polygon);
+        if (s <= 0) continue;
+        levelSharedRaw += s;
+        const bOut = OUTDOOR_OPEN_ROOMS.has(rb.fungsi);
+        const bPlan = INDOOR_OPEN_PLAN_ROOMS.has(rb.fungsi);
+        if (aOut && bOut) {
+          openToOpen += s;
+          continue;
+        }
+        if (aOut !== bOut) {
+          openToIndoor += s;
+          continue;
+        }
+        if (aPlan && bPlan) continue;
+        const isServiceWet =
+          ra.fungsi === "kamar_mandi" ||
+          rb.fungsi === "kamar_mandi" ||
+          ra.fungsi === "cuci" ||
+          rb.fungsi === "cuci";
+        const scale = isServiceWet
+          ? Math.min(roomStats.get(ra)!.compact, roomStats.get(rb)!.compact)
+          : 1;
+        enclosedShared += s * scale;
       }
     }
-    // Dinding dalam: bidang bersama + tepi ruangan yang menempel batas footprint di atas keliling (ruang menonjol)
-    const roomPerimeterSum = levelRooms.reduce((s, r) => s + polygonPerimeter(r.polygon), 0);
-    const innerFromRooms = Math.max(levelShared, (roomPerimeterSum - perimeter) / 2);
 
     for (const room of levelRooms) {
       const ext = sharedEdgeLength(room.polygon, fp);
       exteriorByRoom[room.id] = round2(ext);
-      const rArea = polygonArea(room.polygon);
-      const rPerim = polygonPerimeter(room.polygon);
-      if (room.fungsi === "carport") carportArea += rArea;
+      if (OUTDOOR_OPEN_ROOMS.has(room.fungsi)) openOuterOnFp += ext;
+      const { area: rArea, perim: rPerim, compact } = roomStats.get(room)!;
+      if (room.fungsi === "carport") {
+        carportArea += rArea;
+        if (level.index === 0) groundCarportArea += rArea;
+      }
       else if (room.fungsi === "teras") terraceArea += rArea;
       else enclosedRoomsArea += rArea;
       if (room.fungsi !== "carport" && room.fungsi !== "teras") {
@@ -158,7 +216,7 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
         wetPerimeter += rPerim;
       }
       if (room.fungsi === "kamar_mandi") {
-        bathroomPerimeter += rPerim;
+        bathroomPerimeter += rPerim * compact;
         bathroomCount += 1;
       } else if (room.fungsi === "dapur") {
         hasKitchen = true;
@@ -167,13 +225,30 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
       }
     }
 
+    const roomPerimeterSum = levelRooms.reduce((s, r) => s + roomStats.get(r)!.perim, 0);
+    const extraUncovered = Math.max(0, (roomPerimeterSum - perimeter) / 2 - levelSharedRaw);
+    // Dinding pasangan bata netto mengecualikan sisi terbuka teras/carport & sekat open-plan
+    const masonryOuter = levelRooms.length > 0 ? Math.max(0, perimeter - openOuterOnFp + openToIndoor) : perimeter;
+    const masonryInner = Math.max(0, enclosedShared + extraUncovered);
+    // Panjang grid struktur: bangunan bertingkat menjaga kontinuitas portal (balok/sloof) di zona open-plan;
+    // rumah 1 lantai mengikuti dinding pemikul/bersekat nyata.
+    const structuralInner =
+      model.floors > 1
+        ? Math.max(0, Math.max(levelSharedRaw, (roomPerimeterSum - perimeter) / 2) - openToOpen)
+        : masonryInner;
+
+    // Tinggi bersih pasangan dinding (dikurangi ring balok / balok induk di puncak lantai)
+    const beamDeduct = level.index === model.levels.length - 1 ? 0.20 : 0.28;
+    const wallHeightOuter = Math.max(2.0, level.height - beamDeduct);
+    const wallHeightInner = Math.min(wallHeightOuter, ceilingHeight);
+
     outer += perimeter;
-    inner += innerFromRooms;
-    shared += levelShared;
-    if (level.index === 0) groundInner = innerFromRooms;
-    wallOuterArea += perimeter * level.height;
-    wallInnerArea += innerFromRooms * level.height;
-    wallAboveCeilingArea += (perimeter + innerFromRooms) * Math.max(0, level.height - ceilingHeight);
+    inner += structuralInner;
+    shared += levelSharedRaw;
+    if (level.index === 0) groundInner = structuralInner;
+    wallOuterArea += masonryOuter * wallHeightOuter;
+    wallInnerArea += masonryInner * wallHeightInner;
+    wallAboveCeilingArea += (masonryOuter + masonryInner) * Math.max(0, level.height - ceilingHeight);
     area += polygonArea(fp);
     totalHeight += level.height;
   });
@@ -187,6 +262,7 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
   }
   if (carportArea <= 0 && rooms.length === 0 && model.carport) {
     carportArea = Math.min(Math.max(0, model.landArea - polygonArea(fp0)), 18);
+    groundCarportArea = carportArea;
   }
 
   const hasOpenings = Array.isArray(model.openings) && model.openings.length > 0;
@@ -209,12 +285,19 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
   const { doorCount, windowCount, openingArea, outerOpeningArea, innerOpeningArea } = openingSummary;
 
   const overhang = model.roof.overhang;
-  const roofW = box0.w + overhang * 2;
-  const roofD = box0.h + overhang * 2;
   const slopeFactor = model.roof.type === "datar" ? 1 : 1 / Math.cos((model.roof.pitch * Math.PI) / 180);
   const groundArea = polygonArea(fp0);
-  // Atap mengikuti luas proyeksi footprint (bukan kotak pembatas) + overhang pada keliling
-  const roofProjected = groundArea + polygonPerimeter(fp0) * overhang + Math.PI * overhang * overhang;
+  // Carport terbuka lantai dasar (1 lantai) umumnya memakai kanopi terpisah, bukan atap rangka utama.
+  const roofBaseArea =
+    model.floors === 1 && groundArea > groundCarportArea ? groundArea - groundCarportArea : groundArea;
+  const roofBaseScale = groundArea > 0 ? Math.sqrt(roofBaseArea / groundArea) : 1;
+  const roofBasePerim = polygonPerimeter(fp0) * roofBaseScale;
+  // Pada atap pelana, overhang sisi sopi-sopi (gable end) lazim lebih pendek (~50% tritisan sisi miring) -> rata-rata ~75% overhang.
+  const effectiveOverhang = model.roof.type === "pelana" ? overhang * 0.75 : overhang;
+  const roofW = box0.w * roofBaseScale + effectiveOverhang * 2;
+  const roofD = box0.h * roofBaseScale + overhang * 2;
+  // Atap mengikuti luas proyeksi footprint bangunan utama + overhang efektif pada keliling
+  const roofProjected = roofBaseArea + roofBasePerim * effectiveOverhang + Math.PI * effectiveOverhang * effectiveOverhang;
   const enclosedFloorArea = rooms.length > 0
     ? round2(enclosedRoomsArea)
     : round2(Math.max(0, area - carportArea - terraceArea));
@@ -242,6 +325,7 @@ export function deriveGeometry(model: BuildingModel): DerivedGeometry {
     ceilingArea: round2(Math.max(0, ceilingArea)),
     ceilingPerimeter: round2(Math.max(0, ceilingPerimeter)),
     carportArea: round2(Math.max(0, carportArea)),
+    groundCarportArea: round2(Math.max(0, groundCarportArea)),
     terraceArea: round2(Math.max(0, terraceArea)),
     enclosedFloorArea,
     wetArea: round2(wetArea),
@@ -282,13 +366,65 @@ export function formulaVariables(
         ? round2(Math.max(g.footprintWidth, g.footprintDepth) + model.roof.overhang * 2)
         : round2(Math.max(g.footprintWidth, g.footprintDepth) + Math.min(g.footprintWidth, g.footprintDepth) * 1.4);
   const panjangTalang =
-    model.roof.type === "pelana"
-      ? round2((Math.max(g.footprintWidth, g.footprintDepth) + model.roof.overhang * 2) * 2)
-      : g.roofPerimeter;
+    model.floors === 1 && model.roof.type === "pelana"
+      ? 0
+      : model.roof.type === "pelana"
+        ? round2((Math.max(g.footprintWidth, g.footprintDepth) + model.roof.overhang * 2) * 2)
+        : g.roofPerimeter;
   const panjangRailing = model.floors > 1 ? round2((model.floors - 1) * 6.0) : 0;
+  const atapDatar = model.roof.type === "datar" ? 1 : 0;
+  const panjangRailingBalkon =
+    model.siteScope?.railingBalkon === false
+      ? 0
+      : model.siteScope?.railingBalkon === true || (model.floors > 1 && model.finishing !== "standar")
+        ? round2(
+            Math.max(
+              0,
+              model.siteScope?.panjangRailingBalkon ?? Math.max(3.0, Math.min(8.0, g.footprintWidth * 0.75)),
+            ),
+          )
+        : 0;
   const panjangPagar = model.siteScope?.pagar
     ? round2(Math.max(0, model.siteScope.panjangPagar ?? Math.sqrt(Math.max(0, model.landArea)) * 3))
     : 0;
+  const drainaseAktif =
+    model.siteScope?.drainase === false
+      ? 0
+      : model.siteScope?.drainase === true ||
+          (model.finishing !== "standar" && model.landArea > g.groundArea + 25)
+        ? 1
+        : 0;
+  const panjangDrainase =
+    drainaseAktif > 0
+      ? round2(Math.max(0, model.siteScope?.panjangDrainase ?? g.groundPerimeter * 0.65))
+      : 0;
+  const jumlahPilarFasad =
+    model.siteScope?.pilarFasad === false
+      ? 0
+      : model.siteScope?.pilarFasad === true || (g.terraceArea >= 3 && model.finishing !== "standar")
+        ? 2
+        : 0;
+  const luasKanopiAktif =
+    model.siteScope?.kanopi === false
+      ? 0
+      : model.siteScope?.kanopi === true ||
+          (model.finishing !== "standar" && ((model.carport && luasCarport > 0) || g.terraceArea >= 3))
+        ? round2(
+            Math.max(
+              0,
+              model.siteScope?.luasKanopi ??
+                (model.carport && luasCarport > 0 ? Math.min(luasCarport, 15) : Math.max(4.5, g.terraceArea)),
+            ),
+          )
+        : 0;
+  const volPlatTipis =
+    model.siteScope?.platTipis === false
+      ? 0
+      : model.siteScope?.platTipis === true
+        ? round2(Math.max(0, model.siteScope.volPlatTipis ?? Math.max(0.35, g.terraceArea * 0.07)))
+        : model.floors === 1 && g.terraceArea >= 3 && atapDatar === 1
+          ? round2(g.terraceArea * 0.07)
+          : 0;
   const durasiProyekBulan = Math.max(1.5, round2(g.totalFloorArea / 30));
   const isFootplat = model.foundation === "footplat";
   const panjangPondasiMenerus = round2(st.panjangPondasiMenerus ?? st.panjangPondasi);
@@ -296,6 +432,7 @@ export function formulaVariables(
   const kelilingDindingKm = round2(
     Math.max(0, g.bathroomPerimeter - Math.max(0, g.bathroomCount) * 0.7),
   );
+  const jumlahTitikListrik = model.electricalPoints;
 
   return {
     luas_lantai: g.totalFloorArea,
@@ -323,15 +460,25 @@ export function formulaVariables(
     panjang_nok: panjangNok,
     panjang_talang: panjangTalang,
     panjang_railing: panjangRailing,
+    panjang_railing_balkon: panjangRailingBalkon,
+    atap_datar: atapDatar,
     luas_tanah: model.landArea,
     luas_luar: round2(luasLuar),
     panjang_pagar: panjangPagar,
+    panjang_drainase: panjangDrainase,
+    luas_drainase_aktif: drainaseAktif,
+    jumlah_pilar_fasad: jumlahPilarFasad,
+    luas_kanopi_aktif: luasKanopiAktif,
+    vol_plat_tipis: volPlatTipis,
+    tampak_kanopi: 0,
+    tampak_balkon: 0,
+    tampak_kolom: 0,
     durasi_proyek_bulan: durasiProyekBulan,
     panjang_pondasi: st.panjangPondasi,
     panjang_pondasi_menerus: panjangPondasiMenerus,
-    lebar_galian_pondasi: isFootplat ? 0.5 : 0.55,
-    dalam_galian: isFootplat ? 0.45 : model.floors > 1 ? 0.75 : 0.6,
-    penampang_pondasi: isFootplat ? 0.14 : model.floors > 1 ? 0.2 : 0.15,
+    lebar_galian_pondasi: isFootplat ? 0.6 : 0.85,
+    dalam_galian: isFootplat ? 0.55 : model.floors > 1 ? 0.95 : 0.9,
+    penampang_pondasi: isFootplat ? 0.14 : model.floors > 1 ? 0.3 : 0.24,
     footplat_aktif: isFootplat ? 1 : 0,
     vol_footplat_beton: st.footplat?.betonM3 ?? 0,
     vol_footplat_besi: st.footplat?.besiKg ?? 0,
@@ -349,7 +496,7 @@ export function formulaVariables(
     jumlah_km: model.bathrooms,
     jumlah_pintu: g.doorCount,
     jumlah_jendela: g.windowCount,
-    jumlah_titik_listrik: model.electricalPoints,
+    jumlah_titik_listrik: jumlahTitikListrik,
     jumlah_titik_air: model.waterPoints,
     sambungan_utilitas: model.siteScope?.sambunganUtilitas ? 1 : 0,
     toren_pompa_aktif: model.siteScope?.torenPompa === false ? 0 : 1,

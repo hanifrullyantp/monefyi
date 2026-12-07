@@ -74,6 +74,8 @@ export function buildNationalReferences(): {
     // Minimal 2 daerah agar anomali kota tunggal tidak menjadi rujukan nasional Indonesia
     if (normalizedPrices.length < 2) continue;
     const med = median(normalizedPrices);
+    const sortedDates = rows.map((x) => x.tanggalBerlaku).sort();
+    const medDate = sortedDates[Math.floor(sortedDates.length / 2)] ?? "2025-01-01";
     out.push({
       id: `nasional-${kode}`,
       komponenKode: kode,
@@ -83,7 +85,7 @@ export function buildNationalReferences(): {
       sourceId: useIkk ? "median-ssh-ikk-2025" : "median-ssh-tanpa-ikk",
       halaman: null,
       uraianAsli: `${metode} (n=${normalizedPrices.length} daerah: ${rows.map((x) => x.lokasi).join(", ")})`,
-      tanggalBerlaku: rows.map((x) => x.tanggalBerlaku).sort().at(-1) ?? "2025-01-01",
+      tanggalBerlaku: medDate,
       status: "draft",
       periode: "2026-Q4",
     });

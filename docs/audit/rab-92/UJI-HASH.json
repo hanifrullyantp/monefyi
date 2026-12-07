@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-06T14:22:38.118Z",
+  "algorithm": "sha256",
+  "count": 7,
+  "cases": [
+    {
+      "id": "rab-01-unsrat-tipe78-2lt",
+      "dir": "rab-01-unsrat-tipe78-2lt",
+      "metaSha256": "7bf15c331b124507578610b1f8747be5303bb8d18c25c8a6bd83ea0039b72d3a",
+      "boqSha256": "911a188b077d3133c1c548b5a013c3e4c6a4f8006b07acc5ec4be27a97c52104",
+      "combinedCaseSha256": "ca2c77d89826a176868b8ad3d83466670fcaf7130e9edcdc11515681a1d6f307"
+    },
+    {
+      "id": "rab-03b-itka-tipe45-lombok",
+      "dir": "rab-03b-itka-tipe45-lombok",
+      "metaSha256": "6b73911458e4c52ec73e667d70efc19af25b434e44b53ac6fa26e329687b6aa5",
+      "boqSha256": "d6d0744bb9503f94175ccfbb6331f66374c94a2bbfe0d7ae64f50d9023db60a5",
+      "combinedCaseSha256": "7ee3e71da007f21c53afcdd0a7e150d708f79ad610f19c0046a8c378bf2a442d"
+    },
+    {
+      "id": "rab-06b-polmed-tipe30-kopel-medan",
+      "dir": "rab-06b-polmed-tipe30-kopel-medan",
+      "metaSha256": "71decd26fe152f8bcc705d311aaf1bfbe199ed8bda1500e23a9bd0bd8ac25532",
+      "boqSha256": "75c3ae53a5541c55fd8a4253812226da4639d8ed8cfa1874655ddef4dc830d3c",
+      "combinedCaseSha256": "fc6a75e00a2fe932885c547a26b87a105fe8af28cf2b03a911be0ecc47af4917"
+    },
+    {
+      "id": "rab-08-poliban-45-banjarmasin",
+      "dir": "rab-08-poliban-45-banjarmasin",
+      "metaSha256": "f53845b6c1b55d530e111afc8f0f1abc30eef54d1a95b7ac04d7df4cbdafa5d1",
+      "boqSha256": "c2d25db59b813792b00227bd0c71494900f0bfbf112b62b8cfd64a8f6f98d025",
+      "combinedCaseSha256": "bdaa8fadb71f387d80861b61fc89ade6118fd4771735d4eb34e12d8773689d8b"
+    },
+    {
+      "id": "rab-09b-poltekbang-36-pagaralam-bataring",
+      "dir": "rab-09b-poltekbang-36-pagaralam-bataring",
+      "metaSha256": "5c4f986818ab4c74745ea5ba08d146846ac32a32f4dd7ef07e537dd7d3e3433a",
+      "boqSha256": "325011116d89f9810951cbaef9ee3811383eb2f556c3046c9c5eacbd19b9036e",
+      "combinedCaseSha256": "13bb1a675e4d742a7b21387586b11451da14a4b4fbe199724eab3f82201cbc47"
+    },
+    {
+      "id": "rab-18b-poltekbang-36-samarinda-batako",
+      "dir": "rab-18b-poltekbang-36-samarinda-batako",
+      "metaSha256": "dc240a56db763cf31177b9a19847640a4be3c27501f7f42b2c2fb35bb1c80ee5",
+      "boqSha256": "b10ca24373375e7c521bf9eadd495bc3dffdd0d6c0d8b1cd5011e7b230838378",
+      "combinedCaseSha256": "f6a8cd5e6bcd595283b6a806a75b128a81e2d17ef8345c0df75747c286e246a6"
+    },
+    {
+      "id": "rab-21b-pnp-120-gempa-padang",
+      "dir": "rab-21b-pnp-120-gempa-padang",
+      "metaSha256": "5085d99303fc2c39d6e27b58015b209fb34ddcb0b459908dac8ada7ec58c20e4",
+      "boqSha256": "e9a332ace73bb5a85dfe426eb7af27b3d8bcba312ee7644d25aab3ba584abf60",
+      "combinedCaseSha256": "c11fb13846ac9e0af6a4241d8497a0aca5d608e9a71cd0e786fff824e8ccff5c"
+    }
+  ],
+  "combinedSha256": "c9686d1537f29af162e43cb62d900058b2fca8071dc8e38cd57de8bafc7a7dda"
+}

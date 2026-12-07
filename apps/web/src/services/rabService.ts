@@ -149,6 +149,8 @@ export interface RabQuotationMeta {
   markupBasis?: "direct" | "rap";
   structureConfirmed: boolean;
   isUncalibrated: boolean;
+  p10?: number;
+  p90?: number;
 }
 
 const DEFAULT_MARGIN_PCT = 0.1;
@@ -176,13 +178,25 @@ export function rabProjectToEstimationDraft(
   const needsIndicativeWarning = Boolean(
     meta && (meta.isUncalibrated || meta.indikator.hargaDasar < 100 || !meta.structureConfirmed),
   );
+  const hasP10P90 = Boolean(
+    meta &&
+      typeof meta.p10 === "number" &&
+      typeof meta.p90 === "number" &&
+      Number.isFinite(meta.p10) &&
+      Number.isFinite(meta.p90) &&
+      meta.p90 >= meta.p10 &&
+      meta.p90 > 0,
+  );
+  const p10P90Phrase = hasP10P90 && meta
+    ? `Kisaran P10–P90: ${formatRupiahPlain(meta.p10!)} – ${formatRupiahPlain(meta.p90!)}`
+    : "";
   const profileNote = meta
     ? ` Profil komersial: ${meta.commercialProfile ?? "hps_pemerintah"} (basis ${meta.markupBasis === "rap" ? "RAP" : "biaya langsung SE 47"}).`
     : "";
   const warningNote = needsIndicativeWarning && meta
-    ? `${INDICATIVE_WARNING_TAG} Status ${meta.label} (${meta.confidence}): harga dasar bersumber ${meta.indikator.hargaDasar}%, koefisien ${meta.indikator.koefisien}%, volume ${meta.indikator.volume}%, struktur ${meta.structureConfirmed ? "terkonfirmasi" : "estimasi"}. Wajib review estimator & sesuaikan harga lokal sebelum penawaran mengikat.`
+    ? `${INDICATIVE_WARNING_TAG} Status ${meta.label} (${meta.confidence}): harga dasar bersumber ${meta.indikator.hargaDasar}%, koefisien ${meta.indikator.koefisien}%, volume ${meta.indikator.volume}%, struktur ${meta.structureConfirmed ? "terkonfirmasi" : "estimasi"}${p10P90Phrase ? ` (${p10P90Phrase})` : ""}. Wajib review estimator & sesuaikan harga lokal sebelum penawaran mengikat.`
     : "";
-  const baseNotes = `Dibuat dari proyek RAB ${project.name} (${project.id}).${profileNote}`;
+  const baseNotes = `Dibuat dari proyek RAB ${project.name} (${project.id}).${profileNote}${!needsIndicativeWarning && p10P90Phrase ? `\n${p10P90Phrase}` : ""}`;
   return {
     code: `RAB-${project.id.slice(0, 8)}`,
     title: project.name,
@@ -280,6 +294,8 @@ export interface RabShareSummaryInput {
   customerName?: string | null;
   location?: string | null;
   totalSelling: number;
+  p10?: number | null;
+  p90?: number | null;
   validityDays?: number;
   notes?: string | null;
   isIndicative?: boolean;
@@ -294,16 +310,39 @@ function formatRupiahPlain(n: number): string {
   }).format(Math.round(n));
 }
 
-/**
- * Membangun teks ringkasan persetujuan penawaran RAB siap kirim ke WhatsApp / clipboard klien.
- * Selalu mempertahankan `[PERINGATAN INDIKATIF RAB]` bila estimasi berasal dari RAB indikatif.
- */
-export function buildRabShareSummary(input: RabShareSummaryInput): string {
-  const indicativeLine = input.notes
-    ?.split("\n")
+export function extractRabNoteHighlights(notes?: string | null): {
+  indicativeLine?: string;
+  p10P90Label?: string;
+} {
+  if (!notes) return {};
+  const indicativeLine = notes
+    .split("\n")
     .find((line) => line.includes(INDICATIVE_WARNING_TAG))
     ?.trim();
+  const rangeMatch = notes.match(/Kisaran P10–P90:\s*(Rp[\s\u00a0]*[\d.,]+\s*[–-]\s*Rp[\s\u00a0]*[\d.,]+|[^\n;)]+)/i);
+  return {
+    indicativeLine,
+    p10P90Label: rangeMatch ? `Kisaran P10–P90: ${rangeMatch[1].trim()}` : undefined,
+  };
+}
+
+/**
+ * Membangun teks ringkasan persetujuan penawaran RAB siap kirim ke WhatsApp / clipboard klien.
+ * Selalu mempertahankan `[PERINGATAN INDIKATIF RAB]` & kisaran P10–P90 bila berasal dari RAB.
+ */
+export function buildRabShareSummary(input: RabShareSummaryInput): string {
+  const { indicativeLine, p10P90Label: noteRange } = extractRabNoteHighlights(input.notes);
   const isIndicative = Boolean(input.isIndicative || indicativeLine);
+  const hasExplicitRange =
+    typeof input.p10 === "number" &&
+    typeof input.p90 === "number" &&
+    Number.isFinite(input.p10) &&
+    Number.isFinite(input.p90) &&
+    input.p90 >= input.p10 &&
+    input.p90 > 0;
+  const p10P90Line = hasExplicitRange
+    ? `Kisaran P10–P90: ${formatRupiahPlain(input.p10!)} – ${formatRupiahPlain(input.p90!)}`
+    : noteRange;
   const lines: string[] = [];
 
   lines.push(`*Ringkasan Penawaran RAB — ${input.title}*`);
@@ -311,6 +350,7 @@ export function buildRabShareSummary(input: RabShareSummaryInput): string {
   if (input.customerName) lines.push(`Klien: ${input.customerName}`);
   if (input.location) lines.push(`Lokasi: ${input.location}`);
   lines.push(`Total Penawaran: *${formatRupiahPlain(input.totalSelling)}*`);
+  if (p10P90Line) lines.push(p10P90Line);
   lines.push(`Masa Berlaku: ${Math.max(1, input.validityDays ?? 30)} hari`);
 
   if (input.topCategories && input.topCategories.length > 0) {

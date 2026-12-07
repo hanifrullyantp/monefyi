@@ -1,0 +1,68 @@
+name: RAB Gate (Akurasi, Integritas Held-Out & Kesiapan)
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "feat/rab-92*"
+
+permissions:
+  contents: read
+
+jobs:
+  rab-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            modul-rab-arena/package-lock.json
+            apps/web/package-lock.json
+
+      - name: Install dependencies (modul-rab-arena)
+        working-directory: modul-rab-arena
+        run: npm ci
+
+      - name: Install dependencies (apps/web)
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Expose modul-rab-arena/.bin (tsx) to PATH
+        run: echo "$PWD/modul-rab-arena/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Typecheck & Vitest (modul-rab-arena)
+        working-directory: modul-rab-arena
+        run: |
+          npm run typecheck
+          npx vitest run --maxWorkers=1
+
+      - name: Validasi korpus benchmark RAB nyata
+        run: ./modul-rab-arena/node_modules/.bin/tsx modul-rab-arena/scripts/validasi-benchmark.ts
+
+      - name: Verifikasi integritas BPS IKK 2025
+        run: ./modul-rab-arena/node_modules/.bin/tsx modul-rab-arena/scripts/harga/ekstrak-ikk.ts --check
+
+      - name: Verifikasi integritas split uji (UJI-HASH.json, Aturan A2/A4)
+        run: ./modul-rab-arena/node_modules/.bin/tsx modul-rab-arena/scripts/backtest.ts --verify-uji-hash
+
+      - name: Periksa sinkronisasi Readiness Ledger
+        run: node scripts/sync-readiness.mjs --check
+
+      - name: Hitung & verifikasi skor kesiapan RAB (tanpa regresi dari baseline F0)
+        run: ./modul-rab-arena/node_modules/.bin/tsx scripts/score-rab-readiness.ts --verify-ci --check-no-regression
+
+      - name: Typecheck & Vitest RAB + Readiness (apps/web)
+        working-directory: apps/web
+        env:
+          VITE_SUPABASE_URL: https://dummy.supabase.co
+          VITE_SUPABASE_ANON_KEY: dummy-anon-key
+        run: |
+          npm run typecheck
+          npx vitest run src/lib/rab.test.ts src/services/rabService.test.ts src/components/admin/readinessLedger.test.ts

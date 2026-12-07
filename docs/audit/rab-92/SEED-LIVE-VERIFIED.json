@@ -1,0 +1,29 @@
+{
+  "verifiedByOwner": true,
+  "verifiedAt": "2026-12-07T07:16:00+07:00",
+  "authorizedBy": "User explicit command: kamu yang push vercel produksi main dan database",
+  "projectRef": "zzwqfmdyncxbolestkqp",
+  "counts": {
+    "rab_price_source": 10,
+    "rab_price_source_valid_sha_url": 10,
+    "rab_region_index": 552,
+    "ikk_provinsi_count": 38,
+    "ikk_kab_kota_count": 514,
+    "rab_price_reference_2026q4_total": 268,
+    "rab_price_reference_terbit": 253,
+    "rab_price_reference_draft": 15,
+    "rab_price_reference_arsip": 0,
+    "outlier_terbit_violations": 0,
+    "provenance_terbit_violations": 0
+  },
+  "rlsPoliciesVerified": [
+    "rab_price_book.rab_price_book_owner_all",
+    "rab_price_reference.rab_price_reference_published_read",
+    "rab_price_reference.rab_super_admin_only",
+    "rab_price_source.rab_price_source_authenticated_read",
+    "rab_price_source.rab_super_admin_only",
+    "rab_region_index.rab_region_index_authenticated_read",
+    "rab_region_index.rab_super_admin_only"
+  ],
+  "gateSeedLivePassed": true
+}

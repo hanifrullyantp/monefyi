@@ -162,6 +162,22 @@ export interface SmkkBreakdown {
   durationMonths: number;
 }
 
+export interface SiteScope {
+  pagar?: boolean;
+  panjangPagar?: number;
+  sambunganUtilitas?: boolean;
+  torenPompa?: boolean;
+  drainase?: boolean;
+  panjangDrainase?: number;
+  railingBalkon?: boolean;
+  panjangRailingBalkon?: number;
+  pilarFasad?: boolean;
+  kanopi?: boolean;
+  luasKanopi?: number;
+  platTipis?: boolean;
+  volPlatTipis?: number;
+}
+
 export interface BuildingModel {
   id: string;
   name: string;
@@ -188,12 +204,7 @@ export interface BuildingModel {
   /** Penampang & rasio besi tipikal (opsional). Berlabel "asumsi_struktur" bila !structureConfirmed. */
   structuralSpec?: Partial<StructuralCrossSections>;
   /** Lingkup pekerjaan tapak & utilitas (opsional). */
-  siteScope?: {
-    pagar?: boolean;
-    panjangPagar?: number;
-    sambunganUtilitas?: boolean;
-    torenPompa?: boolean;
-  };
+  siteScope?: SiteScope;
   electricalPoints: number;
   waterPoints: number;
   carport: boolean;
@@ -508,10 +519,18 @@ export interface RabResult {
 export interface ActualRecord {
   id: string;
   projectId: string;
+  /** Nama proyek realisasi (opsional; dipakai saat input mandiri/impor tanpa proyek estimator). */
+  projectName?: string;
   /** Identitas pengguna/perusahaan opsional untuk kalibrasi per pengguna (Fase G). */
   userId?: string;
   tanggal: string;
   perPaket: Record<string, number>;
+  /** Total biaya realisasi (Rp); opsional bila seluruh rincian sudah ada di perPaket. */
+  actualTotal?: number;
+  /** Referensi dokumen/kontrak/BAST/nota untuk verifikasi T1/T3. */
+  sumber?: string;
+  /** Penanda data sintetik vs nyata (Rule A5: kalibrasi hanya memakai data non-sintetik). */
+  synthetic?: boolean;
   /** Progres kumulatif per minggu (%) — opsional, untuk kurva S aktual. */
   progress?: number[];
   estimateAtRecord: { total: number; perPaket: Record<string, number> };
@@ -744,6 +763,8 @@ export interface QuotationMeta {
   markupBasis?: MarkupBasis;
   structureConfirmed: boolean;
   isUncalibrated: boolean;
+  p10?: number;
+  p90?: number;
 }
 
 export interface QuotationRequest {

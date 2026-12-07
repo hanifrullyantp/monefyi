@@ -35,23 +35,12 @@
   {
     "komponenKode": "B.CAT",
     "lokasi": "Kota Yogyakarta",
-    "uraianAsli": "Cat Tembok exterior -",
+    "uraianAsli": "Cat Tembok interior -",
     "satuanSumber": "Liter",
     "satuanTarget": "kg",
-    "hargaSumber": 175000,
+    "hargaSumber": 120000,
     "halaman": 5,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok exterior -\" (Liter → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.CAT",
-    "lokasi": "Kota Yogyakarta",
-    "uraianAsli": "Cat Tembok exterior -",
-    "satuanSumber": "Liter",
-    "satuanTarget": "kg",
-    "hargaSumber": 175000,
-    "halaman": 5,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok exterior -\" (Liter → kg).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok interior -\" (Liter → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -68,23 +57,12 @@
   {
     "komponenKode": "B.CAT.INT",
     "lokasi": "Kota Yogyakarta",
-    "uraianAsli": "Cat Tembok exterior -",
+    "uraianAsli": "Cat Tembok interior -",
     "satuanSumber": "Liter",
     "satuanTarget": "kg",
-    "hargaSumber": 175000,
+    "hargaSumber": 120000,
     "halaman": 5,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok exterior -\" (Liter → kg).",
-    "status": "perlu_tinjau"
-  },
-  {
-    "komponenKode": "B.CAT.INT",
-    "lokasi": "Kota Yogyakarta",
-    "uraianAsli": "Cat Tembok exterior -",
-    "satuanSumber": "Liter",
-    "satuanTarget": "kg",
-    "hargaSumber": 175000,
-    "halaman": 5,
-    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok exterior -\" (Liter → kg).",
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok interior -\" (Liter → kg).",
     "status": "perlu_tinjau"
   },
   {
@@ -96,6 +74,28 @@
     "hargaSumber": 120000,
     "halaman": 5,
     "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok interior -\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.EKS",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Cat Tembok exterior -",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 175000,
+    "halaman": 5,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok exterior -\" (Liter → kg).",
+    "status": "perlu_tinjau"
+  },
+  {
+    "komponenKode": "B.CAT.EKS",
+    "lokasi": "Kota Yogyakarta",
+    "uraianAsli": "Cat Tembok exterior -",
+    "satuanSumber": "Liter",
+    "satuanTarget": "kg",
+    "hargaSumber": 175000,
+    "halaman": 5,
+    "alasan": "Konversi satuan ambigu/tidak terdefinisi untuk \"Cat Tembok exterior -\" (Liter → kg).",
     "status": "perlu_tinjau"
   },
   {

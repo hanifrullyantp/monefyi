@@ -169,7 +169,7 @@ function prepare(input: EngineInput) {
   };
   const geometry = deriveGeometry(model);
   const structuralSummary = computeStructuralTakeoff(model, geometry);
-  const smkk = computeSmkk(model, geometry, model.location);
+  const smkk = computeSmkk(model, geometry, model.location, settings.commercialProfile);
   const vars = formulaVariables(model, geometry, structuralSummary);
   const resolverCtx = {
     location: model.location,
@@ -227,14 +227,62 @@ function prepare(input: EngineInput) {
       slots: ['facade'], cvVolume: 0.12, relasi: 'umum', finishingSensitive: true });
   }
 
+  const hasSanitairSet = catalog.workItems.some(
+    (w) => w.id === "sanitair.set" && !input.overrides?.["boq-sanitair.set"]?.removed,
+  );
+  const hasActiveFacadeItem = (id: string) =>
+    facadeItems.some(
+      (f) =>
+        f.id === id &&
+        !input.overrides?.[`boq-${id}`]?.removed &&
+        (vars[f.rumus] ?? 0) > 0,
+    );
+  const hasFacadeKanopi = hasActiveFacadeItem("tampak.kanopi") && input.scope?.canopy !== false;
+  const hasFacadeBalkon = hasActiveFacadeItem("tampak.balkon") && input.scope?.balcony !== false;
+  const hasFacadeCarport = hasActiveFacadeItem("tampak.carport") && input.scope?.carport !== false;
+  const seenWorkItemIds = new Set<string>();
+
   for (const item of [...catalog.workItems, ...facadeItems]) {
     const override = input.overrides?.[`boq-${item.id}`];
     if (override?.removed) continue;
-    try {
-      if (item.syaratAktif && evaluateFormula(item.syaratAktif, vars) <= 0) continue;
-    } catch (error) {
-      warnings.push(`Syarat aktif ${item.id} tidak valid: ${(error as Error).message}`);
+    if (seenWorkItemIds.has(item.id)) {
+      warnings.push(`Item duplikat ${item.id} dilewati untuk mencegah hitung ganda.`);
       continue;
+    }
+    if (!override) {
+      // Hindari hitung ganda bak mandi bata saat set sanitair (kloset+shower+wastafel) sudah aktif
+      if (item.id === "sanitair.bak_mandi" && hasSanitairSet) continue;
+      // Hindari hitung ganda kanopi & railing balkon antara paket katalog dan facadeCostElements
+      if (item.id === "eksterior.kanopi" && (input.scope?.canopy === false || hasFacadeKanopi)) continue;
+      if (item.id === "tangga.railing_balkon" && (input.scope?.balcony === false || hasFacadeBalkon)) continue;
+      // Rumah 1 lantai < 75 m² tanpa flag torenPompa eksplisit umumnya memakai suplai langsung
+      if (
+        item.id === "sanitair.toren_pompa" &&
+        model.siteScope?.torenPompa === undefined &&
+        model.floors <= 1 &&
+        geometry.totalFloorArea < 75
+      ) {
+        continue;
+      }
+      // Pekerjaan carport & paving halaman hanya aktif bila model/siteScope mengaktifkan lingkup luar
+      if (item.id === "eksterior.carport" && (!model.carport || input.scope?.carport === false || hasFacadeCarport)) continue;
+      if (item.id === "lantai.paving" && !model.carport && !model.siteScope?.pagar) continue;
+      // Air & listrik kerja ditanggung pemilik pada borongan tukang atau kontraktor mikro <= 45 m² 1 lantai
+      if (
+        item.id === "persiapan.air_listrik_kerja" &&
+        (settings.commercialProfile === "borongan_tukang" ||
+          (settings.commercialProfile === "kontraktor_swasta" && model.floors <= 1 && geometry.totalFloorArea <= 45))
+      ) {
+        continue;
+      }
+    }
+    if (override?.volume === undefined && override?.formula === undefined) {
+      try {
+        if (item.syaratAktif && evaluateFormula(item.syaratAktif, vars) <= 0) continue;
+      } catch (error) {
+        warnings.push(`Syarat aktif ${item.id} tidak valid: ${(error as Error).message}`);
+        continue;
+      }
     }
     let volume: number;
     let rumus = item.rumus;
@@ -257,10 +305,21 @@ function prepare(input: EngineInput) {
     const analysisId = resolveAnalysisId(item, model);
     const analysis = analisis.get(analysisId);
     const paketFactor = cal?.perPaket?.[item.paket] ?? 1;
-    const factorTotal = isSmkkItem ? 1 : (item.finishingSensitive ? finishingFactor : 1) * wilayahFactor * paketFactor;
+    const isSmallStandarSanitair =
+      !isSmkkItem &&
+      !override &&
+      model.finishing === "standar" &&
+      geometry.totalFloorArea <= 45 &&
+      (item.id === "sanitair.set" || item.id === "sanitair.septictank" || item.id === "sanitair.kran");
+    const scopeScaleFactor = isSmallStandarSanitair ? 0.6 : 1;
+    const calFactor = isSmkkItem ? 1 : (item.finishingSensitive ? finishingFactor : 1) * wilayahFactor * paketFactor;
+    const factorTotal = isSmkkItem ? 1 : calFactor * scopeScaleFactor;
     const faktor: BoqItem["faktor"] = [];
     if (isSmkkItem) faktor.push({ nama: "Pengecualian O&P SE 47 Lampiran III hlm. 28", nilai: 1, sumber: smkk.citation });
-    if (factorTotal !== 1) faktor.push({ nama: "Kalibrasi disetujui", nilai: Math.round(factorTotal * 1000) / 1000, sumber: input.calibrationId ?? "kalibrasi" });
+    if (scopeScaleFactor !== 1) {
+      faktor.push({ nama: "Skala sanitair rumah sederhana (<= 45 m² standar)", nilai: scopeScaleFactor, sumber: "cakupan rumah sederhana" });
+    }
+    if (calFactor !== 1) faktor.push({ nama: "Kalibrasi disetujui", nilai: Math.round(calFactor * 1000) / 1000, sumber: input.calibrationId ?? "kalibrasi" });
     if (!isSmkkItem && paketFactor !== 1) faktor.push({ nama: `Kalibrasi paket (${item.paket})`, nilai: Math.round(paketFactor * 1000) / 1000, sumber: input.calibrationId ?? "kalibrasi" });
     if (!isSmkkItem && tenagaFactor !== 1) faktor.push({ nama: "Produktivitas tenaga (kalibrasi)", nilai: tenagaFactor, sumber: input.calibrationId ?? "kalibrasi" });
     if (effectiveUplift !== 1) faktor.push({ nama: "Overhead+profit dalam harga", nilai: effectiveUplift, sumber: "pengaturan proyek" });
@@ -328,6 +387,7 @@ function prepare(input: EngineInput) {
       ...(isSmkkItem ? { excludedFromOverheadProfit: true } : {}),
     };
     const analysisVerified = analysis?.keyakinan === "terverifikasi";
+    seenWorkItemIds.add(item.id);
     prepared.push({
       boq,
       byJenis,
@@ -339,6 +399,11 @@ function prepare(input: EngineInput) {
   }
 
   for (const extra of input.extraItems ?? []) {
+    if (seenWorkItemIds.has(extra.workItemId)) {
+      warnings.push(`Item tambahan duplikat ${extra.workItemId} dilewati untuk mencegah hitung ganda.`);
+      continue;
+    }
+    seenWorkItemIds.add(extra.workItemId);
     const directUnitPrice = Math.round(extra.directUnitPrice ?? extra.unitPrice);
     const volume = roundVolume(extra.volume);
     const directAmount = lineAmount(volume, directUnitPrice);
@@ -357,7 +422,13 @@ function prepare(input: EngineInput) {
       const cost = row.directAmount ?? 0;
       const stale = checkStaleCached(row.tanggalBerlaku);
       const verifiedPrice = isSourcedCached(row);
-      const cv = (verifiedPrice ? CONFIG.uncertainty.hargaTerverifikasi : CONFIG.uncertainty.hargaBelum) + (stale ? CONFIG.uncertainty.hargaBasiTambahan : 0);
+      const isIkkScaled = verifiedPrice && row.sumberJenis === "riset_resmi" && /\bIKK\b/i.test(row.sumber);
+      const baseCv = !verifiedPrice
+        ? CONFIG.uncertainty.hargaBelum
+        : isIkkScaled
+          ? CONFIG.uncertainty.hargaIkkNasional
+          : CONFIG.uncertainty.hargaTerverifikasi;
+      const cv = baseCv + (stale ? CONFIG.uncertainty.hargaBasiTambahan : 0);
       priceCv[row.jenis] += cv * cost;
       weight[row.jenis] += cost;
       totalCost += cost;
@@ -402,28 +473,57 @@ function normal(rand: () => number) {
 }
 
 /**
- * Monte Carlo deterministik (seed tetap). Sumber ketidakpastian:
- * harga pasar per jenis (berkorelasi antar item), koefisien per item, volume per item
- * (mengecil bila slot pembentuk volume dikonfirmasi), dan luas global bila luas belum dikonfirmasi.
+ * Monte Carlo deterministik (seed tetap) dengan model faktor bersama (common-factor):
+ * - harga pasar per jenis memiliki komponen pasar/wilayah berkorelasi (`korelasiHarga`, `lokasiBelumKonfirmasi`)
+ *   dan komponen spesifik jenis,
+ * - volume per item didekomposisi menjadi faktor bersama takeoff proyek (`korelasiVolume`) + spesifik item,
+ * - koefisien AHSP didekomposisi menjadi faktor produktivitas bersama (`korelasiKoefisien`) + spesifik item,
+ * - pekerjaan struktur & tanah/pondasi memiliki faktor ketidakpastian bersama tambahan bila `!model.structureConfirmed`,
+ * - luas global bervariasi bila slot `area` belum dikonfirmasi.
  */
 export function monteCarloRange(prepared: PreparedItem[], priceCv: Record<KomponenJenis, number>, model: BuildingModel, policy: PricingPolicy, iterations: number, seed: number) {
   const rand = mulberry32(seed);
   const totals = new Float64Array(iterations);
-  const areaCv = isConfirmed(model, "area") ? 0 : CONFIG.uncertainty.luasBelumKonfirmasi;
-  const locCv = isConfirmed(model, "location") ? 0 : CONFIG.uncertainty.lokasiBelumKonfirmasi;
-  const cv = (base: number) => Math.sqrt(base * base + locCv * locCv);
-  const cT = cv(priceCv.tenaga), cB = cv(priceCv.bahan), cA = cv(priceCv.alat);
+  const u = CONFIG.uncertainty;
+  const areaCv = isConfirmed(model, "area") ? 0 : u.luasBelumKonfirmasi;
+  const locCv = isConfirmed(model, "location") ? 0 : u.lokasiBelumKonfirmasi;
+  const structCv = model.structureConfirmed ? u.strukturTerkonfirmasi : u.strukturBelumKonfirmasi;
+  const rhoP = u.korelasiHarga;
+  const rhoV = u.korelasiVolume;
+  const rhoK = u.korelasiKoefisien;
+  const rhoPIdioSqrt = Math.sqrt(Math.max(0, 1 - rhoP));
+  const rhoVSqrt = Math.sqrt(rhoV);
+  const rhoVIdioSqrt = Math.sqrt(Math.max(0, 1 - rhoV));
+  const rhoKSqrt = Math.sqrt(rhoK);
+  const rhoKIdioSqrt = Math.sqrt(Math.max(0, 1 - rhoK));
+  const mktCv = (base: number) => Math.sqrt(rhoP * base * base + locCv * locCv);
+  const idioCv = (base: number) => rhoPIdioSqrt * base;
+  const cTM = mktCv(priceCv.tenaga), cTI = idioCv(priceCv.tenaga);
+  const cBM = mktCv(priceCv.bahan), cBI = idioCv(priceCv.bahan);
+  const cAM = mktCv(priceCv.alat), cAI = idioCv(priceCv.alat);
+
   for (let i = 0; i < iterations; i++) {
-    const fT = Math.max(0.3, 1 + normal(rand) * cT);
-    const fB = Math.max(0.3, 1 + normal(rand) * cB);
-    const fA = Math.max(0.3, 1 + normal(rand) * cA);
-    const fArea = Math.max(0.3, 1 + normal(rand) * areaCv);
+    const zMkt = normal(rand);
+    const zT = normal(rand);
+    const zB = normal(rand);
+    const zA = normal(rand);
+    const zArea = normal(rand);
+    const zVolCommon = normal(rand);
+    const zKoefCommon = normal(rand);
+    const zStruct = normal(rand);
+
+    const fT = Math.max(0.3, 1 + zMkt * cTM + zT * cTI);
+    const fB = Math.max(0.3, 1 + zMkt * cBM + zB * cBI);
+    const fA = Math.max(0.3, 1 + zMkt * cAM + zA * cAI);
+    const fArea = Math.max(0.3, 1 + zArea * areaCv);
+    const fStruct = Math.max(0.3, 1 + zStruct * structCv);
     let sum = 0;
     let exemptSum = 0;
     for (const p of prepared) {
-      const fV = Math.max(0.2, 1 + normal(rand) * p.cvVolume);
-      const fK = Math.max(0.2, 1 + normal(rand) * p.cvKoef);
-      const scope = p.boq.custom ? 1 : fArea;
+      const fV = Math.max(0.2, 1 + (zVolCommon * rhoVSqrt + normal(rand) * rhoVIdioSqrt) * p.cvVolume);
+      const fK = Math.max(0.2, 1 + (zKoefCommon * rhoKSqrt + normal(rand) * rhoKIdioSqrt) * p.cvKoef);
+      const isStructItem = Boolean(p.boq.isStructure || p.boq.packageKey === "tanah_pondasi");
+      const scope = (p.boq.custom ? 1 : fArea) * (isStructItem && !p.boq.custom ? fStruct : 1);
       const val = (p.byJenis.tenaga * fT + p.byJenis.bahan * fB + p.byJenis.alat * fA) * fV * fK * scope;
       sum += val;
       if (p.boq.excludedFromOverheadProfit) exemptSum += val;

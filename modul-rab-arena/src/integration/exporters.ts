@@ -5,6 +5,7 @@ import { formatDate, rupiah, terbilangRupiah } from "../engine/money";
 import { floorPlanSvg, isometricSvg } from "../geometry/svg";
 
 const DISCLAIMER = "RAB indikatif bukan penawaran mengikat; hitung ulang bila gambar kerja berbeda.";
+const INDICATIVE_WARNING_TAG = "[PERINGATAN INDIKATIF RAB]";
 
 function safeName(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "proyek";
@@ -41,21 +42,30 @@ export function rabCsv(project: Project, rab: RabResult): string {
 }
 
 export function whatsappSummary(project: Project, rab: RabResult): string {
-  return [
+  const structureConfirmed = Boolean(project.model.structureConfirmed);
+  const needsWarning = rab.label !== "RAB DETAIL" || rab.indikator.hargaDasar < 100 || !structureConfirmed;
+  const lines = [
     `*${project.name}*`,
     `${project.model.location} · ${project.model.area} m² · ${project.model.floors} lantai`,
+    `Status: *${rab.label}* (${rab.confidence})`,
     `Total ${rab.label === "INDIKATIF" ? "indikatif" : "RAB detail"}: *${rupiah(rab.total)}*`,
     `Harga jual sebelum PPN: ${rupiah(rab.rap.sellingPrice)}`,
     `PPN${rab.rap.ppnEnabled ? "" : " (nonaktif)"}: ${rupiah(rab.ppn)}`,
     `Kisaran P10–P90: ${rupiah(rab.p10)} – ${rupiah(rab.p90)}`,
-    `Kelengkapan data: ${rab.completeness}% · ${rab.confidence}`,
+    `Kelengkapan data: ${rab.completeness}% · Harga dasar ${rab.indikator.hargaDasar}% · Koefisien ${rab.indikator.koefisien}% · Volume ${rab.indikator.volume}%`,
     "",
     "Paket terbesar:",
     ...[...rab.packages].sort((a, b) => b.amount - a.amount).slice(0, 4).map((pkg) => `• ${pkg.label}: ${rupiah(pkg.amount)}`),
     "",
-    DISCLAIMER,
-    "Dibuat dengan modul Estimator RAB Rumah.",
-  ].join("\n");
+  ];
+  if (needsWarning) {
+    lines.push(
+      `${INDICATIVE_WARNING_TAG} Status ${rab.label} (${rab.confidence}): harga dasar bersumber ${rab.indikator.hargaDasar}%, koefisien ${rab.indikator.koefisien}%, volume ${rab.indikator.volume}%, struktur ${structureConfirmed ? "terkonfirmasi" : "estimasi"}. Wajib review & sesuaikan harga lokal sebelum penawaran mengikat.`,
+    );
+  }
+  lines.push(DISCLAIMER);
+  lines.push("Dibuat dengan modul Estimator RAB Rumah.");
+  return lines.join("\n");
 }
 
 export function printRab(project: Project, rab: RabResult, options: { sampleMode?: boolean } = {}) {
@@ -82,7 +92,7 @@ export function printRab(project: Project, rab: RabResult, options: { sampleMode
   <div style="text-align:right"><div class="badge">${rab.label}</div><div class="muted" style="margin-top:6px">${formatDate(new Date().toISOString())}</div></div></div>
   <div class="grid"><div class="card"><div class="muted">Total ${rab.label}</div><div class="total">${rupiah(rab.total)}</div>
   <div class="muted">Kisaran P10–P90: ${rupiah(rab.p10)} – ${rupiah(rab.p90)}<br>Kelengkapan data: ${rab.completeness}% · ${rab.confidence} · ${rab.perM2.toLocaleString("id-ID")}/m²</div></div>
-  <div class="card"><b>Terbilang</b><div>${terbilangRupiah(rab.total)}</div><div class="muted" style="margin-top:8px">Tanggal berlaku harga tertua: ${formatDate(rab.items.map((i) => i.priceDate).filter(Boolean).sort()[0] ?? new Date().toISOString())} · ${rab.verifiedPercent}% item terverifikasi</div></div></div>
+  <div class="card"><b>Terbilang</b><div>${terbilangRupiah(rab.total)}</div><div class="muted" style="margin-top:8px">Tanggal berlaku harga tertua: ${formatDate(rab.items.map((i) => i.priceDate).filter(Boolean).sort()[0] ?? new Date().toISOString())} · ${rab.verifiedPercent}% item terverifikasi · Harga dasar ${rab.indikator.hargaDasar}% · Struktur ${project.model.structureConfirmed ? "terkonfirmasi" : "estimasi"}</div></div></div>
   ${sampleNotice}
   <div class="imgs" style="margin-top:12px"><div>${isometricSvg(project.model, 500)}</div><div>${floorPlanSvg(project.model, 0, 500)}</div></div>
   <h2>Rincian pekerjaan</h2><table><thead><tr><th>#</th><th>Uraian</th><th>Sat.</th><th style="text-align:right">Volume</th><th style="text-align:right">Harga</th><th style="text-align:right">Jumlah</th></tr></thead><tbody>${rows}</tbody></table>

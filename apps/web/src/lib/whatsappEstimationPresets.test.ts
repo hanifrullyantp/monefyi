@@ -98,4 +98,24 @@ describe('whatsappEstimationPresets - attachments map', () => {
     );
     expect(msg.length).toBeGreaterThan(10);
   });
+
+  it('mempertahankan [PERINGATAN INDIKATIF RAB] dan Kisaran P10–P90 pada preset penawaran & follow_up', () => {
+    const indicativeDraft: EstimationFormDraft = {
+      ...draft,
+      notes: '[PERINGATAN INDIKATIF RAB] Status INDIKATIF (Perlu cek): harga dasar bersumber 40% (Kisaran P10–P90: Rp 200.000.000 – Rp 310.000.000).',
+    };
+    const msgPenawaran = buildWhatsAppPresetMessage(
+      'penawaran',
+      indicativeDraft,
+      settings,
+      defaultWhatsAppTemplateConfig(),
+      'Pak',
+    );
+    expect(msgPenawaran).toContain('[PERINGATAN INDIKATIF RAB]');
+    expect(msgPenawaran).toContain('Kisaran P10–P90:');
+
+    const msgFollowUp = buildWhatsAppFollowUpMessage(indicativeDraft, settings, 'Pak');
+    expect(msgFollowUp).toContain('[PERINGATAN INDIKATIF RAB]');
+    expect(msgFollowUp).toContain('Kisaran P10–P90:');
+  });
 });
