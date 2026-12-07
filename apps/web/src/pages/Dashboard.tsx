@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Bot,
   Check,
+  ChevronDown,
   FileText,
   FlaskConical,
   KeyRound,
@@ -19,16 +20,18 @@ import {
   RotateCcw,
   Settings,
   ShieldCheck,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import { useAgentOffice } from '../hooks/useAgentOffice';
+import { useAgentPlans } from '../hooks/useAgentPlans';
 import {
+  formatCompactIdr,
   hqAgentToCoreAgent,
   type AgentId as HqAgentId,
   type LogEntry,
+  type ProjectItem,
 } from '../lib/dashboard/futuristicAdapter';
 import {
   DASHBOARD_VIEW_OPTIONS,
@@ -43,14 +46,24 @@ import {
 import { showWorkerShell } from '../utils/platformUi';
 import KantorAiChatPanel from '../components/agent/KantorAiChatPanel';
 import OpenRouterSettingsPanel from '../components/agent/OpenRouterSettingsPanel';
+import AgentDetailModal from '../components/dashboard/orchestrator/AgentDetailModal';
+import NotificationAiCard from '../components/dashboard/orchestrator/NotificationAiCard';
+import OrchestratorPlanCard from '../components/dashboard/orchestrator/OrchestratorPlanCard';
+import OrchestratorPlanPage from '../components/dashboard/orchestrator/OrchestratorPlanPage';
+import PlanExecutionResultPage from '../components/dashboard/orchestrator/PlanExecutionResultPage';
 import { AtomOffice } from '../components/dashboard/futuristic/AtomOffice';
-import { HeroSection } from '../components/dashboard/futuristic/HeroSection';
+import {
+  DataQuickPopover,
+  type DataQuickPopoverPayload,
+} from '../components/dashboard/futuristic/DataQuickPopover';
+import {
+  HeroSection,
+  type HeroKpiKey,
+} from '../components/dashboard/futuristic/HeroSection';
 import { KendaliSection } from '../components/dashboard/futuristic/Workspace';
 import {
-  AgentDrawer,
   ReportSheet,
   ToastStack,
-  type DrawerTab,
   type ToastItem,
   type ToastKind,
 } from '../components/dashboard/futuristic/Overlays';
@@ -107,6 +120,8 @@ export default function Dashboard({
     isDemoMode,
     platformRole,
     uiViewMode,
+    syncStatus,
+    pendingSyncCount,
     setActiveTab,
     setCommandModalOpen,
   } = useAppStore();
@@ -123,13 +138,20 @@ export default function Dashboard({
   const canUndo = !demoActive && (userRole === 'owner' || userRole === 'admin' || userRole === 'manager');
 
   const activeView: DashboardView = resolveDashboardView(searchParams.get('view'));
+  const selectedPlanId = searchParams.get('plan');
 
   const setDashboardView = useCallback(
-    (next: DashboardView) => {
+    (next: DashboardView, extra?: { planId?: string | null }) => {
       const nextParams = new URLSearchParams(searchParams);
       if (!nextParams.get('tab')) nextParams.set('tab', 'home');
-      if (next === 'ringkasan') nextParams.delete('view');
-      else nextParams.set('view', next);
+      if (next === 'ringkasan') {
+        nextParams.delete('view');
+        nextParams.delete('plan');
+      } else {
+        nextParams.set('view', next);
+        if (extra?.planId) nextParams.set('plan', extra.planId);
+        else if (next !== 'rencana' && next !== 'perbaikan') nextParams.delete('plan');
+      }
       setSearchParams(nextParams, { replace: true });
     },
     [searchParams, setSearchParams],
@@ -138,9 +160,9 @@ export default function Dashboard({
   const [theme, setTheme] = useState<HqTheme>(() => readInitialHqTheme());
   const [selectedAgent, setSelectedAgent] = useState<HqAgentId | null>(null);
   const [monitorAgentId, setMonitorAgentId] = useState<HqAgentId>('gm');
-  const [agentTab, setAgentTab] = useState<DrawerTab>('proses');
   const [reportId, setReportId] = useState<string | null>(null);
   const [chatPrefill, setChatPrefill] = useState<string | undefined>(undefined);
+  const [quotedDraft, setQuotedDraft] = useState<{ text: string; scopeLabel?: string; scopeId?: string } | null>(null);
 
   const [handledIds, setHandledIds] = useState<Set<string>>(() => new Set());
   const [handledCount, setHandledCount] = useState(0);
@@ -148,7 +170,28 @@ export default function Dashboard({
   const [rejectDraftId, setRejectDraftId] = useState<string | null>(null);
   const [correctionText, setCorrectionText] = useState('');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [quickPopover, setQuickPopover] = useState<DataQuickPopoverPayload | null>(null);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const actionsMenuRef = useRef<HTMLDivElement>(null);
   const toastSeq = useRef(1);
+
+  useEffect(() => {
+    if (!actionsMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (actionsMenuRef.current && !actionsMenuRef.current.contains(e.target as Node)) {
+        setActionsMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActionsMenuOpen(false);
+    };
+    window.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      window.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [actionsMenuOpen]);
 
   const notify = useCallback(
     (title: string, desc?: string, kind: ToastKind = 'info') => {
@@ -177,6 +220,8 @@ export default function Dashboard({
     hqData,
     officeVm,
     chatMessages,
+    chatSessions,
+    activeSessionId,
     openRouterStatus,
     modelConfig,
     runtime,
@@ -198,6 +243,11 @@ export default function Dashboard({
     toggleAgentPause,
     changeAutonomy,
     sendChat,
+    selectChatSession,
+    createNewChatSession,
+    renameChatSession,
+    togglePinChatSession,
+    archiveChatSession,
     decideInbox,
     decideHqDecision,
     undoAction,
@@ -217,6 +267,40 @@ export default function Dashboard({
     onNavigate: (path) => navigate(path),
     onNotify: notify,
   });
+
+  const {
+    overview: planOverview,
+    quotaInfo,
+    scanning: planScanning,
+    synthesizing: planSynthesizing,
+    executing: planExecuting,
+    busyStepId,
+    runScan,
+    snoozeActiveNotice,
+    synthesizePlan,
+    approveBatch,
+    rejectStep,
+    reviseStep,
+    revisePlanVersion,
+    runPlanExecution,
+    undoStep,
+    moveStepKanbanSafe,
+    reviewLimitation,
+  } = useAgentPlans({
+    orgId,
+    demoActive,
+    userRole,
+    projects,
+    selectedPlanId,
+    onNotify: notify,
+  });
+
+  const selectedPlanRecord = useMemo(
+    () =>
+      (selectedPlanId ? planOverview.plans.find((p) => p.id === selectedPlanId) : null) ??
+      planOverview.activePlan,
+    [planOverview.activePlan, planOverview.plans, selectedPlanId],
+  );
 
   useEffect(() => {
     saveHqTheme(theme);
@@ -249,12 +333,31 @@ export default function Dashboard({
   };
 
   const openDashboardChat = useCallback(
-    (prefill?: string) => {
+    (prefill?: string, quote?: { text: string; scopeLabel?: string; scopeId?: string }) => {
       if (prefill && prefill.trim()) {
         setChatPrefill(prefill.trim());
       }
+      if (quote) {
+        setQuotedDraft(quote);
+      }
       setSelectedAgent(null);
       setDashboardView('chat');
+    },
+    [setDashboardView],
+  );
+
+  const openPlanPage = useCallback(
+    (planId: string) => {
+      setSelectedAgent(null);
+      setDashboardView('rencana', { planId });
+    },
+    [setDashboardView],
+  );
+
+  const openExecutionPage = useCallback(
+    (planId: string) => {
+      setSelectedAgent(null);
+      setDashboardView('perbaikan', { planId });
     },
     [setDashboardView],
   );
@@ -327,18 +430,290 @@ export default function Dashboard({
     notify('CSV diekspor', 'Ringkasan 6 modul berhasil diunduh.', 'success');
   };
 
-  const openAgentDrawer = (id: HqAgentId, tab: DrawerTab = 'proses') => {
+  const openAgentDrawer = (id: HqAgentId, _tab?: string) => {
     setSelectedAgent(id);
-    setAgentTab(tab);
   };
+
+  const handleSelectKpi = useCallback(
+    (kpi: HeroKpiKey) => {
+      if (!hqData) return;
+      const m = hqData.heroMetrics;
+      if (kpi === 'projects') {
+        const activeList = hqData.projects.filter((p) => p.isActive);
+        const inactiveList = hqData.projects.filter((p) => !p.isActive);
+        const avgAccuracy =
+          hqData.projects.length > 0
+            ? Math.round(
+                hqData.projects.reduce((s, p) => s + p.dataAccuracy.pct, 0) /
+                  hqData.projects.length,
+              )
+            : 0;
+        setQuickPopover({
+          id: 'kpi-projects',
+          eyebrow: 'Ringkasan Portofolio',
+          title: 'Proyek Aktif & Kesiapan Data',
+          statusLabel: `${activeList.length} aktif`,
+          statusColor: '#10b981',
+          rows: [
+            { label: 'Proyek aktif', value: `${activeList.length} proyek`, tone: 'emerald' },
+            { label: 'Tidak aktif / arsip', value: `${inactiveList.length} proyek` },
+            { label: 'Progres fisik rata-rata', value: `${m.avgProgress}%`, tone: 'sky' },
+            { label: 'Akurasi data rata-rata', value: `${avgAccuracy}%`, tone: avgAccuracy >= 75 ? 'emerald' : 'amber' },
+          ],
+          note: 'Klik salah satu baris pada kartu Proyek untuk melihat detail kelengkapan RAP, realisasi, log harian, dan absensi.',
+          primaryLabel: 'Buka halaman Proyek',
+          onPrimaryAction: () => {
+            setQuickPopover(null);
+            handleOpenModule('projects');
+          },
+        });
+        return;
+      }
+
+      if (kpi === 'cashflow') {
+        const netRp = m.inflowRp - m.outflowRp;
+        const net30dRp = hqData.cashflowMeta.netRp;
+        setQuickPopover({
+          id: 'kpi-cashflow',
+          eyebrow: 'Keuangan Kantor & Arus Kas',
+          title: 'Kas Masuk, Keluar & Bersih',
+          statusLabel: netRp >= 0 ? 'Surplus' : 'Defisit',
+          statusColor: netRp >= 0 ? '#10b981' : '#ff8181',
+          rows: [
+            { label: 'Total kas masuk', value: formatCompactIdr(m.inflowRp), tone: 'emerald' },
+            { label: 'Total kas keluar', value: formatCompactIdr(m.outflowRp), tone: 'sky' },
+            { label: 'Arus bersih (30h)', value: formatCompactIdr(net30dRp), tone: net30dRp >= 0 ? 'emerald' : 'rose' },
+            { label: 'Status data kas', value: hqData.cashflowMeta.error ? 'Perlu sinkron ulang' : hqData.cashflowMeta.hasTransactions ? 'Tersinkron' : 'Belum ada transaksi' },
+          ],
+          note: 'Agregasi otomatis dari penerimaan termin proyek, realisasi biaya lapangan, dan pengeluaran opex.',
+          primaryLabel: 'Buka halaman Keuangan',
+          onPrimaryAction: () => {
+            setQuickPopover(null);
+            handleOpenModule('finance');
+          },
+        });
+        return;
+      }
+
+      if (kpi === 'hrd') {
+        const pct = m.attendanceTotal > 0 ? Math.round((m.attendancePresent / m.attendanceTotal) * 100) : 0;
+        const hrdAgent = hqData.agents.find((a) => a.id === 'hrd');
+        setQuickPopover({
+          id: 'kpi-hrd',
+          eyebrow: 'SDM & Lapangan',
+          title: 'Kehadiran Tim Hari Ini',
+          statusLabel: `${pct}% hadir`,
+          statusColor: pct >= 70 ? '#10b981' : '#f7b955',
+          rows: [
+            { label: 'Personel hadir', value: `${m.attendancePresent} orang`, tone: 'emerald' },
+            { label: 'Total terdaftar', value: `${m.attendanceTotal} orang` },
+            { label: 'Persentase kehadiran', value: `${pct}%`, tone: pct >= 70 ? 'emerald' : 'amber' },
+            { label: 'Kelengkapan data HRD', value: `${hrdAgent?.progress ?? 0}%` },
+          ],
+          note: 'Rekap absensi harian terhubung dengan validasi lembur, kasbon pekerja, dan penggajian mingguan.',
+          primaryLabel: 'Buka halaman HRD',
+          onPrimaryAction: () => {
+            setQuickPopover(null);
+            handleOpenModule('hr');
+          },
+        });
+        return;
+      }
+
+      setQuickPopover({
+        id: 'kpi-pending',
+        eyebrow: 'Guardrail SOP & Keuangan',
+        title: 'Antrean Menunggu Keputusan Anda',
+        statusLabel: `${visibleDecisions.length} menunggu`,
+        statusColor: visibleDecisions.length > 0 ? '#f7b955' : '#10b981',
+        rows: [
+          { label: 'Total antrean aktif', value: `${visibleDecisions.length} item`, tone: visibleDecisions.length > 0 ? 'amber' : 'emerald' },
+          { label: 'Persetujuan SOP agen', value: `${m.sopPendingCount} item` },
+          { label: 'Draf finance / bon', value: `${m.financePendingCount} item` },
+          { label: 'Dieksekusi sesi ini', value: `${handledCount} keputusan`, tone: 'emerald' },
+        ],
+        note: 'Angka pada header dan Sarang Komando 3D selalu disinkronkan dari satu antrean persetujuan yang sama.',
+        primaryLabel: 'Buka Antrean Audit & SOP',
+        onPrimaryAction: () => {
+          setQuickPopover(null);
+          setDashboardView('audit');
+        },
+      });
+    },
+    [hqData, visibleDecisions.length, handledCount, handleOpenModule, setDashboardView],
+  );
+
+  const handleSelectAgentQuick = useCallback(
+    (id: HqAgentId) => {
+      if (!hqData) {
+        openAgentDrawer(id, 'proses');
+        return;
+      }
+      const agent = hqData.agents.find((a) => a.id === id);
+      if (!agent) {
+        openAgentDrawer(id, 'proses');
+        return;
+      }
+      const rt = runtime[id];
+      const agentActive = systemActive && (rt?.online ?? true);
+      const agentPending = visibleDecisions.filter((d) => d.agentId === id);
+
+      const moduleActionMap: Record<
+        HqAgentId,
+        { label: string; run: () => void }
+      > = {
+        proyek: { label: 'Buka halaman Proyek', run: () => handleOpenModule('projects') },
+        keuangan: { label: 'Buka halaman Keuangan', run: () => handleOpenModule('finance') },
+        hrd: { label: 'Buka halaman HRD', run: () => handleOpenModule('hr') },
+        estimator: { label: 'Buka halaman Estimator', run: () => handleOpenModule('estimator') },
+        cs: {
+          label: 'Buka halaman CS / Chat Agen',
+          run: () => openDashboardChat('Status tindak lanjut CS & respon klien terbaru:'),
+        },
+        gm: {
+          label: 'Buka Ruang GM (Chat Utama)',
+          run: () => openDashboardChat(),
+        },
+      };
+
+      const targetAction = moduleActionMap[id];
+
+      setQuickPopover({
+        id: `agent-${id}`,
+        eyebrow: `${agent.role} · PIC ${agent.call}`,
+        title: agent.name,
+        statusLabel: !agentActive
+          ? 'Dijeda'
+          : agentPending.length > 0
+            ? `${agentPending.length} menunggu`
+            : 'Aktif',
+        statusColor: !agentActive ? '#ff8181' : agentPending.length > 0 ? '#f7b955' : '#10b981',
+        rows: [
+          {
+            label: 'Kelengkapan data agent',
+            value: `${agent.progress}%`,
+            tone: agent.progress >= 70 ? 'emerald' : 'amber',
+          },
+          {
+            label: 'Tugas aktif & antrean',
+            value: `${agent.workItems.length} item · ${agentPending.length} menunggu`,
+          },
+          {
+            label: 'Fokus eksekusi',
+            value: agent.focus || agent.phase || 'Siaga memantau modul',
+          },
+          {
+            label: agent.headlineLabel || 'Metrik utama',
+            value: agent.headline || agent.stats[0]?.value || '-',
+            tone: 'sky',
+          },
+        ],
+        note: agent.analysis || agent.mandate,
+        primaryLabel: targetAction.label,
+        onPrimaryAction: () => {
+          setQuickPopover(null);
+          targetAction.run();
+        },
+        secondaryLabel: 'Detail Proses & Analisa',
+        onSecondaryAction: () => {
+          setQuickPopover(null);
+          openAgentDrawer(id, 'proses');
+        },
+      });
+    },
+    [hqData, runtime, systemActive, visibleDecisions, handleOpenModule, openDashboardChat],
+  );
+
+  const handleSelectProjectQuick = useCallback(
+    (project: ProjectItem) => {
+      setQuickPopover({
+        id: `project-${project.id}`,
+        eyebrow: `Proyek · ${project.code}`,
+        title: project.name,
+        statusLabel: project.isActive ? 'Aktif' : `Tidak aktif (${project.rawStatus})`,
+        statusColor: project.isActive ? '#10b981' : '#94a3b8',
+        rows: [
+          { label: 'Progres fisik', value: `${project.progress}%`, tone: 'emerald' },
+          {
+            label: 'Akurasi data',
+            value: `${project.dataAccuracy.pct}% (${project.dataAccuracy.completed}/${project.dataAccuracy.total} komponen)`,
+            tone:
+              project.dataAccuracy.pct >= 75
+                ? 'emerald'
+                : project.dataAccuracy.pct >= 50
+                  ? 'amber'
+                  : 'rose',
+          },
+          { label: 'Anggaran / Realisasi', value: `${project.budget} · ${project.spent}` },
+          { label: 'Tim / PIC', value: project.crew },
+        ],
+        warningListTitle:
+          project.dataAccuracy.missing.length > 0
+            ? 'Komponen akurasi data yang masih kurang'
+            : undefined,
+        warningItems: project.dataAccuracy.missing,
+        note: project.action,
+        primaryLabel: 'Buka halaman Proyek',
+        onPrimaryAction: () => {
+          setQuickPopover(null);
+          onOpenProject(project.id);
+        },
+        secondaryLabel: 'Lihat semua proyek',
+        onSecondaryAction: () => {
+          setQuickPopover(null);
+          handleOpenModule('projects');
+        },
+      });
+    },
+    [onOpenProject, handleOpenModule],
+  );
+
+  const handleSelectCashflowQuick = useCallback(
+    (range: '7' | '30') => {
+      if (!hqData) return;
+      const slice =
+        range === '7' ? hqData.cashflow30d.slice(-7) : hqData.cashflow30d;
+      const inRp = slice.reduce(
+        (s, d) => s + (d.inflowRp ?? Math.round(d.inflow * 1_000_000)),
+        0,
+      );
+      const outRp = slice.reduce(
+        (s, d) => s + (d.outflowRp ?? Math.round(d.outflow * 1_000_000)),
+        0,
+      );
+      const netRp = inRp - outRp;
+      const activeDays = slice.filter(
+        (d) =>
+          (d.inflowRp ?? d.inflow) > 0 || (d.outflowRp ?? d.outflow) > 0,
+      ).length;
+
+      setQuickPopover({
+        id: `cashflow-${range}`,
+        eyebrow: `Arus Kas · ${range} Hari Terakhir`,
+        title: `Ringkasan Kas ${range} Hari`,
+        statusLabel: netRp >= 0 ? 'Arus positif' : 'Defisit kas',
+        statusColor: netRp >= 0 ? '#10b981' : '#ff8181',
+        rows: [
+          { label: `Total kas masuk (${range}h)`, value: formatCompactIdr(inRp), tone: 'emerald' },
+          { label: `Total kas keluar (${range}h)`, value: formatCompactIdr(outRp), tone: 'sky' },
+          { label: `Arus kas bersih (${range}h)`, value: formatCompactIdr(netRp), tone: netRp >= 0 ? 'emerald' : 'rose' },
+          { label: 'Hari dengan transaksi', value: `${activeDays} dari ${slice.length} hari` },
+        ],
+        note: 'Mencakup penerimaan termin, realisasi biaya proyek, serta biaya opex perusahaan.',
+        primaryLabel: 'Buka halaman Keuangan',
+        onPrimaryAction: () => {
+          setQuickPopover(null);
+          handleOpenModule('finance');
+        },
+      });
+    },
+    [hqData, handleOpenModule],
+  );
 
   const activeAgentObj =
     selectedAgent && hqData
       ? hqData.agents.find((a) => a.id === selectedAgent) ?? null
       : null;
-  const activeAgentDecision = activeAgentObj
-    ? visibleDecisions.find((d) => d.agentId === activeAgentObj.id)
-    : undefined;
   const activeReport =
     reportId && hqData
       ? hqData.reports.find((r) => r.id === reportId) ?? null
@@ -355,6 +730,18 @@ export default function Dashboard({
     [visibleDecisions],
   );
 
+  const syncBadgeLabel = demoActive
+    ? 'Mode Demo · Simulasi'
+    : syncStatus === 'synced'
+      ? 'Supabase Live · Tersinkron'
+      : syncStatus === 'syncing'
+        ? 'Supabase Live · Menyinkron…'
+        : syncStatus === 'error'
+          ? 'Supabase Live · Error Sync'
+          : `Supabase Live · Offline${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}`;
+
+  const pendingBreakdownTitle = `SOP Agen: ${hqData?.heroMetrics.sopPendingCount ?? 0} · Draf Keuangan/Bon: ${hqData?.heroMetrics.financePendingCount ?? 0}`;
+
   return (
     <div
       className={cn(
@@ -367,96 +754,169 @@ export default function Dashboard({
         aria-hidden
       />
 
-      <div className="relative z-10 mx-auto max-w-[1380px] space-y-5 px-3 py-4 sm:px-5 sm:py-5">
+      <div className="relative z-10 mx-auto max-w-[1380px] space-y-5 px-3 pt-4 pb-24 sm:px-5 sm:pt-5 sm:pb-20">
         {/* Top Command Strip + Unified View Tabs */}
         <header className="panel space-y-3 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-emerald" />
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-bone">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-bone">
                 FROYEK COMMAND OS · KANTOR AI
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[9px] uppercase text-mint">
+              <span
+                data-testid="hq-unified-sync-badge"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-[var(--lift)] px-2.5 py-0.5 font-mono text-[11px] uppercase text-mint"
+              >
                 <LiveDot color={systemActive ? '#10b981' : '#f7b955'} />
-                {demoActive ? 'mode demo' : 'supabase live'}
+                {syncBadgeLabel}
               </span>
               {killLatencyMs !== null && (
-                <span className="hidden sm:inline-flex items-center rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[9px] text-mist">
+                <span className="hidden sm:inline-flex items-center rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[11px] text-mist">
                   Respon saklar: {killLatencyMs} ms
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {visibleDecisions.length > 0 && (
                 <button
                   type="button"
+                  data-testid="hq-header-pending-btn"
                   onClick={() => setDashboardView('audit')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber/35 bg-amber/10 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-amber hover:bg-amber/15"
+                  title={pendingBreakdownTitle}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber/35 bg-amber/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.05em] text-amber hover:bg-amber/15"
                 >
-                  <Lock size={10} /> {visibleDecisions.length} menunggu
+                  <Lock size={11} /> {visibleDecisions.length} menunggu
                 </button>
               )}
-              <Link
-                to="/app/uji-agen"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-mist hover:border-emerald/35 hover:text-emerald"
-              >
-                <FlaskConical size={11} />
-                <span className="hidden sm:inline">Uji Agen</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => void refresh(true)}
-                disabled={refreshing}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-mist hover:border-emerald/35 hover:text-emerald disabled:opacity-60"
-              >
-                <RefreshCw
-                  size={11}
-                  className={refreshing ? 'animate-spin' : undefined}
-                />
-                <span className="hidden sm:inline">Segarkan</span>
-              </button>
-              <button
-                type="button"
-                disabled={killBusy || (!demoActive && !canControlKillSwitch)}
-                onClick={() => void toggleKillSwitch()}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.06em] disabled:opacity-50',
-                  systemActive
-                    ? 'border-line bg-[var(--lift)] text-mist hover:border-rose/40 hover:text-rose'
-                    : 'border-rose/40 bg-rose/10 text-rose hover:bg-rose/20',
+
+              <div ref={actionsMenuRef} className="relative">
+                <button
+                  type="button"
+                  data-testid="hq-actions-menu-btn"
+                  aria-expanded={actionsMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setActionsMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-bone transition-colors hover:border-emerald/40 hover:text-emerald"
+                >
+                  <Settings size={12} />
+                  <span>Aksi</span>
+                  <ChevronDown
+                    size={12}
+                    className={cn('transition-transform', actionsMenuOpen && 'rotate-180')}
+                  />
+                </button>
+
+                {actionsMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Menu Aksi Dashboard"
+                    className="force-dark overlay-dark panel modal-in absolute right-0 top-[calc(100%+6px)] z-[60] w-72 overflow-hidden rounded-xl border border-line bg-panel p-1.5 shadow-2xl"
+                  >
+                    <Link
+                      to="/app/uji-agen"
+                      role="menuitem"
+                      onClick={() => setActionsMenuOpen(false)}
+                      className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[12px] text-bone transition-colors hover:bg-[var(--lift)] hover:text-emerald"
+                    >
+                      <span className="flex items-center gap-2">
+                        <FlaskConical size={13} className="text-emerald" /> Uji Agen & Simulasi
+                      </span>
+                      <span className="font-mono text-[11px] text-muted">Buka</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={refreshing}
+                      onClick={() => {
+                        setActionsMenuOpen(false);
+                        void refresh(true);
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12px] text-bone transition-colors hover:bg-[var(--lift)] hover:text-emerald disabled:opacity-60"
+                    >
+                      <span className="flex items-center gap-2">
+                        <RefreshCw
+                          size={13}
+                          className={cn('text-sky', refreshing && 'animate-spin')}
+                        />
+                        {refreshing ? 'Menyegarkan data…' : 'Segarkan data kantor'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={killBusy || (!demoActive && !canControlKillSwitch)}
+                      onClick={() => {
+                        setActionsMenuOpen(false);
+                        void toggleKillSwitch();
+                      }}
+                      className="flex w-full flex-col gap-0.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--lift)] disabled:opacity-50"
+                    >
+                      <span className="flex items-center justify-between gap-2 text-[12px] text-bone">
+                        <span className="flex items-center gap-2">
+                          {systemActive ? (
+                            <Pause size={13} className="text-amber" />
+                          ) : (
+                            <Play size={13} className="text-emerald" />
+                          )}
+                          Status Agen: {systemActive ? 'Aktif' : 'Dimatikan'}
+                        </span>
+                        <span
+                          className={cn(
+                            'rounded px-1.5 py-0.5 font-mono text-[11px] uppercase',
+                            systemActive
+                              ? 'bg-emerald/15 text-emerald'
+                              : 'bg-rose/15 text-rose',
+                          )}
+                        >
+                          {systemActive ? 'Aktif' : 'Dijeda'}
+                        </span>
+                      </span>
+                      <span className="pl-5 text-[11px] leading-snug text-muted">
+                        {systemActive
+                          ? 'Aktif berarti agen berjalan sesuai batas SOP & tetap meminta tanda tangan Anda.'
+                          : 'Dimatikan berarti seluruh eksekusi agen dijeda sementara.'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        handleToggleTheme();
+                        setActionsMenuOpen(false);
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12px] text-bone transition-colors hover:bg-[var(--lift)] hover:text-emerald"
+                    >
+                      <span className="flex items-center gap-2">
+                        {theme === 'light' ? (
+                          <Moon size={13} className="text-sky" />
+                        ) : (
+                          <Sun size={13} className="text-amber" />
+                        )}
+                        {theme === 'light' ? 'Ganti ke Mode Gelap' : 'Ganti ke Mode Terang'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActionsMenuOpen(false);
+                        setDashboardView('model');
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12px] text-bone transition-colors hover:bg-[var(--lift)] hover:text-emerald"
+                    >
+                      <span className="flex items-center gap-2">
+                        <KeyRound size={13} className="text-mint" /> Model & Kunci AI
+                      </span>
+                      <span className="font-mono text-[11px] text-muted">Setelan</span>
+                    </button>
+                  </div>
                 )}
-                title={
-                  canControlKillSwitch
-                    ? systemActive
-                      ? 'Jeda seluruh eksekusi agen (Kill Switch)'
-                      : 'Aktifkan kembali seluruh agen'
-                    : 'Kill Switch server khusus owner/admin'
-                }
-              >
-                {systemActive ? <Pause size={11} /> : <Play size={11} />}
-                <span className="hidden sm:inline">
-                  {systemActive ? 'Aktif' : 'Dimatikan'}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={handleToggleTheme}
-                aria-label={theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'}
-                title={theme === 'light' ? 'Ganti ke Dark mode' : 'Ganti ke Light mode'}
-                className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-[var(--lift)] text-mist hover:border-emerald/35 hover:text-emerald"
-              >
-                {theme === 'light' ? <Moon size={12} /> : <Sun size={12} />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDashboardView('model')}
-                aria-label="Pengaturan Model & Kunci AI"
-                title="Model & Kunci AI"
-                className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-[var(--lift)] text-mist hover:border-emerald/35 hover:text-emerald"
-              >
-                <Settings size={12} />
-              </button>
+              </div>
             </div>
           </div>
 
@@ -485,14 +945,14 @@ export default function Dashboard({
                   {opt.id === 'audit' && <ShieldCheck size={12} />}
                   <span>{opt.label}</span>
                   {opt.id === 'monitor' && officeVm.ownerQueue.length > 0 && (
-                    <span className="rounded-full bg-amber-400 px-1.5 py-0.2 text-[10px] font-black text-slate-950">
+                    <span className="rounded-full bg-amber-400 px-1.5 py-0.2 text-[11px] font-black text-slate-950">
                       {officeVm.ownerQueue.length}
                     </span>
                   )}
                   {opt.id === 'model' && !openRouterStatus.configured && (
                     <span
                       className={cn(
-                        'rounded-full px-1.5 py-0.2 text-[9px] font-bold',
+                        'rounded-full px-1.5 py-0.2 text-[11px] font-bold',
                         active
                           ? 'bg-white/25 text-white'
                           : 'bg-amber-100 text-amber-900',
@@ -522,7 +982,7 @@ export default function Dashboard({
                 size={22}
                 className="mx-auto animate-spin text-emerald"
               />
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-mist">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-mist">
                 Menyinkronkan 6 agen, chat GM &amp; data proyek…
               </p>
             </div>
@@ -532,159 +992,135 @@ export default function Dashboard({
             {/* VIEW: RINGKASAN HQ */}
             {activeView === 'ringkasan' && (
               <>
+                {/* D4 Kartu Pertama: Notifikasi AI (6 status + kuota + rumus skor) */}
+                <NotificationAiCard
+                  overview={planOverview}
+                  quotaInfo={quotaInfo}
+                  openRouterConfigured={openRouterStatus.configured}
+                  demoActive={demoActive}
+                  scanning={planScanning}
+                  synthesizing={planSynthesizing}
+                  executing={planExecuting}
+                  onScanNow={() => void runScan()}
+                  onSnoozeNotice={() => void snoozeActiveNotice(24)}
+                  onStartOrContinuePlan={(existingId) => {
+                    void synthesizePlan(existingId).then((pid) => {
+                      if (pid && !existingId) {
+                        openPlanPage(pid);
+                      }
+                    });
+                  }}
+                  onOpenPlanPage={openPlanPage}
+                  onOpenExecutionPage={openExecutionPage}
+                  onOpenModelSettings={() => setDashboardView('model')}
+                />
+
+                {/* D4 Kartu Rencana Orkestrator saat rencana aktif ada */}
+                {planOverview.activePlan && (
+                  <OrchestratorPlanCard
+                    plan={planOverview.activePlan}
+                    steps={planOverview.steps.filter((s) => s.planId === planOverview.activePlan?.id)}
+                    onOpenPlan={openPlanPage}
+                    onOpenExecution={openExecutionPage}
+                    onDiscussPlan={(p) =>
+                      openDashboardChat(`Bahas rencana v${p.version}:`, {
+                        text: `${p.title} — ${p.summary}`,
+                        scopeLabel: `Rencana v${p.version}`,
+                        scopeId: p.id,
+                      })
+                    }
+                  />
+                )}
+
                 <HeroSection
                   userName={userName}
                   orgName={orgDisplayName}
                   metrics={hqData.heroMetrics}
                   agents={hqData.agents}
+                  projects={hqData.projects}
                   runtime={runtime}
                   systemActive={systemActive}
                   autonomy={autonomy}
                   decisions={visibleDecisions}
                   onApprove={handleApprove}
-                  onSelectAgent={(id) => openAgentDrawer(id, 'proses')}
+                  onSelectAgent={(id) => openAgentDrawer(id)}
+                  onSelectProject={(proj) => handleSelectProjectQuick(proj)}
+                  onSelectKpi={(kpi) => handleSelectKpi(kpi)}
+                  onViewAllProjects={() => handleOpenModule('projects')}
                   onOpenCommand={() => openDashboardChat()}
                 />
 
-                {/* Ringkasan Orkestrasi Skill AI · Brief GM & Undo */}
-                <section
-                  className="panel px-4 py-3.5 sm:px-5 space-y-3"
-                  aria-label="Orkestrasi Multi-Agen & Undo"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Sparkles size={14} className="text-emerald" />
-                      <div>
-                        <h2 className="text-[12.5px] font-semibold text-bone">
-                          Orkestrasi Skill AI · Brief GM &amp; Undo Reversible
-                        </h2>
-                        <p className="text-[10px] text-mist">
-                          Tugas aktif ({officeVm.tasks.length}) · Pesan antar-agen ({officeVm.messages.length}) · Mutasi bisa dibatalkan ({officeVm.reversibleUndoList.length})
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openDashboardChat()}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald px-3 py-1.5 text-[10.5px] font-medium text-on-accent hover:bg-emerald-deep"
-                      >
-                        <MessageSquare size={12} /> Buka Chat LLM Antar-Agen
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDashboardView('monitor')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-3 py-1.5 text-[10.5px] text-mist hover:text-bone"
-                      >
-                        Monitor 6 Agen Atom 3D
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-3 md:grid-cols-3">
-                    <div className="panel-flat p-3 space-y-1.5">
-                      <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-emerald">
-                        Brief Harian &amp; Mingguan GM
-                      </div>
-                      <p className="text-[11px] leading-relaxed text-bone">
-                        {officeVm.dailyReport.status === 'ready' && officeVm.dailyReport.report
-                          ? officeVm.dailyReport.report.body
-                          : 'perlu_data — Brief harian menunggu dispatch atau data aktif bukti-terikat.'}
-                      </p>
-                      {officeVm.weeklyBrief.status === 'ready' && officeVm.weeklyBrief.brief && (
-                        <p className="text-[10px] text-mist border-t border-line/50 pt-1.5">
-                          Mingguan: {officeVm.weeklyBrief.brief.body}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="panel-flat p-3 space-y-1.5">
-                      <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-sky">
-                        Progres Tugas &amp; Kolaborasi Agen
-                      </div>
-                      {officeVm.tasks.length === 0 ? (
-                        <p className="text-[10.5px] text-muted">
-                          Belum ada tugas delegasi aktif saat ini.
-                        </p>
-                      ) : (
-                        <ul className="space-y-1 text-[10.5px] text-mist">
-                          {officeVm.tasks.slice(0, 4).map((t) => (
-                            <li key={t.id} className="flex items-center justify-between gap-2">
-                              <span className="truncate text-bone">
-                                {typeof t.payload?.title === 'string' && t.payload.title
-                                  ? t.payload.title
-                                  : t.sop_id || 'Tugas SOP'}
-                              </span>
-                              <span className="shrink-0 font-mono text-[8.5px] uppercase text-emerald">
-                                {t.assigned_agent} · {t.status}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-
-                    <div className="panel-flat p-3 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-amber">
-                          Undo 1-Ketuk (Otonomi L2)
-                        </div>
-                        {officeVm.reversibleUndoList.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setDashboardView('audit')}
-                            className="font-mono text-[8.5px] text-sky hover:underline"
-                          >
-                            Lihat semua ({officeVm.reversibleUndoList.length})
-                          </button>
-                        )}
-                      </div>
-                      {officeVm.reversibleUndoList.length === 0 ? (
-                        <p className="text-[10.5px] text-muted">
-                          Tidak ada mutasi 7 hari terakhir yang perlu dibatalkan.
-                        </p>
-                      ) : (
-                        <ul className="space-y-1.5 text-[10.5px]">
-                          {officeVm.reversibleUndoList.slice(0, 3).map((act) => (
-                            <li key={act.id} className="flex items-center justify-between gap-2">
-                              <span className="truncate text-bone">
-                                {act.label} · {act.entityType}
-                              </span>
-                              <button
-                                type="button"
-                                disabled={!canUndo || busyUndoId === act.id}
-                                onClick={() => void undoAction(act.id)}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[8.5px] text-sky hover:border-sky/50 disabled:opacity-50"
-                              >
-                                <RotateCcw size={9} /> Undo
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </div>
-                </section>
-
                 <KendaliSection
-                  projects={hqData.projects}
                   agents={hqData.agents}
                   decisions={visibleDecisions}
                   reports={hqData.reports}
                   cashflow={hqData.cashflow30d}
+                  cashflowMeta={hqData.cashflowMeta}
                   logs={combinedLogs}
                   handledCount={handledCount}
                   onApprove={handleApprove}
                   onReject={handleReject}
                   onOpenReport={(id) => setReportId(id)}
-                  onOpenAgent={(id) => openAgentDrawer(id, 'proses')}
-                  onOpenProject={onOpenProject}
+                  onOpenAgent={(id) => handleSelectAgentQuick(id)}
                   onExport={handleExportCsv}
+                  onSelectCashflow={(range) => handleSelectCashflowQuick(range)}
+                  onRetryCashflow={() => void refresh(true)}
+                  onOpenFinance={() => handleOpenModule('finance')}
                 />
               </>
             )}
 
-            {/* VIEW: CHAT AI UTAMA DI DASHBOARD */}
+            {/* VIEW: HALAMAN RENCANA ORKESTRATOR (D5) */}
+            {activeView === 'rencana' && (
+              <OrchestratorPlanPage
+                overview={planOverview}
+                selectedPlan={selectedPlanRecord}
+                demoActive={demoActive}
+                synthesizing={planSynthesizing}
+                executing={planExecuting}
+                busyStepId={busyStepId}
+                onSelectPlanId={(id) => setDashboardView('rencana', { planId: id })}
+                onBackToSummary={() => setDashboardView('ringkasan')}
+                onOpenExecutionPage={openExecutionPage}
+                onContinuePlan={(id) => void synthesizePlan(id)}
+                onApproveBatch={approveBatch}
+                onRejectStep={rejectStep}
+                onReviseStep={reviseStep}
+                onCreateRevision={async (pid, instr) => {
+                  const nextId = await revisePlanVersion(pid, instr);
+                  if (nextId) openPlanPage(nextId);
+                }}
+                onExecuteAction={async (pid, mode) => {
+                  await runPlanExecution(pid, mode);
+                  if (mode === 'execute_batch') {
+                    openExecutionPage(pid);
+                  }
+                }}
+                onSendQuoteToChat={(quoteText, scopeLabel, scopeId) =>
+                  openDashboardChat('Analisa dan beri arahan untuk bagian ini:', {
+                    text: quoteText,
+                    scopeLabel,
+                    scopeId,
+                  })
+                }
+              />
+            )}
+
+            {/* VIEW: HALAMAN HASIL PERBAIKAN, UNDO & KELUHAN SISTEM (D6 + D7) */}
+            {activeView === 'perbaikan' && (
+              <PlanExecutionResultPage
+                overview={planOverview}
+                selectedPlan={selectedPlanRecord}
+                busyStepId={busyStepId}
+                onSelectPlanId={(id) => setDashboardView('perbaikan', { planId: id })}
+                onOpenPlanPage={openPlanPage}
+                onBackToSummary={() => setDashboardView('ringkasan')}
+                onUndoStep={undoStep}
+                onReviewLimitation={reviewLimitation}
+              />
+            )}
+
+            {/* VIEW: CHAT AI UTAMA DI DASHBOARD (MULTI-SESI D7) */}
             {activeView === 'chat' && (
               <div className="space-y-4">
                 <KantorAiChatPanel
@@ -703,6 +1139,28 @@ export default function Dashboard({
                   busyUndoId={busyUndoId}
                   canUndo={canUndo}
                   initialDraft={chatPrefill}
+                  sessions={chatSessions}
+                  activeSessionId={activeSessionId}
+                  onSelectSession={(sid) => void selectChatSession(sid)}
+                  onCreateSession={(opts) => void createNewChatSession(opts)}
+                  onRenameSession={(sid, title) => void renameChatSession(sid, title)}
+                  onPinSession={(sess) => void togglePinChatSession(sess)}
+                  onArchiveSession={(sess, arch) => void archiveChatSession(sess, arch)}
+                  quotedDraft={quotedDraft}
+                  onClearQuotedDraft={() => setQuotedDraft(null)}
+                  activePlan={planOverview.activePlan}
+                  onOpenPlanPage={openPlanPage}
+                  onRunActivePlan={(pid) => {
+                    void runPlanExecution(pid, 'execute_batch');
+                    openExecutionPage(pid);
+                  }}
+                  onReviseActivePlan={(pid, instr) => {
+                    void revisePlanVersion(pid, instr).then((nid) => {
+                      if (nid) openPlanPage(nid);
+                    });
+                  }}
+                  projects={projects}
+                  findings={planOverview.findings}
                   onSendMessage={async (payload) => {
                     setChatPrefill(undefined);
                     await sendChat(payload);
@@ -764,7 +1222,7 @@ export default function Dashboard({
                             <div className="text-xs font-semibold text-bone">
                               Status Agen di Server ({monitorCoreNode.id})
                             </div>
-                            <div className="text-[10.5px] text-mist">
+                            <div className="text-[11px] text-mist">
                               {monitorCoreNode.paused
                                 ? 'Dijeda di planner_agent_settings.paused_agents (HTTP 423 di Edge Function).'
                                 : 'Aktif melayani permintaan & SOP sesuai otonomi.'}
@@ -823,7 +1281,7 @@ export default function Dashboard({
                                 <li key={act.id} className="panel-flat p-2.5 text-xs space-y-1">
                                   <div className="flex items-center justify-between gap-2">
                                     <span className="font-bold text-bone truncate">{act.summary}</span>
-                                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-line bg-[var(--lift)] shrink-0 text-mist">
+                                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded border border-line bg-[var(--lift)] shrink-0 text-mist">
                                       {act.status}
                                     </span>
                                   </div>
@@ -837,7 +1295,7 @@ export default function Dashboard({
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           <button
                             type="button"
-                            onClick={() => openAgentDrawer(monitorHqObj.id, 'proses')}
+                            onClick={() => openAgentDrawer(monitorHqObj.id)}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-xs font-semibold text-bone hover:border-emerald/40"
                           >
                             Buka Laporan Detail
@@ -869,7 +1327,7 @@ export default function Dashboard({
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
                     <div className="panel-flat p-3 space-y-2">
-                      <div className="font-mono text-[9.5px] uppercase tracking-wider text-mist">
+                      <div className="font-mono text-[11px] uppercase tracking-wider text-mist">
                         Komunikasi Antar-Agen
                       </div>
                       {officeVm.messages.length === 0 ? (
@@ -880,7 +1338,7 @@ export default function Dashboard({
                         <ul className="space-y-1.5 max-h-[200px] overflow-y-auto pr-1 text-xs">
                           {officeVm.messages.slice(0, 8).map((m) => (
                             <li key={m.id} className="rounded-lg border border-line/60 bg-[var(--panel)] p-2">
-                              <div className="font-mono text-[10px] font-bold text-emerald uppercase">
+                              <div className="font-mono text-[11px] font-bold text-emerald uppercase">
                                 {m.from_agent} → {m.to_agent} ({m.message_type})
                               </div>
                               <p className="text-bone mt-0.5">{m.body}</p>
@@ -891,7 +1349,7 @@ export default function Dashboard({
                     </div>
 
                     <div className="panel-flat p-3 space-y-2">
-                      <div className="font-mono text-[9.5px] uppercase tracking-wider text-mist">
+                      <div className="font-mono text-[11px] uppercase tracking-wider text-mist">
                         Tugas Delegasi SOP
                       </div>
                       {officeVm.tasks.length === 0 ? (
@@ -908,11 +1366,11 @@ export default function Dashboard({
                                     ? t.payload.title
                                     : t.sop_id || 'Tugas SOP'}
                                 </div>
-                                <div className="text-[10px] font-mono text-mist">
+                                <div className="text-[11px] font-mono text-mist">
                                   Agen: {t.assigned_agent}{t.last_error ? ` · ${t.last_error}` : ''}
                                 </div>
                               </div>
-                              <span className="shrink-0 font-mono text-[10px] px-2 py-0.5 rounded border border-line text-mist uppercase">
+                              <span className="shrink-0 font-mono text-[11px] px-2 py-0.5 rounded border border-line text-mist uppercase">
                                 {t.status}
                               </span>
                             </li>
@@ -984,10 +1442,10 @@ export default function Dashboard({
                               <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div className="space-y-0.5 min-w-0">
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-900 text-white">
+                                    <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-900 text-white">
                                       {item.agentId}
                                     </span>
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
                                       Prioritas {item.priorityScore}
                                     </span>
                                     {item.impactRupiah > 0 && (
@@ -998,7 +1456,7 @@ export default function Dashboard({
                                   </div>
                                   <h3 className="text-sm font-bold text-[#0F172A]">{item.title}</h3>
                                 </div>
-                                <span className="text-[10px] text-[#5B6B7A] shrink-0">
+                                <span className="text-[11px] text-[#5B6B7A] shrink-0">
                                   {formatDateTime(item.createdAt)}
                                 </span>
                               </div>
@@ -1010,13 +1468,13 @@ export default function Dashboard({
                                   item.evidenceRefs.map((ref) => (
                                     <span
                                       key={ref}
-                                      className="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700"
+                                      className="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700"
                                     >
                                       {ref}
                                     </span>
                                   ))
                                 ) : (
-                                  <span className="text-[10px] font-mono text-rose-700">
+                                  <span className="text-[11px] font-mono text-rose-700">
                                     evidence_refs: perlu_data
                                   </span>
                                 )}
@@ -1089,7 +1547,7 @@ export default function Dashboard({
                         <h2 className="text-base font-black text-[#0F172A]">Brief Harian &amp; Mingguan</h2>
                       </div>
                       {officeVm.dailyReport.filteredLegacyCount > 0 && (
-                        <span className="text-[10px] font-mono text-[#5B6B7A]">
+                        <span className="text-[11px] font-mono text-[#5B6B7A]">
                           {officeVm.dailyReport.filteredLegacyCount} placeholder lama disaring
                         </span>
                       )}
@@ -1115,7 +1573,7 @@ export default function Dashboard({
                             {officeVm.dailyReport.report.evidenceRefs.map((ref) => (
                               <span
                                 key={ref}
-                                className="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800"
+                                className="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800"
                               >
                                 {ref}
                               </span>
@@ -1149,7 +1607,7 @@ export default function Dashboard({
                             {officeVm.weeklyBrief.brief.evidenceRefs.map((ref) => (
                               <span
                                 key={ref}
-                                className="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800"
+                                className="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800"
                               >
                                 {ref}
                               </span>
@@ -1182,17 +1640,17 @@ export default function Dashboard({
                           <div key={item.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs space-y-1">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px]">
+                                <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[11px]">
                                   {item.agentId}
                                 </span>
                                 <span className="font-bold text-[#0F172A] truncate">{item.summary}</span>
                               </div>
-                              <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white border border-slate-200">
+                              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white border border-slate-200">
                                 {item.status}
                               </span>
                             </div>
                             <p className="text-[11px] text-[#5B6B7A]">{item.explanation}</p>
-                            <div className="flex items-center justify-between text-[10px] text-[#5B6B7A]">
+                            <div className="flex items-center justify-between text-[11px] text-[#5B6B7A]">
                               <span>Tool: <code className="font-mono">{item.toolName}</code></span>
                               <span>
                                 {item.amountRupiah != null && item.amountRupiah > 0
@@ -1212,7 +1670,7 @@ export default function Dashboard({
                         <RotateCcw className="w-4 h-4 text-sky-700" />
                         <h2 className="text-base font-black text-[#0F172A]">Mutasi Dapat Dibatalkan (Undo 7 Hari)</h2>
                       </div>
-                      <span className="text-[10px] font-mono text-[#5B6B7A]">planner_reversible_actions</span>
+                      <span className="text-[11px] font-mono text-[#5B6B7A]">planner_reversible_actions</span>
                     </div>
                     {officeVm.reversibleUndoList.length === 0 ? (
                       <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
@@ -1255,7 +1713,7 @@ export default function Dashboard({
                         <Activity className="w-4 h-4 text-emerald-700" />
                         <h2 className="text-base font-black text-[#0F172A]">Pemakaian &amp; Biaya AI Nyata</h2>
                       </div>
-                      <span className="text-[10px] font-mono text-[#5B6B7A]">ai_usage_logs</span>
+                      <span className="text-[11px] font-mono text-[#5B6B7A]">ai_usage_logs</span>
                     </div>
 
                     {officeVm.aiUsage.status === 'perlu_data' ? (
@@ -1304,7 +1762,7 @@ export default function Dashboard({
                   <div className="lg:col-span-6 rounded-2xl border border-[#E5EAE8] bg-white p-4 sm:p-5 shadow-sm space-y-3 text-[#0F172A]">
                     <div className="flex items-center justify-between gap-2">
                       <h2 className="text-base font-black text-[#0F172A]">Kebijakan Otonomi per Intent</h2>
-                      <span className="text-[10px] font-mono text-[#5B6B7A]">planner_autonomy_policies</span>
+                      <span className="text-[11px] font-mono text-[#5B6B7A]">planner_autonomy_policies</span>
                     </div>
                     {officeVm.autonomySummary.length === 0 ? (
                       <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
@@ -1328,7 +1786,7 @@ export default function Dashboard({
                                 {pol.current_level}
                               </span>
                               {pol.kill_switch_enabled && (
-                                <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">
+                                <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[11px]">
                                   Dimatikan
                                 </span>
                               )}
@@ -1346,24 +1804,31 @@ export default function Dashboard({
       </div>
 
       {activeAgentObj && (
-        <AgentDrawer
+        <AgentDetailModal
           agent={activeAgentObj}
           runtime={runtime[activeAgentObj.id]}
           systemActive={systemActive}
-          tab={agentTab}
-          onTab={setAgentTab}
+          officeVm={officeVm}
+          activePlan={selectedPlanRecord}
+          steps={planOverview.steps}
+          limitations={planOverview.limitations}
+          modelConfig={modelConfig}
+          userRole={userRole}
+          demoActive={demoActive}
           onClose={() => setSelectedAgent(null)}
-          decision={activeAgentDecision}
-          onApprove={handleApprove}
-          onReject={handleReject}
-          onCommand={(id) => {
-            openDashboardChat(`Koordinasi prioritas untuk ${id.toUpperCase()}: `);
-          }}
-          onToggleOnline={(id, online) => {
-            void toggleAgentPause(hqAgentToCoreAgent(id), !online);
+          onTogglePause={(nextPaused) => {
+            void toggleAgentPause(hqAgentToCoreAgent(activeAgentObj.id), nextPaused);
           }}
           onChangeAutonomy={(next) => {
             void changeAutonomy(next);
+          }}
+          onOpenChat={(prefill) => openDashboardChat(prefill)}
+          onOpenPlanPage={openPlanPage}
+          onMoveKanban={(step, col) => {
+            void moveStepKanbanSafe(step, col);
+          }}
+          onReviewLimitation={(lim, status, note) => {
+            void reviewLimitation(lim, status, note);
           }}
           onOpenModule={handleOpenModule}
         />
@@ -1381,6 +1846,11 @@ export default function Dashboard({
           }}
         />
       )}
+
+      <DataQuickPopover
+        data={quickPopover}
+        onClose={() => setQuickPopover(null)}
+      />
 
       <ToastStack
         toasts={toasts}

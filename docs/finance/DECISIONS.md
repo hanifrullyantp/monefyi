@@ -147,4 +147,33 @@ Catatan keputusan teknis dan akuntansi ringkas per fase.
   4. Menjaga agar adaptor **Telegram (`createTelegramAdapter`)** dan **Web/PWA (`createWebPwaAdapter`)** 100% mandiri dan dapat berjalan penuh tanpa modul maupun konfigurasi WhatsApp.
 - **Alasan:** Menjaga keterpisahan bersih antara transportasi saluran dan logika agen/akuntansi, meminimalkan risiko blokir nomor utama saat pilot, serta memastikan kelangsungan operasional 100% melalui Telegram dan Web/PWA bila jalur WhatsApp non-resmi dinonaktifkan atau sedang bermigrasi ke API resmi.
 
+---
+
+## D-K1-01 — Satu Sumber Kebenaran Laporan Berbasis Kategori, Kebijakan Q-05 `progress_pct` Ber-RAP, & Tampilan Ganda Proyek
+- **Tanggal:** 2026-12-06
+- **Konteks:** Pada audit K0 (`K0-diagnosis.md`), laporan L/R memakai heuristik `referenceType` & `'laba'` legacy (`profitLossReport.ts`), laporan proyek menghitung aliran `kas` DP sebagai omzet (`projectReport.ts`), query laporan terpotong pada 1.000 baris (`loadReportData.ts`), waktu UTC vs WIB meleset saat pergantian bulan, dan default `'termin'` membuat proyek berprogres terlihat minus tanpa perbandingan kas.
+- **Pilihan:**
+  1. Menetapkan `computeSingleSourceProfitLoss` & `computeSingleSourceProjectReports` (`packages/domain/src/ledgerReportEngine.ts`) sebagai satu-satunya mesin laporan berbasis kategori akuntansi standar dengan integer rupiah (`toRupiah`) dan helper tanggal WIB tunggal (`Asia/Jakarta`, `todayWib`, `monthRangeWib`, `prevDayWib`).
+  2. Menghapus heuristik `'laba'` legacy dari jalur laporan (dipindah ke RPC reklasifikasi append-only satu kali `planner_finance_reclassify_legacy_laba`) dan menampilkan banner merah otomatis bila salah satu dari 6 invarian `evaluateReportInvariants` gagal.
+  3. Untuk Q-05 (`revenueRecognition.ts` & migrasi K1): proyek dengan RAP atau progres `> 0` otomatis menggunakan `'progress_pct'` kecuali pemilik mengatur `'termin'` secara eksplisit (`resolveEffectiveRevenueRecognitionMethod`), dan UI menampilkan **Laba Akuntansi** berdampingan dengan **Posisi Kas Proyek (DP diterima − biaya terbayar)** serta penjelasan.
+- **Alasan:** Menghilangkan penyebab laporan minus palsu/inkonsisten akibat perbedaan metode hitung dan memastikan laporan tetap jujur (rugi aktual tetap tampil minus dengan penyebab yang jelas).
+
+## D-K2-01 — Tutup Bulan Atomik Satu Transaksi SQL, Wajib Bulan Sebelumnya Tertutup, & Snapshot As-Of
+- **Tanggal:** 2026-12-06
+- **Konteks:** `periodCloseService.ts` sebelumnya menulis snapshot, report run, dan jurnal penutup secara terpisah, membaca `totalKas` / `totalHutang` dari saldo live (sehingga transaksi bulan selanjutnya mengkontaminasi snapshot historis), serta tidak mengecek checklist `G2` maupun urutan tutup bulan.
+- **Pilihan:**
+  1. Memindahkan eksekusi tutup bulan ke RPC SQL atomik `planner_finance_close_period_atomic` (`20261206110000_k2_atomic_period_close.sql`, `BLOCKED remote`) dengan rollback kompensasi hanya bila RPC belum terpasang.
+  2. Mewajibkan bulan `N-1` tertutup bila ada transaksi historis lebih awal, meloloskan `evaluateMonthCloseChecklist` & 6 invarian K1, serta menghitung seluruh saldo snapshot (`totalKas`, `totalPiutang`, `totalHutang`) secara **as-of `periodEnd`** langsung dari replay baris jurnal `<= periodEnd`.
+  3. Menetapkan laporan bulanan satu halaman (`buildMonthlyFinanceReport`) dengan badge `'sementara'` vs `'final'`, `deterministicHash` SHA-256, & cron draf akhir bulan yang dilarang menutup periode tanpa persetujuan pemilik (`autoClosed: false`).
+- **Alasan:** Menjamin pembukuan tutup bulan tidak pernah setengah jadi, angka bulan historis 100% imutabel, dan pemilik tetap memegang kendali persetujuan akhir.
+
+## D-K3-01 — Orphan Detector Lintas 5 Tabel, Agent 08c Anti-Halusinasi, & Routing Intent via `get_finance_snapshot`
+- **Tanggal:** 2026-12-06
+- **Konteks:** Transaksi sumber yang kehilangan `journal_entry_id` menyebabkan selisih kas buku vs operasional, dan penambahan tool ke-9 di `registry.ts` atau intent ke-14 di `FINANCE_AGENT_INTENTS` akan melanggar batas kesempitan agent (`<= 8` tool/spesialis).
+- **Pilihan:**
+  1. Menambahkan `detectOrphanSourceTransactions` lintas 5 tabel (`planner_cost_realizations`, `planner_project_incomes`, `planner_payroll_entries`, `planner_payables`, `planner_receivables`) yang hanya mengusulkan jurnal perbaikan dengan `requiresOwnerApproval: true`.
+  2. Memperluas enum `kind` pada `get_finance_snapshot` dengan `'kesehatan_bulanan'` dan merutekan perintah `"cek kesehatan bulan ini"` di `financeEntryEngine.ts` + `managerAgentService.ts` + `evaluateMonthlyFinanceHealthForAgent` yang menolak menyimpulkan (`refused_invariant_failed`) bila invarian K1 gagal dan memverifikasi narasi melalui `verifyNarrativeNumbersMatchSource`.
+- **Alasan:** Memperluas kemampuan diagnosa Agent 08c tanpa memecah kontrak tool budget maupun menambah risiko mutasi otonom.
+
+
 

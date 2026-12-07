@@ -12,14 +12,9 @@ export function isProjectInReportPeriod(
 ): boolean {
   if (!project.finance_report_month) return true;
   const reportMonth = project.finance_report_month.slice(0, 10);
-  const fromMonth = startOfMonthDate(parseYmdLocal(dateFrom));
-  const toMonth = startOfMonthDate(parseYmdLocal(dateTo));
+  const fromMonth = startOfMonthDate(dateFrom);
+  const toMonth = startOfMonthDate(dateTo);
   return reportMonth >= fromMonth && reportMonth <= toMonth;
-}
-
-function parseYmdLocal(s: string): Date {
-  const [y, mo, day] = s.slice(0, 10).split('-').map(Number);
-  return new Date(y, mo - 1, day);
 }
 
 export function filterEligibleProjectIds<T extends ProjectReportMeta>(

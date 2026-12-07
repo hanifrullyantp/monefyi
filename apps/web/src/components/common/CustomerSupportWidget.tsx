@@ -32,7 +32,7 @@ type FabPos = { x: number; y: number };
 
 function defaultFabPos(): FabPos {
   const margin = 16;
-  const bottomClearance = window.innerWidth < 768 ? MOBILE_BOTTOM_CLEARANCE : 96;
+  const bottomClearance = window.innerWidth < 768 ? MOBILE_BOTTOM_CLEARANCE : 18;
   return {
     x: Math.max(margin, window.innerWidth - margin - FAB_SIZE),
     y: Math.max(margin, window.innerHeight - bottomClearance - FAB_SIZE),
@@ -40,8 +40,8 @@ function defaultFabPos(): FabPos {
 }
 
 function clampFabPos(pos: FabPos): FabPos {
-  const margin = 8;
-  const bottomClearance = window.innerWidth < 768 ? MOBILE_BOTTOM_CLEARANCE : margin;
+  const margin = 12;
+  const bottomClearance = window.innerWidth < 768 ? MOBILE_BOTTOM_CLEARANCE : 18;
   return {
     x: Math.min(Math.max(margin, pos.x), Math.max(margin, window.innerWidth - FAB_SIZE - margin)),
     y: Math.min(

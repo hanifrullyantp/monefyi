@@ -1,5 +1,22 @@
+export const WIB_TIME_ZONE = 'Asia/Jakarta' as const;
+
+const ID_MONTH_LABELS = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+] as const;
+
 /** Tanggal YYYY-MM-DD di zona organisasi. `now` disuntik agar bisa diuji. */
-export function orgToday(timeZone = 'Asia/Jakarta', now = new Date()): string {
+export function orgToday(timeZone: string = WIB_TIME_ZONE, now = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',
@@ -11,6 +28,122 @@ export function orgToday(timeZone = 'Asia/Jakarta', now = new Date()): string {
   const day = parts.find((part) => part.type === 'day')?.value;
   if (!year || !month || !day) return '1970-01-01';
   return `${year}-${month}-${day}`;
+}
+
+/** Tanggal hari ini YYYY-MM-DD wajib zona waktu WIB (Asia/Jakarta). */
+export function todayWib(now = new Date()): string {
+  return orgToday(WIB_TIME_ZONE, now);
+}
+
+/** Awal tahun YYYY-01-01 pada zona waktu WIB (Asia/Jakarta). */
+export function yearStartWib(now = new Date()): string {
+  return `${todayWib(now).slice(0, 4)}-01-01`;
+}
+
+/**
+ * Mengonversi objek Date atau string ISO timestamp ke tanggal kalender YYYY-MM-DD di WIB (Asia/Jakarta).
+ * Jika input sudah berformat tanggal murni YYYY-MM-DD, nilainya dipertahankan (setelah validasi kalender).
+ */
+export function toWibDateString(input: Date | string): string {
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    const dateOnly = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnly) {
+      const formatted = formatYmd(Number(dateOnly[1]), Number(dateOnly[2]), Number(dateOnly[3]));
+      if (formatted) return formatted;
+      throw new Error(`Tanggal tidak valid: ${input}`);
+    }
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      throw new Error(`Timestamp tidak valid: ${input}`);
+    }
+    return orgToday(WIB_TIME_ZONE, parsed);
+  }
+  if (Number.isNaN(input.getTime())) {
+    throw new Error('Objek Date tidak valid');
+  }
+  return orgToday(WIB_TIME_ZONE, input);
+}
+
+/** Menggeser tanggal YYYY-MM-DD sebesar `deltaDays` hari tanpa bergantung pada timezone browser. */
+export function shiftYmd(baseYmd: string, deltaDays: number): string {
+  const clean = toWibDateString(baseYmd.slice(0, 10));
+  const y = Number(clean.slice(0, 4));
+  const m = Number(clean.slice(5, 7));
+  const d = Number(clean.slice(8, 10));
+  const shifted = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}-${String(shifted.getUTCDate()).padStart(2, '0')}`;
+}
+
+/** Mengembalikan tanggal YYYY-MM-DD tepat satu hari sebelum `ymd` (bebas bug UTC/browser lokal). */
+export function prevDayWib(ymd: string): string {
+  return shiftYmd(ymd, -1);
+}
+
+/** Mengembalikan YYYY-MM-01 untuk bulan tepat sebelum `periodMonthOrDate`. */
+export function prevMonthWib(periodMonthOrDate: string): string {
+  const ym = periodMonthOrDate.trim().slice(0, 7);
+  const match = ym.match(/^(\d{4})-(\d{2})$/);
+  if (!match) {
+    throw new Error(`Format periode tidak valid untuk prevMonthWib: ${periodMonthOrDate}`);
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) {
+    throw new Error(`Bulan tidak valid untuk prevMonthWib: ${periodMonthOrDate}`);
+  }
+  const prev = new Date(Date.UTC(year, month - 2, 1));
+  return `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, '0')}-01`;
+}
+
+/**
+ * Mengembalikan rentang tanggal satu bulan penuh berdasarkan WIB (Asia/Jakarta):
+ * - `periodMonth`: YYYY-MM-01
+ * - `monthYm`: YYYY-MM
+ * - `dateFrom`: YYYY-MM-01
+ * - `dateTo`: hari terakhir bulan tsb (YYYY-MM-28/29/30/31)
+ * - `monthLabel`: e.g. "Maret 2026"
+ */
+export function monthRangeWib(periodMonthOrDate: string | Date = new Date()): {
+  periodMonth: string;
+  monthYm: string;
+  dateFrom: string;
+  dateTo: string;
+  month: number;
+  year: number;
+  monthLabel: string;
+} {
+  let ymd: string;
+  if (periodMonthOrDate instanceof Date) {
+    ymd = todayWib(periodMonthOrDate);
+  } else {
+    const trimmed = String(periodMonthOrDate ?? '').trim();
+    if (/^\d{4}-\d{2}$/.test(trimmed)) {
+      ymd = `${trimmed}-01`;
+    } else {
+      ymd = toWibDateString(trimmed);
+    }
+  }
+  const year = Number(ymd.slice(0, 4));
+  const month = Number(ymd.slice(5, 7));
+  if (month < 1 || month > 12) {
+    throw new Error(`Bulan tidak valid: ${String(periodMonthOrDate)}`);
+  }
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const mm = String(month).padStart(2, '0');
+  const monthYm = `${String(year).padStart(4, '0')}-${mm}`;
+  const dateFrom = `${monthYm}-01`;
+  const dateTo = `${monthYm}-${String(lastDay).padStart(2, '0')}`;
+  const monthLabel = `${ID_MONTH_LABELS[month - 1] ?? mm} ${year}`;
+  return {
+    periodMonth: dateFrom,
+    monthYm,
+    dateFrom,
+    dateTo,
+    month,
+    year,
+    monthLabel,
+  };
 }
 
 export type TanggalResult = {
@@ -64,7 +197,7 @@ function shiftOrgDate(baseYmd: string, deltaDays: number): string {
  */
 export function parseTanggal(
   input: string,
-  timeZone = 'Asia/Jakarta',
+  timeZone: string = WIB_TIME_ZONE,
   now = new Date(),
 ): TanggalResult {
   const raw = String(input ?? '').trim().toLowerCase().replace(/\s+/g, ' ');

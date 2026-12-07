@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-07T07:35:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `6aa7fceb` → rilis **Fase C** `feat/fase-c-kantor-ai-dashboard`)  
-**Fase Berjalan:** **C0–C8 Selesai — Unifikasi Kantor AI di Dashboard `/app?tab=home`, Default Light Mode AA, & Verifikasi Playwright C5**
+**Terakhir Diperbarui:** 2026-12-07T13:15:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `277ff943` → branch `feat/fase-d-orchestrator-plans`)  
+**Fase Berjalan:** **D0–D9 Selesai Terverifikasi Penuh (`VERDICT: PASS`, `40/40` Vitest `336/336`, `tsc` 0 error, `vite build` 3710 modul) — siap commit & single deploy `origin/main`**
 
 ---
 
@@ -10,6 +10,9 @@
 
 | Fase | Status | Branch / Commit | Keterangan & Evidensi |
 |---|---|---|---|
+| **D4–D9** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` | UI 6-Langkah (`NotificationAiCard`, `OrchestratorPlanCard`, `OrchestratorPlanPage`, `PlanExecutionResultPage`, `AgentDetailModal` 7 tab + Kanban aman, Keluhan Sistem Kelas D), Chat Multi-Sesi persisten lintas tab/`dry_run` (`agentChatSessionService.ts`, `KantorAiChatPanel.tsx`), studi model D8 (`faseDModelStudy.ts` 67 file sinkron, `d8-model-study.json`, `particle-ai/particle-1:free` & `google/gemini-2.5-flash-lite`), `AdminAgentAiPanel.tsx` D0–D9, **10 screenshot Playwright D9** (`1280x800` & `380x812` Light/Dark, `0` overflow, `0` error), **`40/40` Vitest (`336/336`)**, `tsc --noEmit` (`0` error), build produksi `3710` modul, Audit Independen Ronde 3 **`VERDICT: PASS` (`0 CRITICAL / 0 HIGH / 0 MEDIUM / 0 LOW`)**, & kalibrasi jujur Modul `08` (**`82/100 SIAP_TERBATAS`**, `08-R6 TINGGI` `MENUNGGU_SESI_PEMILIK` dengan kunci `sk-...c401` tersimpan, `$0.0000`, `0` mutasi bisnis `Intero`). |
+| **D3 + D6b** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` (`93d770b6` + hardening audit) | `agent-core/src/planOrchestrator.ts` (sync `67` file); `planner-ai-proxy` **v15 `ACTIVE`**, `planner-agent-run` **v31 `ACTIVE`**, `planner-agent-plan` **v2 `ACTIVE`**, `planner-agent-execute-plan` **v3 `ACTIVE`** (semua `verify_jwt: true`); `planOrchestrator.test.ts` + `tsc --noEmit` lulus. |
+| **D0–D2** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` (`c76ccf2e`) | Audit `information_schema` (`129` tabel) + `docs/agent/D-DESAIN.md`; migrasi `20261207100000` + `20261207100500` terpasang di `zzwqfmdyncxbolestkqp` (`D1_RLS_ROLLBACK_PASS` `0` residu, `4` tabel Realtime, `get_advisors` `0` ERROR); `agent-core/src/businessAuditor.ts` (`61` file sinkron, `businessAuditor.test.ts` `4/4`, `tsc --noEmit` `0` error). |
 | **A0** | ✅ SELESAI | `feat/agent-a0` (`25249398`) | Audit live DB `zzwqfmdyncxbolestkqp` & repo; buat Modul `08` + `PLAN-AGEN-FROYEK.md`; `sync-readiness.mjs --check` hijau (`score=71/100`, Modul `08=25`). |
 | **A1** | ✅ SELESAI | `feat/agent-a1` (`f05817eb`) | Rilis ke `origin/main`. Fix 4 bug `planner-agent-run` (`v19`), satukan `runtime.ts` + `decideActionStatus`, 14 tool progres, 775 laporan statis ditandai + cron dimatikan, RLS 6 tabel presentasi (`get_advisors` `0` `ERROR`), lulus peninjau independen. |
 | **A2** | ✅ SELESAI | `feat/agent-a2` (`64863d93`) | Rilis ke `origin/main`. `AgentSpec` (6 agen hub-and-spoke), `runSopLoop` + `validateToolArgs` + `routeTiered`, 4 tabel blackboard ber-RLS (`tasks/events/messages/inbox`) + lock atomik `SKIP LOCKED` + trigger DB + telemetri `ai_usage_logs`, `planner-agent-run` v20 `ACTIVE`, `agentKernel.test.ts` lulus. |
@@ -64,10 +67,11 @@
 24. **Fase C — Konsolidasi UI & Kanvas Tunggal (C0/C2):** `konteks` -> `/app/kantor-agen` & `/app?tab=home` duplikat dengan 2 kanvas atom berbeda (`AgentOfficeAtomCanvas` Three.js vs `AtomOffice` SVG/CSS) + kode mati `AgentHomePanel.tsx`; `opsi` -> pertahankan 2 halaman vs satukan semua fitur Kantor AI ke Dashboard `/app?tab=home` (`?view=ringkasan|chat|monitor|model|audit`) memakai `AtomOffice` lintas Light/Dark + redirect `/app/kantor-agen/*` + hapus `AgentHomePanel.tsx`; `pilihan` -> satukan total di Dashboard agar 1 sumber kebenaran UI (`useAgentOffice`) sekaligus mempertahankan `resolveOfficeTab` di `AgentOfficePage.tsx` demi kompatibilitas tes lama.
 25. **Fase C — Reset Kunci Tema `froyek.hq.theme.v2` Default Light Mode (C3):** `konteks` -> pengguna lama mungkin menyimpan `'dark'` di `froyek.hq.theme`, ditambah `.light .panel` dulu tertimpa CSS gelap dan `HeroSection` memakai hex terang `#7cc9f2`/`#6fe6c0`; `opsi` -> pakai key lama vs pakai `froyek.hq.theme.v2` default `'light'` serta variabel CSS WCAG AA `var(--color-*)`; `pilihan` -> migrasi bersih ke `froyek.hq.theme.v2` (`light` default) & inspeksi ulang via Playwright C5.
 26. **Fase C — Kejujuran Kunci OpenRouter & C4/C6 (C4/C6/C7):** `konteks` -> `planner_user_ai_secrets` punya 1 baris (`provider='gemini'`, bukan org `Intero`), sedangkan `owner_openrouter_secrets = 0`; `opsi` -> sisipkan kunci sementara/rekan hasil vs catat jujur `MENUNGGU_KUNCI_OPENROUTER` (`Rp 0`) & jaga Modul `08` di bawah 80 (**`79 / 100`**); `pilihan` -> zero fabrikasi (`08-R6 TINGGI` tetap terbuka).
+27. **Fase D — Orkestrator 6-Langkah, Studi Katalog OpenRouter & Kalibrasi Modul `08` (`82/100`):** `konteks` -> seluruh fitur D0–D9 selesai di kode/DB/Edge + terverifikasi 10 screenshot Playwright D9 (`1280x800` & `380x812` Light/Dark pasca perbaikan mobile & kontras gelap), pemilik kini menyimpan `sk-...c401` di `planner_user_ai_secrets`, namun agen tidak mem-bypass JWT pemilik & OpenRouter mencabut sufiks `:free` pada `baidu/ernie-5.5-flash-preview`; `pilihan` -> catat transparan di `d8-model-study.json`, rekomendasikan `particle-ai/particle-1:free` + `google/gemini-2.5-flash-lite` tanpa auto-switch, dan kalibrasi jujur Modul `08` ke **`82 / 100` (`SIAP_TERBATAS`)** dengan `08-R6 TINGGI` (`MENUNGGU_SESI_PEMILIK`, `$0.0000`) & `0` mutasi bisnis `Intero`.
 
 ---
 
 ## Titik Lanjut Berikutnya (Keputusan Pemilik)
-1. **`[Prioritas #1 — 08-R6]` Isi Kunci OpenRouter Terenkripsi:** Buka `/app?tab=home&view=model` sebagai `owner` `Intero`, simpan kunci OpenRouter (`planner-ai-proxy`), lalu jalankan uji langsung di tab **`Chat AI`** & `/app/uji-agen`.
+1. **`[Prioritas #1 — 08-R6]` Uji Live Sesi Pemilik Terautentikasi (`sk-...c401` Tersimpan):** Login ke `https://froyek.com/app?tab=home&view=chat` sebagai `owner` `Intero`, kirim chat di `dry_run` / buka `/app/uji-agen`, lalu tinjau **`Notifikasi AI → Halaman Rencana`** (`?view=rencana`). Hanya Anda yang dapat menekan **`Jalankan`** pada `Intero`.
 2. **`[08-R5 & 08-R7]` Uji Sesi Owner Terautentikasi & Penautan Telegram Pemilik:** Uji eksekusi chat LLM di `froyek.com/app?tab=home&view=chat` dengan kunci OpenRouter aktif, lalu tautkan Telegram via `tg-link`.
-3. **`[08-R4 & 07-R2]`** Pantau pilot `Intero` 14+ hari pasca pengisian kunci OpenRouter; penonaktifan legacy JWT keys (`07-R2`) tetap di jalur audit infrastruktur terpisah.
+3. **`[08-R4 & 07-R2]`** Pantau pilot `Intero` 14+ hari pasca uji sesi pemilik aktif; penonaktifan legacy JWT keys (`07-R2`) tetap di jalur audit infrastruktur terpisah.

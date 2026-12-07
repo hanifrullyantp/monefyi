@@ -28,9 +28,9 @@
     <g transform="translate(1985, 16)">
       <rect width="328" height="86" rx="16" fill="#0F172A" />
       <text x="20" y="28" font-size="11" font-weight="700" fill="#94A3B8">SKOR KESELURUHAN JUJUR</text>
-      <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">79<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
+      <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">81<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
       <text x="150" y="42" font-size="12" font-weight="700" fill="#FDA4AF">2 Blocker KRITIS</text>
-      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">53 Selesai / 16 Sisa</text>
+      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">57 Selesai / 15 Sisa</text>
     </g>
   </g>
   <text x="60" y="174" font-size="13" font-weight="800" fill="#334155" letter-spacing="0.6">TAHAP HULU: AKUISISI KLIEN, DESAIN 3D AI &amp; KALKULASI RAB</text>
@@ -180,29 +180,27 @@
     <text x="340" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Target 90/100 · Bobot 15%</text>
   </g>
   <g transform="translate(1660, 738)">
-    <rect width="680" height="440" rx="18" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="2" filter="url(#cardShadow)" />
-    <path d="M 0 18 Q 0 0 18 0 L 662 0 Q 680 0 680 18 L 680 68 L 0 68 Z" fill="#0369A1" />
+    <rect width="680" height="440" rx="18" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="2" filter="url(#cardShadow)" />
+    <path d="M 0 18 Q 0 0 18 0 L 662 0 Q 680 0 680 18 L 680 68 L 0 68 Z" fill="#059669" />
     <rect x="18" y="16" width="38" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.2" />
     <text x="37" y="40" font-size="15" font-weight="800" fill="#FFFFFF" text-anchor="middle">06</text>
     <text x="68" y="34" font-size="16.5" font-weight="800" fill="#FFFFFF">Finance V2 &amp; CFO</text>
     <text x="68" y="53" font-size="11.5" font-weight="500" fill="#F8FAFC" opacity="0.9">/app/finance-v2</text>
 
-    <rect x="18" y="84" width="644" height="56" rx="12" fill="#F0F9FF" stroke="#7DD3FC" />
-    <text x="32" y="119" font-size="28" font-weight="900" fill="#0369A1">77<tspan font-size="13" fill="#64748B">/100</tspan></text>
-    <rect x="510" y="98" width="136" height="26" rx="13" fill="#E0F2FE" stroke="#7DD3FC" />
-    <text x="578" y="115" font-size="10.5" font-weight="800" fill="#0369A1" text-anchor="middle">SIAP_TERBATAS</text>
+    <rect x="18" y="84" width="644" height="56" rx="12" fill="#ECFDF5" stroke="#6EE7B7" />
+    <text x="32" y="119" font-size="28" font-weight="900" fill="#065F46">94<tspan font-size="13" fill="#64748B">/100</tspan></text>
+    <rect x="510" y="98" width="136" height="26" rx="13" fill="#D1FAE5" stroke="#6EE7B7" />
+    <text x="578" y="115" font-size="10.5" font-weight="800" fill="#065F46" text-anchor="middle">SIAP_PAKAI</text>
 
-    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (2)</text>
+    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (5)</text>
     <text x="20" y="186" font-size="12" fill="#1E293B">✓ Kejujuran metrik profitabilitas &amp; Health Score proyek (hapus Math.max(0, laba))</text>
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Suite lengkap Kas, Opex, Budget, Stok, Aset, Pra-Bayar, Laporan &amp; Revenue Recogni…</text>
+    <text x="20" y="230" font-size="12" fill="#1E293B">✓ Penutupan 06-R1 — Rekonsiliasi mutasi bank CSV di KasPage &amp; gerbang tutup bulan (…</text>
     <line x1="18" y1="252" x2="662" y2="252" stroke="#E2E8F0" />
-    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (2 · 0 KRITIS)</text>
-    <rect x="20" y="288" width="54" height="18" rx="9" fill="#D97706" />
-    <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">TINGGI</text>
-    <text x="82" y="301" font-size="12" fill="#334155">Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekenin…</text>
-    <rect x="20" y="318" width="54" height="18" rx="9" fill="#64748B" />
-    <text x="47" y="330" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
-    <text x="82" y="331" font-size="12" fill="#334155">Validasi langsung UX Sandbox &amp; Laporan CFO di mobile 375px untuk tabel keuangan…</text>
+    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (1 · 0 KRITIS)</text>
+    <rect x="20" y="288" width="54" height="18" rx="9" fill="#64748B" />
+    <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
+    <text x="82" y="301" font-size="12" fill="#334155">Pembersihan data historis produksi hasil audit SQL K0 (diagnostic.sql)</text>
     <rect x="18" y="392" width="644" height="32" rx="10" fill="#F8FAFC" stroke="#E2E8F0" />
     <text x="340" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Target 90/100 · Bobot 12%</text>
   </g>
@@ -225,11 +223,11 @@
     <text x="68" y="53" font-size="11.5" font-weight="500" fill="#F8FAFC" opacity="0.9">planner-agent-run · agent-core · Telegram · /app</text>
 
     <rect x="18" y="84" width="2244" height="56" rx="12" fill="#F0F9FF" stroke="#7DD3FC" />
-    <text x="32" y="119" font-size="28" font-weight="900" fill="#0369A1">79<tspan font-size="13" fill="#64748B">/100</tspan></text>
+    <text x="32" y="119" font-size="28" font-weight="900" fill="#0369A1">82<tspan font-size="13" fill="#64748B">/100</tspan></text>
     <rect x="2110" y="98" width="136" height="26" rx="13" fill="#E0F2FE" stroke="#7DD3FC" />
     <text x="2178" y="115" font-size="10.5" font-weight="800" fill="#0369A1" text-anchor="middle">SIAP_TERBATAS</text>
 
-    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (19)</text>
+    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (20)</text>
     <text x="20" y="186" font-size="12" fill="#1E293B">✓ Audit Baseline A0 terverifikasi terhadap produksi Supabase (34 org, 23 proyek, 73 Edge Functions aktif) &amp; rencana induk A0–A12</text>
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Skema DB agen (22 tabel) + 12 tool registry awal + 10 SOP proyek/keuangan + adapter Telegram dasar tersedia di repo</text>
     <text x="20" y="230" font-size="12" fill="#1E293B">✓ Fase A1 Selesai Terverifikasi Penuh: 4 bug planner-agent-run (v19 ACTIVE), runtime.ts tunggal, decideActionStatus plafon/13 aksi larangan L0–L3, 14 tool progres, cron laporan statis dimatikan, &amp; RLS 6 tabel presentasi aktif</text>
@@ -237,7 +235,7 @@
     <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (4 · 0 KRITIS)</text>
     <rect x="20" y="288" width="54" height="18" rx="9" fill="#D97706" />
     <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">TINGGI</text>
-    <text x="82" y="301" font-size="12" fill="#334155">Pengisian Kunci OpenRouter Pemilik &amp; Uji Inferensi Live 5 Model :free + Sesi Intero</text>
+    <text x="82" y="301" font-size="12" fill="#334155">Uji Inferensi Live 5 Model OpenRouter :free &amp; Eksekusi Rencana Sesi Pemilik Terautentikasi di Intero</text>
     <rect x="20" y="318" width="54" height="18" rx="9" fill="#64748B" />
     <text x="47" y="330" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
     <text x="82" y="331" font-size="12" fill="#334155">Eksekusi Pilot Hidup 2–4 Minggu pada Intero / Org Ramah (L1/L2 Reversible)</text>
@@ -245,7 +243,7 @@
     <text x="47" y="360" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
     <text x="82" y="361" font-size="12" fill="#334155">Verifikasi Browser Live Sesi Pemilik Terautentikasi untuk Dashboard Kantor AI</text>
     <rect x="18" y="392" width="2244" height="32" rx="10" fill="#F8FAFC" stroke="#E2E8F0" />
-    <text x="1140" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Target 90/100 · Bobot 12%</text>
+    <text x="1140" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Dibatasi SIAP_TERBATAS sesuai aturan Anti-Penggelembungan…</text>
   </g>
   <path d="M 2340 958 L 2395 958 L 2395 406 L 2350 406" fill="none" stroke="#6D28D9" stroke-width="3.5" stroke-dasharray="10 7" marker-end="url(#arrowViolet)" />
   <g transform="translate(2395, 682)">

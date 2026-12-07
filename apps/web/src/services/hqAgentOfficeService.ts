@@ -7,7 +7,11 @@ import { getTodayAttendanceSummary } from './dashboardService';
 import { loadEstimations } from './estimatorService';
 import { listBonRequests, reviewBonRequest } from './payrollService';
 import { loadPricelistItems } from './pricelistService';
-import { aggregateNetCashflow, getOrgFinanceTotals } from './projectFinanceService';
+import {
+  aggregateNetCashflow,
+  buildDailyCashflowSeries,
+  getOrgFinanceTotals,
+} from './projectFinanceService';
 import { getProjectStats } from './projectService';
 import { loadTodosForOrg } from './todoService';
 import { loadWorkItems } from './workItemService';
@@ -63,6 +67,13 @@ export interface HqAgentMessageRow {
   created_at: string;
 }
 
+export interface ProjectCompletenessFlags {
+  hasRap: boolean;
+  hasRealization: boolean;
+  hasDailyLog: boolean;
+  hasAttendance: boolean;
+}
+
 export interface ExtendedAgentOfficeRawData extends AgentOfficeRawInput {
   members: OrgMember[];
   absentMemberNames: string[];
@@ -72,6 +83,8 @@ export interface ExtendedAgentOfficeRawData extends AgentOfficeRawInput {
   agentMessages?: HqAgentMessageRow[];
   weeklyBriefs?: ManagerWeeklyBriefRow[];
   reversibleActions?: ReversibleAction[];
+  projectCompletenessById?: Record<string, ProjectCompletenessFlags>;
+  cashflowError?: string | null;
 }
 
 const DEMO_MEMBERS: OrgMember[] = [
@@ -144,16 +157,40 @@ export async function fetchAgentOfficeRawData(params: {
       ? Math.round(liveProjects.reduce((s, p) => s + (Number(p.progress_percentage) || 0), 0) / liveProjects.length)
       : 0;
 
-    // Bentuk seri kas 7 titik sederhana dari total proyek demo agar grafik tetap terbaca jujur
-    const cashflow30d =
-      totalInflow > 0 || totalSpent > 0
-        ? [0.15, 0.28, 0.42, 0.58, 0.72, 0.86, 1].map((factor, idx) => {
-            const d = new Date(Date.now() - (6 - idx) * 4 * 86_400_000).toISOString().slice(5, 10);
-            const inflowM = Number(((totalInflow * factor) / 1_000_000).toFixed(2));
-            const outflowM = Number(((totalSpent * factor) / 1_000_000).toFixed(2));
-            return { date: d, inflow: inflowM, outflow: outflowM, net: Number((inflowM - outflowM).toFixed(2)) };
-          })
+    // Bentuk seri kas 30 hari dari transaksi demo atau distribusi proporsional proyek demo (sum = 100%)
+    const txIncomes = (params.transactions || [])
+      .filter((t) => t.type === 'income')
+      .map((t) => ({ date: t.date, amount: Number(t.amount) || 0 }));
+    const txCosts = (params.transactions || [])
+      .filter((t) => t.type === 'expense')
+      .map((t) => ({ date: t.date, total_amount: Number(t.amount) || 0 }));
+
+    let cashflow30d =
+      txIncomes.length > 0 || txCosts.length > 0
+        ? buildDailyCashflowSeries({ incomes: txIncomes, costs: txCosts, days: 30 })
         : [];
+
+    if (cashflow30d.length === 0 && (totalInflow > 0 || totalSpent > 0)) {
+      const weights = [0.08, 0.12, 0.14, 0.16, 0.18, 0.17, 0.15];
+      const synthIncomes: Array<{ date: string; amount: number }> = [];
+      const synthCosts: Array<{ date: string; total_amount: number }> = [];
+      weights.forEach((w, idx) => {
+        const iso = new Date(Date.now() - (6 - idx) * 4 * 86_400_000).toISOString().slice(0, 10);
+        if (totalInflow > 0) synthIncomes.push({ date: iso, amount: Math.round(totalInflow * w) });
+        if (totalSpent > 0) synthCosts.push({ date: iso, total_amount: Math.round(totalSpent * w) });
+      });
+      cashflow30d = buildDailyCashflowSeries({ incomes: synthIncomes, costs: synthCosts, days: 30 });
+    }
+
+    const demoCompleteness: Record<string, ProjectCompletenessFlags> = {};
+    for (const p of liveProjects) {
+      demoCompleteness[p.id] = {
+        hasRap: (Number(p.total_budget_planned) || 0) > 0,
+        hasRealization: (Number(p.spent_amount) || 0) > 0,
+        hasDailyLog: (Number(p.progress_percentage) || 0) > 0,
+        hasAttendance: p.status === 'active',
+      };
+    }
 
     const mappedTodos = (params.todos || []).map((t, idx) => ({
       id: t.id,
@@ -211,11 +248,16 @@ export async function fetchAgentOfficeRawData(params: {
       demoActive: true,
       members: DEMO_MEMBERS,
       absentMemberNames: ['Asep Suryana', 'Dedi Kurniawan'],
+      projectCompletenessById: demoCompleteness,
+      cashflowError: null,
     };
   }
 
   const analyzeTargetId =
     firstActiveProjectId && !isDemoOrInvalidUuid(firstActiveProjectId, false) ? firstActiveProjectId : '';
+  const liveProjectIds = liveProjects
+    .map(p => p.id)
+    .filter(id => Boolean(id) && !isDemoOrInvalidUuid(id, false));
 
   const [
     settingsRes,
@@ -240,6 +282,10 @@ export async function fetchAgentOfficeRawData(params: {
     agentMessagesRes,
     weeklyBriefsRes,
     reversibleUndoRes,
+    rapProjectsRes,
+    costProjectsRes,
+    logProjectsRes,
+    attProjectsRes,
   ] = await Promise.allSettled([
     supabase.from('planner_agent_settings').select('kill_switch, autonomy, paused_agents').eq('org_id', orgId).maybeSingle(),
     supabase
@@ -316,6 +362,22 @@ export async function fetchAgentOfficeRawData(params: {
       .order('week_end_date', { ascending: false })
       .limit(2),
     listRecentUndoable(orgId, 10),
+    liveProjectIds.length
+      ? supabase.from('planner_rap_items').select('project_id').in('project_id', liveProjectIds)
+      : Promise.resolve({ data: [] as Array<{ project_id: string }> }),
+    liveProjectIds.length
+      ? supabase
+          .from('planner_cost_realizations')
+          .select('project_id')
+          .in('project_id', liveProjectIds)
+          .is('deleted_at', null)
+      : Promise.resolve({ data: [] as Array<{ project_id: string }> }),
+    liveProjectIds.length
+      ? supabase.from('planner_daily_logs').select('project_id').in('project_id', liveProjectIds)
+      : Promise.resolve({ data: [] as Array<{ project_id: string }> }),
+    liveProjectIds.length
+      ? supabase.from('planner_attendance_records').select('project_id').in('project_id', liveProjectIds)
+      : Promise.resolve({ data: [] as Array<{ project_id: string }> }),
   ]);
 
   const settingsRow = settledData<{ kill_switch?: boolean; autonomy?: string; paused_agents?: string[] | null } | null>(
@@ -379,6 +441,44 @@ export async function fetchAgentOfficeRawData(params: {
     .map(m => m.profile?.name || m.position || 'Karyawan')
     .filter(Boolean);
 
+  const rapProjectSet = new Set(
+    settledData<Array<{ project_id?: string | null }>>(rapProjectsRes, [])
+      .map(r => r.project_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const costProjectSet = new Set(
+    settledData<Array<{ project_id?: string | null }>>(costProjectsRes, [])
+      .map(r => r.project_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const logProjectSet = new Set(
+    settledData<Array<{ project_id?: string | null }>>(logProjectsRes, [])
+      .map(r => r.project_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const attProjectSet = new Set(
+    settledData<Array<{ project_id?: string | null }>>(attProjectsRes, [])
+      .map(r => r.project_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+
+  const projectCompletenessById: Record<string, ProjectCompletenessFlags> = {};
+  for (const p of liveProjects) {
+    projectCompletenessById[p.id] = {
+      hasRap: rapProjectSet.has(p.id) || (Number(p.total_budget_planned) || 0) > 0,
+      hasRealization: costProjectSet.has(p.id) || (Number(p.spent_amount) || 0) > 0,
+      hasDailyLog: logProjectSet.has(p.id) || (Number(p.progress_percentage) || 0) > 0,
+      hasAttendance: attProjectSet.has(p.id) || att.present > 0,
+    };
+  }
+
+  const cashflowError =
+    cashflowRes.status === 'rejected'
+      ? cashflowRes.reason instanceof Error
+        ? cashflowRes.reason.message
+        : 'Gagal memuat data arus kas 30 hari.'
+      : null;
+
   return {
     orgName,
     projects: liveProjects,
@@ -421,6 +521,8 @@ export async function fetchAgentOfficeRawData(params: {
     demoActive: false,
     members: membersList,
     absentMemberNames,
+    projectCompletenessById,
+    cashflowError,
   };
 }
 

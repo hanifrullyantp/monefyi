@@ -686,6 +686,126 @@ serve(async (req) => {
       }
     }
 
+    if (action === "quota") {
+      const provider = parseProvider(payload.provider ?? "openrouter");
+      if (!provider || provider !== "openrouter") {
+        return jsonResponse(req, { error: "Cek kuota saat ini mendukung provider openrouter" }, 400);
+      }
+
+      const secretKey = resolveEncryptionKey();
+      if (!secretKey) {
+        return jsonResponse(req, { error: "Server encryption key is not configured" }, 503);
+      }
+      secrets.push(secretKey);
+
+      const { data: secretRow, error: selErr } = await admin
+        .from("planner_user_ai_secrets")
+        .select("ciphertext, key_hint")
+        .eq("user_id", user.id)
+        .eq("provider", "openrouter")
+        .maybeSingle();
+
+      if (selErr) {
+        console.error("planner-ai-proxy quota lookup error:", sanitizeError(selErr.message, secrets));
+        return jsonResponse(req, { error: "Failed to load AI key" }, 500);
+      }
+      if (!secretRow?.ciphertext) {
+        return jsonResponse(req, {
+          ok: true,
+          configured: false,
+          provider: "openrouter",
+          daily_free_limit: 1000,
+          per_minute_limit: 20,
+          free_model_daily_requests: null,
+          remaining: null,
+          usage_daily: null,
+          fetched_at: new Date().toISOString(),
+        });
+      }
+
+      let apiKey: string;
+      try {
+        apiKey = normalizeApiKey(await openSecret(String(secretRow.ciphertext), secretKey));
+      } catch (decryptErr) {
+        const msg = decryptErr instanceof Error ? decryptErr.message : String(decryptErr);
+        console.error("planner-ai-proxy quota decrypt error:", sanitizeError(msg, secrets));
+        return jsonResponse(req, { error: "Failed to decrypt stored AI key" }, 500);
+      }
+      if (!apiKey) {
+        return jsonResponse(req, { ok: false, configured: false, error: "Stored AI key is empty" }, 400);
+      }
+      secrets.push(apiKey);
+
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12_000);
+      try {
+        let keyRes = await fetch("https://openrouter.ai/api/v1/key", {
+          method: "GET",
+          signal: ctrl.signal,
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "HTTP-Referer": "https://froyek.com",
+            "X-Title": "Froyek",
+          },
+        });
+        if (!keyRes.ok && keyRes.status === 404) {
+          keyRes = await fetch("https://openrouter.ai/api/v1/auth/key", {
+            method: "GET",
+            signal: ctrl.signal,
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              "HTTP-Referer": "https://froyek.com",
+              "X-Title": "Froyek",
+            },
+          });
+        }
+        if (!keyRes.ok) {
+          const safeErr = sanitizeError(await readProviderError(keyRes), secrets);
+          return jsonResponse(req, {
+            ok: false,
+            configured: true,
+            provider: "openrouter",
+            hint: maskKeyHint(apiKey),
+            upstream_status: keyRes.status,
+            error: `Gagal membaca kuota OpenRouter (${safeErr})`,
+            fetched_at: new Date().toISOString(),
+          }, keyRes.status >= 400 && keyRes.status < 500 ? keyRes.status : 502);
+        }
+
+        const keyJson = (await keyRes.json().catch(() => ({}))) as {
+          data?: Record<string, unknown>;
+        };
+        const d = keyJson?.data ?? {};
+        const usageDailyRaw = d.usage_daily ?? d.free_model_daily_requests ?? null;
+        const limitRaw = d.limit ?? null;
+        const remainingRaw = d.limit_remaining ?? d.remaining ?? null;
+        const rateLimit = (d.rate_limit ?? {}) as Record<string, unknown>;
+        const dailyFreeLimit =
+          typeof d.is_free_tier === "boolean" && d.is_free_tier === false ? 1000 : 1000;
+
+        return jsonResponse(req, {
+          ok: true,
+          configured: true,
+          provider: "openrouter",
+          hint: maskKeyHint(apiKey),
+          label: typeof d.label === "string" ? d.label : null,
+          is_free_tier: typeof d.is_free_tier === "boolean" ? d.is_free_tier : null,
+          limit: typeof limitRaw === "number" ? limitRaw : null,
+          usage: typeof d.usage === "number" ? d.usage : null,
+          usage_daily: typeof usageDailyRaw === "number" ? usageDailyRaw : null,
+          remaining: typeof remainingRaw === "number" ? remainingRaw : null,
+          free_model_daily_requests: typeof d.free_model_daily_requests === "number" ? d.free_model_daily_requests : null,
+          rate_limit_requests: typeof rateLimit.requests === "number" ? rateLimit.requests : 20,
+          rate_limit_interval: typeof rateLimit.interval === "string" ? rateLimit.interval : "1m",
+          daily_free_limit: dailyFreeLimit,
+          per_minute_limit: 20,
+          fetched_at: new Date().toISOString(),
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     if (action === "test_connection") {
       const provider = parseProvider(payload.provider ?? "openrouter");
       if (!provider || provider !== "openrouter") {

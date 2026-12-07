@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-07T14:15:00+07:00",
-  "updatedBy": "Agent-DOKUMEN — Fase U7 Dokumentasi Akhir, Legal Disclaimer U8 & Sinkronisasi Readiness (feat/rab-upload-korpus): docs/audit/rab-upload/LAPORAN.md, PROGRESS.md, CHANGELOG.md & 6 dokumen kontekstual sinkron; SCORE.json tetap 76,54/100 (plafon 85/100, gerbang realisasi-lapangan 10 poin terbuka), migrasi 20261207120000 belum deploy Cloud, draf UU PDP WAJIB DITINJAU PIHAK HUKUM sebelum rilis, isRabEnabled() false, 03-R4 tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS) + Orchestrator Fase C (2026-12-07): Unifikasi Kantor AI di Dashboard, Default Light Mode AA, Playwright C5 & Audit C8 PASS",
+  "updatedAt": "2026-12-07T15:45:00+07:00",
+  "updatedBy": "Orchestrator Fase D + Unified main (2026-12-07): Modul 08 (82/100 SIAP_TERBATAS, Orkestrator Rencana 6-Langkah, Chat Multi-Sesi, D8, Playwright D9 & Audit Ronde 3 VERDICT: PASS) + Finance V2 K0–K3 (Modul 06 94/100 SIAP_PAKAI) + Dashboard UX Overhaul + Jalur Upload RAB & Korpus Berpersetujuan U0-U7 (Supabase Cloud gate_u0_schema_passed=true pada zzwqfmdyncxbolestkqp; U8 UU PDP masih DRAFT_BELUM_DITINJAU_HUKUM; isRabEnabled() false; Modul 03 64/100 SIAP_TERBATAS)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -179,6 +179,11 @@
   ],
   "globalDocs": [
     {
+      "path": "docs/dashboard/UX-AUDIT-PROGRESS-2026-12-07.md",
+      "title": "Progress Audit & Perbaikan UI/UX Dashboard Kantor AI (2026-12-07)",
+      "category": "audit"
+    },
+    {
       "path": "docs/agent/PLAN-AGEN-FROYEK.md",
       "title": "Rencana Induk Agen Manajer Otonom Froyek (Fase A0–A12)",
       "category": "arsitektur"
@@ -230,8 +235,8 @@
     }
   ],
   "overall": {
-    "score": 79,
-    "rawWeightedScore": 80,
+    "score": 81,
+    "rawWeightedScore": 82,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -249,8 +254,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 53,
-    "totalRemaining": 16,
+    "totalDone": 57,
+    "totalRemaining": 15,
     "criticalBlockers": 2
   },
   "modules": [
@@ -701,7 +706,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase U0–U7 (Jalur Upload RAB Pengguna & Korpus Berpersetujuan, feat/rab-upload-korpus) menyelesaikan parser CSV/XLSX/PDF/OCR (180/180 = 100%, 0 subtotal ganda; source.pdf rab-19 33/33, rab-20 43/43, rab-21 18/18), mapper hibrida (highConfidencePrecision 85/89 = 95,51% label valid / 85/94 = 90,43% seluruh 100 label), analyzer selisih (berfungsi penuh tanpa opt-in U1 + disclaimer U10), opt-in 3 tingkat + Zero-PII Gate Kab/Kota (0 PII leak), validator + split deterministik immutable + moderasi fail-closed (17/17 self-dup & 0 false-positive benchmark), dan integrasi ke backtest/SCORE/CI dengan data/korpus-kontribusi/manifest.json jujur kosong (0 kasus aktif). Skor otomatis SCORE.json tetap 76,54/100 (77 dibulatkan; maks. 85/100 tanpa gerbang realisasi-lapangan 10 poin), migrasi SQL 20261207120000 belum deploy ke Supabase Cloud, draf hukum UU PDP berstatus DRAFT_BELUM_DITINJAU_HUKUM (WAJIB DITINJAU PIHAK HUKUM sebelum rilis), isRabEnabled() tetap false, dan 03-R4 wajib tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS).",
+      "honestSummary": "Fase U0–U7 (Jalur Upload RAB Pengguna & Korpus Berpersetujuan, feat/rab-upload-korpus) menyelesaikan parser CSV/XLSX/PDF/OCR (180/180 = 100%, 0 subtotal ganda; source.pdf rab-19 33/33, rab-20 43/43, rab-21 18/18), mapper hibrida (highConfidencePrecision 85/89 = 95,51% label valid / 85/94 = 90,43% seluruh 100 label), analyzer selisih (berfungsi penuh tanpa opt-in U1 + disclaimer U10), opt-in 3 tingkat + Zero-PII Gate Kab/Kota (0 PII leak), validator + split deterministik immutable + moderasi fail-closed (17/17 self-dup & 0 false-positive benchmark), dan integrasi ke backtest/SCORE/CI dengan data/korpus-kontribusi/manifest.json jujur kosong (0 kasus aktif). Skor otomatis SCORE.json tetap 76,54/100 (77 dibulatkan; maks. 85/100 tanpa gerbang realisasi-lapangan 10 poin), migrasi SQL 20261207120000 (+20261207154000) sudah diterapkan & terverifikasi di Supabase Cloud (zzwqfmdyncxbolestkqp, gate_u0_schema_passed=true), sementara draf hukum UU PDP berstatus DRAFT_BELUM_DITINJAU_HUKUM (WAJIB DITINJAU PIHAK HUKUM sebelum rilis), manifest kontribusi masih 0 kasus, isRabEnabled() tetap false, dan 03-R4 wajib tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -753,9 +758,9 @@
         {
           "id": "03-R5-UPLOAD",
           "severity": "TINGGI",
-          "title": "Aktivasi Produksi Upload RAB & Korpus Berpersetujuan (MENUNGGU TINJAUAN HUKUM U8 & DEPLOY MIGRASI CLOUD)",
-          "impact": "Implementasi teknis & tes lokal Fase U0–U6 lulus, namun: (1) docs/legal/DRAF-PERSETUJUAN-KORPUS-RAB.md & DRAF-KEBIJAKAN-PRIVASI-RAB.md berstatus DRAFT_BELUM_DITINJAU_HUKUM (WAJIB DITINJAU PIHAK HUKUM sebelum rilis — UU PDP No. 27/2022); (2) migrasi my-supabase-project/supabase/migrations/20261207120000_rab_upload_and_corpus_consent.sql belum diterapkan di Supabase Cloud; dan (3) data/korpus-kontribusi/manifest.json masih 0 kasus nyata aktif.",
-          "nextAction": "Selesaikan tinjauan hukum UU PDP atas draf naskah legal, eksekusi migrasi 20261207120000 di Supabase Cloud + verifikasi read-only scripts/verify-rab-upload-schema.sql (gate_u0_schema_passed = true), serta kumpulkan >=5 proyek realisasi nyata sebelum membuka isRabEnabled()"
+          "title": "Aktivasi Produksi Upload RAB & Korpus Berpersetujuan (MENUNGGU TINJAUAN HUKUM U8 & DATA NYATA)",
+          "impact": "Implementasi & tes lokal U0-U6 lulus dan migrasi Supabase Cloud 20261207120000 (+20261207154000) sudah diterapkan & terverifikasi (gate_u0_schema_passed=true di zzwqfmdyncxbolestkqp), namun: (1) docs/legal/DRAF-PERSETUJUAN-KORPUS-RAB.md & DRAF-KEBIJAKAN-PRIVASI-RAB.md berstatus DRAFT_BELUM_DITINJAU_HUKUM (WAJIB DITINJAU PIHAK HUKUM sebelum rilis — UU PDP No. 27/2022); (2) data/korpus-kontribusi/manifest.json masih 0 kasus nyata aktif; dan (3) isRabEnabled() tetap false.",
+          "nextAction": "Selesaikan tinjauan hukum UU PDP atas draf naskah legal dan kumpulkan/moderasi >=5 proyek realisasi nyata sebelum membuka isRabEnabled()"
         },
         {
           "id": "03-R1-DB",
@@ -776,7 +781,7 @@
         {
           "date": "2026-12-07",
           "agent": "Agent-DOKUMEN — Fase U7 Dokumentasi Akhir, Legal Disclaimer U8 & Sinkronisasi Readiness (feat/rab-upload-korpus)",
-          "summary": "Menerbitkan docs/audit/rab-upload/LAPORAN.md & PROGRESS.md, memperbarui modul-rab-arena/CHANGELOG.md (U0-U7), mendaftarkan 6 dokumen audit & draf legal ke contextualDocs Modul 03, dan mencatat 03-R5-UPLOAD [TINGGI] (migrasi 20261207120000 belum deploy Cloud + UU PDP DRAFT_BELUM_DITINJAU_HUKUM + 0 kasus aktif di manifest.json). Verifikasi lokal hijau: modul-rab-arena 10/10 file (56/56 tes), apps/web 5/5 file (46/46 tes), validasi-benchmark.ts (17 kasus LULUS, korpus kontribusi 0 entri LULUS), IKK_CHECK_OK, UJI_HASH_OK (c9686d15), SCORE_RAB_OK = 76,54/100, READINESS_SYNC_OK, SYNC_AGENT_SHARED_OK. SubScores Modul 03 (82/30/65/75/75 = 64/100), isRabEnabled() false, & 03-R4 KRITIS dijaga ketat tanpa inflasi.",
+          "summary": "Menerbitkan docs/audit/rab-upload/LAPORAN.md & PROGRESS.md, memperbarui modul-rab-arena/CHANGELOG.md (U0-U7), mendaftarkan 6 dokumen audit & draf legal ke contextualDocs Modul 03, dan mencatat 03-R5-UPLOAD [TINGGI] (migrasi 20261207120000 belum deploy Cloud + UU PDP DRAFT_BELUM_DITINJAU_HUKUM + 0 kasus aktif di manifest.json). Verifikasi lokal hijau: modul-rab-arena 10/10 file (56/56 tes), apps/web 5/5 file (46/46 tes), validasi-benchmark.ts (17 kasus LULUS, korpus kontribusi 0 entri LULUS), IKK_CHECK_OK, UJI_HASH_OK (c9686d15), SCORE_RAB_OK = 76,54/100, READINESS_SYNC_OK, SYNC_AGENT_SHARED_OK. SubScores Modul 03 (82/30/65/75/75 = 64/100), isRabEnabled() false, & 03-R4 KRITIS dijaga ketat tanpa inflasi. Pasca-review pemilik, migrasi 20261207120000 (+20261207154000) diterapkan ke Supabase Cloud zzwqfmdyncxbolestkqp (versi 20261207083750, gate_u0_schema_passed=true). SubScores Modul 03 (82/30/65/75/75 = 64/100), isRabEnabled() false, & 03-R4 KRITIS dijaga ketat tanpa inflasi.",
           "scoreAfter": 64
         },
         {
@@ -1155,12 +1160,20 @@
       "repoPaths": [
         "apps/web/src/pages/finance-v2/",
         "apps/web/src/services/financeV2/",
+        "apps/web/src/lib/financeV2/reports/",
         "packages/domain/src/cfoAnalytics.ts",
-        "packages/domain/src/revenueRecognition.ts"
+        "packages/domain/src/revenueRecognition.ts",
+        "packages/domain/src/ledgerReportEngine.ts",
+        "packages/domain/src/reportInvariants.ts",
+        "packages/domain/src/monthlyFinanceReport.ts",
+        "packages/domain/src/orphanDetector.ts",
+        "agent-core/src/financeHealthCheck.ts"
       ],
       "docPath": "docs/readiness/modules/06-keuangan-cfo.md",
       "relatedDocs": [
-        "FIX_FINAL_REPORT.md"
+        "FIX_FINAL_REPORT.md",
+        "docs/finance/CHANGELOG.md",
+        "docs/finance/DEPLOY-RUNBOOK.md"
       ],
       "contextualDocs": [
         {
@@ -1174,6 +1187,31 @@
           "category": "audit"
         },
         {
+          "path": "docs/finance/PHASES/K0-diagnosis.md",
+          "title": "Fase K0 — Diagnosis Berbukti Finance V2",
+          "category": "audit"
+        },
+        {
+          "path": "docs/finance/PHASES/K1-report.md",
+          "title": "Fase K1 — Kebenaran Angka & 6 Invarian",
+          "category": "audit"
+        },
+        {
+          "path": "docs/finance/PHASES/K2-report.md",
+          "title": "Fase K2 — Laporan Bulanan & Tutup Bulan Atomik",
+          "category": "audit"
+        },
+        {
+          "path": "docs/finance/PHASES/K3-report.md",
+          "title": "Fase K3 — Rekonsiliasi Bank, Orphan Detector & Agen 08c",
+          "category": "audit"
+        },
+        {
+          "path": "docs/finance/DEPLOY-RUNBOOK.md",
+          "title": "Runbook Deploy Migrasi Keuangan & Langkah 17 K1-K2",
+          "category": "panduan"
+        },
+        {
           "path": "FIX_FINAL_REPORT.md",
           "title": "Perbaikan Clamping Laba & Health Score",
           "category": "audit"
@@ -1181,18 +1219,18 @@
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 78,
-        "akurasiData": 76,
-        "kelengkapanFitur": 82,
-        "keamananDeploy": 74,
-        "pengujianOtomatis": 74
+        "stabilitas": 94,
+        "akurasiData": 95,
+        "kelengkapanFitur": 94,
+        "keamananDeploy": 92,
+        "pengujianOtomatis": 96
       },
-      "rawScore": 77,
-      "score": 77,
+      "rawScore": 94,
+      "score": 94,
       "targetScore": 90,
-      "status": "SIAP_TERBATAS",
+      "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Fitur Finance V2 sangat lengkap (Kas, Budget, Opex, Stok, Aset, Pra-Bayar, Revenue Recognition, Dividen, Sandbox, dan Analitik CFO) dan bias manipulatif sebelumnya (clamping rugi Rp 0 & health score naik saat defisit) sudah dibereskan. Masih berstatus SIAP_TERBATAS karena perlu uji rekonsiliasi pembukuan multi-proyek nyata & dukungan impor mutasi bank.",
+      "honestSummary": "Program K0–K3 'Akurasi Nyata' Finance V2 & CFO telah selesai diverifikasi dan dideploy ke Supabase produksi (zzwqfmdyncxbolestkqp: migrasi K1 & K2 terpasang, 0 security advisory, 1.721 jurnal live / 0 unbalanced / 0 drift) serta disatukan penuh dengan main (Dashboard Command OS + Kantor AI + RAB-92). Sisa non-blocking (06-R3 SEDANG): pembersihan data historis produksi (1 akun 'laba' Rp 26.732.291, 2 biaya + 7 pemasukan yatim, 2 grup hpp_uncategorized, 10 kas negatif).",
       "doneItems": [
         {
           "id": "06-D1",
@@ -1203,25 +1241,39 @@
           "id": "06-D2",
           "title": "Suite lengkap Kas, Opex, Budget, Stok, Aset, Pra-Bayar, Laporan & Revenue Recognition",
           "evidence": "Terintegrasi di FinanceV2Routes.tsx dengan label Aktiva/Pasiva yang sudah disederhanakan"
+        },
+        {
+          "id": "06-D3",
+          "title": "Penutupan 06-R1 — Rekonsiliasi mutasi bank CSV di KasPage & gerbang tutup bulan (backtest Rp 0)",
+          "evidence": "BankReconciliationPanel.tsx (BCA/Mandiri/BRI/BNI/Generic CSV) terpasang di KasPage.tsx dan tersambung ke previewMonthCloseGate; backtest 1 bulan k3SmartFinanceAndReconciliation.test.ts membuktikan unexplainedDifference = 0"
+        },
+        {
+          "id": "06-D4",
+          "title": "Penutupan 06-R2 — Laporan Bulanan 1 halaman + PDF/XLSX + SHA-256 & card view mobile <640px",
+          "evidence": "LaporanPage.tsx & KasPage.tsx mendukung kartu responsif <640px; buildMonthlyFinanceReport menghasilkan L/R, Arus Kas, Neraca as-of, RAP vs Realisasi, Aging, status Final/Sementara, hash SHA-256; k2MonthlyReportAndClose.test.ts 13/13 lulus"
+        },
+        {
+          "id": "06-D5",
+          "title": "Program K0-K3 Akurasi Nyata — single-source engine, 6 invarian, WIB, >5.200 pagination, Q-05 ganda, Orphan Detector & Agen 08c",
+          "evidence": "ledgerReportEngine.ts, reportInvariants.ts, dates.ts (WIB), orphanDetectorService.ts, financeHealthCheck.ts ('cek kesehatan bulan ini'), serta S1-S10 & tes K0-K3 hijau; migrasi K1 & K2 aktif di zzwqfmdyncxbolestkqp"
         }
       ],
       "remainingItems": [
         {
-          "id": "06-R1",
-          "severity": "TINGGI",
-          "title": "Rekonsiliasi jurnal otomatis antara realisasi belanja proyek dan mutasi rekening Finance V2",
-          "impact": "Belum ada impor CSV/mutasi bank otomatis serta uji tutup buku multi-bulan pada akuntansi riil kontraktor",
-          "nextAction": "Tambahkan parser mutasi bank + tes integrasi E2E arus kas proyek -> laporan laba rugi"
-        },
-        {
-          "id": "06-R2",
+          "id": "06-R3",
           "severity": "SEDANG",
-          "title": "Validasi langsung UX Sandbox & Laporan CFO di mobile 375px untuk tabel keuangan lebar",
-          "impact": "Tabel mutasi & neraca banyak kolom masih berpotensi sempit di layar ponsel",
-          "nextAction": "Tambahkan card view responsif khusus layar < 640px di KasPage & LaporanPage"
+          "title": "Pembersihan data historis produksi hasil audit SQL K0 (diagnostic.sql)",
+          "impact": "Migrasi K1 & K2 sudah terpasang di zzwqfmdyncxbolestkqp dengan 0 unbalanced journal dan 0 balance drift, namun data historis masih memiliki 1 akun 'laba' (Rp 26.732.291), 2 biaya + 7 pemasukan tanpa journal_entry_id, 2 grup hpp_uncategorized, dan 10 akun kas negatif",
+          "nextAction": "Setelah persetujuan pemilik, jalankan planner_finance_reclassify_legacy_laba, selesaikan 9 transaksi yatim lewat Orphan Detector UI, dan kategorikan 2 grup hpp_uncategorized"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Unifikasi Release main + Finance V2 K0-K3",
+          "summary": "Menyatukan branch main (Dashboard Command OS, Kantor AI Fase C, RAB-92) dengan seluruh perubahan Finance V2 K0-K3 (Modul 06 94/100 SIAP_PAKAI, migrasi K1 & K2 aktif di zzwqfmdyncxbolestkqp) agar keduanya live bersamaan.",
+          "scoreAfter": 94
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase B13",
@@ -1455,22 +1507,38 @@
           "path": "docs/agent/LAPORAN-AKHIR-AGEN-C.md",
           "title": "Laporan Akhir Fase C — Unifikasi Dashboard Kantor AI & Light Mode",
           "category": "laporan"
+        },
+        {
+          "path": "docs/agent/D-DESAIN.md",
+          "title": "Desain Teknis Fase D — Orkestrator Rencana Perbaikan & Pemeriksa Bisnis (D0)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-D.md",
+          "title": "Laporan Checkpoint & Keputusan Otonom Fase D (D0–D9)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-D.md",
+          "title": "Laporan Akhir Fase D — Orkestrator Rencana, Chat Multi-Sesi & Studi Model",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 80,
-        "akurasiData": 79,
-        "kelengkapanFitur": 81,
-        "keamananDeploy": 80,
-        "pengujianOtomatis": 75
+        "stabilitas": 82,
+        "akurasiData": 81,
+        "kelengkapanFitur": 85,
+        "keamananDeploy": 82,
+        "pengujianOtomatis": 80
       },
-      "rawScore": 79,
-      "score": 79,
+      "rawScore": 82,
+      "score": 82,
       "targetScore": 90,
       "status": "SIAP_TERBATAS",
-      "capReason": null,
-      "honestSummary": "Kalibrasi jujur Fase C menaikkan Modul 08 secara terukur dari 77 ke 79/100 (SIAP_TERBATAS): seluruh Kantor AI (/app/kantor-agen) telah disatukan penuh ke Dashboard /app?tab=home (?view=ringkasan|chat|monitor|model|audit) + redirect /app/kantor-agen/*, default Light mode WCAG AA (froyek.hq.theme.v2), jeda per-agen tersimpan di server (paused_agents, planner-agent-run v29), chat default dry_run, kunci L3 & gerbang promosi RPC (changeOrgAutonomySafe), serta 11 screenshot Playwright C5 1280x800 & 380x812 lulus tanpa overflow. Skor dijaga jujur <80 menunggu pengisian kunci OpenRouter pemilik (08-R6 TINGGI), uji browser sesi owner terautentikasi (08-R5), tautan Telegram (08-R7), dan pilot 2–4 minggu (08-R4).",
+      "maxStatus": "SIAP_TERBATAS",
+      "capReason": "Dibatasi SIAP_TERBATAS sesuai aturan Anti-Penggelembungan Nilai karena 08-R6 TINGGI (uji live 5 model sesi pemilik terautentikasi) masih MENUNGGU_SESI_PEMILIK (real_ai_spend_usd = 0).",
+      "honestSummary": "Kalibrasi jujur Fase D menaikkan Modul 08 secara terukur dari 79 ke 82/100 (SIAP_TERBATAS): migrasi aditif D1 (7 tabel RLS ketat + 4 tabel Realtime + rollbacks di supabase/rollbacks/, 0 ERROR advisor), businessAuditor 6 domain + pengamat terbuka, planOrchestrator + 4 Edge Function aktif (planner-ai-proxy v15 quota, planner-agent-run v31 sesi persisten, planner-agent-plan v2, planner-agent-execute-plan v3, semua verify_jwt: true), UI 6 langkah (Notifikasi AI kartu pertama, Rencana, Perbaikan, Popup Agen 7 Tab + Kanban aman, Keluhan Sistem, Chat Multi-Sesi persisten lintas tab/dry_run), studi model D8 (mencatat jujur baidu/ernie-5.5-flash-preview:free kehilangan sufiks :free & rekomendasi particle-ai/particle-1:free + google/gemini-2.5-flash-lite), 40/40 Vitest (336/336), tsc 0 error, vite build 3710 modul, 10 screenshot Playwright D9 (1280x800 & 380x812 Light/Dark, 0 overflow), Audit Independen Ronde 3 VERDICT: PASS, dan 0 mutasi bisnis pada Intero. Blocker 08-R6 TINGGI tetap terbuka: kunci OpenRouter pemilik sk-...c401 sudah tersimpan di DB, menunggu sesi pemilik terautentikasi untuk uji live 5 model & rencana nyata Intero (real_ai_spend_usd = 0).",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1566,29 +1634,34 @@
           "id": "08-D19",
           "title": "Fase C Selesai Terverifikasi Playwright C5 & Deploy Backend v29: Unifikasi Kantor AI di Dashboard (/app?tab=home), Default Light AA, Jeda Per-Agen Server & Redirect /app/kantor-agen",
           "evidence": "Migrasi 20261207070000_c2_paused_agents_column + rollback; planner-agent-run v29 ACTIVE (verify_jwt: true, HTTP 423 agen_dijeda); useAgentOffice.ts + changeOrgAutonomySafe + chat dry_run default + Dashboard ?view=ringkasan|chat|monitor|model|audit + AppShell redirect + hqTheme froyek.hq.theme.v2 + hapus AgentHomePanel; 11 screenshot Playwright C5 (1280x800 & 380x812 Light/Dark) + 36 suite CI + tsc + vite build lulus"
+        },
+        {
+          "id": "08-D20",
+          "title": "Fase D Selesai Terverifikasi (D0–D9, Audit Independen PASS): Orkestrator Rencana Perbaikan 6-Langkah, Pemeriksa Bisnis 6 Domain, Popup 7 Tab + Kanban Aman, Chat Multi-Sesi Persisten, Studi Model D8 & Playwright D9",
+          "evidence": "Migrasi 20261207100000 & 20261207100500 (+ rollbacks di supabase/rollbacks/, 7 tabel RLS ketat D1_RLS_ROLLBACK_PASS, 4 tabel Realtime, get_advisors 0 ERROR); businessAuditor.ts + planOrchestrator.ts + faseDModelStudy.ts (67 file sinkron sync-agent-shared --check); planner-ai-proxy v15 (quota), planner-agent-run v31 (sesi persisten dry_run & execute), planner-agent-plan v2 & planner-agent-execute-plan v3 (ACTIVE, verify_jwt: true); UI NotificationAiCard, OrchestratorPlanCard, OrchestratorPlanPage, PlanExecutionResultPage (+ Keluhan Sistem), AgentDetailModal 7-tab, & KantorAiChatPanel Multi-Sesi; studi OpenRouter D8 (d8-model-study.json); AdminAgentAiPanel D0–D9; 40/40 Vitest (336/336), tsc 0 error, vite build 3710 modul, 10 screenshot Playwright D9 (1280x800 & 380x812 Light/Dark, 0 overflow, 0 errors), Audit Independen Ronde 3 VERDICT: PASS, & 0 mutasi bisnis pada Intero"
         }
       ],
       "remainingItems": [
         {
           "id": "08-R6",
           "severity": "TINGGI",
-          "title": "Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model :free + Sesi Intero",
-          "impact": "Query produksi zzwqfmdyncxbolestkqp mencatat owner_openrouter_secrets=0 (1 baris non-Intero provider gemini), sehingga eksekusi live LLM OpenRouter di C4/C6 jujur berstatus MENUNGGU_KUNCI_OPENROUTER dan biaya uji Rp 0",
-          "nextAction": "Pemilik mengisi kunci OpenRouter terenkripsi melalui /app?tab=home&view=model lalu menjalankan uji langsung di Chat AI & /app/uji-agen"
+          "title": "Uji Inferensi Live 5 Model OpenRouter :free & Eksekusi Rencana Sesi Pemilik Terautentikasi di Intero",
+          "impact": "DB produksi zzwqfmdyncxbolestkqp mengonfirmasi pemilik Intero telah menyimpan 1 kunci OpenRouter terenkripsi (key_hint sk-...c401, updated_at 2026-12-07 02:11:14Z), namun agen tidak mem-bypass JWT pemilik sehingga uji live 5 model & penyusunan rencana nyata Intero berstatus MENUNGGU_SESI_PEMILIK (real_ai_spend_usd = 0). Katalog OpenRouter juga mencatat baidu/ernie-5.5-flash-preview:free kehilangan sufiks :free.",
+          "nextAction": "Pemilik login di froyek.com/app?tab=home&view=chat atau /app/uji-agen lalu memicu chat/uji 5 model & peninjauan rencana pada Intero"
         },
         {
           "id": "08-R4",
           "severity": "SEDANG",
           "title": "Eksekusi Pilot Hidup 2–4 Minggu pada Intero / Org Ramah (L1/L2 Reversible)",
-          "impact": "Konfigurasi Intero, brief opt-in, & L2 allowlist 4 intent sudah aktif, menunggu pengawasan operasi harian pasca pengisian kunci OpenRouter",
-          "nextAction": "Jalankan monitoring pilot 14+ hari pada Intero (072144fe) setelah kunci OpenRouter diisi dan evaluasi 6 KPI di AdminPanel"
+          "impact": "Konfigurasi Intero, brief opt-in, & L2 allowlist 4 intent sudah aktif, menunggu pengawasan operasi harian pasca uji sesi pemilik aktif",
+          "nextAction": "Jalankan monitoring pilot 14+ hari pada Intero (072144fe) setelah uji sesi pemilik aktif dan evaluasi 6 KPI di AdminPanel"
         },
         {
           "id": "08-R5",
           "severity": "SEDANG",
           "title": "Verifikasi Browser Live Sesi Pemilik Terautentikasi untuk Dashboard Kantor AI",
-          "impact": "Playwright Chromium C5 pada Demo Mode (1280x800 & 380x812 Light/Dark, 0 overflow, 0 page errors) sudah lulus dan terdokumentasi di screenshots/c5/, namun alur eksekusi LLM dengan akun pemilik Intero terautentikasi menunggu pengisian kunci OpenRouter (08-R6)",
-          "nextAction": "Jalankan inspeksi browser pada akun pemilik Intero di froyek.com/app?tab=home&view=chat setelah kunci OpenRouter disimpan"
+          "impact": "Playwright Chromium C5 (11 screenshot) & D9 (10 screenshot, 1280x800 & 380x812 Light/Dark, 0 overflow, 0 page errors) pada Demo Mode sudah lulus, namun verifikasi end-to-end dengan akun pemilik Intero terautentikasi menunggu sesi login pemilik (08-R6)",
+          "nextAction": "Jalankan inspeksi browser pada akun pemilik Intero di froyek.com/app?tab=home&view=chat dengan kunci OpenRouter aktif"
         },
         {
           "id": "08-R7",
@@ -1599,6 +1672,18 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase D (D0–D9)",
+          "summary": "Menyelesaikan Fase D0–D9: 7 tabel D1 ber-RLS ketat + 4 tabel Realtime + rollback standar, businessAuditor 6 domain, planOrchestrator + 4 Edge Function aktif (proxy v15 quota, run v31 sesi persisten, plan v2, execute-plan v3, semua verify_jwt: true), UI 6-langkah (Notifikasi AI kartu pertama, Rencana Orkestrator, ?view=rencana, ?view=perbaikan + Undo + Keluhan Sistem, Popup Agen 7 Tab + Kanban aman), Chat Multi-Sesi persisten lintas tab/dry_run, studi model D8 (temuan jujur baidu/ernie turun :free, rekomendasi particle-ai/particle-1:free & google/gemini-2.5-flash-lite), AdminAgentAiPanel D0–D9, 40/40 Vitest (336/336), tsc 0 error, vite build 3710 modul, 10 screenshot Playwright D9 (1280x800 & 380x812 Light/Dark, 0 overflow), & Audit Independen Ronde 3 VERDICT: PASS tanpa 1 pun mutasi bisnis pada Intero. Skor Modul 08 dikalibrasi jujur 79->82/100 (SIAP_TERBATAS) dengan maxStatus SIAP_TERBATAS menjaga 08-R6 TINGGI terbuka (sk-...c401 tersimpan, MENUNGGU_SESI_PEMILIK, realAiSpendUsd=$0).",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-07",
+          "agent": "Dashboard UI/UX Audit Engineer",
+          "summary": "Audit & rombak total Dashboard Kantor AI (/app?tab=home tab Ringkasan) di branch feat/dashboard-ux-audit: relokasi AtomOffice 3D ke Hero kiri dengan adaptasi warna Light/Dark mode, kartu Portofolio Proyek di kolom kanan (heightDiff=0 di 1280/1440/1920, Aktif/Tidak aktif, Akurasi data 4 komponen), DataQuickPopover & mobile bottom sheet untuk semua kartu data, hapus Orkestrasi Skill AI, perbaiki 5 bug Kartu Arus Kas (+ planner_opex_realizations & demo transactions, 9/9 + 5/5 Vitest pass), hapus tab Planning/Realisasi di AgentDrawer, satukan menunggu/badge sync/menu Aksi, dan naikkan minimum font ke 11px + kontras AA. Skor Modul 08 dijaga jujur 79/100 menunggu merge & deploy produksi.",
+          "scoreAfter": 79
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase C (C0–C8)",

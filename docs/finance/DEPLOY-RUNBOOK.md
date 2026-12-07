@@ -201,6 +201,25 @@ Skrip `scripts/g0-owner-local-parity-check.mjs` berjalan **100% offline** (hanya
 
 ---
 
+## Langkah 17 — Program K "Akurasi Nyata" (Diagnostik Produksi & Migrasi K1–K2 — DEPLOYED via MCP `2026-12-06`)
+
+1. **Audit Produksi Baca-Saja (`docs/finance/sql/diagnostic.sql` — Selesai via MCP `2026-12-06`):**
+   - Hasil live pada `zzwqfmdyncxbolestkqp` (`1.721` jurnal / `3.444` baris): Check `1` unbalanced = `0`, Check `2` invalid account = `0`, Check `8` balance drift = `0`, Check `9` UTC/WIB boundary = `0`.
+   - Temuan data historis untuk persetujuan pemilik: Check `3` `1` akun `'laba'` legacy (`0f0276e3-6f82-4734-9baf-62f2b755fb93`, `org_id 072144fe-05e4-45c4-9138-61a62cdb18f8`, `Rp 26.732.291`), Check `4` `2` biaya & `7` pemasukan proyek aktif tanpa `journal_entry_id`, Check `5` `2` grup `hpp_uncategorized`, Check `6` `10` akun kas bersaldo negatif.
+2. **Migrasi K1 & K2 — Terpasang di `zzwqfmdyncxbolestkqp` (`2026-12-06`):**
+   - **Migrasi K1 (`20261206153719` / `k1_ledger_truth_and_aggregation`):** [`my-supabase-project/supabase/migrations/20261206100000_k1_ledger_truth_and_aggregation.sql`](../../my-supabase-project/supabase/migrations/20261206100000_k1_ledger_truth_and_aggregation.sql)
+     - Menambahkan `reference_type = 'reclassification'`, default `revenue_recognition_method = 'progress_pct'`, indeks `idx_planner_journal_entries_org_date_id`, serta 3 RPC (`planner_finance_reclassify_legacy_laba`, `planner_finance_period_summary`, `planner_finance_account_balance_drift`).
+     - **Pasca-migrasi K1 (opsional atas persetujuan pemilik):** Untuk mengenolkan sisa `'laba'` `Rp 26.732.291` secara append-only & idempoten, jalankan sebagai `manager`/`owner`:
+       `SELECT public.planner_finance_reclassify_legacy_laba('072144fe-05e4-45c4-9138-61a62cdb18f8');`
+   - **Migrasi K2 (`20261206153739` / `k2_atomic_period_close`):** [`my-supabase-project/supabase/migrations/20261206110000_k2_atomic_period_close.sql`](../../my-supabase-project/supabase/migrations/20261206110000_k2_atomic_period_close.sql)
+     - Menambahkan RPC transaksi tunggal `planner_finance_close_period_atomic` (gerbang bulan N-1, 0 `needs_review`, replay saldo as-of `periodEnd`, snapshot & jurnal penutup atomik).
+3. **Rollback Teruji K1 & K2:**
+   - Rollback K2: [`my-supabase-project/supabase/rollbacks/20261206110000_k2_atomic_period_close.sql`](../../my-supabase-project/supabase/rollbacks/20261206110000_k2_atomic_period_close.sql)
+   - Rollback K1: [`my-supabase-project/supabase/rollbacks/20261206100000_k1_ledger_truth_and_aggregation.sql`](../../my-supabase-project/supabase/rollbacks/20261206100000_k1_ledger_truth_and_aggregation.sql)
+   - *Catatan:* Jurnal reklasifikasi/penutup yang sudah diposting tetap append-only (koreksi hanya melalui jurnal pembalik).
+
+---
+
 ## Prosedur Rollback Darurat
 - **Rollback Kode Aplikasi:** `git revert` commit merge PR bermasalah dan re-deploy aplikasi web.
 - **Rollback Skema DB:** Kembalikan snapshot database pra-migrasi yang diambil pada tahap Prasyarat (jurnal tidak boleh dihapus/diedit manual; gunakan backup penuh jika perlu membatalkan migrasi skema).

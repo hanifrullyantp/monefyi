@@ -38,6 +38,15 @@ import {
   type OpenRouterStatus,
   type OrgModelConfig,
 } from '../services/kantorAiService';
+import {
+  buildAutoSessionTitle,
+  buildRollingSummary,
+  createChatSession,
+  loadChatSessions,
+  updateChatSessionMeta,
+  type ChatScopeType,
+  type ChatSessionItem,
+} from '../services/agentChatSessionService';
 import { buildAgentOfficeSnapshot } from '../lib/dashboard/agentOfficeModel';
 import {
   buildCoreAgentsOverview,
@@ -109,6 +118,14 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
     }),
   );
   const [chatMessages, setChatMessages] = useState<ChatMessageItem[]>([]);
+  const [chatSessions, setChatSessions] = useState<ChatSessionItem[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(() => {
+    try {
+      return typeof window !== 'undefined' ? window.localStorage.getItem(`froyek.chat.activeSession:${orgId}`) : null;
+    } catch {
+      return null;
+    }
+  });
   const [openRouterStatus, setOpenRouterStatus] = useState<OpenRouterStatus>({
     configured: false,
     hint: null,
@@ -133,7 +150,7 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
       else setRefreshing(true);
       try {
         const activeProj = projects.find((p) => p.status === 'active') ?? projects[0];
-        const [data, nextVm, history, orStatus, cfg] = await Promise.all([
+        const [data, nextVm, sessionList, orStatus, cfg] = await Promise.all([
           fetchAgentOfficeRawData({
             orgId,
             orgName: orgDisplayName,
@@ -150,16 +167,33 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
             firstActiveProjectId: activeProj?.id,
           }),
           loadAgentOfficeSnapshot(orgId),
-          loadChatHistory(orgId, 50),
+          loadChatSessions(orgId, true),
           demoActive || !orgId || orgId === 'demo'
             ? Promise.resolve<OpenRouterStatus>({ configured: false, hint: null })
             : getOpenRouterKeyStatus(),
           loadOrgModelConfig(orgId),
         ]);
 
+        const chosenSession =
+          (activeSessionId ? sessionList.find((s) => s.id === activeSessionId) : null) ??
+          sessionList.find((s) => !s.archived) ??
+          sessionList[0] ??
+          null;
+        const resolvedSessionId = chosenSession?.id ?? null;
+        if (resolvedSessionId && resolvedSessionId !== activeSessionId) {
+          setActiveSessionId(resolvedSessionId);
+        }
+
+        const history = demoActive || !orgId || orgId === 'demo'
+          ? []
+          : await loadChatHistory(orgId, 60, resolvedSessionId);
+
         setRawData(data);
         setOfficeVm(nextVm);
-        setChatMessages(history);
+        setChatSessions(sessionList);
+        if (!demoActive || chatMessages.length === 0) {
+          setChatMessages(history);
+        }
         setOpenRouterStatus(orStatus);
         setModelConfig(cfg);
 
@@ -327,12 +361,179 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
     [demoActive, loadData, onNotify, orgId, rawData],
   );
 
+  const selectChatSession = useCallback(
+    async (sessionId: string) => {
+      setActiveSessionId(sessionId);
+      try {
+        window.localStorage.setItem(`froyek.chat.activeSession:${orgId}`, sessionId);
+      } catch {
+        // abaikan storage
+      }
+      if (demoActive || !orgId || orgId === 'demo') return;
+      const rows = await loadChatHistory(orgId, 60, sessionId);
+      setChatMessages(rows);
+    },
+    [demoActive, orgId],
+  );
+
+  const createNewChatSession = useCallback(
+    async (opts?: {
+      title?: string;
+      scopeType?: ChatScopeType;
+      scopeId?: string | null;
+      scopeLabel?: string | null;
+      withRollingSummary?: boolean;
+      forkFromMessage?: ChatMessageItem | null;
+    }): Promise<ChatSessionItem | null> => {
+      const currentSess = chatSessions.find((s) => s.id === activeSessionId) ?? null;
+      const summary =
+        opts?.withRollingSummary || opts?.forkFromMessage
+          ? buildRollingSummary(
+              opts?.forkFromMessage
+                ? chatMessages.slice(
+                    0,
+                    Math.max(1, chatMessages.findIndex((m) => m.id === opts.forkFromMessage?.id) + 1),
+                  )
+                : chatMessages,
+              currentSess?.rollingSummary ?? '',
+            )
+          : '';
+      const created = await createChatSession({
+        orgId,
+        userId: userId || 'owner',
+        title:
+          opts?.title ||
+          (opts?.forkFromMessage
+            ? `Cabang: ${opts.forkFromMessage.content.slice(0, 34)}...`
+            : opts?.withRollingSummary
+              ? `Lanjutan: ${currentSess?.title || 'Ringkasan Sesi'}`
+              : 'Sesi Baru Kantor AI'),
+        scopeType: opts?.scopeType ?? currentSess?.scopeType ?? 'global',
+        scopeId: opts?.scopeId ?? currentSess?.scopeId ?? null,
+        scopeLabel: opts?.scopeLabel ?? currentSess?.scopeLabel ?? null,
+        rollingSummary: summary,
+        parentSessionId: opts?.forkFromMessage || opts?.withRollingSummary ? currentSess?.id ?? null : null,
+        forkedFromMessageId: opts?.forkFromMessage?.id ?? null,
+      });
+      if (!created) return null;
+      setChatSessions((prev) => [created, ...prev]);
+      setActiveSessionId(created.id);
+      setChatMessages([]);
+      try {
+        window.localStorage.setItem(`froyek.chat.activeSession:${orgId}`, created.id);
+      } catch {
+        // abaikan
+      }
+      return created;
+    },
+    [activeSessionId, chatMessages, chatSessions, orgId, userId],
+  );
+
+  const renameChatSession = useCallback(async (sessionId: string, title: string) => {
+    const clean = title.trim();
+    if (!clean) return;
+    setChatSessions((prev) => prev.map((s) => (s.id === sessionId ? { ...s, title: clean } : s)));
+    await updateChatSessionMeta(sessionId, { title: clean });
+  }, []);
+
+  const togglePinChatSession = useCallback(async (session: ChatSessionItem) => {
+    const nextPinned = !session.pinned;
+    setChatSessions((prev) => prev.map((s) => (s.id === session.id ? { ...s, pinned: nextPinned } : s)));
+    await updateChatSessionMeta(session.id, { pinned: nextPinned });
+  }, []);
+
+  const archiveChatSession = useCallback(
+    async (session: ChatSessionItem, archived = true) => {
+      setChatSessions((prev) => prev.map((s) => (s.id === session.id ? { ...s, archived } : s)));
+      await updateChatSessionMeta(session.id, { archived });
+      if (archived && activeSessionId === session.id) {
+        const nextOpen = chatSessions.find((s) => s.id !== session.id && !s.archived);
+        if (nextOpen) {
+          await selectChatSession(nextOpen.id);
+        } else {
+          setActiveSessionId(null);
+          setChatMessages([]);
+          try {
+            if (orgId) window.localStorage.removeItem(`froyek.chat.activeSession:${orgId}`);
+          } catch {
+            // abaikan
+          }
+        }
+      }
+    },
+    [activeSessionId, chatSessions, orgId, selectChatSession],
+  );
+
   const sendChat = useCallback(
-    async (payload: { text: string; mode: 'dry_run' | 'execute'; attachments: ChatAttachment[] }): Promise<AgentRunResponse | null> => {
+    async (payload: {
+      text: string;
+      mode: 'dry_run' | 'execute';
+      attachments: ChatAttachment[];
+      scopeType?: ChatScopeType;
+      scopeId?: string | null;
+      scopeLabel?: string | null;
+    }): Promise<AgentRunResponse | null> => {
       if (demoActive || !orgId || orgId === 'demo') {
-        onNotify('Chat LLM agen hanya aktif pada organisasi produksi.', undefined, 'info');
+        const now = new Date().toISOString();
+        const userMsg: ChatMessageItem = {
+          id: `demo-user-${Date.now()}`,
+          runId: null,
+          role: 'user',
+          agentId: 'manager',
+          content: payload.text,
+          attachments: payload.attachments,
+          toolTrace: [],
+          evidenceRefs: [],
+          modelUsed: null,
+          degraded: false,
+          promptTokens: 0,
+          completionTokens: 0,
+          costUsd: 0,
+          latencyMs: null,
+          sessionId: activeSessionId,
+          mode: payload.mode,
+          createdAt: now,
+        };
+        const aiMsg: ChatMessageItem = {
+          id: `demo-ai-${Date.now() + 1}`,
+          runId: 'demo-run',
+          role: 'assistant',
+          agentId: 'manager',
+          content:
+            `[Mode Demo · ${payload.mode}] Permintaan "${payload.text.slice(0, 80)}" diterima${payload.scopeLabel ? ` dalam konteks **${payload.scopeLabel}**` : ''}. Gunakan Halaman Rencana untuk simulasi penuh perbaikan lintas 6 agen tanpa menyentuh DB riil.`,
+          attachments: [],
+          toolTrace: [],
+          evidenceRefs: [{ table: 'demo_mode', id: 'simulasi' }],
+          modelUsed: 'demo-simulator',
+          degraded: false,
+          promptTokens: 0,
+          completionTokens: 0,
+          costUsd: 0,
+          latencyMs: 12,
+          sessionId: activeSessionId,
+          mode: payload.mode,
+          createdAt: now,
+        };
+        setChatMessages((prev) => [...prev, userMsg, aiMsg]);
         return null;
       }
+
+      let targetSessionId = activeSessionId;
+      let targetSession = chatSessions.find((s) => s.id === targetSessionId) ?? null;
+      if (!targetSessionId) {
+        const created = await createNewChatSession({
+          title: buildAutoSessionTitle(payload.text, payload.scopeLabel),
+          scopeType: payload.scopeType ?? 'global',
+          scopeId: payload.scopeId ?? null,
+          scopeLabel: payload.scopeLabel ?? null,
+        });
+        targetSessionId = created?.id ?? null;
+        targetSession = created;
+      } else if (targetSession && (targetSession.title === 'Sesi Baru Kantor AI' || targetSession.title === 'Percakapan Kantor AI')) {
+        const autoTitle = buildAutoSessionTitle(payload.text, payload.scopeLabel);
+        void renameChatSession(targetSessionId, autoTitle);
+      }
+
       const optimisticId = `local-user-${Date.now()}`;
       setChatMessages((prev) => [
         ...prev,
@@ -351,6 +552,8 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
           completionTokens: 0,
           costUsd: 0,
           latencyMs: null,
+          sessionId: targetSessionId,
+          mode: payload.mode,
           createdAt: new Date().toISOString(),
         },
       ]);
@@ -360,29 +563,59 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
           text: payload.text,
           mode: payload.mode,
           attachments: payload.attachments,
+          sessionId: targetSessionId,
+          scopeType: payload.scopeType ?? targetSession?.scopeType,
+          scopeId: payload.scopeId ?? targetSession?.scopeId,
+          scopeLabel: payload.scopeLabel ?? targetSession?.scopeLabel,
+          rollingSummary: targetSession?.rollingSummary || undefined,
         });
-        setChatMessages((prev) => [
-          ...prev,
-          {
-            id: `local-assistant-${Date.now()}`,
-            runId: res.runId,
-            role: 'assistant',
-            agentId: res.agentId,
-            content: res.explanation,
-            attachments: [],
-            toolTrace: res.toolTrace,
-            evidenceRefs: res.evidenceRefs,
-            modelUsed: res.modelUsed,
-            degraded: res.degraded,
-            promptTokens: res.telemetry.promptTokens,
-            completionTokens: res.telemetry.completionTokens,
-            costUsd: res.telemetry.costUsd,
-            latencyMs: res.telemetry.latencyMs,
-            llmStatus: res.llmStatus,
-            status: res.status,
-            createdAt: new Date().toISOString(),
-          },
-        ]);
+        const resolvedSid = res.sessionId ?? targetSessionId;
+        if (resolvedSid && resolvedSid !== activeSessionId) {
+          setActiveSessionId(resolvedSid);
+          try {
+            window.localStorage.setItem(`froyek.chat.activeSession:${orgId}`, resolvedSid);
+          } catch {
+            // abaikan
+          }
+        }
+        setChatMessages((prev) => {
+          const nextMsgs: ChatMessageItem[] = [
+            ...prev,
+            {
+              id: `local-assistant-${Date.now()}`,
+              runId: res.runId,
+              role: 'assistant',
+              agentId: res.agentId,
+              content: res.explanation,
+              attachments: [],
+              toolTrace: res.toolTrace,
+              evidenceRefs: res.evidenceRefs,
+              modelUsed: res.modelUsed,
+              degraded: res.degraded,
+              promptTokens: res.telemetry.promptTokens,
+              completionTokens: res.telemetry.completionTokens,
+              costUsd: res.telemetry.costUsd,
+              latencyMs: res.telemetry.latencyMs,
+              llmStatus: res.llmStatus,
+              status: res.status,
+              sessionId: resolvedSid,
+              mode: payload.mode,
+              createdAt: new Date().toISOString(),
+            },
+          ];
+          if (resolvedSid) {
+            const nextSummary = buildRollingSummary(nextMsgs, targetSession?.rollingSummary ?? '');
+            void updateChatSessionMeta(resolvedSid, { rollingSummary: nextSummary });
+            setChatSessions((ss) =>
+              ss.map((s) =>
+                s.id === resolvedSid
+                  ? { ...s, rollingSummary: nextSummary, lastMessageAt: new Date().toISOString() }
+                  : s,
+              ),
+            );
+          }
+          return nextMsgs;
+        });
         if (!res.ok && res.errorCode && res.errorCode !== 'kunci_openrouter_belum_diatur') {
           onNotify('Respon agen perlu perhatian', res.explanation, 'warn');
         } else if (payload.mode === 'execute') {
@@ -393,7 +626,7 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
         setSendingChat(false);
       }
     },
-    [demoActive, loadData, onNotify, orgId],
+    [activeSessionId, chatSessions, createNewChatSession, demoActive, loadData, onNotify, orgId, renameChatSession],
   );
 
   const decideInbox = useCallback(
@@ -586,6 +819,8 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
     hqData,
     officeVm,
     chatMessages,
+    chatSessions,
+    activeSessionId,
     openRouterStatus,
     modelConfig,
     runtime,
@@ -607,6 +842,11 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
     toggleAgentPause,
     changeAutonomy,
     sendChat,
+    selectChatSession,
+    createNewChatSession,
+    renameChatSession,
+    togglePinChatSession,
+    archiveChatSession,
     decideInbox,
     decideHqDecision,
     undoAction,

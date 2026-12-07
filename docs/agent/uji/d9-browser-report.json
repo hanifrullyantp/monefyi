@@ -1,0 +1,56 @@
+{
+  "baseUrl": "http://127.0.0.1:4182",
+  "checkedAt": "2026-12-07T05:14:12.719Z",
+  "assertions": {
+    "desktopRingkasan": {
+      "hasLightClass": true,
+      "hasNotifCard": true,
+      "notifState": "rencana_siap",
+      "hasPlanCard": true,
+      "hasInteroStudio": false,
+      "scrollWidth": 1280,
+      "innerWidth": 1280
+    },
+    "desktopRencana": {
+      "url": "http://127.0.0.1:4182/app?tab=home&view=rencana",
+      "hasApproveClassA": true
+    },
+    "desktopPerbaikan": {
+      "url": "http://127.0.0.1:4182/app?tab=home&view=perbaikan&plan=demo-plan-v1",
+      "rendered": true
+    },
+    "agentDetailModal": {
+      "visible": true
+    },
+    "chatMultiSessionPersisted": true,
+    "desktopDarkToggle": {
+      "isDark": true
+    },
+    "mobileRingkasanLight": {
+      "scrollWidth": 380,
+      "innerWidth": 380
+    },
+    "mobileRencanaLight": {
+      "scrollWidth": 380,
+      "innerWidth": 380
+    },
+    "mobileChatLight": {
+      "scrollWidth": 380,
+      "innerWidth": 380
+    }
+  },
+  "screenshots": [
+    "desktop-ringkasan-light.png",
+    "desktop-rencana-light.png",
+    "desktop-perbaikan-light.png",
+    "desktop-agent-modal-light.png",
+    "desktop-chat-multisession-light.png",
+    "desktop-ringkasan-dark.png",
+    "mobile-ringkasan-light.png",
+    "mobile-rencana-light.png",
+    "mobile-chat-light.png",
+    "mobile-agent-modal-light.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": []
+}

@@ -304,6 +304,16 @@ serve(async (req) => {
     const mode: "dry_run" | "execute" = body.mode === "dry_run" ? "dry_run" : "execute";
     const attachments = sanitizeAttachments(body.attachments);
     const modelOverride = typeof body.model_override === "string" ? body.model_override.trim() : "";
+    const rawSessionId = typeof body.session_id === "string" ? body.session_id.trim() : "";
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const requestedSessionId = uuidRegex.test(rawSessionId) ? rawSessionId : null;
+    const rawScopeType = typeof body.scope_type === "string" ? body.scope_type.trim() : "global";
+    const scopeType = ["global", "proyek", "domain", "rencana", "langkah", "temuan"].includes(rawScopeType)
+      ? rawScopeType
+      : "global";
+    const scopeId = typeof body.scope_id === "string" ? body.scope_id.trim().slice(0, 120) : null;
+    const scopeLabel = typeof body.scope_label === "string" ? body.scope_label.trim().slice(0, 120) : null;
+    const rollingSummary = typeof body.rolling_summary === "string" ? body.rolling_summary.trim().slice(0, 1500) : "";
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -499,6 +509,13 @@ serve(async (req) => {
       : 0;
 
     const orgCtx = await buildCompactOrgContext(userClient, orgId);
+    if (scopeType !== "global" || scopeId || scopeLabel || rollingSummary) {
+      orgCtx.summary = {
+        ...orgCtx.summary,
+        chat_scope: { type: scopeType, id: scopeId, label: scopeLabel },
+        ...(rollingSummary ? { rolling_summary: rollingSummary } : {}),
+      };
+    }
     const allowedTools = toolsFor(agentSpec.id as Specialist, memberRole);
 
     const configuredChain = Array.isArray(modelConfig?.fallback_models) && modelConfig.fallback_models.length > 0
@@ -778,48 +795,106 @@ serve(async (req) => {
             status: "pending",
           });
         }
-
-        const finishedMs = Math.max(Date.now(), startedAt + 1);
-        const latencyMs = Math.max(0, finishedMs - startedAt);
-        await userClient.from("planner_agent_chat_messages").insert([
-          {
-            org_id: orgId,
-            user_id: userId,
-            run_id: runId,
-            role: "user",
-            agent_id: "manager",
-            content: text,
-            attachments,
-            evidence_refs: [],
-            created_at: new Date(startedAt).toISOString(),
-          },
-          {
-            org_id: orgId,
-            user_id: userId,
-            run_id: runId,
-            role: "assistant",
-            agent_id: agentSpec.id,
-            content: explanation,
-            attachments: [],
-            tool_trace: loopResult?.trace ?? [],
-            evidence_refs: mergedEvidence,
-            model_used: modelUsed,
-            degraded: llmOutcome.degraded,
-            prompt_tokens: actualPromptTokens,
-            completion_tokens: actualCompletionTokens,
-            cost_usd: actualCostUsd,
-            latency_ms: latencyMs,
-            created_at: new Date(finishedMs).toISOString(),
-          },
-        ]);
       }
+    }
+
+    // Resolusi atau pembuatan sesi chat + persistensi pesan untuk dry_run DAN execute
+    // (dry_run tetap 0 mutasi pada tabel runs/actions/inbox/bisnis).
+    let activeSessionId = requestedSessionId;
+    if (activeSessionId) {
+      const { data: existingSess } = await userClient
+        .from("planner_agent_chat_sessions")
+        .select("id")
+        .eq("id", activeSessionId)
+        .eq("org_id", orgId)
+        .maybeSingle();
+      if (!existingSess?.id) activeSessionId = null;
+    }
+    if (!activeSessionId) {
+      const { data: latestSess } = await userClient
+        .from("planner_agent_chat_sessions")
+        .select("id")
+        .eq("org_id", orgId)
+        .eq("archived", false)
+        .eq("scope_type", scopeType)
+        .order("pinned", { ascending: false })
+        .order("last_message_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestSess?.id) {
+        activeSessionId = String(latestSess.id);
+      } else {
+        const autoTitle = scopeLabel
+          ? `${scopeLabel}`
+          : text.replace(/\s+/g, " ").trim().slice(0, 48) || "Sesi Utama";
+        const { data: createdSess } = await userClient
+          .from("planner_agent_chat_sessions")
+          .insert({
+            org_id: orgId,
+            user_id: userId,
+            title: autoTitle,
+            scope_type: scopeType,
+            scope_id: scopeId,
+            scope_label: scopeLabel || "Semua Domain",
+          })
+          .select("id")
+          .maybeSingle();
+        activeSessionId = createdSess?.id ? String(createdSess.id) : null;
+      }
+    }
+
+    const finishedMs = Math.max(Date.now(), startedAt + 1);
+    const chatLatencyMs = Math.max(0, finishedMs - startedAt);
+    const { error: chatPersistErr } = await userClient.from("planner_agent_chat_messages").insert([
+      {
+        org_id: orgId,
+        user_id: userId,
+        run_id: runId,
+        session_id: activeSessionId,
+        mode,
+        role: "user",
+        agent_id: "manager",
+        content: text,
+        attachments,
+        evidence_refs: [],
+        created_at: new Date(startedAt).toISOString(),
+      },
+      {
+        org_id: orgId,
+        user_id: userId,
+        run_id: runId,
+        session_id: activeSessionId,
+        mode,
+        role: "assistant",
+        agent_id: agentSpec.id,
+        content: explanation,
+        attachments: [],
+        tool_trace: loopResult?.trace ?? [],
+        evidence_refs: mergedEvidence,
+        model_used: modelUsed,
+        degraded: llmOutcome.degraded,
+        prompt_tokens: actualPromptTokens,
+        completion_tokens: actualCompletionTokens,
+        cost_usd: actualCostUsd,
+        latency_ms: chatLatencyMs,
+        created_at: new Date(finishedMs).toISOString(),
+      },
+    ]);
+    if (chatPersistErr) {
+      monitorError(chatPersistErr, { org_id: orgId, user_id: userId, message: "chat_messages_persist_gagal" });
+    } else if (activeSessionId) {
+      await userClient
+        .from("planner_agent_chat_sessions")
+        .update({ last_message_at: new Date(finishedMs).toISOString(), updated_at: new Date(finishedMs).toISOString() })
+        .eq("id", activeSessionId)
+        .eq("org_id", orgId);
     }
 
     const latencyMs = Math.max(0, Date.now() - startedAt);
     const { error: usageLogErr } = await userClient.rpc("planner_agent_log_usage", {
       p_tenant_id: orgId,
       p_user_id: userId,
-      p_session_id: runId ?? crypto.randomUUID(),
+      p_session_id: runId ?? activeSessionId ?? crypto.randomUUID(),
       p_provider: llmOutcome.ok ? "openrouter" : "agent-kernel",
       p_model: modelUsed,
       p_success: llmOutcome.ok || Boolean(loopResult?.ok),
@@ -859,6 +934,7 @@ serve(async (req) => {
 
     return json({
       run_id: runId,
+      session_id: activeSessionId,
       mode,
       sop_id: route.sopId,
       agent_id: agentSpec.id,

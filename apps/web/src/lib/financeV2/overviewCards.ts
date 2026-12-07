@@ -1,4 +1,8 @@
 import { toRupiah } from '@domain/journal';
+import {
+  evaluateReportInvariants,
+  type ReportInvariantsSummary,
+} from '@domain/reportInvariants';
 import type { FinanceAccount, Payable, Receivable } from '../../types/financeV2';
 import type { JournalLineEnriched } from './reports/types';
 import { buildProfitLossFromLines } from './reports/profitLossReport';
@@ -32,6 +36,9 @@ export type ProjectProfitOverviewRow = {
   rapActual: number;
   rapRemaining: number;
   rapUsagePct: number;
+  unrecognizedDp: number;
+  cashPosition: number;
+  profitExplanation: string;
 };
 
 export type BusinessMonthOverviewCard = {
@@ -50,6 +57,7 @@ export type FinanceOverviewThreeCardsData = {
   card1CashDebt: OverviewCashAndDebtCard;
   card2Projects: ProjectProfitOverviewRow[];
   card3BusinessMonth: BusinessMonthOverviewCard;
+  invariants?: ReportInvariantsSummary;
 };
 
 function pct(part: number, total: number): number {
@@ -59,7 +67,7 @@ function pct(part: number, total: number): number {
 
 /**
  * Menyusun 3 kartu ringkasan halaman depan dari satu buku besar financeV2,
- * anggaran RAP proyek, dan anggaran opex bulanan.
+ * anggaran RAP proyek, dan anggaran opex bulanan (integer rupiah, WIB-safe).
  */
 export function buildOverviewThreeCards(input: {
   todayIso: string;
@@ -91,27 +99,27 @@ export function buildOverviewThreeCards(input: {
   let overdueReceivable = 0;
   for (const r of input.receivables) {
     if (r.status === 'paid') continue;
-    const open = Math.max(0, toRupiah(r.amount - r.paid_amount));
-    totalReceivable += open;
+    const open = Math.max(0, toRupiah(toRupiah(r.amount) - toRupiah(r.paid_amount)));
+    totalReceivable = toRupiah(totalReceivable + open);
     if (r.due_date && r.due_date <= input.todayIso) {
-      overdueReceivable += open;
+      overdueReceivable = toRupiah(overdueReceivable + open);
     }
   }
 
   const retentionReceivable = toRupiah(
     input.accounts
       .filter((a) => a.type === 'piutang_retensi')
-      .reduce((s, a) => s + Math.max(0, a.current_balance), 0),
+      .reduce((s, a) => s + Math.max(0, toRupiah(a.current_balance)), 0),
   );
 
   let totalPayable = 0;
   let overduePayable = 0;
   for (const p of input.payables) {
     if (p.status === 'paid') continue;
-    const open = Math.max(0, toRupiah(p.amount - p.paid_amount));
-    totalPayable += open;
+    const open = Math.max(0, toRupiah(toRupiah(p.amount) - toRupiah(p.paid_amount)));
+    totalPayable = toRupiah(totalPayable + open);
     if (p.due_date && p.due_date <= input.todayIso) {
-      overduePayable += open;
+      overduePayable = toRupiah(overduePayable + open);
     }
   }
 
@@ -142,6 +150,9 @@ export function buildOverviewThreeCards(input: {
         rapActual,
         rapRemaining: toRupiah(rapPlanned - rapActual),
         rapUsagePct: pct(rapActual, rapPlanned),
+        unrecognizedDp: toRupiah(rep?.unrecognizedDp || 0),
+        cashPosition: toRupiah(rep?.cashPosition || 0),
+        profitExplanation: rep?.profitExplanation || 'Belum ada transaksi buku besar untuk proyek ini.',
       };
     })
     .sort((a, b) => b.profit - a.profit || b.rapPlanned - a.rapPlanned);
@@ -154,33 +165,38 @@ export function buildOverviewThreeCards(input: {
     input.opexRealizationCategory || {},
   );
   const opexPlanned = toRupiah(input.monthlyOpexPlanned);
-  const opexActual = toRupiah(monthPl.opex);
-  const grossProfit = toRupiah(monthPl.grossProfit);
-  const netProfit = toRupiah(grossProfit - opexActual - monthPl.otherExpense);
+
+  const invariants = evaluateReportInvariants({
+    periodLines: input.monthLines,
+    reportedNetProfit: monthPl.netProfit,
+    totalAktiva: 0,
+    totalPasiva: 0,
+    loaderWarnings: monthPl.integrityWarnings,
+  });
 
   return {
     card1CashDebt: {
       totalCash,
       wallets,
-      totalReceivable: toRupiah(totalReceivable),
-      overdueReceivable: toRupiah(overdueReceivable),
+      totalReceivable,
+      overdueReceivable,
       retentionReceivable,
-      totalPayable: toRupiah(totalPayable),
-      overduePayable: toRupiah(overduePayable),
+      totalPayable,
+      overduePayable,
       netPosition: toRupiah(totalCash + totalReceivable + retentionReceivable - totalPayable),
     },
     card2Projects,
     card3BusinessMonth: {
       monthLabel: input.monthLabel,
-      revenue: toRupiah(monthPl.revenue),
-      hpp: toRupiah(monthPl.hpp),
-      grossProfit,
+      revenue: monthPl.revenue,
+      hpp: monthPl.hpp,
+      grossProfit: monthPl.grossProfit,
       opexPlanned,
-      opexActual,
-      opexVariance: toRupiah(opexPlanned - opexActual),
-      netProfit,
-      netMarginPct: pct(netProfit, monthPl.revenue),
+      opexActual: monthPl.opex,
+      opexVariance: toRupiah(opexPlanned - monthPl.opex),
+      netProfit: monthPl.netProfit,
+      netMarginPct: pct(monthPl.netProfit, monthPl.revenue),
     },
+    invariants,
   };
 }
-

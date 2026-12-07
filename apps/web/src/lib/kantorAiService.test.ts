@@ -10,6 +10,7 @@ import {
   isSuspiciousOpenRouterHint,
   normalizeEvidenceRefs,
   normalizeOrgModelConfig,
+  getOpenRouterQuota,
   saveOpenRouterApiKey,
   sendAgentChatMessage,
   sortChatMessagesChronologically,
@@ -426,5 +427,28 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
     expect(settingsHtml).toContain('Kunci tersimpan terdeteksi tidak standar');
     expect(settingsHtml).toContain('••••93');
     expect(settingsHtml).toContain('Hasil Tes Koneksi: Gagal Autentikasi / Format');
+  });
+
+  it('parses snake_case OpenRouter quota payload cleanly in getOpenRouterQuota', async () => {
+    const quota = await getOpenRouterQuota(async () => ({
+      data: {
+        ok: true,
+        configured: true,
+        is_free_tier: true,
+        limit: 1000,
+        remaining: 940,
+        usage_daily: 60,
+        rate_limit_requests: 20,
+        rate_limit_interval: '1m',
+        hint: 'sk-...c401',
+      },
+      error: null,
+    }));
+    expect(quota.ok).toBe(true);
+    expect(quota.configured).toBe(true);
+    expect(quota.isFreeTier).toBe(true);
+    expect(quota.limitRemaining).toBe(940);
+    expect(quota.usageDaily).toBe(60);
+    expect(quota.rateLimit).toEqual({ requests: 20, interval: '1m' });
   });
 });

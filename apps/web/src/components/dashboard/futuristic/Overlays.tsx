@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -21,7 +21,6 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
-  Target,
   TrendingUp,
   X,
   Zap,
@@ -103,7 +102,7 @@ export function ToastStack({
                 {t.title}
               </p>
               {t.desc && (
-                <p className="mt-0.5 text-[9.5px] leading-relaxed text-muted">
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
                   {t.desc}
                 </p>
               )}
@@ -123,22 +122,12 @@ export function ToastStack({
   );
 }
 
-export type DrawerTab = 'rencana' | 'proses' | 'realisasi' | 'analisa';
+export type DrawerTab = 'proses' | 'analisa';
 
 const DRAWER_TABS: { id: DrawerTab; num: string; label: string; full: string }[] = [
-  { id: 'rencana', num: '00', label: 'Rencana', full: 'Rencana · Kanban Kerja' },
   { id: 'proses', num: '01', label: 'Proses', full: 'Proses & Jejak SOP' },
-  { id: 'realisasi', num: '02', label: 'Realisasi', full: 'Planning vs Realisasi' },
-  { id: 'analisa', num: '03', label: 'Analisa', full: 'Analisa & Kendali' },
+  { id: 'analisa', num: '02', label: 'Analisa', full: 'Analisa & Kendali' },
 ];
-
-const KANBAN_COLS = [
-  { key: 'planning', title: 'Planning' },
-  { key: 'proses', title: 'Proses' },
-  { key: 'realisasi', title: 'Realisasi' },
-  { key: 'laporan', title: 'Laporan' },
-  { key: 'analisa', title: 'Analisa' },
-] as const;
 
 const TONE: Record<string, string> = {
   emerald: '#10b981',
@@ -180,6 +169,18 @@ export function AgentDrawer({
   const [reason, setReason] = useState(REJECT_REASONS[0]);
   const active = runtime.online && systemActive;
   const doneCount = agent.timeline.filter((s) => s.status === 'done').length;
+  const currentTab: DrawerTab = tab === 'analisa' ? 'analisa' : 'proses';
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   return (
     <div
@@ -208,7 +209,7 @@ export function AgentDrawer({
               >
                 <CircleDot size={10} style={{ color: agent.accent }} />
               </span>
-              <span className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted">
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
                 Laporan proses agen
               </span>
               <Chip color={active ? '#10b981' : '#f7b955'}>
@@ -238,14 +239,14 @@ export function AgentDrawer({
                 </h2>
                 {decision && <Chip color="#f7b955">1 persetujuan</Chip>}
               </div>
-              <p className="mt-0.5 text-[10.5px] text-mist">
+              <p className="mt-0.5 text-[11px] text-mist">
                 {agent.role} <span className="mx-1.5 text-line">/</span>{' '}
                 <span className="text-muted">{agent.field}</span>
               </p>
             </div>
             <div className="hidden shrink-0 sm:block">
               <Ring value={agent.progress} color={agent.accent} size={50} stroke={3.5}>
-                <span className="num font-mono text-[10px] text-bone">
+                <span className="num font-mono text-[11px] text-bone">
                   {agent.progress}%
                 </span>
               </Ring>
@@ -255,7 +256,7 @@ export function AgentDrawer({
           <div className="mt-3 grid grid-cols-3 divide-x divide-line/50 border-t border-line/50 py-2">
             {agent.stats.map((s) => (
               <div key={s.label} className="px-2 first:pl-0">
-                <div className="font-mono text-[7.5px] uppercase tracking-[0.08em] text-muted">
+                <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                   {s.label}
                 </div>
                 <div className="num mt-0.5 truncate text-[11.5px] text-bone">
@@ -271,24 +272,24 @@ export function AgentDrawer({
                 key={t.id}
                 type="button"
                 onClick={() => onTab(t.id)}
-                aria-pressed={tab === t.id}
+                aria-pressed={currentTab === t.id}
                 className={cn(
                   'relative flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 transition-colors',
-                  tab === t.id
+                  currentTab === t.id
                     ? 'border-emerald text-bone'
                     : 'border-transparent text-muted hover:text-mist',
                 )}
               >
                 <span
                   className={cn(
-                    'font-mono text-[8px]',
-                    tab === t.id ? 'text-emerald' : 'text-muted/70',
+                    'font-mono text-[11px]',
+                    currentTab === t.id ? 'text-emerald' : 'text-muted',
                   )}
                 >
                   {t.num}
                 </span>
-                <span className="text-[10.5px] sm:hidden">{t.label}</span>
-                <span className="hidden text-[10.5px] sm:inline">{t.full}</span>
+                <span className="text-[12px] sm:hidden">{t.label}</span>
+                <span className="hidden text-[12px] sm:inline">{t.full}</span>
               </button>
             ))}
           </div>
@@ -296,7 +297,7 @@ export function AgentDrawer({
 
         {/* content */}
         <div className="relative flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
-          {tab === 'proses' && (
+          {currentTab === 'proses' && (
             <div className="fade-in">
               <div className="panel-flat mb-4 flex items-center gap-3 p-3">
                 <span
@@ -309,7 +310,7 @@ export function AgentDrawer({
                   <Activity size={14} style={{ color: agent.accent }} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
                     fokus saat ini <span className="text-line">/</span>{' '}
                     <span style={{ color: agent.accent }}>{agent.phase}</span>
                   </div>
@@ -332,10 +333,10 @@ export function AgentDrawer({
               </div>
 
               <div className="mb-2.5 flex items-center justify-between">
-                <span className="mono-label text-[8.5px]">
+                <span className="mono-label text-[11px]">
                   Timeline kerja · jejak SOP
                 </span>
-                <span className="font-mono text-[8px] uppercase tracking-wide text-muted">
+                <span className="font-mono text-[11px] uppercase tracking-wide text-muted">
                   {doneCount}/{agent.timeline.length} langkah · {agent.lastActive}
                 </span>
               </div>
@@ -393,13 +394,13 @@ export function AgentDrawer({
                           <h4 className="text-[11.5px] font-medium text-bone">
                             {step.title}
                           </h4>
-                          <span className="ml-auto font-mono text-[8px] text-muted">
+                          <span className="ml-auto font-mono text-[11px] text-muted">
                             {step.time}
                           </span>
                         </div>
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <span
-                            className="font-mono text-[7.5px] uppercase tracking-[0.08em]"
+                            className="font-mono text-[11px] uppercase tracking-[0.08em]"
                             style={{ color }}
                           >
                             {isDone
@@ -413,7 +414,7 @@ export function AgentDrawer({
                                   : 'perhatian'}
                           </span>
                         </div>
-                        <p className="mt-1 text-[10px] leading-relaxed text-mist/90">
+                        <p className="mt-1 text-[11px] leading-relaxed text-mist/90">
                           {step.detail}
                         </p>
                         {step.sop && (
@@ -432,7 +433,7 @@ export function AgentDrawer({
                             />
                             <p
                               className={cn(
-                                'text-[8.5px] leading-relaxed',
+                                'text-[11px] leading-relaxed',
                                 isWaiting ? 'text-mist' : 'text-muted',
                               )}
                             >
@@ -447,7 +448,7 @@ export function AgentDrawer({
                                 <button
                                   type="button"
                                   onClick={() => onApprove(decision.id)}
-                                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-emerald px-2 py-1.5 text-[9.5px] font-medium text-on-accent hover:bg-[#34d399]"
+                                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-emerald px-2 py-1.5 text-[11px] font-medium text-on-accent hover:bg-[#34d399]"
                                 >
                                   <Check size={10} strokeWidth={2.6} /> Setujui &
                                   eksekusi
@@ -455,7 +456,7 @@ export function AgentDrawer({
                                 <button
                                   type="button"
                                   onClick={() => setDenying(true)}
-                                  className="rounded-md border border-line px-2.5 py-1.5 text-[9.5px] text-mist hover:border-rose/35 hover:text-rose"
+                                  className="rounded-md border border-line px-2.5 py-1.5 text-[11px] text-mist hover:border-rose/35 hover:text-rose"
                                 >
                                   Tolak
                                 </button>
@@ -463,7 +464,7 @@ export function AgentDrawer({
                             ) : (
                               <div className="rounded-lg border border-rose/20 bg-rose/[0.035] p-2">
                                 <div className="flex items-center justify-between">
-                                  <span className="font-mono text-[8px] uppercase tracking-[0.08em] text-rose">
+                                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-rose">
                                     Alasan penolakan
                                   </span>
                                   <button
@@ -479,7 +480,7 @@ export function AgentDrawer({
                                   value={reason}
                                   onChange={(e) => setReason(e.target.value)}
                                   aria-label="Alasan penolakan"
-                                  className="mt-1 w-full appearance-none rounded-md border border-line bg-panel px-2 py-1.5 text-[9.5px] text-mist outline-none"
+                                  className="mt-1 w-full appearance-none rounded-md border border-line bg-panel px-2 py-1.5 text-[11px] text-mist outline-none"
                                 >
                                   {REJECT_REASONS.map((r) => (
                                     <option key={r}>{r}</option>
@@ -491,7 +492,7 @@ export function AgentDrawer({
                                     onReject(decision.id, reason);
                                     setDenying(false);
                                   }}
-                                  className="mt-1.5 w-full rounded-md border border-rose/30 bg-rose/10 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.06em] text-rose"
+                                  className="mt-1.5 w-full rounded-md border border-rose/30 bg-rose/10 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-rose"
                                 >
                                   Kirim & catat ke SOP
                                 </button>
@@ -502,7 +503,7 @@ export function AgentDrawer({
                         {isWaiting && !decision && (
                           <div className="mt-1.5 flex items-center gap-1.5 rounded-md bg-emerald/[0.05] px-1.5 py-1">
                             <CheckCheck size={9} className="text-emerald" />
-                            <span className="text-[8.5px] text-emerald/90">
+                            <span className="text-[11px] text-emerald/90">
                               Keputusan sudah diproses dan tercatat di jejak audit.
                             </span>
                           </div>
@@ -515,143 +516,11 @@ export function AgentDrawer({
             </div>
           )}
 
-          {tab === 'realisasi' && (
-            <div className="fade-in space-y-3">
-              <div className="flex items-end justify-between gap-2">
-                <div>
-                  <span className="mono-label text-[8.5px]">Komparasi lapangan</span>
-                  <h3 className="mt-1 text-[13px] font-medium text-bone">
-                    Planning vs realisasi
-                  </h3>
-                </div>
-                <span className="font-mono text-[8px] uppercase tracking-wide text-muted">
-                  live sync
-                </span>
-              </div>
-
-              <div className="panel-flat overflow-hidden">
-                <div className="overflow-x-auto no-scrollbar">
-                  <table className="w-full min-w-[420px] border-collapse text-left">
-                    <thead>
-                      <tr className="border-b border-line/70">
-                        {['Proyek / Item', 'Plan', 'Realisasi', 'Δ'].map((h) => (
-                          <th
-                            key={h}
-                            className="px-2.5 py-2 font-mono text-[7.5px] font-normal uppercase tracking-[0.1em] text-muted"
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {agent.compare.map((row) => (
-                        <tr
-                          key={`${row.code}-${row.project}`}
-                          className="border-b border-line/40 last:border-0"
-                        >
-                          <td className="px-2.5 py-2.5">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate text-[10.5px] text-mist">
-                                {row.project}
-                              </span>
-                              <span className="shrink-0 font-mono text-[7px] text-muted/70">
-                                {row.code}
-                              </span>
-                            </div>
-                            <div className="mt-1">
-                              <span
-                                className={cn(
-                                  'rounded px-1 py-[1px] font-mono text-[7px] uppercase tracking-[0.05em]',
-                                  row.status === 'aman'
-                                    ? 'bg-emerald/10 text-emerald/90'
-                                    : row.status === 'waspada'
-                                      ? 'bg-amber/10 text-amber'
-                                      : 'bg-rose/10 text-rose',
-                                )}
-                              >
-                                {row.status}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="num px-2.5 py-2.5 font-mono text-[9.5px] text-muted">
-                            {row.plan}
-                          </td>
-                          <td className="num px-2.5 py-2.5 font-mono text-[9.5px] font-medium text-bone">
-                            {row.real}
-                          </td>
-                          <td className="px-2.5 py-2.5">
-                            <DeltaChip
-                              value={`${row.delta > 0 ? '+' : ''}${row.delta}%`}
-                              tone={row.delta >= 0 ? 'up' : 'down'}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="panel-flat p-2.5">
-                  <div className="flex items-center gap-1 font-mono text-[7.5px] uppercase tracking-[0.08em] text-muted">
-                    <Target size={9} /> deviasi terjauh
-                  </div>
-                  <div className="num mt-1 text-[16px] font-medium text-bone">
-                    {agent.compare.length
-                      ? Math.min(...agent.compare.map((c) => c.delta))
-                      : 0}
-                    %
-                  </div>
-                  <p className="mt-0.5 text-[8.5px] text-muted">
-                    dipantau oleh {agent.call}
-                  </p>
-                </div>
-                <div className="panel-flat p-2.5">
-                  <div className="flex items-center gap-1 font-mono text-[7.5px] uppercase tracking-[0.08em] text-muted">
-                    <TrendingUp size={9} /> capaian
-                  </div>
-                  <div
-                    className="num mt-1 text-[16px] font-medium"
-                    style={{ color: agent.accent }}
-                  >
-                    {agent.progress}%
-                  </div>
-                  <p className="mt-0.5 text-[8.5px] text-muted">
-                    progres keseluruhan divisi
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className="rounded-xl border p-3"
-                style={{
-                  borderColor: `${agent.accent}25`,
-                  background: `${agent.accent}08`,
-                }}
-              >
-                <div className="flex items-center gap-1.5">
-                  <Sparkles size={11} style={{ color: agent.accent }} />
-                  <span
-                    className="font-mono text-[8px] uppercase tracking-[0.1em]"
-                    style={{ color: agent.accent }}
-                  >
-                    analisa selisih
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[10.5px] leading-relaxed text-mist">
-                  {agent.analysis}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {tab === 'analisa' && (
+          {currentTab === 'analisa' && (
             <div className="fade-in space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <span className="mono-label text-[8.5px]">
+                  <span className="mono-label text-[11px]">
                     Analisa dampak & kendali
                   </span>
                   <h3 className="mt-1 text-[13px] font-medium text-bone">
@@ -664,7 +533,7 @@ export function AgentDrawer({
               </div>
 
               <div className="panel-flat p-3">
-                <div className="font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
+                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
                   Tingkat otonomi organisasi
                 </div>
                 <Segmented
@@ -692,7 +561,7 @@ export function AgentDrawer({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="font-mono text-[7.5px] uppercase tracking-[0.1em]"
+                        className="font-mono text-[11px] uppercase tracking-[0.1em]"
                         style={{ color }}
                       >
                         {imp.label}
@@ -705,7 +574,7 @@ export function AgentDrawer({
                     <h4 className="mt-1 text-[12px] font-medium text-bone">
                       {imp.title}
                     </h4>
-                    <p className="mt-1 text-[10px] leading-relaxed text-mist/90">
+                    <p className="mt-1 text-[11px] leading-relaxed text-mist/90">
                       {imp.body}
                     </p>
                   </div>
@@ -714,7 +583,7 @@ export function AgentDrawer({
 
               <div className="panel-flat p-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
                     <Gauge size={11} /> risiko residual
                   </div>
                   <span
@@ -735,7 +604,7 @@ export function AgentDrawer({
                     size={10}
                     className="mt-[1px] shrink-0 text-emerald/70"
                   />
-                  <p className="text-[9px] leading-relaxed text-muted">
+                  <p className="text-[11px] leading-relaxed text-muted">
                     {agent.mandate}
                   </p>
                 </div>
@@ -744,111 +613,29 @@ export function AgentDrawer({
               <div className="rounded-xl border border-emerald/25 bg-[linear-gradient(150deg,rgba(16,185,129,0.1),var(--color-ink))] p-3">
                 <div className="flex items-center gap-1.5">
                   <Sparkles size={11} className="text-emerald" />
-                  <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-emerald">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-emerald">
                     rekomendasi agen
                   </span>
                 </div>
-                <p className="mt-1.5 text-[10.5px] leading-relaxed text-mist">
+                <p className="mt-1.5 text-[11px] leading-relaxed text-mist">
                   {agent.recommendation}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => onCommand(agent.id)}
-                    className="flex items-center gap-1.5 rounded-md border border-emerald/30 bg-emerald/10 px-2.5 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.06em] text-emerald hover:bg-emerald/15"
+                    className="flex items-center gap-1.5 rounded-md border border-emerald/30 bg-emerald/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-emerald hover:bg-emerald/15"
                   >
                     <CornerRightUp size={10} /> Bawa ke ruang GM
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenModule(agent.moduleTab)}
-                    className="flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.06em] text-mist hover:text-bone"
+                    className="flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-mist hover:text-bone"
                   >
                     <ArrowUpRight size={10} /> Buka modul
                   </button>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {tab === 'rencana' && (
-            <div className="fade-in">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div>
-                  <span className="mono-label text-[8.5px]">
-                    Kanban kerja {agent.call}
-                  </span>
-                  <h3 className="mt-1 text-[13px] font-medium text-bone">
-                    Dari planning sampai analisa.
-                  </h3>
-                </div>
-                <span className="font-mono text-[8px] uppercase tracking-wide text-muted">
-                  {agent.workItems.length} kartu · live
-                </span>
-              </div>
-
-              <div className="no-scrollbar -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
-                {KANBAN_COLS.map((col) => {
-                  const items = agent.workItems.filter((w) => w.stage === col.key);
-                  return (
-                    <div key={col.key} className="w-[168px] shrink-0 snap-start">
-                      <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-line/70 bg-[var(--wash)] px-2 py-1.5">
-                        <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-mist">
-                          {col.title}
-                        </span>
-                        <span
-                          className="grid h-4 min-w-4 place-items-center rounded-full px-1 font-mono text-[8px]"
-                          style={{
-                            background: `${agent.accent}16`,
-                            color: agent.accent,
-                          }}
-                        >
-                          {items.length}
-                        </span>
-                      </div>
-                      <div className="flex min-h-[120px] flex-col gap-1.5 rounded-b-lg border border-line/60 bg-[var(--wash)]/40 p-1.5">
-                        {items.length === 0 && (
-                          <span className="grid flex-1 place-items-center rounded-md border border-dashed border-line/70 py-4 text-center font-mono text-[7.5px] uppercase tracking-[0.06em] text-muted/70">
-                            kosong
-                          </span>
-                        )}
-                        {items.map((w, idx) => (
-                          <div
-                            key={`${w.title}-${idx}`}
-                            className="rounded-lg border border-line/70 bg-[var(--field)] p-2 transition-colors hover:border-emerald/40"
-                          >
-                            <p className="text-[9.5px] font-medium leading-snug text-bone">
-                              {w.title}
-                            </p>
-                            {w.note && (
-                              <p className="mt-0.5 line-clamp-2 font-mono text-[7.5px] text-muted">
-                                {w.note}
-                              </p>
-                            )}
-                            {w.flag && (
-                              <span
-                                className="mt-1 inline-flex items-center gap-1 rounded px-1 py-[1px] font-mono text-[7px] uppercase tracking-[0.05em]"
-                                style={{
-                                  color:
-                                    w.flag === 'persetujuan' ? '#f7b955' : '#ff8181',
-                                  background:
-                                    w.flag === 'persetujuan'
-                                      ? 'rgba(247,185,85,0.1)'
-                                      : 'rgba(255,129,129,0.1)',
-                                }}
-                              >
-                                <Lock size={7} />{' '}
-                                {w.flag === 'persetujuan'
-                                  ? 'perlu persetujuan'
-                                  : 'risiko'}
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             </div>
           )}
@@ -938,7 +725,7 @@ export function ReportSheet({
               >
                 <ClipboardList size={10} style={{ color: report.accent }} />
               </span>
-              <span className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted">
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
                 Laporan keseluruhan aplikasi
               </span>
             </div>
@@ -958,7 +745,7 @@ export function ReportSheet({
             </span>
             <div className="min-w-0 flex-1">
               <span
-                className="font-mono text-[8px] uppercase tracking-[0.1em]"
+                className="font-mono text-[11px] uppercase tracking-[0.1em]"
                 style={{ color: report.accent }}
               >
                 {report.module}
@@ -977,7 +764,7 @@ export function ReportSheet({
                 </span>
                 <DeltaChip value={report.delta} tone={report.deltaTone} />
               </div>
-              <div className="mt-1.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-muted">
+              <div className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                 {report.headlineLabel}
               </div>
             </div>
@@ -988,13 +775,13 @@ export function ReportSheet({
           <div className="grid grid-cols-2 gap-2">
             {report.kpis.map((k) => (
               <div key={k.label} className="panel-flat p-3">
-                <div className="font-mono text-[7.5px] uppercase tracking-[0.08em] text-muted">
+                <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                   {k.label}
                 </div>
                 <div className="num mt-1 text-[16px] font-medium tracking-[-0.02em] text-bone">
                   {k.value}
                 </div>
-                <div className="mt-0.5 font-mono text-[8px] text-muted">
+                <div className="mt-0.5 font-mono text-[11px] text-muted">
                   {k.sub}
                 </div>
               </div>
@@ -1003,7 +790,7 @@ export function ReportSheet({
 
           <div className="panel-flat mt-3 overflow-hidden">
             <div className="flex items-center justify-between gap-2 border-b border-line/60 px-3 py-2">
-              <div className="font-mono text-[8px] uppercase tracking-[0.1em] text-mist">
+              <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-mist">
                 {report.chartLabel}
               </div>
               <Segmented
@@ -1027,7 +814,7 @@ export function ReportSheet({
                 className="h-[104px] w-full"
               />
             </div>
-            <div className="flex items-center justify-between border-t border-line/50 px-3 py-1.5 font-mono text-[7.5px] uppercase tracking-wide text-muted">
+            <div className="flex items-center justify-between border-t border-line/50 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-muted">
               <span>low {min}</span>
               <span>{range === '7' ? '7 hari terakhir' : '30 hari terakhir'}</span>
               <span>high {max}</span>
@@ -1035,7 +822,7 @@ export function ReportSheet({
           </div>
 
           <div className="panel-flat mt-3 overflow-hidden">
-            <div className="border-b border-line/60 px-3 py-2 font-mono text-[8px] uppercase tracking-[0.1em] text-mist">
+            <div className="border-b border-line/60 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-mist">
               Rincian data
             </div>
             <div className="divide-y divide-line/40">
@@ -1043,19 +830,19 @@ export function ReportSheet({
                 <div key={`${row.name}-${idx}`} className="px-3 py-2.5">
                   <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[10.5px] text-mist">
+                      <div className="truncate text-[11px] text-mist">
                         {row.name}
                       </div>
-                      <div className="mt-0.5 font-mono text-[7.5px] uppercase tracking-[0.04em] text-muted">
+                      <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
                         {row.meta}
                       </div>
                     </div>
-                    <span className="num shrink-0 font-mono text-[9.5px] text-bone">
+                    <span className="num shrink-0 font-mono text-[11px] text-bone">
                       {row.value}
                     </span>
                     <span
                       className={cn(
-                        'shrink-0 rounded px-1 py-[1px] font-mono text-[7px] uppercase tracking-[0.04em]',
+                        'shrink-0 rounded px-1 py-[1px] font-mono text-[11px] uppercase tracking-[0.04em]',
                         row.status === 'aman'
                           ? 'bg-emerald/10 text-emerald'
                           : row.status === 'waspada'
@@ -1075,15 +862,15 @@ export function ReportSheet({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Sparkles size={11} className="text-emerald" />
-                <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-emerald">
+                <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-emerald">
                   kesimpulan AI
                 </span>
               </div>
-              <span className="font-mono text-[7.5px] uppercase tracking-wide text-muted">
+              <span className="font-mono text-[11px] uppercase tracking-wide text-muted">
                 analisa lintas divisi
               </span>
             </div>
-            <p className="mt-1.5 text-[10.5px] leading-relaxed text-mist">
+            <p className="mt-1.5 text-[11px] leading-relaxed text-mist">
               {aiText ?? report.conclusion}
             </p>
             <div className="mt-2.5 border-t border-emerald/10 pt-2">
@@ -1119,7 +906,7 @@ export function ReportSheet({
                       setAiLoading(false);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald/30 bg-emerald/10 px-2 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.06em] text-emerald transition-colors hover:bg-emerald/15 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald/30 bg-emerald/10 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-emerald transition-colors hover:bg-emerald/15 disabled:opacity-60"
                 >
                   {aiLoading ? (
                     <Loader2 size={10} className="animate-spin" />
@@ -1132,7 +919,7 @@ export function ReportSheet({
                 <button
                   type="button"
                   onClick={onOpenSettings}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.06em] text-muted transition-colors hover:border-emerald/30 hover:text-emerald"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted transition-colors hover:border-emerald/30 hover:text-emerald"
                 >
                   <KeyRound size={10} /> Hubungkan AI Provider untuk analisa otomatis
                 </button>
@@ -1146,7 +933,7 @@ export function ReportSheet({
             <button
               type="button"
               onClick={copy}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2 py-2.5 text-[10.5px] text-mist transition-colors hover:border-emerald/30 hover:text-emerald"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2 py-2.5 text-[11px] text-mist transition-colors hover:border-emerald/30 hover:text-emerald"
             >
               <Copy size={12} /> <span className="truncate">Salin Teks</span>
             </button>
@@ -1160,14 +947,14 @@ export function ReportSheet({
                 );
                 onNotify('Membuka WhatsApp', 'Laporan siap dibagikan.', 'info');
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2 py-2.5 text-[10.5px] text-mist transition-colors hover:border-mint/30 hover:text-mint"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-2 py-2.5 text-[11px] text-mist transition-colors hover:border-mint/30 hover:text-mint"
             >
               <MessageCircle size={12} /> <span className="truncate">Bagikan WA</span>
             </button>
             <button
               type="button"
               onClick={() => onOpenModule(report.moduleTab)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald px-2 py-2.5 text-[10.5px] font-medium text-on-accent transition-colors hover:bg-[#34d399]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald px-2 py-2.5 text-[11px] font-medium text-on-accent transition-colors hover:bg-[#34d399]"
             >
               <ArrowUpRight size={12} /> <span className="truncate">Buka Modul</span>
             </button>
@@ -1220,7 +1007,7 @@ export function CommandModal({
             <Send size={14} />
           </span>
           <div>
-            <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-muted">
+            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
               Ruang GM · delegasi nyata
             </div>
             <h2 id="command-title" className="text-[14px] font-medium text-bone">
@@ -1233,10 +1020,10 @@ export function CommandModal({
 
       <div className="max-h-[64svh] overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-mist">
+          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-mist">
             1 · Kepada
           </span>
-          <span className="font-mono text-[8px] uppercase tracking-wide text-muted">
+          <span className="font-mono text-[11px] uppercase tracking-wide text-muted">
             {target === 'all' ? '6 divisi' : '1 agen'}
           </span>
         </div>
@@ -1245,7 +1032,7 @@ export function CommandModal({
             type="button"
             onClick={() => setTarget('all')}
             className={cn(
-              'flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[10px] transition-colors',
+              'flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] transition-colors',
               target === 'all'
                 ? 'border-emerald/40 bg-emerald/[0.08] text-emerald'
                 : 'border-line bg-[var(--lift)] text-mist hover:border-mist/30',
@@ -1259,7 +1046,7 @@ export function CommandModal({
               type="button"
               onClick={() => setTarget(a.id)}
               className={cn(
-                'flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[10px] transition-colors',
+                'flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] transition-colors',
                 target === a.id
                   ? 'text-bone'
                   : 'border-line bg-[var(--lift)] text-mist hover:border-mist/30',
@@ -1282,11 +1069,11 @@ export function CommandModal({
         <div className="mt-4 flex items-center justify-between">
           <label
             htmlFor="hq-instruction"
-            className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-mist"
+            className="font-mono text-[11px] uppercase tracking-[0.12em] text-mist"
           >
             2 · Perintah
           </label>
-          <span className="font-mono text-[8px] text-muted">
+          <span className="font-mono text-[11px] text-muted">
             {instruction.length}/280
           </span>
         </div>
@@ -1307,7 +1094,7 @@ export function CommandModal({
               key={s}
               type="button"
               onClick={() => setInstruction(s)}
-              className="rounded-full border border-line bg-[var(--lift)] px-2 py-1 text-left text-[8.5px] text-muted transition-colors hover:border-emerald/25 hover:text-mist"
+              className="rounded-full border border-line bg-[var(--lift)] px-2 py-1 text-left text-[11px] text-muted transition-colors hover:border-emerald/25 hover:text-mist"
             >
               <Zap size={8} className="mr-1 inline" />{' '}
               {s.length > 58 ? `${s.slice(0, 56)}…` : s}
@@ -1315,14 +1102,14 @@ export function CommandModal({
           ))}
         </div>
         {error && (
-          <p className="mt-2 font-mono text-[8.5px] uppercase tracking-wide text-rose">
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-wide text-rose">
             Perintah tidak boleh kosong.
           </p>
         )}
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div>
-            <span className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-mist">
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-mist">
               3 · Prioritas
             </span>
             <Segmented
@@ -1337,11 +1124,11 @@ export function CommandModal({
             />
           </div>
           <div>
-            <span className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-mist">
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-mist">
               4 · Laporan otomatis
             </span>
             <div className="mt-2 flex items-center justify-between rounded-[9px] border border-line bg-[var(--seg-bg)] px-2.5 py-[6px]">
-              <span className="text-[9.5px] text-mist">Catat ke log live</span>
+              <span className="text-[11px] text-mist">Catat ke log live</span>
               <Toggle on={report} onChange={setReport} label="Catat ke log live" />
             </div>
           </div>
@@ -1352,7 +1139,7 @@ export function CommandModal({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-line px-3 py-2.5 text-[10.5px] text-mist hover:text-bone"
+          className="rounded-lg border border-line px-3 py-2.5 text-[11px] text-mist hover:text-bone"
         >
           Batal
         </button>
@@ -1439,7 +1226,7 @@ export function SettingsModal({
             <Settings size={14} />
           </span>
           <div>
-            <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-muted">
+            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
               Pengaturan · AI Provider
             </div>
             <h2 id="hq-settings-title" className="text-[14px] font-medium text-bone">
@@ -1452,7 +1239,7 @@ export function SettingsModal({
 
       <div className="px-4 py-4 sm:px-5 space-y-3">
         <div>
-          <label className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-mist">
+          <label className="font-mono text-[11px] uppercase tracking-[0.12em] text-mist">
             Provider aktif
           </label>
           <select
@@ -1474,7 +1261,7 @@ export function SettingsModal({
         </div>
 
         <div>
-          <label className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-mist">
+          <label className="font-mono text-[11px] uppercase tracking-[0.12em] text-mist">
             API Key ({activeModel})
           </label>
           <input
@@ -1493,7 +1280,7 @@ export function SettingsModal({
           type="button"
           onClick={handleTest}
           disabled={testing}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[10.5px] text-mist hover:border-emerald/35 hover:text-emerald disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[11px] text-mist hover:border-emerald/35 hover:text-emerald disabled:opacity-60"
         >
           {testing ? (
             <Loader2 size={12} className="animate-spin" />
@@ -1506,7 +1293,7 @@ export function SettingsModal({
         {status && (
           <p
             className={cn(
-              'rounded-md px-2.5 py-2 text-[9.5px]',
+              'rounded-md px-2.5 py-2 text-[11px]',
               status.ok
                 ? 'bg-emerald/[0.08] text-emerald'
                 : 'bg-rose/[0.08] text-rose',
@@ -1521,7 +1308,7 @@ export function SettingsModal({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-line px-3 py-2.5 text-[10.5px] text-mist hover:text-bone"
+          className="rounded-lg border border-line px-3 py-2.5 text-[11px] text-mist hover:text-bone"
         >
           Batal
         </button>

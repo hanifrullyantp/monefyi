@@ -1,0 +1,967 @@
+import {
+  BUSINESS_HEALTH_FORMULA,
+  DOMAIN_LABELS,
+  runBusinessAudit,
+  type AuditFindingDraft,
+  type BusinessAuditSnapshot,
+  type BusinessHealthReport,
+  type CandidateDetectorProposal,
+  type OperationalDomain,
+} from '@agent-core/businessAuditor';
+import {
+  applyStepDirectiveAndComputeDiff,
+  buildPlanFromFindings,
+  coreIdToOwnerAgent,
+  OWNER_AGENT_LABELS,
+  ownerAgentToCoreId,
+  PLAN_REQUEST_BUDGET,
+  type FixClass,
+  type KanbanColumn,
+  type OwnerAgentKey,
+  type PlanStage,
+  type PlanStatus,
+  type RootCauseCluster,
+  type StepRisk,
+  type StepStatus,
+  type UntouchedItem,
+} from '@agent-core/planOrchestrator';
+import { supabase } from '../lib/supabase';
+import type { Project } from '../store/appStore';
+
+export type AgentFindingRecord = {
+  id: string;
+  orgId: string;
+  domain: string;
+  detector: string;
+  severity: AuditFindingDraft['severity'];
+  title: string;
+  description: string;
+  rupiahImpact: number;
+  entityType: string;
+  entityId: string;
+  evidenceRefs: string[];
+  metadata: Record<string, unknown>;
+  dedupeKey: string;
+  status: 'baru' | 'ditriase' | 'dalam_rencana' | 'dikerjakan' | 'selesai' | 'diabaikan' | 'dieskalasi';
+  rootCauseKey: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  resolvedAt: string | null;
+};
+
+export type AgentNoticeRecord = {
+  id: string;
+  orgId: string;
+  kind: string;
+  severity: AuditFindingDraft['severity'];
+  title: string;
+  summary: string;
+  findingCount: number;
+  rupiahImpact: number;
+  healthScore: number;
+  affectedDomains: OperationalDomain[];
+  planId: string | null;
+  status: 'baru' | 'dilihat' | 'ditunda' | 'diproses' | 'ditutup';
+  snoozedUntil: string | null;
+  dedupeKey: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DomainTargetRecord = {
+  domain: OperationalDomain;
+  currentScore: number | null;
+  targetScore: number | null;
+};
+
+export type AgentPlanRecord = {
+  id: string;
+  orgId: string;
+  version: number;
+  parentPlanId: string | null;
+  title: string;
+  status: PlanStatus;
+  trigger: 'klik_pemilik' | 'jadwal' | 'notifikasi' | 'revisi_chat';
+  currentStage: PlanStage | string;
+  summary: string;
+  healthBefore: number | null;
+  healthAfter: number | null;
+  modelUsed: string | null;
+  tokens: number;
+  cost: number;
+  requestCount: number;
+  requestBudget: number;
+  createdBy: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  analysis: {
+    healthBeforeBreakdown?: BusinessHealthReport;
+    healthAfterBreakdown?: BusinessHealthReport;
+    clusters?: RootCauseCluster[];
+    untouchedItems?: UntouchedItem[];
+    domainTargets?: DomainTargetRecord[];
+    candidateDetectors?: CandidateDetectorProposal[];
+    revisionInstruction?: string;
+    [key: string]: unknown;
+  };
+};
+
+export type AgentPlanStepRecord = {
+  id: string;
+  orgId: string;
+  planId: string;
+  seq: number;
+  ownerAgent: OwnerAgentKey;
+  domain: OperationalDomain | string;
+  title: string;
+  description: string;
+  findingIds: string[];
+  fixClass: FixClass;
+  risk: StepRisk;
+  rupiahImpact: number;
+  toolName: string | null;
+  intent: string | null;
+  params: Record<string, unknown>;
+  dependsOn: string[];
+  verification: string | null;
+  rollbackNote: string | null;
+  status: StepStatus;
+  requiresApproval: boolean;
+  directive: string | null;
+  previousSnapshot: Record<string, unknown> | null;
+  kanbanColumn: KanbanColumn;
+  result: Record<string, unknown> | null;
+  reversibleActionId: string | null;
+  evidenceRefs: string[];
+  idempotencyKey: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  executedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AgentPlanEventRecord = {
+  id: string;
+  orgId: string;
+  planId: string;
+  stepId: string | null;
+  stage: string;
+  message: string;
+  level: 'info' | 'sukses' | 'peringatan' | 'galat';
+  payload: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type SystemLimitationRecord = {
+  id: string;
+  orgId: string;
+  planId: string | null;
+  ownerAgent: OwnerAgentKey;
+  domain: string;
+  feature: string;
+  hambatan: string;
+  penyebab: string;
+  usulan: string;
+  contohTemuan: string[];
+  jumlahTerdampak: number;
+  severity: 'kritis' | 'tinggi' | 'sedang' | 'rendah';
+  status: 'baru' | 'ditinjau' | 'diterima' | 'ditolak' | 'selesai';
+  reviewerNote: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  dedupeKey: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type OrchestratorOverviewData = {
+  notice: AgentNoticeRecord | null;
+  health: BusinessHealthReport | null;
+  plans: AgentPlanRecord[];
+  activePlan: AgentPlanRecord | null;
+  steps: AgentPlanStepRecord[];
+  events: AgentPlanEventRecord[];
+  findings: AgentFindingRecord[];
+  limitations: SystemLimitationRecord[];
+};
+
+export type PlanAgentProgressSummary = {
+  agent: OwnerAgentKey;
+  label: string;
+  total: number;
+  done: number;
+  waitingApproval: number;
+  failed: number;
+  running: number;
+};
+
+export type SafeKanbanMoveResult =
+  | { allowed: true; targetStatus?: StepStatus; reason?: string }
+  | { allowed: false; reason: string };
+
+/**
+ * Validasi aturan keamanan perpindahan kartu Kanban pada Popup Agen (D4).
+ * Worker tidak bisa menyetujui atau memaksa selesai; Kelas B & 29 intent terkunci
+ * tidak dapat melewati `menunggu_persetujuan` tanpa persetujuan pemilik.
+ */
+export function validateKanbanTransition(
+  step: Pick<AgentPlanStepRecord, 'fixClass' | 'status' | 'kanbanColumn' | 'approvedBy'> & {
+    risk?: AgentPlanStepRecord['risk'];
+  },
+  targetColumn: KanbanColumn,
+  userRole: string,
+): SafeKanbanMoveResult {
+  if (step.kanbanColumn === targetColumn) {
+    return { allowed: true };
+  }
+  if (step.status === 'selesai' || step.status === 'ditolak' || step.status === 'diurungkan') {
+    return {
+      allowed: false,
+      reason: `Langkah berstatus "${step.status}" terkunci dan tidak dapat dipindahkan manual.`,
+    };
+  }
+  if (targetColumn === 'dikerjakan' || targetColumn === 'selesai') {
+    return {
+      allowed: false,
+      reason: 'Kolom Dikerjakan & Selesai hanya diperbarui otomatis oleh eksekutor server setelah verifikasi.',
+    };
+  }
+  if (step.fixClass === 'D_keterbatasan_sistem') {
+    return {
+      allowed: false,
+      reason: 'Langkah Kelas D terikat pada antrean Keluhan Sistem, bukan antrean eksekusi agen.',
+    };
+  }
+  if (targetColumn === 'direncanakan') {
+    if (step.risk === 'kritis' && userRole !== 'owner') {
+      return {
+        allowed: false,
+        reason: 'Langkah kritis / 29 intent terlarang hanya boleh disetujui langsung oleh Owner.',
+      };
+    }
+    if (step.fixClass === 'B_draf_persetujuan' && userRole !== 'owner' && userRole !== 'manager') {
+      return {
+        allowed: false,
+        reason: 'Persetujuan langkah Kelas B membutuhkan otorisasi owner/manager.',
+      };
+    }
+    return { allowed: true, targetStatus: 'disetujui', reason: 'Disetujui masuk antrean eksekusi.' };
+  }
+  if (targetColumn === 'menunggu_persetujuan') {
+    return { allowed: true, targetStatus: 'diusulkan', reason: 'Dikembalikan ke antrean tinjauan.' };
+  }
+  if (targetColumn === 'gagal_dibatalkan') {
+    return { allowed: true, targetStatus: 'ditolak', reason: 'Ditandai ditolak dari antrean.' };
+  }
+  return {
+    allowed: false,
+    reason: 'Perpindahan ke kolom ini tidak diizinkan demi menjaga urutan ketergantungan rencana.',
+  };
+}
+
+export function summarizePlanByAgents(steps: readonly AgentPlanStepRecord[]): PlanAgentProgressSummary[] {
+  const agents: OwnerAgentKey[] = ['manager', 'proyek', 'keuangan', 'sdm', 'purchasing', 'cs'];
+  return agents.map((agent) => {
+    const owned = steps.filter((s) => s.ownerAgent === agent);
+    return {
+      agent,
+      label: OWNER_AGENT_LABELS[agent],
+      total: owned.length,
+      done: owned.filter((s) => s.status === 'selesai').length,
+      waitingApproval: owned.filter((s) => s.status === 'diusulkan' && s.fixClass !== 'D_keterbatasan_sistem').length,
+      failed: owned.filter((s) => s.status === 'gagal').length,
+      running: owned.filter((s) => s.status === 'berjalan' || s.status === 'antre' || s.status === 'disetujui').length,
+    };
+  });
+}
+
+export {
+  BUSINESS_HEALTH_FORMULA,
+  coreIdToOwnerAgent,
+  DOMAIN_LABELS,
+  OWNER_AGENT_LABELS,
+  ownerAgentToCoreId,
+  PLAN_REQUEST_BUDGET,
+};
+
+function mapNoticeRow(r: Record<string, unknown>): AgentNoticeRecord {
+  return {
+    id: String(r.id || ''),
+    orgId: String(r.org_id || ''),
+    kind: String(r.kind || 'data_tidak_rapi'),
+    severity: (r.severity as AgentNoticeRecord['severity']) || 'sedang',
+    title: String(r.title || ''),
+    summary: String(r.summary || ''),
+    findingCount: Number(r.finding_count ?? 0) || 0,
+    rupiahImpact: Number(r.rupiah_impact ?? 0) || 0,
+    healthScore: Number(r.health_score ?? 100) || 0,
+    affectedDomains: Array.isArray(r.affected_domains) ? (r.affected_domains as OperationalDomain[]) : [],
+    planId: r.plan_id ? String(r.plan_id) : null,
+    status: (r.status as AgentNoticeRecord['status']) || 'baru',
+    snoozedUntil: r.snoozed_until ? String(r.snoozed_until) : null,
+    dedupeKey: String(r.dedupe_key || ''),
+    createdAt: String(r.created_at || ''),
+    updatedAt: String(r.updated_at || ''),
+  };
+}
+
+function mapPlanRow(r: Record<string, unknown>): AgentPlanRecord {
+  const rawAnalysis = (r.analysis ?? {}) as Record<string, unknown>;
+  return {
+    id: String(r.id || ''),
+    orgId: String(r.org_id || ''),
+    version: Number(r.version ?? 1) || 1,
+    parentPlanId: r.parent_plan_id ? String(r.parent_plan_id) : null,
+    title: String(r.title || ''),
+    status: (r.status as PlanStatus) || 'menyusun',
+    trigger: (r.trigger as AgentPlanRecord['trigger']) || 'klik_pemilik',
+    currentStage: String(r.current_stage || 'pindai'),
+    summary: String(r.summary || ''),
+    healthBefore: r.health_before != null ? Number(r.health_before) : null,
+    healthAfter: r.health_after != null ? Number(r.health_after) : null,
+    modelUsed: r.model_used ? String(r.model_used) : null,
+    tokens: Number(r.tokens ?? 0) || 0,
+    cost: Number(r.cost ?? 0) || 0,
+    requestCount: Number(r.request_count ?? 0) || 0,
+    requestBudget: Number(r.request_budget ?? PLAN_REQUEST_BUDGET) || PLAN_REQUEST_BUDGET,
+    createdBy: r.created_by ? String(r.created_by) : null,
+    approvedBy: r.approved_by ? String(r.approved_by) : null,
+    approvedAt: r.approved_at ? String(r.approved_at) : null,
+    startedAt: r.started_at ? String(r.started_at) : null,
+    finishedAt: r.finished_at ? String(r.finished_at) : null,
+    createdAt: String(r.created_at || ''),
+    updatedAt: String(r.updated_at || ''),
+    analysis: {
+      ...rawAnalysis,
+      healthBeforeBreakdown: (rawAnalysis.health_before_breakdown ?? rawAnalysis.healthBeforeBreakdown) as BusinessHealthReport | undefined,
+      healthAfterBreakdown: (rawAnalysis.health_after_breakdown ?? rawAnalysis.healthAfterBreakdown) as BusinessHealthReport | undefined,
+      clusters: Array.isArray(rawAnalysis.clusters) ? (rawAnalysis.clusters as RootCauseCluster[]) : [],
+      untouchedItems: Array.isArray(rawAnalysis.untouched_items)
+        ? (rawAnalysis.untouched_items as UntouchedItem[])
+        : Array.isArray(rawAnalysis.untouchedItems)
+          ? (rawAnalysis.untouchedItems as UntouchedItem[])
+          : [],
+      domainTargets: Array.isArray(rawAnalysis.domain_targets)
+        ? (rawAnalysis.domain_targets as DomainTargetRecord[])
+        : Array.isArray(rawAnalysis.domainTargets)
+          ? (rawAnalysis.domainTargets as DomainTargetRecord[])
+          : [],
+      candidateDetectors: Array.isArray(rawAnalysis.candidate_detectors)
+        ? (rawAnalysis.candidate_detectors as CandidateDetectorProposal[])
+        : Array.isArray(rawAnalysis.candidateDetectors)
+          ? (rawAnalysis.candidateDetectors as CandidateDetectorProposal[])
+          : [],
+      revisionInstruction:
+        typeof rawAnalysis.revision_instruction === 'string'
+          ? rawAnalysis.revision_instruction
+          : undefined,
+    },
+  };
+}
+
+function mapStepRow(r: Record<string, unknown>): AgentPlanStepRecord {
+  return {
+    id: String(r.id || ''),
+    orgId: String(r.org_id || ''),
+    planId: String(r.plan_id || ''),
+    seq: Number(r.seq ?? 0) || 0,
+    ownerAgent: coreIdToOwnerAgent(String(r.owner_agent || 'manager')),
+    domain: String(r.domain || 'kualitas_data'),
+    title: String(r.title || ''),
+    description: String(r.description || ''),
+    findingIds: Array.isArray(r.finding_ids) ? r.finding_ids.map(String) : [],
+    fixClass: (r.fix_class as FixClass) || 'C_tanya_manusia',
+    risk: (r.risk as StepRisk) || 'sedang',
+    rupiahImpact: Number(r.rupiah_impact ?? 0) || 0,
+    toolName: r.tool_name ? String(r.tool_name) : null,
+    intent: r.intent ? String(r.intent) : null,
+    params: (r.params ?? {}) as Record<string, unknown>,
+    dependsOn: Array.isArray(r.depends_on) ? r.depends_on.map(String) : [],
+    verification: r.verification ? String(r.verification) : null,
+    rollbackNote: r.rollback_note ? String(r.rollback_note) : null,
+    status: (r.status as StepStatus) || 'diusulkan',
+    requiresApproval: r.requires_approval !== false,
+    directive: r.directive ? String(r.directive) : null,
+    previousSnapshot: (r.previous_snapshot as Record<string, unknown> | null) ?? null,
+    kanbanColumn: (r.kanban_column as KanbanColumn) || 'direncanakan',
+    result: (r.result as Record<string, unknown> | null) ?? null,
+    reversibleActionId: r.reversible_action_id ? String(r.reversible_action_id) : null,
+    evidenceRefs: Array.isArray(r.evidence_refs) ? r.evidence_refs.map(String) : [],
+    idempotencyKey: r.idempotency_key ? String(r.idempotency_key) : null,
+    approvedBy: r.approved_by ? String(r.approved_by) : null,
+    approvedAt: r.approved_at ? String(r.approved_at) : null,
+    executedAt: r.executed_at ? String(r.executed_at) : null,
+    createdAt: String(r.created_at || ''),
+    updatedAt: String(r.updated_at || ''),
+  };
+}
+
+function mapEventRow(r: Record<string, unknown>): AgentPlanEventRecord {
+  return {
+    id: String(r.id || ''),
+    orgId: String(r.org_id || ''),
+    planId: String(r.plan_id || ''),
+    stepId: r.step_id ? String(r.step_id) : null,
+    stage: String(r.stage || 'pindai'),
+    message: String(r.message || ''),
+    level: (r.level as AgentPlanEventRecord['level']) || 'info',
+    payload: (r.payload ?? {}) as Record<string, unknown>,
+    createdAt: String(r.created_at || ''),
+  };
+}
+
+function mapFindingRow(r: Record<string, unknown>): AgentFindingRecord {
+  return {
+    id: String(r.id || ''),
+    orgId: String(r.org_id || ''),
+    domain: String(r.domain || ''),
+    detector: String(r.detector || ''),
+    severity: (r.severity as AgentFindingRecord['severity']) || 'sedang',
+    title: String(r.title || ''),
+    description: String(r.description || ''),
+    rupiahImpact: Number(r.rupiah_impact ?? 0) || 0,
+    entityType: String(r.entity_type || ''),
+    entityId: String(r.entity_id || ''),
+    evidenceRefs: Array.isArray(r.evidence_refs) ? r.evidence_refs.map(String) : [],
+    metadata: (r.metadata ?? {}) as Record<string, unknown>,
+    dedupeKey: String(r.dedupe_key || ''),
+    status: (r.status as AgentFindingRecord['status']) || 'baru',
+    rootCauseKey: r.root_cause_key ? String(r.root_cause_key) : null,
+    firstSeenAt: String(r.first_seen_at || ''),
+    lastSeenAt: String(r.last_seen_at || ''),
+    resolvedAt: r.resolved_at ? String(r.resolved_at) : null,
+  };
+}
+
+function mapLimitationRow(r: Record<string, unknown>): SystemLimitationRecord {
+  return {
+    id: String(r.id || ''),
+    orgId: String(r.org_id || ''),
+    planId: r.plan_id ? String(r.plan_id) : null,
+    ownerAgent: coreIdToOwnerAgent(String(r.owner_agent || 'manager')),
+    domain: String(r.domain || 'kualitas_data'),
+    feature: String(r.feature || ''),
+    hambatan: String(r.hambatan || ''),
+    penyebab: String(r.penyebab || ''),
+    usulan: String(r.usulan || ''),
+    contohTemuan: Array.isArray(r.contoh_temuan) ? r.contoh_temuan.map(String) : [],
+    jumlahTerdampak: Number(r.jumlah_terdampak ?? 1) || 1,
+    severity: (r.severity as SystemLimitationRecord['severity']) || 'sedang',
+    status: (r.status as SystemLimitationRecord['status']) || 'baru',
+    reviewerNote: r.reviewer_note ? String(r.reviewer_note) : null,
+    reviewedBy: r.reviewed_by ? String(r.reviewed_by) : null,
+    reviewedAt: r.reviewed_at ? String(r.reviewed_at) : null,
+    dedupeKey: String(r.dedupe_key || ''),
+    createdAt: String(r.created_at || ''),
+    updatedAt: String(r.updated_at || ''),
+  };
+}
+
+// ---------- Demo State Simulator (Zero DB side-effect) ----------
+export function createDemoAuditFixture(projects: Project[] = []): OrchestratorOverviewData {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const p1 = projects[0];
+  const p2 = projects[1];
+  const p1Id = p1?.id || 'demo-proj-1';
+  const p2Id = p2?.id || 'demo-proj-2';
+  const p1Name = p1?.name || 'Ruko Kemang Lt. 3';
+  const p2Name = p2?.name || 'Interior Kitchen Set Menteng';
+
+  const snapshot: BusinessAuditSnapshot = {
+    orgId: 'demo',
+    todayIso,
+    projects: [
+      {
+        id: p1Id,
+        name: p1Name,
+        client_name: 'PT Kemang Jaya',
+        planned_start: '2026-10-01',
+        planned_end: '2026-11-20',
+        status: 'active',
+        progress_pct: 64,
+        total_budget: 240_000_000,
+        total_spent: 195_000_000,
+        total_received: 160_000_000,
+        updated_at: '2026-11-24T08:00:00Z',
+      },
+      {
+        id: p2Id,
+        name: p2Name,
+        client_name: null,
+        planned_start: '2026-11-10',
+        planned_end: '2026-12-28',
+        status: 'active',
+        progress_pct: 32,
+        total_budget: 85_000_000,
+        total_spent: 22_000_000,
+        total_received: 35_000_000,
+        updated_at: '2026-12-06T08:00:00Z',
+      },
+    ],
+    workItems: [
+      {
+        id: 'demo-wi-1',
+        project_id: p1Id,
+        name: 'Pasang plafon gypsum Lt. 3',
+        planned_start: '2026-11-01',
+        planned_end: '2026-11-22',
+        weight: 0,
+        progress_pct: 60,
+        status: 'active',
+      },
+    ],
+    rapItems: [
+      { id: 'demo-rap-1', project_id: p1Id, name: 'Material Besi & Baja', quantity: 100, unit_price: 150_000 },
+    ],
+    costRealizations: [
+      {
+        id: 'demo-cost-1',
+        project_id: p1Id,
+        rap_item_id: 'demo-rap-1',
+        date: '2026-11-15',
+        description: 'Besi beton 12mm batch 1',
+        total_amount: 18_500_000,
+        receipt_url: '',
+      },
+      {
+        id: 'demo-cost-2',
+        project_id: p1Id,
+        rap_item_id: null,
+        date: '2026-11-18',
+        description: 'Sewa scaffolding tambahan',
+        total_amount: 7_200_000,
+        receipt_url: 'https://example.com/nota-1.jpg',
+      },
+      {
+        id: 'demo-cost-3',
+        project_id: p1Id,
+        rap_item_id: null,
+        date: '2026-11-18',
+        description: 'Sewa scaffolding tambahan',
+        total_amount: 7_200_000,
+        receipt_url: 'https://example.com/nota-1.jpg',
+      },
+    ],
+    dailyLogs: [{ id: 'demo-log-1', project_id: p1Id, date: '2026-11-24', photo_urls: [] }],
+    projectIncomes: [{ id: 'demo-inc-1', project_id: p1Id, date: '2026-11-02', amount: 150_000_000 }],
+    receivables: [
+      {
+        id: 'demo-rec-1',
+        debtor_name: 'PT Kemang Jaya (Termin 2)',
+        debtor_project_id: p1Id,
+        amount: 65_000_000,
+        paid_amount: 0,
+        due_date: '2026-11-15',
+        status: 'unpaid',
+        party_id: null,
+      },
+    ],
+    payables: [],
+    journalEntries: [{ id: 'demo-je-1', entry_date: '2026-11-18', description: 'Jurnal sample tidak seimbang' }],
+    journalLines: [
+      { id: 'demo-jl-1', journal_id: 'demo-je-1', account_id: 'demo-acc-1', debit: 5_000_000, credit: 0 },
+      { id: 'demo-jl-2', journal_id: 'demo-je-1', account_id: 'demo-acc-1', debit: 0, credit: 4_500_000 },
+    ],
+    financeAccounts: [{ id: 'demo-acc-1', type: 'asset', name: 'Kas Operasional', current_balance: 145_000_000 }],
+    opexRealizations: [],
+    parties: [],
+    orgMembers: [
+      { id: 'demo-mem-1', user_id: 'demo-worker-1', role: 'worker', position: 'Mandor Sipil', phone: '', bank_account: '' },
+    ],
+    attendanceRecords: [
+      { id: 'demo-att-1', user_id: 'demo-worker-1', type: 'checkin', recorded_at: '2026-11-28T08:05:00Z', is_offsite: false },
+    ],
+    payrollEntries: [],
+    bonRequests: [{ id: 'demo-bon-1', user_id: 'demo-worker-1', amount: 2_500_000, status: 'pending', created_at: '2026-11-20' }],
+    purchaseRequisitions: [],
+    purchaseOrders: [],
+    purchaseReceipts: [],
+    clientPortalTokens: [
+      { id: 'demo-tok-1', project_id: p1Id, client_name: 'PT Kemang Jaya', expires_at: '2026-11-01', revoked_at: null },
+    ],
+    csTickets: [],
+    estimations: [],
+  };
+
+  const audit = runBusinessAudit(snapshot, { killSwitch: false });
+  const nowIso = new Date().toISOString();
+  const built = buildPlanFromFindings({ findings: audit.findings, health: audit.health, role: 'owner' });
+
+  const planId = 'demo-plan-v1';
+  const findings: AgentFindingRecord[] = audit.findings.map((f, i) => ({
+    id: `demo-finding-${i + 1}`,
+    orgId: 'demo',
+    domain: f.domain,
+    detector: f.detector,
+    severity: f.severity,
+    title: f.title,
+    description: f.description,
+    rupiahImpact: f.rupiahImpact,
+    entityType: f.entityType,
+    entityId: f.entityId,
+    evidenceRefs: f.evidenceRefs,
+    metadata: f.metadata ?? {},
+    dedupeKey: f.dedupeKey,
+    status: 'dalam_rencana',
+    rootCauseKey: f.rootCauseKey,
+    firstSeenAt: nowIso,
+    lastSeenAt: nowIso,
+    resolvedAt: null,
+  }));
+
+  const steps: AgentPlanStepRecord[] = built.steps.map((s) => ({
+    id: `demo-step-${s.seq}`,
+    orgId: 'demo',
+    planId,
+    seq: s.seq,
+    ownerAgent: s.ownerAgent,
+    domain: s.domain,
+    title: s.title,
+    description: s.description,
+    findingIds: s.findingKeys,
+    fixClass: s.fixClass,
+    risk: s.risk,
+    rupiahImpact: s.rupiahImpact,
+    toolName: s.toolName,
+    intent: s.intent,
+    params: s.params,
+    dependsOn: s.dependsOnSeqs.map((d) => `demo-step-${d}`),
+    verification: s.verification,
+    rollbackNote: s.rollbackNote,
+    status: s.status,
+    requiresApproval: s.requiresApproval,
+    directive: null,
+    previousSnapshot: null,
+    kanbanColumn: s.kanbanColumn,
+    result: null,
+    reversibleActionId: null,
+    evidenceRefs: s.evidenceRefs,
+    idempotencyKey: `demo:${planId}:seq:${s.seq}`,
+    approvedBy: null,
+    approvedAt: null,
+    executedAt: null,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  }));
+
+  const limitations: SystemLimitationRecord[] = built.limitations.map((l, i) => ({
+    id: `demo-lim-${i + 1}`,
+    orgId: 'demo',
+    planId,
+    ownerAgent: l.ownerAgent,
+    domain: l.domain,
+    feature: l.feature,
+    hambatan: l.hambatan,
+    penyebab: l.penyebab,
+    usulan: l.usulan,
+    contohTemuan: l.contohTemuan,
+    jumlahTerdampak: l.jumlahTerdampak,
+    severity: l.severity,
+    status: 'baru',
+    reviewerNote: null,
+    reviewedBy: null,
+    reviewedAt: null,
+    dedupeKey: l.dedupeKey,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  }));
+
+  const notice: AgentNoticeRecord = {
+    id: 'demo-notice-1',
+    orgId: 'demo',
+    kind: 'data_tidak_rapi',
+    severity: audit.notice.severity,
+    title: audit.notice.title,
+    summary: audit.notice.summary,
+    findingCount: audit.notice.findingCount,
+    rupiahImpact: audit.notice.rupiahImpact,
+    healthScore: audit.notice.healthScore,
+    affectedDomains: audit.notice.affectedDomains,
+    planId,
+    status: 'baru',
+    snoozedUntil: null,
+    dedupeKey: audit.notice.dedupeKey,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  const activePlan: AgentPlanRecord = {
+    id: planId,
+    orgId: 'demo',
+    version: 1,
+    parentPlanId: null,
+    title: `Rencana Orkestrasi Perbaikan Demo (${audit.findings.length} temuan)`,
+    status: 'menunggu_persetujuan',
+    trigger: 'klik_pemilik',
+    currentStage: 'finalisasi',
+    summary: `Simulasi Demo dari ${built.clusters.length} akar masalah: ${steps.filter((s) => s.fixClass === 'A_otomatis_reversible').length} Kelas A, ${steps.filter((s) => s.fixClass === 'B_draf_persetujuan').length} Kelas B, ${steps.filter((s) => s.fixClass === 'C_tanya_manusia').length} Kelas C, ${limitations.length} Keluhan Sistem (Kelas D).`,
+    healthBefore: audit.health.totalScore,
+    healthAfter: null,
+    modelUsed: 'baidu/ernie-5.5-flash-preview:free (Demo Simulasi)',
+    tokens: 0,
+    cost: 0,
+    requestCount: 0,
+    requestBudget: PLAN_REQUEST_BUDGET,
+    createdBy: 'demo-owner',
+    approvedBy: null,
+    approvedAt: null,
+    startedAt: nowIso,
+    finishedAt: null,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    analysis: {
+      healthBeforeBreakdown: audit.health,
+      clusters: built.clusters,
+      untouchedItems: built.untouchedItems,
+      domainTargets: built.domainTargets,
+      candidateDetectors: audit.candidateDetectors,
+    },
+  };
+
+  const events: AgentPlanEventRecord[] = [
+    {
+      id: 'demo-ev-1',
+      orgId: 'demo',
+      planId,
+      stepId: null,
+      stage: 'pindai',
+      message: `Pindai deterministik selesai: ${audit.findings.length} temuan ditemukan (Skor Kerapian ${audit.health.totalScore}/100).`,
+      level: 'sukses',
+      payload: {},
+      createdAt: nowIso,
+    },
+    {
+      id: 'demo-ev-2',
+      orgId: 'demo',
+      planId,
+      stepId: null,
+      stage: 'finalisasi',
+      message: `Rencana v1 siap ditinjau pemilik (${steps.length} langkah lintas 6 agen).`,
+      level: 'info',
+      payload: {},
+      createdAt: nowIso,
+    },
+  ];
+
+  return {
+    notice,
+    health: audit.health,
+    plans: [activePlan],
+    activePlan,
+    steps,
+    events,
+    findings,
+    limitations,
+  };
+}
+
+// ---------- Supabase Live API ----------
+export async function loadOrchestratorOverview(
+  orgId: string,
+  selectedPlanId?: string | null,
+): Promise<OrchestratorOverviewData> {
+  if (!orgId || orgId === 'demo') {
+    return createDemoAuditFixture();
+  }
+
+  const [noticeRes, plansRes, findingsRes, limRes] = await Promise.all([
+    supabase
+      .from('planner_agent_notices')
+      .select('*')
+      .eq('org_id', orgId)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('planner_agent_plans')
+      .select('*')
+      .eq('org_id', orgId)
+      .order('created_at', { ascending: false })
+      .limit(20),
+    supabase
+      .from('planner_agent_findings')
+      .select('*')
+      .eq('org_id', orgId)
+      .order('rupiah_impact', { ascending: false })
+      .limit(250),
+    supabase
+      .from('planner_agent_limitations')
+      .select('*')
+      .eq('org_id', orgId)
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ]);
+
+  const notice = noticeRes.data ? mapNoticeRow(noticeRes.data as Record<string, unknown>) : null;
+  const plans = Array.isArray(plansRes.data)
+    ? plansRes.data.map((r) => mapPlanRow(r as Record<string, unknown>))
+    : [];
+
+  const targetPlan =
+    (selectedPlanId ? plans.find((p) => p.id === selectedPlanId) : null) ??
+    (notice?.planId ? plans.find((p) => p.id === notice.planId) : null) ??
+    plans[0] ??
+    null;
+
+  let steps: AgentPlanStepRecord[] = [];
+  let events: AgentPlanEventRecord[] = [];
+  if (targetPlan) {
+    const [stepsRes, eventsRes] = await Promise.all([
+      supabase
+        .from('planner_agent_plan_steps')
+        .select('*')
+        .eq('plan_id', targetPlan.id)
+        .order('seq', { ascending: true }),
+      supabase
+        .from('planner_agent_plan_events')
+        .select('*')
+        .eq('plan_id', targetPlan.id)
+        .order('created_at', { ascending: false })
+        .limit(80),
+    ]);
+    steps = Array.isArray(stepsRes.data)
+      ? stepsRes.data.map((r) => mapStepRow(r as Record<string, unknown>))
+      : [];
+    events = Array.isArray(eventsRes.data)
+      ? eventsRes.data.map((r) => mapEventRow(r as Record<string, unknown>))
+      : [];
+  }
+
+  return {
+    notice,
+    health: targetPlan?.analysis.healthAfterBreakdown ?? targetPlan?.analysis.healthBeforeBreakdown ?? null,
+    plans,
+    activePlan: targetPlan,
+    steps,
+    events,
+    findings: Array.isArray(findingsRes.data)
+      ? findingsRes.data.map((r) => mapFindingRow(r as Record<string, unknown>))
+      : [],
+    limitations: Array.isArray(limRes.data)
+      ? limRes.data.map((r) => mapLimitationRow(r as Record<string, unknown>))
+      : [],
+  };
+}
+
+export async function triggerBusinessScan(orgId: string) {
+  return supabase.functions.invoke('planner-agent-plan', {
+    body: { action: 'scan_only', org_id: orgId },
+  });
+}
+
+export async function snoozeNotice(orgId: string, noticeId: string, hours = 24) {
+  return supabase.functions.invoke('planner-agent-plan', {
+    body: { action: 'snooze_notice', org_id: orgId, notice_id: noticeId, hours },
+  });
+}
+
+export async function startPlanSynthesis(orgId: string, trigger: 'klik_pemilik' | 'notifikasi' | 'revisi_chat' = 'klik_pemilik') {
+  return supabase.functions.invoke('planner-agent-plan', {
+    body: { action: 'start_plan', org_id: orgId, trigger },
+  });
+}
+
+export async function continuePlanSynthesis(orgId: string, planId: string) {
+  return supabase.functions.invoke('planner-agent-plan', {
+    body: { action: 'continue_plan', org_id: orgId, plan_id: planId },
+  });
+}
+
+export async function revisePlanStep(params: {
+  orgId: string;
+  stepId: string;
+  directive?: string;
+  newTitle?: string;
+  newParams?: Record<string, unknown>;
+  rememberRule?: boolean;
+  approveAfterRevise?: boolean;
+}) {
+  return supabase.functions.invoke('planner-agent-plan', {
+    body: {
+      action: 'revise_step',
+      org_id: params.orgId,
+      step_id: params.stepId,
+      directive: params.directive,
+      title: params.newTitle,
+      params: params.newParams,
+      remember_rule: params.rememberRule,
+      approve_after_revise: params.approveAfterRevise,
+    },
+  });
+}
+
+export async function createPlanRevision(orgId: string, planId: string, instruction: string) {
+  return supabase.functions.invoke('planner-agent-plan', {
+    body: { action: 'revise_plan', org_id: orgId, plan_id: planId, instruction },
+  });
+}
+
+export async function approvePlanStepsBatch(params: {
+  orgId: string;
+  planId: string;
+  stepIds?: string[];
+  classFilter?: FixClass;
+}) {
+  return supabase.functions.invoke('planner-agent-execute-plan', {
+    body: {
+      action: 'approve_batch',
+      org_id: params.orgId,
+      plan_id: params.planId,
+      ...(params.stepIds ? { step_ids: params.stepIds } : {}),
+      ...(params.classFilter ? { class_filter: params.classFilter } : {}),
+    },
+  });
+}
+
+export async function rejectPlanStep(orgId: string, stepId: string, reason?: string) {
+  return supabase.functions.invoke('planner-agent-execute-plan', {
+    body: { action: 'reject_step', org_id: orgId, step_id: stepId, reason },
+  });
+}
+
+export async function executePlanBatchAction(params: {
+  orgId: string;
+  planId: string;
+  mode?: 'execute_batch' | 'pause' | 'resume' | 'cancel';
+  maxSteps?: number;
+}) {
+  return supabase.functions.invoke('planner-agent-execute-plan', {
+    body: {
+      action: 'execute_batch',
+      org_id: params.orgId,
+      plan_id: params.planId,
+      mode: params.mode ?? 'execute_batch',
+      max_steps: params.maxSteps ?? 10,
+    },
+  });
+}
+
+export async function undoPlanStepAction(orgId: string, stepId: string) {
+  return supabase.functions.invoke('planner-agent-execute-plan', {
+    body: { action: 'undo_step', org_id: orgId, step_id: stepId },
+  });
+}
+
+export async function reviewSystemLimitation(params: {
+  orgId: string;
+  limitationId: string;
+  status: 'ditinjau' | 'diterima' | 'ditolak' | 'selesai';
+  reviewerNote?: string;
+}) {
+  return supabase.functions.invoke('planner-agent-execute-plan', {
+    body: {
+      action: 'review_limitation',
+      org_id: params.orgId,
+      limitation_id: params.limitationId,
+      status: params.status,
+      reviewer_note: params.reviewerNote,
+    },
+  });
+}
+
+export { applyStepDirectiveAndComputeDiff };

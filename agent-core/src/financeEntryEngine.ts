@@ -152,6 +152,7 @@ export type PrepareEntryResult =
     action: 'read_only';
     summary: string;
     recommendedTool: 'get_finance_snapshot';
+    snapshotKind?: 'ringkasan' | 'kesehatan_bulanan';
   }
   | {
     ok: false;
@@ -478,6 +479,9 @@ function detectIntent(
 ): { intent: FinanceAgentIntent | 'unknown'; confidence: number } {
   if (explicitIntent) return { intent: explicitIntent, confidence: 0.98 };
 
+  if (/(?:cek|audit|periksa|lihat)\s+kesehatan(?:\s+keuangan)?\s+bulan/i.test(norm) && !/\d/.test(norm)) {
+    return { intent: 'tanya_saldo', confidence: 0.97 };
+  }
   if (/\b(berapa|brp|cek|lihat|tampilkan|info|rekap|total|gimana)\b/.test(norm) && /\b(saldo|kas|piutang|retensi|hutang|laba|profit|rugi|omzet|uang|keuangan|posisi)\b/.test(norm) && !/\d/.test(norm)) {
     return { intent: 'tanya_saldo', confidence: 0.96 };
   }
@@ -650,15 +654,19 @@ export function prepareEntry(input: PrepareEntryInput): PrepareEntryResult {
 
   const intent = detected.intent;
   if (intent === 'tanya_saldo') {
+    const isHealthCheck = /(?:cek|audit|periksa|lihat)\s+kesehatan(?:\s+keuangan)?\s+bulan/i.test(rawText);
     return {
       ok: true,
       status: 'read_snapshot',
       intent: 'tanya_saldo',
-      confidence: 0.96,
+      confidence: isHealthCheck ? 0.97 : 0.96,
       confidenceBand: 'high',
       action: 'read_only',
-      summary: 'Gunakan get_finance_snapshot untuk membaca saldo kas, piutang, hutang, dan laba rugi terkini.',
+      summary: isHealthCheck
+        ? 'Jalankan pemeriksaan kesehatan bulanan (wajib lolos seluruh invarian K1, sebut provenance sumber & periode, tolak kesimpulan bila invarian gagal).'
+        : 'Gunakan get_finance_snapshot untuk membaca saldo kas, piutang, hutang, dan laba rugi terkini.',
       recommendedTool: 'get_finance_snapshot',
+      snapshotKind: isHealthCheck ? 'kesehatan_bulanan' : 'ringkasan',
     };
   }
 

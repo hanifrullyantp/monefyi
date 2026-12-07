@@ -11,6 +11,7 @@ import {
 } from '../../services/financeV2/kasService';
 import KasTransferModal from '../../components/finance-v2/KasTransferModal';
 import ProjectCloseFinanceWizard from '../../components/finance-v2/ProjectCloseFinanceWizard';
+import BankReconciliationPanel from '../../components/finance-v2/BankReconciliationPanel';
 import type { FinanceAccount } from '../../types/financeV2';
 
 export default function KasPage() {
@@ -130,11 +131,47 @@ export default function KasPage() {
         <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-emerald-600" /></div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
-          <table className="w-full text-sm">
+          <div className="sm:hidden divide-y divide-slate-100">
+            {accounts.map(acc => (
+              <div key={acc.id} className="p-4 space-y-2 text-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-slate-800">{acc.name}</div>
+                    <div className="text-xs text-slate-500">
+                      {acc.project_id ? projectMap[acc.project_id] || '—' : 'Bisnis'}
+                      {acc.is_system ? ' · SISTEM' : ''}
+                    </div>
+                  </div>
+                  <div className={`font-bold tabular-nums ${acc.current_balance < 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                    {formatFinanceRupiah(acc.current_balance)}
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2">
+                  {acc.project_id && (
+                    <button
+                      type="button"
+                      disabled={closingId === acc.project_id}
+                      onClick={() => handleCloseProject(acc.project_id!)}
+                      className="text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-lg inline-flex items-center gap-1"
+                    >
+                      {closingId === acc.project_id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Lock className="w-3 h-3" />}
+                      Tutup Proyek
+                    </button>
+                  )}
+                  {!acc.is_system && (
+                    <button type="button" onClick={() => handleDeactivate(acc)} className="text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg">
+                      Nonaktif
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          <table className="w-full text-sm hidden sm:table">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
               <tr>
                 <th className="text-left p-3">Akun</th>
-                <th className="text-left p-3 hidden sm:table-cell">Proyek</th>
+                <th className="text-left p-3">Proyek</th>
                 <th className="text-right p-3">Saldo</th>
                 <th className="text-right p-3">Aksi</th>
               </tr>
@@ -146,10 +183,10 @@ export default function KasPage() {
                     <div className="font-semibold text-slate-800">{acc.name}</div>
                     {acc.is_system && <span className="text-[10px] text-emerald-600 font-semibold">SISTEM</span>}
                   </td>
-                  <td className="p-3 hidden sm:table-cell text-slate-500">
+                  <td className="p-3 text-slate-500">
                     {acc.project_id ? projectMap[acc.project_id] || '—' : 'Bisnis'}
                   </td>
-                  <td className="p-3 text-right font-bold text-slate-900">{formatFinanceRupiah(acc.current_balance)}</td>
+                  <td className={`p-3 text-right font-bold ${acc.current_balance < 0 ? 'text-rose-600' : 'text-slate-900'}`}>{formatFinanceRupiah(acc.current_balance)}</td>
                   <td className="p-3 text-right">
                     {acc.project_id && (
                       <button
@@ -173,6 +210,15 @@ export default function KasPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {tenant?.id && accounts.length > 0 && (
+        <BankReconciliationPanel
+          orgId={tenant.id}
+          userId={user?.id}
+          accounts={accounts}
+          onReconciled={load}
+        />
       )}
 
       {projectsWithoutKas.length > 0 && (
