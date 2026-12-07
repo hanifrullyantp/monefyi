@@ -139,6 +139,7 @@ export interface WorkItemCandidate {
   kelasSumber: WorkItem["kelasSumber"];
   relasi?: WorkItem["relasi"];
   score: number;
+  reason: string;
   matchReasons: string[];
   unitCompatible: boolean;
   unitConversionFactor?: number;
@@ -149,10 +150,13 @@ export interface MappedRabRow {
   sourceRow: ParsedRabRow;
   workItemId: string | null;
   paket: string | null;
+  analisisId: string | null;
   matchedUraian?: string;
   matchedSatuan?: string;
   confidence: number;
   band: ConfidenceBand;
+  needsConfirmation: boolean;
+  userConfirmed: boolean;
   candidates: WorkItemCandidate[];
   unitMismatch: boolean;
   unitConversionFactor?: number;
@@ -169,6 +173,7 @@ export interface MappingMetrics {
   tinggiCount: number;
   sedangCount: number;
   rendahCount: number;
+  needsConfirmationCount: number;
   unitMismatchCount: number;
   manualOverrideCount: number;
   coverageByCount: number;
@@ -186,6 +191,7 @@ export interface MappingResult {
   rows: MappedRabRow[];
   metrics: MappingMetrics;
   unmappedRows: MappedRabRow[];
+  unmappedItems: MappedRabRow[];
   warnings: string[];
 }
 
