@@ -1,7 +1,9 @@
 import type {
   ExtendedAgentOfficeRawData,
   ProjectCompletenessFlags,
+  ReceivableLite,
 } from '../../services/hqAgentOfficeService';
+import { formatHonestIdr } from './honestNumberFormat';
 import type { AgentInboxItem, AgentInboxRow, AgentTaskRow } from '../../services/agentOfficeService';
 import type { DivisionId } from '../../services/managerAgentService';
 import type {
@@ -91,6 +93,7 @@ export interface Decision {
   requested: string;
   sopCode: string;
   sop: string;
+  exactAmountRp?: number;
   rawAction?: AgentActionDraftRow;
   inboxItem?: AgentInboxItem;
   evidenceRefs?: string[];
@@ -176,6 +179,7 @@ export interface FuturisticDashboardData {
   agents: Agent[];
   decisions: Decision[];
   projects: ProjectItem[];
+  receivables: ReceivableLite[];
   reports: Report[];
   cashflow30d: CashflowPoint[];
   cashflowMeta: {
@@ -194,8 +198,17 @@ export interface FuturisticDashboardData {
     outflowRp: number;
     inflowJt: number;
     outflowJt: number;
+    cashflow30dInflowRp: number;
+    cashflow30dOutflowRp: number;
+    cashflow30dNetRp: number;
+    receivablesUnpaidTotalRp: number;
+    receivablesUnpaidCount: number;
+    receivablesNeedsReviewCount: number;
     attendancePresent: number;
     attendanceTotal: number;
+    hasAttendanceRecordsToday: boolean;
+    lastAttendanceAt: string | null;
+    fetchedAtIso: string;
     pendingDecisions: number;
     sopPendingCount: number;
     financePendingCount: number;
@@ -314,7 +327,8 @@ function mapInboxRowToDecision(row: AgentInboxRow): Decision {
     title: cleanTitle,
     detail: cleanReason,
     impact: humanImpactForAgent(agentId, amount),
-    cost: amount > 0 ? formatCompactIdr(amount) : AGENT_META[agentId].call,
+    cost: amount > 0 ? formatHonestIdr(amount, { exact: true }) : AGENT_META[agentId].call,
+    exactAmountRp: amount > 0 ? amount : undefined,
     priority: row.priority_score >= 70 ? 'Tinggi' : 'Normal',
     requested: row.created_at ? row.created_at.slice(0, 10) : 'Baru saja',
     sopCode: `INBOX-${agentKey.toUpperCase()}`,
@@ -462,13 +476,7 @@ export function formatRupiah(n: number): string {
 }
 
 export function formatCompactIdr(num: number): string {
-  const n = Number.isFinite(num) ? num : 0;
-  const sign = n < 0 ? '-' : '';
-  const abs = Math.abs(n);
-  if (abs >= 1_000_000_000) return `${sign}Rp ${(abs / 1_000_000_000).toFixed(2).replace('.', ',')} M`;
-  if (abs >= 1_000_000) return `${sign}Rp ${Math.round(abs / 1_000_000).toLocaleString('id-ID')} jt`;
-  if (abs >= 1_000) return `${sign}Rp ${Math.round(abs / 1_000).toLocaleString('id-ID')} rb`;
-  return `${sign}Rp ${Math.round(abs).toLocaleString('id-ID')}`;
+  return formatHonestIdr(num);
 }
 
 function mapDecision(item: ControlQueueItem): Decision {
@@ -504,7 +512,8 @@ function mapDecision(item: ControlQueueItem): Decision {
     title: cleanDraftPrefix(item.title),
     detail: item.description,
     impact: computedImpact,
-    cost: item.divisionBadge || AGENT_META[agentId].call,
+    cost: amountGuess > 0 ? formatHonestIdr(amountGuess, { exact: true }) : item.divisionBadge || AGENT_META[agentId].call,
+    exactAmountRp: amountGuess > 0 ? amountGuess : undefined,
     priority,
     requested: 'Baru saja',
     sopCode: String(sopCode).toUpperCase(),
@@ -528,7 +537,14 @@ function mapCardToAgent(
 ): Agent {
   const meta = AGENT_META[id];
   const agentDecisions = decisions.filter((d) => d.agentId === id);
-  const progress = card?.frontProcess.progressPct ?? (raw.stats.avgProgress || 70);
+  const activeProjs = raw.projects.filter((p) => p.status === 'active');
+  const fallbackActiveAvg = activeProjs.length
+    ? Math.round(activeProjs.reduce((s, p) => s + (Number(p.progress_percentage) || 0), 0) / activeProjs.length)
+    : 0;
+  const progress =
+    id === 'cs' && !card
+      ? 0
+      : card?.frontProcess.progressPct ?? (id === 'proyek' ? fallbackActiveAvg : 0);
   const pausedSet = new Set(
     (raw.pausedAgents ?? []).map((p) => String(p || '').trim().toLowerCase()),
   );
@@ -920,7 +936,7 @@ export function buildFuturisticDashboardData(
     { id: 'keuangan', div: 'finance' },
     { id: 'estimator', div: 'estimator' },
     { id: 'hrd', div: 'hr' },
-    { id: 'cs', div: 'purchasing' },
+    { id: 'cs', div: 'cs' },
   ];
 
   const agents = agentOrder.map(({ id, div }) =>
@@ -1009,11 +1025,19 @@ export function buildFuturisticDashboardData(
   const outflowRp = Number(raw.financeTotals.totalOutflow) || 0;
   const inflowJt = Math.round(inflowRp / 1_000_000);
   const outflowJt = Math.round(outflowRp / 1_000_000);
+  const receivablesList = raw.receivables ?? [];
+  const receivablesUnpaidTotalRp = receivablesList.reduce((s, r) => s + Math.max(0, Number(r.remaining_amount) || 0), 0);
+  const receivablesNeedsReviewCount = receivablesList.filter((r) => Boolean(r.needsReviewReason)).length;
+  const hasAttendanceRecordsToday =
+    typeof raw.hasAttendanceRecordsToday === 'boolean'
+      ? raw.hasAttendanceRecordsToday
+      : raw.attendance.present > 0;
 
   return {
     agents,
     decisions,
     projects,
+    receivables: receivablesList,
     reports,
     cashflow30d,
     cashflowMeta: {
@@ -1032,8 +1056,17 @@ export function buildFuturisticDashboardData(
       outflowRp,
       inflowJt,
       outflowJt,
+      cashflow30dInflowRp: cfTotalInflowRp,
+      cashflow30dOutflowRp: cfTotalOutflowRp,
+      cashflow30dNetRp: cfTotalInflowRp - cfTotalOutflowRp,
+      receivablesUnpaidTotalRp,
+      receivablesUnpaidCount: receivablesList.length,
+      receivablesNeedsReviewCount,
       attendancePresent: raw.attendance.present,
       attendanceTotal: raw.attendance.total,
+      hasAttendanceRecordsToday,
+      lastAttendanceAt: raw.lastAttendanceAt ?? null,
+      fetchedAtIso: raw.fetchedAtIso ?? new Date().toISOString(),
       pendingDecisions: decisions.length,
       sopPendingCount: inboxDecisions.length,
       financePendingCount: extraQueueDecisions.length,

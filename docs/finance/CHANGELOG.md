@@ -4,6 +4,14 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [UX-P0-T1] 2026-12-07 — Deduplikasi Dampak Rupiah Per Entitas di `businessAuditor.ts`
+- **Branch / PR:** `ux/P0-T1-metric-registry-and-honest-numbers`
+- **Perubahan & Alasan:**
+  - `agent-core/src/businessAuditor.ts` (sync `67` file via `scripts/sync-agent-shared.mjs`): menambahkan deduplikasi `totalRupiahImpact` per entitas unik `(entityType:entityId)`, mengecualikan biaya ber-`journal_entry_id` dari klaim dampak kerugian hanya karena tanpa foto nota, serta menyediakan `rupiahImpactBreakdown` & `rawSumRupiahImpact`. Tidak menyentuh jalur tulis keuangan F0–K3.
+- **Verifikasi:** `tsc --noEmit`, `businessAuditor.test.ts`, `metricRegistry.test.ts`, `reconciliation.test.ts`, `sync-agent-shared --check`.
+
+---
+
 ## [AGENT-D4-D9] 2026-12-07 — UI 6-Langkah Orkestrator, Chat Multi-Sesi Persisten, Studi Model D8, Playwright D9 & Kalibrasi Jujur Modul 08 (82/100)
 - **Branch / PR:** `feat/fase-d-orchestrator-plans` → `main`
 - **Fase:** Fase D4–D9 (`08-agen-manajer-otonom`)

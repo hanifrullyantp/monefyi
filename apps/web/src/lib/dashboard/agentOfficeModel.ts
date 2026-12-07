@@ -6,6 +6,7 @@ import type { AnalyzeResult } from '../../services/analyzeService';
 import { DIVISIONS, type DivisionId } from '../../services/managerAgentService';
 import { buildAttentionItems } from '../../services/dashboardService';
 import { getAgentBriefingLead } from './dashboardHelpers';
+import { formatHonestIdr } from './honestNumberFormat';
 
 export type OfficeStageId = 'planning' | 'process' | 'realization' | 'reporting' | 'analysis';
 export type AutonomyLevel = 'L0' | 'L1' | 'L2' | 'L3';
@@ -296,13 +297,7 @@ export const AUTONOMY_LEVEL_META: Record<
 };
 
 function fmtCompactRp(num: number): string {
-  const n = Number.isFinite(num) ? num : 0;
-  const sign = n < 0 ? '-' : '';
-  const abs = Math.abs(n);
-  if (abs >= 1_000_000_000) return `${sign}Rp ${(abs / 1_000_000_000).toFixed(2).replace('.', ',')} M`;
-  if (abs >= 1_000_000) return `${sign}Rp ${(abs / 1_000_000).toFixed(1).replace('.', ',')} jt`;
-  if (abs >= 1_000) return `${sign}Rp ${Math.round(abs / 1_000)} rb`;
-  return `${sign}Rp ${Math.round(abs).toLocaleString('id-ID')}`;
+  return formatHonestIdr(num);
 }
 
 function fmtCompactSigned(num: number): string {
@@ -367,10 +362,14 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
   const activeProjects = liveProjects.filter(p => p.status === 'active');
   const planningProjects = liveProjects.filter(p => p.status === 'planning' || p.status === 'draft');
 
+  const activeAvgProgress = activeProjects.length
+    ? Math.round(
+        activeProjects.reduce((s, p) => s + (Number(p.progress_percentage) || 0), 0) / activeProjects.length,
+      )
+    : 0;
   const avgProgress = liveProjects.length
     ? Math.round(
-        input.stats.avgProgress ||
-          liveProjects.reduce((s, p) => s + (Number(p.progress_percentage) || 0), 0) / liveProjects.length,
+        input.stats.avgProgress ?? activeAvgProgress,
       )
     : 0;
   const avgTargetProgress = liveProjects.length
@@ -647,13 +646,12 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
     const divActions = effectiveActions;
     const st = resolveStatus(pendingDecisionsCount, attentionCount, liveProjects.length > 0);
     const totalTodoCount = openTodos.length + doneTodos.length;
+    // Persentase nyata: tugas selesai dari total tugas, tanpa konstanta tambahan palsu (+25/+45)
     const orchestrationPct = paused
       ? 0
       : totalTodoCount > 0
-        ? clampPct((doneTodos.length / totalTodoCount) * 60 + (pendingDecisionsCount === 0 ? 40 : 25))
-        : liveProjects.length > 0
-          ? clampPct(72 + (attentionCount === 0 ? 18 : 0))
-          : 50;
+        ? clampPct((doneTodos.length / totalTodoCount) * 100)
+        : 0;
 
     return {
       division: 'manager',
@@ -837,7 +835,8 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
     const draftDiv = divActs.filter(a => a.status === 'draft');
     const pendingFin = draftDiv.length + openReminders.length;
     const st = resolveStatus(pendingFin, netCash < 0 ? 1 : 0, totalInflow > 0 || totalOutflow > 0);
-    const finProgress = totalInflow > 0 ? clampPct((totalInflow / Math.max(totalInflow + totalOutflow, 1)) * 100 + 25) : 65;
+    const finTotalMove = totalInflow + totalOutflow;
+    const finProgress = finTotalMove > 0 ? clampPct((totalInflow / finTotalMove) * 100) : 0;
 
     return {
       division: 'finance',
@@ -935,7 +934,7 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
     const draftDiv = divActs.filter(a => a.status === 'draft');
     const convertedCount = activeEstimations.filter(e => Boolean(e.project_id) || e.status === 'converted').length;
     const st = resolveStatus(draftDiv.length, 0, activeEstimations.length > 0);
-    const estPct = activeEstimations.length > 0 ? clampPct((convertedCount / activeEstimations.length) * 50 + 45) : 45;
+    const estPct = activeEstimations.length > 0 ? clampPct((convertedCount / activeEstimations.length) * 100) : 0;
 
     return {
       division: 'estimator',
@@ -1045,7 +1044,7 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
       },
       frontProcess: {
         label: 'Rekap Kehadiran, Kasbon & Tugas Tim',
-        progressPct: input.attendance.total > 0 ? attPct : openTodos.length > 0 ? 60 : 80,
+        progressPct: input.attendance.total > 0 && input.attendance.present > 0 ? attPct : 0,
         leftMeta: `${doneTodos.length} selesai · ${openTodos.length} tugas berjalan`,
         rightMeta: pendingBons.length > 0 ? `${pendingBons.length} kasbon antre` : 'Kasbon bersih',
         pendingCount: pendingHr,
@@ -1102,7 +1101,7 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
     const divActs = actionsByDiv('purchasing');
     const draftDiv = divActs.filter(a => a.status === 'draft');
     const st = resolveStatus(draftDiv.length, 0, pricelistItems.length > 0);
-    const catalogReadiness = pricelistItems.length > 0 ? clampPct(Math.min(100, 70 + pricelistItems.length * 0.25)) : 40;
+    const catalogReadiness = pricelistItems.length > 0 ? 100 : 0;
 
     return {
       division: 'purchasing',

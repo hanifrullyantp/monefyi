@@ -224,7 +224,7 @@ describe('futuristicAdapter', () => {
     expect(pts[0].inflowRp).toBe(450_000);
     expect(pts[0].inflow).toBeCloseTo(0.45, 4);
     expect(pts[1].inflow).toBeCloseTo(15, 4);
-    expect(formatCompactIdr(450_000)).toBe('Rp 450 rb');
+    expect(formatCompactIdr(450_000)).toBe('Rp 450.000');
     expect(formatCompactIdr(15_000_000)).toBe('Rp 15 jt');
     expect(formatCompactIdr(1_250_000_000)).toBe('Rp 1,25 M');
   });

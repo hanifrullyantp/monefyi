@@ -354,11 +354,26 @@ export type DomainHealthBreakdown = {
   score: number | null;
 };
 
+export type RupiahImpactBreakdown = {
+  overdueReceivablesRp: number;
+  overduePayablesRp: number;
+  delayedProjectsRp: number;
+  overbudgetRapRp: number;
+  missingReceiptsRp: number;
+  negativeAccountBalancesRp: number;
+  otherRp: number;
+};
+
 export type BusinessHealthReport = {
   totalScore: number;
   criticalCount: number;
   openFindingCount: number;
+  /** Total dampak terdeduplikasi per entitas unik (tidak menghitung ganda entitas yang sama). */
   totalRupiahImpact: number;
+  /** Total mentah penjumlahan semua temuan sebelum deduplikasi (hanya untuk referensi audit internal). */
+  rawSumRupiahImpact?: number;
+  /** Rincian sumber nilai dampak agar pengguna tahu persis komponen angkanya. */
+  rupiahImpactBreakdown?: RupiahImpactBreakdown;
   affectedDomains: OperationalDomain[];
   domains: DomainHealthBreakdown[];
   formulaSummary: string;
@@ -904,6 +919,7 @@ export function detectFinanceFindings(
         dedupeKey: `keuangan:tanpa_bukti:${c.id}`,
         rootCauseKey: 'disiplin_bukti_keuangan',
         ageDays: diffDays(c.date, todayMs),
+        metadata: { hasJournalEntry: Boolean(c.journal_entry_id) },
       });
     }
   }
@@ -1746,6 +1762,80 @@ function countDomainRows(snapshot: BusinessAuditSnapshot): Record<OperationalDom
   };
 }
 
+function dedupeRupiahImpactByEntity(findings: AuditFindingDraft[]): number {
+  const byEntity = new Map<string, number>();
+  for (const f of findings) {
+    // Pengeluaran yang sudah tercatat ke jurnal akuntansi tidak dihitung sebagai "kerugian" hanya karena tanpa foto struk.
+    if (f.detector === 'transaksi_tanpa_bukti_atau_ref' && f.metadata?.hasJournalEntry === true) {
+      continue;
+    }
+    const key = `${f.entityType}:${f.entityId}`;
+    const prev = byEntity.get(key) ?? 0;
+    const val = Math.max(0, toIntRupiah(f.rupiahImpact));
+    if (val > prev) {
+      byEntity.set(key, val);
+    }
+  }
+  let total = 0;
+  for (const val of byEntity.values()) {
+    total += val;
+  }
+  return total;
+}
+
+function buildRupiahImpactBreakdown(findings: AuditFindingDraft[]): RupiahImpactBreakdown {
+  const buckets = {
+    overdueReceivablesRp: new Map<string, number>(),
+    overduePayablesRp: new Map<string, number>(),
+    delayedProjectsRp: new Map<string, number>(),
+    overbudgetRapRp: new Map<string, number>(),
+    missingReceiptsRp: new Map<string, number>(),
+    negativeAccountBalancesRp: new Map<string, number>(),
+    otherRp: new Map<string, number>(),
+  };
+
+  const putMax = (map: Map<string, number>, f: AuditFindingDraft) => {
+    const key = `${f.entityType}:${f.entityId}`;
+    const val = Math.max(0, toIntRupiah(f.rupiahImpact));
+    if (val > (map.get(key) ?? 0)) map.set(key, val);
+  };
+
+  for (const f of findings) {
+    if (f.rupiahImpact <= 0) continue;
+    if (f.detector === 'piutang_jatuh_tempo' || f.detector === 'pihak_master_kosong') {
+      putMax(buckets.overdueReceivablesRp, f);
+    } else if (f.detector === 'hutang_tanpa_jadwal') {
+      putMax(buckets.overduePayablesRp, f);
+    } else if (f.detector === 'tenggat_terlewat' || f.detector === 'proyek_lama_tidak_diperbarui' || f.detector === 'proyek_stagnan_n_hari') {
+      putMax(buckets.delayedProjectsRp, f);
+    } else if (f.detector === 'realisasi_melebihi_rap' || f.detector === 'realisasi_tanpa_rap') {
+      putMax(buckets.overbudgetRapRp, f);
+    } else if (f.detector === 'transaksi_tanpa_bukti_atau_ref') {
+      putMax(buckets.missingReceiptsRp, f);
+    } else if (f.detector === 'saldo_janggal') {
+      putMax(buckets.negativeAccountBalancesRp, f);
+    } else {
+      putMax(buckets.otherRp, f);
+    }
+  }
+
+  const sumMap = (m: Map<string, number>) => {
+    let s = 0;
+    for (const v of m.values()) s += v;
+    return s;
+  };
+
+  return {
+    overdueReceivablesRp: sumMap(buckets.overdueReceivablesRp),
+    overduePayablesRp: sumMap(buckets.overduePayablesRp),
+    delayedProjectsRp: sumMap(buckets.delayedProjectsRp),
+    overbudgetRapRp: sumMap(buckets.overbudgetRapRp),
+    missingReceiptsRp: sumMap(buckets.missingReceiptsRp),
+    negativeAccountBalancesRp: sumMap(buckets.negativeAccountBalancesRp),
+    otherRp: sumMap(buckets.otherRp),
+  };
+}
+
 export function computeBusinessHealthScore(
   findings: AuditFindingDraft[],
   snapshot: BusinessAuditSnapshot,
@@ -1783,7 +1873,7 @@ export function computeBusinessHealthScore(
     const score = isActive ? Math.max(0, Math.round(100 - totalPenalty)) : null;
     const criticalCount = domFindings.filter((f) => f.severity === 'kritis').length;
     const highCount = domFindings.filter((f) => f.severity === 'tinggi').length;
-    const rupiahImpact = domFindings.reduce((acc, f) => acc + f.rupiahImpact, 0);
+    const rupiahImpact = dedupeRupiahImpactByEntity(domFindings);
 
     return {
       domain,
@@ -1815,7 +1905,9 @@ export function computeBusinessHealthScore(
 
   const totalScore = activeWeightSum > 0 ? Math.max(0, Math.min(100, Math.round(weightedScoreSum))) : 100;
   const criticalCount = opFindings.filter((f) => f.severity === 'kritis').length;
-  const totalRupiahImpact = opFindings.reduce((acc, f) => acc + f.rupiahImpact, 0);
+  const rawSumRupiahImpact = opFindings.reduce((acc, f) => acc + f.rupiahImpact, 0);
+  const totalRupiahImpact = dedupeRupiahImpactByEntity(opFindings);
+  const rupiahImpactBreakdown = buildRupiahImpactBreakdown(opFindings);
   const affectedDomains = draftBreakdowns.filter((d) => d.findingCount > 0).map((d) => d.domain);
 
   return {
@@ -1823,6 +1915,8 @@ export function computeBusinessHealthScore(
     criticalCount,
     openFindingCount: opFindings.length,
     totalRupiahImpact,
+    rawSumRupiahImpact,
+    rupiahImpactBreakdown,
     affectedDomains,
     domains: draftBreakdowns,
     formulaSummary: BUSINESS_HEALTH_FORMULA,
