@@ -77,3 +77,10 @@ Diukur pada **4 kasus** (**59 pasangan item**): median selisih absolut volume ke
 | 5 | Elemen fasad/talang beton/kanopi/ruang luar | 1 | 1.516.226 | Temuan D-02 (eksterior/kanopi/drainase). |
 | 6 | Lantai kerja, batu kosong/aanstamping, & urugan pasir bawah pondasi | 1 | 1.197.120 | Temuan D-02: terhitung di BOQ nyata, belum ada di workItems aktif. |
 | 7 | Pek. Plat Beton tbl 7 cm camp 1:2:3 | 1 | 1.010.313 | Ada di BOQ nyata, belum ada workItem khusus di katalog SE 47 app. |
+
+## 6. Status Korpus Kontribusi (Terpisah dari Baseline Held-Out)
+
+- **Manifes (`data/korpus-kontribusi/manifest.json`):** tersedia (`updatedAt = 2026-12-07`) · **0 kasus aktif** (0 total entri, 0 tersaring).
+- **`rab_perencanaan`:** 0 aktif (**0 `kalibrasi`** / **0 `uji`**).
+- **`realisasi_lapangan`:** 0 aktif (**0 `kalibrasi`** / **0 `uji`**).
+- **Catatan isolasi (A2/A4/U5):** Kasus kontribusi dievaluasi terpisah (0 kasus pada mode `kalibrasi`) dan tidak pernah mengubah metrik headline mentah baseline maupun `UJI-HASH.json`.

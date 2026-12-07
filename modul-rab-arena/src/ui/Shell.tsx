@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Target, Archive, ArrowLeft, ArrowUpRight, BarChart3, BookOpen, ChevronLeft, Command, Database, FilePlus2, FolderSearch,
-  HelpCircle, Import, LayoutGrid as MenuIcon, Plus, Search, Settings as SettingsIcon, Sparkles, X,
+  Target, Archive, ArrowLeft, ArrowUpRight, BarChart3, BookOpen, ChevronLeft, Command, Database, FilePlus2, FileUp, FolderSearch,
+  HelpCircle, Import, LayoutGrid as MenuIcon, Plus, Search, Settings as SettingsIcon, ShieldCheck, Sparkles, X,
 } from "lucide-react";
 import { useEstimator, type ScreenName } from "./context";
 import type { EstimatorModuleProps } from "../data/types";
@@ -53,6 +53,7 @@ export function ScreenTitle({ title, subtitle, right, back = true, backLabel }: 
 
 const menuItems: { id: ScreenName | "home" | "new" | "exit"; label: string; description: string; icon: typeof Plus; tone: string; shortcut?: string }[] = [
   { id: "new", label: "Proyek baru", description: "Mulai dari satu kalimat", icon: FilePlus2, tone: "bg-[#eaf7f1] text-accent", shortcut: "N" },
+  { id: "upload", label: "Analisa Upload RAB", description: "Bandingkan CSV, XLSX, PDF vs engine", icon: FileUp, tone: "bg-[#ecfdf5] text-[#047857]" },
   { id: "home", label: "Cari proyek", description: "Semua draf & RAB", icon: FolderSearch, tone: "bg-[#eff6ff] text-finance", shortcut: "F" },
   { id: "prices", label: "Database harga", description: "Harga & analisis contoh", icon: Database, tone: "bg-[#f5f3ff] text-[#6d28d9]" },
   { id: "pricebook", label: "Harga Saya", description: "Buku harga pengguna & SSH", icon: Database, tone: "bg-[#ecfdf5] text-[#047857]" },
@@ -61,6 +62,7 @@ const menuItems: { id: ScreenName | "home" | "new" | "exit"; label: string; desc
   { id: "lessons", label: "Pelajaran AI", description: "Pola dari koreksimu", icon: BookOpen, tone: "bg-[#fdf2f8] text-[#be185d]" },
   { id: "actuals", label: "Realisasi & kalibrasi", description: "Biaya aktual per paket", icon: BarChart3, tone: "bg-[#ecfeff] text-[#0e7490]" },
   { id: "planner", label: "Planner harga", description: "Target, optimizer, skenario", icon: Target, tone: "bg-[#eef2ff] text-[#4338ca]" },
+  { id: "moderation", label: "Moderasi Korpus (Admin)", description: "Antrean kandidat korpus teranonimisasi · Khusus Admin", icon: ShieldCheck, tone: "bg-[#fef3c7] text-[#b45309]" },
 ];
 
 export function ModuleShell({ children, host }: { children: ReactNode; host: EstimatorModuleProps }) {
@@ -224,6 +226,7 @@ function CommandPalette({ open, onClose, onNewProject }: { open: boolean; onClos
   const commands = useMemo(() => {
     const base = [
       { id: "new", label: "Buat proyek baru", hint: "Mulai RAB dari satu kalimat", icon: Plus, action: () => { onNewProject(); onClose(); } },
+      { id: "upload", label: "Analisa Upload RAB", hint: "Unggah CSV, XLSX, atau PDF vs engine", icon: FileUp, action: () => { navigate({ name: "upload" }); onClose(); } },
       { id: "home", label: "Lihat semua proyek", hint: "Layar awal", icon: FolderSearch, action: () => { goHome(); onClose(); } },
       { id: "prices", label: "Buka database harga", hint: "Harga & analisis", icon: Database, action: () => { navigate({ name: "prices" }); onClose(); } },
       { id: "lessons", label: "Pelajaran AI", hint: "Pola yang dipelajari", icon: Sparkles, action: () => { navigate({ name: "lessons" }); onClose(); } },
@@ -232,6 +235,7 @@ function CommandPalette({ open, onClose, onNewProject }: { open: boolean; onClos
       { id: "backtest", label: "Jalankan back-test", hint: "Ukur error historis", icon: BarChart3, action: () => { navigate({ name: "backtest" }); onClose(); } },
       { id: "archive", label: "Arsip proyek", hint: "Pulihkan proyek", icon: Archive, action: () => { navigate({ name: "archive" }); onClose(); } },
       { id: "actuals", label: "Input realisasi", hint: "Kalibrasi dari biaya aktual", icon: BarChart3, action: () => { navigate({ name: "actuals" }); onClose(); } },
+      { id: "moderation", label: "Moderasi Korpus (Admin)", hint: "Antrean validasi & split korpus · Khusus Admin", icon: ShieldCheck, action: () => { navigate({ name: "moderation" }); onClose(); } },
     ];
     const projectCommands = projects.filter((project) => !project.archived).map((project) => ({
       id: project.id,

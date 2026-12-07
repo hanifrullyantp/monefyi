@@ -1,4 +1,5 @@
 import type { HouseSceneV1 } from "../integration/houseScene";
+import type { ParsedRabDocument, UploadedRabSession } from "../upload/types";
 
 export type Provenance = "pengguna" | "usulan_ai" | "aturan_parametrik" | "default_config";
 export type Finishing = "standar" | "menengah" | "premium";
@@ -725,6 +726,14 @@ export interface EstimatorModuleProps {
   }>;
   /** Terbitkan referensi terpilih ke host/Supabase (khusus super admin). */
   publishReferencesToRemote?: (refs: PriceReference[]) => Promise<{ count: number; error?: string }>;
+  /** Parse berkas unggahan RAB (.csv/.xlsx/.pdf) melalui adapter host (browser). */
+  parseUploadedFile?: (file: File) => Promise<ParsedRabDocument>;
+  /** Simpan sesi unggahan RAB ke penyimpanan host/cloud (opsional; fallback lokal tetap aktif). */
+  saveUploadedSession?: (session: UploadedRabSession) => Promise<void>;
+  /** Hapus berkas mentah dari bucket privat host (`rab-uploads-private`) kapan saja. */
+  deleteUploadedRawFile?: (uploadId: string, fileName: string) => Promise<void>;
+  /** Apakah pengguna saat ini adalah Super Admin terverifikasi (akses Moderasi Korpus U5). */
+  isSuperAdmin?: boolean;
 }
 
 /* ---------- Bridge host: penawaran dari proyek RAB (GAP-01) ---------- */

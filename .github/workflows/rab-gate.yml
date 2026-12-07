@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - "feat/rab-92*"
+      - "feat/rab-upload*"
 
 permissions:
   contents: read
@@ -65,4 +66,4 @@ jobs:
           VITE_SUPABASE_ANON_KEY: dummy-anon-key
         run: |
           npm run typecheck
-          npx vitest run src/lib/rab.test.ts src/services/rabService.test.ts src/components/admin/readinessLedger.test.ts
+          npx vitest run src/lib/rab.test.ts src/services/rabService.test.ts src/components/admin/readinessLedger.test.ts src/services/rabUploadRls.test.ts src/services/rabUploadService.test.ts

@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type { ActualRecord, AhspDataset, AppSettings, CalibrationVersion, Catalog, Correction, Komponen, PriceBookEntry, PriceReference, PricingScenario, Project, ScenarioVersion } from "../data/types";
+import type { CorpusAuditLogEntry, CorpusCandidateRecord, UploadedRabSession } from "../upload/types";
 
 export interface ImportHistory {
   id: string;
@@ -26,6 +27,9 @@ export interface PersistedState {
   importHistory: ImportHistory[];
   priceBook?: PriceBookEntry[];
   priceReferences?: PriceReference[];
+  uploadSessions?: UploadedRabSession[];
+  corpusCandidates?: CorpusCandidateRecord[];
+  corpusAuditLog?: CorpusAuditLogEntry[];
 }
 
 interface StoreRow {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   AlertTriangle, ArrowUpRight, Box, ChevronDown, Download, FileJson, FileSpreadsheet,
-  FileText, Flag, History, Lock, MessageCircle, PackageOpen, Pencil, Plus, Printer, RotateCcw,
+  FileText, FileUp, Flag, History, Lock, MessageCircle, PackageOpen, Pencil, Plus, Printer, RotateCcw,
   ShieldCheck, Sparkles, Trash2, TrendingUp, Wallet,
 } from "lucide-react";
 import type { BoqItem, Project, RabResult, ScenarioVersion } from "../../data/types";
@@ -18,6 +18,7 @@ import { exportHouseScene, houseSceneFilename } from "../../integration/houseSce
 import { printRab, downloadText, rabCsv, projectJson, whatsappSummary } from "../../integration/exporters";
 import { cn } from "../../utils/cn";
 import { BackChip } from "../Shell";
+import { RabUploadReportView } from "./UploadRab";
 
 const sections = [
   { id: "ringkasan", label: "Ringkasan" },
@@ -26,6 +27,7 @@ const sections = [
   { id: "kurva-s", label: "Kurva S" },
   { id: "termin", label: "Termin" },
   { id: "versi", label: "Versi" },
+  { id: "analisa-upload", label: "Analisa Upload" },
 ];
 
 const classTone: Record<BoqItem["kelasSumber"], "green" | "blue" | "amber" | "violet"> = {
@@ -77,8 +79,10 @@ export function RabDetailScreen({ project }: { project: Project }) {
 }
 
 function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
-  const { state, regionIkk, navigate, toast, addCorrection, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, createQuotation, has3dStudio, open3dStudio } = useEstimator();
+  const { state, regionIkk, uploadSessions, navigate, toast, addCorrection, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, createQuotation, has3dStudio, open3dStudio } = useEstimator();
   const activeIkk = findRegionIkk(regionIkk, project.model.location);
+  const linkedUpload = uploadSessions.find((s) => s.linkedProjectId === project.id) ?? null;
+  const [activeSection, setActiveSection] = useState<string>(linkedUpload?.report ? "analisa-upload" : "ringkasan");
   const checks = rab.checks;
   const spread = computeUncertaintySpread(rab.total, rab.p10, rab.p90);
   const versions = state.versions.filter((version) => version.projectId === project.id);
@@ -104,7 +108,9 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
   };
 
   const scrollTo = (id: string) => {
-    document.getElementById(`rab-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    setActiveSection(id);
+    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth";
+    document.getElementById(`rab-${id}`)?.scrollIntoView?.({ behavior, block: "start" });
   };
 
   const handleCreateQuotation = async () => {
@@ -239,8 +245,8 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
       </section>
 
       <nav aria-label="Lompat ke bagian RAB" className="no-scrollbar sticky top-0 z-20 -mx-1 mt-3 flex gap-1.5 overflow-x-auto rounded-xl border border-line bg-white/95 px-1.5 py-1.5 shadow-sm backdrop-blur">
-        {sections.map((section, index) => (
-          <button key={section.id} onClick={() => scrollTo(section.id)} className={cn("min-h-[32px] shrink-0 rounded-lg px-2.5 text-[10px] font-bold text-muted transition-colors hover:bg-[#f3f8f5] hover:text-ink", index === 0 && "bg-[#eef8f2] text-accent")}>{section.label}</button>
+        {sections.map((section) => (
+          <button key={section.id} onClick={() => scrollTo(section.id)} className={cn("min-h-[32px] shrink-0 rounded-lg px-2.5 text-[10px] font-bold text-muted transition-colors hover:bg-[#f3f8f5] hover:text-ink", activeSection === section.id && "bg-[#eef8f2] text-accent")}>{section.label}</button>
         ))}
         <span className="ml-auto hidden shrink-0 items-center gap-1 px-2 text-[10px] font-medium text-label sm:flex"><Lock className="h-2.5 w-2.5" /> {project.ratesLocked ? "harga terkunci" : "harga beredar"}</span>
       </nav>
@@ -440,6 +446,40 @@ function RabDetailBody({ project, rab }: { project: Project; rab: RabResult }) {
             )}
             {versions.map((version) => <VersionRow key={version.id} version={version} currentTotal={rab.total} />)}
           </div>
+        )}
+      </section>
+
+      <section id="rab-analisa-upload" className="scroll-mt-16 pt-6" aria-labelledby="analisa-upload-title">
+        <SectionHeader
+          id="analisa-upload-title"
+          eyebrow="Analisa Upload"
+          title="Perbandingan RAB Unggahan vs Engine"
+          action={
+            linkedUpload ? (
+              <Button variant="secondary" size="sm" onClick={() => navigate({ name: "upload", uploadId: linkedUpload.id })}>
+                <FileUp className="h-3 w-3" /> Buka Wizard Upload
+              </Button>
+            ) : undefined
+          }
+        />
+        {linkedUpload?.report ? (
+          <RabUploadReportView
+            report={linkedUpload.report}
+            fileName={linkedUpload.fileName}
+            fileFormat={linkedUpload.fileFormat}
+          />
+        ) : (
+          <EmptyState
+            compact
+            icon={<FileUp className="h-5 w-5" />}
+            title="Belum ada analisa unggahan RAB tertaut"
+            description="Unggah berkas RAB (.csv, .xlsx, atau .pdf) untuk membandingkan total, paket, item terkonfirmasi, harga satuan, dan volume secara jujur terhadap engine indikatif."
+            action={
+              <Button size="sm" onClick={() => navigate({ name: "upload" })}>
+                <FileUp className="h-3.5 w-3.5" /> Unggah &amp; Bandingkan RAB
+              </Button>
+            }
+          />
         )}
       </section>
 

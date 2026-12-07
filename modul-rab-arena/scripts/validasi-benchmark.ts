@@ -11,10 +11,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  loadContributedCorpus,
+  parseContributedCorpusManifest,
+  validateManifestEntryInvariants,
+} from "../src/upload/corpusLoader";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "../..");
 const BENCHMARK_DIR = path.join(REPO_ROOT, "data/benchmark/rab-nyata");
+const CONTRIB_MANIFEST_PATH = path.join(
+  REPO_ROOT,
+  "data/korpus-kontribusi/manifest.json",
+);
 
 interface RekapRow {
   paketAsli: string;
@@ -144,4 +153,44 @@ for (const dir of dirs) {
 }
 
 console.log(`\nRingkasan: ${activeCount} kasus aktif (${kalCount} kalibrasi / ${ujiCount} uji). Status: ${hasFatal ? "GAGAL" : "LULUS"}`);
+
+// Validasi data/korpus-kontribusi/manifest.json (lolos jujur bila cases: [], gagal bila entri aktif melanggar invariant)
+if (!fs.existsSync(CONTRIB_MANIFEST_PATH)) {
+  console.error(`[FAIL] Manifest korpus kontribusi tidak ditemukan: ${CONTRIB_MANIFEST_PATH}`);
+  hasFatal = true;
+} else {
+  try {
+    const rawManifest = JSON.parse(fs.readFileSync(CONTRIB_MANIFEST_PATH, "utf8")) as unknown;
+    const manifest = parseContributedCorpusManifest(rawManifest);
+    const seenIds = new Set<string>();
+    for (const entry of manifest.cases) {
+      const cid = entry?.caseId?.trim() || "unknown";
+      if (seenIds.has(cid)) {
+        console.error(`[FAIL] korpus-kontribusi ${cid}: duplikat caseId dalam manifest.json`);
+        hasFatal = true;
+        continue;
+      }
+      seenIds.add(cid);
+      if (entry?.status === "aktif") {
+        const inv = validateManifestEntryInvariants(entry);
+        if (!inv.valid) {
+          console.error(`[FAIL] korpus-kontribusi ${cid}: entri aktif melanggar invarian (${inv.reasons.join("; ")})`);
+          hasFatal = true;
+        }
+      }
+    }
+    const loadedContrib = loadContributedCorpus(manifest);
+    const s = loadedContrib.summary;
+    console.log(
+      `Korpus kontribusi (data/korpus-kontribusi/manifest.json): ${manifest.cases.length} entri ` +
+        `(${s.totalActive} aktif: ${s.rabPerencanaanTotal} rab_perencanaan [${s.rabPerencanaanKalibrasi} kalibrasi / ${s.rabPerencanaanUji} uji], ` +
+        `${s.realisasiLapanganTotal} realisasi_lapangan [${s.realisasiLapanganKalibrasi} kalibrasi / ${s.realisasiLapanganUji} uji]). ` +
+        `Status: ${hasFatal ? "GAGAL" : "LULUS"}`,
+    );
+  } catch (err) {
+    console.error(`[FAIL] korpus-kontribusi manifest tidak valid: ${(err as Error).message}`);
+    hasFatal = true;
+  }
+}
+
 process.exit(hasFatal ? 1 : 0);

@@ -12,6 +12,7 @@ import Froyek3DStudioModal from '../../components/studio3d/Froyek3DStudioModal';
 import type { FroyekSyncStatus } from '../../services/froyek3dBridge';
 import { rabAppState, rabProjectToEstimationDraft, type RabAppState, type RabCatalogItem } from '../../services/rabService';
 import { fetchLiveRabPriceData, publishReferencesStatusSupabase } from '../../services/rabPriceService';
+import { deleteRawRabFileFromPrivateBucket, parseRabUploadFile, saveRabUploadSessionRemote } from '../../services/rabUploadService';
 import { createEstimation } from '../../services/estimatorService';
 import { readVerifiedMap } from '../../lib/ahspVerify';
 
@@ -38,7 +39,7 @@ function readAhspBadgeSummary(): { total: number; perAnalisis: number; massal: n
 }
 
 function RabWorkspace() {
-  const { user } = useAppStore();
+  const { user, emailVerified } = useAppStore();
   const navigate = useNavigate();
   const [lastQuotationCreated, setLastQuotationCreated] = useState<string | null>(null);
   const [studioRequest, setStudioRequest] = useState<{
@@ -101,6 +102,7 @@ function RabWorkspace() {
             name: user?.name || 'Super Admin',
             email: user?.email || '',
           },
+          isSuperAdmin: isRabSuperAdmin(user?.email, emailVerified),
           onNavigateBack: () => navigate('/app'),
           onOpenAhspCatalog: () => navigate('/app/rab/ahsp-import'),
           onOpen3dStudio: (payload) => {
@@ -120,6 +122,18 @@ function RabWorkspace() {
           },
           loadPublishedPrices: () => fetchLiveRabPriceData(),
           publishReferencesToRemote: (refs) => publishReferencesStatusSupabase(refs),
+          parseUploadedFile: (file) => parseRabUploadFile(file),
+          saveUploadedSession: async (session) => {
+            await saveRabUploadSessionRemote(session);
+          },
+          deleteUploadedRawFile: async (uploadId, fileName) => {
+            if (!user?.id) return;
+            await deleteRawRabFileFromPrivateBucket({
+              userId: user.id,
+              uploadId,
+              fileName,
+            });
+          },
           /** GAP-01: jembatan "Buat Penawaran" — proyek RAB -> draft estimasi host. */
           onCreateQuotation: async (payload) => {
             if (!user) throw new Error('Pengguna belum masuk.');

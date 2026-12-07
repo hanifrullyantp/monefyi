@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-07T13:20:00+07:00",
-  "updatedBy": "Orchestrator Fase D + Unified main (2026-12-07): Modul 08 (82/100 SIAP_TERBATAS, Orkestrator Rencana 6-Langkah, Chat Multi-Sesi, D8, Playwright D9 & Audit Ronde 3 VERDICT: PASS) + Finance V2 K0–K3 (Modul 06 94/100 SIAP_PAKAI) + Dashboard UX Overhaul",
+  "updatedAt": "2026-12-07T15:45:00+07:00",
+  "updatedBy": "Orchestrator Fase D + Unified main (2026-12-07): Modul 08 (82/100 SIAP_TERBATAS, Orkestrator Rencana 6-Langkah, Chat Multi-Sesi, D8, Playwright D9 & Audit Ronde 3 VERDICT: PASS) + Finance V2 K0–K3 (Modul 06 94/100 SIAP_PAKAI) + Dashboard UX Overhaul + Jalur Upload RAB & Korpus Berpersetujuan U0-U7 (Supabase Cloud gate_u0_schema_passed=true pada zzwqfmdyncxbolestkqp; U8 UU PDP masih DRAFT_BELUM_DITINJAU_HUKUM; isRabEnabled() false; Modul 03 64/100 SIAP_TERBATAS)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -255,7 +255,7 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 57,
-    "totalRemaining": 14,
+    "totalRemaining": 15,
     "criticalBlockers": 2
   },
   "modules": [
@@ -661,6 +661,36 @@
           "path": "docs/audit/rab-92/LAPORAN-AKHIR.md",
           "title": "Laporan Akhir Audit & Perbaikan Jujur Engine RAB F0–F8 (PR feat/rab-92-jujur)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/LAPORAN.md",
+          "title": "Laporan Akhir Implementasi Upload RAB & Korpus Berpersetujuan (Fase U0–U7)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/PROGRESS.md",
+          "title": "Progress Kronologis Upload RAB & Korpus Berpersetujuan (Fase U0–U7)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/U1-PARSING.md",
+          "title": "Laporan Gerbang U1 — Parsing RAB (CSV/XLSX/PDF/OCR)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/U2-PEMETAAN.md",
+          "title": "Laporan Gerbang U2 — Pemetaan Uraian RAB ke Katalog AHSP",
+          "category": "audit"
+        },
+        {
+          "path": "docs/legal/DRAF-PERSETUJUAN-KORPUS-RAB.md",
+          "title": "Draf Persetujuan Kontribusi Korpus RAB (UU PDP — Belum Ditinjau Hukum)",
+          "category": "keputusan"
+        },
+        {
+          "path": "docs/legal/DRAF-KEBIJAKAN-PRIVASI-RAB.md",
+          "title": "Draf Kebijakan Privasi Unggahan RAB (UU PDP — Belum Ditinjau Hukum)",
+          "category": "keputusan"
         }
       ],
       "weight": 0.2,
@@ -676,7 +706,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase F8 (Final Audit, Laporan Akhir & Sinkronisasi Readiness PR) memverifikasi ulang split uji terkunci (ujiHash8 c9686d15, f8-backtest/REPORT.md) dan merangkum hasil F0–F8 pada docs/audit/rab-92/LAPORAN-AKHIR.md, PROGRESS.md, serta modul-rab-arena/CHANGELOG.md. Skor otomatis score-rab-readiness.ts naik dari baseline F0 25,34/100 (30,34 pasca-docs) menjadi 71,54/100 (72 dibulatkan), setara 84,16% dari plafon maksimal agen 85/100 (15 poin terkunci pada 2 gerbang manusia: realisasi-lapangan 10 poin & seed-live-verified 5 poin). Flag produksi isRabEnabled() tetap false, 0 pelanggaran Aturan A1–A8, dan sesuai Rule A1 blocker 03-R4 wajib tetap KRITIS sehingga Modul 03 ditahan pada 64/100 (SIAP_TERBATAS, maks. 74/100).",
+      "honestSummary": "Fase U0–U7 (Jalur Upload RAB Pengguna & Korpus Berpersetujuan, feat/rab-upload-korpus) menyelesaikan parser CSV/XLSX/PDF/OCR (180/180 = 100%, 0 subtotal ganda; source.pdf rab-19 33/33, rab-20 43/43, rab-21 18/18), mapper hibrida (highConfidencePrecision 85/89 = 95,51% label valid / 85/94 = 90,43% seluruh 100 label), analyzer selisih (berfungsi penuh tanpa opt-in U1 + disclaimer U10), opt-in 3 tingkat + Zero-PII Gate Kab/Kota (0 PII leak), validator + split deterministik immutable + moderasi fail-closed (17/17 self-dup & 0 false-positive benchmark), dan integrasi ke backtest/SCORE/CI dengan data/korpus-kontribusi/manifest.json jujur kosong (0 kasus aktif). Skor otomatis SCORE.json tetap 76,54/100 (77 dibulatkan; maks. 85/100 tanpa gerbang realisasi-lapangan 10 poin), migrasi SQL 20261207120000 (+20261207154000) sudah diterapkan & terverifikasi di Supabase Cloud (zzwqfmdyncxbolestkqp, gate_u0_schema_passed=true), sementara draf hukum UU PDP berstatus DRAFT_BELUM_DITINJAU_HUKUM (WAJIB DITINJAU PIHAK HUKUM sebelum rilis), manifest kontribusi masih 0 kasus, isRabEnabled() tetap false, dan 03-R4 wajib tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -726,6 +756,13 @@
       ],
       "remainingItems": [
         {
+          "id": "03-R5-UPLOAD",
+          "severity": "TINGGI",
+          "title": "Aktivasi Produksi Upload RAB & Korpus Berpersetujuan (MENUNGGU TINJAUAN HUKUM U8 & DATA NYATA)",
+          "impact": "Implementasi & tes lokal U0-U6 lulus dan migrasi Supabase Cloud 20261207120000 (+20261207154000) sudah diterapkan & terverifikasi (gate_u0_schema_passed=true di zzwqfmdyncxbolestkqp), namun: (1) docs/legal/DRAF-PERSETUJUAN-KORPUS-RAB.md & DRAF-KEBIJAKAN-PRIVASI-RAB.md berstatus DRAFT_BELUM_DITINJAU_HUKUM (WAJIB DITINJAU PIHAK HUKUM sebelum rilis — UU PDP No. 27/2022); (2) data/korpus-kontribusi/manifest.json masih 0 kasus nyata aktif; dan (3) isRabEnabled() tetap false.",
+          "nextAction": "Selesaikan tinjauan hukum UU PDP atas draf naskah legal dan kumpulkan/moderasi >=5 proyek realisasi nyata sebelum membuka isRabEnabled()"
+        },
+        {
           "id": "03-R1-DB",
           "severity": "TINGGI",
           "title": "Eksekusi Seed SQL Live Supabase & Verifikasi Pemilik (MENUNGGU EKSEKUSI PEMILIK)",
@@ -741,6 +778,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Agent-DOKUMEN — Fase U7 Dokumentasi Akhir, Legal Disclaimer U8 & Sinkronisasi Readiness (feat/rab-upload-korpus)",
+          "summary": "Menerbitkan docs/audit/rab-upload/LAPORAN.md & PROGRESS.md, memperbarui modul-rab-arena/CHANGELOG.md (U0-U7), mendaftarkan 6 dokumen audit & draf legal ke contextualDocs Modul 03, dan mencatat 03-R5-UPLOAD [TINGGI] (migrasi 20261207120000 belum deploy Cloud + UU PDP DRAFT_BELUM_DITINJAU_HUKUM + 0 kasus aktif di manifest.json). Verifikasi lokal hijau: modul-rab-arena 10/10 file (56/56 tes), apps/web 5/5 file (46/46 tes), validasi-benchmark.ts (17 kasus LULUS, korpus kontribusi 0 entri LULUS), IKK_CHECK_OK, UJI_HASH_OK (c9686d15), SCORE_RAB_OK = 76,54/100, READINESS_SYNC_OK, SYNC_AGENT_SHARED_OK. SubScores Modul 03 (82/30/65/75/75 = 64/100), isRabEnabled() false, & 03-R4 KRITIS dijaga ketat tanpa inflasi. Pasca-review pemilik, migrasi 20261207120000 (+20261207154000) diterapkan ke Supabase Cloud zzwqfmdyncxbolestkqp (versi 20261207083750, gate_u0_schema_passed=true). SubScores Modul 03 (82/30/65/75/75 = 64/100), isRabEnabled() false, & 03-R4 KRITIS dijaga ketat tanpa inflasi.",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F8 Final Audit, Laporan Akhir & Sinkronisasi Readiness PR (feat/rab-92-jujur)",
@@ -910,6 +953,11 @@
           "path": "docs/audit/rab-92/LAPORAN-AKHIR.md",
           "title": "Laporan Akhir Audit & Perbaikan Jujur Engine RAB F0–F8 (PR feat/rab-92-jujur)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/LAPORAN.md",
+          "title": "Laporan Akhir Implementasi Upload RAB & Korpus Berpersetujuan (Fase U0–U7)",
+          "category": "audit"
         }
       ],
       "weight": 0.16,
@@ -963,6 +1011,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Agent-DOKUMEN — Fase U7 Sinkronisasi Jalur Upload RAB & Korpus Berpersetujuan (feat/rab-upload-korpus)",
+          "summary": "Mendaftarkan docs/audit/rab-upload/LAPORAN.md ke contextualDocs Modul 04. Jalur Upload RAB & analisa selisih (F-U1 di RabDetail/UploadRab) tetap terpisah dari opt-in korpus (F-U2), menjaga isRabEnabled() false, [PERINGATAN INDIKATIF RAB], & status DRAFT_BELUM_DITINJAU_HUKUM (UU PDP). Skor Modul 04 tetap 92/100 (04-R1 RENDAH).",
+          "scoreAfter": 92
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F8 Final Audit & Sinkronisasi Laporan Akhir (feat/rab-92-jujur)",
