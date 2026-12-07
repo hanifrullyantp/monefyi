@@ -107,3 +107,65 @@ export function formatFriendlyUserName(
   if (!firstToken) return 'Pemilik Usaha';
   return firstToken.charAt(0).toUpperCase() + firstToken.slice(1);
 }
+
+const KNOWN_ACTIVITY_LABELS: Record<string, string> = {
+  buat_tugas_tindak_lanjut: 'Membuat tugas tindak lanjut',
+  tagih_piutang: 'Menyiapkan pengingat tagihan pelanggan',
+  kirim_pengingat_wa: 'Menyiapkan draf pesan pengingat WhatsApp',
+  catat_belanja: 'Mencatat belanja proyek / kantor',
+  update_progres_proyek: 'Memperbarui progres pekerjaan proyek',
+  periksa_rab_proyek: 'Memeriksa kelengkapan rencana anggaran biaya',
+  rapikan_data_bisnis: 'Merapikan data administrasi bisnis',
+  tutup_piutang_lunas: 'Menandai tagihan sudah lunas',
+  tandai_belanja_internal: 'Memindahkan catatan internal ke daftar belanja',
+};
+
+/**
+ * Mengubah nama fungsi atau identifier snake_case (mis. "buat_tugas_tindak_lanjut")
+ * menjadi kalimat bahasa Indonesia sederhana yang mudah dipahami pengguna awam.
+ */
+export function humanizeActivityLabel(rawText: string | null | undefined): string {
+  const clean = String(rawText || '').trim();
+  if (!clean) return 'Aktivitas sistem';
+
+  const normalizedKey = clean.toLowerCase().replace(/\s+/g, '_');
+  if (KNOWN_ACTIVITY_LABELS[normalizedKey]) {
+    return KNOWN_ACTIVITY_LABELS[normalizedKey];
+  }
+
+  for (const [key, label] of Object.entries(KNOWN_ACTIVITY_LABELS)) {
+    if (clean.toLowerCase().includes(key)) {
+      const remainder = clean
+        .replace(new RegExp(key, 'ig'), '')
+        .replace(/^[:\s\-–—]+|[:\s\-–—]+$/g, '')
+        .trim();
+      return remainder ? `${label} · ${remainder}` : label;
+    }
+  }
+
+  if (/^[a-z0-9_]+$/.test(clean) && clean.includes('_')) {
+    const words = clean.split('_').filter(Boolean);
+    const sentence = words.join(' ');
+    return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  }
+
+  return clean;
+}
+
+/**
+ * Memformat tanggal & jam singkat untuk riwayat aktivitas (contoh: "6 Des · 23.22").
+ */
+export function formatActivityDateTime(iso: string | null | undefined): string {
+  if (!iso) return 'Baru saja';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const datePart = d.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+  });
+  const timePart = d.toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${datePart} · ${timePart}`;
+}

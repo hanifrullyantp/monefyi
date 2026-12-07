@@ -4,6 +4,15 @@ Seluruh perubahan pada Dashboard, Metric Registry, dan Pemandu Perapian Data waj
 
 ---
 
+## [ux/P1-T1-beranda-3-lapis-bahasa-awam-aksi-aman] — 2026-12-07
+- **Apa:** Refaktor Beranda Dashboard menjadi 3 Lapis (`1. Yang perlu Anda lakukan hari ini`, `2. Kondisi bisnis`, `3. Rincian usaha` terlipat), pembuatan `SafeDecisionCard.tsx` (alasan langsung terlihat, pratinjau `"Tidak mengirim pesan..."`, tombol hasil, `"Tidak yakin? Tanya AI"`, `"Lihat rencana"`), `QuickExpenseModal.tsx` (T4 1 layar tanpa menyentuh jalur tulis keuangan), `UnpaidReceivablesDrawer.tsx` (T2), sumbu Y Rupiah di `CashFlow`, pengelompokan + bahasa manusiawi + konfirmasi Undo di `LogPanel`, `Kelengkapan data` di `ProjectPortfolioCard`, legenda & penjelasan di `AtomOffice`, pemindahan tombol merah `Keluar` ke menu profil di `Layout.tsx`, serta gerbang `ux-jargon-lint.mjs` + `jargonAndMetricGate.test.ts`.
+- **Kenapa:** Menutup akar masalah L6, L9–L13 serta menyederhanakan alur T1–T8 bagi pemilik usaha awam (teks utama `>= 14px`, 1 bar navigasi, tidak takut salah tekan).
+- **Metrik/Komponen tersentuh:** `HeroSection.tsx`, `Dashboard.tsx`, `Workspace.tsx`, `SafeDecisionCard.tsx`, `QuickExpenseModal.tsx`, `UnpaidReceivablesDrawer.tsx`, `ProjectPortfolioCard.tsx`, `AtomOffice.tsx`, `NotificationAiCard.tsx`, `Layout.tsx`, `honestNumberFormat.ts`.
+- **Tes:** `tsc --noEmit`, `vitest run src/lib/dashboard/`, `node scripts/ux-jargon-lint.mjs`.
+- **Rollback:** `git revert` commit PR `ux/P1-T1-beranda-3-lapis-bahasa-awam-aksi-aman`.
+
+---
+
 ## [ux/P0-T1-metric-registry-and-honest-numbers] — 2026-12-07
 - **Apa:** Pembuatan `honestNumberFormat.ts`, `metricRegistry.ts`, komponen `<Metric>`, deduplikasi dampak per entitas di `businessAuditor.ts` (+ sync 67 file), perbaikan konsistensi opex di `getOrgFinanceTotals`, progres proyek aktif di `getProjectStats`, penghapusan angka sulap 6 agen di `agentOfficeModel.ts`, pemisahan agen CS dari Purchasing & pembacaan piutang/absensi jujur di `hqAgentOfficeService.ts` + `futuristicAdapter.ts`.
 - **Kenapa:** Menutup akar masalah L1–L5, L7–L8 (selisih kas all-time vs 30 hari, pembulatan `Rp 1,504 jt -> Rp 2 jt`, `Akurasi`, `0/12` saat absensi kosong, persentase agen sulap, dan dampak `Rp 924 jt` akibat double-counting).

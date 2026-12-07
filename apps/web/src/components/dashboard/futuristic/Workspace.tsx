@@ -33,6 +33,12 @@ import type {
   AgentActionAuditItem,
   ReversibleUndoItem,
 } from '../../../services/agentOfficeService';
+import {
+  formatActivityDateTime,
+  formatHonestIdr,
+  humanizeActivityLabel,
+} from '../../../lib/dashboard/honestNumberFormat';
+import { SafeDecisionCard } from '../SafeDecisionCard';
 import { cn } from '../../../utils/cn';
 import {
   AGENT_ICONS,
@@ -113,15 +119,19 @@ export function CashFlow({
   const hovered = hover !== null ? data[hover] : null;
   const cashError = cashflowMeta?.error ?? null;
 
+  const maxRp = Math.max(1_000_000, Math.round(max * 1_000_000));
+  const yTickTop = formatHonestIdr(maxRp);
+  const yTickMid = formatHonestIdr(Math.round(maxRp / 2));
+
   return (
     <div data-testid="cashflow-card" className="panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3">
         <div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
-            Arus kas · Agent Keuangan
+          <div className="text-[12px] font-medium text-mist">
+            Uang masuk &amp; keluar ({range} hari terakhir)
           </div>
-          <h3 className="text-[13.5px] font-medium text-bone">
-            Penerimaan vs pengeluaran ({range}h)
+          <h3 className="text-[15px] font-semibold text-bone">
+            Penerimaan vs pengeluaran ({range} hari)
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -213,123 +223,134 @@ export function CashFlow({
         </div>
       ) : (
         <div className="px-4 pt-4">
-          <div
-            className="relative h-[156px] select-none"
-            onMouseLeave={() => setHover(null)}
-            onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-              setHover(Math.round(frac * (data.length - 1)));
-            }}
-          >
-            <svg
-              viewBox={`0 0 ${W} ${H}`}
-              preserveAspectRatio="none"
-              className="h-full w-full"
-              aria-label={`Grafik arus kas ${range} hari`}
+          <div className="flex items-stretch gap-2">
+            {/* Sumbu Y nilai Rupiah agar grafik terbaca jujur */}
+            <div
+              data-testid="cashflow-yaxis-labels"
+              className="flex w-[76px] shrink-0 flex-col justify-between py-1 text-right font-mono text-[11px] text-mist tabular-nums"
             >
-              <defs>
-                <linearGradient id={`cf-${uid}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              {[0.25, 0.5, 0.75, 1].map((g) => (
-                <line
-                  key={g}
-                  x1="0"
-                  x2={W}
-                  y1={H * g}
-                  y2={H * g}
-                  stroke="#93a69f"
-                  strokeOpacity="0.12"
-                  strokeWidth="1"
-                  strokeDasharray="3 5"
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
-              {visible.inflow && <path d={areaIn} fill={`url(#cf-${uid})`} />}
-              {visible.inflow && (
-                <path
-                  d={path('inflow')}
-                  fill="none"
-                  stroke="#10b981"
-                  strokeWidth="1.9"
-                  vectorEffect="non-scaling-stroke"
-                  strokeLinejoin="round"
-                />
-              )}
-              {visible.outflow && (
-                <path
-                  d={path('outflow')}
-                  fill="none"
-                  stroke="#7cc9f2"
-                  strokeOpacity="0.7"
-                  strokeWidth="1.5"
-                  strokeDasharray="4 4"
-                  vectorEffect="non-scaling-stroke"
-                  strokeLinejoin="round"
-                />
-              )}
-              {hovered && hover !== null && (
-                <>
+              <span>{yTickTop}</span>
+              <span>{yTickMid}</span>
+              <span>Rp 0</span>
+            </div>
+            <div
+              className="relative h-[156px] flex-1 select-none"
+              onMouseLeave={() => setHover(null)}
+              onMouseMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                setHover(Math.round(frac * (data.length - 1)));
+              }}
+            >
+              <svg
+                viewBox={`0 0 ${W} ${H}`}
+                preserveAspectRatio="none"
+                className="h-full w-full"
+                aria-label={`Grafik arus kas ${range} hari`}
+              >
+                <defs>
+                  <linearGradient id={`cf-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                {[0.25, 0.5, 0.75, 1].map((g) => (
                   <line
-                    x1={x(hover)}
-                    x2={x(hover)}
-                    y1="0"
-                    y2={H}
-                    stroke="#10b981"
-                    strokeOpacity="0.35"
+                    key={g}
+                    x1="0"
+                    x2={W}
+                    y1={H * g}
+                    y2={H * g}
+                    stroke="#93a69f"
+                    strokeOpacity="0.12"
                     strokeWidth="1"
+                    strokeDasharray="3 5"
                     vectorEffect="non-scaling-stroke"
                   />
-                  {visible.inflow && (
-                    <circle cx={x(hover)} cy={y(hovered.inflow)} r="3.5" fill="#10b981" />
-                  )}
-                  {visible.outflow && (
-                    <circle cx={x(hover)} cy={y(hovered.outflow)} r="3" fill="#7cc9f2" />
-                  )}
-                </>
-              )}
-            </svg>
+                ))}
+                {visible.inflow && <path d={areaIn} fill={`url(#cf-${uid})`} />}
+                {visible.inflow && (
+                  <path
+                    d={path('inflow')}
+                    fill="none"
+                    stroke="#10b981"
+                    strokeWidth="1.9"
+                    vectorEffect="non-scaling-stroke"
+                    strokeLinejoin="round"
+                  />
+                )}
+                {visible.outflow && (
+                  <path
+                    d={path('outflow')}
+                    fill="none"
+                    stroke="#7cc9f2"
+                    strokeOpacity="0.7"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 4"
+                    vectorEffect="non-scaling-stroke"
+                    strokeLinejoin="round"
+                  />
+                )}
+                {hovered && hover !== null && (
+                  <>
+                    <line
+                      x1={x(hover)}
+                      x2={x(hover)}
+                      y1="0"
+                      y2={H}
+                      stroke="#10b981"
+                      strokeOpacity="0.35"
+                      strokeWidth="1"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    {visible.inflow && (
+                      <circle cx={x(hover)} cy={y(hovered.inflow)} r="3.5" fill="#10b981" />
+                    )}
+                    {visible.outflow && (
+                      <circle cx={x(hover)} cy={y(hovered.outflow)} r="3" fill="#7cc9f2" />
+                    )}
+                  </>
+                )}
+              </svg>
 
-            {hovered && hover !== null && (
-              <div
-                className="pointer-events-none absolute top-0 z-10 min-w-[140px] -translate-x-1/2 rounded-lg border border-line bg-ink/95 px-2.5 py-2 shadow-xl backdrop-blur"
-                style={{
-                  left: `${Math.min(86, Math.max(14, (hover / Math.max(1, data.length - 1)) * 100))}%`,
-                }}
-              >
-                <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-                  {hovered.label}
+              {hovered && hover !== null && (
+                <div
+                  className="pointer-events-none absolute top-0 z-10 min-w-[160px] -translate-x-1/2 rounded-lg border border-line bg-ink/95 px-2.5 py-2 shadow-xl backdrop-blur"
+                  style={{
+                    left: `${Math.min(84, Math.max(16, (hover / Math.max(1, data.length - 1)) * 100))}%`,
+                  }}
+                >
+                  <div className="text-[12px] font-semibold text-mist">
+                    {hovered.label}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-1.5 text-[12px] text-mist">
+                      <span className="h-2 w-2 rounded-full bg-emerald" /> Masuk
+                    </span>
+                    <span className="num font-mono text-[12px] text-bone">
+                      {formatHonestIdr(
+                        hovered.inflowRp ?? Math.round(hovered.inflow * 1_000_000),
+                      )}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-1.5 text-[12px] text-mist">
+                      <span className="h-2 w-2 rounded-full bg-sky" /> Keluar
+                    </span>
+                    <span className="num font-mono text-[12px] text-bone">
+                      {formatHonestIdr(
+                        hovered.outflowRp ?? Math.round(hovered.outflow * 1_000_000),
+                      )}
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-1 flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-1.5 text-[11px] text-mist">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald" /> Masuk
-                  </span>
-                  <span className="num font-mono text-[11px] text-bone">
-                    {formatCompactIdr(
-                      hovered.inflowRp ?? Math.round(hovered.inflow * 1_000_000),
-                    )}
-                  </span>
-                </div>
-                <div className="mt-0.5 flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-1.5 text-[11px] text-mist">
-                    <span className="h-1.5 w-1.5 rounded-full bg-sky" /> Keluar
-                  </span>
-                  <span className="num font-mono text-[11px] text-bone">
-                    {formatCompactIdr(
-                      hovered.outflowRp ?? Math.round(hovered.outflow * 1_000_000),
-                    )}
-                  </span>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-line/50 py-1.5 font-mono text-[11px] uppercase tracking-wide text-muted">
+          <div className="mt-1 flex items-center justify-between border-t border-line/50 py-1.5 pl-[84px] text-[12px] text-mist">
             <span>{data[0]?.label}</span>
-            <span className="opacity-75">geser untuk detail</span>
+            <span className="opacity-85">Arahkan kursor untuk angka per hari</span>
             <span>{data[data.length - 1]?.label}</span>
           </div>
         </div>
@@ -337,11 +358,11 @@ export function CashFlow({
 
       <div className="grid grid-cols-3 divide-x divide-line/60 border-t border-line/60">
         {[
-          { label: `Masuk (${range}h)`, value: formatCompactIdr(sumInRp), color: '#10b981' },
-          { label: `Keluar (${range}h)`, value: formatCompactIdr(sumOutRp), color: '#7cc9f2' },
+          { label: `Masuk (${range} hari)`, value: formatHonestIdr(sumInRp), color: '#10b981' },
+          { label: `Keluar (${range} hari)`, value: formatHonestIdr(sumOutRp), color: '#7cc9f2' },
           {
-            label: `Bersih (${range}h)`,
-            value: formatCompactIdr(netRp),
+            label: `Selisih bersih (${range} hari)`,
+            value: formatHonestIdr(netRp),
             color: netRp >= 0 ? '#eaf1ec' : '#ff8181',
           },
         ].map((s) => (
@@ -349,13 +370,13 @@ export function CashFlow({
             key={s.label}
             type="button"
             onClick={(e) => onSelectCashflow?.(range, e.currentTarget)}
-            className="px-3 py-2.5 text-left transition-colors hover:bg-[var(--lift)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald/60"
+            className="px-3 py-3 text-left transition-colors hover:bg-[var(--lift)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald/60"
           >
-            <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-              <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ background: s.color }} />{' '}
+            <div className="flex items-center gap-1.5 text-[12px] font-medium text-mist">
+              <span className="h-2 w-2 rounded-full shrink-0" style={{ background: s.color }} />{' '}
               <span className="truncate">{s.label}</span>
             </div>
-            <div className="num mt-1 whitespace-nowrap text-[13px] font-medium tabular-nums text-bone">
+            <div className="num mt-1 whitespace-nowrap text-[15px] font-semibold tabular-nums text-bone">
               {s.value}
             </div>
           </button>
@@ -383,15 +404,8 @@ type UnifiedLogRow = {
   undoId?: string;
   undoEntity?: string;
   amountRupiah?: number | null;
+  repeatCount?: number;
 };
-
-function formatTimeShort(raw: string): string {
-  if (!raw) return 'Live';
-  if (/^\d{2}:\d{2}/.test(raw)) return raw;
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return raw.slice(0, 10);
-  return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-}
 
 export function LogPanel({
   logs,
@@ -417,22 +431,20 @@ export function LogPanel({
   const [showAll, setShowAll] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'undo'>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [confirmUndoRow, setConfirmUndoRow] = useState<UnifiedLogRow | null>(null);
 
-  // Satukan log terbaru, auditLog (planner_agent_actions), & daftar Undo menjadi 1 daftar tanpa duplikasi
+  // Satukan & kelompokkan baris identik dengan bahasa manusiawi + tanggal dan jam
   const unifiedRows: UnifiedLogRow[] = (() => {
-    const out: UnifiedLogRow[] = [];
-    const seenTitles = new Set<string>();
+    const rawRows: UnifiedLogRow[] = [];
 
     for (const u of reversibleUndoList) {
-      const key = u.label.trim().toLowerCase();
-      seenTitles.add(key);
-      out.push({
+      rawRows.push({
         id: `undo-${u.id}`,
-        time: formatTimeShort(u.createdAt),
+        time: formatActivityDateTime(u.createdAt),
         agentId: 'gm',
-        title: u.label,
-        detail: `Perubahan pada ${u.entityType.replace(/_/g, ' ')} masih dapat dibatalkan kapan saja sebelum kedaluwarsa.`,
-        statusLabel: 'Bisa di-Undo',
+        title: humanizeActivityLabel(u.label),
+        detail: `Perubahan ini masih dapat dibatalkan kapan saja sebelum masa berlaku habis.`,
+        statusLabel: 'Bisa dibatalkan',
         type: 'approve',
         undoId: u.id,
         undoEntity: `${u.entityType}:${u.entityId}`,
@@ -440,10 +452,6 @@ export function LogPanel({
     }
 
     for (const a of auditLog) {
-      const cleanSummary = a.summary.trim();
-      const key = cleanSummary.toLowerCase();
-      if (seenTitles.has(key)) continue;
-      seenTitles.add(key);
       const agentId = CORE_TO_HQ_AGENT[a.agentId] ?? 'gm';
       const statusLower = String(a.status || '').toLowerCase();
       const type: UnifiedLogRow['type'] =
@@ -454,12 +462,12 @@ export function LogPanel({
             : statusLower === 'undone'
               ? 'info'
               : 'done';
-      out.push({
+      rawRows.push({
         id: `audit-${a.id}`,
-        time: formatTimeShort(a.createdAt),
+        time: formatActivityDateTime(a.createdAt),
         agentId,
-        title: cleanSummary,
-        detail: a.explanation || 'Tercatat otomatis oleh asisten agen.',
+        title: humanizeActivityLabel(a.summary),
+        detail: a.explanation || 'Tercatat otomatis oleh asisten usaha.',
         statusLabel:
           statusLower === 'executed'
             ? 'Selesai'
@@ -476,16 +484,12 @@ export function LogPanel({
     }
 
     for (const l of logs) {
-      const cleanText = l.text.trim();
-      const key = cleanText.toLowerCase();
-      if (seenTitles.has(key)) continue;
-      seenTitles.add(key);
-      out.push({
+      rawRows.push({
         id: `log-${l.id}`,
-        time: l.time || 'Live',
+        time: l.time || 'Baru saja',
         agentId: l.agentId,
-        title: cleanText,
-        detail: 'Aktivitas operasional yang terekam secara otomatis.',
+        title: humanizeActivityLabel(l.text),
+        detail: 'Aktivitas operasional yang tercatat otomatis.',
         statusLabel:
           l.type === 'approve'
             ? 'Disetujui'
@@ -498,7 +502,29 @@ export function LogPanel({
       });
     }
 
-    return out;
+    // Kelompokkan entri non-undo identik berturut-turut / berjudul sama agar log tidak berulang
+    const grouped: UnifiedLogRow[] = [];
+    const nonUndoIndexByKey = new Map<string, number>();
+    for (const row of rawRows) {
+      if (row.undoId) {
+        grouped.push(row);
+        continue;
+      }
+      const key = `${row.agentId}|${row.title.toLowerCase()}|${row.statusLabel}`;
+      const existingIdx = nonUndoIndexByKey.get(key);
+      if (existingIdx !== undefined) {
+        const existing = grouped[existingIdx];
+        grouped[existingIdx] = {
+          ...existing,
+          repeatCount: (existing.repeatCount ?? 1) + 1,
+        };
+      } else {
+        nonUndoIndexByKey.set(key, grouped.length);
+        grouped.push({ ...row, repeatCount: 1 });
+      }
+    }
+
+    return grouped;
   })();
 
   const filtered =
@@ -509,25 +535,22 @@ export function LogPanel({
 
   return (
     <div className="panel overflow-hidden" data-testid="unified-log-undo-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-            Log aktivitas &amp; undo
+          <span className="text-[14px] font-semibold text-bone">
+            Riwayat aktivitas &amp; pembatalan
           </span>
-          <Chip color="#6fe6c0">
-            <LiveDot color="#6fe6c0" /> live
-          </Chip>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setFilterMode('all')}
             className={cn(
-              'rounded-lg border px-2 py-0.5 font-mono text-[10.5px] transition-colors',
+              'rounded-lg border px-2.5 py-1 text-[13px] transition-colors',
               filterMode === 'all'
                 ? 'border-emerald/45 bg-emerald/15 text-emerald font-semibold'
-                : 'border-line bg-[var(--wash)] text-muted hover:text-bone',
+                : 'border-line bg-[var(--wash)] text-mist hover:text-bone',
             )}
           >
             Semua ({unifiedRows.length})
@@ -536,42 +559,77 @@ export function LogPanel({
             type="button"
             onClick={() => setFilterMode('undo')}
             className={cn(
-              'rounded-lg border px-2 py-0.5 font-mono text-[10.5px] transition-colors',
+              'rounded-lg border px-2.5 py-1 text-[13px] transition-colors',
               filterMode === 'undo'
                 ? 'border-sky/45 bg-sky/15 text-sky font-semibold'
-                : 'border-line bg-[var(--wash)] text-muted hover:text-bone',
+                : 'border-line bg-[var(--wash)] text-mist hover:text-bone',
             )}
           >
-            Bisa di-Undo ({reversibleUndoList.length})
+            Bisa dibatalkan ({reversibleUndoList.length})
           </button>
           {onOpenAuditDetail && (
             <button
               type="button"
               onClick={onOpenAuditDetail}
               data-testid="open-full-audit-btn"
-              className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[10.5px] text-mist hover:border-emerald/40 hover:text-emerald"
+              className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1 text-[13px] text-mist hover:border-emerald/40 hover:text-emerald"
             >
-              Audit Lengkap
+              Lihat Audit Lengkap
             </button>
           )}
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted transition-colors hover:text-emerald"
+            className="flex items-center gap-1 text-[13px] font-medium text-mist transition-colors hover:text-emerald"
           >
-            {showAll ? 'ringkas' : 'semua'}{' '}
+            {showAll ? 'Ringkas' : 'Semua'}{' '}
             <ChevronDown
-              size={10}
+              size={12}
               className={cn('transition-transform', showAll && 'rotate-180')}
             />
           </button>
         </div>
       </div>
 
+      {confirmUndoRow && confirmUndoRow.undoId && onUndoAction && (
+        <div
+          role="alertdialog"
+          aria-labelledby="confirm-undo-heading"
+          className="m-3 rounded-xl border border-amber/40 bg-amber/10 p-3.5 space-y-2.5"
+        >
+          <p id="confirm-undo-heading" className="text-[14px] font-semibold text-bone">
+            Yakin ingin membatalkan tindakan ini?
+          </p>
+          <p className="text-[14px] text-mist">
+            &ldquo;{confirmUndoRow.title}&rdquo; ({confirmUndoRow.time}) akan dikembalikan seperti sebelum tindakan dijalankan.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const targetId = confirmUndoRow.undoId!;
+                setConfirmUndoRow(null);
+                void onUndoAction(targetId);
+              }}
+              className="rounded-lg bg-sky px-3.5 py-1.5 text-[14px] font-semibold text-slate-950 hover:opacity-90"
+            >
+              Ya, Batalkan Perubahan
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmUndoRow(null)}
+              className="rounded-lg border border-line bg-panel px-3.5 py-1.5 text-[14px] font-medium text-bone"
+            >
+              Tidak jadi
+            </button>
+          </div>
+        </div>
+      )}
+
       {shown.length === 0 ? (
-        <div className="px-4 py-6 text-center text-[12px] text-muted">
+        <div className="px-4 py-6 text-center text-[14px] text-mist">
           {filterMode === 'undo'
-            ? 'Belum ada perubahan terbaru yang bisa dibatalkan (Undo).'
+            ? 'Belum ada perubahan terbaru yang bisa dibatalkan.'
             : 'Belum ada aktivitas terbaru.'}
         </div>
       ) : (
@@ -585,35 +643,42 @@ export function LogPanel({
 
             return (
               <div key={item.id} className="log-in transition-colors hover:bg-[var(--lift)]/70">
-                <div className="flex items-start gap-2.5 px-4 py-2.5">
+                <div className="flex items-start gap-2.5 px-4 py-3">
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : item.id)}
                     aria-expanded={isExpanded}
                     className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
                   >
-                    <span className="mt-[2px] num shrink-0 font-mono text-[11px] text-muted">
+                    <span className="mt-[2px] num shrink-0 text-[12px] font-medium text-mist">
                       {item.time}
                     </span>
                     <span
-                      className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border border-line bg-[var(--wash)] font-mono text-[10.5px]"
+                      className="mt-[1px] grid h-6 w-6 shrink-0 place-items-center rounded-[6px] border border-line bg-[var(--wash)] text-[11px] font-semibold"
                       style={{ color: agent?.accent ?? '#10b981' }}
                     >
                       {agent?.initials ?? 'GM'}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[11.5px] font-medium leading-snug text-bone break-words">
+                      <span className="block text-[14px] font-medium leading-snug text-bone break-words">
                         {item.title}
+                        {(item.repeatCount ?? 1) > 1 && (
+                          <span className="ml-2 inline-flex items-center rounded-full border border-line bg-[var(--wash)] px-2 py-0.5 text-[12px] font-semibold text-mist">
+                            {item.repeatCount} kali
+                          </span>
+                        )}
                       </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] text-muted">
-                        <Icon size={9} style={{ color: meta.color }} />
-                        <span>{agent?.call ?? 'GM'}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] text-mist">
+                        <Icon size={12} style={{ color: meta.color }} />
+                        <span>Bidang {agent?.call ?? 'Umum'}</span>
                         <span>·</span>
                         <span style={{ color: meta.color }}>{item.statusLabel}</span>
                         {item.amountRupiah != null && item.amountRupiah > 0 && (
                           <>
                             <span>·</span>
-                            <span className="text-bone">{formatCompactIdr(item.amountRupiah)}</span>
+                            <span className="font-semibold text-bone">
+                              {formatHonestIdr(item.amountRupiah)}
+                            </span>
                           </>
                         )}
                       </span>
@@ -624,43 +689,43 @@ export function LogPanel({
                     <button
                       type="button"
                       disabled={!canUndo || isUndoing}
-                      onClick={() => void onUndoAction(item.undoId!)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky/40 bg-sky/15 px-2.5 py-1 text-[11px] font-semibold text-sky transition-colors hover:bg-sky/25 disabled:opacity-45"
+                      onClick={() => setConfirmUndoRow(item)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky/40 bg-sky/15 px-3 py-1.5 text-[13px] font-semibold text-sky transition-colors hover:bg-sky/25 disabled:opacity-45"
                     >
-                      <RotateCcw size={11} className={cn(isUndoing && 'animate-spin')} />
-                      <span>{isUndoing ? 'Memproses...' : 'Undo'}</span>
+                      <RotateCcw size={13} className={cn(isUndoing && 'animate-spin')} />
+                      <span>{isUndoing ? 'Memproses...' : 'Batalkan'}</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : item.id)}
-                      aria-label={isExpanded ? 'Tutup review aktivitas' : 'Review detail aktivitas'}
-                      className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-line/80 bg-[var(--wash)] px-2 py-0.5 font-mono text-[10.5px] text-mist hover:border-emerald/40 hover:text-emerald"
+                      aria-label={isExpanded ? 'Tutup rincian aktivitas' : 'Lihat rincian aktivitas'}
+                      className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-line/80 bg-[var(--wash)] px-2.5 py-1 text-[13px] text-mist hover:border-emerald/40 hover:text-emerald"
                     >
-                      <span>{isExpanded ? 'Tutup' : 'Review'}</span>
+                      <span>{isExpanded ? 'Tutup' : 'Rincian'}</span>
                     </button>
                   )}
                 </div>
 
                 {isExpanded && (
-                  <div className="fade-in mx-4 mb-2.5 rounded-xl border border-line/70 bg-[var(--wash)]/70 p-2.5 text-[11px] space-y-2">
+                  <div className="fade-in mx-4 mb-3 rounded-xl border border-line/70 bg-[var(--wash)]/70 p-3 text-[14px] space-y-2">
                     <p className="leading-relaxed text-mist">{item.detail}</p>
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line/50">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-line/50">
                       <button
                         type="button"
                         onClick={() => onOpenAgent(item.agentId)}
-                        className="inline-flex items-center gap-1 font-mono text-[10.5px] text-emerald hover:underline"
+                        className="inline-flex items-center gap-1 text-[13px] font-medium text-emerald hover:underline"
                       >
-                        Buka Proses {agent?.call ?? 'GM'} <ArrowRight size={10} />
+                        Lihat Bidang {agent?.call ?? 'Umum'} <ArrowRight size={12} />
                       </button>
                       {item.undoId && onUndoAction && (
                         <button
                           type="button"
                           disabled={!canUndo || isUndoing}
-                          onClick={() => void onUndoAction(item.undoId!)}
-                          className="inline-flex items-center gap-1 rounded-md bg-sky/20 border border-sky/35 px-2 py-1 font-semibold text-sky hover:bg-sky/30 disabled:opacity-45"
+                          onClick={() => setConfirmUndoRow(item)}
+                          className="inline-flex items-center gap-1 rounded-md bg-sky/20 border border-sky/35 px-3 py-1 text-[13px] font-semibold text-sky hover:bg-sky/30 disabled:opacity-45"
                         >
-                          <RotateCcw size={10} /> Batalkan Perubahan
+                          <RotateCcw size={12} /> Batalkan Perubahan
                         </button>
                       )}
                     </div>
@@ -820,6 +885,8 @@ export function DecisionQueue({
   onApprove,
   onReject,
   onInstruct,
+  onAskAi,
+  onOpenPlan,
   handledCount,
   readOnly = false,
 }: {
@@ -828,17 +895,18 @@ export function DecisionQueue({
   onApprove: (id: string) => void;
   onReject: (id: string, reason: string) => void;
   onInstruct?: (decision: Decision, instruction: string) => void;
+  onAskAi?: (decision: Decision) => void;
+  onOpenPlan?: (decision: Decision) => void;
   handledCount: number;
   readOnly?: boolean;
 }) {
-  const [openSop, setOpenSop] = useState<string | null>(null);
-  const [rejecting, setRejecting] = useState<string | null>(null);
-  const [reason, setReason] = useState(REJECT_REASONS[0]);
   const [deferredIds, setDeferredIds] = useState<Set<string>>(() => new Set());
-  const [commentsById, setCommentsById] = useState<Record<string, string>>({});
+  const [showAllDecisions, setShowAllDecisions] = useState(false);
 
   const activeDecisions = decisions.filter((d) => !deferredIds.has(d.id));
   const deferredDecisions = decisions.filter((d) => deferredIds.has(d.id));
+  const visibleDecisions = showAllDecisions ? activeDecisions : activeDecisions.slice(0, 3);
+  const hiddenCount = Math.max(0, activeDecisions.length - visibleDecisions.length);
 
   const deferDecision = (id: string) => {
     setDeferredIds((prev) => {
@@ -858,23 +926,23 @@ export function DecisionQueue({
 
   return (
     <div className="panel overflow-hidden" data-testid="decision-queue-card">
-      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="grid h-6 w-6 place-items-center rounded-md border border-amber/25 bg-amber/[0.08] text-amber">
-            <Lock size={11} />
+      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-7 w-7 place-items-center rounded-lg border border-amber/25 bg-amber/[0.08] text-amber">
+            <Lock size={14} />
           </span>
           <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-              Antrean keputusan
-            </div>
-            <h3 className="text-[13px] font-semibold text-bone">
-              Perlu persetujuan Anda
+            <h3 className="text-[16px] font-bold text-bone">
+              Yang perlu persetujuan Anda
             </h3>
+            <p className="text-[13px] text-mist">
+              Maksimal 3 prioritas ditampilkan dulu agar tidak membingungkan
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
           {deferredDecisions.length > 0 && (
-            <span className="rounded-full border border-line bg-[var(--wash)] px-2 py-0.5 font-mono text-[11px] text-muted">
+            <span className="rounded-full border border-line bg-[var(--wash)] px-2.5 py-0.5 text-[12px] text-mist">
               {deferredDecisions.length} ditunda
             </span>
           )}
@@ -882,250 +950,66 @@ export function DecisionQueue({
         </div>
       </div>
 
-      <div className="space-y-2.5 p-3">
+      <div className="space-y-3 p-4">
         {activeDecisions.length === 0 && (
-          <div className="rounded-xl border border-emerald/20 bg-emerald/[0.04] p-4 text-center">
-            <CheckCircle2 size={20} className="mx-auto text-emerald" />
-            <p className="mt-2 text-[12px] font-medium text-bone">Semua sudah beres!</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+          <div className="rounded-xl border border-emerald/25 bg-emerald/[0.05] p-5 text-center">
+            <CheckCircle2 size={24} className="mx-auto text-emerald" />
+            <p className="mt-2 text-[15px] font-semibold text-bone">Semua sudah beres!</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-mist">
               {deferredDecisions.length > 0
                 ? 'Masih ada item yang Anda tunda sementara di bagian bawah untuk dilihat lagi nanti.'
-                : 'Belum ada keputusan atau izin baru yang perlu Anda tinjau saat ini.'}
+                : 'Belum ada keputusan baru yang perlu persetujuan Anda saat ini.'}
             </p>
           </div>
         )}
 
-        {activeDecisions.map((d) => {
+        {visibleDecisions.map((d) => {
           const agent = findAgent(agents, d.agentId);
-          const Glyph = AGENT_ICONS[agent?.icon ?? 'manager'];
-          const sopOpen = openSop === d.id;
-          const isRejecting = rejecting === d.id;
-          const customComment = commentsById[d.id] ?? '';
-
           return (
-            <div
+            <SafeDecisionCard
               key={d.id}
-              data-testid={`decision-card-${d.id}`}
-              className="rounded-xl border border-line/80 bg-[var(--wash)]/50 p-3 transition-colors hover:border-mist/25"
-            >
-              <div className="flex items-center gap-2">
-                <span
-                  className="grid h-6 w-6 shrink-0 place-items-center rounded-md border"
-                  style={{
-                    borderColor: `${agent.accent}35`,
-                    background: `${agent.accent}12`,
-                    color: agent.accent,
-                  }}
-                >
-                  <Glyph size={11} />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[11px] text-mist">
-                  {agent.name}
-                </span>
-                <span
-                  className={cn(
-                    'rounded px-1.5 py-[2px] font-mono text-[11px] uppercase tracking-[0.06em]',
-                    d.priority === 'Tinggi'
-                      ? 'bg-rose/10 text-rose'
-                      : 'bg-[var(--lift)] text-mist',
-                  )}
-                >
-                  {d.priority}
-                </span>
-                <span className="font-mono text-[11px] text-muted">{d.requested}</span>
-                {!readOnly && (
-                  <button
-                    type="button"
-                    onClick={() => deferDecision(d.id)}
-                    aria-label={`Abaikan dulu ${d.title}`}
-                    title="Abaikan dulu (turunkan ke bawah)"
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-transparent text-muted transition-colors hover:border-line hover:bg-[var(--lift)] hover:text-bone"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-
-              {/* 3 Bagian Terstruktur dalam bahasa manusiawi */}
-              <div className="mt-2.5 space-y-2">
-                <div className="rounded-lg border border-rose/20 bg-rose/[0.04] px-3 py-2">
-                  <div className="text-[11px] font-semibold text-rose">
-                    Kondisi saat ini
-                  </div>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-bone">
-                    {d.detail || d.title}
-                  </p>
-                </div>
-
-                <div className="rounded-lg border border-sky/20 bg-sky/[0.04] px-3 py-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-sky">
-                      Langkah yang disarankan
-                    </span>
-                    <span className="rounded-full border border-line/70 bg-[var(--field)] px-2 py-0.5 text-[10.5px] font-medium text-mist">
-                      {d.cost}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[12px] font-medium leading-snug text-bone">
-                    {d.title}
-                  </p>
-                </div>
-
-                <div className="rounded-lg border border-emerald/20 bg-emerald/[0.05] px-3 py-2">
-                  <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald">
-                    <Zap size={11} /> Manfaat jika disetujui
-                  </div>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-emerald/95">
-                    {d.impact}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setOpenSop(sopOpen ? null : d.id)}
-                aria-expanded={sopOpen}
-                className="mt-2 flex w-full items-center gap-1.5 text-left"
-              >
-                <ShieldCheck size={11} className="shrink-0 text-amber/80" />
-                <span className="flex-1 truncate text-[11px] text-muted">
-                  Mengapa perlu persetujuan Anda?
-                </span>
-                <ChevronDown
-                  size={11}
-                  className={cn(
-                    'shrink-0 text-muted transition-transform',
-                    sopOpen && 'rotate-180',
-                  )}
-                />
-              </button>
-              {sopOpen && (
-                <p className="fade-in mt-1 rounded-md border-l border-amber/30 bg-amber/[0.04] px-2.5 py-1.5 text-[11.5px] leading-relaxed text-mist/90">
-                  {d.sop}
-                </p>
-              )}
-
-              {/* Textbox komentar / arahan penyesuaian */}
-              {!readOnly && (
-                <div className="mt-2.5 space-y-1.5">
-                  <label
-                    htmlFor={`decision-note-${d.id}`}
-                    className="block text-[11px] font-medium text-muted"
-                  >
-                    Kurang cocok? Tulis arahan Anda sendiri:
-                  </label>
-                  <div className="flex flex-col gap-1.5 sm:flex-row">
-                    <textarea
-                      id={`decision-note-${d.id}`}
-                      rows={2}
-                      value={customComment}
-                      onChange={(e) =>
-                        setCommentsById((prev) => ({ ...prev, [d.id]: e.target.value }))
-                      }
-                      placeholder="Contoh: Tunda dulu sampai minggu depan, atau minta mandor cek ulang di lapangan..."
-                      className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-[var(--field)] px-2.5 py-1.5 text-[11.5px] text-bone placeholder:text-muted/75 outline-none focus:border-emerald/50"
-                    />
-                    {onInstruct && (
-                      <button
-                        type="button"
-                        disabled={!customComment.trim()}
-                        onClick={() => {
-                          const txt = customComment.trim();
-                          if (!txt) return;
-                          onInstruct(d, txt);
-                        }}
-                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-sky/35 bg-sky/10 px-3 py-2 text-[11.5px] font-medium text-sky transition-colors hover:bg-sky/15 disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        <MessageSquarePlus size={12} />
-                        Kirim Arahan
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {readOnly ? (
-                <div className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-line/70 bg-[var(--wash)] px-2.5 py-2">
-                  <Lock size={10} className="shrink-0 text-muted" />
-                  <span className="text-[11px] text-muted">
-                    Mode hanya lihat — persetujuan dinonaktifkan.
-                  </span>
-                </div>
-              ) : !isRejecting ? (
-                <div className="mt-2.5 flex gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onApprove(d.id)}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald px-2.5 py-2 text-[11.5px] font-semibold text-on-accent transition-all hover:bg-[#34d399]"
-                  >
-                    <Check size={12} strokeWidth={2.6} /> Setujui &amp; Jalankan
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRejecting(d.id);
-                      setReason(REJECT_REASONS[0]);
-                    }}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-line px-3 py-2 text-[11.5px] text-mist transition-colors hover:border-rose/35 hover:text-rose"
-                  >
-                    Tolak
-                  </button>
-                </div>
-              ) : (
-                <div className="fade-in mt-2.5 rounded-lg border border-rose/20 bg-rose/[0.035] p-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-rose">
-                      Pilih alasan penolakan
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setRejecting(null)}
-                      className="text-[11px] text-muted hover:text-bone"
-                    >
-                      Batal
-                    </button>
-                  </div>
-                  <select
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    aria-label="Alasan penolakan"
-                    className="mt-1.5 w-full appearance-none rounded-md border border-line bg-[var(--field)] px-2.5 py-1.5 text-[11.5px] text-mist outline-none focus:border-rose/40"
-                  >
-                    {REJECT_REASONS.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="mt-1.5 flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const finalReason = customComment.trim()
-                          ? `${reason} — ${customComment.trim()}`
-                          : reason;
-                        onReject(d.id, finalReason);
-                        setRejecting(null);
-                      }}
-                      className="flex-1 rounded-md border border-rose/30 bg-rose/10 py-1.5 text-[11px] font-semibold text-rose hover:bg-rose/15"
-                    >
-                      Konfirmasi Tolak
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+              decision={d}
+              agent={agent}
+              readOnly={readOnly}
+              onApprove={onApprove}
+              onReject={onReject}
+              onDefer={deferDecision}
+              onAskAi={onAskAi}
+              onOpenPlan={onOpenPlan}
+              onInstruct={onInstruct}
+            />
           );
         })}
 
-        {/* Item yang disilang / diabaikan sementara turun ke bawah */}
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowAllDecisions(true)}
+            data-testid="show-all-decisions-btn"
+            className="w-full rounded-xl border border-line bg-[var(--lift)] px-4 py-2.5 text-[14px] font-semibold text-bone hover:border-emerald/45 hover:text-emerald"
+          >
+            Lihat {hiddenCount} tugas lainnya yang menunggu ({activeDecisions.length} total)
+          </button>
+        )}
+
+        {showAllDecisions && activeDecisions.length > 3 && (
+          <button
+            type="button"
+            onClick={() => setShowAllDecisions(false)}
+            className="w-full rounded-xl border border-line bg-[var(--wash)] px-4 py-2 text-[14px] font-medium text-mist hover:text-bone"
+          >
+            Ringkas kembali menjadi 3 tugas teratas
+          </button>
+        )}
+
+        {/* Item yang dilewati sementara turun ke bawah */}
         {deferredDecisions.length > 0 && (
-          <div className="rounded-xl border border-dashed border-line/80 bg-[var(--wash)]/30 p-2.5 space-y-2">
+          <div className="rounded-xl border border-dashed border-line/80 bg-[var(--wash)]/30 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-                Diabaikan sementara ({deferredDecisions.length})
+              <span className="text-[13px] font-semibold text-mist">
+                Dilewati sementara ({deferredDecisions.length})
               </span>
-              <span className="text-[11px] text-muted">
+              <span className="text-[12px] text-muted">
                 Bisa ditampilkan lagi kapan saja
               </span>
             </div>
@@ -1134,22 +1018,22 @@ export function DecisionQueue({
                 <div
                   key={d.id}
                   data-testid={`deferred-decision-${d.id}`}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-line/60 bg-[var(--field)] px-2.5 py-2 opacity-80"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line/60 bg-[var(--field)] px-3 py-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11.5px] font-medium text-mist">
+                    <p className="truncate text-[14px] font-medium text-bone">
                       {d.title}
                     </p>
-                    <p className="truncate text-[11px] text-muted">
+                    <p className="truncate text-[13px] text-mist">
                       {d.detail}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => restoreDecision(d.id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-[var(--wash)] px-2 py-1 text-[11px] font-medium text-bone hover:border-emerald/40 hover:text-emerald"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-[var(--wash)] px-2.5 py-1.5 text-[13px] font-medium text-bone hover:border-emerald/40 hover:text-emerald"
                   >
-                    <RotateCcw size={11} /> Tampilkan lagi
+                    <RotateCcw size={13} /> Tampilkan lagi
                   </button>
                 </div>
               ))}
@@ -1158,12 +1042,11 @@ export function DecisionQueue({
         )}
 
         {handledCount > 0 && (
-          <div className="flex items-center gap-2 rounded-lg border border-emerald/15 bg-emerald/[0.03] px-2.5 py-2">
-            <CheckCircle2 size={11} className="text-emerald" />
-            <span className="flex-1 text-[11px] text-mist">
-              {handledCount} keputusan dieksekusi sesi ini
+          <div className="flex items-center gap-2 rounded-lg border border-emerald/20 bg-emerald/[0.04] px-3 py-2">
+            <CheckCircle2 size={14} className="text-emerald" />
+            <span className="flex-1 text-[14px] text-mist">
+              {handledCount} keputusan sudah diproses pada sesi ini
             </span>
-            <span className="font-mono text-[11px] uppercase text-muted">tercatat</span>
           </div>
         )}
       </div>
@@ -1188,6 +1071,8 @@ export function KendaliSection(props: {
   onApprove: (id: string) => void;
   onReject: (id: string, reason: string) => void;
   onInstruct?: (decision: Decision, instruction: string) => void;
+  onAskAi?: (decision: Decision) => void;
+  onOpenPlan?: (decision: Decision) => void;
   onOpenReport: (id: string) => void;
   onOpenAgent: (id: AgentId) => void;
   onExport: () => void;
@@ -1225,6 +1110,8 @@ export function KendaliSection(props: {
               onApprove={props.onApprove}
               onReject={props.onReject}
               onInstruct={props.onInstruct}
+              onAskAi={props.onAskAi}
+              onOpenPlan={props.onOpenPlan}
               handledCount={props.handledCount}
               readOnly={props.readOnly}
             />

@@ -1,109 +1,71 @@
 import type { ReactNode } from 'react';
 import {
-  ArrowUpRight,
-  ChevronRight,
-  Send,
+  BellRing,
+  ChevronDown,
+  HelpCircle,
+  PlusCircle,
+  Receipt,
   Sparkles,
 } from 'lucide-react';
-import {
-  formatCompactIdr,
-  type Agent,
-  type AgentId,
-  type AgentRuntimeMap,
-  type Autonomy,
-  type Decision,
-  type FuturisticDashboardData,
-  type ProjectItem,
+import type {
+  Agent,
+  AgentId,
+  AgentRuntimeMap,
+  Autonomy,
+  Decision,
+  FuturisticDashboardData,
+  ProjectItem,
 } from '../../../lib/dashboard/futuristicAdapter';
-import { AtomOffice } from './AtomOffice';
-import { ProjectPortfolioCard } from './ProjectPortfolioCard';
-import { Chip, LiveDot, useCountUp } from './primitives';
+import { formatFriendlyUserName, formatHonestIdr } from '../../../lib/dashboard/honestNumberFormat';
+import { Metric } from '../Metric';
 
 export type HeroKpiKey = 'projects' | 'cashflow' | 'hrd' | 'pending';
-
-function KpiCardButton({
-  label,
-  valueText,
-  sub,
-  toneColor,
-  onClick,
-}: {
-  label: string;
-  valueText: string;
-  sub: string;
-  toneColor?: string;
-  onClick: (triggerEl: HTMLElement) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={(e) => onClick(e.currentTarget)}
-      className="panel-flat panel-hover group flex min-w-0 flex-col justify-between px-2 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60 sm:px-2.5"
-      aria-label={`${label}: ${valueText}. ${sub}. Klik untuk ringkasan`}
-    >
-      <div className="flex items-center justify-between gap-1">
-        <span
-          className="whitespace-nowrap text-[11px] font-semibold tracking-[-0.01em] text-muted"
-          title={label}
-        >
-          {label}
-        </span>
-        <ChevronRight
-          size={11}
-          className="shrink-0 text-muted opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald group-hover:opacity-100"
-        />
-      </div>
-      <div
-        className="num mt-1.5 whitespace-nowrap font-medium leading-none tracking-[-0.03em] text-bone tabular-nums text-[clamp(15px,1.4vw,21px)]"
-        style={toneColor ? { color: toneColor } : undefined}
-      >
-        {valueText}
-      </div>
-      <div
-        className="mt-1.5 truncate text-[11px] font-medium text-mist/90"
-        title={sub}
-      >
-        {sub}
-      </div>
-    </button>
-  );
-}
 
 export function HeroSection({
   userName,
   orgName,
   metrics,
-  agents,
-  projects,
-  runtime,
-  systemActive,
+  hasTransactions = true,
   decisions,
+  decisionsSlot,
   businessHealthSlot,
-  onSelectAgent,
-  onSelectProject,
+  detailsSlot,
+  detailsOpen = false,
+  onToggleDetails,
   onSelectKpi,
-  onViewAllProjects,
+  onOpenQuickExpense,
+  onOpenReceivables,
+  onOpenCleanupWizard,
   onOpenCommand,
-  onOpenMonitor,
+  onOpenProjectsModule,
 }: {
   userName: string;
   orgName: string;
   metrics: FuturisticDashboardData['heroMetrics'];
+  hasTransactions?: boolean;
   agents: Agent[];
   projects: ProjectItem[];
   runtime: AgentRuntimeMap;
   systemActive: boolean;
   autonomy?: Autonomy;
   decisions: Decision[];
+  decisionsSlot?: ReactNode;
   businessHealthSlot?: ReactNode;
-  onSelectAgent: (id: AgentId, triggerEl?: HTMLElement | null) => void;
-  onSelectProject: (project: ProjectItem, triggerEl?: HTMLElement | null) => void;
+  detailsSlot?: ReactNode;
+  detailsOpen?: boolean;
+  onToggleDetails?: () => void;
+  onSelectAgent?: (id: AgentId, triggerEl?: HTMLElement | null) => void;
+  onSelectProject?: (project: ProjectItem, triggerEl?: HTMLElement | null) => void;
   onSelectKpi: (kpi: HeroKpiKey, triggerEl?: HTMLElement | null) => void;
-  onViewAllProjects: () => void;
+  onViewAllProjects?: () => void;
+  onOpenQuickExpense?: () => void;
+  onOpenReceivables?: () => void;
+  onOpenCleanupWizard?: () => void;
   onOpenCommand: () => void;
   onOpenMonitor?: () => void;
+  onOpenProjectsModule?: () => void;
 }) {
-  const pendingIds = new Set(decisions.map((d) => d.agentId));
+  const friendlyName = formatFriendlyUserName(userName);
 
   const todayLabel = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
@@ -112,138 +74,247 @@ export function HeroSection({
     year: 'numeric',
   }).format(new Date());
 
-  const animatedActive = Math.round(useCountUp(metrics.activeProjects, 650));
-  const animatedHrd = Math.round(useCountUp(metrics.attendancePresent, 650));
-  const animatedPending = Math.round(useCountUp(decisions.length, 650));
-
-  const pendingSub =
-    decisions.length > 0
-      ? `SOP ${metrics.sopPendingCount} · Draf ${metrics.financePendingCount}`
-      : 'Semua SOP aman';
-
-  const cashOutSub = `Keluar ${formatCompactIdr(metrics.outflowRp)}`;
-  const projectsSub = `Progres: ${metrics.avgProgress}%`;
+  const isBrandNewOrg = metrics.totalProjects === 0 && !hasTransactions;
 
   return (
-    <section aria-label="Ringkasan Kantor Utama">
-      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)]">
-        {/* Left command card: greeting + 4 KPI + 1-row Agent Froyek + Data Kerapian Bisnis + command CTA */}
-        <div
-          data-testid="hero-left-card"
-          className="panel noise panel-accent relative flex flex-col justify-between gap-4 overflow-hidden p-3.5 sm:p-6"
-        >
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Chip color={systemActive ? 'var(--color-emerald)' : 'var(--color-amber)'}>
-                  <LiveDot color={systemActive ? 'var(--color-emerald)' : 'var(--color-amber)'} />
-                  {systemActive ? 'Sistem aktif' : 'Sistem dijeda'}
-                </Chip>
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-                  {orgName || 'FROYEK HQ'} · {todayLabel}
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <h1 className="display text-[25px] text-bone sm:text-[31px]">
-                Selamat datang, {userName}.
-              </h1>
-              <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-mist">
-                Ringkasan proyek, arus kas, dan aktivitas tim Anda hari ini.
-              </p>
-            </div>
-
-            {/* 4 live clickable KPIs */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <KpiCardButton
-                label="Proyek aktif"
-                valueText={`${animatedActive}/${metrics.totalProjects}`}
-                sub={projectsSub}
-                toneColor="var(--color-emerald)"
-                onClick={(el) => onSelectKpi('projects', el)}
-              />
-              <KpiCardButton
-                label="Kas masuk"
-                valueText={formatCompactIdr(metrics.inflowRp)}
-                sub={cashOutSub}
-                toneColor="var(--color-sky)"
-                onClick={(el) => onSelectKpi('cashflow', el)}
-              />
-              <KpiCardButton
-                label="SDM hadir"
-                valueText={`${animatedHrd}/${metrics.attendanceTotal}`}
-                sub="Hadir hari ini"
-                toneColor="var(--color-mint)"
-                onClick={(el) => onSelectKpi('hrd', el)}
-              />
-              <KpiCardButton
-                label="Menunggu Anda"
-                valueText={`${animatedPending}`}
-                sub={pendingSub}
-                toneColor={
-                  decisions.length > 0 ? 'var(--color-amber)' : 'var(--color-emerald)'
-                }
-                onClick={(el) => onSelectKpi('pending', el)}
-              />
-            </div>
+    <div className="space-y-5">
+      {/* Sapaan sederhana + aksi 1-klik yang paling sering dicari pemilik usaha */}
+      <section
+        aria-label="Ringkasan Utama Pemilik Usaha"
+        data-testid="hero-left-card"
+        className="panel panel-accent p-4 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-[14px] font-medium text-mist">
+              {orgName || 'Usaha Anda'} · {todayLabel}
+            </p>
+            <h1 className="display text-[24px] sm:text-[28px] font-bold text-bone leading-tight">
+              Selamat datang, {friendlyName}.
+            </h1>
+            <p className="text-[14px] leading-relaxed text-mist">
+              Lihat kesehatan usaha, siapa yang belum bayar, dan hal yang perlu dikerjakan hari ini.
+            </p>
           </div>
 
-          {/* 1-row 6-agent strip: Agent Froyek */}
-          <AtomOffice
-            embedded
-            agents={agents}
-            runtime={runtime}
-            systemActive={systemActive}
-            pendingAgentIds={pendingIds}
-            onSelectAgent={onSelectAgent}
-            onOpenMonitor={onOpenMonitor}
+          <button
+            type="button"
+            onClick={onOpenCommand}
+            data-testid="ask-ai-helper-btn"
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald/40 bg-emerald/15 px-3.5 py-2.5 text-[14px] font-semibold text-emerald hover:bg-emerald/25"
+          >
+            <HelpCircle size={16} />
+            <span>Tanya Asisten AI</span>
+          </button>
+        </div>
+
+        {/* 3 tombol cepat ramah pemula */}
+        <div className="flex flex-wrap gap-2.5">
+          {onOpenQuickExpense && (
+            <button
+              type="button"
+              onClick={onOpenQuickExpense}
+              data-testid="quick-expense-open-btn"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-[14px] font-semibold text-on-accent hover:bg-[#34d399]"
+            >
+              <Receipt size={16} />
+              <span>Catat belanja</span>
+            </button>
+          )}
+          {onOpenReceivables && (
+            <button
+              type="button"
+              onClick={onOpenReceivables}
+              data-testid="open-receivables-btn"
+              className="inline-flex items-center gap-2 rounded-xl border border-line bg-[var(--lift)] px-4 py-2.5 text-[14px] font-semibold text-bone hover:border-emerald/45"
+            >
+              <BellRing size={16} className="text-amber" />
+              <span>Siapa belum bayar?</span>
+            </button>
+          )}
+          {onOpenCleanupWizard && (
+            <button
+              type="button"
+              onClick={onOpenCleanupWizard}
+              data-testid="quick-cleanup-open-btn"
+              className="inline-flex items-center gap-2 rounded-xl border border-line bg-[var(--lift)] px-4 py-2.5 text-[14px] font-semibold text-bone hover:border-emerald/45"
+            >
+              <Sparkles size={16} className="text-emerald" />
+              <span>Rapikan data bisnis</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* B8 / T8: Panduan ramah bila usaha masih kosong (pengguna baru) */}
+      {isBrandNewOrg && (
+        <section
+          aria-label="Panduan Pengguna Baru"
+          data-testid="empty-org-onboarding-card"
+          className="panel border-emerald/35 bg-emerald/[0.06] p-5 space-y-3"
+        >
+          <h2 className="text-[17px] font-bold text-bone">
+            Baru pertama kali memakai Froyek? Mulai dari 2 langkah mudah ini:
+          </h2>
+          <p className="text-[14px] leading-relaxed text-mist">
+            Belum ada data proyek atau transaksi belanja yang tercatat. Isi satu data dulu agar laporan kondisi bisnis langsung berjalan otomatis.
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            {onOpenProjectsModule && (
+              <button
+                type="button"
+                onClick={onOpenProjectsModule}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-[14px] font-semibold text-on-accent hover:bg-[#34d399]"
+              >
+                <PlusCircle size={16} />
+                <span>1. Tambah proyek pertama</span>
+              </button>
+            )}
+            {onOpenQuickExpense && (
+              <button
+                type="button"
+                onClick={onOpenQuickExpense}
+                className="inline-flex items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-[14px] font-semibold text-bone hover:border-emerald/45"
+              >
+                <Receipt size={16} />
+                <span>2. Catat belanja pertama</span>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* LAPIS 1: Yang perlu Anda lakukan hari ini */}
+      <section aria-label="Yang perlu Anda lakukan hari ini" data-testid="layer-1-actions" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[18px] font-bold text-bone">
+              1. Yang perlu Anda lakukan hari ini
+            </h2>
+            <p className="text-[14px] text-mist">
+              Semua perubahan aman, disertai pratinjau hasil, dan bisa dibatalkan kapan saja.
+            </p>
+          </div>
+          {decisions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onSelectKpi('pending')}
+              className="rounded-full border border-amber/40 bg-amber/15 px-3 py-1 text-[13px] font-semibold text-amber"
+            >
+              {decisions.length} menunggu izin Anda
+            </button>
+          )}
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+          <div id="keputusan" className="scroll-mt-24">
+            {decisionsSlot}
+          </div>
+          <div>{businessHealthSlot}</div>
+        </div>
+      </section>
+
+      {/* LAPIS 2: Kondisi bisnis (4 angka kunci jujur & sumber terpadu) */}
+      <section aria-label="Kondisi bisnis" data-testid="layer-2-business-health" className="space-y-3">
+        <div>
+          <h2 className="text-[18px] font-bold text-bone">
+            2. Kondisi bisnis Anda
+          </h2>
+          <p className="text-[14px] text-mist">
+            Klik tanda informasi (ⓘ) di tiap kotak untuk melihat dari mana angka berasal.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Metric
+            id="cash_net_30d"
+            value={metrics.cashflow30dNetRp}
+            updatedAtIso={metrics.fetchedAtIso}
+            tone={metrics.cashflow30dNetRp >= 0 ? 'emerald' : 'rose'}
+            subLabel={`Masuk ${formatHonestIdr(metrics.cashflow30dInflowRp)} · Keluar ${formatHonestIdr(metrics.cashflow30dOutflowRp)}`}
+            ctaLabel="Lihat grafik kas"
+            onClick={() => onSelectKpi('cashflow')}
           />
 
-          {/* Data Kerapian Bisnis ringkas & tombol komando */}
-          <div className="space-y-3">
-            {businessHealthSlot}
+          <Metric
+            id="projects_active"
+            value={metrics.activeProjects}
+            total={metrics.totalProjects}
+            updatedAtIso={metrics.fetchedAtIso}
+            tone="emerald"
+            subLabel={`Rata-rata kemajuan proyek berjalan: ${metrics.avgProgress}%`}
+            ctaLabel="Lihat daftar proyek"
+            onClick={() => onSelectKpi('projects')}
+          />
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={onOpenCommand}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-[12px] font-medium text-on-accent transition-all hover:bg-[#34d399] hover:shadow-[0_10px_28px_-10px_rgba(16,185,129,0.65)] sm:flex-none"
-              >
-                <Send size={13} /> Perintahkan Ruang GM
-              </button>
-              <a
-                href="#kendali"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3.5 py-2.5 text-[12px] text-mist transition-colors hover:border-emerald/35 hover:text-bone"
-              >
-                <Sparkles size={13} className="text-emerald" /> Ringkasan &amp; Laporan
-                <ChevronRight size={13} />
-              </a>
-              <button
-                type="button"
-                onClick={(e) => onSelectAgent('gm', e.currentTarget)}
-                className="ml-auto hidden items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted hover:text-emerald sm:inline-flex"
-              >
-                Audit GM <ArrowUpRight size={12} />
-              </button>
-            </div>
-          </div>
+          <Metric
+            id="receivables_overdue_total"
+            value={metrics.receivablesUnpaidTotalRp}
+            updatedAtIso={metrics.fetchedAtIso}
+            tone={metrics.receivablesUnpaidTotalRp > 0 ? 'amber' : 'emerald'}
+            subLabel={
+              metrics.receivablesUnpaidCount > 0
+                ? `${metrics.receivablesUnpaidCount} tagihan belum dibayar${metrics.receivablesNeedsReviewCount > 0 ? ` (${metrics.receivablesNeedsReviewCount} perlu dicek)` : ''}`
+                : 'Semua tagihan sudah dibayar'
+            }
+            ctaLabel="Lihat siapa belum bayar"
+            onClick={() => onOpenReceivables?.()}
+          />
+
+          <Metric
+            id="attendance_today"
+            value={metrics.hasAttendanceRecordsToday ? metrics.attendancePresent : null}
+            total={metrics.attendanceTotal}
+            updatedAtIso={metrics.lastAttendanceAt ?? metrics.fetchedAtIso}
+            tone={metrics.hasAttendanceRecordsToday ? 'emerald' : 'neutral'}
+            subLabel={
+              metrics.hasAttendanceRecordsToday
+                ? `${metrics.attendancePresent} dari ${metrics.attendanceTotal} karyawan tercatat hadir`
+                : 'Belum ada data absensi hari ini'
+            }
+            ctaLabel="Buka absensi"
+            onClick={() => onSelectKpi('hrd')}
+          />
         </div>
+      </section>
 
-        {/* Right Proyek Card matching height of Left Card */}
-        <div
-          data-testid="hero-right-card"
-          className="relative flex min-h-[260px] flex-col xl:min-h-0"
+      {/* LAPIS 3: Rincian usaha (dilipat secara default agar beranda tetap bersih) */}
+      <section aria-label="Rincian usaha" data-testid="layer-3-details" className="panel overflow-hidden">
+        <button
+          type="button"
+          onClick={onToggleDetails}
+          aria-expanded={detailsOpen}
+          data-testid="toggle-rincian-btn"
+          className="flex w-full items-center justify-between gap-3 px-4 py-4 sm:px-6 text-left hover:bg-[var(--lift)]/60 transition-colors"
         >
-          <div className="flex-1 min-h-0 xl:absolute xl:inset-0">
-            <ProjectPortfolioCard
-              projects={projects}
-              onSelectProject={onSelectProject}
-              onViewAllProjects={onViewAllProjects}
-            />
+          <div className="space-y-0.5">
+            <h2 className="text-[17px] font-bold text-bone">
+              3. Rincian usaha (Proyek, Grafik Kas, Bidang Kerja &amp; Riwayat Aktivitas)
+            </h2>
+            <p className="text-[14px] text-mist">
+              {detailsOpen
+                ? 'Klik untuk melipat rincian di bawah.'
+                : 'Klik untuk melihat daftar proyek lengkap, grafik kas, 6 bidang usaha, dan pembatalan (Undo).'}
+            </p>
           </div>
-        </div>
-      </div>
-    </section>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3.5 py-2 text-[14px] font-semibold text-bone">
+            <span>{detailsOpen ? 'Tutup rincian' : 'Buka rincian'}</span>
+            <ChevronDown
+              size={16}
+              className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`}
+            />
+          </span>
+        </button>
+
+        {detailsOpen && (
+          <div
+            data-testid="layer-3-details-content"
+            className="border-t border-line/70 p-4 sm:p-6 space-y-5"
+          >
+            {detailsSlot}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
