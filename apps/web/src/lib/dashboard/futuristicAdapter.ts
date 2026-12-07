@@ -1,4 +1,7 @@
-import type { ExtendedAgentOfficeRawData } from '../../services/hqAgentOfficeService';
+import type {
+  ExtendedAgentOfficeRawData,
+  ProjectCompletenessFlags,
+} from '../../services/hqAgentOfficeService';
 import type { AgentInboxItem, AgentInboxRow, AgentTaskRow } from '../../services/agentOfficeService';
 import type { DivisionId } from '../../services/managerAgentService';
 import type {
@@ -116,12 +119,26 @@ export interface Report {
   recommendations: string[];
 }
 
+export interface ProjectDataAccuracy {
+  pct: number;
+  completed: number;
+  total: 4;
+  checks: Array<{
+    key: 'rap' | 'realisasi' | 'log' | 'absensi';
+    label: string;
+    ok: boolean;
+  }>;
+  missing: string[];
+}
+
 export interface ProjectItem {
   id: string;
   name: string;
   code: string;
   agent: AgentId;
   type: string;
+  isActive: boolean;
+  rawStatus: string;
   progress: number;
   budget: string;
   spent: string;
@@ -132,6 +149,7 @@ export interface ProjectItem {
   term: string;
   risk: number;
   action: string;
+  dataAccuracy: ProjectDataAccuracy;
 }
 
 export interface LogEntry {
@@ -144,10 +162,14 @@ export interface LogEntry {
 
 export interface CashflowPoint {
   day: number;
+  isoDate: string;
   label: string;
   inflow: number; // dalam juta rupiah (jt)
   outflow: number; // dalam juta rupiah (jt)
-  net: number;
+  net: number; // dalam juta rupiah (jt)
+  inflowRp: number;
+  outflowRp: number;
+  netRp: number;
 }
 
 export interface FuturisticDashboardData {
@@ -156,16 +178,27 @@ export interface FuturisticDashboardData {
   projects: ProjectItem[];
   reports: Report[];
   cashflow30d: CashflowPoint[];
+  cashflowMeta: {
+    totalInflowRp: number;
+    totalOutflowRp: number;
+    netRp: number;
+    hasTransactions: boolean;
+    error: string | null;
+  };
   logs: LogEntry[];
   heroMetrics: {
     activeProjects: number;
     totalProjects: number;
     avgProgress: number;
+    inflowRp: number;
+    outflowRp: number;
     inflowJt: number;
     outflowJt: number;
     attendancePresent: number;
     attendanceTotal: number;
     pendingDecisions: number;
+    sopPendingCount: number;
+    financePendingCount: number;
   };
   defaultAutonomy: Autonomy;
 }
@@ -732,6 +765,99 @@ function mapReport(
   };
 }
 
+export function computeProjectDataAccuracy(
+  flags: ProjectCompletenessFlags,
+): ProjectDataAccuracy {
+  const checks: ProjectDataAccuracy['checks'] = [
+    { key: 'rap', label: 'RAP terisi', ok: Boolean(flags.hasRap) },
+    { key: 'realisasi', label: 'Realisasi tercatat', ok: Boolean(flags.hasRealization) },
+    { key: 'log', label: 'Log harian', ok: Boolean(flags.hasDailyLog) },
+    { key: 'absensi', label: 'Absensi', ok: Boolean(flags.hasAttendance) },
+  ];
+  const completed = checks.filter((c) => c.ok).length;
+  const pct = Math.round((completed / 4) * 100);
+  const missing = checks.filter((c) => !c.ok).map((c) => c.label);
+  return { pct, completed, total: 4, checks, missing };
+}
+
+export function normalizeCashflowPoints(
+  rawPoints: Array<{
+    date?: string;
+    isoDate?: string;
+    inflow?: number;
+    outflow?: number;
+    net?: number;
+    inflowRp?: number;
+    outflowRp?: number;
+    netRp?: number;
+  }>,
+): CashflowPoint[] {
+  if (!Array.isArray(rawPoints) || rawPoints.length === 0) {
+    return [];
+  }
+  return rawPoints.map((c, i) => {
+    const hasExactRp = typeof c.inflowRp === 'number' || typeof c.outflowRp === 'number';
+    let inflowRp: number;
+    let outflowRp: number;
+
+    if (hasExactRp) {
+      inflowRp = Math.round(Number(c.inflowRp) || 0);
+      outflowRp = Math.round(Number(c.outflowRp) || 0);
+    } else {
+      const rawIn = Number(c.inflow) || 0;
+      const rawOut = Number(c.outflow) || 0;
+      const isRupiahMagnitude = Math.abs(rawIn) >= 10_000 || Math.abs(rawOut) >= 10_000;
+      inflowRp = isRupiahMagnitude ? Math.round(rawIn) : Math.round(rawIn * 1_000_000);
+      outflowRp = isRupiahMagnitude ? Math.round(rawOut) : Math.round(rawOut * 1_000_000);
+    }
+
+    const netRp =
+      typeof c.netRp === 'number'
+        ? Math.round(c.netRp)
+        : inflowRp - outflowRp;
+    const inflow = Number((inflowRp / 1_000_000).toFixed(2));
+    const outflow = Number((outflowRp / 1_000_000).toFixed(2));
+    const net = Number((netRp / 1_000_000).toFixed(2));
+
+    const rawDate = (c.date || c.isoDate || '').trim();
+    const isoDate = c.isoDate || (/^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : '');
+    let label = rawDate;
+    if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
+      const parsed = new Date(`${rawDate.slice(0, 10)}T00:00:00Z`);
+      label = Number.isNaN(parsed.getTime())
+        ? rawDate.slice(5, 10)
+        : new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            timeZone: 'UTC',
+          }).format(parsed);
+    } else if (!label && isoDate) {
+      const parsed = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`);
+      label = Number.isNaN(parsed.getTime())
+        ? isoDate.slice(5, 10)
+        : new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            timeZone: 'UTC',
+          }).format(parsed);
+    } else if (!label) {
+      label = `H-${rawPoints.length - i}`;
+    }
+
+    return {
+      day: i + 1,
+      isoDate,
+      label,
+      inflow,
+      outflow,
+      net,
+      inflowRp,
+      outflowRp,
+      netRp,
+    };
+  });
+}
+
 export function buildFuturisticDashboardData(
   raw: ExtendedAgentOfficeRawData,
   snapshot: AgentOfficeSnapshot,
@@ -741,10 +867,8 @@ export function buildFuturisticDashboardData(
   const inboxDecisions = (raw.inboxItems ?? []).map(mapInboxRowToDecision);
   const queueDecisions = snapshot.controlQueue.map(mapDecision);
   const seenDecisionKeys = new Set<string>(inboxDecisions.map((d) => d.title));
-  const decisions: Decision[] = [
-    ...inboxDecisions,
-    ...queueDecisions.filter((d) => !seenDecisionKeys.has(d.title)),
-  ];
+  const extraQueueDecisions = queueDecisions.filter((d) => !seenDecisionKeys.has(d.title));
+  const decisions: Decision[] = [...inboxDecisions, ...extraQueueDecisions];
 
   const byDiv = new Map<DivisionId, DivisionAgentCardModel>();
   snapshot.divisions.forEach((d) => byDiv.set(d.division, d));
@@ -762,7 +886,7 @@ export function buildFuturisticDashboardData(
     mapCardToAgent(byDiv.get(div), id, raw, decisions, defaultAutonomy, coreOverview),
   );
 
-  const projects: ProjectItem[] = raw.projects.slice(0, 8).map((p, idx) => {
+  const projects: ProjectItem[] = raw.projects.map((p, idx) => {
     const budgetVal = Number(p.total_budget_planned) || 0;
     const spentVal = Number(p.spent_amount) || 0;
     const prog = Math.round(Number(p.progress_percentage) || 0);
@@ -770,12 +894,21 @@ export function buildFuturisticDashboardData(
     const status: ProjectItem['status'] =
       p.health_status === 'behind' ? 'kritis' : p.health_status === 'at_risk' ? 'waspada' : 'aman';
 
+    const compFlags: ProjectCompletenessFlags = raw.projectCompletenessById?.[p.id] ?? {
+      hasRap: budgetVal > 0,
+      hasRealization: spentVal > 0,
+      hasDailyLog: prog > 0,
+      hasAttendance: raw.attendance.present > 0,
+    };
+
     return {
       id: p.id,
       name: p.name,
       code: p.code || `P-${String(idx + 101)}`,
       agent: p.status === 'planning' ? 'estimator' : 'proyek',
-      type: `${p.status === 'planning' ? 'Pra-tender / RAB' : 'Eksekusi Proyek'} · ${p.location || 'Indonesia'}`,
+      type: `${p.status === 'planning' ? 'Pra-tender / RAB' : p.status === 'active' ? 'Proyek Aktif' : 'Non-aktif'} · ${p.location || 'Indonesia'}`,
+      isActive: p.status === 'active',
+      rawStatus: p.status,
       progress: prog,
       budget: budgetVal > 0 ? formatCompactIdr(budgetVal) : 'Belum ada RAB',
       spent: spentVal > 0 ? formatCompactIdr(spentVal) : 'Rp 0',
@@ -791,31 +924,16 @@ export function buildFuturisticDashboardData(
           : status === 'waspada'
             ? 'Pantau serapan material dan konfirmasi laporan harian lapangan.'
             : 'Pertahankan ritme eksekusi sesuai milestone.',
+      dataAccuracy: computeProjectDataAccuracy(compFlags),
     };
   });
 
-  const cashflow30d: CashflowPoint[] =
-    raw.cashflow30d.length > 0
-      ? raw.cashflow30d.map((c, i) => {
-          const inflowJt = Math.round((Number(c.inflow) || 0) / 1_000_000);
-          const outflowJt = Math.round((Number(c.outflow) || 0) / 1_000_000);
-          return {
-            day: i + 1,
-            label: c.date ? c.date.slice(5) : `H-${raw.cashflow30d.length - i}`,
-            inflow: inflowJt,
-            outflow: outflowJt,
-            net: inflowJt - outflowJt,
-          };
-        })
-      : Array.from({ length: 14 }, (_, i) => ({
-          day: i + 1,
-          label: `H-${14 - i}`,
-          inflow: 0,
-          outflow: 0,
-          net: 0,
-        }));
+  const cashflow30d = normalizeCashflowPoints(raw.cashflow30d);
+  const cfTotalInflowRp = cashflow30d.reduce((s, c) => s + c.inflowRp, 0);
+  const cfTotalOutflowRp = cashflow30d.reduce((s, c) => s + c.outflowRp, 0);
+  const hasTransactions = cashflow30d.some((c) => c.inflowRp > 0 || c.outflowRp > 0);
 
-  const trendSeries = cashflow30d.map((c) => Math.max(5, c.inflow || 10));
+  const trendSeries = cashflow30d.map((c) => Math.max(0, c.inflow));
   const reports = snapshot.appReports.map((r, idx) => mapReport(r, idx, trendSeries));
 
   const messageLogs: LogEntry[] = (raw.agentMessages ?? []).slice(0, 8).map((m) => ({
@@ -846,8 +964,10 @@ export function buildFuturisticDashboardData(
     })),
   ].slice(0, 20);
 
-  const inflowJt = Math.round((raw.financeTotals.totalInflow || 0) / 1_000_000);
-  const outflowJt = Math.round((raw.financeTotals.totalOutflow || 0) / 1_000_000);
+  const inflowRp = Number(raw.financeTotals.totalInflow) || 0;
+  const outflowRp = Number(raw.financeTotals.totalOutflow) || 0;
+  const inflowJt = Math.round(inflowRp / 1_000_000);
+  const outflowJt = Math.round(outflowRp / 1_000_000);
 
   return {
     agents,
@@ -855,16 +975,27 @@ export function buildFuturisticDashboardData(
     projects,
     reports,
     cashflow30d,
+    cashflowMeta: {
+      totalInflowRp: cfTotalInflowRp,
+      totalOutflowRp: cfTotalOutflowRp,
+      netRp: cfTotalInflowRp - cfTotalOutflowRp,
+      hasTransactions,
+      error: raw.cashflowError ?? null,
+    },
     logs,
     heroMetrics: {
       activeProjects: raw.stats.activeProjects,
       totalProjects: raw.stats.totalProjects,
       avgProgress: Math.round(raw.stats.avgProgress || 0),
+      inflowRp,
+      outflowRp,
       inflowJt,
       outflowJt,
       attendancePresent: raw.attendance.present,
       attendanceTotal: raw.attendance.total,
       pendingDecisions: decisions.length,
+      sopPendingCount: inboxDecisions.length,
+      financePendingCount: extraQueueDecisions.length,
     },
     defaultAutonomy,
   };

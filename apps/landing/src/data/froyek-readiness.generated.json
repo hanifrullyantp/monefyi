@@ -179,6 +179,11 @@
   ],
   "globalDocs": [
     {
+      "path": "docs/dashboard/UX-AUDIT-PROGRESS-2026-12-07.md",
+      "title": "Progress Audit & Perbaikan UI/UX Dashboard Kantor AI (2026-12-07)",
+      "category": "audit"
+    },
+    {
       "path": "docs/agent/PLAN-AGEN-FROYEK.md",
       "title": "Rencana Induk Agen Manajer Otonom Froyek (Fase A0–A12)",
       "category": "arsitektur"
@@ -1545,6 +1550,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Dashboard UI/UX Audit Engineer",
+          "summary": "Audit & rombak total Dashboard Kantor AI (/app?tab=home tab Ringkasan) di branch feat/dashboard-ux-audit: relokasi AtomOffice 3D ke Hero kiri dengan adaptasi warna Light/Dark mode, kartu Portofolio Proyek di kolom kanan (heightDiff=0 di 1280/1440/1920, Aktif/Tidak aktif, Akurasi data 4 komponen), DataQuickPopover & mobile bottom sheet untuk semua kartu data, hapus Orkestrasi Skill AI, perbaiki 5 bug Kartu Arus Kas (+ planner_opex_realizations & demo transactions, 9/9 + 5/5 Vitest pass), hapus tab Planning/Realisasi di AgentDrawer, satukan menunggu/badge sync/menu Aksi, dan naikkan minimum font ke 11px + kontras AA. Skor Modul 08 dijaga jujur 79/100 menunggu merge & deploy produksi.",
+          "scoreAfter": 79
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase C (C0–C8)",

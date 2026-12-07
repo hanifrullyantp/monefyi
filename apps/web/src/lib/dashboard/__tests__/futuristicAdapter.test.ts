@@ -4,6 +4,9 @@ import { buildCoreAgentsOverview, buildDefaultSopConfig } from '../coreAgentsMod
 import {
   autonomyLevelToUi,
   buildFuturisticDashboardData,
+  computeProjectDataAccuracy,
+  formatCompactIdr,
+  normalizeCashflowPoints,
   uiToAutonomyLevel,
 } from '../futuristicAdapter';
 import type { ExtendedAgentOfficeRawData } from '../../../services/hqAgentOfficeService';
@@ -191,5 +194,71 @@ describe('futuristicAdapter', () => {
     const proyekAgent = data.agents.find((a) => a.id === 'proyek');
     expect(proyekAgent?.workItems.some((w) => w.title === 'Tagih foto progress Parit Bugis')).toBe(true);
     expect(data.logs.some((l) => l.text.includes('MANAGER → PROJECT'))).toBe(true);
+  });
+
+  it('computes project data accuracy across 4 components and preserves sub-million cashflow precision', () => {
+    const partial = computeProjectDataAccuracy({
+      hasRap: true,
+      hasRealization: false,
+      hasDailyLog: true,
+      hasAttendance: false,
+    });
+    expect(partial.pct).toBe(50);
+    expect(partial.completed).toBe(2);
+    expect(partial.missing).toEqual(['Realisasi tercatat', 'Absensi']);
+
+    const full = computeProjectDataAccuracy({
+      hasRap: true,
+      hasRealization: true,
+      hasDailyLog: true,
+      hasAttendance: true,
+    });
+    expect(full.pct).toBe(100);
+    expect(full.missing).toEqual([]);
+
+    const pts = normalizeCashflowPoints([
+      { date: '2026-12-01', inflow: 450_000, outflow: 250_000, net: 200_000 },
+      { date: '2026-12-02', inflow: 15_000_000, outflow: 5_000_000, net: 10_000_000 },
+    ]);
+    expect(pts[0].label).toMatch(/1 Des/i);
+    expect(pts[0].inflowRp).toBe(450_000);
+    expect(pts[0].inflow).toBeCloseTo(0.45, 4);
+    expect(pts[1].inflow).toBeCloseTo(15, 4);
+    expect(formatCompactIdr(450_000)).toBe('Rp 450 rb');
+    expect(formatCompactIdr(15_000_000)).toBe('Rp 15 jt');
+    expect(formatCompactIdr(1_250_000_000)).toBe('Rp 1,25 M');
+  });
+
+  it('segments active vs inactive projects and propagates cashflowMeta & unified pending counts', () => {
+    const raw = makeRawData();
+    raw.projects.push({
+      ...raw.projects[0],
+      id: 'proj-2',
+      name: 'Renovasi Ruko Selesai',
+      code: 'P-102',
+      status: 'completed',
+      progress_percentage: 100,
+    });
+    raw.projectCompletenessById = {
+      'proj-1': { hasRap: true, hasRealization: true, hasDailyLog: false, hasAttendance: true },
+      'proj-2': { hasRap: true, hasRealization: true, hasDailyLog: true, hasAttendance: true },
+    };
+    raw.cashflowError = 'Timeout query kas';
+
+    const snapshot = buildAgentOfficeSnapshot(raw);
+    const data = buildFuturisticDashboardData(raw, snapshot);
+
+    expect(data.projects).toHaveLength(2);
+    expect(data.projects.find((p) => p.id === 'proj-1')?.isActive).toBe(true);
+    expect(data.projects.find((p) => p.id === 'proj-1')?.dataAccuracy.pct).toBe(75);
+    expect(data.projects.find((p) => p.id === 'proj-2')?.isActive).toBe(false);
+    expect(data.projects.find((p) => p.id === 'proj-2')?.dataAccuracy.pct).toBe(100);
+    expect(data.cashflowMeta.error).toBe('Timeout query kas');
+    expect(data.heroMetrics.pendingDecisions).toBe(data.decisions.length);
+    expect(data.heroMetrics.inflowRp).toBe(240_000_000);
+    expect(data.heroMetrics.outflowRp).toBe(190_000_000);
+    expect(data.cashflowMeta.totalInflowRp).toBe(75_000_000);
+    expect(data.cashflowMeta.totalOutflowRp).toBe(40_000_000);
+    expect(data.cashflowMeta.netRp).toBe(35_000_000);
   });
 });
