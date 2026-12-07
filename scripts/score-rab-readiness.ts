@@ -15,6 +15,11 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  countEligibleFieldActualsFromManifest,
+  loadContributedCorpus,
+  parseContributedCorpusManifest,
+} from "../modul-rab-arena/src/upload/corpusLoader";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..");
@@ -336,7 +341,61 @@ function main() {
 
   // --- 5. Realisasi lapangan (10) [GERBANG DATA-MANUSIA] ---
   const realisasiPath = path.join(REPO_ROOT, "data/kalibrasi/realisasi-terverifikasi.json");
-  let realisasiValid = false;
+  const contribManifestPath = path.join(REPO_ROOT, "data/korpus-kontribusi/manifest.json");
+
+  let contribTelemetry = {
+    manifestExists: fs.existsSync(contribManifestPath),
+    manifestUpdatedAt: null as string | null,
+    totalManifestRecords: 0,
+    activeCount: 0,
+    filteredOutCount: 0,
+    byDocType: {
+      rab_perencanaan: 0,
+      realisasi_lapangan: 0,
+    },
+    bySplit: {
+      kalibrasi: 0,
+      uji: 0,
+    },
+    eligibleFieldActualsCount: 0,
+    eligibleFieldActualsRegions: [] as string[],
+  };
+
+  if (fs.existsSync(contribManifestPath)) {
+    try {
+      const rawManifest = JSON.parse(fs.readFileSync(contribManifestPath, "utf8")) as unknown;
+      const manifest = parseContributedCorpusManifest(rawManifest);
+      const loadedContrib = loadContributedCorpus(manifest);
+      const actualsSummary = countEligibleFieldActualsFromManifest(manifest);
+      contribTelemetry = {
+        manifestExists: true,
+        manifestUpdatedAt: loadedContrib.updatedAt,
+        totalManifestRecords: loadedContrib.totalManifestRecords,
+        activeCount: loadedContrib.summary.totalActive,
+        filteredOutCount: loadedContrib.rejectedOrFiltered.length,
+        byDocType: {
+          rab_perencanaan: loadedContrib.summary.rabPerencanaanTotal,
+          realisasi_lapangan: loadedContrib.summary.realisasiLapanganTotal,
+        },
+        bySplit: {
+          kalibrasi:
+            loadedContrib.summary.rabPerencanaanKalibrasi +
+            loadedContrib.summary.realisasiLapanganKalibrasi,
+          uji:
+            loadedContrib.summary.rabPerencanaanUji +
+            loadedContrib.summary.realisasiLapanganUji,
+        },
+        eligibleFieldActualsCount: actualsSummary.count,
+        eligibleFieldActualsRegions: actualsSummary.regions,
+      };
+    } catch {
+      contribTelemetry.manifestExists = true;
+    }
+  }
+
+  let realisasiFileCount = 0;
+  const realisasiRegions = new Set<string>(contribTelemetry.eligibleFieldActualsRegions);
+  let realisasiFileValid = true;
   if (fs.existsSync(realisasiPath)) {
     try {
       const realData = JSON.parse(fs.readFileSync(realisasiPath, "utf8")) as {
@@ -350,19 +409,31 @@ function main() {
         : Array.isArray(realData.realisasi)
           ? realData.realisasi
           : [];
-      const regions = new Set(projects.map((p) => (p.daerah || p.lokasi || "").trim().toLowerCase()).filter(Boolean));
-      const nonSyntheticProjects =
+      const fileEntriesValid =
         realData.synthetic !== true &&
         realData.isSynthetic !== true &&
-        projects.length >= 5 &&
-        regions.size >= 1 &&
         projects.every((p) => p.synthetic !== true && Boolean(p.sumber?.trim()));
-      const tierAchieved = results.tierEvaluation?.tierAchieved ?? "BELUM T1";
-      realisasiValid = nonSyntheticProjects && tierAchieved !== "BELUM T1";
+      if (fileEntriesValid) {
+        realisasiFileCount = projects.length;
+        for (const p of projects) {
+          const region = (p.daerah || p.lokasi || "").trim().toLowerCase();
+          if (region) realisasiRegions.add(region);
+        }
+      } else {
+        realisasiFileValid = false;
+      }
     } catch {
-      realisasiValid = false;
+      realisasiFileValid = false;
     }
   }
+
+  const totalRealisasiCount = realisasiFileCount + contribTelemetry.eligibleFieldActualsCount;
+  const tierAchieved = results.tierEvaluation?.tierAchieved ?? "BELUM T1";
+  const nonSyntheticProjects =
+    realisasiFileValid &&
+    totalRealisasiCount >= 5 &&
+    realisasiRegions.size >= 1;
+  const realisasiValid = nonSyntheticProjects && tierAchieved !== "BELUM T1";
   const ptsFieldActuals = realisasiValid ? 10 : 0;
 
   // --- 6. Produksi & kualitas (20) ---
@@ -445,6 +516,7 @@ function main() {
     maxPossibleWithoutHumanGates: 85,
     humanGateBlockedPoints,
     humanGatesPending,
+    contributedCorpus: contribTelemetry,
     categories: {
       heldOutAccuracy: {
         score: heldOutTotal,
@@ -523,6 +595,8 @@ function main() {
         humanGate: true,
         metrics: {
           realisasiFileExists: fs.existsSync(realisasiPath),
+          contributedRealisasiCount: contribTelemetry.eligibleFieldActualsCount,
+          totalRealisasiCount,
           tierAchieved: results.tierEvaluation?.tierAchieved ?? "BELUM T1",
           realisasiValid,
         },
