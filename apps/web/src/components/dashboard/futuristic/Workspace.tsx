@@ -997,12 +997,12 @@ export function KendaliSection(props: {
   readOnly?: boolean;
 }) {
   return (
-    <section id="kendali" className="scroll-mt-24">
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)] xl:grid-rows-[auto_1fr]">
+    <section id="kendali" className="min-w-0 scroll-mt-24">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)] xl:grid-rows-[auto_1fr]">
         {/* Mobile order 1 (langsung di bawah Proyek), Desktop kolom kanan baris 1 (langsung di bawah Proyek) */}
         <div
           id="arus-kas"
-          className="order-1 scroll-mt-24 xl:col-start-2 xl:row-start-1"
+          className="order-1 min-w-0 scroll-mt-24 xl:col-start-2 xl:row-start-1"
         >
           <CashFlow
             cashflow={props.cashflow}
@@ -1016,7 +1016,7 @@ export function KendaliSection(props: {
         {/* Mobile order 2, Desktop kolom kiri */}
         <div
           id="keputusan"
-          className="order-2 flex flex-col gap-4 scroll-mt-24 xl:col-start-1 xl:row-start-1 xl:row-span-2"
+          className="order-2 flex min-w-0 flex-col gap-4 scroll-mt-24 xl:col-start-1 xl:row-start-1 xl:row-span-2"
         >
           {props.topLeftSlot}
           <Reveal>
@@ -1039,7 +1039,7 @@ export function KendaliSection(props: {
         {/* Mobile order 3, Desktop kolom kanan baris 2 (Log, Review & Undo; Pusat laporan disembunyikan) */}
         <div
           id="laporan"
-          className="order-3 scroll-mt-24 xl:col-start-2 xl:row-start-2"
+          className="order-3 min-w-0 scroll-mt-24 xl:col-start-2 xl:row-start-2"
         >
           <ReportsCenter
             reports={props.reports}

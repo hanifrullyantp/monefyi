@@ -59,9 +59,9 @@ export function AtomOffice({
       data-testid="atom-office-panel"
       aria-label="Panel Agent Froyek"
       className={cn(
-        'relative flex flex-col justify-between overflow-hidden',
+        'relative flex w-full min-w-0 flex-col justify-between overflow-hidden',
         embedded
-          ? 'panel-flat p-3.5 sm:p-4'
+          ? 'panel-flat p-3 sm:p-4'
           : 'panel p-4 sm:p-5',
       )}
     >

@@ -125,12 +125,12 @@ export function HeroSection({
   const projectsSub = `Progres: ${metrics.avgProgress}%`;
 
   return (
-    <section aria-label="Ringkasan Kantor Utama">
-      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)]">
+    <section aria-label="Ringkasan Kantor Utama" className="min-w-0">
+      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)]">
         {/* Left command card: greeting + 4 KPI + 1-row Agent Froyek + Data Kerapian Bisnis + command CTA */}
         <div
           data-testid="hero-left-card"
-          className="panel noise panel-accent relative flex flex-col justify-between gap-4 overflow-hidden p-3.5 sm:p-6"
+          className="panel noise panel-accent relative flex min-w-0 flex-col justify-between gap-4 overflow-hidden p-3.5 sm:p-6"
         >
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -145,8 +145,8 @@ export function HeroSection({
               </div>
             </div>
 
-            <div>
-              <h1 className="display text-[22px] text-bone sm:text-[26px]">
+            <div className="min-w-0">
+              <h1 className="display break-words text-[22px] leading-tight text-bone sm:text-[26px]">
                 Selamat datang, {userName}.
               </h1>
               <p className="mt-1 max-w-2xl text-[12.5px] leading-relaxed text-mist">
@@ -234,7 +234,7 @@ export function HeroSection({
         {/* Right Proyek Card matching height of Left Card */}
         <div
           data-testid="hero-right-card"
-          className="relative flex min-h-[260px] flex-col xl:min-h-0"
+          className="relative flex min-h-[260px] min-w-0 flex-col xl:min-h-0"
         >
           <div className="flex-1 min-h-0 xl:absolute xl:inset-0">
             <ProjectPortfolioCard
