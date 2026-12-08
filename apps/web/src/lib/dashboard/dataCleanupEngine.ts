@@ -51,7 +51,7 @@ export interface CleanupAnalysis {
   safeCount: number;
   questionCount: number;
   estimatedMinutes: number;
-  scoreBefore: number;
+  scoreBefore: number | null;
   impactBeforeRp: number;
   safeItems: SafeCleanupItem[];
   questions: GuidedCleanupQuestion[];
@@ -68,8 +68,8 @@ export interface CleanupChangeDiff {
 }
 
 export interface CleanupDryRunPreview {
-  scoreBefore: number;
-  scoreAfter: number;
+  scoreBefore: number | null;
+  scoreAfter: number | null;
   impactBeforeRp: number;
   impactAfterRp: number;
   deletionsCount: 0;
@@ -91,8 +91,8 @@ export interface CleanupRunRecord {
   createdAtIso: string;
   status: 'applied' | 'undone';
   undoneAtIso: string | null;
-  scoreBefore: number;
-  scoreAfter: number;
+  scoreBefore: number | null;
+  scoreAfter: number | null;
   deletionsCount: 0;
   items: CleanupSnapshotItem[];
 }
@@ -100,7 +100,7 @@ export interface CleanupRunRecord {
 export interface CleanupEngineState {
   snapshot: BusinessAuditSnapshot;
   runs: CleanupRunRecord[];
-  lastAuditScore: number;
+  lastAuditScore: number | null;
   lastImpactRp: number;
 }
 

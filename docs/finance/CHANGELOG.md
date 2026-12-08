@@ -4,6 +4,14 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-FASE-E] 2026-12-08 — Fase E Kebenaran Data, Rekonsiliasi & Skor Tak-Jenuh di `agent-core` (`businessAuditor.ts`, `planOrchestrator.ts`)
+- **Branch / PR:** `feat/fase-e-kebenaran-dan-panduan` → `main`
+- **Perubahan & Alasan:**
+  - `agent-core/src/businessAuditor.ts` & `agent-core/src/planOrchestrator.ts` (sync `67` file via `scripts/sync-agent-shared.mjs`): menambahkan 6 kategori `ImpactKind` dengan deduplikasi per entitas, `computeFindingsReconciliation`, pemisahan domain `kualitas_data`, cakupan `countDomainRows` penuh, rumus rasio tak-jenuh `100 / (1 + 2.6 * rasio)`, status `belum_dipindai` (`null`) saat kosong, status rencana `'tertunda'` (watchdog anti-macet), serta `projectHealthAfterSteps`. **Tidak mengubah jalur tulis keuangan F0–K3 maupun modul RAB.**
+- **Verifikasi:** `sync-agent-shared --check`, `sync-readiness --check`, `ux-jargon-lint`, `faseETruth.test.ts` (7/7), `businessAuditor.test.ts`, `planOrchestrator.test.ts`, Playwright 10 screenshot, `tsc --noEmit`, `vitest run`, `npm run build`.
+
+---
+
 ## [UX-P0-T1] 2026-12-07 — Deduplikasi Dampak Rupiah Per Entitas di `businessAuditor.ts`
 - **Branch / PR:** `ux/P0-T1-metric-registry-and-honest-numbers`
 - **Perubahan & Alasan:**

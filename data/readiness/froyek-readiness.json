@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-08T10:14:00+07:00",
-  "updatedBy": "UX & Data Truth Orchestrator (Argon): Sinkronisasi Load Persetujuan + Maks 5 Kartu Ringkas Panah Detail + Seluruh Kartu Interaktif (0 Kartu Mati) & Rilis ke main (Modul 08 tetap 82/100 SIAP_TERBATAS)",
+  "updatedAt": "2026-12-08T12:00:00+07:00",
+  "updatedBy": "Orchestrator Fase E (Argon): Kebenaran Data, Rekonsiliasi 100%, Anti-Macet tertunda, Panduan Bimbing Saya, Hapus Angka Rekaan & Bahasa Awam Bu Rina (Modul 08 tetap 82/100 SIAP_TERBATAS; 08-R8 Edge deploy & 08-R6 uji pemilik terbuka)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -254,8 +254,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 58,
-    "totalRemaining": 15,
+    "totalDone": 59,
+    "totalRemaining": 16,
     "criticalBlockers": 2
   },
   "modules": [
@@ -1553,6 +1553,31 @@
           "path": "docs/ux/FINAL-REPORT.md",
           "title": "Laporan Akhir Program Audit & Perbaikan UX Pengguna Awam",
           "category": "laporan"
+        },
+        {
+          "path": "docs/agent/E-AUDIT-KEBENARAN-DATA.md",
+          "title": "Audit Forensik Kebenaran Data, Timeout & Fallback Karangan (Fase E0)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/DETEKTOR-DAN-DAMPAK.md",
+          "title": "Referensi Detektor Audit, 6 Kategori Dampak & Rumus Skor Tak-Jenuh (Fase E2)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-E.md",
+          "title": "Laporan Checkpoint & Keputusan Otonom Fase E (E0–E8)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-E.md",
+          "title": "Laporan Akhir Fase E — Kebenaran Data, Panduan Awam & Rencana Anti-Macet",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/OPEN-DECISIONS.md",
+          "title": "Daftar Keputusan & Deploy Operasional Terbuka (08-R8 & 08-R6)",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
@@ -1675,9 +1700,21 @@
           "id": "08-D22",
           "title": "Perombakan UX Pengguna Awam, Kebenaran Angka, Pemandu Rapikan Bisnis, Migrasi DB Snapshot Terpasang & Penyelarasan UI froyek.com/app",
           "evidence": "honestNumberFormat.ts + metricRegistry.ts + dedupeRupiahImpactByEntity (businessAuditor.ts); penyelarasan font Inter tabular-nums (agentic-hq.css), tombol hijau Chat Agent (AtomOffice.tsx), 3 kartu ringkasan Nilai Data Usaha / Catatan Perlu Dicek / Tahap Perbaikan + 1 tombol Mulai Perbaiki (NotificationAiCard.tsx), AgentDrawer 2 tab Rencana & Proses tanpa Realisasi/Analisa (Overlays.tsx), SafeDecisionCard 3 detik di #keputusan, deduplikasi penuh LogPanel termasuk reversibleUndoList (activityLogDedupe.ts), dataCleanupEngine.ts + RapikanBisnisWizard.tsx, migrasi ux_data_cleanup_snapshots APPLIED di zzwqfmdyncxbolestkqp; ux-jargon-lint, ux-docs-gate-check, Vitest 16/16 (61/61), tsc 0 error, vite build, & Playwright after-v4-*.png"
+        },
+        {
+          "id": "08-D23",
+          "title": "Fase E (E0–E8): Satu Sumber Kebenaran planner_agent_findings, Rumus Skor Monotonik Non-Jenuh, Anti-Macet tertunda, Panduan Bimbing Saya, Bahasa Awam Bu Rina & Zero Fallback Karangan",
+          "evidence": "Migrasi 20261208110000_e1_findings_sot_and_plan_choices.sql terpasang di zzwqfmdyncxbolestkqp (RLS ketat, get_advisors 0 ERROR); businessAuditor.ts & planOrchestrator.ts (67 file sync; snapshot read-only Intero 4406 diperiksa, 691 temuan, reconciled=true, skor 83->98); artefak 168cc974 ditandai tertunda + event 7ac8f91f; OrchestratorPlanPage v2 + FindingsBreakdownTable + IndividualFindingsModal + ClusterDetailDrawer + GuidedCleanupWizardModal + OnboardingTourModal; penghapusan bobot palsu/+6,2%/sparkline/execScore 70 kosong; faseETruth.test.ts (7/7), ux-jargon-lint (0), Playwright 10 screenshot (topDiffPx=0, overflowPx=0, CTA >=44px, 0 errors); kode Edge planner-agent-plan siap workflow dispatch (08-R8)"
         }
       ],
       "remainingItems": [
+        {
+          "id": "08-R8",
+          "severity": "TINGGI",
+          "title": "Deploy Edge Function planner-agent-plan Fase E melalui GitHub Actions Workflow Dispatch",
+          "impact": "Kode Edge Function planner-agent-plan/index.ts (paginasi penuh tanpa batas 250, validasi error batch, watchdog tertunda, timeout LLM 15s) sudah berada di main dan migrasi SQL 20261208110000 sudah terpasang, namun Edge Runtime produksi masih perlu 1x dispatch workflow (.github/workflows/supabase-planner-deploy.yml) agar aktif di server.",
+          "nextAction": "Admin menjalankan workflow_dispatch pada .github/workflows/supabase-planner-deploy.yml dari branch main"
+        },
         {
           "id": "08-R6",
           "severity": "TINGGI",
@@ -1708,6 +1745,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-08",
+          "agent": "Orchestrator Fase E (Argon, E0–E8 Kebenaran Data & Panduan Awam)",
+          "summary": "Menyelesaikan Fase E (E0–E8): audit forensik E-AUDIT-KEBENARAN-DATA.md, migrasi 20261208110000 terpasang di produksi (RLS ketat 0 ERROR), rumus skor monotonic non-jenuh + 6 jenis dampak terdeduplikasi + rekonsiliasi 100% + belum_dipindai null (snapshot Intero 4406 baris = 691 temuan, reconciled=true, 83->98), penandaan rencana macet 168cc974 menjadi tertunda, Halaman Rencana v2 + wizard Bimbing saya + tur 4 langkah + chat kontekstual, penghapusan seluruh angka rekaan/execScore 70 kosong, perbaikan portal z-[95] & bahasa awam Bu Rina, serta verifikasi Playwright Desktop/Mobile (10 screenshot, 0 overflow, 0 error). Modul 08 dijaga jujur 82/100 (SIAP_TERBATAS) dengan 08-R8 (deploy Edge planner-agent-plan via workflow) & 08-R6 terbuka.",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-08",
           "agent": "UX & Data Truth Orchestrator (Argon, Sinkronisasi Persetujuan + Maks 5 Ringkas Panah Detail + 0 Kartu Mati)",

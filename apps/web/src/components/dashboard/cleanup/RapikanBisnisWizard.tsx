@@ -26,8 +26,8 @@ interface RapikanBisnisWizardProps {
   initialSnapshot: BusinessAuditSnapshot;
   actorUserId: string;
   onClose: () => void;
-  onCompletedRun?: (info: { scoreBefore: number; scoreAfter: number; itemCount: number }) => void;
-  onUndoneRun?: (info: { scoreRestored: number }) => void;
+  onCompletedRun?: (info: { scoreBefore: number | null; scoreAfter: number | null; itemCount: number }) => void;
+  onUndoneRun?: (info: { scoreRestored: number | null }) => void;
 }
 
 type WizardStep = 'overview' | 'dry_run_safe' | 'questions' | 'done';

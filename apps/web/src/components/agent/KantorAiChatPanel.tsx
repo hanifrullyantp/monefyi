@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import { getCommandQuickList } from '../CommandModal';
+import { resolveChatStarterContext } from '../../lib/dashboard/chatClarificationBank';
 import type {
   AgentInboxItem,
   AgentInterAgentMessageRow,
@@ -110,12 +111,12 @@ export function renderChatMarkdown(content: string, isUser = false): ReactNode {
 }
 
 const AGENT_BADGE: Record<string, { label: string; cls: string }> = {
-  manager: { label: 'GM · General Manager', cls: 'bg-emerald-900 text-white' },
-  project: { label: 'PM · Proyek', cls: 'bg-sky-800 text-white' },
-  finance: { label: 'Finance Controller', cls: 'bg-amber-800 text-white' },
-  hr: { label: 'HR & Payroll', cls: 'bg-indigo-800 text-white' },
-  purchasing: { label: 'Purchasing', cls: 'bg-teal-800 text-white' },
-  cs: { label: 'CS & Klien', cls: 'bg-slate-800 text-white' },
+  manager: { label: 'Asisten Utama', cls: 'bg-emerald-900 text-white' },
+  project: { label: 'Bagian Proyek', cls: 'bg-sky-800 text-white' },
+  finance: { label: 'Bagian Keuangan', cls: 'bg-amber-800 text-white' },
+  hr: { label: 'Bagian Tim & Gaji', cls: 'bg-indigo-800 text-white' },
+  purchasing: { label: 'Bagian Belanja Bahan', cls: 'bg-teal-800 text-white' },
+  cs: { label: 'Bagian Pelanggan', cls: 'bg-slate-800 text-white' },
 };
 
 function agentBadgeFor(agentId: string) {
@@ -241,6 +242,17 @@ export default function KantorAiChatPanel({
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeSessionId) ?? sessions[0] ?? null,
     [activeSessionId, sessions],
+  );
+  const starterContext = useMemo(
+    () =>
+      resolveChatStarterContext({
+        quotedText: quotedDraft?.text ?? null,
+        scopeLabel: scopeOverride?.scopeLabel ?? quotedDraft?.scopeLabel ?? activeSession?.scopeLabel ?? null,
+        scopeId: scopeOverride?.scopeId ?? quotedDraft?.scopeId ?? activeSession?.scopeId ?? null,
+        activePlan,
+        findings,
+      }),
+    [activePlan, activeSession?.scopeId, activeSession?.scopeLabel, findings, quotedDraft, scopeOverride],
   );
   const visibleSessions = useMemo(
     () => filterAndSortSessions(sessions, sessionSearch, showArchivedSessions),
@@ -502,9 +514,9 @@ export default function KantorAiChatPanel({
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-black text-[#0F172A]">Chat Utama Kantor AI</h2>
+              <h2 className="text-sm font-black text-[#0F172A]">Asisten AI Usaha</h2>
               <p className="text-[11px] text-[#5B6B7A]">
-                Pemilik &amp; Manager berkonsultasi dengan General Manager dan 5 agen spesialis.
+                Tanya apa saja soal proyek, uang masuk/keluar, belanja bahan, dan pekerja.
               </p>
             </div>
           </div>
@@ -599,7 +611,7 @@ export default function KantorAiChatPanel({
             <div className="flex items-center gap-2 min-w-0">
               <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
               <span>
-                Status OpenRouter: <code className="font-mono font-bold">MENUNGGU_KUNCI_OPENROUTER</code>. Alat DB deterministik tetap jalan, tetapi penalaran LLM memerlukan kunci pemilik.
+                Asisten AI pintar belum diaktifkan oleh admin. Penghitungan data tetap berjalan, tetapi tanya-jawab AI perlu diaktifkan di Pengaturan.
               </span>
             </div>
             <button
@@ -608,7 +620,7 @@ export default function KantorAiChatPanel({
               className="px-2.5 py-1 rounded-lg bg-amber-900 hover:bg-amber-950 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
             >
               <KeyRound className="w-3 h-3" />
-              Atur Kunci OpenRouter
+              Aktifkan di Pengaturan
             </button>
           </div>
         )}
@@ -681,9 +693,9 @@ export default function KantorAiChatPanel({
           <div className="p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">Perintah Cepat (Kompatibel CommandModal)</h3>
+                <h3 className="text-sm font-bold text-[#0F172A]">Contoh Pertanyaan &amp; Perintah Cepat</h3>
                 <p className="text-xs text-[#5B6B7A]">
-                  Pilih template di bawah untuk langsung dikirim lewat chat Kantor AI, atau buka modal parser cepat klasik.
+                  Pilih contoh di bawah untuk langsung dikirim ke Asisten AI, atau buka formulir perintah singkat.
                 </p>
               </div>
               <button
@@ -691,7 +703,7 @@ export default function KantorAiChatPanel({
                 onClick={onOpenLegacyModal}
                 className="px-3 py-1.5 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A]"
               >
-                Buka Modal Perintah Klasik
+                Buka Formulir Perintah Singkat
               </button>
             </div>
 
@@ -723,32 +735,45 @@ export default function KantorAiChatPanel({
             >
               {messages.length === 0 && !sending ? (
                 <div className="my-auto p-4">
-                  <div className="rounded-xl border border-dashed border-[#E5EAE8] bg-white p-5 text-center space-y-3">
+                  <div className="rounded-xl border border-emerald-200 bg-white p-5 text-center space-y-3 shadow-xs">
                     <Bot className="w-8 h-8 text-emerald-700 mx-auto" />
                     <div className="space-y-1">
-                      <div className="text-sm font-bold text-[#0F172A]">
-                        Mulai Percakapan dengan General Manager AI
+                      <div className="text-sm font-black text-[#0F172A]">
+                        {starterContext.greetingTitle}
                       </div>
-                      <p className="text-xs text-[#5B6B7A] max-w-md mx-auto">
-                        Tanyakan proyek yang berisiko telat, minta draft penagihan piutang, catat biaya proyek, atau unggah foto progres lapangan.
+                      <p className="text-xs text-[#475569] max-w-lg mx-auto leading-relaxed">
+                        {starterContext.greetingSubtitle}
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center justify-center gap-1.5">
-                      {[
-                        'proyek mana yang telat dan butuh perhatian?',
-                        'ringkasan piutang jatuh tempo organisasi',
-                        'beli semen 10 sak 65000',
-                      ].map((prompt) => (
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      {starterContext.chips.map((prompt) => (
                         <button
                           key={prompt}
                           type="button"
                           onClick={() => setDraftText(prompt)}
-                          className="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-semibold text-emerald-900"
+                          className="min-h-[44px] px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-950 text-left"
                         >
                           {prompt}
                         </button>
                       ))}
                     </div>
+                    {starterContext.nextActions.length > 0 && activePlan && onOpenPlanPage && (
+                      <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+                        {starterContext.nextActions.map((act) => (
+                          <button
+                            key={act.label}
+                            type="button"
+                            onClick={() => {
+                              if (act.action === 'open_plan') onOpenPlanPage(activePlan.id);
+                              else if (act.prefillText) setDraftText(act.prefillText);
+                            }}
+                            className="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-300 bg-[#F8FAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A]"
+                          >
+                            {act.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -781,24 +806,14 @@ export default function KantorAiChatPanel({
                               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badge.cls}`}>
                                 {badge.label}
                               </span>
-                              {msg.modelUsed && (
-                                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                                  {msg.modelUsed}
-                                </span>
-                              )}
                               {msg.degraded && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
-                                  fallback/degraded
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                  Mode ringkas (hitungan otomatis)
                                 </span>
                               )}
                               {msg.llmStatus === 'kunci_openrouter_belum_diatur' && (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
-                                  MENUNGGU_KUNCI_OPENROUTER
-                                </span>
-                              )}
-                              {(totalTokens > 0 || msg.latencyMs != null) && (
-                                <span className="text-[10px] font-mono text-[#5B6B7A] ml-auto">
-                                  {totalTokens} tok · {msg.latencyMs ?? 0} ms · ${msg.costUsd.toFixed(4)}
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                  Asisten AI belum aktif
                                 </span>
                               )}
                             </div>
@@ -825,14 +840,9 @@ export default function KantorAiChatPanel({
 
                           {!isUser && msg.evidenceRefs.length > 0 && (
                             <div className="flex flex-wrap gap-1 pt-0.5">
-                              {msg.evidenceRefs.map((ref, idx) => (
-                                <span
-                                  key={`${msg.id}-ev-${idx}`}
-                                  className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900"
-                                >
-                                  {ref.table}:{ref.id}
-                                </span>
-                              ))}
+                              <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900">
+                                Sumber: {msg.evidenceRefs.length} catatan usaha terkait
+                              </span>
                             </div>
                           )}
 
@@ -855,20 +865,36 @@ export default function KantorAiChatPanel({
                                 className="px-2.5 py-1 rounded-lg bg-amber-900 hover:bg-amber-950 text-white text-[11px] font-bold inline-flex items-center gap-1"
                               >
                                 <KeyRound className="w-3 h-3" />
-                                Perbarui Kunci OpenRouter
+                                Aktifkan di Pengaturan
                               </button>
                             </div>
                           )}
 
                           {!isUser && (
-                            <div className="pt-1 flex flex-wrap items-center gap-2">
+                            <div className="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                              {activePlan && onOpenPlanPage && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenPlanPage(activePlan.id)}
+                                  className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-900"
+                                >
+                                  <Layers className="w-3 h-3" /> Buka Rencana Perbaikan
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setDraftText('Apa langkah paling aman yang bisa saya lakukan sekarang untuk hal ini?')}
+                                className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAF9] hover:bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A]"
+                              >
+                                Langkah selanjutnya →
+                              </button>
                               {onCreateSession && (
                                 <button
                                   type="button"
                                   onClick={() => onCreateSession({ forkFromMessage: msg })}
-                                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-600 hover:text-emerald-800"
+                                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-600 hover:text-emerald-800 ml-auto"
                                 >
-                                  <GitBranch className="w-3 h-3" /> Fork cabang dari sini
+                                  <GitBranch className="w-3 h-3" /> Buat cabang diskusi
                                 </button>
                               )}
                             </div>
@@ -882,20 +908,20 @@ export default function KantorAiChatPanel({
                                 className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5B6B7A] hover:text-[#0F172A]"
                               >
                                 {traceOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                                Jejak Langkah SOP ({msg.toolTrace.length})
+                                Riwayat Langkah Prosedur ({msg.toolTrace.length})
                               </button>
                               {traceOpen && (
                                 <ul className="mt-1.5 space-y-1">
                                   {msg.toolTrace.map((t, i) => (
                                     <li
                                       key={`${msg.id}-tr-${i}`}
-                                      className="rounded-lg bg-[#F8FAF9] border border-[#E5EAE8] px-2.5 py-1.5 text-[11px] font-mono flex flex-wrap justify-between gap-2"
+                                      className="rounded-lg bg-[#F8FAF9] border border-[#E5EAE8] px-2.5 py-1.5 text-[11px] flex flex-wrap justify-between gap-2"
                                     >
                                       <span>
-                                        {t.stepId || 'step'} → {t.tool || '-'}
+                                        Langkah #{i + 1}: {(t.tool || 'pemeriksaan').replace(/_/g, ' ')}
                                       </span>
-                                      <span>
-                                        {t.outcome || '-'} ({t.actionStatus || 'draft'})
+                                      <span className="text-[#475569]">
+                                        {t.outcome || 'selesai'}
                                       </span>
                                     </li>
                                   ))}
@@ -934,15 +960,31 @@ export default function KantorAiChatPanel({
                     </span>
                   )}
                   {quotedDraft && (
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-semibold text-emerald-900 max-w-full">
-                      <Quote className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{quotedDraft.text}</span>
-                      {onClearQuotedDraft && (
-                        <button type="button" onClick={onClearQuotedDraft} aria-label="Hapus kutipan">
-                          <X className="w-3 h-3" />
-                        </button>
+                    <div className="w-full space-y-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-semibold text-emerald-900 max-w-full">
+                        <Quote className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{quotedDraft.text}</span>
+                        {onClearQuotedDraft && (
+                          <button type="button" onClick={onClearQuotedDraft} aria-label="Hapus kutipan">
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </span>
+                      {starterContext.chips.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {starterContext.chips.slice(0, 3).map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => setDraftText(chip)}
+                              className="rounded-lg border border-slate-200 bg-[#F8FAF9] hover:border-emerald-400 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A]"
+                            >
+                              {chip}
+                            </button>
+                          ))}
+                        </div>
                       )}
-                    </span>
+                    </div>
                   )}
                 </div>
               )}
@@ -1033,13 +1075,13 @@ export default function KantorAiChatPanel({
 
               <div className="flex flex-wrap items-center gap-2">
                 <select
-                  aria-label="Mode eksekusi agen"
+                  aria-label="Mode asisten AI"
                   value={mode}
                   onChange={(e) => setMode(e.target.value === 'dry_run' ? 'dry_run' : 'execute')}
                   className="h-10 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-2.5 text-xs font-bold text-[#0F172A] outline-none focus:border-emerald-600"
                 >
-                  <option value="execute">Eksekusi (Simpan &amp; Draft)</option>
-                  <option value="dry_run">Simulasi (Dry Run)</option>
+                  <option value="execute">Siapkan Draf Usulan (Tetap Minta Izin)</option>
+                  <option value="dry_run">Tanya &amp; Cek Saja (Aman, Tanpa Ubah Data)</option>
                 </select>
 
                 <label className="h-10 px-2.5 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 cursor-pointer">
@@ -1059,7 +1101,7 @@ export default function KantorAiChatPanel({
                   onChange={(e) => setDraftText(e.target.value)}
                   onKeyDown={handleComposerKeyDown}
                   disabled={sending}
-                  placeholder="Ngobrol seperti Chat AI: tanya progres kerja antar agen, minta analisa cashflow, atau delegasi SOP (Enter kirim, Shift+Enter baris baru)..."
+                  placeholder="Tulis pertanyaan Anda di sini: tanya kabar proyek, uang masuk/keluar, atau minta bantuan buat catatan (tekan Enter untuk kirim)..."
                   className="flex-1 min-w-[200px] rounded-xl border border-[#E5EAE8] px-3.5 py-2 text-xs sm:text-sm text-[#0F172A] outline-none focus:border-emerald-600 resize-none leading-snug"
                 />
 
@@ -1127,13 +1169,13 @@ export default function KantorAiChatPanel({
                     <div className="font-bold text-[#0F172A] truncate">
                       {typeof t.payload?.title === 'string' && t.payload.title
                         ? t.payload.title
-                        : t.sop_id || 'Tugas SOP'}
+                        : t.sop_id || 'Tugas Rutin'}
                     </div>
-                    <div className="text-[10px] font-mono text-[#5B6B7A]">
-                      {t.assigned_agent} · {t.status}
+                    <div className="text-[10px] text-[#5B6B7A]">
+                      {agentBadgeFor(t.assigned_agent).label} · {t.status}
                     </div>
                   </div>
-                  <span className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 uppercase">
+                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 uppercase">
                     {t.status}
                   </span>
                 </div>
@@ -1144,14 +1186,14 @@ export default function KantorAiChatPanel({
 
         <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-[#0F172A]">Persetujuan Cepat (Inbox)</h3>
+            <h3 className="text-sm font-black text-[#0F172A]">Menunggu Persetujuan Anda</h3>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
-              {ownerQueue.length} pending
+              {ownerQueue.length} menunggu
             </span>
           </div>
           {ownerQueue.length === 0 ? (
             <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
-              Belum ada draft menunggu persetujuan.
+              Belum ada usulan yang menunggu izin Anda.
             </p>
           ) : (
             <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
@@ -1192,12 +1234,12 @@ export default function KantorAiChatPanel({
 
         <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-[#0F172A]">Urungkan Mutasi (Undo)</h3>
-            <span className="text-[10px] font-mono text-[#5B6B7A]">L2 reversible</span>
+            <h3 className="text-sm font-black text-[#0F172A]">Batalkan Perubahan Terakhir</h3>
+            <span className="text-[10px] text-[#5B6B7A]">Bisa dikembalikan</span>
           </div>
           {reversibleUndoList.length === 0 ? (
             <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
-              Belum ada mutasi aktif yang dapat dibatalkan.
+              Belum ada perubahan aktif yang dapat dibatalkan.
             </p>
           ) : (
             <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
@@ -1208,8 +1250,8 @@ export default function KantorAiChatPanel({
                 >
                   <div className="min-w-0">
                     <div className="font-bold text-[#0F172A] truncate">{u.label}</div>
-                    <div className="text-[10px] font-mono text-[#5B6B7A] truncate">
-                      {u.entityType}:{u.entityId}
+                    <div className="text-[10px] text-[#5B6B7A] truncate">
+                      Dapat dikembalikan ke data sebelum diubah
                     </div>
                   </div>
                   <button

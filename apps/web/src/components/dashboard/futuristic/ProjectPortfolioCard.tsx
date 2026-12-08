@@ -77,8 +77,8 @@ export function ProjectPortfolioCard({
       acc.pct >= 75 ? '#10b981' : acc.pct >= 50 ? '#f7b955' : '#ff8181';
     const missingText =
       acc.missing.length > 0
-        ? `Kurang: ${acc.missing.join(', ')}`
-        : 'Semua data lengkap (RAP, Realisasi, Log, Absensi)';
+        ? `Belum lengkap: ${acc.missing.join(', ')} (klik untuk lengkapi)`
+        : 'Semua data lengkap (Anggaran RAP, Biaya keluar, Catatan harian, Absensi)';
     const isTooltipShown = hoveredAccuracyId === p.id;
 
     return (
@@ -115,7 +115,7 @@ export function ProjectPortfolioCard({
               </span>
             </div>
 
-            {/* Baris 1: Progres + Akurasi data */}
+            {/* Baris 1: Progres + Kelengkapan data */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <div className="flex min-w-[115px] flex-1 items-center gap-2">
                 <ProgressBar
@@ -153,34 +153,34 @@ export function ProjectPortfolioCard({
                   <Info size={11} />
                 )}
                 <span className="num whitespace-nowrap">
-                  Akurasi {acc.pct}%
+                  Kelengkapan {acc.pct}%
                 </span>
               </span>
             </div>
 
-            {/* Baris 2: Keuangan (Realisasi / Anggaran) */}
+            {/* Baris 2: Keuangan (Biaya keluar / Anggaran) */}
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11.5px] text-mist">
               <span className="inline-flex items-center gap-1 text-muted">
                 <Wallet size={11} className="shrink-0 text-sky" />
-                <span>Realisasi</span>
+                <span>Biaya keluar</span>
                 <strong className="num whitespace-nowrap font-semibold text-bone tabular-nums">
                   {p.spent}
                 </strong>
-                <span className="text-muted">/</span>
+                <span className="text-muted">dari anggaran</span>
                 <span className="num whitespace-nowrap tabular-nums">{p.budget}</span>
               </span>
               <span className="font-mono text-[11px] text-muted">{p.milestone}</span>
             </div>
 
             {isTooltipShown && acc.missing.length > 0 && (
-              <div className="fade-in flex items-center gap-1.5 rounded-lg border border-amber/30 bg-amber/[0.08] px-2.5 py-1 text-[11px] text-bone">
-                <AlertCircle size={12} className="shrink-0 text-amber" />
-                <span>
-                  Kurang:{' '}
-                  <strong className="font-semibold">
-                    {acc.missing.join(', ')}
-                  </strong>
+              <div className="fade-in flex items-center justify-between gap-2 rounded-lg border border-amber/30 bg-amber/[0.08] px-2.5 py-1 text-[11px] text-bone">
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <AlertCircle size={12} className="shrink-0 text-amber" />
+                  <span className="truncate">
+                    Kurang: <strong className="font-semibold">{acc.missing.join(', ')}</strong>
+                  </span>
                 </span>
+                <span className="shrink-0 font-semibold text-emerald">Lengkapi →</span>
               </div>
             )}
           </div>
@@ -227,7 +227,7 @@ export function ProjectPortfolioCard({
                 Belum ada proyek tercatat.
               </p>
               <p className="text-[12px] text-muted">
-                Buat proyek baru atau impor dari Estimator untuk mulai memantau progres &amp; keuangan.
+                Buat proyek baru atau ambil dari hitungan penawaran untuk mulai memantau progres &amp; keuangan.
               </p>
               <button
                 type="button"
@@ -248,7 +248,7 @@ export function ProjectPortfolioCard({
                     Aktif ({activeProjects.length})
                   </span>
                   <span className="font-mono text-[11px] text-muted">
-                    Progres · Keuangan · Akurasi data
+                    Progres · Keuangan · Kelengkapan data
                   </span>
                 </div>
                 <div className="divide-y divide-line/60">

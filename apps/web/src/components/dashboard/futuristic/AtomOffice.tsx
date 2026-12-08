@@ -79,7 +79,7 @@ export function AtomOffice({
               type="button"
               onClick={onOpenChat}
               data-testid="open-chat-agent-btn"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald px-3 py-1.5 text-[12px] font-semibold text-on-accent transition-colors hover:bg-[#34d399]"
+              className="inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-emerald px-3 py-1.5 text-[12px] font-semibold text-on-accent transition-colors hover:bg-[#34d399]"
             >
               <MessageSquare size={13} />
               <span>Chat Agent</span>
@@ -90,7 +90,7 @@ export function AtomOffice({
               type="button"
               onClick={onOpenMonitor}
               data-testid="open-monitor-6-agen-btn"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[12px] font-medium text-mist transition-colors hover:border-emerald/45 hover:text-emerald"
+              className="inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[12px] font-medium text-mist transition-colors hover:border-emerald/45 hover:text-emerald"
             >
               <LayoutGrid size={13} />
               <span>Monitor 6 Agen</span>

@@ -816,13 +816,19 @@ export function ReportsCenter({
                 </div>
               </div>
               <div className="mt-3 pt-2 border-t border-line/50">
-                <Spark
-                  data={r.series}
-                  color={r.accent}
-                  width={180}
-                  height={28}
-                  className="h-7 w-full"
-                />
+                {r.series.length > 0 ? (
+                  <Spark
+                    data={r.series}
+                    color={r.accent}
+                    width={180}
+                    height={28}
+                    className="h-7 w-full"
+                  />
+                ) : (
+                  <div className="flex h-7 items-center text-[11px] text-muted">
+                    Ringkasan langsung · klik untuk detail
+                  </div>
+                )}
               </div>
             </button>
           ))}

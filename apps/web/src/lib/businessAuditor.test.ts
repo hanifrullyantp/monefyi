@@ -156,7 +156,7 @@ function makeCleanSnapshot(): BusinessAuditSnapshot {
 }
 
 describe('businessAuditor (D2)', () => {
-  it('returns score 100 and zero findings on clean business snapshot, marking empty purchasing perlu_data', () => {
+  it('returns score 100 and zero findings on clean business snapshot, marking empty purchasing belum_dipindai', () => {
     const result = runBusinessAudit(makeCleanSnapshot());
 
     expect(result.findings).toHaveLength(0);
@@ -167,7 +167,7 @@ describe('businessAuditor (D2)', () => {
     expect(result.health.formulaSummary).toBe(BUSINESS_HEALTH_FORMULA);
 
     const purchasing = result.health.domains.find((d) => d.domain === 'purchasing');
-    expect(purchasing?.status).toBe('perlu_data');
+    expect(purchasing?.status).toBe('belum_dipindai');
     expect(purchasing?.score).toBeNull();
     expect(purchasing?.normalizedWeight).toBe(0);
 

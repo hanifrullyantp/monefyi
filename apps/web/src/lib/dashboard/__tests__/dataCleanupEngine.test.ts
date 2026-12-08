@@ -103,7 +103,9 @@ describe('dataCleanupEngine (P2: zero delete, dry-run immutable, score lift, ful
     const preview = runCleanupDryRun(state, safeIds);
     expect(preview.deletionsCount).toBe(0);
     expect(preview.changes.length).toBe(safeIds.length);
-    expect(preview.scoreAfter).toBeGreaterThanOrEqual(preview.scoreBefore);
+    expect(preview.scoreBefore).not.toBeNull();
+    expect(preview.scoreAfter).not.toBeNull();
+    expect(preview.scoreAfter ?? -1).toBeGreaterThanOrEqual(preview.scoreBefore ?? 0);
     expect(JSON.stringify(state.snapshot)).toBe(originalJson);
   });
 
@@ -132,7 +134,8 @@ describe('dataCleanupEngine (P2: zero delete, dry-run immutable, score lift, ful
     expect(nextState.snapshot.projects.length).toBe(initialProjectCount);
     expect(nextState.snapshot.receivables.length).toBe(initialRecCount);
     expect(nextState.snapshot.costRealizations.length).toBe(initialCostCount);
-    expect(nextState.lastAuditScore).toBeGreaterThan(initialState.lastAuditScore);
+    expect(nextState.lastAuditScore).not.toBeNull();
+    expect(nextState.lastAuditScore ?? -1).toBeGreaterThan(initialState.lastAuditScore ?? 0);
 
     const undoneState = undoCleanupBatch(nextState, run.id);
     expect(undoneState.snapshot).toEqual(initialState.snapshot);

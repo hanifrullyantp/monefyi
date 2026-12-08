@@ -1,0 +1,90 @@
+{
+  "baseUrl": "http://127.0.0.1:4180",
+  "checkedAt": "2026-12-08T04:57:27.378Z",
+  "tour": {
+    "tourVisibleOnFirstVisit": true,
+    "tourSeenFlag": "1",
+    "hasBantuanBtn": true,
+    "tourReopenedViaBantuan": true
+  },
+  "desktopRingkasan": {
+    "url": "http://127.0.0.1:4180/app",
+    "hasLightClass": true,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "topDiffPx": 0,
+    "hasMintaBantuanAi": true,
+    "hasTopRecs": true,
+    "hasKelengkapan": true,
+    "hasBiayaKeluar": true,
+    "hasNoAkurasiLabel": true,
+    "hasNoRealisasiLabel": true,
+    "hasNotifCard": true
+  },
+  "darkModeOk": true,
+  "desktopRencana": {
+    "url": "http://127.0.0.1:4180/app?tab=home&view=rencana&plan=demo-plan-v1",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "has30sSummary": true,
+    "hasImpactBreakdown": true,
+    "hasReconciliation": true,
+    "reconciliationText": "Semua jumlah catatan cocok (100%): Total 23 = Jumlah Bidang 23 = Kelompok 23 = Baris Daftar 23",
+    "hasBimbingSaya": true,
+    "hasFindingsTable": true,
+    "clusterDrawerOpened": true,
+    "guidedWizardOpened": true,
+    "findingsModalOpened": true
+  },
+  "chatMetrics": {
+    "url": "http://127.0.0.1:4180/app?tab=home",
+    "hasGreeting": true,
+    "starterChipCount": 4,
+    "scrollWidth": 1280,
+    "innerWidth": 1280
+  },
+  "mobileRingkasan": {
+    "scrollWidth": 380,
+    "innerWidth": 380,
+    "overflowPx": 0,
+    "bantuanHeight": 44,
+    "keyCtaHeights": [
+      {
+        "text": "Bantuan",
+        "height": 44
+      },
+      {
+        "text": "Chat Agent",
+        "height": 44
+      },
+      {
+        "text": "Mulai Perbaiki",
+        "height": 44
+      },
+      {
+        "text": "Minta bantuan AI",
+        "height": 56
+      }
+    ]
+  },
+  "mobileRencana": {
+    "url": "http://127.0.0.1:4180/app?tab=home&view=rencana&plan=demo-plan-v1",
+    "scrollWidth": 380,
+    "innerWidth": 380,
+    "overflowPx": 0
+  },
+  "screenshots": [
+    "e-chat-starter-light.png",
+    "e-cluster-drawer-light.png",
+    "e-desktop-rencana-light.png",
+    "e-desktop-ringkasan-dark.png",
+    "e-desktop-ringkasan-light.png",
+    "e-findings-modal-light.png",
+    "e-guided-wizard-light.png",
+    "e-mobile-rencana-light.png",
+    "e-mobile-ringkasan-light.png",
+    "e-tour-modal-light.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": []
+}

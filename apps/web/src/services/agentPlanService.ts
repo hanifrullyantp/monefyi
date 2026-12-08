@@ -1,12 +1,19 @@
 import {
   BUSINESS_HEALTH_FORMULA,
+  computeFindingsReconciliation,
   DOMAIN_LABELS,
+  IMPACT_KIND_META,
+  resolveDetectorImpactKind,
   runBusinessAudit,
+  summarizeImpactByKind,
   type AuditFindingDraft,
   type BusinessAuditSnapshot,
   type BusinessHealthReport,
   type CandidateDetectorProposal,
+  type FindingsReconciliationResult,
+  type ImpactKind,
   type OperationalDomain,
+  type PriorityTier,
 } from '@agent-core/businessAuditor';
 import {
   applyStepDirectiveAndComputeDiff,
@@ -28,6 +35,16 @@ import {
 import { supabase } from '../lib/supabase';
 import type { Project } from '../store/appStore';
 
+export type ClusterDecisionOption = 'A' | 'B' | 'C' | 'D';
+
+export type ClusterChoiceEntry = {
+  option: ClusterDecisionOption;
+  ignoreReason?: string | null;
+  directive?: string | null;
+  updatedBy?: string | null;
+  updatedAt?: string | null;
+};
+
 export type AgentFindingRecord = {
   id: string;
   orgId: string;
@@ -37,8 +54,17 @@ export type AgentFindingRecord = {
   title: string;
   description: string;
   rupiahImpact: number;
+  impactKind: ImpactKind;
   entityType: string;
   entityId: string;
+  entityDisplayName: string;
+  eventDate: string | null;
+  ageDays: number;
+  reasonFlagged: string;
+  suggestedFix: string;
+  appRoute: string;
+  priorityTier: PriorityTier;
+  planId: string | null;
   evidenceRefs: string[];
   metadata: Record<string, unknown>;
   dedupeKey: string;
@@ -58,7 +84,7 @@ export type AgentNoticeRecord = {
   summary: string;
   findingCount: number;
   rupiahImpact: number;
-  healthScore: number;
+  healthScore: number | null;
   affectedDomains: OperationalDomain[];
   planId: string | null;
   status: 'baru' | 'dilihat' | 'ditunda' | 'diproses' | 'ditutup';
@@ -98,6 +124,11 @@ export type AgentPlanRecord = {
   finishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  stalledReason: string | null;
+  stageStartedAt: string | null;
+  lastHeartbeatAt: string | null;
+  reconciliation: FindingsReconciliationResult | null;
+  clusterChoices: Record<string, ClusterChoiceEntry>;
   analysis: {
     healthBeforeBreakdown?: BusinessHealthReport;
     healthAfterBreakdown?: BusinessHealthReport;
@@ -105,6 +136,7 @@ export type AgentPlanRecord = {
     untouchedItems?: UntouchedItem[];
     domainTargets?: DomainTargetRecord[];
     candidateDetectors?: CandidateDetectorProposal[];
+    projectedTotalScore?: number | null;
     revisionInstruction?: string;
     [key: string]: unknown;
   };
@@ -282,11 +314,15 @@ export function summarizePlanByAgents(steps: readonly AgentPlanStepRecord[]): Pl
 
 export {
   BUSINESS_HEALTH_FORMULA,
+  computeFindingsReconciliation,
   coreIdToOwnerAgent,
   DOMAIN_LABELS,
+  IMPACT_KIND_META,
   OWNER_AGENT_LABELS,
   ownerAgentToCoreId,
   PLAN_REQUEST_BUDGET,
+  resolveDetectorImpactKind,
+  summarizeImpactByKind,
 };
 
 function mapNoticeRow(r: Record<string, unknown>): AgentNoticeRecord {
@@ -299,7 +335,7 @@ function mapNoticeRow(r: Record<string, unknown>): AgentNoticeRecord {
     summary: String(r.summary || ''),
     findingCount: Number(r.finding_count ?? 0) || 0,
     rupiahImpact: Number(r.rupiah_impact ?? 0) || 0,
-    healthScore: Number(r.health_score ?? 100) || 0,
+    healthScore: r.health_score != null ? Number(r.health_score) : null,
     affectedDomains: Array.isArray(r.affected_domains) ? (r.affected_domains as OperationalDomain[]) : [],
     planId: r.plan_id ? String(r.plan_id) : null,
     status: (r.status as AgentNoticeRecord['status']) || 'baru',
@@ -336,11 +372,22 @@ function mapPlanRow(r: Record<string, unknown>): AgentPlanRecord {
     finishedAt: r.finished_at ? String(r.finished_at) : null,
     createdAt: String(r.created_at || ''),
     updatedAt: String(r.updated_at || ''),
+    stalledReason: r.stalled_reason ? String(r.stalled_reason) : null,
+    stageStartedAt: r.stage_started_at ? String(r.stage_started_at) : null,
+    lastHeartbeatAt: r.last_heartbeat_at ? String(r.last_heartbeat_at) : null,
+    reconciliation: (r.reconciliation as FindingsReconciliationResult | null) ?? null,
+    clusterChoices: ((r.cluster_choices ?? {}) as Record<string, ClusterChoiceEntry>),
     analysis: {
       ...rawAnalysis,
       healthBeforeBreakdown: (rawAnalysis.health_before_breakdown ?? rawAnalysis.healthBeforeBreakdown) as BusinessHealthReport | undefined,
       healthAfterBreakdown: (rawAnalysis.health_after_breakdown ?? rawAnalysis.healthAfterBreakdown) as BusinessHealthReport | undefined,
       clusters: Array.isArray(rawAnalysis.clusters) ? (rawAnalysis.clusters as RootCauseCluster[]) : [],
+      projectedTotalScore:
+        typeof rawAnalysis.projected_total_score === 'number'
+          ? rawAnalysis.projected_total_score
+          : typeof rawAnalysis.projectedTotalScore === 'number'
+            ? rawAnalysis.projectedTotalScore
+            : null,
       untouchedItems: Array.isArray(rawAnalysis.untouched_items)
         ? (rawAnalysis.untouched_items as UntouchedItem[])
         : Array.isArray(rawAnalysis.untouchedItems)
@@ -416,17 +463,36 @@ function mapEventRow(r: Record<string, unknown>): AgentPlanEventRecord {
 }
 
 function mapFindingRow(r: Record<string, unknown>): AgentFindingRecord {
+  const detector = String(r.detector || '');
+  const severity = (r.severity as AgentFindingRecord['severity']) || 'sedang';
+  const domain = String(r.domain || '');
+  const entityId = String(r.entity_id || '');
   return {
     id: String(r.id || ''),
     orgId: String(r.org_id || ''),
-    domain: String(r.domain || ''),
-    detector: String(r.detector || ''),
-    severity: (r.severity as AgentFindingRecord['severity']) || 'sedang',
+    domain,
+    detector,
+    severity,
     title: String(r.title || ''),
     description: String(r.description || ''),
     rupiahImpact: Number(r.rupiah_impact ?? 0) || 0,
+    impactKind: (r.impact_kind as ImpactKind) || resolveDetectorImpactKind(detector),
     entityType: String(r.entity_type || ''),
-    entityId: String(r.entity_id || ''),
+    entityId,
+    entityDisplayName: r.entity_display_name ? String(r.entity_display_name) : entityId,
+    eventDate: r.event_date ? String(r.event_date) : null,
+    ageDays: Math.max(0, Number(r.age_days ?? 0) || 0),
+    reasonFlagged: r.reason_flagged ? String(r.reason_flagged) : String(r.description || ''),
+    suggestedFix: r.suggested_fix ? String(r.suggested_fix) : 'Periksa catatan terkait pada halaman modul.',
+    appRoute: r.app_route ? String(r.app_route) : '/app?tab=home',
+    priorityTier:
+      (r.priority_tier as PriorityTier) ||
+      (severity === 'kritis' || severity === 'tinggi'
+        ? 'mendesak'
+        : severity === 'rendah' || severity === 'info'
+          ? 'catatan'
+          : 'penting'),
+    planId: r.plan_id ? String(r.plan_id) : null,
     evidenceRefs: Array.isArray(r.evidence_refs) ? r.evidence_refs.map(String) : [],
     metadata: (r.metadata ?? {}) as Record<string, unknown>,
     dedupeKey: String(r.dedupe_key || ''),
@@ -602,8 +668,17 @@ export function createDemoAuditFixture(projects: Project[] = []): OrchestratorOv
     title: f.title,
     description: f.description,
     rupiahImpact: f.rupiahImpact,
+    impactKind: f.impactKind ?? resolveDetectorImpactKind(f.detector),
     entityType: f.entityType,
     entityId: f.entityId,
+    entityDisplayName: f.entityDisplayName ?? f.entityId,
+    eventDate: f.eventDate ?? null,
+    ageDays: f.ageDays ?? 0,
+    reasonFlagged: f.reasonFlagged ?? f.description,
+    suggestedFix: f.suggestedFix ?? 'Periksa catatan terkait.',
+    appRoute: f.appRoute ?? '/app?tab=home',
+    priorityTier: f.priorityTier ?? 'penting',
+    planId,
     evidenceRefs: f.evidenceRefs,
     metadata: f.metadata ?? {},
     dedupeKey: f.dedupeKey,
@@ -702,7 +777,7 @@ export function createDemoAuditFixture(projects: Project[] = []): OrchestratorOv
     summary: `Simulasi Demo dari ${built.clusters.length} akar masalah: ${steps.filter((s) => s.fixClass === 'A_otomatis_reversible').length} Kelas A, ${steps.filter((s) => s.fixClass === 'B_draf_persetujuan').length} Kelas B, ${steps.filter((s) => s.fixClass === 'C_tanya_manusia').length} Kelas C, ${limitations.length} Keluhan Sistem (Kelas D).`,
     healthBefore: audit.health.totalScore,
     healthAfter: null,
-    modelUsed: 'baidu/ernie-5.5-flash-preview:free (Demo Simulasi)',
+    modelUsed: 'google/gemma-3-27b-it:free (Simulasi Demo)',
     tokens: 0,
     cost: 0,
     requestCount: 0,
@@ -714,11 +789,22 @@ export function createDemoAuditFixture(projects: Project[] = []): OrchestratorOv
     finishedAt: null,
     createdAt: nowIso,
     updatedAt: nowIso,
+    stalledReason: null,
+    stageStartedAt: nowIso,
+    lastHeartbeatAt: nowIso,
+    reconciliation: computeFindingsReconciliation({
+      findings: audit.findings,
+      clustersCountBySum: built.clusters.reduce((s, c) => s + c.findingCount, 0),
+      listRowCount: findings.length,
+      domainBreakdown: audit.health.domains,
+    }),
+    clusterChoices: {},
     analysis: {
       healthBeforeBreakdown: audit.health,
       clusters: built.clusters,
       untouchedItems: built.untouchedItems,
       domainTargets: built.domainTargets,
+      projectedTotalScore: built.projectedTotalScore,
       candidateDetectors: audit.candidateDetectors,
     },
   };
@@ -1054,8 +1140,17 @@ export async function runLiveClientBusinessAudit(orgId: string): Promise<{
     title: f.title,
     description: f.description,
     rupiahImpact: f.rupiahImpact,
+    impactKind: f.impactKind ?? resolveDetectorImpactKind(f.detector),
     entityType: f.entityType,
     entityId: f.entityId,
+    entityDisplayName: f.entityDisplayName ?? f.entityId,
+    eventDate: f.eventDate ?? null,
+    ageDays: f.ageDays ?? 0,
+    reasonFlagged: f.reasonFlagged ?? f.description,
+    suggestedFix: f.suggestedFix ?? 'Periksa catatan terkait.',
+    appRoute: f.appRoute ?? '/app?tab=home',
+    priorityTier: f.priorityTier ?? 'penting',
+    planId: null,
     evidenceRefs: f.evidenceRefs,
     metadata: f.metadata ?? {},
     dedupeKey: f.dedupeKey,
@@ -1091,6 +1186,25 @@ export async function runLiveClientBusinessAudit(orgId: string): Promise<{
   return { health: audit.health, notice, findings, activeDomainCount };
 }
 
+async function fetchAllActiveFindings(orgId: string): Promise<Record<string, unknown>[]> {
+  const allRows: Record<string, unknown>[] = [];
+  const pageSize = 500;
+  for (let page = 0; page < 20; page += 1) {
+    const { data, error } = await supabase
+      .from('planner_agent_findings')
+      .select('*')
+      .eq('org_id', orgId)
+      .neq('domain', 'kandidat_detektor')
+      .not('status', 'in', '(selesai,diabaikan)')
+      .order('rupiah_impact', { ascending: false })
+      .range(page * pageSize, (page + 1) * pageSize - 1);
+    if (error || !Array.isArray(data)) break;
+    allRows.push(...(data as Record<string, unknown>[]));
+    if (data.length < pageSize) break;
+  }
+  return allRows;
+}
+
 // ---------- Supabase Live API ----------
 export async function loadOrchestratorOverview(
   orgId: string,
@@ -1100,7 +1214,7 @@ export async function loadOrchestratorOverview(
     return createDemoAuditFixture();
   }
 
-  const [noticeRes, plansRes, findingsRes, limRes] = await Promise.all([
+  const [noticeRes, plansRes, findingsRows, limRes] = await Promise.all([
     supabase
       .from('planner_agent_notices')
       .select('*')
@@ -1114,12 +1228,7 @@ export async function loadOrchestratorOverview(
       .eq('org_id', orgId)
       .order('created_at', { ascending: false })
       .limit(20),
-    supabase
-      .from('planner_agent_findings')
-      .select('*')
-      .eq('org_id', orgId)
-      .order('rupiah_impact', { ascending: false })
-      .limit(250),
+    fetchAllActiveFindings(orgId),
     supabase
       .from('planner_agent_limitations')
       .select('*')
@@ -1165,9 +1274,7 @@ export async function loadOrchestratorOverview(
   }
 
   let health = targetPlan?.analysis.healthAfterBreakdown ?? targetPlan?.analysis.healthBeforeBreakdown ?? null;
-  let findings = Array.isArray(findingsRes.data)
-    ? findingsRes.data.map((r) => mapFindingRow(r as Record<string, unknown>))
-    : [];
+  let findings = findingsRows.map((r) => mapFindingRow(r));
 
   if (!health || !notice) {
     const liveAudit = await runLiveClientBusinessAudit(orgId).catch(() => null);
@@ -1214,6 +1321,86 @@ export async function continuePlanSynthesis(orgId: string, planId: string) {
   return supabase.functions.invoke('planner-agent-plan', {
     body: { action: 'continue_plan', org_id: orgId, plan_id: planId },
   });
+}
+
+export async function checkPlanWatchdog(orgId: string, planId?: string) {
+  return supabase.functions.invoke('planner-agent-plan', {
+    body: { action: 'check_watchdog', org_id: orgId, ...(planId ? { plan_id: planId } : {}) },
+  });
+}
+
+export async function saveAuditPolicy(
+  orgId: string,
+  policyKey: string,
+  policyValue: Record<string, unknown>,
+  answerLabel?: string,
+) {
+  return supabase.functions.invoke('planner-agent-plan', {
+    body: {
+      action: 'save_audit_policy',
+      org_id: orgId,
+      policy_key: policyKey,
+      policy_value: policyValue,
+      answer_label: answerLabel,
+    },
+  });
+}
+
+export async function saveClusterChoice(params: {
+  orgId: string;
+  planId: string;
+  rootCauseKey: string;
+  option: ClusterDecisionOption;
+  ignoreReason?: string;
+  directive?: string;
+}) {
+  return supabase.functions.invoke('planner-agent-plan', {
+    body: {
+      action: 'save_cluster_choice',
+      org_id: params.orgId,
+      plan_id: params.planId,
+      root_cause_key: params.rootCauseKey,
+      option: params.option,
+      ignore_reason: params.ignoreReason,
+      directive: params.directive,
+    },
+  });
+}
+
+export function exportFindingsToCsv(findings: readonly AgentFindingRecord[]): string {
+  const escapeCell = (v: unknown) => {
+    const s = String(v ?? '').replace(/\r?\n/g, ' ');
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  const header = [
+    'Bidang',
+    'Jenis Masalah',
+    'Prioritas',
+    'Nama Item/Transaksi',
+    'Tanggal',
+    'Umur (Hari)',
+    'Nominal (Rp)',
+    'Jenis Dampak',
+    'Alasan Ditandai',
+    'Saran Perbaikan',
+    'Halaman Tujuan',
+    'Status',
+  ];
+  const rows = findings.map((f) => [
+    DOMAIN_LABELS[f.domain as OperationalDomain] || f.domain,
+    f.detector,
+    f.priorityTier,
+    f.entityDisplayName || f.title,
+    f.eventDate || '',
+    f.ageDays,
+    f.rupiahImpact,
+    IMPACT_KIND_META[f.impactKind]?.shortLabel || f.impactKind,
+    f.reasonFlagged || f.description,
+    f.suggestedFix,
+    f.appRoute,
+    f.status,
+  ]);
+  return [header, ...rows].map((row) => row.map(escapeCell).join(',')).join('\n');
 }
 
 export async function revisePlanStep(params: {

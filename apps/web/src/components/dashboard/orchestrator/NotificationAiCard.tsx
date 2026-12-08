@@ -40,6 +40,7 @@ interface NotificationAiCardProps {
   onOpenExecutionPage: (planId?: string) => void;
   onOpenModelSettings: () => void;
   onSelectHealthCard?: (key: HealthSubCardKey) => void;
+  onOpenGuidedWizard?: () => void;
   canConfigureAi?: boolean;
 }
 
@@ -48,6 +49,7 @@ type NoticeVisualState =
   | 'rapi'
   | 'ada_masalah'
   | 'menyusun'
+  | 'tertunda'
   | 'rencana_siap'
   | 'berjalan'
   | 'selesai';
@@ -61,7 +63,7 @@ function resolveHasMeasuredScore(overview: OrchestratorOverviewData): {
   const notice = overview.notice;
   const health = overview.health ?? plan?.analysis.healthBeforeBreakdown ?? null;
   const activeDomainCount =
-    health?.domains?.filter((d) => d.status !== 'perlu_data' && d.score !== null).length ?? 0;
+    health?.domains?.filter((d) => d.status === 'aktif' && d.score !== null).length ?? 0;
 
   if (health && activeDomainCount > 0) {
     return {
@@ -94,6 +96,7 @@ function resolveNoticeState(
 ): NoticeVisualState {
   const plan = overview.activePlan;
   if (synthesizing || plan?.status === 'menyusun') return 'menyusun';
+  if (plan?.status === 'tertunda') return 'tertunda';
   if (executing || plan?.status === 'berjalan') return 'berjalan';
   if (plan?.status === 'menunggu_persetujuan' || plan?.status === 'disetujui') return 'rencana_siap';
   if (plan?.status === 'selesai' || plan?.status === 'sebagian') return 'selesai';
@@ -142,6 +145,7 @@ export default function NotificationAiCard({
   onOpenExecutionPage,
   onOpenModelSettings,
   onSelectHealthCard,
+  onOpenGuidedWizard,
   canConfigureAi = true,
 }: NotificationAiCardProps) {
   const [showFormula, setShowFormula] = useState(false);
@@ -173,7 +177,7 @@ export default function NotificationAiCard({
       bg: 'bg-[#F0FDF4]',
       badgeBg: 'bg-emerald-700 text-white',
       badgeText: 'Rapi & Terkendali',
-      label: `Data bisnis rapi di ${activeDomainCount || 6} domain aktif`,
+      label: `Data usaha rapi di ${activeDomainCount || 6} bidang usaha`,
       dotColor: '#10b981',
     },
     ada_masalah: {
@@ -189,15 +193,23 @@ export default function NotificationAiCard({
       bg: 'bg-[#F0F9FF]',
       badgeBg: 'bg-sky-700 text-white',
       badgeText: 'Menyusun Rencana',
-      label: 'General Manager sedang menganalisa akar masalah secara bertahap',
+      label: 'AI sedang menyusun rencana perbaikan bertahap',
       dotColor: '#7cc9f2',
+    },
+    tertunda: {
+      border: 'border-amber-400',
+      bg: 'bg-[#FFFBEB]',
+      badgeBg: 'bg-amber-800 text-white',
+      badgeText: 'Tertunda · Perlu Dilanjutkan',
+      label: 'Penyusunan rencana sempat terhenti',
+      dotColor: '#f59e0b',
     },
     rencana_siap: {
       border: 'border-emerald-400',
       bg: 'bg-white',
       badgeBg: 'bg-emerald-700 text-white',
       badgeText: 'Rencana Siap Ditinjau',
-      label: plan?.title || 'Rencana Orkestrasi siap persetujuan pemilik',
+      label: plan?.title || 'Rencana perbaikan data siap Anda tinjau',
       dotColor: '#10b981',
     },
     berjalan: {
@@ -229,14 +241,16 @@ export default function NotificationAiCard({
   const scoreDisplay = hasMeasuredScore && score !== null ? `${score}/100` : 'Belum ada data';
   const summaryText =
     state === 'belum_dipindai'
-      ? 'Belum ada baris proyek, RAP, realisasi, atau absensi yang terukur. Isi data atau pindai ulang agar skor dihitung secara nyata.'
-      : state === 'ada_masalah' && notice?.summary
+      ? 'Belum ada data proyek, rencana anggaran (RAP), pengeluaran, atau absensi tim yang masuk. Isi data atau periksa ulang agar nilai kerapian usaha bisa dihitung.'
+      : state === 'tertunda'
+        ? plan?.stalledReason || 'Penyusunan terhenti karena batas waktu atau kuota. Klik Coba lagi untuk melanjutkan tanpa mengulang dari awal.'
+        : state === 'ada_masalah' && notice?.summary
         ? notice.summary
         : state === 'rencana_siap' && plan?.summary
           ? plan.summary
           : state === 'menyusun' && latestEvent
             ? latestEvent.message
-            : `Dihitung langsung dari ${activeDomainCount} domain aktif (${findingCount} temuan terbuka).`;
+            : `Dihitung langsung dari ${activeDomainCount} bidang usaha (${findingCount} catatan perlu dirapikan).`;
 
   if (compact) {
     const domainsPreview =
@@ -273,7 +287,7 @@ export default function NotificationAiCard({
             type="button"
             onClick={() => onOpenPlanPage(plan?.id)}
             data-testid="mulai-perbaiki-btn"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald px-3 py-1.5 text-[12px] font-semibold text-on-accent transition-colors hover:bg-[#34d399]"
+            className="inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-emerald px-3 py-1.5 text-[12px] font-semibold text-on-accent transition-colors hover:bg-[#34d399]"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Mulai Perbaiki</span>
@@ -415,7 +429,7 @@ export default function NotificationAiCard({
 
             {rupiahImpact > 0 && (
               <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-rose-900">
-                Dampak {formatRp(rupiahImpact)}
+                Perlu dicek {formatRp(rupiahImpact)}
               </span>
             )}
           </div>
@@ -442,22 +456,20 @@ export default function NotificationAiCard({
           )}
         </div>
 
-        {/* Meter Kuota OpenRouter */}
+        {/* Status Asisten AI (bahasa awam) */}
         <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs w-full lg:w-auto lg:min-w-[220px] space-y-1 shrink-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-bold text-[#0F172A]">Kuota OpenRouter</span>
+            <span className="font-bold text-[#0F172A]">Status Asisten AI</span>
             <span className="font-mono text-[11px] text-[#475569]">
               {demoActive
-                ? 'DEMO'
+                ? 'Mode Latihan'
                 : openRouterConfigured
-                  ? quotaInfo?.isFreeTier
-                    ? ':free 1000/hr'
-                    : 'Aktif'
-                  : 'Belum diset'}
+                  ? 'Aktif'
+                  : 'Belum aktif'}
             </span>
           </div>
           {demoActive ? (
-            <p className="text-[11px] text-[#475569]">Simulasi 0 panggilan LLM berbayar.</p>
+            <p className="text-[11px] text-[#475569]">Mode latihan aman tanpa mengubah data asli.</p>
           ) : !openRouterConfigured ? (
             <button
               type="button"
@@ -465,14 +477,14 @@ export default function NotificationAiCard({
               className="text-[11px] font-bold text-amber-800 hover:underline inline-flex items-center gap-1"
             >
               <ShieldAlert className="w-3.5 h-3.5" />
-              MENUNGGU_KUNCI_OPENROUTER →
+              Belum Diaktifkan (Atur di Pengaturan) →
             </button>
           ) : (
-            <div className="text-[11px] text-[#334155] font-mono">
+            <div className="text-[11px] text-[#334155]">
               {quotaInfo?.limitRemaining != null
-                ? `Sisa kuota: ${quotaInfo.limitRemaining}`
-                : 'Batas aman: ≤20 req/mnt'}
-              {quotaInfo?.usageDaily != null ? ` · Pakai hari ini: ${quotaInfo.usageDaily}` : ''}
+                ? `Sisa kuota harian: ${quotaInfo.limitRemaining}`
+                : 'Asisten AI siap digunakan'}
+              {quotaInfo?.usageDaily != null ? ` · Terpakai hari ini: ${quotaInfo.usageDaily}` : ''}
             </div>
           )}
         </div>
@@ -483,7 +495,7 @@ export default function NotificationAiCard({
         <div className="rounded-xl border border-sky-200 bg-white p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-bold text-[#0F172A]">
-              Tahap Penyusunan ({plan.requestCount}/{plan.requestBudget} permintaan AI)
+              Sedang Menyusun Rencana (Tahap {Math.max(1, PLAN_STAGES.indexOf(plan.currentStage as (typeof PLAN_STAGES)[number]) + 1)} dari {PLAN_STAGES.length})
             </span>
             {plan.status === 'dijeda' && (
               <span className="inline-flex items-center gap-1 text-amber-800 font-bold">
@@ -540,15 +552,26 @@ export default function NotificationAiCard({
             </>
           )}
 
-          {state === 'menyusun' && plan && (
+          {(state === 'menyusun' || state === 'tertunda') && plan && (
             <button
               type="button"
               disabled={synthesizing}
               onClick={() => onStartOrContinuePlan(plan.id)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${synthesizing ? 'animate-spin' : ''}`} />
-              {synthesizing ? 'Menjalankan tahap...' : 'Lanjutkan penyusunan'}
+              {synthesizing ? 'Menjalankan tahap...' : state === 'tertunda' ? 'Coba lagi' : 'Lanjutkan penyusunan'}
+            </button>
+          )}
+
+          {(state === 'ada_masalah' || state === 'rencana_siap') && onOpenGuidedWizard && (
+            <button
+              type="button"
+              onClick={onOpenGuidedWizard}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2 text-xs font-bold text-emerald-900"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Bimbing saya
             </button>
           )}
 
@@ -620,8 +643,8 @@ export default function NotificationAiCard({
                 >
                   <div className="font-bold text-[#0F172A] truncate">{d.label}</div>
                   <div className="font-mono text-[11px] text-[#334155]">
-                    {d.status === 'perlu_data' || d.score === null ? (
-                      <span className="text-amber-800 font-semibold">Perlu data</span>
+                    {d.status === 'perlu_data' || d.status === 'belum_dipindai' || d.score === null ? (
+                      <span className="text-amber-800 font-semibold">Belum dipindai</span>
                     ) : (
                       <span>{d.score}/100 ({d.findingCount} temuan)</span>
                     )}

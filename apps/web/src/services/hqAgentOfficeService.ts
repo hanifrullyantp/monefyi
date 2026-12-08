@@ -216,22 +216,10 @@ export function buildLocalFallbackOfficeRawData(params: {
     .filter((t) => t.type === 'expense')
     .map((t) => ({ date: t.date, total_amount: Number(t.amount) || 0 }));
 
-  let cashflowSeries90d =
+  const cashflowSeries90d =
     txIncomes.length > 0 || txCosts.length > 0
       ? buildDailyCashflowSeries({ incomes: txIncomes, costs: txCosts, days: 90 })
       : [];
-
-  if (cashflowSeries90d.length === 0 && (totalInflow > 0 || totalSpent > 0)) {
-    const weights = [0.08, 0.12, 0.14, 0.16, 0.18, 0.17, 0.15];
-    const synthIncomes: Array<{ date: string; amount: number }> = [];
-    const synthCosts: Array<{ date: string; total_amount: number }> = [];
-    weights.forEach((w, idx) => {
-      const iso = new Date(Date.now() - (6 - idx) * 4 * 86_400_000).toISOString().slice(0, 10);
-      if (totalInflow > 0) synthIncomes.push({ date: iso, amount: Math.round(totalInflow * w) });
-      if (totalSpent > 0) synthCosts.push({ date: iso, total_amount: Math.round(totalSpent * w) });
-    });
-    cashflowSeries90d = buildDailyCashflowSeries({ incomes: synthIncomes, costs: synthCosts, days: 90 });
-  }
   const cashflow30d = cashflowSeries90d.slice(-30);
 
   const demoCompleteness: Record<string, ProjectCompletenessFlags> = {};
@@ -239,8 +227,8 @@ export function buildLocalFallbackOfficeRawData(params: {
     demoCompleteness[p.id] = {
       hasRap: (Number(p.total_budget_planned) || 0) > 0,
       hasRealization: (Number(p.spent_amount) || 0) > 0,
-      hasDailyLog: (Number(p.progress_percentage) || 0) > 0,
-      hasAttendance: p.status === 'active',
+      hasDailyLog: false,
+      hasAttendance: false,
     };
   }
 
@@ -569,8 +557,8 @@ export async function fetchAgentOfficeRawData(params: {
     projectCompletenessById[p.id] = {
       hasRap: rapProjectSet.has(p.id) || (Number(p.total_budget_planned) || 0) > 0,
       hasRealization: costProjectSet.has(p.id) || (Number(p.spent_amount) || 0) > 0,
-      hasDailyLog: logProjectSet.has(p.id) || (Number(p.progress_percentage) || 0) > 0,
-      hasAttendance: attProjectSet.has(p.id) || att.present > 0,
+      hasDailyLog: logProjectSet.has(p.id),
+      hasAttendance: attProjectSet.has(p.id),
     };
   }
 

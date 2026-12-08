@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-07T13:15:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `277ff943` → branch `feat/fase-d-orchestrator-plans`)  
-**Fase Berjalan:** **D0–D9 Selesai Terverifikasi Penuh (`VERDICT: PASS`, `40/40` Vitest `336/336`, `tsc` 0 error, `vite build` 3710 modul) — siap commit & single deploy `origin/main`**
+**Terakhir Diperbarui:** 2026-12-08T12:00:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`feat/fase-e-kebenaran-dan-panduan` → `main`)  
+**Fase Berjalan:** **Fase E (`E0–E8`) Selesai di Kode & SQL; `planner-agent-plan` Menunggu Workflow Dispatch (`08-R8`) + Sesi Pemilik (`08-R6`)**
 
 ---
 
@@ -10,6 +10,8 @@
 
 | Fase | Status | Branch / Commit | Keterangan & Evidensi |
 |---|---|---|---|
+| **E0–E8** | ✅ SELESAI (`08-R8` deploy Edge via workflow) | `feat/fase-e-kebenaran-dan-panduan` | Audit forensik `E-AUDIT-KEBENARAN-DATA.md`, migrasi RLS `20261208110000` terpasang (`0 ERROR`), `businessAuditor` + `planOrchestrator` (rumus non-jenuh monotonic, 6 `ImpactKind`, rekonsiliasi 100%, `belum_dipindai` null; snapshot read-only `Intero`: `checkedRecordCount=4406`, `691` temuan, `reconciled=true`, `totalScore=83` → `98`), rencana macet `168cc974` ditandai `tertunda`, Halaman Rencana v2 + wizard `Bimbing saya`, hapus angka rekaan `futuristicAdapter`/`hqAgentOfficeService`/`agentOfficeModel` (`execScore` null bila kosong), Bahasa Indonesia awam pasca review Bu Rina & Audit Independen, Playwright `1280x800` Light/Dark & `380x844` (10 screenshot, `0` error, `0` overflow), & Modul `08` jujur **`82/100` (`SIAP_TERBATAS`)**. |
+| **E0** | ✅ SELESAI | `feat/fase-e-kebenaran-dan-panduan` | Reproduksi `Intero` (`168cc974` macet timeout `14:26-14:29Z`, `694` vs `252`), audit tabel angka & `16` lokasi cadangan/karangan di `docs/agent/E-AUDIT-KEBENARAN-DATA.md`, inisialisasi `docs/agent/LAPORAN-FASE-E.md`. |
 | **D4–D9** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` | UI 6-Langkah (`NotificationAiCard`, `OrchestratorPlanCard`, `OrchestratorPlanPage`, `PlanExecutionResultPage`, `AgentDetailModal` 7 tab + Kanban aman, Keluhan Sistem Kelas D), Chat Multi-Sesi persisten lintas tab/`dry_run` (`agentChatSessionService.ts`, `KantorAiChatPanel.tsx`), studi model D8 (`faseDModelStudy.ts` 67 file sinkron, `d8-model-study.json`, `particle-ai/particle-1:free` & `google/gemini-2.5-flash-lite`), `AdminAgentAiPanel.tsx` D0–D9, **10 screenshot Playwright D9** (`1280x800` & `380x812` Light/Dark, `0` overflow, `0` error), **`40/40` Vitest (`336/336`)**, `tsc --noEmit` (`0` error), build produksi `3710` modul, Audit Independen Ronde 3 **`VERDICT: PASS` (`0 CRITICAL / 0 HIGH / 0 MEDIUM / 0 LOW`)**, & kalibrasi jujur Modul `08` (**`82/100 SIAP_TERBATAS`**, `08-R6 TINGGI` `MENUNGGU_SESI_PEMILIK` dengan kunci `sk-...c401` tersimpan, `$0.0000`, `0` mutasi bisnis `Intero`). |
 | **D3 + D6b** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` (`93d770b6` + hardening audit) | `agent-core/src/planOrchestrator.ts` (sync `67` file); `planner-ai-proxy` **v15 `ACTIVE`**, `planner-agent-run` **v31 `ACTIVE`**, `planner-agent-plan` **v2 `ACTIVE`**, `planner-agent-execute-plan` **v3 `ACTIVE`** (semua `verify_jwt: true`); `planOrchestrator.test.ts` + `tsc --noEmit` lulus. |
 | **D0–D2** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` (`c76ccf2e`) | Audit `information_schema` (`129` tabel) + `docs/agent/D-DESAIN.md`; migrasi `20261207100000` + `20261207100500` terpasang di `zzwqfmdyncxbolestkqp` (`D1_RLS_ROLLBACK_PASS` `0` residu, `4` tabel Realtime, `get_advisors` `0` ERROR); `agent-core/src/businessAuditor.ts` (`61` file sinkron, `businessAuditor.test.ts` `4/4`, `tsc --noEmit` `0` error). |
@@ -72,6 +74,7 @@
 ---
 
 ## Titik Lanjut Berikutnya (Keputusan Pemilik)
-1. **`[Prioritas #1 — 08-R6]` Uji Live Sesi Pemilik Terautentikasi (`sk-...c401` Tersimpan):** Login ke `https://froyek.com/app?tab=home&view=chat` sebagai `owner` `Intero`, kirim chat di `dry_run` / buka `/app/uji-agen`, lalu tinjau **`Notifikasi AI → Halaman Rencana`** (`?view=rencana`). Hanya Anda yang dapat menekan **`Jalankan`** pada `Intero`.
+1. **`[Prioritas #1 — 08-R8]` Deploy Edge Function `planner-agent-plan` Fase E:** Jalankan workflow GitHub Actions [`.github/workflows/supabase-planner-deploy.yml`](../../.github/workflows/supabase-planner-deploy.yml) (`workflow_dispatch` pada `main`) agar runtime server memakai paginasi penuh & watchdog `tertunda`.
+2. **`[Prioritas #2 — 08-R6]` Uji Live Sesi Pemilik Terautentikasi (`sk-...c401` Tersimpan):** Login ke `https://froyek.com/app?tab=home&view=chat` sebagai `owner` `Intero`, kirim chat di mode aman / buka Halaman Rencana (`?view=rencana`). Hanya Anda yang dapat menekan jalankan pada `Intero`.
 2. **`[08-R5 & 08-R7]` Uji Sesi Owner Terautentikasi & Penautan Telegram Pemilik:** Uji eksekusi chat LLM di `froyek.com/app?tab=home&view=chat` dengan kunci OpenRouter aktif, lalu tautkan Telegram via `tg-link`.
 3. **`[08-R4 & 07-R2]`** Pantau pilot `Intero` 14+ hari pasca uji sesi pemilik aktif; penonaktifan legacy JWT keys (`07-R2`) tetap di jalur audit infrastruktur terpisah.

@@ -11,6 +11,9 @@ const TARGET_FILES = [
   'apps/web/src/components/dashboard/UnpaidReceivablesDrawer.tsx',
   'apps/web/src/components/dashboard/futuristic/Workspace.tsx',
   'apps/web/src/components/dashboard/cleanup/RapikanBisnisWizard.tsx',
+  'apps/web/src/components/dashboard/futuristic/HeroSection.tsx',
+  'apps/web/src/components/dashboard/futuristic/ProjectPortfolioCard.tsx',
+  'apps/web/src/components/dashboard/orchestrator/OrchestratorPlanPage.tsx',
 ];
 
 const FORBIDDEN_COPY_RULES = [
@@ -18,6 +21,11 @@ const FORBIDDEN_COPY_RULES = [
   { id: 'draf-aman', pattern: /DRAF\s+aman/gi, desc: 'Istilah membingungkan DRAF aman pada kartu keputusan' },
   { id: 'butuh-izin-box', pattern: /Kenapa ini butuh izin Anda\?/g, desc: 'Kotak alasan lama yang diganti Alasan & Dampak' },
   { id: 'raw-snake-ui', pattern: />\s*buat_tugas_tindak_lanjut\b/g, desc: 'Identifier mentah buat_tugas_tindak_lanjut di UI' },
+  { id: 'perintahkan-ruang-gm', pattern: /Perintahkan Ruang GM/g, desc: 'Jargon kaku Perintahkan Ruang GM (gunakan Minta bantuan AI)' },
+  { id: 'audit-gm', pattern: />\s*Audit GM\s*</g, desc: 'Jargon teknis Audit GM (gunakan Lihat catatan kerja AI)' },
+  { id: 'kirim-ke-chat', pattern: /Kirim ke chat/gi, desc: 'Gunakan Tanya AI atau Bahas ini' },
+  { id: 'akurasi-kelengkapan', pattern: /Akurasi\s+\{/g, desc: 'Gunakan Kelengkapan bukan Akurasi untuk persentase data terisi' },
+  { id: 'sop-ui-copy', pattern: />\s*Semua SOP aman\b|SOP\s+\{metrics\.sopPendingCount\}/g, desc: 'Gunakan prosedur bukan SOP untuk pengguna awam' },
 ];
 
 const violations = [];

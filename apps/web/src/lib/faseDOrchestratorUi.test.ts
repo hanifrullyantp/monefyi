@@ -81,7 +81,7 @@ describe('Fase D Orchestrator UI, Multi-Session Chat & Safe Kanban (D4–D7)', (
     );
     expect(notifHtml).toContain('Notifikasi AI');
     expect(notifHtml).toContain('Skor Kerapian Bisnis');
-    expect(notifHtml).toContain('Kuota OpenRouter');
+    expect(notifHtml).toContain('Status Asisten AI');
 
     const cardHtml = renderToStaticMarkup(
       createElement(OrchestratorPlanCard, {
@@ -115,8 +115,8 @@ describe('Fase D Orchestrator UI, Multi-Session Chat & Safe Kanban (D4–D7)', (
         onSendQuoteToChat: () => {},
       }),
     );
-    expect(planPageHtml).toContain('Peta Akar Masalah');
-    expect(planPageHtml).toContain('Tidak Disentuh');
+    expect(planPageHtml).toContain('Kelompok Masalah');
+    expect(planPageHtml).toContain('Data yang Dijaga');
 
     const execHtml = renderToStaticMarkup(
       createElement(PlanExecutionResultPage, {
@@ -245,7 +245,7 @@ describe('Fase D Orchestrator UI, Multi-Session Chat & Safe Kanban (D4–D7)', (
         onSendQuoteToChat: () => {},
       }),
     );
-    expect(emptyPlanHtml).toContain('Belum Ada Rencana Orkestrator');
+    expect(emptyPlanHtml).toContain('Detail Perbaikan Data Usaha');
 
     const criticalStep = {
       ...overview.steps[0],

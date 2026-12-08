@@ -310,6 +310,101 @@ export type BusinessAuditSnapshot = {
   inventoryItems?: InventoryItemRowLite[];
 };
 
+export type ImpactKind =
+  | 'uang_bisa_ditagih'
+  | 'uang_keluar_tanpa_bukti'
+  | 'selisih_saldo'
+  | 'nilai_pekerjaan_terancam'
+  | 'kelebihan_biaya'
+  | 'non_nominal';
+
+export type PriorityTier = 'mendesak' | 'penting' | 'catatan';
+
+export const IMPACT_KIND_META: Record<
+  ImpactKind,
+  { label: string; shortLabel: string; disclaimer: string; countsAsMoney: boolean }
+> = {
+  uang_bisa_ditagih: {
+    label: 'Uang yang bisa ditagih/masuk',
+    shortLabel: 'Tagihan masuk',
+    disclaimer: 'Uang yang belum diterima dari klien; ini bukan otomatis kerugian.',
+    countsAsMoney: true,
+  },
+  uang_keluar_tanpa_bukti: {
+    label: 'Uang keluar tanpa bukti/nota',
+    shortLabel: 'Belum ada nota',
+    disclaimer: 'Uang yang sudah keluar tetapi foto/nomor notanya belum diunggah; bukan otomatis kerugian.',
+    countsAsMoney: true,
+  },
+  selisih_saldo: {
+    label: 'Selisih atau catatan saldo janggal',
+    shortLabel: 'Selisih/duplikat',
+    disclaimer: 'Selisih antara catatan akuntansi/saldo/duplikat yang perlu dicocokkan; belum tentu kerugian.',
+    countsAsMoney: true,
+  },
+  nilai_pekerjaan_terancam: {
+    label: 'Nilai pekerjaan terlambat/terancam',
+    shortLabel: 'Pekerjaan tertunda',
+    disclaimer: 'Nilai kontrak/sisa pekerjaan pada proyek yang lewat target atau lama tidak diperbarui.',
+    countsAsMoney: true,
+  },
+  kelebihan_biaya: {
+    label: 'Perkiraan kelebihan biaya dari rencana',
+    shortLabel: 'Melebihi anggaran',
+    disclaimer: 'Selisih biaya terhadap rencana anggaran (RAP) atau hutang vendor yang belum terjadwal.',
+    countsAsMoney: true,
+  },
+  non_nominal: {
+    label: 'Tidak menyangkut uang langsung',
+    shortLabel: 'Kerapian data',
+    disclaimer: 'Masalah kelengkapan data, jadwal, atau absensi yang memengaruhi laporan tanpa selisih kas langsung.',
+    countsAsMoney: false,
+  },
+};
+
+export const DETECTOR_IMPACT_KIND: Record<string, ImpactKind> = {
+  piutang_jatuh_tempo: 'uang_bisa_ditagih',
+  estimasi_menggantung: 'uang_bisa_ditagih',
+  transaksi_tanpa_bukti_atau_ref: 'uang_keluar_tanpa_bukti',
+  saldo_janggal: 'selisih_saldo',
+  jurnal_tidak_seimbang: 'selisih_saldo',
+  total_turunan_tidak_cocok: 'selisih_saldo',
+  duplikat_transaksi: 'selisih_saldo',
+  referensi_yatim: 'selisih_saldo',
+  tanggal_tidak_masuk_akal: 'selisih_saldo',
+  tenggat_terlewat: 'nilai_pekerjaan_terancam',
+  proyek_lama_tidak_diperbarui: 'nilai_pekerjaan_terancam',
+  proyek_stagnan_n_hari: 'nilai_pekerjaan_terancam',
+  pr_menggantung: 'kelebihan_biaya',
+  po_tanpa_penerimaan: 'kelebihan_biaya',
+  realisasi_melebihi_rap: 'kelebihan_biaya',
+  realisasi_tanpa_rap: 'kelebihan_biaya',
+  harga_po_menyimpang_rap: 'kelebihan_biaya',
+  outlier_nominal: 'kelebihan_biaya',
+  hutang_tanpa_jadwal: 'kelebihan_biaya',
+  bon_menggantung: 'kelebihan_biaya',
+  payroll_vs_absensi_tidak_cocok: 'kelebihan_biaya',
+  pihak_master_kosong: 'non_nominal',
+  status_proyek_tidak_sesuai: 'non_nominal',
+  progres_tanpa_bukti: 'non_nominal',
+  work_item_tanpa_bobot: 'non_nominal',
+  proyek_metadata_tidak_lengkap: 'non_nominal',
+  absensi_janggal: 'non_nominal',
+  data_karyawan_tidak_lengkap: 'non_nominal',
+  tidak_absen_n_hari: 'non_nominal',
+  anggota_belum_aktivasi: 'non_nominal',
+  peran_akses_janggal: 'non_nominal',
+  vendor_tanpa_data: 'non_nominal',
+  portal_klien_basi: 'non_nominal',
+  tiket_klien_belum_dijawab: 'non_nominal',
+  kolom_penting_kosong: 'non_nominal',
+  duplikat_master_data: 'non_nominal',
+};
+
+export function resolveDetectorImpactKind(detector: string): ImpactKind {
+  return DETECTOR_IMPACT_KIND[detector] ?? 'non_nominal';
+}
+
 export type AuditFindingDraft = {
   domain: AuditDomain;
   detector: string;
@@ -319,6 +414,13 @@ export type AuditFindingDraft = {
   rupiahImpact: number;
   entityType: string;
   entityId: string;
+  entityDisplayName?: string;
+  eventDate?: string | null;
+  impactKind?: ImpactKind;
+  reasonFlagged?: string;
+  suggestedFix?: string;
+  appRoute?: string;
+  priorityTier?: PriorityTier;
   evidenceRefs: string[];
   dedupeKey: string;
   rootCauseKey: string;
@@ -342,8 +444,11 @@ export type CandidateDetectorProposal = {
 export type DomainHealthBreakdown = {
   domain: OperationalDomain;
   label: string;
-  status: 'aktif' | 'perlu_data';
+  status: 'aktif' | 'perlu_data' | 'belum_dipindai';
   rowCount: number;
+  checkedCount: number;
+  problemRecordCount: number;
+  hasDetectors: boolean;
   findingCount: number;
   criticalCount: number;
   highCount: number;
@@ -352,6 +457,28 @@ export type DomainHealthBreakdown = {
   normalizedWeight: number;
   penaltyPoints: number;
   score: number | null;
+};
+
+export type ImpactKindSummary = {
+  kind: ImpactKind;
+  label: string;
+  shortLabel: string;
+  disclaimer: string;
+  totalRp: number;
+  entityCount: number;
+  findingCount: number;
+};
+
+export type FindingsReconciliationResult = {
+  reconciled: boolean;
+  totalFindings: number;
+  sumByDomain: number;
+  sumByCluster: number;
+  listRowCount: number;
+  totalByKindRp: Record<ImpactKind, number>;
+  sumAllKindsRp: number;
+  dedupedCombinedRp: number;
+  mismatches: string[];
 };
 
 export type RupiahImpactBreakdown = {
@@ -365,15 +492,19 @@ export type RupiahImpactBreakdown = {
 };
 
 export type BusinessHealthReport = {
-  totalScore: number;
+  totalScore: number | null;
   criticalCount: number;
   openFindingCount: number;
-  /** Total dampak terdeduplikasi per entitas unik (tidak menghitung ganda entitas yang sama). */
+  checkedRecordCount: number;
+  problemRecordCount: number;
+  /** Total dampak terdeduplikasi per entitas unik lintas jenis (hanya sebagai rujukan ringkas berlabel jelas). */
   totalRupiahImpact: number;
   /** Total mentah penjumlahan semua temuan sebelum deduplikasi (hanya untuk referensi audit internal). */
   rawSumRupiahImpact?: number;
-  /** Rincian sumber nilai dampak agar pengguna tahu persis komponen angkanya. */
+  /** Rincian sumber nilai dampak per bucket UI. */
   rupiahImpactBreakdown?: RupiahImpactBreakdown;
+  /** Rincian jujur per jenis dampak (Uang bisa ditagih, Uang keluar tanpa bukti, Selisih saldo, dll.). */
+  impactByKind?: Record<ImpactKind, ImpactKindSummary>;
   affectedDomains: OperationalDomain[];
   domains: DomainHealthBreakdown[];
   formulaSummary: string;
@@ -402,6 +533,14 @@ export type AuditOptions = {
   stalePoDays?: number;
   staleTicketHours?: number;
   staleEstimationDays?: number;
+  /** Transaksi biaya di bawah ambang ini & sudah lama masuk tingkat "catatan" (default Rp 500.000). */
+  smallReceiptThresholdRp?: number;
+  /** Kebijakan pemilik: transaksi di bawah Rp X dibebaskan dari kewajiban bukti (default null = tetap dicatat sebagai catatan). */
+  receiptExemptBelowRp?: number | null;
+  /** Umur hari transaksi tanpa bukti yang dianggap lama dan masuk tingkat "catatan" (default 90 hari). */
+  oldReceiptAgeDays?: number;
+  /** Daftar rootCauseKey atau detector yang diabaikan sesuai pilihan pemilik. */
+  ignoredDetectors?: string[];
   killSwitch?: boolean;
   snoozedUntil?: string | null;
   minScoreThreshold?: number;
@@ -441,9 +580,9 @@ export const NOTICE_THRESHOLDS = {
 } as const;
 
 export const BUSINESS_HEALTH_FORMULA =
-  'Skor per domain = max(0, 100 - sum(penalti * faktor_rupiah * faktor_umur / sqrt(k), cap 32/detektor)). ' +
-  'Total tertimbang (Keuangan 28%, Proyek 26%, SDM 16%, Kualitas Data 14%, Purchasing 8%, CS 8%), ' +
-  'otomatis merenormalisasi domain yang punya data (domain kosong berlabel Perlu data).';
+  'Skor per domain = round(100 / (1 + 2.6 × rasio_bermasalah_berbobot)), dengan rasio = unit_bermasalah / rekaman_diperiksa (bobot: kritis 1.5, tinggi 1.0, sedang 0.5, catatan/rendah 0.15). ' +
+  'Rumus ini tidak jenuh ke 0 saat banyak catatan rutin lama, dan domain kosong tampil "Belum dipindai" (bukan 100). ' +
+  'Dampak uang dipisahkan menurut jenisnya dan dideduplikasi 1x per entitas per jenis dampak.';
 
 function toNum(v: unknown, fallback = 0): number {
   const n = typeof v === 'number' ? v : Number(v);
@@ -643,7 +782,7 @@ export function detectProjectFindings(
     }
 
     const hasPhotoProof = logs.some((l) => Array.isArray(l.photo_urls) && l.photo_urls.length > 0);
-    if (progress > 0 && !hasPhotoProof) {
+    if (isProjectActive(p.status) && progress > 0 && !hasPhotoProof) {
       findings.push({
         domain: 'proyek',
         detector: 'progres_tanpa_bukti',
@@ -685,7 +824,7 @@ export function detectProjectFindings(
     if (!p.planned_end) missingMeta.push('planned_end');
     if (missingMeta.length > 0) {
       findings.push({
-        domain: 'proyek',
+        domain: 'kualitas_data',
         detector: 'proyek_metadata_tidak_lengkap',
         severity: missingMeta.includes('total_budget') ? 'tinggi' : 'sedang',
         title: `Data inti proyek tidak lengkap (${label})`,
@@ -694,10 +833,10 @@ export function detectProjectFindings(
         entityType: 'planner_projects',
         entityId: p.id,
         evidenceRefs: [`planner_projects:${p.id}`],
-        dedupeKey: `proyek:metadata_tidak_lengkap:${p.id}`,
+        dedupeKey: `kualitas:metadata_tidak_lengkap:${p.id}`,
         rootCauseKey: 'kelengkapan_master_proyek',
         ageDays: 0,
-        metadata: { missingColumns: missingMeta },
+        metadata: { missingColumns: missingMeta, sourceDomain: 'proyek' },
       });
     }
 
@@ -722,7 +861,7 @@ export function detectProjectFindings(
       const zeroWeightItems = items.filter((i) => toNum(i.weight, 0) <= 0);
       if (zeroWeightItems.length > 0) {
         findings.push({
-          domain: 'proyek',
+          domain: 'kualitas_data',
           detector: 'work_item_tanpa_bobot',
           severity: 'sedang',
           title: `${zeroWeightItems.length} item pekerjaan tanpa bobot (${label})`,
@@ -734,9 +873,10 @@ export function detectProjectFindings(
             `planner_projects:${p.id}`,
             ...zeroWeightItems.slice(0, 5).map((wi) => `planner_work_items:${wi.id}`),
           ],
-          dedupeKey: `proyek:work_item_tanpa_bobot:${p.id}`,
+          dedupeKey: `kualitas:work_item_tanpa_bobot:${p.id}`,
           rootCauseKey: 'kelengkapan_master_proyek',
           ageDays: 0,
+          metadata: { sourceDomain: 'proyek' },
         });
       }
       for (const wi of items) {
@@ -786,9 +926,20 @@ export function detectFinanceFindings(
   snapshot: BusinessAuditSnapshot,
   todayIso: string,
   todayMs: number,
+  opts: {
+    smallReceiptThresholdRp?: number;
+    receiptExemptBelowRp?: number | null;
+    oldReceiptAgeDays?: number;
+  } = {},
 ): AuditFindingDraft[] {
   const findings: AuditFindingDraft[] = [];
   const activeProjects = (snapshot.projects ?? []).filter((p) => !p.deleted_at);
+  const smallReceiptRp = opts.smallReceiptThresholdRp ?? 500_000;
+  const oldReceiptDays = opts.oldReceiptAgeDays ?? 90;
+  const exemptBelowRp =
+    typeof opts.receiptExemptBelowRp === 'number' && opts.receiptExemptBelowRp > 0
+      ? opts.receiptExemptBelowRp
+      : null;
 
   // 1. Piutang jatuh tempo (umur & prioritas)
   for (const r of snapshot.receivables ?? []) {
@@ -807,6 +958,10 @@ export function detectFinanceFindings(
         rupiahImpact: toIntRupiah(remaining),
         entityType: 'planner_receivables',
         entityId: r.id,
+        entityDisplayName: r.debtor_name || r.id,
+        eventDate: r.due_date.slice(0, 10),
+        impactKind: 'uang_bisa_ditagih',
+        priorityTier: age > 30 || remaining >= 10_000_000 ? 'mendesak' : 'penting',
         evidenceRefs: [`planner_receivables:${r.id}`],
         dedupeKey: `keuangan:piutang_jatuh_tempo:${r.id}`,
         rootCauseKey: 'penagihan_piutang_terlambat',
@@ -816,18 +971,23 @@ export function detectFinanceFindings(
     }
     if (!r.party_id) {
       findings.push({
-        domain: 'keuangan',
+        domain: 'kualitas_data',
         detector: 'pihak_master_kosong',
         severity: 'sedang',
         title: `Piutang belum tertaut ke master pihak (${r.debtor_name || r.id})`,
-        description: `party_id kosong sehingga agregasi hutang-piutang per pihak tidak tersambung.`,
-        rupiahImpact: toIntRupiah(remaining),
+        description: `Nama pihak pada tagihan belum terhubung ke daftar kontak/pelanggan resmi sehingga rekap per pihak tidak tersambung.`,
+        rupiahImpact: 0,
         entityType: 'planner_receivables',
         entityId: r.id,
+        entityDisplayName: r.debtor_name || r.id,
+        eventDate: r.due_date ? r.due_date.slice(0, 10) : null,
+        impactKind: 'non_nominal',
+        priorityTier: 'penting',
         evidenceRefs: [`planner_receivables:${r.id}`],
-        dedupeKey: `keuangan:party_link_rec:${r.id}`,
+        dedupeKey: `kualitas:party_link_rec:${r.id}`,
         rootCauseKey: 'master_pihak_belum_terbentuk',
         ageDays: 0,
+        metadata: { relatedAmountRp: toIntRupiah(remaining), sourceDomain: 'keuangan' },
       });
     }
   }
@@ -906,21 +1066,47 @@ export function detectFinanceFindings(
     seenCostFp.set(fp, bucket);
 
     if (!c.receipt_url?.trim() && amt >= 100_000) {
-      findings.push({
-        domain: 'keuangan',
-        detector: 'transaksi_tanpa_bukti_atau_ref',
-        severity: amt >= 5_000_000 ? 'tinggi' : 'sedang',
-        title: `Realisasi biaya tanpa bukti/nota (${c.description || c.id})`,
-        description: `Pengeluaran Rp ${toIntRupiah(amt).toLocaleString('id-ID')} tidak memiliki receipt_url atau referensi bukti.`,
-        rupiahImpact: toIntRupiah(amt),
-        entityType: 'planner_cost_realizations',
-        entityId: c.id,
-        evidenceRefs: [`planner_cost_realizations:${c.id}`, `planner_projects:${c.project_id}`],
-        dedupeKey: `keuangan:tanpa_bukti:${c.id}`,
-        rootCauseKey: 'disiplin_bukti_keuangan',
-        ageDays: diffDays(c.date, todayMs),
-        metadata: { hasJournalEntry: Boolean(c.journal_entry_id) },
-      });
+      if (exemptBelowRp !== null && amt < exemptBelowRp) {
+        // Pemilik menetapkan transaksi kecil di bawah ambang kebijakan tidak wajib bukti
+      } else {
+        const ageDays = diffDays(c.date, todayMs);
+        const isSmallOrOld = amt < smallReceiptRp || ageDays > oldReceiptDays || Boolean(c.journal_entry_id);
+        const tier: PriorityTier =
+          amt >= 5_000_000 && !c.journal_entry_id && ageDays <= oldReceiptDays
+            ? 'mendesak'
+            : isSmallOrOld
+              ? 'catatan'
+              : 'penting';
+        const sev: FindingSeverity =
+          tier === 'mendesak' ? 'tinggi' : tier === 'penting' ? 'sedang' : 'rendah';
+
+        findings.push({
+          domain: 'keuangan',
+          detector: 'transaksi_tanpa_bukti_atau_ref',
+          severity: sev,
+          title:
+            tier === 'catatan'
+              ? `Catatan lama/kecil tanpa foto nota (${c.description || c.id})`
+              : `Pengeluaran tanpa foto nota/bukti (${c.description || c.id})`,
+          description: `Pengeluaran Rp ${toIntRupiah(amt).toLocaleString('id-ID')} (${c.date ? c.date.slice(0, 10) : 'tanggal kosong'}) belum memiliki foto nota/bukti.${c.journal_entry_id ? ' Sudah tercatat di jurnal akuntansi.' : ''}`,
+          rupiahImpact: toIntRupiah(amt),
+          entityType: 'planner_cost_realizations',
+          entityId: c.id,
+          entityDisplayName: c.description || c.id,
+          eventDate: c.date ? c.date.slice(0, 10) : null,
+          impactKind: 'uang_keluar_tanpa_bukti',
+          priorityTier: tier,
+          evidenceRefs: [`planner_cost_realizations:${c.id}`, `planner_projects:${c.project_id}`],
+          dedupeKey: `keuangan:tanpa_bukti:${c.id}`,
+          rootCauseKey: 'disiplin_bukti_keuangan',
+          ageDays,
+          metadata: {
+            hasJournalEntry: Boolean(c.journal_entry_id),
+            isSmallOrOld,
+            projectId: c.project_id,
+          },
+        });
+      }
     }
   }
 
@@ -1211,7 +1397,7 @@ export function detectHrFindings(
     if (normalizeStr(m.role) === 'worker' && !m.bank_account?.trim()) missingFields.push('bank_account');
     if (missingFields.length > 0) {
       findings.push({
-        domain: 'sdm',
+        domain: 'kualitas_data',
         detector: 'data_karyawan_tidak_lengkap',
         severity: 'rendah',
         title: `Profil karyawan belum lengkap (${m.position || m.id})`,
@@ -1220,9 +1406,10 @@ export function detectHrFindings(
         entityType: 'planner_org_members',
         entityId: m.id,
         evidenceRefs: [`planner_org_members:${m.id}`],
-        dedupeKey: `sdm:profil_tidak_lengkap:${m.id}`,
+        dedupeKey: `kualitas:profil_tidak_lengkap:${m.id}`,
         rootCauseKey: 'kelengkapan_data_sdm',
         ageDays: 0,
+        metadata: { sourceDomain: 'sdm' },
       });
     }
 
@@ -1740,12 +1927,18 @@ function countDomainRows(snapshot: BusinessAuditSnapshot): Record<OperationalDom
   const activeReal = (snapshot.costRealizations ?? []).filter((c) => !c.deleted_at).length;
   const activeEst = (snapshot.estimations ?? []).filter((e) => !e.deleted_at).length;
   return {
-    proyek: activeProj + (snapshot.workItems?.length ?? 0) + (snapshot.rapItems?.length ?? 0) + (snapshot.dailyLogs?.length ?? 0),
+    proyek:
+      activeProj +
+      (snapshot.workItems?.length ?? 0) +
+      (snapshot.rapItems?.length ?? 0) +
+      (snapshot.dailyLogs?.length ?? 0) +
+      activeReal,
     keuangan:
       (snapshot.receivables?.length ?? 0) +
       (snapshot.payables?.length ?? 0) +
       (snapshot.journalEntries?.length ?? 0) +
       (snapshot.financeAccounts?.length ?? 0) +
+      (snapshot.opexRealizations?.length ?? 0) +
       activeReal,
     sdm:
       (snapshot.orgMembers?.length ?? 0) +
@@ -1758,14 +1951,214 @@ function countDomainRows(snapshot: BusinessAuditSnapshot): Record<OperationalDom
       (snapshot.purchaseReceipts?.length ?? 0) +
       (snapshot.inventoryItems?.length ?? 0),
     cs: (snapshot.clientPortalTokens?.length ?? 0) + (snapshot.csTickets?.length ?? 0) + activeEst,
-    kualitas_data: activeProj + activeReal + (snapshot.parties?.length ?? 0) + (snapshot.workItems?.length ?? 0),
+    kualitas_data:
+      activeProj +
+      activeReal +
+      (snapshot.parties?.length ?? 0) +
+      (snapshot.receivables?.length ?? 0) +
+      (snapshot.payables?.length ?? 0) +
+      (snapshot.workItems?.length ?? 0) +
+      (snapshot.orgMembers?.length ?? 0) +
+      (snapshot.journalLines?.length ?? 0),
   };
 }
 
-function dedupeRupiahImpactByEntity(findings: AuditFindingDraft[]): number {
+const SEVERITY_ISSUE_WEIGHT: Record<FindingSeverity, number> = {
+  kritis: 1.5,
+  tinggi: 1.0,
+  sedang: 0.5,
+  rendah: 0.15,
+  info: 0,
+};
+
+function defaultAppRouteForFinding(f: AuditFindingDraft): string {
+  if (f.entityType === 'planner_receivables' || f.entityType === 'planner_payables' || f.entityType === 'planner_finance_accounts' || f.entityType === 'planner_journal_entries' || f.entityType === 'planner_journal_lines' || f.entityType === 'planner_opex_realizations' || f.domain === 'keuangan') {
+    return '/app/finance-v2';
+  }
+  if (f.entityType === 'planner_cost_realizations' || f.entityType === 'planner_rap_items' || f.entityType === 'planner_work_items' || f.entityType === 'planner_projects' || f.domain === 'proyek') {
+    const projId =
+      f.entityType === 'planner_projects'
+        ? f.entityId
+        : typeof f.metadata?.projectId === 'string'
+          ? f.metadata.projectId
+          : '';
+    return projId ? `/app?tab=projects&project=${encodeURIComponent(projId)}` : '/app?tab=projects';
+  }
+  if (f.entityType === 'planner_attendance_records' || f.entityType === 'planner_payroll_entries' || f.entityType === 'planner_bon_requests' || f.entityType === 'planner_org_members' || f.domain === 'sdm') {
+    return '/app?tab=hr';
+  }
+  if (f.entityType === 'planner_estimations') {
+    return '/app/estimator';
+  }
+  if (f.entityType === 'planner_purchase_requisitions' || f.entityType === 'planner_purchase_orders') {
+    return '/app/database';
+  }
+  return '/app?tab=home';
+}
+
+function defaultSuggestedFixForFinding(f: AuditFindingDraft): string {
+  switch (f.detector) {
+    case 'piutang_jatuh_tempo':
+      return 'Konfirmasi pembayaran ke pelanggan atau tandai sebagai belanja internal bila bukan tagihan klien.';
+    case 'transaksi_tanpa_bukti_atau_ref':
+      return 'Unggah foto nota/struk atau tetapkan batas nominal kecil yang tidak wajib nota.';
+    case 'saldo_janggal':
+      return 'Periksa transaksi kas masuk yang belum dicatat atau pengeluaran yang tercatat dua kali.';
+    case 'duplikat_transaksi':
+      return 'Cek kedua transaksi tersebut; jika benar kembar, arsipkan salah satunya lewat langkah perbaikan.';
+    case 'realisasi_tanpa_rap':
+      return 'Hubungkan biaya yang sudah keluar ke pos anggaran proyek (RAP) yang sesuai.';
+    case 'realisasi_melebihi_rap':
+      return 'Tinjau selisih biaya terhadap rencana anggaran dan perbarui pagu bila disetujui.';
+    case 'tenggat_terlewat':
+      return 'Perbarui target tanggal selesai atau catat progres fisik proyek terbaru.';
+    case 'status_proyek_tidak_sesuai':
+      return 'Samakan status proyek (Aktif / Selesai) dengan progres fisik di lapangan.';
+    case 'progres_tanpa_bukti':
+      return 'Unggah foto kemajuan proyek pada catatan harian lapangan.';
+    case 'pihak_master_kosong':
+      return 'Hubungkan catatan ke nama pelanggan/supplier di daftar master kontak.';
+    case 'absensi_janggal':
+    case 'tidak_absen_n_hari':
+      return 'Konfirmasi kehadiran pekerja pada hari terkait dengan kepala tukang/HRD.';
+    default:
+      return 'Periksa catatan terkait dan lengkapi kolom yang kosong pada halaman modul.';
+  }
+}
+
+function defaultPriorityTierForFinding(f: AuditFindingDraft): PriorityTier {
+  if (f.priorityTier) return f.priorityTier;
+  if (f.severity === 'kritis' || f.severity === 'tinggi') return 'mendesak';
+  if (f.severity === 'rendah' || f.severity === 'info') return 'catatan';
+  return 'penting';
+}
+
+function enrichFindingsWithTruthMetadata(findings: AuditFindingDraft[]): AuditFindingDraft[] {
+  return findings.map((f) => {
+    const impactKind = f.impactKind ?? resolveDetectorImpactKind(f.detector);
+    const priorityTier = defaultPriorityTierForFinding(f);
+    const entityDisplayName =
+      f.entityDisplayName ??
+      (f.title.match(/\(([^)]+)\)\s*$/)?.[1] || f.entityId);
+    return {
+      ...f,
+      impactKind,
+      priorityTier,
+      entityDisplayName,
+      reasonFlagged: f.reasonFlagged ?? f.description,
+      suggestedFix: f.suggestedFix ?? defaultSuggestedFixForFinding(f),
+      appRoute: f.appRoute ?? defaultAppRouteForFinding(f),
+    };
+  });
+}
+
+export function summarizeImpactByKind(
+  findings: readonly AuditFindingDraft[],
+): Record<ImpactKind, ImpactKindSummary> {
+  const kinds: ImpactKind[] = [
+    'uang_bisa_ditagih',
+    'uang_keluar_tanpa_bukti',
+    'selisih_saldo',
+    'nilai_pekerjaan_terancam',
+    'kelebihan_biaya',
+    'non_nominal',
+  ];
+
+  const buckets = new Map<ImpactKind, { entityMaxRp: Map<string, number>; findingCount: number }>();
+  for (const k of kinds) {
+    buckets.set(k, { entityMaxRp: new Map(), findingCount: 0 });
+  }
+
+  for (const f of findings) {
+    if (f.domain === 'kandidat_detektor') continue;
+    const kind = f.impactKind ?? resolveDetectorImpactKind(f.detector);
+    const b = buckets.get(kind)!;
+    b.findingCount += 1;
+    const entityKey = `${f.entityType}:${f.entityId}`;
+    const rp = IMPACT_KIND_META[kind].countsAsMoney ? Math.max(0, toIntRupiah(f.rupiahImpact)) : 0;
+    const prev = b.entityMaxRp.get(entityKey) ?? 0;
+    if (rp >= prev) b.entityMaxRp.set(entityKey, rp);
+  }
+
+  const out = {} as Record<ImpactKind, ImpactKindSummary>;
+  for (const k of kinds) {
+    const meta = IMPACT_KIND_META[k];
+    const b = buckets.get(k)!;
+    let totalRp = 0;
+    for (const v of b.entityMaxRp.values()) totalRp += v;
+    out[k] = {
+      kind: k,
+      label: meta.label,
+      shortLabel: meta.shortLabel,
+      disclaimer: meta.disclaimer,
+      totalRp,
+      entityCount: b.entityMaxRp.size,
+      findingCount: b.findingCount,
+    };
+  }
+  return out;
+}
+
+export function computeFindingsReconciliation(input: {
+  findings: readonly AuditFindingDraft[];
+  clustersCountBySum?: number;
+  listRowCount?: number;
+  domainBreakdown?: readonly DomainHealthBreakdown[];
+}): FindingsReconciliationResult {
+  const opFindings = input.findings.filter((f) => f.domain !== 'kandidat_detektor');
+  const totalFindings = opFindings.length;
+  const sumByDomain = input.domainBreakdown
+    ? input.domainBreakdown.reduce((acc, d) => acc + d.findingCount, 0)
+    : totalFindings;
+  const sumByCluster = input.clustersCountBySum ?? totalFindings;
+  const listRowCount = input.listRowCount ?? totalFindings;
+  const byKind = summarizeImpactByKind(opFindings);
+  const totalByKindRp: Record<ImpactKind, number> = {
+    uang_bisa_ditagih: byKind.uang_bisa_ditagih.totalRp,
+    uang_keluar_tanpa_bukti: byKind.uang_keluar_tanpa_bukti.totalRp,
+    selisih_saldo: byKind.selisih_saldo.totalRp,
+    nilai_pekerjaan_terancam: byKind.nilai_pekerjaan_terancam.totalRp,
+    kelebihan_biaya: byKind.kelebihan_biaya.totalRp,
+    non_nominal: 0,
+  };
+  const sumAllKindsRp =
+    totalByKindRp.uang_bisa_ditagih +
+    totalByKindRp.uang_keluar_tanpa_bukti +
+    totalByKindRp.selisih_saldo +
+    totalByKindRp.nilai_pekerjaan_terancam +
+    totalByKindRp.kelebihan_biaya;
+  const dedupedCombinedRp = dedupeRupiahImpactByEntity(opFindings);
+
+  const mismatches: string[] = [];
+  if (totalFindings !== sumByDomain) {
+    mismatches.push(`Total temuan (${totalFindings}) != jumlah per bidang (${sumByDomain}).`);
+  }
+  if (totalFindings !== sumByCluster) {
+    mismatches.push(`Total temuan (${totalFindings}) != jumlah di peta kelompok (${sumByCluster}).`);
+  }
+  if (totalFindings !== listRowCount) {
+    mismatches.push(`Total temuan (${totalFindings}) != jumlah baris daftar (${listRowCount}).`);
+  }
+
+  return {
+    reconciled: mismatches.length === 0,
+    totalFindings,
+    sumByDomain,
+    sumByCluster,
+    listRowCount,
+    totalByKindRp,
+    sumAllKindsRp,
+    dedupedCombinedRp,
+    mismatches,
+  };
+}
+
+export function dedupeRupiahImpactByEntity(findings: readonly AuditFindingDraft[]): number {
   const byEntity = new Map<string, number>();
   for (const f of findings) {
-    // Pengeluaran yang sudah tercatat ke jurnal akuntansi tidak dihitung sebagai "kerugian" hanya karena tanpa foto struk.
+    if (f.domain === 'kandidat_detektor') continue;
+    const kind = f.impactKind ?? resolveDetectorImpactKind(f.detector);
+    if (!IMPACT_KIND_META[kind].countsAsMoney) continue;
     if (f.detector === 'transaksi_tanpa_bukti_atau_ref' && f.metadata?.hasJournalEntry === true) {
       continue;
     }
@@ -1783,7 +2176,7 @@ function dedupeRupiahImpactByEntity(findings: AuditFindingDraft[]): number {
   return total;
 }
 
-function buildRupiahImpactBreakdown(findings: AuditFindingDraft[]): RupiahImpactBreakdown {
+function buildRupiahImpactBreakdown(findings: readonly AuditFindingDraft[]): RupiahImpactBreakdown {
   const buckets = {
     overdueReceivablesRp: new Map<string, number>(),
     overduePayablesRp: new Map<string, number>(),
@@ -1802,17 +2195,17 @@ function buildRupiahImpactBreakdown(findings: AuditFindingDraft[]): RupiahImpact
 
   for (const f of findings) {
     if (f.rupiahImpact <= 0) continue;
-    if (f.detector === 'piutang_jatuh_tempo' || f.detector === 'pihak_master_kosong') {
+    if (f.detector === 'piutang_jatuh_tempo') {
       putMax(buckets.overdueReceivablesRp, f);
     } else if (f.detector === 'hutang_tanpa_jadwal') {
       putMax(buckets.overduePayablesRp, f);
     } else if (f.detector === 'tenggat_terlewat' || f.detector === 'proyek_lama_tidak_diperbarui' || f.detector === 'proyek_stagnan_n_hari') {
       putMax(buckets.delayedProjectsRp, f);
-    } else if (f.detector === 'realisasi_melebihi_rap' || f.detector === 'realisasi_tanpa_rap') {
+    } else if (f.detector === 'realisasi_melebihi_rap' || f.detector === 'realisasi_tanpa_rap' || f.detector === 'harga_po_menyimpang_rap') {
       putMax(buckets.overbudgetRapRp, f);
     } else if (f.detector === 'transaksi_tanpa_bukti_atau_ref') {
       putMax(buckets.missingReceiptsRp, f);
-    } else if (f.detector === 'saldo_janggal') {
+    } else if (f.detector === 'saldo_janggal' || f.detector === 'jurnal_tidak_seimbang') {
       putMax(buckets.negativeAccountBalancesRp, f);
     } else {
       putMax(buckets.otherRp, f);
@@ -1842,35 +2235,49 @@ export function computeBusinessHealthScore(
 ): BusinessHealthReport {
   const rowCounts = countDomainRows(snapshot);
   const opDomains: OperationalDomain[] = ['keuangan', 'proyek', 'sdm', 'kualitas_data', 'purchasing', 'cs'];
-  const opFindings = findings.filter((f) => f.domain !== 'kandidat_detektor');
+  const opFindings = enrichFindingsWithTruthMetadata(findings).filter((f) => f.domain !== 'kandidat_detektor');
+  const domainHasDetectorMap: Record<OperationalDomain, boolean> = {
+    keuangan: true,
+    proyek: true,
+    sdm: true,
+    kualitas_data: true,
+    purchasing: true,
+    cs: true,
+  };
 
-  const draftBreakdowns = opDomains.map((domain) => {
+  const draftBreakdowns: DomainHealthBreakdown[] = opDomains.map((domain) => {
     const domFindings = opFindings.filter((f) => f.domain === domain);
-    const rowCount = rowCounts[domain];
-    const isActive = rowCount > 0 || domFindings.length > 0;
+    const checkedCount = rowCounts[domain];
+    const hasDetectors = domainHasDetectorMap[domain];
+    const isActive = hasDetectors && (checkedCount > 0 || domFindings.length > 0);
 
-    // Group penalty by detector with 1/sqrt(k) diminishing return and cap 32 per detector
-    const byDetector = new Map<string, AuditFindingDraft[]>();
+    // Kelompokkan per entitas unik di domain agar satu baris tidak dihitung ganda, lalu bobot keparahan
+    const maxWeightByEntity = new Map<string, number>();
+    let weightedUnits = 0;
     for (const f of domFindings) {
-      const list = byDetector.get(f.detector) ?? [];
-      list.push(f);
-      byDetector.set(f.detector, list);
+      const entityKey = `${f.entityType}:${f.entityId}`;
+      const baseWeight =
+        f.priorityTier === 'catatan'
+          ? 0.15
+          : (SEVERITY_ISSUE_WEIGHT[f.severity] ?? 0.5);
+      const prev = maxWeightByEntity.get(entityKey) ?? 0;
+      if (baseWeight > prev) {
+        maxWeightByEntity.set(entityKey, baseWeight);
+      }
+    }
+    for (const w of maxWeightByEntity.values()) {
+      weightedUnits += w;
     }
 
-    let totalPenalty = 0;
-    for (const list of byDetector.values()) {
-      const sorted = [...list].sort((a, b) => b.rupiahImpact - a.rupiahImpact);
-      let detPenalty = 0;
-      sorted.forEach((f, idx) => {
-        const base = SEVERITY_BASE_PENALTY[f.severity];
-        const impactFactor = 1 + Math.min(0.75, Math.log10(1 + f.rupiahImpact / 1_000_000) * 0.25);
-        const ageFactor = 1 + Math.min(0.5, (f.ageDays / 60) * 0.5);
-        detPenalty += (base * impactFactor * ageFactor) / Math.sqrt(idx + 1);
-      });
-      totalPenalty += Math.min(32, detPenalty);
-    }
+    const problemRecordCount = maxWeightByEntity.size;
+    const denom = Math.max(1, checkedCount, problemRecordCount);
+    const issueRatio = weightedUnits / denom;
 
-    const score = isActive ? Math.max(0, Math.round(100 - totalPenalty)) : null;
+    // Rumus rasio tak-jenuh: 0 masalah -> 100; banyak masalah lama/rutin tetap > 0 agar progres perbaikan terasa nyata
+    const rawScore = isActive
+      ? Math.max(0, Math.min(100, Math.round(100 / (1 + 2.6 * issueRatio))))
+      : null;
+    const penaltyPoints = isActive && rawScore !== null ? Math.round((100 - rawScore) * 10) / 10 : 0;
     const criticalCount = domFindings.filter((f) => f.severity === 'kritis').length;
     const highCount = domFindings.filter((f) => f.severity === 'tinggi').length;
     const rupiahImpact = dedupeRupiahImpactByEntity(domFindings);
@@ -1878,21 +2285,28 @@ export function computeBusinessHealthScore(
     return {
       domain,
       label: DOMAIN_LABELS[domain],
-      status: isActive ? ('aktif' as const) : ('perlu_data' as const),
-      rowCount,
+      status: !hasDetectors
+        ? ('belum_dipindai' as const)
+        : isActive
+          ? ('aktif' as const)
+          : ('belum_dipindai' as const),
+      rowCount: checkedCount,
+      checkedCount,
+      problemRecordCount,
+      hasDetectors,
       findingCount: domFindings.length,
       criticalCount,
       highCount,
       rupiahImpact,
       rawWeight: DOMAIN_WEIGHTS[domain],
       normalizedWeight: 0,
-      penaltyPoints: Math.round(totalPenalty * 10) / 10,
-      score,
+      penaltyPoints,
+      score: rawScore,
     };
   });
 
   const activeWeightSum = draftBreakdowns
-    .filter((d) => d.status === 'aktif')
+    .filter((d) => d.status === 'aktif' && d.score !== null)
     .reduce((acc, d) => acc + d.rawWeight, 0);
 
   let weightedScoreSum = 0;
@@ -1903,20 +2317,29 @@ export function computeBusinessHealthScore(
     }
   }
 
-  const totalScore = activeWeightSum > 0 ? Math.max(0, Math.min(100, Math.round(weightedScoreSum))) : 100;
+  const totalScore =
+    activeWeightSum > 0
+      ? Math.max(0, Math.min(100, Math.round(weightedScoreSum)))
+      : null;
   const criticalCount = opFindings.filter((f) => f.severity === 'kritis').length;
   const rawSumRupiahImpact = opFindings.reduce((acc, f) => acc + f.rupiahImpact, 0);
   const totalRupiahImpact = dedupeRupiahImpactByEntity(opFindings);
   const rupiahImpactBreakdown = buildRupiahImpactBreakdown(opFindings);
+  const impactByKind = summarizeImpactByKind(opFindings);
+  const checkedRecordCount = draftBreakdowns.reduce((acc, d) => acc + d.checkedCount, 0);
+  const problemRecordCount = new Set(opFindings.map((f) => `${f.entityType}:${f.entityId}`)).size;
   const affectedDomains = draftBreakdowns.filter((d) => d.findingCount > 0).map((d) => d.domain);
 
   return {
     totalScore,
     criticalCount,
     openFindingCount: opFindings.length,
+    checkedRecordCount,
+    problemRecordCount,
     totalRupiahImpact,
     rawSumRupiahImpact,
     rupiahImpactBreakdown,
+    impactByKind,
     affectedDomains,
     domains: draftBreakdowns,
     formulaSummary: BUSINESS_HEALTH_FORMULA,
@@ -1933,11 +2356,14 @@ export function evaluateNoticeTrigger(
   const minFindings = options.minOpenFindingsThreshold ?? NOTICE_THRESHOLDS.minOpenFindings;
   const snoozedMs = parseDateMs(options.snoozedUntil);
   const isSnoozed = snoozedMs !== null && snoozedMs > todayMs;
+  const scoreForThreshold = health.totalScore ?? 0;
 
   const unhealthy =
-    health.totalScore < minScore ||
-    health.criticalCount >= NOTICE_THRESHOLDS.minCriticalCount ||
-    health.openFindingCount >= minFindings;
+    health.totalScore === null
+      ? false
+      : scoreForThreshold < minScore ||
+        health.criticalCount >= NOTICE_THRESHOLDS.minCriticalCount ||
+        health.openFindingCount >= minFindings;
 
   let suppressedReason: NoticeEvaluation['suppressedReason'] = 'none';
   if (options.killSwitch) suppressedReason = 'kill_switch';
@@ -1945,30 +2371,39 @@ export function evaluateNoticeTrigger(
   else if (!unhealthy) suppressedReason = 'healthy';
 
   const severity: FindingSeverity =
-    health.criticalCount > 0 || health.totalScore < 45
-      ? 'kritis'
-      : health.totalScore < 65 || health.openFindingCount >= 15
-        ? 'tinggi'
-        : unhealthy
-          ? 'sedang'
-          : 'info';
+    health.totalScore === null
+      ? 'info'
+      : health.criticalCount > 0 || scoreForThreshold < 45
+        ? 'kritis'
+        : scoreForThreshold < 65 || health.openFindingCount >= 15
+          ? 'tinggi'
+          : unhealthy
+            ? 'sedang'
+            : 'info';
 
   const shouldNotify = unhealthy && !options.killSwitch && !isSnoozed;
   const domainLabelsText = health.affectedDomains.map((d) => DOMAIN_LABELS[d]).join(', ') || 'Tidak ada';
+  const scoreDisplay = health.totalScore !== null ? `${health.totalScore}/100` : 'Belum dipindai';
 
   return {
     shouldNotify,
     kind: 'data_tidak_rapi',
     severity,
-    title: unhealthy
-      ? `Ditemukan ${health.openFindingCount} masalah data bisnis (Skor Kerapian ${health.totalScore}/100)`
-      : `Data bisnis rapi (Skor Kerapian ${health.totalScore}/100)`,
-    summary: unhealthy
-      ? `Dampak terukur Rp ${health.totalRupiahImpact.toLocaleString('id-ID')} pada domain ${domainLabelsText}. Klik Susun rencana perbaikan untuk analisa berurutan oleh General Manager.`
-      : 'Tidak ada masalah menumpuk lintas domain saat ini.',
+    title:
+      health.totalScore === null
+        ? 'Belum ada data operasional untuk dipindai'
+        : unhealthy
+          ? `Ditemukan ${health.openFindingCount} catatan perlu dirapikan (Skor Kerapian ${scoreDisplay})`
+          : `Data bisnis rapi (Skor Kerapian ${scoreDisplay})`,
+    summary:
+      health.totalScore === null
+        ? 'Tambahkan proyek, pemasukan, atau catatan biaya agar AI dapat memeriksa kerapian data bisnis Anda.'
+        : unhealthy
+          ? `AI memeriksa ${health.checkedRecordCount} catatan; ${health.openFindingCount} perlu dirapikan di bidang ${domainLabelsText} (uang terkait temuan Rp ${health.totalRupiahImpact.toLocaleString('id-ID')}, bukan otomatis kerugian).`
+          : `AI memeriksa ${health.checkedRecordCount} catatan; tidak ada masalah menumpuk saat ini.`,
     findingCount: health.openFindingCount,
     rupiahImpact: health.totalRupiahImpact,
-    healthScore: health.totalScore,
+    healthScore: health.totalScore ?? 0,
     affectedDomains: health.affectedDomains,
     dedupeKey: `data_tidak_rapi:${orgId}`,
     suppressedReason,
@@ -1986,12 +2421,16 @@ export function runBusinessAudit(
 } {
   const { todayIso, todayMs } = resolveToday(snapshot.todayIso);
 
-  const findings: AuditFindingDraft[] = [
+  const rawFindings: AuditFindingDraft[] = [
     ...detectProjectFindings(snapshot, todayIso, todayMs, {
       staleProjectDays: options.staleProjectDays ?? 7,
       ancientProjectDays: options.ancientProjectDays ?? 30,
     }),
-    ...detectFinanceFindings(snapshot, todayIso, todayMs),
+    ...detectFinanceFindings(snapshot, todayIso, todayMs, {
+      smallReceiptThresholdRp: options.smallReceiptThresholdRp,
+      receiptExemptBelowRp: options.receiptExemptBelowRp,
+      oldReceiptAgeDays: options.oldReceiptAgeDays,
+    }),
     ...detectHrFindings(snapshot, todayIso, todayMs, {
       staleAttendanceDays: options.staleAttendanceDays ?? 5,
       staleBonDays: options.staleBonDays ?? 3,
@@ -2007,9 +2446,20 @@ export function runBusinessAudit(
     ...detectDataQualityFindings(snapshot, todayMs),
   ];
 
-  // Dedupe deterministik di memori sebelum return
+  const ignoredSet = new Set(
+    (options.ignoredDetectors ?? []).map((x) => String(x || '').trim().toLowerCase()).filter(Boolean),
+  );
+
+  // Dedupe deterministik di memori sebelum return & lengkapi metadata impact_kind/route/tier
   const deduped = new Map<string, AuditFindingDraft>();
-  for (const f of findings) {
+  for (const f of enrichFindingsWithTruthMetadata(rawFindings)) {
+    if (
+      ignoredSet.has(f.detector.toLowerCase()) ||
+      ignoredSet.has(f.rootCauseKey.toLowerCase()) ||
+      ignoredSet.has(`${f.domain}::${f.rootCauseKey}`.toLowerCase())
+    ) {
+      continue;
+    }
     if (!deduped.has(f.dedupeKey)) {
       deduped.set(f.dedupeKey, f);
     }

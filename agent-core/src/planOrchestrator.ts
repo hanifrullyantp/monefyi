@@ -11,9 +11,14 @@
  */
 
 import {
+  computeBusinessHealthScore,
   DOMAIN_LABELS,
+  IMPACT_KIND_META,
+  resolveDetectorImpactKind,
   type AuditFindingDraft,
+  type BusinessAuditSnapshot,
   type BusinessHealthReport,
+  type ImpactKind,
   type OperationalDomain,
 } from './businessAuditor.ts';
 import { validateToolArgs } from './loop.ts';
@@ -35,6 +40,7 @@ export type PlanStage = (typeof PLAN_STAGES)[number];
 
 export type PlanStatus =
   | 'menyusun'
+  | 'tertunda'
   | 'siap'
   | 'menunggu_persetujuan'
   | 'disetujui'
@@ -165,6 +171,9 @@ export type RootCauseCluster = {
   findingCount: number;
   maxSeverity: AuditFindingDraft['severity'];
   totalRupiahImpact: number;
+  primaryImpactKind: ImpactKind;
+  impactSummaryByKind: Record<ImpactKind, number>;
+  oldestAgeDays: number;
   detectors: string[];
   findingKeys: string[];
   sampleEvidenceRefs: string[];
@@ -265,34 +274,54 @@ const ROOT_CAUSE_TITLES: Record<string, string> = {
 };
 
 export function clusterFindingsDeterministic(findings: readonly AuditFindingDraft[]): RootCauseCluster[] {
-  const map = new Map<string, RootCauseCluster>();
+  const map = new Map<string, RootCauseCluster & { _entityByKind: Map<string, number> }>();
 
   for (const f of findings) {
     if (f.domain === 'kandidat_detektor') continue;
     const dom = f.domain as OperationalDomain;
     const rcKey = f.rootCauseKey || `${dom}:${f.detector}`;
     const clusterId = `${dom}::${rcKey}`;
+    const kind = f.impactKind ?? resolveDetectorImpactKind(f.detector);
+    const moneyRp = IMPACT_KIND_META[kind].countsAsMoney ? Math.max(0, Math.round(f.rupiahImpact || 0)) : 0;
+    const entityKey = `${kind}::${f.entityType}:${f.entityId}`;
     const existing = map.get(clusterId);
 
     if (!existing) {
+      const entityByKind = new Map<string, number>();
+      entityByKind.set(entityKey, moneyRp);
       map.set(clusterId, {
         rootCauseKey: rcKey,
         domain: dom,
         ownerAgent: DOMAIN_TO_OWNER_AGENT[dom],
-        title: ROOT_CAUSE_TITLES[rcKey] || `Klaster ${rcKey.replace(/_/g, ' ')}`,
+        title: ROOT_CAUSE_TITLES[rcKey] || `Kelompok ${rcKey.replace(/_/g, ' ')}`,
         findingCount: 1,
         maxSeverity: f.severity,
-        totalRupiahImpact: f.rupiahImpact,
+        totalRupiahImpact: moneyRp,
+        primaryImpactKind: kind,
+        impactSummaryByKind: {
+          uang_bisa_ditagih: kind === 'uang_bisa_ditagih' ? moneyRp : 0,
+          uang_keluar_tanpa_bukti: kind === 'uang_keluar_tanpa_bukti' ? moneyRp : 0,
+          selisih_saldo: kind === 'selisih_saldo' ? moneyRp : 0,
+          nilai_pekerjaan_terancam: kind === 'nilai_pekerjaan_terancam' ? moneyRp : 0,
+          kelebihan_biaya: kind === 'kelebihan_biaya' ? moneyRp : 0,
+          non_nominal: 0,
+        },
+        oldestAgeDays: Math.max(0, Math.round(f.ageDays || 0)),
         detectors: [f.detector],
         findingKeys: [f.dedupeKey],
         sampleEvidenceRefs: f.evidenceRefs.slice(0, 4),
         dependencyRank: DOMAIN_DEPENDENCY_RANK[rcKey] ?? DOMAIN_DEPENDENCY_RANK[dom] ?? 5,
         reviewStatus: 'ok',
+        _entityByKind: entityByKind,
       });
     } else {
       existing.findingCount += 1;
       existing.maxSeverity = higherSeverity(existing.maxSeverity, f.severity);
-      existing.totalRupiahImpact += f.rupiahImpact;
+      existing.oldestAgeDays = Math.max(existing.oldestAgeDays, Math.round(f.ageDays || 0));
+      const prevEntityRp = existing._entityByKind.get(entityKey) ?? 0;
+      if (moneyRp > prevEntityRp) {
+        existing._entityByKind.set(entityKey, moneyRp);
+      }
       if (!existing.detectors.includes(f.detector)) existing.detectors.push(f.detector);
       existing.findingKeys.push(f.dedupeKey);
       for (const ref of f.evidenceRefs) {
@@ -303,11 +332,46 @@ export function clusterFindingsDeterministic(findings: readonly AuditFindingDraf
     }
   }
 
-  return Array.from(map.values()).sort((a, b) => {
-    if (a.dependencyRank !== b.dependencyRank) return a.dependencyRank - b.dependencyRank;
-    if (SEV_RANK[a.maxSeverity] !== SEV_RANK[b.maxSeverity]) return SEV_RANK[b.maxSeverity] - SEV_RANK[a.maxSeverity];
-    return b.totalRupiahImpact - a.totalRupiahImpact;
-  });
+  return Array.from(map.values())
+    .map(({ _entityByKind, ...c }) => {
+      const sumByKind: Record<ImpactKind, number> = {
+        uang_bisa_ditagih: 0,
+        uang_keluar_tanpa_bukti: 0,
+        selisih_saldo: 0,
+        nilai_pekerjaan_terancam: 0,
+        kelebihan_biaya: 0,
+        non_nominal: 0,
+      };
+      const maxPerEntityAcrossKinds = new Map<string, number>();
+      for (const [key, val] of _entityByKind.entries()) {
+        const [kindStr, entKey] = key.split('::');
+        const k = (kindStr as ImpactKind) || 'non_nominal';
+        sumByKind[k] = (sumByKind[k] ?? 0) + val;
+        const prev = maxPerEntityAcrossKinds.get(entKey) ?? 0;
+        if (val > prev) maxPerEntityAcrossKinds.set(entKey, val);
+      }
+      let totalDeduped = 0;
+      for (const v of maxPerEntityAcrossKinds.values()) totalDeduped += v;
+      let topKind: ImpactKind = 'non_nominal';
+      let topVal = 0;
+      for (const k of ['uang_bisa_ditagih', 'selisih_saldo', 'nilai_pekerjaan_terancam', 'kelebihan_biaya', 'uang_keluar_tanpa_bukti'] as ImpactKind[]) {
+        if (sumByKind[k] > topVal) {
+          topVal = sumByKind[k];
+          topKind = k;
+        }
+      }
+      return {
+        ...c,
+        totalRupiahImpact: totalDeduped,
+        primaryImpactKind: topKind,
+        impactSummaryByKind: sumByKind,
+      };
+    })
+    .sort((a, b) => {
+      if (a.dependencyRank !== b.dependencyRank) return a.dependencyRank - b.dependencyRank;
+      if (SEV_RANK[a.maxSeverity] !== SEV_RANK[b.maxSeverity]) return SEV_RANK[b.maxSeverity] - SEV_RANK[a.maxSeverity];
+      return b.totalRupiahImpact - a.totalRupiahImpact;
+    });
 }
 
 export function buildDomainClusterPrompt(domain: OperationalDomain, clusters: readonly RootCauseCluster[]): {
@@ -664,18 +728,106 @@ export function validateStepAgainstRegistryAndPolicy(
   return { step: out, limitation: null };
 }
 
+export function projectHealthAfterSteps(input: {
+  findings: readonly AuditFindingDraft[];
+  healthBefore: BusinessHealthReport;
+  steps: ReadonlyArray<{
+    fixClass: FixClass;
+    status: StepStatus;
+    findingKeys?: readonly string[];
+    findingIds?: readonly string[];
+    domain: OperationalDomain | string;
+  }>;
+  planStatus?: PlanStatus | string;
+  snapshot?: BusinessAuditSnapshot;
+}): {
+  projectedTotalScore: number | null;
+  domainTargets: Array<{ domain: OperationalDomain; currentScore: number | null; targetScore: number | null }>;
+} {
+  if (
+    input.steps.length === 0 ||
+    input.planStatus === 'menyusun' ||
+    input.planStatus === 'tertunda'
+  ) {
+    return {
+      projectedTotalScore: null,
+      domainTargets: input.healthBefore.domains.map((d) => ({
+        domain: d.domain,
+        currentScore: d.score,
+        targetScore: null,
+      })),
+    };
+  }
+
+  const resolvedKeys = new Set<string>();
+  for (const s of input.steps) {
+    if (s.fixClass === 'D_keterbatasan_sistem' || s.status === 'ditolak' || s.status === 'dilewati' || s.status === 'gagal') {
+      continue;
+    }
+    for (const k of s.findingKeys ?? []) resolvedKeys.add(k);
+    for (const k of s.findingIds ?? []) resolvedKeys.add(k);
+  }
+
+  const remainingFindings = input.findings.filter((f) => !resolvedKeys.has(f.dedupeKey));
+  if (input.snapshot) {
+    const projectedReport = computeBusinessHealthScore(remainingFindings, input.snapshot);
+    return {
+      projectedTotalScore: projectedReport.totalScore,
+      domainTargets: input.healthBefore.domains.map((d) => {
+        const afterDom = projectedReport.domains.find((x) => x.domain === d.domain);
+        return {
+          domain: d.domain,
+          currentScore: d.score,
+          targetScore: afterDom?.score ?? null,
+        };
+      }),
+    };
+  }
+
+  const domainTargets = input.healthBefore.domains.map((d) => {
+    if (d.score === null) return { domain: d.domain, currentScore: null, targetScore: null };
+    const beforeCount = Math.max(0, d.findingCount);
+    if (beforeCount === 0) return { domain: d.domain, currentScore: d.score, targetScore: d.score };
+    const afterCount = remainingFindings.filter((f) => f.domain === d.domain).length;
+    if (resolvedKeys.size > 0 && afterCount < beforeCount) {
+      const remainingRatio = afterCount / beforeCount;
+      const estimatedPenalty = (100 - d.score) * remainingRatio;
+      const targetScore = Math.max(d.score, Math.min(100, Math.round(100 - estimatedPenalty)));
+      return { domain: d.domain, currentScore: d.score, targetScore };
+    }
+    return { domain: d.domain, currentScore: d.score, targetScore: d.score };
+  });
+
+  const activeWeightSum = input.healthBefore.domains
+    .filter((d) => d.status === 'aktif' && d.score !== null)
+    .reduce((acc, d) => acc + d.rawWeight, 0);
+  let weightedAfter = 0;
+  for (const d of input.healthBefore.domains) {
+    const tgt = domainTargets.find((t) => t.domain === d.domain)?.targetScore ?? d.score;
+    if (d.status === 'aktif' && activeWeightSum > 0 && tgt !== null) {
+      weightedAfter += tgt * (d.rawWeight / activeWeightSum);
+    }
+  }
+  const projectedTotalScore =
+    activeWeightSum > 0 ? Math.max(0, Math.min(100, Math.round(weightedAfter))) : null;
+
+  return { projectedTotalScore, domainTargets };
+}
+
 export function buildPlanFromFindings(input: {
   findings: readonly AuditFindingDraft[];
   health: BusinessHealthReport;
   clusterSummaries?: Record<string, { explanation?: string; reviewStatus?: 'ok' | 'perlu_ditinjau' }>;
   stepOverrides?: Record<string, { title?: string; verification?: string }>;
   role?: OrgRole;
+  snapshot?: BusinessAuditSnapshot;
 }): {
   clusters: RootCauseCluster[];
   steps: PlanStepDraft[];
   limitations: LimitationDraft[];
   untouchedItems: UntouchedItem[];
   domainTargets: Array<{ domain: OperationalDomain; currentScore: number | null; targetScore: number | null }>;
+  projectedTotalScore: number | null;
 } {
   const rawClusters = clusterFindingsDeterministic(input.findings);
   const clusters = rawClusters.map((c) => {
@@ -799,15 +951,12 @@ export function buildPlanFromFindings(input: {
     }
   }
 
-  const domainTargets = input.health.domains.map((d) => {
-    if (d.score === null) return { domain: d.domain, currentScore: null, targetScore: null };
-    const domSteps = steps.filter((s) => s.domain === d.domain && s.fixClass !== 'D_keterbatasan_sistem');
-    const gain = domSteps.length > 0 ? Math.min(100 - d.score, Math.round((100 - d.score) * 0.65)) : 0;
-    return {
-      domain: d.domain,
-      currentScore: d.score,
-      targetScore: Math.min(100, d.score + gain),
-    };
+  const projection = projectHealthAfterSteps({
+    findings: input.findings,
+    healthBefore: input.health,
+    steps,
+    planStatus: 'menunggu_persetujuan',
+    snapshot: input.snapshot,
   });
 
   return {
@@ -815,7 +964,8 @@ export function buildPlanFromFindings(input: {
     steps,
     limitations: Array.from(limitationsMap.values()),
     untouchedItems,
-    domainTargets,
+    domainTargets: projection.domainTargets,
+    projectedTotalScore: projection.projectedTotalScore,
   };
 }
 

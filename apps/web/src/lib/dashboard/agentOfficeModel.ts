@@ -1189,10 +1189,16 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
   ];
 
   // ── 3. LEVEL 2 -> 3: 6 APP-WIDE REPORTS ──
-  const execScore = Math.max(
-    40,
-    Math.min(100, Math.round(70 + (avgProgress - avgTargetProgress) * 0.5 - attentionCount * 6 + (netCash >= 0 ? 10 : -5))),
-  );
+  const hasRealExecData =
+    liveProjects.length > 0 ||
+    input.financeTotals.totalInflow > 0 ||
+    input.financeTotals.totalOutflow > 0;
+  const execScore: number | null = hasRealExecData
+    ? Math.max(
+        40,
+        Math.min(100, Math.round(70 + (avgProgress - avgTargetProgress) * 0.5 - attentionCount * 6 + (netCash >= 0 ? 10 : -5))),
+      )
+    : null;
 
   const appReports: AppWideReportModel[] = [
     {
@@ -1200,12 +1206,16 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
       category: 'Eksekutif GM',
       title: 'Laporan Harian Kantor Utama',
       authorLabel: 'Disusun GM AI',
-      kpiValue: `Skor ${execScore} / 100`,
+      kpiValue: execScore !== null ? `Skor ${execScore} / 100` : 'Belum ada data',
       kpiTone: attentionCount > 0 ? 'amber' : 'green',
       subMeta: `${liveProjects.length} proyek · ${attentionCount} atensi`,
       periodLabel: 'Hari ini · Real-time',
       summaryKpis: [
-        { label: 'Skor Kantor', value: `${execScore}/100`, tone: execScore >= 75 ? 'green' : 'amber' },
+        {
+          label: 'Skor Kantor',
+          value: execScore !== null ? `${execScore}/100` : 'Belum ada data',
+          tone: execScore === null ? 'default' : execScore >= 75 ? 'green' : 'amber',
+        },
         { label: 'Proyek Aktif', value: `${activeProjects.length}/${liveProjects.length}` },
         { label: 'Keputusan Antre', value: String(pendingDecisionsCount), tone: pendingDecisionsCount > 0 ? 'amber' : 'green' },
         { label: 'Net Kas 30H', value: fmtCompactSigned(netCash), tone: netCash >= 0 ? 'blue' : 'red' },
