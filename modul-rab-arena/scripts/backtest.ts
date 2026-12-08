@@ -21,6 +21,11 @@ import { computeRab } from "../src/engine/rab";
 import { UNIFIED_PRICE_REF_DATE } from "../src/engine/eskalasi";
 import { findRegionIkk } from "../src/engine/priceResolver";
 import { DEFAULT_SETTINGS, createBuildingModel } from "../src/data/config";
+import {
+  loadContributedCorpus,
+  parseContributedCorpusManifest,
+  type ContributedEvalCase,
+} from "../src/upload/corpusLoader";
 import { SEED_CATALOG } from "../src/data/catalog";
 import {
   DEFAULT_MATERIAL_INDICES,
@@ -219,6 +224,7 @@ interface ConfidenceBreakdown {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "../..");
 const BENCHMARK_DIR = path.join(REPO_ROOT, "data/benchmark/rab-nyata");
+const CONTRIB_MANIFEST_PATH = path.join(REPO_ROOT, "data/korpus-kontribusi/manifest.json");
 const KATALOG_PATH = path.join(REPO_ROOT, "data/katalog/se-47-2026/katalog.json");
 const DRAFT_REFS_PATH = path.join(REPO_ROOT, "data/harga/2026-Q4/referensi-draft.json");
 const AUDIT_RAB92_DIR = path.join(REPO_ROOT, "docs/audit/rab-92");
@@ -1341,12 +1347,113 @@ function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const over90Cases = activeCases.filter((c) => c.meta.luasBangunanM2 > 90);
   const ujiHash8 = verifiedUjiManifest ? verifiedUjiManifest.combinedSha256.slice(0, 8) : null;
+
+  // Pelaporan status korpus kontribusi (terpisah total dari baseline held-out UJI-HASH)
+  interface ContributedEvalSummaryRow {
+    caseId: string;
+    split: "kalibrasi" | "uji";
+    docType: ContributedEvalCase["docType"];
+    lokasiKabKota: string;
+    year: number;
+    luasBangunanM2: number;
+    docTotal: number;
+    engineTotal: number;
+    rabAbsPctError: number;
+    rabSignedPctError: number;
+  }
+  let contributedCorpusReport: {
+    manifestExists: boolean;
+    manifestUpdatedAt: string | null;
+    totalManifestRecords: number;
+    activeTotal: number;
+    filteredOutCount: number;
+    byDocType: {
+      rab_perencanaan: { total: number; kalibrasi: number; uji: number };
+      realisasi_lapangan: { total: number; kalibrasi: number; uji: number };
+    };
+    evaluatedMode: "kalibrasi" | "full";
+    evaluatedCount: number;
+    evaluatedCases: ContributedEvalSummaryRow[];
+  } = {
+    manifestExists: fs.existsSync(CONTRIB_MANIFEST_PATH),
+    manifestUpdatedAt: null,
+    totalManifestRecords: 0,
+    activeTotal: 0,
+    filteredOutCount: 0,
+    byDocType: {
+      rab_perencanaan: { total: 0, kalibrasi: 0, uji: 0 },
+      realisasi_lapangan: { total: 0, kalibrasi: 0, uji: 0 },
+    },
+    evaluatedMode: CLI.mode,
+    evaluatedCount: 0,
+    evaluatedCases: [],
+  };
+  if (fs.existsSync(CONTRIB_MANIFEST_PATH)) {
+    const manifest = parseContributedCorpusManifest(
+      JSON.parse(fs.readFileSync(CONTRIB_MANIFEST_PATH, "utf8")) as unknown,
+    );
+    const loadedContrib = loadContributedCorpus(manifest);
+    const targets = CLI.mode === "kalibrasi" ? loadedContrib.bySplit.kalibrasi : loadedContrib.evalCases;
+    const evaluatedCases: ContributedEvalSummaryRow[] = targets.map((c) => {
+      const model = createBuildingModel(c.modelInput);
+      const rab = computeRab({
+        model,
+        catalog,
+        settings: {
+          ...DEFAULT_SETTINGS,
+          commercialProfile: c.docType === "realisasi_lapangan" ? "kontraktor_swasta" : "hps_pemerintah",
+        },
+        ppnEnabled: true,
+        priceReferences: activePublishedRefs,
+        regionIkk,
+        materialIndices,
+        now,
+      });
+      const signed = c.totalRab > 0 ? round2(((rab.total - c.totalRab) / c.totalRab) * 100) : 0;
+      return {
+        caseId: c.caseId,
+        split: c.split,
+        docType: c.docType,
+        lokasiKabKota: c.lokasiKabKota,
+        year: c.year,
+        luasBangunanM2: c.luasBangunanM2,
+        docTotal: c.totalRab,
+        engineTotal: rab.total,
+        rabAbsPctError: round2(Math.abs(signed)),
+        rabSignedPctError: signed,
+      };
+    });
+    contributedCorpusReport = {
+      manifestExists: true,
+      manifestUpdatedAt: loadedContrib.updatedAt,
+      totalManifestRecords: loadedContrib.totalManifestRecords,
+      activeTotal: loadedContrib.summary.totalActive,
+      filteredOutCount: loadedContrib.rejectedOrFiltered.length,
+      byDocType: {
+        rab_perencanaan: {
+          total: loadedContrib.summary.rabPerencanaanTotal,
+          kalibrasi: loadedContrib.summary.rabPerencanaanKalibrasi,
+          uji: loadedContrib.summary.rabPerencanaanUji,
+        },
+        realisasi_lapangan: {
+          total: loadedContrib.summary.realisasiLapanganTotal,
+          kalibrasi: loadedContrib.summary.realisasiLapanganKalibrasi,
+          uji: loadedContrib.summary.realisasiLapanganUji,
+        },
+      },
+      evaluatedMode: CLI.mode,
+      evaluatedCount: evaluatedCases.length,
+      evaluatedCases,
+    };
+  }
+
   const payload = {
     generatedAt: new Date().toISOString(),
     unifiedRefDate: UNIFIED_PRICE_REF_DATE,
     mode: CLI.mode,
     ujiPhase: CLI.ujiPhase,
     ujiHash8,
+    contributedCorpus: contributedCorpusReport,
     tierEvaluation: {
       tierAchieved: tierStatus,
       p10p90TargetPct: 80,
@@ -1525,6 +1632,21 @@ function main() {
   itemHilangSorted.slice(0, 10).forEach((it, idx) => {
     lines.push(`| ${idx + 1} | ${it.label} | ${it.frekuensiKasus} | ${it.totalRupiahSumber.toLocaleString("id-ID")} | ${it.catatan} |`);
   });
+  lines.push("");
+  lines.push("## 6. Status Korpus Kontribusi (Terpisah dari Baseline Held-Out)");
+  lines.push("");
+  lines.push(
+    `- **Manifes (\`data/korpus-kontribusi/manifest.json\`):** ${contributedCorpusReport.manifestExists ? `tersedia (\`updatedAt = ${contributedCorpusReport.manifestUpdatedAt ?? "—"}\`)` : "tidak ditemukan"} · **${contributedCorpusReport.activeTotal} kasus aktif** (${contributedCorpusReport.totalManifestRecords} total entri, ${contributedCorpusReport.filteredOutCount} tersaring).`,
+  );
+  lines.push(
+    `- **\`rab_perencanaan\`:** ${contributedCorpusReport.byDocType.rab_perencanaan.total} aktif (**${contributedCorpusReport.byDocType.rab_perencanaan.kalibrasi} \`kalibrasi\`** / **${contributedCorpusReport.byDocType.rab_perencanaan.uji} \`uji\`**).`,
+  );
+  lines.push(
+    `- **\`realisasi_lapangan\`:** ${contributedCorpusReport.byDocType.realisasi_lapangan.total} aktif (**${contributedCorpusReport.byDocType.realisasi_lapangan.kalibrasi} \`kalibrasi\`** / **${contributedCorpusReport.byDocType.realisasi_lapangan.uji} \`uji\`**).`,
+  );
+  lines.push(
+    `- **Catatan isolasi (A2/A4/U5):** Kasus kontribusi dievaluasi terpisah (${contributedCorpusReport.evaluatedCount} kasus pada mode \`${contributedCorpusReport.evaluatedMode}\`) dan tidak pernah mengubah metrik headline mentah baseline maupun \`UJI-HASH.json\`.`,
+  );
 
   fs.writeFileSync(path.join(OUT_DIR, "REPORT.md"), lines.join("\n"));
 

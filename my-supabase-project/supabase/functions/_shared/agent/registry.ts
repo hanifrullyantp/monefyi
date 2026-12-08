@@ -152,7 +152,7 @@ export const TOOLS: ToolDef[] = [
         name: 'kind',
         type: 'string',
         required: false,
-        enum: ['ringkasan', 'laba_rugi', 'neraca', 'arus_kas'],
+        enum: ['ringkasan', 'laba_rugi', 'neraca', 'arus_kas', 'kesehatan_bulanan'],
         description: 'Jenis ringkasan laporan, default ringkasan.',
       },
       { name: 'project_id', type: 'string', required: false, description: 'Batasi ke satu id proyek.' },

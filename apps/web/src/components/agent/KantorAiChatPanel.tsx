@@ -1,32 +1,67 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Archive,
+  AtSign,
   Bot,
   Check,
   ChevronDown,
   ChevronUp,
+  Edit3,
+  GitBranch,
+  Hash,
   ImagePlus,
   KeyRound,
+  Layers,
+  PanelLeft,
+  Pin,
+  Play,
   PlugZap,
+  Plus,
+  Quote,
   RotateCcw,
+  Search,
   Send,
+  Slash,
   Sparkles,
   Wand2,
   X,
 } from 'lucide-react';
 import { getCommandQuickList } from '../CommandModal';
+import { resolveChatStarterContext } from '../../lib/dashboard/chatClarificationBank';
 import type {
   AgentInboxItem,
   AgentInterAgentMessageRow,
   AgentTaskRow,
   ReversibleUndoItem,
 } from '../../services/agentOfficeService';
+import {
+  filterAndSortSessions,
+  type ChatScopeType,
+  type ChatSessionItem,
+} from '../../services/agentChatSessionService';
+import type {
+  AgentFindingRecord,
+  AgentPlanRecord,
+} from '../../services/agentPlanService';
 import type {
   ChatAttachment,
   ChatMessageItem,
   OpenRouterConnectionTestResult,
 } from '../../services/kantorAiService';
+import type { Project } from '../../store/appStore';
+import {
+  OFFICIAL_AGENTS,
+  getOfficialAgent,
+  type OfficialCoreAgentId,
+} from '@agent-core/officialAgents';
+import {
+  UNIFIED_STATUS_META,
+  humanizeSopOrToolTitle,
+  normalizeUnifiedStatus,
+  sanitizeOwnerText,
+} from '../../lib/agent/workItemLabels';
 
 function renderInlineMarkdown(text: string, isUser = false): ReactNode[] {
   if (!text) return [text];
@@ -87,12 +122,12 @@ export function renderChatMarkdown(content: string, isUser = false): ReactNode {
 }
 
 const AGENT_BADGE: Record<string, { label: string; cls: string }> = {
-  manager: { label: 'GM · General Manager', cls: 'bg-emerald-900 text-white' },
-  project: { label: 'PM · Proyek', cls: 'bg-sky-800 text-white' },
-  finance: { label: 'Finance Controller', cls: 'bg-amber-800 text-white' },
-  hr: { label: 'HR & Payroll', cls: 'bg-indigo-800 text-white' },
-  purchasing: { label: 'Purchasing', cls: 'bg-teal-800 text-white' },
-  cs: { label: 'CS & Klien', cls: 'bg-slate-800 text-white' },
+  manager: { label: 'Asisten Utama', cls: 'bg-emerald-900 text-white' },
+  project: { label: 'Bagian Proyek', cls: 'bg-sky-800 text-white' },
+  finance: { label: 'Bagian Keuangan', cls: 'bg-amber-800 text-white' },
+  hr: { label: 'Bagian Tim & Gaji', cls: 'bg-indigo-800 text-white' },
+  purchasing: { label: 'Bagian Belanja Bahan', cls: 'bg-teal-800 text-white' },
+  cs: { label: 'Bagian Pelanggan', cls: 'bg-slate-800 text-white' },
 };
 
 function agentBadgeFor(agentId: string) {
@@ -118,6 +153,9 @@ export interface KantorAiChatPanelProps {
     text: string;
     mode: 'dry_run' | 'execute';
     attachments: ChatAttachment[];
+    scopeType?: ChatScopeType;
+    scopeId?: string | null;
+    scopeLabel?: string | null;
   }) => Promise<void> | void;
   onDecideInbox: (item: AgentInboxItem, decision: 'approved' | 'rejected') => Promise<void> | void;
   onUndoAction: (actionId: string) => Promise<void> | void;
@@ -125,6 +163,31 @@ export interface KantorAiChatPanelProps {
   onOpenLegacyModal: () => void;
   onTestConnection?: () => Promise<unknown> | void;
   initialDraft?: string;
+  // Multi-Sesi & Orkestrasi (D7)
+  sessions?: ChatSessionItem[];
+  activeSessionId?: string | null;
+  onSelectSession?: (sessionId: string) => void;
+  onCreateSession?: (opts?: {
+    withRollingSummary?: boolean;
+    forkFromMessage?: ChatMessageItem;
+    scopeType?: ChatScopeType;
+    scopeId?: string | null;
+    scopeLabel?: string | null;
+  }) => void;
+  onRenameSession?: (sessionId: string, title: string) => void;
+  onPinSession?: (session: ChatSessionItem) => void;
+  onArchiveSession?: (session: ChatSessionItem, archived?: boolean) => void;
+  quotedDraft?: { text: string; scopeLabel?: string; scopeId?: string } | null;
+  onClearQuotedDraft?: () => void;
+  activePlan?: AgentPlanRecord | null;
+  onOpenPlanPage?: (planId: string) => void;
+  onRunActivePlan?: (planId: string) => void;
+  onReviseActivePlan?: (planId: string, instruction: string) => void;
+  projects?: Project[];
+  findings?: AgentFindingRecord[];
+  hideSideWidgets?: boolean;
+  screenContextLabel?: string;
+  onCreateOwnerCommand?: (agentId: OfficialCoreAgentId, instruction: string) => Promise<void> | void;
 }
 
 export default function KantorAiChatPanel({
@@ -149,15 +212,78 @@ export default function KantorAiChatPanel({
   onOpenLegacyModal,
   onTestConnection,
   initialDraft,
+  sessions = [],
+  activeSessionId = null,
+  onSelectSession,
+  onCreateSession,
+  onRenameSession,
+  onPinSession,
+  onArchiveSession,
+  quotedDraft = null,
+  onClearQuotedDraft,
+  activePlan = null,
+  onOpenPlanPage,
+  onRunActivePlan,
+  onReviseActivePlan,
+  projects = [],
+  findings = [],
+  hideSideWidgets = false,
+  screenContextLabel,
+  onCreateOwnerCommand,
 }: KantorAiChatPanelProps) {
   const [innerTab, setInnerTab] = useState<'chat' | 'quick'>('chat');
   const [draftText, setDraftText] = useState(initialDraft ?? '');
+  const [selectedCommandAgent, setSelectedCommandAgent] = useState<OfficialCoreAgentId>('manager');
+  const [pendingOwnerCommand, setPendingOwnerCommand] = useState<{
+    agentId: OfficialCoreAgentId;
+    instruction: string;
+  } | null>(null);
+  const [creatingCommand, setCreatingCommand] = useState(false);
   const [mode, setMode] = useState<'execute' | 'dry_run'>('dry_run');
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    !hideSideWidgets && (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true),
+  );
+  const [sessionSearch, setSessionSearch] = useState('');
+  const [showArchivedSessions, setShowArchivedSessions] = useState(false);
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [scopeOverride, setScopeOverride] = useState<{
+    scopeType: ChatScopeType;
+    scopeId: string | null;
+    scopeLabel: string | null;
+  } | null>(null);
+  const [reviseInputOpen, setReviseInputOpen] = useState(false);
+  const [reviseDraft, setReviseDraft] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const lastMessageId = messages[messages.length - 1]?.id ?? '';
+
+  const activeSession = useMemo(
+    () => sessions.find((s) => s.id === activeSessionId) ?? sessions[0] ?? null,
+    [activeSessionId, sessions],
+  );
+  const starterContext = useMemo(
+    () =>
+      resolveChatStarterContext({
+        quotedText: quotedDraft?.text ?? null,
+        scopeLabel: scopeOverride?.scopeLabel ?? quotedDraft?.scopeLabel ?? activeSession?.scopeLabel ?? null,
+        scopeId: scopeOverride?.scopeId ?? quotedDraft?.scopeId ?? activeSession?.scopeId ?? null,
+        activePlan,
+        findings,
+      }),
+    [activePlan, activeSession?.scopeId, activeSession?.scopeLabel, findings, quotedDraft, scopeOverride],
+  );
+  const visibleSessions = useMemo(
+    () => filterAndSortSessions(sessions, sessionSearch, showArchivedSessions),
+    [sessionSearch, sessions, showArchivedSessions],
+  );
+
+  // Chip autocomplete ketika user mengetik @, #, atau /
+  const activeTriggerMatch = draftText.match(/(?:^|\s)([@#/][^\s]*)$/);
+  const triggerPrefix = activeTriggerMatch?.[1]?.[0] ?? null;
+  const triggerQuery = (activeTriggerMatch?.[1]?.slice(1) ?? '').toLowerCase();
 
   useEffect(() => {
     if (typeof initialDraft === 'string' && initialDraft.trim().length > 0) {
@@ -175,7 +301,7 @@ export default function KantorAiChatPanel({
   function handleComposerKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if (!sending && draftText.trim() && !demoActive) {
+      if (!sending && draftText.trim()) {
         void submitDraft();
       }
     }
@@ -211,14 +337,28 @@ export default function KantorAiChatPanel({
   async function submitDraft() {
     const clean = draftText.trim();
     if (!clean || sending) return;
+    const textWithQuote = quotedDraft?.text
+      ? `[Konteks Kutipan: ${quotedDraft.text}]\n${clean}`
+      : clean;
     setDraftText('');
+    onClearQuotedDraft?.();
     const currentAttachments = [...attachments];
     setAttachments([]);
     await onSendMessage({
-      text: clean,
+      text: textWithQuote,
       mode,
       attachments: currentAttachments,
+      scopeType: scopeOverride?.scopeType ?? activeSession?.scopeType,
+      scopeId: scopeOverride?.scopeId ?? activeSession?.scopeId,
+      scopeLabel: scopeOverride?.scopeLabel ?? activeSession?.scopeLabel,
     });
+  }
+
+  function applyChipCompletion(token: string, newScope?: { scopeType: ChatScopeType; scopeId: string; scopeLabel: string }) {
+    setDraftText((prev) => prev.replace(/([@#/][^\s]*)$/, `${token} `));
+    if (newScope) {
+      setScopeOverride(newScope);
+    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -232,18 +372,172 @@ export default function KantorAiChatPanel({
   }
 
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      {/* Kolom Kiri: Percakapan Utama Manusia <-> GM */}
-      <div className="lg:col-span-8 rounded-2xl border border-[#E5EAE8] bg-white shadow-sm flex flex-col overflow-hidden">
+    <section className="grid grid-cols-1 lg:grid-cols-12 gap-4" data-testid="kantor-ai-chat-panel">
+      {/* Kolom Kiri (hanya tampil bila sudah ada sesi percakapan tersimpan / arsip): Sidebar Sesi Chat */}
+      {(visibleSessions.length > 0 || showArchivedSessions) && sidebarOpen && (
+        <aside className="lg:col-span-3 self-start rounded-2xl border border-[#E5EAE8] bg-white shadow-sm p-3 flex flex-col gap-2.5 max-h-[680px]">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-xs font-black text-[#0F172A]">Sesi Percakapan ({visibleSessions.length})</span>
+            {onCreateSession && (
+              <button
+                type="button"
+                onClick={() => onCreateSession()}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                <Plus className="w-3 h-3" /> Baru
+              </button>
+            )}
+          </div>
+
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+            <input
+              type="text"
+              value={sessionSearch}
+              onChange={(e) => setSessionSearch(e.target.value)}
+              placeholder="Cari riwayat sesi..."
+              className="w-full rounded-lg border border-slate-200 bg-[#F8FAF9] pl-8 pr-2.5 py-1 text-xs text-[#0F172A] outline-none"
+            />
+          </div>
+
+          {onCreateSession && messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onCreateSession({ withRollingSummary: true })}
+              className="w-full text-left rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900"
+            >
+              + Sesi baru dengan ringkasan sesi ini
+            </button>
+          )}
+
+          <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5">
+            {visibleSessions.map((sess) => {
+              const isAct = activeSession?.id === sess.id;
+              const isEditingTitle = editingSessionId === sess.id;
+              return (
+                <div
+                  key={sess.id}
+                  className={`rounded-xl border p-2 text-xs transition ${
+                    isAct ? 'border-emerald-500 bg-emerald-50/60' : 'border-slate-200 bg-[#F8FAF9] hover:border-slate-300'
+                  }`}
+                >
+                  {isEditingTitle ? (
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={renameDraft}
+                        onChange={(e) => setRenameDraft(e.target.value)}
+                        className="flex-1 rounded border border-slate-300 px-1.5 py-0.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onRenameSession?.(sess.id, renameDraft);
+                          setEditingSessionId(null);
+                        }}
+                        className="px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold"
+                      >
+                        OK
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onSelectSession?.(sess.id)}
+                        className="text-left flex-1 min-w-0"
+                      >
+                        <div className="font-bold text-[#0F172A] truncate">
+                          {sess.pinned ? '📌 ' : ''}
+                          {sess.title}
+                        </div>
+                        <div className="text-[10px] text-[#5B6B7A] truncate">
+                          {sess.scopeLabel || 'Global'} {sess.archived ? '· Diarsipkan' : ''}
+                        </div>
+                      </button>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        {onPinSession && (
+                          <button
+                            type="button"
+                            onClick={() => onPinSession(sess)}
+                            title={sess.pinned ? 'Lepas sematan' : 'Sematkan'}
+                            className="p-1 text-slate-500 hover:text-emerald-700"
+                          >
+                            <Pin className="w-3 h-3" />
+                          </button>
+                        )}
+                        {onRenameSession && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSessionId(sess.id);
+                              setRenameDraft(sess.title);
+                            }}
+                            title="Ubah judul sesi"
+                            className="p-1 text-slate-500 hover:text-slate-900"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                          </button>
+                        )}
+                        {onArchiveSession && (
+                          <button
+                            type="button"
+                            onClick={() => onArchiveSession(sess, !sess.archived)}
+                            title={sess.archived ? 'Keluarkan dari arsip' : 'Arsipkan (riwayat tetap aman)'}
+                            className="p-1 text-slate-500 hover:text-amber-700"
+                          >
+                            <Archive className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowArchivedSessions((v) => !v)}
+            className="text-[11px] font-semibold text-[#475569] hover:text-[#0F172A] text-left"
+          >
+            {showArchivedSessions ? 'Sembunyikan sesi arsip' : 'Tampilkan sesi diarsipkan'}
+          </button>
+        </aside>
+      )}
+
+      {/* Kolom Tengah: Percakapan Utama Manusia <-> GM */}
+      <div
+        className={`${
+          hideSideWidgets
+            ? (visibleSessions.length > 0 || showArchivedSessions) && sidebarOpen
+              ? 'lg:col-span-9'
+              : 'lg:col-span-12'
+            : (visibleSessions.length > 0 || showArchivedSessions) && sidebarOpen
+              ? 'lg:col-span-6'
+              : 'lg:col-span-8'
+        } rounded-2xl border border-[#E5EAE8] bg-white shadow-sm flex flex-col overflow-hidden`}
+      >
         <div className="px-4 py-3 border-b border-[#E5EAE8] bg-[#F8FAF9] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
+            {(visibleSessions.length > 0 || showArchivedSessions) && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen((v) => !v)}
+                aria-label="Tampilkan/sembunyikan daftar sesi chat"
+                className="w-8 h-8 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-700"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
+            )}
             <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-black text-[#0F172A]">Chat Utama Kantor AI</h2>
+              <h2 className="text-sm font-black text-[#0F172A]">Asisten AI Usaha</h2>
               <p className="text-[11px] text-[#5B6B7A]">
-                Pemilik &amp; Manager berkonsultasi dengan General Manager dan 5 agen spesialis.
+                Tanya apa saja soal proyek, uang masuk/keluar, belanja bahan, dan pekerja.
               </p>
             </div>
           </div>
@@ -338,7 +632,7 @@ export default function KantorAiChatPanel({
             <div className="flex items-center gap-2 min-w-0">
               <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
               <span>
-                Status OpenRouter: <code className="font-mono font-bold">MENUNGGU_KUNCI_OPENROUTER</code>. Alat DB deterministik tetap jalan, tetapi penalaran LLM memerlukan kunci pemilik.
+                Asisten AI pintar belum diaktifkan oleh admin. Penghitungan data tetap berjalan, tetapi tanya-jawab AI perlu diaktifkan di Pengaturan.
               </span>
             </div>
             <button
@@ -347,8 +641,72 @@ export default function KantorAiChatPanel({
               className="px-2.5 py-1 rounded-lg bg-amber-900 hover:bg-amber-950 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
             >
               <KeyRound className="w-3 h-3" />
-              Atur Kunci OpenRouter
+              Aktifkan di Pengaturan
             </button>
+          </div>
+        )}
+
+        {/* Kartu Rencana Tersinkron di Dalam Chat (D7) */}
+        {activePlan && (
+          <div className="mx-4 mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-bold text-[#0F172A] inline-flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-emerald-700" />
+                {activePlan.title} (v{activePlan.version} · {activePlan.status.replace(/_/g, ' ')})
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onOpenPlanPage && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPlanPage(activePlan.id)}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[11px]"
+                  >
+                    Buka Rencana
+                  </button>
+                )}
+                {onRunActivePlan && activePlan.status === 'menunggu_persetujuan' && (
+                  <button
+                    type="button"
+                    onClick={() => onRunActivePlan(activePlan.id)}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                  >
+                    <Play className="w-3 h-3" /> Jalankan
+                  </button>
+                )}
+                {onReviseActivePlan && (
+                  <button
+                    type="button"
+                    onClick={() => setReviseInputOpen((v) => !v)}
+                    className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[#0F172A] font-bold text-[11px]"
+                  >
+                    Revisi
+                  </button>
+                )}
+              </div>
+            </div>
+            {reviseInputOpen && onReviseActivePlan && (
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="text"
+                  value={reviseDraft}
+                  onChange={(e) => setReviseDraft(e.target.value)}
+                  placeholder="Instruksi revisi ke General Manager..."
+                  className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={!reviseDraft.trim()}
+                  onClick={() => {
+                    onReviseActivePlan(activePlan.id, reviseDraft.trim());
+                    setReviseDraft('');
+                    setReviseInputOpen(false);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]"
+                >
+                  Buat v{activePlan.version + 1}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -356,9 +714,9 @@ export default function KantorAiChatPanel({
           <div className="p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">Perintah Cepat (Kompatibel CommandModal)</h3>
+                <h3 className="text-sm font-bold text-[#0F172A]">Contoh Pertanyaan &amp; Perintah Cepat</h3>
                 <p className="text-xs text-[#5B6B7A]">
-                  Pilih template di bawah untuk langsung dikirim lewat chat Kantor AI, atau buka modal parser cepat klasik.
+                  Pilih contoh di bawah untuk langsung dikirim ke Asisten AI, atau buka formulir perintah singkat.
                 </p>
               </div>
               <button
@@ -366,7 +724,7 @@ export default function KantorAiChatPanel({
                 onClick={onOpenLegacyModal}
                 className="px-3 py-1.5 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A]"
               >
-                Buka Modal Perintah Klasik
+                Buka Formulir Perintah Singkat
               </button>
             </div>
 
@@ -398,32 +756,45 @@ export default function KantorAiChatPanel({
             >
               {messages.length === 0 && !sending ? (
                 <div className="my-auto p-4">
-                  <div className="rounded-xl border border-dashed border-[#E5EAE8] bg-white p-5 text-center space-y-3">
+                  <div className="rounded-xl border border-emerald-200 bg-white p-5 text-center space-y-3 shadow-xs">
                     <Bot className="w-8 h-8 text-emerald-700 mx-auto" />
                     <div className="space-y-1">
-                      <div className="text-sm font-bold text-[#0F172A]">
-                        Mulai Percakapan dengan General Manager AI
+                      <div className="text-sm font-black text-[#0F172A]">
+                        {starterContext.greetingTitle}
                       </div>
-                      <p className="text-xs text-[#5B6B7A] max-w-md mx-auto">
-                        Tanyakan proyek yang berisiko telat, minta draft penagihan piutang, catat biaya proyek, atau unggah foto progres lapangan.
+                      <p className="text-xs text-[#475569] max-w-lg mx-auto leading-relaxed">
+                        {starterContext.greetingSubtitle}
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center justify-center gap-1.5">
-                      {[
-                        'proyek mana yang telat dan butuh perhatian?',
-                        'ringkasan piutang jatuh tempo organisasi',
-                        'beli semen 10 sak 65000',
-                      ].map((prompt) => (
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      {starterContext.chips.map((prompt) => (
                         <button
                           key={prompt}
                           type="button"
                           onClick={() => setDraftText(prompt)}
-                          className="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-semibold text-emerald-900"
+                          className="min-h-[44px] px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-950 text-left"
                         >
                           {prompt}
                         </button>
                       ))}
                     </div>
+                    {starterContext.nextActions.length > 0 && activePlan && onOpenPlanPage && (
+                      <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+                        {starterContext.nextActions.map((act) => (
+                          <button
+                            key={act.label}
+                            type="button"
+                            onClick={() => {
+                              if (act.action === 'open_plan') onOpenPlanPage(activePlan.id);
+                              else if (act.prefillText) setDraftText(act.prefillText);
+                            }}
+                            className="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-300 bg-[#F8FAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A]"
+                          >
+                            {act.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -456,24 +827,14 @@ export default function KantorAiChatPanel({
                               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badge.cls}`}>
                                 {badge.label}
                               </span>
-                              {msg.modelUsed && (
-                                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                                  {msg.modelUsed}
-                                </span>
-                              )}
                               {msg.degraded && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
-                                  fallback/degraded
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                  Mode ringkas (hitungan otomatis)
                                 </span>
                               )}
                               {msg.llmStatus === 'kunci_openrouter_belum_diatur' && (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
-                                  MENUNGGU_KUNCI_OPENROUTER
-                                </span>
-                              )}
-                              {(totalTokens > 0 || msg.latencyMs != null) && (
-                                <span className="text-[10px] font-mono text-[#5B6B7A] ml-auto">
-                                  {totalTokens} tok · {msg.latencyMs ?? 0} ms · ${msg.costUsd.toFixed(4)}
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                  Asisten AI belum aktif
                                 </span>
                               )}
                             </div>
@@ -500,14 +861,9 @@ export default function KantorAiChatPanel({
 
                           {!isUser && msg.evidenceRefs.length > 0 && (
                             <div className="flex flex-wrap gap-1 pt-0.5">
-                              {msg.evidenceRefs.map((ref, idx) => (
-                                <span
-                                  key={`${msg.id}-ev-${idx}`}
-                                  className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900"
-                                >
-                                  {ref.table}:{ref.id}
-                                </span>
-                              ))}
+                              <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900">
+                                Sumber: {msg.evidenceRefs.length} catatan usaha terkait
+                              </span>
                             </div>
                           )}
 
@@ -530,8 +886,38 @@ export default function KantorAiChatPanel({
                                 className="px-2.5 py-1 rounded-lg bg-amber-900 hover:bg-amber-950 text-white text-[11px] font-bold inline-flex items-center gap-1"
                               >
                                 <KeyRound className="w-3 h-3" />
-                                Perbarui Kunci OpenRouter
+                                Aktifkan di Pengaturan
                               </button>
+                            </div>
+                          )}
+
+                          {!isUser && (
+                            <div className="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                              {activePlan && onOpenPlanPage && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenPlanPage(activePlan.id)}
+                                  className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-900"
+                                >
+                                  <Layers className="w-3 h-3" /> Buka Rencana Perbaikan
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setDraftText('Apa langkah paling aman yang bisa saya lakukan sekarang untuk hal ini?')}
+                                className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAF9] hover:bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A]"
+                              >
+                                Langkah selanjutnya →
+                              </button>
+                              {onCreateSession && (
+                                <button
+                                  type="button"
+                                  onClick={() => onCreateSession({ forkFromMessage: msg })}
+                                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-600 hover:text-emerald-800 ml-auto"
+                                >
+                                  <GitBranch className="w-3 h-3" /> Buat cabang diskusi
+                                </button>
+                              )}
                             </div>
                           )}
 
@@ -543,20 +929,20 @@ export default function KantorAiChatPanel({
                                 className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5B6B7A] hover:text-[#0F172A]"
                               >
                                 {traceOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                                Jejak Langkah SOP ({msg.toolTrace.length})
+                                Riwayat Langkah Prosedur ({msg.toolTrace.length})
                               </button>
                               {traceOpen && (
                                 <ul className="mt-1.5 space-y-1">
                                   {msg.toolTrace.map((t, i) => (
                                     <li
                                       key={`${msg.id}-tr-${i}`}
-                                      className="rounded-lg bg-[#F8FAF9] border border-[#E5EAE8] px-2.5 py-1.5 text-[11px] font-mono flex flex-wrap justify-between gap-2"
+                                      className="rounded-lg bg-[#F8FAF9] border border-[#E5EAE8] px-2.5 py-1.5 text-[11px] flex flex-wrap justify-between gap-2"
                                     >
                                       <span>
-                                        {t.stepId || 'step'} → {t.tool || '-'}
+                                        Langkah #{i + 1}: {(t.tool || 'pemeriksaan').replace(/_/g, ' ')}
                                       </span>
-                                      <span>
-                                        {t.outcome || '-'} ({t.actionStatus || 'draft'})
+                                      <span className="text-[#475569]">
+                                        {t.outcome || 'selesai'}
                                       </span>
                                     </li>
                                   ))}
@@ -580,8 +966,133 @@ export default function KantorAiChatPanel({
               )}
             </div>
 
-            {/* Form Input Chat */}
+            {/* Form Input Chat + Konteks + Pil Cepat + Konfirmasi Perintah Pemilik */}
             <form onSubmit={handleSubmit} className="p-3.5 border-t border-[#E5EAE8] bg-white space-y-2.5">
+              {screenContextLabel && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 text-[11px] text-emerald-950">
+                  <span>
+                    Konteks layar: <strong>{screenContextLabel}</strong>
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {OFFICIAL_AGENTS.filter((a) => a.engineActive).map((ag) => (
+                      <button
+                        key={ag.coreId}
+                        type="button"
+                        onClick={() => setSelectedCommandAgent(ag.coreId)}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${
+                          selectedCommandAgent === ag.coreId
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
+                        }`}
+                      >
+                        {ag.shortName}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(quotedDraft || scopeOverride || activeSession?.scopeLabel) && (
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  {(scopeOverride?.scopeLabel || activeSession?.scopeLabel) && (
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 border border-sky-200 px-2 py-0.5 font-bold text-sky-900">
+                      Konteks: {scopeOverride?.scopeLabel || activeSession?.scopeLabel}
+                      {scopeOverride && (
+                        <button type="button" onClick={() => setScopeOverride(null)} aria-label="Hapus konteks">
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </span>
+                  )}
+                  {quotedDraft && (
+                    <div className="w-full space-y-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-semibold text-emerald-900 max-w-full">
+                        <Quote className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{quotedDraft.text}</span>
+                        {onClearQuotedDraft && (
+                          <button type="button" onClick={onClearQuotedDraft} aria-label="Hapus kutipan">
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </span>
+                      {starterContext.chips.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {starterContext.chips.slice(0, 3).map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => setDraftText(chip)}
+                              className="rounded-lg border border-slate-200 bg-[#F8FAF9] hover:border-emerald-400 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A]"
+                            >
+                              {chip}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {triggerPrefix && (
+                <div className="rounded-xl border border-slate-200 bg-[#F8FAF9] p-2 flex flex-wrap gap-1.5 text-[11px]">
+                  {triggerPrefix === '@' &&
+                    projects
+                      .filter((p) => p.name.toLowerCase().includes(triggerQuery))
+                      .slice(0, 5)
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() =>
+                            applyChipCompletion(`@${p.name.replace(/\s+/g, '_')}`, {
+                              scopeType: 'proyek',
+                              scopeId: p.id,
+                              scopeLabel: p.name,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-300 px-2 py-1 font-bold text-[#0F172A] hover:border-emerald-500"
+                        >
+                          <AtSign className="w-3 h-3 text-emerald-700" /> {p.name}
+                        </button>
+                      ))}
+                  {triggerPrefix === '#' &&
+                    findings
+                      .filter((f) => f.title.toLowerCase().includes(triggerQuery) || f.detector.toLowerCase().includes(triggerQuery))
+                      .slice(0, 5)
+                      .map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() =>
+                            applyChipCompletion(`#${f.detector}`, {
+                              scopeType: 'temuan',
+                              scopeId: f.id,
+                              scopeLabel: f.title.slice(0, 32),
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-300 px-2 py-1 font-bold text-[#0F172A] hover:border-amber-500"
+                        >
+                          <Hash className="w-3 h-3 text-amber-700" /> {f.title.slice(0, 34)}
+                        </button>
+                      ))}
+                  {triggerPrefix === '/' &&
+                    quickCommands
+                      .filter((c) => c.label.toLowerCase().includes(triggerQuery))
+                      .slice(0, 5)
+                      .map((c) => (
+                        <button
+                          key={c.intent}
+                          type="button"
+                          onClick={() => applyChipCompletion(c.template)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-300 px-2 py-1 font-bold text-[#0F172A] hover:border-sky-500"
+                        >
+                          <Slash className="w-3 h-3 text-sky-700" /> {c.label}
+                        </button>
+                      ))}
+                </div>
+              )}
+
               {attachmentError && (
                 <div className="text-[11px] text-rose-700 font-semibold">{attachmentError}</div>
               )}
@@ -607,15 +1118,112 @@ export default function KantorAiChatPanel({
                 </div>
               )}
 
+              {pendingOwnerCommand && onCreateOwnerCommand && (
+                <div
+                  data-testid="owner-command-confirm-card"
+                  className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-950"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold">
+                      Konfirmasi Perintah ke {getOfficialAgent(pendingOwnerCommand.agentId).name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPendingOwnerCommand(null)}
+                      aria-label="Tutup konfirmasi perintah"
+                      className="text-amber-700 hover:text-amber-950"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <p className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-[11.5px] text-slate-900">
+                    “{pendingOwnerCommand.instruction}”
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {OFFICIAL_AGENTS.filter((a) => a.engineActive).map((ag) => (
+                      <button
+                        key={ag.coreId}
+                        type="button"
+                        onClick={() =>
+                          setPendingOwnerCommand((prev) =>
+                            prev ? { ...prev, agentId: ag.coreId } : prev,
+                          )
+                        }
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                          pendingOwnerCommand.agentId === ag.coreId
+                            ? 'bg-amber-800 text-white border-amber-800'
+                            : 'bg-white text-slate-700 border-amber-200'
+                        }`}
+                      >
+                        {ag.shortName}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftText(pendingOwnerCommand.instruction);
+                        setPendingOwnerCommand(null);
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-[11px] font-semibold"
+                    >
+                      Ubah arahan
+                    </button>
+                    <button
+                      type="button"
+                      disabled={creatingCommand}
+                      onClick={async () => {
+                        setCreatingCommand(true);
+                        try {
+                          await onCreateOwnerCommand(
+                            pendingOwnerCommand.agentId,
+                            pendingOwnerCommand.instruction,
+                          );
+                          setPendingOwnerCommand(null);
+                          setDraftText('');
+                        } finally {
+                          setCreatingCommand(false);
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Check className="w-3 h-3" />
+                      {creatingCommand ? 'Menyimpan...' : 'Konfirmasi & Buat Pekerjaan'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 4 pil balasan cepat / perintah agen aktif */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  ...getOfficialAgent(selectedCommandAgent).quickPrompts,
+                  'Ringkas yang paling mendesak hari ini',
+                  'Susun langkah perbaikan yang aman',
+                ]
+                  .slice(0, 4)
+                  .map((pill) => (
+                    <button
+                      key={pill}
+                      type="button"
+                      onClick={() => setDraftText(pill)}
+                      className="rounded-full border border-[#E5EAE8] bg-[#F8FAF9] hover:border-emerald-400 hover:bg-emerald-50/50 px-2.5 py-1 text-[10.5px] font-semibold text-[#334155]"
+                    >
+                      {pill}
+                    </button>
+                  ))}
+              </div>
+
               <div className="flex flex-wrap items-center gap-2">
                 <select
-                  aria-label="Mode eksekusi agen"
+                  aria-label="Mode asisten AI"
                   value={mode}
                   onChange={(e) => setMode(e.target.value === 'dry_run' ? 'dry_run' : 'execute')}
                   className="h-10 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-2.5 text-xs font-bold text-[#0F172A] outline-none focus:border-emerald-600"
                 >
-                  <option value="execute">Eksekusi (Simpan &amp; Draft)</option>
-                  <option value="dry_run">Simulasi (Dry Run)</option>
+                  <option value="execute">Siapkan Draf Usulan (Tetap Minta Izin)</option>
+                  <option value="dry_run">Tanya &amp; Cek Saja (Aman, Tanpa Ubah Data)</option>
                 </select>
 
                 <label className="h-10 px-2.5 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 cursor-pointer">
@@ -635,26 +1243,61 @@ export default function KantorAiChatPanel({
                   onChange={(e) => setDraftText(e.target.value)}
                   onKeyDown={handleComposerKeyDown}
                   disabled={sending}
-                  placeholder="Ngobrol seperti Chat AI: tanya progres kerja antar agen, minta analisa cashflow, atau delegasi SOP (Enter kirim, Shift+Enter baris baru)..."
+                  placeholder={`Ngobrol atau beri perintah ke ${getOfficialAgent(selectedCommandAgent).shortName}: tanya proyek, kas, atau buat draf... (Enter kirim)`}
                   className="flex-1 min-w-[200px] rounded-xl border border-[#E5EAE8] px-3.5 py-2 text-xs sm:text-sm text-[#0F172A] outline-none focus:border-emerald-600 resize-none leading-snug"
                 />
 
+                {onCreateOwnerCommand && (
+                  <button
+                    type="button"
+                    disabled={!draftText.trim() || sending}
+                    onClick={() =>
+                      setPendingOwnerCommand({
+                        agentId: selectedCommandAgent,
+                        instruction: draftText.trim(),
+                      })
+                    }
+                    className="h-10 px-3 rounded-xl border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold inline-flex items-center gap-1 disabled:opacity-45 shrink-0"
+                  >
+                    <Wand2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Jadikan Pekerjaan</span>
+                  </button>
+                )}
+
                 <button
                   type="submit"
-                  disabled={sending || !draftText.trim() || demoActive}
+                  disabled={sending || !draftText.trim()}
                   className="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" />
                   {sending ? 'Memproses...' : 'Kirim'}
                 </button>
               </div>
+
+              {hideSideWidgets && reversibleUndoList.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-1.5 text-[11px] text-sky-950">
+                  <span className="truncate font-medium">
+                    {reversibleUndoList.length} perubahan agen dapat dibatalkan ·{' '}
+                    <span className="font-bold">{reversibleUndoList[0].label}</span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!canUndo || busyUndoId === reversibleUndoList[0].id}
+                    onClick={() => void onUndoAction(reversibleUndoList[0].id)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-sky-700 hover:bg-sky-800 px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-45 shrink-0"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Urungkan
+                  </button>
+                </div>
+              )}
             </form>
           </>
         )}
       </div>
 
-      {/* Kolom Kanan: Progres Antar-Agen, Persetujuan Cepat & Undo Inline */}
-      <div className="lg:col-span-4 space-y-4">
+      {/* Kolom Kanan: Progres Antar-Agen, Persetujuan Cepat & Undo Inline (disembunyikan saat mode popup agar tidak tumpang tindih dengan Log & Undo Dashboard) */}
+      {!hideSideWidgets && (
+        <div className={`${sessions.length > 0 && sidebarOpen ? 'lg:col-span-3' : 'lg:col-span-4'} space-y-4`}>
         <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-black text-[#0F172A] inline-flex items-center gap-1.5">
@@ -679,37 +1322,46 @@ export default function KantorAiChatPanel({
                   <p className="text-[11px] text-[#0F172A] line-clamp-2">{m.body}</p>
                 </div>
               ))}
-              {agentTasks.slice(0, 5).map((t) => (
-                <div key={t.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-bold text-[#0F172A] truncate">
-                      {typeof t.payload?.title === 'string' && t.payload.title
-                        ? t.payload.title
-                        : t.sop_id || 'Tugas SOP'}
+              {agentTasks.slice(0, 5).map((t) => {
+                const itemHint =
+                  typeof t.payload?.item_name === 'string' && t.payload.item_name
+                    ? t.payload.item_name
+                    : undefined;
+                const taskTitle =
+                  typeof t.payload?.title === 'string' && t.payload.title
+                    ? sanitizeOwnerText(t.payload.title)
+                    : humanizeSopOrToolTitle(t.sop_id || 'Tugas lapangan', itemHint);
+                const statusInfo = UNIFIED_STATUS_META[normalizeUnifiedStatus(t.status, { sourceTable: 'task' })];
+                return (
+                  <div key={t.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#0F172A] truncate">
+                        {taskTitle}
+                      </div>
+                      <div className="text-[11px] text-[#5B6B7A]">
+                        {getOfficialAgent(t.assigned_agent).name}
+                      </div>
                     </div>
-                    <div className="text-[10px] font-mono text-[#5B6B7A]">
-                      {t.assigned_agent} · {t.status}
-                    </div>
+                    <span className="shrink-0 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                      {statusInfo.label}
+                    </span>
                   </div>
-                  <span className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 uppercase">
-                    {t.status}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
         <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-[#0F172A]">Persetujuan Cepat (Inbox)</h3>
+            <h3 className="text-sm font-black text-[#0F172A]">Menunggu Persetujuan Anda</h3>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
-              {ownerQueue.length} pending
+              {ownerQueue.length} menunggu
             </span>
           </div>
           {ownerQueue.length === 0 ? (
             <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
-              Belum ada draft menunggu persetujuan.
+              Belum ada usulan yang menunggu izin Anda.
             </p>
           ) : (
             <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
@@ -750,12 +1402,12 @@ export default function KantorAiChatPanel({
 
         <div className="rounded-2xl border border-[#E5EAE8] bg-white p-4 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-[#0F172A]">Urungkan Mutasi (Undo)</h3>
-            <span className="text-[10px] font-mono text-[#5B6B7A]">L2 reversible</span>
+            <h3 className="text-sm font-black text-[#0F172A]">Batalkan Perubahan Terakhir</h3>
+            <span className="text-[10px] text-[#5B6B7A]">Bisa dikembalikan</span>
           </div>
           {reversibleUndoList.length === 0 ? (
             <p className="text-xs text-[#5B6B7A] rounded-xl border border-dashed border-[#E5EAE8] p-3">
-              Belum ada mutasi aktif yang dapat dibatalkan.
+              Belum ada perubahan aktif yang dapat dibatalkan.
             </p>
           ) : (
             <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
@@ -766,8 +1418,8 @@ export default function KantorAiChatPanel({
                 >
                   <div className="min-w-0">
                     <div className="font-bold text-[#0F172A] truncate">{u.label}</div>
-                    <div className="text-[10px] font-mono text-[#5B6B7A] truncate">
-                      {u.entityType}:{u.entityId}
+                    <div className="text-[10px] text-[#5B6B7A] truncate">
+                      Dapat dikembalikan ke data sebelum diubah
                     </div>
                   </div>
                   <button
@@ -785,6 +1437,7 @@ export default function KantorAiChatPanel({
           )}
         </div>
       </div>
+      )}
     </section>
   );
 }

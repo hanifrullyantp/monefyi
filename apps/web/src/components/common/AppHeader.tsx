@@ -29,13 +29,13 @@ export default function AppHeader({
   const initial = userName.charAt(0).toLowerCase() || 'u';
 
   return (
-    <header className="flex-shrink-0 h-14 flex items-center justify-between px-2 sm:px-4 bg-white border-b border-[#E5EAE8] z-20">
+    <header className="flex-shrink-0 h-14 flex items-center justify-between px-2 sm:px-4 bg-white border-b border-[#E5EAE8] z-20 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-100">
       <div className="flex items-center gap-1.5 min-w-0">
         <button
           type="button"
           onClick={onOpenMenu}
           aria-label="Menu"
-          className="w-11 h-11 border-0 bg-transparent flex items-center justify-center p-0 text-slate-700 active:scale-95 transition-transform"
+          className="w-11 h-11 border-0 bg-transparent flex items-center justify-center p-0 text-slate-700 dark:text-slate-200 active:scale-95 transition-transform"
         >
           <svg
             width="22"
@@ -60,7 +60,7 @@ export default function AppHeader({
         )}
 
         <div className="ml-1.5 leading-[1.15] min-w-0">
-          <div className="font-extrabold text-base text-[#0F172A] truncate">
+          <div className="font-extrabold text-base text-[#0F172A] dark:text-white truncate">
             {isEstimator ? 'Estimator' : title}
           </div>
           <div

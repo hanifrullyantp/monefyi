@@ -18,6 +18,55 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-G0-G9] 2026-12-08 — Fase G (Preview Lokal): Chat AI Sebagai Pusat Kerja Tunggal, Basis Pengetahuan Terpadu GM+CS & Penahanan UI Lama
+- **Branch / Status:** `feat/fase-g-chat-pusat` (**Preview Lokal — Belum Deploy / Belum Push ke `main`**)
+- **Fase:** Fase G0–G9 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **Chat AI Pusat & Persistensi (`G1–G2`):** Migrasi SQL lokal (`20261208210000` & `20261208210500` + rollbacks), `chatWorkspaceStore.ts`, `chatWorkspaceService.ts`, 5 komponen UI browser-style (`components/chat/*`), `ChatPage.tsx` (`/app/chat`, `/app/chat/:sessionId`), serta pembaruan `FroyekAiChatModal.tsx` dan `Layout.tsx`. Tidak mengubah jalur jurnal keuangan F0–K3 maupun mesin otoritas L0–L3 / 29 intent terlarang.
+  - **Konteks Halaman, `@mention` & Pengetahuan Terpadu GM+CS (`G3–G4`):** `pageContextRegistry.ts`, `openChat.ts`, `chatMentionSearchService.ts` (ber-isolasi `orgId`), serta `scripts/sync-app-knowledge.mjs` + `agent-core/src/appKnowledgeSearch.ts` (sync `76` file ke `_shared/agent` dan `vendor/agent-core`).
+  - **Handler Deterministik, Scan→Perbaiki→Undo & Penahanan UI Lama (`G5–G7`):** `chatCommandEngine.ts` (anggaran proyek, grafik kas SVG, tabel piutang CSV, panduan aplikasi, disambiguasi perintah, guardrail `readOnlyAiMode`, sanitasi prompt-injection, blokir `"Selalu setuju"` untuk aksi keuangan), `businessHealthSnapshotService.ts`, `BusinessHealthSummaryCard.tsx`, serta `uiFeatureFlags.ts` (6 permukaan UI lama ditahan default `false` tanpa menghapus kode; didokumentasikan di `G-DITAHAN.md`).
+  - **Verifikasi G8–G9:** `faseGChatCore.test.ts` (termasuk 20 pertanyaan KB dengan 100% penolakan jujur atas fitur tak tersedia), `tsc --noEmit`, Playwright 7/7 skenario (`1280×800` Light/Dark & `380×812`, `0` error, `0` overflow), Penguji Awam Putaran 2 **`PUAS`**, `AdminAgentAiPanel.tsx`, `LAPORAN-AKHIR-AGEN-G.md`, & Modul `08` jujur tetap **`82/100` (`SIAP_TERBATAS`)** tanpa mutasi apa pun pada `Intero`.
+
+---
+
+## [AGENT-F0-F10] 2026-12-08 — Model "Pekerjaan AI" Terpadu, Registri Resmi 7 Agen, Chat Perintah Pemilik & Penyatuan `/app/kantor-agen`
+- **Branch / PR:** `feat/fase-f-pekerjaan-ai` → `main`
+- **Fase:** Fase F0–F10 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **Registri Resmi 7 Agen (`agent-core/src/officialAgents.ts`, sync `70` file via `scripts/sync-agent-shared.mjs --check`):** Menetapkan sumber kebenaran tunggal 7 agen (`manager/gm`, `project/proyek`, `finance/keuangan`, `hr/hrd`, `purchasing/purchasing`, `cs/cs`, `estimator/estimator` dengan `engineActive: false`, `inactiveBadge: 'Belum aktif'`) agar Dashboard, Sarang 3D, Laci, Chat, `/app/kantor-agen`, dan Admin Panel 100% seragam. Tidak mengubah logika akuntansi maupun jalur eksekusi otonomi L0–L3.
+  - **Read-Model DB Non-Destruktif (`20261208120000_f1_work_items_read_model.sql` + rollback):** View `public.planner_v_agent_work_items` (`security_invoker=true`, `anon` dicabut, `authenticated` `SELECT`, 4 tabel dasar ber-RLS `is_org_member`) menyatukan temuan, notifikasi, langkah rencana, draf inbox, dan tugas SOP tanpa mengubah skema keuangan/transaksi inti.
+  - **Layanan Pekerjaan AI & UI Awam (`workItemsService.ts`, `workItemLabels.ts`, `AgentOfficePanel.tsx`, `WorkItemDetailModal.tsx`, `AtomOffice.tsx`, `AtomOffice3d.tsx`, `AgentDrawer`, `KantorAiChatPanel.tsx`, `AgentOfficePage.tsx`, `AdminAgentAiPanel.tsx`):** Menyatukan 5 status bahasa Indonesia non-teknis, mengelompokkan tugas berulang (`10x minta_update_progres_lapangan` Intero), menghapus token mesin mentah di luar `<details>` `"Detail teknis"`, membatasi badge `LIVE` hanya saat koneksi Realtime aktif, menambahkan kartu konfirmasi `perintah_pemilik` di Chat, menyatukan `/app/kantor-agen` menggunakan komponen Dashboard, menghapus berkas mati `AgentDetailModal.tsx` & `AgentOfficeAtomCanvas.tsx`, serta menjaga Modul `08` jujur pada `82/100` (`SIAP_TERBATAS`, `08-R6 TINGGI` tetap terbuka, `0` mutasi bisnis `Intero`).
+- **Verifikasi:** `sync-agent-shared --check` (`70` file), `sync-readiness --check` (`81/100`), `docs-gate-check` (`PASS`), `ux-jargon-lint` (`7` file, `0` pelanggaran), Vitest penuh (`160/160` suite, `1080/1080` tes pasca integrasi Fase E), `tsc --noEmit` (`0` error), build Vite produksi bersih tanpa `VITE_DEV_DEMO_AUTH` (`3751` modul, `dist/index.html 15,803.80 kB`), Playwright Demo 11 screenshot (`6/6` checks `true`, `0` overflow, `0` error), Penguji Awam Putaran 3 **`PUAS`**, dan Audit Independen `VERDICT: PASS`.
+
+---
+
+## [AGENT-FASE-E] 2026-12-08 — Fase E Kebenaran Data, Rekonsiliasi & Skor Tak-Jenuh di `agent-core` (`businessAuditor.ts`, `planOrchestrator.ts`)
+- **Branch / PR:** `feat/fase-e-kebenaran-dan-panduan` → `main`
+- **Perubahan & Alasan:**
+  - `agent-core/src/businessAuditor.ts` & `agent-core/src/planOrchestrator.ts` (sync `67` file via `scripts/sync-agent-shared.mjs`): menambahkan 6 kategori `ImpactKind` dengan deduplikasi per entitas, `computeFindingsReconciliation`, pemisahan domain `kualitas_data`, cakupan `countDomainRows` penuh, rumus rasio tak-jenuh `100 / (1 + 2.6 * rasio)`, status `belum_dipindai` (`null`) saat kosong, status rencana `'tertunda'` (watchdog anti-macet), serta `projectHealthAfterSteps`. **Tidak mengubah jalur tulis keuangan F0–K3 maupun modul RAB.**
+- **Verifikasi:** `sync-agent-shared --check`, `sync-readiness --check`, `ux-jargon-lint`, `faseETruth.test.ts` (7/7), `businessAuditor.test.ts`, `planOrchestrator.test.ts`, Playwright 10 screenshot, `tsc --noEmit`, `vitest run`, `npm run build`.
+
+---
+
+## [UX-P0-T1] 2026-12-07 — Deduplikasi Dampak Rupiah Per Entitas di `businessAuditor.ts`
+- **Branch / PR:** `ux/P0-T1-metric-registry-and-honest-numbers`
+- **Perubahan & Alasan:**
+  - `agent-core/src/businessAuditor.ts` (sync `67` file via `scripts/sync-agent-shared.mjs`): menambahkan deduplikasi `totalRupiahImpact` per entitas unik `(entityType:entityId)`, mengecualikan biaya ber-`journal_entry_id` dari klaim dampak kerugian hanya karena tanpa foto nota, serta menyediakan `rupiahImpactBreakdown` & `rawSumRupiahImpact`. Tidak menyentuh jalur tulis keuangan F0–K3.
+- **Verifikasi:** `tsc --noEmit`, `businessAuditor.test.ts`, `metricRegistry.test.ts`, `reconciliation.test.ts`, `sync-agent-shared --check`.
+
+---
+
+## [AGENT-D4-D9] 2026-12-07 — UI 6-Langkah Orkestrator, Chat Multi-Sesi Persisten, Studi Model D8, Playwright D9 & Kalibrasi Jujur Modul 08 (82/100)
+- **Branch / PR:** `feat/fase-d-orchestrator-plans` → `main`
+- **Fase:** Fase D4–D9 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **UI Orkestrator 6-Langkah (`D4–D6`):** Menambahkan `apps/web/src/services/agentPlanService.ts`, `apps/web/src/hooks/useAgentPlans.ts` (Realtime 4 tabel + fallback polling 3 dtk), `NotificationAiCard.tsx`, `OrchestratorPlanCard.tsx`, `OrchestratorPlanPage.tsx` (`?view=rencana&plan=<id>`), `PlanExecutionResultPage.tsx` (`?view=perbaikan&plan=<id>` + Antrean Keluhan Sistem Kelas D), serta `AgentDetailModal.tsx` (7 tab + Kanban aman + Jeda agen server).
+  - **Chat Multi-Sesi Persisten (`D7`):** Menambahkan `apps/web/src/services/agentChatSessionService.ts`, memperbarui `useAgentOffice.ts`, `kantorAiService.ts` (+ `getOpenRouterQuota`), dan `KantorAiChatPanel.tsx` (sidebar sesi, cari/pin/ubah judul/arsip tanpa hapus, ringkasan bergulir, fork sesi, chip `@`/`#`/`/`, kutipan & kartu rencana tersinkron).
+  - **Studi Model D8 & Admin AI:** Menambahkan `agent-core/src/faseDModelStudy.ts` (sync `67` file), `docs/agent/uji/d8-model-study.json`, serta pembaruan `AdminAgentAiPanel.tsx` (timeline D0–D9, cek browser D9, matriks Tier 0/1/2 & rekomendasi `google/gemini-2.5-flash-lite`, penghitung live tabel D1). Mencatat jujur temuan OpenRouter bahwa `baidu/ernie-5.5-flash-preview:free` kehilangan sufiks `:free` di katalog publik sehingga `particle-ai/particle-1:free` direkomendasikan sebagai primer `:free`.
+  - **Playwright D9, Audit Independen & Kalibrasi Modul `08`:** 10 screenshot `1280×800` & `380×812` Light/Dark (`docs/agent/uji/screenshots/d/` + `d9-browser-report.json`), perbaikan layout mobile `NotificationAiCard` & `<select>` `OrchestratorPlanPage` + kontras gelap, penutupan seluruh temuan Audit Independen Ronde 1–3 (**`VERDICT: PASS`**, `planner-agent-plan` v2, `planner-agent-execute-plan` v3 `ACTIVE`, `verify_jwt: true`), `40/40` Vitest (`336/336`), `tsc 0` error, vite build `3710` modul, `LAPORAN-AKHIR-AGEN-D.md`, serta kalibrasi Modul `08` (`79 → 82/100 SIAP_TERBATAS` dengan `maxStatus`, `08-R6 TINGGI` tetap terbuka menunggu sesi pemilik terautentikasi karena `sk-...c401` tersimpan namun `realAiSpendUsd=0`).
+
+---
+
 ## [PROGRAM-K-UNIFIED-RELEASE] 2026-12-07 — Unifikasi `main` (Kantor AI + Command OS + RAB-92) dengan Finance V2 "Akurasi Nyata" (K0–K3)
 - **Branch / PR:** `feat/finance-v2-k0-k3-release` → `main`
 - **Fase:** K0 -> K1 -> K2 -> K3 + Deploy Produksi Supabase (`zzwqfmdyncxbolestkqp`) & Vercel (`monefyi-planner` + `planner-lp2`)
@@ -26,6 +75,30 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
   - **K2 (`monthlyFinanceReport.ts`, `monthlyCloseCron.ts`, `periodCloseService.ts`, `LaporanPage.tsx`, `exportPdf.ts`, `exportXlsx.ts`):** Tutup bulan atomik via `planner_finance_close_period_atomic`, gerbang bulan `N-1` + checklist G2, saldo *as-of* akhir bulan, Laporan Bulanan 1 halaman PDF/XLSX + SHA-256 + badge `Sementara`/`Final` + kartu mobile `< 640px`, & cron draf akhir bulan (`autoClosed: false`).
   - **K3 (`orphanDetector.ts`, `orphanDetectorService.ts`, `agent-core/src/financeHealthCheck.ts`, `financeEntryEngine.ts`, `registry.ts`, `BankReconciliationPanel.tsx`, `KasPage.tsx`):** Orphan Detector 5 tabel, Agen 08c intent `"cek kesehatan bulan ini"` (`kesehatan_bulanan`) yang menolak menyimpulkan bila invarian K1 gagal, & UI CSV Rekonsiliasi Bank BCA/Mandiri/BRI/BNI/Generic (`Rp 0` backtest).
   - **Migrasi SQL Aktif di `zzwqfmdyncxbolestkqp`:** `20261206153719` (`k1_ledger_truth_and_aggregation`) & `20261206153739` (`k2_atomic_period_close`), rollback di `my-supabase-project/supabase/rollbacks/`.
+
+---
+
+## [AGENT-D3-BACKEND] 2026-12-07 — Penyusun Rencana Bertahap, Eksekutor Rencana, Kuota OpenRouter & Sesi Chat Persisten
+- **Branch / PR:** `feat/fase-d-orchestrator-plans` (Milestone 2 — lokal worktree, belum push ke `main`)
+- **Fase:** Fase D3 & Backend D6–D7 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **`agent-core/src/planOrchestrator.ts` (sync `64` file via `scripts/sync-agent-shared.mjs`):** Klasterisasi deterministik berdasarkan akar masalah & peringkat dependensi acyclic (`seq 1..N`), validasi langkah terhadap `TOOLS` + `validateToolArgs` + allowlist Kelas A (`recalc_project_derived_totals`, `create_field_followup_task`, `mark_portal_token_expired`, `propose_notification`), penguncian wajib 29 intent terlarang ke Kelas B (`approved_by` pemilik), penurunan otomatis keterbatasan tool/skema ke Kelas D (`LimitationDraft`), kalkulasi diff revisi arahan pemilik, dan eksekutor batch idempoten (`executePlanBatchPure`).
+  - **Edge Functions Deployed (`verify_jwt: true` via `supabase_mcp`):**
+    - `planner-ai-proxy` (**v15 `ACTIVE`**): tambah aksi `quota` (`GET https://openrouter.ai/api/v1/key`) mengembalikan metadata kuota non-rahasia.
+    - `planner-agent-run` (**v31 `ACTIVE`**): dukungan `session_id`, `scope_type`, `scope_id`, `scope_label`, `rolling_summary` serta persistensi pesan `planner_agent_chat_messages` di mode `dry_run` maupun `execute` (sementara `dry_run` tetap 0 baris runs/actions/inbox/bisnis).
+    - `planner-agent-plan` (**v1 `ACTIVE`**) + `_shared/agent/businessSnapshotLoader.ts`: aksi `scan_only`, `snooze_notice`, `start_plan`, `continue_plan` (bertahap `<= 60` req OpenRouter + fallback deterministik + `planner_agent_plan_events`), `revise_step` (+ memori koreksi), `revise_plan` (`parent_plan_id` v2+).
+    - `planner-agent-execute-plan` (**v1 `ACTIVE`**): aksi `approve_batch`, `reject_step`, `execute_batch` (Kelas A + draf Kelas B ber-`planner_reversible_actions` + pause/resume/stop), `undo_step`, `review_limitation`.
+  - **Uji Unit:** `apps/web/src/lib/planOrchestrator.test.ts` ditambahkan & didaftarkan di `.github/workflows/agent-eval.yml`.
+
+---
+
+## [AGENT-D0-D2] 2026-12-07 — Fase D1 Tabel Orkestrator Ber-RLS & D2 Mesin Pemeriksa Bisnis Deterministik
+- **Branch / PR:** `feat/fase-d-orchestrator-plans` (Milestone 1 — belum push ke `main`)
+- **Fase:** Fase D0–D2 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **D0 (`docs/agent/D-DESAIN.md`):** Inventaris skema nyata (`129` tabel `information_schema` pada `zzwqfmdyncxbolestkqp`), pemetaan reuse jalur agen (`registry.ts`, `runtime.ts`, `undoService.ts`), rumus **Skor Kerapian Bisnis (0–100)** terpisah dari Skor Kesiapan Aplikasi, anggaran permintaan (`<= 60` per rencana), dan peta route di shell `/app?tab=home`.
+  - **D1 (`20261207100000_d1_agent_orchestrator_tables.sql`, `20261207100500_d1_limitations_strict_org_rls.sql`, & rollback):** Menambahkan 7 tabel aditif (`planner_agent_findings`, `planner_agent_notices`, `planner_agent_plans`, `planner_agent_plan_steps`, `planner_agent_plan_events`, `planner_agent_limitations`, `planner_agent_chat_sessions`) + kolom `session_id`/`mode` pada `planner_agent_chat_messages` (beserta backfill sesi bawaan), RLS ketat `is_org_member` (`0` privilege `anon`), serta Realtime publication pada `notices`, `plans`, `plan_steps`, `plan_events`. Uji SQL rollback lulus (`D1_RLS_ROLLBACK_PASS`, `0` baris residu) & `get_advisors(security)` = `0` ERROR.
+  - **D2 (`agent-core/src/businessAuditor.ts`):** Detektor deterministik lintas 6 domain (`proyek`, `keuangan`, `sdm`, `purchasing`, `cs`, `kualitas_data`) + Pengamat Terbuka (`reviewOnly: true`) + Skor Kerapian Bisnis (`perlu_data` untuk domain kosong) + pemicu notifikasi 0-LLM, disinkronkan via `scripts/sync-agent-shared.mjs` (`61` file) dan diuji di `apps/web/src/lib/businessAuditor.test.ts` (`4/4` lulus).
 
 ---
 

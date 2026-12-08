@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-08T05:25:53.234Z",
+  "checks": {
+    "sevenAgentsVisible": true,
+    "estimatorMarkedBelumAktif": true,
+    "kantorAgenDirectRouteWorks": true,
+    "drawerTabsAndModalWithin4Clicks": true,
+    "ownerCommandConfirmationFlowWorks": true,
+    "reducedMotionHonored": true
+  },
+  "pages": [
+    {
+      "name": "desktop-ringkasan-light",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Selamat datang, Budi Santoso.",
+        "Tim 7 Agen AI",
+        "Data Kerapian Bisnis",
+        "Proyek"
+      ]
+    },
+    {
+      "name": "desktop-laci-rencana",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Selamat datang, Budi Santoso.",
+        "Tim 7 Agen AI",
+        "Data Kerapian Bisnis",
+        "Proyek"
+      ]
+    },
+    {
+      "name": "desktop-laci-proses",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Selamat datang, Budi Santoso.",
+        "Tim 7 Agen AI",
+        "Data Kerapian Bisnis",
+        "Proyek"
+      ]
+    },
+    {
+      "name": "desktop-workitem-modal",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Selamat datang, Budi Santoso.",
+        "Tim 7 Agen AI",
+        "Data Kerapian Bisnis",
+        "Proyek"
+      ]
+    },
+    {
+      "name": "desktop-monitor-light",
+      "url": "/app?tab=home&view=monitor",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Manajer Umum",
+        "Daftar Pekerjaan AI Terpadu"
+      ]
+    },
+    {
+      "name": "desktop-kantor-agen-light",
+      "url": "/app/kantor-agen?tab=monitor",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Ruang Kerja 7 Agen AI",
+        "Manajer Umum"
+      ]
+    },
+    {
+      "name": "desktop-chat-light",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Selamat datang, Budi Santoso.",
+        "Tim 7 Agen AI",
+        "Data Kerapian Bisnis",
+        "Proyek"
+      ]
+    },
+    {
+      "name": "desktop-ringkasan-dark",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Selamat datang, Budi Santoso.",
+        "Tim 7 Agen AI",
+        "Data Kerapian Bisnis",
+        "Proyek"
+      ]
+    },
+    {
+      "name": "mobile-ringkasan-light",
+      "url": "/app?tab=home",
+      "scrollWidth": 380,
+      "innerWidth": 380,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Selamat datang, Budi Santoso.",
+        "Tim 7 Agen AI",
+        "Data Kerapian Bisnis",
+        "Proyek"
+      ]
+    },
+    {
+      "name": "mobile-monitor-light",
+      "url": "/app?tab=home&view=monitor",
+      "scrollWidth": 380,
+      "innerWidth": 380,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Manajer Umum",
+        "Daftar Pekerjaan AI Terpadu"
+      ]
+    },
+    {
+      "name": "mobile-workitem-modal",
+      "url": "/app?tab=home&view=monitor",
+      "scrollWidth": 380,
+      "innerWidth": 380,
+      "overflow": false,
+      "leakedTokens": [],
+      "headerOverlap": false,
+      "headlineSample": [
+        "Agen Proyek",
+        "Daftar Pekerjaan AI Terpadu",
+        "Buat tugas tindak lanjut lapangan (2 temuan)"
+      ]
+    }
+  ],
+  "overflowPages": [],
+  "headerOverlapPages": [],
+  "leakedTokenPages": [],
+  "consoleErrors": [],
+  "pageErrors": []
+}

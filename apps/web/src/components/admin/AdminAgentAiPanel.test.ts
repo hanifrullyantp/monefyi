@@ -78,6 +78,16 @@ describe('AdminAgentAiPanel (B4)', () => {
     expect(html).toContain('Unduh JSON');
     expect(html).toContain('Unduh MD');
     expect(html).toContain('LAPORAN-AKHIR-AGEN-C.md');
+    expect(html).toContain('LAPORAN-AKHIR-AGEN-D.md');
+    expect(html).toContain('LAPORAN-AKHIR-AGEN-F.md');
+    expect(html).toContain('LAPORAN-AKHIR-AGEN-G.md');
+    expect(html).toContain('G-DITAHAN.md');
+    expect(html).toContain('ui.kantorAi');
+    expect(html).toContain('Penguji Awam PUAS');
+    expect(html).toContain('Registri Resmi 7 Agen Froyek');
+    expect(html).toContain('Belum aktif');
+    expect(html).toContain('Studi Kecukupan Model Fase D8');
+    expect(html).toContain('google/gemini-2.5-flash-lite');
     expect(html).toContain('Playwright C5');
   });
 

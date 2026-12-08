@@ -124,10 +124,12 @@ describe('futuristicAdapter', () => {
       'gm',
       'proyek',
       'keuangan',
-      'estimator',
       'hrd',
+      'purchasing',
       'cs',
+      'estimator',
     ]);
+    expect(data.agents.find((a) => a.id === 'estimator')?.engineActive).toBe(false);
     expect(data.projects).toHaveLength(1);
     expect(data.projects[0].name).toBe('Rumah Pak Andi');
     expect(data.decisions.length).toBeGreaterThanOrEqual(1);
@@ -205,7 +207,7 @@ describe('futuristicAdapter', () => {
     });
     expect(partial.pct).toBe(50);
     expect(partial.completed).toBe(2);
-    expect(partial.missing).toEqual(['Realisasi tercatat', 'Absensi']);
+    expect(partial.missing).toEqual(['Biaya keluar tercatat', 'Absensi']);
 
     const full = computeProjectDataAccuracy({
       hasRap: true,
@@ -224,7 +226,7 @@ describe('futuristicAdapter', () => {
     expect(pts[0].inflowRp).toBe(450_000);
     expect(pts[0].inflow).toBeCloseTo(0.45, 4);
     expect(pts[1].inflow).toBeCloseTo(15, 4);
-    expect(formatCompactIdr(450_000)).toBe('Rp 450 rb');
+    expect(formatCompactIdr(450_000)).toBe('Rp 450.000');
     expect(formatCompactIdr(15_000_000)).toBe('Rp 15 jt');
     expect(formatCompactIdr(1_250_000_000)).toBe('Rp 1,25 M');
   });

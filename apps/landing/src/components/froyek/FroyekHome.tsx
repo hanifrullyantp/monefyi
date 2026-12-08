@@ -1,57 +1,51 @@
-import { Inter, Poppins } from "next/font/google";
-import { loadFroyekPublished } from "@/lib/froyek/loadContent";
-import { FroyekExperience } from "./FroyekExperience";
+import { Manrope } from "next/font/google";
+import { FroyekLandingDev } from "./FroyekLandingDev";
 
-const inter = Inter({
+const manrope = Manrope({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-froyek-sans",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  display: "swap",
-  variable: "--font-froyek-display",
+  variable: "--font-manrope",
 });
 
 export async function FroyekHome() {
-  const content = await loadFroyekPublished();
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        name: content.branding.name,
+        name: "Froyek",
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
-        offers: content.pricing.plans.filter((plan) => !plan.contactOnly).map((plan) => ({
-          "@type": "Offer",
-          name: plan.name,
-          price: plan.id === "estimator_standard" ? "93000" : "199000",
-          priceCurrency: "IDR",
-        })),
-      },
-      {
-        "@type": "FAQPage",
-        mainEntity: content.faq.items.map((item) => ({
-          "@type": "Question",
-          name: item.q,
-          acceptedAnswer: { "@type": "Answer", text: item.a },
-        })),
+        offers: [
+          {
+            "@type": "Offer",
+            name: "Standard",
+            price: "299000",
+            priceCurrency: "IDR",
+          },
+          {
+            "@type": "Offer",
+            name: "Pro",
+            price: "499000",
+            priceCurrency: "IDR",
+          },
+        ],
       },
       {
         "@type": "Organization",
-        name: content.branding.name,
-        email: content.branding.contactEmail.includes("@") ? content.branding.contactEmail : undefined,
+        name: "Froyek",
+        url: "https://froyek.com",
       },
     ],
   };
 
   return (
-    <div className={`froyek-site ${inter.variable} ${poppins.variable}`}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <FroyekExperience initial={content} />
+    <div className={`froyek-site ${manrope.variable}`}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <FroyekLandingDev />
     </div>
   );
 }

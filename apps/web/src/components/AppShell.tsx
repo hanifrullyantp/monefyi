@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Routes, Route, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Layout from './Layout';
@@ -22,7 +22,8 @@ import { useEntitlement } from '../hooks/useEntitlement';
 import { isAdminFullAccess, isEstimatorOnlyPlan } from '../lib/entitlement';
 import PlannerModuleGuard from './entitlement/PlannerModuleGuard';
 import AgentTrialPage from '../pages/AgentTrialPage';
-import { mapKantorAgenTabToView } from '../lib/dashboard/dashboardView';
+import AgentOfficePage from '../pages/AgentOfficePage';
+import ChatPage from '../pages/ChatPage';
 import { hydrateAIConfigFromAccount } from '../services/aiConfigSync';
 import {
   clearTelegramLocalCache,
@@ -245,12 +246,6 @@ function RabShell() {
   );
 }
 
-function KantorAgenRedirect() {
-  const [params] = useSearchParams();
-  const targetView = mapKantorAgenTabToView(params.get('tab'));
-  return <Navigate to={`/app?tab=home&view=${targetView}`} replace />;
-}
-
 export default function AppShell() {
   return (
     <Routes>
@@ -261,8 +256,10 @@ export default function AppShell() {
         <Route path="rab/*" element={<RabShell />} />
         <Route path="estimator/*" element={<EstimatorShell />} />
         <Route path="finance-v2/*" element={<FinanceV2Shell />} />
+        <Route path="chat" element={<Layout><ChatPage /></Layout>} />
+        <Route path="chat/:sessionId" element={<Layout><ChatPage /></Layout>} />
         <Route path="uji-agen/*" element={<Layout><AgentTrialPage /></Layout>} />
-        <Route path="kantor-agen/*" element={<KantorAgenRedirect />} />
+        <Route path="kantor-agen/*" element={<Layout><AgentOfficePage /></Layout>} />
       </Routes>
   );
 }

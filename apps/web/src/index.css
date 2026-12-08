@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/agentic-hq.css";
+@custom-variant dark (&:is(.dark, .dark *));
 @source "../../../modul-rab-arena/src";
 
 @theme {
@@ -190,9 +191,42 @@ body {
   border-right: 1px solid #E5EAE8;
 }
 
+.dark .shell-sidebar {
+  background: #020617;
+  border-right-color: #1e293b;
+  color: #e2e8f0;
+}
+
+.dark .shell-sidebar .bg-\[\#F4F7F5\] {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+
+.dark .shell-sidebar .text-\[\#0F172A\] {
+  color: #f8fafc;
+}
+
+.dark .shell-sidebar .text-\[\#5B6B7A\] {
+  color: #94a3b8;
+}
+
 .shell-header {
   background: #ffffff;
   border-bottom: 1px solid #E5EAE8;
+}
+
+.dark .shell-header {
+  background: #020617;
+  border-bottom-color: #1e293b;
+  color: #f8fafc;
+}
+
+.dark .shell-header .text-\[\#0F172A\] {
+  color: #f8fafc;
+}
+
+.dark .shell-header .text-\[\#5B6B7A\] {
+  color: #94a3b8;
 }
 
 .shell-right-panel {
@@ -387,7 +421,7 @@ html {
  * Kontras teks — light surfaces & label sekunder (mobile + desktop).
  * Banyak komponen pakai bg-white/bg-slate-50; di dark mode body teksnya terang sehingga tidak terbaca.
  */
-:where(
+html:not(.dark) :where(
   .bg-white,
   .bg-slate-50,
   .bg-slate-100,
@@ -402,15 +436,15 @@ html {
   color: #0f172a;
 }
 
-:where(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .glass) :where(.text-slate-300) {
+html:not(.dark) :where(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .glass) :where(.text-slate-300) {
   color: #64748b;
 }
 
-:where(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .glass) :where(.text-slate-400) {
+html:not(.dark) :where(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .glass) :where(.text-slate-400) {
   color: #475569;
 }
 
-:where(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .glass) :where(.text-slate-500) {
+html:not(.dark) :where(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .glass) :where(.text-slate-500) {
   color: #334155;
 }
 
@@ -427,9 +461,11 @@ html:not(.dark) :where(.text-slate-500) {
   color: #334155;
 }
 
-html:not(.dark) main,
-.dark main {
+html:not(.dark) main {
   color: #0f172a;
+}
+.dark main {
+  color: #f1f5f9;
 }
 
 /* Dark mode support */

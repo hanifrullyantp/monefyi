@@ -86,3 +86,11 @@ Dokumen ini mencatat item ambigu, blokir infrastruktur remote, serta implikasi b
 - **Kewajiban Rotasi Token (`F0-T8`):** `apps/web/.env.local` sebelumnya sempat terlacak di indeks Git. File tersebut telah dikeluarkan dari Git (`git rm --cached apps/web/.env.local`) dan ditambahkan ke `.gitignore`. **Pemilik WAJIB melakukan rotasi manual seluruh token yang pernah berada di `apps/web/.env.local` (termasuk token Vercel dan kunci API lainnya).**
 - **Status Migrasi SQL Keuangan F0 (`BLOCKED remote`):** Seluruh perubahan skema/RPC F0 (`my-supabase-project/supabase/migrations/20261124100000_f0_accounting_correctness.sql`) hanya ditulis sebagai file migrasi SQL lokal dan **TIDAK** di-push ke instance Supabase remote produksi (`https://zzwqfmdyncxbolestkqp.supabase.co`).
 - **Status Migrasi SQL Keuangan F1 (`BLOCKED remote`):** `my-supabase-project/supabase/migrations/20261124120000_f1_coa_and_dimensions.sql` (seed COA F1, kolom `project_id`/`party_id` pada baris jurnal, & migrasi dry-run) berstatus `BLOCKED remote` sampai pemilik mengeksekusi runbook migrasi.
+
+---
+
+## 8. Migrasi Snapshot & Undo Perapian Data UX (`ux/P2-T1` — **DEPLOYED** atas instruksi pemilik)
+
+- **Artefak & Status Eksekusi Remote (`zzwqfmdyncxbolestkqp`):**
+  - `my-supabase-project/supabase/migrations/20261207180000_ux_data_cleanup_snapshots.sql` (`ux_data_cleanup_snapshots`) **sudah diterapkan ke Supabase remote** atas instruksi eksplisit pemilik (`planner_data_cleanup_runs` & `planner_data_cleanup_items`, `rls_enabled = true`, 3 policy `TO authenticated` per tabel via `public.is_org_member(org_id, 'manager')`, tanpa policy `DELETE`, dan `0` temuan security advisor).
+  - Rollback tersedia di `my-supabase-project/supabase/rollbacks/20261207180000_ux_data_cleanup_snapshots_rollback.sql`.

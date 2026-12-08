@@ -9,8 +9,6 @@ import {
   CircleDot,
   ClipboardList,
   Copy,
-  CornerRightUp,
-  Gauge,
   Info,
   KeyRound,
   Loader2,
@@ -26,7 +24,6 @@ import {
   Zap,
 } from 'lucide-react';
 import {
-  AUTONOMY_LEVELS,
   REJECT_REASONS,
   type Agent,
   type AgentId,
@@ -34,6 +31,13 @@ import {
   type Decision,
   type Report,
 } from '../../../lib/dashboard/futuristicAdapter';
+import type { AgentWorkItem, AgentWorkSummary } from '../../../services/workItemsService';
+import {
+  UNIFIED_STATUS_META,
+  formatWorkRatioBadge,
+  sanitizeOwnerText,
+  type UnifiedWorkStatus,
+} from '../../../lib/agent/workItemLabels';
 import {
   callUnifiedAI,
   getActiveModel,
@@ -122,18 +126,29 @@ export function ToastStack({
   );
 }
 
-export type DrawerTab = 'proses' | 'analisa';
+export type DrawerTab = 'rencana' | 'proses';
 
 const DRAWER_TABS: { id: DrawerTab; num: string; label: string; full: string }[] = [
-  { id: 'proses', num: '01', label: 'Proses', full: 'Proses & Jejak SOP' },
-  { id: 'analisa', num: '02', label: 'Analisa', full: 'Analisa & Kendali' },
+  { id: 'rencana', num: '01', label: 'Rencana', full: 'Rencana · Kanban Kerja' },
+  { id: 'proses', num: '02', label: 'Proses', full: 'Proses & Jejak SOP' },
 ];
 
-const TONE: Record<string, string> = {
-  emerald: '#10b981',
-  amber: '#f7b955',
-  rose: '#ff8181',
-  sky: '#7cc9f2',
+const KANBAN_COLS: { key: UnifiedWorkStatus; title: string }[] = [
+  { key: 'perlu_anda', title: UNIFIED_STATUS_META.perlu_anda.label },
+  { key: 'menunggu_giliran', title: UNIFIED_STATUS_META.menunggu_giliran.label },
+  { key: 'sedang_dikerjakan', title: UNIFIED_STATUS_META.sedang_dikerjakan.label },
+  { key: 'selesai', title: UNIFIED_STATUS_META.selesai.label },
+  { key: 'ditunda_diabaikan', title: UNIFIED_STATUS_META.ditunda_diabaikan.label },
+];
+
+const AGENT_MODULE_TARGET: Record<AgentId, { tab: string; label: string }> = {
+  proyek: { tab: 'projects', label: 'Buka Halaman Proyek' },
+  keuangan: { tab: 'finance', label: 'Buka Halaman Keuangan' },
+  estimator: { tab: 'estimator', label: 'Buka Halaman Estimator' },
+  hrd: { tab: 'hr', label: 'Buka Halaman HR & Karyawan' },
+  purchasing: { tab: 'projects', label: 'Buka Belanja & Proyek' },
+  cs: { tab: 'projects', label: 'Buka Halaman Proyek & Klien' },
+  gm: { tab: 'plan', label: 'Buka Rencana Perbaikan' },
 };
 
 export function AgentDrawer({
@@ -144,11 +159,16 @@ export function AgentDrawer({
   onTab,
   onClose,
   decision,
+  workItems,
+  workSummary,
+  realtimeConnected = false,
+  demoActive = false,
+  onSelectWorkItem,
   onApprove,
   onReject,
   onCommand,
   onToggleOnline,
-  onChangeAutonomy,
+  onChangeAutonomy: _onChangeAutonomy,
   onOpenModule,
 }: {
   agent: Agent;
@@ -158,18 +178,40 @@ export function AgentDrawer({
   onTab: (t: DrawerTab) => void;
   onClose: () => void;
   decision?: Decision;
+  workItems?: AgentWorkItem[];
+  workSummary?: AgentWorkSummary;
+  realtimeConnected?: boolean;
+  demoActive?: boolean;
+  onSelectWorkItem?: (item: AgentWorkItem) => void;
   onApprove: (id: string) => void;
   onReject: (id: string, reason: string) => void;
   onCommand: (id: AgentId) => void;
   onToggleOnline: (id: AgentId, online: boolean) => void;
-  onChangeAutonomy: (autonomy: Autonomy) => void;
-  onOpenModule: (moduleTab: string) => void;
+  onChangeAutonomy?: (autonomy: Autonomy) => void;
+  onOpenModule?: (moduleTab: string) => void;
 }) {
   const [denying, setDenying] = useState(false);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
-  const active = runtime.online && systemActive;
+  const [mobileStageFilter, setMobileStageFilter] = useState<'all' | UnifiedWorkStatus>('all');
+  const active = agent.engineActive && runtime.online && systemActive;
   const doneCount = agent.timeline.filter((s) => s.status === 'done').length;
-  const currentTab: DrawerTab = tab === 'analisa' ? 'analisa' : 'proses';
+  const currentTab: DrawerTab = tab;
+
+  const myWorkItems: AgentWorkItem[] = workItems ?? [];
+  const ratioBadge = workSummary
+    ? workSummary.ratioBadge
+    : formatWorkRatioBadge(doneCount, agent.timeline.length, agent.engineActive);
+  const ringValue = workSummary ? workSummary.progressPercent : agent.progress;
+
+  const drawerLiveStatus = !agent.engineActive
+    ? { color: '#94a3b8', text: 'Belum aktif' }
+    : !systemActive || !runtime.online
+      ? { color: '#f7b955', text: 'Dijeda' }
+      : demoActive
+        ? { color: '#38bdf8', text: 'Mode Demo' }
+        : realtimeConnected
+          ? { color: '#10b981', text: 'Live' }
+          : { color: '#10b981', text: 'Tersinkron' };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -195,13 +237,13 @@ export function AgentDrawer({
         onClick={onClose}
         aria-label="Tutup laporan proses"
       />
-      <aside className="drawer-in relative flex h-full w-full flex-col border-l border-line bg-ink shadow-[-24px_0_70px_-24px_rgba(15,23,42,0.35)] md:max-w-[600px]">
+      <aside className="drawer-in relative flex h-full w-full max-w-full flex-col overflow-hidden border-l border-line bg-ink shadow-[-24px_0_70px_-24px_rgba(15,23,42,0.35)] md:max-w-[600px]">
         {/* identity */}
-        <div className="relative z-10 shrink-0 border-b border-line/70 bg-panel px-4 pb-0 pt-4 sm:px-5">
+        <div className="relative z-10 shrink-0 border-b border-line/70 bg-panel px-3.5 pb-0 pt-3.5 sm:px-5 sm:pt-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <span
-                className="grid h-5 w-5 place-items-center rounded border"
+                className="grid h-5 w-5 shrink-0 place-items-center rounded border"
                 style={{
                   borderColor: `${agent.accent}40`,
                   background: `${agent.accent}12`,
@@ -209,18 +251,18 @@ export function AgentDrawer({
               >
                 <CircleDot size={10} style={{ color: agent.accent }} />
               </span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                Laporan proses agen
+              <span className="truncate font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted sm:text-[11px] sm:tracking-[0.16em]">
+                Rincian agen
               </span>
-              <Chip color={active ? '#10b981' : '#f7b955'}>
+              <Chip color={drawerLiveStatus.color}>
                 <span
                   className="h-1 w-1 rounded-full"
-                  style={{ background: active ? '#10b981' : '#f7b955' }}
+                  style={{ background: drawerLiveStatus.color }}
                 />
-                {!systemActive ? 'sistem dijeda' : active ? 'live' : 'dijeda'}
+                {drawerLiveStatus.text}
               </Chip>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <Toggle
                 on={runtime.online}
                 onChange={(v) => onToggleOnline(agent.id, v)}
@@ -230,51 +272,81 @@ export function AgentDrawer({
             </div>
           </div>
 
-          <div className="mt-3 flex items-start gap-3">
-            <AgentAvatar agent={agent} size={48} muted={!active} />
+          <div className="mt-3 flex items-start gap-2.5 sm:gap-3">
+            <AgentAvatar agent={agent} size={44} muted={!active} />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[17px] font-medium tracking-[-0.02em] text-bone">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-[16px] font-medium tracking-[-0.02em] text-bone sm:text-[17px]">
                   {agent.name}
                 </h2>
-                {decision && <Chip color="#f7b955">1 persetujuan</Chip>}
+                <span
+                  className="num inline-flex items-center rounded-full border border-line bg-[var(--wash)] px-2 py-0.5 text-[10.5px] font-semibold sm:hidden"
+                  style={{ color: agent.accent }}
+                >
+                  {ratioBadge}
+                </span>
+                {(workSummary?.perluAndaCount ?? (decision ? 1 : 0)) > 0 && (
+                  <Chip color="#f7b955">
+                    {workSummary?.perluAndaCount ?? 1} perlu Anda
+                  </Chip>
+                )}
               </div>
-              <p className="mt-0.5 text-[11px] text-mist">
-                {agent.role} <span className="mx-1.5 text-line">/</span>{' '}
+              <p className="mt-0.5 text-[11px] leading-snug text-mist">
+                {agent.role} <span className="mx-1 text-line">·</span>{' '}
                 <span className="text-muted">{agent.field}</span>
               </p>
             </div>
             <div className="hidden shrink-0 sm:block">
-              <Ring value={agent.progress} color={agent.accent} size={50} stroke={3.5}>
-                <span className="num font-mono text-[11px] text-bone">
-                  {agent.progress}%
+              <Ring value={ringValue} color={agent.accent} size={50} stroke={3.5}>
+                <span className="num text-[10px] font-bold text-bone">
+                  {ratioBadge}
                 </span>
               </Ring>
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-3 divide-x divide-line/50 border-t border-line/50 py-2">
-            {agent.stats.map((s) => (
-              <div key={s.label} className="px-2 first:pl-0">
-                <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-                  {s.label}
+          <div className="mt-3 grid grid-cols-3 gap-1.5 divide-x divide-line/50 border-t border-line/50 py-2.5">
+            {workSummary ? (
+              <>
+                <div className="min-w-0 px-1.5 first:pl-0 sm:px-2">
+                  <div className="text-[10.5px] font-semibold text-muted">Perlu Anda</div>
+                  <div className="num mt-0.5 text-[13px] font-bold text-amber">{workSummary.perluAndaCount}</div>
                 </div>
-                <div className="num mt-0.5 truncate text-[11.5px] text-bone">
-                  {s.value}
+                <div className="min-w-0 px-1.5 sm:px-2">
+                  <div className="text-[10.5px] font-semibold text-muted">Berjalan</div>
+                  <div className="num mt-0.5 text-[13px] font-bold text-sky">
+                    {workSummary.menungguGiliranCount + workSummary.sedangDikerjakanCount}
+                  </div>
                 </div>
-              </div>
-            ))}
+                <div className="min-w-0 px-1.5 sm:px-2">
+                  <div className="text-[10.5px] font-semibold text-muted">Selesai</div>
+                  <div className="num mt-0.5 text-[13px] font-bold text-emerald">{workSummary.selesaiCount}</div>
+                </div>
+              </>
+            ) : (
+              agent.stats.map((s) => (
+                <div key={s.label} className="min-w-0 px-1.5 first:pl-0 sm:px-2">
+                  <div className="text-[10.5px] font-semibold leading-tight text-muted">
+                    {s.label}
+                  </div>
+                  <div className="num mt-0.5 break-words text-[12px] font-semibold leading-snug text-bone">
+                    {s.value}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
 
-          <div className="no-scrollbar -mb-px flex overflow-x-auto">
+          <div className="-mb-px grid grid-cols-2 sm:flex sm:overflow-x-auto no-scrollbar">
             {DRAWER_TABS.map((t) => (
               <button
                 key={t.id}
                 type="button"
+                data-testid={`agent-drawer-tab-${t.id}`}
                 onClick={() => onTab(t.id)}
                 aria-pressed={currentTab === t.id}
                 className={cn(
-                  'relative flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 transition-colors',
+                  'relative flex min-w-0 items-center justify-center gap-1 border-b-2 px-1.5 py-2.5 transition-colors sm:shrink-0 sm:justify-start sm:gap-1.5 sm:px-3',
                   currentTab === t.id
                     ? 'border-emerald text-bone'
                     : 'border-transparent text-muted hover:text-mist',
@@ -282,21 +354,25 @@ export function AgentDrawer({
               >
                 <span
                   className={cn(
-                    'font-mono text-[11px]',
+                    'hidden font-mono text-[11px] sm:inline',
                     currentTab === t.id ? 'text-emerald' : 'text-muted',
                   )}
                 >
                   {t.num}
                 </span>
-                <span className="text-[12px] sm:hidden">{t.label}</span>
-                <span className="hidden text-[12px] sm:inline">{t.full}</span>
+                <span
+                  className="truncate text-[11.5px] font-medium sm:text-[12px]"
+                  title={t.full}
+                >
+                  {t.label}
+                </span>
               </button>
             ))}
           </div>
         </div>
 
         {/* content */}
-        <div className="relative flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+        <div className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3.5 sm:p-5">
           {currentTab === 'proses' && (
             <div className="fade-in">
               <div className="panel-flat mb-4 flex items-center gap-3 p-3">
@@ -310,34 +386,34 @@ export function AgentDrawer({
                   <Activity size={14} style={{ color: agent.accent }} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
-                    fokus saat ini <span className="text-line">/</span>{' '}
-                    <span style={{ color: agent.accent }}>{agent.phase}</span>
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    Fokus saat ini <span className="text-line">·</span>{' '}
+                    <span style={{ color: agent.accent }}>{sanitizeOwnerText(agent.phase)}</span>
                   </div>
-                  <p className="mt-0.5 truncate text-[11.5px] text-bone">
-                    {agent.focus}
+                  <p className="mt-0.5 break-words text-[11.5px] leading-snug text-bone">
+                    {sanitizeOwnerText(agent.focus)}
                   </p>
                   <ProgressBar
-                    value={agent.progress}
+                    value={ringValue}
                     color={agent.accent}
                     height={3}
                     className="mt-2"
                   />
                 </div>
                 <span
-                  className="num shrink-0 font-mono text-[11px]"
+                  className="num shrink-0 text-[11px] font-bold"
                   style={{ color: agent.accent }}
                 >
-                  {agent.progress}%
+                  {ratioBadge}
                 </span>
               </div>
 
               <div className="mb-2.5 flex items-center justify-between">
-                <span className="mono-label text-[11px]">
-                  Timeline kerja · jejak SOP
+                <span className="text-xs font-bold text-bone">
+                  Garis waktu kerja
                 </span>
-                <span className="font-mono text-[11px] uppercase tracking-wide text-muted">
-                  {doneCount}/{agent.timeline.length} langkah · {agent.lastActive}
+                <span className="text-[11px] text-muted">
+                  {doneCount}/{agent.timeline.length} langkah selesai
                 </span>
               </div>
 
@@ -392,7 +468,7 @@ export function AgentDrawer({
                       >
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <h4 className="text-[11.5px] font-medium text-bone">
-                            {step.title}
+                            {sanitizeOwnerText(step.title)}
                           </h4>
                           <span className="ml-auto font-mono text-[11px] text-muted">
                             {step.time}
@@ -400,22 +476,22 @@ export function AgentDrawer({
                         </div>
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <span
-                            className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                            className="text-[11px] font-semibold"
                             style={{ color }}
                           >
                             {isDone
-                              ? 'selesai'
+                              ? 'Selesai'
                               : isActive
-                                ? 'berjalan'
+                                ? 'Sedang dikerjakan'
                                 : isWaiting
                                   ? decision
-                                    ? 'menunggu persetujuan Anda'
-                                    : 'telah ditinjau'
-                                  : 'perhatian'}
+                                    ? 'Menunggu persetujuan Anda'
+                                    : 'Sudah ditinjau'
+                                  : 'Perlu perhatian'}
                           </span>
                         </div>
                         <p className="mt-1 text-[11px] leading-relaxed text-mist/90">
-                          {step.detail}
+                          {sanitizeOwnerText(step.detail)}
                         </p>
                         {step.sop && (
                           <div
@@ -437,7 +513,7 @@ export function AgentDrawer({
                                 isWaiting ? 'text-mist' : 'text-muted',
                               )}
                             >
-                              {step.sop}
+                              {sanitizeOwnerText(step.sop)}
                             </p>
                           </div>
                         )}
@@ -516,126 +592,145 @@ export function AgentDrawer({
             </div>
           )}
 
-          {currentTab === 'analisa' && (
-            <div className="fade-in space-y-3">
-              <div className="flex items-center justify-between gap-2">
+          {currentTab === 'rencana' && (
+            <div className="fade-in">
+              <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
-                  <span className="mono-label text-[11px]">
-                    Analisa dampak & kendali
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                    Papan Kerja {agent.call}
                   </span>
-                  <h3 className="mt-1 text-[13px] font-medium text-bone">
-                    Yang agen temukan & mode otonomi
+                  <h3 className="mt-0.5 text-[13px] font-medium text-bone">
+                    Daftar pekerjaan terpadu. Klik kartu untuk tinjau atau beri arahan.
                   </h3>
                 </div>
-                <Chip color={agent.accent}>
-                  <Sparkles size={9} /> AI
-                </Chip>
+                <span className="text-[11px] font-semibold text-muted">
+                  {myWorkItems.length} item · {drawerLiveStatus.text}
+                </span>
               </div>
 
-              <div className="panel-flat p-3">
-                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
-                  Tingkat otonomi organisasi
-                </div>
-                <Segmented
-                  options={AUTONOMY_LEVELS.map((l) => ({
-                    value: l.level,
-                    label: l.tag,
-                  }))}
-                  value={runtime.autonomy}
-                  onChange={onChangeAutonomy}
-                  className="mt-2 w-full [&>button]:flex-1"
-                  compact
-                />
-              </div>
-
-              {agent.impacts.map((imp) => {
-                const color = TONE[imp.tone] ?? '#10b981';
-                return (
-                  <div
-                    key={imp.title}
-                    className="rounded-xl border p-3"
-                    style={{
-                      borderColor: `${color}25`,
-                      background: `${color}08`,
-                    }}
+              {/* Mobile Status Pills + Full-Width Cards */}
+              <div className="space-y-3 sm:hidden">
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMobileStageFilter('all')}
+                    className={cn(
+                      'rounded-full border px-2.5 py-1 text-[11px] transition-colors',
+                      mobileStageFilter === 'all'
+                        ? 'border-emerald bg-emerald text-on-accent font-semibold'
+                        : 'border-line bg-[var(--wash)] text-mist',
+                    )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="font-mono text-[11px] uppercase tracking-[0.1em]"
-                        style={{ color }}
+                    Semua ({myWorkItems.length})
+                  </button>
+                  {KANBAN_COLS.map((col) => {
+                    const count = myWorkItems.filter((w) => w.status === col.key).length;
+                    return (
+                      <button
+                        key={col.key}
+                        type="button"
+                        onClick={() => setMobileStageFilter(col.key)}
+                        className={cn(
+                          'rounded-full border px-2.5 py-1 text-[11px] transition-colors',
+                          mobileStageFilter === col.key
+                            ? 'border-emerald bg-emerald text-on-accent font-semibold'
+                            : 'border-line bg-[var(--wash)] text-mist',
+                        )}
                       >
-                        {imp.label}
-                      </span>
-                      <span
-                        className="h-1 w-1 rounded-full"
-                        style={{ background: color }}
-                      />
-                    </div>
-                    <h4 className="mt-1 text-[12px] font-medium text-bone">
-                      {imp.title}
-                    </h4>
-                    <p className="mt-1 text-[11px] leading-relaxed text-mist/90">
-                      {imp.body}
-                    </p>
-                  </div>
-                );
-              })}
+                        {col.title} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
 
-              <div className="panel-flat p-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
-                    <Gauge size={11} /> risiko residual
-                  </div>
-                  <span
-                    className="num font-mono text-[12px]"
-                    style={{ color: agent.risk > 35 ? '#f7b955' : '#10b981' }}
-                  >
-                    {agent.risk}%
-                  </span>
-                </div>
-                <ProgressBar
-                  value={agent.risk}
-                  color={agent.risk > 35 ? '#f7b955' : '#10b981'}
-                  height={4}
-                  className="mt-2"
-                />
-                <div className="mt-2 flex items-start gap-1.5">
-                  <ShieldCheck
-                    size={10}
-                    className="mt-[1px] shrink-0 text-emerald/70"
-                  />
-                  <p className="text-[11px] leading-relaxed text-muted">
-                    {agent.mandate}
-                  </p>
-                </div>
+                {(() => {
+                  const filteredMobileItems = myWorkItems.filter(
+                    (w) => mobileStageFilter === 'all' || w.status === mobileStageFilter,
+                  );
+                  if (filteredMobileItems.length === 0) {
+                    return (
+                      <div className="rounded-xl border border-dashed border-line/70 bg-[var(--wash)]/30 p-4 text-center text-xs text-muted">
+                        Belum ada pekerjaan di kelompok ini.
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="space-y-2">
+                      {filteredMobileItems.map((w) => (
+                        <button
+                          key={w.id}
+                          type="button"
+                          data-testid="kanban-work-item-btn"
+                          onClick={() => onSelectWorkItem?.(w)}
+                          className="w-full rounded-xl border border-line/75 bg-[var(--field)] p-3 text-left space-y-1.5 hover:border-emerald/45"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="rounded-full bg-[var(--wash)] px-2 py-0.5 text-[10.5px] font-semibold text-bone">
+                              {w.statusLabel}
+                            </span>
+                            <span className="text-[10.5px] font-medium text-muted">
+                              {w.originLabel}
+                            </span>
+                          </div>
+                          <p className="text-[12.5px] font-semibold leading-snug text-bone break-words">
+                            {w.title}
+                          </p>
+                          <p className="text-[11.5px] leading-relaxed text-mist break-words">
+                            {w.subtitle}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
 
-              <div className="rounded-xl border border-emerald/25 bg-[linear-gradient(150deg,rgba(16,185,129,0.1),var(--color-ink))] p-3">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles size={11} className="text-emerald" />
-                  <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-emerald">
-                    rekomendasi agen
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-mist">
-                  {agent.recommendation}
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onCommand(agent.id)}
-                    className="flex items-center gap-1.5 rounded-md border border-emerald/30 bg-emerald/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-emerald hover:bg-emerald/15"
-                  >
-                    <CornerRightUp size={10} /> Bawa ke ruang GM
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenModule(agent.moduleTab)}
-                    className="flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-mist hover:text-bone"
-                  >
-                    <ArrowUpRight size={10} /> Buka modul
-                  </button>
-                </div>
+              {/* Desktop Horizontal Kanban (>= sm) berbasis 5 status Pekerjaan AI */}
+              <div className="thin-scrollbar -mx-1 hidden snap-x gap-2 overflow-x-auto px-1 pb-2 sm:flex">
+                {KANBAN_COLS.map((col) => {
+                  const colItems = myWorkItems.filter((w) => w.status === col.key);
+                  return (
+                    <div key={col.key} className="w-[186px] shrink-0 snap-start">
+                      <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-line/70 bg-[var(--wash)] px-2.5 py-1.5">
+                        <span className="text-[11px] font-semibold text-mist">
+                          {col.title}
+                        </span>
+                        <span
+                          className="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold"
+                          style={{
+                            background: `${agent.accent}16`,
+                            color: agent.accent,
+                          }}
+                        >
+                          {colItems.length}
+                        </span>
+                      </div>
+                      <div className="flex min-h-[140px] flex-col gap-1.5 rounded-b-lg border border-line/60 bg-[var(--wash)]/40 p-2">
+                        {colItems.length === 0 && (
+                          <span className="grid flex-1 place-items-center rounded-md border border-dashed border-line/70 py-4 text-center text-[11px] text-muted/80">
+                            Belum ada
+                          </span>
+                        )}
+                        {colItems.map((w) => (
+                          <button
+                            key={w.id}
+                            type="button"
+                            data-testid="kanban-work-item-btn"
+                            onClick={() => onSelectWorkItem?.(w)}
+                            className="w-full rounded-lg border border-line/70 bg-[var(--field)] p-2 text-left transition-colors hover:border-emerald/45"
+                          >
+                            <p className="text-[11.5px] font-semibold leading-snug text-bone line-clamp-2">
+                              {w.title}
+                            </p>
+                            <p className="mt-1 line-clamp-2 text-[10.5px] text-muted">
+                              {w.originLabel} · {w.subtitle}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -643,13 +738,26 @@ export function AgentDrawer({
 
         {/* footer */}
         <div className="shrink-0 border-t border-line/70 bg-ink/95 p-3 backdrop-blur">
-          <button
-            type="button"
-            onClick={() => onCommand(agent.id)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald px-3 py-2.5 text-[11px] font-medium text-on-accent transition-colors hover:bg-[#34d399]"
-          >
-            <Send size={12} /> Perintahkan divisi di ruang GM
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {onOpenModule && (
+              <button
+                type="button"
+                data-testid="agent-drawer-open-module-btn"
+                onClick={() => onOpenModule(AGENT_MODULE_TARGET[agent.id]?.tab ?? 'projects')}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald/40 bg-emerald/10 px-3 py-2.5 text-[12px] font-semibold text-emerald transition-colors hover:bg-emerald/20"
+              >
+                <span>{AGENT_MODULE_TARGET[agent.id]?.label ?? 'Buka Halaman Terkait'}</span>
+                <ArrowUpRight size={13} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onCommand(agent.id)}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald px-3 py-2.5 text-[12px] font-semibold text-on-accent transition-colors hover:bg-[#34d399]"
+            >
+              <Send size={12} /> Perintahkan divisi di ruang GM
+            </button>
+          </div>
         </div>
       </aside>
     </div>
@@ -805,14 +913,20 @@ export function ReportSheet({
               />
             </div>
             <div className="px-3 pb-1 pt-3">
-              <Spark
-                data={series}
-                color={report.accent}
-                width={520}
-                height={104}
-                strokeWidth={1.8}
-                className="h-[104px] w-full"
-              />
+              {series.length > 0 ? (
+                <Spark
+                  data={series}
+                  color={report.accent}
+                  width={520}
+                  height={104}
+                  strokeWidth={1.8}
+                  className="h-[104px] w-full"
+                />
+              ) : (
+                <div className="flex h-[104px] items-center justify-center rounded-xl border border-dashed border-line/70 text-[12px] text-muted">
+                  Belum ada data grafik harian untuk modul ini.
+                </div>
+              )}
             </div>
             <div className="flex items-center justify-between border-t border-line/50 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-muted">
               <span>low {min}</span>

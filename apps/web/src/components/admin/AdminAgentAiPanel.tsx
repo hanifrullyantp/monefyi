@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react';
+import { OFFICIAL_AGENTS } from '@agent-core/officialAgents';
 import { FREE_OPENROUTER_MODELS } from '@agent-core/llmEngine';
+import {
+  APP_KB_UPDATED_AT,
+  APP_KB_VERSION,
+  APP_KNOWLEDGE_ENTRIES,
+} from '@agent-core/appKnowledgeBase.generated';
+import {
+  evaluateFaseDModelMatrix,
+  MINIMAL_PAID_UPGRADE_CANDIDATES,
+} from '@agent-core/faseDModelStudy';
+import {
+  UI_FEATURE_FLAG_METADATA,
+  useUiFeatureFlags,
+} from '../../lib/chat/uiFeatureFlags';
 import {
   Activity,
   AlertTriangle,
@@ -38,6 +52,10 @@ export type AdminAgentTelemetrySnapshot = {
   usageLogsCount: number | null;
   totalCostUsd: number;
   evalRuns: AdminEvalRunRow[];
+  findingsCount?: number | null;
+  plansCount?: number | null;
+  limitationsCount?: number | null;
+  chatSessionsCount?: number | null;
   error?: string;
 };
 
@@ -65,6 +83,45 @@ export const FASE_C_BROWSER_CHECKS = [
   '1280x800 Dark Mode Toggle & Kontras Panel/Drawer',
   '380x812 Mobile Viewport Light/Dark + BottomNav ✦ + Sidebar Agent CTA',
   'Redirect /app/kantor-agen?tab=monitor → /app?tab=home&view=monitor',
+] as const;
+
+export const FASE_D_TIMELINE = [
+  { id: 'D0–D2', title: 'Audit 129 Tabel, Migrasi 7 Tabel D1 (RLS+Realtime) & businessAuditor', status: 'done' },
+  { id: 'D3 & D6b', title: 'Edge planner-agent-plan, execute-plan, proxy quota & sesi run v31', status: 'done' },
+  { id: 'D4–D7', title: 'Notifikasi AI, Rencana, Perbaikan, Popup 7 Tab, Keluhan & Chat Multi-Sesi', status: 'done' },
+  { id: 'D8', title: 'Studi Kecukupan 5 Model :free + Rekomendasi Berbayar Minimal (Read-Only)', status: 'done' },
+  { id: 'D9', title: 'Playwright 1280px/380px Light+Dark, Developer Admin & Gerbang Kesiapan', status: 'done' },
+] as const;
+
+export const FASE_D_BROWSER_CHECKS = [
+  '1280x800 Light Default: Notifikasi AI sebagai kartu pertama + Rencana Orkestrator',
+  'Halaman Rencana (?view=rencana) & Perbaikan (?view=perbaikan) + Keluhan Sistem',
+  'Popup Agen 7 Tab + Kanban Aman & Mobile Full-Sheet (380x812, 0 overflow)',
+  'Chat Multi-Sesi (?view=chat) persisten saat berpindah tab/view',
+] as const;
+
+export const FASE_E_TIMELINE = [
+  { id: 'E0–E1', title: 'Audit Forensik & Migrasi SSOT planner_agent_findings (SQL terpasang)', status: 'done' },
+  { id: 'E2', title: 'Rumus Skor Non-Saturasi, Monotonik Strict & 6 Kategori Dampak (Dedup Entitas)', status: 'done' },
+  { id: 'E3', title: 'Edge Watchdog, Status Tertunda & Paging Penuh (kode di repo, siap dispatch deploy)', status: 'pending' },
+  { id: 'E4–E5', title: 'Ringkasan 30 Detik, Tabel Breakdown + Rekonsiliasi & Panduan "Bimbing Saya"', status: 'done' },
+  { id: 'E6–E7', title: 'Chat Kontekstual, Hapus Angka Rekaan & Panduan Awal Pemilik Usaha', status: 'done' },
+] as const;
+
+export const FASE_F_TIMELINE = [
+  { id: 'F0–F1', title: 'Audit F0, View planner_v_agent_work_items (RLS) & Registri Resmi 7 Agen', status: 'done' },
+  { id: 'F2–F3', title: 'Kartu & Sarang 7 Agen Resmi + AgentOfficePanel Terpadu', status: 'done' },
+  { id: 'F4–F5', title: 'Laci 2-Tab (Badge LIVE Jujur) + WorkItemDetailModal 5 Pilihan Pemilik', status: 'done' },
+  { id: 'F6–F8', title: 'Bahasa Manusia Beranda, Chat Perintah Pemilik & Penyatuan /app/kantor-agen', status: 'done' },
+  { id: 'F9–F10', title: 'Playwright 11 Layar, Penguji Awam PUAS, Admin Panel & Audit PASS', status: 'done' },
+] as const;
+
+export const FASE_F_BROWSER_CHECKS = [
+  '7 Agen Resmi tampil seragam (GM, Proyek, Keuangan, SDM, Pembelian, Layanan Klien, Estimator: Belum aktif)',
+  '5 status Pekerjaan AI bahasa Indonesia non-teknis & tanpa token mentah di luar Detail teknis',
+  'Laci Rencana/Proses & WorkItemDetailModal terbuka <= 4 klik (desktop 1280x800 & mobile 380x812)',
+  'Chat AI berkonteks halaman + kartu konfirmasi perintah_pemilik & rute /app/kantor-agen terpadu',
+  'Playwright Demo 11 screenshot (0 overflow, 0 error) & verifikasi Penguji Awam Putaran 3: PUAS',
 ] as const;
 
 export const SCENARIO_GROUP_BREAKDOWN = [
@@ -152,7 +209,7 @@ function triggerClientDownload(filename: string, content: string, mimeType: stri
 
 export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySnapshot> {
   try {
-    const [runsRes, actionsRes, inboxRes, revRes, usageRes, evalRes] = await Promise.all([
+    const [runsRes, actionsRes, inboxRes, revRes, usageRes, evalRes, findRes, planRes, limRes, sessRes] = await Promise.all([
       supabase.from('planner_agent_runs').select('id', { count: 'exact', head: true }),
       supabase.from('planner_agent_actions').select('id', { count: 'exact', head: true }),
       supabase
@@ -168,6 +225,10 @@ export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySna
         )
         .order('created_at', { ascending: false })
         .limit(20),
+      supabase.from('planner_agent_findings').select('id', { count: 'exact', head: true }),
+      supabase.from('planner_agent_plans').select('id', { count: 'exact', head: true }),
+      supabase.from('planner_agent_limitations').select('id', { count: 'exact', head: true }),
+      supabase.from('planner_agent_chat_sessions').select('id', { count: 'exact', head: true }),
     ]);
 
     const usageRows = Array.isArray(usageRes.data) ? usageRes.data : [];
@@ -211,6 +272,10 @@ export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySna
       usageLogsCount: usageRes.data ? usageRows.length : null,
       totalCostUsd,
       evalRuns,
+      findingsCount: findRes.count ?? null,
+      plansCount: planRes.count ?? null,
+      limitationsCount: limRes.count ?? null,
+      chatSessionsCount: sessRes.count ?? null,
     };
   } catch (err) {
     return {
@@ -232,6 +297,7 @@ export default function AdminAgentAiPanel({
   onOpenDoc,
   initialSnapshot,
 }: AdminAgentAiPanelProps) {
+  const { flags: uiFlags, setFlag: setUiFlag, resetFlags: resetUiFlags } = useUiFeatureFlags('demo');
   const [snapshot, setSnapshot] = useState<AdminAgentTelemetrySnapshot>(
     () => initialSnapshot ?? EMPTY_SNAPSHOT,
   );
@@ -341,6 +407,76 @@ export default function AdminAgentAiPanel({
             <button
               type="button"
               onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-G.md', 'Laporan Akhir Agen Fase G (Chat Pusat & Preview Lokal)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-xs font-bold text-white inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Buka LAPORAN-AKHIR-AGEN-G.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/G-AUDIT-CHAT.md', 'Audit Chat & Basis Pengetahuan Fase G (G0)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold text-blue-900 inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              G-AUDIT-CHAT.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/G-DITAHAN.md', 'Daftar Fitur UI Lama Ditahan (G7)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E5EAE8] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              G-DITAHAN.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-F.md', 'Laporan Akhir Agen Fase F (Pekerjaan AI Terpadu)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-xs font-bold text-white inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Buka LAPORAN-AKHIR-AGEN-F.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-FASE-F.md', 'Log Progres & Keputusan Fase F', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              LAPORAN-FASE-F.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/F-PETA-LAYAR.md', 'Peta Layar & Registri Agen Fase F', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E5EAE8] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              F-PETA-LAYAR.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-D.md', 'Laporan Akhir Agen Fase D (Orkestrator)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E5EAE8] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Buka LAPORAN-AKHIR-AGEN-D.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
                 onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-C.md', 'Laporan Akhir Agen Fase C', 'agent')
               }
               className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5"
@@ -397,6 +533,10 @@ export default function AdminAgentAiPanel({
               { label: 'Reversible Undo', val: snapshot.reversibleCount },
               { label: 'AI Usage Logs', val: snapshot.usageLogsCount },
               { label: 'Biaya AI (USD)', val: `$${snapshot.totalCostUsd.toFixed(4)}` },
+              { label: 'Temuan Orkestrator', val: snapshot.findingsCount ?? null },
+              { label: 'Rencana Disusun', val: snapshot.plansCount ?? null },
+              { label: 'Keluhan Sistem', val: snapshot.limitationsCount ?? null },
+              { label: 'Sesi Chat AI', val: snapshot.chatSessionsCount ?? null },
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-[#F8FAF9] border border-[#E5EAE8] p-3">
                 <div className="text-[11px] text-[#5B6B7A] font-medium">{item.label}</div>
@@ -474,6 +614,176 @@ export default function AdminAgentAiPanel({
               ))}
             </ul>
           </div>
+
+          <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+            <div className="text-[11px] font-bold text-[#0F172A]">
+              Fase D — Orkestrator Rencana Perbaikan &amp; Audit Bisnis (D0–D9)
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {FASE_D_TIMELINE.map((step) => (
+                <div
+                  key={step.id}
+                  className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-[#0F172A] mr-1.5">{step.id}</span>
+                    <span className="text-[#5B6B7A]">{step.title}</span>
+                  </div>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                </div>
+              ))}
+            </div>
+            <ul className="space-y-1 text-[11px] text-[#5B6B7A]">
+              {FASE_D_BROWSER_CHECKS.map((chk) => (
+                <li key={chk} className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{chk}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+            <div className="text-[11px] font-bold text-[#0F172A]">
+              Fase E — Kebenaran Data, Panduan Awam &amp; Rencana Anti-Macet (E0–E7)
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {FASE_E_TIMELINE.map((step) => (
+                <div
+                  key={step.id}
+                  className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-[#0F172A] mr-1.5">{step.id}</span>
+                    <span className="text-[#5B6B7A]">{step.title}</span>
+                  </div>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
+              <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5">
+                <div className="font-bold text-[#0F172A]">Skor Non-Saturasi &amp; Monotonik</div>
+                <div className="text-[#5B6B7A] mt-0.5">
+                  Rumus 100/(1+2.6r), domain kosong → &ldquo;Belum dipindai&rdquo; (null).
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5">
+                <div className="font-bold text-[#0F172A]">Rekonsiliasi &amp; Watchdog</div>
+                <div className="text-[#5B6B7A] mt-0.5">
+                  SSOT planner_agent_findings={snapshot.findingsCount ?? 0} · rencana={snapshot.plansCount ?? 0} (status tertunda anti-macet).
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5">
+                <div className="font-bold text-[#0F172A]">6 Jenis Dampak + Dedup Entitas</div>
+                <div className="text-[#5B6B7A] mt-0.5">
+                  Piutang, kas tanpa nota, saldo minus, proyek berisiko, overbudget, dan non-nominal terpisah.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+            <div className="text-[11px] font-bold text-[#0F172A]">
+              Fase F — Model Pekerjaan AI Terpadu, 7 Agen Resmi &amp; Bahasa Manusia (F0–F10)
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {FASE_F_TIMELINE.map((step) => (
+                <div
+                  key={step.id}
+                  className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-[#0F172A] mr-1.5">{step.id}</span>
+                    <span className="text-[#5B6B7A]">{step.title}</span>
+                  </div>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                </div>
+              ))}
+            </div>
+            <ul className="space-y-1 text-[11px] text-[#5B6B7A]">
+              {FASE_F_BROWSER_CHECKS.map((chk) => (
+                <li key={chk} className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{chk}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Registri Resmi 7 Agen Froyek */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-[#0F172A]">
+              Registri Resmi 7 Agen Froyek (Single Source of Truth)
+            </h4>
+            <p className="text-xs text-[#5B6B7A]">
+              Seluruh layar (Beranda, Sarang 3D, Laci 2-Tab, Chat AI, /app/kantor-agen) merujuk daftar resmi ini agar status aktif &amp; belum aktif selalu jujur.
+            </p>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px]">
+            6 Aktif · 1 Belum aktif
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {OFFICIAL_AGENTS.map((agent) => (
+            <div
+              key={agent.coreId}
+              className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-[#0F172A]">{agent.name}</span>
+                {agent.engineActive ? (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                    Aktif
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px]">
+                    {agent.inactiveBadge ?? 'Belum aktif'}
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] font-medium text-[#334155]">{agent.roleTitle}</div>
+              <div className="text-[10.5px] font-mono text-[#5B6B7A]">
+                core: {agent.coreId} · hq: {agent.hqId}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Studi Kecukupan Model Fase D8 (Tier 0/1/2 + Rekomendasi Berbayar Minimal) */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+        <div>
+          <h4 className="text-sm font-black text-[#0F172A]">
+            Studi Kecukupan Model Fase D8 (Tier 0/1/2 &amp; Rekomendasi Berbayar Minimal)
+          </h4>
+          <p className="text-xs text-[#5B6B7A]">
+            Rekomendasi baca-saja (tidak pernah mengganti konfigurasi aktif secara otomatis). Rekomendasi berbayar minimal: <code className="font-mono font-bold text-[#0F172A]">{MINIMAL_PAID_UPGRADE_CANDIDATES[0].id}</code> (~${MINIMAL_PAID_UPGRADE_CANDIDATES[0].estimatedPlanRunUsd.toFixed(4)}/rencana).
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
+          {evaluateFaseDModelMatrix({
+            ownerSecretPresent: snapshot.evalRuns.some((e) => e.status === 'passed') || (module08?.remainingItems ?? []).every((r) => r.id !== '08-R6'),
+          }).freeModelVerdicts.map((v) => (
+            <div key={v.modelId} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs space-y-1">
+              <div className="font-mono font-bold text-[#0F172A] truncate" title={v.modelId}>
+                {v.modelId}
+              </div>
+              <div className="text-[11px] text-[#334155]">
+                Tier 1: <strong>{v.tier1AdequacyPct}%</strong> · Tier 2: <strong>{v.tier2AdequacyPct}%</strong>
+              </div>
+              <div className="text-[10.5px] text-[#5B6B7A] leading-snug">{v.recommendedRole}</div>
+              {!v.stillFreeInLiveCatalog && (
+                <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9.5px] font-bold">
+                  Perubahan Katalog :free
+                </span>
+              )}
+            </div>
+          ))}
         </div>
       </section>
 
@@ -579,6 +889,108 @@ export default function AdminAgentAiPanel({
               ))}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Hasil Audit UX Pengguna Awam & Pemandu Rapikan Bisnis */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-sm font-black text-[#0F172A]">
+            Perombakan UX Pengguna Awam &amp; Kebenaran Angka (Beranda 3 Lapis)
+          </h4>
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px]">
+            Terintegrasi · Lokal Verified
+          </span>
+        </div>
+        <p className="text-xs text-[#334155] leading-relaxed">
+          Beranda disederhanakan menjadi 3 lapis (Yang perlu Anda lakukan hari ini, Kondisi bisnis 4 Metric terpadu, dan Rincian usaha terlipat), dilengkapi format Rupiah jujur (deduplikasi per entitas di businessAuditor), tombol hasil tanpa jargon, serta pemandu Rapikan Bisnis (dry-run, snapshot sebelum/sesudah, 0 penghapusan, Undo). Migrasi DB snapshot perapian (`20261207180000_ux_data_cleanup_snapshots.sql`) sudah terpasang di `zzwqfmdyncxbolestkqp`.
+        </p>
+      </section>
+
+      {/* Fase G — Chat AI Sebagai Pusat Kerja Tunggal, KB & Kontrol Flag UI Lama */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-[#0F172A]">
+              Fase G — Chat AI Pusat &amp; Flag Penahanan UI Lama (G0–G9)
+            </h4>
+            <p className="text-xs text-[#5B6B7A]">
+              Seluruh interaksi pengguna awam disatukan ke Chat AI (/app/chat &amp; popup modal) sementara 6 permukaan AI lama ditahan aman di belakang flag org (`default = false`).
+            </p>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold text-[11px]">
+            Preview Lokal · Penguji Awam PUAS
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
+            <div className="font-bold text-[#0F172A]">Basis Pengetahuan Terpadu (GM + CS)</div>
+            <div className="text-[#334155]">
+              Versi <span className="font-mono font-bold">{APP_KB_VERSION}</span> · diperbarui <span className="font-mono">{APP_KB_UPDATED_AT}</span>
+            </div>
+            <div className="text-[11px] text-[#5B6B7A]">
+              {APP_KNOWLEDGE_ENTRIES.length} topik resmi aplikasi · 20 uji pertanyaan (100% jujur pada fitur yang tidak tersedia).
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
+            <div className="font-bold text-[#0F172A]">Playwright 7 Skenario &amp; Penguji Awam</div>
+            <div className="text-[#334155]">
+              <strong>7/7 skenario lulus</strong> (0 error konsol/halaman, 0 overflow mobile 380px)
+            </div>
+            <div className="text-[11px] text-[#5B6B7A]">
+              Putaran 2 Penguji Awam: <strong>PUAS</strong> (desktop terang/gelap &amp; mobile 380×812).
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
+            <div className="font-bold text-[#0F172A]">Kecukupan Model &amp; Status Live</div>
+            <div className="text-[#334155]">
+              Primer: <span className="font-mono font-bold">particle-ai/particle-1:free</span>
+            </div>
+            <div className="text-[11px] text-[#5B6B7A]">
+              Status uji live OpenRouter: <span className="font-mono font-bold">MENUNGGU_SESI_PEMILIK</span> (handler angka berjalan deterministik lokal).
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-[#0F172A]">
+              Saklar Flag UI Lama Fase G7 (Pratinjau Org Demo · Default Nonaktif)
+            </div>
+            <button
+              type="button"
+              onClick={resetUiFlags}
+              className="text-[11px] font-semibold text-blue-700 hover:underline"
+            >
+              Reset ke Default (Semua Ditahan)
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {UI_FEATURE_FLAG_METADATA.map((meta) => {
+              const active = Boolean(uiFlags[meta.key]);
+              return (
+                <label
+                  key={meta.key}
+                  className="flex cursor-pointer items-start justify-between gap-2 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono font-bold text-[#0F172A]">{meta.key}</div>
+                    <div className="font-medium text-[#334155]">{meta.label}</div>
+                    <div className="text-[10.5px] text-[#5B6B7A] mt-0.5">{meta.heldReason}</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={active}
+                    onChange={(e) => setUiFlag(meta.key, e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
+                  />
+                </label>
+              );
+            })}
+          </div>
         </div>
       </section>
     </div>

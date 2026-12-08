@@ -70,9 +70,10 @@ import {
 } from '../components/common';
 import ProjectTransactionModals, { type ModalKind } from '../components/projects/v2/ProjectTransactionModals';
 import { PROJECT_THRESHOLDS } from '../lib/projectThresholds';
+import { RabEditorialAside, RabEditorialHero } from '../components/common/RabEditorialShell';
 
 type ProjectView = 'list' | 'kanban' | 'timeline' | 'calendar' | 'grid';
-const VIEW_STORAGE_KEY = 'monefyi_projects_view';
+const VIEW_STORAGE_KEY = 'monefyi_projects_view_v2';
 
 function readStoredView(estimatorOnlyDefaultList: boolean): ProjectView {
   try {
@@ -83,7 +84,7 @@ function readStoredView(estimatorOnlyDefaultList: boolean): ProjectView {
   } catch {
     /* ignore */
   }
-  return estimatorOnlyDefaultList ? 'list' : 'timeline';
+  return 'list';
 }
 
 function formatCompact(num: number): string {
@@ -1304,198 +1305,66 @@ export default function Projects({
         )}
       </div>
 
-      {/* ─── DESKTOP VIEW (Preserve full desktop UI) ─── */}
+      {/* ─── DESKTOP VIEW (Editorial Arsitektur ala /app/rab) ─── */}
       <div className="hidden md:block space-y-6">
         {!fullscreenGantt && (
-          <>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl md:text-3xl font-black text-[#0F172A]">
-                  Manajemen Proyek
-                </h1>
-                <p className="text-sm text-[#5B6B7A] mt-0.5">
-                  Monitoring, perencanaan, dan kontrol seluruh proyek.
-                </p>
-              </div>
-              {canCreate && (
-                <button
-                  type="button"
-                  onClick={() => setShowCreate(true)}
-                  className="flex items-center gap-2 bg-[#059669] hover:bg-[#047857] text-white font-bold h-11 px-5 rounded-xl shadow-sm transition-colors"
-                >
-                  <Plus className="w-5 h-5" /> Buat Proyek Baru
-                </button>
-              )}
-            </div>
-
-            {projects.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
-                {[
-                  {
-                    label: 'Total Proyek',
-                    value: String(stats.total),
-                    icon: FolderOpen,
-                    color: 'text-[#059669]',
-                    progress: null as number | null,
-                  },
-                  {
-                    label: 'Aktif',
-                    value: String(stats.active),
-                    icon: TrendingUp,
-                    color: 'text-[#059669]',
-                    progress: null,
-                  },
-                  {
-                    label: 'Perlu Perhatian',
-                    value: String(stats.atRisk),
-                    icon: AlertTriangle,
-                    color: 'text-[#D97706]',
-                    progress: null,
-                  },
-                  {
-                    label: 'Total Budget',
-                    value: formatRupiah(stats.totalBudget),
-                    icon: Sparkles,
-                    color: 'text-[#059669]',
-                    progress: null,
-                  },
-                  {
-                    label: 'Progres Rata-rata',
-                    value: `${Math.round(stats.avgProgress)}%`,
-                    icon: GanttChart,
-                    color: 'text-[#059669]',
-                    progress: stats.avgProgress,
-                  },
-                ].map((s, i) => (
-                  <div
-                    key={i}
-                    className="bg-white rounded-2xl p-4 border border-[#E5EAE8] shadow-sm"
-                  >
-                    <div className="flex items-center gap-2 mb-1">
-                      <s.icon className={`w-4 h-4 ${s.color}`} />
-                      <span className="text-xs text-[#5B6B7A] font-bold uppercase tracking-wider">{s.label}</span>
-                    </div>
-                    <div className="text-xl font-black text-[#0F172A] truncate mt-1">{s.value}</div>
-                    {s.progress !== null && (
-                      <div className="mt-2.5 h-1.5 bg-[#F4F7F5] rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-[#059669] rounded-full transition-all"
-                          style={{ width: `${Math.min(s.progress, 100)}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </>
+          <RabEditorialHero
+            testId="projects-rab-dashboard"
+            icon={FolderOpen}
+            eyebrow="FROYEK · RUANG KERJA"
+            title="Manajemen Proyek"
+            statusLabel={`${stats.active} proyek aktif`}
+            rightActions={
+              <button
+                type="button"
+                onClick={() => setView(projectView === 'timeline' ? 'list' : 'timeline')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5EAE8] bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] shadow-2xs transition-colors hover:bg-slate-50"
+              >
+                <GanttChart className="w-4 h-4 text-[#0A4D38]" />
+                <span>{projectView === 'timeline' ? 'Kartu Proyek' : 'Timeline Gantt'}</span>
+              </button>
+            }
+            assistantOverline="PORTAL PROYEK TERKENDALI"
+            headline="Pantau progres, RAP & jadwal."
+            subtitle="Semua proyek aktif, kontrol anggaran, dan peringatan keterlambatan tersaji dalam satu layar kerja."
+            searchValue={search}
+            onSearchChange={(val) => {
+              setSearch(val);
+              if (projectView === 'timeline') setView('list');
+            }}
+            searchPlaceholder="Cari nama proyek, klien, atau kode..."
+            onSubmitSearch={() => {
+              if (projectView === 'timeline') setView('list');
+            }}
+            quickChips={[
+              {
+                label: `Proyek aktif (${stats.active})`,
+                onClick: () => {
+                  setFilter('active');
+                  setProjectsListFilter('active');
+                  setView('list');
+                },
+              },
+              {
+                label: `Perlu perhatian (${stats.atRisk})`,
+                onClick: () => {
+                  setFilter('at_risk');
+                  setProjectsListFilter('at_risk');
+                  setView('list');
+                },
+              },
+              {
+                label: 'Timeline Gantt',
+                onClick: () => setView('timeline'),
+              },
+              ...(canCreate
+                ? [{ label: 'Buat proyek baru', onClick: () => setShowCreate(true) }]
+                : []),
+            ]}
+          />
         )}
 
-        {projectView !== 'timeline' && (
-          <div className="bg-white rounded-2xl p-4 border border-[#E5EAE8] shadow-sm space-y-3.5">
-            <div className="flex flex-col md:flex-row gap-3">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5B6B7A]" />
-                <input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Cari nama, klien, atau kode..."
-                  className="w-full pl-10 pr-4 h-11 rounded-xl border border-[#E5EAE8] text-sm text-[#0F172A] focus:outline-none focus:border-[#059669]"
-                />
-              </div>
-              <div className="flex gap-2 shrink-0">
-                <div className="relative">
-                  <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5B6B7A] pointer-events-none" />
-                  <select
-                    value={sort}
-                    onChange={e => setSort(e.target.value as ProjectSort)}
-                    className="pl-9 pr-4 h-11 rounded-xl border border-[#E5EAE8] text-sm text-[#0F172A] appearance-none bg-white min-w-[140px] focus:outline-none focus:border-[#059669]"
-                  >
-                    <option value="recent">Terbaru</option>
-                    <option value="name">Nama A–Z</option>
-                    <option value="progress">Progress</option>
-                    <option value="budget">Budget</option>
-                    <option value="end_date">Deadline</option>
-                  </select>
-                </div>
-                <div className="flex bg-[#F4F7F5] border border-[#E5EAE8] p-1 rounded-xl flex-wrap">
-                  {[
-                    { id: 'list' as const, icon: List, label: 'List' },
-                    { id: 'kanban' as const, icon: Columns3, label: 'Kanban' },
-                    { id: 'timeline' as const, icon: GanttChart, label: 'Gantt' },
-                    { id: 'calendar' as const, icon: Calendar, label: 'Kalender' },
-                  ].map(v => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => setView(v.id)}
-                      title={v.label}
-                      className={`p-2 min-h-9 min-w-9 rounded-lg transition-colors flex items-center justify-center ${projectView === v.id
-                        ? 'bg-white text-[#059669] shadow-xs'
-                        : 'text-[#5B6B7A] hover:text-[#0F172A]'
-                        }`}
-                      aria-label={v.label}
-                    >
-                      <v.icon className="w-4 h-4" />
-                    </button>
-                  ))}
-                  {projectView === 'list' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setListLayout('card')}
-                        className={`p-2 min-h-9 min-w-9 rounded-lg transition-colors flex items-center justify-center ${listLayout === 'card'
-                          ? 'bg-white text-[#059669] shadow-xs'
-                          : 'text-[#5B6B7A] hover:text-[#0F172A]'
-                          }`}
-                        aria-label="Kartu"
-                      >
-                        <Grid className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setListLayout('compact')}
-                        className={`p-2 min-h-9 min-w-9 rounded-lg transition-colors flex items-center justify-center ${listLayout === 'compact'
-                          ? 'bg-white text-[#059669] shadow-xs'
-                          : 'text-[#5B6B7A] hover:text-[#0F172A]'
-                          }`}
-                        aria-label="Baris"
-                      >
-                        <List className="w-4 h-4" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {filters.map(f => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => {
-                    setFilter(f.id);
-                    setProjectsListFilter(f.id);
-                  }}
-                  className={`flex items-center gap-2 h-10 px-4 rounded-full text-xs font-bold whitespace-nowrap transition-all active:scale-95 ${filter === f.id
-                    ? 'bg-[#0F172A] text-white shadow-xs'
-                    : 'bg-white border border-[#E5EAE8] text-[#5B6B7A] hover:bg-slate-50'
-                    }`}
-                >
-                  <span>{f.label}</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] ${filter === f.id ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#5B6B7A]'
-                      }`}
-                  >
-                    {f.count}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {projectView === 'timeline' && (
+        {projectView === 'timeline' ? (
           <div className={fullscreenGantt ? 'flex-1 min-h-0 flex flex-col' : undefined}>
             <GanttPlannerView
               projects={filtered}
@@ -1506,7 +1375,116 @@ export default function Projects({
               onOpenProjectDetail={openProjectDetail}
             />
           </div>
-        )}
+        ) : (
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_310px] lg:gap-6 lg:items-start">
+            <div className="min-w-0 space-y-5">
+              {/* Toolbar 1 Baris: Filter Segmen + Sort + View Mode + Proyek Baru */}
+              <div className="flex items-center justify-between gap-2 flex-nowrap overflow-x-auto no-scrollbar">
+                <div className="inline-flex items-center gap-0.5 rounded-xl border border-[#E5EAE8] bg-white p-1 shrink-0">
+                  {filters.map(f => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        setFilter(f.id);
+                        setProjectsListFilter(f.id);
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all ${
+                        filter === f.id
+                          ? 'bg-[#0A4D38] text-white shadow-2xs'
+                          : 'text-[#5B6B7A] hover:text-[#0F172A] hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>{f.label}</span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                          filter === f.id ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#5B6B7A]'
+                        }`}
+                      >
+                        {f.count}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="relative">
+                    <ArrowUpDown className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#5B6B7A] pointer-events-none" />
+                    <select
+                      value={sort}
+                      onChange={e => setSort(e.target.value as ProjectSort)}
+                      className="pl-7 pr-3 h-9 rounded-xl border border-[#E5EAE8] text-xs font-semibold text-[#0F172A] appearance-none bg-white focus:outline-none focus:border-[#0A4D38]"
+                    >
+                      <option value="recent">Terbaru</option>
+                      <option value="name">Nama A–Z</option>
+                      <option value="progress">Progress</option>
+                      <option value="budget">Budget</option>
+                      <option value="end_date">Deadline</option>
+                    </select>
+                  </div>
+                  <div className="flex bg-white border border-[#E5EAE8] p-1 rounded-xl">
+                    {[
+                      { id: 'list' as const, icon: List, label: 'List' },
+                      { id: 'kanban' as const, icon: Columns3, label: 'Kanban' },
+                      { id: 'timeline' as const, icon: GanttChart, label: 'Gantt' },
+                      { id: 'calendar' as const, icon: Calendar, label: 'Kalender' },
+                    ].map(v => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setView(v.id)}
+                        title={v.label}
+                        className={`p-1.5 min-h-7 min-w-7 rounded-lg transition-colors flex items-center justify-center ${
+                          projectView === v.id
+                            ? 'bg-[#0A4D38] text-white'
+                            : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                        }`}
+                        aria-label={v.label}
+                      >
+                        <v.icon className="w-3.5 h-3.5" />
+                      </button>
+                    ))}
+                    {projectView === 'list' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setListLayout('card')}
+                          className={`p-1.5 min-h-7 min-w-7 rounded-lg transition-colors flex items-center justify-center ${
+                            listLayout === 'card'
+                              ? 'bg-emerald-50 text-[#0A4D38]'
+                              : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                          }`}
+                          aria-label="Kartu"
+                        >
+                          <Grid className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setListLayout('compact')}
+                          className={`p-1.5 min-h-7 min-w-7 rounded-lg transition-colors flex items-center justify-center ${
+                            listLayout === 'compact'
+                              ? 'bg-emerald-50 text-[#0A4D38]'
+                              : 'text-[#5B6B7A] hover:text-[#0F172A]'
+                          }`}
+                          aria-label="Baris"
+                        >
+                          <List className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  {canCreate && (
+                    <button
+                      type="button"
+                      onClick={() => setShowCreate(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B5A42] hover:bg-[#0A3A2E] h-9 px-3 text-xs font-bold text-white shadow-xs transition-colors whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Baru</span>
+                    </button>
+                  )}
+                </div>
+              </div>
         {projectView === 'kanban' && (
           <KanbanView
             projects={filtered}
@@ -1652,6 +1630,75 @@ export default function Projects({
             </div>
           )}
         </section>
+            </div>
+            <div className="hidden lg:block sticky top-5">
+              {(() => {
+                const totalSpent = projects.reduce((s, p) => s + (p.spent_amount || 0), 0);
+                const remaining = Math.max(stats.totalBudget - totalSpent, 0);
+                const denom = Math.max(stats.totalBudget, totalSpent, 1);
+                return (
+                  <RabEditorialAside
+                    summaryTitle="Ikhtisar anggaran"
+                    summarySubtitle="Total RAP seluruh proyek"
+                    totalLabel={formatRupiah(stats.totalBudget)}
+                    parts={[
+                      {
+                        label: 'Realisasi biaya',
+                        valueLabel: formatRupiah(totalSpent),
+                        ratio: totalSpent / denom,
+                        color: '#237f62',
+                      },
+                      {
+                        label: 'Sisa anggaran',
+                        valueLabel: formatRupiah(remaining),
+                        ratio: remaining / denom,
+                        color: '#9ec5ab',
+                      },
+                      {
+                        label: 'Progres rata-rata',
+                        valueLabel: `${Math.round(stats.avgProgress)}%`,
+                        ratio: Math.min(stats.avgProgress / 100, 1) * 0.2,
+                        color: '#e8b963',
+                      },
+                    ]}
+                    summaryLinkLabel={stats.atRisk > 0 ? `${stats.atRisk} proyek perlu perhatian` : 'Lihat timeline proyek'}
+                    onSummaryLink={() => {
+                      if (stats.atRisk > 0) {
+                        setFilter('at_risk');
+                        setProjectsListFilter('at_risk');
+                      } else {
+                        setView('timeline');
+                      }
+                    }}
+                    shortcuts={[
+                      {
+                        label: 'Timeline Gantt',
+                        hint: 'Jadwal kerja & lintasan kritis',
+                        icon: GanttChart,
+                        tone: 'green',
+                        onClick: () => setView('timeline'),
+                      },
+                      {
+                        label: 'Papan Kanban',
+                        hint: 'Kelompokkan status proyek',
+                        icon: Columns3,
+                        tone: 'blue',
+                        onClick: () => setView('kanban'),
+                      },
+                      {
+                        label: 'Kalender Proyek',
+                        hint: 'Target selesai & tenggat waktu',
+                        icon: Calendar,
+                        tone: 'purple',
+                        onClick: () => setView('calendar'),
+                      },
+                    ]}
+                  />
+                );
+              })()}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Create Project Modal */}

@@ -10,7 +10,7 @@ export interface FroyekLogoProps {
 }
 
 export function FroyekLogo({
-  className = 'w-8 h-8 object-contain shrink-0',
+  className,
   alt = 'froyek',
   variant = 'mark',
   color = 'forest',
@@ -21,7 +21,7 @@ export function FroyekLogo({
       <img
         src={resolveSpaAssetUrl(src)}
         alt={alt}
-        className={className}
+        className={className || 'w-8 h-8 object-contain shrink-0'}
       />
     );
   }
@@ -35,7 +35,7 @@ export function FroyekLogo({
     <img
       src={resolveSpaAssetUrl(horizontalSrc)}
       alt={alt}
-      className={`h-8 object-contain shrink-0 ${className}`}
+      className={className ? `object-contain shrink-0 ${className}` : 'h-7 w-auto object-contain shrink-0'}
     />
   );
 }

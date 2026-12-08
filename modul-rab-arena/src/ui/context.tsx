@@ -23,9 +23,21 @@ import { applyApprovedDefaults, correctionFromEdit, derivePatterns, matchingPatt
 import { projectRepository, type PersistedState } from "../integration/repository";
 import { createEngineClient, type EngineClient } from "../integration/engineClient";
 import { applyHouseSceneToProject, exportHouseScene, houseSceneV1Schema, type HouseSceneV1 } from "../integration/houseScene";
+import { buildComparisonProject } from "../upload/analyzer";
+import { revokeConsent } from "../upload/consent";
+import { parseCsvGrid } from "../upload/csvParser";
+import { sha256BytesHex } from "../upload/sha256";
+import { extractRabFromGrid } from "../upload/tableExtractor";
+import type {
+  CorpusAuditLogEntry,
+  CorpusCandidateRecord,
+  ParsedRabDocument,
+  UploadedRabSession,
+} from "../upload/types";
+import { moderateCorpusCandidate, revokeCorpusCandidate } from "../upload/validator";
 
-export type ScreenName = "home" | "project" | "rab" | "prices" | "pricebook" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
-export interface Route { name: ScreenName; projectId?: string }
+export type ScreenName = "home" | "project" | "rab" | "upload" | "moderation" | "prices" | "pricebook" | "transfer" | "settings" | "lessons" | "backtest" | "archive" | "actuals" | "layout" | "planner";
+export interface Route { name: ScreenName; projectId?: string; uploadId?: string }
 type Source = "pengguna" | "usulan_ai" | "aturan_parametrik" | "default_config";
 
 interface Store {
@@ -116,6 +128,28 @@ interface Store {
   publishPriceReferences: (periode: string, refs: PriceReference[]) => number;
   hasRemotePublish: boolean;
   publishReferencesToRemote: (periode: string, refs: PriceReference[]) => Promise<{ count: number; error?: string }>;
+  /** F-U1: Sesi unggahan RAB & pembandingan benchmark (bekerja penuh tanpa opt-in korpus). */
+  uploadSessions: UploadedRabSession[];
+  parseUploadedFile: (file: File) => Promise<ParsedRabDocument>;
+  saveUploadSession: (session: UploadedRabSession) => Promise<void>;
+  linkUploadToProject: (uploadId: string, projectId: string) => void;
+  createProjectFromUpload: (session: UploadedRabSession) => Project;
+  deleteUploadRawFile: (uploadId: string) => Promise<string | null>;
+  currentUserId: string;
+  /** F-U2 Fase U5: Moderasi korpus & audit log (Admin-only fail-closed). */
+  isSuperAdmin: boolean;
+  corpusCandidates: CorpusCandidateRecord[];
+  corpusAuditLog: CorpusAuditLogEntry[];
+  submitCandidateFromSession: (
+    session: UploadedRabSession,
+    candidateRecord: CorpusCandidateRecord,
+    auditEntries: CorpusAuditLogEntry[],
+  ) => Promise<void>;
+  moderateCandidateAction: (
+    candidateId: string,
+    decision: { approve: boolean; note: string },
+  ) => CorpusCandidateRecord | null;
+  revokeCandidateAction: (sessionId: string, reason?: string) => Promise<UploadedRabSession | null>;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -135,6 +169,9 @@ const freshState = (): PersistedState => ({
   dataset: null,
   priceBook: [],
   priceReferences: DEFAULT_PUBLISHED_REFERENCES,
+  uploadSessions: [],
+  corpusCandidates: [],
+  corpusAuditLog: [],
 });
 
 const assumption = (source: Source, confirmed: boolean, note?: string, answered?: boolean) => ({ source, confirmed, confidence: confirmed ? 0.92 : 0.4, note, answered });
@@ -256,6 +293,9 @@ function sanitize(saved: PersistedState): PersistedState {
       Array.isArray(saved.priceReferences) && saved.priceReferences.length > 0
         ? saved.priceReferences
         : DEFAULT_PUBLISHED_REFERENCES,
+    uploadSessions: Array.isArray(saved.uploadSessions) ? saved.uploadSessions : [],
+    corpusCandidates: Array.isArray(saved.corpusCandidates) ? saved.corpusCandidates : [],
+    corpusAuditLog: Array.isArray(saved.corpusAuditLog) ? saved.corpusAuditLog : [],
   };
 }
 
@@ -1093,6 +1133,337 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     [publishPriceReferences],
   );
 
+  const parseUploadedFile = useCallback(async (file: File): Promise<ParsedRabDocument> => {
+    const hostParser = hostRef.current.parseUploadedFile;
+    if (hostParser) {
+      return hostParser(file);
+    }
+    const lowerName = file.name.trim().toLowerCase();
+    const mime = (file.type ?? "").toLowerCase();
+    const isCsv =
+      lowerName.endsWith(".csv") ||
+      lowerName.endsWith(".txt") ||
+      lowerName.endsWith(".tsv") ||
+      mime === "text/csv" ||
+      mime === "application/csv" ||
+      mime === "text/plain" ||
+      mime === "text/tab-separated-values";
+    if (!isCsv) {
+      throw new Error(
+        `Adapter browser untuk "${file.name}" belum tersedia di mode standalone. Gunakan berkas CSV/TXT atau buka melalui aplikasi web Froyek.`,
+      );
+    }
+    const bytes =
+      typeof file.arrayBuffer === "function"
+        ? new Uint8Array(await file.arrayBuffer())
+        : new Uint8Array(await new Response(file).arrayBuffer());
+    const text =
+      typeof file.text === "function"
+        ? await file.text()
+        : new TextDecoder("utf-8").decode(bytes);
+    const grid = parseCsvGrid(text);
+    return extractRabFromGrid(grid, {
+      fileName: file.name,
+      format: "csv",
+      fileFormat: "csv",
+      parseMethod: "csv_grid_standalone",
+      fileSizeBytes: file.size || bytes.byteLength,
+      fileSha256: sha256BytesHex(bytes),
+    });
+  }, []);
+
+  const saveUploadSession = useCallback(
+    async (session: UploadedRabSession): Promise<void> => {
+      const normalized: UploadedRabSession = {
+        ...session,
+        updatedAt: new Date().toISOString(),
+      };
+      setState((prev) => {
+        const list = prev.uploadSessions ?? [];
+        const rest = list.filter((s) => s.id !== normalized.id);
+        return { ...prev, uploadSessions: [normalized, ...rest].slice(0, 30) };
+      });
+      const hostSave = hostRef.current.saveUploadedSession;
+      if (hostSave) {
+        try {
+          await hostSave(normalized);
+        } catch (err) {
+          console.warn("[RAB] gagal sinkronisasi sesi unggahan ke host:", err);
+        }
+      }
+      emit("upload_session_saved", { id: normalized.id, status: normalized.status });
+    },
+    [emit],
+  );
+
+  const linkUploadToProject = useCallback(
+    (uploadId: string, projectId: string) => {
+      let linkedSession: UploadedRabSession | null = null;
+      setState((prev) => {
+        const nextSessions = (prev.uploadSessions ?? []).map((s) => {
+          if (s.id !== uploadId) return s;
+          linkedSession = {
+            ...s,
+            linkedProjectId: projectId,
+            updatedAt: new Date().toISOString(),
+          };
+          return linkedSession;
+        });
+        return { ...prev, uploadSessions: nextSessions };
+      });
+      if (linkedSession && hostRef.current.saveUploadedSession) {
+        void Promise.resolve(hostRef.current.saveUploadedSession(linkedSession)).catch(() => undefined);
+      }
+      emit("upload_linked_to_project", { uploadId, projectId });
+    },
+    [emit],
+  );
+
+  const createProjectFromUpload = useCallback(
+    (session: UploadedRabSession): Project => {
+      const now = new Date().toISOString();
+      const params = session.params ?? {
+        projectName: session.fileName.replace(/\.[^.]+$/, ""),
+        location: "Yogyakarta",
+        area: 70,
+        floors: 1,
+        finishing: "menengah" as const,
+        docType: session.parsed.docType ?? ("rab_perencanaan" as const),
+      };
+      const uniqueId = `proj-up-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+      const baseProject = buildComparisonProject(params, {
+        id: uniqueId,
+        projectName:
+          params.projectName?.trim() ||
+          `Pembanding ${session.fileName.replace(/\.[^.]+$/, "")}`,
+        timestamp: now,
+      });
+      const project: Project = {
+        ...baseProject,
+        facade: baseProject.facade ?? defaultFacade("minimalis", baseProject.model.floors),
+      };
+      const updatedSession: UploadedRabSession = {
+        ...session,
+        linkedProjectId: project.id,
+        updatedAt: now,
+      };
+      setState((prev) => {
+        const list = prev.uploadSessions ?? [];
+        const rest = list.filter((s) => s.id !== updatedSession.id);
+        return {
+          ...prev,
+          projects: [project, ...prev.projects],
+          uploadSessions: [updatedSession, ...rest].slice(0, 30),
+        };
+      });
+      if (hostRef.current.saveUploadedSession) {
+        void Promise.resolve(hostRef.current.saveUploadedSession(updatedSession)).catch(() => undefined);
+      }
+      hostRef.current.onProjectCreated?.(project);
+      emit("upload_project_created", { uploadId: updatedSession.id, projectId: project.id });
+      toast("Proyek pembanding dibuat", `${project.name} ditautkan dengan hasil analisa upload.`);
+      return project;
+    },
+    [emit, toast],
+  );
+
+  const deleteUploadRawFile = useCallback(
+    async (uploadId: string): Promise<string | null> => {
+      const target = (stateRef.current.uploadSessions ?? []).find((s) => s.id === uploadId);
+      if (!target) return null;
+      const deletedAt = new Date().toISOString();
+      const cb = hostRef.current.deleteUploadedRawFile;
+      if (cb) {
+        try {
+          await cb(uploadId, target.fileName);
+        } catch (err) {
+          console.warn("[RAB] gagal hapus berkas asli dari storage host:", err);
+        }
+      }
+      const updatedSession: UploadedRabSession = {
+        ...target,
+        rawDeletedAt: deletedAt,
+        updatedAt: deletedAt,
+      };
+      setState((prev) => ({
+        ...prev,
+        uploadSessions: (prev.uploadSessions ?? []).map((s) =>
+          s.id === uploadId ? updatedSession : s,
+        ),
+      }));
+      if (hostRef.current.saveUploadedSession) {
+        void Promise.resolve(hostRef.current.saveUploadedSession(updatedSession)).catch(() => undefined);
+      }
+      emit("upload_raw_deleted", { uploadId, deletedAt });
+      toast("Berkas asli dihapus", `Berkas mentah "${target.fileName}" ditandai terhapus.`);
+      return deletedAt;
+    },
+    [emit, toast],
+  );
+
+  const currentUserId = host.currentUser?.email || host.currentUser?.name || "pemilik-lokal";
+  const isSuperAdmin = host.isSuperAdmin === true;
+
+  const submitCandidateFromSession = useCallback(
+    async (
+      session: UploadedRabSession,
+      candidateRecord: CorpusCandidateRecord,
+      auditEntries: CorpusAuditLogEntry[],
+    ) => {
+      const now = new Date().toISOString();
+      const updatedSession: UploadedRabSession = {
+        ...session,
+        candidate: candidateRecord,
+        updatedAt: now,
+      };
+      setState((prev) => {
+        const restSessions = (prev.uploadSessions ?? []).filter((s) => s.id !== updatedSession.id);
+        const restCandidates = (prev.corpusCandidates ?? []).filter(
+          (c) => c.id !== candidateRecord.id && c.sessionId !== updatedSession.id,
+        );
+        return {
+          ...prev,
+          uploadSessions: [updatedSession, ...restSessions].slice(0, 30),
+          corpusCandidates: [candidateRecord, ...restCandidates],
+          corpusAuditLog: [...(prev.corpusAuditLog ?? []), ...auditEntries],
+        };
+      });
+      if (hostRef.current.saveUploadedSession) {
+        try {
+          await hostRef.current.saveUploadedSession(updatedSession);
+        } catch (err) {
+          console.warn("[RAB] gagal simpan kandidat korpus ke host:", err);
+        }
+      }
+      emit("corpus_candidate_submitted", {
+        candidateId: candidateRecord.id,
+        sessionId: updatedSession.id,
+        status: candidateRecord.status,
+        assignedSplit: candidateRecord.assignedSplit,
+      });
+    },
+    [emit],
+  );
+
+  const moderateCandidateAction = useCallback(
+    (candidateId: string, decision: { approve: boolean; note: string }): CorpusCandidateRecord | null => {
+      if (hostRef.current.isSuperAdmin !== true) {
+        toast("Akses ditolak", "Hanya Super Admin yang dapat memoderasi korpus.");
+        return null;
+      }
+      const target = (stateRef.current.corpusCandidates ?? []).find((c) => c.id === candidateId);
+      if (!target) return null;
+      const adminId = hostRef.current.currentUser?.email || hostRef.current.currentUser?.name || "super-admin";
+      const result = moderateCorpusCandidate(target, {
+        approve: decision.approve,
+        adminId,
+        note: decision.note,
+      });
+      const updatedRecord = result.record;
+      const now = updatedRecord.updatedAt;
+      let updatedSessionForHost: UploadedRabSession | null = null;
+      setState((prev) => {
+        const nextSessions = (prev.uploadSessions ?? []).map((s) => {
+          if (s.id !== updatedRecord.sessionId) return s;
+          const nextS: UploadedRabSession = {
+            ...s,
+            status: updatedRecord.status,
+            candidate: updatedRecord,
+            updatedAt: now,
+          };
+          updatedSessionForHost = nextS;
+          return nextS;
+        });
+        return {
+          ...prev,
+          uploadSessions: nextSessions,
+          corpusCandidates: (prev.corpusCandidates ?? []).map((c) =>
+            c.id === candidateId ? updatedRecord : c,
+          ),
+          corpusAuditLog: [...(prev.corpusAuditLog ?? []), result.auditEntry],
+        };
+      });
+      if (updatedSessionForHost && hostRef.current.saveUploadedSession) {
+        void Promise.resolve(hostRef.current.saveUploadedSession(updatedSessionForHost)).catch(() => undefined);
+      }
+      emit("corpus_candidate_moderated", {
+        candidateId: updatedRecord.id,
+        status: updatedRecord.status,
+        approve: decision.approve,
+      });
+      toast(
+        decision.approve ? "Disetujui ke Korpus Aktif" : "Kandidat Ditolak",
+        `${updatedRecord.anonymized.caseId} kini berstatus ${updatedRecord.status}.`,
+      );
+      return updatedRecord;
+    },
+    [emit, toast],
+  );
+
+  const revokeCandidateAction = useCallback(
+    async (sessionId: string, reason = "Dicabut oleh pemilik akun"): Promise<UploadedRabSession | null> => {
+      const targetSession = (stateRef.current.uploadSessions ?? []).find((s) => s.id === sessionId);
+      const targetCandidate =
+        (stateRef.current.corpusCandidates ?? []).find((c) => c.sessionId === sessionId) ??
+        targetSession?.candidate;
+      if (!targetSession && !targetCandidate) return null;
+
+      const now = new Date().toISOString();
+      const nextConsent = targetSession?.consent
+        ? revokeConsent(targetSession.consent, reason, now)
+        : targetCandidate
+          ? revokeConsent(targetCandidate.consent, reason, now)
+          : undefined;
+
+      let revokedCandidate: CorpusCandidateRecord | undefined;
+      const newAuditEntries: CorpusAuditLogEntry[] = [];
+      if (targetCandidate) {
+        const res = revokeCorpusCandidate(
+          nextConsent ? { ...targetCandidate, consent: nextConsent } : targetCandidate,
+          reason,
+          now,
+        );
+        revokedCandidate = res.record;
+        newAuditEntries.push(res.auditEntry);
+      }
+
+      const updatedSession: UploadedRabSession | null = targetSession
+        ? {
+            ...targetSession,
+            status: "dicabut",
+            consent: nextConsent ?? targetSession.consent,
+            candidate: revokedCandidate ?? targetSession.candidate,
+            updatedAt: now,
+          }
+        : null;
+
+      setState((prev) => ({
+        ...prev,
+        uploadSessions: updatedSession
+          ? (prev.uploadSessions ?? []).map((s) => (s.id === sessionId ? updatedSession : s))
+          : (prev.uploadSessions ?? []),
+        corpusCandidates: revokedCandidate
+          ? (prev.corpusCandidates ?? []).map((c) =>
+              c.id === revokedCandidate!.id || c.sessionId === sessionId ? revokedCandidate! : c,
+            )
+          : (prev.corpusCandidates ?? []),
+        corpusAuditLog: [...(prev.corpusAuditLog ?? []), ...newAuditEntries],
+      }));
+
+      if (updatedSession && hostRef.current.saveUploadedSession) {
+        try {
+          await hostRef.current.saveUploadedSession(updatedSession);
+        } catch (err) {
+          console.warn("[RAB] gagal sinkronisasi pencabutan ke host:", err);
+        }
+      }
+      emit("corpus_consent_revoked", { sessionId, candidateId: revokedCandidate?.id ?? null });
+      toast("Persetujuan dicabut", "Kandidat langsung dikeluarkan dari korpus aktif.");
+      return updatedSession;
+    },
+    [emit, toast],
+  );
+
   const value = useMemo<Store>(() => ({
     state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration,
     navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption,
@@ -1109,7 +1480,13 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
     materialIndices,
     upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences,
     hasRemotePublish, publishReferencesToRemote,
-  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote]);
+    uploadSessions: state.uploadSessions ?? [],
+    parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload, deleteUploadRawFile, currentUserId,
+    isSuperAdmin,
+    corpusCandidates: state.corpusCandidates ?? [],
+    corpusAuditLog: state.corpusAuditLog ?? [],
+    submitCandidateFromSession, moderateCandidateAction, revokeCandidateAction,
+  }), [state, route, hydrated, error, toasts, projects, activeProject, patterns, engine, activeCalibration, navigate, goHome, toast, dismissToast, createProject, createBlankProject, duplicateProject, archiveProject, updateModel, editAssumption, answerQuestion, startAccuracyPhase, saveProject, swapProjectRooms, setThumbnail, updateSettings, addCorrection, setPatternStatus, deletePatternCorrections, saveVersion, toggleLockRates, setBoqOverride, addExtraItem, removeExtraItem, resetBoq, upsertKomponen, deleteKomponen, bulkUpdateKomponen, upsertAnalisis, applyImport, rollbackImport, resetSamples, recordActuals, importActuals, deleteActual, applyCalibration, revertCalibration, applyLayout, setSpecLevel, setSpec, setFacade, setScope, setPpnEnabled, setTargets, createQuotation, has3dStudio, applyHouseScene, open3dStudio, saveScenario, deleteScenario, applyScenario, undoLastVersion, setDataset, importAhsp, regionIkk, materialIndices, upsertPriceBook, importPriceBookCsv, resetPriceBookEntry, setProjectPriceOverride, publishPriceReferences, hasRemotePublish, publishReferencesToRemote, parseUploadedFile, saveUploadSession, linkUploadToProject, createProjectFromUpload, deleteUploadRawFile, currentUserId, isSuperAdmin, submitCandidateFromSession, moderateCandidateAction, revokeCandidateAction]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-12-08T15:13:00Z",
+  "scope": "Fase G Chat AI Pusat (Demo deterministik lokal vs OpenRouter live)",
+  "liveOpenRouterVerification": {
+    "status": "MENUNGGU_SESI_PEMILIK",
+    "reason": "Kunci OpenRouter produksi hanya tersimpan terenkripsi di org live; tidak ada kunci API mentah di workspace dan tidak ada pemanggilan eksternal saat pratinjau lokal."
+  },
+  "deterministicEngineMetrics": {
+    "scenariosMeasured": 7,
+    "allScenariosPassed": true,
+    "meanClientLatencyMs": 45,
+    "externalLlmRequestsInDemo": 0,
+    "knowledgeBaseBenchmark": {
+      "totalQueries": 20,
+      "validQueriesCount": 15,
+      "unsupportedQueriesCount": 5,
+      "validAccuracyRate": 1.0,
+      "unsupportedHonestRefusalRate": 1.0,
+      "hallucinatedFeaturesCount": 0
+    }
+  },
+  "recommendedOpenRouterFreeStack": {
+    "primaryModel": "particle-ai/particle-1:free",
+    "fallbackModels": [
+      "qwen/qwen3-coder:free",
+      "meta-llama/llama-3.3-70b-instruct:free",
+      "google/gemma-3-27b-it:free"
+    ],
+    "tokenBudgetStrategy": "Gunakan handler deterministik lokal untuk hitungan angka (kas, anggaran, piutang, scan skor, KB aplikasi) sehingga 0 token terbuang dan angka 100% akurat; kirimkan ke OpenRouter hanya untuk narasi terbuka dengan rolling_summary utas panjang."
+  }
+}

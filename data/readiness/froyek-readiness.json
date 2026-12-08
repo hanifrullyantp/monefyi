@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-08T23:59:00+07:00",
-  "updatedBy": "Agen BizFinance Wiring (2026-12-08): Keuangan Bisnis BizFinance ERP menggantikan halaman utama /app/finance-v2 (terhubung buku besar F1, 06-R4 dibuka, skor 06 tetap 94)",
+  "updatedAt": "2026-12-08T22:25:00+07:00",
+  "updatedBy": "Orchestrator Agen Froyek (Fase G0–G9 · Preview Lokal): Chat AI Sebagai Pusat Tunggal & Penahanan UI Lama (Modul 08 tetap jujur 82/100 SIAP_TERBATAS; belum deploy produksi)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -175,15 +175,6 @@
       "label": "RLS, AI Proxy, Edge & Cron",
       "protocol": "Supabase RLS + planner-ai-proxy + planner-agent-run + pg_cron",
       "description": "Seluruh eksekusi agen, kuota, kill switch, & penjadwalan berjalan di atas fondasi keamanan & cloud Supabase."
-    },
-    {
-      "id": "rel-06-05",
-      "from": "06-keuangan-cfo",
-      "to": "05-eksekusi-proyek-sdm",
-      "kind": "flow",
-      "label": "Termin, Biaya & Project dari Keuangan Bisnis",
-      "protocol": "createProjectIncome / createCostRealization (RPC atomik + item RAP) / createProject",
-      "description": "Modul Keuangan Bisnis mencatat termin & realisasi biaya proyek langsung ke tabel proyek (planner_project_incomes / cost realizations) sehingga RAP vs realisasi dan kas proyek tetap satu sumber dengan modul Eksekusi Proyek."
     }
   ],
   "globalDocs": [
@@ -263,8 +254,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 56,
-    "totalRemaining": 15,
+    "totalDone": 61,
+    "totalRemaining": 16,
     "criticalBlockers": 2
   },
   "modules": [
@@ -372,6 +363,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Landing Deployment Engineer",
+          "summary": "Mengganti landing page froyek.com (FroyekHome + FroyekLandingDev) dengan desain froyek-landing-page-development (CSS ter-scope ke .froyek-lp-root, dialog margin auto, hapus localStorage admin bypass ke auth Supabase useLandingAdmin + tombol Masuk->/login|/app, formulir pendaftar terhubung ke POST /api/crm/lead + Meta Pixel). Host estimator.froyek.com tetap utuh; typecheck, 28/28 unit test, next build (74 halaman), & Playwright desktop/mobile lulus.",
+          "scoreAfter": 77
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase B13",
@@ -670,6 +667,36 @@
           "path": "docs/audit/rab-92/LAPORAN-AKHIR.md",
           "title": "Laporan Akhir Audit & Perbaikan Jujur Engine RAB F0–F8 (PR feat/rab-92-jujur)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/LAPORAN.md",
+          "title": "Laporan Akhir Implementasi Upload RAB & Korpus Berpersetujuan (Fase U0–U7)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/PROGRESS.md",
+          "title": "Progress Kronologis Upload RAB & Korpus Berpersetujuan (Fase U0–U7)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/U1-PARSING.md",
+          "title": "Laporan Gerbang U1 — Parsing RAB (CSV/XLSX/PDF/OCR)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/U2-PEMETAAN.md",
+          "title": "Laporan Gerbang U2 — Pemetaan Uraian RAB ke Katalog AHSP",
+          "category": "audit"
+        },
+        {
+          "path": "docs/legal/DRAF-PERSETUJUAN-KORPUS-RAB.md",
+          "title": "Draf Persetujuan Kontribusi Korpus RAB (UU PDP — Belum Ditinjau Hukum)",
+          "category": "keputusan"
+        },
+        {
+          "path": "docs/legal/DRAF-KEBIJAKAN-PRIVASI-RAB.md",
+          "title": "Draf Kebijakan Privasi Unggahan RAB (UU PDP — Belum Ditinjau Hukum)",
+          "category": "keputusan"
         }
       ],
       "weight": 0.2,
@@ -685,7 +712,7 @@
       "targetScore": 95,
       "status": "SIAP_TERBATAS",
       "capReason": "Dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.",
-      "honestSummary": "Fase F8 (Final Audit, Laporan Akhir & Sinkronisasi Readiness PR) memverifikasi ulang split uji terkunci (ujiHash8 c9686d15, f8-backtest/REPORT.md) dan merangkum hasil F0–F8 pada docs/audit/rab-92/LAPORAN-AKHIR.md, PROGRESS.md, serta modul-rab-arena/CHANGELOG.md. Skor otomatis score-rab-readiness.ts naik dari baseline F0 25,34/100 (30,34 pasca-docs) menjadi 71,54/100 (72 dibulatkan), setara 84,16% dari plafon maksimal agen 85/100 (15 poin terkunci pada 2 gerbang manusia: realisasi-lapangan 10 poin & seed-live-verified 5 poin). Flag produksi isRabEnabled() tetap false, 0 pelanggaran Aturan A1–A8, dan sesuai Rule A1 blocker 03-R4 wajib tetap KRITIS sehingga Modul 03 ditahan pada 64/100 (SIAP_TERBATAS, maks. 74/100).",
+      "honestSummary": "Fase U0–U7 (Jalur Upload RAB Pengguna & Korpus Berpersetujuan, feat/rab-upload-korpus) menyelesaikan parser CSV/XLSX/PDF/OCR (180/180 = 100%, 0 subtotal ganda; source.pdf rab-19 33/33, rab-20 43/43, rab-21 18/18), mapper hibrida (highConfidencePrecision 85/89 = 95,51% label valid / 85/94 = 90,43% seluruh 100 label), analyzer selisih (berfungsi penuh tanpa opt-in U1 + disclaimer U10), opt-in 3 tingkat + Zero-PII Gate Kab/Kota (0 PII leak), validator + split deterministik immutable + moderasi fail-closed (17/17 self-dup & 0 false-positive benchmark), dan integrasi ke backtest/SCORE/CI dengan data/korpus-kontribusi/manifest.json jujur kosong (0 kasus aktif). Skor otomatis SCORE.json tetap 76,54/100 (77 dibulatkan; maks. 85/100 tanpa gerbang realisasi-lapangan 10 poin), migrasi SQL 20261207120000 (+20261207154000) sudah diterapkan & terverifikasi di Supabase Cloud (zzwqfmdyncxbolestkqp, gate_u0_schema_passed=true), sementara draf hukum UU PDP berstatus DRAFT_BELUM_DITINJAU_HUKUM (WAJIB DITINJAU PIHAK HUKUM sebelum rilis), manifest kontribusi masih 0 kasus, isRabEnabled() tetap false, dan 03-R4 wajib tetap KRITIS (Modul 03 64/100 SIAP_TERBATAS).",
       "doneItems": [
         {
           "id": "03-D1",
@@ -735,6 +762,13 @@
       ],
       "remainingItems": [
         {
+          "id": "03-R5-UPLOAD",
+          "severity": "TINGGI",
+          "title": "Aktivasi Produksi Upload RAB & Korpus Berpersetujuan (MENUNGGU TINJAUAN HUKUM U8 & DATA NYATA)",
+          "impact": "Implementasi & tes lokal U0-U6 lulus dan migrasi Supabase Cloud 20261207120000 (+20261207154000) sudah diterapkan & terverifikasi (gate_u0_schema_passed=true di zzwqfmdyncxbolestkqp), namun: (1) docs/legal/DRAF-PERSETUJUAN-KORPUS-RAB.md & DRAF-KEBIJAKAN-PRIVASI-RAB.md berstatus DRAFT_BELUM_DITINJAU_HUKUM (WAJIB DITINJAU PIHAK HUKUM sebelum rilis — UU PDP No. 27/2022); (2) data/korpus-kontribusi/manifest.json masih 0 kasus nyata aktif; dan (3) isRabEnabled() tetap false.",
+          "nextAction": "Selesaikan tinjauan hukum UU PDP atas draf naskah legal dan kumpulkan/moderasi >=5 proyek realisasi nyata sebelum membuka isRabEnabled()"
+        },
+        {
           "id": "03-R1-DB",
           "severity": "TINGGI",
           "title": "Eksekusi Seed SQL Live Supabase & Verifikasi Pemilik (MENUNGGU EKSEKUSI PEMILIK)",
@@ -750,6 +784,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Agent-DOKUMEN — Fase U7 Dokumentasi Akhir, Legal Disclaimer U8 & Sinkronisasi Readiness (feat/rab-upload-korpus)",
+          "summary": "Menerbitkan docs/audit/rab-upload/LAPORAN.md & PROGRESS.md, memperbarui modul-rab-arena/CHANGELOG.md (U0-U7), mendaftarkan 6 dokumen audit & draf legal ke contextualDocs Modul 03, dan mencatat 03-R5-UPLOAD [TINGGI] (migrasi 20261207120000 belum deploy Cloud + UU PDP DRAFT_BELUM_DITINJAU_HUKUM + 0 kasus aktif di manifest.json). Verifikasi lokal hijau: modul-rab-arena 10/10 file (56/56 tes), apps/web 5/5 file (46/46 tes), validasi-benchmark.ts (17 kasus LULUS, korpus kontribusi 0 entri LULUS), IKK_CHECK_OK, UJI_HASH_OK (c9686d15), SCORE_RAB_OK = 76,54/100, READINESS_SYNC_OK, SYNC_AGENT_SHARED_OK. SubScores Modul 03 (82/30/65/75/75 = 64/100), isRabEnabled() false, & 03-R4 KRITIS dijaga ketat tanpa inflasi. Pasca-review pemilik, migrasi 20261207120000 (+20261207154000) diterapkan ke Supabase Cloud zzwqfmdyncxbolestkqp (versi 20261207083750, gate_u0_schema_passed=true). SubScores Modul 03 (82/30/65/75/75 = 64/100), isRabEnabled() false, & 03-R4 KRITIS dijaga ketat tanpa inflasi.",
+          "scoreAfter": 64
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F8 Final Audit, Laporan Akhir & Sinkronisasi Readiness PR (feat/rab-92-jujur)",
@@ -919,6 +959,11 @@
           "path": "docs/audit/rab-92/LAPORAN-AKHIR.md",
           "title": "Laporan Akhir Audit & Perbaikan Jujur Engine RAB F0–F8 (PR feat/rab-92-jujur)",
           "category": "audit"
+        },
+        {
+          "path": "docs/audit/rab-upload/LAPORAN.md",
+          "title": "Laporan Akhir Implementasi Upload RAB & Korpus Berpersetujuan (Fase U0–U7)",
+          "category": "audit"
         }
       ],
       "weight": 0.16,
@@ -972,6 +1017,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-07",
+          "agent": "Agent-DOKUMEN — Fase U7 Sinkronisasi Jalur Upload RAB & Korpus Berpersetujuan (feat/rab-upload-korpus)",
+          "summary": "Mendaftarkan docs/audit/rab-upload/LAPORAN.md ke contextualDocs Modul 04. Jalur Upload RAB & analisa selisih (F-U1 di RabDetail/UploadRab) tetap terpisah dari opt-in korpus (F-U2), menjaga isRabEnabled() false, [PERINGATAN INDIKATIF RAB], & status DRAFT_BELUM_DITINJAU_HUKUM (UU PDP). Skor Modul 04 tetap 92/100 (04-R1 RENDAH).",
+          "scoreAfter": 92
+        },
         {
           "date": "2026-12-06",
           "agent": "Agent-DOKUMEN — Fase F8 Final Audit & Sinkronisasi Laporan Akhir (feat/rab-92-jujur)",
@@ -1114,7 +1165,6 @@
       "domainRoute": "/app/finance-v2",
       "repoPaths": [
         "apps/web/src/pages/finance-v2/",
-        "apps/web/src/pages/keuangan-bisnis/",
         "apps/web/src/services/financeV2/",
         "apps/web/src/lib/financeV2/reports/",
         "packages/domain/src/cfoAnalytics.ts",
@@ -1171,31 +1221,6 @@
           "path": "FIX_FINAL_REPORT.md",
           "title": "Perbaikan Clamping Laba & Health Score",
           "category": "audit"
-        },
-        {
-          "path": "docs/finance/BIZFINANCE-WIRING.md",
-          "title": "Keuangan Bisnis (BizFinance ERP) — Analisa & Wiring ke Buku Besar F1",
-          "category": "arsitektur"
-        },
-        {
-          "path": "docs/finance/bizfinance/INTEGRATION.md",
-          "title": "BizFinance ERP — Panduan Integrasi Paket Asli (Iframe/React/REST)",
-          "category": "panduan"
-        },
-        {
-          "path": "docs/finance/bizfinance/API-CONTRACT.md",
-          "title": "BizFinance ERP — Kontrak API Paket Asli",
-          "category": "arsitektur"
-        },
-        {
-          "path": "docs/finance/bizfinance/EVENTS.md",
-          "title": "BizFinance ERP — Event & Webhook Paket Asli",
-          "category": "arsitektur"
-        },
-        {
-          "path": "docs/finance/bizfinance/AI-AGENT.md",
-          "title": "BizFinance ERP — Kapabilitas Froyek AI Agent Keuangan",
-          "category": "panduan"
         }
       ],
       "weight": 0.12,
@@ -1211,7 +1236,7 @@
       "targetScore": 90,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Program K0–K3 'Akurasi Nyata' terdeploy di Supabase produksi (zzwqfmdyncxbolestkqp: 0 unbalanced / 0 drift). 2026-12-08: halaman utama /app/finance-v2 diganti modul Keuangan Bisnis (BizFinance ERP) yang membaca saldo buku besar F1 langsung (angka penyeimbang paket asli dihapus) dan menulis lewat layanan F1 + RPC planner_post_journal; suite klasik K0–K3 tetap di /app/finance-v2/klasik. Sisa: 06-R3 (pembersihan data historis) & 06-R4 (deploy produksi + uji tulis E2E BizFinance) — keduanya SEDANG, skor tidak dinaikkan.",
+      "honestSummary": "Program K0–K3 'Akurasi Nyata' Finance V2 & CFO telah selesai diverifikasi dan dideploy ke Supabase produksi (zzwqfmdyncxbolestkqp: migrasi K1 & K2 terpasang, 0 security advisory, 1.721 jurnal live / 0 unbalanced / 0 drift) serta disatukan penuh dengan main (Dashboard Command OS + Kantor AI + RAB-92). Sisa non-blocking (06-R3 SEDANG): pembersihan data historis produksi (1 akun 'laba' Rp 26.732.291, 2 biaya + 7 pemasukan yatim, 2 grup hpp_uncategorized, 10 kas negatif).",
       "doneItems": [
         {
           "id": "06-D1",
@@ -1246,22 +1271,9 @@
           "title": "Pembersihan data historis produksi hasil audit SQL K0 (diagnostic.sql)",
           "impact": "Migrasi K1 & K2 sudah terpasang di zzwqfmdyncxbolestkqp dengan 0 unbalanced journal dan 0 balance drift, namun data historis masih memiliki 1 akun 'laba' (Rp 26.732.291), 2 biaya + 7 pemasukan tanpa journal_entry_id, 2 grup hpp_uncategorized, dan 10 akun kas negatif",
           "nextAction": "Setelah persetujuan pemilik, jalankan planner_finance_reclassify_legacy_laba, selesaikan 9 transaksi yatim lewat Orphan Detector UI, dan kategorikan 2 grup hpp_uncategorized"
-        },
-        {
-          "id": "06-R4",
-          "severity": "SEDANG",
-          "title": "Rilis Keuangan Bisnis (BizFinance ERP) sebagai halaman utama /app/finance-v2 ke produksi + uji tulis E2E tenant pilot",
-          "impact": "Modul baru apps/web/src/pages/keuangan-bisnis/ sudah ter-wiring ke buku besar F1 (baca + tulis lewat layanan F1, tanpa angka penyeimbang) dan lulus typecheck/test/build lokal, namun BELUM di-deploy ke Vercel produksi dan alur tulis (posting draft, transfer, bayar hutang, realisasi budget, tutup project) belum diuji E2E pada tenant pilot",
-          "nextAction": "Deploy Vercel monefyi-planner, jalankan uji tulis E2E di tenant pilot (termin proyek → neraca berubah; bayar hutang → kas turun; jurnal pembalik → mutasi batal; periode terkunci → toast 🔒), lalu pindahkan ke doneItems"
         }
       ],
       "agentHistory": [
-        {
-          "date": "2026-12-08",
-          "agent": "Agen BizFinance Wiring",
-          "summary": "Port paket bizfinance-erp-development-plan (mode React module) ke apps/web/src/pages/keuangan-bisnis/, adapter Supabase (dbAdapter + repository) menggantikan mock, neraca dari saldo F1 tanpa plug, grid transaksi immutable + draft/posting + jurnal pembalik, rute /app/finance-v2 & /bisnis/:page, suite klasik di /klasik. 16 tes adapter baru. Belum deploy produksi → 06-R4 dibuka; skor tetap 94.",
-          "scoreAfter": 94
-        },
         {
           "date": "2026-12-07",
           "agent": "Unifikasi Release main + Finance V2 K0-K3",
@@ -1501,22 +1513,123 @@
           "path": "docs/agent/LAPORAN-AKHIR-AGEN-C.md",
           "title": "Laporan Akhir Fase C — Unifikasi Dashboard Kantor AI & Light Mode",
           "category": "laporan"
+        },
+        {
+          "path": "docs/agent/D-DESAIN.md",
+          "title": "Desain Teknis Fase D — Orkestrator Rencana Perbaikan & Pemeriksa Bisnis (D0)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-D.md",
+          "title": "Laporan Checkpoint & Keputusan Otonom Fase D (D0–D9)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-D.md",
+          "title": "Laporan Akhir Fase D — Orkestrator Rencana, Chat Multi-Sesi & Studi Model",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/ux/AUDIT-REPORT.md",
+          "title": "Audit UX Pengguna Awam, Kebenaran Angka L1–L13 & Simulasi Tugas T1–T8",
+          "category": "audit"
+        },
+        {
+          "path": "docs/ux/DATA-ISSUES-CATALOG.md",
+          "title": "Katalog Isu Data Lama & Skor Kerapian Bisnis (SELECT-Only)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/ux/METRIC-REGISTRY.md",
+          "title": "Metric Registry — Definisi Awam, Rumus & Sumber Angka Dashboard",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/ux/DESIGN-DECISIONS.md",
+          "title": "Keputusan Desain Beranda 3 Lapis, Copy Awam & Pemandu Rapikan Bisnis",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/ux/FINAL-REPORT.md",
+          "title": "Laporan Akhir Program Audit & Perbaikan UX Pengguna Awam",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/E-AUDIT-KEBENARAN-DATA.md",
+          "title": "Audit Forensik Kebenaran Data, Timeout & Fallback Karangan (Fase E0)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/DETEKTOR-DAN-DAMPAK.md",
+          "title": "Referensi Detektor Audit, 6 Kategori Dampak & Rumus Skor Tak-Jenuh (Fase E2)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-E.md",
+          "title": "Laporan Checkpoint & Keputusan Otonom Fase E (E0–E8)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-E.md",
+          "title": "Laporan Akhir Fase E — Kebenaran Data, Panduan Awam & Rencana Anti-Macet",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/OPEN-DECISIONS.md",
+          "title": "Daftar Keputusan & Deploy Operasional Terbuka (08-R8 & 08-R6)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/F-PETA-LAYAR.md",
+          "title": "Peta Layar, Modal & Registri Agen Baseline Fase F (F0)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-F.md",
+          "title": "Laporan Progres & Keputusan Otonom Fase F (F0–F10)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-F.md",
+          "title": "Laporan Akhir Fase F — Model Pekerjaan AI Terpadu, 7 Agen Resmi & Bahasa Manusia",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/G-AUDIT-CHAT.md",
+          "title": "Audit Forensik Chat, CS KB & Penyebab Riwayat Hilang Fase G (G0)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/G-DITAHAN.md",
+          "title": "Daftar Permukaan UI AI Lama yang Ditahan di Belakang Flag Fase G (G7)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-G.md",
+          "title": "Log Keputusan & Progres Fase G (G0–G9 · Preview Lokal)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-G.md",
+          "title": "Laporan Akhir Fase G — Chat AI Sebagai Pusat Tunggal & Panduan Pemilik (Preview Lokal)",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
       "subScores": {
-        "stabilitas": 80,
-        "akurasiData": 79,
-        "kelengkapanFitur": 81,
-        "keamananDeploy": 80,
-        "pengujianOtomatis": 75
+        "stabilitas": 82,
+        "akurasiData": 81,
+        "kelengkapanFitur": 85,
+        "keamananDeploy": 82,
+        "pengujianOtomatis": 80
       },
-      "rawScore": 79,
-      "score": 79,
+      "rawScore": 82,
+      "score": 82,
       "targetScore": 90,
       "status": "SIAP_TERBATAS",
-      "capReason": null,
-      "honestSummary": "Kalibrasi jujur Fase C menaikkan Modul 08 secara terukur dari 77 ke 79/100 (SIAP_TERBATAS): seluruh Kantor AI (/app/kantor-agen) telah disatukan penuh ke Dashboard /app?tab=home (?view=ringkasan|chat|monitor|model|audit) + redirect /app/kantor-agen/*, default Light mode WCAG AA (froyek.hq.theme.v2), jeda per-agen tersimpan di server (paused_agents, planner-agent-run v29), chat default dry_run, kunci L3 & gerbang promosi RPC (changeOrgAutonomySafe), serta 11 screenshot Playwright C5 1280x800 & 380x812 lulus tanpa overflow. Skor dijaga jujur <80 menunggu pengisian kunci OpenRouter pemilik (08-R6 TINGGI), uji browser sesi owner terautentikasi (08-R5), tautan Telegram (08-R7), dan pilot 2–4 minggu (08-R4).",
+      "maxStatus": "SIAP_TERBATAS",
+      "capReason": "Dibatasi SIAP_TERBATAS sesuai aturan Anti-Penggelembungan Nilai karena 08-R6 TINGGI (uji live 5 model sesi pemilik terautentikasi) masih MENUNGGU_SESI_PEMILIK (real_ai_spend_usd = 0).",
+      "honestSummary": "Kalibrasi jujur Fase D menaikkan Modul 08 secara terukur dari 79 ke 82/100 (SIAP_TERBATAS): migrasi aditif D1 (7 tabel RLS ketat + 4 tabel Realtime + rollbacks di supabase/rollbacks/, 0 ERROR advisor), businessAuditor 6 domain + pengamat terbuka, planOrchestrator + 4 Edge Function aktif (planner-ai-proxy v15 quota, planner-agent-run v31 sesi persisten, planner-agent-plan v2, planner-agent-execute-plan v3, semua verify_jwt: true), UI 6 langkah (Notifikasi AI kartu pertama, Rencana, Perbaikan, Popup Agen 7 Tab + Kanban aman, Keluhan Sistem, Chat Multi-Sesi persisten lintas tab/dry_run), studi model D8 (mencatat jujur baidu/ernie-5.5-flash-preview:free kehilangan sufiks :free & rekomendasi particle-ai/particle-1:free + google/gemini-2.5-flash-lite), 40/40 Vitest (336/336), tsc 0 error, vite build 3710 modul, 10 screenshot Playwright D9 (1280x800 & 380x812 Light/Dark, 0 overflow), Audit Independen Ronde 3 VERDICT: PASS, dan 0 mutasi bisnis pada Intero. Blocker 08-R6 TINGGI tetap terbuka: kunci OpenRouter pemilik sk-...c401 sudah tersimpan di DB, menunggu sesi pemilik terautentikasi untuk uji live 5 model & rencana nyata Intero (real_ai_spend_usd = 0).",
       "doneItems": [
         {
           "id": "08-D1",
@@ -1612,29 +1725,61 @@
           "id": "08-D19",
           "title": "Fase C Selesai Terverifikasi Playwright C5 & Deploy Backend v29: Unifikasi Kantor AI di Dashboard (/app?tab=home), Default Light AA, Jeda Per-Agen Server & Redirect /app/kantor-agen",
           "evidence": "Migrasi 20261207070000_c2_paused_agents_column + rollback; planner-agent-run v29 ACTIVE (verify_jwt: true, HTTP 423 agen_dijeda); useAgentOffice.ts + changeOrgAutonomySafe + chat dry_run default + Dashboard ?view=ringkasan|chat|monitor|model|audit + AppShell redirect + hqTheme froyek.hq.theme.v2 + hapus AgentHomePanel; 11 screenshot Playwright C5 (1280x800 & 380x812 Light/Dark) + 36 suite CI + tsc + vite build lulus"
+        },
+        {
+          "id": "08-D20",
+          "title": "Fase D Selesai Terverifikasi (D0–D9, Audit Independen PASS): Orkestrator Rencana Perbaikan 6-Langkah, Pemeriksa Bisnis 6 Domain, Popup 7 Tab + Kanban Aman, Chat Multi-Sesi Persisten, Studi Model D8 & Playwright D9",
+          "evidence": "Migrasi 20261207100000 & 20261207100500 (+ rollbacks di supabase/rollbacks/, 7 tabel RLS ketat D1_RLS_ROLLBACK_PASS, 4 tabel Realtime, get_advisors 0 ERROR); businessAuditor.ts + planOrchestrator.ts + faseDModelStudy.ts (67 file sinkron sync-agent-shared --check); planner-ai-proxy v15 (quota), planner-agent-run v31 (sesi persisten dry_run & execute), planner-agent-plan v2 & planner-agent-execute-plan v3 (ACTIVE, verify_jwt: true); UI NotificationAiCard, OrchestratorPlanCard, OrchestratorPlanPage, PlanExecutionResultPage (+ Keluhan Sistem), AgentDetailModal 7-tab, & KantorAiChatPanel Multi-Sesi; studi OpenRouter D8 (d8-model-study.json); AdminAgentAiPanel D0–D9; 40/40 Vitest (336/336), tsc 0 error, vite build 3710 modul, 10 screenshot Playwright D9 (1280x800 & 380x812 Light/Dark, 0 overflow, 0 errors), Audit Independen Ronde 3 VERDICT: PASS, & 0 mutasi bisnis pada Intero"
+        },
+        {
+          "id": "08-D22",
+          "title": "Perombakan UX Pengguna Awam, Kebenaran Angka, Pemandu Rapikan Bisnis, Migrasi DB Snapshot Terpasang & Penyelarasan UI froyek.com/app",
+          "evidence": "honestNumberFormat.ts + metricRegistry.ts + dedupeRupiahImpactByEntity (businessAuditor.ts); penyelarasan font Inter tabular-nums (agentic-hq.css), tombol hijau Chat Agent (AtomOffice.tsx), 3 kartu ringkasan Nilai Data Usaha / Catatan Perlu Dicek / Tahap Perbaikan + 1 tombol Mulai Perbaiki (NotificationAiCard.tsx), AgentDrawer 2 tab Rencana & Proses tanpa Realisasi/Analisa (Overlays.tsx), SafeDecisionCard 3 detik di #keputusan, deduplikasi penuh LogPanel termasuk reversibleUndoList (activityLogDedupe.ts), dataCleanupEngine.ts + RapikanBisnisWizard.tsx, migrasi ux_data_cleanup_snapshots APPLIED di zzwqfmdyncxbolestkqp; ux-jargon-lint, ux-docs-gate-check, Vitest 16/16 (61/61), tsc 0 error, vite build, & Playwright after-v4-*.png"
+        },
+        {
+          "id": "08-D23",
+          "title": "Fase E (E0–E8): Satu Sumber Kebenaran planner_agent_findings, Rumus Skor Monotonik Non-Jenuh, Anti-Macet tertunda, Panduan Bimbing Saya, Bahasa Awam Bu Rina & Zero Fallback Karangan",
+          "evidence": "Migrasi 20261208110000_e1_findings_sot_and_plan_choices.sql terpasang di zzwqfmdyncxbolestkqp (RLS ketat, get_advisors 0 ERROR); businessAuditor.ts & planOrchestrator.ts (67 file sync; snapshot read-only Intero 4406 diperiksa, 691 temuan, reconciled=true, skor 83->98); artefak 168cc974 ditandai tertunda + event 7ac8f91f; OrchestratorPlanPage v2 + FindingsBreakdownTable + IndividualFindingsModal + ClusterDetailDrawer + GuidedCleanupWizardModal + OnboardingTourModal; penghapusan bobot palsu/+6,2%/sparkline/execScore 70 kosong; faseETruth.test.ts (7/7), ux-jargon-lint (0), Playwright 10 screenshot (topDiffPx=0, overflowPx=0, CTA >=44px, 0 errors); kode Edge planner-agent-plan siap workflow dispatch (08-R8)"
+        },
+        {
+          "id": "08-D24",
+          "title": "Fase F Selesai Terverifikasi (F0–F10): Model Pekerjaan AI Terpadu, Registri Resmi 7 Agen, Laci/Modal Tunggal, Chat Perintah Pemilik & Penyatuan /app/kantor-agen",
+          "evidence": "Migrasi aditif 20261208120000_f1_work_items_read_model.sql (+ rollback, view public.planner_v_agent_work_items security_invoker=true, anon=false, get_advisors 0 ERROR); agent-core/src/officialAgents.ts (7 agen resmi: GM, Proyek, Keuangan, SDM, Pembelian, Layanan Klien, Estimator: Belum aktif; sync-agent-shared 70 file); workItemLabels.ts + workItemsService.ts (workItems.test.ts 8/8, grup tugas berulang 10x Intero); AtomOffice.tsx + AtomOffice3d.tsx 7 agen + AgentOfficePanel.tsx + WorkItemDetailModal.tsx (5 pilihan pemilik & Detail teknis terlipat); AgentDrawer badge LIVE jujur berbasis Realtime; Chat berkonteks + kartu konfirmasi perintah_pemilik; penyatuan /app/kantor-agen memakai komponen Dashboard + hapus kode mati AgentDetailModal.tsx & AgentOfficeAtomCanvas.tsx; AdminAgentAiPanel Registri 7 Agen & F0-F10; 160/160 Vitest penuh pasca integrasi Fase E (1080/1080 tes), tsc 0 error, build produksi bersih 3751 modul; Playwright Demo 11 screenshot (0 overflow, 0 error, 6/6 check true) + Penguji Awam Putaran 3 PUAS; Audit Independen VERDICT: PASS; 0 mutasi bisnis pada Intero."
+        },
+        {
+          "id": "08-D25",
+          "title": "Fase G (G0–G9): Chat AI Sebagai Pusat Kerja Tunggal (/app/chat & Modal), Migrasi G1/G6 Terpasang, KB Terpadu GM+CS, @mention, Scan->Perbaiki->Undo & Penahanan UI Lama (uiFeatureFlags)",
+          "evidence": "Migrasi SQL G1/G6 (20261208210000_g1_chat_sessions_and_blocks & 20261208210500_g6_health_snapshots_and_flags) TERPASANG di zzwqfmdyncxbolestkqp (RLS ketat, get_advisors 0 ERROR pada tabel Fase G); chatWorkspaceStore (Zustand + localStorage + cross-tab sync + soft-delete 30 hari); pageContextRegistry + openChat + chatMentionSearchService (8 tipe entitas ber-isolasi orgId); scripts/sync-app-knowledge.mjs --check + cariPengetahuanAplikasi (76 file sync); chatCommandEngine + businessHealthSnapshotService (handler deterministik kas SVG, tabel piutang CSV, kartu proyek, scan->perbaiki->rescan->Undo, larangan Selalu setuju untuk uang & 29 intent terlarang, mode baca-saja, anti prompt-injection); 5 komponen UI chat browser-style + ChatPage /app/chat + /app/chat/:sessionId + BusinessHealthSummaryCard + uiFeatureFlags (6 permukaan UI lama default false); Vitest 161/161 (1087/1087 tes, termasuk faseGChatCore 7/7 & tolok ukur 20 pertanyaan KB 100% akurat/0 halusinasi), tsc 0 error, build produksi bersih, Playwright Demo 7/7 skenario (1280x800 Light/Dark & 380x812, 0 error, 0 overflow), Penguji Awam Putaran 2 PUAS, AdminAgentAiPanel G0–G9, & Re-Audit Independen VERDICT: PASS tanpa 1 pun mutasi bisnis pada Intero."
         }
       ],
       "remainingItems": [
         {
+          "id": "08-R8",
+          "severity": "TINGGI",
+          "title": "Deploy Edge Function planner-agent-plan Fase E melalui GitHub Actions Workflow Dispatch",
+          "impact": "Kode Edge Function planner-agent-plan/index.ts (paginasi penuh tanpa batas 250, validasi error batch, watchdog tertunda, timeout LLM 15s) sudah berada di main dan migrasi SQL 20261208110000 sudah terpasang, namun Edge Runtime produksi masih perlu 1x dispatch workflow (.github/workflows/supabase-planner-deploy.yml) agar aktif di server.",
+          "nextAction": "Admin menjalankan workflow_dispatch pada .github/workflows/supabase-planner-deploy.yml dari branch main"
+        },
+        {
           "id": "08-R6",
           "severity": "TINGGI",
-          "title": "Pengisian Kunci OpenRouter Pemilik & Uji Inferensi Live 5 Model :free + Sesi Intero",
-          "impact": "Query produksi zzwqfmdyncxbolestkqp mencatat owner_openrouter_secrets=0 (1 baris non-Intero provider gemini), sehingga eksekusi live LLM OpenRouter di C4/C6 jujur berstatus MENUNGGU_KUNCI_OPENROUTER dan biaya uji Rp 0",
-          "nextAction": "Pemilik mengisi kunci OpenRouter terenkripsi melalui /app?tab=home&view=model lalu menjalankan uji langsung di Chat AI & /app/uji-agen"
+          "title": "Uji Inferensi Live 5 Model OpenRouter :free & Eksekusi Rencana Sesi Pemilik Terautentikasi di Intero",
+          "impact": "DB produksi zzwqfmdyncxbolestkqp mengonfirmasi pemilik Intero telah menyimpan 1 kunci OpenRouter terenkripsi (key_hint sk-...c401, updated_at 2026-12-07 02:11:14Z), namun agen tidak mem-bypass JWT pemilik sehingga uji live 5 model & penyusunan rencana nyata Intero berstatus MENUNGGU_SESI_PEMILIK (real_ai_spend_usd = 0). Katalog OpenRouter juga mencatat baidu/ernie-5.5-flash-preview:free kehilangan sufiks :free.",
+          "nextAction": "Pemilik login di froyek.com/app?tab=home&view=chat atau /app/uji-agen lalu memicu chat/uji 5 model & peninjauan rencana pada Intero"
         },
         {
           "id": "08-R4",
           "severity": "SEDANG",
           "title": "Eksekusi Pilot Hidup 2–4 Minggu pada Intero / Org Ramah (L1/L2 Reversible)",
-          "impact": "Konfigurasi Intero, brief opt-in, & L2 allowlist 4 intent sudah aktif, menunggu pengawasan operasi harian pasca pengisian kunci OpenRouter",
-          "nextAction": "Jalankan monitoring pilot 14+ hari pada Intero (072144fe) setelah kunci OpenRouter diisi dan evaluasi 6 KPI di AdminPanel"
+          "impact": "Konfigurasi Intero, brief opt-in, & L2 allowlist 4 intent sudah aktif, menunggu pengawasan operasi harian pasca uji sesi pemilik aktif",
+          "nextAction": "Jalankan monitoring pilot 14+ hari pada Intero (072144fe) setelah uji sesi pemilik aktif dan evaluasi 6 KPI di AdminPanel"
         },
         {
           "id": "08-R5",
           "severity": "SEDANG",
           "title": "Verifikasi Browser Live Sesi Pemilik Terautentikasi untuk Dashboard Kantor AI",
-          "impact": "Playwright Chromium C5 pada Demo Mode (1280x800 & 380x812 Light/Dark, 0 overflow, 0 page errors) sudah lulus dan terdokumentasi di screenshots/c5/, namun alur eksekusi LLM dengan akun pemilik Intero terautentikasi menunggu pengisian kunci OpenRouter (08-R6)",
-          "nextAction": "Jalankan inspeksi browser pada akun pemilik Intero di froyek.com/app?tab=home&view=chat setelah kunci OpenRouter disimpan"
+          "impact": "Playwright Chromium C5 (11 screenshot) & D9 (10 screenshot, 1280x800 & 380x812 Light/Dark, 0 overflow, 0 page errors) pada Demo Mode sudah lulus, namun verifikasi end-to-end dengan akun pemilik Intero terautentikasi menunggu sesi login pemilik (08-R6)",
+          "nextAction": "Jalankan inspeksi browser pada akun pemilik Intero di froyek.com/app?tab=home&view=chat dengan kunci OpenRouter aktif"
         },
         {
           "id": "08-R7",
@@ -1645,6 +1790,66 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-08",
+          "agent": "Orchestrator Agen Froyek (Fase G0–G9)",
+          "summary": "Mengubah arah UX menjadi Chat AI sebagai pusat kerja tunggal (/app/chat, /app/chat/:sessionId, & modal) dengan mempertahankan seluruh mesin backend, L0-L3, 29 intent never-autonomous, Undo, & model Pekerjaan AI di balik layar: migrasi SQL G1 & G6 (20261208210000 & 20261208210500) terpasang di Supabase produksi zzwqfmdyncxbolestkqp (get_advisors 0 ERROR), uiFeatureFlags (6 permukaan lama default false tanpa hapus kode), persistensi chat lintas tab + soft-delete 30 hari, KB terpadu GM+CS (sync-app-knowledge --check + 20 pertanyaan 100% akurat & 0 halusinasi), @mention ber-isolasi tenant, handler deterministik (anggaran, grafik kas SVG, tabel piutang CSV, panduan aplikasi, disambiguasi konteks, Scan->Perbaiki->Rescan->Undo), mode baca-saja, & BusinessHealthSummaryCard. Terverifikasi Vitest 161/161 (1087/1087 tes), tsc 0 error, build produksi bersih, Playwright 7/7 skenario (1280x800 Light/Dark & 380x812, 0 error, 0 overflow), Penguji Awam Putaran 2 PUAS, & Re-Audit Independen PASS dengan 0 mutasi Intero. Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-08",
+          "agent": "Orchestrator Agen Froyek (Fase F — Model Pekerjaan AI Terpadu, 7 Agen Resmi & Bahasa Manusia)",
+          "summary": "Menyatukan model Pekerjaan AI di DB view planner_v_agent_work_items (20261208120000_f1_work_items_read_model.sql ber-security_invoker=true & 0 akses anon) serta workItemsService.ts + workItemLabels.ts (5 status bahasa manusia: Perlu Anda, Menunggu giliran, Sedang dikerjakan, Selesai, Ditunda / Diabaikan). Menetapkan Registri Resmi 7 Agen di officialAgents.ts (sync 70 file) yang menandai Estimator jujur 'Belum aktif'. Menyatukan AtomOffice, AtomOffice3d, AgentOfficePanel, AgentDrawer (badge LIVE hanya saat Realtime hidup), WorkItemDetailModal (5 keputusan pemilik + Detail teknis terlipat), Chat berkonteks + konfirmasi perintah_pemilik, dan /app/kantor-agen tanpa kode mati (hapus AgentDetailModal.tsx & AgentOfficeAtomCanvas.tsx). Memperbarui AdminAgentAiPanel (F0–F10 + Registri 7 Agen) dan memverifikasi lewat Playwright Demo 11 screenshot (0 overflow, 0 error, 6/6 checks true) + Penguji Awam Putaran 3: PUAS tanpa 1 pun mutasi bisnis pada Intero. Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS) dengan 08-R6 TINGGI & 08-R8 terbuka.",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-08",
+          "agent": "Orchestrator Fase E (Argon, E0–E8 Kebenaran Data & Panduan Awam)",
+          "summary": "Menyelesaikan Fase E (E0–E8): audit forensik E-AUDIT-KEBENARAN-DATA.md, migrasi 20261208110000 terpasang di produksi (RLS ketat 0 ERROR), rumus skor monotonic non-jenuh + 6 jenis dampak terdeduplikasi + rekonsiliasi 100% + belum_dipindai null (snapshot Intero 4406 baris = 691 temuan, reconciled=true, 83->98), penandaan rencana macet 168cc974 menjadi tertunda, Halaman Rencana v2 + wizard Bimbing saya + tur 4 langkah + chat kontekstual, penghapusan seluruh angka rekaan/execScore 70 kosong, perbaikan portal z-[95] & bahasa awam Bu Rina, serta verifikasi Playwright Desktop/Mobile (10 screenshot, 0 overflow, 0 error). Modul 08 dijaga jujur 82/100 (SIAP_TERBATAS) dengan 08-R8 (deploy Edge planner-agent-plan via workflow) & 08-R6 terbuka.",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-08",
+          "agent": "UX & Data Truth Orchestrator (Argon, Sinkronisasi Persetujuan + Maks 5 Ringkas Panah Detail + 0 Kartu Mati)",
+          "summary": "Menyelaraskan waktu muat dan posisi kartu Yang perlu persetujuan Anda (hapus delay Reveal sehingga topDiffPx=0 dengan Arus Kas, pisahkan jalur cepat fetchAgentOfficeRawData + cache sessionStorage dari Edge Function OpenRouter/chat di useAgentOffice.ts), menampilkan maksimal 5 persetujuan secara ringkas dengan tombol panah bawah untuk membuka detail & tindakan lengkap (SafeDecisionCard.tsx), serta mengaktifkan klik penjelasan detail + tombol masuk ke halaman terkait pada seluruh kartu Dashboard (3 kartu Data Kerapian Bisnis, 3 tile Arus Kas, header/baris Proyek, baris LogPanel, dan tombol Buka Halaman Modul di AgentDrawer). Terverifikasi tsc 0 error, Vitest 16/16 (61/61), ux-jargon-lint (0), vite build, sync-readiness --check, & Playwright 1280x900/390x844 (after-v5-*.png). Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-08",
+          "agent": "UX & Data Truth Orchestrator (Argon, Tipografi Selaras + Chat Agent + 3 Kartu Kerapian + 2 Tab Drawer)",
+          "summary": "Menyelaraskan font type ke Inter (tabular-nums) dan skala ukuran huruf seluruh dashboard (.froyek-agentic-hq), menambahkan tombol hijau Chat Agent di samping Monitor 6 Agen pada AtomOffice, mengganti bagian bawah Data Kerapian Bisnis (NotificationAiCard compact) dengan 3 kartu analisa sejajar (Nilai Data Usaha 41/100 · 23 hal perlu dirapikan, Catatan Perlu Dicek + nilai dampak Rupiah, Tahap Perbaikan) dan 1 tombol Mulai Perbaiki menuju detail perbaikan (?view=rencana), serta menghapus tab Realisasi dan Analisa pada popup AgentDrawer (Overlays.tsx). Terverifikasi tsc 0 error, Vitest 16/16 (61/61), ux-jargon-lint (0), vite build, & Playwright Desktop 1280x800 (after-v4-*.png). Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-08",
+          "agent": "UX & Data Truth Orchestrator (Argon, Pemulihan UI froyek.com/app & Deduplikasi Log)",
+          "summary": "Mengembalikan 1:1 tampilan asli froyek.com/app (Layout, HeroSection, AtomOffice, ProjectPortfolioCard, NotificationAiCard, Dashboard) sambil menautkan kartu persetujuan 3 detik (SafeDecisionCard + decisionCardModel + UnpaidReceivablesDrawer) di tempat asli #keputusan, serta memperbaiki duplikasi 5 baris identik buat_tugas_tindak_lanjut di LogPanel lewat activityLogDedupe.ts yang menggabungkan baris kembar termasuk reversibleUndoList menjadi 1 baris (5 kali). Terverifikasi tsc 0 error, Vitest 16/16 (61/61), ux-jargon-lint (0), vite build (3739 modul), & Playwright Desktop 1280x800 (after-v3-*.png). Skor Modul 08 dijaga tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-08",
+          "agent": "UX & Data Truth Orchestrator (Argon, Revisi Tata Letak & Kartu 3 Detik)",
+          "summary": "Memulihkan kerangka UI asli 2 kolom froyek.com/app (hero-left-card + hero-right-card sejajar tinggi & KendaliSection 2 kolom), menambahkan filter periode di kanan atas Kartu 1 (Bulan ini / Bulan lalu / Hari ini / 30 hari / Semua waktu via dashboardPeriodMetrics.ts & seri kas 90 hari), membuat 4 kartu Kondisi Bisnis ringkas (Proyek Aktif + progress bar, Uang Bersih, Belum Bayar, Kehadiran Tim) dengan popup brief & tautan halaman, memadatkan Kerapian Data Usaha di bawah AtomOffice, dan merombak SafeDecisionCard (decisionCardModel.ts) menjadi format 3 detik (Proyek/Piutang/Nominal/Risiko + Buka Piutang + Alasan/Dampak/opsi Yang akan dilakukan tanpa DRAF aman). Terverifikasi tsc, Vitest 15/15 (59/59), ux-jargon-lint (0), vite build, & Playwright 1280x800/390x844 (0 overflow, heroHeightDiffPx=0). Skor Modul 08 dijaga tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-07",
+          "agent": "UX & Data Truth Orchestrator (Argon, PR 1–4)",
+          "summary": "Melaksanakan audit A1–A3 read-only terhadap persona awam (Bu Rina) & SQL Intero, merancang Beranda 3 Lapis, Metric Registry (<Metric /> dengan i), format Rupiah jujur tanpa pembulatan ke atas, deduplikasi dampak per entitas di businessAuditor, kartu keputusan aman tanpa Setujui & Jalankan, Catat Belanja 1 layar, Daftar Belum Bayar, pemandu Rapikan Bisnis Tahap 1 (dry-run, snapshot, 0 penghapusan, Undo bit-for-bit, 1 pertanyaan/layar), pemeriksaan pagi Tahap 2 (maks 3 tanya + snooze), serta migrasi lokal 20261207180000 (BLOCKED remote). Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-07",
+          "agent": "Dashboard & Mobile UX Polish Engineer (Local Preview)",
+          "summary": "Menyempurnakan UX Dashboard & Mobile di pratinjau lokal (belum di-push ke main): bar atas 1 baris tanpa sub-tab, Chat AI menjadi popup global dari navbar Froyek, Model & AI dipindah ke Pengaturan khusus Super Admin dengan bubble Belum Diatur, perbaikan card terpotong Agen Proyek di mobile 390px (AgentDrawer Rencana/Realisasi/Analisa), Arus Kas dipindah langsung di bawah Proyek (mobile & desktop), Pusat laporan aplikasi disembunyikan tanpa hapus kode, Log Aktivitas disatukan dengan Review & Undo, serta copy Antrean Keputusan ditulis ulang ke bahasa manusiawi. Terverifikasi tsc, 5 suite Vitest (28/28), vite build, dan verifikasi Chrome DevTools 390x844 & 1280x800; skor Modul 08 dijaga tetap 82/100.",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-07",
+          "agent": "Orchestrator Fase D (D0–D9)",
+          "summary": "Menyelesaikan Fase D0–D9: 7 tabel D1 ber-RLS ketat + 4 tabel Realtime + rollback standar, businessAuditor 6 domain, planOrchestrator + 4 Edge Function aktif (proxy v15 quota, run v31 sesi persisten, plan v2, execute-plan v3, semua verify_jwt: true), UI 6-langkah (Notifikasi AI kartu pertama, Rencana Orkestrator, ?view=rencana, ?view=perbaikan + Undo + Keluhan Sistem, Popup Agen 7 Tab + Kanban aman), Chat Multi-Sesi persisten lintas tab/dry_run, studi model D8 (temuan jujur baidu/ernie turun :free, rekomendasi particle-ai/particle-1:free & google/gemini-2.5-flash-lite), AdminAgentAiPanel D0–D9, 40/40 Vitest (336/336), tsc 0 error, vite build 3710 modul, 10 screenshot Playwright D9 (1280x800 & 380x812 Light/Dark, 0 overflow), & Audit Independen Ronde 3 VERDICT: PASS tanpa 1 pun mutasi bisnis pada Intero. Skor Modul 08 dikalibrasi jujur 79->82/100 (SIAP_TERBATAS) dengan maxStatus SIAP_TERBATAS menjaga 08-R6 TINGGI terbuka (sk-...c401 tersimpan, MENUNGGU_SESI_PEMILIK, realAiSpendUsd=$0).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-07",
           "agent": "Dashboard UI/UX Audit Engineer",

@@ -4,7 +4,7 @@
 - **Lokasi Kode:** `apps/web/src/pages/estimator/`, `apps/web/src/components/estimator/`, `apps/web/src/services/estimatorService.ts`, `apps/web/src/services/rabService.ts`
 - **Bobot Ekosistem:** `16%`
 - **Skor Terkini:** **92 / 100** (`SIAP_PAKAI`) · Target: `95 / 100`
-- **Sumber Bukti:** `docs/audit/rab-92/LAPORAN-AKHIR.md` · `docs/audit/rab-92/F7-PRODUKSI.md` · `docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md` · `FIX_FINAL_REPORT.md` · `docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md`
+- **Sumber Bukti:** `docs/audit/rab-upload/LAPORAN.md` · `docs/audit/rab-92/LAPORAN-AKHIR.md` · `docs/audit/rab-92/F7-PRODUKSI.md` · `docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md` · `FIX_FINAL_REPORT.md` · `docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md`
 
 ## Rincian Rubrik
 | Dimensi | Nilai |
@@ -26,6 +26,7 @@
 - **`04-R1` [RENDAH] Portal Persetujuan Klien Publik Bertoken Unik:** Fitur kirim ringkasan WhatsApp & salin teks klien sudah selesai (`04-D5`); tinggal menambahkan halaman portal tanda tangan klien publik dengan token unik & histori persetujuan.
 
 ## Riwayat Update Agent
+- **2026-12-07 — Fase U7 Sinkronisasi Jalur Upload RAB & Korpus Berpersetujuan (`92/100` tetap):** Mendaftarkan `docs/audit/rab-upload/LAPORAN.md` ke `contextualDocs` Modul `04`. Jalur Upload RAB & analisa selisih (`F-U1` di `RabDetail` / `UploadRab`) berjalan terpisah tanpa memaksa opt-in korpus (`F-U2`), menjaga flag produksi `isRabEnabled() === false`, peringatan `[PERINGATAN INDIKATIF RAB]`, serta status `DRAFT_BELUM_DITINJAU_HUKUM` (**WAJIB DITINJAU PIHAK HUKUM sebelum rilis — UU PDP No. 27/2022**). Skor Modul `04` tetap `92/100` (`04-R1` `RENDAH`).
 - **2026-12-06 — Fase F8 Final Audit & Sinkronisasi Laporan Akhir (`92/100` tetap):** Mendaftarkan `docs/audit/rab-92/LAPORAN-AKHIR.md` sebagai bukti final integrasi RAB→Estimator (status estimasi awal klien **LAYAK DENGAN SYARAT** dengan label `INDIKATIF`, `P10–P90`, dan `[PERINGATAN INDIKATIF RAB]`, sedangkan penawaran mengikat menunggu harga lokal *Harga Saya* + konfirmasi struktur). Skor Modul `04` tetap `92/100` (`04-R1` `RENDAH`).
 - **2026-12-06 — Fase F7 Verifikasi Kejujuran UI/WhatsApp, Flag Produksi & Build `apps/web` (`92/100` tetap):** Mengonfirmasi integrasi `RabPage.tsx`, `rabService.ts` (`rabProjectToEstimationDraft`, `buildRabShareSummary`, `extractRabNoteHighlights`), `whatsappQuotationMessage.ts` (`buildWhatsAppQuotationMessage`), dan `whatsappEstimationPresets.ts` (`buildWhatsAppFollowUpMessage`) selalu menjaga `[PERINGATAN INDIKATIF RAB]` beserta kisaran `P10–P90` bila belum terkalibrasi penuh, serta `isRabEnabled()` default `false` (`apps/web/src/lib/rab.ts`). Verifikasi `apps/web` lulus penuh: `npm run typecheck`, `npm run build` (`dist/index.html 12,308.13 kB`, `3682` modul), dan `4/4` file (`23/23` tes: `rab.test.ts` `8/8`, `rabService.test.ts` `7/7`, `whatsappEstimationPresets.test.ts` `5/5`, `rabPriceService.test.ts` `3/3`). Skor Modul `04` tetap `92/100` (`04-R1` `RENDAH`).
 - **2026-12-06 — Ringkasan Klien & Kirim WA Persetujuan (`88 -> 92/100`):** Menambahkan `buildRabShareSummary` + `buildWhatsAppShareUrl` pada `rabService.ts` dan tombol *Salin Ringkasan Klien* / *Kirim WA Persetujuan* di `EstimatorForm.tsx` (`rabService.test.ts` `7/7` lulus), serta menurunkan cakupan `04-R1` menjadi portal token e-sign (`RENDAH`).

@@ -12,7 +12,7 @@ import { isPlatformAdmin } from '../services/adminService';
 import { showWorkerShell, canAccessManagerFeatures } from '../utils/platformUi';
 import { isRabEnabled, isRabSuperAdmin } from '../lib/rab';
 import { AppHeader, AccountMenu, BottomNav } from './common';
-import CommandModal from './CommandModal';
+import FroyekAiChatModal from './agent/FroyekAiChatModal';
 import NotificationPanel from './NotificationPanel';
 import ErrorBoundary from './ErrorBoundary';
 import PreviewModeMenu from './layout/PreviewModeMenu';
@@ -40,6 +40,9 @@ import { isAdminFullAccess, canAccessPlannerNavModule, plannerNavModuleLabel, is
 import UserMenuDropdown from './estimator/shell/UserMenuDropdown';
 import EstimatorBottomNavItem from './estimator/shell/EstimatorBottomNavItem';
 import CustomerSupportWidget from './common/CustomerSupportWidget';
+import { getOpenRouterKeyStatus } from '../services/kantorAiService';
+import { openChat } from '../lib/chat/openChat';
+import { resolvePageContext } from '../lib/chat/pageContextRegistry';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -102,6 +105,31 @@ export default function Layout({ children }: LayoutProps) {
   const hasEstimatorAccess = hasEstimatorLicenseAccess(entitlement, adminFullAccess);
   const showEstimatorBrand =
     !adminFullAccess && shouldShowEstimatorProductBrand(entitlement);
+
+  const [openRouterConfigured, setOpenRouterConfigured] = useState(true);
+  useEffect(() => {
+    if (!isSuperAdmin) {
+      setOpenRouterConfigured(true);
+      return;
+    }
+    if (isDemoMode || !tenant?.id || tenant.id === 'demo') {
+      setOpenRouterConfigured(false);
+      return;
+    }
+    let active = true;
+    getOpenRouterKeyStatus()
+      .then((res) => {
+        if (active) setOpenRouterConfigured(Boolean(res.configured));
+      })
+      .catch(() => {
+        if (active) setOpenRouterConfigured(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isSuperAdmin, isDemoMode, tenant?.id, location.search]);
+
+  const showModelAiSetupBubble = isSuperAdmin && !openRouterConfigured;
 
   useEffect(() => {
     if (entitlementLoading) return;
@@ -168,7 +196,6 @@ export default function Layout({ children }: LayoutProps) {
     : [
       { id: 'home', label: 'Dashboard', icon: Home },
       { id: 'projects', label: 'Proyek', icon: FolderOpen },
-      { id: 'database', label: 'Database', icon: Database },
       ...(hasEstimatorAccess ? [{ id: 'estimator', label: 'Estimator', icon: Receipt }] : []),
         { id: 'finance', label: 'Keuangan Bisnis', icon: Wallet },
         ...(isPlatformAdmin(platformRole, user?.email) && isRabSuperAdmin(user?.email, emailVerified)
@@ -286,12 +313,17 @@ export default function Layout({ children }: LayoutProps) {
       return;
     }
     setSidebarOpen(false);
-    if (isWorker) {
-      setCommandModalOpen(true);
-      return;
-    }
-    setActiveTab('home');
-    navigate('/app?tab=home&view=chat');
+    const { projects, selectedProjectId } = useAppStore.getState();
+    const ctx = resolvePageContext({
+      pathname: location.pathname,
+      search: location.search,
+      projects,
+      selectedProjectId,
+    });
+    openChat({
+      konteks: ctx,
+      continueCurrentSession: true,
+    });
   };
 
   const getSyncIndicator = () => {
@@ -339,10 +371,12 @@ export default function Layout({ children }: LayoutProps) {
     }] : []),
   ];
 
-  const showRightPanel =
-    /^\/app\/projects\/[^/]+$/.test(location.pathname)
-    || location.pathname.startsWith('/app/finance-v2')
-    || location.pathname.startsWith('/app/database');
+  // Hidden from display per UX request (kode RightPanel tetap dipertahankan tanpa dihapus):
+  const showRightPanel = false;
+  // Original condition:
+  // /^\/app\/projects\/[^/]+$/.test(location.pathname)
+  // || location.pathname.startsWith('/app/finance-v2')
+  // || location.pathname.startsWith('/app/database');
 
   const {
     breadcrumb,
@@ -367,6 +401,7 @@ export default function Layout({ children }: LayoutProps) {
     }
     if (location.pathname.startsWith('/app/finance-v2')) return 'Keuangan Bisnis';
     if (location.pathname.startsWith('/app/database')) return 'Database Master';
+    if (location.pathname.startsWith('/app/chat')) return 'Chat AI Froyek';
     if (location.pathname.startsWith('/app/kantor-agen')) return 'Kantor AI';
     if (location.pathname.startsWith('/app/uji-agen')) return 'Uji Agen AI';
     if (location.pathname.startsWith('/app/rab/ahsp-import')) return 'Katalog AHSP SE 47/2026';
@@ -398,13 +433,15 @@ export default function Layout({ children }: LayoutProps) {
             {!navSidebarCollapsed && (
               <div className="flex-1 min-w-0">
                 {showEstimatorBrand ? (
-                  <div className="font-black text-sm leading-tight text-[#0F172A]">Estimator</div>
+                  <>
+                    <div className="font-black text-sm leading-tight text-[#0F172A]">Estimator</div>
+                    <div className="text-[11px] text-[#5B6B7A] font-medium truncate">
+                      Froyek Workspace
+                    </div>
+                  </>
                 ) : (
-                  <PlannerLogo variant="lockup" />
+                  <PlannerLogo variant="lockup" className="h-7 w-auto max-w-[122px]" />
                 )}
-                <div className="text-[11px] text-[#5B6B7A] font-medium truncate">
-                  {showEstimatorBrand ? 'Froyek Workspace' : 'Agent for your Project'}
-                </div>
               </div>
             )}
             <button
@@ -431,12 +468,12 @@ export default function Layout({ children }: LayoutProps) {
                 : 'w-full h-11 rounded-xl gap-2'
                 }`}
               style={{ background: 'linear-gradient(135deg, #0A3A2E 0%, #047857 55%, #10B981 100%)' }}
-              aria-label="Agent Command Center Chat (Froyek AI)"
-              title="Agent Command Center Chat (Froyek AI)"
+              aria-label="Chat AI Froyek"
+              title="Chat AI Froyek"
             >
               <Sparkles className="w-5 h-5 text-white shrink-0" />
               {!navSidebarCollapsed && (
-                <span className="text-sm font-bold text-white">Agent · Froyek AI</span>
+                <span className="text-sm font-bold text-white">Chat AI Froyek</span>
               )}
               {pendingSyncCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 bg-amber-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
@@ -566,7 +603,7 @@ export default function Layout({ children }: LayoutProps) {
           setSidebarOpen(false);
         }}
         onOpenFullSettings={() => {
-          void goSettingsTab(defaultSettingsTab);
+          void goSettingsTab(showModelAiSetupBubble ? 'model_ai' : defaultSettingsTab);
           setSidebarOpen(false);
         }}
         onLogout={() => {
@@ -578,6 +615,7 @@ export default function Layout({ children }: LayoutProps) {
         estimatorOnly={estimatorOnly}
         showEstimator={hasEstimatorAccess}
         showRab={isPlatformAdmin(platformRole, user?.email) && isRabSuperAdmin(user?.email, emailVerified)}
+        showSettingsBubble={showModelAiSetupBubble}
       />
 
       {/* Main Content Area */}
@@ -728,12 +766,18 @@ export default function Layout({ children }: LayoutProps) {
 
             <button
               type="button"
-              onClick={() => goSettingsTab(defaultSettingsTab)}
-              className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#F4F7F5] text-[#5B6B7A] hover:text-[#0F172A] transition-colors"
-              aria-label={canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
-              title={canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
+              onClick={() => goSettingsTab(showModelAiSetupBubble ? 'model_ai' : defaultSettingsTab)}
+              className="relative w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#F4F7F5] text-[#5B6B7A] hover:text-[#0F172A] transition-colors"
+              aria-label={showModelAiSetupBubble ? 'Pengaturan (Model & AI belum diatur)' : canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
+              title={showModelAiSetupBubble ? 'Pengaturan · Model & AI belum diatur' : canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
             >
               <Settings className="w-5 h-5" />
+              {showModelAiSetupBubble && (
+                <span
+                  data-testid="settings-ai-unconfigured-bubble"
+                  className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white"
+                />
+              )}
             </button>
 
             <button
@@ -906,10 +950,12 @@ export default function Layout({ children }: LayoutProps) {
         )}
       </AnimatePresence>
 
-      {/* Command Modal */}
-      <AnimatePresence>
-        {commandModalOpen && <CommandModal />}
-      </AnimatePresence>
+      {/* Froyek AI Chat Popup Modal */}
+      <ErrorBoundary componentName="FroyekAiChatModal">
+        <AnimatePresence>
+          {commandModalOpen && <FroyekAiChatModal />}
+        </AnimatePresence>
+      </ErrorBoundary>
       <ToastHost />
       <EstimatorLaunchPromoAdminModal />
       <UndoToast />

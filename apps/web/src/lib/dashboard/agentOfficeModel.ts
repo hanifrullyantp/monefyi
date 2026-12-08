@@ -6,6 +6,7 @@ import type { AnalyzeResult } from '../../services/analyzeService';
 import { DIVISIONS, type DivisionId } from '../../services/managerAgentService';
 import { buildAttentionItems } from '../../services/dashboardService';
 import { getAgentBriefingLead } from './dashboardHelpers';
+import { formatHonestIdr } from './honestNumberFormat';
 
 export type OfficeStageId = 'planning' | 'process' | 'realization' | 'reporting' | 'analysis';
 export type AutonomyLevel = 'L0' | 'L1' | 'L2' | 'L3';
@@ -296,13 +297,7 @@ export const AUTONOMY_LEVEL_META: Record<
 };
 
 function fmtCompactRp(num: number): string {
-  const n = Number.isFinite(num) ? num : 0;
-  const sign = n < 0 ? '-' : '';
-  const abs = Math.abs(n);
-  if (abs >= 1_000_000_000) return `${sign}Rp ${(abs / 1_000_000_000).toFixed(2).replace('.', ',')} M`;
-  if (abs >= 1_000_000) return `${sign}Rp ${(abs / 1_000_000).toFixed(1).replace('.', ',')} jt`;
-  if (abs >= 1_000) return `${sign}Rp ${Math.round(abs / 1_000)} rb`;
-  return `${sign}Rp ${Math.round(abs).toLocaleString('id-ID')}`;
+  return formatHonestIdr(num);
 }
 
 function fmtCompactSigned(num: number): string {
@@ -337,12 +332,18 @@ function inferDivisionFromTool(toolName: string): DivisionId {
 }
 
 function safeExplainSop(action: AgentActionDraftRow): string {
-  const sopId = action.impact?.sop_id || 'sop_operasional';
-  const sopStep = action.sop_step || 'validasi_draf';
-  const policy = action.policy_key
-    ? `Kebijakan ${action.policy_key}.`
-    : 'Tanpa kebijakan khusus.';
-  return `SOP ${sopId}, langkah ${sopStep}. ${policy}`;
+  const sopId = String(action.impact?.sop_id || '').toLowerCase();
+  const tool = String(action.tool_name || '').toLowerCase();
+  if (sopId.includes('kasbon') || tool.includes('bon')) {
+    return 'Setiap pengajuan uang muka atau kasbon karyawan perlu persetujuan Anda sebelum dicairkan.';
+  }
+  if (sopId.includes('penagihan') || sopId.includes('termin') || tool.includes('income') || tool.includes('cost')) {
+    return 'Tindakan yang menyangkut uang masuk, tagihan klien, atau pengeluaran proyek selalu menunggu persetujuan Anda.';
+  }
+  if (sopId.includes('proyek') || tool.includes('progress') || tool.includes('work')) {
+    return 'Perubahan catatan progres dan jadwal lapangan perlu Anda tinjau agar laporan tetap sesuai kondisi nyata.';
+  }
+  return 'Usulan tindakan ini berdampak ke data kerja tim sehingga perlu konfirmasi Anda sebelum dijalankan.';
 }
 
 function fmtShortTime(iso?: string): string {
@@ -361,10 +362,14 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
   const activeProjects = liveProjects.filter(p => p.status === 'active');
   const planningProjects = liveProjects.filter(p => p.status === 'planning' || p.status === 'draft');
 
+  const activeAvgProgress = activeProjects.length
+    ? Math.round(
+        activeProjects.reduce((s, p) => s + (Number(p.progress_percentage) || 0), 0) / activeProjects.length,
+      )
+    : 0;
   const avgProgress = liveProjects.length
     ? Math.round(
-        input.stats.avgProgress ||
-          liveProjects.reduce((s, p) => s + (Number(p.progress_percentage) || 0), 0) / liveProjects.length,
+        input.stats.avgProgress ?? activeAvgProgress,
       )
     : 0;
   const avgTargetProgress = liveProjects.length
@@ -398,18 +403,19 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
   const effectiveActions: AgentActionDraftRow[] = [...(input.agentActions || [])];
   if (input.demoActive && effectiveActions.length === 0 && liveProjects.length > 0) {
     const targetProj = riskyProjects[0] || liveProjects[0];
+    const projLabel = targetProj.name || 'proyek aktif';
     effectiveActions.push(
       {
         id: 'demo-action-project-check',
         status: 'draft',
         tool_name: 'update_progress',
-        sop_step: 'konfirmasi_mandor_lapangan',
+        sop_step: 'Minta update progres & foto lapangan',
         policy_key: 'progres_tertinggal_atau_rap_tinggi',
         created_at: new Date().toISOString(),
         impact: {
           division: 'project',
           sop_id: 'sop_kontrol_proyek',
-          text: `Cek progres lapangan & foto item kritis pada ${targetProj.name}`,
+          text: `Minta mandor kirim update progres terbaru & foto pekerjaan ${projLabel}`,
           intent: 'check_progress',
           params: { projectName: targetProj.name },
         },
@@ -418,13 +424,13 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
         id: 'demo-action-finance-reminder',
         status: 'draft',
         tool_name: 'record_income',
-        sop_step: 'draf_pengingat_termin',
+        sop_step: 'Siapkan pengingat tagihan termin klien',
         policy_key: 'pengingat_termin_proaktif',
         created_at: new Date().toISOString(),
         impact: {
           division: 'finance',
           sop_id: 'sop_penagihan_termin',
-          text: `Siapkan pengingat termin & cek kas proyek ${liveProjects[0].name}`,
+          text: `Siapkan pengingat tagihan termin & cek kas masuk proyek ${liveProjects[0].name}`,
           intent: 'check_budget',
           params: { projectName: liveProjects[0].name },
         },
@@ -456,47 +462,74 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
   const pendingDecisionsCount = draftActions.length + pendingBons.length + openReminders.length;
   const activeAgentsCount = input.governance.killSwitch ? 0 : 6;
 
-  // Build Control Queue sorted by urgency
+  // Build Control Queue sorted by urgency dengan bahasa yang jelas & manusiawi
   const controlQueue: ControlQueueItem[] = [];
   for (const act of draftActions) {
     const div = act.impact?.division || inferDivisionFromTool(act.tool_name);
+    const paramProj =
+      typeof act.impact?.params?.projectName === 'string' && act.impact.params.projectName.trim()
+        ? act.impact.params.projectName.trim()
+        : null;
+    const cleanStep = String(act.sop_step || '').replace(/_/g, ' ').trim();
+    const isProgressAction =
+      act.tool_name.includes('progress') || act.impact?.intent === 'check_progress';
+    const isFinanceAction =
+      div === 'finance' || act.tool_name.includes('income') || act.tool_name.includes('cost');
+
+    const title =
+      act.impact?.text ||
+      (cleanStep
+        ? cleanStep.charAt(0).toUpperCase() + cleanStep.slice(1)
+        : `Tinjau usulan dari tim ${DIVISIONS[div].label}`);
+
+    const description = isProgressAction
+      ? `Catatan progres di ${paramProj || 'proyek aktif'} perlu dicocokkan dengan kondisi terbaru di lapangan agar jadwal tidak meleset.`
+      : isFinanceAction
+        ? `Ada jadwal tagihan termin atau arus kas pada ${paramProj || 'proyek aktif'} yang perlu dipastikan agar keuangan tetap lancar.`
+        : cleanStep
+          ? `Tim ${DIVISIONS[div].headName} menyiapkan usulan "${cleanStep}" dan menunggu persetujuan Anda untuk dijalankan.`
+          : `Tim ${DIVISIONS[div].headName} menyiapkan usulan tindakan baru dan menunggu persetujuan Anda.`;
+
     controlQueue.push({
       id: `act:${act.id}`,
       kind: 'agent_action',
       division: div,
-      divisionBadge: `${DIVISIONS[div].headName} · Draf AI`,
+      divisionBadge: `Tim ${DIVISIONS[div].label.replace(/^Agen\s+/i, '')}`,
       severity: 'high',
-      title: act.impact?.text || `Draf ${act.tool_name.replace(/_/g, ' ')}`,
-      description: `Langkah SOP "${act.sop_step}". Menunggu otorisasi Anda sebelum dieksekusi ke sistem.`,
+      title,
+      description,
       sopReason: safeExplainSop(act),
       rawAction: act,
     });
   }
 
   for (const bon of pendingBons) {
+    const empName = bon.profiles?.name || 'Karyawan';
+    const amountLabel = fmtCompactRp(bon.amount);
     controlQueue.push({
       id: `bon:${bon.id}`,
       kind: 'bon_request',
       division: 'hr',
-      divisionBadge: 'Bu Nadia · Kasbon',
+      divisionBadge: amountLabel,
       severity: 'medium',
-      title: `Pengajuan Kasbon — ${bon.profiles?.name || 'Karyawan'} (${fmtCompactRp(bon.amount)})`,
+      title: `Setujui pencairan kasbon ${empName} (${amountLabel}) dan potong otomatis di gaji berikutnya`,
       description: bon.reason
-        ? `Alasan: ${bon.reason}. Setujui agar langsung masuk potongan payroll periode berjalan.`
-        : 'Menunggu persetujuan Owner/Manager untuk pencairan & pemotongan payroll.',
+        ? `${empName} mengajukan kasbon sebesar ${amountLabel} untuk keperluan: "${bon.reason}".`
+        : `${empName} mengajukan kasbon sebesar ${amountLabel} dan menunggu persetujuan Anda.`,
       bonId: bon.id,
     });
   }
 
   for (const rem of openReminders) {
+    const cleanRemType = rem.reminder_type.replace(/_/g, ' ').trim();
     controlQueue.push({
       id: `rem:${rem.id}`,
       kind: 'finance_reminder',
       division: 'finance',
-      divisionBadge: 'Bu Sinta · Proaktif',
+      divisionBadge: 'Divisi Keuangan',
       severity: rem.severity === 'critical' ? 'critical' : rem.severity === 'high' ? 'high' : 'medium',
-      title: rem.title,
-      description: `Pengingat proaktif (${rem.reminder_type.replace(/_/g, ' ')}) terdeteksi dari jadwal kas & termin.`,
+      title: `Tindak lanjuti pengingat: ${rem.title}`,
+      description: `Terdapat pengingat jadwal keuangan (${cleanRemType}) yang mendekati batas waktu atau perlu konfirmasi.`,
       reminderId: rem.id,
     });
   }
@@ -506,10 +539,10 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
       id: `risk:${att.projectId || att.title}`,
       kind: 'project_risk',
       division: 'project',
-      divisionBadge: 'Pak Raka · Risiko',
+      divisionBadge: 'Perlu Perhatian',
       severity: att.severity,
-      title: `${att.title} (${att.projectName || 'Proyek'})`,
-      description: att.message,
+      title: `Evaluasi jadwal & biaya pada proyek ${att.projectName || 'aktif'}`,
+      description: `${att.title}: ${att.message}`,
       projectId: att.projectId,
     });
   }
@@ -613,13 +646,12 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
     const divActions = effectiveActions;
     const st = resolveStatus(pendingDecisionsCount, attentionCount, liveProjects.length > 0);
     const totalTodoCount = openTodos.length + doneTodos.length;
+    // Persentase nyata: tugas selesai dari total tugas, tanpa konstanta tambahan palsu (+25/+45)
     const orchestrationPct = paused
       ? 0
       : totalTodoCount > 0
-        ? clampPct((doneTodos.length / totalTodoCount) * 60 + (pendingDecisionsCount === 0 ? 40 : 25))
-        : liveProjects.length > 0
-          ? clampPct(72 + (attentionCount === 0 ? 18 : 0))
-          : 50;
+        ? clampPct((doneTodos.length / totalTodoCount) * 100)
+        : 0;
 
     return {
       division: 'manager',
@@ -803,7 +835,8 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
     const draftDiv = divActs.filter(a => a.status === 'draft');
     const pendingFin = draftDiv.length + openReminders.length;
     const st = resolveStatus(pendingFin, netCash < 0 ? 1 : 0, totalInflow > 0 || totalOutflow > 0);
-    const finProgress = totalInflow > 0 ? clampPct((totalInflow / Math.max(totalInflow + totalOutflow, 1)) * 100 + 25) : 65;
+    const finTotalMove = totalInflow + totalOutflow;
+    const finProgress = finTotalMove > 0 ? clampPct((totalInflow / finTotalMove) * 100) : 0;
 
     return {
       division: 'finance',
@@ -901,7 +934,7 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
     const draftDiv = divActs.filter(a => a.status === 'draft');
     const convertedCount = activeEstimations.filter(e => Boolean(e.project_id) || e.status === 'converted').length;
     const st = resolveStatus(draftDiv.length, 0, activeEstimations.length > 0);
-    const estPct = activeEstimations.length > 0 ? clampPct((convertedCount / activeEstimations.length) * 50 + 45) : 45;
+    const estPct = activeEstimations.length > 0 ? clampPct((convertedCount / activeEstimations.length) * 100) : 0;
 
     return {
       division: 'estimator',
@@ -1011,7 +1044,7 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
       },
       frontProcess: {
         label: 'Rekap Kehadiran, Kasbon & Tugas Tim',
-        progressPct: input.attendance.total > 0 ? attPct : openTodos.length > 0 ? 60 : 80,
+        progressPct: input.attendance.total > 0 && input.attendance.present > 0 ? attPct : 0,
         leftMeta: `${doneTodos.length} selesai · ${openTodos.length} tugas berjalan`,
         rightMeta: pendingBons.length > 0 ? `${pendingBons.length} kasbon antre` : 'Kasbon bersih',
         pendingCount: pendingHr,
@@ -1068,7 +1101,7 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
     const divActs = actionsByDiv('purchasing');
     const draftDiv = divActs.filter(a => a.status === 'draft');
     const st = resolveStatus(draftDiv.length, 0, pricelistItems.length > 0);
-    const catalogReadiness = pricelistItems.length > 0 ? clampPct(Math.min(100, 70 + pricelistItems.length * 0.25)) : 40;
+    const catalogReadiness = pricelistItems.length > 0 ? 100 : 0;
 
     return {
       division: 'purchasing',
@@ -1156,10 +1189,16 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
   ];
 
   // ── 3. LEVEL 2 -> 3: 6 APP-WIDE REPORTS ──
-  const execScore = Math.max(
-    40,
-    Math.min(100, Math.round(70 + (avgProgress - avgTargetProgress) * 0.5 - attentionCount * 6 + (netCash >= 0 ? 10 : -5))),
-  );
+  const hasRealExecData =
+    liveProjects.length > 0 ||
+    input.financeTotals.totalInflow > 0 ||
+    input.financeTotals.totalOutflow > 0;
+  const execScore: number | null = hasRealExecData
+    ? Math.max(
+        40,
+        Math.min(100, Math.round(70 + (avgProgress - avgTargetProgress) * 0.5 - attentionCount * 6 + (netCash >= 0 ? 10 : -5))),
+      )
+    : null;
 
   const appReports: AppWideReportModel[] = [
     {
@@ -1167,12 +1206,16 @@ export function buildAgentOfficeSnapshot(input: AgentOfficeRawInput): AgentOffic
       category: 'Eksekutif GM',
       title: 'Laporan Harian Kantor Utama',
       authorLabel: 'Disusun GM AI',
-      kpiValue: `Skor ${execScore} / 100`,
+      kpiValue: execScore !== null ? `Skor ${execScore} / 100` : 'Belum ada data',
       kpiTone: attentionCount > 0 ? 'amber' : 'green',
       subMeta: `${liveProjects.length} proyek · ${attentionCount} atensi`,
       periodLabel: 'Hari ini · Real-time',
       summaryKpis: [
-        { label: 'Skor Kantor', value: `${execScore}/100`, tone: execScore >= 75 ? 'green' : 'amber' },
+        {
+          label: 'Skor Kantor',
+          value: execScore !== null ? `${execScore}/100` : 'Belum ada data',
+          tone: execScore === null ? 'default' : execScore >= 75 ? 'green' : 'amber',
+        },
         { label: 'Proyek Aktif', value: `${activeProjects.length}/${liveProjects.length}` },
         { label: 'Keputusan Antre', value: String(pendingDecisionsCount), tone: pendingDecisionsCount > 0 ? 'amber' : 'green' },
         { label: 'Net Kas 30H', value: fmtCompactSigned(netCash), tone: netCash >= 0 ? 'blue' : 'red' },

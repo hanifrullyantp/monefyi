@@ -337,7 +337,7 @@ export async function deleteProject(projectId: string, userId?: string) {
 
 export async function getProjectStats(orgId: string) {
   const projects = await loadProjects(orgId);
-  const active = projects.filter(p => p.status === 'active' || p.status === 'planning');
+  const active = projects.filter(p => p.status === 'active');
   const totalBudget = projects.reduce((s, p) => s + p.total_budget_planned, 0);
   const totalSpent = projects.reduce((s, p) => s + p.spent_amount, 0);
   const avgProgress = active.length
@@ -347,7 +347,7 @@ export async function getProjectStats(orgId: string) {
 
   return {
     totalProjects: projects.length,
-    activeProjects: projects.filter(p => p.status === 'active').length,
+    activeProjects: active.length,
     totalBudget,
     totalSpent,
     avgProgress,

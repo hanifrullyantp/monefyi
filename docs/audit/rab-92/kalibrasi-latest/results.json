@@ -1,9 +1,31 @@
 {
-  "generatedAt": "2026-12-06T17:02:10.705Z",
+  "generatedAt": "2026-12-07T06:53:16.448Z",
   "unifiedRefDate": "2026-11",
   "mode": "kalibrasi",
   "ujiPhase": null,
   "ujiHash8": null,
+  "contributedCorpus": {
+    "manifestExists": true,
+    "manifestUpdatedAt": "2026-12-07",
+    "totalManifestRecords": 0,
+    "activeTotal": 0,
+    "filteredOutCount": 0,
+    "byDocType": {
+      "rab_perencanaan": {
+        "total": 0,
+        "kalibrasi": 0,
+        "uji": 0
+      },
+      "realisasi_lapangan": {
+        "total": 0,
+        "kalibrasi": 0,
+        "uji": 0
+      }
+    },
+    "evaluatedMode": "kalibrasi",
+    "evaluatedCount": 0,
+    "evaluatedCases": []
+  },
   "tierEvaluation": {
     "tierAchieved": "BELUM T1",
     "p10p90TargetPct": 80,

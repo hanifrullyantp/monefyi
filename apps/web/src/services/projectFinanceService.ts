@@ -213,19 +213,24 @@ export async function aggregateFinanceByProject(orgId: string) {
   return { projects: enriched, interProjectDebt: debt };
 }
 export async function getOrgFinanceTotals(orgId: string) {
-  const [incomes, costs, { projects, interProjectDebt }] = await Promise.all([
+  const [incomes, costs, opex, { projects, interProjectDebt }] = await Promise.all([
     loadAllIncomes(orgId),
     loadAllCosts(orgId),
+    loadSafeOpexRealizations(orgId),
     aggregateFinanceByProject(orgId),
   ]);
 
   const totalInflow = incomes.reduce((s, i) => s + i.amount, 0);
-  const totalOutflow = costs.reduce((s, c) => s + (Number(c.total_amount) || 0), 0);
+  const projectOutflow = costs.reduce((s, c) => s + (Number(c.total_amount) || 0), 0);
+  const opexOutflow = opex.reduce((s, o) => s + (Number(o.amount) || 0), 0);
+  const totalOutflow = projectOutflow + opexOutflow;
   const totalBudget = projects.reduce((s, p) => s + p.budget, 0);
 
   return {
     totalInflow,
     totalOutflow,
+    projectOutflow,
+    opexOutflow,
     netCash: totalInflow - totalOutflow,
     totalBudget,
     interProjectDebtOutstanding: interProjectDebt.totalOutstanding,
