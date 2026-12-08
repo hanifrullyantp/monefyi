@@ -67,3 +67,16 @@ Seluruh aturan keras dipatuhi 100%:
 
 1. Review rangkaian commit PR 1–4 pada branch `ux/P3-T1-proaktif-harian-dan-rencana-eksekusi` dan merge ke `main` sesuai prosedur rilis tim (repo lokal saat ini **tidak** di-push ke GitHub).
 2. Buka pratinjau lokal (`/app?tab=home`), login sebagai pemilik pada organisasi `Intero` untuk menjalankan **Pemandu Rapikan Data Bisnis** terhadap `694` temuan lama serta menyelesaikan uji live sesi pemilik (`08-R6`).
+
+---
+
+## 6. Pembaruan Tambahan Pasca-Review Pemilik (`2026-12-08`)
+
+Atas umpan balik langsung pemilik terhadap pratinjau lokal, dilakukan 4 penyempurnaan tanpa mengubah jalur tulis keuangan/RAB:
+1. **Mempertahankan Tata Letak Asli `froyek.com/app`:** Kartu Hero 2 kolom (`hero-left-card` + `hero-right-card` daftar proyek sejajar tinggi, selisih `0 px` di `1280×800`) dan `KendaliSection` 2 kolom di bawahnya dipulihkan dengan seluruh konten jujur, definisi `ⓘ`, dan kontrol aman yang baru.
+2. **Kartu Keputusan 3 Detik (`decisionCardModel.ts` + `SafeDecisionCard.tsx`):**
+   - Headline berorientasi tindakan (`Konfirmasi Piutang`, `Konfirmasi Jadwal Proyek`, dll.), kotak ringkasan terstruktur (`Proyek`, `Piutang`/`Catatan`, `Nominal`, `Risiko`), serta tombol buka sumber langsung (`Buka Piutang` / `Buka Proyek`).
+   - Menghapus frasa teknis `"DRAF aman (belum ada pesan terkirim / belum ada jurnal):"` dan kotak `"Kenapa ini butuh izin Anda?"`, diganti ringkasan tujuan sederhana, `Alasan`, `Dampak`, serta opsi `Yang akan dilakukan` yang dapat dipilih (termasuk pemutihan/belanja internal vs lunas vs tugas tagih tanpa kirim pesan otomatis).
+3. **Kondisi Bisnis Ringkas & Filter Periode di Kanan Atas Kartu 1:** Dropdown `Bulan ini`, `Bulan lalu`, `Hari ini`, `30 hari terakhir`, dan `Semua waktu` menggerakkan metrik arus kas & jatuh tempo secara deterministik (`dashboardPeriodMetrics.ts` + seri 90 hari), dengan kartu `Proyek Aktif` ber-progress bar serta popup ringkasan detail + tautan ke halaman modul saat kartu diklik.
+4. **Kerapian Data Usaha Ringkas di Bawah `AtomOffice`:** Dipadatkan dalam 1 blok di bawah 6 asisten bidang usaha dengan badge skor/risiko `<Metric variant="pill">` beserta peringatan kewajaran & tombol aksi cepat (`Rapikan Data`, `Rencana`, `Hasil`, `Periksa ulang`, `Cara hitung`).
+- **Verifikasi Ulang:** `tsc --noEmit` (0 error), Vitest `15/15` berkas (`59/59` tes lulus), `ux-jargon-lint` (0 pelanggaran), `vite build` (lulus), dan verifikasi Playwright Desktop (`1280×800`, 0 overflow, `heroHeightDiffPx = 0`) + Mobile (`390×844`, 0 overflow, bukti screenshot `after-v2-*.png`).

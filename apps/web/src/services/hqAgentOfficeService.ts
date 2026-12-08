@@ -97,6 +97,7 @@ export interface ExtendedAgentOfficeRawData extends AgentOfficeRawInput {
   reversibleActions?: ReversibleAction[];
   projectCompletenessById?: Record<string, ProjectCompletenessFlags>;
   receivables?: ReceivableLite[];
+  cashflowSeries90d?: AgentOfficeRawInput['cashflow30d'];
   hasAttendanceRecordsToday?: boolean;
   lastAttendanceAt?: string | null;
   fetchedAtIso?: string;
@@ -215,12 +216,12 @@ export function buildLocalFallbackOfficeRawData(params: {
     .filter((t) => t.type === 'expense')
     .map((t) => ({ date: t.date, total_amount: Number(t.amount) || 0 }));
 
-  let cashflow30d =
+  let cashflowSeries90d =
     txIncomes.length > 0 || txCosts.length > 0
-      ? buildDailyCashflowSeries({ incomes: txIncomes, costs: txCosts, days: 30 })
+      ? buildDailyCashflowSeries({ incomes: txIncomes, costs: txCosts, days: 90 })
       : [];
 
-  if (cashflow30d.length === 0 && (totalInflow > 0 || totalSpent > 0)) {
+  if (cashflowSeries90d.length === 0 && (totalInflow > 0 || totalSpent > 0)) {
     const weights = [0.08, 0.12, 0.14, 0.16, 0.18, 0.17, 0.15];
     const synthIncomes: Array<{ date: string; amount: number }> = [];
     const synthCosts: Array<{ date: string; total_amount: number }> = [];
@@ -229,8 +230,9 @@ export function buildLocalFallbackOfficeRawData(params: {
       if (totalInflow > 0) synthIncomes.push({ date: iso, amount: Math.round(totalInflow * w) });
       if (totalSpent > 0) synthCosts.push({ date: iso, total_amount: Math.round(totalSpent * w) });
     });
-    cashflow30d = buildDailyCashflowSeries({ incomes: synthIncomes, costs: synthCosts, days: 30 });
+    cashflowSeries90d = buildDailyCashflowSeries({ incomes: synthIncomes, costs: synthCosts, days: 90 });
   }
+  const cashflow30d = cashflowSeries90d.slice(-30);
 
   const demoCompleteness: Record<string, ProjectCompletenessFlags> = {};
   for (const p of liveProjects) {
@@ -269,6 +271,7 @@ export function buildLocalFallbackOfficeRawData(params: {
       ? { present: 2, working: 2, checkedOut: 0, absent: 2, total: 4 }
       : { present: 0, working: 0, checkedOut: 0, absent: 0, total: 0 },
     cashflow30d,
+    cashflowSeries90d,
     financeTotals: { totalInflow, totalOutflow: totalSpent, netCash: totalInflow - totalSpent },
     recentLogs: liveProjects.slice(0, 3).map(p => ({
       description: `Pemantauan progres ${p.name} (${Math.round(p.progress_percentage)}%)`,
@@ -414,7 +417,7 @@ export async function fetchAgentOfficeRawData(params: {
     getProjectStats(orgId),
     getTodayAttendanceSummary(orgId),
     getOrgFinanceTotals(orgId),
-    aggregateNetCashflow(orgId, 30),
+    aggregateNetCashflow(orgId, 90),
     loadRecentLogs(orgId, 8),
     listBonRequests(orgId, 'pending'),
     loadTodosForOrg(orgId),
@@ -613,6 +616,9 @@ export async function fetchAgentOfficeRawData(params: {
   const lastAttendanceAt = latestAttRows[0]?.recorded_at ?? null;
   const hasAttendanceRecordsToday = att.present > 0;
 
+  const cashflowSeries90d = settledValue(cashflowRes, []);
+  const cashflow30dSlice = cashflowSeries90d.slice(-30);
+
   return {
     orgName,
     projects: liveProjects,
@@ -624,7 +630,8 @@ export async function fetchAgentOfficeRawData(params: {
       absent: att.absent,
       total: att.total,
     },
-    cashflow30d: settledValue(cashflowRes, []),
+    cashflow30d: cashflow30dSlice,
+    cashflowSeries90d,
     financeTotals: {
       totalInflow: finTotals.totalInflow,
       totalOutflow: finTotals.totalOutflow,

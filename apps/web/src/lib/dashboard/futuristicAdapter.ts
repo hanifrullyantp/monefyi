@@ -182,6 +182,7 @@ export interface FuturisticDashboardData {
   receivables: ReceivableLite[];
   reports: Report[];
   cashflow30d: CashflowPoint[];
+  cashflow90d: CashflowPoint[];
   cashflowMeta: {
     totalInflowRp: number;
     totalOutflowRp: number;
@@ -291,7 +292,7 @@ function cleanDraftPrefix(raw: string): string {
 function humanImpactForAgent(agentId: AgentId, amount: number): string {
   if (agentId === 'keuangan') {
     return amount > 0
-      ? `Menjaga kas senilai ${formatCompactIdr(amount)} tetap aman dan tagihan tidak terlewat.`
+      ? `Menjaga catatan keuangan senilai ${formatHonestIdr(amount, { exact: true })} tetap rapi dan akurat.`
       : 'Menjaga arus kas proyek tetap lancar dan pencatatan keuangan rapi.';
   }
   if (agentId === 'proyek') {
@@ -299,7 +300,7 @@ function humanImpactForAgent(agentId: AgentId, amount: number): string {
   }
   if (agentId === 'hrd') {
     return amount > 0
-      ? `Membantu kebutuhan tim sebesar ${formatCompactIdr(amount)} dengan potongan gaji tercatat otomatis.`
+      ? `Membantu kebutuhan tim sebesar ${formatHonestIdr(amount, { exact: true })} dengan potongan gaji tercatat otomatis.`
       : 'Jadwal kerja, kehadiran, dan urusan tim tetap tertib.';
   }
   if (agentId === 'estimator') {
@@ -985,7 +986,9 @@ export function buildFuturisticDashboardData(
     };
   });
 
-  const cashflow30d = normalizeCashflowPoints(raw.cashflow30d);
+  const cashflow90d = normalizeCashflowPoints(raw.cashflowSeries90d ?? raw.cashflow30d);
+  const cashflow30d =
+    cashflow90d.length > 30 ? cashflow90d.slice(-30) : normalizeCashflowPoints(raw.cashflow30d);
   const cfTotalInflowRp = cashflow30d.reduce((s, c) => s + c.inflowRp, 0);
   const cfTotalOutflowRp = cashflow30d.reduce((s, c) => s + c.outflowRp, 0);
   const hasTransactions = cashflow30d.some((c) => c.inflowRp > 0 || c.outflowRp > 0);
@@ -1040,6 +1043,7 @@ export function buildFuturisticDashboardData(
     receivables: receivablesList,
     reports,
     cashflow30d,
+    cashflow90d,
     cashflowMeta: {
       totalInflowRp: cfTotalInflowRp,
       totalOutflowRp: cfTotalOutflowRp,

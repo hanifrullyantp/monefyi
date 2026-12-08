@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-07T23:55:00+07:00",
-  "updatedBy": "UX Overhaul & Data Cleanup Orchestrator (PR 1–4): MetricRegistry, Format Rupiah Jujur, Deduplikasi Dampak Per Entitas, Beranda 3 Lapis Bahasa Awam, Pemandu Rapikan Bisnis (0-Delete Snapshot/Undo), Pemeriksaan Pagi Tahap 2, & Migrasi Lokal BLOCKED remote (Modul 08 dijaga 82/100 SIAP_TERBATAS)",
+  "updatedAt": "2026-12-08T01:05:00+07:00",
+  "updatedBy": "UX & Data Truth Orchestrator (Argon): Revisi UI Asli 2 Kolom froyek.com/app + Kartu Keputusan 3 Detik + Filter Periode Kondisi Bisnis + Kerapian Data Usaha Ringkas (Modul 08 tetap 82/100 SIAP_TERBATAS)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1708,6 +1708,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-08",
+          "agent": "UX & Data Truth Orchestrator (Argon, Revisi Tata Letak & Kartu 3 Detik)",
+          "summary": "Memulihkan kerangka UI asli 2 kolom froyek.com/app (hero-left-card + hero-right-card sejajar tinggi & KendaliSection 2 kolom), menambahkan filter periode di kanan atas Kartu 1 (Bulan ini / Bulan lalu / Hari ini / 30 hari / Semua waktu via dashboardPeriodMetrics.ts & seri kas 90 hari), membuat 4 kartu Kondisi Bisnis ringkas (Proyek Aktif + progress bar, Uang Bersih, Belum Bayar, Kehadiran Tim) dengan popup brief & tautan halaman, memadatkan Kerapian Data Usaha di bawah AtomOffice, dan merombak SafeDecisionCard (decisionCardModel.ts) menjadi format 3 detik (Proyek/Piutang/Nominal/Risiko + Buka Piutang + Alasan/Dampak/opsi Yang akan dilakukan tanpa DRAF aman). Terverifikasi tsc, Vitest 15/15 (59/59), ux-jargon-lint (0), vite build, & Playwright 1280x800/390x844 (0 overflow, heroHeightDiffPx=0). Skor Modul 08 dijaga tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-07",
           "agent": "UX & Data Truth Orchestrator (Argon, PR 1–4)",

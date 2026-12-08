@@ -17,7 +17,7 @@ import {
 } from '@agent-core/businessAuditor';
 import { PLAN_STAGES } from '@agent-core/planOrchestrator';
 import { useState } from 'react';
-import { formatHonestIdr } from '../../../lib/dashboard/honestNumberFormat';
+import { checkMetricSanity, formatHonestIdr } from '../../../lib/dashboard/honestNumberFormat';
 import { Metric } from '../Metric';
 import type { OrchestratorOverviewData } from '../../../services/agentPlanService';
 import type { OpenRouterQuotaInfo } from '../../../services/kantorAiService';
@@ -245,83 +245,87 @@ export default function NotificationAiCard({
     .replace(/Keluhan Sistem \(Kelas D\)/g, 'perlu bantuan teknis');
 
   if (compact) {
+    const impactSanity = checkMetricSanity(
+      rupiahImpact > 0 ? rupiahImpact : null,
+      cashInflowAllRp,
+      'Nilai catatan perlu dicek',
+    );
     return (
       <section
         aria-label="Kerapian Data Usaha"
         data-testid="notification-ai-card"
         data-notice-state={state}
-        className="rounded-2xl border border-line bg-[var(--field)] p-4 text-bone space-y-3"
+        className="panel-flat p-3 sm:p-3.5 text-bone space-y-2"
       >
+        {/* Baris 1: Judul ringkas + status + pill skor & dampak terpadu */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              className="h-2 w-2 shrink-0 rounded-full"
               style={{ backgroundColor: tone.dotColor }}
             />
-            <h2 className="text-[16px] font-bold text-bone">
+            <h2 className="text-[13.5px] font-bold text-bone">
               Kerapian Data Usaha
             </h2>
-            <span className="rounded-full border border-line/70 bg-[var(--wash)] px-2.5 py-0.5 text-[12px] font-semibold text-mist">
+            <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-mist">
               {tone.badgeText}
             </span>
           </div>
 
-          <span className="text-[13px] text-mist">
-            {demoActive
-              ? 'Mode simulasi'
-              : openRouterConfigured
-                ? 'Asisten AI siap'
-                : 'AI belum dihubungkan'}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Metric
+              variant="pill"
+              id="business_tidiness_score"
+              compactTitleOverride="Skor"
+              value={hasMeasuredScore && score !== null ? score : null}
+              tone={
+                score == null
+                  ? 'neutral'
+                  : score >= 75
+                    ? 'emerald'
+                    : score >= 50
+                      ? 'amber'
+                      : 'rose'
+              }
+            />
+            <Metric
+              variant="pill"
+              id="business_tidiness_impact_rp"
+              compactTitleOverride="Risiko"
+              value={rupiahImpact > 0 ? rupiahImpact : null}
+              sanityParentValue={cashInflowAllRp}
+              tone={rupiahImpact > 0 ? 'rose' : 'emerald'}
+            />
+          </div>
         </div>
 
-        <div className="grid gap-3">
-          <Metric
-            id="business_tidiness_score"
-            value={hasMeasuredScore && score !== null ? score : null}
-            subLabel={
-              hasMeasuredScore
-                ? `${findingCount} hal perlu dirapikan di ${activeDomainCount || 6} bidang usaha`
-                : 'Belum cukup data untuk dihitung'
-            }
-            tone={
-              score == null
-                ? 'neutral'
-                : score >= 75
-                  ? 'emerald'
-                  : score >= 50
-                    ? 'amber'
-                    : 'rose'
-            }
-          />
-          <Metric
-            id="business_tidiness_impact_rp"
-            value={rupiahImpact > 0 ? rupiahImpact : null}
-            sanityParentValue={cashInflowAllRp}
-            subLabel={
-              rupiahImpact > 0
-                ? 'Nilai unik yang berisiko salah catat (setelah penggabungan catatan ganda)'
-                : 'Tidak ada selisih rupiah yang terdeteksi'
-            }
-            tone={rupiahImpact > 0 ? 'rose' : 'emerald'}
-          />
-        </div>
-
-        <p className="text-[14px] leading-relaxed text-mist">
+        {/* Ringkasan 1-2 baris bahasa awam */}
+        <p className="text-[12px] leading-relaxed text-mist line-clamp-2">
           {summaryText}
         </p>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line/60">
-          <div className="flex flex-wrap items-center gap-2">
+        {!impactSanity.ok && impactSanity.warning && (
+          <div
+            role="status"
+            className="flex items-start gap-1.5 rounded-lg border border-amber/35 bg-amber/[0.07] px-2.5 py-1.5 text-[11.5px] text-amber"
+          >
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{impactSanity.warning}</span>
+          </div>
+        )}
+
+        {/* Baris aksi kompak agar muat tepat di bawah Asisten Bidang Usaha */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-line/60">
+          <div className="flex flex-wrap items-center gap-1.5">
             {onOpenCleanupWizard && (
               <button
                 type="button"
                 onClick={onOpenCleanupWizard}
                 data-testid="open-cleanup-wizard-btn"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald px-3.5 py-2 text-[14px] font-semibold text-on-accent hover:bg-[#34d399]"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald px-2.5 py-1 text-[12px] font-semibold text-on-accent hover:bg-[#34d399]"
               >
-                <Sparkles className="w-4 h-4" />
-                Rapikan Data Bisnis
+                <Sparkles className="w-3.5 h-3.5" />
+                Rapikan Data
               </button>
             )}
 
@@ -330,10 +334,10 @@ export default function NotificationAiCard({
                 type="button"
                 disabled={synthesizing}
                 onClick={() => onStartOrContinuePlan()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald px-3.5 py-2 text-[14px] font-semibold text-on-accent hover:bg-[#34d399] disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald px-2.5 py-1 text-[12px] font-semibold text-on-accent hover:bg-[#34d399] disabled:opacity-50"
               >
-                <Sparkles className="w-4 h-4" />
-                {synthesizing ? 'Menyusun...' : 'Buat Rencana Perbaikan'}
+                <Sparkles className="w-3.5 h-3.5" />
+                {synthesizing ? 'Menyusun...' : 'Buat Rencana'}
               </button>
             )}
 
@@ -342,10 +346,10 @@ export default function NotificationAiCard({
                 type="button"
                 disabled={synthesizing}
                 onClick={() => onStartOrContinuePlan(plan.id)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-[14px] font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[12px] font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
               >
-                <RefreshCw className={`w-4 h-4 ${synthesizing ? 'animate-spin' : ''}`} />
-                {synthesizing ? 'Menjalankan...' : 'Lanjutkan rencana'}
+                <RefreshCw className={`w-3 h-3 ${synthesizing ? 'animate-spin' : ''}`} />
+                {synthesizing ? 'Menjalankan...' : 'Lanjutkan'}
               </button>
             )}
 
@@ -353,36 +357,36 @@ export default function NotificationAiCard({
               type="button"
               onClick={() => onOpenPlanPage(plan?.id)}
               data-testid="card-rencana-btn"
-              className="inline-flex items-center gap-1 rounded-xl border border-emerald/40 bg-emerald/15 px-3 py-2 text-[14px] font-semibold text-emerald hover:bg-emerald/25"
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald/35 bg-emerald/10 px-2.5 py-1 text-[12px] font-semibold text-emerald hover:bg-emerald/20"
             >
-              Rencana perbaikan{plan ? ` (v${plan.version})` : ''}
-              <ArrowRight className="w-4 h-4" />
+              Rencana{plan ? ` (v${plan.version})` : ''}
+              <ArrowRight className="w-3 h-3" />
             </button>
 
             <button
               type="button"
               onClick={() => onOpenExecutionPage(plan?.id)}
               data-testid="card-perbaikan-btn"
-              className="inline-flex items-center gap-1 rounded-xl border border-line/80 bg-[var(--lift)] px-3 py-2 text-[14px] font-semibold text-bone hover:border-emerald/40 hover:text-emerald"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[12px] font-medium text-bone hover:border-emerald/40 hover:text-emerald"
             >
-              Hasil perbaikan{totalSteps > 0 ? ` (${doneCount}/${totalSteps})` : ''}
+              Hasil{totalSteps > 0 ? ` (${doneCount}/${totalSteps})` : ''}
             </button>
 
             <button
               type="button"
               disabled={scanning}
               onClick={onScanNow}
-              className="inline-flex items-center gap-1 rounded-xl border border-line/80 bg-[var(--wash)] px-3 py-2 text-[14px] font-medium text-mist hover:text-bone disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[12px] font-medium text-mist hover:text-bone disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${scanning ? 'animate-spin' : ''}`} />
-              {scanning ? 'Memeriksa...' : 'Periksa ulang'}
+              <RefreshCw className={`w-3 h-3 ${scanning ? 'animate-spin' : ''}`} />
+              {scanning ? 'Cek...' : 'Periksa ulang'}
             </button>
 
             {canConfigureAi && !openRouterConfigured && !demoActive && (
               <button
                 type="button"
                 onClick={onOpenModelSettings}
-                className="inline-flex items-center gap-1 rounded-xl border border-amber/35 bg-amber/10 px-3 py-2 text-[14px] font-medium text-amber"
+                className="inline-flex items-center gap-1 rounded-lg border border-amber/35 bg-amber/10 px-2 py-1 text-[11.5px] font-medium text-amber"
               >
                 Hubungkan AI
               </button>
@@ -392,26 +396,26 @@ export default function NotificationAiCard({
           <button
             type="button"
             onClick={() => setShowFormula((v) => !v)}
-            className="inline-flex items-center gap-1 text-[14px] font-medium text-mist hover:text-bone"
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-mist hover:text-bone"
           >
-            <Info className="w-4 h-4" />
-            {showFormula ? 'Tutup cara hitung' : 'Cara hitung'}
+            <Info className="w-3.5 h-3.5" />
+            {showFormula ? 'Tutup rumus' : 'Cara hitung'}
           </button>
         </div>
 
         {showFormula && (
-          <div className="rounded-xl border border-line/70 bg-[var(--wash)] p-3.5 text-[14px] space-y-2">
+          <div className="rounded-xl border border-line/70 bg-panel p-3 text-[12.5px] space-y-2">
             <p className="font-semibold text-bone">Cara menghitung Skor Kerapian Data (0–100):</p>
             <p className="text-mist leading-relaxed">{BUSINESS_HEALTH_FORMULA}</p>
             {health?.domains && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 {health.domains.map((d) => (
                   <div
                     key={d.domain}
-                    className="rounded-lg border border-line/60 bg-[var(--field)] px-3 py-2"
+                    className="rounded-lg border border-line/60 bg-[var(--wash)] px-2.5 py-1.5"
                   >
-                    <div className="font-semibold text-bone truncate">{d.label}</div>
-                    <div className="text-[13px] text-mist">
+                    <div className="font-semibold text-bone truncate text-[12px]">{d.label}</div>
+                    <div className="text-[11.5px] text-mist">
                       {d.status === 'perlu_data' || d.score === null ? (
                         <span className="text-amber">Belum ada data</span>
                       ) : (

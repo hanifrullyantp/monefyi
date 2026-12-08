@@ -58,13 +58,16 @@ import {
   HeroSection,
   type HeroKpiKey,
 } from '../components/dashboard/futuristic/HeroSection';
+import { KendaliSection } from '../components/dashboard/futuristic/Workspace';
 import {
-  CashFlow,
-  DecisionQueue,
-  LogPanel,
-} from '../components/dashboard/futuristic/Workspace';
-import { AtomOffice } from '../components/dashboard/futuristic/AtomOffice';
-import { ProjectPortfolioCard } from '../components/dashboard/futuristic/ProjectPortfolioCard';
+  computePeriodBusinessSnapshot,
+  getDashboardPeriodOptions,
+  type DashboardPeriodKey,
+} from '../lib/dashboard/dashboardPeriodMetrics';
+import type {
+  DecisionActionOption,
+  StructuredDecisionView,
+} from '../lib/dashboard/decisionCardModel';
 import type { BusinessAuditSnapshot } from '@agent-core/businessAuditor';
 import { MorningCheckInCard } from '../components/dashboard/MorningCheckInCard';
 import {
@@ -192,7 +195,7 @@ export default function Dashboard({
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [quickPopover, setQuickPopover] = useState<DataQuickPopoverPayload | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [selectedPeriod, setSelectedPeriod] = useState<DashboardPeriodKey>('this_month');
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
   const [receivablesOpen, setReceivablesOpen] = useState(false);
   const [cleanupWizardOpen, setCleanupWizardOpen] = useState(false);
@@ -317,6 +320,18 @@ export default function Dashboard({
     saveHqTheme(theme);
   }, [theme]);
 
+  const periodOptions = useMemo(() => getDashboardPeriodOptions(), []);
+  const periodSnapshot = useMemo(() => {
+    if (!hqData) return null;
+    return computePeriodBusinessSnapshot({
+      period: selectedPeriod,
+      cashflow90d: hqData.cashflow90d,
+      heroMetrics: hqData.heroMetrics,
+      projects: hqData.projects,
+      receivables: hqData.receivables,
+    });
+  }, [hqData, selectedPeriod]);
+
   const visibleDecisions = useMemo(
     () => (hqData?.decisions ?? []).filter((d) => !handledIds.has(d.id)),
     [hqData, handledIds],
@@ -384,14 +399,15 @@ export default function Dashboard({
     [planOverview.activePlan?.id, planOverview.plans, setDashboardView],
   );
 
-  const handleApprove = async (id: string) => {
+  const handleApprove = async (id: string, selectedOption?: DecisionActionOption) => {
     const decision = visibleDecisions.find((d) => d.id === id);
     if (!decision) return;
     setHandledIds((prev) => new Set(prev).add(id));
     setHandledCount((c) => c + 1);
     const ok = await decideHqDecision(decision, 'approved');
     if (ok) {
-      appendLog(decision.agentId, `Disetujui: ${decision.title}`, 'approve');
+      const actionNote = selectedOption ? ` (${selectedOption.label})` : '';
+      appendLog(decision.agentId, `Disetujui${actionNote}: ${decision.title}`, 'approve');
     }
   };
 
@@ -457,23 +473,109 @@ export default function Dashboard({
     setAgentTab(tab);
   };
 
+  const handleOpenDecisionSource = useCallback(
+    (view: StructuredDecisionView) => {
+      if (view.openSourceKind === 'receivables') {
+        setReceivablesOpen(true);
+        return;
+      }
+      if (view.openSourceKind === 'project') {
+        if (view.projectId) {
+          onOpenProject(view.projectId);
+        } else {
+          handleOpenModule('projects');
+        }
+        return;
+      }
+      if (view.openSourceKind === 'hr') {
+        handleOpenModule('hr');
+        return;
+      }
+      handleOpenModule('finance');
+    },
+    [handleOpenModule, onOpenProject],
+  );
+
   const handleSelectKpi = useCallback(
     (kpi: HeroKpiKey) => {
-      if (!hqData) return;
+      if (!hqData || !periodSnapshot) return;
       const m = hqData.heroMetrics;
       if (kpi === 'projects') {
-        setDetailsOpen(true);
-        window.setTimeout(() => {
-          document.getElementById('rincian-proyek')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 60);
+        setQuickPopover({
+          id: 'kpi-projects',
+          eyebrow: 'Ringkasan Proyek',
+          title: 'Proyek Aktif & Kesiapan Data',
+          statusLabel: `${periodSnapshot.activeProjects}/${periodSnapshot.totalProjects} berjalan`,
+          statusColor: periodSnapshot.atRiskProjects > 0 ? '#f7b955' : '#10b981',
+          rows: [
+            { label: 'Sedang berjalan', value: `${periodSnapshot.activeProjects} proyek`, tone: 'emerald' },
+            { label: 'Sudah selesai', value: `${periodSnapshot.completedProjects} proyek` },
+            { label: 'Rata-rata progres berjalan', value: `${periodSnapshot.avgProgress}%`, tone: 'sky' },
+            {
+              label: 'Butuh perhatian jadwal/biaya',
+              value: `${periodSnapshot.atRiskProjects} proyek`,
+              tone: periodSnapshot.atRiskProjects > 0 ? 'amber' : 'emerald',
+            },
+            { label: 'Rata-rata kelengkapan data', value: `${periodSnapshot.avgDataCompletenessPct}%` },
+          ],
+          note: 'Klik proyek di kartu kanan atas untuk melihat kelengkapan dokumen, realisasi biaya, dan progresnya.',
+          primaryLabel: 'Buka halaman Proyek',
+          onPrimaryAction: () => {
+            setQuickPopover(null);
+            handleOpenModule('projects');
+          },
+        });
         return;
       }
 
       if (kpi === 'cashflow') {
-        setDetailsOpen(true);
-        window.setTimeout(() => {
-          document.getElementById('arus-kas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 60);
+        setQuickPopover({
+          id: 'kpi-cashflow',
+          eyebrow: `Arus Kas · ${periodSnapshot.periodLabel}`,
+          title: `Uang Bersih — ${periodSnapshot.shortPeriodLabel}`,
+          statusLabel: periodSnapshot.netRp >= 0 ? 'Surplus' : 'Keluar lebih besar',
+          statusColor: periodSnapshot.netRp >= 0 ? '#10b981' : '#ff8181',
+          rows: [
+            { label: `Uang masuk (${periodSnapshot.shortPeriodLabel})`, value: formatHonestIdr(periodSnapshot.inflowRp, { exact: true }), tone: 'emerald' },
+            { label: `Uang keluar (${periodSnapshot.shortPeriodLabel})`, value: formatHonestIdr(periodSnapshot.outflowRp, { exact: true }), tone: 'sky' },
+            { label: `Uang bersih (${periodSnapshot.shortPeriodLabel})`, value: formatHonestIdr(periodSnapshot.netRp, { exact: true }), tone: periodSnapshot.netRp >= 0 ? 'emerald' : 'rose' },
+            { label: 'Total kas masuk (sejak awal)', value: formatHonestIdr(periodSnapshot.allTimeInflowRp) },
+            { label: 'Total kas keluar (sejak awal)', value: formatHonestIdr(periodSnapshot.allTimeOutflowRp) },
+          ],
+          note: 'Menghitung penerimaan proyek dikurangi belanja proyek dan biaya operasional kantor pada periode terpilih.',
+          primaryLabel: 'Buka halaman Keuangan',
+          onPrimaryAction: () => {
+            setQuickPopover(null);
+            handleOpenModule('finance');
+          },
+        });
+        return;
+      }
+
+      if (kpi === 'receivables') {
+        setQuickPopover({
+          id: 'kpi-receivables',
+          eyebrow: 'Tagihan Belum Dibayar',
+          title: 'Daftar Piutang & Tagihan Terbuka',
+          statusLabel: periodSnapshot.unpaidCount > 0 ? `${periodSnapshot.unpaidCount} tagihan` : 'Semua lunas',
+          statusColor: periodSnapshot.unpaidTotalRp > 0 ? '#f7b955' : '#10b981',
+          rows: [
+            { label: 'Total belum dibayar', value: formatHonestIdr(periodSnapshot.unpaidTotalRp, { exact: true }), tone: periodSnapshot.unpaidTotalRp > 0 ? 'amber' : 'emerald' },
+            { label: `Jatuh tempo (${periodSnapshot.shortPeriodLabel})`, value: `${periodSnapshot.unpaidDueInPeriodCount} tagihan (${formatHonestIdr(periodSnapshot.unpaidDueInPeriodRp, { exact: true })})` },
+            { label: 'Tampak internal / perlu dicek', value: `${periodSnapshot.unpaidNeedsReviewCount} catatan`, tone: periodSnapshot.unpaidNeedsReviewCount > 0 ? 'amber' : 'default' },
+          ],
+          note: 'Jika ada tagihan bernama WORKSHOP/Owner atau belanja internal, Anda bisa memilahnya terlebih dahulu sebelum menagih klien.',
+          primaryLabel: 'Lihat daftar belum bayar',
+          onPrimaryAction: () => {
+            setQuickPopover(null);
+            setReceivablesOpen(true);
+          },
+          secondaryLabel: 'Buka halaman Keuangan',
+          onSecondaryAction: () => {
+            setQuickPopover(null);
+            handleOpenModule('finance');
+          },
+        });
         return;
       }
 
@@ -501,25 +603,30 @@ export default function Dashboard({
 
       setQuickPopover({
         id: 'kpi-pending',
-        eyebrow: 'Guardrail SOP & Keuangan',
-        title: 'Antrean Menunggu Keputusan Anda',
+        eyebrow: 'Antrean Konfirmasi Pemilik',
+        title: 'Tugas yang Menunggu Izin Anda',
         statusLabel: `${visibleDecisions.length} menunggu`,
         statusColor: visibleDecisions.length > 0 ? '#f7b955' : '#10b981',
         rows: [
-          { label: 'Total antrean aktif', value: `${visibleDecisions.length} item`, tone: visibleDecisions.length > 0 ? 'amber' : 'emerald' },
-          { label: 'Persetujuan SOP agen', value: `${m.sopPendingCount} item` },
-          { label: 'Draf finance / bon', value: `${m.financePendingCount} item` },
-          { label: 'Dieksekusi sesi ini', value: `${handledCount} keputusan`, tone: 'emerald' },
+          { label: 'Total menunggu konfirmasi', value: `${visibleDecisions.length} item`, tone: visibleDecisions.length > 0 ? 'amber' : 'emerald' },
+          { label: 'Usulan asisten bidang', value: `${m.sopPendingCount} item` },
+          { label: 'Kasbon & pengingat keuangan', value: `${m.financePendingCount} item` },
+          { label: 'Sudah diproses sesi ini', value: `${handledCount} keputusan`, tone: 'emerald' },
         ],
-        note: 'Angka pada header dan Sarang Komando 3D selalu disinkronkan dari satu antrean persetujuan yang sama.',
-        primaryLabel: 'Buka Antrean Audit & SOP',
+        note: 'Setiap tindakan menampilkan alasan, dampak, dan bisa dibatalkan kapan saja.',
+        primaryLabel: 'Lihat di Antrean Bawah',
         onPrimaryAction: () => {
+          setQuickPopover(null);
+          document.getElementById('keputusan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        },
+        secondaryLabel: 'Buka Audit Lengkap',
+        onSecondaryAction: () => {
           setQuickPopover(null);
           setDashboardView('audit');
         },
       });
     },
-    [hqData, visibleDecisions.length, handledCount, handleOpenModule, setDashboardView],
+    [hqData, periodSnapshot, visibleDecisions.length, handledCount, handleOpenModule, setDashboardView],
   );
 
   const handleSelectAgentQuick = useCallback(
@@ -826,30 +933,209 @@ export default function Dashboard({
         aria-hidden
       />
 
-      <div className="relative z-10 mx-auto max-w-[1380px] space-y-5 px-3 pt-4 pb-24 sm:px-5 sm:pt-5 sm:pb-20">
-        {activeView !== 'ringkasan' && (
-          <div className="panel flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-            <button
-              type="button"
-              onClick={() => setDashboardView('ringkasan')}
-              data-testid="hq-back-summary-btn"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-3 py-1.5 text-[14px] font-semibold text-bone hover:border-emerald/40 hover:text-emerald"
-            >
-              <ArrowLeft size={15} />
-              <span>Kembali ke Beranda</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleToggleTheme}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-[var(--lift)] px-3 py-1.5 text-[14px] text-mist hover:text-bone"
-            >
-              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
-              <span>{theme === 'light' ? 'Mode Gelap' : 'Mode Terang'}</span>
-            </button>
-          </div>
-        )}
+      <div className="relative z-10 mx-auto max-w-[1380px] space-y-4 px-3 pt-4 pb-24 sm:px-5 sm:pt-5 sm:pb-20">
+        {/* Bar atas ringkas bergaya froyek.com/app dengan bahasa awam */}
+        <header
+          data-testid="hq-top-command-bar"
+          className="panel px-3 py-2 sm:px-4 sm:py-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {activeView !== 'ringkasan' && (
+                <button
+                  type="button"
+                  onClick={() => setDashboardView('ringkasan')}
+                  data-testid="hq-back-summary-btn"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1 text-[12px] font-semibold text-bone transition-colors hover:border-emerald/40 hover:text-emerald"
+                >
+                  <ArrowLeft size={13} />
+                  <span>Beranda</span>
+                </button>
+              )}
+              <LiveDot color={systemActive ? '#10b981' : '#f7b955'} />
+              <span className="truncate text-[13px] font-bold text-bone">
+                {orgDisplayName || 'Kantor Usaha'}
+              </span>
+              <span
+                data-testid="hq-unified-sync-badge"
+                className="hidden sm:inline-flex shrink-0 items-center rounded-full border border-line bg-[var(--lift)] px-2.5 py-0.5 text-[11px] font-medium text-mist"
+              >
+                {demoActive
+                  ? 'Mode simulasi'
+                  : syncStatus === 'synced'
+                    ? 'Data terhubung'
+                    : pendingSyncCount > 0
+                      ? `Menyimpan (${pendingSyncCount})`
+                      : 'Menyinkronkan'}
+              </span>
+            </div>
 
-        {loading || !hqData ? (
+            <div className="flex shrink-0 items-center gap-1.5">
+              {visibleDecisions.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="hq-header-pending-btn"
+                  onClick={() => {
+                    if (activeView !== 'ringkasan') {
+                      setDashboardView('ringkasan');
+                    }
+                    window.setTimeout(() => {
+                      document.getElementById('keputusan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 80);
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-amber/35 bg-amber/10 px-2.5 text-[12px] font-semibold text-amber hover:bg-amber/15"
+                >
+                  <Lock size={12} />
+                  <span>{visibleDecisions.length} Menunggu</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                data-testid="hq-header-monitor-btn"
+                onClick={() => setDashboardView(activeView === 'monitor' ? 'ringkasan' : 'monitor')}
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-medium transition-colors',
+                  activeView === 'monitor'
+                    ? 'border-emerald bg-emerald text-on-accent font-semibold'
+                    : 'border-line bg-[var(--lift)] text-mist hover:border-emerald/40 hover:text-emerald',
+                )}
+              >
+                <LayoutGrid size={13} />
+                <span className="hidden sm:inline">6 Bidang</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={refreshing}
+                onClick={() => void refresh(true)}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2.5 text-[12px] font-medium text-mist transition-colors hover:border-emerald/40 hover:text-emerald disabled:opacity-50"
+              >
+                <RefreshCw size={13} className={cn(refreshing && 'animate-spin')} />
+                <span className="hidden md:inline">Segarkan</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label={theme === 'light' ? 'Ganti ke Mode Gelap' : 'Ganti ke Mode Terang'}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2.5 text-[12px] font-medium text-mist transition-colors hover:border-emerald/40 hover:text-emerald"
+              >
+                {theme === 'light' ? <Moon size={13} /> : <Sun size={13} />}
+                <span className="hidden md:inline">{theme === 'light' ? 'Gelap' : 'Terang'}</span>
+              </button>
+
+              <div ref={actionsMenuRef} className="relative">
+                <button
+                  type="button"
+                  data-testid="hq-actions-menu-btn"
+                  aria-expanded={actionsMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setActionsMenuOpen((v) => !v)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2.5 text-[12px] font-medium text-bone transition-colors hover:border-emerald/40 hover:text-emerald"
+                >
+                  <Settings size={13} />
+                  <span className="hidden sm:inline">Menu</span>
+                </button>
+
+                {actionsMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Menu Tambahan"
+                    className="force-dark overlay-dark panel modal-in absolute right-0 top-[calc(100%+6px)] z-[60] w-64 overflow-hidden rounded-xl border border-line bg-panel p-1.5 shadow-2xl"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActionsMenuOpen(false);
+                        setDashboardView('audit');
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12.5px] text-bone hover:bg-[var(--lift)] hover:text-emerald"
+                    >
+                      <span className="flex items-center gap-2">
+                        <ShieldCheck size={14} className="text-sky" /> Audit &amp; Riwayat
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActionsMenuOpen(false);
+                        openPlanPage();
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12.5px] text-bone hover:bg-[var(--lift)] hover:text-emerald"
+                    >
+                      <span className="flex items-center gap-2">
+                        <FileText size={14} className="text-emerald" /> Rencana Perbaikan Data
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActionsMenuOpen(false);
+                        handleExportCsv();
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12.5px] text-bone hover:bg-[var(--lift)] hover:text-emerald"
+                    >
+                      <span className="flex items-center gap-2">
+                        <RotateCcw size={14} className="text-mist" /> Unduh Ringkasan CSV
+                      </span>
+                    </button>
+
+                    <Link
+                      to="/app/uji-agen"
+                      role="menuitem"
+                      onClick={() => setActionsMenuOpen(false)}
+                      className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[12.5px] text-bone hover:bg-[var(--lift)] hover:text-emerald"
+                    >
+                      <span className="flex items-center gap-2">
+                        <FlaskConical size={14} className="text-emerald" /> Ruang Uji Simulasi
+                      </span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={killBusy || (!demoActive && !canControlKillSwitch)}
+                      onClick={() => {
+                        setActionsMenuOpen(false);
+                        void toggleKillSwitch();
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12.5px] text-bone hover:bg-[var(--lift)] disabled:opacity-50"
+                    >
+                      <span className="flex items-center gap-2">
+                        {systemActive ? <Pause size={14} className="text-amber" /> : <Play size={14} className="text-emerald" />}
+                        <span>Asisten: {systemActive ? 'Aktif' : 'Dijeda'}</span>
+                      </span>
+                    </button>
+
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActionsMenuOpen(false);
+                          navigate('/app?tab=settings&st=model_ai');
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[12.5px] text-bone hover:bg-[var(--lift)] hover:text-emerald"
+                      >
+                        <span className="flex items-center gap-2">
+                          <KeyRound size={14} className="text-mint" /> Pengaturan Kunci AI
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {loading || !hqData || !periodSnapshot ? (
           <div className="panel grid min-h-[360px] place-items-center p-8 text-center">
             <div className="space-y-2">
               <RefreshCw
@@ -863,13 +1149,16 @@ export default function Dashboard({
           </div>
         ) : (
           <>
-            {/* VIEW: RINGKASAN BERANDA 3 LAPIS */}
+            {/* VIEW: BERANDA UTAMA (UI ASLI 2 KOLOM froyek.com/app + KONTEN BARU) */}
             {activeView === 'ringkasan' && (
               <>
                 <HeroSection
                   userName={userName}
                   orgName={orgDisplayName}
-                  metrics={hqData.heroMetrics}
+                  periodSnapshot={periodSnapshot}
+                  periodOptions={periodOptions}
+                  selectedPeriod={selectedPeriod}
+                  onChangePeriod={setSelectedPeriod}
                   hasTransactions={hqData.cashflowMeta.hasTransactions}
                   agents={hqData.agents}
                   projects={hqData.projects}
@@ -877,42 +1166,13 @@ export default function Dashboard({
                   systemActive={systemActive}
                   autonomy={autonomy}
                   decisions={visibleDecisions}
-                  detailsOpen={detailsOpen}
-                  onToggleDetails={() => setDetailsOpen((v) => !v)}
+                  onSelectAgent={(id) => handleSelectAgentQuick(id)}
+                  onSelectProject={(proj) => handleSelectProjectQuick(proj)}
+                  onViewAllProjects={() => handleOpenModule('projects')}
                   onOpenQuickExpense={() => setQuickExpenseOpen(true)}
                   onOpenReceivables={() => setReceivablesOpen(true)}
-                  onOpenCleanupWizard={() => setCleanupWizardOpen(true)}
                   onOpenProjectsModule={() => handleOpenModule('projects')}
-                  decisionsSlot={
-                    <DecisionQueue
-                      decisions={visibleDecisions}
-                      agents={hqData.agents}
-                      onApprove={handleApprove}
-                      onReject={handleReject}
-                      onAskAi={(d) =>
-                        openDashboardChat(
-                          `Tolong jelaskan dengan bahasa sederhana apa arti persetujuan ini: "${d.title}"`,
-                          {
-                            text: `${d.title}\nNilai: ${d.exactAmountRp ? formatHonestIdr(d.exactAmountRp, { exact: true }) : '-'}\nAlasan: ${d.sop}`,
-                            scopeLabel: 'Persetujuan',
-                            scopeId: d.id,
-                          },
-                        )
-                      }
-                      onOpenPlan={() => openPlanPage()}
-                      onInstruct={(d, instruction) =>
-                        openDashboardChat(
-                          `Penyesuaian untuk usulan "${d.title}": ${instruction}`,
-                          {
-                            text: `Kondisi: ${d.detail}\nUsulan: ${d.title}\nArahan Anda: ${instruction}`,
-                            scopeLabel: 'Keputusan',
-                            scopeId: d.id,
-                          },
-                        )
-                      }
-                      handledCount={handledCount}
-                    />
-                  }
+                  onOpenMonitor={() => setDashboardView('monitor')}
                   businessHealthSlot={
                     <NotificationAiCard
                       compact
@@ -940,7 +1200,77 @@ export default function Dashboard({
                       onOpenModelSettings={() => navigate('/app?tab=settings&st=model_ai')}
                     />
                   }
-                  morningCheckInSlot={
+                  onSelectKpi={(kpi) => handleSelectKpi(kpi)}
+                  onOpenCommand={() => openDashboardChat()}
+                />
+
+                {localQuickExpenses.length > 0 && (
+                  <div className="panel border-emerald/35 bg-emerald/[0.06] p-3.5 space-y-1.5">
+                    <div className="text-[14px] font-semibold text-emerald">
+                      Belanja cepat yang baru Anda catat ({localQuickExpenses.length}):
+                    </div>
+                    {localQuickExpenses.slice(0, 3).map((exp) => (
+                      <div
+                        key={exp.id}
+                        className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-bone"
+                      >
+                        <span>
+                          {exp.itemName} · {exp.projectName}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {formatHonestIdr(exp.amountRp, { exact: true })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <KendaliSection
+                  agents={hqData.agents}
+                  projects={hqData.projects}
+                  decisions={visibleDecisions}
+                  reports={hqData.reports}
+                  cashflow={hqData.cashflow30d}
+                  cashflowMeta={hqData.cashflowMeta}
+                  logs={combinedLogs}
+                  auditLog={officeVm.auditLog}
+                  reversibleUndoList={combinedReversibleUndoList}
+                  canUndo={canUndo || demoActive}
+                  busyUndoId={busyUndoId}
+                  onUndoAction={handleUnifiedUndoAction}
+                  onOpenAuditDetail={() => setDashboardView('audit')}
+                  handledCount={handledCount}
+                  onApprove={handleApprove}
+                  onReject={handleReject}
+                  onAskAi={(d) =>
+                    openDashboardChat(
+                      `Tolong jelaskan dengan bahasa sederhana apa arti persetujuan ini: "${d.title}"`,
+                      {
+                        text: `${d.title}\nNilai: ${d.exactAmountRp ? formatHonestIdr(d.exactAmountRp, { exact: true }) : '-'}\nAlasan: ${d.sop}`,
+                        scopeLabel: 'Persetujuan',
+                        scopeId: d.id,
+                      },
+                    )
+                  }
+                  onOpenPlan={() => openPlanPage()}
+                  onOpenSource={(view) => handleOpenDecisionSource(view)}
+                  onInstruct={(d, instruction) =>
+                    openDashboardChat(
+                      `Penyesuaian untuk usulan "${d.title}": ${instruction}`,
+                      {
+                        text: `Kondisi: ${d.detail}\nUsulan: ${d.title}\nArahan Anda: ${instruction}`,
+                        scopeLabel: 'Keputusan',
+                        scopeId: d.id,
+                      },
+                    )
+                  }
+                  onOpenReport={(id) => setReportId(id)}
+                  onOpenAgent={(id) => handleSelectAgentQuick(id)}
+                  onExport={handleExportCsv}
+                  onSelectCashflow={(range) => handleSelectCashflowQuick(range)}
+                  onRetryCashflow={() => void refresh(true)}
+                  onOpenFinance={() => handleOpenModule('finance')}
+                  topLeftSlot={
                     <MorningCheckInCard
                       items={morningCheckIn.items}
                       onTriggerAction={(item) => {
@@ -973,92 +1303,6 @@ export default function Dashboard({
                       }}
                     />
                   }
-                  detailsSlot={
-                    <div className="space-y-5">
-                      {localQuickExpenses.length > 0 && (
-                        <div className="rounded-xl border border-emerald/35 bg-emerald/[0.06] p-3.5 space-y-1.5">
-                          <div className="text-[14px] font-semibold text-emerald">
-                            Belanja cepat yang baru Anda catat ({localQuickExpenses.length}):
-                          </div>
-                          {localQuickExpenses.slice(0, 3).map((exp) => (
-                            <div
-                              key={exp.id}
-                              className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-bone"
-                            >
-                              <span>
-                                {exp.itemName} · {exp.projectName}
-                              </span>
-                              <span className="font-semibold tabular-nums">
-                                {formatHonestIdr(exp.amountRp, { exact: true })}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="grid gap-4 xl:grid-cols-2">
-                        <div id="rincian-proyek" className="scroll-mt-24">
-                          <ProjectPortfolioCard
-                            projects={hqData.projects}
-                            onSelectProject={(proj) => handleSelectProjectQuick(proj)}
-                            onViewAllProjects={() => handleOpenModule('projects')}
-                          />
-                        </div>
-                        <div id="arus-kas" className="scroll-mt-24">
-                          <CashFlow
-                            cashflow={hqData.cashflow30d}
-                            cashflowMeta={hqData.cashflowMeta}
-                            onSelectCashflow={(range) => handleSelectCashflowQuick(range)}
-                            onRetry={() => void refresh(true)}
-                            onOpenFinance={() => handleOpenModule('finance')}
-                          />
-                        </div>
-                      </div>
-
-                      <AtomOffice
-                        agents={hqData.agents}
-                        runtime={runtime}
-                        systemActive={systemActive}
-                        pendingAgentIds={pendingAgentIds}
-                        onSelectAgent={(id) => openAgentDrawer(id, 'proses')}
-                        onOpenMonitor={() => setDashboardView('monitor')}
-                      />
-
-                      <div id="laporan" className="scroll-mt-24">
-                        <LogPanel
-                          logs={combinedLogs}
-                          agents={hqData.agents}
-                          auditLog={officeVm.auditLog}
-                          reversibleUndoList={combinedReversibleUndoList}
-                          canUndo={canUndo || demoActive}
-                          busyUndoId={busyUndoId}
-                          onUndoAction={handleUnifiedUndoAction}
-                          onOpenAuditDetail={() => setDashboardView('audit')}
-                          onOpenAgent={(id) => handleSelectAgentQuick(id)}
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={handleToggleTheme}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-[13px] font-medium text-mist hover:text-bone"
-                        >
-                          {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
-                          <span>{theme === 'light' ? 'Mode Gelap' : 'Mode Terang'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDashboardView('audit')}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-[13px] font-medium text-mist hover:text-bone"
-                        >
-                          <ShieldCheck size={14} /> Lihat Audit Sistem Lengkap
-                        </button>
-                      </div>
-                    </div>
-                  }
-                  onSelectKpi={(kpi) => handleSelectKpi(kpi)}
-                  onOpenCommand={() => openDashboardChat()}
                 />
               </>
             )}

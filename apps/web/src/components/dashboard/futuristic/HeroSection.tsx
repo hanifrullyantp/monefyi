@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import {
   BellRing,
-  ChevronDown,
+  Calendar,
   HelpCircle,
+  Lock,
   PlusCircle,
   Receipt,
   Sparkles,
@@ -13,36 +14,54 @@ import type {
   AgentRuntimeMap,
   Autonomy,
   Decision,
-  FuturisticDashboardData,
   ProjectItem,
 } from '../../../lib/dashboard/futuristicAdapter';
-import { formatFriendlyUserName, formatHonestIdr } from '../../../lib/dashboard/honestNumberFormat';
+import type {
+  DashboardPeriodKey,
+  DashboardPeriodOption,
+  PeriodBusinessSnapshot,
+} from '../../../lib/dashboard/dashboardPeriodMetrics';
+import {
+  formatFriendlyUserName,
+  formatHonestIdr,
+} from '../../../lib/dashboard/honestNumberFormat';
 import { Metric } from '../Metric';
+import { AtomOffice } from './AtomOffice';
+import { ProjectPortfolioCard } from './ProjectPortfolioCard';
+import { LiveDot } from './primitives';
 
-export type HeroKpiKey = 'projects' | 'cashflow' | 'hrd' | 'pending';
+export type HeroKpiKey = 'projects' | 'cashflow' | 'receivables' | 'hrd' | 'pending';
 
 export function HeroSection({
   userName,
   orgName,
-  metrics,
+  periodSnapshot,
+  periodOptions,
+  selectedPeriod,
+  onChangePeriod,
   hasTransactions = true,
+  agents,
+  projects,
+  runtime,
+  systemActive,
   decisions,
-  decisionsSlot,
   businessHealthSlot,
-  morningCheckInSlot,
-  detailsSlot,
-  detailsOpen = false,
-  onToggleDetails,
+  onSelectAgent,
+  onSelectProject,
   onSelectKpi,
+  onViewAllProjects,
   onOpenQuickExpense,
   onOpenReceivables,
-  onOpenCleanupWizard,
   onOpenCommand,
+  onOpenMonitor,
   onOpenProjectsModule,
 }: {
   userName: string;
   orgName: string;
-  metrics: FuturisticDashboardData['heroMetrics'];
+  periodSnapshot: PeriodBusinessSnapshot;
+  periodOptions: DashboardPeriodOption[];
+  selectedPeriod: DashboardPeriodKey;
+  onChangePeriod: (period: DashboardPeriodKey) => void;
   hasTransactions?: boolean;
   agents: Agent[];
   projects: ProjectItem[];
@@ -50,24 +69,19 @@ export function HeroSection({
   systemActive: boolean;
   autonomy?: Autonomy;
   decisions: Decision[];
-  decisionsSlot?: ReactNode;
   businessHealthSlot?: ReactNode;
-  morningCheckInSlot?: ReactNode;
-  detailsSlot?: ReactNode;
-  detailsOpen?: boolean;
-  onToggleDetails?: () => void;
-  onSelectAgent?: (id: AgentId, triggerEl?: HTMLElement | null) => void;
-  onSelectProject?: (project: ProjectItem, triggerEl?: HTMLElement | null) => void;
-  onSelectKpi: (kpi: HeroKpiKey, triggerEl?: HTMLElement | null) => void;
+  onSelectAgent?: (id: AgentId) => void;
+  onSelectProject?: (project: ProjectItem) => void;
+  onSelectKpi: (kpi: HeroKpiKey) => void;
   onViewAllProjects?: () => void;
   onOpenQuickExpense?: () => void;
   onOpenReceivables?: () => void;
-  onOpenCleanupWizard?: () => void;
   onOpenCommand: () => void;
   onOpenMonitor?: () => void;
   onOpenProjectsModule?: () => void;
 }) {
   const friendlyName = formatFriendlyUserName(userName);
+  const pendingIds = new Set(decisions.map((d) => d.agentId));
 
   const todayLabel = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
@@ -76,249 +90,239 @@ export function HeroSection({
     year: 'numeric',
   }).format(new Date());
 
-  const isBrandNewOrg = metrics.totalProjects === 0 && !hasTransactions;
+  const isBrandNewOrg = periodSnapshot.totalProjects === 0 && !hasTransactions;
 
   return (
-    <div className="space-y-5">
-      {/* Sapaan sederhana + aksi 1-klik yang paling sering dicari pemilik usaha */}
-      <section
-        aria-label="Ringkasan Utama Pemilik Usaha"
-        data-testid="hero-left-card"
-        className="panel panel-accent p-4 sm:p-6 space-y-4"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <p className="text-[14px] font-medium text-mist">
-              {orgName || 'Usaha Anda'} · {todayLabel}
-            </p>
-            <h1 className="display text-[24px] sm:text-[28px] font-bold text-bone leading-tight">
-              Selamat datang, {friendlyName}.
-            </h1>
-            <p className="text-[14px] leading-relaxed text-mist">
-              Lihat kesehatan usaha, siapa yang belum bayar, dan hal yang perlu dikerjakan hari ini.
-            </p>
+    <section aria-label="Ringkasan Kantor Utama">
+      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)]">
+        {/* KARTU 1 (KIRI): Filter Periode + Kondisi Bisnis Anda (ringkas) + 6 Agent + Kerapian Data Usaha + CTA */}
+        <div
+          data-testid="hero-left-card"
+          className="panel panel-accent flex min-w-0 flex-col justify-between gap-3.5 p-4 sm:p-5"
+        >
+          {/* Baris 1: Identitas usaha + tanggal di kiri, Filter Periode di kanan atas Card 1 */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] font-medium text-mist">
+                <LiveDot color={systemActive ? '#10b981' : '#f7b955'} />
+                <span className="truncate font-semibold text-bone">
+                  {orgName || 'Usaha Anda'}
+                </span>
+                <span className="hidden sm:inline text-muted">·</span>
+                <span className="hidden sm:inline truncate">{todayLabel}</span>
+              </div>
+
+              {/* Filter Dropdown Periode di kanan atas Card 1 */}
+              <label className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-2.5 py-1 text-[12px] text-mist focus-within:border-emerald/50">
+                <Calendar size={13} className="shrink-0 text-emerald" />
+                <span className="sr-only">Pilih periode kondisi bisnis</span>
+                <select
+                  data-testid="business-period-select"
+                  aria-label="Pilih periode kondisi bisnis"
+                  value={selectedPeriod}
+                  onChange={(e) => onChangePeriod(e.target.value as DashboardPeriodKey)}
+                  className="cursor-pointer bg-transparent font-semibold text-bone outline-none pr-1"
+                >
+                  {periodOptions.map((opt) => (
+                    <option
+                      key={opt.key}
+                      value={opt.key}
+                      className="bg-panel text-bone"
+                    >
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {/* Sapaan sederhana */}
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h1 className="display text-[22px] sm:text-[25px] font-bold text-bone leading-tight">
+                  Selamat datang, {friendlyName}.
+                </h1>
+                <p className="mt-0.5 text-[13px] text-mist">
+                  Kondisi bisnis Anda · {periodSnapshot.shortPeriodLabel} (klik kartu untuk rincian)
+                </p>
+              </div>
+              {decisions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onSelectKpi('pending')}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber/40 bg-amber/15 px-2.5 py-1 text-[12px] font-semibold text-amber hover:bg-amber/20"
+                >
+                  <Lock size={12} />
+                  <span>{decisions.length} perlu izin Anda</span>
+                </button>
+              )}
+            </div>
+
+            {/* Panduan pengguna baru bila belum ada data sama sekali */}
+            {isBrandNewOrg && (
+              <div
+                data-testid="empty-org-onboarding-card"
+                className="rounded-xl border border-emerald/35 bg-emerald/[0.06] p-3 space-y-2"
+              >
+                <div className="flex items-center gap-1.5 text-[13.5px] font-bold text-bone">
+                  <Sparkles size={15} className="text-emerald shrink-0" />
+                  <span>Baru mulai? Isi 1 data pertama agar laporan bisnis berjalan otomatis:</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {onOpenProjectsModule && (
+                    <button
+                      type="button"
+                      onClick={onOpenProjectsModule}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald px-3 py-1.5 text-[12.5px] font-semibold text-on-accent hover:bg-[#34d399]"
+                    >
+                      <PlusCircle size={14} /> 1. Tambah proyek pertama
+                    </button>
+                  )}
+                  {onOpenQuickExpense && (
+                    <button
+                      type="button"
+                      onClick={onOpenQuickExpense}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-[12.5px] font-semibold text-bone hover:border-emerald/45"
+                    >
+                      <Receipt size={14} /> 2. Catat belanja pertama
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 4 Kartu Kondisi Bisnis Ringkas (Di atas Agent, klik = popup detail + link halaman) */}
+            <div
+              aria-label="Kondisi Bisnis Anda"
+              data-testid="layer-2-business-health"
+              className="grid grid-cols-2 gap-2 lg:grid-cols-4"
+            >
+              <Metric
+                variant="compact"
+                id="projects_active"
+                compactTitleOverride="Proyek Aktif"
+                compactValueOverride={`${periodSnapshot.activeProjects}/${periodSnapshot.totalProjects}`}
+                value={periodSnapshot.activeProjects}
+                total={periodSnapshot.totalProjects}
+                progressPct={periodSnapshot.avgProgress}
+                progressLabel={`Progress proyek ${periodSnapshot.avgProgress}%`}
+                updatedAtIso={periodSnapshot.fetchedAtIso}
+                tone="emerald"
+                onClick={() => onSelectKpi('projects')}
+              />
+
+              <Metric
+                variant="compact"
+                id="cash_net_30d"
+                compactTitleOverride="Uang Bersih"
+                periodLabelOverride={periodSnapshot.periodLabel}
+                value={periodSnapshot.netRp}
+                updatedAtIso={periodSnapshot.fetchedAtIso}
+                tone={periodSnapshot.netRp >= 0 ? 'emerald' : 'rose'}
+                subLabel={`Masuk ${formatHonestIdr(periodSnapshot.inflowRp)} · Keluar ${formatHonestIdr(periodSnapshot.outflowRp)}`}
+                onClick={() => onSelectKpi('cashflow')}
+              />
+
+              <Metric
+                variant="compact"
+                id="receivables_overdue_total"
+                compactTitleOverride="Belum Bayar"
+                periodLabelOverride={periodSnapshot.periodLabel}
+                value={periodSnapshot.unpaidTotalRp}
+                updatedAtIso={periodSnapshot.fetchedAtIso}
+                tone={periodSnapshot.unpaidTotalRp > 0 ? 'amber' : 'emerald'}
+                subLabel={
+                  periodSnapshot.unpaidCount > 0
+                    ? `${periodSnapshot.unpaidCount} tagihan${periodSnapshot.unpaidDueInPeriodCount > 0 ? ` (${periodSnapshot.unpaidDueInPeriodCount} periode ini)` : ''}`
+                    : 'Semua lunas'
+                }
+                onClick={() => onSelectKpi('receivables')}
+              />
+
+              <Metric
+                variant="compact"
+                id="attendance_today"
+                compactTitleOverride="Kehadiran Tim"
+                value={
+                  periodSnapshot.hasAttendanceRecordsToday
+                    ? periodSnapshot.attendancePresent
+                    : null
+                }
+                total={periodSnapshot.attendanceTotal}
+                updatedAtIso={periodSnapshot.lastAttendanceAt ?? periodSnapshot.fetchedAtIso}
+                tone={periodSnapshot.hasAttendanceRecordsToday ? 'emerald' : 'neutral'}
+                subLabel={
+                  periodSnapshot.hasAttendanceRecordsToday
+                    ? `${periodSnapshot.attendancePresent} dari ${periodSnapshot.attendanceTotal} anggota hadir`
+                    : 'Belum ada data hari ini'
+                }
+                onClick={() => onSelectKpi('hrd')}
+              />
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenCommand}
-            data-testid="ask-ai-helper-btn"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald/40 bg-emerald/15 px-3.5 py-2.5 text-[14px] font-semibold text-emerald hover:bg-emerald/25"
-          >
-            <HelpCircle size={16} />
-            <span>Tanya Asisten AI</span>
-          </button>
-        </div>
+          {/* Tengah: Baris 6 Asisten Bidang Usaha */}
+          <AtomOffice
+            embedded
+            agents={agents}
+            runtime={runtime}
+            systemActive={systemActive}
+            pendingAgentIds={pendingIds}
+            onSelectAgent={(id) => onSelectAgent?.(id)}
+            onOpenMonitor={onOpenMonitor}
+          />
 
-        {/* 3 tombol cepat ramah pemula */}
-        <div className="flex flex-wrap gap-2.5">
-          {onOpenQuickExpense && (
-            <button
-              type="button"
-              onClick={onOpenQuickExpense}
-              data-testid="quick-expense-open-btn"
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-[14px] font-semibold text-on-accent hover:bg-[#34d399]"
-            >
-              <Receipt size={16} />
-              <span>Catat belanja</span>
-            </button>
-          )}
-          {onOpenReceivables && (
-            <button
-              type="button"
-              onClick={onOpenReceivables}
-              data-testid="open-receivables-btn"
-              className="inline-flex items-center gap-2 rounded-xl border border-line bg-[var(--lift)] px-4 py-2.5 text-[14px] font-semibold text-bone hover:border-emerald/45"
-            >
-              <BellRing size={16} className="text-amber" />
-              <span>Siapa belum bayar?</span>
-            </button>
-          )}
-          {onOpenCleanupWizard && (
-            <button
-              type="button"
-              onClick={onOpenCleanupWizard}
-              data-testid="quick-cleanup-open-btn"
-              className="inline-flex items-center gap-2 rounded-xl border border-line bg-[var(--lift)] px-4 py-2.5 text-[14px] font-semibold text-bone hover:border-emerald/45"
-            >
-              <Sparkles size={16} className="text-emerald" />
-              <span>Rapikan data bisnis</span>
-            </button>
-          )}
-        </div>
-      </section>
+          {/* Bawah Agent: Kerapian Data Usaha ringkas (pengganti Data Kerapian Bisnis) */}
+          {businessHealthSlot}
 
-      {/* B8 / T8: Panduan ramah bila usaha masih kosong (pengguna baru) */}
-      {isBrandNewOrg && (
-        <section
-          aria-label="Panduan Pengguna Baru"
-          data-testid="empty-org-onboarding-card"
-          className="panel border-emerald/35 bg-emerald/[0.06] p-5 space-y-3"
-        >
-          <h2 className="text-[17px] font-bold text-bone">
-            Baru pertama kali memakai Froyek? Mulai dari 2 langkah mudah ini:
-          </h2>
-          <p className="text-[14px] leading-relaxed text-mist">
-            Belum ada data proyek atau transaksi belanja yang tercatat. Isi satu data dulu agar laporan kondisi bisnis langsung berjalan otomatis.
-          </p>
-          <div className="flex flex-wrap gap-2.5">
-            {onOpenProjectsModule && (
-              <button
-                type="button"
-                onClick={onOpenProjectsModule}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-[14px] font-semibold text-on-accent hover:bg-[#34d399]"
-              >
-                <PlusCircle size={16} />
-                <span>1. Tambah proyek pertama</span>
-              </button>
-            )}
+          {/* Baris tombol cepat di dasar Kartu 1 */}
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {onOpenQuickExpense && (
               <button
                 type="button"
                 onClick={onOpenQuickExpense}
-                className="inline-flex items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-[14px] font-semibold text-bone hover:border-emerald/45"
+                data-testid="quick-expense-open-btn"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald px-3.5 py-2 text-[13px] font-semibold text-on-accent hover:bg-[#34d399]"
               >
-                <Receipt size={16} />
-                <span>2. Catat belanja pertama</span>
+                <Receipt size={15} />
+                <span>Catat belanja</span>
               </button>
             )}
-          </div>
-        </section>
-      )}
-
-      {/* LAPIS 1: Yang perlu Anda lakukan hari ini */}
-      <section aria-label="Yang perlu Anda lakukan hari ini" data-testid="layer-1-actions" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[18px] font-bold text-bone">
-              1. Yang perlu Anda lakukan hari ini
-            </h2>
-            <p className="text-[14px] text-mist">
-              Semua perubahan aman, disertai pratinjau hasil, dan bisa dibatalkan kapan saja.
-            </p>
-          </div>
-          {decisions.length > 0 && (
+            {onOpenReceivables && (
+              <button
+                type="button"
+                onClick={onOpenReceivables}
+                data-testid="open-receivables-btn"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3.5 py-2 text-[13px] font-semibold text-bone hover:border-emerald/45"
+              >
+                <BellRing size={15} className="text-amber" />
+                <span>Siapa belum bayar?</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => onSelectKpi('pending')}
-              className="rounded-full border border-amber/40 bg-amber/15 px-3 py-1 text-[13px] font-semibold text-amber"
+              onClick={onOpenCommand}
+              data-testid="ask-ai-helper-btn"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald/35 bg-emerald/10 px-3.5 py-2 text-[13px] font-semibold text-emerald hover:bg-emerald/20"
             >
-              {decisions.length} menunggu izin Anda
+              <HelpCircle size={15} />
+              <span>Tanya Asisten AI</span>
             </button>
-          )}
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
-          <div id="keputusan" className="scroll-mt-24">
-            {decisionsSlot}
           </div>
-          <div>{businessHealthSlot}</div>
         </div>
 
-        {morningCheckInSlot}
-      </section>
-
-      {/* LAPIS 2: Kondisi bisnis (4 angka kunci jujur & sumber terpadu) */}
-      <section aria-label="Kondisi bisnis" data-testid="layer-2-business-health" className="space-y-3">
-        <div>
-          <h2 className="text-[18px] font-bold text-bone">
-            2. Kondisi bisnis Anda
-          </h2>
-          <p className="text-[14px] text-mist">
-            Klik tanda informasi (ⓘ) di tiap kotak untuk melihat dari mana angka berasal.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Metric
-            id="cash_net_30d"
-            value={metrics.cashflow30dNetRp}
-            updatedAtIso={metrics.fetchedAtIso}
-            tone={metrics.cashflow30dNetRp >= 0 ? 'emerald' : 'rose'}
-            subLabel={`Masuk ${formatHonestIdr(metrics.cashflow30dInflowRp)} · Keluar ${formatHonestIdr(metrics.cashflow30dOutflowRp)}`}
-            ctaLabel="Lihat grafik kas"
-            onClick={() => onSelectKpi('cashflow')}
-          />
-
-          <Metric
-            id="projects_active"
-            value={metrics.activeProjects}
-            total={metrics.totalProjects}
-            updatedAtIso={metrics.fetchedAtIso}
-            tone="emerald"
-            subLabel={`Rata-rata kemajuan proyek berjalan: ${metrics.avgProgress}%`}
-            ctaLabel="Lihat daftar proyek"
-            onClick={() => onSelectKpi('projects')}
-          />
-
-          <Metric
-            id="receivables_overdue_total"
-            value={metrics.receivablesUnpaidTotalRp}
-            updatedAtIso={metrics.fetchedAtIso}
-            tone={metrics.receivablesUnpaidTotalRp > 0 ? 'amber' : 'emerald'}
-            subLabel={
-              metrics.receivablesUnpaidCount > 0
-                ? `${metrics.receivablesUnpaidCount} tagihan belum dibayar${metrics.receivablesNeedsReviewCount > 0 ? ` (${metrics.receivablesNeedsReviewCount} perlu dicek)` : ''}`
-                : 'Semua tagihan sudah dibayar'
-            }
-            ctaLabel="Lihat siapa belum bayar"
-            onClick={() => onOpenReceivables?.()}
-          />
-
-          <Metric
-            id="attendance_today"
-            value={metrics.hasAttendanceRecordsToday ? metrics.attendancePresent : null}
-            total={metrics.attendanceTotal}
-            updatedAtIso={metrics.lastAttendanceAt ?? metrics.fetchedAtIso}
-            tone={metrics.hasAttendanceRecordsToday ? 'emerald' : 'neutral'}
-            subLabel={
-              metrics.hasAttendanceRecordsToday
-                ? `${metrics.attendancePresent} dari ${metrics.attendanceTotal} karyawan tercatat hadir`
-                : 'Belum ada data absensi hari ini'
-            }
-            ctaLabel="Buka absensi"
-            onClick={() => onSelectKpi('hrd')}
-          />
-        </div>
-      </section>
-
-      {/* LAPIS 3: Rincian usaha (dilipat secara default agar beranda tetap bersih) */}
-      <section aria-label="Rincian usaha" data-testid="layer-3-details" className="panel overflow-hidden">
-        <button
-          type="button"
-          onClick={onToggleDetails}
-          aria-expanded={detailsOpen}
-          data-testid="toggle-rincian-btn"
-          className="flex w-full items-center justify-between gap-3 px-4 py-4 sm:px-6 text-left hover:bg-[var(--lift)]/60 transition-colors"
+        {/* KARTU 2 (KANAN): Daftar Proyek matching tinggi Kartu 1 seperti froyek.com/app */}
+        <div
+          data-testid="hero-right-card"
+          className="min-w-0 min-h-[420px] max-h-[560px] xl:max-h-none xl:h-0 xl:min-h-full"
         >
-          <div className="space-y-0.5">
-            <h2 className="text-[17px] font-bold text-bone">
-              3. Rincian usaha (Proyek, Grafik Kas, Bidang Kerja &amp; Riwayat Aktivitas)
-            </h2>
-            <p className="text-[14px] text-mist">
-              {detailsOpen
-                ? 'Klik untuk melipat rincian di bawah.'
-                : 'Klik untuk melihat daftar proyek lengkap, grafik kas, 6 bidang usaha, dan pembatalan (Undo).'}
-            </p>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3.5 py-2 text-[14px] font-semibold text-bone">
-            <span>{detailsOpen ? 'Tutup rincian' : 'Buka rincian'}</span>
-            <ChevronDown
-              size={16}
-              className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`}
-            />
-          </span>
-        </button>
-
-        {detailsOpen && (
-          <div
-            data-testid="layer-3-details-content"
-            className="border-t border-line/70 p-4 sm:p-6 space-y-5"
-          >
-            {detailsSlot}
-          </div>
-        )}
-      </section>
-    </div>
+          <ProjectPortfolioCard
+            projects={projects}
+            onSelectProject={(proj) => onSelectProject?.(proj)}
+            onViewAllProjects={() => onViewAllProjects?.()}
+          />
+        </div>
+      </div>
+    </section>
   );
 }

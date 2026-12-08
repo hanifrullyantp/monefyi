@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-07T23:55:00+07:00 (UX Overhaul & Data Cleanup Orchestrator (PR 1–4): MetricRegistry, Format Rupiah Jujur, Deduplikasi Dampak Per Entitas, Beranda 3 Lapis Bahasa Awam, Pemandu Rapikan Bisnis (0-Delete Snapshot/Undo), Pemeriksaan Pagi Tahap 2, & Migrasi Lokal BLOCKED remote (Modul 08 dijaga 82/100 SIAP_TERBATAS))
+- **Pembaruan Terakhir:** 2026-12-08T01:05:00+07:00 (UX & Data Truth Orchestrator (Argon): Revisi UI Asli 2 Kolom froyek.com/app + Kartu Keputusan 3 Detik + Filter Periode Kondisi Bisnis + Kerapian Data Usaha Ringkas (Modul 08 tetap 82/100 SIAP_TERBATAS))
 - **Skor Keseluruhan Jujur:** **81 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 8 modul · 16 relasi · 58 selesai · 15 belum selesai (**2 blocker KRITIS**)

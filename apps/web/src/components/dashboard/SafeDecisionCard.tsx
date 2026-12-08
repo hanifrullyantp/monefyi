@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   Check,
   HelpCircle,
   MessageSquarePlus,
@@ -8,8 +9,12 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import type { Agent, Decision } from '../../lib/dashboard/futuristicAdapter';
-import { formatHonestIdr } from '../../lib/dashboard/honestNumberFormat';
+import type { Agent, Decision, ProjectItem } from '../../lib/dashboard/futuristicAdapter';
+import {
+  buildStructuredDecisionView,
+  type DecisionActionOption,
+  type StructuredDecisionView,
+} from '../../lib/dashboard/decisionCardModel';
 import { cn } from '../../utils/cn';
 
 const REJECT_REASONS = [
@@ -19,148 +24,217 @@ const REJECT_REASONS = [
   'Alasan lain (lihat catatan)',
 ];
 
-function getOutcomeButtonLabel(d: Decision): string {
-  const lower = `${d.title} ${d.kind}`.toLowerCase();
-  if (lower.includes('tagih') || lower.includes('piutang')) {
-    return 'Buat tugas tagih (tidak kirim pesan)';
-  }
-  if (lower.includes('draf') || lower.includes('nota') || lower.includes('kasbon')) {
-    return 'Simpan sebagai catatan resmi (bisa dibatalkan)';
-  }
-  if (lower.includes('rap') || lower.includes('anggaran')) {
-    return 'Siapkan draf rencana biaya (bisa dibatalkan)';
-  }
-  if (lower.includes('jadwal') || lower.includes('proyek')) {
-    return 'Buat pengingat jadwal proyek';
-  }
-  return 'Simpan langkah ini (tidak mengirim pesan)';
-}
-
-function getWhatWillHappenText(d: Decision): string {
-  const sendsExternalMessage = /kirim_wa|send_whatsapp|email_client/i.test(
-    String(d.rawAction || ''),
-  );
-  if (sendsExternalMessage) {
-    return `Menyiapkan pesan tindak lanjut dan mencatat riwayat agar mudah dilacak. Membutuhkan konfirmasi Anda sebelum mengirim ke luar.`;
-  }
-  return `Mencatat tugas tindak lanjut di sistem Froyek. Tidak mengirim pesan WhatsApp/email ke pelanggan atau pekerja siapa pun, dan tidak mengubah saldo kas otomatis.`;
-}
-
-function getRiskLevel(d: Decision): { label: string; isSafe: boolean } {
-  if (d.cost.toLowerCase().includes('aman') || !d.cost.toLowerCase().includes('risiko')) {
-    return { label: 'Aman', isSafe: true };
-  }
-  return { label: 'Perlu dicek', isSafe: false };
-}
-
 interface SafeDecisionCardProps {
   decision: Decision;
   agent?: Agent;
+  projects?: ProjectItem[];
   readOnly?: boolean;
-  onApprove: (id: string) => void;
+  onApprove: (id: string, selectedOption?: DecisionActionOption) => void;
   onReject: (id: string, reason: string) => void;
   onDefer?: (id: string) => void;
   onAskAi?: (decision: Decision) => void;
   onOpenPlan?: (decision: Decision) => void;
+  onOpenSource?: (view: StructuredDecisionView, decision: Decision) => void;
   onInstruct?: (decision: Decision, instruction: string) => void;
 }
 
 export function SafeDecisionCard({
   decision: d,
   agent,
+  projects = [],
   readOnly = false,
   onApprove,
   onReject,
   onDefer,
   onAskAi,
   onOpenPlan,
+  onOpenSource,
   onInstruct,
 }: SafeDecisionCardProps) {
+  const view = useMemo(
+    () => buildStructuredDecisionView(d, projects, agent?.call),
+    [agent?.call, d, projects],
+  );
+
+  const defaultOptionId =
+    view.actionOptions.find((o) => o.isDefault)?.id ?? view.actionOptions[0]?.id ?? '';
+
+  const [selectedOptionId, setSelectedOptionId] = useState<string>(defaultOptionId);
   const [isRejecting, setIsRejecting] = useState(false);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
   const [showCustomInput, setShowCustomInput] = useState(false);
   const [customNote, setCustomNote] = useState('');
 
-  const risk = getRiskLevel(d);
-  const outcomeLabel = getOutcomeButtonLabel(d);
-  const whatWillHappen = getWhatWillHappenText(d);
-  const formattedExactAmount =
-    d.exactAmountRp != null && d.exactAmountRp > 0
-      ? formatHonestIdr(d.exactAmountRp, { exact: true })
-      : null;
+  const selectedOption =
+    view.actionOptions.find((o) => o.id === selectedOptionId) ?? view.actionOptions[0];
 
   return (
     <article
       data-testid={`decision-card-${d.id}`}
-      className="rounded-2xl border border-line bg-[var(--wash)]/70 p-4 sm:p-5 space-y-3.5 transition-colors hover:border-emerald/40"
+      className="rounded-2xl border border-line bg-[var(--wash)]/75 p-4 sm:p-5 space-y-3 transition-colors hover:border-emerald/40"
     >
-      {/* Baris header awam: bidang, risiko, nilai tepat, tombol tunda */}
+      {/* Baris atas: bidang, risiko, link langsung ke sumber, tombol nanti dulu */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[12px] font-semibold text-mist">
-            {agent?.call || 'Umum'}
+            {view.categoryLabel}
           </span>
           <span
             className={cn(
               'rounded-full border px-2.5 py-0.5 text-[12px] font-semibold',
-              risk.isSafe
+              view.isSafeRisk
                 ? 'border-emerald/40 bg-emerald/15 text-emerald'
                 : 'border-amber/40 bg-amber/15 text-amber',
             )}
           >
-            Tingkat risiko: {risk.label}
+            Risiko: {view.isSafeRisk ? 'Aman' : 'Perlu dicek'}
           </span>
-          {formattedExactAmount && (
-            <span className="rounded-full border border-sky/35 bg-sky/10 px-2.5 py-0.5 text-[13px] font-bold text-bone tabular-nums">
-              Nilai: {formattedExactAmount}
-            </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {onOpenSource && (
+            <button
+              type="button"
+              onClick={() => onOpenSource(view, d)}
+              data-testid={`open-decision-source-${d.id}`}
+              className="inline-flex items-center gap-1 rounded-lg border border-sky/40 bg-sky/10 px-2.5 py-1 text-[13px] font-semibold text-sky hover:bg-sky/20"
+            >
+              <span>{view.openSourceLabel}</span>
+              <ArrowUpRight size={13} />
+            </button>
+          )}
+          {!readOnly && onDefer && (
+            <button
+              type="button"
+              onClick={() => onDefer(d.id)}
+              title="Lewati dulu, lihat lagi nanti"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[13px] text-mist hover:text-bone"
+            >
+              <X size={13} /> Nanti dulu
+            </button>
           )}
         </div>
-
-        {!readOnly && onDefer && (
-          <button
-            type="button"
-            onClick={() => onDefer(d.id)}
-            title="Lewati dulu, lihat lagi nanti"
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[14px] text-mist hover:text-bone"
-          >
-            <X size={14} /> Nanti dulu
-          </button>
-        )}
       </div>
 
-      {/* Kalimat utama bahasa awam */}
-      <div className="space-y-1.5">
-        <h3 className="text-[16px] font-bold leading-snug text-bone">{d.title}</h3>
-        {d.detail && d.detail !== d.title && (
-          <p className="text-[14px] leading-relaxed text-mist">{d.detail}</p>
-        )}
+      {/* Headline 3 detik + tujuan berbahasa sederhana (tanpa DRAF aman) */}
+      <div className="space-y-1">
+        <h3 className="text-[16px] font-bold leading-snug text-bone">
+          {view.headline}
+        </h3>
+        <p className="text-[13.5px] leading-relaxed text-mist">
+          {view.purposeSummary}
+        </p>
       </div>
 
-      {/* Alasan persetujuan langsung terlihat tanpa accordion tersembunyi */}
-      <div className="rounded-xl border border-amber/30 bg-amber/[0.06] px-3.5 py-2.5 space-y-1">
-        <div className="text-[13px] font-semibold text-amber">
-          Kenapa ini butuh izin Anda?
+      {/* Ringkasan terstruktur 3 detik: Proyek, Piutang/Item, Nominal, Risiko */}
+      <dl
+        data-testid={`decision-summary-grid-${d.id}`}
+        className="grid grid-cols-1 gap-2.5 rounded-xl border border-line/80 bg-panel/80 p-3 sm:grid-cols-2"
+      >
+        <div className="min-w-0">
+          <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+            Proyek
+          </dt>
+          <dd className="mt-0.5 text-[13.5px] font-semibold text-bone leading-snug">
+            {view.projectName}
+          </dd>
         </div>
-        <p className="text-[14px] leading-relaxed text-bone">{d.sop}</p>
+        <div className="min-w-0">
+          <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+            {view.subjectLabel}
+          </dt>
+          <dd className="mt-0.5 text-[13.5px] font-semibold text-bone leading-snug break-words">
+            {view.subjectValue}
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+            Nominal
+          </dt>
+          <dd className="mt-0.5 text-[13.5px] font-bold text-bone tabular-nums">
+            {view.amountText}
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+            Risiko
+          </dt>
+          <dd
+            className={cn(
+              'mt-0.5 text-[13.5px] font-semibold',
+              view.isSafeRisk ? 'text-emerald' : 'text-amber',
+            )}
+          >
+            {view.riskLabel}
+          </dd>
+        </div>
+      </dl>
+
+      {/* Alasan & Dampak */}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div className="rounded-xl border border-line/70 bg-panel/60 px-3 py-2.5 space-y-1">
+          <div className="text-[12px] font-bold uppercase tracking-wide text-amber">
+            Alasan
+          </div>
+          <p className="text-[13px] leading-relaxed text-bone">{view.reasonText}</p>
+        </div>
+        <div className="rounded-xl border border-emerald/25 bg-emerald/[0.05] px-3 py-2.5 space-y-1">
+          <div className="text-[12px] font-bold uppercase tracking-wide text-emerald">
+            Dampak
+          </div>
+          <p className="text-[13px] leading-relaxed text-bone">{view.impactText}</p>
+        </div>
       </div>
 
-      {/* Pratinjau efek & jaminan bisa dibatalkan */}
-      <div className="rounded-xl border border-emerald/30 bg-emerald/[0.06] px-3.5 py-2.5 space-y-1">
+      {/* Yang akan dilakukan (dapat dipilih opsi tindakannya oleh pemilik) */}
+      <div className="rounded-xl border border-emerald/30 bg-emerald/[0.05] px-3.5 py-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald">
-            <ShieldCheck size={15} /> Yang akan terjadi jika Anda setuju
+            <ShieldCheck size={15} /> Yang akan dilakukan
           </span>
           <span className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald">
             <RotateCcw size={12} /> Bisa dibatalkan kapan saja
           </span>
         </div>
-        <p className="text-[14px] leading-relaxed text-bone">{whatWillHappen}</p>
-        {d.impact && (
-          <p className="text-[13px] text-emerald/95 font-medium">
-            Manfaat: {d.impact}
-          </p>
-        )}
+
+        <div className="space-y-1.5" role="radiogroup" aria-label="Pilih tindakan yang akan dilakukan">
+          {view.actionOptions.map((opt) => {
+            const checked = selectedOption?.id === opt.id;
+            return (
+              <label
+                key={opt.id}
+                className={cn(
+                  'flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2 transition-colors',
+                  checked
+                    ? 'border-emerald/55 bg-panel'
+                    : 'border-line/70 bg-panel/40 hover:border-line',
+                )}
+              >
+                <input
+                  type="radio"
+                  name={`decision-opt-${d.id}`}
+                  checked={checked}
+                  onChange={() => setSelectedOptionId(opt.id)}
+                  className="mt-1 h-4 w-4 accent-emerald-500"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13.5px] font-semibold text-bone">
+                    {opt.label}
+                  </div>
+                  {checked && (
+                    <p className="mt-0.5 text-[12.5px] leading-relaxed text-mist">
+                      {opt.description}
+                    </p>
+                  )}
+                </div>
+              </label>
+            );
+          })}
+        </div>
+
+        <p className="text-[12px] text-mist">
+          Aman: Tidak mengirim pesan WhatsApp/email otomatis dan bisa dibatalkan lewat Riwayat Aktivitas.
+        </p>
       </div>
 
       {/* Tombol aksi berlabel HASIL */}
@@ -169,16 +243,16 @@ export function SafeDecisionCard({
           Mode hanya baca — tombol persetujuan dinonaktifkan sementara.
         </p>
       ) : !isRejecting ? (
-        <div className="space-y-2.5 pt-1">
+        <div className="space-y-2.5 pt-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => onApprove(d.id)}
+              onClick={() => onApprove(d.id, selectedOption)}
               data-testid={`approve-decision-${d.id}`}
               className="inline-flex flex-1 min-w-[220px] items-center justify-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-[14px] font-semibold text-on-accent hover:bg-[#34d399]"
             >
               <Check size={16} strokeWidth={2.5} />
-              <span>{outcomeLabel}</span>
+              <span>{selectedOption?.buttonLabel || 'Simpan langkah ini (tidak kirim pesan)'}</span>
             </button>
             <button
               type="button"
@@ -189,7 +263,7 @@ export function SafeDecisionCard({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[14px]">
+          <div className="flex flex-wrap items-center gap-3 text-[13px]">
             {onAskAi && (
               <button
                 type="button"

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
 import {
   AlertTriangle,
@@ -27,8 +28,13 @@ import {
   type Decision,
   type FuturisticDashboardData,
   type LogEntry,
+  type ProjectItem,
   type Report,
 } from '../../../lib/dashboard/futuristicAdapter';
+import type {
+  DecisionActionOption,
+  StructuredDecisionView,
+} from '../../../lib/dashboard/decisionCardModel';
 import type {
   AgentActionAuditItem,
   ReversibleUndoItem,
@@ -882,21 +888,25 @@ export function ReportsCenter({
 export function DecisionQueue({
   decisions,
   agents,
+  projects = [],
   onApprove,
   onReject,
   onInstruct,
   onAskAi,
   onOpenPlan,
+  onOpenSource,
   handledCount,
   readOnly = false,
 }: {
   decisions: Decision[];
   agents: Agent[];
-  onApprove: (id: string) => void;
+  projects?: ProjectItem[];
+  onApprove: (id: string, selectedOption?: DecisionActionOption) => void;
   onReject: (id: string, reason: string) => void;
   onInstruct?: (decision: Decision, instruction: string) => void;
   onAskAi?: (decision: Decision) => void;
   onOpenPlan?: (decision: Decision) => void;
+  onOpenSource?: (view: StructuredDecisionView, decision: Decision) => void;
   handledCount: number;
   readOnly?: boolean;
 }) {
@@ -970,12 +980,14 @@ export function DecisionQueue({
               key={d.id}
               decision={d}
               agent={agent}
+              projects={projects}
               readOnly={readOnly}
               onApprove={onApprove}
               onReject={onReject}
               onDefer={deferDecision}
               onAskAi={onAskAi}
               onOpenPlan={onOpenPlan}
+              onOpenSource={onOpenSource}
               onInstruct={onInstruct}
             />
           );
@@ -1056,6 +1068,7 @@ export function DecisionQueue({
 
 export function KendaliSection(props: {
   agents: Agent[];
+  projects?: ProjectItem[];
   decisions: Decision[];
   reports: Report[];
   cashflow: CashflowPoint[];
@@ -1068,17 +1081,19 @@ export function KendaliSection(props: {
   onUndoAction?: (actionId: string) => Promise<boolean> | Promise<void> | void;
   onOpenAuditDetail?: () => void;
   handledCount: number;
-  onApprove: (id: string) => void;
+  onApprove: (id: string, selectedOption?: DecisionActionOption) => void;
   onReject: (id: string, reason: string) => void;
   onInstruct?: (decision: Decision, instruction: string) => void;
   onAskAi?: (decision: Decision) => void;
   onOpenPlan?: (decision: Decision) => void;
+  onOpenSource?: (view: StructuredDecisionView, decision: Decision) => void;
   onOpenReport: (id: string) => void;
   onOpenAgent: (id: AgentId) => void;
   onExport: () => void;
   onSelectCashflow?: (range: '7' | '30', triggerEl?: HTMLElement | null) => void;
   onRetryCashflow?: () => void;
   onOpenFinance?: () => void;
+  topLeftSlot?: ReactNode;
   readOnly?: boolean;
 }) {
   return (
@@ -1103,15 +1118,18 @@ export function KendaliSection(props: {
           id="keputusan"
           className="order-2 flex flex-col gap-4 scroll-mt-24 xl:col-start-1 xl:row-start-1 xl:row-span-2"
         >
+          {props.topLeftSlot}
           <Reveal>
             <DecisionQueue
               decisions={props.decisions}
               agents={props.agents}
+              projects={props.projects}
               onApprove={props.onApprove}
               onReject={props.onReject}
               onInstruct={props.onInstruct}
               onAskAi={props.onAskAi}
               onOpenPlan={props.onOpenPlan}
+              onOpenSource={props.onOpenSource}
               handledCount={props.handledCount}
               readOnly={props.readOnly}
             />
