@@ -1,8 +1,8 @@
-# LAPORAN FASE G — Chat AI sebagai Pusat Tunggal Kerja AI (Preview Lokal)
+# LAPORAN FASE G — Chat AI sebagai Pusat Tunggal Kerja AI
 
 **Mulai:** 2026-12-08  
-**Branch:** `feat/fase-g-chat-pusat` (dari `origin/main` `6dcef230`, **Preview Lokal — Belum Push / Belum Deploy ke Produksi**)  
-**Status Saat Ini:** **G0–G9 Selesai Terverifikasi di Preview Lokal** (Modul `08` jujur tetap `82/100` `SIAP_TERBATAS`; `0` mutasi bisnis pada `Intero`).
+**Branch:** `feat/fase-g-chat-pusat` → `main` (**Migrasi SQL G1 & G6 terpasang di Supabase `zzwqfmdyncxbolestkqp`**)  
+**Status Saat Ini:** **G0–G9 Selesai Terverifikasi & Rilis ke `main` + Supabase** (Modul `08` jujur tetap `82/100` `SIAP_TERBATAS`; `0` mutasi bisnis pada `Intero`).
 
 ---
 
