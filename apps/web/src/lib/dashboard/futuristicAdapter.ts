@@ -3,6 +3,17 @@ import type {
   ProjectCompletenessFlags,
   ReceivableLite,
 } from '../../services/hqAgentOfficeService';
+import {
+  OFFICIAL_AGENTS,
+  getOfficialAgent,
+  type OfficialHqAgentId,
+} from '@agent-core/officialAgents';
+import {
+  humanizeSopOrToolTitle,
+  normalizeUnifiedStatus,
+  sanitizeOwnerText,
+  UNIFIED_STATUS_META,
+} from '../agent/workItemLabels';
 import { formatHonestIdr } from './honestNumberFormat';
 import type { AgentInboxItem, AgentInboxRow, AgentTaskRow } from '../../services/agentOfficeService';
 import type { DivisionId } from '../../services/managerAgentService';
@@ -16,13 +27,13 @@ import type {
 } from './agentOfficeModel';
 import type { CoreAgentsOverview } from './coreAgentsModel';
 
-export type AgentId = 'gm' | 'proyek' | 'keuangan' | 'estimator' | 'hrd' | 'cs';
+export type AgentId = OfficialHqAgentId;
 export type Autonomy = 'manual' | 'terbimbing' | 'semi' | 'penuh';
 export type AgentRuntimeMap = Record<AgentId, { online: boolean; autonomy: Autonomy }>;
 export type StepStatus = 'done' | 'active' | 'waiting' | 'blocked';
 export type StageKey = 'planning' | 'proses' | 'realisasi' | 'laporan' | 'analisa';
 export type Tone = 'up' | 'down' | 'flat';
-export type AgentIcon = 'manager' | 'project' | 'finance' | 'estimator' | 'hrd' | 'cs';
+export type AgentIcon = 'manager' | 'project' | 'finance' | 'estimator' | 'hrd' | 'purchasing' | 'cs';
 
 export interface WorkItem {
   title: string;
@@ -79,6 +90,8 @@ export interface Agent {
   recommendation: string;
   risk: number;
   moduleTab: string;
+  engineActive: boolean;
+  inactiveBadge: string | null;
 }
 
 export interface Decision {
@@ -239,9 +252,12 @@ export const CORE_TO_HQ_AGENT: Record<string, AgentId> = {
   finance: 'keuangan',
   keuangan: 'keuangan',
   estimator: 'estimator',
-  purchasing: 'cs',
+  purchasing: 'purchasing',
+  pembelian: 'purchasing',
+  procurement: 'purchasing',
   hr: 'hrd',
   hrd: 'hrd',
+  sdm: 'hrd',
   cs: 'cs',
 };
 
@@ -251,6 +267,7 @@ export const HQ_TO_CORE_AGENT: Record<AgentId, 'manager' | 'project' | 'finance'
   keuangan: 'finance',
   estimator: 'manager',
   hrd: 'hr',
+  purchasing: 'purchasing',
   cs: 'cs',
 };
 
@@ -356,7 +373,7 @@ const DIVISION_TO_AGENT: Record<DivisionId, AgentId> = {
   finance: 'keuangan',
   estimator: 'estimator',
   hr: 'hrd',
-  purchasing: 'cs',
+  purchasing: 'purchasing',
   cs: 'cs',
 };
 
@@ -372,73 +389,100 @@ const AGENT_META: Record<
     accent: string;
     mandate: string;
     moduleTab: string;
+    engineActive: boolean;
+    inactiveBadge: string | null;
   }
 > = {
   gm: {
-    name: 'Agent Manager',
+    name: 'Manajer Umum (GM)',
     call: 'GM',
-    role: 'General Manager',
-    field: 'Orkestrasi lintas divisi',
+    role: 'Koordinator tim & ringkasan harian',
+    field: 'Lintas Divisi',
     initials: 'GM',
     icon: 'manager',
     accent: '#10b981',
-    mandate: 'Menyelaraskan 5 divisi, menjaga SOP guardrail, dan mengeskalasi keputusan bernilai besar ke pemilik.',
-    moduleTab: 'home',
+    mandate: 'Menyelaraskan 5 divisi, menjaga batas aman pekerjaan, dan mengeskalasi keputusan penting ke pemilik.',
+    moduleTab: 'plan',
+    engineActive: true,
+    inactiveBadge: null,
   },
   proyek: {
-    name: 'Agent Proyek',
+    name: 'Agen Proyek',
     call: 'Proyek',
-    role: 'Manajemen Lapangan & RAP',
-    field: 'Progres · Gantt · Risiko',
+    role: 'Lapangan, jadwal & progres kerja',
+    field: 'Proyek & Lapangan',
     initials: 'PR',
     icon: 'project',
     accent: '#f7b955',
     mandate: 'Memantau deviasi jadwal, progres harian, alokasi tukang, serta konsistensi antara RAB dan realisasi RAP.',
     moduleTab: 'projects',
+    engineActive: true,
+    inactiveBadge: null,
   },
   keuangan: {
-    name: 'Agent Keuangan',
+    name: 'Agen Keuangan',
     call: 'Keuangan',
-    role: 'Arus Kas & Payroll',
-    field: 'Kas · Invoice · Termin',
+    role: 'Kas, piutang, tagihan & buku besar',
+    field: 'Keuangan',
     initials: 'KU',
     icon: 'finance',
     accent: '#7cc9f2',
-    mandate: 'Mengawal arus kas masuk/keluar, piutang termin, pengajuan bon/kasbon, dan rekonsiliasi gaji bersama HRD.',
+    mandate: 'Mengawal arus kas masuk/keluar, piutang termin, pengajuan kasbon, dan rekonsiliasi gaji.',
     moduleTab: 'finance',
-  },
-  estimator: {
-    name: 'Agent Estimator',
-    call: 'Estimator',
-    role: 'RAB Deterministik & AHSP',
-    field: 'RAB · Harga · Pra-tender',
-    initials: 'ES',
-    icon: 'estimator',
-    accent: '#bcaaff',
-    mandate: 'Menghitung volume material & upah berbasis katalog AHSP terverifikasi serta menjaga akurasi margin penawaran.',
-    moduleTab: 'estimator',
+    engineActive: true,
+    inactiveBadge: null,
   },
   hrd: {
-    name: 'Agent HRD',
-    call: 'HRD',
-    role: 'Absensi & SDM Proyek',
-    field: 'Kehadiran · Shift · Lembur',
+    name: 'Agen SDM & Upah',
+    call: 'SDM',
+    role: 'Absensi, kasbon & draf upah',
+    field: 'SDM & Absensi',
     initials: 'HR',
     icon: 'hrd',
     accent: '#6fe6c0',
-    mandate: 'Mengonfirmasi absensi harian karyawan, memantau rotasi kru, dan menyinkronkan data jam kerja ke Agent Keuangan.',
+    mandate: 'Mengonfirmasi absensi harian karyawan, menjaga batas kasbon, dan menyinkronkan data jam kerja.',
     moduleTab: 'hr',
+    engineActive: true,
+    inactiveBadge: null,
+  },
+  purchasing: {
+    name: 'Agen Pembelian',
+    call: 'Pembelian',
+    role: 'Belanja material, PO & pemasok',
+    field: 'Pembelian & Stok',
+    initials: 'PB',
+    icon: 'purchasing',
+    accent: '#f97316',
+    mandate: 'Membandingkan pembelian material terhadap RAP, memeriksa harga pemasok, dan memantau penerimaan barang.',
+    moduleTab: 'projects',
+    engineActive: true,
+    inactiveBadge: null,
   },
   cs: {
-    name: 'Agent CS & Klien',
-    call: 'CS',
-    role: 'Layanan Klien & Pengadaan',
-    field: 'Follow-up · Termin · Vendor',
+    name: 'Agen Layanan Klien',
+    call: 'Layanan Klien',
+    role: 'Update berkala & pesan klien',
+    field: 'Layanan Klien',
     initials: 'CS',
     icon: 'cs',
     accent: '#34d399',
-    mandate: 'Menjaga komunikasi progres kepada klien, menindaklanjuti estimasi/penawaran, dan mengoordinasi vendor material.',
+    mandate: 'Menjaga komunikasi progres kepada klien dan menyiapkan balasan pertanyaan dengan izin Anda.',
+    moduleTab: 'projects',
+    engineActive: true,
+    inactiveBadge: null,
+  },
+  estimator: {
+    name: 'Agen Penawaran & RAB',
+    call: 'Estimator',
+    role: 'Estimasi & kontrol anggaran RAB',
+    field: 'Estimasi & RAB',
+    initials: 'ES',
+    icon: 'estimator',
+    accent: '#bcaaff',
+    mandate: 'Menghitung volume material & upah berbasis katalog harga terverifikasi. Mesin otomatisnya sedang disiapkan.',
     moduleTab: 'estimator',
+    engineActive: false,
+    inactiveBadge: 'Belum aktif',
   },
 };
 
@@ -542,15 +586,19 @@ function mapCardToAgent(
   const fallbackActiveAvg = activeProjs.length
     ? Math.round(activeProjs.reduce((s, p) => s + (Number(p.progress_percentage) || 0), 0) / activeProjs.length)
     : 0;
+  const official = getOfficialAgent(id);
   const progress =
-    id === 'cs' && !card
+    !meta.engineActive
       ? 0
-      : card?.frontProcess.progressPct ?? (id === 'proyek' ? fallbackActiveAvg : 0);
+      : id === 'cs' && !card
+        ? 0
+        : card?.frontProcess.progressPct ?? (id === 'proyek' ? fallbackActiveAvg : 0);
   const pausedSet = new Set(
     (raw.pausedAgents ?? []).map((p) => String(p || '').trim().toLowerCase()),
   );
   const coreAgentId = hqAgentToCoreAgent(id);
   const online =
+    meta.engineActive &&
     !raw.governance.killSwitch &&
     !pausedSet.has(coreAgentId) &&
     card?.status !== 'paused';
@@ -563,6 +611,7 @@ function mapCardToAgent(
         : id === 'hrd'
           ? coreOverview?.agents.find((c) => c.id === 'hr')
           : undefined;
+  void official;
 
   const timeline: TimelineStep[] = (card?.processReport.timeline ?? []).slice(0, 6).map((step, idx) => ({
     title: step.title,
@@ -627,37 +676,50 @@ function mapCardToAgent(
     });
   }
 
-  // Suntikkan tugas backend nyata (planner_agent_tasks) ke workItems & timeline agen terkait
+  // Suntikkan tugas backend nyata (planner_agent_tasks) ke workItems & timeline agen terkait dengan bahasa manusiawi
   const matchingTasks: AgentTaskRow[] = (raw.agentTasks ?? []).filter(
     (t) => (CORE_TO_HQ_AGENT[String(t.assigned_agent || '').toLowerCase()] ?? 'gm') === id,
   );
-  matchingTasks.slice(0, 4).forEach((t) => {
+  matchingTasks.slice(0, 6).forEach((t) => {
+    const itemHint =
+      typeof t.payload?.item_name === 'string' && t.payload.item_name.trim()
+        ? t.payload.item_name.trim()
+        : typeof t.payload?.project_name === 'string' && t.payload.project_name.trim()
+          ? t.payload.project_name.trim()
+          : null;
     const taskTitle =
       typeof t.payload?.title === 'string' && t.payload.title.trim()
-        ? t.payload.title.trim()
-        : `Tugas SOP: ${t.sop_id || t.status}`;
+        ? sanitizeOwnerText(t.payload.title)
+        : humanizeSopOrToolTitle(t.sop_id || 'Tugas lapangan', itemHint);
+    const unifiedStatus = normalizeUnifiedStatus(t.status, { sourceTable: 'task' });
+    const statusLabel = UNIFIED_STATUS_META[unifiedStatus].label;
     const stage: StageKey =
-      t.status === 'done'
+      unifiedStatus === 'selesai'
         ? 'laporan'
-        : t.status === 'awaiting_approval'
+        : unifiedStatus === 'perlu_anda'
           ? 'realisasi'
-          : t.status === 'failed'
-            ? 'analisa'
-            : 'proses';
+          : 'proses';
     if (!workItems.some((w) => w.title === taskTitle)) {
       workItems.unshift({
         title: taskTitle,
         stage,
-        note: t.last_error || `Status: ${t.status}`,
-        flag: t.status === 'failed' ? 'risiko' : t.status === 'awaiting_approval' ? 'persetujuan' : undefined,
+        note: t.last_error ? sanitizeOwnerText(t.last_error) : statusLabel,
+        flag: t.status === 'failed' ? 'risiko' : unifiedStatus === 'perlu_anda' ? 'persetujuan' : undefined,
       });
     }
     timeline.unshift({
       title: taskTitle,
-      time: t.created_at ? t.created_at.slice(11, 16) : 'Live',
-      detail: `Tugas agen (${t.assigned_agent}) · status ${t.status}`,
-      status: t.status === 'done' ? 'done' : t.status === 'failed' ? 'blocked' : 'active',
-      sop: t.sop_id || undefined,
+      time: t.created_at ? t.created_at.slice(11, 16) : 'Hari ini',
+      detail: `${meta.name} · ${statusLabel}`,
+      status:
+        unifiedStatus === 'selesai'
+          ? 'done'
+          : t.status === 'failed'
+            ? 'blocked'
+            : unifiedStatus === 'perlu_anda'
+              ? 'waiting'
+              : 'active',
+      sop: undefined,
     });
   });
 
@@ -757,10 +819,14 @@ function mapCardToAgent(
     compare,
     impacts,
     recommendation:
-      card?.processReport.insights?.[0] ||
-      `Pertahankan ritme SOP ${meta.call} dan tinjau item persetujuan bila ada eskalasi.`,
+      !meta.engineActive
+        ? 'Agen Penawaran & RAB masih dalam tahap persiapan sebelum diaktifkan penuh.'
+        : card?.processReport.insights?.[0] ||
+          `Pantahankan ritme kerja ${meta.call} dan tinjau item yang menunggu persetujuan Anda.`,
     risk: riskScore,
     moduleTab: meta.moduleTab,
+    engineActive: meta.engineActive,
+    inactiveBadge: meta.inactiveBadge,
   };
 }
 
@@ -931,17 +997,18 @@ export function buildFuturisticDashboardData(
   const byDiv = new Map<DivisionId, DivisionAgentCardModel>();
   snapshot.divisions.forEach((d) => byDiv.set(d.division, d));
 
-  const agentOrder: { id: AgentId; div: DivisionId }[] = [
-    { id: 'gm', div: 'manager' },
-    { id: 'proyek', div: 'project' },
-    { id: 'keuangan', div: 'finance' },
-    { id: 'estimator', div: 'estimator' },
-    { id: 'hrd', div: 'hr' },
-    { id: 'cs', div: 'cs' },
-  ];
+  const divByHq: Record<AgentId, DivisionId> = {
+    gm: 'manager',
+    proyek: 'project',
+    keuangan: 'finance',
+    hrd: 'hr',
+    purchasing: 'purchasing',
+    cs: 'cs',
+    estimator: 'estimator',
+  };
 
-  const agents = agentOrder.map(({ id, div }) =>
-    mapCardToAgent(byDiv.get(div), id, raw, decisions, defaultAutonomy, coreOverview),
+  const agents = OFFICIAL_AGENTS.map((spec) =>
+    mapCardToAgent(byDiv.get(divByHq[spec.hqId]), spec.hqId, raw, decisions, defaultAutonomy, coreOverview),
   );
 
   const projects: ProjectItem[] = raw.projects.map((p, idx) => {
@@ -972,7 +1039,13 @@ export function buildFuturisticDashboardData(
       spent: spentVal > 0 ? formatCompactIdr(spentVal) : 'Rp 0',
       deviation: dev,
       status,
-      milestone: p.end_date ? `Target ${p.end_date.slice(0, 10)}` : 'Jadwal berjalan',
+      milestone: p.end_date
+        ? `Target ${new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }).format(new Date(`${p.end_date.slice(0, 10)}T00:00:00Z`))}`
+        : 'Jadwal berjalan',
       crew: p.client_name ? `Klien: ${p.client_name}` : `${raw.attendance.present} kru aktif`,
       term: `Progres ${prog}%`,
       risk: status === 'kritis' ? 58 : status === 'waspada' ? 32 : 12,

@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-07T13:15:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `277ff943` → branch `feat/fase-d-orchestrator-plans`)  
-**Fase Berjalan:** **D0–D9 Selesai Terverifikasi Penuh (`VERDICT: PASS`, `40/40` Vitest `336/336`, `tsc` 0 error, `vite build` 3710 modul) — siap commit & single deploy `origin/main`**
+**Terakhir Diperbarui:** 2026-12-08T12:35:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `9884bd35` → branch `feat/fase-f-pekerjaan-ai`)  
+**Fase Berjalan:** **F0–F10 Selesai (`Model Pekerjaan AI Terpadu, Daftar Resmi 7 Agen & Bahasa Manusia`)**
 
 ---
 
@@ -10,6 +10,7 @@
 
 | Fase | Status | Branch / Commit | Keterangan & Evidensi |
 |---|---|---|---|
+| **F0–F10** | ✅ SELESAI | `feat/fase-f-pekerjaan-ai` | Pekerjaan AI terpadu (`planner_v_agent_work_items` `security_invoker=true` + `workItemsService.ts` + `workItemLabels.ts`), Registri Resmi 7 Agen (`officialAgents.ts`, `sync 70` file, `Estimator: Belum aktif`), Dashboard `/app?tab=home` + `AtomOffice`/`AtomOffice3d`/`AgentOfficePanel`/`WorkItemDetailModal`/`AgentDrawer` (badge `LIVE` jujur) + Chat `perintah_pemilik` + penyatuan `/app/kantor-agen` + hapus kode mati, Playwright Demo 11 screenshot (`6/6` checks `true`, `0` overflow, `0` error) + Penguji Awam Putaran 3 `PUAS`, Developer Admin F0–F10, Modul `08` jujur tetap **`82/100 SIAP_TERBATAS`** (`08-R6` terbuka), & `0` mutasi bisnis `Intero`. (`LAPORAN-FASE-F.md`, `LAPORAN-AKHIR-AGEN-F.md`) |
 | **D4–D9** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` | UI 6-Langkah (`NotificationAiCard`, `OrchestratorPlanCard`, `OrchestratorPlanPage`, `PlanExecutionResultPage`, `AgentDetailModal` 7 tab + Kanban aman, Keluhan Sistem Kelas D), Chat Multi-Sesi persisten lintas tab/`dry_run` (`agentChatSessionService.ts`, `KantorAiChatPanel.tsx`), studi model D8 (`faseDModelStudy.ts` 67 file sinkron, `d8-model-study.json`, `particle-ai/particle-1:free` & `google/gemini-2.5-flash-lite`), `AdminAgentAiPanel.tsx` D0–D9, **10 screenshot Playwright D9** (`1280x800` & `380x812` Light/Dark, `0` overflow, `0` error), **`40/40` Vitest (`336/336`)**, `tsc --noEmit` (`0` error), build produksi `3710` modul, Audit Independen Ronde 3 **`VERDICT: PASS` (`0 CRITICAL / 0 HIGH / 0 MEDIUM / 0 LOW`)**, & kalibrasi jujur Modul `08` (**`82/100 SIAP_TERBATAS`**, `08-R6 TINGGI` `MENUNGGU_SESI_PEMILIK` dengan kunci `sk-...c401` tersimpan, `$0.0000`, `0` mutasi bisnis `Intero`). |
 | **D3 + D6b** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` (`93d770b6` + hardening audit) | `agent-core/src/planOrchestrator.ts` (sync `67` file); `planner-ai-proxy` **v15 `ACTIVE`**, `planner-agent-run` **v31 `ACTIVE`**, `planner-agent-plan` **v2 `ACTIVE`**, `planner-agent-execute-plan` **v3 `ACTIVE`** (semua `verify_jwt: true`); `planOrchestrator.test.ts` + `tsc --noEmit` lulus. |
 | **D0–D2** | ✅ SELESAI | `feat/fase-d-orchestrator-plans` (`c76ccf2e`) | Audit `information_schema` (`129` tabel) + `docs/agent/D-DESAIN.md`; migrasi `20261207100000` + `20261207100500` terpasang di `zzwqfmdyncxbolestkqp` (`D1_RLS_ROLLBACK_PASS` `0` residu, `4` tabel Realtime, `get_advisors` `0` ERROR); `agent-core/src/businessAuditor.ts` (`61` file sinkron, `businessAuditor.test.ts` `4/4`, `tsc --noEmit` `0` error). |

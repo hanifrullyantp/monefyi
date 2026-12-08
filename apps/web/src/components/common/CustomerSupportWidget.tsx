@@ -101,9 +101,12 @@ export default function CustomerSupportWidget() {
     (location.pathname.startsWith('/app/projects') ||
       (location.pathname === '/app' && (tabParam === 'projects' || activeTab === 'projects'))) &&
     ganttDetailOpen;
-  // Sembunyikan trigger Mbak Esti di mobile (<768px) saat bottom action bar / FAB / panel tugas aktif
+  const isMonitorOrKantorMobile =
+    location.pathname.startsWith('/app/kantor-agen') ||
+    (location.pathname === '/app' && searchParams.get('view') === 'monitor');
+  // Sembunyikan trigger Mbak Esti di mobile (<768px) saat bottom action bar / Monitor Agen aktif
   const hideFabOnMobile =
-    isProjectDetail || isHrRoute || isEstimatorRoute || isGanttDetailMobile;
+    isProjectDetail || isHrRoute || isEstimatorRoute || isGanttDetailMobile || isMonitorOrKantorMobile;
 
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<CSMessage[]>([]);
@@ -344,8 +347,8 @@ export default function CustomerSupportWidget() {
             className={`fixed z-40 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 shadow-lg shadow-emerald-900/25 ${
               hideFabOnMobile ? 'hidden md:flex' : 'flex'
             } items-center justify-center text-white cursor-grab active:cursor-grabbing touch-none select-none`}
-            aria-label="Buka chat Mbak Esti. Tahan dan geser untuk memindahkan."
-            title="Tahan dan geser untuk pindah"
+            aria-label="Bantuan CS (Mbak Esti). Tahan dan geser untuk memindahkan."
+            title="Bantuan CS (Mbak Esti) · Tahan untuk geser"
           >
             <MessageCircle className="w-5 h-5 pointer-events-none" />
             <span className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-400 text-slate-900 rounded-full flex items-center justify-center text-[9px] font-black border-2 border-white shadow pointer-events-none">

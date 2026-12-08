@@ -24,7 +24,7 @@ function transformForSupabaseShared(source) {
 
 const syncPairs = [
   // Supabase Edge Function shared modules (_shared/agent)
-  ...['runtime.ts', 'registry.ts', 'agentSpec.ts', 'loop.ts', 'llmEngine.ts', 'profileCore.ts', 'profileWizard.ts', 'profileBootstrap.ts', 'businessAuditor.ts', 'planOrchestrator.ts', 'faseDModelStudy.ts'].map((file) => ({
+  ...['runtime.ts', 'registry.ts', 'agentSpec.ts', 'officialAgents.ts', 'loop.ts', 'llmEngine.ts', 'profileCore.ts', 'profileWizard.ts', 'profileBootstrap.ts', 'businessAuditor.ts', 'planOrchestrator.ts', 'faseDModelStudy.ts'].map((file) => ({
     src: `agent-core/src/${file}`,
     dest: `my-supabase-project/supabase/functions/_shared/agent/${file}`,
     transform: transformForSupabaseShared,
@@ -41,6 +41,7 @@ const syncPairs = [
     'prepare.ts',
     'registry.ts',
     'agentSpec.ts',
+    'officialAgents.ts',
     'loop.ts',
     'profileCore.ts',
     'profile.ts',

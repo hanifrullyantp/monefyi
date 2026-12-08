@@ -9,6 +9,7 @@ import {
   Calculator,
   Users,
   Headset,
+  ShoppingBag,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -18,6 +19,7 @@ export const AGENT_ICONS: Record<string, LucideIcon> = {
   finance: Wallet,
   estimator: Calculator,
   hrd: Users,
+  purchasing: ShoppingBag,
   cs: Headset,
 };
 

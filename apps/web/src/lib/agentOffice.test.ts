@@ -2,7 +2,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { explainAction } from '@agent-core/runtime';
-import AgentOfficeAtomCanvas from '../components/agent/AgentOfficeAtomCanvas';
+import { AtomOffice3d } from '../components/dashboard/futuristic/AtomOffice3d';
+import { buildFuturisticDashboardData, type AgentId as HqAgentId } from '../lib/dashboard/futuristicAdapter';
+import { buildAgentOfficeSnapshot } from '../lib/dashboard/agentOfficeModel';
+import type { ExtendedAgentOfficeRawData } from '../services/hqAgentOfficeService';
 import {
   buildAgentOfficeViewModel,
   normalizeEvidenceRefs,
@@ -338,34 +341,62 @@ describe('AgentOffice view model & parity (Fase A10)', () => {
     });
   });
 
-  it('merender AgentOfficeAtomCanvas fallback 2D dengan 6 node & status kill switch', () => {
-    const vmActive = buildAgentOfficeViewModel(baseInput());
+  it('merender Sarang 7 Agen Terpadu AtomOffice3d dengan 7 agen resmi & status terjeda saat kill switch aktif', () => {
+    const raw: ExtendedAgentOfficeRawData = {
+      orgName: 'Demo Froyek',
+      projects: [],
+      stats: { totalProjects: 0, activeProjects: 0, totalBudget: 0, totalSpent: 0, atRisk: 0, avgProgress: 0 },
+      attendance: { present: 0, working: 0, checkedOut: 0, absent: 0, total: 0 },
+      cashflow30d: [],
+      financeTotals: { totalInflow: 0, totalOutflow: 0, netCash: 0 },
+      recentLogs: [],
+      pendingBons: [],
+      todos: [],
+      estimations: [],
+      pricelist: [],
+      analysisSnapshot: null,
+      governance: { killSwitch: false, autonomy: 'L1', runsToday: 0, tokensToday: 0, dailyRunLimit: 100 },
+      agentReports: [],
+      agentActions: [],
+      agentRuns: [],
+      financeReminders: [],
+      proactiveAuditLogs: [],
+      demoActive: false,
+      members: [],
+      absentMemberNames: [],
+    };
+    const snapshot = buildAgentOfficeSnapshot(raw);
+    const hq = buildFuturisticDashboardData(raw, snapshot);
+    const runtime = Object.fromEntries(hq.agents.map((a) => [a.id, { online: true, autonomy: 'terbimbing' }])) as Record<HqAgentId, { online: boolean; autonomy: 'terbimbing' }>;
+
     const htmlActive = renderToStaticMarkup(
-      createElement(AgentOfficeAtomCanvas, {
-        agents: vmActive.agents,
-        selectedAgentId: 'manager',
+      createElement(AtomOffice3d, {
+        agents: hq.agents,
+        runtime,
+        systemActive: true,
+        pendingAgentIds: new Set<HqAgentId>(),
         onSelectAgent: () => {},
-        killSwitch: false,
       }),
     );
-    expect(htmlActive).toContain('agent-office-2d-canvas');
+    expect(htmlActive).toContain('Sarang 7 Agen Resmi');
     expect(htmlActive).toContain('GM');
     expect(htmlActive).toContain('Proyek');
     expect(htmlActive).toContain('Keuangan');
-    expect(htmlActive).toContain('HR');
-    expect(htmlActive).toContain('Purchasing');
-    expect(htmlActive).toContain('CS');
-    expect(htmlActive).toContain('6 Agen Aktif');
+    expect(htmlActive).toContain('SDM');
+    expect(htmlActive).toContain('Pembelian');
+    expect(htmlActive).toContain('Layanan Klien');
+    expect(htmlActive).toContain('Estimator');
+    expect(htmlActive).toContain('Belum aktif');
 
-    const vmKilled = buildAgentOfficeViewModel(baseInput({ killSwitch: true }));
     const htmlKilled = renderToStaticMarkup(
-      createElement(AgentOfficeAtomCanvas, {
-        agents: vmKilled.agents,
-        selectedAgentId: 'cs',
+      createElement(AtomOffice3d, {
+        agents: hq.agents,
+        runtime,
+        systemActive: false,
+        pendingAgentIds: new Set<HqAgentId>(),
         onSelectAgent: () => {},
-        killSwitch: true,
       }),
     );
-    expect(htmlKilled).toContain('KILL SWITCH AKTIF');
+    expect(htmlKilled).toContain('Semua dijeda');
   });
 });

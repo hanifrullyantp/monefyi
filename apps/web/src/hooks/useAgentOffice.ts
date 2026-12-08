@@ -297,8 +297,9 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
       gm: { online: systemActive && !pausedSet.has('manager'), autonomy },
       proyek: { online: systemActive && !pausedSet.has('project'), autonomy },
       keuangan: { online: systemActive && !pausedSet.has('finance'), autonomy },
-      estimator: { online: systemActive && !pausedSet.has('manager'), autonomy },
+      estimator: { online: false, autonomy },
       hrd: { online: systemActive && !pausedSet.has('hr'), autonomy },
+      purchasing: { online: systemActive && !pausedSet.has('purchasing'), autonomy },
       cs: { online: systemActive && !pausedSet.has('cs'), autonomy },
     };
   }, [autonomy, officeVm.pausedAgents, systemActive]);

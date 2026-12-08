@@ -124,10 +124,12 @@ describe('futuristicAdapter', () => {
       'gm',
       'proyek',
       'keuangan',
-      'estimator',
       'hrd',
+      'purchasing',
       'cs',
+      'estimator',
     ]);
+    expect(data.agents.find((a) => a.id === 'estimator')?.engineActive).toBe(false);
     expect(data.projects).toHaveLength(1);
     expect(data.projects[0].name).toBe('Rumah Pak Andi');
     expect(data.decisions.length).toBeGreaterThanOrEqual(1);

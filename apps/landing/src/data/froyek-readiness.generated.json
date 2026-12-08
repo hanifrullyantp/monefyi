@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-08T10:14:00+07:00",
-  "updatedBy": "UX & Data Truth Orchestrator (Argon): Sinkronisasi Load Persetujuan + Maks 5 Kartu Ringkas Panah Detail + Seluruh Kartu Interaktif (0 Kartu Mati) & Rilis ke main (Modul 08 tetap 82/100 SIAP_TERBATAS)",
+  "updatedAt": "2026-12-08T12:35:00+07:00",
+  "updatedBy": "Orchestrator Agen Froyek (Fase F — Model Pekerjaan AI Terpadu, 7 Agen Resmi & Bahasa Manusia): Modul 08 dijaga jujur 82/100 SIAP_TERBATAS",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -254,7 +254,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 58,
+    "totalDone": 59,
     "totalRemaining": 15,
     "criticalBlockers": 2
   },
@@ -1553,6 +1553,21 @@
           "path": "docs/ux/FINAL-REPORT.md",
           "title": "Laporan Akhir Program Audit & Perbaikan UX Pengguna Awam",
           "category": "laporan"
+        },
+        {
+          "path": "docs/agent/F-PETA-LAYAR.md",
+          "title": "Peta Layar, Modal & Registri Agen Baseline Fase F (F0)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-F.md",
+          "title": "Laporan Progres & Keputusan Otonom Fase F (F0–F10)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-F.md",
+          "title": "Laporan Akhir Fase F — Model Pekerjaan AI Terpadu, 7 Agen Resmi & Bahasa Manusia",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
@@ -1675,6 +1690,11 @@
           "id": "08-D22",
           "title": "Perombakan UX Pengguna Awam, Kebenaran Angka, Pemandu Rapikan Bisnis, Migrasi DB Snapshot Terpasang & Penyelarasan UI froyek.com/app",
           "evidence": "honestNumberFormat.ts + metricRegistry.ts + dedupeRupiahImpactByEntity (businessAuditor.ts); penyelarasan font Inter tabular-nums (agentic-hq.css), tombol hijau Chat Agent (AtomOffice.tsx), 3 kartu ringkasan Nilai Data Usaha / Catatan Perlu Dicek / Tahap Perbaikan + 1 tombol Mulai Perbaiki (NotificationAiCard.tsx), AgentDrawer 2 tab Rencana & Proses tanpa Realisasi/Analisa (Overlays.tsx), SafeDecisionCard 3 detik di #keputusan, deduplikasi penuh LogPanel termasuk reversibleUndoList (activityLogDedupe.ts), dataCleanupEngine.ts + RapikanBisnisWizard.tsx, migrasi ux_data_cleanup_snapshots APPLIED di zzwqfmdyncxbolestkqp; ux-jargon-lint, ux-docs-gate-check, Vitest 16/16 (61/61), tsc 0 error, vite build, & Playwright after-v4-*.png"
+        },
+        {
+          "id": "08-D23",
+          "title": "Fase F Selesai Terverifikasi (F0–F10): Model Pekerjaan AI Terpadu, Registri Resmi 7 Agen, Laci/Modal Tunggal, Chat Perintah Pemilik & Penyatuan /app/kantor-agen",
+          "evidence": "Migrasi aditif 20261208120000_f1_work_items_read_model.sql (+ rollback, view public.planner_v_agent_work_items security_invoker=true, anon=false, get_advisors 0 ERROR); agent-core/src/officialAgents.ts (7 agen resmi: GM, Proyek, Keuangan, SDM, Pembelian, Layanan Klien, Estimator: Belum aktif; sync-agent-shared 70 file); workItemLabels.ts + workItemsService.ts (workItems.test.ts 8/8, grup tugas berulang 10x Intero); AtomOffice.tsx + AtomOffice3d.tsx 7 agen + AgentOfficePanel.tsx + WorkItemDetailModal.tsx (5 pilihan pemilik & Detail teknis terlipat); AgentDrawer badge LIVE jujur berbasis Realtime; Chat berkonteks + kartu konfirmasi perintah_pemilik; penyatuan /app/kantor-agen memakai komponen Dashboard + hapus kode mati AgentDetailModal.tsx & AgentOfficeAtomCanvas.tsx; AdminAgentAiPanel Registri 7 Agen & F0-F10; 159/159 Vitest (1073/1073 tes), tsc 0 error, build produksi bersih 3745 modul; Playwright Demo 11 screenshot (0 overflow, 0 error, 6/6 check true) + Penguji Awam Putaran 3 PUAS; 0 mutasi bisnis pada Intero."
         }
       ],
       "remainingItems": [
@@ -1708,6 +1728,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-08",
+          "agent": "Orchestrator Agen Froyek (Fase F — Model Pekerjaan AI Terpadu, 7 Agen Resmi & Bahasa Manusia)",
+          "summary": "Menyatukan model Pekerjaan AI di DB view planner_v_agent_work_items (20261208120000_f1_work_items_read_model.sql ber-security_invoker=true & 0 akses anon) serta workItemsService.ts + workItemLabels.ts (5 status bahasa manusia: Perlu Anda, Menunggu giliran, Sedang dikerjakan, Selesai, Ditunda / Diabaikan). Menetapkan Registri Resmi 7 Agen di officialAgents.ts (sync 70 file) yang menandai Estimator jujur 'Belum aktif'. Menyatukan AtomOffice, AtomOffice3d, AgentOfficePanel, AgentDrawer (badge LIVE hanya saat Realtime hidup), WorkItemDetailModal (5 keputusan pemilik + Detail teknis terlipat), Chat berkonteks + konfirmasi perintah_pemilik, dan /app/kantor-agen tanpa kode mati (hapus AgentDetailModal.tsx & AgentOfficeAtomCanvas.tsx). Memperbarui AdminAgentAiPanel (F0–F10 + Registri 7 Agen) dan memverifikasi lewat Playwright Demo 11 screenshot (0 overflow, 0 error, 6/6 checks true) + Penguji Awam Putaran 3: PUAS tanpa 1 pun mutasi bisnis pada Intero. Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS) dengan 08-R6 TINGGI terbuka.",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-08",
           "agent": "UX & Data Truth Orchestrator (Argon, Sinkronisasi Persetujuan + Maks 5 Ringkas Panah Detail + 0 Kartu Mati)",

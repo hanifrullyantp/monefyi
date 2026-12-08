@@ -50,6 +50,17 @@ import type {
   OpenRouterConnectionTestResult,
 } from '../../services/kantorAiService';
 import type { Project } from '../../store/appStore';
+import {
+  OFFICIAL_AGENTS,
+  getOfficialAgent,
+  type OfficialCoreAgentId,
+} from '@agent-core/officialAgents';
+import {
+  UNIFIED_STATUS_META,
+  humanizeSopOrToolTitle,
+  normalizeUnifiedStatus,
+  sanitizeOwnerText,
+} from '../../lib/agent/workItemLabels';
 
 function renderInlineMarkdown(text: string, isUser = false): ReactNode[] {
   if (!text) return [text];
@@ -174,6 +185,8 @@ export interface KantorAiChatPanelProps {
   projects?: Project[];
   findings?: AgentFindingRecord[];
   hideSideWidgets?: boolean;
+  screenContextLabel?: string;
+  onCreateOwnerCommand?: (agentId: OfficialCoreAgentId, instruction: string) => Promise<void> | void;
 }
 
 export default function KantorAiChatPanel({
@@ -214,15 +227,23 @@ export default function KantorAiChatPanel({
   projects = [],
   findings = [],
   hideSideWidgets = false,
+  screenContextLabel,
+  onCreateOwnerCommand,
 }: KantorAiChatPanelProps) {
   const [innerTab, setInnerTab] = useState<'chat' | 'quick'>('chat');
   const [draftText, setDraftText] = useState(initialDraft ?? '');
+  const [selectedCommandAgent, setSelectedCommandAgent] = useState<OfficialCoreAgentId>('manager');
+  const [pendingOwnerCommand, setPendingOwnerCommand] = useState<{
+    agentId: OfficialCoreAgentId;
+    instruction: string;
+  } | null>(null);
+  const [creatingCommand, setCreatingCommand] = useState(false);
   const [mode, setMode] = useState<'execute' | 'dry_run'>('dry_run');
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
   const [sidebarOpen, setSidebarOpen] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+    !hideSideWidgets && (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true),
   );
   const [sessionSearch, setSessionSearch] = useState('');
   const [showArchivedSessions, setShowArchivedSessions] = useState(false);
@@ -340,9 +361,9 @@ export default function KantorAiChatPanel({
 
   return (
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-4" data-testid="kantor-ai-chat-panel">
-      {/* Kolom Kiri (opsional saat sesi tersedia): Sidebar Sesi Chat D7 */}
-      {sessions.length > 0 && sidebarOpen && (
-        <aside className="lg:col-span-3 rounded-2xl border border-[#E5EAE8] bg-white shadow-sm p-3 flex flex-col gap-2.5 max-h-[680px]">
+      {/* Kolom Kiri (hanya tampil bila sudah ada sesi percakapan tersimpan / arsip): Sidebar Sesi Chat */}
+      {(visibleSessions.length > 0 || showArchivedSessions) && sidebarOpen && (
+        <aside className="lg:col-span-3 self-start rounded-2xl border border-[#E5EAE8] bg-white shadow-sm p-3 flex flex-col gap-2.5 max-h-[680px]">
           <div className="flex items-center justify-between gap-1.5">
             <span className="text-xs font-black text-[#0F172A]">Sesi Percakapan ({visibleSessions.length})</span>
             {onCreateSession && (
@@ -478,17 +499,17 @@ export default function KantorAiChatPanel({
       <div
         className={`${
           hideSideWidgets
-            ? sessions.length > 0 && sidebarOpen
+            ? (visibleSessions.length > 0 || showArchivedSessions) && sidebarOpen
               ? 'lg:col-span-9'
               : 'lg:col-span-12'
-            : sessions.length > 0 && sidebarOpen
+            : (visibleSessions.length > 0 || showArchivedSessions) && sidebarOpen
               ? 'lg:col-span-6'
               : 'lg:col-span-8'
         } rounded-2xl border border-[#E5EAE8] bg-white shadow-sm flex flex-col overflow-hidden`}
       >
         <div className="px-4 py-3 border-b border-[#E5EAE8] bg-[#F8FAF9] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            {sessions.length > 0 && (
+            {(visibleSessions.length > 0 || showArchivedSessions) && (
               <button
                 type="button"
                 onClick={() => setSidebarOpen((v) => !v)}
@@ -919,8 +940,32 @@ export default function KantorAiChatPanel({
               )}
             </div>
 
-            {/* Form Input Chat + Autocomplete @proyek / #temuan / /perintah */}
+            {/* Form Input Chat + Konteks + Pil Cepat + Konfirmasi Perintah Pemilik */}
             <form onSubmit={handleSubmit} className="p-3.5 border-t border-[#E5EAE8] bg-white space-y-2.5">
+              {screenContextLabel && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 text-[11px] text-emerald-950">
+                  <span>
+                    Konteks layar: <strong>{screenContextLabel}</strong>
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {OFFICIAL_AGENTS.filter((a) => a.engineActive).map((ag) => (
+                      <button
+                        key={ag.coreId}
+                        type="button"
+                        onClick={() => setSelectedCommandAgent(ag.coreId)}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${
+                          selectedCommandAgent === ag.coreId
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
+                        }`}
+                      >
+                        {ag.shortName}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {(quotedDraft || scopeOverride || activeSession?.scopeLabel) && (
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
                   {(scopeOverride?.scopeLabel || activeSession?.scopeLabel) && (
@@ -1031,6 +1076,103 @@ export default function KantorAiChatPanel({
                 </div>
               )}
 
+              {pendingOwnerCommand && onCreateOwnerCommand && (
+                <div
+                  data-testid="owner-command-confirm-card"
+                  className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-950"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold">
+                      Konfirmasi Perintah ke {getOfficialAgent(pendingOwnerCommand.agentId).name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPendingOwnerCommand(null)}
+                      aria-label="Tutup konfirmasi perintah"
+                      className="text-amber-700 hover:text-amber-950"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <p className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-[11.5px] text-slate-900">
+                    “{pendingOwnerCommand.instruction}”
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {OFFICIAL_AGENTS.filter((a) => a.engineActive).map((ag) => (
+                      <button
+                        key={ag.coreId}
+                        type="button"
+                        onClick={() =>
+                          setPendingOwnerCommand((prev) =>
+                            prev ? { ...prev, agentId: ag.coreId } : prev,
+                          )
+                        }
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                          pendingOwnerCommand.agentId === ag.coreId
+                            ? 'bg-amber-800 text-white border-amber-800'
+                            : 'bg-white text-slate-700 border-amber-200'
+                        }`}
+                      >
+                        {ag.shortName}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftText(pendingOwnerCommand.instruction);
+                        setPendingOwnerCommand(null);
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-[11px] font-semibold"
+                    >
+                      Ubah arahan
+                    </button>
+                    <button
+                      type="button"
+                      disabled={creatingCommand}
+                      onClick={async () => {
+                        setCreatingCommand(true);
+                        try {
+                          await onCreateOwnerCommand(
+                            pendingOwnerCommand.agentId,
+                            pendingOwnerCommand.instruction,
+                          );
+                          setPendingOwnerCommand(null);
+                          setDraftText('');
+                        } finally {
+                          setCreatingCommand(false);
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Check className="w-3 h-3" />
+                      {creatingCommand ? 'Menyimpan...' : 'Konfirmasi & Buat Pekerjaan'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 4 pil balasan cepat / perintah agen aktif */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  ...getOfficialAgent(selectedCommandAgent).quickPrompts,
+                  'Ringkas yang paling mendesak hari ini',
+                  'Susun langkah perbaikan yang aman',
+                ]
+                  .slice(0, 4)
+                  .map((pill) => (
+                    <button
+                      key={pill}
+                      type="button"
+                      onClick={() => setDraftText(pill)}
+                      className="rounded-full border border-[#E5EAE8] bg-[#F8FAF9] hover:border-emerald-400 hover:bg-emerald-50/50 px-2.5 py-1 text-[10.5px] font-semibold text-[#334155]"
+                    >
+                      {pill}
+                    </button>
+                  ))}
+              </div>
+
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   aria-label="Mode eksekusi agen"
@@ -1038,8 +1180,8 @@ export default function KantorAiChatPanel({
                   onChange={(e) => setMode(e.target.value === 'dry_run' ? 'dry_run' : 'execute')}
                   className="h-10 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-2.5 text-xs font-bold text-[#0F172A] outline-none focus:border-emerald-600"
                 >
-                  <option value="execute">Eksekusi (Simpan &amp; Draft)</option>
-                  <option value="dry_run">Simulasi (Dry Run)</option>
+                  <option value="execute">Simpan &amp; Buat Draf</option>
+                  <option value="dry_run">Simulasi Saja</option>
                 </select>
 
                 <label className="h-10 px-2.5 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] hover:bg-slate-100 text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 cursor-pointer">
@@ -1059,9 +1201,26 @@ export default function KantorAiChatPanel({
                   onChange={(e) => setDraftText(e.target.value)}
                   onKeyDown={handleComposerKeyDown}
                   disabled={sending}
-                  placeholder="Ngobrol seperti Chat AI: tanya progres kerja antar agen, minta analisa cashflow, atau delegasi SOP (Enter kirim, Shift+Enter baris baru)..."
+                  placeholder={`Ngobrol atau beri perintah ke ${getOfficialAgent(selectedCommandAgent).shortName}... (Enter kirim)`}
                   className="flex-1 min-w-[200px] rounded-xl border border-[#E5EAE8] px-3.5 py-2 text-xs sm:text-sm text-[#0F172A] outline-none focus:border-emerald-600 resize-none leading-snug"
                 />
+
+                {onCreateOwnerCommand && (
+                  <button
+                    type="button"
+                    disabled={!draftText.trim() || sending}
+                    onClick={() =>
+                      setPendingOwnerCommand({
+                        agentId: selectedCommandAgent,
+                        instruction: draftText.trim(),
+                      })
+                    }
+                    className="h-10 px-3 rounded-xl border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold inline-flex items-center gap-1 disabled:opacity-45 shrink-0"
+                  >
+                    <Wand2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Jadikan Pekerjaan</span>
+                  </button>
+                )}
 
                 <button
                   type="submit"
@@ -1121,23 +1280,32 @@ export default function KantorAiChatPanel({
                   <p className="text-[11px] text-[#0F172A] line-clamp-2">{m.body}</p>
                 </div>
               ))}
-              {agentTasks.slice(0, 5).map((t) => (
-                <div key={t.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-bold text-[#0F172A] truncate">
-                      {typeof t.payload?.title === 'string' && t.payload.title
-                        ? t.payload.title
-                        : t.sop_id || 'Tugas SOP'}
+              {agentTasks.slice(0, 5).map((t) => {
+                const itemHint =
+                  typeof t.payload?.item_name === 'string' && t.payload.item_name
+                    ? t.payload.item_name
+                    : undefined;
+                const taskTitle =
+                  typeof t.payload?.title === 'string' && t.payload.title
+                    ? sanitizeOwnerText(t.payload.title)
+                    : humanizeSopOrToolTitle(t.sop_id || 'Tugas lapangan', itemHint);
+                const statusInfo = UNIFIED_STATUS_META[normalizeUnifiedStatus(t.status, { sourceTable: 'task' })];
+                return (
+                  <div key={t.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#0F172A] truncate">
+                        {taskTitle}
+                      </div>
+                      <div className="text-[11px] text-[#5B6B7A]">
+                        {getOfficialAgent(t.assigned_agent).name}
+                      </div>
                     </div>
-                    <div className="text-[10px] font-mono text-[#5B6B7A]">
-                      {t.assigned_agent} · {t.status}
-                    </div>
+                    <span className="shrink-0 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                      {statusInfo.label}
+                    </span>
                   </div>
-                  <span className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 uppercase">
-                    {t.status}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

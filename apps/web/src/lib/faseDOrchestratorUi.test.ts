@@ -93,7 +93,7 @@ describe('Fase D Orchestrator UI, Multi-Session Chat & Safe Kanban (D4–D7)', (
       }),
     );
     expect(cardHtml).toContain('Rencana Orkestrator');
-    expect(cardHtml).toContain('General Manager');
+    expect(cardHtml).toContain('Manajer Umum');
 
     const planPageHtml = renderToStaticMarkup(
       createElement(OrchestratorPlanPage, {
@@ -245,7 +245,7 @@ describe('Fase D Orchestrator UI, Multi-Session Chat & Safe Kanban (D4–D7)', (
         onSendQuoteToChat: () => {},
       }),
     );
-    expect(emptyPlanHtml).toContain('Belum Ada Rencana Orkestrator');
+    expect(emptyPlanHtml).toContain('Detail Perbaikan Data Usaha');
 
     const criticalStep = {
       ...overview.steps[0],

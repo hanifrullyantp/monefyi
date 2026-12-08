@@ -66,7 +66,16 @@ import {
 } from '../components/dashboard/futuristic/Workspace';
 import { DOMAIN_LABELS } from '@agent-core/businessAuditor';
 import { UnpaidReceivablesDrawer } from '../components/dashboard/UnpaidReceivablesDrawer';
+import { AgentOfficePanel } from '../components/dashboard/agent/AgentOfficePanel';
+import { WorkItemDetailModal } from '../components/dashboard/agent/WorkItemDetailModal';
+import {
+  buildUnifiedWorkItems,
+  computeAgentWorkSummaries,
+  type AgentWorkItem,
+} from '../services/workItemsService';
 import { formatHonestIdr } from '../lib/dashboard/honestNumberFormat';
+import { getOfficialAgent } from '@agent-core/officialAgents';
+import { humanizeSopOrToolTitle, sanitizeOwnerText } from '../lib/agent/workItemLabels';
 import type {
   DecisionActionOption,
   StructuredDecisionView,
@@ -173,6 +182,8 @@ export default function Dashboard({
   const [selectedAgent, setSelectedAgent] = useState<HqAgentId | null>(null);
   const [agentTab, setAgentTab] = useState<DrawerTab>('proses');
   const [monitorAgentId, setMonitorAgentId] = useState<HqAgentId>('gm');
+  const [selectedWorkItem, setSelectedWorkItem] = useState<AgentWorkItem | null>(null);
+  const [workItemBusy, setWorkItemBusy] = useState(false);
   const [reportId, setReportId] = useState<string | null>(null);
 
   const [handledIds, setHandledIds] = useState<Set<string>>(() => new Set());
@@ -269,6 +280,7 @@ export default function Dashboard({
     synthesizing: planSynthesizing,
     executing: planExecuting,
     busyStepId,
+    realtimeConnected,
     runScan,
     snoozeActiveNotice,
     synthesizePlan,
@@ -304,6 +316,22 @@ export default function Dashboard({
     () => (hqData?.decisions ?? []).filter((d) => !handledIds.has(d.id)),
     [hqData, handledIds],
   );
+
+  const workSummary = useMemo(() => {
+    const unified = buildUnifiedWorkItems({
+      orgId,
+      decisions: visibleDecisions,
+      inboxRows: rawData?.inboxItems ?? [],
+      taskRows: rawData?.agentTasks ?? [],
+      planSteps: planOverview.steps,
+      notices: planOverview.notice ? [planOverview.notice] : [],
+    });
+    return computeAgentWorkSummaries(
+      unified,
+      (rawData?.pausedAgents ?? []) as ReturnType<typeof hqAgentToCoreAgent>[],
+      systemActive,
+    );
+  }, [orgId, visibleDecisions, rawData?.inboxItems, rawData?.agentTasks, rawData?.pausedAgents, planOverview.steps, planOverview.notice, systemActive]);
 
   const combinedLogs = useMemo(
     () => [...extraLogs, ...(hqData?.logs ?? [])].slice(0, 24),
@@ -614,6 +642,7 @@ export default function Dashboard({
         proyek: { label: 'Buka halaman Proyek', run: () => handleOpenModule('projects') },
         keuangan: { label: 'Buka halaman Keuangan', run: () => handleOpenModule('finance') },
         hrd: { label: 'Buka halaman HRD', run: () => handleOpenModule('hr') },
+        purchasing: { label: 'Buka halaman Pembelian & Proyek', run: () => handleOpenModule('projects') },
         estimator: { label: 'Buka halaman Estimator', run: () => handleOpenModule('estimator') },
         cs: {
           label: 'Buka halaman CS / Chat Agen',
@@ -954,10 +983,15 @@ export default function Dashboard({
   const monitorHqObj =
     hqData?.agents.find((a) => a.id === monitorAgentId) ?? hqData?.agents[0] ?? null;
 
-  const pendingAgentIds = useMemo(
-    () => new Set(visibleDecisions.map((d) => d.agentId)),
-    [visibleDecisions],
-  );
+  const pendingAgentIds = useMemo(() => {
+    const set = new Set(visibleDecisions.map((d) => d.agentId));
+    workSummary.perluAndaItems.forEach((i) => set.add(i.hqAgentId));
+    return set;
+  }, [visibleDecisions, workSummary.perluAndaItems]);
+
+  void monitorCoreNode;
+  void monitorHqObj;
+  void nodeStateBadge;
 
   const syncBadgeLabel = demoActive
     ? 'Mode Demo · Simulasi'
@@ -990,7 +1024,7 @@ export default function Dashboard({
           className="panel px-3 py-2 sm:px-4 sm:py-2.5"
         >
           <div className="flex flex-nowrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
               {activeView !== 'ringkasan' && (
                 <button
                   type="button"
@@ -1003,8 +1037,14 @@ export default function Dashboard({
                 </button>
               )}
               <LiveDot color={systemActive ? '#10b981' : '#f7b955'} />
-              <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-[0.11em] text-bone">
-                FROYEK COMMAND OS
+              <span
+                className={cn(
+                  'truncate font-mono text-[11px] font-semibold uppercase tracking-[0.11em] text-bone',
+                  activeView !== 'ringkasan' && 'hidden sm:inline',
+                )}
+              >
+                <span className="sm:hidden">Pusat AI</span>
+                <span className="hidden sm:inline">FROYEK COMMAND OS</span>
               </span>
               <span
                 data-testid="hq-unified-sync-badge"
@@ -1012,7 +1052,9 @@ export default function Dashboard({
               >
                 {syncBadgeLabel}
               </span>
-              <span className="inline-flex md:hidden shrink-0 items-center rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[10px] uppercase text-mint">
+              <span
+                className="hidden sm:inline-flex md:hidden shrink-0 items-center rounded-full border border-line bg-[var(--lift)] px-2 py-0.5 font-mono text-[10px] uppercase text-mint"
+              >
                 {demoActive ? 'Demo' : syncStatus === 'synced' ? 'Live' : 'Sync'}
               </span>
               {killLatencyMs !== null && (
@@ -1023,7 +1065,7 @@ export default function Dashboard({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
-              {visibleDecisions.length > 0 && (
+              {workSummary.perluAndaCount > 0 && (
                 <button
                   type="button"
                   data-testid="hq-header-pending-btn"
@@ -1036,11 +1078,11 @@ export default function Dashboard({
                     }, 80);
                   }}
                   title={pendingBreakdownTitle}
-                  aria-label={`${visibleDecisions.length} keputusan menunggu`}
+                  aria-label={`${workSummary.perluAndaCount} pekerjaan menunggu keputusan Anda`}
                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-amber/35 bg-amber/10 px-2 font-mono text-[11px] font-semibold text-amber hover:bg-amber/15"
                 >
                   <Lock size={12} />
-                  <span>{visibleDecisions.length}</span>
+                  <span>{workSummary.perluAndaCount}</span>
                 </button>
               )}
 
@@ -1048,8 +1090,8 @@ export default function Dashboard({
                 type="button"
                 data-testid="hq-header-monitor-btn"
                 onClick={() => setDashboardView(activeView === 'monitor' ? 'ringkasan' : 'monitor')}
-                title={activeView === 'monitor' ? 'Kembali ke Ringkasan' : 'Monitor 6 Agen'}
-                aria-label="Monitor 6 Agen"
+                title={activeView === 'monitor' ? 'Kembali ke Ringkasan' : 'Lihat semua agen'}
+                aria-label="Lihat semua agen"
                 className={cn(
                   'grid h-8 w-8 place-items-center rounded-lg border transition-colors',
                   activeView === 'monitor'
@@ -1197,7 +1239,7 @@ export default function Dashboard({
         {demoActive && (
           <div className="panel-flat px-4 py-2.5 text-xs text-mist flex flex-wrap items-center justify-between gap-2">
             <span>
-              <strong className="text-bone">Mode Demo / Pratinjau:</strong> data SQL produksi belum dimuat. Nilai audit, antrean, dan pemakaian AI tampil jujur sebagai <code className="font-mono font-bold text-emerald">perlu_data</code> tanpa angka rekayasa.
+              <strong className="text-bone">Mode Demo / Simulasi:</strong> data perusahaan nyata belum dimuat. Angka pemeriksaan, antrean, dan pemakaian AI tampil apa adanya tanpa angka rekayasa.
             </span>
           </div>
         )}
@@ -1209,8 +1251,8 @@ export default function Dashboard({
                 size={22}
                 className="mx-auto animate-spin text-emerald"
               />
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-mist">
-                Menyinkronkan 6 agen, chat GM &amp; data proyek…
+              <p className="text-xs font-medium text-mist">
+                Menyinkronkan tim 7 agen AI, obrolan &amp; data proyek…
               </p>
             </div>
           </div>
@@ -1229,6 +1271,8 @@ export default function Dashboard({
                   systemActive={systemActive}
                   autonomy={autonomy}
                   decisions={visibleDecisions}
+                  workSummaries={workSummary.byHqAgent}
+                  workSummaryTotalPending={workSummary.perluAndaCount}
                   businessHealthSlot={
                     <NotificationAiCard
                       compact
@@ -1400,197 +1444,135 @@ export default function Dashboard({
                       runtime={runtime}
                       systemActive={systemActive}
                       pendingAgentIds={pendingAgentIds}
+                      pendingDecisionsCount={workSummary.perluAndaCount}
+                      workSummaries={workSummary.byHqAgent}
+                      selectedAgentId={monitorAgentId}
                       onSelectAgent={(id) => setMonitorAgentId(id)}
                     />
                   </div>
 
-                  <div className="lg:col-span-5 panel p-4 sm:p-5 flex flex-col justify-between gap-4">
-                    {monitorCoreNode && monitorHqObj ? (
-                      <div className="space-y-4">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <Bot className="w-5 h-5 text-emerald shrink-0" />
-                              <h2 className="text-lg font-bold text-bone">
-                                {monitorHqObj.name}
-                              </h2>
-                            </div>
-                            <p className="text-xs text-mist mt-0.5">
-                              {monitorCoreNode.roleLabel} · Core <code className="font-mono">{monitorCoreNode.id}</code>
-                            </p>
-                          </div>
-                          {(() => {
-                            const badge = nodeStateBadge(monitorCoreNode.state, monitorCoreNode.paused);
-                            return (
-                              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${badge.cls}`}>
-                                {badge.text}
-                              </span>
-                            );
-                          })()}
-                        </div>
-
-                        <div className="panel-flat p-3 flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <div className="text-xs font-semibold text-bone">
-                              Status Agen di Server ({monitorCoreNode.id})
-                            </div>
-                            <div className="text-[11px] text-mist">
-                              {monitorCoreNode.paused
-                                ? 'Dijeda di planner_agent_settings.paused_agents (HTTP 423 di Edge Function).'
-                                : 'Aktif melayani permintaan & SOP sesuai otonomi.'}
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={demoActive || !canControlKillSwitch}
-                            onClick={() =>
-                              void toggleAgentPause(monitorCoreNode.id, !monitorCoreNode.paused)
+                  <div className="lg:col-span-5 min-w-0">
+                    {(() => {
+                      const activeMonitorSpec = getOfficialAgent(monitorAgentId);
+                      const monitorNode = officeVm.agents.find((a) => a.id === activeMonitorSpec.coreId);
+                      const agentWorkItems = workSummary.groupedItems.filter(
+                        (item) => item.agentId === activeMonitorSpec.coreId,
+                      );
+                      return (
+                        <AgentOfficePanel
+                          coreAgentId={activeMonitorSpec.coreId}
+                          summary={workSummary.byAgent[activeMonitorSpec.coreId]}
+                          workItems={agentWorkItems}
+                          recentActions={monitorNode?.recentActions ?? []}
+                          paused={Boolean(monitorNode?.paused)}
+                          systemActive={systemActive}
+                          autonomyLevel={officeVm.defaultAutonomy}
+                          canControlPause={canControlKillSwitch}
+                          demoActive={demoActive}
+                          onTogglePause={(coreId, nextPaused) => {
+                            if (coreId !== 'estimator') {
+                              void toggleAgentPause(coreId, nextPaused);
                             }
-                            className={cn(
-                              'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-45',
-                              monitorCoreNode.paused
-                                ? 'border-emerald/40 bg-emerald text-on-accent hover:bg-emerald-deep'
-                                : 'border-rose/40 bg-rose/10 text-rose hover:bg-rose/20',
-                            )}
-                          >
-                            <Power size={12} />
-                            {monitorCoreNode.paused ? 'Aktifkan Agen' : 'Jeda Agen'}
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-2 text-center">
-                          <div className="panel-flat p-2.5">
-                            <div className="text-lg font-black text-bone">
-                              {monitorCoreNode.activeTasks}
-                            </div>
-                            <div className="text-[11px] text-mist">Tugas Aktif</div>
-                          </div>
-                          <div className="panel-flat p-2.5">
-                            <div className="text-lg font-black text-amber">
-                              {monitorCoreNode.pendingInboxCount}
-                            </div>
-                            <div className="text-[11px] text-mist">Antrean Draft</div>
-                          </div>
-                          <div className="panel-flat p-2.5">
-                            <div className="text-lg font-black text-rose">
-                              {monitorCoreNode.failedTasks}
-                            </div>
-                            <div className="text-[11px] text-mist">Kendala/Gagal</div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
-                            Aktivitas Terbaru ({monitorCoreNode.recentActionsCount})
-                          </h3>
-                          {monitorCoreNode.recentActions.length === 0 ? (
-                            <p className="text-xs text-mist rounded-xl border border-dashed border-line p-3">
-                              Status: <span className="font-mono font-semibold text-bone">perlu_data</span> — belum ada tindakan tercatat di <code className="font-mono">planner_agent_actions</code>.
-                            </p>
-                          ) : (
-                            <ul className="space-y-2 max-h-[210px] overflow-y-auto pr-1">
-                              {monitorCoreNode.recentActions.map((act) => (
-                                <li key={act.id} className="panel-flat p-2.5 text-xs space-y-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="font-bold text-bone truncate">{act.summary}</span>
-                                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded border border-line bg-[var(--lift)] shrink-0 text-mist">
-                                      {act.status}
-                                    </span>
-                                  </div>
-                                  <p className="text-[11px] text-mist">{act.explanation}</p>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => openAgentDrawer(monitorHqObj.id)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-3 py-2 text-xs font-semibold text-bone hover:border-emerald/40"
-                          >
-                            Buka Laporan Detail
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openDashboardChat(`Status terkini dan prioritas divisi ${monitorHqObj.call}`)
-                            }
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald px-3 py-2 text-xs font-semibold text-on-accent hover:bg-emerald-deep"
-                          >
-                            <MessageSquare size={12} /> Diskusikan di Chat
-                          </button>
-                        </div>
-                      </div>
-                    ) : null}
+                          }}
+                          onSelectWorkItem={(item) => setSelectedWorkItem(item)}
+                          onOpenDrawer={() => openAgentDrawer(activeMonitorSpec.hqId)}
+                          onDiscussInChat={() =>
+                            openDashboardChat(
+                              `Bahas prioritas dan pekerjaan untuk ${activeMonitorSpec.name}:`,
+                            )
+                          }
+                          onOpenRelatedModule={handleOpenModule}
+                          onOpenAuditView={() => setDashboardView('audit')}
+                        />
+                      );
+                    })()}
                   </div>
                 </section>
 
-                {/* Pesan Antar-Agen & Tugas Backend */}
                 <section className="panel p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-bone">
-                      Koordinasi Antar-Agen &amp; Antrean Tugas Server
+                      Daftar Pekerjaan AI Terpadu
                     </h2>
-                    <span className="text-[11px] font-mono text-mist">
-                      {officeVm.messages.length} pesan · {officeVm.tasks.length} tugas
+                    <span className="text-xs font-medium text-mist">
+                      {workSummary.perluAndaCount} perlu Anda · {workSummary.menungguGiliranCount + workSummary.sedangDikerjakanCount} berjalan · {workSummary.selesaiCount} selesai
                     </span>
                   </div>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <div className="panel-flat p-3 space-y-2">
-                      <div className="font-mono text-[11px] uppercase tracking-wider text-mist">
-                        Komunikasi Antar-Agen
-                      </div>
-                      {officeVm.messages.length === 0 ? (
-                        <p className="text-xs text-muted">
-                          Belum ada komunikasi antar-agen tercatat.
-                        </p>
-                      ) : (
-                        <ul className="space-y-1.5 max-h-[200px] overflow-y-auto pr-1 text-xs">
-                          {officeVm.messages.slice(0, 8).map((m) => (
-                            <li key={m.id} className="rounded-lg border border-line/60 bg-[var(--panel)] p-2">
-                              <div className="font-mono text-[11px] font-bold text-emerald uppercase">
-                                {m.from_agent} → {m.to_agent} ({m.message_type})
-                              </div>
-                              <p className="text-bone mt-0.5">{m.body}</p>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                  {workSummary.groupedItems.length === 0 ? (
+                    <p className="text-xs text-muted">
+                      Belum ada pekerjaan terbuka saat ini. Anda bisa memberi perintah lewat obrolan atau memindai data usaha.
+                    </p>
+                  ) : (
+                    <div className="grid gap-2.5 md:grid-cols-2">
+                      {workSummary.groupedItems.slice(0, 8).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSelectedWorkItem(item)}
+                          className="panel-flat p-3 text-left transition-colors hover:border-emerald/45 space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-emerald truncate">
+                              {item.agentName} · {item.originLabel}
+                            </span>
+                            <span className="shrink-0 rounded-full border border-line bg-[var(--panel)] px-2 py-0.5 text-[10.5px] font-semibold text-bone">
+                              {item.statusLabel}
+                            </span>
+                          </div>
+                          <div className="text-xs font-semibold text-bone line-clamp-2">
+                            {item.title}
+                          </div>
+                          <div className="text-[11px] text-mist truncate">{item.subtitle}</div>
+                        </button>
+                      ))}
                     </div>
+                  )}
 
-                    <div className="panel-flat p-3 space-y-2">
-                      <div className="font-mono text-[11px] uppercase tracking-wider text-mist">
-                        Tugas Delegasi SOP
+                  <details className="rounded-xl border border-line/70 bg-[var(--wash)] px-3 py-2 text-xs text-mist">
+                    <summary className="cursor-pointer select-none font-semibold text-bone">
+                      Detail teknis koordinasi internal ({officeVm.messages.length} pesan · {officeVm.tasks.length} baris antrean)
+                    </summary>
+                    <div className="mt-2 grid gap-3 md:grid-cols-2 pt-2 border-t border-line/50">
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-bold text-bone">Pesan antar agen</div>
+                        {officeVm.messages.length === 0 ? (
+                          <p className="text-[11px] text-muted">Belum ada catatan pesan antar agen.</p>
+                        ) : (
+                          <ul className="space-y-1 max-h-[160px] overflow-y-auto text-[11px]">
+                            {officeVm.messages.slice(0, 6).map((m) => (
+                              <li key={m.id} className="rounded border border-line/60 bg-[var(--panel)] p-2">
+                                <div className="font-mono font-bold text-emerald">
+                                  {m.from_agent} → {m.to_agent}
+                                </div>
+                                <p className="text-bone mt-0.5">{sanitizeOwnerText(m.body)}</p>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
-                      {officeVm.tasks.length === 0 ? (
-                        <p className="text-xs text-muted">
-                          Belum ada tugas delegasi aktif di <code className="font-mono">planner_agent_tasks</code>.
-                        </p>
-                      ) : (
-                        <ul className="space-y-1.5 max-h-[200px] overflow-y-auto pr-1 text-xs">
-                          {officeVm.tasks.slice(0, 8).map((t) => (
-                            <li key={t.id} className="rounded-lg border border-line/60 bg-[var(--panel)] p-2 flex items-center justify-between gap-2">
-                              <div className="min-w-0">
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-bold text-bone">Antrean latar belakang</div>
+                        {officeVm.tasks.length === 0 ? (
+                          <p className="text-[11px] text-muted">Belum ada tugas latar belakang.</p>
+                        ) : (
+                          <ul className="space-y-1 max-h-[160px] overflow-y-auto text-[11px]">
+                            {officeVm.tasks.slice(0, 6).map((t) => (
+                              <li key={t.id} className="rounded border border-line/60 bg-[var(--panel)] p-2">
                                 <div className="font-semibold text-bone truncate">
                                   {typeof t.payload?.title === 'string' && t.payload.title
-                                    ? t.payload.title
-                                    : t.sop_id || 'Tugas SOP'}
+                                    ? sanitizeOwnerText(t.payload.title)
+                                    : humanizeSopOrToolTitle(t.sop_id || 'Tugas lapangan')}
                                 </div>
-                                <div className="text-[11px] font-mono text-mist">
-                                  Agen: {t.assigned_agent}{t.last_error ? ` · ${t.last_error}` : ''}
+                                <div className="font-mono text-[10px] text-mist">
+                                  {t.assigned_agent} · {t.status}
                                 </div>
-                              </div>
-                              <span className="shrink-0 font-mono text-[11px] px-2 py-0.5 rounded border border-line text-mist uppercase">
-                                {t.status}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </details>
                 </section>
               </div>
             )}
@@ -2004,9 +1986,16 @@ export default function Dashboard({
           onTab={setAgentTab}
           onClose={() => setSelectedAgent(null)}
           decision={visibleDecisions.find((d) => d.agentId === activeAgentObj.id)}
+          workItems={workSummary.groupedItems.filter(
+            (i) => i.hqAgentId === activeAgentObj.id,
+          )}
+          workSummary={workSummary.byHqAgent[activeAgentObj.id]}
+          realtimeConnected={realtimeConnected}
+          demoActive={demoActive}
+          onSelectWorkItem={(item) => setSelectedWorkItem(item)}
           onApprove={handleApprove}
           onReject={handleReject}
-          onCommand={(id) => openDashboardChat(`Arahan untuk ${id.toUpperCase()}: `)}
+          onCommand={(id) => openDashboardChat(`Arahan untuk ${getOfficialAgent(id).name}: `)}
           onToggleOnline={(id, online) => {
             void toggleAgentPause(hqAgentToCoreAgent(id), !online);
           }}
@@ -2019,6 +2008,91 @@ export default function Dashboard({
           }}
         />
       )}
+
+      <WorkItemDetailModal
+        item={selectedWorkItem}
+        busy={workItemBusy}
+        demoActive={demoActive}
+        onClose={() => setSelectedWorkItem(null)}
+        onSelectChildItem={(child) => setSelectedWorkItem(child)}
+        onApprove={async (item) => {
+          setWorkItemBusy(true);
+          try {
+            if (item.decision) {
+              await handleApprove(item.decision.id);
+            } else if (item.planStep) {
+              await approveBatch(item.planStep.planId, [item.planStep.id]);
+            } else {
+              notify('Disetujui', `"${item.title}" siap dijalankan agen.`, 'success');
+            }
+            setSelectedWorkItem(null);
+          } finally {
+            setWorkItemBusy(false);
+          }
+        }}
+        onRevise={async (item, directive) => {
+          setWorkItemBusy(true);
+          try {
+            if (item.planStep) {
+              await reviseStep({
+                step: item.planStep,
+                directive,
+                approveAfterRevise: true,
+              });
+              setSelectedWorkItem(null);
+            } else {
+              setSelectedWorkItem(null);
+              openDashboardChat(`Penyesuaian untuk "${item.title}": ${directive}`, {
+                text: `${item.title}\n${item.reasonText}`,
+                scopeLabel: item.agentName,
+                scopeId: item.id,
+              });
+            }
+          } finally {
+            setWorkItemBusy(false);
+          }
+        }}
+        onSnooze={async (item) => {
+          setWorkItemBusy(true);
+          try {
+            if (item.sourceTable === 'notice') {
+              await snoozeActiveNotice(24);
+            } else {
+              notify('Ditunda 24 jam', `"${item.title}" diingatkan kembali besok.`, 'info');
+            }
+            setSelectedWorkItem(null);
+          } finally {
+            setWorkItemBusy(false);
+          }
+        }}
+        onReject={async (item, reason) => {
+          setWorkItemBusy(true);
+          try {
+            if (item.decision) {
+              await handleReject(item.decision.id, reason);
+            } else if (item.planStep) {
+              await rejectStep(item.planStep.id, reason);
+            } else {
+              notify('Diabaikan', `"${item.title}" ditandai diabaikan (${reason}).`, 'info');
+            }
+            setSelectedWorkItem(null);
+          } finally {
+            setWorkItemBusy(false);
+          }
+        }}
+        onAskAi={(item) => {
+          setSelectedWorkItem(null);
+          openDashboardChat(`Tolong jelaskan dengan sederhana mengenai pekerjaan ini: "${item.title}"`, {
+            text: `${item.title}\nAlasan: ${item.reasonText}`,
+            scopeLabel: item.agentName,
+            scopeId: item.id,
+          });
+        }}
+        onOpenModule={(moduleTab) => {
+          setSelectedWorkItem(null);
+          handleOpenModule(moduleTab);
+        }}
+      />
 
       {activeReport && (
         <ReportSheet

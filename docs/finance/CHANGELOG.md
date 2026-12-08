@@ -4,6 +4,17 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-F0-F10] 2026-12-08 — Model "Pekerjaan AI" Terpadu, Registri Resmi 7 Agen, Chat Perintah Pemilik & Penyatuan `/app/kantor-agen`
+- **Branch / PR:** `feat/fase-f-pekerjaan-ai` → `main`
+- **Fase:** Fase F0–F10 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **Registri Resmi 7 Agen (`agent-core/src/officialAgents.ts`, sync `70` file via `scripts/sync-agent-shared.mjs --check`):** Menetapkan sumber kebenaran tunggal 7 agen (`manager/gm`, `project/proyek`, `finance/keuangan`, `hr/hrd`, `purchasing/purchasing`, `cs/cs`, `estimator/estimator` dengan `engineActive: false`, `inactiveBadge: 'Belum aktif'`) agar Dashboard, Sarang 3D, Laci, Chat, `/app/kantor-agen`, dan Admin Panel 100% seragam. Tidak mengubah logika akuntansi maupun jalur eksekusi otonomi L0–L3.
+  - **Read-Model DB Non-Destruktif (`20261208120000_f1_work_items_read_model.sql` + rollback):** View `public.planner_v_agent_work_items` (`security_invoker=true`, `anon` dicabut, `authenticated` `SELECT`, 4 tabel dasar ber-RLS `is_org_member`) menyatukan temuan, notifikasi, langkah rencana, draf inbox, dan tugas SOP tanpa mengubah skema keuangan/transaksi inti.
+  - **Layanan Pekerjaan AI & UI Awam (`workItemsService.ts`, `workItemLabels.ts`, `AgentOfficePanel.tsx`, `WorkItemDetailModal.tsx`, `AtomOffice.tsx`, `AtomOffice3d.tsx`, `AgentDrawer`, `KantorAiChatPanel.tsx`, `AgentOfficePage.tsx`, `AdminAgentAiPanel.tsx`):** Menyatukan 5 status bahasa Indonesia non-teknis, mengelompokkan tugas berulang (`10x minta_update_progres_lapangan` Intero), menghapus token mesin mentah di luar `<details>` `"Detail teknis"`, membatasi badge `LIVE` hanya saat koneksi Realtime aktif, menambahkan kartu konfirmasi `perintah_pemilik` di Chat, menyatukan `/app/kantor-agen` menggunakan komponen Dashboard, menghapus berkas mati `AgentDetailModal.tsx` & `AgentOfficeAtomCanvas.tsx`, serta menjaga Modul `08` jujur pada `82/100` (`SIAP_TERBATAS`, `08-R6 TINGGI` tetap terbuka, `0` mutasi bisnis `Intero`).
+- **Verifikasi:** `sync-agent-shared --check` (`70` file), `sync-readiness --check` (`81/100`), `docs-gate-check` (`PASS`), `ux-jargon-lint` (`0` pelanggaran), Vitest penuh (`159/159` suite, `1073/1073` tes), `tsc --noEmit` (`0` error), build Vite produksi bersih tanpa `VITE_DEV_DEMO_AUTH` (`3745` modul, `dist/index.html 15,675.36 kB`), Playwright Demo 11 screenshot (`6/6` checks `true`, `0` overflow, `0` error), Penguji Awam Putaran 3 **`PUAS`**, dan Audit Independen `VERDICT: PASS`.
+
+---
+
 ## [UX-P0-T1] 2026-12-07 — Deduplikasi Dampak Rupiah Per Entitas di `businessAuditor.ts`
 - **Branch / PR:** `ux/P0-T1-metric-registry-and-honest-numbers`
 - **Perubahan & Alasan:**

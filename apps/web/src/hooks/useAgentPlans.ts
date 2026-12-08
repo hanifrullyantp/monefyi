@@ -54,6 +54,7 @@ export function useAgentPlans(params: {
   const [synthesizing, setSynthesizing] = useState(false);
   const [executing, setExecuting] = useState(false);
   const [busyStepId, setBusyStepId] = useState<string | null>(null);
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
 
   const refreshPlans = useCallback(async () => {
     if (demoActive || !orgId || orgId === 'demo') {
@@ -96,12 +97,15 @@ export function useAgentPlans(params: {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'planner_agent_plan_events', filter: `org_id=eq.${orgId}` }, () => {
         void refreshPlans();
       })
-      .subscribe();
+      .subscribe((status) => {
+        setRealtimeConnected(status === 'SUBSCRIBED');
+      });
 
     return () => {
+      setRealtimeConnected(false);
       void supabase.removeChannel(channel);
     };
-  }, [demoActive, orgId, refreshPlans]);
+  }, [demoActive, orgId, refreshPlans, channelSuffix]);
 
   const activeStatus = overview.activePlan?.status;
   useEffect(() => {
@@ -517,6 +521,7 @@ export function useAgentPlans(params: {
     synthesizing,
     executing,
     busyStepId,
+    realtimeConnected,
     refreshPlans,
     runScan,
     snoozeActiveNotice,

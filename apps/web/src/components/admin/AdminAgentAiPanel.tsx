@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OFFICIAL_AGENTS } from '@agent-core/officialAgents';
 import { FREE_OPENROUTER_MODELS } from '@agent-core/llmEngine';
 import {
   evaluateFaseDModelMatrix,
@@ -88,6 +89,22 @@ export const FASE_D_BROWSER_CHECKS = [
   'Halaman Rencana (?view=rencana) & Perbaikan (?view=perbaikan) + Keluhan Sistem',
   'Popup Agen 7 Tab + Kanban Aman & Mobile Full-Sheet (380x812, 0 overflow)',
   'Chat Multi-Sesi (?view=chat) persisten saat berpindah tab/view',
+] as const;
+
+export const FASE_F_TIMELINE = [
+  { id: 'F0–F1', title: 'Audit F0, View planner_v_agent_work_items (RLS) & Registri Resmi 7 Agen', status: 'done' },
+  { id: 'F2–F3', title: 'Kartu & Sarang 7 Agen Resmi + AgentOfficePanel Terpadu', status: 'done' },
+  { id: 'F4–F5', title: 'Laci 2-Tab (Badge LIVE Jujur) + WorkItemDetailModal 5 Pilihan Pemilik', status: 'done' },
+  { id: 'F6–F8', title: 'Bahasa Manusia Beranda, Chat Perintah Pemilik & Penyatuan /app/kantor-agen', status: 'done' },
+  { id: 'F9–F10', title: 'Playwright 11 Layar, Penguji Awam PUAS, Admin Panel & Audit PASS', status: 'done' },
+] as const;
+
+export const FASE_F_BROWSER_CHECKS = [
+  '7 Agen Resmi tampil seragam (GM, Proyek, Keuangan, SDM, Pembelian, Layanan Klien, Estimator: Belum aktif)',
+  '5 status Pekerjaan AI bahasa Indonesia non-teknis & tanpa token mentah di luar Detail teknis',
+  'Laci Rencana/Proses & WorkItemDetailModal terbuka <= 4 klik (desktop 1280x800 & mobile 380x812)',
+  'Chat AI berkonteks halaman + kartu konfirmasi perintah_pemilik & rute /app/kantor-agen terpadu',
+  'Playwright Demo 11 screenshot (0 overflow, 0 error) & verifikasi Penguji Awam Putaran 3: PUAS',
 ] as const;
 
 export const SCENARIO_GROUP_BREAKDOWN = [
@@ -372,9 +389,39 @@ export default function AdminAgentAiPanel({
             <button
               type="button"
               onClick={() =>
-                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-D.md', 'Laporan Akhir Agen Fase D (Orkestrator)', 'agent')
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-F.md', 'Laporan Akhir Agen Fase F (Pekerjaan AI Terpadu)', 'agent')
               }
               className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-xs font-bold text-white inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Buka LAPORAN-AKHIR-AGEN-F.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-FASE-F.md', 'Log Progres & Keputusan Fase F', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              LAPORAN-FASE-F.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/F-PETA-LAYAR.md', 'Peta Layar & Registri Agen Fase F', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E5EAE8] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              F-PETA-LAYAR.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-D.md', 'Laporan Akhir Agen Fase D (Orkestrator)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E5EAE8] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
             >
               <FileText className="w-3.5 h-3.5" />
               Buka LAPORAN-AKHIR-AGEN-D.md
@@ -547,6 +594,76 @@ export default function AdminAgentAiPanel({
               ))}
             </ul>
           </div>
+
+          <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+            <div className="text-[11px] font-bold text-[#0F172A]">
+              Fase F — Model Pekerjaan AI Terpadu, 7 Agen Resmi &amp; Bahasa Manusia (F0–F10)
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {FASE_F_TIMELINE.map((step) => (
+                <div
+                  key={step.id}
+                  className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-[#0F172A] mr-1.5">{step.id}</span>
+                    <span className="text-[#5B6B7A]">{step.title}</span>
+                  </div>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                </div>
+              ))}
+            </div>
+            <ul className="space-y-1 text-[11px] text-[#5B6B7A]">
+              {FASE_F_BROWSER_CHECKS.map((chk) => (
+                <li key={chk} className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{chk}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Registri Resmi 7 Agen Froyek */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-[#0F172A]">
+              Registri Resmi 7 Agen Froyek (Single Source of Truth)
+            </h4>
+            <p className="text-xs text-[#5B6B7A]">
+              Seluruh layar (Beranda, Sarang 3D, Laci 2-Tab, Chat AI, /app/kantor-agen) merujuk daftar resmi ini agar status aktif &amp; belum aktif selalu jujur.
+            </p>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px]">
+            6 Aktif · 1 Belum aktif
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {OFFICIAL_AGENTS.map((agent) => (
+            <div
+              key={agent.coreId}
+              className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-[#0F172A]">{agent.name}</span>
+                {agent.engineActive ? (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                    Aktif
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px]">
+                    {agent.inactiveBadge ?? 'Belum aktif'}
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] font-medium text-[#334155]">{agent.roleTitle}</div>
+              <div className="text-[10.5px] font-mono text-[#5B6B7A]">
+                core: {agent.coreId} · hq: {agent.hqId}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -698,7 +815,7 @@ export default function AdminAgentAiPanel({
           </span>
         </div>
         <p className="text-xs text-[#334155] leading-relaxed">
-          Beranda disederhanakan menjadi 3 lapis (Yang perlu Anda lakukan hari ini, Kondisi bisnis 4 Metric terpadu, dan Rincian usaha terlipat), dilengkapi format Rupiah jujur (deduplikasi per entitas di businessAuditor), tombol hasil tanpa jargon, serta pemandu Rapikan Bisnis (dry-run, snapshot sebelum/sesudah, 0 penghapusan, Undo). Migrasi DB snapshot perapian (`20261207180000_ux_data_cleanup_snapshots.sql`) tercatat `BLOCKED remote`.
+          Beranda disederhanakan menjadi 3 lapis (Yang perlu Anda lakukan hari ini, Kondisi bisnis 4 Metric terpadu, dan Rincian usaha terlipat), dilengkapi format Rupiah jujur (deduplikasi per entitas di businessAuditor), tombol hasil tanpa jargon, serta pemandu Rapikan Bisnis (dry-run, snapshot sebelum/sesudah, 0 penghapusan, Undo). Migrasi DB snapshot perapian (`20261207180000_ux_data_cleanup_snapshots.sql`) sudah terpasang di `zzwqfmdyncxbolestkqp`.
         </p>
       </section>
     </div>

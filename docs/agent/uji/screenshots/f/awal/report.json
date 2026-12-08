@@ -1,0 +1,63 @@
+{
+  "baseUrl": "http://127.0.0.1:51627",
+  "pages": [
+    {
+      "name": "desktop-ringkasan-light",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false
+    },
+    {
+      "name": "desktop-laci-proses",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false
+    },
+    {
+      "name": "desktop-ringkasan-dark",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false
+    },
+    {
+      "name": "desktop-monitor-light",
+      "url": "/app?tab=home&view=monitor",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false
+    },
+    {
+      "name": "desktop-rencana-light",
+      "url": "/app?tab=home&view=rencana",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false
+    },
+    {
+      "name": "desktop-chat-light",
+      "url": "/app?tab=home",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflow": false
+    },
+    {
+      "name": "mobile-ringkasan-light",
+      "url": "/app?tab=home",
+      "scrollWidth": 380,
+      "innerWidth": 380,
+      "overflow": false
+    },
+    {
+      "name": "mobile-monitor-light",
+      "url": "/app?tab=home&view=monitor",
+      "scrollWidth": 380,
+      "innerWidth": 380,
+      "overflow": false
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { DOMAIN_LABELS } from '@agent-core/businessAuditor';
+import { humanizePlanStatus } from '../../../lib/agent/workItemLabels';
 import { OWNER_AGENT_LABELS, type FixClass } from '@agent-core/planOrchestrator';
 import { useMemo, useState } from 'react';
 import {
@@ -228,7 +229,7 @@ export default function OrchestratorPlanPage({
             >
               {overview.plans.map((p) => (
                 <option key={p.id} value={p.id}>
-                  v{p.version} · {p.status} · {p.title.slice(0, 38)}
+                  v{p.version} · {humanizePlanStatus(p.status)} · {p.title.slice(0, 38)}
                 </option>
               ))}
             </select>

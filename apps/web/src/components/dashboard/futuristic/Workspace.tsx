@@ -60,6 +60,7 @@ const AGENT_RELATED_PAGE_LABEL: Record<AgentId, string> = {
   proyek: 'Buka Halaman Proyek',
   keuangan: 'Buka Halaman Keuangan',
   hrd: 'Buka Halaman HR & Karyawan',
+  purchasing: 'Buka Belanja & Proyek',
   estimator: 'Buka Halaman Estimator',
   cs: 'Buka Halaman Proyek & Klien',
   gm: 'Buka Rencana Perbaikan',

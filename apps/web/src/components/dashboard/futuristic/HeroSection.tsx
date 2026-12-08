@@ -15,6 +15,7 @@ import {
   type FuturisticDashboardData,
   type ProjectItem,
 } from '../../../lib/dashboard/futuristicAdapter';
+import type { AgentWorkSummary } from '../../../services/workItemsService';
 import { AtomOffice } from './AtomOffice';
 import { ProjectPortfolioCard } from './ProjectPortfolioCard';
 import { Chip, LiveDot, useCountUp } from './primitives';
@@ -78,6 +79,8 @@ export function HeroSection({
   runtime,
   systemActive,
   decisions,
+  workSummaries,
+  workSummaryTotalPending,
   businessHealthSlot,
   onSelectAgent,
   onSelectProject,
@@ -95,6 +98,8 @@ export function HeroSection({
   systemActive: boolean;
   autonomy?: Autonomy;
   decisions: Decision[];
+  workSummaries?: Record<AgentId, AgentWorkSummary>;
+  workSummaryTotalPending?: number;
   businessHealthSlot?: ReactNode;
   onSelectAgent: (id: AgentId, triggerEl?: HTMLElement | null) => void;
   onSelectProject: (project: ProjectItem, triggerEl?: HTMLElement | null) => void;
@@ -112,14 +117,16 @@ export function HeroSection({
     year: 'numeric',
   }).format(new Date());
 
+  const effectivePendingCount =
+    typeof workSummaryTotalPending === 'number' ? workSummaryTotalPending : decisions.length;
   const animatedActive = Math.round(useCountUp(metrics.activeProjects, 650));
   const animatedHrd = Math.round(useCountUp(metrics.attendancePresent, 650));
-  const animatedPending = Math.round(useCountUp(decisions.length, 650));
+  const animatedPending = Math.round(useCountUp(effectivePendingCount, 650));
 
   const pendingSub =
-    decisions.length > 0
-      ? `SOP ${metrics.sopPendingCount} · Draf ${metrics.financePendingCount}`
-      : 'Semua SOP aman';
+    effectivePendingCount > 0
+      ? 'Perlu izin Anda'
+      : 'Semua aman terkendali';
 
   const cashOutSub = `Keluar ${formatCompactIdr(metrics.outflowRp)}`;
   const projectsSub = `Progres: ${metrics.avgProgress}%`;
@@ -182,20 +189,21 @@ export function HeroSection({
                 valueText={`${animatedPending}`}
                 sub={pendingSub}
                 toneColor={
-                  decisions.length > 0 ? 'var(--color-amber)' : 'var(--color-emerald)'
+                  effectivePendingCount > 0 ? 'var(--color-amber)' : 'var(--color-emerald)'
                 }
                 onClick={(el) => onSelectKpi('pending', el)}
               />
             </div>
           </div>
 
-          {/* 1-row 6-agent strip: Agent Froyek */}
+          {/* 1-row 7-agent strip: Tim 7 Agen AI */}
           <AtomOffice
             embedded
             agents={agents}
             runtime={runtime}
             systemActive={systemActive}
             pendingAgentIds={pendingIds}
+            workSummaries={workSummaries}
             onSelectAgent={onSelectAgent}
             onOpenChat={onOpenCommand}
             onOpenMonitor={onOpenMonitor}

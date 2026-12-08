@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bot, MessageSquare, Sparkles, Wand2, X } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
@@ -7,12 +7,14 @@ import { showToast, useUiStore } from '../../store/uiStore';
 import { useAgentOffice } from '../../hooks/useAgentOffice';
 import { useAgentPlans } from '../../hooks/useAgentPlans';
 import { isPlatformAdmin } from '../../services/adminService';
+import { createOwnerCommandWorkItem } from '../../services/workItemsService';
 import { showWorkerShell } from '../../utils/platformUi';
 import KantorAiChatPanel from './KantorAiChatPanel';
 import CommandModal from '../CommandModal';
 
 export default function FroyekAiChatModal() {
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     user,
     tenant,
@@ -24,6 +26,22 @@ export default function FroyekAiChatModal() {
     uiViewMode,
     setCommandModalOpen,
   } = useAppStore();
+
+  const screenContextLabel = useMemo(() => {
+    const search = new URLSearchParams(location.search);
+    const view = search.get('view');
+    const tab = search.get('tab');
+    if (location.pathname.startsWith('/app/kantor-agen')) return 'Kantor Agen';
+    if (location.pathname.startsWith('/app/finance-v2')) return 'Keuangan Bisnis';
+    if (location.pathname.startsWith('/app/projects')) return 'Rincian Proyek';
+    if (location.pathname.startsWith('/app/estimator')) return 'Estimator & Penawaran';
+    if (view === 'monitor') return 'Sarang 7 Agen AI';
+    if (view === 'rencana') return 'Rencana Perbaikan';
+    if (view === 'perbaikan') return 'Hasil Perbaikan & Undo';
+    if (tab === 'projects') return 'Manajemen Proyek';
+    if (tab === 'hr') return 'HR & Karyawan';
+    return 'Beranda Kantor Utama';
+  }, [location.pathname, location.search]);
 
   const { aiChatPrefill, aiChatQuote, clearAiChatDraft } = useUiStore();
   const isWorker = showWorkerShell(user?.role, platformRole, user?.email, uiViewMode);
@@ -177,10 +195,10 @@ export default function FroyekAiChatModal() {
             </div>
             <div className="min-w-0">
               <h2 className="truncate text-sm font-black text-[#0F172A]">
-                Froyek AI · Ruang Chat GM
+                Froyek AI · Ruang Kerja GM
               </h2>
               <p className="hidden text-[11px] text-[#5B6B7A] sm:block truncate">
-                Konsultasi proyek, arus kas, dan koordinasi 6 agen spesialis
+                Konsultasi proyek, arus kas, dan koordinasi tim 7 agen resmi
               </p>
             </div>
           </div>
@@ -265,6 +283,20 @@ export default function FroyekAiChatModal() {
             }}
             projects={projects}
             findings={planOverview.findings}
+            screenContextLabel={screenContextLabel}
+            onCreateOwnerCommand={async (agentId, instruction) => {
+              const res = await createOwnerCommandWorkItem({
+                orgId,
+                demoActive,
+                agentId,
+                instruction,
+                chatSessionId: activeSessionId,
+              });
+              showToast(
+                `Perintah dicatat untuk ${res.item.agentName} (${res.item.originLabel})`,
+                'success',
+              );
+            }}
             onSendMessage={async (payload) => {
               clearAiChatDraft();
               await sendChat(payload);
