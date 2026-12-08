@@ -20,7 +20,14 @@ import {
   notifikasiData, dividenData, initialTransactions, grafikOmzetData,
 } from '../data/mockData';
 import { BIZ_CATEGORIES, categoryIdFromLabel } from '../data/categories';
-import { buildNotifications, type LedgerTotals, type MonthlyTrendPoint } from '../data/dbAdapter';
+import { buildNotifications, type GroupedFinanceNotif, type LedgerTotals, type MonthlyTrendPoint } from '../data/dbAdapter';
+import {
+  BIZFIN_NOTIF_READ_EVENT,
+  BIZFIN_READ_KEY,
+  loadReadFinanceNotificationIds,
+  markFinanceNotificationIdsRead,
+  syncFinanceNotificationsToAppStore,
+} from '../data/financeNotificationBridge';
 import * as repo from '../data/repository';
 import type { Project as DbProject } from '../../../store/appStore';
 import { createProject, updateProject } from '../../../services/projectService';
@@ -158,7 +165,6 @@ export interface AppProviderProps {
   onProjectsChanged?: () => void | Promise<void>;
 }
 
-const READ_KEY = 'froyek-bizfin-read-notif';
 const today = () => new Date().toISOString().slice(0, 10);
 
 const DEMO_DATA: repo.BizFinanceData = {
@@ -192,9 +198,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   const [density, setDensityState] = useState<'compact' | 'comfortable' | 'large'>(
     () => (localStorage.getItem('froyek-density') as 'compact' | 'comfortable' | 'large') || 'comfortable',
   );
-  const [readIds, setReadIds] = useState<Set<string>>(() => {
-    try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]')); } catch { return new Set(); }
-  });
+  const [readIds, setReadIds] = useState<Set<string>>(() => loadReadFinanceNotificationIds());
   const projectsRef = useRef(projects);
   projectsRef.current = projects;
 
@@ -389,24 +393,46 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     dataSource === 'database' ? repo.loadRapItemsForProject(projectId) : Promise.resolve([]), [dataSource]);
 
   // ============ NOTIFIKASI ============
+  useEffect(() => {
+    const handler = () => setReadIds(loadReadFinanceNotificationIds());
+    window.addEventListener(BIZFIN_NOTIF_READ_EVENT, handler);
+    return () => window.removeEventListener(BIZFIN_NOTIF_READ_EVENT, handler);
+  }, []);
+
   const persistRead = (next: Set<string>) => {
     setReadIds(next);
-    localStorage.setItem(READ_KEY, JSON.stringify(Array.from(next).slice(-500)));
+    try {
+      localStorage.setItem(BIZFIN_READ_KEY, JSON.stringify(Array.from(next).slice(-200)));
+    } catch {
+      // Ignore storage quota errors
+    }
   };
-  const notifikasi: Notifikasi[] = useMemo(() => {
-    if (dataSource === 'demo' || !data?.ledger) return notifikasiData;
+  const groupedNotifs: GroupedFinanceNotif[] | null = useMemo(() => {
+    if (dataSource === 'demo' || !data?.ledger) return null;
     return buildNotifications({
       piutang: data.piutang, hutangDagang: data.hutangDagang, hutangPajak: data.hutangPajak,
       stok: data.stok, kas: data.kasAkun, posBiaya: data.posBiaya, ledger: data.ledger,
       today: today(), readIds,
     });
   }, [dataSource, data, readIds]);
+  const notifikasi: Notifikasi[] = groupedNotifs ?? notifikasiData;
+
+  useEffect(() => {
+    if (dataSource !== 'database' || !groupedNotifs) return;
+    syncFinanceNotificationsToAppStore(groupedNotifs);
+  }, [dataSource, groupedNotifs]);
+
   const bacaNotifikasi = useCallback((id: string) => {
-    const next = new Set(readIds); next.add(id); persistRead(next);
-  }, [readIds]);
+    const next = markFinanceNotificationIdsRead([id]);
+    next.add(id);
+    persistRead(new Set(next));
+  }, []);
   const bacaSemuaNotifikasi = useCallback(() => {
-    const next = new Set(readIds); notifikasi.forEach(n => next.add(n.id)); persistRead(next);
-  }, [readIds, notifikasi]);
+    const ids = notifikasi.map(n => n.id);
+    const next = markFinanceNotificationIdsRead(ids);
+    ids.forEach(id => next.add(id));
+    persistRead(new Set(next));
+  }, [notifikasi]);
 
   // ============ COMPUTED ============
   const ledger = dataSource === 'database' ? data?.ledger ?? null : null;

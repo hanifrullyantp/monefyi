@@ -100,42 +100,42 @@ const TransactionForm = ({ isOpen, onClose, trx, onSave, onReverse }: {
     if (ok) onClose();
   };
 
-  const inputCls = 'w-full border-2 border-gray-100 rounded-2xl px-4 py-3 font-bold text-sm outline-none focus:border-blue-500 disabled:bg-gray-50 disabled:text-gray-500';
+  const inputCls = 'w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold text-xs outline-none focus:border-emerald-500 disabled:bg-slate-50 disabled:text-slate-500';
 
   return (
     <div className="fixed inset-0 z-[100] flex justify-end">
        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-       <div className="relative w-full max-w-lg bg-white h-screen shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
-          <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-             <h2 className="text-xl font-black text-gray-900 uppercase tracking-tight">
+       <div className="relative w-full max-w-md bg-white h-screen shadow-xl flex flex-col animate-in slide-in-from-right duration-200">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+             <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-tight">
                {posted ? 'Detail Transaksi (Terposting)' : trx ? 'Edit Draft' : 'Tambah Transaksi'}
              </h2>
-             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-xl transition-colors"><X size={20} className="text-gray-400" /></button>
+             <button onClick={onClose} className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><X size={18} className="text-slate-400" /></button>
           </div>
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 md:p-5 space-y-4">
+          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 space-y-3">
              {posted && (
-               <div className="rounded-2xl bg-blue-50 border border-blue-100 p-3 text-xs text-blue-800">
+               <div className="rounded-xl bg-blue-50 border border-blue-100 p-2.5 text-xs text-blue-800">
                  Transaksi sudah terposting di buku besar (jurnal <span className="font-mono font-bold">{trx?.no_referensi}</span>, tipe <b>{trx?.reference_type || 'manual'}</b>).
                  Jurnal tidak dapat diedit — koreksi dilakukan dengan <b>jurnal pembalik</b> lalu catat ulang.
                </div>
              )}
-             <div className="flex bg-gray-100 rounded-2xl p-1">
-                <button type="button" disabled={posted} onClick={() => setForm(f => ({ ...f, jenis: 'masuk', jumlah_masuk: f.jumlah_keluar || f.jumlah_masuk || 0, jumlah_keluar: 0, kategori_id: 'cat-1' }))} className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase transition-all ${isMasuk ? 'bg-green-500 text-white shadow-lg' : 'text-gray-400'}`}>💚 Masuk</button>
-                <button type="button" disabled={posted} onClick={() => setForm(f => ({ ...f, jenis: 'keluar', jumlah_keluar: f.jumlah_masuk || f.jumlah_keluar || 0, jumlah_masuk: 0, kategori_id: 'cat-7' }))} className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase transition-all ${!isMasuk ? 'bg-red-500 text-white shadow-lg' : 'text-gray-400'}`}>❤️ Keluar</button>
+             <div className="flex bg-slate-100 rounded-xl p-1">
+                <button type="button" disabled={posted} onClick={() => setForm(f => ({ ...f, jenis: 'masuk', jumlah_masuk: f.jumlah_keluar || f.jumlah_masuk || 0, jumlah_keluar: 0, kategori_id: 'cat-1' }))} className={`flex-1 py-2 rounded-lg text-[11px] font-bold uppercase transition-all ${isMasuk ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-500'}`}>💚 Masuk</button>
+                <button type="button" disabled={posted} onClick={() => setForm(f => ({ ...f, jenis: 'keluar', jumlah_keluar: f.jumlah_masuk || f.jumlah_keluar || 0, jumlah_masuk: 0, kategori_id: 'cat-7' }))} className={`flex-1 py-2 rounded-lg text-[11px] font-bold uppercase transition-all ${!isMasuk ? 'bg-red-600 text-white shadow-xs' : 'text-slate-500'}`}>❤️ Keluar</button>
              </div>
 
-             <div className="space-y-4">
+             <div className="space-y-3">
                 <div className="space-y-1">
-                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Tanggal</label>
+                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Tanggal</label>
                    <input type="date" disabled={posted} className={inputCls} value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} />
                 </div>
                 <div className="space-y-1">
-                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Keterangan</label>
-                   <textarea disabled={posted} required className={`${inputCls} h-24 resize-none`} value={form.keterangan} onChange={e => setForm(f => ({ ...f, keterangan: e.target.value }))} placeholder="Pembelian material..." />
+                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Keterangan</label>
+                   <textarea disabled={posted} required className={`${inputCls} h-20 resize-none`} value={form.keterangan} onChange={e => setForm(f => ({ ...f, keterangan: e.target.value }))} placeholder="Pembelian material..." />
                 </div>
                 <div className="space-y-1">
-                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Jumlah (Rp)</label>
-                   <input type="number" min={1} disabled={posted} className={`${inputCls} font-black text-lg`} value={isMasuk ? form.jumlah_masuk : form.jumlah_keluar} onChange={e => setForm(f => ({ ...f, [isMasuk ? 'jumlah_masuk' : 'jumlah_keluar']: Number(e.target.value) }))} />
+                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Jumlah (Rp)</label>
+                   <input type="number" min={1} disabled={posted} className={`${inputCls} font-extrabold text-sm tabular-nums`} value={isMasuk ? form.jumlah_masuk : form.jumlah_keluar} onChange={e => setForm(f => ({ ...f, [isMasuk ? 'jumlah_masuk' : 'jumlah_keluar']: Number(e.target.value) }))} />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                    <div className="space-y-1">
@@ -178,18 +178,18 @@ const TransactionForm = ({ isOpen, onClose, trx, onSave, onReverse }: {
                 )}
              </div>
           </form>
-          <div className="p-4 md:p-5 border-t border-gray-100 bg-gray-50 flex gap-4">
-             <button type="button" onClick={onClose} className="flex-1 py-4 bg-white border-2 border-gray-200 text-gray-600 rounded-2xl font-black text-xs uppercase hover:bg-gray-100 transition-all">Tutup</button>
+          <div className="px-4 py-3 border-t border-slate-100 bg-slate-50 flex gap-3">
+             <button type="button" onClick={onClose} className="flex-1 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold text-xs uppercase hover:bg-slate-100 transition-colors">Tutup</button>
              {posted ? (
                trx?.reversible && onReverse ? (
-                 <button disabled={busy} onClick={async () => { if (trx && window.confirm('Posting jurnal pembalik untuk transaksi ini?')) { const ok = await onReverse(trx); if (ok) onClose(); } }} className="flex-1 py-4 bg-red-600 text-white rounded-2xl font-black text-xs uppercase shadow-xl shadow-red-200 hover:bg-red-700 transition-all disabled:opacity-60">
+                 <button disabled={busy} onClick={async () => { if (trx && window.confirm('Posting jurnal pembalik untuk transaksi ini?')) { const ok = await onReverse(trx); if (ok) onClose(); } }} className="flex-1 py-2.5 bg-red-600 text-white rounded-xl font-bold text-xs uppercase hover:bg-red-700 transition-colors disabled:opacity-60">
                    <span className="inline-flex items-center gap-1.5"><Undo2 size={14} /> Jurnal Pembalik</span>
                  </button>
                ) : (
-                 <span className="flex-1 py-4 text-center text-[10px] font-bold text-gray-400 uppercase">{trx?.status === 'batal' ? 'Sudah dibalik' : 'Dikelola di modul asal'}</span>
+                 <span className="flex-1 py-2.5 text-center text-[10px] font-bold text-slate-400 uppercase">{trx?.status === 'batal' ? 'Sudah dibalik' : 'Dikelola di modul asal'}</span>
                )
              ) : (
-               <button disabled={busy} onClick={handleSubmit} className="flex-1 py-4 bg-blue-600 text-white rounded-2xl font-black text-xs uppercase shadow-xl shadow-blue-200 hover:bg-blue-700 transition-all disabled:opacity-60">
+               <button disabled={busy} onClick={handleSubmit} className="flex-1 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-xs uppercase hover:bg-emerald-700 transition-colors disabled:opacity-60">
                  {busy ? 'Memposting…' : trx ? 'Simpan Draft' : 'Posting ke Buku Besar'}
                </button>
              )}
@@ -233,7 +233,7 @@ const Transaksi: React.FC = () => {
     {
       headerName: '#',
       valueGetter: 'node.rowIndex + 1',
-      width: 60,
+      width: 52,
       pinned: 'left',
       suppressMovable: true,
       editable: false,
@@ -242,7 +242,7 @@ const Transaksi: React.FC = () => {
     {
       field: 'tanggal',
       headerName: 'TANGGAL',
-      width: 130,
+      width: 115,
       editable: isDraft,
       sortable: true,
       filter: 'agDateColumnFilter',
@@ -251,7 +251,7 @@ const Transaksi: React.FC = () => {
     {
       field: 'keterangan',
       headerName: 'KETERANGAN',
-      minWidth: 250,
+      minWidth: 230,
       flex: 1,
       editable: isDraft,
       filter: 'agTextColumnFilter',
@@ -261,7 +261,7 @@ const Transaksi: React.FC = () => {
     {
       field: 'kategori_id',
       headerName: 'KATEGORI',
-      width: 170,
+      width: 195,
       editable: isDraft,
       cellRenderer: KategoriRenderer,
       cellEditor: 'agSelectCellEditor',
@@ -273,7 +273,7 @@ const Transaksi: React.FC = () => {
     {
       field: 'akun_kas_id',
       headerName: 'AKUN KAS',
-      width: 150,
+      width: 170,
       editable: isDraft,
       cellEditor: 'agSelectCellEditor',
       cellEditorParams: {
@@ -297,32 +297,32 @@ const Transaksi: React.FC = () => {
     {
       field: 'jumlah_masuk',
       headerName: 'KAS MASUK',
-      width: 140,
+      width: 135,
       editable: isDraft,
-      cellClass: 'text-green-700 font-black',
+      cellClass: 'text-green-700 font-bold tabular-nums',
       valueParser: p => Number(p.newValue) || 0,
       valueFormatter: (p: ValueFormatterParams) => p.value ? formatRupiah(p.value) : ''
     },
     {
       field: 'jumlah_keluar',
       headerName: 'KAS KELUAR',
-      width: 140,
+      width: 135,
       editable: isDraft,
-      cellClass: 'text-red-600 font-black',
+      cellClass: 'text-red-600 font-bold tabular-nums',
       valueParser: p => Number(p.newValue) || 0,
       valueFormatter: (p: ValueFormatterParams) => p.value ? formatRupiah(p.value) : ''
     },
     {
       field: 'no_referensi',
       headerName: 'JURNAL',
-      width: 110,
+      width: 100,
       editable: false,
       cellClass: 'font-mono text-[11px] text-gray-500'
     },
     {
       field: 'status',
       headerName: 'STATUS',
-      width: 110,
+      width: 112,
       editable: false,
       cellRenderer: StatusRenderer,
     }
@@ -488,96 +488,93 @@ const Transaksi: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full space-y-4">
-      <div className="flex items-center justify-between flex-wrap gap-4">
+    <div className="flex flex-col h-full space-y-3">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-           <h1 className="text-lg md:text-xl font-black text-gray-900 uppercase tracking-tighter">💳 Manajemen Transaksi</h1>
-           <p className="text-xs text-gray-500 font-medium">Excel-like data management center · {dataSource === 'database' ? 'tersinkron buku besar F1' : 'data contoh'}</p>
+           <h1 className="text-sm md:text-base font-extrabold text-slate-900 uppercase tracking-tight">Manajemen Transaksi</h1>
+           <p className="text-[11px] text-slate-500 font-medium">Tabel &amp; mutasi buku besar F1 · {dataSource === 'database' ? 'tersinkron database' : 'data contoh'}</p>
         </div>
-        <div className="flex items-center gap-2 bg-gray-100 p-1 rounded-2xl">
-           <button onClick={() => setViewMode('grid')} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all ${viewMode === 'grid' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400'}`}>
-              <TableIcon size={14} /> Tabel Grid
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+           <button type="button" onClick={() => setViewMode('grid')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${viewMode === 'grid' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>
+              <TableIcon size={13} /> Tabel Grid
            </button>
-           <button onClick={() => setViewMode('card')} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all ${viewMode === 'card' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400'}`}>
-              <LayoutList size={14} /> Kartu
+           <button type="button" onClick={() => setViewMode('card')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${viewMode === 'card' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>
+              <LayoutList size={13} /> Kartu
            </button>
         </div>
       </div>
 
       {/* QUICK INPUT BAR */}
-      <form onSubmit={handleQuickAdd} className="bg-white rounded-[28px] p-2 md:p-3 border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex items-center gap-2 md:gap-3 animate-in fade-in slide-in-from-top-4 duration-500 scroll-reveal">
-         <div className="flex bg-slate-100 rounded-2xl p-1 shrink-0">
-            <button type="button" onClick={() => setQuickInput(s => ({ ...s, type: 'masuk' }))} className={`px-3 md:px-5 py-2 rounded-xl text-[9px] md:text-[10px] font-black uppercase transition-all ${quickInput.type === 'masuk' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-200' : 'text-slate-400 hover:bg-slate-200'}`}>Masuk</button>
-            <button type="button" onClick={() => setQuickInput(s => ({ ...s, type: 'keluar' }))} className={`px-3 md:px-5 py-2 rounded-xl text-[9px] md:text-[10px] font-black uppercase transition-all ${quickInput.type === 'keluar' ? 'bg-red-500 text-white shadow-lg shadow-red-200' : 'text-slate-400 hover:bg-slate-200'}`}>Keluar</button>
+      <form onSubmit={handleQuickAdd} className="bg-white rounded-xl p-2 border border-slate-200 shadow-xs flex items-center gap-2">
+         <div className="flex bg-slate-100 rounded-lg p-0.5 shrink-0">
+            <button type="button" onClick={() => setQuickInput(s => ({ ...s, type: 'masuk' }))} className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase transition-all ${quickInput.type === 'masuk' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}>Masuk</button>
+            <button type="button" onClick={() => setQuickInput(s => ({ ...s, type: 'keluar' }))} className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase transition-all ${quickInput.type === 'keluar' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}>Keluar</button>
          </div>
-         <input 
-           placeholder="Transaksi apa hari ini?" 
-           className="flex-1 bg-transparent border-none rounded-2xl px-2 md:px-4 py-2.5 text-xs text-slate-800 placeholder:text-slate-400 outline-none font-bold"
+         <input
+           placeholder="Catat cepat: keterangan transaksi..."
+           className="flex-1 bg-transparent border-none px-2 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 outline-none font-medium"
            value={quickInput.ket}
            onChange={e => setQuickInput(s => ({ ...s, ket: e.target.value }))}
          />
-         <div className="relative w-32 md:w-48 shrink-0">
-            <span className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-slate-300 text-xs font-black tracking-tighter uppercase">Rp</span>
-            <input 
+         <div className="relative w-32 md:w-44 shrink-0">
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px] font-bold">Rp</span>
+            <input
               type="number"
-              placeholder="0" 
-              className="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-10 pr-4 py-2 md:py-2.5 text-xs text-slate-900 placeholder:text-slate-300 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:bg-white transition-all font-black"
+              placeholder="0"
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-300 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:bg-white font-bold tabular-nums"
               value={quickInput.amt}
               onChange={e => setQuickInput(s => ({ ...s, amt: e.target.value }))}
             />
          </div>
-         <button type="submit" disabled={busy} className="hidden sm:flex px-6 py-2.5 bg-emerald-600 text-white rounded-2xl font-black text-[10px] uppercase shadow-lg shadow-emerald-200 hover:bg-emerald-700 hover:scale-105 active:scale-95 transition-all disabled:opacity-60">
+         <button type="submit" disabled={busy} className="hidden sm:flex items-center px-3.5 py-1.5 bg-emerald-600 text-white rounded-lg font-bold text-[11px] uppercase hover:bg-emerald-700 transition-colors disabled:opacity-60">
             {busy ? 'Memposting…' : '+ Simpan'}
          </button>
-         <button type="submit" disabled={busy} className="sm:hidden p-2.5 bg-emerald-600 text-white rounded-xl shadow-lg">
-            <Plus size={18} />
+         <button type="submit" disabled={busy} className="sm:hidden p-1.5 bg-emerald-600 text-white rounded-lg">
+            <Plus size={16} />
          </button>
       </form>
 
       {/* TOOLBAR */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-3 shadow-sm flex items-center justify-between flex-wrap gap-3">
-         <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={() => { setEditingTrx(null); setShowDrawer(true); }} className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-2xl font-black text-[10px] uppercase shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all">
-               <Plus size={14} /> Form Detail
+      <div className="bg-white rounded-xl border border-slate-200 p-2.5 shadow-xs flex items-center justify-between flex-wrap gap-2">
+         <div className="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onClick={() => { setEditingTrx(null); setShowDrawer(true); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg font-bold text-[11px] hover:bg-blue-700 transition-colors">
+               <Plus size={13} /> Form Detail
             </button>
-            <button onClick={addRow} className="flex items-center gap-2 px-4 py-2.5 border-2 border-blue-100 text-blue-600 rounded-2xl font-black text-[10px] uppercase hover:bg-blue-50 transition-all">
+            <button type="button" onClick={addRow} className="flex items-center gap-1.5 px-3 py-1.5 border border-blue-200 text-blue-700 rounded-lg font-bold text-[11px] hover:bg-blue-50 transition-colors">
                + Baris Draft
             </button>
-            <button onClick={() => void postDrafts()} disabled={busy || drafts.length === 0} className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-2xl font-black text-[10px] uppercase shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all disabled:opacity-40">
-               <Send size={14} /> Posting Draft ({drafts.length})
+            <button type="button" onClick={() => void postDrafts()} disabled={busy || drafts.length === 0} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-bold text-[11px] hover:bg-emerald-700 transition-colors disabled:opacity-40">
+               <Send size={13} /> Posting Draft ({drafts.length})
             </button>
-            <button onClick={() => void reverseSelected()} disabled={busy || !selectedRows.some(r => r.reversible)} className="flex items-center gap-2 px-4 py-2.5 border-2 border-red-100 text-red-600 rounded-2xl font-black text-[10px] uppercase hover:bg-red-50 transition-all disabled:opacity-40">
-               <Undo2 size={14} /> Balik Jurnal
+            <button type="button" onClick={() => void reverseSelected()} disabled={busy || !selectedRows.some(r => r.reversible)} className="flex items-center gap-1.5 px-3 py-1.5 border border-red-200 text-red-600 rounded-lg font-bold text-[11px] hover:bg-red-50 transition-colors disabled:opacity-40">
+               <Undo2 size={13} /> Balik Jurnal
             </button>
-            <div className="h-6 w-[1px] bg-gray-200 mx-2" />
-            <div className="relative group">
-               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
-               <input 
-                 placeholder="Cari transaksi..." 
-                 className="pl-9 pr-4 py-2.5 bg-gray-50 border-none rounded-2xl text-xs w-64 focus:ring-2 focus:ring-blue-100 transition-all"
+            <div className="h-5 w-[1px] bg-slate-200 mx-1 hidden sm:block" />
+            <div className="relative">
+               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+               <input
+                 placeholder="Cari transaksi..."
+                 className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs w-52 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                  value={searchText}
                  onChange={(e) => setSearchText(e.target.value)}
                />
             </div>
          </div>
-         <div className="flex items-center gap-2">
-            <button onClick={exportToExcel} className="flex items-center gap-2 px-4 py-2.5 border-2 border-gray-100 text-gray-600 rounded-2xl font-black text-[10px] uppercase hover:bg-gray-50 transition-all">
-               <Download size={14} /> Export
+         <div className="flex items-center gap-1.5">
+            <button type="button" onClick={exportToExcel} className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 text-slate-700 rounded-lg font-bold text-[11px] hover:bg-slate-50 transition-colors">
+               <Download size={13} /> Export
             </button>
-            <label className="flex items-center gap-2 px-4 py-2.5 border-2 border-gray-100 text-gray-600 rounded-2xl font-black text-[10px] uppercase hover:bg-gray-50 transition-all cursor-pointer">
-               <Upload size={14} /> Import
+            <label className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 text-slate-700 rounded-lg font-bold text-[11px] hover:bg-slate-50 transition-colors cursor-pointer">
+               <Upload size={13} /> Import
                <input type="file" className="hidden" accept=".xlsx,.xls,.csv" onChange={importFromExcel} />
             </label>
-            <button className="p-2.5 text-gray-400 hover:bg-gray-50 rounded-xl transition-all">
-               <Columns size={18} />
-            </button>
          </div>
       </div>
 
       {/* GRID CONTAINER */}
-      <div className="flex-1 min-h-[600px] bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden flex flex-col relative">
+      <div className="flex-1 bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden flex flex-col relative">
         {viewMode === 'grid' ? (
-          <div className="ag-theme-quartz w-full font-sans shadow-inner overflow-hidden" style={{ height: '600px', minHeight: '600px' }}>
+          <div className="ag-theme-quartz w-full font-sans overflow-hidden" style={{ height: '480px', minHeight: '420px' }}>
             <AgGridReact
               rowData={rows}
               getRowId={p => p.data.id}
@@ -587,15 +584,14 @@ const Transaksi: React.FC = () => {
               onSelectionChanged={onSelectionChanged}
               onCellValueChanged={onCellValueChanged}
               quickFilterText={searchText}
-              headerHeight={48}
-              rowHeight={52}
+              headerHeight={38}
+              rowHeight={40}
               context={{ categories }}
               defaultColDef={{
                 resizable: true,
                 sortable: true,
                 filter: true,
-                flex: 1,
-                minWidth: 100,
+                minWidth: 85,
                 editable: false
               }}
               getRowClass={p => p.data?.status === 'pending' ? 'bg-amber-50/60' : p.data?.status === 'batal' ? 'opacity-60' : ''}
@@ -609,33 +605,33 @@ const Transaksi: React.FC = () => {
             />
           </div>
         ) : (
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 overflow-y-auto">
+          <div className="p-3.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 overflow-y-auto max-h-[520px]">
              {rows.filter(t => t.keterangan.toLowerCase().includes(searchText.toLowerCase())).map(t => {
                const cat = categories.find(c => c.id === t.kategori_id);
                const kas = kasAkun.find(k => k.id === t.akun_kas_id);
                return (
-                  <div key={t.id} onClick={() => { setEditingTrx(t); setShowDrawer(true); }} className="bg-gray-50 p-6 rounded-[32px] border border-gray-100 hover:bg-white hover:border-blue-200 transition-all group cursor-pointer shadow-sm hover:shadow-xl hover:-translate-y-1">
-                     <div className="flex justify-between items-start mb-4">
-                        <div className="flex items-center gap-2">
-                           <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-sm shadow-sm border border-gray-50">{cat?.icon}</div>
-                           <div>
-                              <p className="text-[10px] font-black text-gray-400 uppercase tracking-tighter">{formatTanggal(t.tanggal)}</p>
-                              <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">{kas?.nama_akun}</p>
+                  <div key={t.id} onClick={() => { setEditingTrx(t); setShowDrawer(true); }} className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 hover:bg-white hover:border-emerald-300 transition-all group cursor-pointer">
+                     <div className="flex justify-between items-start mb-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                           <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center text-xs border border-slate-100 shrink-0">{cat?.icon}</div>
+                           <div className="min-w-0">
+                              <p className="text-[10px] font-bold text-slate-400">{formatTanggal(t.tanggal)}</p>
+                              <p className="text-[10px] font-bold text-blue-600 truncate">{kas?.nama_akun}</p>
                            </div>
                         </div>
                         <StatusBadge status={t.status} />
                      </div>
-                     <h4 className="font-black text-gray-800 text-sm mb-6 leading-tight min-h-[42px]">{t.keterangan}</h4>
-                     <div className="flex justify-between items-end border-t border-gray-200/50 pt-4">
+                     <h4 className="font-semibold text-slate-800 text-xs mb-3 leading-snug line-clamp-2 min-h-[32px]">{t.keterangan}</h4>
+                     <div className="flex justify-between items-end border-t border-slate-200/70 pt-2.5">
                         <div>
-                           <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">{cat?.nama}</p>
-                           <p className={`text-lg font-black ${t.jumlah_masuk > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                           <p className="text-[10px] text-slate-400">{cat?.nama}</p>
+                           <p className={`text-sm font-extrabold tabular-nums ${t.jumlah_masuk > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                               {t.jumlah_masuk > 0 ? '+' : '-'}{formatRupiahShort(t.jumlah_masuk || t.jumlah_keluar)}
                            </p>
                         </div>
-                        <div className="flex items-center gap-1 text-blue-600 opacity-0 group-hover:opacity-100 transition-all">
-                           <span className="text-[10px] font-black uppercase">{t.status === 'pending' ? 'Edit' : 'Detail'}</span>
-                           <ChevronRight size={14} />
+                        <div className="flex items-center gap-1 text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                           <span className="text-[10px] font-bold uppercase">{t.status === 'pending' ? 'Edit' : 'Detail'}</span>
+                           <ChevronRight size={13} />
                         </div>
                      </div>
                   </div>
@@ -643,11 +639,11 @@ const Transaksi: React.FC = () => {
              })}
           </div>
         )}
-        
+
         {/* Slide-over Component */}
-        <TransactionForm 
-          isOpen={showDrawer} 
-          onClose={() => setShowDrawer(false)} 
+        <TransactionForm
+          isOpen={showDrawer}
+          onClose={() => setShowDrawer(false)}
           trx={editingTrx}
           onReverse={reverseTransaction}
           onSave={async (t) => {
@@ -663,24 +659,24 @@ const Transaksi: React.FC = () => {
       </div>
 
       {/* STICKY FOOTER */}
-      <div className="bg-gray-900 rounded-2xl p-5 text-white flex items-center justify-between shadow-2xl shadow-blue-900/20">
-         <div className="flex items-center gap-4">
-            <div className="space-y-0.5 border-r border-white/10 pr-6">
-               <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest">Transaksi Aktif (tanpa draft &amp; dibalik)</p>
-               <p className="text-sm font-black">{summary.count} {selectedRows.length > 0 ? `(${selectedRows.length} terpilih)` : 'Baris'}</p>
+      <div className="bg-slate-900 rounded-xl px-4 py-3 text-white flex flex-wrap items-center justify-between gap-3 shadow-xs">
+         <div className="flex flex-wrap items-center gap-4">
+            <div className="space-y-0.5 border-r border-white/10 pr-4">
+               <p className="text-[9px] font-bold text-blue-400 uppercase tracking-wider">Transaksi Aktif (tanpa draft &amp; dibalik)</p>
+               <p className="text-xs font-bold">{summary.count} {selectedRows.length > 0 ? `(${selectedRows.length} terpilih)` : 'Baris'}</p>
             </div>
             <div className="space-y-0.5">
-               <p className="text-[9px] font-black text-green-400 uppercase tracking-widest">Total Masuk</p>
-               <p className="text-sm font-black text-green-400">{formatRupiah(summary.masuk)}</p>
+               <p className="text-[9px] font-bold text-emerald-400 uppercase tracking-wider">Total Masuk</p>
+               <p className="text-xs font-bold text-emerald-400 tabular-nums">{formatRupiah(summary.masuk)}</p>
             </div>
             <div className="space-y-0.5">
-               <p className="text-[9px] font-black text-red-400 uppercase tracking-widest">Total Keluar</p>
-               <p className="text-sm font-black text-red-400">{formatRupiah(summary.keluar)}</p>
+               <p className="text-[9px] font-bold text-red-400 uppercase tracking-wider">Total Keluar</p>
+               <p className="text-xs font-bold text-red-400 tabular-nums">{formatRupiah(summary.keluar)}</p>
             </div>
          </div>
          <div className="text-right">
-            <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest">Saldo Bersih</p>
-            <p className={`text-xl font-black ${summary.bersih >= 0 ? 'text-blue-400' : 'text-red-400'}`}>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Saldo Bersih</p>
+            <p className={`text-base font-extrabold tabular-nums ${summary.bersih >= 0 ? 'text-blue-400' : 'text-red-400'}`}>
                {formatRupiah(summary.bersih)}
             </p>
          </div>

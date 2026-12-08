@@ -518,6 +518,18 @@ export function mapProjects(projects: DbProject[], kas: KasAkun[]): Project[] {
 
 // ───────────────────────── NOTIFIKASI ─────────────────────────
 
+export interface GroupedFinanceNotif extends Notifikasi {
+  title: string;
+  action_url: string;
+  priority: 'critical' | 'high' | 'medium' | 'low';
+}
+
+const rpLabel = (n: number) => `Rp ${Math.abs(Math.round(n)).toLocaleString('id-ID')}`;
+
+/**
+ * Menghasilkan ringkasan notifikasi keuangan terkelompok (maks ~7 item)
+ * agar tidak membanjiri panel notifikasi utama Froyek maupun kartu Dashboard.
+ */
 export function buildNotifications(input: {
   piutang: Piutang[];
   hutangDagang: HutangDagang[];
@@ -528,37 +540,124 @@ export function buildNotifications(input: {
   ledger: LedgerTotals;
   today: string;
   readIds: Set<string>;
-}): Notifikasi[] {
-  const out: Notifikasi[] = [];
-  const add = (id: string, tipe: Notifikasi['tipe'], pesan: string) =>
-    out.push({ id, tipe, pesan, tanggal: input.today, dibaca: input.readIds.has(id) });
+}): GroupedFinanceNotif[] {
+  const out: GroupedFinanceNotif[] = [];
+  const add = (
+    id: string,
+    tipe: Notifikasi['tipe'],
+    priority: GroupedFinanceNotif['priority'],
+    title: string,
+    pesan: string,
+    action_url: string,
+  ) =>
+    out.push({
+      id,
+      tipe,
+      priority,
+      title,
+      pesan,
+      action_url,
+      tanggal: input.today,
+      dibaca: input.readIds.has(id),
+    });
 
   if (!input.ledger.isBalanced) {
-    add('ledger-unbalanced', 'urgent',
-      `Neraca buku besar tidak seimbang (selisih Rp ${input.ledger.selisih.toLocaleString('id-ID')}). Jalankan cek kesehatan di Laporan.`);
+    add(
+      'bizfin:ledger-unbalanced',
+      'urgent',
+      'critical',
+      'Neraca Buku Besar Tidak Seimbang',
+      `Terdapat selisih ${rpLabel(input.ledger.selisih)} antara Aktiva dan Pasiva. Periksa kesehatan buku besar di Laporan.`,
+      '/app/finance-v2/laporan',
+    );
   }
-  for (const p of input.piutang) {
-    if (p.status === 'lunas') continue;
-    if (p.tanggal_jatuh_tempo < input.today) add(`piutang-${p.id}`, 'urgent', `Piutang ${p.nama_peminjam} lewat jatuh tempo (${p.tanggal_jatuh_tempo}).`);
+
+  const overduePiutang = input.piutang.filter(
+    p => p.status !== 'lunas' && p.tanggal_jatuh_tempo < input.today,
+  );
+  if (overduePiutang.length > 0) {
+    const total = overduePiutang.reduce((s, p) => s + p.jumlah, 0);
+    const sample = Array.from(new Set(overduePiutang.map(p => p.nama_peminjam))).slice(0, 2).join(', ');
+    add(
+      'bizfin:piutang-overdue',
+      'urgent',
+      'high',
+      `${overduePiutang.length} Piutang Lewat Jatuh Tempo`,
+      `Total ${rpLabel(total)} belum tertagih (${sample}${overduePiutang.length > 2 ? ', dll.' : ''}).`,
+      '/app/finance-v2/bisnis/piutang-hutang',
+    );
   }
-  for (const h of input.hutangDagang) {
-    if (h.status === 'lunas') continue;
+
+  const dueHutang = input.hutangDagang.filter(h => {
+    if (h.status === 'lunas') return false;
     const d = Math.ceil((Date.parse(h.jatuh_tempo) - Date.parse(input.today)) / DAY);
-    if (d < 0) add(`hutang-${h.id}`, 'urgent', `Hutang ke ${h.nama_kreditur} lewat jatuh tempo.`);
-    else if (d <= 7) add(`hutang-${h.id}`, 'warning', `Hutang ke ${h.nama_kreditur} jatuh tempo ${d} hari lagi.`);
+    return d <= 7;
+  });
+  if (dueHutang.length > 0) {
+    const total = dueHutang.reduce((s, h) => s + h.jumlah, 0);
+    const hasOverdue = dueHutang.some(h => h.jatuh_tempo < input.today);
+    add(
+      'bizfin:hutang-due',
+      hasOverdue ? 'urgent' : 'warning',
+      hasOverdue ? 'high' : 'medium',
+      `${dueHutang.length} Hutang Jatuh Tempo ≤ 7 Hari`,
+      `Kewajiban supplier sebesar ${rpLabel(total)} perlu segera dijadwalkan pembayarannya.`,
+      '/app/finance-v2/bisnis/piutang-hutang',
+    );
   }
-  for (const t of input.hutangPajak) {
-    if (t.status === 'belum_bayar') add(`pajak-${t.id}`, 'warning', `${t.jenis_pajak} periode ${t.periode} belum disetor.`);
+
+  const negKas = input.kas.filter(k => k.is_active && k.saldo < 0);
+  if (negKas.length > 0) {
+    const totalNeg = negKas.reduce((s, k) => s + k.saldo, 0);
+    add(
+      'bizfin:kas-negatif',
+      'urgent',
+      'high',
+      `${negKas.length} Akun Kas Bersaldo Negatif`,
+      `Total saldo minus -${rpLabel(totalNeg)} (${negKas.slice(0, 2).map(k => k.nama_akun).join(', ')}). Periksa pencatatan atau rekonsiliasi bank.`,
+      '/app/finance-v2/bisnis/kas',
+    );
   }
-  for (const s of input.stok) {
-    if (s.stok_minimum > 0 && s.jumlah <= s.stok_minimum) add(`stok-${s.id}`, 'warning', `Stok ${s.nama_bahan} di bawah minimum (${s.jumlah} ${s.satuan}).`);
+
+  const openPajak = input.hutangPajak.filter(t => t.status === 'belum_bayar');
+  if (openPajak.length > 0) {
+    const total = openPajak.reduce((s, t) => s + t.jumlah, 0);
+    add(
+      'bizfin:pajak-open',
+      'warning',
+      'medium',
+      `${openPajak.length} Kewajiban Pajak Belum Disetor`,
+      `Total tagihan pajak tercatat ${rpLabel(total)}. Cek jadwal & penyetoran di Tax Center.`,
+      '/app/finance-v2/bisnis/tax-center',
+    );
   }
-  for (const k of input.kas) {
-    if (k.is_active && k.saldo < 0) add(`kas-${k.id}`, 'urgent', `Saldo ${k.nama_akun} negatif. Periksa pencatatan atau rekonsiliasi bank.`);
+
+  const lowStok = input.stok.filter(s => s.stok_minimum > 0 && s.jumlah <= s.stok_minimum);
+  if (lowStok.length > 0) {
+    add(
+      'bizfin:stok-low',
+      'warning',
+      'medium',
+      `${lowStok.length} Bahan Mencapai Stok Minimum`,
+      `Segera restock: ${lowStok.slice(0, 3).map(s => s.nama_bahan).join(', ')}.`,
+      '/app/finance-v2/bisnis/aset',
+    );
   }
+
   const bulan = input.today.slice(0, 7);
-  for (const p of input.posBiaya.filter(x => x.bulan === bulan && x.anggaran > 0)) {
-    if (p.realisasi > p.anggaran) add(`budget-${p.id}`, 'warning', `Realisasi ${p.nama} melebihi anggaran bulan ini.`);
+  const overBudget = input.posBiaya.filter(
+    x => x.bulan === bulan && x.anggaran > 0 && x.realisasi > x.anggaran,
+  );
+  if (overBudget.length > 0) {
+    add(
+      'bizfin:budget-over',
+      'warning',
+      'medium',
+      `${overBudget.length} Pos Biaya Melebihi Anggaran`,
+      `Pos over budget bulan ini: ${overBudget.slice(0, 3).map(x => x.nama).join(', ')}.`,
+      '/app/finance-v2/bisnis/operasional',
+    );
   }
+
   return out;
 }

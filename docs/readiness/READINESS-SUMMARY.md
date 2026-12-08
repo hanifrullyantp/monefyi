@@ -2,10 +2,10 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-08T22:25:00+07:00 (Orchestrator Agen Froyek (Fase G0–G9 · Preview Lokal): Chat AI Sebagai Pusat Tunggal & Penahanan UI Lama (Modul 08 tetap jujur 82/100 SIAP_TERBATAS; belum deploy produksi))
+- **Pembaruan Terakhir:** 2026-12-09T02:05:00+07:00 (Agen BizFinance Wiring (2026-12-09): Keuangan Bisnis BizFinance ERP (UI polish, tanpa right panel/duplikat, notif & AI utama Froyek terintegrasi, deploy main; skor 06 tetap 94))
 - **Skor Keseluruhan Jujur:** **81 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 8 modul · 16 relasi · 61 selesai · 16 belum selesai (**2 blocker KRITIS**)
+- **Statistik:** 8 modul · 17 relasi · 61 selesai · 17 belum selesai (**2 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -16,7 +16,7 @@
 | 03 | **Engine RAB & AHSP** | 20% | **64/100** (raw 64) | `SIAP_TERBATAS` | 9 ✅ / 3 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
 | 04 | **Estimator & Sales** | 16% | **92/100** (raw 92) | `SIAP_PAKAI` | 5 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
-| 06 | **Finance V2 & CFO** | 12% | **94/100** (raw 94) | `SIAP_PAKAI` | 5 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
+| 06 | **Finance V2 & CFO** | 12% | **94/100** (raw 94) | `SIAP_PAKAI` | 5 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 10% | **74/100** (raw 82) | `SIAP_TERBATAS` | 5 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
 | 08 | **Agen Manajer Otonom** | 12% | **82/100** (raw 82) | `SIAP_TERBATAS` | 24 ✅ / 5 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
 
@@ -40,6 +40,7 @@
 | `08-agen-manajer-otonom` | `feedback` | `05-eksekusi-proyek-sdm` | Update Lapangan & Tugas SDM | prepare_progress_update / daily_assignments -> Projects & HR |
 | `08-agen-manajer-otonom` | `feedback` | `06-keuangan-cfo` | Draft Jurnal, Tagihan & Audit | prepare_entry / commit_entry + collection_drafts |
 | `07-fondasi-data-infrastruktur` | `foundation` | `08-agen-manajer-otonom` | RLS, AI Proxy, Edge & Cron | Supabase RLS + planner-ai-proxy + planner-agent-run + pg_cron |
+| `06-keuangan-cfo` | `flow` | `05-eksekusi-proyek-sdm` | Termin, Biaya & Project dari Keuangan Bisnis | createProjectIncome / createCostRealization (RPC atomik + item RAP) / createProject |
 
 ## Blocker Kritis & Tinggi Terbuka Saat Ini
 

@@ -73,6 +73,11 @@ const Investor: React.FC = () => {
 
       {/* Investor Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {investor.length === 0 && (
+          <div className="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-400">
+            Belum ada investor terdaftar pada organisasi ini. Klik <strong>+ Tambah Investor</strong> untuk mencatat modal &amp; skema bagi hasil.
+          </div>
+        )}
         {investor.map(inv => {
           const invDividen = getInvestorDividen(inv.id);
           const invProjects = getInvestorProjects(inv);

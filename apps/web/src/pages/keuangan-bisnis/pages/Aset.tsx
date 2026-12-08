@@ -61,6 +61,13 @@ const StokTab: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
+              {stok.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-400">
+                    Belum ada stok bahan tercatat. Klik <strong>+ Tambah Bahan</strong> untuk mencatat persediaan baru.
+                  </td>
+                </tr>
+              )}
               {stok.map(s => {
                 const lowStock = s.jumlah <= s.stok_minimum;
                 return (
@@ -193,6 +200,11 @@ const PropertiTab: React.FC = () => {
         </button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {properti.length === 0 && (
+          <div className="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-400">
+            Belum ada aset tetap / peralatan tercatat. Klik <strong>+ Tambah Aset</strong> untuk mulai mencatat penyusutan.
+          </div>
+        )}
         {properti.map(p => {
           const pct = ((p.nilai_beli - p.nilai_sekarang) / p.nilai_beli) * 100;
           return (
@@ -277,6 +289,11 @@ const PraBayarTab: React.FC = () => {
         </button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {praBayar.length === 0 && (
+          <div className="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-400">
+            Belum ada biaya pra-bayar (sewa, asuransi, atau kontrak) yang aktif. Klik <strong>+ Tambah Pra Bayar</strong> untuk menambah.
+          </div>
+        )}
         {praBayar.map(p => {
           const nilaiSisa = hitungNilaiSisaPraBayar(p.total_bayar, p.total_hari, p.tanggal_mulai);
           const pctTerpakai = hitungPersentasePraBayar(p.total_hari, p.tanggal_mulai);

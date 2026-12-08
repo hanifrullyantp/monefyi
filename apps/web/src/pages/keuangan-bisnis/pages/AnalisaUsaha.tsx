@@ -12,7 +12,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { formatRupiah, formatRupiahCompact } from '../utils/format';
 import Badge from '../components/ui/Badge';
-import { OPEN_AGENT_EVENT } from '../components/ai/FinanceAgent';
+import { openChat } from '../../../lib/chat/openChat';
 
 // ─────────────────────────────────────────
 // TAB 1: BUSINESS PLAN DIGITAL (PERFECTED)
@@ -70,7 +70,7 @@ const BusinessPlan: React.FC = () => {
             <div className="animate-in fade-in slide-in-from-bottom-6 duration-700">
               <div className="max-w-2xl mx-auto space-y-5">
                 <div className="text-center space-y-3">
-                  <div className="w-20 h-20 bg-emerald-50 rounded-[28px] flex items-center justify-center mx-auto mb-6 border border-emerald-100 shadow-inner">
+                  <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center mx-auto mb-3 border border-emerald-100">
                     <Target className="text-emerald-600" size={40} />
                   </div>
                   <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Profil Bisnis</h3>
@@ -105,7 +105,7 @@ const BusinessPlan: React.FC = () => {
             <div className="animate-in fade-in slide-in-from-bottom-6 duration-700">
                <div className="max-w-2xl mx-auto space-y-5">
                 <div className="text-center space-y-3">
-                  <div className="w-20 h-20 bg-blue-50 rounded-[28px] flex items-center justify-center mx-auto mb-6 border border-blue-100 text-blue-600 shadow-inner">
+                  <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center mx-auto mb-3 border border-blue-100 text-blue-600">
                     <TrendingUp size={40} />
                   </div>
                   <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Target Keuangan</h3>
@@ -175,7 +175,7 @@ const BusinessPlan: React.FC = () => {
           {step === 4 && (
             <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 h-full flex flex-col justify-center">
                <div className="max-w-3xl mx-auto space-y-12 w-full text-center">
-                <div className="w-20 h-20 bg-indigo-50 rounded-[28px] flex items-center justify-center mx-auto mb-4 border border-indigo-100 text-indigo-600 shadow-inner">
+                <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center mx-auto mb-3 border border-indigo-100 text-indigo-600">
                    <Briefcase size={40} />
                 </div>
                 <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Kapasitas & SDM</h3>
@@ -220,10 +220,10 @@ const BusinessPlan: React.FC = () => {
                    <table className="w-full text-sm">
                       <thead className="bg-white/5 font-black text-[10px] text-slate-500 uppercase tracking-widest">
                          <tr>
-                            <th className="px-5 py-6 text-left">Bulan</th>
-                            <th className="px-5 py-6 text-right text-blue-400">Target Revenue</th>
-                            <th className="px-5 py-6 text-right text-red-400">Prod. Cost</th>
-                            <th className="px-5 py-6 text-right text-emerald-400">Net Profit</th>
+                            <th className="px-4 py-3 text-left">Bulan</th>
+                            <th className="px-4 py-3 text-right text-blue-400">Target Revenue</th>
+                            <th className="px-4 py-3 text-right text-red-400">Prod. Cost</th>
+                            <th className="px-4 py-3 text-right text-emerald-400">Net Profit</th>
                          </tr>
                       </thead>
                       <tbody className="divide-y divide-white/5 text-white">
@@ -278,10 +278,10 @@ const BusinessPlan: React.FC = () => {
                <p className="text-slate-500 mb-14 max-w-lg mx-auto text-xl font-medium leading-relaxed">Selamat! Strategi pertumbuhan bisnis Anda telah siap. Selaraskan seluruh tim dan mulai eksekusi peta jalan ini sekarang.</p>
                
                <div className="flex flex-wrap justify-center gap-4">
-                  <button onClick={() => addToast('success', 'Plan Berhasil Disimpan')} className="flex items-center gap-4 px-12 py-6 bg-slate-900 text-white rounded-[28px] font-black uppercase text-sm shadow-[0_20px_50px_rgba(0,0,0,0.3)] hover:scale-105 active:scale-95 transition-all">
+                  <button onClick={() => addToast('success', 'Plan Berhasil Disimpan')} className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl font-bold uppercase text-xs hover:bg-slate-800 transition-colors">
                     <Save size={24} className="text-emerald-400" /> Save Current Plan
                   </button>
-                  <button className="flex items-center gap-4 px-12 py-6 border-2 border-slate-200 text-slate-800 rounded-[28px] font-black uppercase text-sm hover:bg-slate-50 transition-all">
+                  <button className="flex items-center gap-2 px-5 py-2.5 border border-slate-200 text-slate-700 rounded-xl font-bold uppercase text-xs hover:bg-slate-50 transition-colors">
                     <Download size={24} /> Export Strategic Report
                   </button>
                </div>
@@ -658,15 +658,19 @@ const AnalisaUsaha: React.FC = () => {
           <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter leading-none">Analisa Usaha</h1>
           <p className="text-slate-400 font-medium text-sm">Strategic Intelligence & Future Planning Center</p>
         </div>
-        <div className="flex gap-3">
-           <button className="flex items-center gap-3 px-6 py-4 border border-slate-200 text-slate-600 rounded-[22px] font-black text-xs uppercase tracking-widest hover:bg-white hover:shadow-lg transition-all">
-             <Share2 size={16} /> Share Insights
+        <div className="flex gap-2">
+           <button type="button" className="flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-50 transition-colors">
+             <Share2 size={14} /> Share Insights
            </button>
            <button
-             onClick={() => window.dispatchEvent(new Event(OPEN_AGENT_EVENT))}
-             className="flex items-center gap-3 px-6 py-4 bg-emerald-600 text-white rounded-[22px] font-black text-xs uppercase tracking-widest shadow-xl shadow-emerald-600/20 hover:bg-emerald-700 active:scale-95 transition-all"
+             type="button"
+             onClick={() => openChat({
+               konteks: { routeKey: 'keuangan_analisa', label: 'Keuangan Bisnis · Analisa Usaha', domain: 'keuangan' },
+               promptAwal: 'Analisa kesehatan keuangan bisnis saya',
+             })}
+             className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-700 transition-colors"
            >
-             <Zap size={18} /> Analisa dengan AI
+             <Zap size={14} /> Analisa dengan AI
            </button>
         </div>
       </div>

@@ -166,12 +166,9 @@ Froyek Shell  ──► Finance Module (React)
       {tab === 'ai' && (
         <div className="space-y-5">
           <div className="bg-white rounded-2xl border border-slate-200 p-4 md:p-5">
-            <h2 className="text-sm font-black text-slate-900 uppercase tracking-wide mb-1">Froyek AI Finance Agent</h2>
+            <h2 className="text-sm font-black text-slate-900 uppercase tracking-wide mb-1">Integrasi Froyek AI Utama</h2>
             <p className="text-[12px] text-slate-600 leading-relaxed">
-              Agent tertanam di aplikasi dengan tiga kemampuan: <strong>read</strong> (membaca seluruh data keuangan),
-              <strong> analyze</strong> (audit, rasio, deteksi anomali), dan <strong>write</strong> (mencatat transaksi,
-              anggaran, realisasi, piutang, hutang) — setiap penulisan memerlukan konfirmasi pengguna.
-              Agent proaktif menandai over-budget, piutang jatuh tempo, stok minimum, kas di bawah buffer, dan neraca tidak seimbang.
+              Seluruh pengetahuan dan kemampuan analisa modul Keuangan Bisnis (neraca F1, kas, piutang, hutang, budget opex, stok/aset, estimasi PPh Final 0,5%, dan skor kesehatan) kini terintegrasi langsung ke <strong>Chat AI Utama Froyek</strong> (<code className="bg-slate-100 px-1 rounded">openChat</code> &amp; <code className="bg-slate-100 px-1 rounded">chatCommandEngine.ts</code>) serta basis pengetahuan aplikasi tunggal (<code className="bg-slate-100 px-1 rounded">appKnowledgeSearch.ts</code>). Tidak ada lagi widget AI terpisah di pojok kanan bawah.
             </p>
           </div>
 

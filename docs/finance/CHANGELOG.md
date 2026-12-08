@@ -4,6 +4,17 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [BIZFIN-ERP-02] 2026-12-09 — UI Polish Keuangan Bisnis, Hapus Right Sidebar & Widget Duplikat, Integrasi Notif + AI Utama Froyek, & Rilis ke `main`
+- **Branch / PR:** `feat/finance-v2-k0-k3-release` (di-merge dengan `origin/main` `31613ca0`) → `main`
+- **Perubahan:**
+  - **UI & Proporsi (`BizFinanceApp.tsx`, `PageTabs.tsx`, `bizfinance.css`, `BalanceSheetV2.tsx`, `NeracaScale.tsx`, `Dashboard.tsx`, `Transaksi.tsx`, `Aset.tsx`, `Investor.tsx`, `AnalisaUsaha.tsx`):** Memadatkan ukuran kartu, tipografi, radius, padding drawer & form; menghilangkan `flex: 1` pada `defaultColDef` AG Grid agar kolom Kategori/Akun Kas tidak terpotong; memperbaiki badge `%` profit saat nilai `Rp 0`; menambahkan empty-state pada `Aset` dan `Investor`.
+  - **Hapus Right Sidebar & Chrome Duplikat:** Memastikan `showRightPanel = false` di `Layout.tsx` + `hideRightPanel: true` pada rute keuangan (`FinanceV2Routes.tsx`, `FinanceV2Layout.tsx`); menghapus `FinanceAgent.tsx` (floating bottom-right AI duplikat) dan `Notifikasi.tsx` + bell duplikat dari `BizFinanceApp.tsx`.
+  - **Notifikasi Utama (`financeNotificationBridge.ts`, `dbAdapter.ts`, `AppContext.tsx`, `NotificationPanel.tsx`):** Mengelompokkan alert keuangan menjadi maks ~7 item `bizfin:*` terstruktur dan menyinkronkannya ke `NotificationPanel` topbar Froyek (status baca disimpan di `localStorage` tanpa memanggil RPC UUID).
+  - **Adaptasi ke AI Utama Froyek (`openChat`, `pageContextRegistry.ts`, `sync-app-knowledge.mjs`, `appKnowledgeSearch.ts`, `bizFinanceChatBridge.ts`, `chatCommandEngine.ts`):** Menambahkan 7 entri pengetahuan BizFinance (21 entri total KB), memperkaya sinonim pencarian, mengenali subhalaman `/app/finance-v2/bisnis/:page`, serta menyambungkan query keuangan deterministik (neraca, kas, hutang, budget opex, stok/aset, estimasi PPh Final, laba rugi, analisa kesehatan) ke Chat AI utama Froyek.
+- **Verifikasi:** `sync-app-knowledge --check`, `sync-agent-shared --check`, `sync-readiness --check`, `ux-jargon-lint`, `rebrand-gate`, `docs-gate-check`, `typecheck:web`, `test:web`, `build:web`, serta preview lokal terhubung database.
+
+---
+
 ## [BIZFIN-ERP-01] 2026-12-08 — Keuangan Bisnis (BizFinance ERP) menggantikan halaman utama `/app/finance-v2`, terhubung buku besar F1
 - **Branch / PR:** `feat/finance-v2-k0-k3-release` (lanjutan) → `main`
 - **Sumber:** paket `bizfinance-erp-development-plan` (Downloads) — mode integrasi **B (React module)**; dokumen asli disalin ke `docs/finance/bizfinance/`.

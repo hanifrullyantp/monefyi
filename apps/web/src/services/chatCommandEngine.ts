@@ -23,6 +23,7 @@ import {
 } from './businessHealthSnapshotService';
 import type { ExtendedAgentOfficeRawData } from './hqAgentOfficeService';
 import { sendAgentChatMessage } from './kantorAiService';
+import { tryRunBizFinanceChatQuery } from './bizFinanceChatBridge';
 
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions?/i,
@@ -733,6 +734,17 @@ export async function runChatCommand(params: {
         };
       }
     }
+  }
+
+  // 7b. Handler deterministik Keuangan Bisnis (neraca, kas, hutang, opex, aset/stok, pajak, laba rugi, analisa)
+  const bizFinanceReply = await tryRunBizFinanceChatQuery({
+    lower,
+    orgId: params.orgId,
+    demoActive: params.demoActive,
+    rawData: params.rawData,
+  });
+  if (bizFinanceReply) {
+    return bizFinanceReply;
   }
 
   // 8. Jika mode Demo aktif & belum cocok pola spesifik, beri jawaban ringkas terarah dari snapshot lokal

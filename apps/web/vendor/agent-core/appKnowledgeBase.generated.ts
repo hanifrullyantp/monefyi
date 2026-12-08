@@ -17,7 +17,7 @@ export interface AppKnowledgeEntry {
 }
 
 export const APP_KB_VERSION = '2026.12.08-g4.v1';
-export const APP_KB_UPDATED_AT = "2026-12-08";
+export const APP_KB_UPDATED_AT = "2026-12-09";
 
 export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
   {
@@ -42,7 +42,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Akun & Bantuan CS",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": false
   },
   {
@@ -70,7 +70,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan HR & Tim Froyek",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": false
   },
   {
@@ -96,7 +96,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan HR & Agen SDM",
     "sourcePath": "docs/readiness/modules/05-eksekusi-proyek-sdm.md",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": true,
     "automatePrompt": "Tampilkan ringkasan kehadiran tim dan kasbon yang menunggu hari ini"
   },
@@ -123,7 +123,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Modul Proyek Froyek",
     "sourcePath": "docs/readiness/modules/05-eksekusi-proyek-sdm.md",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": true,
     "automatePrompt": "Siapkan draf proyek baru untuk saya"
   },
@@ -152,7 +152,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Basis Pengetahuan Estimator",
     "sourcePath": "docs/ESTIMATOR_MARKETING_KNOWLEDGE_BASE.md",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": true,
     "automatePrompt": "Buatkan draf estimasi penawaran baru"
   },
@@ -180,7 +180,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Organisasi & Merek",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": false
   },
   {
@@ -210,7 +210,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Peran Keuangan",
     "sourcePath": "docs/finance/USER-GUIDE-ROLES.md",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": true,
     "automatePrompt": "Tampilkan ringkasan transaksi keuangan bulan ini"
   },
@@ -236,7 +236,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Peran Keuangan & Piutang",
     "sourcePath": "docs/finance/USER-GUIDE-ROLES.md",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": true,
     "automatePrompt": "Buatkan tabel piutang jatuh tempo organisasi saya"
   },
@@ -263,9 +263,199 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan CFO & Tutup Bulan",
     "sourcePath": "docs/finance/USER-GUIDE-ROLES.md",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": true,
     "automatePrompt": "Buatkan grafik kas bulan ini"
+  },
+  {
+    "id": "kb-finance-neraca-f1",
+    "title": "Cara Membaca Neraca Keuangan Buku Besar F1 & Status Seimbang",
+    "domain": "Keuangan Bisnis",
+    "route": "/app/finance-v2",
+    "keywords": [
+      "neraca",
+      "aktiva",
+      "pasiva",
+      "aset",
+      "kewajiban",
+      "modal",
+      "seimbang",
+      "selisih",
+      "buku besar"
+    ],
+    "summary": "Neraca Keuangan menampilkan posisi Aktiva (Kas, Piutang, Stok, Properti, Pra-bayar) dan Pasiva (Hutang Dagang/Pajak/Lainnya, Modal, Simpanan, Laba) langsung dari saldo buku besar F1 tanpa angka penyeimbang palsu.",
+    "steps": [
+      "Buka Keuangan Bisnis > Dashboard untuk melihat kartu Aktiva vs Pasiva dan indikator keseimbangan neraca.",
+      "Klik baris mana saja di Neraca untuk membuka rincian item dan melompat ke halaman pengelolaannya.",
+      "Jika muncul peringatan tidak seimbang, buka tab Laporan atau Lanjutan untuk menjalankan cek kesehatan dan rekonsiliasi."
+    ],
+    "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
+    "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
+    "updatedAt": "2026-12-09",
+    "canAutomate": true,
+    "automatePrompt": "Tampilkan posisi neraca keuangan bisnis saya"
+  },
+  {
+    "id": "kb-finance-transaksi-grid",
+    "title": "Cara Memakai Grid Transaksi, Draft, Impor Excel & Jurnal Pembalik",
+    "domain": "Keuangan Bisnis",
+    "route": "/app/finance-v2/bisnis/transaksi",
+    "keywords": [
+      "grid transaksi",
+      "draft",
+      "posting draft",
+      "jurnal pembalik",
+      "balik jurnal",
+      "excel",
+      "xlsx",
+      "impor transaksi"
+    ],
+    "summary": "Baris transaksi yang sudah terposting bersifat final (tidak bisa diedit langsung demi integritas audit). Transaksi baru atau impor Excel masuk sebagai Draft dulu sebelum diposting, dan koreksi memakai Jurnal Pembalik.",
+    "steps": [
+      "Buka Keuangan Bisnis > Transaksi untuk menambah baris cepat, membuka Form Detail, atau mengimpor file Excel (.xlsx/.csv).",
+      "Edit baris Draft langsung di tabel lalu klik Posting Draft untuk memposting ke buku besar F1.",
+      "Untuk membatalkan transaksi manual atau transfer yang sudah terposting, pilih barisnya lalu klik Balik Jurnal (Jurnal Pembalik)."
+    ],
+    "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
+    "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
+    "updatedAt": "2026-12-09",
+    "canAutomate": false
+  },
+  {
+    "id": "kb-finance-kas-transfer",
+    "title": "Cara Mengelola Kas Bisnis, Kas Proyek, Transfer & Tutup Keuangan Proyek",
+    "domain": "Keuangan Bisnis",
+    "route": "/app/finance-v2/bisnis/kas",
+    "keywords": [
+      "kas bisnis",
+      "kas proyek",
+      "transfer antar kas",
+      "tutup proyek",
+      "selesaikan project",
+      "saldo awal kas",
+      "mutasi kas"
+    ],
+    "summary": "Kas dipisah antara Kas Bisnis umum dan Kas Proyek khusus per proyek. Anda bisa mencatat saldo awal, transfer antar kas, melihat mutasi, dan menutup keuangan proyek secara atomik.",
+    "steps": [
+      "Buka Keuangan Bisnis > Kas untuk membuat akun kas baru, mencatat mutasi masuk/keluar, atau melakukan Transfer Antar Kas.",
+      "Kas Proyek terhubung langsung ke pemasukan termin dan realisasi biaya proyek terkait.",
+      "Saat proyek selesai dan seluruh piutang/hutang/retensi proyek beres, klik Selesai untuk mentransfer sisa kas proyek ke kas bisnis."
+    ],
+    "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
+    "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
+    "updatedAt": "2026-12-09",
+    "canAutomate": true,
+    "automatePrompt": "Tampilkan daftar akun kas dan saldonya"
+  },
+  {
+    "id": "kb-finance-aset-stok-prabayar",
+    "title": "Cara Mengelola Stok Bahan, Aset Tetap (Penyusutan) & Biaya Pra-Bayar",
+    "domain": "Keuangan Bisnis",
+    "route": "/app/finance-v2/bisnis/aset",
+    "keywords": [
+      "stok",
+      "stok bahan",
+      "stok minimum",
+      "aset tetap",
+      "properti",
+      "penyusutan",
+      "depresiasi",
+      "pra bayar",
+      "prabayar",
+      "amortisasi"
+    ],
+    "summary": "Menu Aset menyatukan pemantauan stok material (dengan peringatan stok minimum), aset tetap/peralatan beserta penyusutan garis lurus, dan biaya pra-bayar (sewa/asuransi) yang menyusut per hari.",
+    "steps": [
+      "Buka Keuangan Bisnis > Aset lalu pilih tab Stok Bahan, Properti & Peralatan, atau Pra Bayar.",
+      "Catat pembelian atau pemakaian stok agar nilai persediaan di neraca otomatis terbarui.",
+      "Untuk penyusutan bulanan atau amortisasi berkala penuh, gunakan juga menu Suite Klasik > Aset."
+    ],
+    "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
+    "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
+    "updatedAt": "2026-12-09",
+    "canAutomate": true,
+    "automatePrompt": "Cek status stok bahan, aset tetap, dan pra-bayar"
+  },
+  {
+    "id": "kb-finance-budget-opex",
+    "title": "Cara Menyusun Budgeting Operasional Bulanan & Template Anggaran",
+    "domain": "Keuangan Bisnis",
+    "route": "/app/finance-v2/bisnis/operasional",
+    "keywords": [
+      "budgeting",
+      "budget operasional",
+      "anggaran operasional",
+      "pos biaya",
+      "realisasi opex",
+      "template budget",
+      "over budget"
+    ],
+    "summary": "Menu Budgeting memantau anggaran vs realisasi biaya operasional bulanan (gaji, listrik, sewa, transport) dan menyediakan template bulanan agar penyusunan bulan berikutnya lebih cepat.",
+    "steps": [
+      "Buka Keuangan Bisnis > Budgeting, pilih bulan, lalu klik Tambah Pos untuk menetapkan anggaran kategori biaya.",
+      "Klik Catat Realisasi pada pos terkait saat ada pengeluaran operasional dari kas.",
+      "Gunakan Simpan Template untuk menyimpan struktur pos anggaran agar bisa diterapkan ulang bulan berikutnya."
+    ],
+    "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
+    "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
+    "updatedAt": "2026-12-09",
+    "canAutomate": true,
+    "automatePrompt": "Cek realisasi budget operasional bulan ini"
+  },
+  {
+    "id": "kb-finance-tax-center",
+    "title": "Cara Memantau Tax Center, Estimasi PPh Final 0,5% & Batas PKP UMKM",
+    "domain": "Keuangan Bisnis",
+    "route": "/app/finance-v2/bisnis/tax-center",
+    "keywords": [
+      "pajak",
+      "tax center",
+      "pph final",
+      "0,5%",
+      "pph 21",
+      "pph 23",
+      "pph 4(2)",
+      "pkp",
+      "4.8 miliar",
+      "spt",
+      "npwp"
+    ],
+    "summary": "Tax Center menghitung estimasi otomatis PPh Final 0,5% dari omzet akrual bulanan, memantau batas omzet UMKM Rp 4,8 Miliar, dan menampilkan kewajiban hutang pajak yang tercatat.",
+    "steps": [
+      "Buka Keuangan Bisnis > Pajak (Tax Center) untuk melihat estimasi PPh Final 0,5%, kalender deadline, dan persentase terhadap batas PKP.",
+      "Catat kewajiban PPh 21, PPh 23, atau PPh 4(2) di menu Piutang & Hutang (jenis Hutang Pajak) agar muncul otomatis dan bisa disetor dari kas."
+    ],
+    "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
+    "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
+    "updatedAt": "2026-12-09",
+    "canAutomate": true,
+    "automatePrompt": "Cek estimasi pajak dan PPh Final bulan ini"
+  },
+  {
+    "id": "kb-finance-investor-analisa",
+    "title": "Cara Mengelola Investor, Bagi Hasil Dividen & Analisa Usaha",
+    "domain": "Keuangan Bisnis",
+    "route": "/app/finance-v2/bisnis/investor",
+    "keywords": [
+      "investor",
+      "modal investor",
+      "bagi hasil",
+      "dividen",
+      "analisa usaha",
+      "business plan",
+      "swot",
+      "simulator skenario"
+    ],
+    "summary": "Menu Investor mencatat setoran modal dan menghitung estimasi bagi hasil dari laba berjalan, sedangkan menu Analisa Usaha membantu menyusun Business Plan 7 langkah, SWOT, dan simulasi skenario profit.",
+    "steps": [
+      "Buka Keuangan Bisnis > Investor untuk menambah investor, persentase bagi hasil, dan mencatat pembayaran dividen resmi ke buku besar.",
+      "Buka Keuangan Bisnis > Analisa untuk menjalankan simulator what-if omzet/HPP/biaya dan menyusun rencana bisnis."
+    ],
+    "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
+    "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
+    "updatedAt": "2026-12-09",
+    "canAutomate": true,
+    "automatePrompt": "Analisa kesehatan keuangan bisnis saya"
   },
   {
     "id": "kb-telegram-setup",
@@ -288,7 +478,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Koordinasi & Modul 08",
     "sourcePath": "docs/readiness/modules/08-agen-manajer-otonom.md",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": false
   },
   {
@@ -317,7 +507,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Chat Pusat Kerja AI (Fase G)",
     "sourcePath": "data/readiness/froyek-readiness.json",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": true,
     "automatePrompt": "Scan kesehatan bisnis saya sekarang"
   },
@@ -344,7 +534,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Layanan & Bantuan CS",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": false
   },
   {
@@ -369,7 +559,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Kontak Resmi Bantuan CS",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": false
   },
   {
@@ -397,7 +587,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Fondasi Data Master",
     "sourcePath": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-09",
     "canAutomate": false
   }
 ] as const;

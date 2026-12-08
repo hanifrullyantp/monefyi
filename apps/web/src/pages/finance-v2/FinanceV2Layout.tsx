@@ -11,7 +11,7 @@ export default function FinanceV2Layout() {
   const { setShellMeta, clearShellMeta } = useShellStore();
 
   useEffect(() => {
-    setShellMeta({ breadcrumb: [{ label: 'Keuangan Bisnis' }, { label: 'Suite Klasik' }] });
+    setShellMeta({ breadcrumb: [{ label: 'Keuangan Bisnis' }, { label: 'Suite Klasik' }], hideRightPanel: true });
     return () => clearShellMeta();
   }, [setShellMeta, clearShellMeta]);
 

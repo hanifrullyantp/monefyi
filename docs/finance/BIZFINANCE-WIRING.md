@@ -70,15 +70,22 @@ Semua tulis menghormati **kunci periode** (`assertPeriodNotLocked`) — pesan `p
 
 `cat-1` Pendapatan Project → `pendapatan_proyek` (project → pemasukan proyek) · `cat-2` Pendapatan Lainnya → `pendapatan_proyek` (*needs_review*) · `cat-3` Material → `hpp_material` · `cat-4` Tenaga Kerja → `hpp_labor` · `cat-15` HPP lain → `hpp_other` · `cat-5..8` Gaji/Sewa/Operasional/Pajak → `beban_opex` · `cat-10` Modal → `modal_disetor` · `cat-11` Pinjaman → `hutang_lain` · `cat-14` Dividen/Prive → `dividen` · `cat-16` Lainnya → *needs_review*.
 
-## 6. Batasan jujur
+## 6. UI, Notifikasi & AI Utama Froyek (2026-12-09)
+
+- **Tanpa sidebar kanan & duplikasi chrome:** `showRightPanel` nonaktif + `hideRightPanel: true` pada rute keuangan. Bell notifikasi & widget floating `FinanceAgent` bawaan paket dihapus dari `BizFinanceApp.tsx`.
+- **Proporsi UI ringkas:** Header ganda dihapus (cukup bar utilitas ringkas + `PageTabs`), `BalanceSheetV2` & `NeracaScale` diringkas (`grid-cols-1 md:grid-cols-2`), AG Grid `Transaksi.tsx` memakai lebar kolom eksplisit tanpa `flex: 1` di `defaultColDef`, dan status kosong ditambahkan di `Aset.tsx` & `Investor.tsx`.
+- **Notifikasi utama (`financeNotificationBridge.ts`):** Peringatan keuangan dikelompokkan per kategori dengan prefiks `bizfin:` (maks 7 butir, bukan 66 item mentah) dan disinkronkan ke `NotificationPanel.tsx` di topbar Froyek dengan persistensi baca di `localStorage` (`froyek-bizfin-read-notif`).
+- **AI utama Froyek:** Tombol `Tanya Froyek AI` dan strip proaktif `Dashboard.tsx` memanggil `openChat()` dengan konteks halaman granular (`pageContextRegistry.ts`). Pengetahuan modul ditambahkan ke `scripts/sync-app-knowledge.mjs` (7 entri baru, 21 total) + `appKnowledgeSearch.ts`, dan query keuangan deterministik (neraca, kas, hutang, opex, stok/aset, estimasi PPh Final, laba rugi, analisa kesehatan) dilayani lewat `bizFinanceChatBridge.ts` di `chatCommandEngine.ts`.
+
+## 7. Batasan jujur
 
 - Mutasi & tren dibatasi 3.000 jurnal terbaru per org (cukup untuk 6 bulan pada volume pilot; laporan audit penuh tetap di Suite Klasik).
 - Estimasi pajak hanya PPh Final 0,5%; PPh 21/23/4(2) baru tampil bila dicatat sebagai hutang pajak.
 - Analisa Usaha (business plan, simulator) masih berbasis input pengguna (tidak disimpan ke DB).
-- Belum di-deploy ke Vercel produksi; uji tulis E2E di tenant pilot belum dilakukan.
+- Uji tulis E2E di tenant pilot pasca-deploy ke `main` belum dijalankan.
 
-## 7. Verifikasi
+## 8. Verifikasi
 
-- `src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts` — 16 tes.
-- `npm run typecheck:web`, `npm run test:web`, `npm run build:web` — lihat entri `BIZFIN-ERP-01` di `docs/finance/CHANGELOG.md`.
+- `src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts` (16 tes) & `bizFinanceAiAndNotif.test.ts` (4 tes).
+- `npm run typecheck:web`, `npm run test:web`, `npm run build:web` — lihat entri `BIZFIN-ERP-01` & `BIZFIN-ERP-02` di `docs/finance/CHANGELOG.md`.
 

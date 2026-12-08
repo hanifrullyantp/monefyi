@@ -177,15 +177,30 @@ describe('BizFinance dbAdapter — operasional', () => {
     expect(p.nilai_per_hari).toBe(100);
   });
 
-  it('notifikasi memunculkan neraca tidak seimbang & saldo kas negatif', () => {
+  it('notifikasi terkelompok memunculkan neraca tidak seimbang, kas negatif, & meringkas 56 piutang terlambat menjadi 1 entri', () => {
     const ledger = { ...computeLedgerTotals(ACCOUNTS), isBalanced: false, selisih: 10 };
+    const overdueList = Array.from({ length: 56 }, (_, idx) => ({
+      id: `p-${idx}`,
+      nama_peminjam: idx === 0 ? 'HANIF' : `Klien ${idx}`,
+      jenis: 'orang' as const,
+      jumlah: 100000,
+      tanggal_pinjam: '2026-01-01',
+      tanggal_jatuh_tempo: '2026-06-01',
+      status: 'belum_lunas' as const,
+      catatan: '',
+    }));
     const n = buildNotifications({
-      piutang: [], hutangDagang: [], hutangPajak: [], stok: [], posBiaya: [],
+      piutang: overdueList, hutangDagang: [], hutangPajak: [], stok: [], posBiaya: [],
       kas: [{ id: 'k', nama_akun: 'Kas X', jenis: 'bisnis', saldo: -5, mata_uang: 'IDR', is_active: true, created_at: '' }],
-      ledger, today: '2026-12-08', readIds: new Set(['kas-k']),
+      ledger, today: '2026-12-08', readIds: new Set(['bizfin:kas-negatif']),
     });
-    expect(n.map(x => x.id)).toEqual(['ledger-unbalanced', 'kas-k']);
-    expect(n.find(x => x.id === 'kas-k')!.dibaca).toBe(true);
+    expect(n.map(x => x.id)).toEqual([
+      'bizfin:ledger-unbalanced',
+      'bizfin:piutang-overdue',
+      'bizfin:kas-negatif',
+    ]);
+    expect(n.find(x => x.id === 'bizfin:piutang-overdue')!.title).toContain('56 Piutang');
+    expect(n.find(x => x.id === 'bizfin:kas-negatif')!.dibaca).toBe(true);
   });
 });
 

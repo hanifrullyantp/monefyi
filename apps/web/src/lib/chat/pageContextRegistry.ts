@@ -66,12 +66,27 @@ export function resolvePageContext(params: {
   }
 
   if (pathname.startsWith('/app/finance-v2') || tab === 'finance') {
+    const subMatch = pathname.match(/^\/app\/finance-v2\/bisnis\/([^/?#]+)/);
+    const sub = subMatch ? subMatch[1] : '';
+    const SUB_LABELS: Record<string, string> = {
+      transaksi: 'Keuangan Bisnis · Transaksi',
+      kas: 'Keuangan Bisnis · Kas & Akun',
+      aset: 'Keuangan Bisnis · Aset & Stok',
+      'piutang-hutang': 'Keuangan Bisnis · Piutang & Hutang',
+      operasional: 'Keuangan Bisnis · Budgeting',
+      'tax-center': 'Keuangan Bisnis · Tax Center',
+      investor: 'Keuangan Bisnis · Investor',
+      laporan: 'Keuangan Bisnis · Laporan',
+      analisa: 'Keuangan Bisnis · Analisa Usaha',
+      lanjutan: 'Keuangan Bisnis · Fitur Lanjutan',
+    };
+    const label = (sub && SUB_LABELS[sub]) || 'Keuangan Bisnis';
     return {
-      routeKey: 'keuangan',
-      label: 'Keuangan Bisnis',
+      routeKey: sub ? `keuangan_${sub}` : 'keuangan',
+      label,
       domain: 'keuangan',
-      relevantTools: ['get_finance_snapshot', 'get_party_debt', 'prepare_entry', 'get_advisor_brief'],
-      defaultChipLabel: 'Konteks halaman: Keuangan Bisnis',
+      relevantTools: ['get_finance_snapshot', 'get_party_debt', 'prepare_entry', 'get_advisor_brief', 'cari_pengetahuan_aplikasi'],
+      defaultChipLabel: `Konteks halaman: ${label}`,
     };
   }
 

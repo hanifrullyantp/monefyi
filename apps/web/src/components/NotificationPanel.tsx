@@ -2,6 +2,10 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bell, X, CheckCheck, AlertTriangle, Lightbulb, TrendingUp, Users, Settings } from 'lucide-react';
 import { markNotificationRead as markReadDb, markAllNotificationsRead as markAllReadDb } from '../services/notificationService';
+import {
+  isFinanceNotificationId,
+  markFinanceNotificationIdsRead,
+} from '../pages/keuangan-bisnis/data/financeNotificationBridge';
 import { useAppStore } from '../store/appStore';
 
 interface Props {
@@ -55,7 +59,9 @@ export default function NotificationPanel({ onClose }: Props) {
 
   const handleRead = async (id: string, actionUrl?: string) => {
     markNotificationRead(id);
-    if (!isDemoMode && tenant?.id !== 'demo') {
+    if (isFinanceNotificationId(id)) {
+      markFinanceNotificationIdsRead([id]);
+    } else if (!isDemoMode && tenant?.id !== 'demo') {
       try {
         await markReadDb(id);
       } catch (e) {
@@ -69,6 +75,10 @@ export default function NotificationPanel({ onClose }: Props) {
   };
 
   const handleReadAll = async () => {
+    const financeIds = notifications.filter(n => isFinanceNotificationId(n.id)).map(n => n.id);
+    if (financeIds.length > 0) {
+      markFinanceNotificationIdsRead(financeIds);
+    }
     markAllNotificationsRead();
     if (user?.id && !isDemoMode && tenant?.id !== 'demo') {
       try {

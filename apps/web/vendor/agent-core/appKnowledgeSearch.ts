@@ -38,6 +38,12 @@ const SYNONYM_GROUPS: readonly string[][] = [
   ['whatsapp', 'wa', 'admin', 'cs', 'manusia', 'bantuan'],
   ['paket', 'pro', 'standard', 'upgrade', 'harga', 'bayar', 'qris'],
   ['barang', 'material', 'bahan', 'supplier', 'pemasok', 'vendor', 'database'],
+  ['neraca', 'aktiva', 'pasiva', 'aset', 'kewajiban', 'modal', 'buku besar'],
+  ['jurnal pembalik', 'balik jurnal', 'koreksi transaksi', 'posting draft', 'impor excel'],
+  ['pajak', 'pph', 'ppn', 'npwp', 'pkp', 'spt', 'tax'],
+  ['budget', 'budgeting', 'anggaran', 'opex', 'operasional', 'pos biaya'],
+  ['stok', 'inventori', 'penyusutan', 'depresiasi', 'properti', 'prabayar', 'pra bayar'],
+  ['investor', 'dividen', 'bagi hasil', 'swot', 'analisa usaha', 'business plan'],
 ];
 
 const UNSUPPORTED_FEATURE_PATTERNS = [

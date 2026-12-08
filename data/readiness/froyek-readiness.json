@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-08T22:25:00+07:00",
-  "updatedBy": "Orchestrator Agen Froyek (Fase G0–G9 · Preview Lokal): Chat AI Sebagai Pusat Tunggal & Penahanan UI Lama (Modul 08 tetap jujur 82/100 SIAP_TERBATAS; belum deploy produksi)",
+  "updatedAt": "2026-12-09T02:05:00+07:00",
+  "updatedBy": "Agen BizFinance Wiring (2026-12-09): Keuangan Bisnis BizFinance ERP (UI polish, tanpa right panel/duplikat, notif & AI utama Froyek terintegrasi, deploy main; skor 06 tetap 94)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -175,6 +175,15 @@
       "label": "RLS, AI Proxy, Edge & Cron",
       "protocol": "Supabase RLS + planner-ai-proxy + planner-agent-run + pg_cron",
       "description": "Seluruh eksekusi agen, kuota, kill switch, & penjadwalan berjalan di atas fondasi keamanan & cloud Supabase."
+    },
+    {
+      "id": "rel-06-05",
+      "from": "06-keuangan-cfo",
+      "to": "05-eksekusi-proyek-sdm",
+      "kind": "flow",
+      "label": "Termin, Biaya & Project dari Keuangan Bisnis",
+      "protocol": "createProjectIncome / createCostRealization (RPC atomik + item RAP) / createProject",
+      "description": "Modul Keuangan Bisnis mencatat termin & realisasi biaya proyek langsung ke tabel proyek (planner_project_incomes / cost realizations) sehingga RAP vs realisasi dan kas proyek tetap satu sumber dengan modul Eksekusi Proyek."
     }
   ],
   "globalDocs": [
@@ -255,7 +264,7 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 61,
-    "totalRemaining": 16,
+    "totalRemaining": 17,
     "criticalBlockers": 2
   },
   "modules": [
@@ -1164,6 +1173,7 @@
       "shortName": "Finance V2 & CFO",
       "domainRoute": "/app/finance-v2",
       "repoPaths": [
+        "apps/web/src/pages/keuangan-bisnis/",
         "apps/web/src/pages/finance-v2/",
         "apps/web/src/services/financeV2/",
         "apps/web/src/lib/financeV2/reports/",
@@ -1221,6 +1231,31 @@
           "path": "FIX_FINAL_REPORT.md",
           "title": "Perbaikan Clamping Laba & Health Score",
           "category": "audit"
+        },
+        {
+          "path": "docs/finance/BIZFINANCE-WIRING.md",
+          "title": "Keuangan Bisnis (BizFinance ERP) — Analisa & Wiring ke Buku Besar F1",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/finance/bizfinance/INTEGRATION.md",
+          "title": "BizFinance ERP — Panduan Integrasi Paket Asli (Iframe/React/REST)",
+          "category": "panduan"
+        },
+        {
+          "path": "docs/finance/bizfinance/API-CONTRACT.md",
+          "title": "BizFinance ERP — Kontrak API Paket Asli",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/finance/bizfinance/EVENTS.md",
+          "title": "BizFinance ERP — Event & Webhook Paket Asli",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/finance/bizfinance/AI-AGENT.md",
+          "title": "BizFinance ERP — Kapabilitas Froyek AI Agent Keuangan",
+          "category": "panduan"
         }
       ],
       "weight": 0.12,
@@ -1236,7 +1271,7 @@
       "targetScore": 90,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Program K0–K3 'Akurasi Nyata' Finance V2 & CFO telah selesai diverifikasi dan dideploy ke Supabase produksi (zzwqfmdyncxbolestkqp: migrasi K1 & K2 terpasang, 0 security advisory, 1.721 jurnal live / 0 unbalanced / 0 drift) serta disatukan penuh dengan main (Dashboard Command OS + Kantor AI + RAB-92). Sisa non-blocking (06-R3 SEDANG): pembersihan data historis produksi (1 akun 'laba' Rp 26.732.291, 2 biaya + 7 pemasukan yatim, 2 grup hpp_uncategorized, 10 kas negatif).",
+      "honestSummary": "Program K0–K3 'Akurasi Nyata' aktif di Supabase produksi (zzwqfmdyncxbolestkqp). 2026-12-09: halaman utama /app/finance-v2 diganti modul Keuangan Bisnis (BizFinance ERP) terhubung buku besar F1 tanpa angka penyeimbang, UI dirapikan proporsional tanpa sidebar kanan/widget duplikat, notifikasi terkelompok disinkronkan ke NotificationPanel utama, dan pengetahuan/analisa keuangan diadaptasi ke Chat AI utama Froyek (21 KB entries + handler deterministik); suite klasik K0–K3 tetap di /app/finance-v2/klasik. Sisa SEDANG: 06-R3 (bersihkan data historis) & 06-R4 (uji tulis E2E tenant pilot pasca-deploy).",
       "doneItems": [
         {
           "id": "06-D1",
@@ -1271,9 +1306,22 @@
           "title": "Pembersihan data historis produksi hasil audit SQL K0 (diagnostic.sql)",
           "impact": "Migrasi K1 & K2 sudah terpasang di zzwqfmdyncxbolestkqp dengan 0 unbalanced journal dan 0 balance drift, namun data historis masih memiliki 1 akun 'laba' (Rp 26.732.291), 2 biaya + 7 pemasukan tanpa journal_entry_id, 2 grup hpp_uncategorized, dan 10 akun kas negatif",
           "nextAction": "Setelah persetujuan pemilik, jalankan planner_finance_reclassify_legacy_laba, selesaikan 9 transaksi yatim lewat Orphan Detector UI, dan kategorikan 2 grup hpp_uncategorized"
+        },
+        {
+          "id": "06-R4",
+          "severity": "SEDANG",
+          "title": "Uji tulis E2E Keuangan Bisnis (BizFinance ERP) pada tenant pilot pasca-rilis ke main",
+          "impact": "Modul baru apps/web/src/pages/keuangan-bisnis/ sudah ter-wiring ke buku besar F1 (tanpa angka plug), dirapikan proporsi UI-nya (tanpa sidebar kanan, tanpa bell/AI duplikat), disinkronkan ke NotificationPanel & Chat AI utama Froyek, lulus typecheck/test/build, dan didorong ke main untuk deploy produksi. Tersisa uji tulis end-to-end pada tenant pilot (posting draft, transfer, bayar hutang, realisasi budget, tutup project).",
+          "nextAction": "Setelah deploy Vercel dari main aktif, jalankan uji tulis E2E di tenant pilot lalu pindahkan item ini ke doneItems"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Agen BizFinance Wiring & UI Polish",
+          "summary": "Integrasi paket bizfinance-erp-development-plan ke /app/finance-v2 (terhubung buku besar F1 tanpa plug), normalisasi ukuran/densitas UI & AG Grid, hapus right sidebar + bell/AI duplikat, bridge notifikasi terkelompok ke NotificationPanel utama, adaptasi 7 entri KB + handler deterministik ke Chat AI utama Froyek, sinkronisasi main (Fase G), dan push ke main. Skor Modul 06 tetap 94 (jujur menunggu uji tulis E2E 06-R4).",
+          "scoreAfter": 94
+        },
         {
           "date": "2026-12-07",
           "agent": "Unifikasi Release main + Finance V2 K0-K3",

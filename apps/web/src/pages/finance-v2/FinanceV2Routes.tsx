@@ -35,7 +35,10 @@ function BizFinanceRoute() {
   const demo = isDemoMode || tenant?.id === 'demo';
 
   useEffect(() => {
-    setShellMeta({ breadcrumb: [{ label: 'Keuangan Bisnis' }, { label: BIZ_PAGES[activePage].label }] });
+    setShellMeta({
+      breadcrumb: [{ label: 'Keuangan Bisnis' }, { label: BIZ_PAGES[activePage].label }],
+      hideRightPanel: true,
+    });
     return () => clearShellMeta();
   }, [activePage, setShellMeta, clearShellMeta]);
 
