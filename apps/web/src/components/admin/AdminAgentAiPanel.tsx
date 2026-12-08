@@ -103,7 +103,7 @@ export const FASE_D_BROWSER_CHECKS = [
 export const FASE_E_TIMELINE = [
   { id: 'E0–E1', title: 'Audit Forensik & Migrasi SSOT planner_agent_findings (SQL terpasang)', status: 'done' },
   { id: 'E2', title: 'Rumus Skor Non-Saturasi, Monotonik Strict & 6 Kategori Dampak (Dedup Entitas)', status: 'done' },
-  { id: 'E3', title: 'Edge Watchdog, Status Tertunda & Paging Penuh (kode di repo, siap dispatch deploy)', status: 'pending' },
+  { id: 'E3', title: 'Edge Watchdog, Status Tertunda & Paging Penuh (planner-agent-plan v3 ACTIVE)', status: 'done' },
   { id: 'E4–E5', title: 'Ringkasan 30 Detik, Tabel Breakdown + Rekonsiliasi & Panduan "Bimbing Saya"', status: 'done' },
   { id: 'E6–E7', title: 'Chat Kontekstual, Hapus Angka Rekaan & Panduan Awal Pemilik Usaha', status: 'done' },
 ] as const;
