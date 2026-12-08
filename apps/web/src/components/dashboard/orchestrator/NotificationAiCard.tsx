@@ -17,8 +17,6 @@ import {
 } from '@agent-core/businessAuditor';
 import { PLAN_STAGES } from '@agent-core/planOrchestrator';
 import { useState } from 'react';
-import { checkMetricSanity, formatHonestIdr } from '../../../lib/dashboard/honestNumberFormat';
-import { Metric } from '../Metric';
 import type { OrchestratorOverviewData } from '../../../services/agentPlanService';
 import type { OpenRouterQuotaInfo } from '../../../services/kantorAiService';
 
@@ -37,8 +35,6 @@ interface NotificationAiCardProps {
   onOpenPlanPage: (planId?: string) => void;
   onOpenExecutionPage: (planId?: string) => void;
   onOpenModelSettings: () => void;
-  onOpenCleanupWizard?: () => void;
-  cashInflowAllRp?: number;
   canConfigureAi?: boolean;
 }
 
@@ -113,16 +109,16 @@ function resolveNoticeState(
 }
 
 const STAGE_LABELS: Record<string, string> = {
-  pindai: 'Periksa data',
-  akar_masalah: 'Penyebab utama',
-  urutan: 'Urutan langkah',
-  langkah_agen: 'Tugas tiap bidang',
-  validasi: 'Cek keamanan',
-  finalisasi: 'Siap dijalankan',
+  pindai: 'Pindai',
+  akar_masalah: 'Akar Masalah',
+  urutan: 'Urutan',
+  langkah_agen: 'Langkah Agen',
+  validasi: 'Validasi',
+  finalisasi: 'Finalisasi',
 };
 
 function formatRp(amount: number): string {
-  return formatHonestIdr(amount, { exact: true });
+  return `Rp ${Math.round(amount).toLocaleString('id-ID')}`;
 }
 
 export default function NotificationAiCard({
@@ -140,8 +136,6 @@ export default function NotificationAiCard({
   onOpenPlanPage,
   onOpenExecutionPage,
   onOpenModelSettings,
-  onOpenCleanupWizard,
-  cashInflowAllRp,
   canConfigureAi = true,
 }: NotificationAiCardProps) {
   const [showFormula, setShowFormula] = useState(false);
@@ -227,117 +221,104 @@ export default function NotificationAiCard({
   const totalSteps = overview.steps.length;
   const latestEvent = overview.events[0];
   const scoreDisplay = hasMeasuredScore && score !== null ? `${score}/100` : 'Belum ada data';
-  const rawSummary =
+  const summaryText =
     state === 'belum_dipindai'
-      ? 'Belum ada catatan proyek, belanja, atau absensi yang cukup. Isi transaksi pertama agar kondisi usaha bisa diukur.'
+      ? 'Belum ada baris proyek, RAP, realisasi, atau absensi yang terukur. Isi data atau pindai ulang agar skor dihitung secara nyata.'
       : state === 'ada_masalah' && notice?.summary
         ? notice.summary
         : state === 'rencana_siap' && plan?.summary
           ? plan.summary
           : state === 'menyusun' && latestEvent
             ? latestEvent.message
-            : `Dihitung dari ${activeDomainCount} bagian usaha aktif (${findingCount} hal perlu dirapikan).`;
-  const summaryText = rawSummary
-    .replace(/Simulasi Demo dari (\d+) akar masalah:\s*/i, 'Simulasi dari $1 catatan perbaikan: ')
-    .replace(/\bKelas A\b/g, 'otomatis aman')
-    .replace(/\bKelas B\b/g, 'perlu izin Anda')
-    .replace(/\bKelas C\b/g, 'perlu jawaban singkat')
-    .replace(/Keluhan Sistem \(Kelas D\)/g, 'perlu bantuan teknis');
+            : `Dihitung langsung dari ${activeDomainCount} domain aktif (${findingCount} temuan terbuka).`;
 
   if (compact) {
-    const impactSanity = checkMetricSanity(
-      rupiahImpact > 0 ? rupiahImpact : null,
-      cashInflowAllRp,
-      'Nilai catatan perlu dicek',
-    );
     return (
       <section
-        aria-label="Kerapian Data Usaha"
+        aria-label="Data Kerapian Bisnis"
         data-testid="notification-ai-card"
         data-notice-state={state}
-        className="panel-flat p-3 sm:p-3.5 text-bone space-y-2"
+        className="rounded-xl border border-line/80 bg-[var(--field)] p-3.5 text-bone space-y-2.5"
       >
-        {/* Baris 1: Judul ringkas + status + pill skor & dampak terpadu */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span
               className="h-2 w-2 shrink-0 rounded-full"
               style={{ backgroundColor: tone.dotColor }}
             />
-            <h2 className="text-[13.5px] font-bold text-bone">
-              Kerapian Data Usaha
+            <h2 className="text-[12px] font-semibold tracking-tight text-bone">
+              Data Kerapian Bisnis
             </h2>
-            <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-mist">
+            <span
+              className="rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold"
+              style={{
+                borderColor: `${tone.dotColor}55`,
+                backgroundColor: `${tone.dotColor}18`,
+                color: hasMeasuredScore ? tone.dotColor : 'var(--color-mist)',
+              }}
+            >
+              {scoreDisplay}
+            </span>
+            <span className="rounded-full border border-line/70 bg-[var(--wash)] px-2 py-0.5 font-mono text-[11px] text-mist">
               {tone.badgeText}
             </span>
+            {rupiahImpact > 0 && (
+              <span className="rounded-full border border-rose/35 bg-rose/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-rose">
+                Dampak {formatRp(rupiahImpact)}
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Metric
-              variant="pill"
-              id="business_tidiness_score"
-              compactTitleOverride="Skor"
-              value={hasMeasuredScore && score !== null ? score : null}
-              tone={
-                score == null
-                  ? 'neutral'
-                  : score >= 75
-                    ? 'emerald'
-                    : score >= 50
-                      ? 'amber'
-                      : 'rose'
-              }
-            />
-            <Metric
-              variant="pill"
-              id="business_tidiness_impact_rp"
-              compactTitleOverride="Risiko"
-              value={rupiahImpact > 0 ? rupiahImpact : null}
-              sanityParentValue={cashInflowAllRp}
-              tone={rupiahImpact > 0 ? 'rose' : 'emerald'}
-            />
-          </div>
+          <span className="font-mono text-[11px] text-muted">
+            {demoActive
+              ? 'Demo'
+              : openRouterConfigured
+                ? quotaInfo?.isFreeTier
+                  ? 'AI :free'
+                  : 'AI Aktif'
+                : 'AI Belum diset'}
+          </span>
         </div>
 
-        {/* Ringkasan 1-2 baris bahasa awam */}
-        <p className="text-[12px] leading-relaxed text-mist line-clamp-2">
-          {summaryText}
-        </p>
+        <div className="space-y-1">
+          <p className="text-[12px] font-medium text-bone leading-snug">
+            {tone.label}
+          </p>
+          <p className="text-[11px] text-mist leading-relaxed line-clamp-2">
+            {summaryText}
+          </p>
+        </div>
 
-        {!impactSanity.ok && impactSanity.warning && (
-          <div
-            role="status"
-            className="flex items-start gap-1.5 rounded-lg border border-amber/35 bg-amber/[0.07] px-2.5 py-1.5 text-[11.5px] text-amber"
-          >
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>{impactSanity.warning}</span>
+        {(affectedDomains.length > 0 || activeDomainCount > 0) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {affectedDomains.length > 0 ? (
+              affectedDomains.map((dom) => (
+                <span
+                  key={dom}
+                  className="rounded-md border border-line/70 bg-[var(--wash)] px-2 py-0.5 font-mono text-[11px] text-mist"
+                >
+                  {DOMAIN_LABELS[dom] ?? dom}
+                </span>
+              ))
+            ) : (
+              <span className="font-mono text-[11px] text-muted">
+                {activeDomainCount}/6 domain terukur
+              </span>
+            )}
           </div>
         )}
 
-        {/* Baris aksi kompak agar muat tepat di bawah Asisten Bidang Usaha */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-line/60">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-line/60">
           <div className="flex flex-wrap items-center gap-1.5">
-            {onOpenCleanupWizard && (
-              <button
-                type="button"
-                onClick={onOpenCleanupWizard}
-                data-testid="open-cleanup-wizard-btn"
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald px-2.5 py-1 text-[12px] font-semibold text-on-accent hover:bg-[#34d399]"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                Rapikan Data
-              </button>
-            )}
-
-            {state === 'ada_masalah' && !onOpenCleanupWizard && (
+            {state === 'ada_masalah' && (
               <button
                 type="button"
                 disabled={synthesizing}
                 onClick={() => onStartOrContinuePlan()}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald px-2.5 py-1 text-[12px] font-semibold text-on-accent hover:bg-[#34d399] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald px-2.5 py-1.5 text-[11px] font-semibold text-on-accent hover:bg-[#34d399] disabled:opacity-50"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                {synthesizing ? 'Menyusun...' : 'Buat Rencana'}
+                {synthesizing ? 'Menyusun...' : 'Susun rencana'}
               </button>
             )}
 
@@ -346,10 +327,10 @@ export default function NotificationAiCard({
                 type="button"
                 disabled={synthesizing}
                 onClick={() => onStartOrContinuePlan(plan.id)}
-                className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[12px] font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
               >
-                <RefreshCw className={`w-3 h-3 ${synthesizing ? 'animate-spin' : ''}`} />
-                {synthesizing ? 'Menjalankan...' : 'Lanjutkan'}
+                <RefreshCw className={`w-3.5 h-3.5 ${synthesizing ? 'animate-spin' : ''}`} />
+                {synthesizing ? 'Menjalankan...' : 'Lanjutkan rencana'}
               </button>
             )}
 
@@ -357,9 +338,9 @@ export default function NotificationAiCard({
               type="button"
               onClick={() => onOpenPlanPage(plan?.id)}
               data-testid="card-rencana-btn"
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald/35 bg-emerald/10 px-2.5 py-1 text-[12px] font-semibold text-emerald hover:bg-emerald/20"
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald/40 bg-emerald/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald hover:bg-emerald/25"
             >
-              Rencana{plan ? ` (v${plan.version})` : ''}
+              Rencana{plan ? ` v${plan.version}` : ''}
               <ArrowRight className="w-3 h-3" />
             </button>
 
@@ -367,28 +348,28 @@ export default function NotificationAiCard({
               type="button"
               onClick={() => onOpenExecutionPage(plan?.id)}
               data-testid="card-perbaikan-btn"
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[12px] font-medium text-bone hover:border-emerald/40 hover:text-emerald"
+              className="inline-flex items-center gap-1 rounded-lg border border-line/80 bg-[var(--lift)] px-2.5 py-1.5 text-[11px] font-semibold text-bone hover:border-emerald/40 hover:text-emerald"
             >
-              Hasil{totalSteps > 0 ? ` (${doneCount}/${totalSteps})` : ''}
+              Perbaikan{totalSteps > 0 ? ` (${doneCount}/${totalSteps})` : ''}
             </button>
 
             <button
               type="button"
               disabled={scanning}
               onClick={onScanNow}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[12px] font-medium text-mist hover:text-bone disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-line/80 bg-[var(--wash)] px-2 py-1.5 text-[11px] font-medium text-mist hover:text-bone disabled:opacity-50"
             >
               <RefreshCw className={`w-3 h-3 ${scanning ? 'animate-spin' : ''}`} />
-              {scanning ? 'Cek...' : 'Periksa ulang'}
+              {scanning ? 'Memindai...' : 'Pindai'}
             </button>
 
             {canConfigureAi && !openRouterConfigured && !demoActive && (
               <button
                 type="button"
                 onClick={onOpenModelSettings}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber/35 bg-amber/10 px-2 py-1 text-[11.5px] font-medium text-amber"
+                className="inline-flex items-center gap-1 rounded-lg border border-amber/35 bg-amber/10 px-2 py-1.5 text-[11px] font-medium text-amber"
               >
-                Hubungkan AI
+                Atur AI
               </button>
             )}
           </div>
@@ -396,7 +377,7 @@ export default function NotificationAiCard({
           <button
             type="button"
             onClick={() => setShowFormula((v) => !v)}
-            className="inline-flex items-center gap-1 text-[12px] font-medium text-mist hover:text-bone"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-muted hover:text-bone"
           >
             <Info className="w-3.5 h-3.5" />
             {showFormula ? 'Tutup rumus' : 'Cara hitung'}
@@ -404,22 +385,22 @@ export default function NotificationAiCard({
         </div>
 
         {showFormula && (
-          <div className="rounded-xl border border-line/70 bg-panel p-3 text-[12.5px] space-y-2">
-            <p className="font-semibold text-bone">Cara menghitung Skor Kerapian Data (0–100):</p>
+          <div className="rounded-lg border border-line/70 bg-[var(--wash)] p-2.5 text-[11px] space-y-2">
+            <p className="font-semibold text-bone">Rumus Transparan Skor Kerapian Bisnis (0–100):</p>
             <p className="text-mist leading-relaxed">{BUSINESS_HEALTH_FORMULA}</p>
             {health?.domains && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 {health.domains.map((d) => (
                   <div
                     key={d.domain}
-                    className="rounded-lg border border-line/60 bg-[var(--wash)] px-2.5 py-1.5"
+                    className="rounded-md border border-line/60 bg-[var(--field)] px-2 py-1.5"
                   >
-                    <div className="font-semibold text-bone truncate text-[12px]">{d.label}</div>
-                    <div className="text-[11.5px] text-mist">
+                    <div className="font-medium text-bone truncate">{d.label}</div>
+                    <div className="font-mono text-[11px] text-mist">
                       {d.status === 'perlu_data' || d.score === null ? (
-                        <span className="text-amber">Belum ada data</span>
+                        <span className="text-amber">Perlu data</span>
                       ) : (
-                        <span>{d.score}/100 ({d.findingCount} catatan)</span>
+                        <span>{d.score}/100 ({d.findingCount} temuan)</span>
                       )}
                     </div>
                   </div>

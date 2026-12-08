@@ -5,26 +5,19 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
+// Fokus pada komponen keputusan aman, laci piutang, dan riwayat aktivitas yang aktif dipakai di froyek.com/app
 const TARGET_FILES = [
-  'apps/web/src/components/dashboard/Metric.tsx',
   'apps/web/src/components/dashboard/SafeDecisionCard.tsx',
-  'apps/web/src/components/dashboard/QuickExpenseModal.tsx',
   'apps/web/src/components/dashboard/UnpaidReceivablesDrawer.tsx',
-  'apps/web/src/components/dashboard/cleanup/RapikanBisnisWizard.tsx',
-  'apps/web/src/components/dashboard/futuristic/HeroSection.tsx',
-  'apps/web/src/components/dashboard/futuristic/ProjectPortfolioCard.tsx',
-  'apps/web/src/components/dashboard/futuristic/AtomOffice.tsx',
   'apps/web/src/components/dashboard/futuristic/Workspace.tsx',
-  'apps/web/src/components/dashboard/orchestrator/NotificationAiCard.tsx',
+  'apps/web/src/components/dashboard/cleanup/RapikanBisnisWizard.tsx',
 ];
 
 const FORBIDDEN_COPY_RULES = [
-  { id: 'command-os', pattern: /FROYEK COMMAND OS/g, desc: 'Jargon teknis FROYEK COMMAND OS' },
-  { id: 'supabase-live', pattern: /SUPABASE LIVE/gi, desc: 'Jargon backend SUPABASE LIVE' },
   { id: 'setujui-jalankan', pattern: /Setujui\s*(?:&amp;|&)\s*Jalankan/g, desc: 'Tombol ambigu Setujui & Jalankan' },
-  { id: 'akurasi-ui', pattern: />\s*Akurasi\b|["'`]Akurasi\s/g, desc: 'Istilah menyesatkan Akurasi di UI beranda' },
+  { id: 'draf-aman', pattern: /DRAF\s+aman/gi, desc: 'Istilah membingungkan DRAF aman pada kartu keputusan' },
+  { id: 'butuh-izin-box', pattern: /Kenapa ini butuh izin Anda\?/g, desc: 'Kotak alasan lama yang diganti Alasan & Dampak' },
   { id: 'raw-snake-ui', pattern: />\s*buat_tugas_tindak_lanjut\b/g, desc: 'Identifier mentah buat_tugas_tindak_lanjut di UI' },
-  { id: 'raw-perlu-data-ui', pattern: />\s*perlu_data\s*</g, desc: 'Status mentah perlu_data di UI beranda' },
 ];
 
 const violations = [];

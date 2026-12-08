@@ -80,3 +80,12 @@ Atas umpan balik langsung pemilik terhadap pratinjau lokal, dilakukan 4 penyempu
 3. **Kondisi Bisnis Ringkas & Filter Periode di Kanan Atas Kartu 1:** Dropdown `Bulan ini`, `Bulan lalu`, `Hari ini`, `30 hari terakhir`, dan `Semua waktu` menggerakkan metrik arus kas & jatuh tempo secara deterministik (`dashboardPeriodMetrics.ts` + seri 90 hari), dengan kartu `Proyek Aktif` ber-progress bar serta popup ringkasan detail + tautan ke halaman modul saat kartu diklik.
 4. **Kerapian Data Usaha Ringkas di Bawah `AtomOffice`:** Dipadatkan dalam 1 blok di bawah 6 asisten bidang usaha dengan badge skor/risiko `<Metric variant="pill">` beserta peringatan kewajaran & tombol aksi cepat (`Rapikan Data`, `Rencana`, `Hasil`, `Periksa ulang`, `Cara hitung`).
 - **Verifikasi Ulang:** `tsc --noEmit` (0 error), Vitest `15/15` berkas (`59/59` tes lulus), `ux-jargon-lint` (0 pelanggaran), `vite build` (lulus), dan verifikasi Playwright Desktop (`1280×800`, 0 overflow, `heroHeightDiffPx = 0`) + Mobile (`390×844`, 0 overflow, bukti screenshot `after-v2-*.png`).
+
+---
+
+## 7. Penyesuaian Final Sesuai Permintaan Pemilik (`2026-12-08`)
+
+1. **Tampilan `froyek.com/app` Dikembalikan Utuh:** Komponen tampilan utama (`Layout.tsx`, `HeroSection.tsx`, `AtomOffice.tsx`, `ProjectPortfolioCard.tsx`, `NotificationAiCard.tsx`, dan kerangka `Dashboard.tsx`) dikembalikan ke tata letak persis `froyek.com/app`.
+2. **Kartu "Yang Perlu Persetujuan" 3 Detik Terpasang di Tempat Asli (`#keputusan`):** Menggunakan `SafeDecisionCard.tsx` + `decisionCardModel.ts` + laci `UnpaidReceivablesDrawer.tsx` (`Proyek`, `Piutang`, `Nominal`, `Risiko`, tombol `Buka Piutang`, `Alasan`, `Dampak`, serta pilihan `Yang akan dilakukan`).
+3. **Deduplikasi Penuh Riwayat Aktivitas & Pembatalan (`activityLogDedupe.ts`):** Menggabungkan baris kembar pada `reversibleUndoList` bersama `auditLog` & `logs` sehingga 5 baris identik `buat_tugas_tindak_lanjut` (`Membuat tugas tindak lanjut`) diringkas menjadi 1 baris (`5 kali`) pada `LogPanel`.
+- **Verifikasi Terakhir:** `tsc --noEmit` (`0` error), Vitest `16/16` berkas (`61/61` tes lulus), `ux-jargon-lint.mjs` (`0` pelanggaran), `vite build` (`3.739` modul), dan Playwright (`after-v3-desktop.png`, `after-v3-decision-card.png`, `after-v3-log.png`, `0` error, `0` duplikasi log).

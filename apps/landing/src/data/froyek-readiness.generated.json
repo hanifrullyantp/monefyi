@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-08T01:05:00+07:00",
-  "updatedBy": "UX & Data Truth Orchestrator (Argon): Revisi UI Asli 2 Kolom froyek.com/app + Kartu Keputusan 3 Detik + Filter Periode Kondisi Bisnis + Kerapian Data Usaha Ringkas (Modul 08 tetap 82/100 SIAP_TERBATAS)",
+  "updatedAt": "2026-12-08T01:36:00+07:00",
+  "updatedBy": "UX & Data Truth Orchestrator (Argon): Kembalikan Tampilan Asli froyek.com/app + Kartu Persetujuan 3 Detik di #keputusan + Deduplikasi Penuh Riwayat Aktivitas (Modul 08 tetap 82/100 SIAP_TERBATAS)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1708,6 +1708,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-08",
+          "agent": "UX & Data Truth Orchestrator (Argon, Pemulihan UI froyek.com/app & Deduplikasi Log)",
+          "summary": "Mengembalikan 1:1 tampilan asli froyek.com/app (Layout, HeroSection, AtomOffice, ProjectPortfolioCard, NotificationAiCard, Dashboard) sambil menautkan kartu persetujuan 3 detik (SafeDecisionCard + decisionCardModel + UnpaidReceivablesDrawer) di tempat asli #keputusan, serta memperbaiki duplikasi 5 baris identik buat_tugas_tindak_lanjut di LogPanel lewat activityLogDedupe.ts yang menggabungkan baris kembar termasuk reversibleUndoList menjadi 1 baris (5 kali). Terverifikasi tsc 0 error, Vitest 16/16 (61/61), ux-jargon-lint (0), vite build (3739 modul), & Playwright Desktop 1280x800 (after-v3-*.png). Skor Modul 08 dijaga tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-08",
           "agent": "UX & Data Truth Orchestrator (Argon, Revisi Tata Letak & Kartu 3 Detik)",

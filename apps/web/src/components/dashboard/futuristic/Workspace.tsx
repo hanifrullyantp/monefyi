@@ -39,11 +39,11 @@ import type {
   AgentActionAuditItem,
   ReversibleUndoItem,
 } from '../../../services/agentOfficeService';
+import { formatHonestIdr } from '../../../lib/dashboard/honestNumberFormat';
 import {
-  formatActivityDateTime,
-  formatHonestIdr,
-  humanizeActivityLabel,
-} from '../../../lib/dashboard/honestNumberFormat';
+  buildDeduplicatedActivityRows,
+  type UnifiedLogRow,
+} from '../../../lib/dashboard/activityLogDedupe';
 import { SafeDecisionCard } from '../SafeDecisionCard';
 import { cn } from '../../../utils/cn';
 import {
@@ -399,20 +399,6 @@ const TYPE_META = {
   info: { color: '#93a69f', icon: Info },
 } as const;
 
-type UnifiedLogRow = {
-  id: string;
-  time: string;
-  agentId: AgentId;
-  title: string;
-  detail: string;
-  statusLabel: string;
-  type: keyof typeof TYPE_META;
-  undoId?: string;
-  undoEntity?: string;
-  amountRupiah?: number | null;
-  repeatCount?: number;
-};
-
 export function LogPanel({
   logs,
   agents,
@@ -439,99 +425,13 @@ export function LogPanel({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [confirmUndoRow, setConfirmUndoRow] = useState<UnifiedLogRow | null>(null);
 
-  // Satukan & kelompokkan baris identik dengan bahasa manusiawi + tanggal dan jam
-  const unifiedRows: UnifiedLogRow[] = (() => {
-    const rawRows: UnifiedLogRow[] = [];
-
-    for (const u of reversibleUndoList) {
-      rawRows.push({
-        id: `undo-${u.id}`,
-        time: formatActivityDateTime(u.createdAt),
-        agentId: 'gm',
-        title: humanizeActivityLabel(u.label),
-        detail: `Perubahan ini masih dapat dibatalkan kapan saja sebelum masa berlaku habis.`,
-        statusLabel: 'Bisa dibatalkan',
-        type: 'approve',
-        undoId: u.id,
-        undoEntity: `${u.entityType}:${u.entityId}`,
-      });
-    }
-
-    for (const a of auditLog) {
-      const agentId = CORE_TO_HQ_AGENT[a.agentId] ?? 'gm';
-      const statusLower = String(a.status || '').toLowerCase();
-      const type: UnifiedLogRow['type'] =
-        statusLower === 'rejected' || statusLower === 'failed'
-          ? 'alert'
-          : statusLower === 'approved' || statusLower === 'executed'
-            ? 'approve'
-            : statusLower === 'undone'
-              ? 'info'
-              : 'done';
-      rawRows.push({
-        id: `audit-${a.id}`,
-        time: formatActivityDateTime(a.createdAt),
-        agentId,
-        title: humanizeActivityLabel(a.summary),
-        detail: a.explanation || 'Tercatat otomatis oleh asisten usaha.',
-        statusLabel:
-          statusLower === 'executed'
-            ? 'Selesai'
-            : statusLower === 'approved'
-              ? 'Disetujui'
-              : statusLower === 'rejected'
-                ? 'Ditolak'
-                : statusLower === 'undone'
-                  ? 'Dibatalkan'
-                  : a.status,
-        type,
-        amountRupiah: a.amountRupiah,
-      });
-    }
-
-    for (const l of logs) {
-      rawRows.push({
-        id: `log-${l.id}`,
-        time: l.time || 'Baru saja',
-        agentId: l.agentId,
-        title: humanizeActivityLabel(l.text),
-        detail: 'Aktivitas operasional yang tercatat otomatis.',
-        statusLabel:
-          l.type === 'approve'
-            ? 'Disetujui'
-            : l.type === 'alert'
-              ? 'Perhatian'
-              : l.type === 'done'
-                ? 'Selesai'
-                : 'Info',
-        type: l.type,
-      });
-    }
-
-    // Kelompokkan entri non-undo identik berturut-turut / berjudul sama agar log tidak berulang
-    const grouped: UnifiedLogRow[] = [];
-    const nonUndoIndexByKey = new Map<string, number>();
-    for (const row of rawRows) {
-      if (row.undoId) {
-        grouped.push(row);
-        continue;
-      }
-      const key = `${row.agentId}|${row.title.toLowerCase()}|${row.statusLabel}`;
-      const existingIdx = nonUndoIndexByKey.get(key);
-      if (existingIdx !== undefined) {
-        const existing = grouped[existingIdx];
-        grouped[existingIdx] = {
-          ...existing,
-          repeatCount: (existing.repeatCount ?? 1) + 1,
-        };
-      } else {
-        nonUndoIndexByKey.set(key, grouped.length);
-        grouped.push({ ...row, repeatCount: 1 });
-      }
-    }
-
-    return grouped;
-  })();
+  // Satukan & kelompokkan seluruh baris identik (termasuk antrean Undo) agar bebas duplikasi
+  const unifiedRows = buildDeduplicatedActivityRows({
+    logs,
+    auditLog,
+    reversibleUndoList,
+  });
+  const undoRowCount = unifiedRows.filter((r) => Boolean(r.undoId)).length;
 
   const filtered =
     filterMode === 'undo'
@@ -571,7 +471,7 @@ export function LogPanel({
                 : 'border-line bg-[var(--wash)] text-mist hover:text-bone',
             )}
           >
-            Bisa dibatalkan ({reversibleUndoList.length})
+            Bisa dibatalkan ({undoRowCount})
           </button>
           {onOpenAuditDetail && (
             <button

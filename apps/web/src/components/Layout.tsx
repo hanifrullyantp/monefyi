@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -60,12 +60,10 @@ export default function Layout({ children }: LayoutProps) {
   const location = useLocation();
 
   const [notifOpen, setNotifOpen] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [previewSheetOpen, setPreviewSheetOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeTrigger, setUpgradeTrigger] = useState<UpgradeModalTrigger>('pro_feature');
   const [upgradeFeatureName, setUpgradeFeatureName] = useState<string | undefined>();
-  const profileMenuRef = useRef<HTMLDivElement>(null);
   const entitlement = useEntitlement();
   const { isLoading: entitlementLoading } = entitlement;
 
@@ -405,17 +403,6 @@ export default function Layout({ children }: LayoutProps) {
     return title;
   })();
 
-  useEffect(() => {
-    if (!profileMenuOpen) return;
-    const onOutside = (e: MouseEvent) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
-        setProfileMenuOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', onOutside);
-    return () => window.removeEventListener('mousedown', onOutside);
-  }, [profileMenuOpen]);
-
   return (
     <div className="flex h-screen overflow-hidden org-branded" style={orgBrandStyle}>
       {/* Desktop Sidebar */}
@@ -543,6 +530,23 @@ export default function Layout({ children }: LayoutProps) {
         {isSuperAdmin && (
           <EntitlementPreviewPanel collapsed={navSidebarCollapsed} />
         )}
+
+        <div className={`border-t border-[#E5EAE8] shrink-0 ${navSidebarCollapsed ? 'p-2' : 'p-3'}`}>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            title={navSidebarCollapsed ? (isDemoMode ? 'Keluar Demo' : 'Keluar') : undefined}
+            aria-label={isDemoMode ? 'Keluar Demo' : 'Keluar'}
+            className={`w-full flex items-center rounded-xl text-sm font-bold text-[#9F1239] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 transition-colors min-h-11 ${
+              navSidebarCollapsed ? 'justify-center p-2.5' : 'gap-2.5 px-3.5 py-2.5'
+            }`}
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            {!navSidebarCollapsed && (
+              <span className="truncate">{isDemoMode ? 'Keluar Demo' : 'Keluar'}</span>
+            )}
+          </button>
+        </div>
       </aside>
 
       {/* Mobile Drawer (Account Menu) */}
@@ -718,8 +722,7 @@ export default function Layout({ children }: LayoutProps) {
                 type="button"
                 onClick={() => setNotifOpen(v => !v)}
                 className="relative w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#F4F7F5] text-[#5B6B7A] hover:text-[#0F172A] transition-colors"
-                aria-label="Pengingat & Pemberitahuan"
-                title="Pengingat & Pemberitahuan"
+                aria-label="Notifikasi"
               >
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
@@ -742,8 +745,8 @@ export default function Layout({ children }: LayoutProps) {
                 type="button"
                 onClick={() => navigate('/admin')}
                 className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#F4F7F5] text-[#5B6B7A] hover:text-[#0F172A] transition-colors"
-                aria-label="Panel Admin Platform"
-                title="Panel Admin Platform"
+                aria-label="Super Admin"
+                title="Super Admin"
               >
                 <Shield className="w-5 h-5" />
               </button>
@@ -753,8 +756,8 @@ export default function Layout({ children }: LayoutProps) {
               type="button"
               onClick={() => goSettingsTab(showModelAiSetupBubble ? 'model_ai' : defaultSettingsTab)}
               className="relative w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#F4F7F5] text-[#5B6B7A] hover:text-[#0F172A] transition-colors"
-              aria-label={showModelAiSetupBubble ? 'Pengaturan (AI belum diatur)' : 'Pengaturan'}
-              title={showModelAiSetupBubble ? 'Pengaturan · AI belum diatur' : 'Pengaturan'}
+              aria-label={showModelAiSetupBubble ? 'Pengaturan (Model & AI belum diatur)' : canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
+              title={showModelAiSetupBubble ? 'Pengaturan · Model & AI belum diatur' : canEditOrg ? 'Pengaturan organisasi' : 'Pengaturan akun'}
             >
               <Settings className="w-5 h-5" />
               {showModelAiSetupBubble && (
@@ -765,62 +768,26 @@ export default function Layout({ children }: LayoutProps) {
               )}
             </button>
 
-            <div ref={profileMenuRef} className="relative ml-1">
-              <button
-                type="button"
-                onClick={() => setProfileMenuOpen((v) => !v)}
-                aria-expanded={profileMenuOpen}
-                aria-haspopup="menu"
-                data-testid="profile-menu-trigger"
-                className="inline-flex items-center gap-2 rounded-full border border-[#E5EAE8] bg-white pl-1 pr-2.5 py-1 hover:bg-[#F4F7F5] transition-colors"
-                aria-label="Menu profil dan keluar"
-                title={user?.name || 'Profil'}
-              >
-                <span className="w-7 h-7 rounded-full bg-[#1D4ED8] flex items-center justify-center text-white text-xs font-bold shrink-0">
-                  {user?.name?.charAt(0) || 'U'}
-                </span>
-                <span className="hidden xl:inline text-xs font-semibold text-[#0F172A] max-w-[110px] truncate">
-                  {user?.name || 'Profil'}
-                </span>
-              </button>
+            <button
+              type="button"
+              onClick={() => goSettingsTab('profil')}
+              className="w-8 h-8 ml-1 rounded-full bg-[#1D4ED8] flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-xs active:scale-95 transition-transform"
+              aria-label="Profil saya"
+              title={user?.name || 'Profil'}
+            >
+              {user?.name?.charAt(0) || 'U'}
+            </button>
 
-              {profileMenuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Menu Akun"
-                  className="absolute right-0 top-[calc(100%+6px)] z-50 w-56 rounded-xl border border-[#E5EAE8] bg-white p-1.5 shadow-xl text-[#0F172A]"
-                >
-                  <div className="border-b border-[#E5EAE8] px-3 py-2">
-                    <p className="text-sm font-bold truncate">{user?.name || 'Pengguna'}</p>
-                    <p className="text-xs text-[#5B6B7A] truncate">{tenant?.name || 'Froyek'}</p>
-                  </div>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      goSettingsTab('profil');
-                    }}
-                    className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-[#F4F7F5]"
-                  >
-                    Profil &amp; Akun
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      void handleLogout();
-                    }}
-                    data-testid="profile-menu-logout-btn"
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#9F1239] hover:bg-[#FFF1F2]"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span>{isDemoMode ? 'Keluar Demo' : 'Keluar Akun'}</span>
-                  </button>
-                </div>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="ml-1 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239] hover:bg-rose-100 text-xs font-bold transition-colors shrink-0"
+              aria-label={isDemoMode ? 'Keluar Demo' : 'Keluar'}
+              title={isDemoMode ? 'Keluar Demo' : 'Keluar'}
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">{isDemoMode ? 'Keluar Demo' : 'Keluar'}</span>
+            </button>
           </div>
         </header>
         )}

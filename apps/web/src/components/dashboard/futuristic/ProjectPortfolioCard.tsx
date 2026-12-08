@@ -103,28 +103,28 @@ export function ProjectPortfolioCard({
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span
-                className="truncate text-[14px] font-semibold text-bone"
+                className="truncate text-[13px] font-semibold text-bone"
                 title={p.name}
               >
                 {p.name}
               </span>
-              <span className="shrink-0 text-[12.5px] font-medium text-mist">
+              <span className="shrink-0 font-mono text-[11px] text-muted">
                 {p.isActive ? p.code : `${p.code} · ${inactiveStatusBadge(p.rawStatus)}`}
               </span>
             </div>
 
-            {/* Baris 1: Progres + Kelengkapan data */}
+            {/* Baris 1: Progres + Akurasi data */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <div className="flex min-w-[115px] flex-1 items-center gap-2">
                 <ProgressBar
                   value={p.progress}
                   color={p.isActive ? dotColor : '#94a3b8'}
-                  height={6}
+                  height={5}
                   animate={false}
                   className="max-w-[140px]"
                 />
-                <span className="num text-[13px] font-semibold text-bone">
-                  Progres {p.progress}%
+                <span className="num font-mono text-[11.5px] font-semibold text-bone">
+                  {p.progress}%
                 </span>
               </div>
 
@@ -138,7 +138,7 @@ export function ProjectPortfolioCard({
                   setHoveredAccuracyId((curr) => (curr === p.id ? null : curr))
                 }
                 title={missingText}
-                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
+                className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium"
                 style={{
                   color: accColor,
                   borderColor: `color-mix(in srgb, ${accColor} 32%, transparent)`,
@@ -146,35 +146,35 @@ export function ProjectPortfolioCard({
                 }}
               >
                 {acc.pct >= 100 ? (
-                  <CheckCircle2 size={12} />
+                  <CheckCircle2 size={11} />
                 ) : (
-                  <Info size={12} />
+                  <Info size={11} />
                 )}
                 <span className="num whitespace-nowrap">
-                  Kelengkapan data {acc.pct}%
+                  Akurasi {acc.pct}%
                 </span>
               </span>
             </div>
 
             {/* Baris 2: Keuangan (Realisasi / Anggaran) */}
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[13px] text-mist">
-              <span className="inline-flex items-center gap-1 text-mist">
-                <Wallet size={12} className="shrink-0 text-sky" />
-                <span>Terpakai</span>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11.5px] text-mist">
+              <span className="inline-flex items-center gap-1 text-muted">
+                <Wallet size={11} className="shrink-0 text-sky" />
+                <span>Realisasi</span>
                 <strong className="num whitespace-nowrap font-semibold text-bone tabular-nums">
                   {p.spent}
                 </strong>
-                <span className="text-muted">dari</span>
+                <span className="text-muted">/</span>
                 <span className="num whitespace-nowrap tabular-nums">{p.budget}</span>
               </span>
-              <span className="text-[12px] text-mist">{p.milestone}</span>
+              <span className="font-mono text-[11px] text-muted">{p.milestone}</span>
             </div>
 
             {isTooltipShown && acc.missing.length > 0 && (
-              <div className="fade-in flex items-center gap-1.5 rounded-lg border border-amber/30 bg-amber/[0.08] px-2.5 py-1.5 text-[13px] text-bone">
-                <AlertCircle size={14} className="shrink-0 text-amber" />
+              <div className="fade-in flex items-center gap-1.5 rounded-lg border border-amber/30 bg-amber/[0.08] px-2.5 py-1 text-[11px] text-bone">
+                <AlertCircle size={12} className="shrink-0 text-amber" />
                 <span>
-                  Belum dilengkapi:{' '}
+                  Kurang:{' '}
                   <strong className="font-semibold">
                     {acc.missing.join(', ')}
                   </strong>
@@ -229,12 +229,12 @@ export function ProjectPortfolioCard({
           <div>
             {activeProjects.length > 0 && (
               <section aria-label="Proyek Aktif">
-                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/60 bg-[var(--color-panel-2)] px-4 py-2 sm:px-5">
-                  <span className="text-[13px] font-semibold text-emerald">
-                    Sedang berjalan ({activeProjects.length})
+                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/60 bg-[var(--color-panel-2)] px-4 py-1.5 sm:px-5">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald">
+                    Aktif ({activeProjects.length})
                   </span>
-                  <span className="text-[12px] text-mist">
-                    Progres · Uang proyek · Kelengkapan data
+                  <span className="font-mono text-[11px] text-muted">
+                    Progres · Keuangan · Akurasi data
                   </span>
                 </div>
                 <div className="divide-y divide-line/60">
@@ -245,12 +245,12 @@ export function ProjectPortfolioCard({
 
             {inactiveProjects.length > 0 && (
               <section aria-label="Proyek Tidak Aktif">
-                <div className="sticky top-0 z-10 flex items-center justify-between border-y border-line/60 bg-[var(--color-panel-2)] px-4 py-2 sm:px-5">
-                  <span className="text-[13px] font-semibold text-mist">
-                    Selesai / Arsip ({inactiveProjects.length})
+                <div className="sticky top-0 z-10 flex items-center justify-between border-y border-line/60 bg-[var(--color-panel-2)] px-4 py-1.5 sm:px-5">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    Tidak Aktif ({inactiveProjects.length})
                   </span>
-                  <span className="text-[12px] text-mist">
-                    Selesai / Dijeda / Pra-proyek
+                  <span className="font-mono text-[11px] text-muted">
+                    Arsip / Pra-proyek / Selesai
                   </span>
                 </div>
                 <div className="divide-y divide-line/60 opacity-90">

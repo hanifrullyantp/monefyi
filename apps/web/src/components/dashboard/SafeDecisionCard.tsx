@@ -116,7 +116,7 @@ export function SafeDecisionCard({
         </div>
       </div>
 
-      {/* Headline 3 detik + tujuan berbahasa sederhana (tanpa DRAF aman) */}
+      {/* Headline 3 detik + tujuan berbahasa sederhana */}
       <div className="space-y-1">
         <h3 className="text-[16px] font-bold leading-snug text-bone">
           {view.headline}
