@@ -1,4 +1,4 @@
-import { Crown, LayoutGrid } from 'lucide-react';
+import { Crown, LayoutGrid, MessageSquare } from 'lucide-react';
 import type {
   Agent,
   AgentId,
@@ -34,6 +34,7 @@ export function AtomOffice({
   systemActive,
   pendingAgentIds,
   onSelectAgent,
+  onOpenChat,
   onOpenMonitor,
   embedded = false,
 }: {
@@ -43,6 +44,7 @@ export function AtomOffice({
   pendingAgentIds: Set<AgentId>;
   pendingDecisionsCount?: number;
   onSelectAgent: (id: AgentId) => void;
+  onOpenChat?: () => void;
   onOpenMonitor?: () => void;
   embedded?: boolean;
 }) {
@@ -63,25 +65,38 @@ export function AtomOffice({
           : 'panel p-4 sm:p-5',
       )}
     >
-      {/* Header Agent Froyek + tombol Monitor 6 Agen */}
-      <div className="mb-3 flex items-center justify-between gap-2">
+      {/* Header Agent Froyek + tombol Chat Agent (hijau) & Monitor 6 Agen */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="h-2 w-2 shrink-0 rounded-full bg-emerald" />
-          <h2 className="mono-label truncate text-[11px] font-semibold text-bone">
+          <h2 className="truncate text-[13.5px] font-semibold text-bone">
             Agent Froyek
           </h2>
         </div>
-        {onOpenMonitor && (
-          <button
-            type="button"
-            onClick={onOpenMonitor}
-            data-testid="open-monitor-6-agen-btn"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-[11px] font-medium text-mist transition-colors hover:border-emerald/45 hover:text-emerald"
-          >
-            <LayoutGrid size={12} />
-            <span>Monitor 6 Agen</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onOpenChat && (
+            <button
+              type="button"
+              onClick={onOpenChat}
+              data-testid="open-chat-agent-btn"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald px-3 py-1.5 text-[12px] font-semibold text-on-accent transition-colors hover:bg-[#34d399]"
+            >
+              <MessageSquare size={13} />
+              <span>Chat Agent</span>
+            </button>
+          )}
+          {onOpenMonitor && (
+            <button
+              type="button"
+              onClick={onOpenMonitor}
+              data-testid="open-monitor-6-agen-btn"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[12px] font-medium text-mist transition-colors hover:border-emerald/45 hover:text-emerald"
+            >
+              <LayoutGrid size={13} />
+              <span>Monitor 6 Agen</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 1 baris 6 agent berjejer */}
@@ -117,10 +132,10 @@ export function AtomOffice({
                   style={{ background: statusColor }}
                 />
               </span>
-              <span className="w-full truncate text-[11px] font-semibold leading-tight text-bone">
+              <span className="w-full truncate text-[12px] font-semibold leading-tight text-bone">
                 {a.call}
               </span>
-              <span className="num font-mono text-[11px] leading-none text-mist">
+              <span className="num text-[11.5px] font-medium leading-none text-mist">
                 {active ? `${a.progress}%` : 'Dijeda'}
               </span>
             </button>

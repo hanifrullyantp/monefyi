@@ -637,7 +637,7 @@ export default function Dashboard({
           setQuickPopover(null);
           targetAction.run();
         },
-        secondaryLabel: 'Detail Proses & Analisa',
+        secondaryLabel: 'Detail Rencana & Proses',
         onSecondaryAction: () => {
           setQuickPopover(null);
           openAgentDrawer(id, 'proses');
@@ -1118,6 +1118,13 @@ export default function Dashboard({
                 onBackToSummary={() => setDashboardView('ringkasan')}
                 onOpenExecutionPage={openExecutionPage}
                 onContinuePlan={(id) => void synthesizePlan(id)}
+                onStartNewPlan={() => {
+                  void synthesizePlan().then((pid) => {
+                    if (pid) openPlanPage(pid);
+                  });
+                }}
+                onScanNow={() => void runScan()}
+                scanning={planScanning}
                 onApproveBatch={approveBatch}
                 onRejectStep={rejectStep}
                 onReviseStep={reviseStep}

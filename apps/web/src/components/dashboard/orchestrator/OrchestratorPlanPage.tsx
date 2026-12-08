@@ -39,6 +39,9 @@ interface OrchestratorPlanPageProps {
   onBackToSummary: () => void;
   onOpenExecutionPage: (planId: string) => void;
   onContinuePlan: (planId: string) => void;
+  onStartNewPlan?: () => void;
+  onScanNow?: () => void;
+  scanning?: boolean;
   onApproveBatch: (planId: string, stepIds?: string[], classFilter?: FixClass) => Promise<void>;
   onRejectStep: (stepId: string, reason?: string) => Promise<void>;
   onReviseStep: (args: {
@@ -72,6 +75,9 @@ export default function OrchestratorPlanPage({
   onBackToSummary,
   onOpenExecutionPage,
   onContinuePlan,
+  onStartNewPlan,
+  onScanNow,
+  scanning = false,
   onApproveBatch,
   onRejectStep,
   onReviseStep,
@@ -138,20 +144,49 @@ export default function OrchestratorPlanPage({
   }, [plan, activeEditingStep, directiveDraft, paramsJsonDraft, titleDraft]);
 
   if (!plan) {
+    const openCount = overview.notice?.findingCount ?? overview.health?.openFindingCount ?? overview.findings.length;
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3 text-[#0F172A]">
+      <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-4 text-[#0F172A]">
         <Layers className="w-8 h-8 text-emerald-700 mx-auto" />
-        <h2 className="text-base font-black">Belum Ada Rencana Orkestrator</h2>
-        <p className="text-xs text-[#475569] max-w-md mx-auto">
-          Kembali ke Ringkasan dan klik &ldquo;Susun rencana perbaikan&rdquo; pada kartu Notifikasi AI.
-        </p>
-        <button
-          type="button"
-          onClick={onBackToSummary}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 text-white px-4 py-2 text-xs font-bold"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Ringkasan
-        </button>
+        <div className="space-y-1.5">
+          <h2 className="text-base font-bold">Detail Perbaikan Data Usaha</h2>
+          <p className="text-xs text-[#475569] max-w-md mx-auto leading-relaxed">
+            {openCount > 0
+              ? `Terdeteksi ${openCount} catatan usaha yang perlu dirapikan. Susun rencana perbaikan bertahap agar Anda bisa meninjau dan menyetujuinya dengan aman.`
+              : 'Belum ada rencana perbaikan aktif. Anda dapat memindai ulang data usaha atau menyusun rencana perbaikan baru.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {onStartNewPlan && (
+            <button
+              type="button"
+              disabled={synthesizing}
+              onClick={onStartNewPlan}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 text-xs font-semibold disabled:opacity-50"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {synthesizing ? 'Menyusun rencana...' : 'Susun Rencana Perbaikan'}
+            </button>
+          )}
+          {onScanNow && (
+            <button
+              type="button"
+              disabled={scanning}
+              onClick={onScanNow}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-[#0F172A] px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${scanning ? 'animate-spin' : ''}`} />
+              {scanning ? 'Memeriksa...' : 'Pindai Ulang Data'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onBackToSummary}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[#334155] px-3.5 py-2 text-xs font-semibold"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Ringkasan
+          </button>
+        </div>
       </section>
     );
   }

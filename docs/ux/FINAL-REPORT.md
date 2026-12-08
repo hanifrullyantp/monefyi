@@ -89,3 +89,13 @@ Atas umpan balik langsung pemilik terhadap pratinjau lokal, dilakukan 4 penyempu
 2. **Kartu "Yang Perlu Persetujuan" 3 Detik Terpasang di Tempat Asli (`#keputusan`):** Menggunakan `SafeDecisionCard.tsx` + `decisionCardModel.ts` + laci `UnpaidReceivablesDrawer.tsx` (`Proyek`, `Piutang`, `Nominal`, `Risiko`, tombol `Buka Piutang`, `Alasan`, `Dampak`, serta pilihan `Yang akan dilakukan`).
 3. **Deduplikasi Penuh Riwayat Aktivitas & Pembatalan (`activityLogDedupe.ts`):** Menggabungkan baris kembar pada `reversibleUndoList` bersama `auditLog` & `logs` sehingga 5 baris identik `buat_tugas_tindak_lanjut` (`Membuat tugas tindak lanjut`) diringkas menjadi 1 baris (`5 kali`) pada `LogPanel`.
 - **Verifikasi Terakhir:** `tsc --noEmit` (`0` error), Vitest `16/16` berkas (`61/61` tes lulus), `ux-jargon-lint.mjs` (`0` pelanggaran), `vite build` (`3.739` modul), dan Playwright (`after-v3-desktop.png`, `after-v3-decision-card.png`, `after-v3-log.png`, `0` error, `0` duplikasi log).
+
+---
+
+## 8. Penyelarasan Tipografi, `Chat Agent`, `Data Kerapian Bisnis` 3 Kartu, & Popup Agen 2 Tab (`2026-12-08`)
+
+1. **Penyelarasan Font Type & Font Size:** Seluruh komponen `.froyek-agentic-hq` (`agentic-hq.css`, `HeroSection.tsx`, `AtomOffice.tsx`, `NotificationAiCard.tsx`, `SafeDecisionCard.tsx`, `Workspace.tsx`) diseragamkan ke keluarga font aplikasi utama (`Inter`, `tabular-nums`) dengan hierarki ukuran huruf konsisten.
+2. **Tombol Hijau `Chat Agent` di `Agent Froyek` (`AtomOffice.tsx`):** Ditambahkan di sebelah `Monitor 6 Agen` untuk membuka popup chat AI Froyek dalam 1 klik.
+3. **Penyederhanaan `Data Kerapian Bisnis` (`NotificationAiCard.tsx` & `OrchestratorPlanPage.tsx`):** Baris tag domain bawah dan 6 tombol aksi lama dihapus; diganti **1 tombol utama `Mulai Perbaiki`** menuju detail perbaikan (`?view=rencana`) serta **3 kartu ringkasan sejajar** (`Nilai Data Usaha` `41/100 · 23 hal perlu dirapikan`, `Catatan Perlu Dicek` beserta nilai dampak Rupiah jujur, dan `Tahap Perbaikan`).
+4. **Popup Agent (`AgentDrawer` di `Overlays.tsx`):** Tab `Realisasi` dan `Analisa` dihapus sehingga hanya menampilkan `01 Rencana` dan `02 Proses`.
+- **Verifikasi Akhir:** `tsc --noEmit` (`0` error), Vitest `16/16` berkas (`61/61` tes lulus), `ux-jargon-lint.mjs` (`0` pelanggaran), `vite build` produksi lulus, `sync-readiness.mjs --check` lulus, dan Playwright (`after-v4-*.png`, `fontsAligned: true`, `hasRealisasiTab: false`, `hasAnalisaTab: false`).

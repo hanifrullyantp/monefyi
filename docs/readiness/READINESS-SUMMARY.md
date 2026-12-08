@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-08T01:36:00+07:00 (UX & Data Truth Orchestrator (Argon): Kembalikan Tampilan Asli froyek.com/app + Kartu Persetujuan 3 Detik di #keputusan + Deduplikasi Penuh Riwayat Aktivitas (Modul 08 tetap 82/100 SIAP_TERBATAS))
+- **Pembaruan Terakhir:** 2026-12-08T10:02:00+07:00 (UX & Data Truth Orchestrator (Argon): Penyelarasan Font Inter + Tombol Hijau Chat Agent + 3 Kartu Data Kerapian Bisnis & Mulai Perbaiki + AgentDrawer 2 Tab (Modul 08 tetap 82/100 SIAP_TERBATAS))
 - **Skor Keseluruhan Jujur:** **81 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 8 modul · 16 relasi · 58 selesai · 15 belum selesai (**2 blocker KRITIS**)

@@ -133,10 +133,10 @@ export function CashFlow({
     <div data-testid="cashflow-card" className="panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3">
         <div>
-          <div className="text-[12px] font-medium text-mist">
+          <div className="text-[11.5px] font-medium text-muted">
             Uang masuk &amp; keluar ({range} hari terakhir)
           </div>
-          <h3 className="text-[15px] font-semibold text-bone">
+          <h3 className="text-[14px] font-semibold text-bone">
             Penerimaan vs pengeluaran ({range} hari)
           </h3>
         </div>
@@ -453,7 +453,7 @@ export function LogPanel({
             type="button"
             onClick={() => setFilterMode('all')}
             className={cn(
-              'rounded-lg border px-2.5 py-1 text-[13px] transition-colors',
+              'rounded-lg border px-2.5 py-1 text-[12px] transition-colors',
               filterMode === 'all'
                 ? 'border-emerald/45 bg-emerald/15 text-emerald font-semibold'
                 : 'border-line bg-[var(--wash)] text-mist hover:text-bone',
@@ -465,7 +465,7 @@ export function LogPanel({
             type="button"
             onClick={() => setFilterMode('undo')}
             className={cn(
-              'rounded-lg border px-2.5 py-1 text-[13px] transition-colors',
+              'rounded-lg border px-2.5 py-1 text-[12px] transition-colors',
               filterMode === 'undo'
                 ? 'border-sky/45 bg-sky/15 text-sky font-semibold'
                 : 'border-line bg-[var(--wash)] text-mist hover:text-bone',
@@ -478,7 +478,7 @@ export function LogPanel({
               type="button"
               onClick={onOpenAuditDetail}
               data-testid="open-full-audit-btn"
-              className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1 text-[13px] text-mist hover:border-emerald/40 hover:text-emerald"
+              className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1 text-[12px] text-mist hover:border-emerald/40 hover:text-emerald"
             >
               Lihat Audit Lengkap
             </button>
@@ -486,7 +486,7 @@ export function LogPanel({
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="flex items-center gap-1 text-[13px] font-medium text-mist transition-colors hover:text-emerald"
+            className="flex items-center gap-1 text-[12px] font-medium text-mist transition-colors hover:text-emerald"
           >
             {showAll ? 'Ringkas' : 'Semua'}{' '}
             <ChevronDown
@@ -556,7 +556,7 @@ export function LogPanel({
                     aria-expanded={isExpanded}
                     className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
                   >
-                    <span className="mt-[2px] num shrink-0 text-[12px] font-medium text-mist">
+                    <span className="mt-[2px] num shrink-0 text-[11.5px] font-medium text-muted">
                       {item.time}
                     </span>
                     <span
@@ -566,15 +566,15 @@ export function LogPanel({
                       {agent?.initials ?? 'GM'}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-medium leading-snug text-bone break-words">
+                      <span className="block text-[13px] font-semibold leading-snug text-bone break-words">
                         {item.title}
                         {(item.repeatCount ?? 1) > 1 && (
-                          <span className="ml-2 inline-flex items-center rounded-full border border-line bg-[var(--wash)] px-2 py-0.5 text-[12px] font-semibold text-mist">
+                          <span className="ml-2 inline-flex items-center rounded-full border border-line bg-[var(--wash)] px-2 py-0.5 text-[11px] font-semibold text-mist">
                             {item.repeatCount} kali
                           </span>
                         )}
                       </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] text-mist">
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-mist">
                         <Icon size={12} style={{ color: meta.color }} />
                         <span>Bidang {agent?.call ?? 'Umum'}</span>
                         <span>·</span>
@@ -596,9 +596,9 @@ export function LogPanel({
                       type="button"
                       disabled={!canUndo || isUndoing}
                       onClick={() => setConfirmUndoRow(item)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky/40 bg-sky/15 px-3 py-1.5 text-[13px] font-semibold text-sky transition-colors hover:bg-sky/25 disabled:opacity-45"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky/40 bg-sky/15 px-2.5 py-1 text-[12px] font-semibold text-sky transition-colors hover:bg-sky/25 disabled:opacity-45"
                     >
-                      <RotateCcw size={13} className={cn(isUndoing && 'animate-spin')} />
+                      <RotateCcw size={12} className={cn(isUndoing && 'animate-spin')} />
                       <span>{isUndoing ? 'Memproses...' : 'Batalkan'}</span>
                     </button>
                   ) : (
@@ -606,7 +606,7 @@ export function LogPanel({
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : item.id)}
                       aria-label={isExpanded ? 'Tutup rincian aktivitas' : 'Lihat rincian aktivitas'}
-                      className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-line/80 bg-[var(--wash)] px-2.5 py-1 text-[13px] text-mist hover:border-emerald/40 hover:text-emerald"
+                      className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-line/80 bg-[var(--wash)] px-2.5 py-1 text-[12px] text-mist hover:border-emerald/40 hover:text-emerald"
                     >
                       <span>{isExpanded ? 'Tutup' : 'Rincian'}</span>
                     </button>
@@ -836,23 +836,23 @@ export function DecisionQueue({
 
   return (
     <div className="panel overflow-hidden" data-testid="decision-queue-card">
-      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3">
         <div className="flex items-center gap-2.5">
           <span className="grid h-7 w-7 place-items-center rounded-lg border border-amber/25 bg-amber/[0.08] text-amber">
             <Lock size={14} />
           </span>
           <div>
-            <h3 className="text-[16px] font-bold text-bone">
+            <h3 className="text-[14px] font-semibold text-bone">
               Yang perlu persetujuan Anda
             </h3>
-            <p className="text-[13px] text-mist">
+            <p className="text-[12px] text-mist">
               Maksimal 3 prioritas ditampilkan dulu agar tidak membingungkan
             </p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
           {deferredDecisions.length > 0 && (
-            <span className="rounded-full border border-line bg-[var(--wash)] px-2.5 py-0.5 text-[12px] text-mist">
+            <span className="rounded-full border border-line bg-[var(--wash)] px-2.5 py-0.5 text-[11.5px] text-mist">
               {deferredDecisions.length} ditunda
             </span>
           )}
@@ -898,7 +898,7 @@ export function DecisionQueue({
             type="button"
             onClick={() => setShowAllDecisions(true)}
             data-testid="show-all-decisions-btn"
-            className="w-full rounded-xl border border-line bg-[var(--lift)] px-4 py-2.5 text-[14px] font-semibold text-bone hover:border-emerald/45 hover:text-emerald"
+            className="w-full rounded-xl border border-line bg-[var(--lift)] px-4 py-2 text-[12.5px] font-semibold text-bone hover:border-emerald/45 hover:text-emerald"
           >
             Lihat {hiddenCount} tugas lainnya yang menunggu ({activeDecisions.length} total)
           </button>
@@ -908,7 +908,7 @@ export function DecisionQueue({
           <button
             type="button"
             onClick={() => setShowAllDecisions(false)}
-            className="w-full rounded-xl border border-line bg-[var(--wash)] px-4 py-2 text-[14px] font-medium text-mist hover:text-bone"
+            className="w-full rounded-xl border border-line bg-[var(--wash)] px-4 py-2 text-[12.5px] font-medium text-mist hover:text-bone"
           >
             Ringkas kembali menjadi 3 tugas teratas
           </button>

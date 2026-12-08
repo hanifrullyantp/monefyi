@@ -43,24 +43,24 @@ function KpiCardButton({
     >
       <div className="flex items-center justify-between gap-1">
         <span
-          className="whitespace-nowrap text-[11px] font-semibold tracking-[-0.01em] text-muted"
+          className="whitespace-nowrap text-[11.5px] font-semibold tracking-[-0.01em] text-muted"
           title={label}
         >
           {label}
         </span>
         <ChevronRight
-          size={11}
+          size={12}
           className="shrink-0 text-muted opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald group-hover:opacity-100"
         />
       </div>
       <div
-        className="num mt-1.5 whitespace-nowrap font-medium leading-none tracking-[-0.03em] text-bone tabular-nums text-[clamp(15px,1.4vw,21px)]"
+        className="num mt-1.5 whitespace-nowrap font-bold leading-tight tracking-[-0.02em] text-bone tabular-nums text-[18px] sm:text-[20px]"
         style={toneColor ? { color: toneColor } : undefined}
       >
         {valueText}
       </div>
       <div
-        className="mt-1.5 truncate text-[11px] font-medium text-mist/90"
+        className="mt-1 truncate text-[11.5px] font-medium text-mist/90"
         title={sub}
       >
         {sub}
@@ -139,17 +139,17 @@ export function HeroSection({
                   <LiveDot color={systemActive ? 'var(--color-emerald)' : 'var(--color-amber)'} />
                   {systemActive ? 'Sistem aktif' : 'Sistem dijeda'}
                 </Chip>
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+                <span className="text-[11.5px] font-medium text-muted">
                   {orgName || 'FROYEK HQ'} · {todayLabel}
                 </span>
               </div>
             </div>
 
             <div>
-              <h1 className="display text-[25px] text-bone sm:text-[31px]">
+              <h1 className="display text-[22px] text-bone sm:text-[26px]">
                 Selamat datang, {userName}.
               </h1>
-              <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-mist">
+              <p className="mt-1 max-w-2xl text-[12.5px] leading-relaxed text-mist">
                 Ringkasan proyek, arus kas, dan aktivitas tim Anda hari ini.
               </p>
             </div>
@@ -197,6 +197,7 @@ export function HeroSection({
             systemActive={systemActive}
             pendingAgentIds={pendingIds}
             onSelectAgent={onSelectAgent}
+            onOpenChat={onOpenCommand}
             onOpenMonitor={onOpenMonitor}
           />
 

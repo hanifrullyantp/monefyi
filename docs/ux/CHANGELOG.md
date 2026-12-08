@@ -4,6 +4,17 @@ Seluruh perubahan pada Dashboard, Metric Registry, dan Pemandu Perapian Data waj
 
 ---
 
+## [ux/P3-T1-proaktif-harian-dan-rencana-eksekusi · Penyelarasan Tipografi + Tombol Chat Agent + 3 Kartu Kerapian Bisnis + 2 Tab Agent Drawer] — 2026-12-08
+- **Apa:**
+  1. **Penyelarasan Font Type & Font Size:** Menyatukan font seluruh area `.froyek-agentic-hq` (`agentic-hq.css`, termasuk `.font-mono` & `.mono-label`) ke `Inter` (`var(--font-sans)`) dengan `tabular-nums`, serta merapikan skala ukuran huruf lintas kartu (`HeroSection.tsx`, `AtomOffice.tsx`, `NotificationAiCard.tsx`, `SafeDecisionCard.tsx`, `Workspace.tsx`).
+  2. **Tombol Hijau `Chat Agent` di `Agent Froyek` (`AtomOffice.tsx`):** Menambahkan tombol hijau `Chat Agent` tepat di samping `Monitor 6 Agen` yang langsung membuka modal chat AI (`onOpenCommand`).
+  3. **Kartu `Data Kerapian Bisnis` (`NotificationAiCard.tsx` mode ringkas & `OrchestratorPlanPage.tsx`):** Menghapus baris tag domain bawah dan deretan 6 tombol lama (Gambar 1), menggantinya dengan **1 tombol hijau `Mulai Perbaiki`** untuk membuka halaman detail perbaikan (`?view=rencana`), serta menampilkan **3 kartu ringkas sejajar**: `Nilai Data Usaha` (`41/100`, `23 hal perlu dirapikan`), `Catatan Perlu Dicek` (`Rp 301,5 jt` / `Rp 301.500.000`), dan `Tahap Perbaikan` (`0/15 langkah`, `3 bidang usaha terkait`).
+  4. **Popup Agent (`AgentDrawer` di `Overlays.tsx` & `Dashboard.tsx`):** Menghapus tab `Realisasi` dan `Analisa`, menyisakan `01 Rencana` dan `02 Proses`.
+- **Tes:** `tsc --noEmit` (`0` error), Vitest `16/16` berkas (`61/61` tes), `ux-jargon-lint.mjs` (`0` pelanggaran), `ux-docs-gate-check.mjs`, `docs-gate-check.mjs`, `sync-readiness.mjs --check`, `vite build` produksi, & verifikasi visual Playwright (`after-v4-*.png`).
+- **Rollback:** `git revert` commit penutup penyelarasan tipografi & `NotificationAiCard` 2026-12-08.
+
+---
+
 ## [ux/P3-T1-proaktif-harian-dan-rencana-eksekusi · Pemulihan Tampilan froyek.com/app + Kartu 3 Detik + Deduplikasi Undo Log] — 2026-12-08
 - **Apa:**
   1. Mengembalikan 1:1 tampilan asli `froyek.com/app` (`Layout.tsx`, `HeroSection.tsx`, `AtomOffice.tsx`, `ProjectPortfolioCard.tsx`, `NotificationAiCard.tsx`, `Dashboard.tsx` dari baseline `34a7ef8c`).

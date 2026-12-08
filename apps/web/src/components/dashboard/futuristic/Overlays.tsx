@@ -9,8 +9,6 @@ import {
   CircleDot,
   ClipboardList,
   Copy,
-  CornerRightUp,
-  Gauge,
   Info,
   KeyRound,
   Loader2,
@@ -21,13 +19,11 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
-  Target,
   TrendingUp,
   X,
   Zap,
 } from 'lucide-react';
 import {
-  AUTONOMY_LEVELS,
   REJECT_REASONS,
   type Agent,
   type AgentId,
@@ -123,13 +119,11 @@ export function ToastStack({
   );
 }
 
-export type DrawerTab = 'rencana' | 'proses' | 'realisasi' | 'analisa';
+export type DrawerTab = 'rencana' | 'proses';
 
 const DRAWER_TABS: { id: DrawerTab; num: string; label: string; full: string }[] = [
-  { id: 'rencana', num: '00', label: 'Rencana', full: 'Rencana · Kanban Kerja' },
-  { id: 'proses', num: '01', label: 'Proses', full: 'Proses & Jejak SOP' },
-  { id: 'realisasi', num: '02', label: 'Realisasi', full: 'Planning vs Realisasi' },
-  { id: 'analisa', num: '03', label: 'Analisa', full: 'Analisa & Kendali' },
+  { id: 'rencana', num: '01', label: 'Rencana', full: 'Rencana · Kanban Kerja' },
+  { id: 'proses', num: '02', label: 'Proses', full: 'Proses & Jejak SOP' },
 ];
 
 const KANBAN_COLS = [
@@ -139,13 +133,6 @@ const KANBAN_COLS = [
   { key: 'laporan', title: 'Laporan' },
   { key: 'analisa', title: 'Analisa' },
 ] as const;
-
-const TONE: Record<string, string> = {
-  emerald: '#10b981',
-  amber: '#f7b955',
-  rose: '#ff8181',
-  sky: '#7cc9f2',
-};
 
 export function AgentDrawer({
   agent,
@@ -159,8 +146,8 @@ export function AgentDrawer({
   onReject,
   onCommand,
   onToggleOnline,
-  onChangeAutonomy,
-  onOpenModule,
+  onChangeAutonomy: _onChangeAutonomy,
+  onOpenModule: _onOpenModule,
 }: {
   agent: Agent;
   runtime: { online: boolean; autonomy: Autonomy };
@@ -173,8 +160,8 @@ export function AgentDrawer({
   onReject: (id: string, reason: string) => void;
   onCommand: (id: AgentId) => void;
   onToggleOnline: (id: AgentId, online: boolean) => void;
-  onChangeAutonomy: (autonomy: Autonomy) => void;
-  onOpenModule: (moduleTab: string) => void;
+  onChangeAutonomy?: (autonomy: Autonomy) => void;
+  onOpenModule?: (moduleTab: string) => void;
 }) {
   const [denying, setDenying] = useState(false);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
@@ -286,7 +273,7 @@ export function AgentDrawer({
             ))}
           </div>
 
-          <div className="-mb-px grid grid-cols-4 sm:flex sm:overflow-x-auto no-scrollbar">
+          <div className="-mb-px grid grid-cols-2 sm:flex sm:overflow-x-auto no-scrollbar">
             {DRAWER_TABS.map((t) => (
               <button
                 key={t.id}
@@ -540,337 +527,6 @@ export function AgentDrawer({
             </div>
           )}
 
-          {currentTab === 'realisasi' && (
-            <div className="fade-in space-y-3">
-              <div className="flex items-end justify-between gap-2">
-                <div>
-                  <span className="mono-label text-[11px]">Komparasi lapangan</span>
-                  <h3 className="mt-1 text-[13px] font-medium text-bone">
-                    Planning vs realisasi
-                  </h3>
-                </div>
-                <span className="font-mono text-[11px] uppercase tracking-wide text-muted">
-                  live sync
-                </span>
-              </div>
-
-              {/* Mobile stacked comparison cards (< sm) — anti-potong */}
-              <div className="space-y-2 sm:hidden">
-                {agent.compare.map((row) => (
-                  <div
-                    key={`${row.code}-${row.project}-m`}
-                    className="panel-flat space-y-2 p-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[12.5px] font-semibold leading-snug text-bone break-words">
-                          {row.project}
-                        </div>
-                        <div className="mt-0.5 font-mono text-[10.5px] text-muted">
-                          {row.code}
-                        </div>
-                      </div>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10.5px] uppercase tracking-[0.04em]',
-                          row.status === 'aman'
-                            ? 'bg-emerald/10 text-emerald/90'
-                            : row.status === 'waspada'
-                              ? 'bg-amber/10 text-amber'
-                              : 'bg-rose/10 text-rose',
-                        )}
-                      >
-                        {row.status}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 border-t border-line/50 pt-2 text-[11px]">
-                      <div className="min-w-0">
-                        <div className="font-mono text-[10px] uppercase text-muted">Plan</div>
-                        <div className="num font-mono font-medium text-mist break-words">{row.plan}</div>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-mono text-[10px] uppercase text-muted">Realisasi</div>
-                        <div className="num font-mono font-semibold text-bone break-words">{row.real}</div>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-mono text-[10px] uppercase text-muted">Selisih</div>
-                        <div className="mt-0.5">
-                          <DeltaChip
-                            value={`${row.delta > 0 ? '+' : ''}${row.delta}%`}
-                            tone={row.delta >= 0 ? 'up' : 'down'}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Desktop comparison table (>= sm) */}
-              <div className="panel-flat hidden overflow-hidden sm:block">
-                <div className="overflow-x-auto no-scrollbar">
-                  <table className="w-full min-w-[420px] border-collapse text-left">
-                    <thead>
-                      <tr className="border-b border-line/70">
-                        {['Proyek / Item', 'Plan', 'Realisasi', 'Δ'].map((h) => (
-                          <th
-                            key={h}
-                            className="px-2.5 py-2 font-mono text-[11px] font-normal uppercase tracking-[0.08em] text-muted"
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {agent.compare.map((row) => (
-                        <tr
-                          key={`${row.code}-${row.project}`}
-                          className="border-b border-line/40 last:border-0"
-                        >
-                          <td className="px-2.5 py-2.5">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate text-[11px] text-mist">
-                                {row.project}
-                              </span>
-                              <span className="shrink-0 font-mono text-[11px] text-muted/80">
-                                {row.code}
-                              </span>
-                            </div>
-                            <div className="mt-1">
-                              <span
-                                className={cn(
-                                  'rounded px-1.5 py-[1px] font-mono text-[11px] uppercase tracking-[0.04em]',
-                                  row.status === 'aman'
-                                    ? 'bg-emerald/10 text-emerald/90'
-                                    : row.status === 'waspada'
-                                      ? 'bg-amber/10 text-amber'
-                                      : 'bg-rose/10 text-rose',
-                                )}
-                              >
-                                {row.status}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="num px-2.5 py-2.5 font-mono text-[11px] text-muted">
-                            {row.plan}
-                          </td>
-                          <td className="num px-2.5 py-2.5 font-mono text-[11px] font-medium text-bone">
-                            {row.real}
-                          </td>
-                          <td className="px-2.5 py-2.5">
-                            <DeltaChip
-                              value={`${row.delta > 0 ? '+' : ''}${row.delta}%`}
-                              tone={row.delta >= 0 ? 'up' : 'down'}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="panel-flat p-2.5">
-                  <div className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-                    <Target size={11} /> deviasi terjauh
-                  </div>
-                  <div className="num mt-1 text-[16px] font-medium text-bone">
-                    {agent.compare.length
-                      ? Math.min(...agent.compare.map((c) => c.delta))
-                      : 0}
-                    %
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-muted">
-                    dipantau oleh {agent.call}
-                  </p>
-                </div>
-                <div className="panel-flat p-2.5">
-                  <div className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-                    <TrendingUp size={11} /> capaian
-                  </div>
-                  <div
-                    className="num mt-1 text-[16px] font-medium"
-                    style={{ color: agent.accent }}
-                  >
-                    {agent.progress}%
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-muted">
-                    progres keseluruhan divisi
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className="rounded-xl border p-3"
-                style={{
-                  borderColor: `${agent.accent}25`,
-                  background: `${agent.accent}08`,
-                }}
-              >
-                <div className="flex items-center gap-1.5">
-                  <Sparkles size={11} style={{ color: agent.accent }} />
-                  <span
-                    className="font-mono text-[11px] uppercase tracking-[0.08em]"
-                    style={{ color: agent.accent }}
-                  >
-                    analisa selisih
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-mist">
-                  {agent.analysis}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {currentTab === 'analisa' && (
-            <div className="fade-in space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <span className="mono-label text-[11px]">
-                    Analisa dampak & kendali
-                  </span>
-                  <h3 className="mt-1 text-[13px] font-medium text-bone">
-                    Yang agen temukan & mode otonomi
-                  </h3>
-                </div>
-                <Chip color={agent.accent}>
-                  <Sparkles size={9} /> AI
-                </Chip>
-              </div>
-
-              <div className="panel-flat p-3">
-                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
-                  Tingkat otonomi organisasi
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-1.5 sm:hidden">
-                  {AUTONOMY_LEVELS.map((l) => {
-                    const activeOpt = runtime.autonomy === l.level;
-                    return (
-                      <button
-                        key={l.level}
-                        type="button"
-                        onClick={() => onChangeAutonomy(l.level)}
-                        className={cn(
-                          'rounded-lg border px-2.5 py-2 text-[11px] font-medium transition-colors',
-                          activeOpt
-                            ? 'border-emerald bg-emerald text-on-accent font-semibold'
-                            : 'border-line bg-[var(--field)] text-mist hover:text-bone',
-                        )}
-                      >
-                        {l.tag}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="hidden sm:block">
-                  <Segmented
-                    options={AUTONOMY_LEVELS.map((l) => ({
-                      value: l.level,
-                      label: l.tag,
-                    }))}
-                    value={runtime.autonomy}
-                    onChange={onChangeAutonomy}
-                    className="mt-2 w-full [&>button]:flex-1"
-                    compact
-                  />
-                </div>
-              </div>
-
-              {agent.impacts.map((imp) => {
-                const color = TONE[imp.tone] ?? '#10b981';
-                return (
-                  <div
-                    key={imp.title}
-                    className="rounded-xl border p-3"
-                    style={{
-                      borderColor: `${color}25`,
-                      background: `${color}08`,
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="font-mono text-[11px] uppercase tracking-[0.1em]"
-                        style={{ color }}
-                      >
-                        {imp.label}
-                      </span>
-                      <span
-                        className="h-1 w-1 rounded-full"
-                        style={{ background: color }}
-                      />
-                    </div>
-                    <h4 className="mt-1 text-[12px] font-medium text-bone">
-                      {imp.title}
-                    </h4>
-                    <p className="mt-1 text-[11px] leading-relaxed text-mist/90">
-                      {imp.body}
-                    </p>
-                  </div>
-                );
-              })}
-
-              <div className="panel-flat p-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
-                    <Gauge size={11} /> risiko residual
-                  </div>
-                  <span
-                    className="num font-mono text-[12px]"
-                    style={{ color: agent.risk > 35 ? '#f7b955' : '#10b981' }}
-                  >
-                    {agent.risk}%
-                  </span>
-                </div>
-                <ProgressBar
-                  value={agent.risk}
-                  color={agent.risk > 35 ? '#f7b955' : '#10b981'}
-                  height={4}
-                  className="mt-2"
-                />
-                <div className="mt-2 flex items-start gap-1.5">
-                  <ShieldCheck
-                    size={10}
-                    className="mt-[1px] shrink-0 text-emerald/70"
-                  />
-                  <p className="text-[11px] leading-relaxed text-muted">
-                    {agent.mandate}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-emerald/25 bg-[linear-gradient(150deg,rgba(16,185,129,0.1),var(--color-ink))] p-3">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles size={11} className="text-emerald" />
-                  <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-emerald">
-                    rekomendasi agen
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-mist">
-                  {agent.recommendation}
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onCommand(agent.id)}
-                    className="flex items-center gap-1.5 rounded-md border border-emerald/30 bg-emerald/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-emerald hover:bg-emerald/15"
-                  >
-                    <CornerRightUp size={10} /> Bawa ke ruang GM
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenModule(agent.moduleTab)}
-                    className="flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-mist hover:text-bone"
-                  >
-                    <ArrowUpRight size={10} /> Buka modul
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
           {currentTab === 'rencana' && (
             <div className="fade-in">
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -879,7 +535,7 @@ export function AgentDrawer({
                     Kanban kerja {agent.call}
                   </span>
                   <h3 className="mt-1 text-[13px] font-medium text-bone">
-                    Dari planning sampai analisa.
+                    Rencana &amp; tahapan kerja aktif.
                   </h3>
                 </div>
                 <span className="font-mono text-[11px] uppercase tracking-wide text-muted">
@@ -1061,7 +717,7 @@ export function AgentDrawer({
           <button
             type="button"
             onClick={() => onCommand(agent.id)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald px-3 py-2.5 text-[11px] font-medium text-on-accent transition-colors hover:bg-[#34d399]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald px-3 py-2.5 text-[12px] font-semibold text-on-accent transition-colors hover:bg-[#34d399]"
           >
             <Send size={12} /> Perintahkan divisi di ruang GM
           </button>

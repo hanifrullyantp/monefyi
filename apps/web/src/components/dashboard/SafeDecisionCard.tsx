@@ -76,12 +76,12 @@ export function SafeDecisionCard({
       {/* Baris atas: bidang, risiko, link langsung ke sumber, tombol nanti dulu */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[12px] font-semibold text-mist">
+          <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[11.5px] font-semibold text-mist">
             {view.categoryLabel}
           </span>
           <span
             className={cn(
-              'rounded-full border px-2.5 py-0.5 text-[12px] font-semibold',
+              'rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold',
               view.isSafeRisk
                 ? 'border-emerald/40 bg-emerald/15 text-emerald'
                 : 'border-amber/40 bg-amber/15 text-amber',
@@ -97,10 +97,10 @@ export function SafeDecisionCard({
               type="button"
               onClick={() => onOpenSource(view, d)}
               data-testid={`open-decision-source-${d.id}`}
-              className="inline-flex items-center gap-1 rounded-lg border border-sky/40 bg-sky/10 px-2.5 py-1 text-[13px] font-semibold text-sky hover:bg-sky/20"
+              className="inline-flex items-center gap-1 rounded-lg border border-sky/40 bg-sky/10 px-2.5 py-1 text-[12px] font-semibold text-sky hover:bg-sky/20"
             >
               <span>{view.openSourceLabel}</span>
-              <ArrowUpRight size={13} />
+              <ArrowUpRight size={12} />
             </button>
           )}
           {!readOnly && onDefer && (
@@ -108,9 +108,9 @@ export function SafeDecisionCard({
               type="button"
               onClick={() => onDefer(d.id)}
               title="Lewati dulu, lihat lagi nanti"
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[13px] text-mist hover:text-bone"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[12px] text-mist hover:text-bone"
             >
-              <X size={13} /> Nanti dulu
+              <X size={12} /> Nanti dulu
             </button>
           )}
         </div>
@@ -118,10 +118,10 @@ export function SafeDecisionCard({
 
       {/* Headline 3 detik + tujuan berbahasa sederhana */}
       <div className="space-y-1">
-        <h3 className="text-[16px] font-bold leading-snug text-bone">
+        <h3 className="text-[14px] font-semibold leading-snug text-bone">
           {view.headline}
         </h3>
-        <p className="text-[13.5px] leading-relaxed text-mist">
+        <p className="text-[12.5px] leading-relaxed text-mist">
           {view.purposeSummary}
         </p>
       </div>
@@ -129,13 +129,13 @@ export function SafeDecisionCard({
       {/* Ringkasan terstruktur 3 detik: Proyek, Piutang/Item, Nominal, Risiko */}
       <dl
         data-testid={`decision-summary-grid-${d.id}`}
-        className="grid grid-cols-1 gap-2.5 rounded-xl border border-line/80 bg-panel/80 p-3 sm:grid-cols-2"
+        className="grid grid-cols-1 gap-2 rounded-xl border border-line/80 bg-panel/80 p-3 sm:grid-cols-2"
       >
         <div className="min-w-0">
           <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
             Proyek
           </dt>
-          <dd className="mt-0.5 text-[13.5px] font-semibold text-bone leading-snug">
+          <dd className="mt-0.5 text-[12.5px] font-semibold text-bone leading-snug">
             {view.projectName}
           </dd>
         </div>
@@ -143,7 +143,7 @@ export function SafeDecisionCard({
           <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
             {view.subjectLabel}
           </dt>
-          <dd className="mt-0.5 text-[13.5px] font-semibold text-bone leading-snug break-words">
+          <dd className="mt-0.5 text-[12.5px] font-semibold text-bone leading-snug break-words">
             {view.subjectValue}
           </dd>
         </div>
@@ -151,7 +151,7 @@ export function SafeDecisionCard({
           <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
             Nominal
           </dt>
-          <dd className="mt-0.5 text-[13.5px] font-bold text-bone tabular-nums">
+          <dd className="mt-0.5 text-[12.5px] font-bold text-bone tabular-nums">
             {view.amountText}
           </dd>
         </div>
@@ -161,7 +161,7 @@ export function SafeDecisionCard({
           </dt>
           <dd
             className={cn(
-              'mt-0.5 text-[13.5px] font-semibold',
+              'mt-0.5 text-[12.5px] font-semibold',
               view.isSafeRisk ? 'text-emerald' : 'text-amber',
             )}
           >
@@ -173,26 +173,26 @@ export function SafeDecisionCard({
       {/* Alasan & Dampak */}
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="rounded-xl border border-line/70 bg-panel/60 px-3 py-2.5 space-y-1">
-          <div className="text-[12px] font-bold uppercase tracking-wide text-amber">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-amber">
             Alasan
           </div>
-          <p className="text-[13px] leading-relaxed text-bone">{view.reasonText}</p>
+          <p className="text-[12.5px] leading-relaxed text-bone">{view.reasonText}</p>
         </div>
         <div className="rounded-xl border border-emerald/25 bg-emerald/[0.05] px-3 py-2.5 space-y-1">
-          <div className="text-[12px] font-bold uppercase tracking-wide text-emerald">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald">
             Dampak
           </div>
-          <p className="text-[13px] leading-relaxed text-bone">{view.impactText}</p>
+          <p className="text-[12.5px] leading-relaxed text-bone">{view.impactText}</p>
         </div>
       </div>
 
       {/* Yang akan dilakukan (dapat dipilih opsi tindakannya oleh pemilik) */}
       <div className="rounded-xl border border-emerald/30 bg-emerald/[0.05] px-3.5 py-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald">
-            <ShieldCheck size={15} /> Yang akan dilakukan
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-emerald">
+            <ShieldCheck size={14} /> Yang akan dilakukan
           </span>
-          <span className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald">
+          <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-emerald">
             <RotateCcw size={12} /> Bisa dibatalkan kapan saja
           </span>
         </div>
@@ -215,14 +215,14 @@ export function SafeDecisionCard({
                   name={`decision-opt-${d.id}`}
                   checked={checked}
                   onChange={() => setSelectedOptionId(opt.id)}
-                  className="mt-1 h-4 w-4 accent-emerald-500"
+                  className="mt-0.5 h-3.5 w-3.5 accent-emerald-500"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-semibold text-bone">
+                  <div className="text-[12.5px] font-semibold text-bone">
                     {opt.label}
                   </div>
                   {checked && (
-                    <p className="mt-0.5 text-[12.5px] leading-relaxed text-mist">
+                    <p className="mt-0.5 text-[12px] leading-relaxed text-mist">
                       {opt.description}
                     </p>
                   )}
@@ -232,38 +232,38 @@ export function SafeDecisionCard({
           })}
         </div>
 
-        <p className="text-[12px] text-mist">
+        <p className="text-[11.5px] text-mist">
           Aman: Tidak mengirim pesan WhatsApp/email otomatis dan bisa dibatalkan lewat Riwayat Aktivitas.
         </p>
       </div>
 
       {/* Tombol aksi berlabel HASIL */}
       {readOnly ? (
-        <p className="text-[14px] text-muted">
+        <p className="text-[12.5px] text-muted">
           Mode hanya baca — tombol persetujuan dinonaktifkan sementara.
         </p>
       ) : !isRejecting ? (
-        <div className="space-y-2.5 pt-0.5">
+        <div className="space-y-2 pt-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => onApprove(d.id, selectedOption)}
               data-testid={`approve-decision-${d.id}`}
-              className="inline-flex flex-1 min-w-[220px] items-center justify-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-[14px] font-semibold text-on-accent hover:bg-[#34d399]"
+              className="inline-flex flex-1 min-w-[200px] items-center justify-center gap-2 rounded-xl bg-emerald px-3.5 py-2 text-[12.5px] font-semibold text-on-accent hover:bg-[#34d399]"
             >
-              <Check size={16} strokeWidth={2.5} />
+              <Check size={14} strokeWidth={2.5} />
               <span>{selectedOption?.buttonLabel || 'Simpan langkah ini (tidak kirim pesan)'}</span>
             </button>
             <button
               type="button"
               onClick={() => setIsRejecting(true)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2.5 text-[14px] font-medium text-mist hover:border-rose/40 hover:text-rose"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-[12.5px] font-medium text-mist hover:border-rose/40 hover:text-rose"
             >
               Tolak
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[13px]">
+          <div className="flex flex-wrap items-center gap-3 text-[12px]">
             {onAskAi && (
               <button
                 type="button"
