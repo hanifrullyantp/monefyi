@@ -1,0 +1,113 @@
+/* Keuangan Bisnis (BizFinance ERP) — stylesheet terlingkup.
+ * Diadaptasi dari paket bizfinance-erp-development-plan. Semua selector
+ * di-scope ke .bizfin-root agar tidak bocor ke shell Froyek. */
+
+.bizfin-root { font-variant-numeric: tabular-nums; }
+.bizfin-root.density-compact { font-size: 13.5px; }
+.bizfin-root.density-comfortable { font-size: 15px; }
+.bizfin-root.density-large { font-size: 16px; }
+
+.bizfin-root [class*="bg-[#1E3A5F]"] { background-color: #0f172a !important; }
+.bizfin-root [class*="text-[#1E3A5F]"] { color: #0f172a !important; }
+.bizfin-root [class*="border-[#1E3A5F]"] { border-color: #0f172a !important; }
+
+@keyframes bizfin-slide-in { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+.animate-slide-in { animation: bizfin-slide-in 0.3s ease-out; }
+
+@media print {
+  .bizfin-root .no-print, .bizfin-root button { display: none !important; }
+  .print-content { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+}
+
+.bizfin-root .font-mono { font-variant-numeric: tabular-nums; }
+.scrollbar-hide::-webkit-scrollbar, .no-scrollbar::-webkit-scrollbar { display: none; }
+.scrollbar-hide, .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.bizfin-root .ag-theme-quartz {
+  --ag-font-family: "Inter", sans-serif;
+  --ag-font-size: 13px;
+  --ag-header-foreground-color: #64748b;
+  --ag-header-background-color: #f8fafc;
+  --ag-border-color: #e2e8f0;
+  --ag-row-hover-color: #f1f5f9;
+  --ag-selected-row-background-color: #eff6ff;
+  --ag-input-focus-border-color: #3b82f6;
+}
+.bizfin-root .ag-header-cell-label { font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }
+
+@keyframes bizfin-fade-up { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.bizfin-root .scroll-reveal { animation: bizfin-fade-up 0.55s ease both; }
+
+@keyframes bizfin-pulse-glow {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+.bizfin-root .animate-float-up { animation: bizfin-pulse-glow 3s infinite cubic-bezier(0.4, 0, 0.2, 1); }
+@keyframes bizfin-logo-scale { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.bizfin-root .animate-logo-gentle { animation: bizfin-logo-scale 3s ease-in-out infinite; }
+.bizfin-root .glass-effect { background: rgba(255,255,255,.8); backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,.2); }
+.bizfin-root .emerald-glow { box-shadow: 0 0 20px rgba(16,185,129,0.3); }
+
+/* =========================================================
+   FROYEK — DENSITY GUARDRAILS
+   The earlier build used very large canvas-style padding,
+   fixed card radii and display typography. These overrides
+   keep every module inside a normal, data-first viewport.
+   ========================================================= */
+
+/* Page titles: cap display type so headers don't eat 1/6 viewport */
+.bizfin-root h1 {
+  font-size: 1.125rem !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.015em !important;
+}
+@media (min-width: 768px) {
+  .bizfin-root h1 { font-size: 1.35rem !important; }
+}
+
+/* Large display numerals used on analytics pages */
+.bizfin-root .text-3xl { font-size: 1.35rem !important; line-height: 1.15 !important; }
+.bizfin-root .text-4xl { font-size: 1.6rem !important; line-height: 1.1 !important; }
+.bizfin-root .text-5xl { font-size: 1.9rem !important; line-height: 1.05 !important; }
+.bizfin-root .text-6xl { font-size: 2.25rem !important; line-height: 1 !important; }
+
+/* Oversized canvas padding → standard content rhythm */
+.bizfin-root .p-10 { padding: 1rem !important; }
+.bizfin-root .p-12 { padding: 1.25rem !important; }
+.bizfin-root .p-14 { padding: 1.5rem !important; }
+.bizfin-root .p-16 { padding: 1.5rem !important; }
+.bizfin-root .p-20 { padding: 2rem !important; }
+.bizfin-root .p-24 { padding: 2rem !important; }
+@media (min-width: 768px) {
+  .bizfin-root .p-10 { padding: 1.25rem !important; }
+  .bizfin-root .p-12 { padding: 1.5rem !important; }
+  .bizfin-root .p-14 { padding: 1.75rem !important; }
+}
+
+/* Large vertical stacks */
+.bizfin-root .space-y-10 > * + * { margin-top: 1.5rem !important; }
+.bizfin-root .space-y-12 > * + * { margin-top: 1.75rem !important; }
+.bizfin-root .space-y-16 > * + * { margin-top: 2rem !important; }
+.bizfin-root .gap-10 { gap: 1.5rem !important; }
+.bizfin-root .gap-12 { gap: 1.75rem !important; }
+
+/* Card radius normalisation for very large tokens */
+.bizfin-root .rounded-\[44px\],
+.bizfin-root .rounded-\[40px\],
+.bizfin-root .rounded-\[36px\],
+.bizfin-root .rounded-\[32px\] { border-radius: 1rem !important; }
+.bizfin-root .rounded-\[28px\],
+.bizfin-root .rounded-\[24px\] { border-radius: 0.875rem !important; }
+
+/* Kill forced tall canvases so content fits the viewport */
+.bizfin-root .min-h-\[700px\] { min-height: 0 !important; }
+.bizfin-root .min-h-\[600px\] { min-height: 0 !important; }
+.bizfin-root .min-h-\[580px\] { min-height: 0 !important; }
+.bizfin-root .min-h-\[520px\] { min-height: 0 !important; }
+
+/* Softer elevation, enterprise standard */
+.bizfin-root .shadow-2xl { box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.18) !important; }
+
+/* Formatter helper for very long nominal strings */
+.tabular { font-variant-numeric: tabular-nums; }

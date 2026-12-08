@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-07T12:35:00+07:00",
-  "updatedBy": "Unifikasi Release main + Finance V2 Akurasi Nyata K0-K3 (2026-12-07): Modul 06 94/100 SIAP_PAKAI + Kantor AI Fase C + RAB-92",
+  "updatedAt": "2026-12-08T23:59:00+07:00",
+  "updatedBy": "Agen BizFinance Wiring (2026-12-08): Keuangan Bisnis BizFinance ERP menggantikan halaman utama /app/finance-v2 (terhubung buku besar F1, 06-R4 dibuka, skor 06 tetap 94)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -175,6 +175,15 @@
       "label": "RLS, AI Proxy, Edge & Cron",
       "protocol": "Supabase RLS + planner-ai-proxy + planner-agent-run + pg_cron",
       "description": "Seluruh eksekusi agen, kuota, kill switch, & penjadwalan berjalan di atas fondasi keamanan & cloud Supabase."
+    },
+    {
+      "id": "rel-06-05",
+      "from": "06-keuangan-cfo",
+      "to": "05-eksekusi-proyek-sdm",
+      "kind": "flow",
+      "label": "Termin, Biaya & Project dari Keuangan Bisnis",
+      "protocol": "createProjectIncome / createCostRealization (RPC atomik + item RAP) / createProject",
+      "description": "Modul Keuangan Bisnis mencatat termin & realisasi biaya proyek langsung ke tabel proyek (planner_project_incomes / cost realizations) sehingga RAP vs realisasi dan kas proyek tetap satu sumber dengan modul Eksekusi Proyek."
     }
   ],
   "globalDocs": [
@@ -255,7 +264,7 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 56,
-    "totalRemaining": 14,
+    "totalRemaining": 15,
     "criticalBlockers": 2
   },
   "modules": [
@@ -1105,6 +1114,7 @@
       "domainRoute": "/app/finance-v2",
       "repoPaths": [
         "apps/web/src/pages/finance-v2/",
+        "apps/web/src/pages/keuangan-bisnis/",
         "apps/web/src/services/financeV2/",
         "apps/web/src/lib/financeV2/reports/",
         "packages/domain/src/cfoAnalytics.ts",
@@ -1161,6 +1171,31 @@
           "path": "FIX_FINAL_REPORT.md",
           "title": "Perbaikan Clamping Laba & Health Score",
           "category": "audit"
+        },
+        {
+          "path": "docs/finance/BIZFINANCE-WIRING.md",
+          "title": "Keuangan Bisnis (BizFinance ERP) — Analisa & Wiring ke Buku Besar F1",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/finance/bizfinance/INTEGRATION.md",
+          "title": "BizFinance ERP — Panduan Integrasi Paket Asli (Iframe/React/REST)",
+          "category": "panduan"
+        },
+        {
+          "path": "docs/finance/bizfinance/API-CONTRACT.md",
+          "title": "BizFinance ERP — Kontrak API Paket Asli",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/finance/bizfinance/EVENTS.md",
+          "title": "BizFinance ERP — Event & Webhook Paket Asli",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/finance/bizfinance/AI-AGENT.md",
+          "title": "BizFinance ERP — Kapabilitas Froyek AI Agent Keuangan",
+          "category": "panduan"
         }
       ],
       "weight": 0.12,
@@ -1176,7 +1211,7 @@
       "targetScore": 90,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Program K0–K3 'Akurasi Nyata' Finance V2 & CFO telah selesai diverifikasi dan dideploy ke Supabase produksi (zzwqfmdyncxbolestkqp: migrasi K1 & K2 terpasang, 0 security advisory, 1.721 jurnal live / 0 unbalanced / 0 drift) serta disatukan penuh dengan main (Dashboard Command OS + Kantor AI + RAB-92). Sisa non-blocking (06-R3 SEDANG): pembersihan data historis produksi (1 akun 'laba' Rp 26.732.291, 2 biaya + 7 pemasukan yatim, 2 grup hpp_uncategorized, 10 kas negatif).",
+      "honestSummary": "Program K0–K3 'Akurasi Nyata' terdeploy di Supabase produksi (zzwqfmdyncxbolestkqp: 0 unbalanced / 0 drift). 2026-12-08: halaman utama /app/finance-v2 diganti modul Keuangan Bisnis (BizFinance ERP) yang membaca saldo buku besar F1 langsung (angka penyeimbang paket asli dihapus) dan menulis lewat layanan F1 + RPC planner_post_journal; suite klasik K0–K3 tetap di /app/finance-v2/klasik. Sisa: 06-R3 (pembersihan data historis) & 06-R4 (deploy produksi + uji tulis E2E BizFinance) — keduanya SEDANG, skor tidak dinaikkan.",
       "doneItems": [
         {
           "id": "06-D1",
@@ -1211,9 +1246,22 @@
           "title": "Pembersihan data historis produksi hasil audit SQL K0 (diagnostic.sql)",
           "impact": "Migrasi K1 & K2 sudah terpasang di zzwqfmdyncxbolestkqp dengan 0 unbalanced journal dan 0 balance drift, namun data historis masih memiliki 1 akun 'laba' (Rp 26.732.291), 2 biaya + 7 pemasukan tanpa journal_entry_id, 2 grup hpp_uncategorized, dan 10 akun kas negatif",
           "nextAction": "Setelah persetujuan pemilik, jalankan planner_finance_reclassify_legacy_laba, selesaikan 9 transaksi yatim lewat Orphan Detector UI, dan kategorikan 2 grup hpp_uncategorized"
+        },
+        {
+          "id": "06-R4",
+          "severity": "SEDANG",
+          "title": "Rilis Keuangan Bisnis (BizFinance ERP) sebagai halaman utama /app/finance-v2 ke produksi + uji tulis E2E tenant pilot",
+          "impact": "Modul baru apps/web/src/pages/keuangan-bisnis/ sudah ter-wiring ke buku besar F1 (baca + tulis lewat layanan F1, tanpa angka penyeimbang) dan lulus typecheck/test/build lokal, namun BELUM di-deploy ke Vercel produksi dan alur tulis (posting draft, transfer, bayar hutang, realisasi budget, tutup project) belum diuji E2E pada tenant pilot",
+          "nextAction": "Deploy Vercel monefyi-planner, jalankan uji tulis E2E di tenant pilot (termin proyek → neraca berubah; bayar hutang → kas turun; jurnal pembalik → mutasi batal; periode terkunci → toast 🔒), lalu pindahkan ke doneItems"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-08",
+          "agent": "Agen BizFinance Wiring",
+          "summary": "Port paket bizfinance-erp-development-plan (mode React module) ke apps/web/src/pages/keuangan-bisnis/, adapter Supabase (dbAdapter + repository) menggantikan mock, neraca dari saldo F1 tanpa plug, grid transaksi immutable + draft/posting + jurnal pembalik, rute /app/finance-v2 & /bisnis/:page, suite klasik di /klasik. 16 tes adapter baru. Belum deploy produksi → 06-R4 dibuka; skor tetap 94.",
+          "scoreAfter": 94
+        },
         {
           "date": "2026-12-07",
           "agent": "Unifikasi Release main + Finance V2 K0-K3",

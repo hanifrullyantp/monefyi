@@ -1,0 +1,427 @@
+/**
+ * Repository I/O Keuangan Bisnis → Supabase.
+ *
+ * Semua operasi tulis memakai layanan F1 yang sudah teruji (financeV2 services,
+ * incomeService, costService) sehingga setiap mutasi menghasilkan jurnal seimbang
+ * lewat RPC `planner_post_journal` dan menghormati kunci periode tutup bulan.
+ */
+import { supabase } from '../../../lib/supabase';
+import { orgToday } from '@domain/dates';
+import type { Project as DbProject } from '../../../store/appStore';
+import type {
+  FinanceAccount, InvestorTransaction, OpexBudget, OpexRealization,
+} from '../../../types/financeV2';
+import { ensureChartOfAccounts, findSystemAccount, loadAccounts } from '../../../services/financeV2/accountService';
+import { createJournalEntry } from '../../../services/financeV2/journalService';
+import { createKasAccount, transferKas, closeProjectFinance, getOrCreateProjectKasAccount } from '../../../services/financeV2/kasService';
+import { loadReceivables, createReceivable, recordReceivablePayment } from '../../../services/financeV2/receivableService';
+import { loadPayables, createPayable, recordPayablePayment } from '../../../services/financeV2/payableService';
+import { loadInventoryItems, createInventoryItem, adjustStock } from '../../../services/financeV2/inventoryService';
+import { loadFixedAssets, createFixedAsset } from '../../../services/financeV2/fixedAssetService';
+import { loadPrepaidItems, createPrepaidItem } from '../../../services/financeV2/prepaidService';
+import { loadInvestors, createInvestor, recordInvestorTransaction } from '../../../services/financeV2/investorService';
+import { loadOpexCategories, createOpexCategory, upsertOpexBudget, createOpexRealization } from '../../../services/financeV2/opexService';
+import { reverseProjectJournal } from '../../../services/financeV2/projectJournalBridge';
+import { createProjectIncome } from '../../../services/incomeService';
+import { createCostRealization } from '../../../services/costService';
+import {
+  computeLedgerTotals, mapKasAccounts, mapJournalsToCashFlows, mapReceivables, mapPayables,
+  mapInventory, mapFixedAssets, mapPrepaid, mapInvestors, mapDividends, mapLabaDitahan,
+  mapOpexToPosBiaya, mapProjects, investmentTypeToDb, parsePosBiayaId, computeMonthlyTrend,
+  type LedgerTotals, type RawJournalEntry, type MonthlyTrendPoint,
+} from './dbAdapter';
+import { counterAccountForCategory } from './categories';
+import type {
+  KasAkun, KasTransaksi, Piutang, StokBahan, Properti, PraBayar, HutangDagang, HutangPajak,
+  HutangLainnya, Investor, LabaDitahan, PosBiaya, Project, Dividen, Transaction,
+} from '../types';
+
+export interface BizFinanceData {
+  accounts: FinanceAccount[];
+  ledger: LedgerTotals;
+  kasAkun: KasAkun[];
+  kasTransaksi: KasTransaksi[];
+  transactions: Transaction[];
+  piutang: Piutang[];
+  stok: StokBahan[];
+  properti: Properti[];
+  praBayar: PraBayar[];
+  hutangDagang: HutangDagang[];
+  hutangPajak: HutangPajak[];
+  hutangLainnya: HutangLainnya[];
+  investor: Investor[];
+  labaDitahan: LabaDitahan[];
+  posBiaya: PosBiaya[];
+  project: Project[];
+  dividen: Dividen[];
+  trend: MonthlyTrendPoint[];
+  journalCount: number;
+  /** true bila jumlah jurnal mencapai batas muat (tren/mutasi lama mungkin terpotong). */
+  journalTruncated: boolean;
+  loadedAt: string;
+}
+
+export const JOURNAL_PAGE_SIZE = 1000;
+export const JOURNAL_MAX_ROWS = 3000;
+
+/** Bulan aktif modul (−5 s.d. +1 dari bulan berjalan), format YYYY-MM. */
+export function bizMonths(today = orgToday()): string[] {
+  const [y, m] = today.split('-').map(Number);
+  const out: string[] = [];
+  for (let i = -5; i <= 1; i++) {
+    const d = new Date(Date.UTC(y, m - 1 + i, 1));
+    out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+  }
+  return out;
+}
+
+async function loadJournals(orgId: string): Promise<RawJournalEntry[]> {
+  const out: RawJournalEntry[] = [];
+  for (let from = 0; from < JOURNAL_MAX_ROWS; from += JOURNAL_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('planner_journal_entries')
+      .select('id, entry_date, description, reference_type, reference_id, created_at, lines:planner_journal_lines(id, account_id, debit, credit, notes, project_id)')
+      .eq('org_id', orgId)
+      .order('entry_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .range(from, from + JOURNAL_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const rows = (data || []) as unknown as RawJournalEntry[];
+    out.push(...rows.map(r => ({
+      ...r,
+      lines: (r.lines || []).map(l => ({ ...l, debit: Number(l.debit) || 0, credit: Number(l.credit) || 0 })),
+    })));
+    if (rows.length < JOURNAL_PAGE_SIZE) break;
+  }
+  return out;
+}
+
+async function loadOpexRange(orgId: string, months: string[]) {
+  const first = `${months[0]}-01`;
+  const last = months[months.length - 1];
+  const [ly, lm] = last.split('-').map(Number);
+  const endExclusive = lm === 12 ? `${ly + 1}-01-01` : `${ly}-${String(lm + 1).padStart(2, '0')}-01`;
+  const years = Array.from(new Set(months.map(m => Number(m.slice(0, 4)))));
+
+  const [budgetsRes, realRes] = await Promise.all([
+    supabase.from('planner_opex_budgets').select('*').eq('org_id', orgId).in('period_year', years),
+    supabase.from('planner_opex_realizations').select('*').eq('org_id', orgId)
+      .gte('paid_date', first).lt('paid_date', endExclusive),
+  ]);
+  if (budgetsRes.error) throw new Error(budgetsRes.error.message);
+  if (realRes.error) throw new Error(realRes.error.message);
+  const budgets = (budgetsRes.data || []).map(b => ({
+    ...b, planned_amount: Number(b.planned_amount) || 0,
+    period_month: Number(b.period_month), period_year: Number(b.period_year),
+  })) as OpexBudget[];
+  const realizations = (realRes.data || []).map(r => ({ ...r, amount: Number(r.amount) || 0 })) as OpexRealization[];
+  return { budgets, realizations };
+}
+
+async function loadInvestorTransactions(investorIds: string[]): Promise<InvestorTransaction[]> {
+  if (investorIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from('planner_investor_transactions')
+    .select('*')
+    .in('investor_id', investorIds)
+    .order('trans_date', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data || []).map(t => ({ ...t, amount: Number(t.amount) || 0 })) as InvestorTransaction[];
+}
+
+/** Muat seluruh data modul untuk satu organisasi. */
+export async function loadBizFinanceData(orgId: string, projects: DbProject[]): Promise<BizFinanceData> {
+  await ensureChartOfAccounts(orgId);
+  const months = bizMonths();
+  const [accounts, journals, receivables, payables, inventory, assets, prepaid, investorsDb, opexCats, opexRange] =
+    await Promise.all([
+      loadAccounts(orgId),
+      loadJournals(orgId),
+      loadReceivables(orgId),
+      loadPayables(orgId),
+      loadInventoryItems(orgId),
+      loadFixedAssets(orgId),
+      loadPrepaidItems(orgId),
+      loadInvestors(orgId),
+      loadOpexCategories(orgId),
+      loadOpexRange(orgId, months),
+    ]);
+
+  const ledger = computeLedgerTotals(accounts);
+  const kasAkun = mapKasAccounts(accounts);
+  const { kasTransaksi, transactions } = mapJournalsToCashFlows(journals, accounts);
+  const investor = mapInvestors(investorsDb);
+  const investorTx = await loadInvestorTransactions(investorsDb.map(i => i.id));
+  const { hutangDagang, hutangPajak, hutangLainnya } = mapPayables(payables);
+
+  return {
+    accounts,
+    ledger,
+    kasAkun,
+    kasTransaksi,
+    transactions,
+    piutang: mapReceivables(receivables),
+    stok: mapInventory(inventory),
+    properti: mapFixedAssets(assets),
+    praBayar: mapPrepaid(prepaid),
+    hutangDagang,
+    hutangPajak,
+    hutangLainnya,
+    investor,
+    labaDitahan: mapLabaDitahan(accounts),
+    posBiaya: mapOpexToPosBiaya(opexCats, opexRange.budgets, opexRange.realizations, months),
+    project: mapProjects(projects, kasAkun),
+    dividen: mapDividends(investor, investorTx, ledger.labaBerjalan, orgToday().slice(0, 7)),
+    trend: computeMonthlyTrend(journals, accounts, months.slice(0, 6)),
+    journalCount: journals.length,
+    journalTruncated: journals.length >= JOURNAL_MAX_ROWS,
+    loadedAt: new Date().toISOString(),
+  };
+}
+
+// ───────────────────────── AKSI TULIS ─────────────────────────
+
+export interface ActorCtx {
+  orgId: string;
+  userId?: string;
+}
+
+async function requireAccount(orgId: string, type: Parameters<typeof findSystemAccount>[1], fallback?: Parameters<typeof findSystemAccount>[1]) {
+  const acc = await findSystemAccount(orgId, type) || (fallback ? await findSystemAccount(orgId, fallback) : null);
+  if (!acc) throw new Error(`Akun sistem '${type}' belum tersedia di Chart of Accounts.`);
+  return acc;
+}
+
+export async function createKasWithOpening(ctx: ActorCtx, input: { nama: string; saldoAwal: number; tanggal?: string }) {
+  const kas = await createKasAccount({ orgId: ctx.orgId, name: input.nama });
+  if (input.saldoAwal > 0) {
+    const modal = await requireAccount(ctx.orgId, 'modal_disetor');
+    await createJournalEntry({
+      orgId: ctx.orgId,
+      entryDate: input.tanggal,
+      description: `Saldo awal ${input.nama}`,
+      referenceType: 'opening',
+      referenceId: kas.id,
+      createdBy: ctx.userId,
+      lines: [
+        { accountId: kas.id, debit: input.saldoAwal, credit: 0 },
+        { accountId: modal.id, debit: 0, credit: input.saldoAwal },
+      ],
+    });
+  }
+  return kas;
+}
+
+export async function ensureProjectKas(ctx: ActorCtx, projectId: string, projectName: string) {
+  return getOrCreateProjectKasAccount(ctx.orgId, projectId, projectName);
+}
+
+/**
+ * Catat transaksi kas.
+ * - Pendapatan project + project → `createProjectIncome` (RPC atomik, jurnal ke Kas Proyek).
+ * - Biaya material/tenaga/HPP + project → `createCostRealization` (RPC atomik, RAP opsional).
+ * - Selain itu → jurnal manual kas ↔ akun lawan sesuai kategori.
+ */
+export async function postCashTransaction(ctx: ActorCtx, input: {
+  kasId: string;
+  jenis: 'masuk' | 'keluar';
+  amount: number;
+  categoryId: string;
+  description: string;
+  date: string;
+  projectId?: string;
+  rapItemId?: string;
+}): Promise<void> {
+  const amount = Math.round(input.amount);
+  if (!(amount > 0)) throw new Error('Nominal harus lebih dari 0.');
+  if (!input.description.trim()) throw new Error('Keterangan wajib diisi.');
+  const rule = counterAccountForCategory(input.categoryId, input.jenis);
+  const actor = ctx.userId || 'bizfinance';
+
+  if (input.projectId && input.jenis === 'masuk' && rule.projectIncome) {
+    await createProjectIncome({
+      project_id: input.projectId,
+      date: input.date,
+      amount,
+      category: 'termin',
+      description: input.description.trim(),
+      payment_method: 'transfer',
+      status: 'received',
+      recorded_by: actor,
+    });
+    return;
+  }
+  if (input.projectId && input.jenis === 'keluar' && rule.projectCost) {
+    await createCostRealization({
+      project_id: input.projectId,
+      rap_item_id: input.rapItemId || null,
+      date: input.date,
+      description: input.description.trim(),
+      total_amount: amount,
+      payment_method: 'cash',
+      status: 'recorded',
+      recorded_by: actor,
+    });
+    return;
+  }
+
+  const counter = await requireAccount(ctx.orgId, rule.type, rule.type.startsWith('hpp_') ? 'hpp_uncategorized' : undefined);
+  const kasLine = input.jenis === 'masuk'
+    ? { accountId: input.kasId, debit: amount, credit: 0 }
+    : { accountId: input.kasId, debit: 0, credit: amount };
+  const counterLine = input.jenis === 'masuk'
+    ? { accountId: counter.id, debit: 0, credit: amount, needsReview: rule.needsReview }
+    : { accountId: counter.id, debit: amount, credit: 0, needsReview: rule.needsReview };
+  await createJournalEntry({
+    orgId: ctx.orgId,
+    entryDate: input.date,
+    description: input.description.trim(),
+    referenceType: 'manual',
+    createdBy: ctx.userId,
+    lines: [
+      { ...kasLine, projectId: input.projectId },
+      { ...counterLine, projectId: input.projectId },
+    ],
+  });
+}
+
+export async function postTransfer(ctx: ActorCtx, input: { fromId: string; toId: string; amount: number; description?: string; date?: string }) {
+  await transferKas({
+    orgId: ctx.orgId,
+    fromAccountId: input.fromId,
+    toAccountId: input.toId,
+    amount: Math.round(input.amount),
+    description: input.description,
+    entryDate: input.date,
+    createdBy: ctx.userId,
+  });
+}
+
+export async function reverseTransaction(journalId: string, reason?: string) {
+  const id = await reverseProjectJournal(journalId, reason);
+  if (!id) throw new Error('Jurnal tidak dapat dibalik (tidak ditemukan atau sudah dibalik).');
+}
+
+export async function addReceivable(ctx: ActorCtx, p: Omit<Piutang, 'id'>) {
+  await createReceivable({
+    orgId: ctx.orgId,
+    debtorType: p.jenis === 'orang' ? 'person' : p.jenis === 'project' ? 'project' : 'company',
+    debtorName: p.nama_peminjam,
+    debtorProjectId: p.project_id,
+    amount: p.jumlah,
+    dueDate: p.tanggal_jatuh_tempo || undefined,
+    notes: p.catatan,
+    createdBy: ctx.userId,
+  });
+}
+
+export async function settleReceivable(ctx: ActorCtx, p: Piutang, kasId: string) {
+  await recordReceivablePayment({
+    orgId: ctx.orgId, receivableId: p.id, amount: p.jumlah, kasAccountId: kasId,
+    notes: `Pelunasan piutang ${p.nama_peminjam}`, createdBy: ctx.userId,
+  });
+}
+
+export async function addPayable(ctx: ActorCtx, h: Omit<HutangDagang, 'id'>, category: 'dagang' | 'pajak' | 'lain' = 'dagang') {
+  await createPayable({
+    orgId: ctx.orgId,
+    creditorType: 'company',
+    creditorName: h.nama_kreditur,
+    category,
+    amount: h.jumlah,
+    dueDate: h.jatuh_tempo || undefined,
+    notes: h.catatan,
+    createdBy: ctx.userId,
+  });
+}
+
+export async function settlePayable(ctx: ActorCtx, payableId: string, amount: number, kasId: string, label: string) {
+  await recordPayablePayment({
+    orgId: ctx.orgId, payableId, amount, kasAccountId: kasId,
+    notes: `Pembayaran hutang ${label}`, createdBy: ctx.userId,
+  });
+}
+
+export async function addStock(ctx: ActorCtx, s: Omit<StokBahan, 'id'>, kasId?: string) {
+  const item = await createInventoryItem({
+    orgId: ctx.orgId, name: s.nama_bahan, unit: s.satuan, qty: 0,
+    unitCost: s.harga_satuan, minStock: s.stok_minimum, location: s.catatan,
+  });
+  if (s.jumlah > 0) {
+    await adjustStock({
+      orgId: ctx.orgId, itemId: item.id, qtyDelta: s.jumlah, unitCost: s.harga_satuan,
+      reason: `Pembelian stok ${s.nama_bahan}`, kasAccountId: kasId, createdBy: ctx.userId,
+    });
+  }
+}
+
+export async function useStock(ctx: ActorCtx, itemId: string, qty: number, reason: string) {
+  await adjustStock({ orgId: ctx.orgId, itemId, qtyDelta: -Math.abs(qty), reason, createdBy: ctx.userId });
+}
+
+export async function addFixedAsset(ctx: ActorCtx, p: Omit<Properti, 'id'>) {
+  await createFixedAsset({
+    orgId: ctx.orgId, name: p.nama_aset, category: p.kategori, purchaseDate: p.tanggal_beli,
+    purchaseValue: p.nilai_beli, usefulLifeMonths: p.umur_pakai_bulan || undefined,
+    depreciationMethod: p.umur_pakai_bulan > 0 ? 'straight' : 'none',
+    notes: [p.kondisi !== 'Baik' ? `Kondisi: ${p.kondisi}` : '', p.catatan].filter(Boolean).join(' · '),
+    createdBy: ctx.userId,
+  });
+}
+
+export async function addPrepaid(ctx: ActorCtx, p: Omit<PraBayar, 'id'>) {
+  await createPrepaidItem({
+    orgId: ctx.orgId, name: p.nama_item, totalAmount: p.total_bayar,
+    startDate: p.tanggal_mulai, endDate: p.tanggal_selesai, notes: p.catatan, createdBy: ctx.userId,
+  });
+}
+
+export async function addInvestor(ctx: ActorCtx, inv: Omit<Investor, 'id'>) {
+  const created = await createInvestor({
+    orgId: ctx.orgId, name: inv.nama_investor, investmentType: investmentTypeToDb(inv.jenis_investasi) ?? undefined,
+    sharePct: inv.persentase_bagi_hasil, joinedDate: inv.tanggal_masuk, notes: inv.catatan,
+  });
+  if (inv.jumlah_investasi > 0) {
+    await recordInvestorTransaction({
+      orgId: ctx.orgId, investorId: created.id, type: 'invest', amount: inv.jumlah_investasi,
+      transDate: inv.tanggal_masuk, notes: 'Setoran modal awal', createdBy: ctx.userId,
+    });
+  }
+}
+
+export async function payDividend(ctx: ActorCtx, d: Dividen) {
+  await recordInvestorTransaction({
+    orgId: ctx.orgId, investorId: d.investor_id, type: 'dividend', amount: d.jumlah_estimasi,
+    projectId: d.project_id, notes: `Dividen periode ${d.periode ?? ''}`.trim(), createdBy: ctx.userId,
+  });
+}
+
+export async function addBudgetPos(ctx: ActorCtx, p: { nama: string; anggaran: number; bulan: string }) {
+  const existing = (await loadOpexCategories(ctx.orgId))
+    .find(c => c.name.trim().toLowerCase() === p.nama.trim().toLowerCase());
+  const categoryId = existing?.id || (await createOpexCategory(ctx.orgId, p.nama)).id;
+  const [year, month] = p.bulan.split('-').map(Number);
+  await upsertOpexBudget({ orgId: ctx.orgId, categoryId, month, year, plannedAmount: p.anggaran });
+}
+
+export async function realizeBudgetPos(ctx: ActorCtx, posId: string, amount: number, kasId: string, date: string, notes: string) {
+  const { categoryId } = parsePosBiayaId(posId);
+  await createOpexRealization({
+    orgId: ctx.orgId, categoryId, amount, paidDate: date, sourceAccountId: kasId || undefined,
+    notes, createdBy: ctx.userId,
+  });
+}
+
+export async function closeProject(ctx: ActorCtx, projectId: string) {
+  await closeProjectFinance({ orgId: ctx.orgId, projectId, createdBy: ctx.userId });
+}
+
+export async function loadRapItemsForProject(projectId: string): Promise<{ id: string; name: string; type: string }[]> {
+  const { data, error } = await supabase
+    .from('planner_rap_items')
+    .select('id, name, type')
+    .eq('project_id', projectId)
+    .order('sort_order', { ascending: true });
+  if (error) return [];
+  return (data || []) as { id: string; name: string; type: string }[];
+}

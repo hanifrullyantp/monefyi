@@ -1,7 +1,7 @@
 # 06 · Keuangan Terpadu, Stok, Budget & Analitik CFO
 
-- **Route / Permukaan:** `/app/finance-v2`
-- **Lokasi Kode:** `apps/web/src/pages/finance-v2/`, `apps/web/src/services/financeV2/`, `apps/web/src/lib/financeV2/reports/`, `packages/domain/src/cfoAnalytics.ts`, `packages/domain/src/revenueRecognition.ts`, `packages/domain/src/ledgerReportEngine.ts`, `packages/domain/src/reportInvariants.ts`, `packages/domain/src/monthlyFinanceReport.ts`, `packages/domain/src/orphanDetector.ts`, `agent-core/src/financeHealthCheck.ts`
+- **Route / Permukaan:** `/app/finance-v2` (Keuangan Bisnis — BizFinance ERP), `/app/finance-v2/bisnis/:page`, suite klasik `/app/finance-v2/klasik`
+- **Lokasi Kode:** `apps/web/src/pages/keuangan-bisnis/`, `apps/web/src/pages/finance-v2/`, `apps/web/src/services/financeV2/`, `apps/web/src/lib/financeV2/reports/`, `packages/domain/src/cfoAnalytics.ts`, `packages/domain/src/revenueRecognition.ts`, `packages/domain/src/ledgerReportEngine.ts`, `packages/domain/src/reportInvariants.ts`, `packages/domain/src/monthlyFinanceReport.ts`, `packages/domain/src/orphanDetector.ts`, `agent-core/src/financeHealthCheck.ts`
 - **Bobot Ekosistem:** `12%`
 - **Skor Terkini:** **94 / 100** (`SIAP_PAKAI`) · Target: `90 / 100`
 - **Sumber Bukti:** `FIX_FINAL_REPORT.md`, `docs/finance/PHASES/K0-diagnosis.md` s.d. `docs/finance/PHASES/K3-report.md`, `docs/finance/CHANGELOG.md`, deploy live Supabase `zzwqfmdyncxbolestkqp` & Vercel
@@ -26,9 +26,11 @@
   - Orphan Detector harian 5 tabel (`orphanDetectorService.ts`) & Agen 08c intent `"cek kesehatan bulan ini"` dengan penjaga narasi dan penolakan kesimpulan saat invarian gagal (`financeHealthCheck.ts`). Verifikasi suite penuh: `typecheck:web` (0 error), `test:web` (126/126 file, 889/889 tes lulus termasuk K0/K1/K2/K3 & S1–S10), `gate:docs`, `gate:rebrand`, `build:web`.
 
 ## Belum Selesai / Blocker Terbuka
+- **`06-R4` [SEDANG] Rilis Keuangan Bisnis (BizFinance ERP) ke produksi + uji tulis E2E tenant pilot:** Modul `apps/web/src/pages/keuangan-bisnis/` (porting paket `bizfinance-erp-development-plan`, lihat [`BIZFINANCE-WIRING.md`](../../finance/BIZFINANCE-WIRING.md)) kini menjadi halaman utama `/app/finance-v2`: neraca dibaca langsung dari saldo `planner_finance_accounts` (angka penyeimbang `labaPlug` paket asli dihapus), mutasi & tren dari `planner_journal_entries/lines`, dan semua aksi tulis lewat layanan F1 (`planner_post_journal`, `createProjectIncome`, `createCostRealization`, hutang/piutang, stok, aset, pra-bayar, investor, opex, `closeProjectFinance`, jurnal pembalik). Lulus typecheck/test/build lokal + 16 tes adapter; **belum** di-deploy ke Vercel dan alur tulis belum diuji E2E di tenant pilot.
 - **`06-R3` [SEDANG] Pembersihan data historis produksi pasca-audit SQL K0 (`diagnostic.sql`):** Migrasi K1 (`20261206153719`) & K2 (`20261206153739`) **sudah terpasang** di Supabase produksi `zzwqfmdyncxbolestkqp` (4 RPC `SECURITY INVOKER`, 0 security advisory, 0 jurnal tak seimbang, 0 akun invalid, 0 drift `current_balance`, 0 anomali UTC/WIB dari `1.721` jurnal / `3.444` baris). Tersisa data historis untuk persetujuan pemilik: 1 akun `'laba'` legacy (`Rp 26.732.291`), 2 biaya & 7 pemasukan proyek aktif tanpa `journal_entry_id`, 2 grup `hpp_uncategorized`, serta 10 akun kas bersaldo negatif.
 
 ## Riwayat Update Agent
+- **2026-12-08 — Agen BizFinance Wiring (`94/100`, tetap):** Halaman utama `/app/finance-v2` diganti modul Keuangan Bisnis (BizFinance ERP) terhubung buku besar F1; suite klasik K0–K3 dipindah ke `/app/finance-v2/klasik`; relasi baru `rel-06-05`; `06-R4` dibuka sampai deploy produksi & uji tulis E2E.
 - **2026-12-01 — Audit Ekosistem Awal (`77/100`):** Bias analitik sudah diperbaiki; menunggu uji rekonsiliasi bank & akuntansi multi-proyek.
 - **2026-12-06 — Orkestrator Argon — Program K0–K3 Akurasi Nyata (`93/100`, `SIAP_PAKAI`):** Seluruh temuan K0 diperbaiki end-to-end (K1 kebenaran angka, K2 laporan bulanan & tutup bulan atomik, K3 rekonsiliasi CSV Rp 0, orphan detector, & agen 08c).
 - **2026-12-06 — Deploy Produksi Supabase K1–K2 & Vercel (`94/100`, `SIAP_PAKAI`):** Migrasi K1 & K2 terpasang di `zzwqfmdyncxbolestkqp`, audit live `diagnostic.sql` tuntas (`1.721` jurnal, `0` drift/unbalanced), dan aplikasi web & landing terdeploy ke Vercel produksi.

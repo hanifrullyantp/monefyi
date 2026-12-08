@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Outlet, useNavigate, Link } from 'react-router-dom';
+import { Plus, ArrowLeft } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { useShellStore } from '../../store/shellStore';
 import FinanceSandboxTabs from '../../components/finance-v2/FinanceSandboxTabs';
@@ -11,7 +11,7 @@ export default function FinanceV2Layout() {
   const { setShellMeta, clearShellMeta } = useShellStore();
 
   useEffect(() => {
-    setShellMeta({ breadcrumb: [{ label: 'Keuangan Bisnis' }] });
+    setShellMeta({ breadcrumb: [{ label: 'Keuangan Bisnis' }, { label: 'Suite Klasik' }] });
     return () => clearShellMeta();
   }, [setShellMeta, clearShellMeta]);
 
@@ -20,8 +20,11 @@ export default function FinanceV2Layout() {
       {/* Header Row */}
       <div className="flex items-center justify-between gap-2.5">
         <div className="min-w-0">
+          <Link to="/app/finance-v2" className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline">
+            <ArrowLeft className="w-3.5 h-3.5" /> Keuangan Bisnis (baru)
+          </Link>
           <h1 className="text-[22px] md:text-3xl font-extrabold text-[#0F172A] tracking-tight truncate">
-            Keuangan Bisnis
+            Suite Keuangan Klasik
           </h1>
           <p className="text-xs font-semibold text-[#5B6B7A] mt-0.5 truncate">
             {tenant?.name || 'Neraca & arus kas organisasi'}

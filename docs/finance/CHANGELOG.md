@@ -4,6 +4,20 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [BIZFIN-ERP-01] 2026-12-08 — Keuangan Bisnis (BizFinance ERP) menggantikan halaman utama `/app/finance-v2`, terhubung buku besar F1
+- **Branch / PR:** `feat/finance-v2-k0-k3-release` (lanjutan) → `main`
+- **Sumber:** paket `bizfinance-erp-development-plan` (Downloads) — mode integrasi **B (React module)**; dokumen asli disalin ke `docs/finance/bizfinance/`.
+- **Perubahan:**
+  - **Modul baru `apps/web/src/pages/keuangan-bisnis/`** (Dashboard neraca, Analisa Usaha, Transaksi grid AG-Grid, Kas & Akun, Aset/Stok/Pra-bayar, Piutang & Hutang, Budgeting, Tax Center, Investor, Laporan, Dokumentasi, Pengaturan, Notifikasi, AI Agent, Fitur Lanjutan). CSS dilingkup ke `.bizfin-root` agar tidak bocor ke shell.
+  - **`context/AppContext.tsx` ditulis ulang:** data mock diganti `data/repository.ts` (Supabase) + `data/dbAdapter.ts` (pemetaan murni). Total neraca diambil dari saldo `planner_finance_accounts` (single-source K1) — **angka penyeimbang (`labaPlug`) paket asli dihapus di mode database**; banner selisih muncul bila buku besar tidak seimbang.
+  - **Semua aksi tulis memakai layanan F1 yang sudah ada** (`createJournalEntry`/`planner_post_journal`, `transferKas`, `createProjectIncome`, `createCostRealization` + item RAP, `createReceivable`/`recordReceivablePayment`, `createPayable`/`recordPayablePayment`, `createInventoryItem`+`adjustStock`, `createFixedAsset`, `createPrepaidItem`, `createInvestor`/`recordInvestorTransaction`, `createOpexCategory`/`upsertOpexBudget`/`createOpexRealization`, `closeProjectFinance`, `reverseProjectJournal`). Kunci periode tutup bulan tetap berlaku (`periode_terkunci`).
+  - **Transaksi grid:** baris terposting read-only (jurnal immutable); baris baru/impor XLSX menjadi **draft** lalu diposting; koreksi via **jurnal pembalik** hanya untuk jurnal `manual`/`transfer`.
+  - **Rute:** `/app/finance-v2` & `/app/finance-v2/bisnis/:page` → modul baru; suite klasik K0–K3 tetap di `/app/finance-v2/klasik`, `kasbank`, `laporan`, `labarugi`, dst.
+  - **Tes:** `src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts` (16 tes: ledger totals tanpa plug, drift terdeteksi, laba legacy, mutasi kas, jurnal dibalik, tren akrual, hutang/piutang, opex, dividen, pra-bayar, notifikasi, pemetaan kategori dua arah).
+- **Belum:** belum di-deploy ke Vercel produksi; uji tulis end-to-end di tenant pilot belum dijalankan (hanya baca di preview lokal).
+
+---
+
 ## [PROGRAM-K-UNIFIED-RELEASE] 2026-12-07 — Unifikasi `main` (Kantor AI + Command OS + RAB-92) dengan Finance V2 "Akurasi Nyata" (K0–K3)
 - **Branch / PR:** `feat/finance-v2-k0-k3-release` → `main`
 - **Fase:** K0 -> K1 -> K2 -> K3 + Deploy Produksi Supabase (`zzwqfmdyncxbolestkqp`) & Vercel (`monefyi-planner` + `planner-lp2`)

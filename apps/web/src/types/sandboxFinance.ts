@@ -1,7 +1,7 @@
 /** Tab Keuangan Bisnis — struktur sandbox (9 tab). */
 
 export const SANDBOX_FINANCE_TABS = [
-  { slug: 'overview', label: 'Overview', path: '' },
+  { slug: 'overview', label: 'Overview', path: 'klasik' },
   { slug: 'kasbank', label: 'Kas & Bank', path: 'kasbank' },
   { slug: 'hutangpiutang', label: 'Hutang Piutang', path: 'hutangpiutang' },
   { slug: 'labarugi', label: 'Laba Rugi', path: 'labarugi' },
@@ -20,6 +20,6 @@ export const LEGACY_FINANCE_REDIRECTS: Record<string, string> = {
   hutang: 'hutangpiutang',
   stok: 'aset',
   prabayar: 'aset',
-  investor: 'overview',
+  investor: 'klasik',
   opex: 'operasional',
 };
