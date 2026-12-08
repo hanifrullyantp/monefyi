@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-08T10:02:00+07:00",
-  "updatedBy": "UX & Data Truth Orchestrator (Argon): Penyelarasan Font Inter + Tombol Hijau Chat Agent + 3 Kartu Data Kerapian Bisnis & Mulai Perbaiki + AgentDrawer 2 Tab (Modul 08 tetap 82/100 SIAP_TERBATAS)",
+  "updatedAt": "2026-12-08T10:14:00+07:00",
+  "updatedBy": "UX & Data Truth Orchestrator (Argon): Sinkronisasi Load Persetujuan + Maks 5 Kartu Ringkas Panah Detail + Seluruh Kartu Interaktif (0 Kartu Mati) & Rilis ke main (Modul 08 tetap 82/100 SIAP_TERBATAS)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1708,6 +1708,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-08",
+          "agent": "UX & Data Truth Orchestrator (Argon, Sinkronisasi Persetujuan + Maks 5 Ringkas Panah Detail + 0 Kartu Mati)",
+          "summary": "Menyelaraskan waktu muat dan posisi kartu Yang perlu persetujuan Anda (hapus delay Reveal sehingga topDiffPx=0 dengan Arus Kas, pisahkan jalur cepat fetchAgentOfficeRawData + cache sessionStorage dari Edge Function OpenRouter/chat di useAgentOffice.ts), menampilkan maksimal 5 persetujuan secara ringkas dengan tombol panah bawah untuk membuka detail & tindakan lengkap (SafeDecisionCard.tsx), serta mengaktifkan klik penjelasan detail + tombol masuk ke halaman terkait pada seluruh kartu Dashboard (3 kartu Data Kerapian Bisnis, 3 tile Arus Kas, header/baris Proyek, baris LogPanel, dan tombol Buka Halaman Modul di AgentDrawer). Terverifikasi tsc 0 error, Vitest 16/16 (61/61), ux-jargon-lint (0), vite build, sync-readiness --check, & Playwright 1280x900/390x844 (after-v5-*.png). Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-08",
           "agent": "UX & Data Truth Orchestrator (Argon, Tipografi Selaras + Chat Agent + 3 Kartu Kerapian + 2 Tab Drawer)",

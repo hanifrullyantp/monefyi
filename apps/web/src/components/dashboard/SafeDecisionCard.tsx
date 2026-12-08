@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   HelpCircle,
   MessageSquarePlus,
   RotateCcw,
@@ -29,6 +30,7 @@ interface SafeDecisionCardProps {
   agent?: Agent;
   projects?: ProjectItem[];
   readOnly?: boolean;
+  defaultExpanded?: boolean;
   onApprove: (id: string, selectedOption?: DecisionActionOption) => void;
   onReject: (id: string, reason: string) => void;
   onDefer?: (id: string) => void;
@@ -43,6 +45,7 @@ export function SafeDecisionCard({
   agent,
   projects = [],
   readOnly = false,
+  defaultExpanded = false,
   onApprove,
   onReject,
   onDefer,
@@ -59,6 +62,7 @@ export function SafeDecisionCard({
   const defaultOptionId =
     view.actionOptions.find((o) => o.isDefault)?.id ?? view.actionOptions[0]?.id ?? '';
 
+  const [expanded, setExpanded] = useState<boolean>(defaultExpanded);
   const [selectedOptionId, setSelectedOptionId] = useState<string>(defaultOptionId);
   const [isRejecting, setIsRejecting] = useState(false);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
@@ -71,9 +75,10 @@ export function SafeDecisionCard({
   return (
     <article
       data-testid={`decision-card-${d.id}`}
-      className="rounded-2xl border border-line bg-[var(--wash)]/75 p-4 sm:p-5 space-y-3 transition-colors hover:border-emerald/40"
+      data-expanded={expanded ? 'true' : 'false'}
+      className="rounded-2xl border border-line bg-[var(--wash)]/75 p-3.5 sm:p-4 space-y-2.5 transition-colors hover:border-emerald/40"
     >
-      {/* Baris atas: bidang, risiko, link langsung ke sumber, tombol nanti dulu */}
+      {/* Baris atas (Gambar 1): bidang, risiko, link langsung ke halaman terkait, nanti dulu, & panah detail */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[11.5px] font-semibold text-mist">
@@ -113,18 +118,49 @@ export function SafeDecisionCard({
               <X size={12} /> Nanti dulu
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setExpanded((prev) => !prev)}
+            data-testid={`toggle-decision-detail-${d.id}`}
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Sembunyikan detail persetujuan' : 'Lihat detail persetujuan'}
+            title={expanded ? 'Sembunyikan detail' : 'Klik untuk detail & tindakan'}
+            className={cn(
+              'inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors',
+              expanded
+                ? 'border-emerald/45 bg-emerald/15 text-emerald'
+                : 'border-line bg-panel text-mist hover:border-emerald/40 hover:text-bone',
+            )}
+          >
+            <ChevronDown
+              size={15}
+              className={cn('transition-transform duration-200', expanded && 'rotate-180')}
+            />
+          </button>
         </div>
       </div>
 
-      {/* Headline 3 detik + tujuan berbahasa sederhana */}
-      <div className="space-y-1">
+      {/* Headline 3 detik + tujuan berbahasa sederhana (tampil ringkas sampai Gambar 1, klik untuk buka detail) */}
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+        className="block w-full space-y-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/50 rounded-lg"
+      >
         <h3 className="text-[14px] font-semibold leading-snug text-bone">
           {view.headline}
         </h3>
         <p className="text-[12.5px] leading-relaxed text-mist">
           {view.purposeSummary}
         </p>
-      </div>
+      </button>
+
+      {/* Detail lengkap muncul saat panah kebawah / kartu diklik */}
+      {expanded && (
+        <div
+          data-testid={`decision-detail-body-${d.id}`}
+          className="fade-in space-y-3 border-t border-line/60 pt-3"
+        >
 
       {/* Ringkasan terstruktur 3 detik: Proyek, Piutang/Item, Nominal, Risiko */}
       <dl
@@ -355,6 +391,8 @@ export function SafeDecisionCard({
           >
             Konfirmasi Tolak
           </button>
+        </div>
+      )}
         </div>
       )}
     </article>

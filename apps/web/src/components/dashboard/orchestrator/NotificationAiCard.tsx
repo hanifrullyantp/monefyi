@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Info,
   PauseCircle,
@@ -21,6 +22,8 @@ import { formatHonestIdr } from '../../../lib/dashboard/honestNumberFormat';
 import type { OrchestratorOverviewData } from '../../../services/agentPlanService';
 import type { OpenRouterQuotaInfo } from '../../../services/kantorAiService';
 
+export type HealthSubCardKey = 'score' | 'impact' | 'progress';
+
 interface NotificationAiCardProps {
   overview: OrchestratorOverviewData;
   quotaInfo: OpenRouterQuotaInfo | null;
@@ -36,6 +39,7 @@ interface NotificationAiCardProps {
   onOpenPlanPage: (planId?: string) => void;
   onOpenExecutionPage: (planId?: string) => void;
   onOpenModelSettings: () => void;
+  onSelectHealthCard?: (key: HealthSubCardKey) => void;
   canConfigureAi?: boolean;
 }
 
@@ -137,6 +141,7 @@ export default function NotificationAiCard({
   onOpenPlanPage,
   onOpenExecutionPage,
   onOpenModelSettings,
+  onSelectHealthCard,
   canConfigureAi = true,
 }: NotificationAiCardProps) {
   const [showFormula, setShowFormula] = useState(false);
@@ -276,12 +281,25 @@ export default function NotificationAiCard({
           </button>
         </div>
 
-        {/* 3 kartu ringkas analisa nilai data usaha & nilai catatan perlu dicek */}
+        {/* 3 kartu ringkas klik-untuk-detail: Nilai Data Usaha, Catatan Perlu Dicek, & Tahap Perbaikan */}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div className="flex min-w-0 flex-col justify-between rounded-xl border border-line bg-panel px-3 py-2.5">
-            <span className="text-[11.5px] font-semibold tracking-[-0.01em] text-muted">
-              Nilai Data Usaha
-            </span>
+          <button
+            type="button"
+            data-testid="health-card-score"
+            onClick={() =>
+              onSelectHealthCard ? onSelectHealthCard('score') : onOpenPlanPage(plan?.id)
+            }
+            className="panel-hover group flex min-w-0 flex-col justify-between rounded-xl border border-line bg-panel px-3 py-2.5 text-left transition-colors hover:border-emerald/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60"
+          >
+            <div className="flex w-full items-center justify-between gap-1">
+              <span className="text-[11.5px] font-semibold tracking-[-0.01em] text-muted">
+                Nilai Data Usaha
+              </span>
+              <ChevronRight
+                size={12}
+                className="shrink-0 text-muted opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald group-hover:opacity-100"
+              />
+            </div>
             <div
               className="num mt-1.5 whitespace-nowrap text-[18px] sm:text-[20px] font-bold leading-tight tracking-[-0.02em] text-bone tabular-nums"
               style={hasMeasuredScore ? { color: tone.dotColor } : undefined}
@@ -295,12 +313,25 @@ export default function NotificationAiCard({
                   ? `Rapi di ${activeDomainCount || 6} bidang`
                   : 'Belum cukup data'}
             </div>
-          </div>
+          </button>
 
-          <div className="flex min-w-0 flex-col justify-between rounded-xl border border-line bg-panel px-3 py-2.5">
-            <span className="text-[11.5px] font-semibold tracking-[-0.01em] text-muted">
-              Catatan Perlu Dicek
-            </span>
+          <button
+            type="button"
+            data-testid="health-card-impact"
+            onClick={() =>
+              onSelectHealthCard ? onSelectHealthCard('impact') : onOpenPlanPage(plan?.id)
+            }
+            className="panel-hover group flex min-w-0 flex-col justify-between rounded-xl border border-line bg-panel px-3 py-2.5 text-left transition-colors hover:border-emerald/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60"
+          >
+            <div className="flex w-full items-center justify-between gap-1">
+              <span className="text-[11.5px] font-semibold tracking-[-0.01em] text-muted">
+                Catatan Perlu Dicek
+              </span>
+              <ChevronRight
+                size={12}
+                className="shrink-0 text-muted opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald group-hover:opacity-100"
+              />
+            </div>
             <div
               className="num mt-1.5 whitespace-nowrap text-[18px] sm:text-[20px] font-bold leading-tight tracking-[-0.02em] tabular-nums"
               style={{
@@ -317,12 +348,25 @@ export default function NotificationAiCard({
                 ? formatHonestIdr(rupiahImpact, { exact: true })
                 : 'Tanpa selisih nilai'}
             </div>
-          </div>
+          </button>
 
-          <div className="flex min-w-0 flex-col justify-between rounded-xl border border-line bg-panel px-3 py-2.5">
-            <span className="text-[11.5px] font-semibold tracking-[-0.01em] text-muted">
-              Tahap Perbaikan
-            </span>
+          <button
+            type="button"
+            data-testid="health-card-progress"
+            onClick={() =>
+              onSelectHealthCard ? onSelectHealthCard('progress') : onOpenPlanPage(plan?.id)
+            }
+            className="panel-hover group flex min-w-0 flex-col justify-between rounded-xl border border-line bg-panel px-3 py-2.5 text-left transition-colors hover:border-emerald/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60"
+          >
+            <div className="flex w-full items-center justify-between gap-1">
+              <span className="text-[11.5px] font-semibold tracking-[-0.01em] text-muted">
+                Tahap Perbaikan
+              </span>
+              <ChevronRight
+                size={12}
+                className="shrink-0 text-muted opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald group-hover:opacity-100"
+              />
+            </div>
             <div className="num mt-1.5 whitespace-nowrap text-[18px] sm:text-[20px] font-bold leading-tight tracking-[-0.02em] text-bone tabular-nums">
               {totalSteps > 0
                 ? `${doneCount}/${totalSteps} langkah`
@@ -340,7 +384,7 @@ export default function NotificationAiCard({
                   ? `Rencana v${plan.version} siap`
                   : 'Lihat detail perbaikan'}
             </div>
-          </div>
+          </button>
         </div>
       </section>
     );

@@ -50,12 +50,20 @@ import {
   AGENT_ICONS,
   Chip,
   DeltaChip,
-  LiveDot,
-  Reveal,
-  SectionHead,
-  Segmented,
   Spark,
+  Segmented,
 } from './primitives';
+
+export type CashflowFocusKey = 'all' | 'inflow' | 'outflow' | 'net';
+
+const AGENT_RELATED_PAGE_LABEL: Record<AgentId, string> = {
+  proyek: 'Buka Halaman Proyek',
+  keuangan: 'Buka Halaman Keuangan',
+  hrd: 'Buka Halaman HR & Karyawan',
+  estimator: 'Buka Halaman Estimator',
+  cs: 'Buka Halaman Proyek & Klien',
+  gm: 'Buka Rencana Perbaikan',
+};
 
 const findAgent = (agents: Agent[], id: AgentId): Agent =>
   agents.find((a) => a.id === id) ?? agents[0];
@@ -69,7 +77,11 @@ export function CashFlow({
 }: {
   cashflow: CashflowPoint[];
   cashflowMeta?: FuturisticDashboardData['cashflowMeta'];
-  onSelectCashflow?: (range: '7' | '30', triggerEl?: HTMLElement | null) => void;
+  onSelectCashflow?: (
+    range: '7' | '30',
+    triggerEl?: HTMLElement | null,
+    focusKey?: CashflowFocusKey,
+  ) => void;
   onRetry?: () => void;
   onOpenFinance?: () => void;
 }) {
@@ -132,14 +144,18 @@ export function CashFlow({
   return (
     <div data-testid="cashflow-card" className="panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3">
-        <div>
+        <button
+          type="button"
+          onClick={(e) => onSelectCashflow?.(range, e.currentTarget, 'all')}
+          className="text-left transition-colors hover:text-emerald focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60 rounded-lg"
+        >
           <div className="text-[11.5px] font-medium text-muted">
             Uang masuk &amp; keluar ({range} hari terakhir)
           </div>
           <h3 className="text-[14px] font-semibold text-bone">
             Penerimaan vs pengeluaran ({range} hari)
           </h3>
-        </div>
+        </button>
         <div className="flex flex-wrap items-center gap-2">
           <div className="hidden items-center gap-1.5 sm:flex">
             <button
@@ -179,7 +195,7 @@ export function CashFlow({
           {onSelectCashflow && (
             <button
               type="button"
-              onClick={(e) => onSelectCashflow(range, e.currentTarget)}
+              onClick={(e) => onSelectCashflow(range, e.currentTarget, 'all')}
               className="inline-flex items-center gap-1 rounded-lg border border-line bg-[var(--lift)] px-2.5 py-1 font-mono text-[11px] text-mist transition-colors hover:border-emerald/40 hover:text-emerald"
             >
               Ringkasan <ChevronRight size={12} />
@@ -240,7 +256,8 @@ export function CashFlow({
               <span>Rp 0</span>
             </div>
             <div
-              className="relative h-[156px] flex-1 select-none"
+              className="relative h-[156px] flex-1 cursor-pointer select-none"
+              onClick={(e) => onSelectCashflow?.(range, e.currentTarget, 'all')}
               onMouseLeave={() => setHover(null)}
               onMouseMove={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
@@ -363,24 +380,44 @@ export function CashFlow({
       )}
 
       <div className="grid grid-cols-3 divide-x divide-line/60 border-t border-line/60">
-        {[
-          { label: `Masuk (${range} hari)`, value: formatHonestIdr(sumInRp), color: '#10b981' },
-          { label: `Keluar (${range} hari)`, value: formatHonestIdr(sumOutRp), color: '#7cc9f2' },
-          {
-            label: `Selisih bersih (${range} hari)`,
-            value: formatHonestIdr(netRp),
-            color: netRp >= 0 ? '#eaf1ec' : '#ff8181',
-          },
-        ].map((s) => (
+        {(
+          [
+            {
+              focusKey: 'inflow' as CashflowFocusKey,
+              label: `Masuk (${range} hari)`,
+              value: formatHonestIdr(sumInRp),
+              color: '#10b981',
+            },
+            {
+              focusKey: 'outflow' as CashflowFocusKey,
+              label: `Keluar (${range} hari)`,
+              value: formatHonestIdr(sumOutRp),
+              color: '#7cc9f2',
+            },
+            {
+              focusKey: 'net' as CashflowFocusKey,
+              label: `Selisih bersih (${range} hari)`,
+              value: formatHonestIdr(netRp),
+              color: netRp >= 0 ? '#eaf1ec' : '#ff8181',
+            },
+          ] as const
+        ).map((s) => (
           <button
             key={s.label}
             type="button"
-            onClick={(e) => onSelectCashflow?.(range, e.currentTarget)}
-            className="px-3 py-3 text-left transition-colors hover:bg-[var(--lift)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald/60"
+            data-testid={`cashflow-tile-${s.focusKey}`}
+            onClick={(e) => onSelectCashflow?.(range, e.currentTarget, s.focusKey)}
+            className="group px-3 py-3 text-left transition-colors hover:bg-[var(--lift)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald/60"
           >
-            <div className="flex items-center gap-1.5 text-[12px] font-medium text-mist">
-              <span className="h-2 w-2 rounded-full shrink-0" style={{ background: s.color }} />{' '}
-              <span className="truncate">{s.label}</span>
+            <div className="flex items-center justify-between gap-1 text-[12px] font-medium text-mist">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full shrink-0" style={{ background: s.color }} />{' '}
+                <span className="truncate">{s.label}</span>
+              </span>
+              <ChevronRight
+                size={12}
+                className="shrink-0 text-muted opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald group-hover:opacity-100"
+              />
             </div>
             <div className="num mt-1 whitespace-nowrap text-[15px] font-semibold tabular-nums text-bone">
               {s.value}
@@ -409,6 +446,7 @@ export function LogPanel({
   onUndoAction,
   onOpenAuditDetail,
   onOpenAgent,
+  onOpenRelatedModule,
 }: {
   logs: LogEntry[];
   agents: Agent[];
@@ -419,6 +457,7 @@ export function LogPanel({
   onUndoAction?: (actionId: string) => Promise<boolean> | Promise<void> | void;
   onOpenAuditDetail?: () => void;
   onOpenAgent: (id: AgentId) => void;
+  onOpenRelatedModule?: (id: AgentId) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'undo'>('all');
@@ -533,10 +572,22 @@ export function LogPanel({
       )}
 
       {shown.length === 0 ? (
-        <div className="px-4 py-6 text-center text-[14px] text-mist">
-          {filterMode === 'undo'
-            ? 'Belum ada perubahan terbaru yang bisa dibatalkan.'
-            : 'Belum ada aktivitas terbaru.'}
+        <div className="px-4 py-6 text-center space-y-2.5">
+          <p className="text-[13px] text-mist">
+            {filterMode === 'undo'
+              ? 'Belum ada perubahan terbaru yang bisa dibatalkan.'
+              : 'Belum ada aktivitas terbaru.'}
+          </p>
+          {onOpenAuditDetail && (
+            <button
+              type="button"
+              onClick={onOpenAuditDetail}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald/35 bg-emerald/10 px-3 py-1.5 text-[12px] font-semibold text-emerald hover:bg-emerald/20"
+            >
+              <span>Buka Halaman Audit &amp; Riwayat</span>
+              <ArrowRight size={12} />
+            </button>
+          )}
         </div>
       ) : (
         <div className="divide-y divide-line/40">
@@ -614,22 +665,34 @@ export function LogPanel({
                 </div>
 
                 {isExpanded && (
-                  <div className="fade-in mx-4 mb-3 rounded-xl border border-line/70 bg-[var(--wash)]/70 p-3 text-[14px] space-y-2">
+                  <div className="fade-in mx-4 mb-3 rounded-xl border border-line/70 bg-[var(--wash)]/70 p-3 text-[12.5px] space-y-2">
                     <p className="leading-relaxed text-mist">{item.detail}</p>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-line/50">
-                      <button
-                        type="button"
-                        onClick={() => onOpenAgent(item.agentId)}
-                        className="inline-flex items-center gap-1 text-[13px] font-medium text-emerald hover:underline"
-                      >
-                        Lihat Bidang {agent?.call ?? 'Umum'} <ArrowRight size={12} />
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {onOpenRelatedModule && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenRelatedModule(item.agentId)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald/40 bg-emerald/10 px-2.5 py-1 text-[12px] font-semibold text-emerald hover:bg-emerald/20"
+                          >
+                            <span>{AGENT_RELATED_PAGE_LABEL[item.agentId] ?? 'Buka Halaman Terkait'}</span>
+                            <ArrowRight size={12} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onOpenAgent(item.agentId)}
+                          className="inline-flex items-center gap-1 text-[12px] font-medium text-mist hover:text-emerald hover:underline"
+                        >
+                          Detail Agen {agent?.call ?? 'Umum'}
+                        </button>
+                      </div>
                       {item.undoId && onUndoAction && (
                         <button
                           type="button"
                           disabled={!canUndo || isUndoing}
                           onClick={() => setConfirmUndoRow(item)}
-                          className="inline-flex items-center gap-1 rounded-md bg-sky/20 border border-sky/35 px-3 py-1 text-[13px] font-semibold text-sky hover:bg-sky/30 disabled:opacity-45"
+                          className="inline-flex items-center gap-1 rounded-md bg-sky/20 border border-sky/35 px-3 py-1 text-[12px] font-semibold text-sky hover:bg-sky/30 disabled:opacity-45"
                         >
                           <RotateCcw size={12} /> Batalkan Perubahan
                         </button>
@@ -660,6 +723,7 @@ export function ReportsCenter({
   onOpenAuditDetail,
   onOpenReport,
   onOpenAgent,
+  onOpenRelatedModule,
   onExport,
   onSelectCashflow,
   onRetryCashflow,
@@ -680,8 +744,13 @@ export function ReportsCenter({
   onOpenAuditDetail?: () => void;
   onOpenReport: (id: string) => void;
   onOpenAgent: (id: AgentId) => void;
+  onOpenRelatedModule?: (id: AgentId) => void;
   onExport: () => void;
-  onSelectCashflow?: (range: '7' | '30', triggerEl?: HTMLElement | null) => void;
+  onSelectCashflow?: (
+    range: '7' | '30',
+    triggerEl?: HTMLElement | null,
+    focusKey?: CashflowFocusKey,
+  ) => void;
   onRetryCashflow?: () => void;
   onOpenFinance?: () => void;
   showReportsGrid?: boolean;
@@ -780,42 +849,50 @@ export function ReportsCenter({
         onUndoAction={onUndoAction}
         onOpenAuditDetail={onOpenAuditDetail}
         onOpenAgent={onOpenAgent}
+        onOpenRelatedModule={onOpenRelatedModule}
       />
     </div>
   );
 }
 
+const MAX_VISIBLE_DECISIONS = 5;
+
 export function DecisionQueue({
   decisions,
   agents,
   projects = [],
+  loading = false,
   onApprove,
   onReject,
   onInstruct,
   onAskAi,
   onOpenPlan,
   onOpenSource,
+  onOpenAuditDetail,
+  onSelectQueueSummary,
   handledCount,
   readOnly = false,
 }: {
   decisions: Decision[];
   agents: Agent[];
   projects?: ProjectItem[];
+  loading?: boolean;
   onApprove: (id: string, selectedOption?: DecisionActionOption) => void;
   onReject: (id: string, reason: string) => void;
   onInstruct?: (decision: Decision, instruction: string) => void;
   onAskAi?: (decision: Decision) => void;
   onOpenPlan?: (decision: Decision) => void;
   onOpenSource?: (view: StructuredDecisionView, decision: Decision) => void;
+  onOpenAuditDetail?: () => void;
+  onSelectQueueSummary?: () => void;
   handledCount: number;
   readOnly?: boolean;
 }) {
   const [deferredIds, setDeferredIds] = useState<Set<string>>(() => new Set());
-  const [showAllDecisions, setShowAllDecisions] = useState(false);
 
   const activeDecisions = decisions.filter((d) => !deferredIds.has(d.id));
   const deferredDecisions = decisions.filter((d) => deferredIds.has(d.id));
-  const visibleDecisions = showAllDecisions ? activeDecisions : activeDecisions.slice(0, 3);
+  const visibleDecisions = activeDecisions.slice(0, MAX_VISIBLE_DECISIONS);
   const hiddenCount = Math.max(0, activeDecisions.length - visibleDecisions.length);
 
   const deferDecision = (id: string) => {
@@ -834,83 +911,121 @@ export function DecisionQueue({
     });
   };
 
+  const handleHeaderClick = onSelectQueueSummary ?? onOpenAuditDetail;
+
   return (
     <div className="panel overflow-hidden" data-testid="decision-queue-card">
       <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-7 w-7 place-items-center rounded-lg border border-amber/25 bg-amber/[0.08] text-amber">
+        <button
+          type="button"
+          onClick={handleHeaderClick}
+          className="flex min-w-0 items-center gap-2.5 text-left transition-colors hover:text-emerald focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60 rounded-lg"
+        >
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-amber/25 bg-amber/[0.08] text-amber">
             <Lock size={14} />
           </span>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-[14px] font-semibold text-bone">
               Yang perlu persetujuan Anda
             </h3>
             <p className="text-[12px] text-mist">
-              Maksimal 3 prioritas ditampilkan dulu agar tidak membingungkan
+              Maksimal 5 prioritas ditampilkan ringkas — klik panah bawah untuk detail &amp; tindakan
             </p>
           </div>
-        </div>
-        <div className="flex items-center gap-1.5">
+        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
           {deferredDecisions.length > 0 && (
             <span className="rounded-full border border-line bg-[var(--wash)] px-2.5 py-0.5 text-[11.5px] text-mist">
               {deferredDecisions.length} ditunda
             </span>
           )}
-          <Chip color="#f7b955">{activeDecisions.length} menunggu</Chip>
+          <button
+            type="button"
+            onClick={handleHeaderClick}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60 rounded-full"
+          >
+            <Chip color="#f7b955">
+              {loading && activeDecisions.length === 0
+                ? 'Memuat…'
+                : `${activeDecisions.length} menunggu`}
+            </Chip>
+          </button>
         </div>
       </div>
 
       <div className="space-y-3 p-4">
-        {activeDecisions.length === 0 && (
-          <div className="rounded-xl border border-emerald/25 bg-emerald/[0.05] p-5 text-center">
+        {loading && activeDecisions.length === 0 ? (
+          <div data-testid="decision-queue-loading" className="space-y-2.5">
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="animate-pulse rounded-2xl border border-line/70 bg-[var(--wash)]/55 p-4 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-5 w-16 rounded-full bg-line/50" />
+                    <span className="h-5 w-24 rounded-full bg-line/40" />
+                  </div>
+                  <span className="h-7 w-24 rounded-lg bg-line/40" />
+                </div>
+                <div className="h-4 w-3/5 rounded bg-line/55" />
+                <div className="h-3.5 w-11/12 rounded bg-line/40" />
+              </div>
+            ))}
+          </div>
+        ) : activeDecisions.length === 0 ? (
+          <div className="rounded-xl border border-emerald/25 bg-emerald/[0.05] p-5 text-center space-y-2.5">
             <CheckCircle2 size={24} className="mx-auto text-emerald" />
-            <p className="mt-2 text-[15px] font-semibold text-bone">Semua sudah beres!</p>
-            <p className="mt-1 text-[14px] leading-relaxed text-mist">
+            <p className="text-[14px] font-semibold text-bone">Semua sudah beres!</p>
+            <p className="text-[12.5px] leading-relaxed text-mist">
               {deferredDecisions.length > 0
                 ? 'Masih ada item yang Anda tunda sementara di bagian bawah untuk dilihat lagi nanti.'
                 : 'Belum ada keputusan baru yang perlu persetujuan Anda saat ini.'}
             </p>
+            {onOpenAuditDetail && (
+              <button
+                type="button"
+                onClick={onOpenAuditDetail}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald/35 bg-emerald/10 px-3 py-1.5 text-[12px] font-semibold text-emerald hover:bg-emerald/20"
+              >
+                <span>Lihat Riwayat &amp; Halaman Persetujuan</span>
+                <ArrowRight size={12} />
+              </button>
+            )}
           </div>
+        ) : (
+          visibleDecisions.map((d) => {
+            const agent = findAgent(agents, d.agentId);
+            return (
+              <SafeDecisionCard
+                key={d.id}
+                decision={d}
+                agent={agent}
+                projects={projects}
+                readOnly={readOnly}
+                onApprove={onApprove}
+                onReject={onReject}
+                onDefer={deferDecision}
+                onAskAi={onAskAi}
+                onOpenPlan={onOpenPlan}
+                onOpenSource={onOpenSource}
+                onInstruct={onInstruct}
+              />
+            );
+          })
         )}
 
-        {visibleDecisions.map((d) => {
-          const agent = findAgent(agents, d.agentId);
-          return (
-            <SafeDecisionCard
-              key={d.id}
-              decision={d}
-              agent={agent}
-              projects={projects}
-              readOnly={readOnly}
-              onApprove={onApprove}
-              onReject={onReject}
-              onDefer={deferDecision}
-              onAskAi={onAskAi}
-              onOpenPlan={onOpenPlan}
-              onOpenSource={onOpenSource}
-              onInstruct={onInstruct}
-            />
-          );
-        })}
-
-        {hiddenCount > 0 && (
+        {hiddenCount > 0 && onOpenAuditDetail && (
           <button
             type="button"
-            onClick={() => setShowAllDecisions(true)}
+            onClick={onOpenAuditDetail}
             data-testid="show-all-decisions-btn"
-            className="w-full rounded-xl border border-line bg-[var(--lift)] px-4 py-2 text-[12.5px] font-semibold text-bone hover:border-emerald/45 hover:text-emerald"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-[var(--lift)] px-4 py-2 text-[12px] font-semibold text-bone transition-colors hover:border-emerald/45 hover:text-emerald"
           >
-            Lihat {hiddenCount} tugas lainnya yang menunggu ({activeDecisions.length} total)
-          </button>
-        )}
-
-        {showAllDecisions && activeDecisions.length > 3 && (
-          <button
-            type="button"
-            onClick={() => setShowAllDecisions(false)}
-            className="w-full rounded-xl border border-line bg-[var(--wash)] px-4 py-2 text-[12.5px] font-medium text-mist hover:text-bone"
-          >
-            Ringkas kembali menjadi 3 tugas teratas
+            <span>
+              Buka halaman Persetujuan Lengkap (+{hiddenCount} item lainnya dari total {activeDecisions.length})
+            </span>
+            <ArrowRight size={13} />
           </button>
         )}
 
@@ -970,6 +1085,7 @@ export function KendaliSection(props: {
   agents: Agent[];
   projects?: ProjectItem[];
   decisions: Decision[];
+  decisionsLoading?: boolean;
   reports: Report[];
   cashflow: CashflowPoint[];
   cashflowMeta?: FuturisticDashboardData['cashflowMeta'];
@@ -980,6 +1096,7 @@ export function KendaliSection(props: {
   busyUndoId?: string | null;
   onUndoAction?: (actionId: string) => Promise<boolean> | Promise<void> | void;
   onOpenAuditDetail?: () => void;
+  onSelectQueueSummary?: () => void;
   handledCount: number;
   onApprove: (id: string, selectedOption?: DecisionActionOption) => void;
   onReject: (id: string, reason: string) => void;
@@ -989,8 +1106,13 @@ export function KendaliSection(props: {
   onOpenSource?: (view: StructuredDecisionView, decision: Decision) => void;
   onOpenReport: (id: string) => void;
   onOpenAgent: (id: AgentId) => void;
+  onOpenRelatedModule?: (id: AgentId) => void;
   onExport: () => void;
-  onSelectCashflow?: (range: '7' | '30', triggerEl?: HTMLElement | null) => void;
+  onSelectCashflow?: (
+    range: '7' | '30',
+    triggerEl?: HTMLElement | null,
+    focusKey?: CashflowFocusKey,
+  ) => void;
   onRetryCashflow?: () => void;
   onOpenFinance?: () => void;
   topLeftSlot?: ReactNode;
@@ -1013,27 +1135,28 @@ export function KendaliSection(props: {
           />
         </div>
 
-        {/* Mobile order 2, Desktop kolom kiri */}
+        {/* Mobile order 2, Desktop kolom kiri — langsung render tanpa Reveal agar selaras 100% dengan kartu lain */}
         <div
           id="keputusan"
           className="order-2 flex min-w-0 flex-col gap-4 scroll-mt-24 xl:col-start-1 xl:row-start-1 xl:row-span-2"
         >
           {props.topLeftSlot}
-          <Reveal>
-            <DecisionQueue
-              decisions={props.decisions}
-              agents={props.agents}
-              projects={props.projects}
-              onApprove={props.onApprove}
-              onReject={props.onReject}
-              onInstruct={props.onInstruct}
-              onAskAi={props.onAskAi}
-              onOpenPlan={props.onOpenPlan}
-              onOpenSource={props.onOpenSource}
-              handledCount={props.handledCount}
-              readOnly={props.readOnly}
-            />
-          </Reveal>
+          <DecisionQueue
+            decisions={props.decisions}
+            agents={props.agents}
+            projects={props.projects}
+            loading={props.decisionsLoading}
+            onApprove={props.onApprove}
+            onReject={props.onReject}
+            onInstruct={props.onInstruct}
+            onAskAi={props.onAskAi}
+            onOpenPlan={props.onOpenPlan}
+            onOpenSource={props.onOpenSource}
+            onOpenAuditDetail={props.onOpenAuditDetail}
+            onSelectQueueSummary={props.onSelectQueueSummary}
+            handledCount={props.handledCount}
+            readOnly={props.readOnly}
+          />
         </div>
 
         {/* Mobile order 3, Desktop kolom kanan baris 2 (Log, Review & Undo; Pusat laporan disembunyikan) */}
@@ -1055,6 +1178,7 @@ export function KendaliSection(props: {
             onOpenAuditDetail={props.onOpenAuditDetail}
             onOpenReport={props.onOpenReport}
             onOpenAgent={props.onOpenAgent}
+            onOpenRelatedModule={props.onOpenRelatedModule}
             onExport={props.onExport}
             onSelectCashflow={props.onSelectCashflow}
             onRetryCashflow={props.onRetryCashflow}

@@ -241,6 +241,7 @@ export function HeroSection({
               projects={projects}
               onSelectProject={onSelectProject}
               onViewAllProjects={onViewAllProjects}
+              onSelectSummary={() => onSelectKpi('projects')}
             />
           </div>
         </div>

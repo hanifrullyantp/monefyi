@@ -45,7 +45,9 @@ import {
   type HqTheme,
 } from '../lib/dashboard/hqTheme';
 import { showWorkerShell } from '../utils/platformUi';
-import NotificationAiCard from '../components/dashboard/orchestrator/NotificationAiCard';
+import NotificationAiCard, {
+  type HealthSubCardKey,
+} from '../components/dashboard/orchestrator/NotificationAiCard';
 import OrchestratorPlanCard from '../components/dashboard/orchestrator/OrchestratorPlanCard';
 import OrchestratorPlanPage from '../components/dashboard/orchestrator/OrchestratorPlanPage';
 import PlanExecutionResultPage from '../components/dashboard/orchestrator/PlanExecutionResultPage';
@@ -58,7 +60,11 @@ import {
   HeroSection,
   type HeroKpiKey,
 } from '../components/dashboard/futuristic/HeroSection';
-import { KendaliSection } from '../components/dashboard/futuristic/Workspace';
+import {
+  KendaliSection,
+  type CashflowFocusKey,
+} from '../components/dashboard/futuristic/Workspace';
+import { DOMAIN_LABELS } from '@agent-core/businessAuditor';
 import { UnpaidReceivablesDrawer } from '../components/dashboard/UnpaidReceivablesDrawer';
 import { formatHonestIdr } from '../lib/dashboard/honestNumberFormat';
 import type {
@@ -230,6 +236,7 @@ export default function Dashboard({
     systemActive,
     autonomy,
     loading,
+    decisionsLoading,
     refreshing,
     killBusy,
     killLatencyMs,
@@ -397,11 +404,30 @@ export default function Dashboard({
       } else if (moduleTab === 'hr') {
         setActiveTab('hr');
         navigate('/app?tab=hr');
+      } else if (moduleTab === 'plan') {
+        openPlanPage();
       } else {
         navigate('/app?tab=home');
       }
     },
-    [navigate, setActiveTab],
+    [navigate, openPlanPage, setActiveTab],
+  );
+
+  const handleOpenAgentModule = useCallback(
+    (agentId: HqAgentId) => {
+      if (agentId === 'proyek' || agentId === 'cs') {
+        handleOpenModule('projects');
+      } else if (agentId === 'keuangan') {
+        handleOpenModule('finance');
+      } else if (agentId === 'hrd') {
+        handleOpenModule('hr');
+      } else if (agentId === 'estimator') {
+        handleOpenModule('estimator');
+      } else {
+        openPlanPage();
+      }
+    },
+    [handleOpenModule, openPlanPage],
   );
 
   const handleOpenDecisionSource = useCallback(
@@ -691,8 +717,159 @@ export default function Dashboard({
     [onOpenProject, handleOpenModule],
   );
 
+  const handleSelectHealthCard = useCallback(
+    (key: HealthSubCardKey) => {
+      const plan = planOverview.activePlan;
+      const notice = planOverview.notice;
+      const health = planOverview.health ?? plan?.analysis.healthBeforeBreakdown ?? null;
+      const activeDomains =
+        health?.domains?.filter((d) => d.status !== 'perlu_data' && d.score !== null) ?? [];
+      const score =
+        activeDomains.length > 0
+          ? health?.totalScore ?? null
+          : typeof notice?.healthScore === 'number'
+            ? notice.healthScore
+            : null;
+      const findingCount =
+        notice?.findingCount ?? health?.openFindingCount ?? planOverview.findings.length;
+      const rupiahImpact = notice?.rupiahImpact ?? health?.totalRupiahImpact ?? 0;
+      const affectedDomains =
+        (notice?.affectedDomains?.length ? notice.affectedDomains : health?.affectedDomains) ?? [];
+      const doneSteps = planOverview.steps.filter((s) => s.status === 'selesai').length;
+      const totalSteps = planOverview.steps.length;
+
+      if (key === 'score') {
+        const domainRows = activeDomains.slice(0, 3).map((d) => ({
+          label: `Bidang ${DOMAIN_LABELS[d.domain] ?? d.domain}`,
+          value: `${d.score}/100`,
+          tone: ((d.score ?? 0) >= 75 ? 'emerald' : (d.score ?? 0) >= 50 ? 'amber' : 'rose') as
+            | 'emerald'
+            | 'amber'
+            | 'rose',
+        }));
+
+        setQuickPopover({
+          id: 'health-score',
+          eyebrow: 'Data Kerapian Bisnis',
+          title: 'Analisa Nilai Data Usaha',
+          statusLabel: score !== null ? `${score}/100` : 'Belum cukup data',
+          statusColor: score !== null && score >= 75 ? '#10b981' : '#f7b955',
+          rows: [
+            {
+              label: 'Skor kerapian saat ini',
+              value: score !== null ? `${score}/100` : 'Belum ada data',
+              tone: score !== null && score >= 75 ? 'emerald' : 'amber',
+            },
+            {
+              label: 'Catatan perlu dirapikan',
+              value: `${findingCount} hal`,
+              tone: findingCount > 0 ? 'amber' : 'emerald',
+            },
+            ...domainRows,
+          ],
+          note: 'Nilai dihitung otomatis dari kelengkapan data proyek, anggaran RAP, realisasi kas/biaya, piutang, dan absensi tim tanpa mengubah data asli sebelum Anda setujui.',
+          primaryLabel: 'Mulai Perbaiki Data',
+          onPrimaryAction: () => {
+            setQuickPopover(null);
+            openPlanPage(plan?.id);
+          },
+          secondaryLabel: 'Buka Halaman Proyek',
+          onSecondaryAction: () => {
+            setQuickPopover(null);
+            handleOpenModule('projects');
+          },
+        });
+        return;
+      }
+
+      if (key === 'impact') {
+        const domainNames =
+          affectedDomains.length > 0
+            ? affectedDomains.map((d) => DOMAIN_LABELS[d] ?? d).join(', ')
+            : 'Keuangan & Proyek';
+
+        setQuickPopover({
+          id: 'health-impact',
+          eyebrow: 'Analisa Dampak Keuangan',
+          title: 'Catatan Perlu Dicek & Nilai Dampaknya',
+          statusLabel: rupiahImpact > 0 ? formatHonestIdr(rupiahImpact) : 'Rp 0',
+          statusColor: rupiahImpact > 0 ? '#ff8181' : '#10b981',
+          rows: [
+            {
+              label: 'Nilai dampak tepat',
+              value: formatHonestIdr(rupiahImpact, { exact: true }),
+              tone: rupiahImpact > 0 ? 'rose' : 'emerald',
+            },
+            {
+              label: 'Jumlah catatan terkait',
+              value: `${findingCount} catatan`,
+              tone: findingCount > 0 ? 'amber' : 'emerald',
+            },
+            {
+              label: 'Bidang terdampak',
+              value: domainNames,
+            },
+          ],
+          note: 'Angka ini menjumlahkan nilai unik catatan yang perlu dicek (seperti piutang lewat jatuh tempo, realisasi biaya belum lengkap, atau proyek tanpa anggaran) tanpa hitung ganda.',
+          primaryLabel: 'Buka Halaman Keuangan',
+          onPrimaryAction: () => {
+            setQuickPopover(null);
+            handleOpenModule('finance');
+          },
+          secondaryLabel: 'Buka Detail Perbaikan',
+          onSecondaryAction: () => {
+            setQuickPopover(null);
+            openPlanPage(plan?.id);
+          },
+        });
+        return;
+      }
+
+      setQuickPopover({
+        id: 'health-progress',
+        eyebrow: 'Rencana Perapian Bertahap',
+        title: 'Tahap Perbaikan Data Usaha',
+        statusLabel:
+          totalSteps > 0 ? `${doneSteps}/${totalSteps} selesai` : 'Siap disusun',
+        statusColor: doneSteps > 0 ? '#10b981' : '#7cc9f2',
+        rows: [
+          {
+            label: 'Langkah selesai',
+            value: totalSteps > 0 ? `${doneSteps} dari ${totalSteps} langkah` : 'Belum dimulai',
+            tone: doneSteps > 0 ? 'emerald' : 'sky',
+          },
+          {
+            label: 'Bidang usaha terkait',
+            value: `${affectedDomains.length || activeDomains.length || 0} bidang`,
+          },
+          {
+            label: 'Versi rencana aktif',
+            value: plan ? `Rencana v${plan.version}` : 'Siap dibuat otomatis',
+          },
+          {
+            label: 'Jaminan keamanan',
+            value: 'Tanpa hapus data · Bisa dibatalkan',
+            tone: 'emerald',
+          },
+        ],
+        note: 'Setiap langkah perapian ditampilkan jelas alasan serta dampaknya, tidak pernah menghapus catatan lama, dan dapat dibatalkan kapan saja.',
+        primaryLabel: 'Buka Detail Perbaikan',
+        onPrimaryAction: () => {
+          setQuickPopover(null);
+          openPlanPage(plan?.id);
+        },
+        secondaryLabel: 'Hasil & Pembatalan',
+        onSecondaryAction: () => {
+          setQuickPopover(null);
+          openExecutionPage(plan?.id);
+        },
+      });
+    },
+    [handleOpenModule, openExecutionPage, openPlanPage, planOverview],
+  );
+
   const handleSelectCashflowQuick = useCallback(
-    (range: '7' | '30') => {
+    (range: '7' | '30', focusKey: CashflowFocusKey = 'all') => {
       if (!hqData) return;
       const slice =
         range === '7' ? hqData.cashflow30d.slice(-7) : hqData.cashflow30d;
@@ -705,24 +882,53 @@ export default function Dashboard({
         0,
       );
       const netRp = inRp - outRp;
+      const daysCount = Math.max(1, slice.length);
       const activeDays = slice.filter(
         (d) =>
           (d.inflowRp ?? d.inflow) > 0 || (d.outflowRp ?? d.outflow) > 0,
       ).length;
 
+      const titleByFocus: Record<CashflowFocusKey, string> = {
+        all: `Ringkasan Kas ${range} Hari`,
+        inflow: `Rincian Kas Masuk (${range} Hari)`,
+        outflow: `Rincian Kas Keluar (${range} Hari)`,
+        net: `Selisih Kas Bersih (${range} Hari)`,
+      };
+      const noteByFocus: Record<CashflowFocusKey, string> = {
+        all: 'Mencakup penerimaan termin proyek, realisasi biaya lapangan, serta pengeluaran operasional perusahaan.',
+        inflow: `Rata-rata kas masuk sekitar ${formatHonestIdr(Math.round(inRp / daysCount))}/hari dari pembayaran termin klien dan pemasukan usaha.`,
+        outflow: `Rata-rata kas keluar sekitar ${formatHonestIdr(Math.round(outRp / daysCount))}/hari untuk belanja material, upah pekerja, dan biaya operasional.`,
+        net:
+          netRp >= 0
+            ? 'Kas masuk lebih besar daripada kas keluar pada periode ini (kondisi kas surplus).'
+            : 'Kas keluar lebih besar daripada kas masuk pada periode ini. Cek piutang jatuh tempo dan pengeluaran proyek di halaman Keuangan.',
+      };
+
       setQuickPopover({
-        id: `cashflow-${range}`,
+        id: `cashflow-${range}-${focusKey}`,
         eyebrow: `Arus Kas · ${range} Hari Terakhir`,
-        title: `Ringkasan Kas ${range} Hari`,
+        title: titleByFocus[focusKey],
         statusLabel: netRp >= 0 ? 'Arus positif' : 'Defisit kas',
         statusColor: netRp >= 0 ? '#10b981' : '#ff8181',
         rows: [
-          { label: `Total kas masuk (${range}h)`, value: formatCompactIdr(inRp), tone: 'emerald' },
-          { label: `Total kas keluar (${range}h)`, value: formatCompactIdr(outRp), tone: 'sky' },
-          { label: `Arus kas bersih (${range}h)`, value: formatCompactIdr(netRp), tone: netRp >= 0 ? 'emerald' : 'rose' },
+          {
+            label: `Kas masuk (${range}h)`,
+            value: formatHonestIdr(inRp, { exact: true }),
+            tone: 'emerald',
+          },
+          {
+            label: `Kas keluar (${range}h)`,
+            value: formatHonestIdr(outRp, { exact: true }),
+            tone: 'sky',
+          },
+          {
+            label: `Selisih bersih (${range}h)`,
+            value: formatHonestIdr(netRp, { exact: true }),
+            tone: netRp >= 0 ? 'emerald' : 'rose',
+          },
           { label: 'Hari dengan transaksi', value: `${activeDays} dari ${slice.length} hari` },
         ],
-        note: 'Mencakup penerimaan termin, realisasi biaya proyek, serta biaya opex perusahaan.',
+        note: noteByFocus[focusKey],
         primaryLabel: 'Buka halaman Keuangan',
         onPrimaryAction: () => {
           setQuickPopover(null);
@@ -1044,6 +1250,7 @@ export default function Dashboard({
                       }}
                       onOpenPlanPage={openPlanPage}
                       onOpenExecutionPage={openExecutionPage}
+                      onSelectHealthCard={handleSelectHealthCard}
                       canConfigureAi={isSuperAdmin}
                       onOpenModelSettings={() => navigate('/app?tab=settings&st=model_ai')}
                     />
@@ -1060,6 +1267,7 @@ export default function Dashboard({
                   agents={hqData.agents}
                   projects={hqData.projects}
                   decisions={visibleDecisions}
+                  decisionsLoading={decisionsLoading}
                   reports={hqData.reports}
                   cashflow={hqData.cashflow30d}
                   cashflowMeta={hqData.cashflowMeta}
@@ -1070,6 +1278,7 @@ export default function Dashboard({
                   busyUndoId={busyUndoId}
                   onUndoAction={undoAction}
                   onOpenAuditDetail={() => setDashboardView('audit')}
+                  onSelectQueueSummary={() => handleSelectKpi('pending')}
                   handledCount={handledCount}
                   onApprove={handleApprove}
                   onReject={handleReject}
@@ -1097,8 +1306,11 @@ export default function Dashboard({
                   }
                   onOpenReport={(id) => setReportId(id)}
                   onOpenAgent={(id) => handleSelectAgentQuick(id)}
+                  onOpenRelatedModule={handleOpenAgentModule}
                   onExport={handleExportCsv}
-                  onSelectCashflow={(range) => handleSelectCashflowQuick(range)}
+                  onSelectCashflow={(range, _el, focusKey) =>
+                    handleSelectCashflowQuick(range, focusKey)
+                  }
                   onRetryCashflow={() => void refresh(true)}
                   onOpenFinance={() => handleOpenModule('finance')}
                 />

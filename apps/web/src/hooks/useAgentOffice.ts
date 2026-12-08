@@ -84,6 +84,30 @@ export function resolveOrgDisplayName(demoActive: boolean, tenantName?: string |
   return clean || 'Organisasi Anda';
 }
 
+const OFFICE_RAW_CACHE_PREFIX = 'froyek.hq.officeRaw.v1:';
+
+function readCachedOfficeRawData(orgId: string): ExtendedAgentOfficeRawData | null {
+  if (!orgId || orgId === 'demo' || typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(`${OFFICE_RAW_CACHE_PREFIX}${orgId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ExtendedAgentOfficeRawData;
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.projects)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedOfficeRawData(orgId: string, data: ExtendedAgentOfficeRawData): void {
+  if (!orgId || orgId === 'demo' || typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(`${OFFICE_RAW_CACHE_PREFIX}${orgId}`, JSON.stringify(data));
+  } catch {
+    // Abaikan kuota penyimpanan sesi penuh
+  }
+}
+
 export function useAgentOffice(params: UseAgentOfficeParams) {
   const {
     orgId,
@@ -100,15 +124,20 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
 
   const orgDisplayName = resolveOrgDisplayName(demoActive, tenantName);
 
-  const [rawData, setRawData] = useState<ExtendedAgentOfficeRawData>(() =>
-    buildLocalFallbackOfficeRawData({
+  const [rawData, setRawData] = useState<ExtendedAgentOfficeRawData>(() => {
+    const cached = !demoActive ? readCachedOfficeRawData(orgId) : null;
+    if (cached) return cached;
+    return buildLocalFallbackOfficeRawData({
       orgId,
       orgName: orgDisplayName,
       demoActive,
       projects,
       transactions,
       todos,
-    }),
+    });
+  });
+  const [decisionsLoading, setDecisionsLoading] = useState<boolean>(
+    () => !demoActive && Boolean(orgId && orgId !== 'demo') && !readCachedOfficeRawData(orgId),
   );
   const [sopConfig, setSopConfig] = useState<OrgAgentSopConfig | null>(null);
   const [officeVm, setOfficeVm] = useState<AgentOfficeViewModel>(() =>
@@ -155,11 +184,20 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
   const [busyUndoId, setBusyUndoId] = useState<string | null>(null);
 
   const loadData = useCallback(
-    async (_silent = false) => {
+    async (silent = false) => {
       setRefreshing(true);
+      const cached = !demoActive ? readCachedOfficeRawData(orgId) : null;
+      if (!silent && !demoActive && orgId && orgId !== 'demo' && !cached) {
+        setDecisionsLoading(true);
+      } else if (cached && !silent) {
+        setRawData((prev) => (prev.orgName === cached.orgName ? prev : cached));
+      }
+
       try {
         const activeProj = projects.find((p) => p.status === 'active') ?? projects[0];
-        const [data, nextVm, sessionList, orStatus, cfg] = await Promise.all([
+
+        // Jalur cepat: muat data kartu Dashboard & Persetujuan segera tanpa tertahan Edge Function / riwayat chat
+        const coreDashboardPromise = Promise.all([
           fetchAgentOfficeRawData({
             orgId,
             orgName: orgDisplayName,
@@ -176,38 +214,49 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
             firstActiveProjectId: activeProj?.id,
           }),
           loadAgentOfficeSnapshot(orgId),
+        ]).then(async ([data, nextVm]) => {
+          setRawData(data);
+          setOfficeVm(nextVm);
+          setDecisionsLoading(false);
+          if (!demoActive && orgId && orgId !== 'demo') {
+            writeCachedOfficeRawData(orgId, data);
+          }
+          const sop = await loadAgentSopConfig(orgId, data.members, demoActive);
+          setSopConfig(sop);
+        });
+
+        // Jalur latar belakang: sesi chat & status OpenRouter tidak memblokir render kartu Persetujuan
+        const chatAndConfigPromise = Promise.all([
           loadChatSessions(orgId, true),
           demoActive || !orgId || orgId === 'demo'
             ? Promise.resolve<OpenRouterStatus>({ configured: false, hint: null })
             : getOpenRouterKeyStatus(),
           loadOrgModelConfig(orgId),
-        ]);
+        ]).then(async ([sessionList, orStatus, cfg]) => {
+          const chosenSession =
+            (activeSessionId ? sessionList.find((s) => s.id === activeSessionId) : null) ??
+            sessionList.find((s) => !s.archived) ??
+            sessionList[0] ??
+            null;
+          const resolvedSessionId = chosenSession?.id ?? null;
+          if (resolvedSessionId && resolvedSessionId !== activeSessionId) {
+            setActiveSessionId(resolvedSessionId);
+          }
 
-        const chosenSession =
-          (activeSessionId ? sessionList.find((s) => s.id === activeSessionId) : null) ??
-          sessionList.find((s) => !s.archived) ??
-          sessionList[0] ??
-          null;
-        const resolvedSessionId = chosenSession?.id ?? null;
-        if (resolvedSessionId && resolvedSessionId !== activeSessionId) {
-          setActiveSessionId(resolvedSessionId);
-        }
+          const history =
+            demoActive || !orgId || orgId === 'demo'
+              ? []
+              : await loadChatHistory(orgId, 60, resolvedSessionId);
 
-        const history = demoActive || !orgId || orgId === 'demo'
-          ? []
-          : await loadChatHistory(orgId, 60, resolvedSessionId);
+          setChatSessions(sessionList);
+          if (!demoActive || chatMessages.length === 0) {
+            setChatMessages(history);
+          }
+          setOpenRouterStatus(orStatus);
+          setModelConfig(cfg);
+        });
 
-        setRawData(data);
-        setOfficeVm(nextVm);
-        setChatSessions(sessionList);
-        if (!demoActive || chatMessages.length === 0) {
-          setChatMessages(history);
-        }
-        setOpenRouterStatus(orStatus);
-        setModelConfig(cfg);
-
-        const sop = await loadAgentSopConfig(orgId, data.members, demoActive);
-        setSopConfig(sop);
+        await Promise.all([coreDashboardPromise, chatAndConfigPromise]);
       } catch (err) {
         onNotify(
           'Gagal memuat data Kantor AI',
@@ -215,6 +264,7 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
           'warn',
         );
       } finally {
+        setDecisionsLoading(false);
         setLoading(false);
         setRefreshing(false);
       }
@@ -836,6 +886,7 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
     systemActive,
     autonomy,
     loading,
+    decisionsLoading,
     refreshing,
     sendingChat,
     savingKey,

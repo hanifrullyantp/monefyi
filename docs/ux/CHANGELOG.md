@@ -4,6 +4,16 @@ Seluruh perubahan pada Dashboard, Metric Registry, dan Pemandu Perapian Data waj
 
 ---
 
+## [ux/P3-T1-proaktif-harian-dan-rencana-eksekusi · Sinkronisasi Load Persetujuan + Maks 5 Kartu Ringkas Panah Bawah + 0 Kartu Mati + Push Main] — 2026-12-08
+- **Apa:**
+  1. **Sinkronisasi Loading & Keselarasan Kartu `Yang perlu persetujuan Anda`:** Menghapus pembungkus `<Reveal>` (`opacity: 0; translateY(18px)`) di `Workspace.tsx` agar posisi atas sejajar `0 px` dengan kartu `Arus Kas`, serta memisahkan pemuatan data utama dashboard (`fetchAgentOfficeRawData` + cache sesi `sessionStorage`) dari pemanggilan Edge Function `getOpenRouterKeyStatus()` / riwayat chat di `useAgentOffice.ts` (+ skeleton selaras saat cold load).
+  2. **Maksimal 5 Kartu Ringkas + Panah Bawah Detail (`SafeDecisionCard.tsx` & `DecisionQueue`):** Menampilkan maksimal `5` persetujuan utama secara ringkas sesuai Gambar 1 (kategori, risiko, tombol halaman terkait, `Nanti dulu`, panah bawah, headline, & ringkasan tujuan), dengan klik panah bawah (`ChevronDown`) untuk membuka rincian lengkap (`Proyek`, `Piutang`, `Nominal`, `Risiko`, `Alasan`, `Dampak`, pilihan `Yang akan dilakukan`, & tombol tindakan).
+  3. **0 Kartu Mati di Seluruh Dashboard:** Mengaktifkan klik penjelasan detail (`DataQuickPopover`) + tombol langsung ke halaman terkait pada 3 kartu `Data Kerapian Bisnis` (`Nilai Data Usaha`, `Catatan Perlu Dicek`, `Tahap Perbaikan`), 3 tile `Arus Kas` (`Masuk`, `Keluar`, `Selisih bersih`), header & baris `Proyek`, baris `Riwayat aktivitas & pembatalan` (`Buka Halaman Terkait`), serta footer `AgentDrawer` (`Buka Halaman Proyek/Keuangan/Estimator/HR`).
+- **Tes:** `tsc --noEmit` (`0` error), Vitest `16/16` berkas (`61/61` tes), `ux-jargon-lint.mjs` (`0` pelanggaran), `ux-docs-gate-check.mjs`, `docs-gate-check.mjs`, `sync-readiness.mjs --check`, `vite build` produksi, & Playwright Desktop `1280×900` + Mobile `390×844` (`after-v5-*.png`, `topDiffPx: 0`, `0` overflow).
+- **Rollback:** `git revert` commit rilis ke `main`.
+
+---
+
 ## [ux/P3-T1-proaktif-harian-dan-rencana-eksekusi · Penyelarasan Tipografi + Tombol Chat Agent + 3 Kartu Kerapian Bisnis + 2 Tab Agent Drawer] — 2026-12-08
 - **Apa:**
   1. **Penyelarasan Font Type & Font Size:** Menyatukan font seluruh area `.froyek-agentic-hq` (`agentic-hq.css`, termasuk `.font-mono` & `.mono-label`) ke `Inter` (`var(--font-sans)`) dengan `tabular-nums`, serta merapikan skala ukuran huruf lintas kartu (`HeroSection.tsx`, `AtomOffice.tsx`, `NotificationAiCard.tsx`, `SafeDecisionCard.tsx`, `Workspace.tsx`).

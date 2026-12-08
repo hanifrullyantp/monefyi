@@ -134,6 +134,15 @@ const KANBAN_COLS = [
   { key: 'analisa', title: 'Analisa' },
 ] as const;
 
+const AGENT_MODULE_TARGET: Record<AgentId, { tab: string; label: string }> = {
+  proyek: { tab: 'projects', label: 'Buka Halaman Proyek' },
+  keuangan: { tab: 'finance', label: 'Buka Halaman Keuangan' },
+  estimator: { tab: 'estimator', label: 'Buka Halaman Estimator' },
+  hrd: { tab: 'hr', label: 'Buka Halaman HR & Karyawan' },
+  cs: { tab: 'projects', label: 'Buka Halaman Proyek & Klien' },
+  gm: { tab: 'plan', label: 'Buka Rencana Perbaikan' },
+};
+
 export function AgentDrawer({
   agent,
   runtime,
@@ -147,7 +156,7 @@ export function AgentDrawer({
   onCommand,
   onToggleOnline,
   onChangeAutonomy: _onChangeAutonomy,
-  onOpenModule: _onOpenModule,
+  onOpenModule,
 }: {
   agent: Agent;
   runtime: { online: boolean; autonomy: Autonomy };
@@ -714,13 +723,26 @@ export function AgentDrawer({
 
         {/* footer */}
         <div className="shrink-0 border-t border-line/70 bg-ink/95 p-3 backdrop-blur">
-          <button
-            type="button"
-            onClick={() => onCommand(agent.id)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald px-3 py-2.5 text-[12px] font-semibold text-on-accent transition-colors hover:bg-[#34d399]"
-          >
-            <Send size={12} /> Perintahkan divisi di ruang GM
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {onOpenModule && (
+              <button
+                type="button"
+                data-testid="agent-drawer-open-module-btn"
+                onClick={() => onOpenModule(AGENT_MODULE_TARGET[agent.id]?.tab ?? 'projects')}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald/40 bg-emerald/10 px-3 py-2.5 text-[12px] font-semibold text-emerald transition-colors hover:bg-emerald/20"
+              >
+                <span>{AGENT_MODULE_TARGET[agent.id]?.label ?? 'Buka Halaman Terkait'}</span>
+                <ArrowUpRight size={13} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onCommand(agent.id)}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald px-3 py-2.5 text-[12px] font-semibold text-on-accent transition-colors hover:bg-[#34d399]"
+            >
+              <Send size={12} /> Perintahkan divisi di ruang GM
+            </button>
+          </div>
         </div>
       </aside>
     </div>

@@ -52,10 +52,12 @@ export function ProjectPortfolioCard({
   projects,
   onSelectProject,
   onViewAllProjects,
+  onSelectSummary,
 }: {
   projects: ProjectItem[];
   onSelectProject: (project: ProjectItem) => void;
   onViewAllProjects: () => void;
+  onSelectSummary?: () => void;
 }) {
   const [hoveredAccuracyId, setHoveredAccuracyId] = useState<string | null>(null);
 
@@ -192,8 +194,12 @@ export function ProjectPortfolioCard({
       className="panel flex h-full flex-col overflow-hidden"
       data-testid="project-portfolio-card"
     >
-      {/* Header tanpa tab: judul "Proyek" */}
-      <div className="flex items-center justify-between gap-2.5 border-b border-line/70 px-4 py-3 sm:px-5">
+      {/* Header tanpa tab: judul "Proyek" (klik untuk ringkasan portofolio) */}
+      <button
+        type="button"
+        onClick={onSelectSummary ?? onViewAllProjects}
+        className="flex w-full items-center justify-between gap-2.5 border-b border-line/70 px-4 py-3 text-left transition-colors hover:bg-[var(--lift)]/60 sm:px-5"
+      >
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-emerald/30 bg-emerald/10 text-emerald">
             <FolderKanban size={15} />
@@ -210,19 +216,27 @@ export function ProjectPortfolioCard({
         <span className="rounded-full border border-line bg-[var(--lift)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-mist tabular-nums">
           Total {projects.length}
         </span>
-      </div>
+      </button>
 
       {/* Scrollable seluruh proyek dikelompokkan berdasarkan status aktif */}
       <div className="thin-scrollbar flex-1 overflow-y-auto">
         {projects.length === 0 ? (
           <div className="grid min-h-[200px] place-items-center px-4 py-8 text-center">
-            <div className="space-y-1.5">
+            <div className="space-y-2.5">
               <p className="text-[13px] font-medium text-bone">
                 Belum ada proyek tercatat.
               </p>
               <p className="text-[12px] text-muted">
                 Buat proyek baru atau impor dari Estimator untuk mulai memantau progres &amp; keuangan.
               </p>
+              <button
+                type="button"
+                onClick={onViewAllProjects}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald/35 bg-emerald/10 px-3 py-1.5 text-[12px] font-semibold text-emerald hover:bg-emerald/20"
+              >
+                <span>Buka Halaman Proyek</span>
+                <ArrowRight size={12} />
+              </button>
             </div>
           </div>
         ) : (

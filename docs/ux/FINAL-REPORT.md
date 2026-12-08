@@ -99,3 +99,11 @@ Atas umpan balik langsung pemilik terhadap pratinjau lokal, dilakukan 4 penyempu
 3. **Penyederhanaan `Data Kerapian Bisnis` (`NotificationAiCard.tsx` & `OrchestratorPlanPage.tsx`):** Baris tag domain bawah dan 6 tombol aksi lama dihapus; diganti **1 tombol utama `Mulai Perbaiki`** menuju detail perbaikan (`?view=rencana`) serta **3 kartu ringkasan sejajar** (`Nilai Data Usaha` `41/100 · 23 hal perlu dirapikan`, `Catatan Perlu Dicek` beserta nilai dampak Rupiah jujur, dan `Tahap Perbaikan`).
 4. **Popup Agent (`AgentDrawer` di `Overlays.tsx`):** Tab `Realisasi` dan `Analisa` dihapus sehingga hanya menampilkan `01 Rencana` dan `02 Proses`.
 - **Verifikasi Akhir:** `tsc --noEmit` (`0` error), Vitest `16/16` berkas (`61/61` tes lulus), `ux-jargon-lint.mjs` (`0` pelanggaran), `vite build` produksi lulus, `sync-readiness.mjs --check` lulus, dan Playwright (`after-v4-*.png`, `fontsAligned: true`, `hasRealisasiTab: false`, `hasAnalisaTab: false`).
+
+---
+
+## 9. Sinkronisasi Load Persetujuan, Maks 5 Kartu Ringkas Panah Detail, 0 Kartu Mati & Rilis ke `main` (`2026-12-08`)
+
+1. **Sinkronisasi Load & Posisi Kartu `Yang perlu persetujuan Anda`:** Menghapus wrapper animasi `<Reveal>` yang menunda tampilnya kartu persetujuan (`topDiffPx = 0` sejajar dengan `Arus Kas`), memisahkan jalur query utama dari Edge Function OpenRouter/chat di `useAgentOffice.ts`, serta menambahkan cache sesi & skeleton selaras.
+2. **Maksimal 5 Item Ringkas + Panah Bawah (`SafeDecisionCard.tsx` & `Workspace.tsx`):** Daftar menampilkan maksimal `5` item dalam mode ringkas (kategori, risiko, `Buka Piutang`/`Buka Proyek`, `Nanti dulu`, panah bawah, headline, ringkasan tujuan), dan saat panah bawah diklik membuka rincian penuh (`Proyek`/`Piutang`/`Nominal`/`Risiko`, `Alasan`, `Dampak`, opsi `Yang akan dilakukan`, serta tombol tindakan).
+3. **Seluruh Kartu Interaktif (0 Kartu Mati):** Seluruh kartu dan sub-kartu pada Dashboard (`4` KPI utama, `6` Agent Froyek + tombol halaman modul di `AgentDrawer`, `3` kartu `Data Kerapian Bisnis`, kartu & baris `Proyek`, `3` tile `Arus Kas`, kartu `Persetujuan`, serta baris `Riwayat aktivitas & pembatalan`) memberikan penjelasan detail saat diklik beserta tombol langsung menuju halaman terkait.
