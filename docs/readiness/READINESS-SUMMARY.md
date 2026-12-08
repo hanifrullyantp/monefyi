@@ -2,10 +2,10 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-08T12:45:00+07:00 (Orchestrator Agen Froyek (Fase F terintegrasi di atas Fase E): Model Pekerjaan AI Terpadu, 7 Agen Resmi & Bahasa Manusia (Modul 08 tetap jujur 82/100 SIAP_TERBATAS; 08-R8 & 08-R6 terbuka))
+- **Pembaruan Terakhir:** 2026-12-08T22:25:00+07:00 (Orchestrator Agen Froyek (Fase G0–G9 · Preview Lokal): Chat AI Sebagai Pusat Tunggal & Penahanan UI Lama (Modul 08 tetap jujur 82/100 SIAP_TERBATAS; belum deploy produksi))
 - **Skor Keseluruhan Jujur:** **81 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 8 modul · 16 relasi · 60 selesai · 16 belum selesai (**2 blocker KRITIS**)
+- **Statistik:** 8 modul · 16 relasi · 61 selesai · 16 belum selesai (**2 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -18,7 +18,7 @@
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **94/100** (raw 94) | `SIAP_PAKAI` | 5 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 10% | **74/100** (raw 82) | `SIAP_TERBATAS` | 5 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
-| 08 | **Agen Manajer Otonom** | 12% | **82/100** (raw 82) | `SIAP_TERBATAS` | 23 ✅ / 5 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
+| 08 | **Agen Manajer Otonom** | 12% | **82/100** (raw 82) | `SIAP_TERBATAS` | 24 ✅ / 5 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
 
 ## Peta Hubungan Antar-Bagian (`relations[]`)
 

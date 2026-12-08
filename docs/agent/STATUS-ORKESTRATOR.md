@@ -1,8 +1,8 @@
 # STATUS-ORKESTRATOR — Pembangunan Tim Agen AI Otonom Froyek
 
-**Terakhir Diperbarui:** 2026-12-08T12:45:00+07:00  
-**Repo Kerja:** `hanifrullyantp/monefyi` (`feat/fase-f-pekerjaan-ai` terintegrasi di atas `origin/main` Fase E → `main`)  
-**Fase Berjalan:** **F0–F10 Selesai (`Model Pekerjaan AI Terpadu, Daftar Resmi 7 Agen & Bahasa Manusia`), di atas Fase E (`E0–E8`)**
+**Terakhir Diperbarui:** 2026-12-08T22:28:00+07:00  
+**Repo Kerja:** `hanifrullyantp/monefyi` (`origin/main` `6dcef230` → branch `feat/fase-g-chat-pusat` · **Preview Lokal — Belum Push/Deploy**)  
+**Fase Berjalan:** **G0–G9 Selesai di Preview Lokal** *(Modul `08` tetap jujur `82/100` `SIAP_TERBATAS`; `0` mutasi bisnis `Intero`)*
 
 ---
 
@@ -10,6 +10,7 @@
 
 | Fase | Status | Branch / Commit | Keterangan & Evidensi |
 |---|---|---|---|
+| **G0–G9** | ✅ SELESAI (Preview Lokal) | `feat/fase-g-chat-pusat` | Chat AI sebagai satu-satunya pusat kerja AI (`/app/chat`, `/app/chat/:sessionId`, & modal `FroyekAiChatModal`): persistensi lintas tab + soft-delete 30 hari (`G1`), UI Chat gaya browser + `BusinessHealthSummaryCard` (`G2`), `pageContextRegistry` + `openChat` + `@mention` ber-isolasi tenant (`G3`), KB terpadu GM+CS (`G4`, `sync-app-knowledge --check`), handler deterministik + `Scan→Perbaiki→Undo` + anti-injeksi + mode baca-saja (`G5–G6`), penahanan 6 UI lama default `false` (`G7`, `G-DITAHAN.md`), Playwright 7/7 skenario + Penguji Awam Putaran 2 **`PUAS`** + `g8-model-adequacy.json` (`G8`), & Admin Panel + `LAPORAN-AKHIR-AGEN-G.md` (`G9`). **Belum push/deploy ke produksi**. |
 | **F0–F10** | ✅ SELESAI | `feat/fase-f-pekerjaan-ai` | Pekerjaan AI terpadu (`planner_v_agent_work_items` `security_invoker=true` + `workItemsService.ts` + `workItemLabels.ts`), Registri Resmi 7 Agen (`officialAgents.ts`, `sync 70` file, `Estimator: Belum aktif`), Dashboard `/app?tab=home` + `AtomOffice`/`AtomOffice3d`/`AgentOfficePanel`/`WorkItemDetailModal`/`AgentDrawer` (badge `LIVE` jujur) + Chat `perintah_pemilik` + penyatuan `/app/kantor-agen` + hapus kode mati, Playwright Demo 11 screenshot (`6/6` checks `true`, `0` overflow, `0` error) + Penguji Awam Putaran 3 `PUAS`, Developer Admin F0–F10, Modul `08` jujur tetap **`82/100 SIAP_TERBATAS`** (`08-R6` & `08-R8` terbuka), & `0` mutasi bisnis `Intero`. (`LAPORAN-FASE-F.md`, `LAPORAN-AKHIR-AGEN-F.md`) |
 | **E0–E8** | ✅ SELESAI (`08-R8` deploy Edge via workflow) | `feat/fase-e-kebenaran-dan-panduan` | Audit forensik `E-AUDIT-KEBENARAN-DATA.md`, migrasi RLS `20261208110000` terpasang (`0 ERROR`), `businessAuditor` + `planOrchestrator` (rumus non-jenuh monotonic, 6 `ImpactKind`, rekonsiliasi 100%, `belum_dipindai` null; snapshot read-only `Intero`: `checkedRecordCount=4406`, `691` temuan, `reconciled=true`, `totalScore=83` → `98`), rencana macet `168cc974` ditandai `tertunda`, Halaman Rencana v2 + wizard `Bimbing saya`, hapus angka rekaan `futuristicAdapter`/`hqAgentOfficeService`/`agentOfficeModel` (`execScore` null bila kosong), Bahasa Indonesia awam pasca review Bu Rina & Audit Independen, Playwright `1280x800` Light/Dark & `380x844` (10 screenshot, `0` error, `0` overflow), & Modul `08` jujur **`82/100` (`SIAP_TERBATAS`)**. |
 | **E0** | ✅ SELESAI | `feat/fase-e-kebenaran-dan-panduan` | Reproduksi `Intero` (`168cc974` macet timeout `14:26-14:29Z`, `694` vs `252`), audit tabel angka & `16` lokasi cadangan/karangan di `docs/agent/E-AUDIT-KEBENARAN-DATA.md`, inisialisasi `docs/agent/LAPORAN-FASE-E.md`. |

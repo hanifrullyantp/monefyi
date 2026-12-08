@@ -41,6 +41,8 @@ import UserMenuDropdown from './estimator/shell/UserMenuDropdown';
 import EstimatorBottomNavItem from './estimator/shell/EstimatorBottomNavItem';
 import CustomerSupportWidget from './common/CustomerSupportWidget';
 import { getOpenRouterKeyStatus } from '../services/kantorAiService';
+import { openChat } from '../lib/chat/openChat';
+import { resolvePageContext } from '../lib/chat/pageContextRegistry';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -311,8 +313,17 @@ export default function Layout({ children }: LayoutProps) {
       return;
     }
     setSidebarOpen(false);
-    useUiStore.getState().openAiChatPopup();
-    setCommandModalOpen(true);
+    const { projects, selectedProjectId } = useAppStore.getState();
+    const ctx = resolvePageContext({
+      pathname: location.pathname,
+      search: location.search,
+      projects,
+      selectedProjectId,
+    });
+    openChat({
+      konteks: ctx,
+      continueCurrentSession: true,
+    });
   };
 
   const getSyncIndicator = () => {
@@ -390,6 +401,7 @@ export default function Layout({ children }: LayoutProps) {
     }
     if (location.pathname.startsWith('/app/finance-v2')) return 'Keuangan Bisnis';
     if (location.pathname.startsWith('/app/database')) return 'Database Master';
+    if (location.pathname.startsWith('/app/chat')) return 'Chat AI Froyek';
     if (location.pathname.startsWith('/app/kantor-agen')) return 'Kantor AI';
     if (location.pathname.startsWith('/app/uji-agen')) return 'Uji Agen AI';
     if (location.pathname.startsWith('/app/rab/ahsp-import')) return 'Katalog AHSP SE 47/2026';
@@ -456,12 +468,12 @@ export default function Layout({ children }: LayoutProps) {
                 : 'w-full h-11 rounded-xl gap-2'
                 }`}
               style={{ background: 'linear-gradient(135deg, #0A3A2E 0%, #047857 55%, #10B981 100%)' }}
-              aria-label="Agent Command Center Chat (Froyek AI)"
-              title="Agent Command Center Chat (Froyek AI)"
+              aria-label="Chat AI Froyek"
+              title="Chat AI Froyek"
             >
               <Sparkles className="w-5 h-5 text-white shrink-0" />
               {!navSidebarCollapsed && (
-                <span className="text-sm font-bold text-white">Agent · Froyek AI</span>
+                <span className="text-sm font-bold text-white">Chat AI Froyek</span>
               )}
               {pendingSyncCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 bg-amber-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">

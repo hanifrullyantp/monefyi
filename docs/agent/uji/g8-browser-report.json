@@ -1,0 +1,98 @@
+{
+  "ranAt": "2026-12-08T15:16:58.499Z",
+  "distDir": "/tmp/pw-g/dist-akhir",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "scenarios": [
+    {
+      "id": 7,
+      "name": "UI lama ditahan di belakang flag & satu pintu chat",
+      "passed": true,
+      "details": {
+        "healthCardVisible": true,
+        "oldAtomOfficeStrip": 0,
+        "csFabCount": 0,
+        "dashboardScoreBefore": "55/100"
+      }
+    },
+    {
+      "id": 1,
+      "name": "Dashboard Scan & perbaiki -> Perbaiki -> Undo",
+      "passed": true,
+      "details": {
+        "scanStarted": 1,
+        "undoCardsBeforeUndo": 1,
+        "decisionCardsCount": 2,
+        "undoConfirmed": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Persistensi percakapan setelah pindah halaman",
+      "passed": true,
+      "details": {
+        "fullUrlAfterOpen": "http://127.0.0.1:4179/app/chat/41177012-aa7e-425b-ab18-f3afd590bb38",
+        "persistedAfterTabSwitch": true
+      }
+    },
+    {
+      "id": 4,
+      "name": "@mention, grafik SVG kas, tabel piutang & kartu proyek",
+      "passed": true,
+      "details": {
+        "svgChartCount": 1,
+        "csvBtnCount": 1,
+        "mentionListboxCount": 1,
+        "entityCardCount": 1
+      }
+    },
+    {
+      "id": 5,
+      "name": "Basis pengetahuan terpadu + jujur tidak tahu fitur CCTV",
+      "passed": true,
+      "details": {
+        "kbStepsVisible": true,
+        "automateBtnVisible": true,
+        "honestUnknownVisible": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Disambiguasi perintah sesuai konteks halaman",
+      "passed": true,
+      "details": {
+        "disambigVisible": true
+      }
+    },
+    {
+      "id": 6,
+      "name": "Guardrail uang & mode AI hanya menjawab (baca saja)",
+      "passed": true,
+      "details": {
+        "alwaysOnMoneyCard": 0,
+        "readOnlyBlockedVisible": true
+      }
+    }
+  ],
+  "layoutChecks": {
+    "mobileChatOverflow": {
+      "scrollWidth": 380,
+      "innerWidth": 380
+    },
+    "mobileHomeOverflow": {
+      "scrollWidth": 380,
+      "innerWidth": 380
+    },
+    "noMobileHorizontalOverflow": true
+  },
+  "screenshots": [
+    "01-desktop-ringkasan-light.png",
+    "02-desktop-scan-fix-undo.png",
+    "03-desktop-chat-full-rich.png",
+    "04-desktop-context-kb-and-mention.png",
+    "04b-desktop-disambig.png",
+    "05-desktop-chat-dark.png",
+    "07-mobile-chat-full.png",
+    "06-mobile-ringkasan.png"
+  ]
+}

@@ -73,6 +73,7 @@ jobs:
       - name: Sync & readiness checks
         working-directory: .
         run: |
+          node scripts/sync-app-knowledge.mjs --check
           node scripts/sync-agent-shared.mjs --check
           node scripts/sync-readiness.mjs --check
           node scripts/docs-gate-check.mjs

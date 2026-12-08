@@ -96,6 +96,7 @@ export function HeroSection({
   workSummaryTotalPending,
   businessHealthSlot,
   topRecommendationsSlot,
+  showAgentStrip = true,
   onSelectAgent,
   onSelectProject,
   onSelectKpi,
@@ -117,6 +118,7 @@ export function HeroSection({
   workSummaryTotalPending?: number;
   businessHealthSlot?: ReactNode;
   topRecommendationsSlot?: ReactNode;
+  showAgentStrip?: boolean;
   onSelectAgent: (id: AgentId, triggerEl?: HTMLElement | null) => void;
   onSelectProject: (project: ProjectItem, triggerEl?: HTMLElement | null) => void;
   onSelectKpi: (kpi: HeroKpiKey, triggerEl?: HTMLElement | null) => void;
@@ -231,26 +233,27 @@ export function HeroSection({
               />
             </div>
 
+            {businessHealthSlot}
+
             {topRecommendationsSlot}
           </div>
 
-          {/* 1-row 7-agent strip: Tim 7 Agen AI */}
-          <AtomOffice
-            embedded
-            agents={agents}
-            runtime={runtime}
-            systemActive={systemActive}
-            pendingAgentIds={pendingIds}
-            workSummaries={workSummaries}
-            onSelectAgent={onSelectAgent}
-            onOpenChat={onOpenCommand}
-            onOpenMonitor={onOpenMonitor}
-          />
+          {showAgentStrip && (
+            <AtomOffice
+              embedded
+              agents={agents}
+              runtime={runtime}
+              systemActive={systemActive}
+              pendingAgentIds={pendingIds}
+              workSummaries={workSummaries}
+              onSelectAgent={onSelectAgent}
+              onOpenChat={onOpenCommand}
+              onOpenMonitor={onOpenMonitor}
+            />
+          )}
 
           {/* Data Kerapian Bisnis ringkas & tombol komando */}
           <div className="space-y-3">
-            {businessHealthSlot}
-
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -266,13 +269,15 @@ export function HeroSection({
                 <Sparkles size={13} className="text-emerald" /> Ringkasan &amp; Laporan
                 <ChevronRight size={13} />
               </a>
-              <button
-                type="button"
-                onClick={(e) => onSelectAgent('gm', e.currentTarget)}
-                className="ml-auto hidden items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted hover:text-emerald sm:inline-flex"
-              >
-                Lihat catatan kerja AI <ArrowUpRight size={12} />
-              </button>
+              {showAgentStrip && (
+                <button
+                  type="button"
+                  onClick={(e) => onSelectAgent('gm', e.currentTarget)}
+                  className="ml-auto hidden items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted hover:text-emerald sm:inline-flex"
+                >
+                  Lihat catatan kerja AI <ArrowUpRight size={12} />
+                </button>
+              )}
             </div>
           </div>
         </div>

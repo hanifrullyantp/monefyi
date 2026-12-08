@@ -322,6 +322,12 @@ export default function CustomerSupportWidget() {
     }
   };
 
+  // Sembunyikan widget CS mengambang di dalam /app/* karena Chat AI Pusat menyatukan GM + CS
+  const hideInAuthenticatedApp = location.pathname.startsWith('/app');
+  if (hideInAuthenticatedApp) {
+    return null;
+  }
+
   return (
     <>
       {/* Floating Button */}

@@ -23,6 +23,7 @@ import { isAdminFullAccess, isEstimatorOnlyPlan } from '../lib/entitlement';
 import PlannerModuleGuard from './entitlement/PlannerModuleGuard';
 import AgentTrialPage from '../pages/AgentTrialPage';
 import AgentOfficePage from '../pages/AgentOfficePage';
+import ChatPage from '../pages/ChatPage';
 import { hydrateAIConfigFromAccount } from '../services/aiConfigSync';
 import {
   clearTelegramLocalCache,
@@ -255,6 +256,8 @@ export default function AppShell() {
         <Route path="rab/*" element={<RabShell />} />
         <Route path="estimator/*" element={<EstimatorShell />} />
         <Route path="finance-v2/*" element={<FinanceV2Shell />} />
+        <Route path="chat" element={<Layout><ChatPage /></Layout>} />
+        <Route path="chat/:sessionId" element={<Layout><ChatPage /></Layout>} />
         <Route path="uji-agen/*" element={<Layout><AgentTrialPage /></Layout>} />
         <Route path="kantor-agen/*" element={<Layout><AgentOfficePage /></Layout>} />
       </Routes>

@@ -43,6 +43,8 @@ import { humanizeAutonomyLabel } from '../lib/agent/workItemLabels';
 import { useAppStore } from '../store/appStore';
 import { showToast } from '../store/uiStore';
 import { showWorkerShell } from '../utils/platformUi';
+import { useUiFeatureFlags } from '../lib/chat/uiFeatureFlags';
+import { openChat } from '../lib/chat/openChat';
 
 export type OfficeTab = 'chat' | 'monitor' | 'settings';
 
@@ -63,6 +65,7 @@ export default function AgentOfficePage() {
   };
 
   const orgId = isDemoMode ? 'demo' : (tenant?.id || user?.tenant_id || '');
+  const { flags } = useUiFeatureFlags(orgId || 'demo');
   const demoActive = isDemoMode || !orgId || orgId === 'demo';
   const userId = user?.id ?? 'demo-user';
   const userRole = user?.role ?? 'staff';
@@ -190,6 +193,40 @@ export default function AgentOfficePage() {
 
   const activeMonitorSpec = getOfficialAgent(selectedMonitorAgent);
   const monitorCoreNode = officeVm.agents.find((a) => a.id === activeMonitorSpec.coreId);
+
+  if (!flags['ui.kantorAi']) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-12">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+            Pengalaman AI Baru (Fase G)
+          </span>
+          <h1 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">
+            Semua pekerjaan AI kini terpusat di Chat AI Froyek
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+            Anda tidak perlu membuka kantor terpisah lagi. Tanyakan data proyek, minta grafik kas, atau jalankan pemindaian masalah langsung lewat satu percakapan.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => openChat({ fullPage: true, navigateFn: (p) => navigate(p) })}
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            >
+              <MessageSquare size={15} />
+              <span>Buka Chat AI Pusat</span>
+            </button>
+            <Link
+              to="/app?tab=home"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <ArrowLeft size={14} /> Kembali ke Dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="froyek-agentic-hq light min-h-[calc(100vh-4rem)] rounded-2xl overflow-x-hidden">

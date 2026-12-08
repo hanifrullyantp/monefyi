@@ -2,9 +2,18 @@ import { useEffect, useState } from 'react';
 import { OFFICIAL_AGENTS } from '@agent-core/officialAgents';
 import { FREE_OPENROUTER_MODELS } from '@agent-core/llmEngine';
 import {
+  APP_KB_UPDATED_AT,
+  APP_KB_VERSION,
+  APP_KNOWLEDGE_ENTRIES,
+} from '@agent-core/appKnowledgeBase.generated';
+import {
   evaluateFaseDModelMatrix,
   MINIMAL_PAID_UPGRADE_CANDIDATES,
 } from '@agent-core/faseDModelStudy';
+import {
+  UI_FEATURE_FLAG_METADATA,
+  useUiFeatureFlags,
+} from '../../lib/chat/uiFeatureFlags';
 import {
   Activity,
   AlertTriangle,
@@ -288,6 +297,7 @@ export default function AdminAgentAiPanel({
   onOpenDoc,
   initialSnapshot,
 }: AdminAgentAiPanelProps) {
+  const { flags: uiFlags, setFlag: setUiFlag, resetFlags: resetUiFlags } = useUiFeatureFlags('demo');
   const [snapshot, setSnapshot] = useState<AdminAgentTelemetrySnapshot>(
     () => initialSnapshot ?? EMPTY_SNAPSHOT,
   );
@@ -394,6 +404,36 @@ export default function AdminAgentAiPanel({
         {/* Dokumen Terbundel */}
         {onOpenDoc && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/LAPORAN-AKHIR-AGEN-G.md', 'Laporan Akhir Agen Fase G (Chat Pusat & Preview Lokal)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-xs font-bold text-white inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Buka LAPORAN-AKHIR-AGEN-G.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/G-AUDIT-CHAT.md', 'Audit Chat & Basis Pengetahuan Fase G (G0)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold text-blue-900 inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              G-AUDIT-CHAT.md
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenDoc('docs/agent/G-DITAHAN.md', 'Daftar Fitur UI Lama Ditahan (G7)', 'agent')
+              }
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E5EAE8] text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              G-DITAHAN.md
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -865,6 +905,93 @@ export default function AdminAgentAiPanel({
         <p className="text-xs text-[#334155] leading-relaxed">
           Beranda disederhanakan menjadi 3 lapis (Yang perlu Anda lakukan hari ini, Kondisi bisnis 4 Metric terpadu, dan Rincian usaha terlipat), dilengkapi format Rupiah jujur (deduplikasi per entitas di businessAuditor), tombol hasil tanpa jargon, serta pemandu Rapikan Bisnis (dry-run, snapshot sebelum/sesudah, 0 penghapusan, Undo). Migrasi DB snapshot perapian (`20261207180000_ux_data_cleanup_snapshots.sql`) sudah terpasang di `zzwqfmdyncxbolestkqp`.
         </p>
+      </section>
+
+      {/* Fase G — Chat AI Sebagai Pusat Kerja Tunggal, KB & Kontrol Flag UI Lama */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-[#0F172A]">
+              Fase G — Chat AI Pusat &amp; Flag Penahanan UI Lama (G0–G9)
+            </h4>
+            <p className="text-xs text-[#5B6B7A]">
+              Seluruh interaksi pengguna awam disatukan ke Chat AI (/app/chat &amp; popup modal) sementara 6 permukaan AI lama ditahan aman di belakang flag org (`default = false`).
+            </p>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold text-[11px]">
+            Preview Lokal · Penguji Awam PUAS
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
+            <div className="font-bold text-[#0F172A]">Basis Pengetahuan Terpadu (GM + CS)</div>
+            <div className="text-[#334155]">
+              Versi <span className="font-mono font-bold">{APP_KB_VERSION}</span> · diperbarui <span className="font-mono">{APP_KB_UPDATED_AT}</span>
+            </div>
+            <div className="text-[11px] text-[#5B6B7A]">
+              {APP_KNOWLEDGE_ENTRIES.length} topik resmi aplikasi · 20 uji pertanyaan (100% jujur pada fitur yang tidak tersedia).
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
+            <div className="font-bold text-[#0F172A]">Playwright 7 Skenario &amp; Penguji Awam</div>
+            <div className="text-[#334155]">
+              <strong>7/7 skenario lulus</strong> (0 error konsol/halaman, 0 overflow mobile 380px)
+            </div>
+            <div className="text-[11px] text-[#5B6B7A]">
+              Putaran 2 Penguji Awam: <strong>PUAS</strong> (desktop terang/gelap &amp; mobile 380×812).
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
+            <div className="font-bold text-[#0F172A]">Kecukupan Model &amp; Status Live</div>
+            <div className="text-[#334155]">
+              Primer: <span className="font-mono font-bold">particle-ai/particle-1:free</span>
+            </div>
+            <div className="text-[11px] text-[#5B6B7A]">
+              Status uji live OpenRouter: <span className="font-mono font-bold">MENUNGGU_SESI_PEMILIK</span> (handler angka berjalan deterministik lokal).
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-[#0F172A]">
+              Saklar Flag UI Lama Fase G7 (Pratinjau Org Demo · Default Nonaktif)
+            </div>
+            <button
+              type="button"
+              onClick={resetUiFlags}
+              className="text-[11px] font-semibold text-blue-700 hover:underline"
+            >
+              Reset ke Default (Semua Ditahan)
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {UI_FEATURE_FLAG_METADATA.map((meta) => {
+              const active = Boolean(uiFlags[meta.key]);
+              return (
+                <label
+                  key={meta.key}
+                  className="flex cursor-pointer items-start justify-between gap-2 rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono font-bold text-[#0F172A]">{meta.key}</div>
+                    <div className="font-medium text-[#334155]">{meta.label}</div>
+                    <div className="text-[10.5px] text-[#5B6B7A] mt-0.5">{meta.heldReason}</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={active}
+                    onChange={(e) => setUiFlag(meta.key, e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </div>
       </section>
     </div>
   );

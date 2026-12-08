@@ -4,6 +4,17 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AGENT-G0-G9] 2026-12-08 — Fase G (Preview Lokal): Chat AI Sebagai Pusat Kerja Tunggal, Basis Pengetahuan Terpadu GM+CS & Penahanan UI Lama
+- **Branch / Status:** `feat/fase-g-chat-pusat` (**Preview Lokal — Belum Deploy / Belum Push ke `main`**)
+- **Fase:** Fase G0–G9 (`08-agen-manajer-otonom`)
+- **Perubahan & Alasan:**
+  - **Chat AI Pusat & Persistensi (`G1–G2`):** Migrasi SQL lokal (`20261208210000` & `20261208210500` + rollbacks), `chatWorkspaceStore.ts`, `chatWorkspaceService.ts`, 5 komponen UI browser-style (`components/chat/*`), `ChatPage.tsx` (`/app/chat`, `/app/chat/:sessionId`), serta pembaruan `FroyekAiChatModal.tsx` dan `Layout.tsx`. Tidak mengubah jalur jurnal keuangan F0–K3 maupun mesin otoritas L0–L3 / 29 intent terlarang.
+  - **Konteks Halaman, `@mention` & Pengetahuan Terpadu GM+CS (`G3–G4`):** `pageContextRegistry.ts`, `openChat.ts`, `chatMentionSearchService.ts` (ber-isolasi `orgId`), serta `scripts/sync-app-knowledge.mjs` + `agent-core/src/appKnowledgeSearch.ts` (sync `76` file ke `_shared/agent` dan `vendor/agent-core`).
+  - **Handler Deterministik, Scan→Perbaiki→Undo & Penahanan UI Lama (`G5–G7`):** `chatCommandEngine.ts` (anggaran proyek, grafik kas SVG, tabel piutang CSV, panduan aplikasi, disambiguasi perintah, guardrail `readOnlyAiMode`, sanitasi prompt-injection, blokir `"Selalu setuju"` untuk aksi keuangan), `businessHealthSnapshotService.ts`, `BusinessHealthSummaryCard.tsx`, serta `uiFeatureFlags.ts` (6 permukaan UI lama ditahan default `false` tanpa menghapus kode; didokumentasikan di `G-DITAHAN.md`).
+  - **Verifikasi G8–G9:** `faseGChatCore.test.ts` (termasuk 20 pertanyaan KB dengan 100% penolakan jujur atas fitur tak tersedia), `tsc --noEmit`, Playwright 7/7 skenario (`1280×800` Light/Dark & `380×812`, `0` error, `0` overflow), Penguji Awam Putaran 2 **`PUAS`**, `AdminAgentAiPanel.tsx`, `LAPORAN-AKHIR-AGEN-G.md`, & Modul `08` jujur tetap **`82/100` (`SIAP_TERBATAS`)** tanpa mutasi apa pun pada `Intero`.
+
+---
+
 ## [AGENT-F0-F10] 2026-12-08 — Model "Pekerjaan AI" Terpadu, Registri Resmi 7 Agen, Chat Perintah Pemilik & Penyatuan `/app/kantor-agen`
 - **Branch / PR:** `feat/fase-f-pekerjaan-ai` → `main`
 - **Fase:** Fase F0–F10 (`08-agen-manajer-otonom`)

@@ -78,6 +78,9 @@ import {
 import OnboardingTourModal, {
   TOUR_STORAGE_KEY,
 } from '../components/dashboard/OnboardingTourModal';
+import { BusinessHealthSummaryCard } from '../components/dashboard/BusinessHealthSummaryCard';
+import { useUiFeatureFlags } from '../lib/chat/uiFeatureFlags';
+import { openChat } from '../lib/chat/openChat';
 import { formatHonestIdr } from '../lib/dashboard/honestNumberFormat';
 import { getOfficialAgent } from '@agent-core/officialAgents';
 import { humanizeSopOrToolTitle, sanitizeOwnerText } from '../lib/agent/workItemLabels';
@@ -154,6 +157,7 @@ export default function Dashboard({
 
   const orgId = isDemoMode ? 'demo' : (tenant?.id || user?.tenant_id || 'demo');
   const demoActive = isDemoMode || orgId === 'demo';
+  const { flags } = useUiFeatureFlags(orgId);
   const userId = user?.id ?? '';
   const userRole = user?.role ?? 'worker';
   const userName = user?.name || user?.email?.split('@')[0] || 'Owner';
@@ -376,16 +380,24 @@ export default function Dashboard({
   const openDashboardChat = useCallback(
     (prefill?: string, quote?: { text: string; scopeLabel?: string; scopeId?: string }) => {
       setSelectedAgent(null);
-      useUiStore.getState().openAiChatPopup({ prefill, quote: quote ?? null });
-      setCommandModalOpen(true);
+      openChat({
+        promptAwal: prefill,
+        konteks: quote?.scopeLabel
+          ? {
+              label: quote.scopeLabel,
+              routeKey: 'home',
+              domain: 'umum',
+              entityId: quote.scopeId,
+            }
+          : undefined,
+      });
     },
-    [setCommandModalOpen],
+    [],
   );
 
   useEffect(() => {
     if (activeView === 'chat') {
-      useUiStore.getState().openAiChatPopup();
-      setCommandModalOpen(true);
+      openChat({ continueCurrentSession: true });
       setDashboardView('ringkasan');
     } else if (activeView === 'model') {
       if (isSuperAdmin) {
@@ -526,6 +538,10 @@ export default function Dashboard({
   };
 
   const openAgentDrawer = (id: HqAgentId, tab: DrawerTab = 'proses') => {
+    if (!flags['ui.agentDrawer']) {
+      openDashboardChat();
+      return;
+    }
     setSelectedAgent(id);
     setAgentTab(tab);
   };
@@ -1132,7 +1148,7 @@ export default function Dashboard({
                 )}
               >
                 <span className="sm:hidden">Pusat AI</span>
-                <span className="hidden sm:inline">FROYEK COMMAND OS</span>
+                <span className="hidden sm:inline">PUSAT KENDALI FROYEK</span>
               </span>
               <span
                 data-testid="hq-unified-sync-badge"
@@ -1174,21 +1190,23 @@ export default function Dashboard({
                 </button>
               )}
 
-              <button
-                type="button"
-                data-testid="hq-header-monitor-btn"
-                onClick={() => setDashboardView(activeView === 'monitor' ? 'ringkasan' : 'monitor')}
-                title={activeView === 'monitor' ? 'Kembali ke Ringkasan' : 'Lihat semua agen'}
-                aria-label="Lihat semua agen"
-                className={cn(
-                  'grid h-8 w-8 place-items-center rounded-lg border transition-colors',
-                  activeView === 'monitor'
-                    ? 'border-emerald bg-emerald text-on-accent'
-                    : 'border-line bg-[var(--lift)] text-mist hover:border-emerald/40 hover:text-emerald',
-                )}
-              >
-                <LayoutGrid size={14} />
-              </button>
+              {flags['ui.agentStrip'] && (
+                <button
+                  type="button"
+                  data-testid="hq-header-monitor-btn"
+                  onClick={() => setDashboardView(activeView === 'monitor' ? 'ringkasan' : 'monitor')}
+                  title={activeView === 'monitor' ? 'Kembali ke Ringkasan' : 'Lihat semua agen'}
+                  aria-label="Lihat semua agen"
+                  className={cn(
+                    'grid h-8 w-8 place-items-center rounded-lg border transition-colors',
+                    activeView === 'monitor'
+                      ? 'border-emerald bg-emerald text-on-accent'
+                      : 'border-line bg-[var(--lift)] text-mist hover:border-emerald/40 hover:text-emerald',
+                  )}
+                >
+                  <LayoutGrid size={14} />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -1362,6 +1380,7 @@ export default function Dashboard({
                   workSummaries={workSummary.byHqAgent}
                   workSummaryTotalPending={workSummary.perluAndaCount}
                   onOpenHelpTour={() => setTourOpen(true)}
+                  showAgentStrip={flags['ui.agentStrip']}
                   topRecommendationsSlot={
                     topRecommendations.length > 0 ? (
                       <div
@@ -1410,31 +1429,40 @@ export default function Dashboard({
                     ) : null
                   }
                   businessHealthSlot={
-                    <NotificationAiCard
-                      compact
-                      overview={planOverview}
-                      quotaInfo={quotaInfo}
-                      openRouterConfigured={openRouterStatus.configured}
-                      demoActive={demoActive}
-                      scanning={planScanning}
-                      synthesizing={planSynthesizing}
-                      executing={planExecuting}
-                      onScanNow={() => void runScan()}
-                      onSnoozeNotice={() => void snoozeActiveNotice(24)}
-                      onStartOrContinuePlan={(existingId) => {
-                        void synthesizePlan(existingId).then((pid) => {
-                          if (pid && !existingId) {
-                            openPlanPage(pid);
-                          }
-                        });
-                      }}
-                      onOpenPlanPage={openPlanPage}
-                      onOpenExecutionPage={openExecutionPage}
-                      onOpenGuidedWizard={() => openPlanPage()}
-                      onSelectHealthCard={handleSelectHealthCard}
-                      canConfigureAi={isSuperAdmin}
-                      onOpenModelSettings={() => navigate('/app?tab=settings&st=model_ai')}
-                    />
+                    flags['ui.notifikasiAiCard'] ? (
+                      <NotificationAiCard
+                        compact
+                        overview={planOverview}
+                        quotaInfo={quotaInfo}
+                        openRouterConfigured={openRouterStatus.configured}
+                        demoActive={demoActive}
+                        scanning={planScanning}
+                        synthesizing={planSynthesizing}
+                        executing={planExecuting}
+                        onScanNow={() => void runScan()}
+                        onSnoozeNotice={() => void snoozeActiveNotice(24)}
+                        onStartOrContinuePlan={(existingId) => {
+                          void synthesizePlan(existingId).then((pid) => {
+                            if (pid && !existingId) {
+                              openPlanPage(pid);
+                            }
+                          });
+                        }}
+                        onOpenPlanPage={openPlanPage}
+                        onOpenExecutionPage={openExecutionPage}
+                        onOpenGuidedWizard={() => openPlanPage()}
+                        onSelectHealthCard={handleSelectHealthCard}
+                        canConfigureAi={isSuperAdmin}
+                        onOpenModelSettings={() => navigate('/app?tab=settings&st=model_ai')}
+                      />
+                    ) : (
+                      <BusinessHealthSummaryCard
+                        orgId={orgId}
+                        rawData={rawData}
+                        onScanAndFix={() => openChat({ autoStartScan: true })}
+                        onAskDetail={() => openChat({ promptAwal: 'Lihat rinciannya' })}
+                      />
+                    )
                   }
                   onSelectAgent={(id) => openAgentDrawer(id, 'proses')}
                   onSelectProject={(proj) => handleSelectProjectQuick(proj)}
@@ -1498,51 +1526,76 @@ export default function Dashboard({
               </>
             )}
 
-            {/* VIEW: HALAMAN RENCANA ORKESTRATOR (D5) */}
+            {/* VIEW: HALAMAN RENCANA ORKESTRATOR (D5, ditahan di belakang flag G7) */}
             {activeView === 'rencana' && (
-              <OrchestratorPlanPage
-                overview={planOverview}
-                selectedPlan={selectedPlanRecord}
-                demoActive={demoActive}
-                synthesizing={planSynthesizing}
-                executing={planExecuting}
-                busyStepId={busyStepId}
-                onSelectPlanId={(id) => setDashboardView('rencana', { planId: id })}
-                onBackToSummary={() => setDashboardView('ringkasan')}
-                onOpenExecutionPage={openExecutionPage}
-                onContinuePlan={(id) => void synthesizePlan(id)}
-                onStartNewPlan={() => {
-                  void synthesizePlan().then((pid) => {
-                    if (pid) openPlanPage(pid);
-                  });
-                }}
-                onScanNow={() => void runScan()}
-                scanning={planScanning}
-                onApproveBatch={approveBatch}
-                onRejectStep={rejectStep}
-                onReviseStep={reviseStep}
-                onCreateRevision={async (pid, instr) => {
-                  const nextId = await revisePlanVersion(pid, instr);
-                  if (nextId) openPlanPage(nextId);
-                }}
-                onExecuteAction={async (pid, mode) => {
-                  await runPlanExecution(pid, mode);
-                  if (mode === 'execute_batch') {
-                    openExecutionPage(pid);
+              flags['ui.rencanaPage'] ? (
+                <OrchestratorPlanPage
+                  overview={planOverview}
+                  selectedPlan={selectedPlanRecord}
+                  demoActive={demoActive}
+                  synthesizing={planSynthesizing}
+                  executing={planExecuting}
+                  busyStepId={busyStepId}
+                  onSelectPlanId={(id) => setDashboardView('rencana', { planId: id })}
+                  onBackToSummary={() => setDashboardView('ringkasan')}
+                  onOpenExecutionPage={openExecutionPage}
+                  onContinuePlan={(id) => void synthesizePlan(id)}
+                  onStartNewPlan={() => {
+                    void synthesizePlan().then((pid) => {
+                      if (pid) openPlanPage(pid);
+                    });
+                  }}
+                  onScanNow={() => void runScan()}
+                  scanning={planScanning}
+                  onApproveBatch={approveBatch}
+                  onRejectStep={rejectStep}
+                  onReviseStep={reviseStep}
+                  onCreateRevision={async (pid, instr) => {
+                    const nextId = await revisePlanVersion(pid, instr);
+                    if (nextId) openPlanPage(nextId);
+                  }}
+                  onExecuteAction={async (pid, mode) => {
+                    await runPlanExecution(pid, mode);
+                    if (mode === 'execute_batch') {
+                      openExecutionPage(pid);
+                    }
+                  }}
+                  onSendQuoteToChat={(quoteText, scopeLabel, scopeId) =>
+                    openDashboardChat('Analisa dan beri arahan untuk bagian ini:', {
+                      text: quoteText,
+                      scopeLabel,
+                      scopeId,
+                    })
                   }
-                }}
-                onSendQuoteToChat={(quoteText, scopeLabel, scopeId) =>
-                  openDashboardChat('Analisa dan beri arahan untuk bagian ini:', {
-                    text: quoteText,
-                    scopeLabel,
-                    scopeId,
-                  })
-                }
-                onSaveClusterChoice={savePlanClusterChoice}
-                onSaveAuditPolicy={saveOrgAuditPolicy}
-                onRunSafeClassABatch={runSafeClassABatch}
-                onNavigateRoute={(route) => navigate(route)}
-              />
+                  onSaveClusterChoice={savePlanClusterChoice}
+                  onSaveAuditPolicy={saveOrgAuditPolicy}
+                  onRunSafeClassABatch={runSafeClassABatch}
+                  onNavigateRoute={(route) => navigate(route)}
+                />
+              ) : (
+                <div className="panel p-6 text-center space-y-3">
+                  <h2 className="text-base font-bold text-bone">Persetujuan &amp; Rencana kini ada di Chat AI</h2>
+                  <p className="text-xs text-mist max-w-lg mx-auto">
+                    Seluruh pemindaian, perbaikan aman, dan tombol persetujuan sekarang langsung muncul di dalam Chat AI Froyek agar lebih mudah digunakan.
+                  </p>
+                  <div className="flex justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openChat({ fullPage: true, navigateFn: (p) => navigate(p) })}
+                      className="rounded-xl bg-emerald px-4 py-2 text-xs font-semibold text-on-accent"
+                    >
+                      Buka Chat AI
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDashboardView('ringkasan')}
+                      className="rounded-xl border border-line bg-panel px-4 py-2 text-xs font-medium text-mist"
+                    >
+                      Kembali ke Ringkasan
+                    </button>
+                  </div>
+                </div>
+              )
             )}
 
             {/* VIEW: HALAMAN HASIL PERBAIKAN, UNDO & KELUHAN SISTEM (D6 + D7) */}
@@ -1562,7 +1615,7 @@ export default function Dashboard({
             {/* VIEW: MONITOR 6 AGEN & KONTROL PER-AGEN PERSISTEN */}
             {activeView === 'monitor' && (
               <div className="space-y-4">
-                {planOverview.activePlan && (
+                {flags['ui.rencanaCard'] && planOverview.activePlan && (
                   <OrchestratorPlanCard
                     plan={planOverview.activePlan}
                     steps={planOverview.steps.filter((s) => s.planId === planOverview.activePlan?.id)}
@@ -1579,20 +1632,22 @@ export default function Dashboard({
                 )}
 
                 <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                  <div className="lg:col-span-7">
-                    <AtomOffice3d
-                      agents={hqData.agents}
-                      runtime={runtime}
-                      systemActive={systemActive}
-                      pendingAgentIds={pendingAgentIds}
-                      pendingDecisionsCount={workSummary.perluAndaCount}
-                      workSummaries={workSummary.byHqAgent}
-                      selectedAgentId={monitorAgentId}
-                      onSelectAgent={(id) => setMonitorAgentId(id)}
-                    />
-                  </div>
+                  {flags['ui.agentStrip'] && (
+                    <div className="lg:col-span-7">
+                      <AtomOffice3d
+                        agents={hqData.agents}
+                        runtime={runtime}
+                        systemActive={systemActive}
+                        pendingAgentIds={pendingAgentIds}
+                        pendingDecisionsCount={workSummary.perluAndaCount}
+                        workSummaries={workSummary.byHqAgent}
+                        selectedAgentId={monitorAgentId}
+                        onSelectAgent={(id) => setMonitorAgentId(id)}
+                      />
+                    </div>
+                  )}
 
-                  <div className="lg:col-span-5 min-w-0">
+                  <div className={flags['ui.agentStrip'] ? 'lg:col-span-5 min-w-0' : 'lg:col-span-12 min-w-0'}>
                     {(() => {
                       const activeMonitorSpec = getOfficialAgent(monitorAgentId);
                       const monitorNode = officeVm.agents.find((a) => a.id === activeMonitorSpec.coreId);
@@ -2118,7 +2173,7 @@ export default function Dashboard({
         )}
       </div>
 
-      {activeAgentObj && (
+      {flags['ui.agentDrawer'] && activeAgentObj && (
         <AgentDrawer
           agent={activeAgentObj}
           runtime={runtime[activeAgentObj.id]}
@@ -2290,7 +2345,9 @@ export default function Dashboard({
       <OnboardingTourModal
         open={tourOpen}
         onClose={() => setTourOpen(false)}
-        onStartGuidedCleanup={() => openPlanPage()}
+        onStartGuidedCleanup={() =>
+          flags['ui.rencanaPage'] ? openPlanPage() : openChat({ autoStartScan: true })
+        }
       />
 
       <ToastStack
