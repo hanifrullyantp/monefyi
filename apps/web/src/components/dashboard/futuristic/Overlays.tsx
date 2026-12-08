@@ -913,14 +913,20 @@ export function ReportSheet({
               />
             </div>
             <div className="px-3 pb-1 pt-3">
-              <Spark
-                data={series}
-                color={report.accent}
-                width={520}
-                height={104}
-                strokeWidth={1.8}
-                className="h-[104px] w-full"
-              />
+              {series.length > 0 ? (
+                <Spark
+                  data={series}
+                  color={report.accent}
+                  width={520}
+                  height={104}
+                  strokeWidth={1.8}
+                  className="h-[104px] w-full"
+                />
+              ) : (
+                <div className="flex h-[104px] items-center justify-center rounded-xl border border-dashed border-line/70 text-[12px] text-muted">
+                  Belum ada data grafik harian untuk modul ini.
+                </div>
+              )}
             </div>
             <div className="flex items-center justify-between border-t border-line/50 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-muted">
               <span>low {min}</span>

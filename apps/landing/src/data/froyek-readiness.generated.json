@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-08T12:35:00+07:00",
-  "updatedBy": "Orchestrator Agen Froyek (Fase F — Model Pekerjaan AI Terpadu, 7 Agen Resmi & Bahasa Manusia): Modul 08 dijaga jujur 82/100 SIAP_TERBATAS",
+  "updatedAt": "2026-12-08T12:45:00+07:00",
+  "updatedBy": "Orchestrator Agen Froyek (Fase F terintegrasi di atas Fase E): Model Pekerjaan AI Terpadu, 7 Agen Resmi & Bahasa Manusia (Modul 08 tetap jujur 82/100 SIAP_TERBATAS; 08-R8 & 08-R6 terbuka)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -254,8 +254,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 59,
-    "totalRemaining": 15,
+    "totalDone": 60,
+    "totalRemaining": 16,
     "criticalBlockers": 2
   },
   "modules": [
@@ -1555,6 +1555,31 @@
           "category": "laporan"
         },
         {
+          "path": "docs/agent/E-AUDIT-KEBENARAN-DATA.md",
+          "title": "Audit Forensik Kebenaran Data, Timeout & Fallback Karangan (Fase E0)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/DETEKTOR-DAN-DAMPAK.md",
+          "title": "Referensi Detektor Audit, 6 Kategori Dampak & Rumus Skor Tak-Jenuh (Fase E2)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-E.md",
+          "title": "Laporan Checkpoint & Keputusan Otonom Fase E (E0–E8)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-E.md",
+          "title": "Laporan Akhir Fase E — Kebenaran Data, Panduan Awam & Rencana Anti-Macet",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/OPEN-DECISIONS.md",
+          "title": "Daftar Keputusan & Deploy Operasional Terbuka (08-R8 & 08-R6)",
+          "category": "laporan"
+        },
+        {
           "path": "docs/agent/F-PETA-LAYAR.md",
           "title": "Peta Layar, Modal & Registri Agen Baseline Fase F (F0)",
           "category": "arsitektur"
@@ -1693,11 +1718,23 @@
         },
         {
           "id": "08-D23",
+          "title": "Fase E (E0–E8): Satu Sumber Kebenaran planner_agent_findings, Rumus Skor Monotonik Non-Jenuh, Anti-Macet tertunda, Panduan Bimbing Saya, Bahasa Awam Bu Rina & Zero Fallback Karangan",
+          "evidence": "Migrasi 20261208110000_e1_findings_sot_and_plan_choices.sql terpasang di zzwqfmdyncxbolestkqp (RLS ketat, get_advisors 0 ERROR); businessAuditor.ts & planOrchestrator.ts (67 file sync; snapshot read-only Intero 4406 diperiksa, 691 temuan, reconciled=true, skor 83->98); artefak 168cc974 ditandai tertunda + event 7ac8f91f; OrchestratorPlanPage v2 + FindingsBreakdownTable + IndividualFindingsModal + ClusterDetailDrawer + GuidedCleanupWizardModal + OnboardingTourModal; penghapusan bobot palsu/+6,2%/sparkline/execScore 70 kosong; faseETruth.test.ts (7/7), ux-jargon-lint (0), Playwright 10 screenshot (topDiffPx=0, overflowPx=0, CTA >=44px, 0 errors); kode Edge planner-agent-plan siap workflow dispatch (08-R8)"
+        },
+        {
+          "id": "08-D24",
           "title": "Fase F Selesai Terverifikasi (F0–F10): Model Pekerjaan AI Terpadu, Registri Resmi 7 Agen, Laci/Modal Tunggal, Chat Perintah Pemilik & Penyatuan /app/kantor-agen",
-          "evidence": "Migrasi aditif 20261208120000_f1_work_items_read_model.sql (+ rollback, view public.planner_v_agent_work_items security_invoker=true, anon=false, get_advisors 0 ERROR); agent-core/src/officialAgents.ts (7 agen resmi: GM, Proyek, Keuangan, SDM, Pembelian, Layanan Klien, Estimator: Belum aktif; sync-agent-shared 70 file); workItemLabels.ts + workItemsService.ts (workItems.test.ts 8/8, grup tugas berulang 10x Intero); AtomOffice.tsx + AtomOffice3d.tsx 7 agen + AgentOfficePanel.tsx + WorkItemDetailModal.tsx (5 pilihan pemilik & Detail teknis terlipat); AgentDrawer badge LIVE jujur berbasis Realtime; Chat berkonteks + kartu konfirmasi perintah_pemilik; penyatuan /app/kantor-agen memakai komponen Dashboard + hapus kode mati AgentDetailModal.tsx & AgentOfficeAtomCanvas.tsx; AdminAgentAiPanel Registri 7 Agen & F0-F10; 159/159 Vitest (1073/1073 tes), tsc 0 error, build produksi bersih 3745 modul; Playwright Demo 11 screenshot (0 overflow, 0 error, 6/6 check true) + Penguji Awam Putaran 3 PUAS; 0 mutasi bisnis pada Intero."
+          "evidence": "Migrasi aditif 20261208120000_f1_work_items_read_model.sql (+ rollback, view public.planner_v_agent_work_items security_invoker=true, anon=false, get_advisors 0 ERROR); agent-core/src/officialAgents.ts (7 agen resmi: GM, Proyek, Keuangan, SDM, Pembelian, Layanan Klien, Estimator: Belum aktif; sync-agent-shared 70 file); workItemLabels.ts + workItemsService.ts (workItems.test.ts 8/8, grup tugas berulang 10x Intero); AtomOffice.tsx + AtomOffice3d.tsx 7 agen + AgentOfficePanel.tsx + WorkItemDetailModal.tsx (5 pilihan pemilik & Detail teknis terlipat); AgentDrawer badge LIVE jujur berbasis Realtime; Chat berkonteks + kartu konfirmasi perintah_pemilik; penyatuan /app/kantor-agen memakai komponen Dashboard + hapus kode mati AgentDetailModal.tsx & AgentOfficeAtomCanvas.tsx; AdminAgentAiPanel Registri 7 Agen & F0-F10; 160/160 Vitest penuh pasca integrasi Fase E (1080/1080 tes), tsc 0 error, build produksi bersih 3751 modul; Playwright Demo 11 screenshot (0 overflow, 0 error, 6/6 check true) + Penguji Awam Putaran 3 PUAS; Audit Independen VERDICT: PASS; 0 mutasi bisnis pada Intero."
         }
       ],
       "remainingItems": [
+        {
+          "id": "08-R8",
+          "severity": "TINGGI",
+          "title": "Deploy Edge Function planner-agent-plan Fase E melalui GitHub Actions Workflow Dispatch",
+          "impact": "Kode Edge Function planner-agent-plan/index.ts (paginasi penuh tanpa batas 250, validasi error batch, watchdog tertunda, timeout LLM 15s) sudah berada di main dan migrasi SQL 20261208110000 sudah terpasang, namun Edge Runtime produksi masih perlu 1x dispatch workflow (.github/workflows/supabase-planner-deploy.yml) agar aktif di server.",
+          "nextAction": "Admin menjalankan workflow_dispatch pada .github/workflows/supabase-planner-deploy.yml dari branch main"
+        },
         {
           "id": "08-R6",
           "severity": "TINGGI",
@@ -1731,7 +1768,13 @@
         {
           "date": "2026-12-08",
           "agent": "Orchestrator Agen Froyek (Fase F — Model Pekerjaan AI Terpadu, 7 Agen Resmi & Bahasa Manusia)",
-          "summary": "Menyatukan model Pekerjaan AI di DB view planner_v_agent_work_items (20261208120000_f1_work_items_read_model.sql ber-security_invoker=true & 0 akses anon) serta workItemsService.ts + workItemLabels.ts (5 status bahasa manusia: Perlu Anda, Menunggu giliran, Sedang dikerjakan, Selesai, Ditunda / Diabaikan). Menetapkan Registri Resmi 7 Agen di officialAgents.ts (sync 70 file) yang menandai Estimator jujur 'Belum aktif'. Menyatukan AtomOffice, AtomOffice3d, AgentOfficePanel, AgentDrawer (badge LIVE hanya saat Realtime hidup), WorkItemDetailModal (5 keputusan pemilik + Detail teknis terlipat), Chat berkonteks + konfirmasi perintah_pemilik, dan /app/kantor-agen tanpa kode mati (hapus AgentDetailModal.tsx & AgentOfficeAtomCanvas.tsx). Memperbarui AdminAgentAiPanel (F0–F10 + Registri 7 Agen) dan memverifikasi lewat Playwright Demo 11 screenshot (0 overflow, 0 error, 6/6 checks true) + Penguji Awam Putaran 3: PUAS tanpa 1 pun mutasi bisnis pada Intero. Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS) dengan 08-R6 TINGGI terbuka.",
+          "summary": "Menyatukan model Pekerjaan AI di DB view planner_v_agent_work_items (20261208120000_f1_work_items_read_model.sql ber-security_invoker=true & 0 akses anon) serta workItemsService.ts + workItemLabels.ts (5 status bahasa manusia: Perlu Anda, Menunggu giliran, Sedang dikerjakan, Selesai, Ditunda / Diabaikan). Menetapkan Registri Resmi 7 Agen di officialAgents.ts (sync 70 file) yang menandai Estimator jujur 'Belum aktif'. Menyatukan AtomOffice, AtomOffice3d, AgentOfficePanel, AgentDrawer (badge LIVE hanya saat Realtime hidup), WorkItemDetailModal (5 keputusan pemilik + Detail teknis terlipat), Chat berkonteks + konfirmasi perintah_pemilik, dan /app/kantor-agen tanpa kode mati (hapus AgentDetailModal.tsx & AgentOfficeAtomCanvas.tsx). Memperbarui AdminAgentAiPanel (F0–F10 + Registri 7 Agen) dan memverifikasi lewat Playwright Demo 11 screenshot (0 overflow, 0 error, 6/6 checks true) + Penguji Awam Putaran 3: PUAS tanpa 1 pun mutasi bisnis pada Intero. Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS) dengan 08-R6 TINGGI & 08-R8 terbuka.",
+          "scoreAfter": 82
+        },
+        {
+          "date": "2026-12-08",
+          "agent": "Orchestrator Fase E (Argon, E0–E8 Kebenaran Data & Panduan Awam)",
+          "summary": "Menyelesaikan Fase E (E0–E8): audit forensik E-AUDIT-KEBENARAN-DATA.md, migrasi 20261208110000 terpasang di produksi (RLS ketat 0 ERROR), rumus skor monotonic non-jenuh + 6 jenis dampak terdeduplikasi + rekonsiliasi 100% + belum_dipindai null (snapshot Intero 4406 baris = 691 temuan, reconciled=true, 83->98), penandaan rencana macet 168cc974 menjadi tertunda, Halaman Rencana v2 + wizard Bimbing saya + tur 4 langkah + chat kontekstual, penghapusan seluruh angka rekaan/execScore 70 kosong, perbaikan portal z-[95] & bahasa awam Bu Rina, serta verifikasi Playwright Desktop/Mobile (10 screenshot, 0 overflow, 0 error). Modul 08 dijaga jujur 82/100 (SIAP_TERBATAS) dengan 08-R8 (deploy Edge planner-agent-plan via workflow) & 08-R6 terbuka.",
           "scoreAfter": 82
         },
         {

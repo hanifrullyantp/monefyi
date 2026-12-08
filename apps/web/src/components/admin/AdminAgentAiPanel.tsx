@@ -91,6 +91,14 @@ export const FASE_D_BROWSER_CHECKS = [
   'Chat Multi-Sesi (?view=chat) persisten saat berpindah tab/view',
 ] as const;
 
+export const FASE_E_TIMELINE = [
+  { id: 'E0–E1', title: 'Audit Forensik & Migrasi SSOT planner_agent_findings (SQL terpasang)', status: 'done' },
+  { id: 'E2', title: 'Rumus Skor Non-Saturasi, Monotonik Strict & 6 Kategori Dampak (Dedup Entitas)', status: 'done' },
+  { id: 'E3', title: 'Edge Watchdog, Status Tertunda & Paging Penuh (kode di repo, siap dispatch deploy)', status: 'pending' },
+  { id: 'E4–E5', title: 'Ringkasan 30 Detik, Tabel Breakdown + Rekonsiliasi & Panduan "Bimbing Saya"', status: 'done' },
+  { id: 'E6–E7', title: 'Chat Kontekstual, Hapus Angka Rekaan & Panduan Awal Pemilik Usaha', status: 'done' },
+] as const;
+
 export const FASE_F_TIMELINE = [
   { id: 'F0–F1', title: 'Audit F0, View planner_v_agent_work_items (RLS) & Registri Resmi 7 Agen', status: 'done' },
   { id: 'F2–F3', title: 'Kartu & Sarang 7 Agen Resmi + AgentOfficePanel Terpadu', status: 'done' },
@@ -593,6 +601,46 @@ export default function AdminAgentAiPanel({
                 </li>
               ))}
             </ul>
+          </div>
+
+          <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+            <div className="text-[11px] font-bold text-[#0F172A]">
+              Fase E — Kebenaran Data, Panduan Awam &amp; Rencana Anti-Macet (E0–E7)
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {FASE_E_TIMELINE.map((step) => (
+                <div
+                  key={step.id}
+                  className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-[#0F172A] mr-1.5">{step.id}</span>
+                    <span className="text-[#5B6B7A]">{step.title}</span>
+                  </div>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
+              <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5">
+                <div className="font-bold text-[#0F172A]">Skor Non-Saturasi &amp; Monotonik</div>
+                <div className="text-[#5B6B7A] mt-0.5">
+                  Rumus 100/(1+2.6r), domain kosong → &ldquo;Belum dipindai&rdquo; (null).
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5">
+                <div className="font-bold text-[#0F172A]">Rekonsiliasi &amp; Watchdog</div>
+                <div className="text-[#5B6B7A] mt-0.5">
+                  SSOT planner_agent_findings={snapshot.findingsCount ?? 0} · rencana={snapshot.plansCount ?? 0} (status tertunda anti-macet).
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5">
+                <div className="font-bold text-[#0F172A]">6 Jenis Dampak + Dedup Entitas</div>
+                <div className="text-[#5B6B7A] mt-0.5">
+                  Piutang, kas tanpa nota, saldo minus, proyek berisiko, overbudget, dan non-nominal terpisah.
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="pt-2 border-t border-[#E5EAE8] space-y-2">

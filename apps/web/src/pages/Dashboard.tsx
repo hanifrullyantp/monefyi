@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Bot,
   Check,
+  ChevronRight,
   FileText,
   FlaskConical,
   KeyRound,
@@ -20,6 +21,7 @@ import {
   RotateCcw,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -73,6 +75,9 @@ import {
   computeAgentWorkSummaries,
   type AgentWorkItem,
 } from '../services/workItemsService';
+import OnboardingTourModal, {
+  TOUR_STORAGE_KEY,
+} from '../components/dashboard/OnboardingTourModal';
 import { formatHonestIdr } from '../lib/dashboard/honestNumberFormat';
 import { getOfficialAgent } from '@agent-core/officialAgents';
 import { humanizeSopOrToolTitle, sanitizeOwnerText } from '../lib/agent/workItemLabels';
@@ -195,6 +200,17 @@ export default function Dashboard({
   const [quickPopover, setQuickPopover] = useState<DataQuickPopoverPayload | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [receivablesOpen, setReceivablesOpen] = useState(false);
+  const [showAllTopRecs, setShowAllTopRecs] = useState(false);
+  const [tourOpen, setTourOpen] = useState(() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tour') === '0') return false;
+      return !window.localStorage.getItem(TOUR_STORAGE_KEY);
+    } catch {
+      return false;
+    }
+  });
   const actionsMenuRef = useRef<HTMLDivElement>(null);
   const toastSeq = useRef(1);
 
@@ -289,9 +305,12 @@ export default function Dashboard({
     reviseStep,
     revisePlanVersion,
     runPlanExecution,
+    runSafeClassABatch,
     undoStep,
     moveStepKanbanSafe,
     reviewLimitation,
+    saveOrgAuditPolicy,
+    savePlanClusterChoice,
   } = useAgentPlans({
     orgId,
     demoActive,
@@ -599,18 +618,18 @@ export default function Dashboard({
 
       setQuickPopover({
         id: 'kpi-pending',
-        eyebrow: 'Guardrail SOP & Keuangan',
+        eyebrow: 'Aturan Prosedur & Keuangan',
         title: 'Antrean Menunggu Keputusan Anda',
         statusLabel: `${visibleDecisions.length} menunggu`,
         statusColor: visibleDecisions.length > 0 ? '#f7b955' : '#10b981',
         rows: [
           { label: 'Total antrean aktif', value: `${visibleDecisions.length} item`, tone: visibleDecisions.length > 0 ? 'amber' : 'emerald' },
-          { label: 'Persetujuan SOP agen', value: `${m.sopPendingCount} item` },
+          { label: 'Persetujuan prosedur agen', value: `${m.sopPendingCount} item` },
           { label: 'Draf finance / bon', value: `${m.financePendingCount} item` },
           { label: 'Dieksekusi sesi ini', value: `${handledCount} keputusan`, tone: 'emerald' },
         ],
-        note: 'Angka pada header dan Sarang Komando 3D selalu disinkronkan dari satu antrean persetujuan yang sama.',
-        primaryLabel: 'Buka Antrean Audit & SOP',
+        note: 'Angka pada header dan monitor agen selalu disinkronkan dari satu antrean persetujuan yang sama.',
+        primaryLabel: 'Buka Antrean Audit & Prosedur',
         onPrimaryAction: () => {
           setQuickPopover(null);
           setDashboardView('audit');
@@ -993,6 +1012,75 @@ export default function Dashboard({
   void monitorHqObj;
   void nodeStateBadge;
 
+  const topRecommendations = useMemo(() => {
+    const items: Array<{
+      id: string;
+      title: string;
+      meta: string;
+      tone: 'amber' | 'sky' | 'emerald';
+      onClick: () => void;
+    }> = [];
+
+    for (const d of visibleDecisions.slice(0, 3)) {
+      const headline = d.title;
+      const nominal =
+        typeof d.exactAmountRp === 'number' && d.exactAmountRp > 0
+          ? formatHonestIdr(d.exactAmountRp)
+          : d.cost || (d.impact ? String(d.impact) : 'Perlu keputusan Anda');
+      items.push({
+        id: `dec-${d.id}`,
+        title: headline,
+        meta: nominal,
+        tone: 'amber',
+        onClick: () => {
+          if (d.projectId) {
+            onOpenProject(d.projectId);
+          } else if (d.kind === 'finance_reminder' || d.reminderId) {
+            setReceivablesOpen(true);
+          } else if (d.kind === 'bon_request') {
+            handleOpenModule('hr');
+          } else if (d.kind === 'project_risk') {
+            handleOpenModule('projects');
+          } else {
+            openPlanPage();
+          }
+        },
+      });
+    }
+
+    const seenKeys = new Set<string>();
+    const urgentFindings = planOverview.findings.filter(
+      (f) => f.priorityTier === 'mendesak' || f.severity === 'kritis',
+    );
+    for (const f of urgentFindings) {
+      if (items.length >= 6) break;
+      const key = f.rootCauseKey || f.detector;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      items.push({
+        id: `fnd-${f.id}`,
+        title: f.title,
+        meta:
+          f.rupiahImpact > 0
+            ? formatHonestIdr(f.rupiahImpact)
+            : f.entityDisplayName
+              ? `Periksa ${f.entityDisplayName}`
+              : 'Perlu dicek',
+        tone: 'sky',
+        onClick: () => openPlanPage(planOverview.activePlan?.id),
+      });
+    }
+
+    return items;
+  }, [
+    visibleDecisions,
+    planOverview.findings,
+    planOverview.activePlan?.id,
+    onOpenProject,
+    handleOpenModule,
+    openPlanPage,
+  ]);
+
   const syncBadgeLabel = demoActive
     ? 'Mode Demo · Simulasi'
     : syncStatus === 'synced'
@@ -1003,7 +1091,7 @@ export default function Dashboard({
           ? 'Supabase Live · Error Sync'
           : `Supabase Live · Offline${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}`;
 
-  const pendingBreakdownTitle = `SOP Agen: ${hqData?.heroMetrics.sopPendingCount ?? 0} · Draf Keuangan/Bon: ${hqData?.heroMetrics.financePendingCount ?? 0}`;
+  const pendingBreakdownTitle = `Prosedur Agen: ${hqData?.heroMetrics.sopPendingCount ?? 0} · Draf Keuangan/Bon: ${hqData?.heroMetrics.financePendingCount ?? 0}`;
 
   return (
     <div
@@ -1202,7 +1290,7 @@ export default function Dashboard({
                       </span>
                       <span className="pl-5 text-[11px] leading-snug text-muted">
                         {systemActive
-                          ? 'Aktif berarti agen berjalan sesuai batas SOP & tetap meminta tanda tangan Anda.'
+                          ? 'Aktif berarti agen berjalan sesuai batas prosedur & tetap meminta tanda tangan Anda.'
                           : 'Dimatikan berarti seluruh eksekusi agen dijeda sementara.'}
                       </span>
                     </button>
@@ -1273,6 +1361,54 @@ export default function Dashboard({
                   decisions={visibleDecisions}
                   workSummaries={workSummary.byHqAgent}
                   workSummaryTotalPending={workSummary.perluAndaCount}
+                  onOpenHelpTour={() => setTourOpen(true)}
+                  topRecommendationsSlot={
+                    topRecommendations.length > 0 ? (
+                      <div
+                        data-testid="top-recommendations-card"
+                        className="rounded-xl border border-emerald/25 bg-emerald/5 px-3 py-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-bone">
+                            <Sparkles size={13} className="text-emerald shrink-0" />
+                            <span>Apa yang sebaiknya saya lakukan sekarang?</span>
+                          </div>
+                          {topRecommendations.length > 3 && (
+                            <button
+                              type="button"
+                              onClick={() => setShowAllTopRecs((prev) => !prev)}
+                              className="text-[11px] font-semibold text-emerald hover:underline"
+                            >
+                              {showAllTopRecs ? 'Ringkas' : 'Lihat lainnya'}
+                            </button>
+                          )}
+                        </div>
+                        <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                          {(showAllTopRecs
+                            ? topRecommendations
+                            : topRecommendations.slice(0, 3)
+                          ).map((rec, idx) => (
+                            <button
+                              key={rec.id}
+                              type="button"
+                              onClick={rec.onClick}
+                              className="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-left transition-colors hover:border-emerald/45"
+                            >
+                              <div className="min-w-0">
+                                <div className="truncate text-[11.5px] font-semibold text-bone">
+                                  {idx + 1}. {rec.title}
+                                </div>
+                                <div className="truncate text-[10.5px] text-mist">
+                                  {rec.meta}
+                                </div>
+                              </div>
+                              <ChevronRight size={13} className="shrink-0 text-mist" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null
+                  }
                   businessHealthSlot={
                     <NotificationAiCard
                       compact
@@ -1294,6 +1430,7 @@ export default function Dashboard({
                       }}
                       onOpenPlanPage={openPlanPage}
                       onOpenExecutionPage={openExecutionPage}
+                      onOpenGuidedWizard={() => openPlanPage()}
                       onSelectHealthCard={handleSelectHealthCard}
                       canConfigureAi={isSuperAdmin}
                       onOpenModelSettings={() => navigate('/app?tab=settings&st=model_ai')}
@@ -1401,6 +1538,10 @@ export default function Dashboard({
                     scopeId,
                   })
                 }
+                onSaveClusterChoice={savePlanClusterChoice}
+                onSaveAuditPolicy={saveOrgAuditPolicy}
+                onRunSafeClassABatch={runSafeClassABatch}
+                onNavigateRoute={(route) => navigate(route)}
               />
             )}
 
@@ -2144,6 +2285,12 @@ export default function Dashboard({
           setReceivablesOpen(false);
           handleOpenModule('finance');
         }}
+      />
+
+      <OnboardingTourModal
+        open={tourOpen}
+        onClose={() => setTourOpen(false)}
+        onStartGuidedCleanup={() => openPlanPage()}
       />
 
       <ToastStack

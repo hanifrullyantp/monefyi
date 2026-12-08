@@ -1,8 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
+  computeFindingsReconciliation,
+  resolveDetectorImpactKind,
   runBusinessAudit,
   type AuditFindingDraft,
+  type AuditOptions,
   type BusinessAuditSnapshot,
 } from "../_shared/agent/businessAuditor.ts";
 import { loadOrgBusinessSnapshot } from "../_shared/agent/businessSnapshotLoader.ts";
@@ -21,6 +24,10 @@ import {
 import type { OrgRole } from "../_shared/agent/registry.ts";
 import { getCorsHeaders, handleCorsPreflightRequest } from "../_shared/cors.ts";
 import { monitorError, monitorEvent } from "../_shared/monitoring.ts";
+
+const LLM_TIMEOUT_MS = 15_000;
+const CONTINUE_STEP_WALLCLOCK_LIMIT_MS = 25_000;
+const WATCHDOG_STALE_MS = 3 * 60_000;
 
 function stripJsonBlock(raw: string): string {
   let s = String(raw || "").trim().replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -67,11 +74,14 @@ async function callProxyJson(opts: {
   let requestsMade = 0;
   let quotaHits = 0;
 
-  for (const model of opts.modelChain.slice(0, 3)) {
+  for (const model of opts.modelChain.slice(0, 2)) {
     requestsMade += 1;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort("timeout"), LLM_TIMEOUT_MS);
     try {
       const res = await fetch(proxyUrl, {
         method: "POST",
+        signal: ctrl.signal,
         headers: {
           "Content-Type": "application/json",
           Authorization: opts.authHeader,
@@ -88,6 +98,7 @@ async function callProxyJson(opts: {
           json: true,
         }),
       });
+      clearTimeout(timer);
       const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
       if (!res.ok) {
         const msg = String(body.error || res.statusText || "");
@@ -108,33 +119,40 @@ async function callProxyJson(opts: {
         parsed = JSON.parse(stripJsonBlock(rawText)) as Record<string, unknown>;
       } catch {
         // Satu kali auto-repair JSON bila gagal parse pertama
-        if (requestsMade < 4) {
+        if (requestsMade < 3) {
           requestsMade += 1;
-          const repairRes = await fetch(proxyUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: opts.authHeader,
-              apikey: opts.supabaseAnonKey,
-            },
-            body: JSON.stringify({
-              action: "chat",
-              provider: "openrouter",
-              model,
-              systemPrompt: "Perbaiki teks berikut menjadi tepat 1 objek JSON valid tanpa markdown.",
-              messages: [{ role: "user", content: rawText.slice(0, 1800) }],
-              temperature: 0,
-              maxTokens: 800,
-              json: true,
-            }),
-          });
-          if (repairRes.ok) {
-            const repairBody = (await repairRes.json().catch(() => ({}))) as Record<string, unknown>;
-            try {
-              parsed = JSON.parse(stripJsonBlock(String(repairBody.text || ""))) as Record<string, unknown>;
-            } catch {
-              parsed = null;
+          const repCtrl = new AbortController();
+          const repTimer = setTimeout(() => repCtrl.abort("timeout"), 12_000);
+          try {
+            const repairRes = await fetch(proxyUrl, {
+              method: "POST",
+              signal: repCtrl.signal,
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: opts.authHeader,
+                apikey: opts.supabaseAnonKey,
+              },
+              body: JSON.stringify({
+                action: "chat",
+                provider: "openrouter",
+                model,
+                systemPrompt: "Perbaiki teks berikut menjadi tepat 1 objek JSON valid tanpa markdown.",
+                messages: [{ role: "user", content: rawText.slice(0, 1800) }],
+                temperature: 0,
+                maxTokens: 800,
+                json: true,
+              }),
+            });
+            if (repairRes.ok) {
+              const repairBody = (await repairRes.json().catch(() => ({}))) as Record<string, unknown>;
+              try {
+                parsed = JSON.parse(stripJsonBlock(String(repairBody.text || ""))) as Record<string, unknown>;
+              } catch {
+                parsed = null;
+              }
             }
+          } finally {
+            clearTimeout(repTimer);
           }
         }
       }
@@ -152,6 +170,7 @@ async function callProxyJson(opts: {
         };
       }
     } catch {
+      clearTimeout(timer);
       continue;
     }
   }
@@ -165,6 +184,29 @@ async function callProxyJson(opts: {
   };
 }
 
+async function loadOrgAuditPolicyOptions(
+  client: SupabaseClient,
+  orgId: string,
+): Promise<AuditOptions> {
+  const { data } = await client
+    .from("planner_org_audit_policies")
+    .select("policy_key, policy_value")
+    .eq("org_id", orgId);
+  const opts: AuditOptions = {};
+  const ignoredDetectors: string[] = [];
+  for (const row of Array.isArray(data) ? data : []) {
+    const key = String(row.policy_key || "");
+    const val = (row.policy_value ?? {}) as Record<string, unknown>;
+    if (key === "receipt_exempt_below_rp" && typeof val.amount === "number") {
+      opts.receiptExemptBelowRp = val.amount;
+    } else if (key.startsWith("ignore:") && val.active !== false) {
+      ignoredDetectors.push(key.slice("ignore:".length));
+    }
+  }
+  if (ignoredDetectors.length > 0) opts.ignoredDetectors = ignoredDetectors;
+  return opts;
+}
+
 async function upsertAuditFindingsAndNotice(
   client: SupabaseClient,
   orgId: string,
@@ -173,46 +215,91 @@ async function upsertAuditFindingsAndNotice(
 ) {
   const nowIso = new Date().toISOString();
 
-  // Upsert atau update temuan aktif per dedupe_key
-  const { data: existingRows } = await client
-    .from("planner_agent_findings")
-    .select("id, dedupe_key, status")
-    .eq("org_id", orgId)
-    .not("status", "in", "(selesai,diabaikan)");
+  // Baca seluruh temuan aktif & yang diabaikan dengan paginasi penuh (tanpa pemotongan 200/250)
+  const existingRows: Array<{ id: string; dedupe_key: string; status: string }> = [];
+  const ignoredKeys = new Set<string>();
+  let page = 0;
+  const pageSize = 500;
+  while (page < 20) {
+    const { data: chunk } = await client
+      .from("planner_agent_findings")
+      .select("id, dedupe_key, status")
+      .eq("org_id", orgId)
+      .neq("status", "selesai")
+      .range(page * pageSize, (page + 1) * pageSize - 1);
+    const list = Array.isArray(chunk) ? chunk : [];
+    for (const r of list) {
+      const dk = String(r.dedupe_key);
+      const st = String(r.status);
+      if (st === "diabaikan") {
+        ignoredKeys.add(dk);
+      } else {
+        existingRows.push({
+          id: String(r.id),
+          dedupe_key: dk,
+          status: st,
+        });
+      }
+    }
+    if (list.length < pageSize) break;
+    page += 1;
+  }
 
   const existingByKey = new Map<string, { id: string; status: string }>(
-    (Array.isArray(existingRows) ? existingRows : []).map((r) => [
-      String(r.dedupe_key),
-      { id: String(r.id), status: String(r.status) },
-    ]),
+    existingRows.map((r) => [r.dedupe_key, { id: r.id, status: r.status }]),
   );
 
-  const activeKeysNow = new Set(audit.findings.map((f) => f.dedupeKey));
+  const activeKeysNow = new Set(
+    audit.findings.filter((f) => !ignoredKeys.has(f.dedupeKey)).map((f) => f.dedupeKey),
+  );
   const toInsert: Record<string, unknown>[] = [];
-  const toUpdateIds: string[] = [];
+  const toUpdateRows: Record<string, unknown>[] = [];
 
-  for (const f of audit.findings.slice(0, 250)) {
+  for (const f of audit.findings) {
+    if (ignoredKeys.has(f.dedupeKey)) continue;
     const prev = existingByKey.get(f.dedupeKey);
+    const impactKind = f.impactKind ?? resolveDetectorImpactKind(f.detector);
+    const baseFields = {
+      domain: f.domain,
+      detector: f.detector,
+      severity: f.severity,
+      title: f.title,
+      description: f.description,
+      rupiah_impact: f.rupiahImpact,
+      impact_kind: impactKind,
+      entity_type: f.entityType,
+      entity_id: f.entityId,
+      entity_display_name: f.entityDisplayName ?? f.entityId,
+      event_date: f.eventDate ?? null,
+      age_days: Math.max(0, Math.round(f.ageDays || 0)),
+      reason_flagged: f.reasonFlagged ?? f.description,
+      suggested_fix: f.suggestedFix ?? "",
+      app_route: f.appRoute ?? "/app?tab=home",
+      priority_tier: f.priorityTier ?? "penting",
+      evidence_refs: f.evidenceRefs,
+      metadata: f.metadata ?? {},
+      root_cause_key: f.rootCauseKey,
+      ...(planId ? { plan_id: planId } : {}),
+    };
+
     if (prev) {
-      toUpdateIds.push(prev.id);
+      toUpdateRows.push({
+        id: prev.id,
+        org_id: orgId,
+        dedupe_key: f.dedupeKey,
+        ...baseFields,
+        last_seen_at: nowIso,
+        updated_at: nowIso,
+        ...(planId ? { status: "dalam_rencana", plan_id: planId } : {}),
+      });
     } else {
       toInsert.push({
         org_id: orgId,
-        domain: f.domain,
-        detector: f.detector,
-        severity: f.severity,
-        title: f.title,
-        description: f.description,
-        rupiah_impact: f.rupiahImpact,
-        entity_type: f.entityType,
-        entity_id: f.entityId,
-        evidence_refs: f.evidenceRefs,
-        metadata: f.metadata ?? {},
         dedupe_key: f.dedupeKey,
         status: planId ? "dalam_rencana" : "baru",
-        root_cause_key: f.rootCauseKey,
         first_seen_at: nowIso,
         last_seen_at: nowIso,
+        ...baseFields,
       });
     }
   }
@@ -228,8 +315,15 @@ async function upsertAuditFindingsAndNotice(
         title: c.title,
         description: `${c.rationale} (Terdampak: ${c.affectedCount}/${c.sampleRows} baris, ${c.nullRatioPct}% null — usulan tinjauan saja).`,
         rupiah_impact: 0,
+        impact_kind: "non_nominal",
         entity_type: c.tableName,
         entity_id: c.columnName,
+        entity_display_name: `${c.tableName}.${c.columnName}`,
+        age_days: 0,
+        reason_flagged: c.rationale,
+        suggested_fix: "Tinjau pada tab Developer Admin / Rencana.",
+        app_route: "/app?tab=home&view=rencana",
+        priority_tier: "catatan",
         evidence_refs: c.evidenceRefs,
         metadata: { reviewOnly: true, nullRatioPct: c.nullRatioPct, sampleRows: c.sampleRows },
         dedupe_key: key,
@@ -237,34 +331,43 @@ async function upsertAuditFindingsAndNotice(
         root_cause_key: "pengamat_terbuka",
         first_seen_at: nowIso,
         last_seen_at: nowIso,
+        ...(planId ? { plan_id: planId } : {}),
       });
     }
   }
 
-  if (toUpdateIds.length > 0) {
-    await client
+  const chunkSize = 120;
+  for (let i = 0; i < toUpdateRows.length; i += chunkSize) {
+    const slice = toUpdateRows.slice(i, i + chunkSize);
+    const { error: upsertErr } = await client
       .from("planner_agent_findings")
-      .update({
-        last_seen_at: nowIso,
-        updated_at: nowIso,
-        ...(planId ? { status: "dalam_rencana" } : {}),
-      })
-      .in("id", toUpdateIds.slice(0, 200));
+      .upsert(slice, { onConflict: "id" });
+    if (upsertErr) {
+      throw new Error(`Gagal memperbarui planner_agent_findings: ${upsertErr.message}`);
+    }
   }
 
-  if (toInsert.length > 0) {
-    await client.from("planner_agent_findings").insert(toInsert);
+  for (let i = 0; i < toInsert.length; i += chunkSize) {
+    const slice = toInsert.slice(i, i + chunkSize);
+    const { error: insertErr } = await client.from("planner_agent_findings").insert(slice);
+    if (insertErr) {
+      throw new Error(`Gagal menyisipkan planner_agent_findings: ${insertErr.message}`);
+    }
   }
 
-  // Tutup temuan operasional lama yang tidak muncul lagi pada scan ini
+  // Tutup temuan operasional lama yang tidak muncul lagi pada scan ini secara penuh (tanpa DELETE)
   const resolvedIds = Array.from(existingByKey.entries())
     .filter(([k]) => !k.startsWith("kandidat:") && !activeKeysNow.has(k))
     .map(([, v]) => v.id);
-  if (resolvedIds.length > 0) {
-    await client
+  for (let i = 0; i < resolvedIds.length; i += chunkSize) {
+    const slice = resolvedIds.slice(i, i + chunkSize);
+    const { error: resolveErr } = await client
       .from("planner_agent_findings")
       .update({ status: "selesai", resolved_at: nowIso, updated_at: nowIso })
-      .in("id", resolvedIds.slice(0, 200));
+      .in("id", slice);
+    if (resolveErr) {
+      throw new Error(`Gagal menutup temuan lama di planner_agent_findings: ${resolveErr.message}`);
+    }
   }
 
   // Upsert 1 notifikasi aktif (anti-spam per kind='data_tidak_rapi')
@@ -389,17 +492,29 @@ serve(async (req) => {
     const modelChain = [primaryModel, ...configuredChain.filter((m) => m !== primaryModel)];
 
     if (action === "scan_only") {
-      const snapshot: BusinessAuditSnapshot = await loadOrgBusinessSnapshot(userClient, orgId);
-      const { data: activeNotice } = await userClient
-        .from("planner_agent_notices")
-        .select("snoozed_until")
-        .eq("org_id", orgId)
-        .eq("kind", "data_tidak_rapi")
-        .maybeSingle();
+      const [snapshot, policyOpts, { data: activeNotice }] = await Promise.all([
+        loadOrgBusinessSnapshot(userClient, orgId),
+        loadOrgAuditPolicyOptions(userClient, orgId),
+        userClient
+          .from("planner_agent_notices")
+          .select("snoozed_until")
+          .eq("org_id", orgId)
+          .eq("kind", "data_tidak_rapi")
+          .maybeSingle(),
+      ]);
 
       const audit = runBusinessAudit(snapshot, {
+        ...policyOpts,
         killSwitch,
         snoozedUntil: (activeNotice?.snoozed_until as string | null) ?? null,
+      });
+
+      const clusters = clusterFindingsDeterministic(audit.findings);
+      const reconciliation = computeFindingsReconciliation({
+        findings: audit.findings,
+        clustersCountBySum: clusters.reduce((s, c) => s + c.findingCount, 0),
+        listRowCount: audit.findings.length,
+        domainBreakdown: audit.health.domains,
       });
 
       let notice = null;
@@ -411,6 +526,7 @@ serve(async (req) => {
         ok: true,
         action: "scan_only",
         health: audit.health,
+        reconciliation,
         findings_count: audit.findings.length,
         findings_sample: audit.findings.slice(0, 25),
         candidate_detectors: audit.candidateDetectors,
@@ -439,34 +555,193 @@ serve(async (req) => {
       return json({ ok: true, notice: updated });
     }
 
+    if (action === "check_watchdog") {
+      const requestedPlanId = typeof body.plan_id === "string" ? body.plan_id.trim() : "";
+      let planRow: Record<string, unknown> | null = null;
+      if (requestedPlanId) {
+        const { data } = await userClient
+          .from("planner_agent_plans")
+          .select("*")
+          .eq("id", requestedPlanId)
+          .eq("org_id", orgId)
+          .maybeSingle();
+        planRow = data as Record<string, unknown> | null;
+        if (!planRow) return json({ error: "Rencana tidak ditemukan" }, 404);
+      } else {
+        const { data } = await userClient
+          .from("planner_agent_plans")
+          .select("*")
+          .eq("org_id", orgId)
+          .eq("status", "menyusun")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        planRow = data as Record<string, unknown> | null;
+        if (!planRow) return json({ ok: true, stalled: false, plan: null });
+      }
+      const planId = String(planRow.id);
+
+      if (planRow.status === "menyusun") {
+        const lastBeat = Date.parse(String(planRow.last_heartbeat_at || planRow.updated_at || planRow.created_at));
+        if (Number.isFinite(lastBeat) && Date.now() - lastBeat > WATCHDOG_STALE_MS) {
+          const reason = "Tahap penyusunan terlalu lama atau koneksi terputus. Klik Coba lagi untuk melanjutkan dari tahap terakhir.";
+          const { data: stalledPlan } = await userClient
+            .from("planner_agent_plans")
+            .update({
+              status: "tertunda",
+              stalled_reason: reason,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", planId)
+            .select("*")
+            .single();
+          await emitPlanEvent(
+            userClient,
+            orgId,
+            planId,
+            String(planRow.current_stage || "akar_masalah"),
+            reason,
+            "peringatan",
+            null,
+            { watchdog: true },
+          );
+          return json({ ok: true, stalled: true, plan: stalledPlan });
+        }
+      }
+      return json({ ok: true, stalled: planRow.status === "tertunda", plan: planRow });
+    }
+
+    if (action === "save_audit_policy") {
+      const policyKey = typeof body.policy_key === "string" ? body.policy_key.trim() : "";
+      const answerLabel = typeof body.answer_label === "string" ? body.answer_label.trim() : null;
+      const policyValue =
+        body.policy_value && typeof body.policy_value === "object" && !Array.isArray(body.policy_value)
+          ? (body.policy_value as Record<string, unknown>)
+          : { value: body.policy_value ?? null };
+      if (!policyKey) return json({ error: "policy_key wajib" }, 400);
+      const nowIso = new Date().toISOString();
+      const { data: saved, error: pErr } = await userClient
+        .from("planner_org_audit_policies")
+        .upsert(
+          {
+            org_id: orgId,
+            policy_key: policyKey,
+            policy_value: policyValue,
+            answer_label: answerLabel,
+            answered_by: userId,
+            answered_at: nowIso,
+            updated_at: nowIso,
+          },
+          { onConflict: "org_id,policy_key" },
+        )
+        .select("*")
+        .single();
+      if (pErr) return json({ error: pErr.message }, 400);
+      return json({ ok: true, policy: saved });
+    }
+
+    if (action === "save_cluster_choice") {
+      const planId = typeof body.plan_id === "string" ? body.plan_id.trim() : "";
+      const rootCauseKey = typeof body.root_cause_key === "string" ? body.root_cause_key.trim() : "";
+      const option = typeof body.option === "string" ? body.option.trim() : "";
+      const ignoreReason = typeof body.ignore_reason === "string" ? body.ignore_reason.trim() : "";
+      const directive = typeof body.directive === "string" ? body.directive.trim() : "";
+      if (!planId || !rootCauseKey || !["A", "B", "C", "D"].includes(option)) {
+        return json({ error: "plan_id, root_cause_key, dan option (A/B/C/D) wajib" }, 400);
+      }
+
+      const { data: planRow } = await userClient
+        .from("planner_agent_plans")
+        .select("id, cluster_choices")
+        .eq("id", planId)
+        .eq("org_id", orgId)
+        .single();
+      if (!planRow) return json({ error: "Rencana tidak ditemukan" }, 404);
+
+      const nowIso = new Date().toISOString();
+      const prevChoices = ((planRow.cluster_choices ?? {}) as Record<string, unknown>);
+      const nextChoices = {
+        ...prevChoices,
+        [rootCauseKey]: {
+          option,
+          ignoreReason: ignoreReason || null,
+          directive: directive || null,
+          updatedBy: userId,
+          updatedAt: nowIso,
+        },
+      };
+
+      await userClient
+        .from("planner_agent_plans")
+        .update({ cluster_choices: nextChoices, updated_at: nowIso })
+        .eq("id", planId);
+
+      if (option === "D") {
+        await userClient
+          .from("planner_org_audit_policies")
+          .upsert(
+            {
+              org_id: orgId,
+              policy_key: `ignore:${rootCauseKey}`,
+              policy_value: { active: true, reason: ignoreReason || "Diabaikan oleh pemilik" },
+              answer_label: ignoreReason || "Diabaikan oleh pemilik",
+              answered_by: userId,
+              answered_at: nowIso,
+              updated_at: nowIso,
+            },
+            { onConflict: "org_id,policy_key" },
+          );
+      }
+
+      return json({ ok: true, cluster_choices: nextChoices });
+    }
+
     if (action === "start_plan") {
       const trigger = typeof body.trigger === "string" && ["klik_pemilik", "jadwal", "notifikasi", "revisi_chat"].includes(body.trigger)
         ? body.trigger
         : "klik_pemilik";
       const titleOverride = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
 
-      const snapshot = await loadOrgBusinessSnapshot(userClient, orgId);
-      const audit = runBusinessAudit(snapshot, { killSwitch });
+      const [snapshot, policyOpts] = await Promise.all([
+        loadOrgBusinessSnapshot(userClient, orgId),
+        loadOrgAuditPolicyOptions(userClient, orgId),
+      ]);
+      const audit = runBusinessAudit(snapshot, { ...policyOpts, killSwitch });
       const clusters = clusterFindingsDeterministic(audit.findings);
+      const reconciliation = computeFindingsReconciliation({
+        findings: audit.findings,
+        clustersCountBySum: clusters.reduce((s, c) => s + c.findingCount, 0),
+        listRowCount: audit.findings.length,
+        domainBreakdown: audit.health.domains,
+      });
+      const nowIso = new Date().toISOString();
+      const composingSummary =
+        `AI sedang menyusun rencana (tahap 2 dari 6: menganalisa ${clusters.length} kelompok masalah dari ${audit.findings.length} catatan perlu dirapikan)…`;
 
       const { data: planRow, error: planErr } = await userClient
         .from("planner_agent_plans")
         .insert({
           org_id: orgId,
           version: 1,
-          title: titleOverride || `Rencana Orkestrasi Perbaikan (${audit.findings.length} temuan)`,
+          title: titleOverride || `Rencana Perbaikan Data (${audit.findings.length} catatan)`,
           status: "menyusun",
           trigger,
           current_stage: "akar_masalah",
-          summary: audit.notice.summary,
+          summary: composingSummary,
           health_before: audit.health.totalScore,
           request_count: 0,
           request_budget: PLAN_REQUEST_BUDGET,
+          stage_started_at: nowIso,
+          last_heartbeat_at: nowIso,
+          reconciliation,
+          cluster_choices: {},
           created_by: userId,
           analysis: {
             health_before_breakdown: audit.health,
-            findings: audit.findings,
+            finding_keys: audit.findings.map((f) => f.dedupeKey),
             clusters,
+            processed_domains: [],
+            processed_agents: [],
             cluster_summaries: {},
             step_overrides: {},
             candidate_detectors: audit.candidateDetectors,
@@ -487,7 +762,7 @@ serve(async (req) => {
         orgId,
         planId,
         "pindai",
-        `Pindai deterministik selesai: ${audit.findings.length} temuan lintas ${audit.health.affectedDomains.length} domain, Skor Kerapian awal ${audit.health.totalScore}/100 (0 permintaan LLM).`,
+        `Pindai selesai: memeriksa ${audit.health.checkedRecordCount} catatan, ditemukan ${audit.findings.length} perlu dirapikan (Skor Kerapian ${audit.health.totalScore ?? 0}/100, 0 permintaan AI).`,
         "sukses",
       );
 
@@ -496,6 +771,7 @@ serve(async (req) => {
         ok: true,
         plan: planRow,
         plan_id: planId,
+        reconciliation,
         stage: "pindai",
         next_stage: "akar_masalah",
         done: false,
@@ -503,6 +779,7 @@ serve(async (req) => {
     }
 
     if (action === "continue_plan") {
+      const startedAtMs = Date.now();
       const planId = typeof body.plan_id === "string" ? body.plan_id.trim() : "";
       if (!planId) return json({ error: "plan_id wajib" }, 400);
 
@@ -518,12 +795,60 @@ serve(async (req) => {
         return json({ ok: true, plan, done: true, stage: plan.current_stage });
       }
 
+      // Selalu pindai ulang sumber kebenaran planner_agent_findings agar rencana lama/baru tetap konsisten
       const analysis = (plan.analysis ?? {}) as Record<string, unknown>;
-      const findings = (Array.isArray(analysis.findings) ? analysis.findings : []) as AuditFindingDraft[];
+      let findings: AuditFindingDraft[] = [];
+      const dbFindings: AuditFindingDraft[] = [];
+      let fPage = 0;
+      while (fPage < 20) {
+        const { data: fChunk } = await userClient
+          .from("planner_agent_findings")
+          .select("*")
+          .eq("org_id", orgId)
+          .neq("domain", "kandidat_detektor")
+          .not("status", "in", "(selesai,diabaikan)")
+          .range(fPage * 500, (fPage + 1) * 500 - 1);
+        const list = Array.isArray(fChunk) ? fChunk : [];
+        for (const r of list) {
+          dbFindings.push({
+            domain: r.domain as AuditFindingDraft["domain"],
+            detector: String(r.detector),
+            severity: r.severity as AuditFindingDraft["severity"],
+            title: String(r.title),
+            description: String(r.description || ""),
+            rupiahImpact: Number(r.rupiah_impact || 0),
+            entityType: String(r.entity_type),
+            entityId: String(r.entity_id),
+            entityDisplayName: (r.entity_display_name as string | null) ?? String(r.entity_id),
+            eventDate: (r.event_date as string | null) ?? null,
+            impactKind: (r.impact_kind as AuditFindingDraft["impactKind"]) ?? resolveDetectorImpactKind(String(r.detector)),
+            reasonFlagged: (r.reason_flagged as string | null) ?? String(r.description || ""),
+            suggestedFix: (r.suggested_fix as string | null) ?? "",
+            appRoute: (r.app_route as string | null) ?? "/app?tab=home",
+            priorityTier: (r.priority_tier as AuditFindingDraft["priorityTier"]) ?? "penting",
+            evidenceRefs: Array.isArray(r.evidence_refs) ? (r.evidence_refs as string[]) : [],
+            dedupeKey: String(r.dedupe_key),
+            rootCauseKey: String(r.root_cause_key || `${r.domain}:${r.detector}`),
+            ageDays: Number(r.age_days || 0),
+            metadata: (r.metadata ?? {}) as Record<string, unknown>,
+          });
+        }
+        if (list.length < 500) break;
+        fPage += 1;
+      }
+
+      if (dbFindings.length > 0) {
+        findings = dbFindings;
+      } else if (Array.isArray(analysis.findings) && analysis.findings.length > 0) {
+        findings = analysis.findings as AuditFindingDraft[];
+      }
+
       const healthBefore = (analysis.health_before_breakdown ?? {
-        totalScore: Number(plan.health_before ?? 100),
+        totalScore: typeof plan.health_before === "number" ? plan.health_before : null,
         criticalCount: 0,
         openFindingCount: findings.length,
+        checkedRecordCount: findings.length,
+        problemRecordCount: findings.length,
         totalRupiahImpact: 0,
         affectedDomains: [],
         domains: [],
@@ -539,7 +864,20 @@ serve(async (req) => {
       const clusters = clusterFindingsDeterministic(findings);
       const clusterSummaries = { ...((analysis.cluster_summaries ?? {}) as Record<string, { explanation?: string; reviewStatus?: "ok" | "perlu_ditinjau" }>) };
       const stepOverrides = { ...((analysis.step_overrides ?? {}) as Record<string, { title?: string; verification?: string }>) };
+      const processedDomains = new Set<string>(Array.isArray(analysis.processed_domains) ? (analysis.processed_domains as string[]) : []);
+      const processedAgents = new Set<string>(Array.isArray(analysis.processed_agents) ? (analysis.processed_agents as string[]) : []);
       const stage = String(plan.current_stage || "akar_masalah");
+
+      // Pastikan status kembali 'menyusun' dan heartbeat segar saat dicoba lagi
+      await userClient
+        .from("planner_agent_plans")
+        .update({
+          status: "menyusun",
+          stalled_reason: null,
+          stage_started_at: new Date().toISOString(),
+          last_heartbeat_at: new Date().toISOString(),
+        })
+        .eq("id", planId);
 
       if (stage === "akar_masalah") {
         const byDomain = new Map<string, typeof clusters>();
@@ -551,9 +889,13 @@ serve(async (req) => {
 
         let quotaPaused = false;
         let noKeyNotice = false;
+        let pausedDomainError = "";
 
         for (const [dom, domClusters] of byDomain.entries()) {
-          if (reqCount >= budget) break;
+          if (processedDomains.has(dom)) continue;
+          if (reqCount >= budget || Date.now() - startedAtMs >= CONTINUE_STEP_WALLCLOCK_LIMIT_MS) {
+            break;
+          }
           const prompt = buildDomainClusterPrompt(dom as AuditFindingDraft["domain"] & string as never, domClusters);
           const llmRes = await callProxyJson({
             supabaseUrl,
@@ -577,18 +919,21 @@ serve(async (req) => {
                 clusterSummaries[k] = { explanation: String(obj.explanation || ""), reviewStatus: "ok" };
               }
             }
-            await emitPlanEvent(userClient, orgId, planId, "akar_masalah", `Domain ${dom}: akar masalah dianalisa oleh ${modelUsed}.`, "info");
+            processedDomains.add(dom);
+            await emitPlanEvent(userClient, orgId, planId, "akar_masalah", `Bidang ${dom}: akar masalah dianalisa oleh ${modelUsed}.`, "info");
           } else {
             if (llmRes.noKey) noKeyNotice = true;
             if (llmRes.quotaExceeded) {
               quotaPaused = true;
+              pausedDomainError = llmRes.error;
               break;
             }
+            processedDomains.add(dom);
             for (const c of domClusters) {
               clusterSummaries[c.rootCauseKey] = {
                 explanation: llmRes.noKey
                   ? "Analisa deterministik (kunci OpenRouter belum tersimpan)."
-                  : "Kelompok ini ditandai perlu ditinjau (LLM tidak mengembalikan JSON valid).",
+                  : "Kelompok ini ditandai perlu ditinjau (model AI tidak merespons tepat waktu).",
                 reviewStatus: llmRes.noKey ? "ok" : "perlu_ditinjau",
               };
             }
@@ -598,28 +943,67 @@ serve(async (req) => {
               planId,
               "akar_masalah",
               llmRes.noKey
-                ? `Domain ${dom}: fallback deterministik (kunci OpenRouter belum aktif).`
-                : `Domain ${dom}: ditandai "perlu ditinjau" tanpa menggagalkan rencana.`,
+                ? `Bidang ${dom}: fallback deterministik (kunci OpenRouter belum aktif).`
+                : `Bidang ${dom}: ditandai "perlu ditinjau" tanpa menghentikan rencana (${llmRes.error}).`,
               "peringatan",
             );
           }
-        }
 
-        if (quotaPaused) {
+          // CHECKPOINT PER DOMAIN agar progres & request_count TIDAK PERNAH hilang jika timeout!
           await userClient
             .from("planner_agent_plans")
             .update({
-              status: "dijeda",
               request_count: reqCount,
               tokens: totalTokens,
               cost: totalCost,
               model_used: modelUsed,
-              analysis: { ...analysis, cluster_summaries: clusterSummaries },
+              last_heartbeat_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              analysis: {
+                ...analysis,
+                processed_domains: Array.from(processedDomains),
+                cluster_summaries: clusterSummaries,
+                no_key_fallback: noKeyNotice,
+              },
+            })
+            .eq("id", planId);
+        }
+
+        if (quotaPaused) {
+          const reason = `Menunggu kuota model AI (${pausedDomainError || "429/402"}). Klik Coba lagi beberapa saat lagi.`;
+          await userClient
+            .from("planner_agent_plans")
+            .update({
+              status: "tertunda",
+              stalled_reason: reason,
+              request_count: reqCount,
+              tokens: totalTokens,
+              cost: totalCost,
+              model_used: modelUsed,
+              last_heartbeat_at: new Date().toISOString(),
+              analysis: {
+                ...analysis,
+                processed_domains: Array.from(processedDomains),
+                cluster_summaries: clusterSummaries,
+              },
               updated_at: new Date().toISOString(),
             })
             .eq("id", planId);
-          await emitPlanEvent(userClient, orgId, planId, "akar_masalah", "Menunggu kuota OpenRouter (429/402). Klik Lanjutkan untuk meneruskan dari tahap akar_masalah.", "peringatan");
+          await emitPlanEvent(userClient, orgId, planId, "akar_masalah", reason, "peringatan");
           return json({ ok: true, plan_id: planId, stage: "akar_masalah", paused_reason: "menunggu_kuota", done: false });
+        }
+
+        const remainingDomains = Array.from(byDomain.keys()).filter((d) => !processedDomains.has(d));
+        if (remainingDomains.length > 0 && reqCount < budget) {
+          // Masih ada domain tersisa dan mendekati budget wall-clock: kembalikan progress untuk pass lanjut otomatis oleh client
+          return json({
+            ok: true,
+            plan_id: planId,
+            stage: "akar_masalah",
+            next_stage: "akar_masalah",
+            remaining_domains: remainingDomains.length,
+            done: false,
+          });
         }
 
         await userClient
@@ -627,11 +1011,19 @@ serve(async (req) => {
           .update({
             status: "menyusun",
             current_stage: "langkah_agen",
+            summary: `AI sedang menyusun rencana (tahap 4 dari 6: menyiapkan langkah per asisten bidang)…`,
             request_count: reqCount,
             tokens: totalTokens,
             cost: totalCost,
             model_used: modelUsed,
-            analysis: { ...analysis, cluster_summaries: clusterSummaries, no_key_fallback: noKeyNotice },
+            stage_started_at: new Date().toISOString(),
+            last_heartbeat_at: new Date().toISOString(),
+            analysis: {
+              ...analysis,
+              processed_domains: Array.from(processedDomains),
+              cluster_summaries: clusterSummaries,
+              no_key_fallback: noKeyNotice,
+            },
             updated_at: new Date().toISOString(),
           })
           .eq("id", planId);
@@ -648,8 +1040,14 @@ serve(async (req) => {
         }
 
         for (const [agent, agentClusters] of byAgent.entries()) {
-          if (reqCount >= budget) break;
-          if (analysis.no_key_fallback) break;
+          if (processedAgents.has(agent)) continue;
+          if (reqCount >= budget || analysis.no_key_fallback) {
+            processedAgents.add(agent);
+            continue;
+          }
+          if (Date.now() - startedAtMs >= CONTINUE_STEP_WALLCLOCK_LIMIT_MS) {
+            break;
+          }
           const prompt = buildAgentStepsPrompt(agent, agentClusters);
           const llmRes = await callProxyJson({
             supabaseUrl,
@@ -660,6 +1058,7 @@ serve(async (req) => {
             userPrompt: prompt.userPrompt,
           });
           reqCount += llmRes.requestsMade;
+          processedAgents.add(agent);
           if (llmRes.ok) {
             totalTokens += llmRes.tokens;
             totalCost += llmRes.costUsd;
@@ -677,6 +1076,35 @@ serve(async (req) => {
               }
             }
           }
+
+          await userClient
+            .from("planner_agent_plans")
+            .update({
+              request_count: reqCount,
+              tokens: totalTokens,
+              cost: totalCost,
+              model_used: modelUsed,
+              last_heartbeat_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              analysis: {
+                ...analysis,
+                processed_agents: Array.from(processedAgents),
+                step_overrides: stepOverrides,
+              },
+            })
+            .eq("id", planId);
+        }
+
+        const remainingAgents = Array.from(byAgent.keys()).filter((a) => !processedAgents.has(a));
+        if (remainingAgents.length > 0 && reqCount < budget && !analysis.no_key_fallback) {
+          return json({
+            ok: true,
+            plan_id: planId,
+            stage: "langkah_agen",
+            next_stage: "langkah_agen",
+            remaining_agents: remainingAgents.length,
+            done: false,
+          });
         }
 
         await emitPlanEvent(
@@ -684,7 +1112,7 @@ serve(async (req) => {
           orgId,
           planId,
           "langkah_agen",
-          `Susun urutan & langkah per agen selesai untuk ${byAgent.size} spesialis (${reqCount}/${budget} permintaan).`,
+          `Susun urutan & langkah per asisten selesai untuk ${byAgent.size} bidang (${reqCount}/${budget} permintaan).`,
           "info",
         );
 
@@ -692,11 +1120,18 @@ serve(async (req) => {
           .from("planner_agent_plans")
           .update({
             current_stage: "validasi",
+            summary: `AI memvalidasi langkah & menghitung proyeksi skor (tahap 5 dari 6)…`,
             request_count: reqCount,
             tokens: totalTokens,
             cost: totalCost,
             model_used: modelUsed,
-            analysis: { ...analysis, step_overrides: stepOverrides },
+            stage_started_at: new Date().toISOString(),
+            last_heartbeat_at: new Date().toISOString(),
+            analysis: {
+              ...analysis,
+              processed_agents: Array.from(processedAgents),
+              step_overrides: stepOverrides,
+            },
             updated_at: new Date().toISOString(),
           })
           .eq("id", planId);
@@ -711,6 +1146,12 @@ serve(async (req) => {
         clusterSummaries,
         stepOverrides,
         role,
+      });
+      const reconciliation = computeFindingsReconciliation({
+        findings,
+        clustersCountBySum: built.clusters.reduce((s, c) => s + c.findingCount, 0),
+        listRowCount: findings.length,
+        domainBreakdown: healthBefore.domains,
       });
 
       // Simpan langkah ke planner_agent_plan_steps & map seq -> step.id untuk depends_on
@@ -812,17 +1253,25 @@ serve(async (req) => {
         .from("planner_agent_plans")
         .update({
           status: "menunggu_persetujuan",
+          stalled_reason: null,
           current_stage: "finalisasi",
           summary: execSummary,
           request_count: reqCount,
           tokens: totalTokens,
           cost: totalCost,
           model_used: modelUsed,
+          reconciliation,
+          last_heartbeat_at: new Date().toISOString(),
           analysis: {
-            ...analysis,
+            health_before_breakdown: healthBefore,
+            finding_keys: findings.map((f) => f.dedupeKey),
             clusters: built.clusters,
             untouched_items: built.untouchedItems,
             domain_targets: built.domainTargets,
+            projected_total_score: built.projectedTotalScore,
+            cluster_summaries: clusterSummaries,
+            step_overrides: stepOverrides,
+            candidate_detectors: analysis.candidate_detectors ?? [],
           },
           updated_at: new Date().toISOString(),
         })

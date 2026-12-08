@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import type { FixClass } from '@agent-core/planOrchestrator';
 import {
   approvePlanStepsBatch,
+  checkPlanWatchdog,
   continuePlanSynthesis,
   createDemoAuditFixture,
   createPlanRevision,
@@ -11,6 +12,8 @@ import {
   reviewSystemLimitation,
   revisePlanStep,
   runLiveClientBusinessAudit,
+  saveAuditPolicy,
+  saveClusterChoice,
   snoozeNotice,
   startPlanSynthesis,
   triggerBusinessScan,
@@ -18,6 +21,7 @@ import {
   validateKanbanTransition,
   type AgentPlanRecord,
   type AgentPlanStepRecord,
+  type ClusterDecisionOption,
   type OrchestratorOverviewData,
   type SystemLimitationRecord,
 } from '../services/agentPlanService';
@@ -108,6 +112,8 @@ export function useAgentPlans(params: {
   }, [demoActive, orgId, refreshPlans, channelSuffix]);
 
   const activeStatus = overview.activePlan?.status;
+  const activePlanId = overview.activePlan?.id;
+  const activeLastBeat = overview.activePlan?.lastHeartbeatAt || overview.activePlan?.updatedAt || overview.activePlan?.createdAt;
   useEffect(() => {
     if (demoActive || !orgId || orgId === 'demo') return;
     if (activeStatus !== 'menyusun' && activeStatus !== 'berjalan') return;
@@ -116,6 +122,22 @@ export function useAgentPlans(params: {
     }, 3000);
     return () => window.clearInterval(timer);
   }, [activeStatus, demoActive, orgId, refreshPlans]);
+
+  // Watchdog client-side ringan: bila rencana berstatus 'menyusun' > 3 menit tanpa heartbeat, tandai 'tertunda'
+  useEffect(() => {
+    if (demoActive || !orgId || orgId === 'demo') return;
+    if (activeStatus !== 'menyusun' || !activePlanId || !activeLastBeat) return;
+    const lastMs = Date.parse(activeLastBeat);
+    if (!Number.isFinite(lastMs)) return;
+    const ageMs = Date.now() - lastMs;
+    if (ageMs >= 180_000) {
+      void checkPlanWatchdog(orgId, activePlanId).then(({ data }) => {
+        if ((data as { stalled?: boolean } | null)?.stalled) {
+          void refreshPlans();
+        }
+      });
+    }
+  }, [activeLastBeat, activePlanId, activeStatus, demoActive, orgId, refreshPlans]);
 
   const runScan = useCallback(async () => {
     if (demoActive || !orgId || orgId === 'demo') {
@@ -203,8 +225,8 @@ export function useAgentPlans(params: {
           await refreshPlans();
         }
 
-        // Lanjutkan bertahap hingga finalisasi atau dijeda kuota (maks 6 loop)
-        for (let pass = 0; pass < 6; pass += 1) {
+        // Lanjutkan bertahap hingga finalisasi atau dijeda kuota (maks 8 loop per sesi)
+        for (let pass = 0; pass < 8; pass += 1) {
           const { data: cData, error: cErr } = await continuePlanSynthesis(orgId, planId);
           await refreshPlans();
           if (cErr) {
@@ -402,7 +424,10 @@ export function useAgentPlans(params: {
             }
             return s;
           });
-          const newHealth = prev.health ? Math.min(96, prev.health.totalScore + doneNow * 6) : 84;
+          const newHealth =
+            prev.health && typeof prev.health.totalScore === 'number'
+              ? Math.min(96, prev.health.totalScore + doneNow * 6)
+              : null;
           const nextPlan = prev.activePlan
             ? {
                 ...prev.activePlan,
@@ -514,6 +539,95 @@ export function useAgentPlans(params: {
     [demoActive, onNotify, orgId, refreshPlans],
   );
 
+  const checkWatchdog = useCallback(
+    async (planId?: string) => {
+      if (demoActive || !orgId || orgId === 'demo') return false;
+      const { data } = await checkPlanWatchdog(orgId, planId);
+      const stalled = Boolean((data as { stalled?: boolean } | null)?.stalled);
+      if (stalled) await refreshPlans();
+      return stalled;
+    },
+    [demoActive, orgId, refreshPlans],
+  );
+
+  const saveOrgAuditPolicy = useCallback(
+    async (policyKey: string, policyValue: Record<string, unknown>, answerLabel?: string) => {
+      if (demoActive || !orgId || orgId === 'demo') {
+        onNotify('Aturan usaha disimpan (Demo)', answerLabel || policyKey, 'success');
+        return true;
+      }
+      const { error } = await saveAuditPolicy(orgId, policyKey, policyValue, answerLabel);
+      if (error) {
+        onNotify('Gagal menyimpan aturan usaha', error.message, 'error');
+        return false;
+      }
+      onNotify('Aturan usaha disimpan', answerLabel || 'Pindai ulang akan memakai aturan baru ini.', 'success');
+      return true;
+    },
+    [demoActive, onNotify, orgId],
+  );
+
+  const savePlanClusterChoice = useCallback(
+    async (
+      planId: string,
+      rootCauseKey: string,
+      option: ClusterDecisionOption,
+      ignoreReason?: string,
+      directive?: string,
+    ) => {
+      if (demoActive || !orgId || orgId === 'demo') {
+        setOverview((prev) => {
+          const updatePlan = (p: AgentPlanRecord): AgentPlanRecord =>
+            p.id === planId
+              ? {
+                  ...p,
+                  clusterChoices: {
+                    ...p.clusterChoices,
+                    [rootCauseKey]: {
+                      option,
+                      ignoreReason: ignoreReason || null,
+                      directive: directive || null,
+                      updatedAt: new Date().toISOString(),
+                    },
+                  },
+                }
+              : p;
+          return {
+            ...prev,
+            plans: prev.plans.map(updatePlan),
+            activePlan: prev.activePlan ? updatePlan(prev.activePlan) : null,
+          };
+        });
+        onNotify(`Pilihan ${option} disimpan (Demo)`, undefined, 'success');
+        return true;
+      }
+      const { error } = await saveClusterChoice({
+        orgId,
+        planId,
+        rootCauseKey,
+        option,
+        ignoreReason,
+        directive,
+      });
+      if (error) {
+        onNotify('Gagal menyimpan pilihan', error.message, 'error');
+        return false;
+      }
+      onNotify(`Pilihan ${option} tersimpan`, undefined, 'success');
+      await refreshPlans();
+      return true;
+    },
+    [demoActive, onNotify, orgId, refreshPlans],
+  );
+
+  const runSafeClassABatch = useCallback(
+    async (planId: string) => {
+      await approveBatch(planId, undefined, 'A_otomatis_reversible');
+      await runPlanExecution(planId, 'execute_batch');
+    },
+    [approveBatch, runPlanExecution],
+  );
+
   return {
     overview,
     quotaInfo,
@@ -531,8 +645,12 @@ export function useAgentPlans(params: {
     reviseStep,
     revisePlanVersion,
     runPlanExecution,
+    runSafeClassABatch,
     undoStep,
     moveStepKanbanSafe,
     reviewLimitation,
+    checkWatchdog,
+    saveOrgAuditPolicy,
+    savePlanClusterChoice,
   };
 }

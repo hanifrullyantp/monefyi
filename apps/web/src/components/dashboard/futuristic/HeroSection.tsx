@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import {
   ArrowUpRight,
   ChevronRight,
+  HelpCircle,
+  Info,
   Send,
   Sparkles,
 } from 'lucide-react';
@@ -24,14 +26,18 @@ export type HeroKpiKey = 'projects' | 'cashflow' | 'hrd' | 'pending';
 
 function KpiCardButton({
   label,
+  periodTag,
   valueText,
   sub,
+  infoTooltip,
   toneColor,
   onClick,
 }: {
   label: string;
+  periodTag?: string;
   valueText: string;
   sub: string;
+  infoTooltip?: string;
   toneColor?: string;
   onClick: (triggerEl: HTMLElement) => void;
 }) {
@@ -40,25 +46,32 @@ function KpiCardButton({
       type="button"
       onClick={(e) => onClick(e.currentTarget)}
       className="panel-flat panel-hover group flex min-w-0 flex-col justify-between px-2 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/60 sm:px-2.5"
-      aria-label={`${label}: ${valueText}. ${sub}. Klik untuk ringkasan`}
+      aria-label={`${label}${periodTag ? ` (${periodTag})` : ''}: ${valueText}. ${sub}. Klik untuk ringkasan`}
+      title={infoTooltip}
     >
       <div className="flex items-center justify-between gap-1">
         <span
-          className="whitespace-nowrap text-[11.5px] font-semibold tracking-[-0.01em] text-muted"
-          title={label}
+          className="inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold tracking-[-0.01em] text-muted"
+          title={infoTooltip || label}
         >
-          {label}
+          <span>{label}</span>
+          {infoTooltip && <Info size={11} className="shrink-0 opacity-65" aria-hidden="true" />}
         </span>
         <ChevronRight
           size={12}
           className="shrink-0 text-muted opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald group-hover:opacity-100"
         />
       </div>
-      <div
-        className="num mt-1.5 whitespace-nowrap font-bold leading-tight tracking-[-0.02em] text-bone tabular-nums text-[18px] sm:text-[20px]"
-        style={toneColor ? { color: toneColor } : undefined}
-      >
-        {valueText}
+      <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <div
+          className="num whitespace-nowrap font-bold leading-tight tracking-[-0.02em] text-bone tabular-nums text-[18px] sm:text-[20px]"
+          style={toneColor ? { color: toneColor } : undefined}
+        >
+          {valueText}
+        </div>
+        {periodTag && (
+          <span className="whitespace-nowrap text-[10px] font-medium text-muted">{periodTag}</span>
+        )}
       </div>
       <div
         className="mt-1 truncate text-[11.5px] font-medium text-mist/90"
@@ -82,12 +95,14 @@ export function HeroSection({
   workSummaries,
   workSummaryTotalPending,
   businessHealthSlot,
+  topRecommendationsSlot,
   onSelectAgent,
   onSelectProject,
   onSelectKpi,
   onViewAllProjects,
   onOpenCommand,
   onOpenMonitor,
+  onOpenHelpTour,
 }: {
   userName: string;
   orgName: string;
@@ -101,12 +116,14 @@ export function HeroSection({
   workSummaries?: Record<AgentId, AgentWorkSummary>;
   workSummaryTotalPending?: number;
   businessHealthSlot?: ReactNode;
+  topRecommendationsSlot?: ReactNode;
   onSelectAgent: (id: AgentId, triggerEl?: HTMLElement | null) => void;
   onSelectProject: (project: ProjectItem, triggerEl?: HTMLElement | null) => void;
   onSelectKpi: (kpi: HeroKpiKey, triggerEl?: HTMLElement | null) => void;
   onViewAllProjects: () => void;
   onOpenCommand: () => void;
   onOpenMonitor?: () => void;
+  onOpenHelpTour?: () => void;
 }) {
   const pendingIds = new Set(decisions.map((d) => d.agentId));
 
@@ -129,7 +146,7 @@ export function HeroSection({
       : 'Semua aman terkendali';
 
   const cashOutSub = `Keluar ${formatCompactIdr(metrics.outflowRp)}`;
-  const projectsSub = `Progres: ${metrics.avgProgress}%`;
+  const projectsSub = `Rata-rata aktif: ${metrics.avgProgress}%`;
 
   return (
     <section aria-label="Ringkasan Kantor Utama" className="min-w-0">
@@ -140,16 +157,27 @@ export function HeroSection({
           className="panel noise panel-accent relative flex min-w-0 flex-col justify-between gap-4 overflow-hidden p-3.5 sm:p-6"
         >
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <Chip color={systemActive ? 'var(--color-emerald)' : 'var(--color-amber)'}>
                   <LiveDot color={systemActive ? 'var(--color-emerald)' : 'var(--color-amber)'} />
                   {systemActive ? 'Sistem aktif' : 'Sistem dijeda'}
                 </Chip>
-                <span className="text-[11.5px] font-medium text-muted">
-                  {orgName || 'FROYEK HQ'} · {todayLabel}
+                <span className="text-[11.5px] font-medium text-muted truncate">
+                  {orgName || 'Usaha Anda'} · {todayLabel}
                 </span>
               </div>
+              {onOpenHelpTour && (
+                <button
+                  type="button"
+                  onClick={onOpenHelpTour}
+                  data-testid="dashboard-bantuan-btn"
+                  className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-line bg-panel px-3 py-1.5 sm:px-2.5 sm:py-1 text-[11.5px] font-semibold text-mist hover:border-emerald/45 hover:text-bone"
+                >
+                  <HelpCircle size={13} className="text-emerald" />
+                  <span>Bantuan</span>
+                </button>
+              )}
             </div>
 
             <div className="min-w-0">
@@ -165,35 +193,45 @@ export function HeroSection({
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <KpiCardButton
                 label="Proyek aktif"
+                periodTag="Saat ini"
                 valueText={`${animatedActive}/${metrics.totalProjects}`}
                 sub={projectsSub}
+                infoTooltip="Jumlah proyek berstatus Aktif dibanding total proyek. Progres rata-rata dihitung dari seluruh proyek aktif."
                 toneColor="var(--color-emerald)"
                 onClick={(el) => onSelectKpi('projects', el)}
               />
               <KpiCardButton
                 label="Kas masuk"
+                periodTag="Sejak awal"
                 valueText={formatCompactIdr(metrics.inflowRp)}
                 sub={cashOutSub}
+                infoTooltip="Total seluruh uang masuk dan biaya keluar proyek sejak awal tercatat di Froyek."
                 toneColor="var(--color-sky)"
                 onClick={(el) => onSelectKpi('cashflow', el)}
               />
               <KpiCardButton
-                label="SDM hadir"
+                label="Tim hadir"
+                periodTag="Hari ini"
                 valueText={`${animatedHrd}/${metrics.attendanceTotal}`}
-                sub="Hadir hari ini"
+                sub="Tercatat absen hari ini"
+                infoTooltip="Jumlah anggota tim yang tercatat hadir hari ini dibanding total anggota aktif terdaftar."
                 toneColor="var(--color-mint)"
                 onClick={(el) => onSelectKpi('hrd', el)}
               />
               <KpiCardButton
                 label="Menunggu Anda"
+                periodTag="Perlu dicek"
                 valueText={`${animatedPending}`}
                 sub={pendingSub}
+                infoTooltip="Jumlah usulan atau draf dari AI yang menunggu Anda setujui atau tolak."
                 toneColor={
                   effectivePendingCount > 0 ? 'var(--color-amber)' : 'var(--color-emerald)'
                 }
                 onClick={(el) => onSelectKpi('pending', el)}
               />
             </div>
+
+            {topRecommendationsSlot}
           </div>
 
           {/* 1-row 7-agent strip: Tim 7 Agen AI */}
@@ -219,7 +257,7 @@ export function HeroSection({
                 onClick={onOpenCommand}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-[12px] font-medium text-on-accent transition-all hover:bg-[#34d399] hover:shadow-[0_10px_28px_-10px_rgba(16,185,129,0.65)] sm:flex-none"
               >
-                <Send size={13} /> Perintahkan Ruang GM
+                <Send size={13} /> Minta bantuan AI
               </button>
               <a
                 href="#kendali"
@@ -233,7 +271,7 @@ export function HeroSection({
                 onClick={(e) => onSelectAgent('gm', e.currentTarget)}
                 className="ml-auto hidden items-center gap-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted hover:text-emerald sm:inline-flex"
               >
-                Audit GM <ArrowUpRight size={12} />
+                Lihat catatan kerja AI <ArrowUpRight size={12} />
               </button>
             </div>
           </div>

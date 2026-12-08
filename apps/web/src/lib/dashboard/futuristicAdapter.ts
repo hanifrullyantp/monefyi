@@ -728,7 +728,7 @@ function mapCardToAgent(
     code: `R-${String(idx + 1).padStart(2, '0')}`,
     plan: row.planText,
     real: row.actualText,
-    delta: row.tone === 'red' ? -6 : row.tone === 'amber' ? -2 : 3,
+    delta: 0,
     status: row.tone === 'red' ? 'kritis' : row.tone === 'amber' ? 'waspada' : 'aman',
   }));
 
@@ -737,14 +737,15 @@ function mapCardToAgent(
       const prog = Math.round(Number(p.progress_percentage) || 0);
       const planned = Number(p.total_budget_planned) || 0;
       const spent = Number(p.spent_amount) || 0;
-      const dev = p.health_status === 'behind' ? -7 : p.health_status === 'at_risk' ? -3 : 2;
+      const computedDev =
+        planned > 0 && spent > 0 ? Math.round(((planned - spent) / planned) * 100) : 0;
       compare.push({
         project: p.name,
         code: p.code || `P-${String(idx + 101)}`,
-        plan: planned > 0 ? formatCompactIdr(planned) : '100%',
+        plan: planned > 0 ? formatCompactIdr(planned) : 'Belum ada RAB',
         real: spent > 0 ? formatCompactIdr(spent) : `${prog}%`,
-        delta: dev,
-        status: dev <= -6 ? 'kritis' : dev < 0 ? 'waspada' : 'aman',
+        delta: computedDev,
+        status: p.health_status === 'behind' ? 'kritis' : p.health_status === 'at_risk' ? 'waspada' : 'aman',
       });
     });
   }
@@ -785,11 +786,15 @@ function mapCardToAgent(
         ];
 
   const riskScore =
-    agentDecisions.some((d) => d.priority === 'Tinggi')
-      ? 42
-      : agentDecisions.length > 0
-        ? 26
-        : Math.max(8, Math.min(60, raw.stats.atRisk * 14));
+    agentDecisions.length > 0
+      ? Math.min(100, agentDecisions.length * 25)
+      : Math.min(100, raw.stats.atRisk * 20);
+
+  const lastRunStamp = raw.agentRuns?.[0]?.created_at
+    ? raw.agentRuns[0].created_at.slice(11, 16)
+    : raw.demoActive
+      ? 'Simulasi'
+      : 'Belum dipindai';
 
   return {
     id,
@@ -812,7 +817,7 @@ function mapCardToAgent(
     headlineLabel: coreCard?.bigNumberSub || stats[0]?.label || 'Capaian divisi',
     focus: card?.frontAnalysis.headline || meta.role,
     pending: agentDecisions.length,
-    lastActive: raw.demoActive ? 'Simulasi live' : 'Sinkron',
+    lastActive: lastRunStamp,
     mandate: meta.mandate,
     stats,
     timeline,
@@ -822,7 +827,7 @@ function mapCardToAgent(
       !meta.engineActive
         ? 'Agen Penawaran & RAB masih dalam tahap persiapan sebelum diaktifkan penuh.'
         : card?.processReport.insights?.[0] ||
-          `Pantahankan ritme kerja ${meta.call} dan tinjau item yang menunggu persetujuan Anda.`,
+          `Pertahankan prosedur kerja ${meta.call} dan tinjau item yang menunggu persetujuan Anda.`,
     risk: riskScore,
     moduleTab: meta.moduleTab,
     engineActive: meta.engineActive,
@@ -832,7 +837,7 @@ function mapCardToAgent(
 
 function mapReport(
   r: AppWideReportModel,
-  idx: number,
+  _idx: number,
   cashflowSeries: number[],
 ): Report {
   const accentMap: Record<AppWideReportModel['kpiTone'], string> = {
@@ -856,18 +861,18 @@ function mapReport(
     module: r.authorLabel || r.category,
     moduleTab: moduleTabMap[r.id] || r.moduleTab || 'home',
     accent: accentMap[r.kpiTone] ?? '#10b981',
-    updated: r.periodLabel || 'Live',
+    updated: r.periodLabel || 'Langsung dari data',
     headline: r.kpiValue,
     headlineLabel: r.subMeta,
-    delta: idx === 2 ? '+6,2%' : idx === 1 ? 'Live' : 'Terpantau',
-    deltaTone: idx === 2 ? 'up' : 'flat',
+    delta: r.periodLabel || 'Data langsung',
+    deltaTone: 'flat',
     kpis: r.summaryKpis.slice(0, 4).map((k) => ({
       label: k.label,
       value: k.value,
       sub: r.periodLabel || 'Periode berjalan',
       tone: k.tone === 'green' ? 'up' : k.tone === 'red' || k.tone === 'amber' ? 'down' : 'flat',
     })),
-    series: cashflowSeries.length >= 7 ? cashflowSeries : [42, 48, 45, 53, 58, 61, 64],
+    series: r.id === 'finance_cashflow' ? cashflowSeries : [],
     chartLabel: `Tren ${r.category}`,
     chartUnit: 'index',
     table: r.tableRows.slice(0, 5).map((row) => ({
@@ -894,8 +899,8 @@ export function computeProjectDataAccuracy(
 ): ProjectDataAccuracy {
   const checks: ProjectDataAccuracy['checks'] = [
     { key: 'rap', label: 'RAP terisi', ok: Boolean(flags.hasRap) },
-    { key: 'realisasi', label: 'Realisasi tercatat', ok: Boolean(flags.hasRealization) },
-    { key: 'log', label: 'Log harian', ok: Boolean(flags.hasDailyLog) },
+    { key: 'realisasi', label: 'Biaya keluar tercatat', ok: Boolean(flags.hasRealization) },
+    { key: 'log', label: 'Catatan harian', ok: Boolean(flags.hasDailyLog) },
     { key: 'absensi', label: 'Absensi', ok: Boolean(flags.hasAttendance) },
   ];
   const completed = checks.filter((c) => c.ok).length;
@@ -1015,15 +1020,16 @@ export function buildFuturisticDashboardData(
     const budgetVal = Number(p.total_budget_planned) || 0;
     const spentVal = Number(p.spent_amount) || 0;
     const prog = Math.round(Number(p.progress_percentage) || 0);
-    const dev = p.health_status === 'behind' ? -8 : p.health_status === 'at_risk' ? -4 : 2;
+    const dev =
+      budgetVal > 0 && spentVal > 0 ? Math.round(((budgetVal - spentVal) / budgetVal) * 100) : 0;
     const status: ProjectItem['status'] =
       p.health_status === 'behind' ? 'kritis' : p.health_status === 'at_risk' ? 'waspada' : 'aman';
 
     const compFlags: ProjectCompletenessFlags = raw.projectCompletenessById?.[p.id] ?? {
       hasRap: budgetVal > 0,
       hasRealization: spentVal > 0,
-      hasDailyLog: prog > 0,
-      hasAttendance: raw.attendance.present > 0,
+      hasDailyLog: false,
+      hasAttendance: false,
     };
 
     return {
@@ -1045,16 +1051,16 @@ export function buildFuturisticDashboardData(
             month: 'short',
             year: 'numeric',
           }).format(new Date(`${p.end_date.slice(0, 10)}T00:00:00Z`))}`
-        : 'Jadwal berjalan',
-      crew: p.client_name ? `Klien: ${p.client_name}` : `${raw.attendance.present} kru aktif`,
+        : 'Belum ada tanggal target',
+      crew: p.client_name ? `Klien: ${p.client_name}` : 'Belum ada nama klien',
       term: `Progres ${prog}%`,
-      risk: status === 'kritis' ? 58 : status === 'waspada' ? 32 : 12,
+      risk: status === 'kritis' ? 100 : status === 'waspada' ? 50 : 0,
       action:
         status === 'kritis'
-          ? 'Perlu peninjauan jadwal & realisasi biaya segera bersama Agent Proyek.'
+          ? 'Perlu peninjauan jadwal & pengeluaran biaya segera bersama Agen Proyek.'
           : status === 'waspada'
-            ? 'Pantau serapan material dan konfirmasi laporan harian lapangan.'
-            : 'Pertahankan ritme eksekusi sesuai milestone.',
+            ? 'Pantau pemakaian bahan dan konfirmasi catatan harian lapangan.'
+            : 'Pertahankan ritme pelaksanaan sesuai target.',
       dataAccuracy: computeProjectDataAccuracy(compFlags),
     };
   });
@@ -1081,7 +1087,7 @@ export function buildFuturisticDashboardData(
     id: `task-${t.id}`,
     time: t.created_at ? t.created_at.slice(11, 16) : 'Live',
     agentId: CORE_TO_HQ_AGENT[String(t.assigned_agent || '').toLowerCase()] ?? 'gm',
-    text: `${typeof t.payload?.title === 'string' && t.payload.title ? t.payload.title : t.sop_id || 'Tugas SOP'} (${t.status})`,
+    text: `${typeof t.payload?.title === 'string' && t.payload.title ? t.payload.title : t.sop_id || 'Tugas prosedur'} (${t.status})`,
     type: t.status === 'done' ? 'done' : t.status === 'failed' ? 'alert' : 'info',
   }));
 

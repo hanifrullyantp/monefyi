@@ -151,11 +151,14 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
         onOpenLegacyModal: () => {},
       }),
     );
-    expect(html).toContain('Chat Utama Kantor AI');
-    expect(html).toContain('MENUNGGU_KUNCI_OPENROUTER');
-    expect(html).toContain('particle-ai/particle-1:free');
-    expect(html).toContain('fallback/degraded');
-    expect(html).toContain('planner_receivables:rec-1');
+    expect(html).toContain('Asisten AI Usaha');
+    expect(html).toContain('Asisten AI pintar belum diaktifkan oleh admin');
+    expect(html).toContain('Mode ringkas (hitungan otomatis)');
+    expect(html).toContain('Sumber: 1 catatan usaha terkait');
+    expect(html).not.toContain('MENUNGGU_KUNCI_OPENROUTER');
+    expect(html).not.toContain('particle-ai/particle-1:free');
+    expect(html).not.toContain('fallback/degraded');
+    expect(html).not.toContain('planner_receivables:rec-1');
   });
 
   it('renders OpenRouterSettingsPanel without exposing secret keys and lists all 5 free models', () => {

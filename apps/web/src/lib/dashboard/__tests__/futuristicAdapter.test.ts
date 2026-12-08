@@ -207,7 +207,7 @@ describe('futuristicAdapter', () => {
     });
     expect(partial.pct).toBe(50);
     expect(partial.completed).toBe(2);
-    expect(partial.missing).toEqual(['Realisasi tercatat', 'Absensi']);
+    expect(partial.missing).toEqual(['Biaya keluar tercatat', 'Absensi']);
 
     const full = computeProjectDataAccuracy({
       hasRap: true,
