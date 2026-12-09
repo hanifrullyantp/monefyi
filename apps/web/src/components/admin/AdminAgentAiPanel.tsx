@@ -28,6 +28,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { loadRealizationAdminStats } from '../../services/realizationChatService';
 import type { ReadinessModule } from './AdminHelicopterReadinessTab';
 
 export type AdminEvalRunRow = {
@@ -79,6 +80,12 @@ export type AdminAgentTelemetrySnapshot = {
   chatSessionsCount?: number | null;
   weeklyAnswerSummary?: AdminWeeklyAnswerSummary | null;
   gapProposals?: AdminGapProposalRow[];
+  realizationStats?: {
+    totalBatches: number;
+    totalRowsRecorded: number;
+    rapMatchRatePct: number;
+    needsCheckCount: number;
+  } | null;
   error?: string;
 };
 
@@ -259,10 +266,35 @@ export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySna
           .select('id, cluster_key, gap_reason, proposal_type, occurrences, sample_questions, proposal_text, status')
           .order('occurrences', { ascending: false })
           .limit(15),
+        supabase
+          .from('planner_realization_chat_batches')
+          .select('row_count, rap_matched_count, needs_check_count, status')
+          .eq('status', 'recorded')
+          .limit(200),
       ]);
 
     const weeklyRes = resultsTail[0] as { data?: Record<string, unknown> | null; error?: unknown } | undefined;
     const gapsRes = resultsTail[1] as { data?: unknown[] | null } | undefined;
+    const realBatchesRes = resultsTail[2] as { data?: Array<Record<string, unknown>> | null; error?: unknown } | undefined;
+    let realizationStats: AdminAgentTelemetrySnapshot['realizationStats'] = null;
+    if (realBatchesRes && !realBatchesRes.error && Array.isArray(realBatchesRes.data)) {
+      const rows = realBatchesRes.data;
+      const totalRowsRecorded = rows.reduce((s, r) => s + (Number(r.row_count ?? 0) || 0), 0);
+      const rapMatched = rows.reduce((s, r) => s + (Number(r.rap_matched_count ?? 0) || 0), 0);
+      const needsCheckCount = rows.reduce((s, r) => s + (Number(r.needs_check_count ?? 0) || 0), 0);
+      realizationStats = {
+        totalBatches: rows.length,
+        totalRowsRecorded,
+        rapMatchRatePct: totalRowsRecorded > 0 ? Math.round((rapMatched / totalRowsRecorded) * 100) : 0,
+        needsCheckCount,
+      };
+    } else {
+      try {
+        realizationStats = await loadRealizationAdminStats('demo');
+      } catch {
+        realizationStats = null;
+      }
+    }
     const weeklyData = weeklyRes?.data && !weeklyRes?.error ? weeklyRes.data : null;
     const weeklyAnswerSummary: AdminWeeklyAnswerSummary | null = weeklyData
       ? {
@@ -335,6 +367,7 @@ export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySna
       chatSessionsCount: sessRes.count ?? null,
       weeklyAnswerSummary,
       gapProposals,
+      realizationStats,
     };
   } catch (err) {
     return {
@@ -1220,6 +1253,41 @@ export default function AdminAgentAiPanel({
               ))}
             </div>
           )}
+        </div>
+
+        <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-[#0F172A]">Catat Realisasi via Chat (Fase J)</div>
+            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+              Fixture WA 29 Baris → 31 Alokasi (Rp 5.890.000)
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-2">
+              <div className="text-[#64748B] font-semibold">Batch Tercatat</div>
+              <div className="font-extrabold text-[#0F172A] tabular-nums">
+                {snapshot.realizationStats?.totalBatches ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-2">
+              <div className="text-[#64748B] font-semibold">Baris Realisasi Chat</div>
+              <div className="font-extrabold text-[#0F172A] tabular-nums">
+                {snapshot.realizationStats?.totalRowsRecorded ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-2">
+              <div className="text-[#64748B] font-semibold">Cocok RAP</div>
+              <div className="font-extrabold text-emerald-700 tabular-nums">
+                {snapshot.realizationStats ? `${snapshot.realizationStats.rapMatchRatePct}%` : 'Belum ada data'}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-2">
+              <div className="text-[#64748B] font-semibold">Perlu Dicek</div>
+              <div className="font-extrabold text-amber-700 tabular-nums">
+                {snapshot.realizationStats?.needsCheckCount ?? 0}
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="pt-2 border-t border-[#E5EAE8] space-y-1.5">

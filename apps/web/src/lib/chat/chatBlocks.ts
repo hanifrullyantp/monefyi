@@ -16,6 +16,8 @@ export type ChatEntityRef = {
   subtitle?: string;
 };
 
+import type { RealizationBatchPreview, RealizationCategory } from '@agent-core/realization/types';
+
 export type ChatBlockBase = {
   v: 1;
   id?: string;
@@ -166,6 +168,23 @@ export type ChatPageLinkBlock = ChatBlockBase & {
   automatePrompt?: string;
 };
 
+export type ChatRealizationPreviewBlock = ChatBlockBase & {
+  type: 'pratinjau_realisasi';
+  batchId: string;
+  idempotencyHash: string;
+  sourceText: string;
+  projects: Array<{ id: string; name: string }>;
+  preview: RealizationBatchPreview;
+  status: 'menunggu' | 'sebagian_tercatat' | 'tercatat' | 'dibatalkan' | 'diurungkan';
+  undoGroupId?: string | null;
+  approvedCount?: number;
+  approvedTotalNominal?: number;
+  pendingCount?: number;
+  resultSummary?: string | null;
+  approvedRuleIds?: string[];
+  lastCategoryCorrection?: { pattern: string; targetValue: RealizationCategory } | null;
+};
+
 export type ChatRichBlock =
   | ChatTextBlock
   | ChatTableBlock
@@ -177,7 +196,8 @@ export type ChatRichBlock =
   | ChatProgressBlock
   | ChatUndoResultBlock
   | ChatButtonQuestionBlock
-  | ChatPageLinkBlock;
+  | ChatPageLinkBlock
+  | ChatRealizationPreviewBlock;
 
 export type ChatMessageStatus = 'pending' | 'streaming' | 'done' | 'error' | 'cancelled';
 

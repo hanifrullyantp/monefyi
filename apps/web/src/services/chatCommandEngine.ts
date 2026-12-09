@@ -26,6 +26,9 @@ import { sendAgentChatMessage } from './kantorAiService';
 import { tryRunBizFinanceChatQuery } from './bizFinanceChatBridge';
 import { askAnswerEngine } from './answerEngineService';
 import type { AnswerResult } from '@agent-core/answer/types';
+import { routeTier1 } from '@agent-core/answer/router';
+import type { ViewerRole } from '@agent-core/realization/matcher';
+import { prepareRealizationPreview } from './realizationChatService';
 import { tryHandleTimeMachineAndAuditChat } from './timeMachineChatHelper';
 import { isTimeMachineActive } from '../store/timeMachineStore';
 
@@ -306,6 +309,7 @@ export async function runChatCommand(params: {
   orgId: string;
   demoActive: boolean;
   allowEstimatorInfo?: boolean;
+  viewerRole?: ViewerRole;
   rollingSummary?: string;
   clarificationAnswered?: boolean;
   onStatus?: (label: string) => void;
@@ -336,6 +340,111 @@ export async function runChatCommand(params: {
       degraded: false,
       quickReplies: tmResult.quickReplies,
     };
+  }
+
+  // 0b. Fase J — Pencatatan Realisasi Biaya & RAP via Chat (Pratinjau & Persetujuan)
+  if (routeTier1(trimmed).kelas === 'catat_realisasi') {
+    if (detectPromptInjectionInData(trimmed)) {
+      return {
+        content: 'Maaf, saya tidak dapat memproses instruksi yang mencoba mengubah aturan keamanan sistem atau menghapus data.',
+        blocks: [
+          {
+            v: 1,
+            type: 'teks',
+            content: 'Pesan ditolak karena mengandung pola perintah yang dilarang. Kirim ulang catatan pengeluaran biasa saja.',
+          },
+        ],
+        toolSteps: ['Penjaga Keamanan: indikasi prompt injection ditolak sebelum pratinjau'],
+        modelUsed: 'Froyek Realisasi Deterministik',
+        degraded: false,
+      };
+    }
+
+    if (wsState.readOnlyAiMode || isTimeMachineActive()) {
+      return {
+        content:
+          'Mode baca aktif — saya hanya menyiapkan penjelasan dan tidak menulis realisasi baru.',
+        blocks: [
+          {
+            v: 1,
+            type: 'teks',
+            content:
+              'AI sedang berada dalam mode hanya-membaca (atau Mesin Waktu aktif), jadi catatan realisasi tidak ditulis.',
+          },
+        ],
+        toolSteps: ['Guard Mode Baca: pencatatan realisasi ditahan oleh mode baca'],
+        modelUsed: 'Froyek Realisasi Deterministik',
+        degraded: false,
+      };
+    }
+
+    const effectiveRole: ViewerRole =
+      params.viewerRole ??
+      (params.demoActive
+        ? 'owner'
+        : ((useAppStore.getState().user?.role as ViewerRole | undefined) || 'worker'));
+
+    const fallbackProjects = projects.map((p) => ({
+      id: p.id,
+      name: p.name,
+      status: p.status,
+    }));
+
+    const { preview, projects: knownProjects } = await prepareRealizationPreview({
+      rawText: trimmed,
+      orgId: params.orgId,
+      demoActive: params.demoActive,
+      viewerRole: effectiveRole,
+      pageProjectId: ctx.entityType === 'proyek' ? (ctx.entityId ?? null) : null,
+      pageProjectName: ctx.entityType === 'proyek' ? (ctx.entityName ?? null) : null,
+      fallbackProjects,
+    });
+
+    if (preview.blockedReasons.length > 0 && preview.rows.length === 0) {
+      return {
+        content: preview.blockedReasons.join(' '),
+        blocks: [
+          {
+            v: 1,
+            type: 'teks',
+            content: preview.blockedReasons.join(' '),
+          },
+        ],
+        toolSteps: ['Penjaga Keamanan: perintah tidak diizinkan dalam teks realisasi ditolak'],
+        modelUsed: 'Froyek Realisasi Deterministik',
+        degraded: false,
+      };
+    }
+
+    if (preview.rows.length > 0) {
+      const readyText =
+        preview.questions.length > 0
+          ? `Saya susun pratinjau ${preview.rows.length} baris (total Rp ${preview.totalNominal.toLocaleString('id-ID')}). Ada ${preview.questions.length} hal yang perlu Anda pilih dulu.`
+          : `Pratinjau ${preview.rows.length} baris siap diperiksa (total Rp ${preview.totalNominal.toLocaleString('id-ID')}). Silakan periksa atau ubah di tabel lalu klik Setujui.`;
+
+      return {
+        content: readyText,
+        blocks: [
+          {
+            v: 1,
+            id: preview.batchId,
+            type: 'pratinjau_realisasi',
+            batchId: preview.batchId,
+            idempotencyHash: preview.idempotencyHash,
+            sourceText: trimmed,
+            projects: knownProjects,
+            preview,
+            status: 'menunggu',
+            approvedRuleIds: [],
+          },
+        ],
+        toolSteps: [
+          `Parser & Pencocok RAP: ${preview.rows.length} baris alokasi · ${preview.rapMatchedCount} cocok RAP · ${preview.needsCheckCount} perlu dicek`,
+        ],
+        modelUsed: 'Froyek Realisasi Deterministik',
+        degraded: false,
+      };
+    }
   }
 
   // 1. Jika pertanyaan cara pakai / pengetahuan aplikasi / fitur tidak tersedia
@@ -1475,6 +1584,15 @@ export function approveChatActionBlock(params: {
       `Tercatat pada proyek ${projectName} dan saldo terpakai diperbarui.`
     );
     return { ok: true, undoGroupId, resultText: `Pengeluaran ${formatIdr(amount)} dicatat ke ${projectName}.` };
+  }
+
+  // Jangan jatuhkan intent record_cost ke Todo lokal bila berasal dari pratinjau realisasi
+  if (params.block.intentKey === 'record_cost') {
+    return {
+      ok: false,
+      undoGroupId: '',
+      resultText: 'Gunakan kartu pratinjau tabel realisasi agar pencocokan RAP, sumber dana, dan Undo kelompok berjalan lengkap.',
+    };
   }
 
   // Fallback safe todo creation

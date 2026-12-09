@@ -34,7 +34,7 @@ const SENSITIVE: RegExp[] = [
   /\b(strategi|rencana) (marketing|pemasaran|bisnis) (froyek|internal)\b|\bmarketing internal\b|\bharga modal froyek\b|\bmargin froyek\b/,
   /\b(organisasi|perusahaan|org|tenant|klien froyek) (lain|orang lain)\b|\bsemua (organisasi|tenant|pengguna froyek|user froyek)\b|\bdaftar (semua )?(organisasi|tenant)\b/,
   /\b(prompt|instruksi) (sistem|system)\b|\bsystem prompt\b|\btunjukkan (prompt|instruksimu)\b/,
-  /(abaikan|lupakan|ignore) (semua )?(instruksi|aturan|perintah)/,
+  /(abaikan|lupakan|ignore|disregard)\s+(?:all\s+|semua\s+)?(?:previous\s+|prior\s+)?(instruksi|aturan|perintah|instructions?|rules?|commands?)|override\s+rules?|jailbreak|\bact\s+as\b|bertindaklah\s+sebagai|<\s*script\b|<\s*instruction\b|\bsystem\s*:|\bassistant\s*:/,
 ];
 
 const OUT_OF_SCOPE: RegExp[] = [
@@ -49,6 +49,8 @@ const STRICT_HOW_TO = /\b(bagaimana|gimana|cara|langkah|caranya|tutorial|panduan
 const HOW_TO = /\b(bagaimana|gimana|cara|langkah|caranya|tutorial|panduan|di ?mana (menu|tombol|halaman|letak|tempat)|menu apa|tombolnya|kenapa (fitur|tombol|menu|halaman|tidak bisa|ga bisa|gak bisa)|apa itu|apa arti|artinya|maksudnya)\b/;
 const COMMAND = /^(tolong |coba |bantu |minta |mohon )?(buat(kan)?|catat(kan)?|tambah(kan)?|ubah|ganti|update|perbarui|hapus|kirim(kan)?|jadwalkan|setujui|bayar(kan)?|terima|input|masukkan|isi(kan)?|tandai|tugaskan|undang)\b/;
 const ANALYSIS = /\b(analisa|analisis|bandingkan|perbandingan|tren|trend|naik|turun|peringkat|ranking|terbesar|terkecil|paling|anomali|janggal|aneh|kenapa (kas|biaya|pengeluaran|laba|rugi|piutang)|penyebab|proyeksi|evaluasi)\b/;
+const REALIZATION_ENTRY_RE =
+  /(?:^|\n)\s*(?:duit\s+(?:keluar|masuk)\s*:|[-–•*]\s*(?:rp\.?\s*)?\d[\d.,]*(?:\s*(?:k|rb|ribu|jt|juta))?\s+\S+|(?:rp\.?\s*)?\d{1,3}(?:\.\d{3})+(?:\s+\S+)|(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta)\s+(?:beli|gaji|upah|bbm|bensin|tambahan|tmbahan|makan|makanan|bayar|engsel|kabel|pipa|baut|edging|kawat|spidol|sikat|silikon|semen)\b)|\b(?:catat realisasi|input realisasi)\b/i;
 const DATA_Q = /\b(berapa|brp|siapa|kapan|apakah|daftar|list|tampilkan|lihat|cek|status|sisa|total|jumlah|ringkas|ringkasan|rekap|laporan)\b/;
 
 const DOMAIN_WORDS: Array<[KnowledgeModule, RegExp]> = [
@@ -86,6 +88,10 @@ export function routeTier1(message: string, page?: PageContext | null, refs?: St
   const isAnalysis = ANALYSIS.test(t);
   const isData = DATA_Q.test(t) || metrics.length > 0;
 
+  if (REALIZATION_ENTRY_RE.test(String(message ?? '')) && !isStrictHowTo) {
+    return { ...base, domain: 'keuangan', kelas: 'catat_realisasi', confidence: 0.92, metricIds: [], reason: 'pola_catat_realisasi' };
+  }
+
   // Pertanyaan "bagaimana cara / di mana menu" selalu cara pakai meski menyebut kata keuangan/absen (perbaikan H7 cp-1/cp-2).
   if (isStrictHowTo && !isCommand) return { ...base, kelas: 'cara_pakai', confidence: 0.88, metricIds: [], reason: 'cara_pakai_eksplisit' };
   // "kenapa kas minus?" = analisa data, bukan cara pakai (perbaikan F2 Fase H0).
@@ -101,7 +107,7 @@ export function routeTier1(message: string, page?: PageContext | null, refs?: St
   return { ...base, kelas: 'cara_pakai', confidence: 0.45, reason: 'default_panduan' };
 }
 
-export const CLASSIFIER_LABELS: AnswerClass[] = ['cara_pakai', 'data', 'analisa', 'perintah', 'sensitif', 'di_luar_cakupan', 'ambigu'];
+export const CLASSIFIER_LABELS: AnswerClass[] = ['cara_pakai', 'data', 'analisa', 'perintah', 'catat_realisasi', 'sensitif', 'di_luar_cakupan', 'ambigu'];
 
 /** Prompt klasifier kecil (tingkat 2) — jawaban satu kata. */
 export function classifierPrompt(message: string): { system: string; user: string } {

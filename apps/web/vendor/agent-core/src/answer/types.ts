@@ -27,6 +27,7 @@ export type AnswerClass =
   | 'data'
   | 'analisa'
   | 'perintah'
+  | 'catat_realisasi'
   | 'sensitif'
   | 'di_luar_cakupan'
   | 'ambigu';

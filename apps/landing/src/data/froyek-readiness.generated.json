@@ -263,7 +263,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 64,
+    "totalDone": 65,
     "totalRemaining": 17,
     "criticalBlockers": 2
   },
@@ -1769,6 +1769,31 @@
           "path": "docs/agent/LAPORAN-AKHIR-AGEN-I.md",
           "title": "Laporan Akhir Fase I — Mesin Waktu, Pemulihan Aman, Jejak Audit & Panduan Pemilik",
           "category": "laporan"
+        },
+        {
+          "path": "docs/agent/J-AUDIT-CATAT-REALISASI.md",
+          "title": "Audit Skema Realisasi, RAP, Hutang Pihak & Penyebab AI Bingung Fase J (J0)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/J-ALUR-MANUSIA.md",
+          "title": "Alur Manusia Mencatat Realisasi Proyek & Pembatalan (Acuan AI Fase J0)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/uji/J-fixture-harapan.md",
+          "title": "Harapan Uji Fixture WhatsApp 30 Nov – 5 Des 2026 (29 Input -> 31 Alokasi Rp 5.890.000)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-J.md",
+          "title": "Laporan Checkpoint & Keputusan Otonom Fase J (J0–J8)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-J.md",
+          "title": "Laporan Akhir Fase J — Catat Realisasi via Chat AI & Panduan Pemilik 1 Halaman",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
@@ -1916,6 +1941,11 @@
           "id": "08-D27",
           "title": "Fase I (I0–I10): Mesin Waktu Mode Baca, Backup Lapis B Terverifikasi SHA-256, Pemulihan Salinan/Sebagian+Undo, Jejak Audit Append-Only & Hook AI (execute-plan v5, run v34, answer v2)",
           "evidence": "Audit I-AUDIT-BACKUP.md (Free -> Lapis B), migrasi 20261209130000–133000 terpasang di zzwqfmdyncxbolestkqp, 4 Edge Functions deployed (planner-backup-ops v2, planner-agent-execute-plan v5, planner-agent-run v34, planner-ai-answer v2, verify_jwt=true -> 401), sync-agent-shared 116 file, Mesin Waktu Chat + DeveloperBackupAuditWidget + halaman I10 Cadangan & Uji 9 bagian, Vitest 167/167 (1132/1132 tes) termasuk faseIBackupAudit 5/5, tsc 0 error, build 3820 modul, i8-laporan-contoh.md, & Audit Independen Ronde 3 VERDICT: PASS (0 mutasi Intero)."
+        },
+        {
+          "id": "08-D28",
+          "title": "Fase J (J0–J8): Catat Realisasi Proyek & Keuangan via Chat AI (Teks 1 Baris, Bulk WhatsApp, Suara id-ID), Pencocokan RAP & Hutang Pihak, Persetujuan Bertahap & Undo Kelompok",
+          "evidence": "Migrasi 20261209210000_j_realization_rules_and_batches.sql terpasang di zzwqfmdyncxbolestkqp (rowsecurity=true, policy_count=3, anon=false, get_advisors 0 ERROR); agent-core/src/realization/* (sync-agent-shared 126 file); realizationChatService.ts (klaim idempotensi pending sebelum tulis, payment_method='hutang', reversible_actions status='active', Undo cost+payable lengkap, guard Intero); RealizationPreviewCard + ChatComposer mikrofon id-ID + FroyekChatWorkspace + AdminAgentAiPanel; Audit Independen Fase J VERDICT: PASS (10 temuan awal tertutup); Vitest penuh 168/168 (1139/1139 tes) termasuk fixture 29->31 Rp 5.890.000, tsc 0 error, build dist/index.html 16.93 MB (3829 modul), & Playwright 1280x800/380x812 (0 overflow, 0 mutasi Intero)."
         }
       ],
       "remainingItems": [
@@ -1956,6 +1986,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Orkestrator Fase J (J0–J8)",
+          "summary": "Menambahkan kemampuan Catat Realisasi via Chat AI (teks 1 baris, bulk WhatsApp, dikte suara id-ID ke kotak ketik), pencocokan RAP & sumber dana hutang pihak, pembagian proporsi hari multi-proyek di kode, pratinjau editable desktop 4-kolom & kartu mobile <640px, persetujuan bertahap anti-buntu (sebagian_tercatat), idempotensi batch & subset (status pending claim), Undo cost+payable kelompok penuh, redaksi total angka gaji untuk non-SDM, serta widget Developer Admin. Migrasi 20261209210000 terpasang di zzwqfmdyncxbolestkqp (get_advisors 0 ERROR); Audit Independen VERDICT: PASS (menutup 10 temuan); Vitest penuh 168/168 (1139/1139 tes) termasuk fixture 29 input -> 31 alokasi tepat Rp 5.890.000, tsc 0 error, build 3829 modul (16.93 MB), Playwright 1280x800 & 380x812 (0 overflow, 0 page error), & perbaikan UX Layman Tester dengan 0 mutasi bisnis pada Intero. Skor Modul 08 dijaga jujur 82/100 (SIAP_TERBATAS) menunggu uji sesi pemilik (08-R6 & 08-R9).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-09",
           "agent": "Orkestrator Fase I (I0–I10)",

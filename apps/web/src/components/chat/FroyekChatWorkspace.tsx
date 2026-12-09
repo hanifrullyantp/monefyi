@@ -18,8 +18,18 @@ import {
 import type {
   ChatActionCardBlock,
   ChatEntityRef,
+  ChatRealizationPreviewBlock,
   ChatScanDecisionBlock,
 } from '../../lib/chat/chatBlocks';
+import type { ClarificationOption, RealizationCategory, ViewerRole } from '@agent-core/realization/index';
+import {
+  applyClarificationOptionToPreview,
+  applyRowPatchToPreview,
+  approveRealizationBatch,
+  markRowsApprovedInPreview,
+  saveApprovedRealizationRule,
+  undoRealizationBatch,
+} from '../../services/realizationChatService';
 import { resolvePageContext } from '../../lib/chat/pageContextRegistry';
 import { useAgentOffice } from '../../hooks/useAgentOffice';
 import { useAppStore } from '../../store/appStore';
@@ -37,6 +47,7 @@ import {
   undoFixGroup,
 } from '../../services/chatCommandEngine';
 import { sendAnswerFeedback } from '../../services/answerEngineService';
+import { isTimeMachineActive } from '../../store/timeMachineStore';
 import { isDemoOrInvalidUuid } from '../../lib/demo/demoMode';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { isAdminFullAccess } from '../../lib/entitlement';
@@ -72,9 +83,9 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
   const allowEstimatorInfo =
     canAccessEstimator || isAdminFullAccess(platformRole, user?.email, entitlementPreviewMode);
   const orgId = isDemoMode ? 'demo' : (tenant?.id || user?.tenant_id || 'demo');
-  const userId = user?.id || 'owner';
-  const userRole = user?.role || 'owner';
+  const userId = user?.id || (isDemoMode ? 'demo-owner' : 'anon');
   const demoActive = isDemoMode || isDemoOrInvalidUuid(orgId);
+  const userRole = demoActive ? 'owner' : (user?.role || 'worker');
 
   const memoTransactions = useMemo(
     () =>
@@ -159,6 +170,7 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [conflictPrompt, setConflictPrompt] = useState<string | null>(null);
   const [lastConnectionError, setLastConnectionError] = useState<string | null>(null);
+  const [busyRealizationBlockIds, setBusyRealizationBlockIds] = useState<Record<string, boolean>>({});
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const autoScanRanRef = useRef<number>(0);
@@ -465,6 +477,7 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
         orgId,
         demoActive,
         allowEstimatorInfo,
+        viewerRole: userRole as ViewerRole,
         rollingSummary: activeSession?.rollingSummary,
         clarificationAnswered: isClarificationReply,
         onStatus: (statusLabel) => {
@@ -573,6 +586,204 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
       rawData,
     });
     showToast(res.note, res.ok ? 'success' : 'error');
+  };
+
+  const handleEditRealizationRow = (
+    messageId: string,
+    blockId: string,
+    rowId: string,
+    patch: Partial<{
+      date: string;
+      item: string;
+      projectId: string | null;
+      projectName: string | null;
+      nominal: number;
+      category: RealizationCategory;
+      fundingType: 'kas' | 'hutang_pihak';
+      fundingPartyName: string | null;
+    }>,
+  ) => {
+    if (!activeSession) return;
+    useChatWorkspaceStore.getState().updateBlockStatus(
+      activeSession.id,
+      messageId,
+      (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
+      (b) => {
+        const rb = b as ChatRealizationPreviewBlock;
+        const { preview: nextPreview } = applyRowPatchToPreview(rb.preview, rowId, patch);
+        return { ...rb, preview: nextPreview };
+      },
+    );
+  };
+
+  const handleChooseRealizationClarification = (
+    messageId: string,
+    blockId: string,
+    questionId: string,
+    option: ClarificationOption,
+  ) => {
+    if (!activeSession) return;
+    useChatWorkspaceStore.getState().updateBlockStatus(
+      activeSession.id,
+      messageId,
+      (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
+      (b) => {
+        const rb = b as ChatRealizationPreviewBlock;
+        const nextPreview = applyClarificationOptionToPreview(rb.preview, questionId, option, rb.projects);
+        return { ...rb, preview: nextPreview };
+      },
+    );
+  };
+
+  const handleApproveRealizationBatch = async (
+    messageId: string,
+    block: ChatRealizationPreviewBlock,
+  ) => {
+    if (!activeSession) return;
+    if (useChatWorkspaceStore.getState().readOnlyAiMode || isTimeMachineActive()) {
+      showToast('Mode baca aktif — matikan mode baca atau keluar dari Mesin Waktu untuk mencatat.', 'error');
+      return;
+    }
+    const blockKey = block.id ?? block.batchId;
+    if (busyRealizationBlockIds[blockKey]) return;
+    setBusyRealizationBlockIds((prev) => ({ ...prev, [blockKey]: true }));
+    try {
+      const res = await approveRealizationBatch({
+        orgId,
+        userId,
+        demoActive,
+        preview: block.preview,
+        mode: 'ready_only',
+        ownerConfirmedIntero: !demoActive && userRole === 'owner',
+      });
+      if (!res.ok) {
+        showToast(res.summaryText, 'error');
+        return;
+      }
+      useChatWorkspaceStore.getState().updateBlockStatus(
+        activeSession.id,
+        messageId,
+        (b) => b.type === 'pratinjau_realisasi' && (b.id ?? b.batchId) === blockKey,
+        (b) => {
+          const rb = b as ChatRealizationPreviewBlock;
+          const nextPreview = markRowsApprovedInPreview(rb.preview, res.recordedRowIds);
+          return {
+            ...rb,
+            preview: nextPreview,
+            status: res.pendingCount > 0 ? ('sebagian_tercatat' as const) : ('tercatat' as const),
+            undoGroupId: res.undoGroupId || rb.undoGroupId || null,
+            approvedCount: (rb.approvedCount ?? 0) + res.recordedCount,
+            approvedTotalNominal: (rb.approvedTotalNominal ?? 0) + res.recordedTotalNominal,
+            pendingCount: res.pendingCount,
+            resultSummary: res.summaryText,
+          };
+        },
+      );
+      showToast(res.summaryText, 'success');
+    } finally {
+      setBusyRealizationBlockIds((prev) => ({ ...prev, [blockKey]: false }));
+    }
+  };
+
+  const handleCancelRealizationBatch = (messageId: string, blockId: string) => {
+    if (!activeSession) return;
+    useChatWorkspaceStore.getState().updateBlockStatus(
+      activeSession.id,
+      messageId,
+      (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
+      (b) => ({
+        ...(b as ChatRealizationPreviewBlock),
+        status: 'dibatalkan',
+        resultSummary: 'Pratinjau pencatatan dibatalkan. Tidak ada data yang ditulis.',
+      }),
+    );
+    showToast('Pratinjau pencatatan dibatalkan.', 'info');
+  };
+
+  const handleUndoRealizationBatch = async (
+    messageId: string,
+    blockId: string,
+    undoGroupId: string,
+  ) => {
+    if (!activeSession) return;
+    if (useChatWorkspaceStore.getState().readOnlyAiMode || isTimeMachineActive()) {
+      showToast('Mode baca aktif — pembatalan (Undo) dinonaktifkan sementara.', 'error');
+      return;
+    }
+    if (busyRealizationBlockIds[blockId]) return;
+    setBusyRealizationBlockIds((prev) => ({ ...prev, [blockId]: true }));
+    try {
+      const res = await undoRealizationBatch({
+        orgId,
+        userId,
+        demoActive,
+        undoGroupId,
+        ownerConfirmedIntero: !demoActive && userRole === 'owner',
+      });
+      if (!res.ok) {
+        showToast(res.summaryText, 'error');
+        return;
+      }
+      useChatWorkspaceStore.getState().updateBlockStatus(
+        activeSession.id,
+        messageId,
+        (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
+        (b) => ({
+          ...(b as ChatRealizationPreviewBlock),
+          status: 'diurungkan',
+          resultSummary: res.summaryText,
+        }),
+      );
+      showToast(res.summaryText, 'success');
+    } finally {
+      setBusyRealizationBlockIds((prev) => ({ ...prev, [blockId]: false }));
+    }
+  };
+
+  const handleApproveRealizationRule = async (
+    messageId: string,
+    blockId: string,
+    ruleId: string,
+    rule: { ruleType: 'category' | 'unit' | 'project_alias' | 'party_alias'; pattern: string; targetValue: string },
+  ) => {
+    if (!activeSession) return;
+    if (useChatWorkspaceStore.getState().readOnlyAiMode || isTimeMachineActive()) {
+      showToast('Mode baca aktif — penyimpanan aturan baru dinonaktifkan sementara.', 'error');
+      return;
+    }
+    if (busyRealizationBlockIds[blockId]) return;
+    setBusyRealizationBlockIds((prev) => ({ ...prev, [blockId]: true }));
+    try {
+      const res = await saveApprovedRealizationRule({
+        orgId,
+        userId,
+        demoActive,
+        rule: { ...rule, isActive: true },
+        ownerConfirmedIntero: !demoActive && userRole === 'owner',
+      });
+      if (!res.ok) {
+        showToast(res.message, 'error');
+        return;
+      }
+      useChatWorkspaceStore.getState().updateBlockStatus(
+        activeSession.id,
+        messageId,
+        (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
+        (b) => {
+          const rb = b as ChatRealizationPreviewBlock;
+          const currentRules = rb.approvedRuleIds ?? [];
+          return {
+            ...rb,
+            approvedRuleIds: currentRules.includes(ruleId)
+              ? currentRules
+              : [...currentRules, ruleId],
+          };
+        },
+      );
+      showToast(res.message, 'success');
+    } finally {
+      setBusyRealizationBlockIds((prev) => ({ ...prev, [blockId]: false }));
+    }
   };
 
   const connectionConnected = Boolean(openRouterStatus.configured || demoActive || connectionTestResult?.ok);
@@ -820,6 +1031,15 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
                         onDecideScan={handleDecideScan}
                         onPrefillCommand={(txt) => setDraft(txt)}
                         onUndoGroup={handleUndoGroup}
+                        onEditRealizationRow={handleEditRealizationRow}
+                        onChooseRealizationClarification={handleChooseRealizationClarification}
+                        onApproveRealizationBatch={(mId, blk) => void handleApproveRealizationBatch(mId, blk)}
+                        onCancelRealizationBatch={handleCancelRealizationBatch}
+                        onUndoRealizationBatch={(mId, bId, uId) => void handleUndoRealizationBatch(mId, bId, uId)}
+                        onApproveRealizationRule={(mId, bId, rId, rule) =>
+                          void handleApproveRealizationRule(mId, bId, rId, rule)
+                        }
+                        busyRealizationBlockIds={busyRealizationBlockIds}
                       />
 
                       {msg.status !== 'streaming' && (

@@ -11,13 +11,16 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
+import type { ClarificationOption, RealizationCategory } from '@agent-core/realization/index';
 import type {
   ChatActionCardBlock,
   ChatChartBlock,
+  ChatRealizationPreviewBlock,
   ChatRichBlock,
   ChatScanDecisionBlock,
   ChatTableBlock,
 } from '../../lib/chat/chatBlocks';
+import { RealizationPreviewCard } from './RealizationPreviewCard';
 
 interface ChatMessageBlocksProps {
   messageId: string;
@@ -35,6 +38,37 @@ interface ChatMessageBlocksProps {
   ) => void;
   onPrefillCommand: (text: string) => void;
   onUndoGroup: (messageId: string, undoGroupId: string) => void;
+  onEditRealizationRow?: (
+    messageId: string,
+    blockId: string,
+    rowId: string,
+    patch: Partial<{
+      date: string;
+      item: string;
+      projectId: string | null;
+      projectName: string | null;
+      nominal: number;
+      category: RealizationCategory;
+      fundingType: 'kas' | 'hutang_pihak';
+      fundingPartyName: string | null;
+    }>
+  ) => void;
+  onChooseRealizationClarification?: (
+    messageId: string,
+    blockId: string,
+    questionId: string,
+    option: ClarificationOption
+  ) => void;
+  onApproveRealizationBatch?: (messageId: string, block: ChatRealizationPreviewBlock) => void;
+  onCancelRealizationBatch?: (messageId: string, blockId: string) => void;
+  onUndoRealizationBatch?: (messageId: string, blockId: string, undoGroupId: string) => void;
+  onApproveRealizationRule?: (
+    messageId: string,
+    blockId: string,
+    ruleId: string,
+    rule: { ruleType: 'category' | 'unit' | 'project_alias' | 'party_alias'; pattern: string; targetValue: string }
+  ) => void;
+  busyRealizationBlockIds?: Record<string, boolean>;
 }
 
 function renderFormattedInline(text: string): React.ReactNode {
@@ -344,6 +378,13 @@ export const ChatMessageBlocks: React.FC<ChatMessageBlocksProps> = ({
   onDecideScan,
   onPrefillCommand,
   onUndoGroup,
+  onEditRealizationRow,
+  onChooseRealizationClarification,
+  onApproveRealizationBatch,
+  onCancelRealizationBatch,
+  onUndoRealizationBatch,
+  onApproveRealizationRule,
+  busyRealizationBlockIds,
 }) => {
   const [openDelayMenuFor, setOpenDelayMenuFor] = useState<string | null>(null);
 
@@ -735,6 +776,22 @@ export const ChatMessageBlocks: React.FC<ChatMessageBlocksProps> = ({
                   Buka halaman <ExternalLink className="h-3 w-3" />
                 </button>
               </div>
+            );
+
+          case 'pratinjau_realisasi':
+            return (
+              <RealizationPreviewCard
+                key={key}
+                messageId={messageId}
+                block={block}
+                onEditRow={onEditRealizationRow ?? (() => undefined)}
+                onChooseClarification={onChooseRealizationClarification ?? (() => undefined)}
+                onApproveBatch={onApproveRealizationBatch ?? (() => undefined)}
+                onCancelBatch={onCancelRealizationBatch ?? (() => undefined)}
+                onUndoBatch={onUndoRealizationBatch ?? (() => undefined)}
+                onApproveRule={onApproveRealizationRule ?? (() => undefined)}
+                isBusy={Boolean(busyRealizationBlockIds?.[block.id ?? block.batchId])}
+              />
             );
 
           default:

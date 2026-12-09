@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
   CornerDownLeft,
+  Mic,
+  MicOff,
   Paperclip,
   Plus,
   ScanSearch,
@@ -10,6 +12,7 @@ import {
   SquarePen,
   X,
 } from 'lucide-react';
+import { normalizeSpokenIndonesian } from '@agent-core/realization/dictionary';
 import type { ChatEntityRef } from '../../lib/chat/chatBlocks';
 import {
   MENTION_TYPE_LABEL,
@@ -71,9 +74,93 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const [plusOpen, setPlusOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [debouncedMentionQ, setDebouncedMentionQ] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // noop
+      }
+    };
+  }, []);
+
+  const toggleVoiceInput = () => {
+    setVoiceNote(null);
+    if (listening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // noop
+      }
+      setListening(false);
+      return;
+    }
+
+    const win = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : {};
+    const SR = (win.SpeechRecognition || win.webkitSpeechRecognition) as
+      | (new () => {
+          lang: string;
+          interimResults: boolean;
+          continuous: boolean;
+          onresult: ((ev: { results: ArrayLike<{ 0?: { transcript?: string }; isFinal?: boolean }> }) => void) | null;
+          onerror: ((ev: { error?: string }) => void) | null;
+          onend: (() => void) | null;
+          start: () => void;
+          stop: () => void;
+        })
+      | undefined;
+
+    if (!SR) {
+      setVoiceNote('Browser ini belum mendukung pengenal suara. Anda tetap bisa mengetik atau menempel catatan.');
+      return;
+    }
+
+    try {
+      const rec = new SR();
+      rec.lang = 'id-ID';
+      rec.interimResults = true;
+      rec.continuous = false;
+      const baseDraft = draft.trim();
+      rec.onresult = (ev) => {
+        const chunks: string[] = [];
+        for (let i = 0; i < ev.results.length; i += 1) {
+          const item = ev.results[i];
+          const text = item?.[0]?.transcript?.trim();
+          if (text) chunks.push(text);
+        }
+        const spokenRaw = chunks.join(' ').trim();
+        if (!spokenRaw) return;
+        const normalized = normalizeSpokenIndonesian(spokenRaw);
+        const combined = baseDraft ? `${baseDraft}\n${normalized}` : normalized;
+        onDraftChange(combined);
+      };
+      rec.onerror = (ev) => {
+        setListening(false);
+        const err = ev?.error || '';
+        setVoiceNote(
+          err === 'not-allowed'
+            ? 'Izin mikrofon belum aktif. Aktifkan mikrofon di browser atau langsung ketik catatan Anda.'
+            : 'Pengenal suara sedang tidak tersedia. Anda tetap bisa mengetik langsung.',
+        );
+      };
+      rec.onend = () => {
+        setListening(false);
+      };
+      recognitionRef.current = rec;
+      setListening(true);
+      rec.start();
+    } catch {
+      setListening(false);
+      setVoiceNote('Gagal menyalakan mikrofon. Silakan ketik catatan langsung di kotak ini.');
+    }
+  };
 
   // Deteksi @mention atau /command di akhir kursor / teks
   const triggerState = useMemo(() => {
@@ -220,6 +307,26 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 
   return (
     <div className="relative border-t border-slate-200 bg-white px-3 pb-3 pt-2 dark:border-slate-800 dark:bg-slate-950">
+      {voiceNote && (
+        <div
+          role="status"
+          className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <span>{voiceNote}</span>
+          <button type="button" onClick={() => setVoiceNote(null)} aria-label="Tutup info suara">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+      {listening && (
+        <div
+          role="status"
+          className="mb-2 flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200"
+        >
+          <span className="h-2 w-2 animate-pulse rounded-full bg-rose-600" />
+          <span>Mendengarkan bahasa Indonesia… Hasil suara masuk ke kotak ketik agar bisa dicek dulu.</span>
+        </div>
+      )}
       {/* Banner non-destruktif saat ada prefill tapi draf masih terisi */}
       {pendingConflictPrompt && (
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-100">
@@ -380,7 +487,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
             type="button"
             aria-label="Menu lampiran dan alat"
             onClick={() => setPlusOpen(!plusOpen)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -439,17 +546,31 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           value={draft}
           onChange={(e) => onDraftChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Tanya AI, ketik @ atau / …"
+          placeholder="Ketik pengeluaran, tanya AI, atau ketik / …"
           aria-label="Tulis pesan untuk AI Froyek"
           className="max-h-[150px] min-h-[40px] flex-1 resize-none bg-transparent py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
         />
 
         <button
           type="button"
+          onClick={toggleVoiceInput}
+          aria-label={listening ? 'Hentikan rekam suara' : 'Ketik dengan suara'}
+          title="Ketik dengan suara (Bahasa Indonesia)"
+          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
+            listening
+              ? 'bg-rose-100 text-rose-700 ring-1 ring-rose-300'
+              : 'text-slate-600 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:bg-slate-800'
+          }`}
+        >
+          {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+        </button>
+
+        <button
+          type="button"
           onClick={onSend}
           disabled={!canSend}
           aria-label="Kirim pesan"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800"
         >
           {sending ? <Sparkles className="h-4 w-4 animate-pulse" /> : <Send className="h-4 w-4" />}
         </button>
