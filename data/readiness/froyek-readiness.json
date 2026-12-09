@@ -264,7 +264,7 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 61,
-    "totalRemaining": 17,
+    "totalRemaining": 16,
     "criticalBlockers": 2
   },
   "modules": [
@@ -1793,7 +1793,7 @@
         {
           "id": "08-D23",
           "title": "Fase E (E0–E8): Satu Sumber Kebenaran planner_agent_findings, Rumus Skor Monotonik Non-Jenuh, Anti-Macet tertunda, Panduan Bimbing Saya, Bahasa Awam Bu Rina & Zero Fallback Karangan",
-          "evidence": "Migrasi 20261208110000_e1_findings_sot_and_plan_choices.sql terpasang di zzwqfmdyncxbolestkqp (RLS ketat, get_advisors 0 ERROR); businessAuditor.ts & planOrchestrator.ts (67 file sync; snapshot read-only Intero 4406 diperiksa, 691 temuan, reconciled=true, skor 83->98); artefak 168cc974 ditandai tertunda + event 7ac8f91f; OrchestratorPlanPage v2 + FindingsBreakdownTable + IndividualFindingsModal + ClusterDetailDrawer + GuidedCleanupWizardModal + OnboardingTourModal; penghapusan bobot palsu/+6,2%/sparkline/execScore 70 kosong; faseETruth.test.ts (7/7), ux-jargon-lint (0), Playwright 10 screenshot (topDiffPx=0, overflowPx=0, CTA >=44px, 0 errors); kode Edge planner-agent-plan siap workflow dispatch (08-R8)"
+          "evidence": "Migrasi 20261208110000_e1_findings_sot_and_plan_choices.sql terpasang di zzwqfmdyncxbolestkqp (RLS ketat, get_advisors 0 ERROR); Edge Function planner-agent-plan v3 ACTIVE (verify_jwt: true) ter-deploy via GitHub Actions run 48181180692; businessAuditor.ts & planOrchestrator.ts (67 file sync; snapshot read-only Intero 4406 diperiksa, 691 temuan, reconciled=true, skor 83->98); artefak 168cc974 ditandai tertunda + event 7ac8f91f; OrchestratorPlanPage v2 + FindingsBreakdownTable + IndividualFindingsModal + ClusterDetailDrawer + GuidedCleanupWizardModal + OnboardingTourModal; penghapusan bobot palsu/+6,2%/sparkline/execScore 70 kosong; faseETruth.test.ts (7/7), ux-jargon-lint (0), & Playwright 10 screenshot (topDiffPx=0, overflowPx=0, CTA >=44px, 0 errors)"
         },
         {
           "id": "08-D24",
@@ -1807,13 +1807,6 @@
         }
       ],
       "remainingItems": [
-        {
-          "id": "08-R8",
-          "severity": "TINGGI",
-          "title": "Deploy Edge Function planner-agent-plan Fase E melalui GitHub Actions Workflow Dispatch",
-          "impact": "Kode Edge Function planner-agent-plan/index.ts (paginasi penuh tanpa batas 250, validasi error batch, watchdog tertunda, timeout LLM 15s) sudah berada di main dan migrasi SQL 20261208110000 sudah terpasang, namun Edge Runtime produksi masih perlu 1x dispatch workflow (.github/workflows/supabase-planner-deploy.yml) agar aktif di server.",
-          "nextAction": "Admin menjalankan workflow_dispatch pada .github/workflows/supabase-planner-deploy.yml dari branch main"
-        },
         {
           "id": "08-R6",
           "severity": "TINGGI",

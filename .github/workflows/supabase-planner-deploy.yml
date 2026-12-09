@@ -8,6 +8,17 @@ name: Supabase Planner migrate & deploy
 
 on:
   workflow_dispatch:
+    inputs:
+      skip_db_push:
+        description: "Lewati supabase db push (gunakan jika migrasi sudah dipasang via MCP)"
+        required: false
+        default: false
+        type: boolean
+      only_function:
+        description: "Deploy 1 Edge Function spesifik (kosong = semua)"
+        required: false
+        default: ""
+        type: string
 
 defaults:
   run:
@@ -30,17 +41,20 @@ jobs:
         run: supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
 
       - name: Push database migrations
+        if: ${{ !inputs.skip_db_push }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase db push --remote --yes --include-all
 
       - name: Lint database schema
+        if: ${{ !inputs.skip_db_push }}
         continue-on-error: true
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase db lint
 
       - name: RLS smoke test
+        if: ${{ !inputs.skip_db_push }}
         continue-on-error: true
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -52,6 +66,7 @@ jobs:
           ./scripts/rls-smoke-test.sh
 
       - name: Deploy admin + shared Edge Functions
+        if: ${{ !inputs.only_function }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
@@ -87,49 +102,20 @@ jobs:
           done
 
       - name: Deploy Planner Edge Functions
-        continue-on-error: true
+        continue-on-error: false
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ONLY_FUNCTION: ${{ inputs.only_function }}
         run: |
           YES_FLAG=""
           if supabase functions deploy --help 2>&1 | grep -q -- '--yes'; then
             YES_FLAG="--yes"
           fi
-          for fn in \
-            planner-ai-proxy \
-            planner-agent-run \
-            planner-agent-plan \
-            planner-agent-execute-plan \
-            planner-agent-health \
-            planner-agent-monitoring \
-            planner-analyze \
-            planner-parse-command \
-            planner-create-owner-org \
-            planner-validate-invitation \
-            planner-create-invitation \
-            planner-accept-invitation \
-            planner-send-invitation-email \
-            planner-revoke-invitation \
-            planner-submit-join-request \
-            planner-approve-join-request \
-            planner-reject-join-request \
-            planner-change-member-role \
-            planner-remove-member \
-            planner-transfer-ownership \
-            planner-search-companies \
-            planner-try-domain-join \
-            planner-direct-create-member \
-            planner-finance-amortize \
-            planner-flow \
-            planner-refund-request \
-            planner-resolve-domain \
-            planner-verify-custom-domain \
-            planner-lynk-webhook \
-            planner-mayar-webhook \
-            planner-midtrans-webhook \
-            planner-checkout \
-            lynk-webhook \
-            planner-admin-crm-telemetry
+          TARGET_FNS="planner-ai-proxy planner-agent-run planner-agent-plan planner-agent-execute-plan planner-agent-health planner-agent-monitoring planner-analyze planner-parse-command planner-create-owner-org planner-validate-invitation planner-create-invitation planner-accept-invitation planner-send-invitation-email planner-revoke-invitation planner-submit-join-request planner-approve-join-request planner-reject-join-request planner-change-member-role planner-remove-member planner-transfer-ownership planner-search-companies planner-try-domain-join planner-direct-create-member planner-finance-amortize planner-flow planner-refund-request planner-resolve-domain planner-verify-custom-domain planner-lynk-webhook planner-mayar-webhook planner-midtrans-webhook planner-checkout lynk-webhook planner-admin-crm-telemetry"
+          if [ -n "$ONLY_FUNCTION" ]; then
+            TARGET_FNS="$ONLY_FUNCTION"
+          fi
+          for fn in $TARGET_FNS
           do
             echo "Deploying $fn..."
             if [ "$fn" = "planner-lynk-webhook" ] || [ "$fn" = "planner-mayar-webhook" ] || [ "$fn" = "planner-midtrans-webhook" ] || [ "$fn" = "planner-checkout" ] || [ "$fn" = "lynk-webhook" ] || [ "$fn" = "planner-admin-crm-telemetry" ] || [ "$fn" = "planner-agent-monitoring" ]; then

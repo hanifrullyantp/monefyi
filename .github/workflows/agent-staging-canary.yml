@@ -52,7 +52,7 @@ jobs:
         working-directory: my-supabase-project
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/cli@v1
+      - uses: supabase/setup-cli@v1
         with:
           version: latest
       - name: Link Supabase STAGING project
@@ -94,7 +94,7 @@ jobs:
         working-directory: my-supabase-project
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/cli@v1
+      - uses: supabase/setup-cli@v1
         with:
           version: latest
       - name: Link Supabase PRODUCTION project
