@@ -1,0 +1,33 @@
+{
+  "version": "2026-12-09-2a8352743da5",
+  "updatedAt": "2026-12-09",
+  "docCount": 17,
+  "chunkCount": 77,
+  "countsByModule": {
+    "cs": 4,
+    "estimator": 8,
+    "keuangan": 17,
+    "pembelian": 4,
+    "proyek": 8,
+    "sdm": 5,
+    "umum": 31
+  },
+  "countsBySensitivity": {
+    "S0": 20,
+    "S2": 17,
+    "S1": 38,
+    "S3": 2
+  },
+  "countsByKind": {
+    "faq": 3,
+    "kebijakan_batas": 7,
+    "cara_pakai": 29,
+    "panduan_fitur": 9,
+    "contoh_pertanyaan": 6,
+    "glosarium": 3,
+    "katalog_alat": 7,
+    "skema_data": 11,
+    "peta_halaman": 1,
+    "kemampuan": 1
+  }
+}

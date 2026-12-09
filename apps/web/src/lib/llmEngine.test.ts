@@ -12,10 +12,9 @@ import { toolsFor } from '@agent-core/registry';
 import { decideActionStatus, NEVER_AUTONOMOUS_ACTIONS } from '@agent-core/runtime';
 
 describe('Fase B2 — Mesin LLM Nyata, Auto-Repair, Fallback 429 & Guard Keselamatan', () => {
-  it('menyimpan 5 model gratis OpenRouter dengan ID persis dari B0', () => {
+  it('menyimpan 4 model gratis OpenRouter aktif tanpa model ernie yang sudah hilang', () => {
     const ids = FREE_OPENROUTER_MODELS.map((m) => m.id);
     expect(ids).toEqual([
-      'baidu/ernie-5.5-flash-preview:free',
       'particle-ai/particle-1:free',
       'nvidia/nemotron-3-ultra-550b-a55b:free',
       'nvidia/nemotron-3.5-lightning:free',
@@ -23,6 +22,51 @@ describe('Fase B2 — Mesin LLM Nyata, Auto-Repair, Fallback 429 & Guard Keselam
     ]);
     expect(FREE_OPENROUTER_MODELS.every((m) => m.pricingPromptUsd === 0 && m.pricingCompletionUsd === 0 && m.supportsTools)).toBe(true);
     expect(DEFAULT_VISION_MODEL).toBe('nvidia/nemotron-3.5-super-vl:free');
+  });
+
+  it('beralih ke model fallback berikutnya saat model pertama mengembalikan 404 atau 400', async () => {
+    const allowedTools = toolsFor('finance', 'owner');
+    const tried: string[] = [];
+    const out = await executeWithFallbackAndRepair(
+      {
+        sopId: 'tanya_kas_proyek',
+        agentId: 'finance',
+        tier: 'rendah',
+        userText: 'cek kas proyek',
+        contextSummary: {},
+        allowedTools,
+        killSwitch: false,
+        planType: 'pro',
+        usedRuns: 0,
+        usedTokens: 0,
+        backoffMs: 0,
+      },
+      async (req) => {
+        tried.push(req.model);
+        if (tried.length === 1) {
+          return { ok: false, httpStatus: 404, code: 'http_404', error: 'No endpoints found', latencyMs: 10 };
+        }
+        return {
+          ok: true,
+          model: req.model,
+          text: JSON.stringify({
+            thought: 'Cari proyek',
+            tool_name: 'find_project',
+            tool_args: { query: 'proyek' },
+            answer: '',
+            needs_clarification: false,
+            question: '',
+            evidence_refs: [],
+          }),
+          promptTokens: 50,
+          completionTokens: 20,
+          costUsd: 0,
+          latencyMs: 50,
+        };
+      },
+    );
+    expect(out.ok).toBe(true);
+    expect(tried).toEqual([DEFAULT_MODEL_FALLBACK_CHAIN[0], DEFAULT_MODEL_FALLBACK_CHAIN[1]]);
   });
 
   it('jalur sukses: prompt ringkas, validasi tool, dan telemetri token/biaya nyata', async () => {

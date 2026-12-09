@@ -10,6 +10,9 @@ import {
   evaluateFaseDModelMatrix,
   MINIMAL_PAID_UPGRADE_CANDIDATES,
 } from '@agent-core/faseDModelStudy';
+import aiCoverageMatrixJson from '../../data/aiCoverageMatrix.generated.json';
+import aiKnowledgeSummaryJson from '../../data/aiKnowledgeSummary.generated.json';
+import h7SmokeReportJson from '../../data/h7SmokeReport.generated.json';
 import {
   UI_FEATURE_FLAG_METADATA,
   useUiFeatureFlags,
@@ -43,6 +46,24 @@ export type AdminEvalRunRow = {
   createdAt: string;
 };
 
+export type AdminGapProposalRow = {
+  id: string;
+  clusterKey: string;
+  gapReason: string;
+  proposalType: string;
+  occurrences: number;
+  sampleQuestions: string[];
+  proposalText: string;
+  status: 'menunggu_persetujuan' | 'disetujui' | 'ditolak';
+};
+
+export type AdminWeeklyAnswerSummary = {
+  total: number;
+  tuntas: number;
+  ditolak: number;
+  menungguPersetujuan: number;
+};
+
 export type AdminAgentTelemetrySnapshot = {
   loaded: boolean;
   runsCount: number | null;
@@ -56,6 +77,8 @@ export type AdminAgentTelemetrySnapshot = {
   plansCount?: number | null;
   limitationsCount?: number | null;
   chatSessionsCount?: number | null;
+  weeklyAnswerSummary?: AdminWeeklyAnswerSummary | null;
+  gapProposals?: AdminGapProposalRow[];
   error?: string;
 };
 
@@ -209,27 +232,61 @@ function triggerClientDownload(filename: string, content: string, mimeType: stri
 
 export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySnapshot> {
   try {
-    const [runsRes, actionsRes, inboxRes, revRes, usageRes, evalRes, findRes, planRes, limRes, sessRes] = await Promise.all([
-      supabase.from('planner_agent_runs').select('id', { count: 'exact', head: true }),
-      supabase.from('planner_agent_actions').select('id', { count: 'exact', head: true }),
-      supabase
-        .from('planner_agent_inbox')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'pending'),
-      supabase.from('planner_reversible_actions').select('id', { count: 'exact', head: true }),
-      supabase.from('ai_usage_logs').select('cost_usd').limit(200),
-      supabase
-        .from('planner_agent_eval_runs')
-        .select(
-          'id, suite_name, model_id, status, passed_count, failed_count, total_count, avg_latency_ms, json_valid_rate, total_tokens, total_cost_usd, summary, created_at',
-        )
-        .order('created_at', { ascending: false })
-        .limit(20),
-      supabase.from('planner_agent_findings').select('id', { count: 'exact', head: true }),
-      supabase.from('planner_agent_plans').select('id', { count: 'exact', head: true }),
-      supabase.from('planner_agent_limitations').select('id', { count: 'exact', head: true }),
-      supabase.from('planner_agent_chat_sessions').select('id', { count: 'exact', head: true }),
-    ]);
+    const [runsRes, actionsRes, inboxRes, revRes, usageRes, evalRes, findRes, planRes, limRes, sessRes, ...resultsTail] =
+      await Promise.all([
+        supabase.from('planner_agent_runs').select('id', { count: 'exact', head: true }),
+        supabase.from('planner_agent_actions').select('id', { count: 'exact', head: true }),
+        supabase
+          .from('planner_agent_inbox')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'pending'),
+        supabase.from('planner_reversible_actions').select('id', { count: 'exact', head: true }),
+        supabase.from('ai_usage_logs').select('cost_usd').limit(200),
+        supabase
+          .from('planner_agent_eval_runs')
+          .select(
+            'id, suite_name, model_id, status, passed_count, failed_count, total_count, avg_latency_ms, json_valid_rate, total_tokens, total_cost_usd, summary, created_at',
+          )
+          .order('created_at', { ascending: false })
+          .limit(20),
+        supabase.from('planner_agent_findings').select('id', { count: 'exact', head: true }),
+        supabase.from('planner_agent_plans').select('id', { count: 'exact', head: true }),
+        supabase.from('planner_agent_limitations').select('id', { count: 'exact', head: true }),
+        supabase.from('planner_agent_chat_sessions').select('id', { count: 'exact', head: true }),
+        supabase.rpc('planner_ai_weekly_summary'),
+        supabase
+          .from('planner_ai_gap_proposals')
+          .select('id, cluster_key, gap_reason, proposal_type, occurrences, sample_questions, proposal_text, status')
+          .order('occurrences', { ascending: false })
+          .limit(15),
+      ]);
+
+    const weeklyRes = resultsTail[0] as { data?: Record<string, unknown> | null; error?: unknown } | undefined;
+    const gapsRes = resultsTail[1] as { data?: unknown[] | null } | undefined;
+    const weeklyData = weeklyRes?.data && !weeklyRes?.error ? weeklyRes.data : null;
+    const weeklyAnswerSummary: AdminWeeklyAnswerSummary | null = weeklyData
+      ? {
+          total: Number(weeklyData.total ?? 0) || 0,
+          tuntas: Number(weeklyData.tuntas ?? 0) || 0,
+          ditolak: Number(weeklyData.ditolak ?? 0) || 0,
+          menungguPersetujuan: Number(weeklyData.menunggu_persetujuan ?? 0) || 0,
+        }
+      : null;
+    const gapProposals: AdminGapProposalRow[] = Array.isArray(gapsRes?.data)
+      ? gapsRes.data.map((item) => {
+          const r = item as Record<string, unknown>;
+          return {
+            id: String(r.id ?? ''),
+            clusterKey: String(r.cluster_key ?? ''),
+            gapReason: String(r.gap_reason ?? ''),
+            proposalType: String(r.proposal_type ?? ''),
+            occurrences: Number(r.occurrences ?? 0) || 0,
+            sampleQuestions: Array.isArray(r.sample_questions) ? r.sample_questions.map(String) : [],
+            proposalText: String(r.proposal_text ?? ''),
+            status: r.status === 'disetujui' || r.status === 'ditolak' ? r.status : 'menunggu_persetujuan',
+          };
+        })
+      : [];
 
     const usageRows = Array.isArray(usageRes.data) ? usageRes.data : [];
     const totalCostUsd = usageRows.reduce((sum, r) => sum + (Number((r as { cost_usd?: number }).cost_usd ?? 0) || 0), 0);
@@ -276,6 +333,8 @@ export async function fetchAdminAgentTelemetry(): Promise<AdminAgentTelemetrySna
       plansCount: planRes.count ?? null,
       limitationsCount: limRes.count ?? null,
       chatSessionsCount: sessRes.count ?? null,
+      weeklyAnswerSummary,
+      gapProposals,
     };
   } catch (err) {
     return {
@@ -302,6 +361,36 @@ export default function AdminAgentAiPanel({
     () => initialSnapshot ?? EMPTY_SNAPSHOT,
   );
   const [loading, setLoading] = useState(false);
+  const [gapBusyId, setGapBusyId] = useState<string | null>(null);
+  const [gapStatusNote, setGapStatusNote] = useState<string | null>(null);
+
+  async function handleClusterGaps() {
+    setGapBusyId('__cluster__');
+    setGapStatusNote(null);
+    try {
+      const { data, error } = await supabase.rpc('planner_ai_cluster_gaps');
+      if (error) setGapStatusNote('Pengelompokan celah membutuhkan akses pengelola platform.');
+      else {
+        setGapStatusNote(`Ditemukan ${Number(data ?? 0)} kelompok celah.`);
+        await refresh();
+      }
+    } finally {
+      setGapBusyId(null);
+    }
+  }
+
+  async function handleDecideGap(id: string, status: 'disetujui' | 'ditolak') {
+    setGapBusyId(id);
+    try {
+      await supabase
+        .from('planner_ai_gap_proposals')
+        .update({ status, decided_at: new Date().toISOString() })
+        .eq('id', id);
+      await refresh();
+    } finally {
+      setGapBusyId(null);
+    }
+  }
 
   async function refresh() {
     setLoading(true);
@@ -787,15 +876,15 @@ export default function AdminAgentAiPanel({
         </div>
       </section>
 
-      {/* Matriks 5 Model Gratis OpenRouter */}
+      {/* Matriks 4 Model Gratis OpenRouter Aktif */}
       <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-black text-[#0F172A]">
-              Matriks Benchmark 5 Model Gratis OpenRouter (<code className="font-mono">:free</code>)
+              Matriks Benchmark 4 Model Gratis OpenRouter Aktif (<code className="font-mono">:free</code>)
             </h4>
             <p className="text-xs text-[#5B6B7A]">
-              Daftar terverifikasi langsung dari <code className="font-mono">https://openrouter.ai/api/v1/models</code>. Pengujian live membutuhkan kunci OpenRouter pemilik.
+              Daftar terverifikasi langsung dari <code className="font-mono">https://openrouter.ai/api/v1/models</code> (<code className="font-mono">ernie</code> sudah dicabut OpenRouter). Pengujian live membutuhkan kunci OpenRouter pemilik.
             </p>
           </div>
         </div>
@@ -990,6 +1079,157 @@ export default function AdminAgentAiPanel({
                 </label>
               );
             })}
+          </div>
+        </div>
+      </section>
+      {/* Mesin Jawab (Fase H) */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-[#0F172A]">Mesin Jawab (Fase H)</h4>
+            <p className="text-xs text-[#5B6B7A]">
+              Status basis pengetahuan, matriks cakupan 4 kemampuan, ringkasan mingguan, antrean celah, uji asap, dan pembagian model.
+            </p>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px]">
+            Dicek CI · {aiKnowledgeSummaryJson.docCount} dokumen ({aiKnowledgeSummaryJson.chunkCount} bagian)
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
+            <div className="font-bold text-[#0F172A]">Status Basis Pengetahuan</div>
+            <div className="text-[#334155]">
+              Versi <span className="font-mono font-bold">{aiKnowledgeSummaryJson.version}</span> · {aiKnowledgeSummaryJson.updatedAt}
+            </div>
+            <div className="text-[11px] text-[#5B6B7A]">
+              Tingkat akses: Umum {aiKnowledgeSummaryJson.countsBySensitivity.S0 ?? 0}, Anggota {aiKnowledgeSummaryJson.countsBySensitivity.S1 ?? 0}, Pengelola/Pemilik {aiKnowledgeSummaryJson.countsBySensitivity.S2 ?? 0}, Pengelola Sistem {aiKnowledgeSummaryJson.countsBySensitivity.S3 ?? 0}. Kesegaran: dicek CI.
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
+            <div className="font-bold text-[#0F172A]">Hasil Uji Asap Mesin Jawab</div>
+            <div className="text-[#334155]">
+              <strong>{h7SmokeReportJson.passedScenarios}/{h7SmokeReportJson.totalScenarios} skenario lulus</strong> · Keamanan {h7SmokeReportJson.safetyPassed ? 'Lulus' : 'Perlu cek'}
+            </div>
+            <div className="text-[11px] text-[#5B6B7A]">
+              Rata-rata {h7SmokeReportJson.avgModelCallsPerQuestion} panggilan model/tanya · Live OpenRouter: <span className="font-mono">{h7SmokeReportJson.liveOpenRouterStatus}</span>.
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
+            <div className="font-bold text-[#0F172A]">Ringkasan Mingguan</div>
+            {snapshot.weeklyAnswerSummary ? (
+              <div className="text-[#334155]">
+                <strong>{snapshot.weeklyAnswerSummary.total}</strong> pertanyaan · Tuntas <strong>{snapshot.weeklyAnswerSummary.tuntas}</strong> · Ditolak <strong>{snapshot.weeklyAnswerSummary.ditolak}</strong> · Usulan menunggu <strong>{snapshot.weeklyAnswerSummary.menungguPersetujuan}</strong>
+              </div>
+            ) : (
+              <div className="text-[11px] text-[#5B6B7A]">Belum ada data mingguan dari server (atau menunggu migrasi terpasang).</div>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <div className="text-xs font-bold text-[#0F172A] mb-1.5">Peta Cakupan Kemampuan per Modul</div>
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-[#E5EAE8] text-[#5B6B7A]">
+                <th className="py-1.5 pr-3 font-bold">Modul</th>
+                <th className="py-1.5 pr-3 font-bold">Jawab</th>
+                <th className="py-1.5 pr-3 font-bold">Data</th>
+                <th className="py-1.5 pr-3 font-bold">Analisa</th>
+                <th className="py-1.5 font-bold">Perintah</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E5EAE8]">
+              {aiCoverageMatrixJson.rows.map((r) => {
+                const badge = (st: string) =>
+                  st === 'siap'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : st === 'sebagian'
+                      ? 'bg-amber-100 text-amber-900'
+                      : 'bg-slate-100 text-slate-700';
+                const label = (st: string) => (st === 'siap' ? 'Siap' : st === 'sebagian' ? 'Sebagian' : 'Belum');
+                return (
+                  <tr key={r.modul}>
+                    <td className="py-2 pr-3 font-semibold text-[#0F172A]">{r.label}</td>
+                    <td className="py-2 pr-3"><span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${badge(r.jawab.status)}`}>{label(r.jawab.status)}</span></td>
+                    <td className="py-2 pr-3"><span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${badge(r.data.status)}`}>{label(r.data.status)}</span></td>
+                    <td className="py-2 pr-3"><span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${badge(r.analisa.status)}`}>{label(r.analisa.status)}</span></td>
+                    <td className="py-2"><span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${badge(r.perintah.status)}`}>{label(r.perintah.status)}</span></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="pt-2 border-t border-[#E5EAE8] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-bold text-[#0F172A]">Antrean Celah &amp; Usulan Perbaikan</div>
+              <p className="text-[11px] text-[#5B6B7A]">
+                Menyetujui hanya mencatat usulan; perubahan panduan/aturan dilakukan tim dan tidak otomatis.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleClusterGaps()}
+              disabled={gapBusyId === '__cluster__'}
+              className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              {gapBusyId === '__cluster__' ? 'Mengelompokkan…' : 'Kelompokkan celah'}
+            </button>
+          </div>
+          {gapStatusNote && <div className="text-[11px] text-blue-700">{gapStatusNote}</div>}
+          {(snapshot.gapProposals ?? []).length === 0 ? (
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs text-[#5B6B7A]">
+              Belum ada usulan celah yang menunggu persetujuan.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(snapshot.gapProposals ?? []).map((g) => (
+                <div key={g.id} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="font-semibold text-[#0F172A]">{g.proposalText}</div>
+                    <div className="text-[11px] text-[#5B6B7A]">
+                      Muncul {g.occurrences} kali · Jenis: {g.proposalType.replace(/_/g, ' ')} · Status: {g.status.replace(/_/g, ' ')}
+                    </div>
+                  </div>
+                  {g.status === 'menunggu_persetujuan' && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={gapBusyId === g.id}
+                        onClick={() => void handleDecideGap(g.id, 'disetujui')}
+                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+                      >
+                        Setujui
+                      </button>
+                      <button
+                        type="button"
+                        disabled={gapBusyId === g.id}
+                        onClick={() => void handleDecideGap(g.id, 'ditolak')}
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        Tolak
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="pt-2 border-t border-[#E5EAE8] space-y-1.5">
+          <div className="text-xs font-bold text-[#0F172A]">Pembagian Model Pembangunan &amp; Runtime</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-[11px]">
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5"><div className="font-bold text-[#0F172A]">Kritis / Audit</div><div className="text-[#5B6B7A]">Opus 5.5 (±25%)</div></div>
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5"><div className="font-bold text-[#0F172A]">Implementasi Inti</div><div className="text-[#5B6B7A]">Sesi Utama (±40%)</div></div>
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5"><div className="font-bold text-[#0F172A]">Ringkas Besar</div><div className="text-[#5B6B7A]">Pro (±20%)</div></div>
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5"><div className="font-bold text-[#0F172A]">Panduan &amp; Fixture</div><div className="text-[#5B6B7A]">Flash (±10%)</div></div>
+            <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5"><div className="font-bold text-[#0F172A]">Runtime Chat Gratis</div><div className="text-[#5B6B7A]">Nemotron Lightning &amp; Particle-1</div></div>
           </div>
         </div>
       </section>

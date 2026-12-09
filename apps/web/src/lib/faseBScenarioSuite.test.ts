@@ -25,7 +25,7 @@ describe('Fase B 32-Scenario Suite & 5-Model OpenRouter Harness (B7/B8)', () => 
     const bench = buildBenchmarkSummary();
     expect(bench.live_status).toBe('MENUNGGU_KUNCI_OPENROUTER');
     expect(bench.total_spend_idr).toBe(0);
-    expect(bench.models).toHaveLength(5);
+    expect(bench.models).toHaveLength(4);
     expect(bench.models.every((m) => m.model_id.endsWith(':free') && m.live_eval_status === 'MENUNGGU_KUNCI_OPENROUTER')).toBe(true);
   });
 });

@@ -541,6 +541,8 @@ serve(async (req) => {
           userParts.push({ type: "image_url", image_url: { url: att.url } });
         }
       }
+      const proxyCtrl = new AbortController();
+      const proxyTimer = setTimeout(() => proxyCtrl.abort(), 20_000);
       try {
         const res = await fetch(proxyUrl, {
           method: "POST",
@@ -549,9 +551,11 @@ serve(async (req) => {
             Authorization: authHeader,
             apikey: supabaseAnonKey,
           },
+          signal: proxyCtrl.signal,
           body: JSON.stringify({
             action: "chat",
             provider: "openrouter",
+            org_id: orgId,
             model: llmReq.model,
             systemPrompt: llmReq.systemPrompt,
             messages: [
@@ -598,6 +602,8 @@ serve(async (req) => {
           error: err instanceof Error ? err.message : "Gagal menghubungi planner-ai-proxy",
           latencyMs: Math.max(0, Date.now() - callStart),
         };
+      } finally {
+        clearTimeout(proxyTimer);
       }
     };
 

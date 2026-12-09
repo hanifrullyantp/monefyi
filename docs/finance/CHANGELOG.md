@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [FASE-H-01] 2026-12-09 — Mesin Jawab 7 Tahap, Lapisan Semantik JWT & Perbaikan Fallback (`agent-core/`)
+- **Branch / PR:** `feat/fase-h-mesin-jawab` → `main`
+- **Perubahan:**
+  - **Lapisan semantik & izin server (`agent-core/src/answer/*` + `planner_ai_metric`):** Menambahkan katalog 10 metrik read-only tervalidasi (`SECURITY INVOKER` + JWT pengguna + `statement_timeout = 4s`), termasuk `sisa_anggaran_proyek`, `margin_proyek` (owner only), `piutang_jatuh_tempo`, `hutang_jatuh_tempo`, dan `arus_kas_periode`, dengan angka bukti diverifikasi `verifyAnswer()` sebelum jawaban keluar.
+  - **Perbaikan fallback mesin (`agent-core/src/llmEngine.ts`, `faseBScenarioSuite.ts`, `planner-ai-proxy`):** Menghapus model hilang `baidu/ernie-5.5-flash-preview:free`, melanjutkan fallback pada status HTTP `400/404`, menambahkan `AbortController` 20 detik di `planner-agent-run`, serta fallback server-side ke kunci milik owner aktif org pada `planner-ai-proxy` tanpa mengubah jalur eksekusi/persetujuan keuangan.
+- **Verifikasi:** `build-ai-knowledge --check`, `sync-agent-shared --check` (`93` berkas), `sync-app-knowledge --check`, `sync-readiness --check`, `answerEngine.test.ts` (`12/12`), `answerSmoke.test.ts` (`23/23` skenario), `llmEngine.test.ts` (`7/7`), & `faseBScenarioSuite.test.ts` (`3/3`).
+
+---
+
 ## [BIZFIN-ERP-02] 2026-12-09 — UI Polish Keuangan Bisnis, Hapus Right Sidebar & Widget Duplikat, Integrasi Notif + AI Utama Froyek, & Rilis ke `main`
 - **Branch / PR:** `feat/finance-v2-k0-k3-release` (di-merge dengan `origin/main` `31613ca0`) → `main`
 - **Perubahan:**

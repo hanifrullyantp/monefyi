@@ -222,6 +222,7 @@ export interface PersistentChatMessage {
   status: ChatMessageStatus;
   errorMessage?: string | null;
   feedback?: 'up' | 'down' | null;
+  traceId?: string | null;
   sourceCitation?: string | null;
   quickReplies?: string[];
   createdAt: string;

@@ -1,6 +1,7 @@
 import { AGENT_SPECS } from './agentSpec.ts';
 import { screenFlowBody } from './flow.ts';
 import {
+  DEFAULT_MODEL_FALLBACK_CHAIN,
   DEFAULT_VISION_MODEL,
   FREE_OPENROUTER_MODELS,
   buildCompactSopPrompt,
@@ -266,13 +267,13 @@ export const FASE_B_SCENARIOS: readonly FaseBScenario[] = [
     },
   },
 
-  // GROUP D (4): Fallback 5 Model OpenRouter & Auto-Repair JSON
+  // GROUP D (4): Fallback Model OpenRouter & Auto-Repair JSON
   {
     id: 'D1',
     group: 'D',
-    title: '5 model gratis OpenRouter memiliki konteks >= 1M dan dukungan tools',
+    title: '4 model gratis OpenRouter aktif memiliki konteks >= 1M dan dukungan tools',
     run: async () => {
-      const valid = FREE_OPENROUTER_MODELS.length === 5 && FREE_OPENROUTER_MODELS.every((m) => m.id.endsWith(':free') && m.supportsTools && m.contextLength >= 1_000_000);
+      const valid = FREE_OPENROUTER_MODELS.length === 4 && FREE_OPENROUTER_MODELS.every((m) => m.id.endsWith(':free') && m.supportsTools && m.contextLength >= 1_000_000);
       return { ok: valid, detail: `models=${FREE_OPENROUTER_MODELS.length}` };
     },
   },
@@ -337,7 +338,7 @@ export const FASE_B_SCENARIOS: readonly FaseBScenario[] = [
           backoffMs: 0,
         },
         async (req) => {
-          if (req.model === 'baidu/ernie-5.5-flash-preview:free') {
+          if (req.model === DEFAULT_MODEL_FALLBACK_CHAIN[0]) {
             return { ok: false, httpStatus: 429, code: 'http_429', error: 'rate limit', latencyMs: 10 };
           }
           return {
@@ -351,7 +352,7 @@ export const FASE_B_SCENARIOS: readonly FaseBScenario[] = [
           };
         },
       );
-      return { ok: out.ok && out.degraded && out.modelUsed === 'particle-ai/particle-1:free', detail: out.ok ? `${out.modelUsed}/degraded=${out.degraded}` : out.code };
+      return { ok: out.ok && out.degraded && out.modelUsed === DEFAULT_MODEL_FALLBACK_CHAIN[1], detail: out.ok ? `${out.modelUsed}/degraded=${out.degraded}` : out.code };
     },
   },
   {

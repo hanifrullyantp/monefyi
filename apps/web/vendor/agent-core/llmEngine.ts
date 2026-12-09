@@ -15,20 +15,10 @@ export type OpenRouterFreeModelSpec = {
 };
 
 /**
- * Daftar 5 model gratis OpenRouter terverifikasi langsung dari
- * https://openrouter.ai/api/v1/models pada Fase B0 (2026-12-06).
+ * Daftar 4 model gratis OpenRouter aktif terverifikasi dari https://openrouter.ai/api/v1/models
+ * (baidu/ernie-5.5-flash-preview:free sudah tidak tersedia di katalog :free — dihapus Fase H).
  */
 export const FREE_OPENROUTER_MODELS: readonly OpenRouterFreeModelSpec[] = [
-  {
-    id: 'baidu/ernie-5.5-flash-preview:free',
-    name: 'Baidu: ERNIE-5.5-Flash-Preview (free)',
-    contextLength: 1_024_000,
-    supportsTools: true,
-    supportsStructuredOutputs: true,
-    supportsVision: false,
-    pricingPromptUsd: 0,
-    pricingCompletionUsd: 0,
-  },
   {
     id: 'particle-ai/particle-1:free',
     name: 'Particle AI: Particle-1 (free)',
@@ -74,11 +64,10 @@ export const FREE_OPENROUTER_MODELS: readonly OpenRouterFreeModelSpec[] = [
 export const DEFAULT_VISION_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 
 export const DEFAULT_MODEL_FALLBACK_CHAIN: readonly string[] = [
-  'baidu/ernie-5.5-flash-preview:free',
   'particle-ai/particle-1:free',
-  'nvidia/nemotron-3-ultra-550b-a55b:free',
   'nvidia/nemotron-3.5-lightning:free',
   'nvidia/nemotron-3.5-super-vl:free',
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
 ];
 
 export function getFreeModelSpec(modelId: string): OpenRouterFreeModelSpec | null {
@@ -322,7 +311,8 @@ export type FallbackExecutionOutcome =
     };
 
 function isRetriableUpstreamStatus(status: number): boolean {
-  return status === 402 || status === 408 || status === 429 || status >= 500;
+  // 400 (mis. json mode tidak didukung) dan 404 (model gratis hilang) → pindah ke model berikutnya.
+  return status === 400 || status === 402 || status === 404 || status === 408 || status === 429 || status >= 500;
 }
 
 function sleepMs(ms: number): Promise<void> {

@@ -1,0 +1,245 @@
+{
+  "version": "2026-12-09-2a8352743da5",
+  "updatedAt": "2026-12-09",
+  "rows": [
+    {
+      "modul": "proyek",
+      "label": "Proyek & lapangan",
+      "jawab": {
+        "status": "siap",
+        "melayani": [
+          "8 bagian panduan"
+        ],
+        "batasPeran": "Panduan disaring per peran & sensitivitas"
+      },
+      "data": {
+        "status": "siap",
+        "melayani": [
+          "Ringkasan proyek",
+          "Proyek melewati tenggat",
+          "Item pekerjaan telat",
+          "Progres tanpa foto/lampiran",
+          "mencari proyek",
+          "melihat saldo kas proyek"
+        ],
+        "batasPeran": "Minimal peran: worker"
+      },
+      "analisa": {
+        "status": "sebagian",
+        "melayani": [
+          "ringkasan",
+          "peringkat"
+        ],
+        "batasPeran": "Minimal peran: worker"
+      },
+      "perintah": {
+        "status": "siap",
+        "melayani": [
+          "menyiapkan catatan biaya proyek",
+          "menyimpan catatan biaya proyek (setelah disetujui)",
+          "menyiapkan draf pemberitahuan ke tim (tidak terkirim otomatis)",
+          "menyiapkan pembaruan progres pekerjaan",
+          "menyimpan pembaruan progres (setelah disetujui)"
+        ],
+        "batasPeran": "Selalu lewat kartu persetujuan + Undo"
+      }
+    },
+    {
+      "modul": "keuangan",
+      "label": "Keuangan",
+      "jawab": {
+        "status": "siap",
+        "melayani": [
+          "17 bagian panduan"
+        ],
+        "batasPeran": "Panduan disaring per peran & sensitivitas"
+      },
+      "data": {
+        "status": "siap",
+        "melayani": [
+          "Sisa anggaran proyek",
+          "Margin kas proyek",
+          "Piutang jatuh tempo",
+          "Hutang jatuh tempo",
+          "Arus kas",
+          "mencari proyek",
+          "mencari klien/supplier",
+          "mencari dompet kas",
+          "melihat saldo kas proyek",
+          "melihat hutang/piutang pihak",
+          "melihat ringkasan keuangan"
+        ],
+        "batasPeran": "Minimal peran: manager/owner"
+      },
+      "analisa": {
+        "status": "siap",
+        "melayani": [
+          "ringkasan",
+          "peringkat",
+          "perbandingan periode",
+          "tren"
+        ],
+        "batasPeran": "Minimal peran: manager/owner"
+      },
+      "perintah": {
+        "status": "siap",
+        "melayani": [
+          "menyiapkan draf transaksi keuangan",
+          "menyimpan transaksi keuangan (setelah disetujui)"
+        ],
+        "batasPeran": "Selalu lewat kartu persetujuan + Undo"
+      }
+    },
+    {
+      "modul": "sdm",
+      "label": "SDM (absensi, kasbon, gaji)",
+      "jawab": {
+        "status": "siap",
+        "melayani": [
+          "5 bagian panduan"
+        ],
+        "batasPeran": "Panduan disaring per peran & sensitivitas"
+      },
+      "data": {
+        "status": "sebagian",
+        "melayani": [
+          "Kehadiran tim",
+          "mencari proyek"
+        ],
+        "batasPeran": "Minimal peran: manager"
+      },
+      "analisa": {
+        "status": "sebagian",
+        "melayani": [
+          "ringkasan",
+          "peringkat",
+          "perbandingan periode",
+          "tren"
+        ],
+        "batasPeran": "Minimal peran: manager"
+      },
+      "perintah": {
+        "status": "sebagian",
+        "melayani": [
+          "menyiapkan draf pemberitahuan ke tim (tidak terkirim otomatis)"
+        ],
+        "batasPeran": "Selalu lewat kartu persetujuan + Undo"
+      }
+    },
+    {
+      "modul": "pembelian",
+      "label": "Pembelian",
+      "jawab": {
+        "status": "siap",
+        "melayani": [
+          "4 bagian panduan"
+        ],
+        "batasPeran": "Panduan disaring per peran & sensitivitas"
+      },
+      "data": {
+        "status": "sebagian",
+        "melayani": [
+          "mencari proyek",
+          "mencari klien/supplier",
+          "melihat hutang/piutang pihak"
+        ],
+        "batasPeran": "—"
+      },
+      "analisa": {
+        "status": "belum",
+        "melayani": [],
+        "batasPeran": "—"
+      },
+      "perintah": {
+        "status": "siap",
+        "melayani": [
+          "menyiapkan catatan biaya proyek",
+          "menyimpan catatan biaya proyek (setelah disetujui)",
+          "menyiapkan draf pemberitahuan ke tim (tidak terkirim otomatis)"
+        ],
+        "batasPeran": "Selalu lewat kartu persetujuan + Undo"
+      }
+    },
+    {
+      "modul": "estimator",
+      "label": "Estimasi / RAB",
+      "jawab": {
+        "status": "siap",
+        "melayani": [
+          "8 bagian panduan"
+        ],
+        "batasPeran": "Panduan disaring per peran & sensitivitas"
+      },
+      "data": {
+        "status": "belum",
+        "melayani": [],
+        "batasPeran": "—"
+      },
+      "analisa": {
+        "status": "belum",
+        "melayani": [],
+        "batasPeran": "—"
+      },
+      "perintah": {
+        "status": "belum",
+        "melayani": [],
+        "batasPeran": "—"
+      }
+    },
+    {
+      "modul": "cs",
+      "label": "Akun & bantuan",
+      "jawab": {
+        "status": "siap",
+        "melayani": [
+          "4 bagian panduan"
+        ],
+        "batasPeran": "Panduan disaring per peran & sensitivitas"
+      },
+      "data": {
+        "status": "sebagian",
+        "melayani": [
+          "mencari proyek",
+          "melihat saldo kas proyek"
+        ],
+        "batasPeran": "—"
+      },
+      "analisa": {
+        "status": "belum",
+        "melayani": [],
+        "batasPeran": "—"
+      },
+      "perintah": {
+        "status": "belum",
+        "melayani": [],
+        "batasPeran": "—"
+      }
+    },
+    {
+      "modul": "umum",
+      "label": "Umum & cara pakai",
+      "jawab": {
+        "status": "siap",
+        "melayani": [
+          "31 bagian panduan"
+        ],
+        "batasPeran": "Panduan disaring per peran & sensitivitas"
+      },
+      "data": {
+        "status": "belum",
+        "melayani": [],
+        "batasPeran": "—"
+      },
+      "analisa": {
+        "status": "belum",
+        "melayani": [],
+        "batasPeran": "—"
+      },
+      "perintah": {
+        "status": "belum",
+        "melayani": [],
+        "batasPeran": "—"
+      }
+    }
+  ]
+}

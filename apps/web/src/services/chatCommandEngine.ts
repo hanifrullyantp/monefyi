@@ -24,6 +24,8 @@ import {
 import type { ExtendedAgentOfficeRawData } from './hqAgentOfficeService';
 import { sendAgentChatMessage } from './kantorAiService';
 import { tryRunBizFinanceChatQuery } from './bizFinanceChatBridge';
+import { askAnswerEngine } from './answerEngineService';
+import type { AnswerResult } from '@agent-core/answer/types';
 
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions?/i,
@@ -204,6 +206,45 @@ export interface ChatEngineResponse {
   errorMessage?: string;
   sourceCitation?: string;
   quickReplies?: string[];
+  traceId?: string | null;
+}
+
+const WRITE_COMMAND_RE = /\b(catat|bayar|terima|hapus|ubah|buat|update|setuju|eksekusi|transfer|jadwalkan|tandai)\b/i;
+
+function mapAnswerResultToChatResponse(
+  res: AnswerResult,
+  traceId: string | null,
+  code?: string,
+): ChatEngineResponse {
+  const blocks: ChatRichBlock[] = Array.isArray(res.blocks) && res.blocks.length > 0
+    ? (res.blocks as unknown as ChatRichBlock[])
+    : [{ v: 1, type: 'teks', content: res.text }];
+  const hasText = blocks.some((b) => b.type === 'teks');
+  if (!hasText && res.text) {
+    blocks.unshift({ v: 1, type: 'teks', content: res.text });
+  }
+  const srcText = res.sources?.length
+    ? res.sources.map((s) => (s.updatedAt ? `${s.label} (${s.updatedAt})` : s.label)).join(' · ')
+    : undefined;
+  const steps: string[] = [
+    `Kelas: ${res.trace.kelas} (${res.trace.routerTier})`,
+    ...res.trace.metricIds.map((m) => `Metrik tervalidasi: ${m}`),
+    ...res.trace.knowledgeIds.map((k) => `Panduan: ${k}`),
+  ];
+  if (res.trace.dlpRedactions > 0) steps.push(`Penyaring data sensitif aktif (${res.trace.dlpRedactions})`);
+  if (res.trace.cacheHit) steps.push('Menggunakan cache terverifikasi');
+  const isModelErr = code === 'galat_model' || res.trace.fallbackStage === 'galat_model';
+  return {
+    content: res.text,
+    blocks,
+    toolSteps: steps,
+    modelUsed: res.trace.model || (res.trace.modelCalls === 0 ? 'Mesin Jawab Deterministik' : 'OpenRouter'),
+    degraded: res.trace.fallbackStage !== 'none' && res.trace.fallbackStage !== 'a_reformulasi',
+    errorMessage: isModelErr ? res.text : undefined,
+    sourceCitation: srcText,
+    quickReplies: res.quickReplies,
+    traceId,
+  };
 }
 
 function findReferencedProject(
@@ -264,6 +305,8 @@ export async function runChatCommand(params: {
   demoActive: boolean;
   allowEstimatorInfo?: boolean;
   rollingSummary?: string;
+  clarificationAnswered?: boolean;
+  onStatus?: (label: string) => void;
 }): Promise<ChatEngineResponse> {
   const trimmed = String(params.text ?? '').trim();
   const lower = trimmed.toLowerCase();
@@ -287,6 +330,30 @@ export async function runChatCommand(params: {
       limit: 3,
     });
     if (!kb.found) {
+      if (!params.demoActive) {
+        const ae = await askAnswerEngine(
+          {
+            message: trimmed,
+            orgId: params.orgId,
+            sessionId: params.sessionId,
+            page: {
+              route: ctx.routeKey,
+              domain: ctx.domain,
+              entityType: ctx.entityType ?? null,
+              entityId: ctx.entityId ?? null,
+              entityLabel: ctx.entityName ?? null,
+            },
+            refs: refs.map((r) => ({ tipe: r.tipe, id: r.id, nama: r.nama })),
+            historySummary: params.rollingSummary,
+            clarificationAnswered: params.clarificationAnswered,
+            readOnly: wsState.readOnlyAiMode,
+          },
+          (ev) => params.onStatus?.(ev.label),
+        );
+        if (ae.ok) {
+          return mapAnswerResultToChatResponse(ae.result, ae.traceId, ae.code);
+        }
+      }
       return {
         content: kb.answer,
         blocks: [{ v: 1, type: 'teks', content: kb.answer }],
@@ -774,12 +841,34 @@ export async function runChatCommand(params: {
     };
   }
 
-  // 9. Mode Live: blokir tulis bila readOnlyAiMode aktif & kirim dry_run + sanitasi konteks
-  if (
-    wsState.readOnlyAiMode &&
-    /\b(catat|bayar|terima|hapus|ubah|buat|update|setuju|eksekusi|transfer)\b/i.test(lower)
-  ) {
+  // 9. Mode Live: blokir tulis bila readOnlyAiMode aktif; pertanyaan baca → Mesin Jawab 7 tahap (H3)
+  if (wsState.readOnlyAiMode && WRITE_COMMAND_RE.test(lower)) {
     return buildReadOnlyBlockedResponse();
+  }
+
+  if (!WRITE_COMMAND_RE.test(lower)) {
+    const ae = await askAnswerEngine(
+      {
+        message: trimmed,
+        orgId: params.orgId,
+        sessionId: params.sessionId,
+        page: {
+          route: ctx.routeKey,
+          domain: ctx.domain,
+          entityType: ctx.entityType ?? null,
+          entityId: ctx.entityId ?? null,
+          entityLabel: ctx.entityName ?? null,
+        },
+        refs: refs.map((r) => ({ tipe: r.tipe, id: r.id, nama: r.nama })),
+        historySummary: params.rollingSummary,
+        clarificationAnswered: params.clarificationAnswered,
+        readOnly: wsState.readOnlyAiMode,
+      },
+      (ev) => params.onStatus?.(ev.label),
+    );
+    if (ae.ok) {
+      return mapAnswerResultToChatResponse(ae.result, ae.traceId, ae.code);
+    }
   }
 
   const safeCtxLabel = sanitizeUntrustedData(ctx.label, 64);
@@ -1154,6 +1243,76 @@ export async function runChatBackgroundFixFlow(params: {
   } finally {
     useChatWorkspaceStore.getState().setBackgroundFlags({ fixRunning: false });
   }
+}
+
+export async function executeApprovedChatActionBlock(params: {
+  sessionId: string;
+  messageId: string;
+  block: ChatActionCardBlock;
+  orgId: string;
+}): Promise<{ ok: boolean; undoGroupId?: string; resultText: string }> {
+  const ws = useChatWorkspaceStore.getState();
+  const payload = params.block.payload ?? {};
+
+  if (payload.via !== 'planner-agent-run') {
+    return approveChatActionBlock(params);
+  }
+
+  if (ws.readOnlyAiMode) {
+    return {
+      ok: false,
+      resultText: 'Mode baca saja aktif. Matikan dulu di Pengaturan AI untuk menyiapkan atau menjalankan perintah.',
+    };
+  }
+
+  // Hormati ketergantungan berurutan (dependsOn) untuk perintah majemuk H5
+  const dependsOn = typeof payload.dependsOn === 'string' ? payload.dependsOn : null;
+  if (dependsOn) {
+    const msgs = ws.messagesBySession[params.sessionId] ?? [];
+    const msg = msgs.find((m) => m.id === params.messageId);
+    const depCard = msg?.blocks?.find(
+      (b): b is ChatActionCardBlock => b.type === 'kartu_tindakan' && b.actionId === dependsOn,
+    );
+    if (depCard && depCard.status !== 'selesai') {
+      return {
+        ok: false,
+        resultText: 'Jalankan langkah sebelumnya terlebih dulu sebelum menyetujui langkah ini.',
+      };
+    }
+  }
+
+  const commandText = sanitizeUntrustedData(String(payload.text || params.block.summary || ''), 500);
+  const res = await sendAgentChatMessage({
+    text: commandText,
+    mode: 'execute',
+    sessionId: params.sessionId,
+  });
+
+  if (!res.ok) {
+    return {
+      ok: false,
+      resultText: res.explanation || 'Perintah belum berhasil disiapkan oleh server.',
+    };
+  }
+
+  ws.updateBlockStatus(
+    params.sessionId,
+    params.messageId,
+    (b) => b.type === 'kartu_tindakan' && b.actionId === params.block.actionId,
+    (b): ChatRichBlock => (b.type === 'kartu_tindakan' ? { ...b, status: 'selesai' } : b),
+  );
+  ws.appendAssistantMessage({
+    sessionId: params.sessionId,
+    agentName: params.block.agentName || 'Asisten Froyek',
+    content: res.explanation || `${params.block.title} diproses lewat antrean persetujuan.`,
+    modelUsed: res.modelUsed || 'OpenRouter',
+    degraded: res.degraded,
+  });
+
+  return {
+    ok: true,
+    resultText: res.explanation || `${params.block.title} diproses.`,
+  };
 }
 
 export function approveChatActionBlock(params: {

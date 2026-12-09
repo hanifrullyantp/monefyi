@@ -263,8 +263,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 61,
-    "totalRemaining": 16,
+    "totalDone": 62,
+    "totalRemaining": 17,
     "criticalBlockers": 2
   },
   "modules": [
@@ -1661,6 +1661,36 @@
           "path": "docs/agent/LAPORAN-AKHIR-AGEN-G.md",
           "title": "Laporan Akhir Fase G — Chat AI Sebagai Pusat Tunggal & Panduan Pemilik (Preview Lokal)",
           "category": "laporan"
+        },
+        {
+          "path": "docs/agent/H-AUDIT-DAN-ARSITEKTUR.md",
+          "title": "Audit Mesin AI, 26 Titik Fallback & Keputusan Arsitektur Fase H (H0)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/H-INVENTARIS-PENGETAHUAN.md",
+          "title": "Inventaris 286 Berkas Pengetahuan & Keputusan Dedupe/Arsip (H1)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/H-MATRIKS-CAKUPAN.md",
+          "title": "Matriks Cakupan Kemampuan Jawab/Data/Analisa/Perintah & Batas Sensitivitas (H2)",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/H-MODEL-ROUTING.md",
+          "title": "Kalibrasi Model H0b & Pembagian Tugas Pembangunan Fase H",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-H.md",
+          "title": "Laporan Checkpoint & Keputusan Otonom Fase H (H0–H8)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-H.md",
+          "title": "Laporan Akhir Fase H — Mesin Jawab AI, Pengetahuan Tunggal, Izin Server & Belajar",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
@@ -1798,6 +1828,11 @@
           "id": "08-D25",
           "title": "Fase G (G0–G9): Chat AI Sebagai Pusat Kerja Tunggal (/app/chat & Modal), Migrasi G1/G6 Terpasang, KB Terpadu GM+CS, @mention, Scan->Perbaiki->Undo & Penahanan UI Lama (uiFeatureFlags)",
           "evidence": "Migrasi SQL G1/G6 (20261208210000_g1_chat_sessions_and_blocks & 20261208210500_g6_health_snapshots_and_flags) TERPASANG di zzwqfmdyncxbolestkqp (RLS ketat, get_advisors 0 ERROR pada tabel Fase G); chatWorkspaceStore (Zustand + localStorage + cross-tab sync + soft-delete 30 hari); pageContextRegistry + openChat + chatMentionSearchService (8 tipe entitas ber-isolasi orgId); scripts/sync-app-knowledge.mjs --check + cariPengetahuanAplikasi (76 file sync); chatCommandEngine + businessHealthSnapshotService (handler deterministik kas SVG, tabel piutang CSV, kartu proyek, scan->perbaiki->rescan->Undo, larangan Selalu setuju untuk uang & 29 intent terlarang, mode baca-saja, anti prompt-injection); 5 komponen UI chat browser-style + ChatPage /app/chat + /app/chat/:sessionId + BusinessHealthSummaryCard + uiFeatureFlags (6 permukaan UI lama default false); Vitest 161/161 (1087/1087 tes, termasuk faseGChatCore 7/7 & tolok ukur 20 pertanyaan KB 100% akurat/0 halusinasi), tsc 0 error, build produksi bersih, Playwright Demo 7/7 skenario (1280x800 Light/Dark & 380x812, 0 error, 0 overflow), Penguji Awam Putaran 2 PUAS, AdminAgentAiPanel G0–G9, & Re-Audit Independen VERDICT: PASS tanpa 1 pun mutasi bisnis pada Intero."
+        },
+        {
+          "id": "08-D26",
+          "title": "Fase H (H0–H8): Mesin Jawab 7 Tahap (planner-ai-answer), Pengetahuan Tunggal S0–S3 Terfilter Server (17 Dokumen/77 Potongan), 10 Metrik Semantik JWT, Perintah Majemuk, & Belajar (Jejak/Exemplar/Cache/Celah)",
+          "evidence": "Audit H-AUDIT-DAN-ARSITEKTUR & H-INVENTARIS-PENGETAHUAN (286 berkas) + H-MODEL-ROUTING; 17 berkas kanonik knowledge/ + scripts/build-ai-knowledge.mjs --check (77 potongan S0–S3, 0 S4/S5) + sync-agent-shared --check (93 file; indeks S2-S3 TIDAK masuk bundle browser apps/web/vendor); perbaikan fallback llmEngine (hapus ernie, retry 400/404), AbortController 20s di planner-agent-run, & A7 kunci org-owner fallback di planner-ai-proxy; migrasi 20261209090000_h_answer_engine.sql (4 tabel ber-RLS + trigger exemplar + RPC planner_ai_metric SECURITY INVOKER + planner_ai_cluster_gaps/weekly_summary); Edge Function planner-ai-answer (SSE streaming); integrasi answerEngineService + FroyekChatWorkspace + AdminAgentAiPanel H0-H8; answerEngine.test.ts (12/12) & H7 answerSmoke.test.ts (23/23 skenario lulus + 0 bocor S3/S4/S5) + 0 mutasi pada Intero."
         }
       ],
       "remainingItems": [
@@ -1807,6 +1842,13 @@
           "title": "Uji Inferensi Live 5 Model OpenRouter :free & Eksekusi Rencana Sesi Pemilik Terautentikasi di Intero",
           "impact": "DB produksi zzwqfmdyncxbolestkqp mengonfirmasi pemilik Intero telah menyimpan 1 kunci OpenRouter terenkripsi (key_hint sk-...c401, updated_at 2026-12-07 02:11:14Z), namun agen tidak mem-bypass JWT pemilik sehingga uji live 5 model & penyusunan rencana nyata Intero berstatus MENUNGGU_SESI_PEMILIK (real_ai_spend_usd = 0). Katalog OpenRouter juga mencatat baidu/ernie-5.5-flash-preview:free kehilangan sufiks :free.",
           "nextAction": "Pemilik login di froyek.com/app?tab=home&view=chat atau /app/uji-agen lalu memicu chat/uji 5 model & peninjauan rencana pada Intero"
+        },
+        {
+          "id": "08-R9",
+          "severity": "SEDANG",
+          "title": "Uji AI-dalam-lingkaran Mesin Jawab dengan sesi pemilik + konfigurasi model Intero masih memuat model hilang (perlu pemilik ubah di Pengaturan Model)",
+          "impact": "Lapis deterministik & harness model palsu 23/23 lulus, namun uji OpenRouter live pada planner-ai-answer menunggu sesi pemilik. Selain itu baris planner_agent_model_configs milik Intero masih memuat baidu/ernie-5.5-flash-preview:free (sudah dicabut OpenRouter) yang sementara disaring di runtime.",
+          "nextAction": "Pemilik login untuk menguji Mesin Jawab live dan memperbarui daftar model fallback Intero di Pengaturan AI"
         },
         {
           "id": "08-R4",
@@ -1831,6 +1873,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Orchestrator Agen Froyek (Fase H0–H8)",
+          "summary": "Membangun Mesin Jawab 7 tahap (agent-core/src/answer/* + Edge Function planner-ai-answer ber-SSE streaming), menyatukan 17 dokumen kanonik knowledge/ + generator CI build-ai-knowledge.mjs --check (77 potongan S0–S3, 0 S4/S5, indeks S2–S3 tidak masuk bundle browser), 10 metrik semantik read-only via JWT (planner_ai_metric SECURITY INVOKER), perbaikan penyebab fallback (hapus ernie, fallback 400/404, AbortController 20s, & A7 kunci org-owner fallback di server), mekanisme belajar (jejak, exemplar, cache min_role, antrean celah super admin), integrasi chat & AdminAgentAiPanel. Terverifikasi answerEngine.test.ts (12/12) & H7 answerSmoke.test.ts (23/23 skenario + 0 kebocoran) dengan 0 mutasi bisnis pada Intero. Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS) menunggu uji sesi pemilik (08-R6 & 08-R9).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-08",
           "agent": "Orchestrator Agen Froyek (Fase G0–G9)",

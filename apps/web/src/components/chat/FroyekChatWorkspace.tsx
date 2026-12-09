@@ -29,13 +29,14 @@ import {
   useChatWorkspaceStore,
 } from '../../store/chatWorkspaceStore';
 import {
-  approveChatActionBlock,
   applyScanDecisionAction,
+  executeApprovedChatActionBlock,
   runChatBackgroundFixFlow,
   runChatCommand,
   runChatHealthScanFlow,
   undoFixGroup,
 } from '../../services/chatCommandEngine';
+import { sendAnswerFeedback } from '../../services/answerEngineService';
 import { isDemoOrInvalidUuid } from '../../lib/demo/demoMode';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { isAdminFullAccess } from '../../lib/entitlement';
@@ -449,6 +450,12 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
           }
         : pageContext;
 
+      const prevMsgs = useChatWorkspaceStore.getState().messagesBySession[sid] ?? [];
+      const prevAsst = [...prevMsgs].reverse().find((m) => m.role === 'assistant' && m.id !== placeholder.id);
+      const isClarificationReply = Boolean(
+        prevAsst?.blocks?.some((b) => b.type === 'pertanyaan_dengan_tombol'),
+      );
+
       const reply = await runChatCommand({
         sessionId: sid,
         text: clean,
@@ -459,6 +466,10 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
         demoActive,
         allowEstimatorInfo,
         rollingSummary: activeSession?.rollingSummary,
+        clarificationAnswered: isClarificationReply,
+        onStatus: (statusLabel) => {
+          updateMessage(sid, placeholder.id, { content: statusLabel });
+        },
       });
 
       if (reply.errorMessage) {
@@ -472,6 +483,7 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
         modelUsed: reply.modelUsed,
         degraded: reply.degraded,
         errorMessage: reply.errorMessage ?? null,
+        traceId: reply.traceId ?? null,
         sourceCitation: reply.sourceCitation ?? null,
         quickReplies: reply.quickReplies,
         status: reply.errorMessage ? 'error' : 'done',
@@ -514,13 +526,14 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
 
   const handleApproveAction = (messageId: string, block: ChatActionCardBlock) => {
     if (!activeSession) return;
-    const res = approveChatActionBlock({
+    void executeApprovedChatActionBlock({
       sessionId: activeSession.id,
       messageId,
       block,
       orgId,
+    }).then((res) => {
+      showToast(res.resultText, res.ok ? 'success' : 'error');
     });
-    showToast(res.resultText, res.ok ? 'success' : 'error');
   };
 
   const handleCancelAction = (messageId: string, block: ChatActionCardBlock) => {
@@ -842,13 +855,11 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
                               <button
                                 type="button"
                                 aria-label="Bermanfaat"
-                                onClick={() =>
-                                  setMessageFeedback(
-                                    activeSession.id,
-                                    msg.id,
-                                    msg.feedback === 'up' ? null : 'up'
-                                  )
-                                }
+                                onClick={() => {
+                                  const next = msg.feedback === 'up' ? null : 'up';
+                                  setMessageFeedback(activeSession.id, msg.id, next);
+                                  if (next && msg.traceId) void sendAnswerFeedback(msg.traceId, next);
+                                }}
                                 className={`rounded p-1 hover:bg-slate-200/70 dark:hover:bg-slate-800 ${
                                   msg.feedback === 'up' ? 'text-emerald-600' : ''
                                 }`}
@@ -858,13 +869,11 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
                               <button
                                 type="button"
                                 aria-label="Kurang membantu"
-                                onClick={() =>
-                                  setMessageFeedback(
-                                    activeSession.id,
-                                    msg.id,
-                                    msg.feedback === 'down' ? null : 'down'
-                                  )
-                                }
+                                onClick={() => {
+                                  const next = msg.feedback === 'down' ? null : 'down';
+                                  setMessageFeedback(activeSession.id, msg.id, next);
+                                  if (next && msg.traceId) void sendAnswerFeedback(msg.traceId, next);
+                                }}
                                 className={`rounded p-1 hover:bg-slate-200/70 dark:hover:bg-slate-800 ${
                                   msg.feedback === 'down' ? 'text-rose-600' : ''
                                 }`}

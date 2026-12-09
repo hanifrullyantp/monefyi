@@ -78,6 +78,37 @@ const syncPairs = [
       transform: (s) => s,
     },
   ]),
+  // Fase H Mesin Jawab: SEMUA berkas ke Supabase Edge shared (termasuk indeks S0–S3)
+  ...[
+    'types.ts',
+    'permissions.ts',
+    'semanticMetrics.ts',
+    'router.ts',
+    'knowledgeSearch.ts',
+    'capabilities.ts',
+    'verify.ts',
+    'pipeline.ts',
+    'knowledgeIndex.generated.ts',
+  ].map((file) => ({
+    src: `agent-core/src/answer/${file}`,
+    dest: `my-supabase-project/supabase/functions/_shared/agent/answer/${file}`,
+    transform: transformForSupabaseShared,
+  })),
+  // Untuk bundle web, kecualikan knowledgeIndex.generated.ts (S2–S3 tidak boleh masuk browser)
+  ...[
+    'types.ts',
+    'permissions.ts',
+    'semanticMetrics.ts',
+    'router.ts',
+    'knowledgeSearch.ts',
+    'capabilities.ts',
+    'verify.ts',
+    'pipeline.ts',
+  ].map((file) => ({
+    src: `agent-core/src/answer/${file}`,
+    dest: `apps/web/vendor/agent-core/src/answer/${file}`,
+    transform: (s) => s,
+  })),
 ];
 
 const drifted = [];

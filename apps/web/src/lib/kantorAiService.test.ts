@@ -53,7 +53,7 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
     });
     expect(cfg.primaryModel).toBe('particle-ai/particle-1:free');
     expect(cfg.fallbackModels[0]).toBe('particle-ai/particle-1:free');
-    expect(cfg.fallbackModels.length).toBeGreaterThanOrEqual(5);
+    expect(cfg.fallbackModels.length).toBeGreaterThanOrEqual(4);
     expect(cfg.maxRetries).toBe(2);
     expect(cfg.temperature).toBe(0);
   });
@@ -176,7 +176,7 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
       }),
     );
     expect(html).toContain('MENUNGGU_KUNCI_OPENROUTER');
-    expect(html).toContain('baidu/ernie-5.5-flash-preview:free');
+    expect(html).not.toContain('baidu/ernie-5.5-flash-preview:free');
     expect(html).toContain('particle-ai/particle-1:free');
     expect(html).toContain('nvidia/nemotron-3-ultra-550b-a55b:free');
     expect(html).toContain('nvidia/nemotron-3.5-lightning:free');

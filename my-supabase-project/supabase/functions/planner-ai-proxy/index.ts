@@ -577,7 +577,7 @@ serve(async (req) => {
       if (rawModel && (rawModel.length > 200 || /[\s?#]/.test(rawModel))) {
         return jsonResponse(req, { error: "Invalid model identifier" }, 400);
       }
-      const model = rawModel || DEFAULT_MODELS[provider];
+      let model = rawModel || DEFAULT_MODELS[provider];
 
       const rawTemp = typeof payload.temperature === "number" && Number.isFinite(payload.temperature)
         ? payload.temperature
@@ -590,7 +590,9 @@ serve(async (req) => {
       const maxTokens = Math.min(16384, Math.max(1, rawMaxTokens));
       const jsonMode = Boolean(payload.json);
 
-      const { data: secretRow, error: selErr } = await admin
+      // Keputusan A7 (Fase H): cari kunci milik user dulu; bila kosong dan org_id dikirim,
+      // verifikasi pemanggil adalah anggota aktif org lalu pakai kunci milik owner aktif org tsb (di server saja).
+      let { data: secretRow, error: selErr } = await admin
         .from("planner_user_ai_secrets")
         .select("ciphertext")
         .eq("user_id", user.id)
@@ -601,8 +603,51 @@ serve(async (req) => {
         console.error("planner-ai-proxy lookup error:", sanitizeError(selErr.message, secrets));
         return jsonResponse(req, { error: "Failed to load AI key" }, 500);
       }
+
+      let usingOwnerFallback = false;
+      const requestedOrgId = typeof payload.org_id === "string" && payload.org_id.trim() ? payload.org_id.trim() : null;
+      if (!secretRow?.ciphertext && requestedOrgId) {
+        const { data: callerMember } = await admin
+          .from("planner_org_members")
+          .select("role")
+          .eq("org_id", requestedOrgId)
+          .eq("user_id", user.id)
+          .eq("status", "active")
+          .maybeSingle();
+        if (callerMember) {
+          const { data: owners } = await admin
+            .from("planner_org_members")
+            .select("user_id")
+            .eq("org_id", requestedOrgId)
+            .eq("role", "owner")
+            .eq("status", "active");
+          const ownerIds = (owners ?? []).map((o) => String(o.user_id)).filter(Boolean);
+          if (ownerIds.length > 0) {
+            const { data: ownerSecret, error: ownerErr } = await admin
+              .from("planner_user_ai_secrets")
+              .select("ciphertext")
+              .in("user_id", ownerIds)
+              .eq("provider", provider)
+              .limit(1)
+              .maybeSingle();
+            if (!ownerErr && ownerSecret?.ciphertext) {
+              secretRow = ownerSecret;
+              usingOwnerFallback = true;
+            }
+          }
+        }
+      }
+
       if (!secretRow?.ciphertext) {
         return jsonResponse(req, { error: "API key for this provider is not configured" }, 404);
+      }
+
+      if (usingOwnerFallback && !model.endsWith(":free")) {
+        if (!rawModel) {
+          model = "nvidia/nemotron-3.5-lightning:free";
+        } else {
+          return jsonResponse(req, { error: "Hanya model gratis yang boleh dipakai dengan kunci organisasi" }, 403);
+        }
       }
 
       let apiKey: string;
