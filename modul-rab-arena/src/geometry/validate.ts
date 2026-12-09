@@ -10,6 +10,7 @@ import {
   type Polygon,
 } from "./polygon";
 import { reflowLevel } from "./reflow";
+import { validateFloorPlan } from "../architecture/validator";
 
 export const MIN_ROOM = Object.fromEntries(
   Object.entries(ROOM_MIN).map(([k, v]) => [k, { area: (v as { area: number }).area, side: (v as { side: number }).side }])
@@ -235,6 +236,40 @@ export function validateLayout(
       actionLabel: "Sesuaikan bukaan",
       actionType: "ignore",
     });
+  }
+
+  // Validasi bukaan/dinding/sirkulasi lanjutan bila denah memiliki data bukaan
+  if (model.openings && model.openings.length > 0) {
+    const fpCheck = validateFloorPlan({
+      rooms: workingRooms,
+      levels: model.levels,
+      openings: model.openings,
+      furniture: model.furniture,
+      walls: model.walls,
+    });
+    const openingCodes = new Set([
+      "opening_detached_from_wall",
+      "door_too_close_to_corner",
+      "door_width_invalid",
+      "door_swing_overlap",
+      "door_swing_hits_wall",
+      "door_swing_hits_furniture",
+      "km_opens_to_dining_kitchen",
+      "bedroom_via_kitchen",
+      "window_below_10pct",
+      "window_on_neighbor_boundary",
+      "bathroom_no_ventilation",
+    ]);
+    for (const v of fpCheck.violations) {
+      if (!openingCodes.has(v.code)) continue;
+      issues.push({
+        code: v.code,
+        severity: "warning",
+        message: v.message,
+        roomIds: v.roomIds,
+        suggestion: v.suggestion,
+      });
+    }
   }
 
   return {

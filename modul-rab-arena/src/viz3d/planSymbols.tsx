@@ -1,4 +1,5 @@
 import type { FurnitureItem, Opening, Room } from "../data/types";
+import { computeDoorSwingGeometry } from "../architecture/wallsAndOpenings";
 import { boundingBox, pointInPolygon, type Polygon } from "../geometry/polygon";
 
 export interface PlanSymbolsProps {
@@ -388,32 +389,38 @@ export function PlanSymbolsLayer({
               );
             }
 
-            // Pintu ayun standar
-            const lx = ax + nx * len;
-            const ly = ay + ny * len;
+            // Pintu ayun standar (selaras 100% dengan computeDoorSwingGeometry)
+            const geom = computeDoorSwingGeometry(op, levelRooms);
+            const hX = geom ? tx(geom.hinge.x) : ax;
+            const hY = geom ? ty(geom.hinge.y) : ay;
+            const lX = geom ? tx(geom.latchEnd.x) : bx;
+            const lY = geom ? ty(geom.latchEnd.y) : by;
+            const tipX = geom ? tx(geom.leafTip.x) : ax + nx * len;
+            const tipY = geom ? ty(geom.leafTip.y) : ay + ny * len;
             const cross = ux * ny - uy * nx;
-            const sweepFlag = cross > 0 ? 1 : 0;
+            const sweepFlag = geom ? geom.arcSweepFlag : cross > 0 ? 1 : 0;
+            const rLen = Math.hypot(lX - hX, lY - hY) || len;
             return (
               <g key={op.id}>
                 <line x1={ax} y1={ay} x2={bx} y2={by} stroke="#FFFFFF" strokeWidth={Math.max(0.16 * s, 2.8)} strokeLinecap="butt" />
                 <path
-                  d={`M ${ax} ${ay} L ${bx} ${by} A ${len} ${len} 0 0 ${sweepFlag} ${lx} ${ly} Z`}
+                  d={`M ${hX} ${hY} L ${lX} ${lY} A ${rLen} ${rLen} 0 0 ${sweepFlag} ${tipX} ${tipY} Z`}
                   fill="#0F766E"
                   fillOpacity="0.08"
                   stroke="none"
                 />
                 <path
-                  d={`M ${bx} ${by} A ${len} ${len} 0 0 ${sweepFlag} ${lx} ${ly}`}
+                  d={`M ${lX} ${lY} A ${rLen} ${rLen} 0 0 ${sweepFlag} ${tipX} ${tipY}`}
                   fill="none"
                   stroke="#0F766E"
                   strokeWidth={Math.max(0.022 * s, 0.75)}
                   strokeDasharray={`${0.08 * s} ${0.05 * s}`}
                 />
                 <line
-                  x1={ax}
-                  y1={ay}
-                  x2={lx}
-                  y2={ly}
+                  x1={hX}
+                  y1={hY}
+                  x2={tipX}
+                  y2={tipY}
                   stroke="#0F766E"
                   strokeWidth={Math.max(0.042 * s, 1.3)}
                   strokeLinecap="round"
