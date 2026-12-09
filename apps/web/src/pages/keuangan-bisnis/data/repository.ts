@@ -9,19 +9,34 @@ import { supabase } from '../../../lib/supabase';
 import { orgToday } from '@domain/dates';
 import type { Project as DbProject } from '../../../store/appStore';
 import type {
-  FinanceAccount, InvestorTransaction, OpexBudget, OpexRealization,
+  FinanceAccount, InvestorTransaction, OpexBudget, OpexRealization, DebtPaymentRecord,
 } from '../../../types/financeV2';
 import { ensureChartOfAccounts, findSystemAccount, loadAccounts } from '../../../services/financeV2/accountService';
 import { createJournalEntry } from '../../../services/financeV2/journalService';
 import { createKasAccount, transferKas, closeProjectFinance, getOrCreateProjectKasAccount } from '../../../services/financeV2/kasService';
-import { loadReceivables, createReceivable, recordReceivablePayment } from '../../../services/financeV2/receivableService';
-import { loadPayables, createPayable, recordPayablePayment } from '../../../services/financeV2/payableService';
+import { loadReceivables, createReceivable, recordReceivablePayment, loadReceivablePayments } from '../../../services/financeV2/receivableService';
+import { loadPayables, createPayable, recordPayablePayment, loadPayablePayments } from '../../../services/financeV2/payableService';
+import {
+  loadCounterparties,
+  createExternalCounterparty,
+  type CounterpartyOption,
+} from '../../../services/financeV2/counterpartyService';
+import {
+  loadGroupedPartyDebtSummary,
+  type PartyDebtSummaryRow,
+} from '../../../services/financeV2/partyLedgerService';
 import { loadInventoryItems, createInventoryItem, adjustStock } from '../../../services/financeV2/inventoryService';
 import { loadFixedAssets, createFixedAsset } from '../../../services/financeV2/fixedAssetService';
 import { loadPrepaidItems, createPrepaidItem } from '../../../services/financeV2/prepaidService';
 import { loadInvestors, createInvestor, recordInvestorTransaction } from '../../../services/financeV2/investorService';
 import { loadOpexCategories, createOpexCategory, upsertOpexBudget, createOpexRealization } from '../../../services/financeV2/opexService';
 import { reverseProjectJournal } from '../../../services/financeV2/projectJournalBridge';
+import {
+  loadProjectCashBalances,
+  loadOwnerReviewQueue,
+  resolveOwnerReviewItem,
+  type FinanceReviewQueueItem,
+} from '../../../services/financeV2/projectCashLedgerService';
 import { createProjectIncome } from '../../../services/incomeService';
 import { createCostRealization } from '../../../services/costService';
 import {
@@ -56,6 +71,11 @@ export interface BizFinanceData {
   project: Project[];
   dividen: Dividen[];
   trend: MonthlyTrendPoint[];
+  reviewQueue: FinanceReviewQueueItem[];
+  counterparties: CounterpartyOption[];
+  partyDebtSummary: PartyDebtSummaryRow[];
+  payablePayments: DebtPaymentRecord[];
+  receivablePayments: DebtPaymentRecord[];
   journalCount: number;
   /** true bila jumlah jurnal mencapai batas muat (tren/mutasi lama mungkin terpotong). */
   journalTruncated: boolean;
@@ -134,7 +154,7 @@ async function loadInvestorTransactions(investorIds: string[]): Promise<Investor
 export async function loadBizFinanceData(orgId: string, projects: DbProject[]): Promise<BizFinanceData> {
   await ensureChartOfAccounts(orgId);
   const months = bizMonths();
-  const [accounts, journals, receivables, payables, inventory, assets, prepaid, investorsDb, opexCats, opexRange] =
+  const [rawAccounts, journals, receivables, payables, inventory, assets, prepaid, investorsDb, opexCats, opexRange, projectBalances, reviewQueue, counterparties, partyDebtSummary, payablePayments, receivablePayments] =
     await Promise.all([
       loadAccounts(orgId),
       loadJournals(orgId),
@@ -146,7 +166,22 @@ export async function loadBizFinanceData(orgId: string, projects: DbProject[]): 
       loadInvestors(orgId),
       loadOpexCategories(orgId),
       loadOpexRange(orgId, months),
+      loadProjectCashBalances(orgId).catch(() => []),
+      loadOwnerReviewQueue(orgId, 'pending').catch(() => []),
+      loadCounterparties(orgId).catch(() => []),
+      loadGroupedPartyDebtSummary(orgId).catch(() => []),
+      loadPayablePayments(orgId).catch(() => []),
+      loadReceivablePayments(orgId).catch(() => []),
     ]);
+
+  // Satu sumber kebenaran kas proyek: sinkronkan nilai kas proyek langsung dari v_project_cash_ledger
+  const balanceByProjectId = new Map(projectBalances.map(b => [b.projectId, b.liveCashRupiah]));
+  const accounts = rawAccounts.map(a => {
+    if (a.type === 'kas' && a.project_id && balanceByProjectId.has(a.project_id)) {
+      return { ...a, current_balance: balanceByProjectId.get(a.project_id)! };
+    }
+    return a;
+  });
 
   const ledger = computeLedgerTotals(accounts);
   const kasAkun = mapKasAccounts(accounts);
@@ -175,6 +210,11 @@ export async function loadBizFinanceData(orgId: string, projects: DbProject[]): 
     project: mapProjects(projects, kasAkun),
     dividen: mapDividends(investor, investorTx, ledger.labaBerjalan, orgToday().slice(0, 7)),
     trend: computeMonthlyTrend(journals, accounts, months.slice(0, 6)),
+    reviewQueue,
+    counterparties,
+    partyDebtSummary,
+    payablePayments,
+    receivablePayments,
     journalCount: journals.length,
     journalTruncated: journals.length >= JOURNAL_MAX_ROWS,
     loadedAt: new Date().toISOString(),
@@ -182,6 +222,8 @@ export async function loadBizFinanceData(orgId: string, projects: DbProject[]): 
 }
 
 // ───────────────────────── AKSI TULIS ─────────────────────────
+
+export { resolveOwnerReviewItem, createExternalCounterparty };
 
 export interface ActorCtx {
   orgId: string;
@@ -304,35 +346,66 @@ export async function reverseTransaction(journalId: string, reason?: string) {
   if (!id) throw new Error('Jurnal tidak dapat dibalik (tidak ditemukan atau sudah dibalik).');
 }
 
-export async function addReceivable(ctx: ActorCtx, p: Omit<Piutang, 'id'>) {
+export async function addReceivable(
+  ctx: ActorCtx,
+  p: Omit<Piutang, 'id'> & {
+    party_id: string;
+    party_kind?: string;
+    contra_account_type?: 'pendapatan_proyek' | 'kas';
+    kas_id?: string;
+  },
+) {
   await createReceivable({
     orgId: ctx.orgId,
     debtorType: p.jenis === 'orang' ? 'person' : p.jenis === 'project' ? 'project' : 'company',
     debtorName: p.nama_peminjam,
     debtorProjectId: p.project_id,
+    partyId: p.party_id,
+    partyKind: p.party_kind,
     amount: p.jumlah,
     dueDate: p.tanggal_jatuh_tempo || undefined,
     notes: p.catatan,
+    contraAccountType: p.contra_account_type,
+    kasAccountId: p.kas_id,
     createdBy: ctx.userId,
   });
 }
 
-export async function settleReceivable(ctx: ActorCtx, p: Piutang, kasId: string) {
+export async function settleReceivable(ctx: ActorCtx, p: Piutang, kasId: string, amount?: number) {
+  const payAmount = amount && amount > 0 ? amount : p.jumlah;
   await recordReceivablePayment({
-    orgId: ctx.orgId, receivableId: p.id, amount: p.jumlah, kasAccountId: kasId,
-    notes: `Pelunasan piutang ${p.nama_peminjam}`, createdBy: ctx.userId,
+    orgId: ctx.orgId,
+    receivableId: p.id,
+    amount: payAmount,
+    kasAccountId: kasId,
+    notes: `Pembayaran piutang ${p.nama_peminjam}`,
+    createdBy: ctx.userId,
   });
 }
 
-export async function addPayable(ctx: ActorCtx, h: Omit<HutangDagang, 'id'>, category: 'dagang' | 'pajak' | 'lain' = 'dagang') {
+export async function addPayable(
+  ctx: ActorCtx,
+  h: Omit<HutangDagang, 'id'> & {
+    party_id: string;
+    party_kind?: string;
+    contra_account_type?: 'kas' | 'beban_opex' | 'hpp_uncategorized';
+    kas_id?: string;
+  },
+  category: 'dagang' | 'pajak' | 'lain' = 'dagang',
+) {
   await createPayable({
     orgId: ctx.orgId,
-    creditorType: 'company',
+    creditorType: h.party_kind || 'vendor',
     creditorName: h.nama_kreditur,
+    creditorProjectId: h.project_id,
+    partyId: h.party_id,
+    partyKind: h.party_kind,
     category,
     amount: h.jumlah,
     dueDate: h.jatuh_tempo || undefined,
     notes: h.catatan,
+    contraAccountType: h.contra_account_type,
+    kasAccountId: h.kas_id,
     createdBy: ctx.userId,
   });
 }

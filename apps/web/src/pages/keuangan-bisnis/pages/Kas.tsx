@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Eye, CheckCircle, ArrowRightLeft } from 'lucide-react';
+import { Plus, Eye, CheckCircle, ArrowRightLeft, ExternalLink } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatRupiah, formatRupiahShort, formatTanggal } from '../utils/format';
 import Modal from '../components/ui/Modal';
@@ -347,10 +347,21 @@ const KasCard: React.FC<{ kas: KasAkun; highlighted?: boolean }> = ({ kas, highl
         className={`bg-white rounded-xl border p-4 shadow-2xs transition-all ${highlighted ? 'border-emerald-500 ring-2 ring-emerald-400/50 bg-emerald-50/20' : kas.jenis === 'project' ? 'border-blue-200/80' : 'border-slate-200'}`}
       >
         <div className="flex items-start justify-between mb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <span className="text-lg md:text-xl">{kas.jenis === 'bisnis' ? '🏦' : '📁'}</span>
-            <div>
-              <p className="font-bold text-gray-800 text-sm">{kas.nama_akun}</p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="font-bold text-gray-800 text-sm truncate">{kas.nama_akun}</p>
+                {kas.jenis === 'project' && kas.project_id && (
+                  <a
+                    href={`/app/projects/${kas.project_id}?tab=keuangan`}
+                    title="Buka halaman keuangan proyek"
+                    className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-blue-600 hover:text-blue-800 shrink-0"
+                  >
+                    <ExternalLink size={11} /> Buka
+                  </a>
+                )}
+              </div>
               {proj && <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColor}`}>{statusLabel}</span>}
             </div>
           </div>

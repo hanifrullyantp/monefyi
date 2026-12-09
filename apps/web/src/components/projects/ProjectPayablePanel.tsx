@@ -7,6 +7,8 @@ import {
   deletePayable,
 } from '../../services/financeV2/payableService';
 import { loadKasAccounts } from '../../services/financeV2/kasService';
+import { loadCounterparties, type CounterpartyOption } from '../../services/financeV2/counterpartyService';
+import CounterpartySelect from '../finance-v2/CounterpartySelect';
 import { formatRupiah, parseMoneyInput } from '../../utils/projectUi';
 import { showToast } from '../../store/uiStore';
 import type { Payable, PayableCategory } from '../../types/financeV2';
@@ -41,7 +43,8 @@ export default function ProjectPayablePanel({
   const [payId, setPayId] = useState<string | null>(null);
   const [payAmount, setPayAmount] = useState('');
   const [payKasId, setPayKasId] = useState('');
-  const [creditorName, setCreditorName] = useState('');
+  const [counterparties, setCounterparties] = useState<CounterpartyOption[]>([]);
+  const [selectedParty, setSelectedParty] = useState<CounterpartyOption | null>(null);
   const [category, setCategory] = useState<PayableCategory>('dagang');
   const [amount, setAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -51,12 +54,14 @@ export default function ProjectPayablePanel({
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const [pays, kas] = await Promise.all([
+      const [pays, kas, parties] = await Promise.all([
         loadPayablesByProject(orgId, projectId),
         loadKasAccounts(orgId),
+        loadCounterparties(orgId).catch(() => []),
       ]);
       setRows(pays);
       setKasAccounts(kas.map(k => ({ id: k.id, name: k.name })));
+      setCounterparties(parties);
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Gagal memuat hutang', 'error');
     } finally {
@@ -73,16 +78,18 @@ export default function ProjectPayablePanel({
 
   const handleCreate = async () => {
     const num = parseMoneyInput(amount);
-    if (!creditorName.trim() || !Number.isFinite(num) || num <= 0) {
-      showToast('Isi nama kreditur dan nominal (contoh: 6.680.000)', 'error');
+    if (!selectedParty || !Number.isFinite(num) || num <= 0) {
+      showToast('Pilih subjek dari dropdown dan isi nominal hutang', 'error');
       return;
     }
     try {
       await createPayable({
         orgId,
-        creditorType: 'vendor',
-        creditorName: creditorName.trim(),
+        creditorType: selectedParty.kind,
+        creditorName: selectedParty.displayName,
         creditorProjectId: projectId,
+        partyId: selectedParty.id,
+        partyKind: selectedParty.kind,
         category,
         amount: num,
         dueDate: dueDate || undefined,
@@ -90,7 +97,7 @@ export default function ProjectPayablePanel({
       });
       showToast('Hutang proyek dicatat', 'success');
       setFormOpen(false);
-      setCreditorName('');
+      setSelectedParty(null);
       setAmount('');
       setDueDate('');
       await notifyUpdated();
@@ -164,13 +171,15 @@ export default function ProjectPayablePanel({
       {formOpen && canManage && (
         <div className="bg-white border rounded-xl p-4 space-y-3">
           <h4 className="font-bold text-sm text-slate-800">Hutang Baru</h4>
+          <CounterpartySelect
+            orgId={orgId}
+            options={counterparties}
+            value={selectedParty?.id || ''}
+            onChange={setSelectedParty}
+            onExternalCreated={(created) => setCounterparties(prev => [...prev, created])}
+            label="Subjek Kreditur"
+          />
           <div className="grid sm:grid-cols-2 gap-2">
-            <input
-              value={creditorName}
-              onChange={e => setCreditorName(e.target.value)}
-              placeholder="Nama kreditur *"
-              className="border rounded-lg px-3 py-2 text-sm"
-            />
             <select
               value={category}
               onChange={e => setCategory(e.target.value as PayableCategory)}

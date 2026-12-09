@@ -1286,6 +1286,16 @@
           "path": "docs/finance/bizfinance/AI-AGENT.md",
           "title": "BizFinance ERP — Kapabilitas Froyek AI Agent Keuangan",
           "category": "panduan"
+        },
+        {
+          "path": "docs/audit/KEUANGAN-AKAR-MASALAH-2026-12-09.md",
+          "title": "Audit Akar Masalah Kas Proyek vs Keuangan Bisnis (19 Proyek Intero)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/KEUANGAN-WIRING-FINAL-2026-12-09.md",
+          "title": "Laporan Final Single-Ledger Wiring & Counterparty Hutang Piutang",
+          "category": "audit"
         }
       ],
       "weight": 0.12,
@@ -1346,6 +1356,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Orkestrator Single-Ledger & Counterparty Wiring (fix/keuangan-wiring)",
+          "summary": "Memperbaiki sumber tunggal Kas Proyek (v_project_cash_ledger + get_project_cash_balance + tutup/buka kembali proyek idempoten) serta Hutang/Piutang berbasis counterparty wajib (planner_parties + dropdown subjek + aging + jurnal ganda tanpa akun legacy laba). Teruji lokal pada snapshot read-only Intero (19 proyek selisih Rp 0 termasuk Kitchen set Ghifari Purnama 2 = Rp 10.742.526, 5/5 tes Postgres + RLS, 168/168 suite Vitest / 1.138 tes lulus, uji mutasi lulus). Belum dideploy ke produksi menunggu persetujuan pemilik; skor jujur dipertahankan 94.",
+          "scoreAfter": 94
+        },
         {
           "date": "2026-12-09",
           "agent": "Orkestrator Argon M0–M3 (Minus Palsu)",

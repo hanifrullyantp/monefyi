@@ -151,7 +151,7 @@ const SummaryCards: React.FC<{
 };
 
 const Dashboard: React.FC = () => {
-  const { accounts, journals, kasTransaksi, kasAkun, cashPosition, notifikasi, bacaNotifikasi, setActivePage, navigateTo, trend, project, dataSource } = useApp();
+  const { accounts, journals, kasTransaksi, kasAkun, cashPosition, notifikasi, bacaNotifikasi, reviewQueue, resolveReviewItem, setActivePage, navigateTo, trend, project, dataSource } = useApp();
   const bulanOptions = useMemo(() => getBulanOptions(), []);
   const [viewMode, setViewMode] = useState<NeracaViewMode>('active');
   const [selectedMonth, setSelectedMonth] = useState<string>(
@@ -414,7 +414,12 @@ const Dashboard: React.FC = () => {
                 <div key={p.id} className="space-y-1 border-b border-slate-100 pb-2 last:border-none last:pb-0">
                   <div className="flex justify-between items-start gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">{p.nama}</p>
+                      <a
+                        href={`/app/projects/${p.id}?tab=keuangan`}
+                        className="text-xs font-bold text-slate-900 hover:text-emerald-700 hover:underline truncate block"
+                      >
+                        {p.nama}
+                      </a>
                       <p className="text-[10.5px] font-medium text-slate-600">
                         {p.klien}{p.tanggal_selesai ? ` · Deadline: ${formatTanggal(p.tanggal_selesai)}` : ''} · Progres {p.progress ?? 0}%
                       </p>
@@ -439,6 +444,41 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {reviewQueue.length > 0 && (
+        <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 shadow-2xs text-slate-900">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div>
+              <h3 className="font-bold text-xs uppercase tracking-wider text-amber-950">
+                Perlu Ditinjau Pemilik ({reviewQueue.length})
+              </h3>
+              <p className="text-[11px] text-amber-900">
+                Catatan lama ambigu yang tidak ditebak otomatis agar integritas buku besar tetap terjaga.
+              </p>
+            </div>
+          </div>
+          <div className="space-y-1.5 max-h-52 overflow-y-auto">
+            {reviewQueue.slice(0, 10).map(item => (
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-slate-800 truncate">{item.reason}</p>
+                  <p className="text-[10.5px] text-slate-500">{item.category} · {item.sourceTable}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-bold tabular-nums text-slate-900">{formatRupiahFull(item.amountRupiah)}</span>
+                  <button
+                    type="button"
+                    onClick={() => resolveReviewItem(item.id, 'resolved')}
+                    className="rounded-md bg-emerald-600 hover:bg-emerald-700 px-2 py-1 text-[10.5px] font-semibold text-white"
+                  >
+                    Tandai Selesai
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

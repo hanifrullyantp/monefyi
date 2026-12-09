@@ -5,6 +5,7 @@ import { loadProjectIncomes } from '../incomeService';
 import { loadReceivablesByProject } from './receivableService';
 import { loadPayablesByProject } from './payableService';
 import { getOrCreateProjectKasAccount } from './kasService';
+import { loadProjectCashBalances } from './projectCashLedgerService';
 
 export type ProjectClosePreview = {
   projectId: string;
@@ -44,12 +45,13 @@ export async function buildProjectClosePreview(
   const totalSpent = Number(project.total_spent) || 0;
   const finalProfit = totalReceived - totalSpent;
 
-  const [cashSummary, receivables, payables, incomes, kasAccount] = await Promise.all([
+  const [cashSummary, receivables, payables, incomes, kasAccount, ledgerBalances] = await Promise.all([
     getProjectCashSummary(projectId, orgId),
     loadReceivablesByProject(orgId, projectId),
     loadPayablesByProject(orgId, projectId),
     loadProjectIncomes(projectId),
     getOrCreateProjectKasAccount(orgId, projectId, project.name as string).catch(() => null),
+    loadProjectCashBalances(orgId, projectId).catch(() => []),
   ]);
 
   const settings = (project.settings || {}) as Record<string, unknown>;
@@ -63,8 +65,8 @@ export async function buildProjectClosePreview(
   const extraReceivables = extraPiutangBeyondContract(openReceivables, contractValue, totalReceived);
   const transfersNet =
     cashSummary.loansIn + cashSummary.repaymentsIn - cashSummary.loansOut - cashSummary.repaymentsOut;
-  const projectCash = cashSummary.surplus - extraReceivables;
-  const ledgerKas = kasAccount ? Number(kasAccount.current_balance) || 0 : null;
+  const ledgerKas = ledgerBalances[0]?.liveCashRupiah ?? (kasAccount ? Number(kasAccount.current_balance) || 0 : null);
+  const projectCash = ledgerKas != null ? ledgerKas : cashSummary.surplus - extraReceivables;
 
   const warnings: string[] = [];
   if (project.finance_status === 'finance_closed') {

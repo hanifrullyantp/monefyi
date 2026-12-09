@@ -39,6 +39,11 @@ import { loadProjectIncomes } from '../../../services/incomeService';
 import { loadReceivablesByProject } from '../../../services/financeV2/receivableService';
 import { loadPayablesByProject } from '../../../services/financeV2/payableService';
 import {
+  loadProjectCashBalances,
+  loadProjectCashMutations,
+  type ProjectCashMutationRow,
+} from '../../../services/financeV2/projectCashLedgerService';
+import {
   loadSourceEstimationForProject,
   type SourceEstimationInfo,
 } from '../../../services/estimationConvertService';
@@ -127,6 +132,7 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
   const [rapDraft, setRapDraft] = useState<RapDraftControls | null>(null);
   const [sourceEstimation, setSourceEstimation] = useState<SourceEstimationInfo | null>(null);
   const [extendingEnd, setExtendingEnd] = useState(false);
+  const [ledgerMutations, setLedgerMutations] = useState<ProjectCashMutationRow[]>([]);
 
   // Modals for mobile bottom actions
   const [txModal, setTxModal] = useState<{
@@ -167,6 +173,8 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
       let sourceEst: SourceEstimationInfo | null = null;
       let logs: DailyLog[] = [];
       let actuals: Record<string, { qty: number; amount: number }> = {};
+      let ledgerCashSaldo: number | null = null;
+      let cashMutations: ProjectCashMutationRow[] = [];
 
       if (isDemoProject) {
         const storeProj = useAppStore.getState().projects.find(p => p.id === proj.id);
@@ -181,7 +189,8 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
         if (fresh) setProject(fresh);
 
         const orgId = tenant?.id;
-        [rap, costs, incomes, wi, recs, pays, sourceEst, logs] = await Promise.all([
+        let ledgerBalances: Awaited<ReturnType<typeof loadProjectCashBalances>> = [];
+        [rap, costs, incomes, wi, recs, pays, sourceEst, logs, ledgerBalances, cashMutations] = await Promise.all([
           loadRapItems(proj.id),
           loadCostRealizations(proj.id),
           loadProjectIncomes(proj.id),
@@ -190,7 +199,12 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
           orgId ? loadPayablesByProject(orgId, proj.id).catch(() => []) : Promise.resolve([]),
           loadSourceEstimationForProject(proj.id).catch(() => null),
           loadDailyLogs(proj.id).catch(() => []),
+          orgId ? loadProjectCashBalances(orgId, proj.id).catch(() => []) : Promise.resolve([]),
+          orgId ? loadProjectCashMutations(orgId, proj.id).catch(() => []) : Promise.resolve([]),
         ]);
+        if (ledgerBalances.length > 0) {
+          ledgerCashSaldo = ledgerBalances[0].liveCashRupiah;
+        }
         actuals = await aggregateCostByRapItem(proj.id);
       }
 
@@ -199,6 +213,7 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
       setWorkItems(wi);
       setProjectLogs(logs);
       setRapActuals(actuals);
+      setLedgerMutations(cashMutations);
       const view = mapPlannerProject({
         project: {
           id: proj.id,
@@ -277,6 +292,7 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
             status: r.status,
           }))
           : undefined,
+        ledgerCashSaldo,
       });
       setMapped(view);
       loadedOnceRef.current = true;
@@ -783,6 +799,7 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
                 orgId={tenant?.id || ''}
                 userId={user?.id || ''}
                 canManage={canManage}
+                ledgerMutations={ledgerMutations}
                 onRefresh={reload}
                 onEditProject={openEdit}
               />

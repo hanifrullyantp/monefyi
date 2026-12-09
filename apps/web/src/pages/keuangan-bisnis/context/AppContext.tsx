@@ -29,6 +29,10 @@ import {
   syncFinanceNotificationsToAppStore,
 } from '../data/financeNotificationBridge';
 import * as repo from '../data/repository';
+import type { FinanceReviewQueueItem } from '../../../services/financeV2/projectCashLedgerService';
+import type { CounterpartyOption } from '../../../services/financeV2/counterpartyService';
+import type { PartyDebtSummaryRow } from '../../../services/financeV2/partyLedgerService';
+import type { DebtPaymentRecord } from '../../../types/financeV2';
 import {
   getBusinessCashPosition,
   type BusinessCashPositionResult,
@@ -93,6 +97,12 @@ interface AppContextType {
   dividen: Dividen[];
   transactions: Transaction[];
   categories: TransactionCategory[];
+  reviewQueue: FinanceReviewQueueItem[];
+  resolveReviewItem: (itemId: string, status: 'resolved' | 'dismissed') => Promise<boolean>;
+  counterparties: CounterpartyOption[];
+  partyDebtSummary: PartyDebtSummaryRow[];
+  payablePayments: DebtPaymentRecord[];
+  receivablePayments: DebtPaymentRecord[];
 
   // Sumber data & status
   dataSource: BizDataSource;
@@ -131,11 +141,12 @@ interface AppContextType {
   reverseTransaction: (t: Transaction) => Promise<boolean>;
 
   // Piutang & Hutang
-  addPiutang: (p: Omit<Piutang, 'id'>) => Promise<boolean>;
-  lunaskanPiutang: (id: string, kasId: string) => Promise<boolean>;
-  addHutangDagang: (h: Omit<HutangDagang, 'id'>, kategori?: 'dagang' | 'pajak' | 'lain') => Promise<boolean>;
-  bayarHutangDagang: (id: string, kasId: string) => Promise<boolean>;
+  addPiutang: (p: Omit<Piutang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'pendapatan_proyek' | 'kas'; kas_id?: string }) => Promise<boolean>;
+  lunaskanPiutang: (id: string, kasId: string, jumlah?: number) => Promise<boolean>;
+  addHutangDagang: (h: Omit<HutangDagang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'kas' | 'beban_opex' | 'hpp_uncategorized'; kas_id?: string }, kategori?: 'dagang' | 'pajak' | 'lain') => Promise<boolean>;
+  bayarHutangDagang: (id: string, kasId: string, jumlah?: number) => Promise<boolean>;
   bayarHutangLain: (id: string, kasId: string, jumlah?: number) => Promise<boolean>;
+  createExternalParty: (displayName: string) => Promise<CounterpartyOption | null>;
 
   // Aset
   addStok: (s: Omit<StokBahan, 'id'>) => Promise<boolean>;
@@ -200,7 +211,7 @@ const DEMO_DATA: repo.BizFinanceData = {
   piutang: piutangData, stok: stokData, properti: propertiData, praBayar: praBayarData,
   hutangDagang: hutangDagangData, hutangPajak: hutangPajakData, hutangLainnya: hutangLainnyaData,
   investor: investorData, labaDitahan: labaDitahanData, posBiaya: posBiayaData,
-  project: projectData, dividen: dividenData, journalCount: 0, loadedAt: '',
+  project: projectData, dividen: dividenData, reviewQueue: [], counterparties: [], partyDebtSummary: [], payablePayments: [], receivablePayments: [], journalCount: 0, loadedAt: '',
   journalTruncated: false,
   trend: grafikOmzetData.map((g, i) => ({
     periode: `2024-${String(6 + i).padStart(2, '0')}`, bulan: g.bulan, omzet: g.omzet, hpp: g.hpp,
@@ -351,22 +362,38 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   }, [run]);
 
   // ============ PIUTANG & HUTANG ============
-  const addPiutang = useCallback((p: Omit<Piutang, 'id'>) =>
+  const createExternalParty = useCallback(async (displayName: string) => {
+    if (dataSource === 'demo' || !orgId) {
+      addToast('info', 'Mode demo: counterparty baru hanya tersedia saat terhubung organisasi.');
+      return null;
+    }
+    try {
+      const created = await repo.createExternalCounterparty(orgId, displayName);
+      await refresh();
+      return created;
+    } catch (e) {
+      addToast('error', e instanceof Error ? e.message : 'Gagal menambah pihak luar');
+      return null;
+    }
+  }, [dataSource, orgId, addToast, refresh]);
+
+  const addPiutang = useCallback((p: Omit<Piutang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'pendapatan_proyek' | 'kas'; kas_id?: string }) =>
     run(`Piutang ${p.nama_peminjam} tercatat`, () => repo.addReceivable(ctx, p)), [run, ctx]);
 
-  const lunaskanPiutang = useCallback((id: string, kasId: string) => {
+  const lunaskanPiutang = useCallback((id: string, kasId: string, jumlah?: number) => {
     const p = d.piutang.find(x => x.id === id);
     if (!p) return Promise.resolve(false);
-    return run(`Piutang dari ${p.nama_peminjam} telah dilunasi`, () => repo.settleReceivable(ctx, p, kasId));
+    return run(`Pembayaran piutang dari ${p.nama_peminjam} tercatat`, () => repo.settleReceivable(ctx, p, kasId, jumlah));
   }, [run, ctx, d.piutang]);
 
-  const addHutangDagang = useCallback((h: Omit<HutangDagang, 'id'>, kategori: 'dagang' | 'pajak' | 'lain' = 'dagang') =>
+  const addHutangDagang = useCallback((h: Omit<HutangDagang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'kas' | 'beban_opex' | 'hpp_uncategorized'; kas_id?: string }, kategori: 'dagang' | 'pajak' | 'lain' = 'dagang') =>
     run(`Hutang ke ${h.nama_kreditur} tercatat`, () => repo.addPayable(ctx, h, kategori)), [run, ctx]);
 
-  const bayarHutangDagang = useCallback((id: string, kasId: string) => {
+  const bayarHutangDagang = useCallback((id: string, kasId: string, jumlah?: number) => {
     const h = d.hutangDagang.find(x => x.id === id);
     if (!h) return Promise.resolve(false);
-    return run(`Hutang ke ${h.nama_kreditur} telah dibayar`, () => repo.settlePayable(ctx, id, h.jumlah, kasId, h.nama_kreditur));
+    const payAmt = jumlah && jumlah > 0 ? jumlah : h.jumlah;
+    return run(`Pembayaran hutang ke ${h.nama_kreditur} tercatat`, () => repo.settlePayable(ctx, id, payAmt, kasId, h.nama_kreditur));
   }, [run, ctx, d.hutangDagang]);
 
   const bayarHutangLain = useCallback((id: string, kasId: string, jumlah?: number) => {
@@ -426,6 +453,13 @@ export const AppProvider: React.FC<AppProviderProps> = ({
 
   const loadRapItems = useCallback((projectId: string) =>
     dataSource === 'database' ? repo.loadRapItemsForProject(projectId) : Promise.resolve([]), [dataSource]);
+
+  const resolveReviewItem = useCallback((itemId: string, status: 'resolved' | 'dismissed') =>
+    run(
+      status === 'resolved' ? 'Item ditandai selesai ditinjau' : 'Item diarsipkan dari daftar tinjau',
+      async () => { await repo.resolveOwnerReviewItem(ctx.orgId, itemId, status, ctx.userId); },
+    ),
+    [run, ctx.orgId, ctx.userId]);
 
   // ============ NOTIFIKASI ============
   useEffect(() => {
@@ -573,6 +607,12 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     properti: d.properti, praBayar: d.praBayar, hutangDagang: d.hutangDagang, hutangPajak: d.hutangPajak,
     hutangLainnya: d.hutangLainnya, investor: d.investor, labaDitahan: d.labaDitahan, posBiaya: d.posBiaya,
     project: d.project, notifikasi, dividen: d.dividen, transactions: d.transactions, categories: BIZ_CATEGORIES,
+    reviewQueue: d.reviewQueue ?? [], resolveReviewItem,
+    counterparties: d.counterparties ?? [],
+    partyDebtSummary: d.partyDebtSummary ?? [],
+    payablePayments: d.payablePayments ?? [],
+    receivablePayments: d.receivablePayments ?? [],
+    createExternalParty,
     dataSource, loading, busy, error, loadedAt: data?.loadedAt || null, journalCount: data?.journalCount || 0,
     journalTruncated: data?.journalTruncated || false, trend: d.trend,
     ledger, businessName, refresh,

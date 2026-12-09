@@ -6,6 +6,8 @@ import { showToast } from '../../store/uiStore';
 import { loadPayables, createPayable, recordPayablePayment } from '../../services/financeV2/payableService';
 import { loadReceivables, createReceivable, recordReceivablePayment } from '../../services/financeV2/receivableService';
 import { loadKasAccounts } from '../../services/financeV2/kasService';
+import { loadCounterparties, type CounterpartyOption } from '../../services/financeV2/counterpartyService';
+import CounterpartySelect from '../../components/finance-v2/CounterpartySelect';
 import { buildFinanceReportBundle } from '../../lib/financeV2/reports';
 import { formatRupiah, parseMoneyInput } from '../../utils/projectUi';
 import type { PayableCategory, DebtorType } from '../../types/financeV2';
@@ -24,13 +26,14 @@ export default function FinanceHutangPiutangTab(_props: Props) {
   const [payables, setPayables] = useState<Awaited<ReturnType<typeof loadPayables>>>([]);
   const [receivables, setReceivables] = useState<Awaited<ReturnType<typeof loadReceivables>>>([]);
   const [kasAccounts, setKasAccounts] = useState<{ id: string; name: string }[]>([]);
+  const [counterparties, setCounterparties] = useState<CounterpartyOption[]>([]);
+  const [selectedParty, setSelectedParty] = useState<CounterpartyOption | null>(null);
   const [formKind, setFormKind] = useState<FormKind>(null);
   const [payTarget, setPayTarget] = useState<{ kind: 'hutang' | 'piutang'; id: string } | null>(null);
   const [payAmount, setPayAmount] = useState('');
   const [payKasId, setPayKasId] = useState('');
   const [partyName, setPartyName] = useState<string | null>(null);
 
-  const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [projectId, setProjectId] = useState('');
@@ -41,14 +44,16 @@ export default function FinanceHutangPiutangTab(_props: Props) {
     if (!tenant?.id) return;
     setLoading(true);
     try {
-      const [p, r, kas] = await Promise.all([
+      const [p, r, kas, parties] = await Promise.all([
         loadPayables(tenant.id),
         loadReceivables(tenant.id),
         loadKasAccounts(tenant.id),
+        loadCounterparties(tenant.id).catch(() => []),
       ]);
       setPayables(p);
       setReceivables(r);
       setKasAccounts(kas.map(k => ({ id: k.id, name: k.name })));
+      setCounterparties(parties);
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Gagal memuat data', 'error');
     } finally {
@@ -67,22 +72,27 @@ export default function FinanceHutangPiutangTab(_props: Props) {
 
   const resetForm = () => {
     setFormKind(null);
-    setName('');
+    setSelectedParty(null);
     setAmount('');
     setDueDate('');
     setProjectId('');
   };
 
   const handleCreate = async () => {
-    if (!tenant?.id || !name.trim() || !amount) return;
+    if (!tenant?.id || !selectedParty || !amount) {
+      showToast('Pilih subjek counterparty dari dropdown terlebih dahulu', 'error');
+      return;
+    }
     const num = parseMoneyInput(amount);
     if (!Number.isFinite(num) || num <= 0) return;
     try {
       if (formKind === 'hutang') {
         await createPayable({
           orgId: tenant.id,
-          creditorType: 'vendor',
-          creditorName: name.trim(),
+          creditorType: selectedParty.kind,
+          creditorName: selectedParty.displayName,
+          partyId: selectedParty.id,
+          partyKind: selectedParty.kind,
           category: payableCategory,
           amount: num,
           dueDate: dueDate || undefined,
@@ -94,7 +104,9 @@ export default function FinanceHutangPiutangTab(_props: Props) {
         await createReceivable({
           orgId: tenant.id,
           debtorType,
-          debtorName: name.trim(),
+          debtorName: selectedParty.displayName,
+          partyId: selectedParty.id,
+          partyKind: selectedParty.kind,
           debtorProjectId: projectId || undefined,
           amount: num,
           dueDate: dueDate || undefined,
@@ -151,7 +163,15 @@ export default function FinanceHutangPiutangTab(_props: Props) {
           {formKind && (
             <>
               <h3 className="font-bold text-sm">{formKind === 'hutang' ? 'Tambah Hutang' : 'Tambah Piutang'}</h3>
-              <input value={name} onChange={e => setName(e.target.value)} placeholder="Nama pihak" className="w-full px-3 py-2 rounded-xl border text-sm" />
+              {tenant?.id && (
+                <CounterpartySelect
+                  orgId={tenant.id}
+                  options={counterparties}
+                  value={selectedParty?.id || ''}
+                  onChange={setSelectedParty}
+                  onExternalCreated={(created) => setCounterparties(prev => [...prev, created])}
+                />
+              )}
               <input value={amount} onChange={e => setAmount(e.target.value)} placeholder="Nominal" className="w-full px-3 py-2 rounded-xl border text-sm" />
               <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-sm" />
               <select value={projectId} onChange={e => setProjectId(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-sm">

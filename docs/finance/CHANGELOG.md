@@ -4,6 +4,17 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [KEUANGAN-WIRING-01] 2026-12-09 — Single-Ledger Kas Proyek vs Kas Bisnis & Hutang Piutang Berbasis Counterparty
+- **Branch / PR:** `fix/keuangan-wiring` (teruji di PostgreSQL lokal `16.14`, **belum** di-merge ke `main` / belum deploy produksi)
+- **Dokumen Audit:** [`docs/audit/KEUANGAN-AKAR-MASALAH-2026-12-09.md`](../audit/KEUANGAN-AKAR-MASALAH-2026-12-09.md) & [`docs/audit/KEUANGAN-WIRING-FINAL-2026-12-09.md`](../audit/KEUANGAN-WIRING-FINAL-2026-12-09.md)
+- **Perubahan:**
+  - **Migrasi Ledger Tunggal & Penjaga Integritas DB (`20261209150000`, `20261209151000`):** View `v_project_cash_ledger` sebagai sumber tunggal saldo kas proyek (`SUM(debit - credit)` langsung dari `planner_journal_lines`), pembaruan view `planner_v_project_cash`, RPC `get_project_cash_balance`, `get_project_cash_mutations`, `planner_close_project_cash` (idempoten) & `planner_reopen_project_cash` (jurnal pembalik), tabel `planner_finance_review_queue` (+ RLS) untuk antrean *Perlu Ditinjau Pemilik*, constraint/trigger keseimbangan jurnal tertunda & sumber kas wajib, serta backfill *append-only* lokal (19 proyek Intero rekonsiliasi selisih Rp 0 termasuk `Kitchen set Ghifari Purnama 2` = `Rp 10.742.526`).
+  - **Wiring Halaman Proyek & Keuangan Bisnis (`projectCashLedgerService.ts`, `ProjectDetailV2.tsx`, `planner-mapper.ts`, `TabV2Keuangan.tsx`, `kasService.ts`, `projectCloseService.ts`, `repository.ts`, `Dashboard.tsx`, `Kas.tsx`):** Kedua halaman membaca dari sumber ledger yang sama, menampilkan mutasi buku besar kas proyek, tautan langsung kas proyek → halaman proyek, dan panel antrean tinjauan pemilik.
+  - **Counterparty Wajib & Jurnal Ganda Hutang Piutang (`20261209152000`, `counterpartyService.ts`, `CounterpartySelect.tsx`, `payableService.ts`, `receivableService.ts`, `partyLedgerService.ts`, `PiutangHutang.tsx`, `ProjectPayablePanel.tsx`, `ProjectReceivablePanel.tsx`, `FinanceSandboxTabsContent.tsx`):** Menambahkan kolom `source_table`/`source_id`/`needs_review` pada `planner_parties`, tabel riwayat pembayaran (`planner_payable_payments`, `planner_receivable_payments`), constraint `party_id NOT NULL` & anti-overpayment, penghapusan akun legacy `'laba'` pada piutang/hutang, ID unik per pembayaran parsial, serta UI dikelompokkan per subjek dengan *aging* & rincian pembayaran.
+- **Verifikasi:** `typecheck:web` (`0` error), `test:web` (`168/168` file, `1.138/1.138` tes lulus termasuk `keuanganWiring.test.ts`), `build:web` (`dist/index.html`), PostgreSQL lokal `test_fase4_postgres.sql` (`5/5 PASS` termasuk isolasi RLS multi-tenant), & uji mutasi guard overpayment.
+
+---
+
 ## [FASE-H-01] 2026-12-09 — Mesin Jawab 7 Tahap, Lapisan Semantik JWT & Perbaikan Fallback (`agent-core/`)
 - **Branch / PR:** `feat/fase-h-mesin-jawab` → `main`
 - **Perubahan:**

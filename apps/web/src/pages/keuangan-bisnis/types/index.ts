@@ -25,9 +25,12 @@ export interface KasTransaksi {
 // ===================== PIUTANG =====================
 export interface Piutang {
   id: string;
+  party_id?: string;
   nama_peminjam: string;
   jenis: 'orang' | 'instansi' | 'project';
   project_id?: string;
+  pokok?: number;
+  dibayar?: number;
   jumlah: number;
   tanggal_pinjam: string;
   tanggal_jatuh_tempo: string;
@@ -78,7 +81,11 @@ export interface PraBayar {
 // ===================== HUTANG =====================
 export interface HutangDagang {
   id: string;
+  party_id?: string;
+  project_id?: string;
   nama_kreditur: string;
+  pokok?: number;
+  dibayar?: number;
   jumlah: number;
   tanggal_hutang: string;
   jatuh_tempo: string;
@@ -88,8 +95,11 @@ export interface HutangDagang {
 
 export interface HutangPajak {
   id: string;
+  party_id?: string;
   jenis_pajak: string;
   periode: string;
+  pokok?: number;
+  dibayar?: number;
   jumlah: number;
   status: 'belum_bayar' | 'sudah_bayar';
   tanggal_setor?: string;
@@ -97,8 +107,10 @@ export interface HutangPajak {
 
 export interface HutangLainnya {
   id: string;
+  party_id?: string;
   nama_pemberi_pinjaman: string;
   jumlah: number;
+  dibayar?: number;
   bunga: number;
   cicilan_per_bulan: number;
   sisa_hutang: number;

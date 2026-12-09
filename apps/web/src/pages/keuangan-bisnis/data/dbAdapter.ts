@@ -331,9 +331,12 @@ export function computeMonthlyTrend(
 export function mapReceivables(rows: Receivable[]): Piutang[] {
   return rows.map(r => ({
     id: r.id,
+    party_id: r.party_id ?? undefined,
     nama_peminjam: r.debtor_name,
     jenis: r.debtor_type === 'person' ? 'orang' : r.debtor_type === 'project' ? 'project' : 'instansi',
     project_id: r.debtor_project_id ?? undefined,
+    pokok: toRp(r.amount),
+    dibayar: toRp(r.paid_amount),
     jumlah: Math.max(0, toRp(r.amount) - toRp(r.paid_amount)),
     tanggal_pinjam: (r.created_at || '').slice(0, 10),
     tanggal_jatuh_tempo: r.due_date || (r.created_at || '').slice(0, 10),
@@ -354,16 +357,21 @@ export function mapPayables(rows: Payable[]): {
     if (p.category === 'pajak') {
       hutangPajak.push({
         id: p.id,
+        party_id: p.party_id ?? undefined,
         jenis_pajak: p.creditor_name,
         periode: (p.due_date || created).slice(0, 7),
+        pokok: toRp(p.amount),
+        dibayar: toRp(p.paid_amount),
         jumlah: sisa,
         status: p.status === 'paid' ? 'sudah_bayar' : 'belum_bayar',
       });
     } else if (p.category === 'lain') {
       hutangLainnya.push({
         id: p.id,
+        party_id: p.party_id ?? undefined,
         nama_pemberi_pinjaman: p.creditor_name,
         jumlah: toRp(p.amount),
+        dibayar: toRp(p.paid_amount),
         bunga: 0,
         cicilan_per_bulan: 0,
         sisa_hutang: sisa,
@@ -374,7 +382,11 @@ export function mapPayables(rows: Payable[]): {
     } else {
       hutangDagang.push({
         id: p.id,
+        party_id: p.party_id ?? undefined,
+        project_id: p.creditor_project_id ?? undefined,
         nama_kreditur: p.creditor_name,
+        pokok: toRp(p.amount),
+        dibayar: toRp(p.paid_amount),
         jumlah: sisa,
         tanggal_hutang: created,
         jatuh_tempo: p.due_date || created,

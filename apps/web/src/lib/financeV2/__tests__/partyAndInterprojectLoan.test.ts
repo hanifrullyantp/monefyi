@@ -551,7 +551,7 @@ describe('G0-6: Identitas Pihak via party_id & Pinjaman Antar Proyek via Jurnal 
 
       findSystemAccountMock
         .mockResolvedValueOnce({ id: 'acc-hutang-dagang' })
-        .mockResolvedValueOnce({ id: 'acc-laba' })
+        .mockResolvedValueOnce({ id: 'acc-hpp-uncat' })
         .mockResolvedValueOnce({ id: 'acc-kas-bisnis' })
         .mockResolvedValueOnce({ id: 'acc-hutang-dagang' });
       postJournalEntryMock.mockResolvedValue({ id: 'j-pay' });
@@ -569,7 +569,7 @@ describe('G0-6: Identitas Pihak via party_id & Pinjaman Antar Proyek via Jurnal 
         1,
         expect.objectContaining({
           lines: [
-            { accountId: 'acc-laba', debit: 2_000_000, credit: 0, projectId: 'proj-1' },
+            { accountId: 'acc-hpp-uncat', debit: 2_000_000, credit: 0, projectId: 'proj-1' },
             { accountId: 'acc-hutang-dagang', debit: 0, credit: 2_000_000, partyId: 'party-3', projectId: 'proj-1' },
           ],
         }),
@@ -657,7 +657,7 @@ describe('G0-6: Identitas Pihak via party_id & Pinjaman Antar Proyek via Jurnal 
 
       findSystemAccountMock
         .mockResolvedValueOnce({ id: 'acc-piutang' })
-        .mockResolvedValueOnce({ id: 'acc-laba' })
+        .mockResolvedValueOnce({ id: 'acc-pendapatan-proyek' })
         .mockResolvedValueOnce({ id: 'acc-kas-bisnis' })
         .mockResolvedValueOnce({ id: 'acc-piutang' });
 
@@ -675,7 +675,7 @@ describe('G0-6: Identitas Pihak via party_id & Pinjaman Antar Proyek via Jurnal 
         expect.objectContaining({
           lines: [
             { accountId: 'acc-piutang', debit: 5_000_000, credit: 0, partyId: 'party-1', projectId: 'proj-1' },
-            { accountId: 'acc-laba', debit: 0, credit: 5_000_000, projectId: 'proj-1' },
+            { accountId: 'acc-pendapatan-proyek', debit: 0, credit: 5_000_000, projectId: 'proj-1' },
           ],
         }),
       );
