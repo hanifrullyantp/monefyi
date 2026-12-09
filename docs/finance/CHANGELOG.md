@@ -13,6 +13,16 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [ORPHAN-AUDIT-M4] 2026-12-09 — Audit Forensik Jurnal Yatim (`Jonni Candra` & `11,5 jt` Proyek Selesai) + Pembalik 1-Klik Wizard M2
+- **Branch / PR:** `feat/finance-v2-k0-k3-release` → `main`
+- **Dokumen Audit:** [`M0-orphan-journals-audit.md`](./PHASES/M0-orphan-journals-audit.md)
+- **Perubahan:**
+  - **Deteksi & Pembalik Jurnal Yatim (`cleanupWizardService.ts`, `RapikanKeuanganWizard.tsx`):** Menambahkan `loadOrphanProjectJournals` & `reverseOrphanJournals` (menggunakan `reverseProjectJournal` append-only) untuk membalik jurnal `project_expense`/`project_income` lama yang baris sumbernya sudah dihapus sebelum guard `F0` aktif (`Jonni Candra` `Rp 2,34 jt`, `KANOPI ALOEVERA` `Rp 25,38 jt`, `FINA`, `Ghifari`, `Anton Siantan`, `Bu Rita`, `Bu Lisa`, `Jahe merah`).
+  - **Opsi Proyek Selesai & Guard Pendanaan (`RapikanKeuanganWizard.tsx`):** Menambahkan tombol **"Sudah Diambil Pemilik"** (`postOwnerWithdrawalForCompletedProject`) untuk proyek selesai yang omzet/labanya sudah dikeluarkan, serta peringatan pada Langkah 4 bila proyek masih memiliki pemasukan belum sinkron atau jurnal yatim terhapus.
+- **Tes:** `src/lib/financeV2/__tests__/m1M2MinusPalsu.test.ts` (5/5 lulus).
+
+---
+
 ## [MINUS-PALSU-M0-M3] 2026-12-09 — Perbaikan Keuangan Bisnis "Minus Palsu" (Single Cash Selector, K1 Jujur, Wizard Rapikan Data Lama, & Peringatan Dini)
 - **Branch / PR:** `feat/finance-v2-k0-k3-release` → `main`
 - **Diagnosis & Laporan:** [`M0-minus-diagnosis.md`](./PHASES/M0-minus-diagnosis.md) & [`M1-M3-report.md`](./PHASES/M1-M3-report.md)

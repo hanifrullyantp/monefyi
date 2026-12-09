@@ -2,7 +2,7 @@ import { toRupiah } from '@domain/journal';
 import { supabase } from '../../../lib/supabase';
 import { findSystemAccount } from '../../../services/financeV2/accountService';
 import { createJournalEntry } from '../../../services/financeV2/journalService';
-import { backfillProjectJournalsForOrg } from '../../../services/financeV2/projectJournalBridge';
+import { backfillProjectJournalsForOrg, reverseProjectJournal } from '../../../services/financeV2/projectJournalBridge';
 
 export interface UnsyncedTransactionItem {
   kind: 'income' | 'cost';
@@ -275,5 +275,233 @@ export async function postProjectFundingDraft(input: {
 /** Jalankan backfill 1-klik untuk transaksi proyek yang belum tersinkron ke jurnal. */
 export async function syncAllUnsyncedTransactions(orgId: string, userId?: string) {
   return backfillProjectJournalsForOrg(orgId, userId);
+}
+
+export interface OrphanProjectJournalItem {
+  journalId: string;
+  entryDate: string;
+  referenceType: 'project_expense' | 'project_income';
+  projectId: string | null;
+  projectName: string;
+  amount: number;
+  description: string;
+}
+
+/**
+ * Fungsi murni untuk menyaring jurnal proyek yang baris sumbernya sudah dihapus/tidak valid
+ * serta belum pernah dibuatkan jurnal pembalik (`reversal`).
+ */
+export function findOrphanProjectJournalsFromRows(input: {
+  entries: Array<{
+    id: string;
+    entry_date: string;
+    reference_type: string | null;
+    reference_id: string | null;
+    total_amount: number;
+    description: string | null;
+  }>;
+  linesByJournal: Map<string, Array<{ account_id: string; project_id: string | null }>>;
+  accountProjectMap: Map<string, string | null>;
+  projectNames: Map<string, string>;
+  validCostIds: Set<string>;
+  validIncomeIds: Set<string>;
+}): OrphanProjectJournalItem[] {
+  const reversedOriginIds = new Set<string>();
+  for (const e of input.entries) {
+    if (e.reference_type === 'reversal' && e.reference_id) {
+      reversedOriginIds.add(e.reference_id);
+    }
+  }
+
+  const out: OrphanProjectJournalItem[] = [];
+  for (const e of input.entries) {
+    if (e.reference_type !== 'project_expense' && e.reference_type !== 'project_income') continue;
+    if (reversedOriginIds.has(e.id)) continue;
+
+    const isCostOrphan = e.reference_type === 'project_expense' && (!e.reference_id || !input.validCostIds.has(e.reference_id));
+    const isIncOrphan = e.reference_type === 'project_income' && (!e.reference_id || !input.validIncomeIds.has(e.reference_id));
+    if (!isCostOrphan && !isIncOrphan) continue;
+
+    const lines = input.linesByJournal.get(e.id) || [];
+    let projectId: string | null = null;
+    for (const l of lines) {
+      projectId = l.project_id ?? input.accountProjectMap.get(l.account_id) ?? null;
+      if (projectId) break;
+    }
+    if (!projectId) continue;
+
+    out.push({
+      journalId: e.id,
+      entryDate: String(e.entry_date || '').slice(0, 10),
+      referenceType: e.reference_type,
+      projectId,
+      projectName: input.projectNames.get(projectId) || 'Proyek',
+      amount: toRupiah(e.total_amount),
+      description: e.description || (e.reference_type === 'project_expense' ? 'Biaya proyek terhapus' : 'Pemasukan proyek terhapus'),
+    });
+  }
+  return out.sort((a, b) => b.entryDate.localeCompare(a.entryDate));
+}
+
+/**
+ * Muat jurnal `project_expense` / `project_income` yatim yang baris sumbernya sudah dihapus
+ * di halaman Proyek namun jurnalnya belum pernah dibalik.
+ */
+export async function loadOrphanProjectJournals(orgId: string): Promise<OrphanProjectJournalItem[]> {
+  const [projRes, accRes, entRes] = await Promise.all([
+    supabase.from('planner_projects').select('id, name').eq('org_id', orgId),
+    supabase.from('planner_finance_accounts').select('id, project_id').eq('org_id', orgId),
+    supabase
+      .from('planner_journal_entries')
+      .select('id, entry_date, reference_type, reference_id, total_amount, description')
+      .eq('org_id', orgId)
+      .in('reference_type', ['project_expense', 'project_income', 'reversal'])
+      .order('entry_date', { ascending: false })
+      .limit(3000),
+  ]);
+  if (projRes.error) throw new Error(projRes.error.message);
+  if (accRes.error) throw new Error(accRes.error.message);
+  if (entRes.error) throw new Error(entRes.error.message);
+
+  const projectNames = new Map<string, string>();
+  const projIds: string[] = [];
+  for (const p of projRes.data || []) {
+    projectNames.set(p.id as string, (p.name as string) || 'Proyek');
+    projIds.push(p.id as string);
+  }
+  if (projIds.length === 0) return [];
+
+  const accountProjectMap = new Map<string, string | null>();
+  for (const a of accRes.data || []) {
+    accountProjectMap.set(a.id as string, (a.project_id as string) ?? null);
+  }
+
+  const [costRes, incRes] = await Promise.all([
+    supabase
+      .from('planner_cost_realizations')
+      .select('id, status, deleted_at')
+      .in('project_id', projIds),
+    supabase
+      .from('planner_project_incomes')
+      .select('id, status, deleted_at')
+      .in('project_id', projIds),
+  ]);
+  if (costRes.error) throw new Error(costRes.error.message);
+  if (incRes.error) throw new Error(incRes.error.message);
+
+  const validCostIds = new Set<string>();
+  for (const c of costRes.data || []) {
+    const st = String(c.status || '');
+    if (!c.deleted_at && st !== 'cancelled' && st !== 'dividend') {
+      validCostIds.add(c.id as string);
+    }
+  }
+  const validIncomeIds = new Set<string>();
+  for (const i of incRes.data || []) {
+    const st = String(i.status || '');
+    if (!i.deleted_at && st !== 'cancelled' && st !== 'dividend') {
+      validIncomeIds.add(i.id as string);
+    }
+  }
+
+  const candidateIds = (entRes.data || [])
+    .filter(e => e.reference_type === 'project_expense' || e.reference_type === 'project_income')
+    .map(e => e.id as string);
+
+  const linesByJournal = new Map<string, Array<{ account_id: string; project_id: string | null }>>();
+  for (let i = 0; i < candidateIds.length; i += 250) {
+    const chunk = candidateIds.slice(i, i + 250);
+    const { data: lines, error: lErr } = await supabase
+      .from('planner_journal_lines')
+      .select('journal_id, account_id, project_id')
+      .in('journal_id', chunk);
+    if (lErr) throw new Error(lErr.message);
+    for (const l of lines || []) {
+      const jid = l.journal_id as string;
+      const arr = linesByJournal.get(jid) ?? [];
+      arr.push({ account_id: l.account_id as string, project_id: (l.project_id as string) ?? null });
+      linesByJournal.set(jid, arr);
+    }
+  }
+
+  return findOrphanProjectJournalsFromRows({
+    entries: (entRes.data || []).map(e => ({
+      id: e.id as string,
+      entry_date: String(e.entry_date || ''),
+      reference_type: (e.reference_type as string) ?? null,
+      reference_id: (e.reference_id as string) ?? null,
+      total_amount: Number(e.total_amount) || 0,
+      description: (e.description as string) ?? null,
+    })),
+    linesByJournal,
+    accountProjectMap,
+    projectNames,
+    validCostIds,
+    validIncomeIds,
+  });
+}
+
+/** Buat jurnal pembalik append-only untuk daftar jurnal yatim yang disetujui user. */
+export async function reverseOrphanJournals(
+  journalIds: string[],
+  reason = 'Jurnal pembalik transaksi proyek yang sudah dihapus',
+): Promise<number> {
+  let reversed = 0;
+  for (const jid of journalIds) {
+    const res = await reverseProjectJournal(jid, reason);
+    if (res) reversed++;
+  }
+  return reversed;
+}
+
+/**
+ * Catat pengeluaran/pengambilan omzet/laba pemilik dari kas proyek selesai (`Dr Dividen / Cr Kas Proyek`)
+ * bila dana proyek sudah tidak berada di kas usaha.
+ */
+export async function postOwnerWithdrawalForCompletedProject(input: {
+  orgId: string;
+  userId?: string;
+  kasAccountId: string;
+  kasAccountName: string;
+  projectId: string;
+  projectName: string;
+  amount: number;
+  entryDate: string;
+}): Promise<string> {
+  const amt = toRupiah(input.amount);
+  if (amt <= 0) throw new Error('Nominal pengambilan harus > Rp 0');
+
+  const divAcc =
+    (await findSystemAccount(input.orgId, 'dividen')) ||
+    (await findSystemAccount(input.orgId, 'modal_disetor'));
+  if (!divAcc) {
+    throw new Error('Akun Dividen / Penarikan Pemilik tidak ditemukan di COA.');
+  }
+
+  const entry = await createJournalEntry({
+    orgId: input.orgId,
+    entryDate: input.entryDate,
+    description: `Penarikan omzet/laba pemilik (proyek selesai) — ${input.projectName}`,
+    referenceType: 'dividend',
+    referenceId: input.projectId,
+    createdBy: input.userId,
+    lines: [
+      {
+        accountId: divAcc.id,
+        debit: amt,
+        credit: 0,
+        projectId: input.projectId,
+        notes: `Pengambilan pemilik dari ${input.kasAccountName}`,
+      },
+      {
+        accountId: input.kasAccountId,
+        debit: 0,
+        credit: amt,
+        projectId: input.projectId,
+        notes: `Kas proyek ${input.projectName} sudah dicairkan/digunakan`,
+      },
+    ],
+  });
+  return entry.id;
 }
 

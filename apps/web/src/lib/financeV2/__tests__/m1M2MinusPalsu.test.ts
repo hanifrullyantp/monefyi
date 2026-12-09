@@ -10,6 +10,7 @@ import {
 import {
   buildProjectFundingDraft,
   buildRealCashAdjustmentDraft,
+  findOrphanProjectJournalsFromRows,
 } from '../../../pages/keuangan-bisnis/data/cleanupWizardService';
 import type { FinanceAccount } from '../../../types/financeV2';
 
@@ -231,6 +232,34 @@ describe('Fase M1 & M2 — Minus Palsu: Single Cash Selector, K1 Invariants, & D
     });
     expect(fundDraft.amount).toBe(80_337_696);
     expect(fundDraft.sourceAccountName).toContain('Pinjaman Pemilik');
+  });
+
+  it('findOrphanProjectJournalsFromRows mendeteksi biaya/pemasukan terhapus dan mengecualikan yang sudah dibalik', () => {
+    const orphans = findOrphanProjectJournalsFromRows({
+      entries: [
+        { id: 'j-valid', entry_date: '2026-08-05', reference_type: 'project_expense', reference_id: 'cost-1', total_amount: 100_000, description: 'Valid' },
+        { id: 'j-del-1', entry_date: '2026-08-05', reference_type: 'project_expense', reference_id: 'cost-deleted-1', total_amount: 1_640_000, description: 'ACP Seven (terhapus)' },
+        { id: 'j-del-2', entry_date: '2026-08-05', reference_type: 'project_expense', reference_id: 'cost-deleted-2', total_amount: 350_000, description: 'Sudah dibalik' },
+        { id: 'j-rev-2', entry_date: '2026-12-09', reference_type: 'reversal', reference_id: 'j-del-2', total_amount: 350_000, description: 'Pembalik' },
+      ],
+      linesByJournal: new Map([
+        ['j-valid', [{ account_id: 'kas-jonni', project_id: null }]],
+        ['j-del-1', [{ account_id: 'kas-jonni', project_id: null }]],
+        ['j-del-2', [{ account_id: 'kas-jonni', project_id: null }]],
+      ]),
+      accountProjectMap: new Map([['kas-jonni', 'proj-jonni']]),
+      projectNames: new Map([['proj-jonni', 'Kitcen set Serdam Jonni Candra']]),
+      validCostIds: new Set(['cost-1']),
+      validIncomeIds: new Set(),
+    });
+
+    expect(orphans).toHaveLength(1);
+    expect(orphans[0]).toMatchObject({
+      journalId: 'j-del-1',
+      projectId: 'proj-jonni',
+      projectName: 'Kitcen set Serdam Jonni Candra',
+      amount: 1_640_000,
+    });
   });
 });
 
