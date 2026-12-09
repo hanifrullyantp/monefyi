@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-09T02:05:00+07:00",
-  "updatedBy": "Agen BizFinance Wiring (2026-12-09): Keuangan Bisnis BizFinance ERP (UI polish, tanpa right panel/duplikat, notif & AI utama Froyek terintegrasi, deploy main; skor 06 tetap 94)",
+  "updatedAt": "2026-12-09T09:32:00+07:00",
+  "updatedBy": "Orkestrator Fase H",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1832,7 +1832,7 @@
         {
           "id": "08-D26",
           "title": "Fase H (H0–H8): Mesin Jawab 7 Tahap (planner-ai-answer), Pengetahuan Tunggal S0–S3 Terfilter Server (17 Dokumen/77 Potongan), 10 Metrik Semantik JWT, Perintah Majemuk, & Belajar (Jejak/Exemplar/Cache/Celah)",
-          "evidence": "Audit H-AUDIT-DAN-ARSITEKTUR & H-INVENTARIS-PENGETAHUAN (286 berkas) + H-MODEL-ROUTING; 17 berkas kanonik knowledge/ + scripts/build-ai-knowledge.mjs --check (77 potongan S0–S3, 0 S4/S5) + sync-agent-shared --check (93 file; indeks S2-S3 TIDAK masuk bundle browser apps/web/vendor); perbaikan fallback llmEngine (hapus ernie, retry 400/404), AbortController 20s di planner-agent-run, & A7 kunci org-owner fallback di planner-ai-proxy; migrasi 20261209090000_h_answer_engine.sql (4 tabel ber-RLS + trigger exemplar + RPC planner_ai_metric SECURITY INVOKER + planner_ai_cluster_gaps/weekly_summary); Edge Function planner-ai-answer (SSE streaming); integrasi answerEngineService + FroyekChatWorkspace + AdminAgentAiPanel H0-H8; answerEngine.test.ts (12/12) & H7 answerSmoke.test.ts (23/23 skenario lulus + 0 bocor S3/S4/S5) + 0 mutasi pada Intero."
+          "evidence": "Audit H-AUDIT-DAN-ARSITEKTUR & H-INVENTARIS-PENGETAHUAN (286 berkas) + H-MODEL-ROUTING; 17 berkas kanonik knowledge/ + scripts/build-ai-knowledge.mjs --check (77 potongan S0–S3, 0 S4/S5) + sync-agent-shared --check (93 file; indeks S2-S3 TIDAK masuk bundle browser); perbaikan fallback llmEngine (hapus ernie, retry 400/404), AbortController 20s planner-agent-run, & A7 kunci org-owner fallback (:free only) di planner-ai-proxy; migrasi h_answer_engine (20261209090000_h_answer_engine.sql versi bebas-DROP) TERPASANG via MCP apply_migration di zzwqfmdyncxbolestkqp (CLI db push --dry-run minta SUPABASE_DB_PASSWORD sehingga tidak dipakai; tbl_cnt=4, fn_cnt=4, trg_cnt=1, policy_cnt=5, anon_metric_exec=false, auth_cache_ins/sel=false, auth_trace_ins=false; advisors 0 ERROR, 1 INFO rls_enabled_no_policy cache service_role-only & 1 WARN accepted RPC super_admin); 3 Edge Functions DEPLOYED via workflow_dispatch supabase-planner-deploy.yml di feat/fase-h-mesin-jawab (planner-ai-answer v1 run 48213175979, planner-ai-proxy v17 run 48213320224, planner-agent-run v33 run 48213437441, semua ACTIVE & verify_jwt: true; unauthenticated POST -> HTTP 401); integrasi answerEngineService + FroyekChatWorkspace + AdminAgentAiPanel H0-H8; Vitest penuh 165/165 file (1123/1123 tes termasuk answerEngine 14/14 & H7 smoke 23/23 skenario + 0 kebocoran), tsc 0 error, build dist/index.html 16.57 MB, NO_KB_LEAK_OK, Audit Independen (FAIL awal 1C/4H/3M/2L -> VERDICT: PASS pasca penutupan #1-#9; residual INFO: % belum dijaga & proxy 500 pada org_id non-UUID), 0 mutasi pada Intero; uji live end-to-end sesi pemilik belum terbukti."
         }
       ],
       "remainingItems": [
@@ -1875,8 +1875,8 @@
       "agentHistory": [
         {
           "date": "2026-12-09",
-          "agent": "Orchestrator Agen Froyek (Fase H0–H8)",
-          "summary": "Membangun Mesin Jawab 7 tahap (agent-core/src/answer/* + Edge Function planner-ai-answer ber-SSE streaming), menyatukan 17 dokumen kanonik knowledge/ + generator CI build-ai-knowledge.mjs --check (77 potongan S0–S3, 0 S4/S5, indeks S2–S3 tidak masuk bundle browser), 10 metrik semantik read-only via JWT (planner_ai_metric SECURITY INVOKER), perbaikan penyebab fallback (hapus ernie, fallback 400/404, AbortController 20s, & A7 kunci org-owner fallback di server), mekanisme belajar (jejak, exemplar, cache min_role, antrean celah super admin), integrasi chat & AdminAgentAiPanel. Terverifikasi answerEngine.test.ts (12/12) & H7 answerSmoke.test.ts (23/23 skenario + 0 kebocoran) dengan 0 mutasi bisnis pada Intero. Skor Modul 08 dijaga jujur tetap 82/100 (SIAP_TERBATAS) menunggu uji sesi pemilik (08-R6 & 08-R9).",
+          "agent": "Orkestrator Fase H (H0–H8)",
+          "summary": "Menyelesaikan & merilis backend Fase H: Mesin Jawab 7 tahap (planner-ai-answer v1 ACTIVE verify_jwt: true via CI run 48213175979), planner-ai-proxy v17 (run 48213320224, A7 org-owner :free fallback) & planner-agent-run v33 (run 48213437441), migrasi h_answer_engine terpasang via MCP apply_migration (0 ERROR, 1 INFO & 1 WARN diterima), HTTP 401 tanpa JWT, 17 dokumen kanonik knowledge/ (77 potongan S0-S3, NO_KB_LEAK_OK), 10 metrik semantik JWT (planner_ai_metric), mekanisme belajar aman, Vitest penuh 165/165 (1123/1123 tes), tsc 0 error, build 16.57 MB, & Audit Independen VERDICT: PASS (0 mutasi Intero). Uji live sesi pemilik belum terbukti; Modul 08 tetap jujur 82/100 (SIAP_TERBATAS) dengan 08-R6 & 08-R9 terbuka.",
           "scoreAfter": 82
         },
         {
