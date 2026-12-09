@@ -115,19 +115,30 @@ const TransferModal: React.FC<{ isOpen: boolean; onClose: () => void; fromId?: s
 // TRANSAKSI MODAL
 // ─────────────────────────────────────────────────────────
 const TransaksiModal: React.FC<{ isOpen: boolean; onClose: () => void; kasId: string }> = ({ isOpen, onClose, kasId }) => {
-  const { addKasTransaksi, kasAkun, categories, busy } = useApp();
+  const { addKasTransaksi, transferKas, kasAkun, categories, busy } = useApp();
   const [form, setForm] = useState({ jenis: 'masuk' as 'masuk' | 'keluar', jumlah: '', kategori_id: '', deskripsi: '', tanggal: new Date().toISOString().slice(0, 10) });
+  const [autoFundFromMain, setAutoFundFromMain] = useState(false);
   const kas = kasAkun.find(k => k.id === kasId);
+  const mainBizKas = kasAkun.find(k => k.jenis === 'bisnis' && k.is_active);
+  const amountNum = Number(form.jumlah) || 0;
+  const projectedBalance = kas ? kas.saldo - amountNum : 0;
+  const willGoNegative = Boolean(kas && kas.jenis === 'project' && form.jenis === 'keluar' && amountNum > 0 && projectedBalance < 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (willGoNegative && autoFundFromMain && mainBizKas && kas) {
+      const needed = Math.abs(projectedBalance);
+      const funded = await transferKas(mainBizKas.id, kas.id, needed, `Pendanaan otomatis sebelum biaya: ${form.deskripsi}`, form.tanggal);
+      if (!funded) return;
+    }
     const cat = categories.find(c => c.id === form.kategori_id);
     const ok = await addKasTransaksi({
-      kas_id: kasId, jenis: form.jenis, jumlah: Number(form.jumlah), kategori: cat?.nama || 'Lainnya',
+      kas_id: kasId, jenis: form.jenis, jumlah: amountNum, kategori: cat?.nama || 'Lainnya',
       kategori_id: form.kategori_id, deskripsi: form.deskripsi, tanggal: form.tanggal,
       project_id: kas?.jenis === 'project' ? kas.project_id : undefined,
     });
     if (!ok) return;
+    setAutoFundFromMain(false);
     setForm({ jenis: 'masuk', jumlah: '', kategori_id: '', deskripsi: '', tanggal: new Date().toISOString().slice(0, 10) });
     onClose();
   };
@@ -174,6 +185,27 @@ const TransaksiModal: React.FC<{ isOpen: boolean; onClose: () => void; kasId: st
           <input type="date" className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} />
         </div>
+        {willGoNegative && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 space-y-2">
+            <p className="font-bold">
+              Peringatan: Biaya ini membuat kas proyek minus ({formatRupiah(projectedBalance)}).
+            </p>
+            <p className="text-[11px] text-amber-900">
+              Uang masuk proyek tidak mencukupi. Anda dapat sekaligus mencatat pendanaan dari kas utama agar kas proyek tidak minus.
+            </p>
+            {mainBizKas && (
+              <label className="flex items-center gap-2 font-semibold text-amber-950 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoFundFromMain}
+                  onChange={e => setAutoFundFromMain(e.target.checked)}
+                  className="rounded border-amber-400"
+                />
+                <span>Catat pendanaan dari {mainBizKas.nama_akun} (+{formatRupiah(Math.abs(projectedBalance))})</span>
+              </label>
+            )}
+          </div>
+        )}
         <div className="flex gap-3 pt-2">
           <button type="button" onClick={onClose} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50">Batal</button>
           <button type="submit" disabled={busy} className="flex-1 py-2.5 bg-[#1E3A5F] text-white rounded-xl text-sm font-semibold hover:bg-[#16304f] disabled:opacity-60">{busy ? 'Memposting…' : 'Simpan ke Buku Besar'}</button>
@@ -218,7 +250,7 @@ const MutasiModal: React.FC<{ isOpen: boolean; onClose: () => void; kasId: strin
           </div>
         </div>
         <div className="flex gap-2">
-          <input type="date" className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm" 
+          <input type="date" className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm"
             value={filter.mulai} onChange={e => setFilter(f => ({ ...f, mulai: e.target.value }))} />
           <span className="self-center text-gray-400">s/d</span>
           <input type="date" className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm"

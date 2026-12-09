@@ -1,14 +1,15 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import {
   TrendingUp, TrendingDown, AlertTriangle, CheckCircle,
-  LayoutGrid, ChevronRight,
+  LayoutGrid, ChevronRight, Archive, Calendar, Layers, ArrowRight,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatRupiahFull, formatRupiahCompact, formatTanggal } from '../utils/format';
-import { BalanceSheetV2 } from '../components/balance-sheet/BalanceSheetV2';
+import { computeLedgerTotalsForMonth } from '../data/dbAdapter';
+import { formatRupiahFull, formatRupiahCompact, formatTanggal, getBulanOptions } from '../utils/format';
+import { BalanceSheetV2, type NeracaViewMode } from '../components/balance-sheet/BalanceSheetV2';
 
 const pctChange = (cur: number, prev: number): string | undefined => {
   if (!prev || cur === 0) return undefined;
@@ -16,41 +17,67 @@ const pctChange = (cur: number, prev: number): string | undefined => {
   return `${pct >= 0 ? '+' : ''}${pct}%`;
 };
 
-const SummaryCards: React.FC = () => {
+const SummaryCards: React.FC<{
+  viewMode: NeracaViewMode;
+  selectedMonth: string;
+}> = ({ viewMode, selectedMonth }) => {
   const {
-    totalKasBisnis, totalKasProject, totalStok, totalHutangDagang, totalHutangPajak, totalHutangLainnya,
-    posBiaya, setActivePage, trend, stok,
+    accounts, journals, cashPosition, totalStok, totalHutangDagang, totalHutangPajak, totalHutangLainnya,
+    posBiaya, setActivePage, trend, stok, dataSource,
   } = useApp();
 
-  const totalKas = totalKasBisnis + totalKasProject;
-  const totalHutang = totalHutangDagang + totalHutangPajak + totalHutangLainnya;
-  const cur = trend[trend.length - 1];
-  const prev = trend[trend.length - 2];
-  const bulanIni = cur?.periode ?? new Date().toISOString().slice(0, 7);
+  const monthLedger = useMemo(() => {
+    if (viewMode !== 'monthly' || dataSource !== 'database') return null;
+    return computeLedgerTotalsForMonth(accounts, journals, selectedMonth);
+  }, [viewMode, dataSource, accounts, journals, selectedMonth]);
+
+  const totalKasShown =
+    viewMode === 'active'
+      ? cashPosition.active.totalKas
+      : viewMode === 'archived'
+        ? cashPosition.archived.totalKas
+        : (monthLedger?.totalKasBisnis ?? 0) + (monthLedger?.totalKasProject ?? 0);
+
+  const kasSub =
+    viewMode === 'active'
+      ? `Bisnis ${formatRupiahCompact(cashPosition.active.kasBisnis)} · Proyek Aktif ${formatRupiahCompact(cashPosition.active.kasProyek)}`
+      : viewMode === 'archived'
+        ? `${cashPosition.archived.wallets.length} proyek selesai/arsip (historis)`
+        : `Posisi kas s.d. akhir ${selectedMonth}`;
+
+  const totalHutang = monthLedger
+    ? monthLedger.totalHutangDagang + monthLedger.totalHutangPajak + monthLedger.totalHutangLainnya
+    : totalHutangDagang + totalHutangPajak + totalHutangLainnya;
+
+  const cur = trend.find(t => t.periode === selectedMonth) ?? trend[trend.length - 1];
+  const curIdx = trend.findIndex(t => t.periode === cur?.periode);
+  const prev = curIdx > 0 ? trend[curIdx - 1] : undefined;
+  const bulanIni = viewMode === 'monthly' ? selectedMonth : (cur?.periode ?? new Date().toISOString().slice(0, 7));
   const posBulanIni = posBiaya.filter(p => p.bulan === bulanIni);
   const totalOps = posBulanIni.reduce((s, p) => s + p.realisasi, 0);
   const totalAnggaran = posBulanIni.reduce((s, p) => s + p.anggaran, 0);
   const opsPct = totalAnggaran > 0 ? Math.round((totalOps / totalAnggaran) * 100) : undefined;
-  const omzet = cur?.omzet ?? 0;
-  const profit = cur?.profit ?? 0;
+  const omzet = monthLedger ? monthLedger.totalPendapatan : (cur?.omzet ?? 0);
+  const profit = monthLedger ? monthLedger.labaBerjalan : (cur?.profit ?? 0);
   const margin = omzet > 0 ? ((profit / omzet) * 100).toFixed(1).replace('.', ',') : '0';
 
   const cards = [
     {
-      label: 'Total Kas',
-      value: totalKas,
-      sub: `Bisnis ${formatRupiahCompact(totalKasBisnis)} · Proyek ${formatRupiahCompact(totalKasProject)}`,
+      label: viewMode === 'active' ? 'Kas Aktif Sekarang' : viewMode === 'archived' ? 'Kas Selesai / Arsip' : `Kas (${selectedMonth})`,
+      value: totalKasShown,
+      sub: kasSub,
+      toneClass: totalKasShown < 0 ? 'text-rose-600' : 'text-slate-900',
       page: 'kas',
     },
     {
-      label: 'Omzet Bulan Ini',
+      label: viewMode === 'monthly' ? `Omzet (${selectedMonth})` : 'Omzet Bulan Ini',
       value: omzet,
       sub: prev && omzet !== 0 ? `${pctChange(omzet, prev.omzet) ?? '–'} dari bulan lalu` : 'Pendapatan diakui (buku besar)',
       growth: pctChange(omzet, prev?.omzet ?? 0),
       page: 'laporan',
     },
     {
-      label: 'Profit Bulan Ini',
+      label: viewMode === 'monthly' ? `Profit (${selectedMonth})` : 'Profit Bulan Ini',
       value: profit,
       sub: `Margin bersih ${margin}%`,
       toneClass: profit < 0 ? 'text-rose-600' : 'text-slate-900',
@@ -59,14 +86,14 @@ const SummaryCards: React.FC = () => {
     },
     {
       label: 'Nilai Stok',
-      value: totalStok,
+      value: monthLedger ? monthLedger.totalStok : totalStok,
       sub: `${stok.length} jenis material`,
       page: 'aset',
     },
     {
-      label: 'Total Hutang',
+      label: 'Total Kewajiban',
       value: totalHutang,
-      sub: 'Kewajiban aktif tertunda',
+      sub: 'Termasuk uang muka & hutang',
       page: 'piutang-hutang',
     },
     {
@@ -124,22 +151,140 @@ const SummaryCards: React.FC = () => {
 };
 
 const Dashboard: React.FC = () => {
-  const { kasTransaksi, kasAkun, notifikasi, bacaNotifikasi, setActivePage, trend, project } = useApp();
+  const { accounts, journals, kasTransaksi, kasAkun, cashPosition, notifikasi, bacaNotifikasi, setActivePage, navigateTo, trend, project, dataSource } = useApp();
+  const bulanOptions = useMemo(() => getBulanOptions(), []);
+  const [viewMode, setViewMode] = useState<NeracaViewMode>('active');
+  const [selectedMonth, setSelectedMonth] = useState<string>(
+    () => trend[trend.length - 1]?.periode ?? new Date().toISOString().slice(0, 7),
+  );
 
   const latestActivities = [...kasTransaksi].sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 5);
   const urgentAlerts = notifikasi.filter(n => !n.dibaca).slice(0, 4);
+
   const runningProjects = project
-    .filter(p => p.status === 'berjalan')
+    .filter(p => (viewMode === 'archived' ? p.status === 'selesai' : p.status === 'berjalan'))
     .map(p => ({ ...p, kas: kasAkun.find(k => k.id === p.kas_id)?.saldo ?? 0 }))
     .sort((a, b) => b.nilai_kontrak - a.nilai_kontrak)
     .slice(0, 4);
 
+  const showNegativeBanner =
+    (viewMode === 'active' && cashPosition.hasNegativeActiveCash) ||
+    (viewMode !== 'active' && cashPosition.hasNegativeAnyCash);
+
   return (
     <div className="space-y-3">
-      {/* 6 KPI cards bergaya dashboard Froyek, maksimal 1 baris di desktop, di atas Neraca */}
-      <SummaryCards />
+      {/* Pemilih 3 Pandangan: Aktif Sekarang | Selesai/Arsip | Per Bulan */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setViewMode('active')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${viewMode === 'active' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+          >
+            <Layers size={12} /> Aktif Sekarang
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('archived')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${viewMode === 'archived' ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+          >
+            <Archive size={12} /> Selesai / Arsip ({cashPosition.archived.wallets.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('monthly')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${viewMode === 'monthly' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+          >
+            <Calendar size={12} /> Per Bulan
+          </button>
+        </div>
 
-      <BalanceSheetV2 />
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+          {viewMode === 'monthly' && (
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 outline-none"
+            >
+              {bulanOptions.map(b => (
+                <option key={b.value} value={b.value}>{b.label}</option>
+              ))}
+            </select>
+          )}
+          {viewMode === 'active' && cashPosition.archived.wallets.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setViewMode('archived')}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-slate-300"
+            >
+              Arsip historis terpisah: <span className="font-bold text-slate-800 tabular-nums">{formatRupiahCompact(cashPosition.archived.totalKas)}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Lencana Kas Negatif Jujur */}
+      {showNegativeBanner && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-amber-950">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+            <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold">Kas negatif — data belum lengkap</p>
+              <p className="text-[11px] text-amber-900 mt-0.5 leading-snug">
+                Saldo kas minus menandakan ada pemasukan belum tersinkron ke jurnal, saldo awal kas belum diisi, atau biaya proyek dibayar dari kas utama/pemilik tanpa transfer tercatat.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigateTo('rapikan')}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 px-3 py-1.5 text-xs font-bold text-white shrink-0 transition-colors"
+          >
+            Lengkapi <ArrowRight size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* 6 KPI cards bergaya dashboard Froyek, maksimal 1 baris di desktop, di atas Neraca */}
+      <SummaryCards viewMode={viewMode} selectedMonth={selectedMonth} />
+
+      {viewMode === 'archived' && (
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">Daftar Kas Proyek Selesai / Arsip (Historis)</h3>
+              <p className="text-[11px] text-slate-500">Angka historis di bawah ini dipisahkan dari Kas Aktif Sekarang agar fokus operasional hari ini tetap bersih.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateTo('rapikan')}
+              className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+            >
+              Tutup &amp; Rapikan →
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {cashPosition.archived.wallets.length === 0 && (
+              <p className="text-xs text-slate-500 col-span-full py-2">Tidak ada akun kas proyek berstatus selesai/arsip.</p>
+            )}
+            {cashPosition.archived.wallets.map(w => (
+              <button
+                key={w.accountId}
+                type="button"
+                onClick={() => navigateTo('kas', { subTab: 'project', itemId: w.accountId })}
+                className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-emerald-50/60 px-3 py-2 text-left transition-colors"
+              >
+                <span className="text-xs font-semibold text-slate-800 truncate">{w.name}</span>
+                <span className={`text-xs font-bold tabular-nums shrink-0 ${w.balance < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                  {formatRupiahFull(w.balance)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <BalanceSheetV2 viewMode={viewMode} selectedMonth={selectedMonth} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs text-slate-900">
@@ -240,28 +385,57 @@ const Dashboard: React.FC = () => {
 
         <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs text-slate-900">
           <div className="flex items-center justify-between mb-2.5">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-slate-800">Project Berjalan</h3>
-            <button type="button" onClick={() => setActivePage('kas')} className="text-[11px] font-bold text-emerald-700 hover:underline">Semua Project →</button>
+            <h3 className="font-bold text-xs uppercase tracking-wider text-slate-800">
+              {viewMode === 'archived' ? 'Proyek Selesai / Arsip' : 'Project Berjalan'}
+            </h3>
+            <button type="button" onClick={() => navigateTo('kas', { subTab: 'project' })} className="text-[11px] font-bold text-emerald-700 hover:underline">Semua Project →</button>
           </div>
           <div className="space-y-2.5">
-            {runningProjects.length === 0 && <p className="text-xs text-slate-500">Tidak ada project berjalan.</p>}
-            {runningProjects.map((p) => (
-              <div key={p.id} className="space-y-1">
-                <div className="flex justify-between items-start gap-2">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 truncate">{p.nama}</p>
-                    <p className="text-[10.5px] font-medium text-slate-600">{p.klien}{p.tanggal_selesai ? ` · Deadline: ${formatTanggal(p.tanggal_selesai)}` : ''} · Progres {p.progress ?? 0}%</p>
+            {runningProjects.length === 0 && <p className="text-xs text-slate-500">Tidak ada project pada tampilan ini.</p>}
+            {runningProjects.map((p) => {
+              const accById = new Map(accounts.map(a => [a.id, a]));
+              let revProj = 0;
+              let expProj = 0;
+              if (dataSource === 'database' && journals.length > 0) {
+                for (const j of journals) {
+                  for (const l of j.lines || []) {
+                    if (l.project_id !== p.id) continue;
+                    const acc = accById.get(l.account_id);
+                    if (acc?.category === 'pendapatan') revProj += (Number(l.credit) || 0) - (Number(l.debit) || 0);
+                    if (acc?.category === 'beban') expProj += (Number(l.debit) || 0) - (Number(l.credit) || 0);
+                  }
+                }
+              } else {
+                revProj = Math.round(p.nilai_kontrak * ((p.progress ?? 0) / 100));
+                expProj = p.hpp_realisasi;
+              }
+              const labaAkuntansi = Math.round(revProj - expProj);
+              return (
+                <div key={p.id} className="space-y-1 border-b border-slate-100 pb-2 last:border-none last:pb-0">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 truncate">{p.nama}</p>
+                      <p className="text-[10.5px] font-medium text-slate-600">
+                        {p.klien}{p.tanggal_selesai ? ` · Deadline: ${formatTanggal(p.tanggal_selesai)}` : ''} · Progres {p.progress ?? 0}%
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className={`text-xs font-bold tabular-nums ${p.kas < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                        {formatRupiahCompact(p.kas)}
+                      </p>
+                      <p className="text-[10px] text-slate-500">Posisi Kas (DP − biaya)</p>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-xs font-bold text-slate-900 tabular-nums">{formatRupiahCompact(p.kas)}</p>
-                    <p className="text-[10px] text-slate-500">Kas Project</p>
+                  <div className="flex items-center justify-between text-[10px] text-slate-600">
+                    <span>Laba Akuntansi: <strong className={labaAkuntansi < 0 ? 'text-rose-600' : 'text-slate-800'}>{formatRupiahCompact(labaAkuntansi)}</strong></span>
+                    <span className="text-slate-400">DP belum diakui tetap di Pasiva</span>
+                  </div>
+                  <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-emerald-500" style={{ width: `${Math.min(100, Math.max(0, p.progress ?? 0))}%` }} />
                   </div>
                 </div>
-                <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500" style={{ width: `${Math.min(100, Math.max(0, p.progress ?? 0))}%` }} />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

@@ -4,6 +4,18 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [MINUS-PALSU-M0-M3] 2026-12-09 — Perbaikan Keuangan Bisnis "Minus Palsu" (Single Cash Selector, K1 Jujur, Wizard Rapikan Data Lama, & Peringatan Dini)
+- **Branch / PR:** `feat/finance-v2-k0-k3-release` → `main`
+- **Diagnosis & Laporan:** [`M0-minus-diagnosis.md`](./PHASES/M0-minus-diagnosis.md) & [`M1-M3-report.md`](./PHASES/M1-M3-report.md)
+- **Perubahan:**
+  - **Satu Sumber Kebenaran Kas (`packages/domain/src/cashPosition.ts`):** `getBusinessCashPosition` dipakai bersama oleh `overviewCards.ts`, `dbAdapter.ts`, `AppContext.tsx`, `Dashboard.tsx`, `BalanceSheetV2.tsx`, dan `DividendTwoModePanel` (selisih Hero = Neraca = Kartu 1 = Rp 0), memisahkan kas **Aktif Sekarang** vs **Selesai/Arsip** dan mendukung cut-off `asOf`.
+  - **3 Pandangan & Lencana Kas Negatif Jujur (`Dashboard.tsx`, `BalanceSheetV2.tsx`):** Tambah tab **Aktif Sekarang | Selesai / Arsip | Per Bulan** (`computeLedgerTotalsForMonth` memecah `Laba Bulan Ini` vs `Laba Ditahan`), lencana **"Kas negatif — data belum lengkap"** + tombol **Lengkapi**, serta label nyata **`Uang Muka Klien`** menggantikan `Lainnya`.
+  - **Invarian K1 Jujur (`packages/domain/src/reportInvariants.ts`, `overviewCards.ts`):** Mengisi `totalAktiva` & `totalPasiva` nyata (bukan `0`), mengevaluasi `allLinesReplay`, dan menambah invarian **`no_negative_cash`** (`severity: 'warning'`) agar badge `"Invarian K1 Lulus"` tidak lagi *false-pass* saat kas minus.
+  - **Wizard M2 & Peringatan Dini M3 (`cleanupWizardService.ts`, `RapikanKeuanganWizard.tsx`, `bizFinanceChatBridge.ts`, `Kas.tsx`):** Wizard terpandu 4 langkah (draf penyesuaian saldo riil & cut-off, sinkron 1-klik transaksi `journal_entry_id IS NULL`, tutup proyek selesai, pendanaan proyek minus) + ringkasan Sebelum vs Sesudah + AI proaktif 5 pertanyaan + peringatan dini di modal biaya `Kas.tsx` sebelum kas proyek minus.
+- **Tes:** `src/lib/financeV2/__tests__/m1M2MinusPalsu.test.ts` (4/4 lulus).
+
+---
+
 ## [BIZFIN-ERP-03] 2026-12-09 — Penyelarasan UI Froyek, Neraca Detail & Mobile 2-Kolom, Drill-Down Popup & Penjelasan Pasiva Lainnya
 - **Branch / PR:** `feat/finance-v2-k0-k3-release` → `main`
 - **Perubahan:**

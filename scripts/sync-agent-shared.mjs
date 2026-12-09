@@ -78,6 +78,12 @@ const syncPairs = [
       transform: (s) => s,
     },
   ]),
+  // Domain shared modules mirrored to apps/web/vendor/packages/domain/src (Vite alias @domain)
+  ...['cashPosition.ts', 'reportInvariants.ts'].map((file) => ({
+    src: `packages/domain/src/${file}`,
+    dest: `apps/web/vendor/packages/domain/src/${file}`,
+    transform: (s) => s,
+  })),
 ];
 
 const drifted = [];

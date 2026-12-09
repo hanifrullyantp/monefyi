@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-09T08:15:00+07:00 (Agen BizFinance UI & Neraca Drill-Down (2026-12-09): Penyelarasan gaya dashboard froyek.com, Neraca detail/mobile 2-col, popup klik-langsung + Pasiva Lainnya, & tab Analisa-Lanjutan ringkas (skor 06 tetap 94))
+- **Pembaruan Terakhir:** 2026-12-09T08:35:00+07:00 (Orkestrator Argon M0–M3 (2026-12-09): Perbaikan Minus Palsu — single cash selector, 3 pandangan, K1 no_negative_cash jujur, Wizard Rapikan Keuangan Lama, & peringatan dini (skor 06 tetap 94))
 - **Skor Keseluruhan Jujur:** **81 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 8 modul · 17 relasi · 61 selesai · 16 belum selesai (**2 blocker KRITIS**)

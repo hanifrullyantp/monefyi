@@ -20,7 +20,7 @@ import {
   notifikasiData, dividenData, initialTransactions, grafikOmzetData,
 } from '../data/mockData';
 import { BIZ_CATEGORIES, categoryIdFromLabel } from '../data/categories';
-import { buildNotifications, type GroupedFinanceNotif, type LedgerTotals, type MonthlyTrendPoint } from '../data/dbAdapter';
+import { buildNotifications, type GroupedFinanceNotif, type LedgerTotals, type MonthlyTrendPoint, type RawJournalEntry } from '../data/dbAdapter';
 import {
   BIZFIN_NOTIF_READ_EVENT,
   BIZFIN_READ_KEY,
@@ -29,6 +29,15 @@ import {
   syncFinanceNotificationsToAppStore,
 } from '../data/financeNotificationBridge';
 import * as repo from '../data/repository';
+import {
+  getBusinessCashPosition,
+  type BusinessCashPositionResult,
+} from '@domain/cashPosition';
+import {
+  evaluateReportInvariants,
+  type ReportInvariantsSummary,
+} from '@domain/reportInvariants';
+import type { LedgerReportLine } from '@domain/ledgerReportEngine';
 import type { FinanceAccount } from '../../../types/financeV2';
 import type { Project as DbProject } from '../../../store/appStore';
 import { createProject, updateProject } from '../../../services/projectService';
@@ -62,6 +71,11 @@ export interface PageFocus {
 interface AppContextType {
   // Data
   accounts: FinanceAccount[];
+  journals: RawJournalEntry[];
+  cashPosition: BusinessCashPositionResult;
+  invariants: ReportInvariantsSummary | null;
+  orgId: string | null | undefined;
+  userId: string | null | undefined;
   kasAkun: KasAkun[];
   kasTransaksi: KasTransaksi[];
   piutang: Piutang[];
@@ -180,6 +194,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 const DEMO_DATA: repo.BizFinanceData = {
   accounts: [],
+  journals: [],
   ledger: null as unknown as LedgerTotals,
   kasAkun: kasAkunData, kasTransaksi: kasTransaksiData, transactions: initialTransactions,
   piutang: piutangData, stok: stokData, properti: propertiData, praBayar: praBayarData,
@@ -485,8 +500,75 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     - (demoTotals.totalHutangDagang + demoTotals.totalHutangPajak + demoTotals.totalHutangLainnya
       + demoTotals.totalModalInvestor + demoTotals.totalLabaDitahan);
 
+  const cashPosition = useMemo<BusinessCashPositionResult>(() => {
+    const accountsForCash =
+      dataSource === 'database' && d.accounts.length > 0
+        ? d.accounts
+        : d.kasAkun.map(k => ({
+          id: k.id,
+          name: k.nama_akun,
+          type: 'kas',
+          current_balance: k.saldo,
+          is_active: k.is_active,
+          project_id: k.jenis === 'project' ? (k.project_id ?? k.id) : null,
+        }));
+    const projMeta = d.project.map(p => ({
+      id: p.id,
+      name: p.nama,
+      status: p.status === 'selesai' ? 'completed' : 'active',
+    }));
+    return getBusinessCashPosition({ accounts: accountsForCash, projects: projMeta });
+  }, [dataSource, d.accounts, d.kasAkun, d.project]);
+
+  const invariants = useMemo<ReportInvariantsSummary | null>(() => {
+    if (dataSource !== 'database' || !ledger) return null;
+    const accMap = new Map(d.accounts.map(a => [a.id, a]));
+    const allLines: LedgerReportLine[] = [];
+    for (const j of d.journals ?? []) {
+      for (const l of j.lines || []) {
+        const acc = accMap.get(l.account_id);
+        allLines.push({
+          journalId: j.id,
+          entryDate: j.entry_date,
+          description: j.description ?? null,
+          referenceType: j.reference_type ?? null,
+          referenceId: j.reference_id ?? null,
+          accountId: l.account_id,
+          accountName: acc?.name ?? 'Akun Tidak Dikenal',
+          accountType: acc?.type ?? 'unknown',
+          accountCategory: acc?.category ?? 'aktiva',
+          projectId: l.project_id ?? acc?.project_id ?? null,
+          debit: Number(l.debit) || 0,
+          credit: Number(l.credit) || 0,
+        });
+      }
+    }
+    return evaluateReportInvariants({
+      periodLines: allLines,
+      reportedNetProfit: ledger.labaBerjalan,
+      totalAktiva: ledger.totalAktiva,
+      totalPasiva: ledger.totalPasiva,
+      accountsLive: d.accounts.map(a => ({
+        id: a.id,
+        name: a.name,
+        type: a.type,
+        is_active: a.is_active,
+        current_balance: a.current_balance,
+      })),
+      allLinesReplay: allLines,
+      kasAccounts: d.accounts
+        .filter(a => a.type === 'kas')
+        .map(a => ({ id: a.id, name: a.name, current_balance: a.current_balance, is_active: a.is_active })),
+    });
+  }, [dataSource, ledger, d.accounts, d.journals]);
+
   const value: AppContextType = {
     accounts: d.accounts ?? [],
+    journals: d.journals ?? [],
+    cashPosition,
+    invariants,
+    orgId,
+    userId,
     kasAkun: d.kasAkun, kasTransaksi: d.kasTransaksi, piutang: d.piutang, stok: d.stok,
     properti: d.properti, praBayar: d.praBayar, hutangDagang: d.hutangDagang, hutangPajak: d.hutangPajak,
     hutangLainnya: d.hutangLainnya, investor: d.investor, labaDitahan: d.labaDitahan, posBiaya: d.posBiaya,

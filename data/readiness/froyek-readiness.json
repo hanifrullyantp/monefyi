@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-09T08:15:00+07:00",
-  "updatedBy": "Agen BizFinance UI & Neraca Drill-Down (2026-12-09): Penyelarasan gaya dashboard froyek.com, Neraca detail/mobile 2-col, popup klik-langsung + Pasiva Lainnya, & tab Analisa-Lanjutan ringkas (skor 06 tetap 94)",
+  "updatedAt": "2026-12-09T08:35:00+07:00",
+  "updatedBy": "Orkestrator Argon M0–M3 (2026-12-09): Perbaikan Minus Palsu — single cash selector, 3 pandangan, K1 no_negative_cash jujur, Wizard Rapikan Keuangan Lama, & peringatan dini (skor 06 tetap 94)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1316,6 +1316,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Orkestrator Argon M0–M3 (Minus Palsu)",
+          "summary": "Diagnosis berbukti M0 (M0-minus-diagnosis.md: 7 pemasukan Rp 198,2 jt belum terjurnal, Rp 148 jt uang_muka_klien, 13 proyek completed tercampur), single selector getBusinessCashPosition, 3 pandangan (Aktif Sekarang/Selesai-Arsip/Per Bulan), invarian K1 no_negative_cash + Aktiva/Pasiva nyata, Wizard Rapikan Keuangan Lama (/app/finance-v2/bisnis/rapikan), dan peringatan dini kas minus. Skor Modul 06 tetap 94.",
+          "scoreAfter": 94
+        },
         {
           "date": "2026-12-09",
           "agent": "Agen BizFinance UI & Neraca Drill-Down",

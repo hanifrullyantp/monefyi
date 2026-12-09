@@ -24,6 +24,7 @@ import TaxCenter from './pages/TaxCenter';
 import Transaksi from './pages/Transaksi';
 import Dokumentasi from './pages/Dokumentasi';
 import FiturLanjutan from './pages/FiturLanjutan';
+import RapikanKeuanganWizard from './pages/RapikanKeuanganWizard';
 import { cn } from './utils/cn';
 import { PageTabs } from './components/layout/PageTabs';
 import './bizfinance.css';
@@ -40,6 +41,7 @@ export const BIZ_PAGES: Record<string, { label: string; Component: React.FC }> =
   investor: { label: 'Investor', Component: Investor },
   laporan: { label: 'Laporan', Component: Laporan },
   lanjutan: { label: 'Fitur Lanjutan', Component: FiturLanjutan },
+  rapikan: { label: 'Rapikan Keuangan Lama', Component: RapikanKeuanganWizard },
   docs: { label: 'Dokumentasi Integrasi', Component: Dokumentasi },
   pengaturan: { label: 'Pengaturan', Component: Pengaturan },
 };

@@ -1,10 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Landmark, Lock, FileBarChart, CalendarRange, PiggyBank, Package, Scale, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Landmark, Lock, FileBarChart, CalendarRange, PiggyBank, Package, Scale, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatRupiah } from '../utils/format';
 
 const features = [
+  { to: '/app/finance-v2/bisnis/rapikan', icon: Sparkles, title: 'Wizard Rapikan Keuangan Lama', desc: 'Set saldo kas riil & cut-off, sinkron 8 transaksi tertunda, tutup proyek selesai, & catat pendanaan.' },
   { to: '/app/finance-v2/kasbank', icon: Landmark, title: 'Rekonsiliasi Bank CSV', desc: 'Impor mutasi BCA/Mandiri/BRI/BNI, pencocokan 1-ke-1 dan selisih (K3).' },
   { to: '/app/finance-v2/laporan', icon: FileBarChart, title: 'Laporan Bulanan 1 Halaman', desc: 'L/R, Arus Kas, Neraca, RAP vs Realisasi, Aging, hash SHA-256, ekspor PDF/XLSX (K2).' },
   { to: '/app/finance-v2/laporan', icon: Lock, title: 'Tutup Bulan Atomik', desc: 'Gerbang 6 invarian + snapshot periode terkunci.' },

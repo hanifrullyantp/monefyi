@@ -5,6 +5,7 @@ import {
   RefreshCw, CheckCircle, History, AlertTriangle, ArrowRight, ChevronRight, Briefcase,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { computeLedgerTotalsForMonth } from '../../data/dbAdapter';
 import { formatRupiah } from '../../utils/format';
 import { cn } from '../../utils/cn';
 import Modal from '../ui/Modal';
@@ -138,16 +139,41 @@ const BalanceRow: React.FC<BalanceRowProps> = ({ icon: Icon, iconColor, label, v
   </button>
 );
 
-export const BalanceSheetV2: React.FC = () => {
+export type NeracaViewMode = 'active' | 'archived' | 'monthly';
+
+export const BalanceSheetV2: React.FC<{
+  viewMode?: NeracaViewMode;
+  selectedMonth?: string;
+}> = ({ viewMode = 'active', selectedMonth }) => {
   const {
-    accounts, kasAkun, piutang: piutangList, stok: stokList, properti: propertiList, praBayar: praBayarList,
+    accounts, journals, cashPosition, invariants, kasAkun, piutang: piutangList, stok: stokList, properti: propertiList, praBayar: praBayarList,
     hutangDagang: hutangDagangList, hutangPajak: hutangPajakList, hutangLainnya: hutangLainnyaList,
     investor: investorList, labaDitahan: labaDitahanList,
-    totalKasBisnis, totalKasProject, totalPiutang, totalStok,
-    totalProperti, totalPraBayar, totalHutangDagang, totalHutangPajak,
-    totalHutangLainnya, totalModalInvestor, totalLabaDitahan,
-    setActivePage, navigateTo, ledger, labaBerjalan, refresh, dataSource,
+    totalKasBisnis: ctxKasBisnis, totalKasProject: ctxKasProject, totalPiutang: ctxPiutang, totalStok: ctxStok,
+    totalProperti: ctxProperti, totalPraBayar: ctxPraBayar, totalHutangDagang: ctxHutangDagang, totalHutangPajak: ctxHutangPajak,
+    totalHutangLainnya: ctxHutangLainnya, totalModalInvestor: ctxModalInvestor, totalLabaDitahan: ctxLabaDitahan,
+    setActivePage, navigateTo, ledger: ctxLedger, labaBerjalan: ctxLabaBerjalan, refresh, dataSource,
   } = useApp();
+
+  const monthlyLedger = React.useMemo(() => {
+    if (viewMode !== 'monthly' || !selectedMonth || dataSource !== 'database') return null;
+    return computeLedgerTotalsForMonth(accounts, journals, selectedMonth);
+  }, [viewMode, selectedMonth, dataSource, accounts, journals]);
+
+  const activeLedger = monthlyLedger ?? ctxLedger;
+  const totalKasBisnis = monthlyLedger ? monthlyLedger.totalKasBisnis : ctxKasBisnis;
+  const totalKasProject = monthlyLedger ? monthlyLedger.totalKasProject : ctxKasProject;
+  const totalPiutang = monthlyLedger ? monthlyLedger.totalPiutang : ctxPiutang;
+  const totalStok = monthlyLedger ? monthlyLedger.totalStok : ctxStok;
+  const totalProperti = monthlyLedger ? monthlyLedger.totalProperti : ctxProperti;
+  const totalPraBayar = monthlyLedger ? monthlyLedger.totalPraBayar : ctxPraBayar;
+  const totalHutangDagang = monthlyLedger ? monthlyLedger.totalHutangDagang : ctxHutangDagang;
+  const totalHutangPajak = monthlyLedger ? monthlyLedger.totalHutangPajak : ctxHutangPajak;
+  const totalHutangLainnya = monthlyLedger ? monthlyLedger.totalHutangLainnya : ctxHutangLainnya;
+  const totalModalInvestor = monthlyLedger ? monthlyLedger.totalModalInvestor : ctxModalInvestor;
+  const totalLabaDitahan = monthlyLedger ? monthlyLedger.totalLabaDitahan : ctxLabaDitahan;
+  const labaBerjalan = monthlyLedger ? monthlyLedger.labaBerjalan : ctxLabaBerjalan;
+  const ledger = activeLedger;
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [detailModal, setDetailModal] = useState<{
@@ -346,6 +372,16 @@ export const BalanceSheetV2: React.FC = () => {
         }))
       : hutangLainnyaOperational;
 
+  const hasOnlyUangMuka =
+    pasivaLainnyaAccounts.length > 0 &&
+    pasivaLainnyaAccounts.every(a => a.type === 'uang_muka_klien');
+  const hasAnyUangMuka = pasivaLainnyaAccounts.some(a => a.type === 'uang_muka_klien');
+  const pasivaLainnyaLabel = hasOnlyUangMuka
+    ? 'UANG MUKA KLIEN'
+    : hasAnyUangMuka
+      ? 'UANG MUKA & LAIN'
+      : 'HUTANG LAINNYA';
+
   const modalItems = mergeLedgerItems(
     investorList
       .filter(i => i.status_aktif)
@@ -468,15 +504,15 @@ export const BalanceSheetV2: React.FC = () => {
               onClick={() => openDetail('HUTANG PAJAK', totalHutangPajak, 'tax-center', 'red', hutangPajakItems)}
             />
             <BalanceRow
-              icon={ClipboardList} iconColor="#EF4444" label="LAINNYA" value={totalHutangLainnya} isZero={totalHutangLainnya === 0}
+              icon={ClipboardList} iconColor="#EF4444" label={pasivaLainnyaLabel} value={totalHutangLainnya} isZero={totalHutangLainnya === 0}
               onClick={() => openDetail(
-                'KEWAJIBAN LAINNYA',
+                hasOnlyUangMuka ? 'UANG MUKA KLIEN (DP BELUM DIAKUI)' : 'UANG MUKA KLIEN & KEWAJIBAN LAINNYA',
                 totalHutangLainnya,
                 'piutang-hutang',
                 'red',
                 hutangLainnyaItems,
                 'hutang',
-                'Mencakup kewajiban non-dagang di buku besar seperti Uang Muka Klien (DP proyek belum diakui pendapatan), Hutang Gaji, dan Hutang Lainnya.',
+                'DP dari klien dicatat sebagai Uang Muka Klien (kewajiban) sampai proyek diselesaikan/diakui pendapatannya, ditambah hutang gaji atau kewajiban non-dagang lainnya.',
               )}
             />
             <BalanceRow
@@ -484,13 +520,17 @@ export const BalanceSheetV2: React.FC = () => {
               onClick={() => openDetail('MODAL INVESTOR', totalModalInvestor, 'investor', 'emerald', modalItems)}
             />
             <BalanceRow
-              icon={PiggyBank} iconColor="#10B981" label="SIMPANAN" value={totalLabaDitahan} isZero={totalLabaDitahan === 0}
+              icon={PiggyBank} iconColor="#10B981" label={viewMode === 'monthly' ? 'LABA DITAHAN' : 'SIMPANAN'} value={totalLabaDitahan} isZero={totalLabaDitahan === 0}
               onClick={() => openDetail('LABA DITAHAN', totalLabaDitahan, 'laporan', 'emerald', labaDitahanItems)}
             />
             <BalanceRow
-              icon={TrendingUp} iconColor="#10B981" label="LABA" value={labaPlug} isZero={labaPlug === 0}
-              onClick={() => openDetail('LABA BERJALAN', labaPlug, 'laporan', 'emerald', [{
-                label: dataSource === 'database' ? 'Laba berjalan (pendapatan − beban, buku besar)' : 'Estimasi Laba Berjalan',
+              icon={TrendingUp} iconColor="#10B981" label={viewMode === 'monthly' ? 'LABA BULAN INI' : 'LABA BERJALAN'} value={labaPlug} isZero={labaPlug === 0}
+              onClick={() => openDetail(viewMode === 'monthly' ? `LABA BULAN ${selectedMonth}` : 'LABA BERJALAN', labaPlug, 'laporan', 'emerald', [{
+                label: dataSource === 'database'
+                  ? viewMode === 'monthly'
+                    ? `Laba bersih bulan ${selectedMonth} (pendapatan − beban)`
+                    : 'Laba berjalan kumulatif (pendapatan − beban, buku besar)'
+                  : 'Estimasi Laba Berjalan',
                 subLabel: 'Klik untuk membuka laporan Laba Rugi',
                 value: labaPlug,
                 targetPage: 'laporan',
@@ -504,9 +544,9 @@ export const BalanceSheetV2: React.FC = () => {
         </div>
       </div>
 
-      {/* BAR STATUS NERACA RINGKAS */}
+      {/* BAR STATUS NERACA & INVARIAN K1 JUJUR */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <NeracaScale totalAktiva={totalAset} totalPasiva={totalPasiva} />
           <div
             className={cn(
@@ -517,6 +557,30 @@ export const BalanceSheetV2: React.FC = () => {
             {isBalanced ? <CheckCircle size={12} className="text-emerald-600" /> : <AlertTriangle size={12} className="text-white" />}
             <span>{isBalanced ? 'Neraca Seimbang' : 'Neraca Tidak Seimbang'}</span>
           </div>
+          {invariants && (
+            <div
+              title={invariants.bannerMessage || 'Seluruh 7 invarian akuntansi & kas positif terpenuhi'}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider',
+                invariants.ok
+                  ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                  : 'bg-rose-50 border border-rose-200 text-rose-800',
+              )}
+            >
+              {invariants.ok ? <CheckCircle size={11} className="text-emerald-600" /> : <AlertTriangle size={11} className="text-rose-600" />}
+              <span>{invariants.ok ? 'Invarian K1 Lulus' : `Perlu Cek K1 (${invariants.failedChecks.length})`}</span>
+            </div>
+          )}
+          {cashPosition.hasNegativeAnyCash && (
+            <button
+              type="button"
+              onClick={() => navigateTo('rapikan')}
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[10px] font-bold text-amber-900 uppercase tracking-wider transition-colors"
+            >
+              <span>Lengkapi Data Kas</span>
+              <ArrowRight size={10} />
+            </button>
+          )}
         </div>
         <div className="text-right">
           {isBalanced ? (
