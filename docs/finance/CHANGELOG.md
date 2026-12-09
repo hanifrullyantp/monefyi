@@ -9,7 +9,29 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 - **Perubahan:**
   - **Lapisan semantik & izin server (`agent-core/src/answer/*` + `planner_ai_metric`):** Menambahkan katalog 10 metrik read-only tervalidasi (`SECURITY INVOKER` + JWT pengguna + `statement_timeout = 4s`), termasuk `sisa_anggaran_proyek`, `margin_proyek` (owner only), `piutang_jatuh_tempo`, `hutang_jatuh_tempo`, dan `arus_kas_periode`, dengan angka bukti diverifikasi `verifyAnswer()` sebelum jawaban keluar.
   - **Perbaikan fallback mesin (`agent-core/src/llmEngine.ts`, `faseBScenarioSuite.ts`, `planner-ai-proxy`):** Menghapus model hilang `baidu/ernie-5.5-flash-preview:free`, melanjutkan fallback pada status HTTP `400/404`, menambahkan `AbortController` 20 detik di `planner-agent-run`, serta fallback server-side ke kunci milik owner aktif org pada `planner-ai-proxy` tanpa mengubah jalur eksekusi/persetujuan keuangan.
-- **Verifikasi:** `build-ai-knowledge --check`, `sync-agent-shared --check` (`93` berkas), `sync-app-knowledge --check`, `sync-readiness --check`, `answerEngine.test.ts` (`12/12`), `answerSmoke.test.ts` (`23/23` skenario), `llmEngine.test.ts` (`7/7`), & `faseBScenarioSuite.test.ts` (`3/3`).
+- **Verifikasi:** `build-ai-knowledge --check`, `sync-agent-shared --check` (`93` berkas), `sync-app-knowledge --check`, `sync-readiness --check`, `answerEngine.test.ts` (`14/14`), `answerSmoke.test.ts` (`23/23` skenario), `llmEngine.test.ts` (`7/7`), & `faseBScenarioSuite.test.ts` (`3/3`).
+
+---
+
+## [MINUS-PALSU-M0-M3] 2026-12-09 — Perbaikan Keuangan Bisnis "Minus Palsu" (Single Cash Selector, K1 Jujur, Wizard Rapikan Data Lama, & Peringatan Dini)
+- **Branch / PR:** `feat/finance-v2-k0-k3-release` → `main`
+- **Diagnosis & Laporan:** [`M0-minus-diagnosis.md`](./PHASES/M0-minus-diagnosis.md) & [`M1-M3-report.md`](./PHASES/M1-M3-report.md)
+- **Perubahan:**
+  - **Satu Sumber Kebenaran Kas (`packages/domain/src/cashPosition.ts`):** `getBusinessCashPosition` dipakai bersama oleh `overviewCards.ts`, `dbAdapter.ts`, `AppContext.tsx`, `Dashboard.tsx`, `BalanceSheetV2.tsx`, dan `DividendTwoModePanel` (selisih Hero = Neraca = Kartu 1 = Rp 0), memisahkan kas **Aktif Sekarang** vs **Selesai/Arsip** dan mendukung cut-off `asOf`.
+  - **3 Pandangan & Lencana Kas Negatif Jujur (`Dashboard.tsx`, `BalanceSheetV2.tsx`):** Tambah tab **Aktif Sekarang | Selesai / Arsip | Per Bulan** (`computeLedgerTotalsForMonth` memecah `Laba Bulan Ini` vs `Laba Ditahan`), lencana **"Kas negatif — data belum lengkap"** + tombol **Lengkapi**, serta label nyata **`Uang Muka Klien`** menggantikan `Lainnya`.
+  - **Invarian K1 Jujur (`packages/domain/src/reportInvariants.ts`, `overviewCards.ts`):** Mengisi `totalAktiva` & `totalPasiva` nyata (bukan `0`), mengevaluasi `allLinesReplay`, dan menambah invarian **`no_negative_cash`** (`severity: 'warning'`) agar badge `"Invarian K1 Lulus"` tidak lagi *false-pass* saat kas minus.
+  - **Wizard M2 & Peringatan Dini M3 (`cleanupWizardService.ts`, `RapikanKeuanganWizard.tsx`, `bizFinanceChatBridge.ts`, `Kas.tsx`):** Wizard terpandu 4 langkah (draf penyesuaian saldo riil & cut-off, sinkron 1-klik transaksi `journal_entry_id IS NULL`, tutup proyek selesai, pendanaan proyek minus) + ringkasan Sebelum vs Sesudah + AI proaktif 5 pertanyaan + peringatan dini di modal biaya `Kas.tsx` sebelum kas proyek minus.
+- **Tes:** `src/lib/financeV2/__tests__/m1M2MinusPalsu.test.ts` (4/4 lulus).
+
+---
+
+## [BIZFIN-ERP-03] 2026-12-09 — Penyelarasan UI Froyek, Neraca Detail & Mobile 2-Kolom, Drill-Down Popup & Penjelasan Pasiva Lainnya
+- **Branch / PR:** `feat/finance-v2-k0-k3-release` → `main`
+- **Perubahan:**
+  - **Hapus bar utilitas atas & tombol AI lokal (`BizFinanceApp.tsx`, `Dashboard.tsx`, `AnalisaUsaha.tsx`):** Membuang strip header `TERHUBUNG DATABASE / Suite Klasik / Tanya Froyek AI / + Transaksi`, strip proaktif AI di Dashboard, dan tombol `Analisa dengan AI` di `AnalisaUsaha`.
+  - **Tab utama & 6 KPI Cards gaya Dashboard Froyek (`PageTabs.tsx`, `Dashboard.tsx`):** Mengganti label tab `Dashboard` → `Keuangan Bisnis`; menata 6 kartu ringkasan menjadi 1 baris di desktop (`xl:grid-cols-6`) bergaya dashboard `froyek.com` di atas Neraca; mengubah kartu `Aktivitas Terkini` menjadi tema light dengan kontras font tinggi.
+  - **Neraca Keuangan (`BalanceSheetV2.tsx`, `AppContext.tsx`, `Kas.tsx`, `Aset.tsx`, `PiutangHutang.tsx`):** Menampilkan nominal Rupiah detail tanpa singkatan `jt` dengan ukuran lebih ringkas; merapikan layout mobile menjadi 2 kolom berdampingan (`grid-cols-2`) tanpa teks terpotong; membuat setiap item di popup Neraca dapat diklik menuju tab/sub-tab/akun kas proyek terkait (`pageFocus`); melengkapi rincian `Pasiva → Lainnya` dengan akun buku besar F1 (`uang_muka_klien`, `hutang_gaji`, `hutang_lain`).
+  - **Proporsi tab `Analisa` s.d. `Lanjutan` (`AnalisaUsaha.tsx`, `TaxCenter.tsx`, `FiturLanjutan.tsx`):** Mengecilkan heading, radius, padding, dan tombol agar seragam dengan shell Froyek.
 
 ---
 

@@ -38,6 +38,7 @@ import type {
 
 export interface BizFinanceData {
   accounts: FinanceAccount[];
+  journals: RawJournalEntry[];
   ledger: LedgerTotals;
   kasAkun: KasAkun[];
   kasTransaksi: KasTransaksi[];
@@ -156,6 +157,7 @@ export async function loadBizFinanceData(orgId: string, projects: DbProject[]): 
 
   return {
     accounts,
+    journals,
     ledger,
     kasAkun,
     kasTransaksi,

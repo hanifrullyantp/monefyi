@@ -1318,6 +1318,18 @@
       "agentHistory": [
         {
           "date": "2026-12-09",
+          "agent": "Orkestrator Argon M0–M3 (Minus Palsu)",
+          "summary": "Diagnosis berbukti M0 (M0-minus-diagnosis.md: 7 pemasukan Rp 198,2 jt belum terjurnal, Rp 148 jt uang_muka_klien, 13 proyek completed tercampur), single selector getBusinessCashPosition, 3 pandangan (Aktif Sekarang/Selesai-Arsip/Per Bulan), invarian K1 no_negative_cash + Aktiva/Pasiva nyata, Wizard Rapikan Keuangan Lama (/app/finance-v2/bisnis/rapikan), dan peringatan dini kas minus. Skor Modul 06 tetap 94.",
+          "scoreAfter": 94
+        },
+        {
+          "date": "2026-12-09",
+          "agent": "Agen BizFinance UI & Neraca Drill-Down",
+          "summary": "Hapus bar utilitas atas & tombol AI lokal, tab Dashboard -> Keuangan Bisnis, 6 KPI card 1 baris gaya dashboard froyek.com di atas Neraca, Aktivitas Terkini light kontras tinggi, Neraca desktop nominal penuh tanpa jt & mobile 2 kolom berdampingan tanpa terpotong, item popup Neraca klik-langsung ke target + rincian Pasiva Lainnya (uang_muka_klien/akun F1), serta normalisasi ukuran tab Analisa s.d. Lanjutan. Skor Modul 06 tetap 94 menunggu uji tulis E2E 06-R4.",
+          "scoreAfter": 94
+        },
+        {
+          "date": "2026-12-09",
           "agent": "Agen BizFinance Wiring & UI Polish",
           "summary": "Integrasi paket bizfinance-erp-development-plan ke /app/finance-v2 (terhubung buku besar F1 tanpa plug), normalisasi ukuran/densitas UI & AG Grid, hapus right sidebar + bell/AI duplikat, bridge notifikasi terkelompok ke NotificationPanel utama, adaptasi 7 entri KB + handler deterministik ke Chat AI utama Froyek, sinkronisasi main (Fase G), dan push ke main. Skor Modul 06 tetap 94 (jujur menunggu uji tulis E2E 06-R4).",
           "scoreAfter": 94

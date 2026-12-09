@@ -70,6 +70,36 @@ export async function tryRunBizFinanceChatQuery(params: {
   const { lower, orgId, demoActive, rawData } = params;
   const projects = rawData.projects ?? [];
 
+  // 0. Proaktif Rapikan Keuangan Lama / Kas Minus (Agen 08c — maks 5 pertanyaan terarah)
+  if (/\b(rapikan keuangan|kas minus|kas negatif|saldo kas minus|kenapa kas minus|data lama keuangan)\b/i.test(lower)) {
+    const biz = await tryLoadLiveBizFinance(orgId, projects, demoActive);
+    const totalKas = biz ? biz.ledger.totalKasBisnis + biz.ledger.totalKasProject : (rawData.financeTotals?.netCash ?? 0);
+    const negAccounts = biz ? biz.kasAkun.filter(k => k.saldo < 0).length : 0;
+    const summary = `Posisi total kas saat ini ${formatIdr(totalKas)}${negAccounts > 0 ? ` (${negAccounts} akun kas bersaldo minus)` : ''}. Untuk merapikan angka lama tanpa mengubah jurnal yang sudah ada, kita hanya perlu 5 konfirmasi singkat di Wizard Rapikan Keuangan.`;
+    return {
+      content: summary,
+      blocks: [
+        {
+          v: 1,
+          type: 'teks',
+          content:
+            `${summary}\n\n` +
+            `5 pertanyaan kunci sebelum memposting penyesuaian (semua dibuat sebagai draf baru / append-only):\n` +
+            `1. **Saldo riil Kas Utama hari ini** (Rp berapa uang tunai/bank bisnis yang benar-benar ada?) — menentukan jurnal penyesuaian Modal Disetor atau Pinjaman Pemilik.\n` +
+            `2. **Tanggal mulai pakai Froyek (cut-off)** — transaksi lama sebelum tanggal ini diringkas ke saldo awal.\n` +
+            `3. **Sinkron transaksi tertunda** — posting pemasukan/biaya yang belum masuk jurnal agar tidak memicu kas minus palsu.\n` +
+            `4. **Proyek lama berstatus selesai** — pilih tutup & pindahkan sisa kas ke Kas Bisnis atau biarkan sebagai arsip historis.\n` +
+            `5. **Sumber dana proyek yang masih minus** — konfirmasi apakah ditutup lewat transfer dari Kas Bisnis atau Pinjaman Pemilik.`,
+        },
+        linkToFinance('Buka Wizard Rapikan Keuangan Lama', '/app/finance-v2/bisnis/rapikan', 'Jalankan 4 langkah terpandu dengan preview draf jurnal & perbandingan Sebelum vs Sesudah.'),
+      ],
+      toolSteps: ['Periksa akun kas negatif di buku besar F1', 'Susun 5 pertanyaan panduan Wizard Rapikan Keuangan'],
+      modelUsed: 'Froyek Finance Advisor',
+      degraded: false,
+      quickReplies: ['Analisa kesehatan keuangan bisnis saya', 'Tampilkan posisi neraca'],
+    };
+  }
+
   // 1. Analisa / Audit Kesehatan Keuangan Bisnis
   if (/\b(analisa keuangan|analisis keuangan|audit keuangan|cek kesehatan keuangan)\b/i.test(lower)) {
     const biz = await tryLoadLiveBizFinance(orgId, projects, demoActive);

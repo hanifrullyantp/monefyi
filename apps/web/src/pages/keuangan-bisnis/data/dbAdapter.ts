@@ -18,6 +18,7 @@ import type {
   KasAkun, KasTransaksi, Piutang, StokBahan, Properti, PraBayar, HutangDagang, HutangPajak,
   HutangLainnya, Investor, LabaDitahan, PosBiaya, Project, Notifikasi, Dividen, Transaction,
 } from '../types';
+import { getBusinessCashPosition } from '@domain/cashPosition';
 import { categoryById, categoryForJournal, isReversibleReference } from './categories';
 
 export const toRp = (v: number | null | undefined): number => Math.round(Number(v) || 0);
@@ -74,13 +75,15 @@ export function computeLedgerTotals(accounts: FinanceAccount[]): LedgerTotals {
     totalBeban: 0, totalAktiva: 0, totalPasiva: 0, selisih: 0, isBalanced: true,
   };
   let legacyLaba = 0;
+  const cashPos = getBusinessCashPosition({ accounts });
+  t.totalKasBisnis = cashPos.all.kasBisnis;
+  t.totalKasProject = cashPos.all.kasProyek;
+
   for (const a of accounts) {
     const bal = toRp(a.current_balance);
     if (a.category === 'aktiva') {
       t.totalAktiva += bal;
-      if (a.type === 'kas') {
-        if (a.project_id) t.totalKasProject += bal; else t.totalKasBisnis += bal;
-      } else {
+      if (a.type !== 'kas') {
         const key = AKTIVA_BUCKET[a.type] ?? 'totalProperti';
         (t[key] as number) += bal;
       }
@@ -101,6 +104,62 @@ export function computeLedgerTotals(accounts: FinanceAccount[]): LedgerTotals {
   t.selisih = toRp(t.totalAktiva - t.totalPasiva);
   t.isBalanced = Math.abs(t.selisih) <= 1;
   return t;
+}
+
+/**
+ * Hitung Neraca as-of akhir bulan `ym` (`YYYY-MM`) dari replay jurnal,
+ * memecah `labaBerjalan` (khusus bulan `ym`) dan `totalLabaDitahan` (akumulasi sebelum `ym`).
+ */
+export function computeLedgerTotalsForMonth(
+  accounts: FinanceAccount[],
+  journals: RawJournalEntry[],
+  ym: string,
+): LedgerTotals {
+  const byAcc = new Map<string, number>();
+  let monthPendapatan = 0;
+  let monthBeban = 0;
+  let priorPendapatan = 0;
+  let priorBeban = 0;
+  let priorLegacyLaba = 0;
+  const accMap = new Map(accounts.map(a => [a.id, a]));
+
+  for (const j of journals) {
+    const d = (j.entry_date || '').slice(0, 10);
+    const jYm = d.slice(0, 7);
+    if (jYm > ym) continue;
+    const isThisMonth = jYm === ym;
+    for (const l of j.lines || []) {
+      const a = accMap.get(l.account_id);
+      if (!a) continue;
+      const dr = toRp(l.debit);
+      const cr = toRp(l.credit);
+      const normalCredit = a.category === 'pasiva' || a.category === 'pendapatan';
+      const delta = normalCredit ? cr - dr : dr - cr;
+      byAcc.set(a.id, toRp((byAcc.get(a.id) ?? 0) + delta));
+      if (a.category === 'pendapatan') {
+        if (isThisMonth) monthPendapatan += delta; else priorPendapatan += delta;
+      } else if (a.category === 'beban') {
+        if (isThisMonth) monthBeban += delta; else priorBeban += delta;
+      } else if (a.type === 'laba') {
+        priorLegacyLaba += delta;
+      }
+    }
+  }
+
+  const syntheticAccounts: FinanceAccount[] = accounts.map(a => ({
+    ...a,
+    current_balance: byAcc.get(a.id) ?? 0,
+  }));
+  const base = computeLedgerTotals(syntheticAccounts);
+  const labaBulanIni = toRp(monthPendapatan - monthBeban);
+  const labaDitahanPrior = toRp(base.totalLabaDitahan + priorLegacyLaba + priorPendapatan - priorBeban);
+  return {
+    ...base,
+    totalPendapatan: toRp(monthPendapatan),
+    totalBeban: toRp(monthBeban),
+    labaBerjalan: labaBulanIni,
+    totalLabaDitahan: labaDitahanPrior,
+  };
 }
 
 // ───────────────────────── KAS ─────────────────────────

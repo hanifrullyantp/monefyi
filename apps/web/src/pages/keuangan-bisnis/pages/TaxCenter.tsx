@@ -680,7 +680,7 @@ const EdukasiPajak: React.FC = () => {
                      {calc.result !== null && (
                        <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-2xl p-6 text-center animate-in zoom-in duration-300">
                           <p className="text-[10px] font-black text-yellow-500 uppercase tracking-widest mb-1">Hasil Estimasi Pajak</p>
-                          <p className="text-3xl font-black text-yellow-500">{formatRupiah(calc.result)}</p>
+                          <p className="text-xl font-black text-yellow-500">{formatRupiah(calc.result)}</p>
                           <p className="text-[10px] text-gray-500 mt-2 italic">*Hanya simulasi indikatif</p>
                        </div>
                      )}
@@ -734,15 +734,15 @@ const PricelistPajak: React.FC = () => {
        
        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {packages.map((p, i) => (
-            <div key={i} className={`relative bg-white rounded-[40px] p-5 border-2 transition-all hover:scale-[1.02] shadow-xl shadow-gray-100/50 
-              ${p.popular ? 'border-blue-500 ring-4 ring-blue-50' : 'border-gray-100'}`}>
+            <div key={i} className={`relative bg-white rounded-xl p-4 border transition-all shadow-2xs
+              ${p.popular ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200'}`}>
                {p.popular && <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-blue-600 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">Paling Populer</div>}
                <div className="mb-4">
                   <h4 className="text-xl font-black text-gray-900 mb-1">{p.name}</h4>
                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{p.target}</p>
                </div>
                <div className="mb-4 flex items-baseline gap-1">
-                  <span className="text-4xl font-black text-gray-900">{p.price}</span>
+                  <span className="text-2xl font-black text-gray-900">{p.price}</span>
                   <span className="text-gray-400 font-bold text-sm">{p.period}</span>
                </div>
                <div className="space-y-4 mb-5">
@@ -797,17 +797,17 @@ const TaxCenter: React.FC = () => {
           <p className="text-gray-500 text-sm">Kelola kewajiban perpajakan bisnis dengan cerdas dan legal</p>
         </div>
         <div className="flex gap-2">
-           <button className="flex items-center gap-2 px-5 py-3 border-2 border-gray-200 text-gray-700 rounded-2xl font-black text-xs hover:bg-gray-50 transition-all">
-             <Download size={14} /> Export Rekap
+           <button className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 text-slate-700 rounded-lg font-semibold text-xs hover:bg-slate-50 transition-colors">
+             <Download size={13} /> Export Rekap
            </button>
-           <button className="flex items-center gap-2 px-5 py-3 bg-[#1E3A5F] text-white rounded-2xl font-black text-xs shadow-lg hover:scale-105 transition-all">
-             <CreditCard size={14} /> Bayar Pajak
+           <button className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold text-xs hover:bg-emerald-700 transition-colors">
+             <CreditCard size={13} /> Bayar Pajak
            </button>
         </div>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-1 bg-gray-100 rounded-2xl p-1.5 overflow-x-auto no-scrollbar scroll-smooth">
+      <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 overflow-x-auto no-scrollbar scroll-smooth">
         {tabs.map(t => {
           const Icon = t.icon;
           const active = activeTab === t.id;
@@ -815,16 +815,16 @@ const TaxCenter: React.FC = () => {
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black transition-all whitespace-nowrap
-                ${active ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-gray-500 hover:bg-gray-200'}`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap
+                ${active ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'}`}
             >
-              <Icon size={16} /> {t.label}
+              <Icon size={13} /> {t.label}
             </button>
           );
         })}
       </div>
 
-      <div className="min-h-[600px]">
+      <div>
         {activeTab === 'beranda' && <BerandaPajak />}
         {activeTab === 'analisa' && <AnalisaPajak />}
         {activeTab === 'tax-plan' && <TaxPlanning />}

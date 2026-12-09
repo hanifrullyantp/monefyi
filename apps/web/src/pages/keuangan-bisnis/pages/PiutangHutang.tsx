@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, AlertTriangle, CheckCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatRupiah, formatTanggal, selisihHari } from '../utils/format';
@@ -367,7 +367,16 @@ const HutangTab: React.FC = () => {
 // PIUTANG HUTANG PAGE
 // ─────────────────────────────────────────────────────────
 const PiutangHutang: React.FC = () => {
+  const { pageFocus, clearPageFocus } = useApp();
   const [tab, setTab] = useState<'piutang' | 'hutang'>('piutang');
+
+  useEffect(() => {
+    if (pageFocus?.page !== 'piutang-hutang') return;
+    if (pageFocus.subTab === 'piutang' || pageFocus.subTab === 'hutang') {
+      setTab(pageFocus.subTab);
+    }
+    clearPageFocus();
+  }, [pageFocus, clearPageFocus]);
 
   return (
     <div className="space-y-5">

@@ -7,7 +7,7 @@ import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 
 const items = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Keuangan Bisnis', icon: LayoutDashboard },
   { id: 'analisa', label: 'Analisa', icon: Search },
   { id: 'transaksi', label: 'Transaksi', icon: CreditCard },
   { id: 'kas', label: 'Kas', icon: Wallet },
@@ -26,7 +26,7 @@ export const PageTabs: React.FC = () => {
 
   return (
     <div className="mb-3">
-      <div className="bg-slate-100/80 border border-slate-200/80 rounded-xl p-1 flex items-center gap-1 overflow-x-auto lg:flex-wrap no-scrollbar">
+      <div className="bg-white border border-slate-200 rounded-xl p-1 flex items-center gap-1 overflow-x-auto lg:flex-wrap no-scrollbar shadow-2xs">
         {items.map(item => {
           const Icon = item.icon;
           const active = activePage === item.id;
