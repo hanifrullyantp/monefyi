@@ -12,7 +12,6 @@ import {
 import { useApp } from '../context/AppContext';
 import { formatRupiah, formatRupiahCompact } from '../utils/format';
 import Badge from '../components/ui/Badge';
-import { openChat } from '../../../lib/chat/openChat';
 
 // ─────────────────────────────────────────
 // TAB 1: BUSINESS PLAN DIGITAL (PERFECTED)
@@ -64,36 +63,36 @@ const BusinessPlan: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-[40px] shadow-2xl shadow-slate-200/50 border border-slate-200 overflow-hidden min-h-[580px] flex flex-col scroll-reveal">
+      <div className="bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden flex flex-col">
         <div className="flex-1 p-4 md:p-5">
           {step === 1 && (
-            <div className="animate-in fade-in slide-in-from-bottom-6 duration-700">
-              <div className="max-w-2xl mx-auto space-y-5">
-                <div className="text-center space-y-3">
-                  <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center mx-auto mb-3 border border-emerald-100">
-                    <Target className="text-emerald-600" size={40} />
+            <div className="animate-in fade-in duration-300">
+              <div className="max-w-2xl mx-auto space-y-4">
+                <div className="text-center space-y-2">
+                  <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center mx-auto border border-emerald-100">
+                    <Target className="text-emerald-600" size={20} />
                   </div>
-                  <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Profil Bisnis</h3>
-                  <p className="text-slate-400 font-medium max-w-sm mx-auto leading-relaxed">Definisikan identitas inti dan visi masa depan perusahaan Anda.</p>
+                  <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">Profil Bisnis</h3>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">Definisikan identitas inti dan visi masa depan perusahaan Anda.</p>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Nama Bisnis</label>
-                    <input className="w-full bg-slate-50 border border-slate-200 rounded-[22px] px-6 py-4 text-sm font-bold text-slate-800 focus:bg-white focus:ring-8 focus:ring-emerald-500/5 outline-none transition-all shadow-sm" 
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Nama Bisnis</label>
+                    <input className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all" 
                       value={plan.nama_bisnis} onChange={e => setPlan(p => ({ ...p, nama_bisnis: e.target.value }))} />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Bidang Usaha</label>
-                    <select className="w-full bg-slate-50 border border-slate-200 rounded-[22px] px-6 py-4 text-sm font-bold text-slate-800 outline-none shadow-sm appearance-none"
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Bidang Usaha</label>
+                    <select className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-800 outline-none appearance-none"
                       value={plan.bidang} onChange={e => setPlan(p => ({ ...p, bidang: e.target.value }))}>
                       <option>Konstruksi & Interior</option>
                       <option>Teknologi & IT</option>
                       <option>Jasa Konsultasi</option>
                     </select>
                   </div>
-                  <div className="md:col-span-2 space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Visi Strategis</label>
-                    <textarea className="w-full bg-slate-50 border border-slate-200 rounded-[28px] px-6 py-4 text-sm font-bold text-slate-800 h-32 resize-none outline-none focus:bg-white transition-all shadow-sm" 
+                  <div className="md:col-span-2 space-y-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Visi Strategis</label>
+                    <textarea className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-800 h-24 resize-none outline-none focus:bg-white transition-all" 
                       value={plan.visi} onChange={e => setPlan(p => ({ ...p, visi: e.target.value }))} />
                   </div>
                 </div>
@@ -106,31 +105,31 @@ const BusinessPlan: React.FC = () => {
                <div className="max-w-2xl mx-auto space-y-5">
                 <div className="text-center space-y-3">
                   <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center mx-auto mb-3 border border-blue-100 text-blue-600">
-                    <TrendingUp size={40} />
+                    <TrendingUp size={20} />
                   </div>
-                  <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Target Keuangan</h3>
+                  <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tighter">Target Keuangan</h3>
                   <p className="text-slate-400 font-medium">Tentukan target omzet dan target profitabilitas bisnis.</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Target Omzet / Tahun</label>
-                    <input type="number" className="w-full bg-slate-50 border border-slate-200 rounded-[22px] px-6 py-4 text-sm font-black text-slate-800 outline-none" 
+                    <input type="number" className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-sm font-black text-slate-800 outline-none" 
                       value={plan.target_omzet} onChange={e => setPlan(p => ({ ...p, target_omzet: e.target.value }))} />
                   </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Margin Profit (%)</label>
-                    <input type="number" className="w-full bg-slate-50 border border-slate-200 rounded-[22px] px-6 py-4 text-sm font-black text-slate-800 outline-none" 
+                    <input type="number" className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-sm font-black text-slate-800 outline-none" 
                       value={plan.target_profit_pct} onChange={e => setPlan(p => ({ ...p, target_profit_pct: e.target.value }))} />
                   </div>
                 </div>
-                <div className="bg-slate-900 rounded-[40px] p-5 grid grid-cols-2 gap-5 shadow-2xl shadow-slate-950/20">
+                <div className="bg-slate-900 rounded-xl p-5 grid grid-cols-2 gap-5 shadow-xs">
                   <div className="space-y-2">
                     <p className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.25em]">Proyeksi Laba</p>
-                    <p className="text-3xl font-black text-white leading-none">{formatRupiahCompact(targetProfitRp)}</p>
+                    <p className="text-lg font-bold text-white leading-none">{formatRupiahCompact(targetProfitRp)}</p>
                   </div>
                   <div className="space-y-2 text-right">
                     <p className="text-[10px] font-black text-blue-400 uppercase tracking-[0.25em]">Titik Impas (BEP)</p>
-                    <p className="text-3xl font-black text-white leading-none">Bulan ke-{bepMonth}</p>
+                    <p className="text-lg font-bold text-white leading-none">Bulan ke-{bepMonth}</p>
                   </div>
                 </div>
               </div>
@@ -141,11 +140,11 @@ const BusinessPlan: React.FC = () => {
             <div className="animate-in fade-in slide-in-from-bottom-6 duration-700">
                <div className="max-w-4xl mx-auto space-y-5">
                 <div className="text-center space-y-2">
-                  <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Analisa SWOT</h3>
+                  <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tighter">Analisa SWOT</h3>
                   <p className="text-slate-400 text-sm font-medium italic">Klik tombol "+" untuk menambah poin analisa strategis.</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-5 bg-emerald-50 rounded-[40px] border border-emerald-100 flex flex-col group hover:shadow-xl transition-all">
+                  <div className="p-5 bg-emerald-50 rounded-xl border border-emerald-100 flex flex-col group hover:shadow-xl transition-all">
                     <h4 className="font-black text-emerald-700 uppercase tracking-[0.2em] text-[11px] mb-6 flex items-center gap-2">
                       <Zap size={14} /> Strengths
                     </h4>
@@ -156,7 +155,7 @@ const BusinessPlan: React.FC = () => {
                        <button onClick={() => setSwot(p => ({ ...p, s: [...p.s, 'Poin baru...'] }))} className="w-full border-2 border-dashed border-emerald-200 py-4 rounded-2xl text-[10px] font-black text-emerald-600 uppercase hover:bg-white transition-all">+ Add Strength</button>
                     </div>
                   </div>
-                  <div className="p-5 bg-amber-50 rounded-[40px] border border-amber-100 flex flex-col group hover:shadow-xl transition-all">
+                  <div className="p-5 bg-amber-50 rounded-xl border border-amber-100 flex flex-col group hover:shadow-xl transition-all">
                     <h4 className="font-black text-amber-700 uppercase tracking-[0.2em] text-[11px] mb-6 flex items-center gap-2">
                       <ShieldAlert size={14} /> Weaknesses
                     </h4>
@@ -176,22 +175,22 @@ const BusinessPlan: React.FC = () => {
             <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 h-full flex flex-col justify-center">
                <div className="max-w-3xl mx-auto space-y-12 w-full text-center">
                 <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center mx-auto mb-3 border border-indigo-100 text-indigo-600">
-                   <Briefcase size={40} />
+                   <Briefcase size={20} />
                 </div>
-                <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Kapasitas & SDM</h3>
+                <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tighter">Kapasitas & SDM</h3>
                 <div className="space-y-4">
-                   <div className="bg-slate-900 p-4 md:p-5 rounded-[40px] flex items-center justify-around text-white shadow-2xl shadow-slate-900/20">
+                   <div className="bg-slate-900 p-4 md:p-5 rounded-xl flex items-center justify-around text-white shadow-xs">
                       <div className="text-center">
                         <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Max Project / Bln</p>
-                        <p className="text-3xl font-black text-emerald-400">5 Unit</p>
+                        <p className="text-lg font-bold text-emerald-400">5 Unit</p>
                       </div>
                       <div className="w-[1px] h-12 bg-white/10" />
                       <div className="text-center">
                         <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Lead Conversion</p>
-                        <p className="text-3xl font-black text-blue-400">20%</p>
+                        <p className="text-lg font-bold text-blue-400">20%</p>
                       </div>
                    </div>
-                   <div className="p-4 md:p-5 bg-white border border-slate-200 rounded-[40px] shadow-sm text-left">
+                   <div className="p-4 md:p-5 bg-white border border-slate-200 rounded-xl shadow-sm text-left">
                       <p className="text-[11px] font-black text-slate-800 uppercase tracking-widest mb-6 border-b border-slate-100 pb-3 flex items-center gap-2">
                         <Plus size={14} className="text-emerald-500" /> Rencana Penambahan Tim:
                       </p>
@@ -213,10 +212,10 @@ const BusinessPlan: React.FC = () => {
             <div className="animate-in fade-in slide-in-from-bottom-6 duration-700">
                <div className="max-w-5xl mx-auto space-y-5">
                 <div className="text-center space-y-2">
-                   <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Cash Flow Projection</h3>
+                   <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tighter">Cash Flow Projection</h3>
                    <p className="text-slate-400 text-sm font-medium">Estimasi perputaran dana operasional di 6 bulan pertama 2025.</p>
                 </div>
-                <div className="bg-slate-900 rounded-[44px] overflow-hidden shadow-[0_30px_60px_rgba(0,0,0,0.3)] border border-white/5">
+                <div className="bg-slate-900 rounded-xl overflow-hidden shadow-sm border border-white/5">
                    <table className="w-full text-sm">
                       <thead className="bg-white/5 font-black text-[10px] text-slate-500 uppercase tracking-widest">
                          <tr>
@@ -246,13 +245,13 @@ const BusinessPlan: React.FC = () => {
             <div className="animate-in fade-in slide-in-from-bottom-6 duration-700">
                <div className="max-w-4xl mx-auto space-y-12">
                 <div className="text-center">
-                   <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Strategic Milestones</h3>
+                   <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tighter">Strategic Milestones</h3>
                 </div>
                 <div className="relative space-y-20 before:absolute before:left-[27px] before:top-2 before:h-[calc(100%-16px)] before:w-1 before:bg-slate-100">
                    {milestones.map((item, i) => (
                      <div key={i} className="relative pl-20 group">
-                        <div className="absolute left-0 top-0 w-14 h-14 bg-white border-4 border-emerald-500 rounded-2xl flex items-center justify-center text-lg md:text-xl z-10 shadow-xl transition-all group-hover:scale-110 group-hover:shadow-emerald-200">{item.icon}</div>
-                        <div className="p-5 bg-slate-50 rounded-[44px] border border-slate-100 flex justify-between items-center group-hover:bg-white group-hover:border-emerald-200 group-hover:shadow-2xl transition-all cursor-pointer shadow-sm">
+                        <div className="absolute left-0 top-0 w-10 h-10 bg-white border-4 border-emerald-500 rounded-2xl flex items-center justify-center text-lg md:text-xl z-10 shadow-xl transition-all group-hover:scale-110 group-hover:shadow-emerald-200">{item.icon}</div>
+                        <div className="p-5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center group-hover:bg-white group-hover:border-emerald-200 group-hover:shadow-2xl transition-all cursor-pointer shadow-sm">
                            <div>
                               <p className="text-[11px] font-black text-emerald-600 uppercase tracking-[0.3em] mb-2">{item.q}</p>
                               <h4 className="text-lg md:text-xl font-black text-slate-900 tracking-tight">{item.focus}</h4>
@@ -271,10 +270,10 @@ const BusinessPlan: React.FC = () => {
 
           {step === 7 && (
             <div className="animate-in fade-in zoom-in duration-1000 text-center h-full flex flex-col justify-center">
-               <div className="w-28 h-28 bg-emerald-50 rounded-[40px] border border-emerald-100 flex items-center justify-center mx-auto mb-5 shadow-inner">
+               <div className="w-10 h-10 bg-emerald-50 rounded-xl border border-emerald-100 flex items-center justify-center mx-auto mb-5 shadow-inner">
                   <Trophy className="text-emerald-600" size={56} />
                </div>
-               <h3 className="text-4xl font-black text-slate-900 mb-3 uppercase tracking-tighter">Business Plan Completed!</h3>
+               <h3 className="text-xl font-bold text-slate-900 mb-3 uppercase tracking-tighter">Business Plan Completed!</h3>
                <p className="text-slate-500 mb-14 max-w-lg mx-auto text-xl font-medium leading-relaxed">Selamat! Strategi pertumbuhan bisnis Anda telah siap. Selaraskan seluruh tim dan mulai eksekusi peta jalan ini sekarang.</p>
                
                <div className="flex flex-wrap justify-center gap-4">
@@ -342,7 +341,7 @@ const ProyeksiDashboard: React.FC = () => {
     <div className="space-y-4">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Simulator Card */}
-        <div className="bg-white rounded-[40px] shadow-2xl shadow-slate-200/50 border border-slate-200 p-5 group transition-all">
+        <div className="bg-white rounded-xl shadow-2xs border border-slate-200 p-5 group transition-all">
            <div className="flex items-center justify-between mb-6">
               <div className="space-y-1">
                 <h3 className="text-lg md:text-xl font-black text-slate-800 flex items-center gap-3 uppercase tracking-tighter">
@@ -377,7 +376,7 @@ const ProyeksiDashboard: React.FC = () => {
               </div>
            </div>
 
-           <div className="mt-12 bg-slate-900 rounded-[36px] p-4 md:p-5 text-white space-y-4 shadow-[0_30px_60px_-15px_rgba(15,23,42,0.4)]">
+           <div className="mt-12 bg-slate-900 rounded-xl p-4 md:p-5 text-white space-y-4 shadow-sm">
               <p className="text-[10px] uppercase font-black text-emerald-400 tracking-[0.3em] ml-1">Live Projection Output</p>
               <div className="grid grid-cols-2 gap-5">
                 <div><p className="text-[10px] text-slate-500 mb-1 font-black uppercase">Revenue / Bln</p><p className="text-lg md:text-xl font-black">{formatRupiahCompact(omzet)}</p></div>
@@ -392,7 +391,7 @@ const ProyeksiDashboard: React.FC = () => {
         </div>
 
         {/* Chart Card */}
-        <div className="bg-white rounded-[40px] shadow-2xl shadow-slate-200/50 border border-slate-200 p-5 flex flex-col scroll-reveal">
+        <div className="bg-white rounded-xl shadow-2xs border border-slate-200 p-5 flex flex-col scroll-reveal">
            <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg md:text-xl font-black text-slate-800 flex items-center gap-3 uppercase tracking-tighter">
                 <BarChart2 className="text-blue-600" /> Revenue Forecast
@@ -454,7 +453,7 @@ const EvaluasiBisnis: React.FC = () => {
     <div className="space-y-4">
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         {/* Scorecard */}
-        <div className="bg-white rounded-[44px] shadow-2xl shadow-slate-200/50 border border-slate-200 p-5 flex flex-col items-center">
+        <div className="bg-white rounded-xl shadow-2xs border border-slate-200 p-5 flex flex-col items-center">
            <h3 className="text-xl font-black text-slate-800 mb-6 flex items-center gap-3 uppercase tracking-tighter">
              <Activity className="text-red-500" /> Business Health
            </h3>
@@ -482,7 +481,7 @@ const EvaluasiBisnis: React.FC = () => {
         </div>
 
         {/* Realization */}
-        <div className="xl:col-span-2 bg-white rounded-[44px] shadow-2xl shadow-slate-200/50 border border-slate-200 p-5 scroll-reveal">
+        <div className="xl:col-span-2 bg-white rounded-xl shadow-2xs border border-slate-200 p-5 scroll-reveal">
            <div className="flex items-center justify-between mb-14">
               <h3 className="text-lg md:text-xl font-black text-slate-800 flex items-center gap-3 uppercase tracking-tighter">
                 <Target className="text-emerald-500" /> Plan vs Realization
@@ -520,14 +519,14 @@ const EvaluasiBisnis: React.FC = () => {
            </div>
            
            <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 md:p-5 rounded-[36px] bg-emerald-50 border border-emerald-100 group hover:scale-[1.02] transition-all">
+              <div className="p-4 md:p-5 rounded-xl bg-emerald-50 border border-emerald-100 group hover:scale-[1.02] transition-all">
                  <div className="flex items-center gap-3 mb-2">
                     <CheckCircle2 size={18} className="text-emerald-600" />
                     <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Liquiditas Aman</p>
                  </div>
                  <p className="text-sm font-bold text-emerald-900 leading-relaxed italic">"Cadangan kas bisnis Anda mencukupi untuk operasional selama 2.3 bulan kedepan."</p>
               </div>
-              <div className="p-4 md:p-5 rounded-[36px] bg-slate-900 border border-slate-800 group hover:scale-[1.02] transition-all">
+              <div className="p-4 md:p-5 rounded-xl bg-slate-900 border border-slate-800 group hover:scale-[1.02] transition-all">
                  <div className="flex items-center gap-3 mb-2">
                     <Info size={18} className="text-blue-400" />
                     <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Potensi Scale-up</p>
@@ -578,7 +577,7 @@ const RekomendasiCerdas: React.FC = () => {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-1000">
-      <div className="bg-white rounded-[44px] shadow-2xl shadow-slate-200/50 border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
         <div className="p-5 md:p-6 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center justify-between">
             <div>
@@ -587,17 +586,17 @@ const RekomendasiCerdas: React.FC = () => {
               </h3>
               <p className="text-sm text-slate-400 font-medium mt-3">Smart insights generated from your current financial data patterns.</p>
             </div>
-            <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-lg text-slate-300"><Activity size={24} /></div>
+            <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-lg text-slate-300"><Activity size={24} /></div>
           </div>
         </div>
         <div className="p-5 md:p-6 space-y-4">
           {recommendations.map(r => (
-            <div key={r.id} className={`p-4 md:p-5 rounded-[40px] border-2 flex items-start gap-4 group transition-all hover:translate-x-2
+            <div key={r.id} className={`p-4 md:p-5 rounded-xl border-2 flex items-start gap-4 group transition-all hover:translate-x-2
               ${r.tipe === 'urgent' ? 'border-red-100 bg-red-50/20' : 
                 r.tipe === 'warning' ? 'border-amber-100 bg-amber-50/20' : 
                 r.tipe === 'success' ? 'border-emerald-100 bg-emerald-50/20' : 
                 'border-blue-100 bg-blue-50/20'}`}>
-              <div className={`w-14 h-14 rounded-[22px] flex items-center justify-center flex-shrink-0 shadow-lg transition-transform group-hover:scale-110
+              <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 shadow-lg transition-transform group-hover:scale-110
                 ${r.tipe === 'urgent' ? 'bg-red-500 text-white' : 
                   r.tipe === 'warning' ? 'bg-amber-500 text-white' : 
                   r.tipe === 'success' ? 'bg-emerald-500 text-white' : 
@@ -615,7 +614,7 @@ const RekomendasiCerdas: React.FC = () => {
                   </Badge>
                 </div>
                 <p className="text-base text-slate-600 mb-6 font-medium leading-relaxed">{r.desc}</p>
-                <div className="p-5 bg-white/80 rounded-[28px] border border-white flex items-center justify-between shadow-sm group-hover:shadow-md transition-all">
+                <div className="p-5 bg-white/80 rounded-xl border border-white flex items-center justify-between shadow-sm group-hover:shadow-md transition-all">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600"><CheckCircle2 size={16} /></div>
                     <span className="text-xs font-black text-slate-700 uppercase tracking-wider">Action: {r.action}</span>
@@ -652,31 +651,19 @@ const AnalisaUsaha: React.FC = () => {
   const cn_util = (...classes: any[]) => classes.filter(Boolean).join(' ');
 
   return (
-    <div className="space-y-4 pb-10">
-      <div className="flex items-center justify-between flex-wrap gap-4 px-1 text-left">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter leading-none">Analisa Usaha</h1>
-          <p className="text-slate-400 font-medium text-sm">Strategic Intelligence & Future Planning Center</p>
+    <div className="space-y-3 pb-6">
+      <div className="flex items-center justify-between flex-wrap gap-2 px-0.5 text-left">
+        <div>
+          <h1 className="text-base md:text-lg font-bold text-slate-900 uppercase tracking-tight leading-none">Analisa Usaha</h1>
+          <p className="text-slate-500 font-medium text-xs mt-1">Strategic Intelligence &amp; Future Planning Center</p>
         </div>
-        <div className="flex gap-2">
-           <button type="button" className="flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-50 transition-colors">
-             <Share2 size={14} /> Share Insights
-           </button>
-           <button
-             type="button"
-             onClick={() => openChat({
-               konteks: { routeKey: 'keuangan_analisa', label: 'Keuangan Bisnis · Analisa Usaha', domain: 'keuangan' },
-               promptAwal: 'Analisa kesehatan keuangan bisnis saya',
-             })}
-             className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-700 transition-colors"
-           >
-             <Zap size={14} /> Analisa dengan AI
-           </button>
-        </div>
+        <button type="button" className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 text-slate-600 rounded-lg font-semibold text-xs hover:bg-slate-50 transition-colors">
+          <Share2 size={13} /> Share Insights
+        </button>
       </div>
 
-      {/* Navigation Tabs (Minimalist High-End) */}
-      <div className="flex items-center gap-1.5 bg-slate-200/50 rounded-[28px] p-2 overflow-x-auto no-scrollbar scroll-smooth">
+      {/* Navigation Tabs */}
+      <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 overflow-x-auto no-scrollbar scroll-smooth">
         {tabs.map(t => {
           const Icon = t.icon;
           const active = activePage === t.id || activeTab === t.id;
@@ -685,29 +672,29 @@ const AnalisaUsaha: React.FC = () => {
               key={t.id}
               onClick={() => setActiveTab(t.id)}
               className={cn_util(
-                "flex items-center gap-3 px-5 py-3.5 rounded-[22px] text-xs font-black transition-all whitespace-nowrap uppercase tracking-widest",
-                active ? "bg-white text-slate-900 shadow-xl shadow-slate-200" : "text-slate-500 hover:text-slate-700 hover:bg-white/50"
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap",
+                active ? "bg-emerald-600 text-white shadow-2xs" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               )}
             >
-              <Icon size={18} className={cn_util(active ? "text-emerald-500" : "text-slate-400")} /> {t.label}
+              <Icon size={13} className={cn_util(active ? "text-white" : "text-slate-400")} /> {t.label}
             </button>
           );
         })}
       </div>
 
-      <div className="min-h-[700px] animate-in fade-in duration-500">
+      <div className="animate-in fade-in duration-300">
         {activeTab === 'business-plan' && <BusinessPlan />}
         {activeTab === 'proyeksi' && <ProyeksiDashboard />}
         {activeTab === 'evaluasi' && <EvaluasiBisnis />}
         {activeTab === 'rekomendasi' && <RekomendasiCerdas />}
         
         {['benchmark', 'arsip'].includes(activeTab) && (
-          <div className="bg-white rounded-[44px] p-24 text-center border border-slate-100 shadow-sm scroll-reveal">
-             <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                <BarChart2 className="text-slate-300" size={48} />
+          <div className="bg-white rounded-xl p-8 text-center border border-slate-200 shadow-2xs">
+             <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                <BarChart2 className="text-slate-300" size={24} />
              </div>
-             <h3 className="text-lg md:text-xl font-black text-slate-300 uppercase tracking-[0.2em]">Module Incoming</h3>
-             <p className="text-slate-400 mt-4 max-w-md mx-auto font-medium">Tab {activeTab.toUpperCase()} sedang dalam tahap sinkronisasi data industri untuk memberikan benchmark yang lebih akurat.</p>
+             <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Module Incoming</h3>
+             <p className="text-xs text-slate-500 mt-2 max-w-md mx-auto">Tab {activeTab.toUpperCase()} sedang dalam tahap sinkronisasi data industri untuk memberikan benchmark yang lebih akurat.</p>
           </div>
         )}
       </div>

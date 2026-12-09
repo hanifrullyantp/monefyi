@@ -18,32 +18,32 @@ const FiturLanjutan: React.FC = () => {
   const { ledger, dataSource } = useApp();
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h2 className="text-sm font-black text-slate-900 uppercase tracking-wide">Suite Akuntansi Lanjutan (K0–K3)</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wide">Suite Akuntansi Lanjutan (K0–K3)</h2>
+          <p className="text-[11px] text-slate-500 mt-0.5">
             Modul Keuangan Bisnis memakai buku besar yang sama. Fitur audit berikut tetap tersedia di suite klasik.
           </p>
         </div>
         {dataSource === 'database' && ledger && (
-          <div className="flex items-center gap-2 text-xs font-bold">
-            <ShieldCheck size={16} className={ledger.isBalanced ? 'text-emerald-600' : 'text-red-600'} />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+            <ShieldCheck size={15} className={ledger.isBalanced ? 'text-emerald-600' : 'text-red-600'} />
             Aset {formatRupiah(ledger.totalAktiva)} · Pasiva {formatRupiah(ledger.totalPasiva)}
           </div>
         )}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
         {features.map(f => {
           const Icon = f.icon;
           return (
-            <Link key={f.title} to={f.to} className="group rounded-2xl border border-slate-200 bg-white p-4 hover:border-emerald-300 hover:shadow-md transition-all">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><Icon size={18} /></div>
+            <Link key={f.title} to={f.to} className="group rounded-xl border border-slate-200 bg-white p-3.5 hover:border-emerald-300 hover:shadow-xs transition-all">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><Icon size={16} /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-black text-slate-800">{f.title}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{f.desc}</p>
+                  <p className="text-xs font-bold text-slate-900">{f.title}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{f.desc}</p>
                 </div>
-                <ArrowRight size={16} className="text-slate-300 group-hover:text-emerald-500" />
+                <ArrowRight size={14} className="text-slate-300 group-hover:text-emerald-500 shrink-0 mt-0.5" />
               </div>
             </Link>
           );

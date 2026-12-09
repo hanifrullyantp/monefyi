@@ -297,7 +297,7 @@ const SelesaikanProjectModal: React.FC<{ isOpen: boolean; onClose: () => void; p
 // ─────────────────────────────────────────────────────────
 // KAS CARD
 // ─────────────────────────────────────────────────────────
-const KasCard: React.FC<{ kas: KasAkun }> = ({ kas }) => {
+const KasCard: React.FC<{ kas: KasAkun; highlighted?: boolean }> = ({ kas, highlighted }) => {
   const { project } = useApp();
   const [showMutasi, setShowMutasi] = useState(false);
   const [showTransaksi, setShowTransaksi] = useState(false);
@@ -310,7 +310,10 @@ const KasCard: React.FC<{ kas: KasAkun }> = ({ kas }) => {
 
   return (
     <>
-      <div className={`bg-white rounded-2xl border-2 shadow-sm p-5 ${kas.jenis === 'project' ? 'border-blue-100' : 'border-gray-100'}`}>
+      <div
+        id={`kas-card-${kas.id}`}
+        className={`bg-white rounded-xl border p-4 shadow-2xs transition-all ${highlighted ? 'border-emerald-500 ring-2 ring-emerald-400/50 bg-emerald-50/20' : kas.jenis === 'project' ? 'border-blue-200/80' : 'border-slate-200'}`}
+      >
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
             <span className="text-lg md:text-xl">{kas.jenis === 'bisnis' ? '🏦' : '📁'}</span>
@@ -430,11 +433,28 @@ const AddProjectModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ i
 // KAS PAGE
 // ─────────────────────────────────────────────────────────
 const Kas: React.FC = () => {
-  const { kasAkun, totalKasBisnis, totalKasProject } = useApp();
+  const { kasAkun, totalKasBisnis, totalKasProject, pageFocus, clearPageFocus } = useApp();
   const [showAddKas, setShowAddKas] = useState(false);
   const [showAddProject, setShowAddProject] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
   const [tab, setTab] = useState<'bisnis' | 'project'>('bisnis');
+  const [highlightedKasId, setHighlightedKasId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (pageFocus?.page !== 'kas') return;
+    if (pageFocus.subTab === 'bisnis' || pageFocus.subTab === 'project') {
+      setTab(pageFocus.subTab);
+    }
+    if (pageFocus.itemId) {
+      const target = kasAkun.find(k => k.id === pageFocus.itemId);
+      if (target) setTab(target.jenis);
+      setHighlightedKasId(pageFocus.itemId);
+      setTimeout(() => {
+        document.getElementById(`kas-card-${pageFocus.itemId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    }
+    clearPageFocus();
+  }, [pageFocus, kasAkun, clearPageFocus]);
 
   const kasBisnis = kasAkun.filter(k => k.jenis === 'bisnis');
   const kasProject = kasAkun.filter(k => k.jenis === 'project');
@@ -488,8 +508,10 @@ const Kas: React.FC = () => {
       </div>
 
       {/* Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {(tab === 'bisnis' ? kasBisnis : kasProject).map(kas => <KasCard key={kas.id} kas={kas} />)}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        {(tab === 'bisnis' ? kasBisnis : kasProject).map(kas => (
+          <KasCard key={kas.id} kas={kas} highlighted={highlightedKasId === kas.id} />
+        ))}
       </div>
 
       <AddKasModal isOpen={showAddKas} onClose={() => setShowAddKas(false)} />

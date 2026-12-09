@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, AlertTriangle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatRupiah, formatRupiahShort, formatTanggal, hitungNilaiSisaPraBayar, hitungPersentasePraBayar } from '../utils/format';
@@ -350,7 +350,16 @@ const PraBayarTab: React.FC = () => {
 // ASET PAGE
 // ─────────────────────────────────────────────────────────
 const Aset: React.FC = () => {
+  const { pageFocus, clearPageFocus } = useApp();
   const [tab, setTab] = useState<'stok' | 'properti' | 'prabayar'>('stok');
+
+  useEffect(() => {
+    if (pageFocus?.page !== 'aset') return;
+    if (pageFocus.subTab === 'stok' || pageFocus.subTab === 'properti' || pageFocus.subTab === 'prabayar') {
+      setTab(pageFocus.subTab);
+    }
+    clearPageFocus();
+  }, [pageFocus, clearPageFocus]);
   const tabs = [
     { id: 'stok' as const, label: '📦 Stok Bahan' },
     { id: 'properti' as const, label: '🏗️ Properti & Peralatan' },

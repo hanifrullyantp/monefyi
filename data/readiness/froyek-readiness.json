@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-09T02:05:00+07:00",
-  "updatedBy": "Agen BizFinance Wiring (2026-12-09): Keuangan Bisnis BizFinance ERP (UI polish, tanpa right panel/duplikat, notif & AI utama Froyek terintegrasi, deploy main; skor 06 tetap 94)",
+  "updatedAt": "2026-12-09T08:15:00+07:00",
+  "updatedBy": "Agen BizFinance UI & Neraca Drill-Down (2026-12-09): Penyelarasan gaya dashboard froyek.com, Neraca detail/mobile 2-col, popup klik-langsung + Pasiva Lainnya, & tab Analisa-Lanjutan ringkas (skor 06 tetap 94)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1316,6 +1316,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Agen BizFinance UI & Neraca Drill-Down",
+          "summary": "Hapus bar utilitas atas & tombol AI lokal, tab Dashboard -> Keuangan Bisnis, 6 KPI card 1 baris gaya dashboard froyek.com di atas Neraca, Aktivitas Terkini light kontras tinggi, Neraca desktop nominal penuh tanpa jt & mobile 2 kolom berdampingan tanpa terpotong, item popup Neraca klik-langsung ke target + rincian Pasiva Lainnya (uang_muka_klien/akun F1), serta normalisasi ukuran tab Analisa s.d. Lanjutan. Skor Modul 06 tetap 94 menunggu uji tulis E2E 06-R4.",
+          "scoreAfter": 94
+        },
         {
           "date": "2026-12-09",
           "agent": "Agen BizFinance Wiring & UI Polish",
