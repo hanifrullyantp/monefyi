@@ -264,7 +264,7 @@ serve(async (req) => {
         aktorId: userId,
         aksi: p.aksi,
         entitas: p.entitas,
-        entitasId: p.entitasId ?? planId || null,
+        entitasId: (p.entitasId ?? planId) || null,
         nilaiSesudah: p.nilaiSesudah ?? null,
         sumber: "plan",
         rencanaId: planId || null,
