@@ -65,6 +65,19 @@ export interface Assumption {
   note?: string;
 }
 
+export interface WallSegment {
+  id: string;
+  level: number;
+  a: Pt;
+  b: Pt;
+  length: number;
+  thickness: number;
+  kind: "exterior" | "interior";
+  roomIds: string[];
+  /** Sisi berbatasan lahan tetangga (untuk peringatan jendela bila setback < 1.5 m). */
+  neighborBoundary?: boolean;
+}
+
 export interface Opening {
   id: string;
   width: number;
@@ -73,6 +86,10 @@ export interface Opening {
   wallSegment?: { x1: number; y1: number; x2: number; y2: number };
   swing?: "in" | "out" | "left" | "right" | "none";
   level?: number;
+  wallId?: string;
+  offsetM?: number;
+  hingeEnd?: "start" | "end";
+  swingRoomId?: string;
   height?: number;
   /** Kompatibilitas evaluator graf pintu Fase 1A+1B & Fase E bukaan denah. */
   kind?: "pintu" | "jendela" | "kaca_mati" | "door" | "window" | string;
@@ -202,6 +219,8 @@ export interface BuildingModel {
   windows: number;
   /** Bukaan detail dari denah (opsional). Jika kosong, fallback ke doors*1.9 + windows*1.2. */
   openings?: Opening[];
+  /** Segmen dinding terstruktur per lantai (opsional). */
+  walls?: WallSegment[];
   /** Penampang & rasio besi tipikal (opsional). Berlabel "asumsi_struktur" bila !structureConfirmed. */
   structuralSpec?: Partial<StructuralCrossSections>;
   /** Lingkup pekerjaan tapak & utilitas (opsional). */
@@ -288,6 +307,10 @@ export interface LayoutOpening {
   height?: number;
   swing?: "in" | "out" | "left" | "right" | "none";
   wallSegment?: { x1: number; y1: number; x2: number; y2: number };
+  wallId?: string;
+  offsetM?: number;
+  hingeEnd?: "start" | "end";
+  swingRoomId?: string;
   a?: Pt;
   b?: Pt;
 }
@@ -305,6 +328,7 @@ export interface LayoutAlternative {
   feasible?: boolean;
   feasibilityReasons?: string[];
   roadBearing?: number;
+  walls?: WallSegment[];
   openings?: Opening[];
   furniture?: FurnitureItem[];
 }

@@ -39,7 +39,8 @@ import type {
 } from "../../data/types";
 import type { EngineClient } from "../../integration/engineClient";
 import { ROOM_MIN, neighborSummary } from "../../geometry/solver";
-import { boundingBox, centroid, polygonArea, polygonEdges, round2, type Pt } from "../../geometry/polygon";
+import { boundingBox, polygonArea, polygonEdges, round2, type Pt } from "../../geometry/polygon";
+import { computeAxisDimensions, computeRoomLabelLayouts } from "../../viz3d/labelLayout";
 import { PlanSymbolsLayer } from "../../viz3d/planSymbols";
 import { Badge, Button, Card, Eyebrow, Modal, inputClass } from "../components";
 import { ScreenTitle } from "../Shell";
@@ -532,7 +533,6 @@ export function PlanEditor({
         {/* Ruangan-ruangan Denah */}
         {rooms.map((room) => {
           const isSel = room.id === editor.selectedId;
-          const c = centroid(room.polygon);
           const area = polygonArea(room.polygon);
 
           return (
@@ -562,27 +562,6 @@ export function PlanEditor({
                 strokeWidth={isSel ? 0.12 : 0.05}
                 strokeLinejoin="round"
               />
-              <text
-                x={c.x}
-                y={c.y - 0.15}
-                textAnchor="middle"
-                fontSize="0.32"
-                fontWeight="700"
-                fill="#1E332A"
-                style={{ pointerEvents: "none" }}
-              >
-                {room.name}
-              </text>
-              <text
-                x={c.x}
-                y={c.y + 0.25}
-                textAnchor="middle"
-                fontSize="0.24"
-                fill="#52635B"
-                style={{ pointerEvents: "none" }}
-              >
-                {area.toFixed(1)} m²
-              </text>
             </g>
           );
         })}
@@ -605,6 +584,116 @@ export function PlanEditor({
             />
           </g>
         )}
+
+        {/* Layer Label Bebas Tabrakan & Dimensi As (di atas simbol & furnitur) */}
+        <g data-layer="room-labels" style={{ pointerEvents: "none" }}>
+          {computeRoomLabelLayouts(
+            rooms,
+            fp,
+            editor.showFurniture ? editor.effectiveFurniture.filter((f) => (f.level ?? 0) === activeLevel) : [],
+            editor.showSymbols ? editor.effectiveOpenings.filter((op) => (op.level ?? 0) === activeLevel) : [],
+          ).map((lbl) => {
+            const titleM = Math.max(0.18, 0.28 * lbl.fontScale);
+            const areaM = Math.max(0.15, 0.21 * lbl.fontScale);
+            const lineH = titleM * 1.18;
+            const topOffset = -((lbl.lines.length - 1) * lineH + areaM) / 2;
+            return (
+              <g key={`lbl-${lbl.roomId}`}>
+                {lbl.mode === "callout" && lbl.anchor && (
+                  <>
+                    <circle cx={lbl.anchor.x} cy={lbl.anchor.y} r="0.06" fill="#157F5F" />
+                    <line
+                      x1={lbl.anchor.x}
+                      y1={lbl.anchor.y}
+                      x2={lbl.x}
+                      y2={lbl.y}
+                      stroke="#157F5F"
+                      strokeWidth="0.025"
+                      strokeDasharray="0.1 0.06"
+                    />
+                    <rect
+                      x={lbl.box.x}
+                      y={lbl.box.y}
+                      width={lbl.box.w}
+                      height={lbl.box.h}
+                      rx="0.08"
+                      fill="#FFFFFF"
+                      fillOpacity="0.96"
+                      stroke="#CBD5E1"
+                      strokeWidth="0.025"
+                    />
+                  </>
+                )}
+                {lbl.lines.map((line, li) => (
+                  <text
+                    key={li}
+                    x={lbl.x}
+                    y={lbl.y + topOffset + li * lineH}
+                    textAnchor="middle"
+                    fontSize={titleM.toFixed(2)}
+                    fontWeight="700"
+                    fill="#1E332A"
+                    stroke="#FFFFFF"
+                    strokeWidth="0.06"
+                    paintOrder="stroke"
+                  >
+                    {line}
+                  </text>
+                ))}
+                <text
+                  x={lbl.x}
+                  y={lbl.y + topOffset + lbl.lines.length * lineH + 0.04}
+                  textAnchor="middle"
+                  fontSize={areaM.toFixed(2)}
+                  fill="#52635B"
+                  stroke="#FFFFFF"
+                  strokeWidth="0.05"
+                  paintOrder="stroke"
+                >
+                  {lbl.areaText}
+                </text>
+              </g>
+            );
+          })}
+          {editor.showSymbols &&
+            (() => {
+              const dims = computeAxisDimensions(rooms, fp);
+              return (
+                <>
+                  {dims.xSpans.length > 1 &&
+                    dims.xSpans.map((sp, si) => (
+                      <g key={`axis-x-${si}`}>
+                        <line x1={sp.start} y1={box.y + box.h + 0.38} x2={sp.end} y2={box.y + box.h + 0.38} stroke="#94A3B8" strokeWidth="0.025" />
+                        <line x1={sp.start} y1={box.y + box.h + 0.3} x2={sp.start} y2={box.y + box.h + 0.46} stroke="#64748B" strokeWidth="0.025" />
+                        <line x1={sp.end} y1={box.y + box.h + 0.3} x2={sp.end} y2={box.y + box.h + 0.46} stroke="#64748B" strokeWidth="0.025" />
+                        <text x={(sp.start + sp.end) / 2} y={box.y + box.h + 0.65} textAnchor="middle" fontSize="0.22" fontWeight="600" fill="#475569">
+                          {sp.label}
+                        </text>
+                      </g>
+                    ))}
+                  {dims.ySpans.length > 1 &&
+                    dims.ySpans.map((sp, si) => (
+                      <g key={`axis-y-${si}`}>
+                        <line x1={box.x - 0.38} y1={sp.start} x2={box.x - 0.38} y2={sp.end} stroke="#94A3B8" strokeWidth="0.025" />
+                        <line x1={box.x - 0.46} y1={sp.start} x2={box.x - 0.3} y2={sp.start} stroke="#64748B" strokeWidth="0.025" />
+                        <line x1={box.x - 0.46} y1={sp.end} x2={box.x - 0.3} y2={sp.end} stroke="#64748B" strokeWidth="0.025" />
+                        <text
+                          x={box.x - 0.56}
+                          y={(sp.start + sp.end) / 2}
+                          textAnchor="middle"
+                          fontSize="0.22"
+                          fontWeight="600"
+                          fill="#475569"
+                          transform={`rotate(-90 ${box.x - 0.56} ${(sp.start + sp.end) / 2})`}
+                        >
+                          {sp.label}
+                        </text>
+                      </g>
+                    ))}
+                </>
+              );
+            })()}
+        </g>
 
         {/* Layer Interaktif Pasang/Hapus Pintu & Jendela */}
         {editor.mode === "opening" && (
