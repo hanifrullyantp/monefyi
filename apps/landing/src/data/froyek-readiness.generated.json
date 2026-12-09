@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-09T09:32:00+07:00",
-  "updatedBy": "Orkestrator Fase H",
+  "updatedAt": "2026-12-09T14:00:00+07:00",
+  "updatedBy": "Orkestrator Fase I",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -263,7 +263,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 62,
+    "totalDone": 64,
     "totalRemaining": 17,
     "criticalBlockers": 2
   },
@@ -372,6 +372,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Orchestrator Fase I (I0–I10)",
+          "summary": "Menambahkan Mesin Waktu mode baca, backup logis Lapis B terjadwal pg_cron + SHA-256 + retensi 14h/8m/12b, pemulihan ke salinan / sebagian + Undo, jejak audit append-only (42501 & redaksi secret), dokumen laporan terhitung otomatis, & pengaturan I10 Super Admin/Pemilik. Terverifikasi Vitest 167/167 (1132/1132), build produksi 3820 modul, planner-backup-ops v2 ACTIVE (verify_jwt=true), & Audit Independen Ronde 3 VERDICT: PASS (0 mutasi Intero). Skor Modul 07 tetap dibatasi 74/100 oleh 07-R2.",
+          "scoreAfter": 74
+        },
         {
           "date": "2026-12-07",
           "agent": "Landing Deployment Engineer",
@@ -482,6 +488,12 @@
       ],
       "remainingItems": [],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Orchestrator Fase I (I0–I10)",
+          "summary": "Menambahkan Mesin Waktu mode baca, backup logis Lapis B terjadwal pg_cron + SHA-256 + retensi 14h/8m/12b, pemulihan ke salinan / sebagian + Undo, jejak audit append-only (42501 & redaksi secret), dokumen laporan terhitung otomatis, & pengaturan I10 Super Admin/Pemilik. Terverifikasi Vitest 167/167 (1132/1132), build produksi 3820 modul, planner-backup-ops v2 ACTIVE (verify_jwt=true), & Audit Independen Ronde 3 VERDICT: PASS (0 mutasi Intero). Skor Modul 07 tetap dibatasi 74/100 oleh 07-R2.",
+          "scoreAfter": 74
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase B13",
@@ -794,6 +806,12 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-09",
+          "agent": "Orchestrator Fase I (I0–I10)",
+          "summary": "Menambahkan Mesin Waktu mode baca, backup logis Lapis B terjadwal pg_cron + SHA-256 + retensi 14h/8m/12b, pemulihan ke salinan / sebagian + Undo, jejak audit append-only (42501 & redaksi secret), dokumen laporan terhitung otomatis, & pengaturan I10 Super Admin/Pemilik. Terverifikasi Vitest 167/167 (1132/1132), build produksi 3820 modul, planner-backup-ops v2 ACTIVE (verify_jwt=true), & Audit Independen Ronde 3 VERDICT: PASS (0 mutasi Intero). Skor Modul 07 tetap dibatasi 74/100 oleh 07-R2.",
+          "scoreAfter": 74
+        },
+        {
           "date": "2026-12-07",
           "agent": "Agent-DOKUMEN — Fase U7 Dokumentasi Akhir, Legal Disclaimer U8 & Sinkronisasi Readiness (feat/rab-upload-korpus)",
           "summary": "Menerbitkan docs/audit/rab-upload/LAPORAN.md & PROGRESS.md, memperbarui modul-rab-arena/CHANGELOG.md (U0-U7), mendaftarkan 6 dokumen audit & draf legal ke contextualDocs Modul 03, dan mencatat 03-R5-UPLOAD [TINGGI] (migrasi 20261207120000 belum deploy Cloud + UU PDP DRAFT_BELUM_DITINJAU_HUKUM + 0 kasus aktif di manifest.json). Verifikasi lokal hijau: modul-rab-arena 10/10 file (56/56 tes), apps/web 5/5 file (46/46 tes), validasi-benchmark.ts (17 kasus LULUS, korpus kontribusi 0 entri LULUS), IKK_CHECK_OK, UJI_HASH_OK (c9686d15), SCORE_RAB_OK = 76,54/100, READINESS_SYNC_OK, SYNC_AGENT_SHARED_OK. SubScores Modul 03 (82/30/65/75/75 = 64/100), isRabEnabled() false, & 03-R4 KRITIS dijaga ketat tanpa inflasi. Pasca-review pemilik, migrasi 20261207120000 (+20261207154000) diterapkan ke Supabase Cloud zzwqfmdyncxbolestkqp (versi 20261207083750, gate_u0_schema_passed=true). SubScores Modul 03 (82/30/65/75/75 = 64/100), isRabEnabled() false, & 03-R4 KRITIS dijaga ketat tanpa inflasi.",
@@ -1027,6 +1045,12 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-09",
+          "agent": "Orchestrator Fase I (I0–I10)",
+          "summary": "Menambahkan Mesin Waktu mode baca, backup logis Lapis B terjadwal pg_cron + SHA-256 + retensi 14h/8m/12b, pemulihan ke salinan / sebagian + Undo, jejak audit append-only (42501 & redaksi secret), dokumen laporan terhitung otomatis, & pengaturan I10 Super Admin/Pemilik. Terverifikasi Vitest 167/167 (1132/1132), build produksi 3820 modul, planner-backup-ops v2 ACTIVE (verify_jwt=true), & Audit Independen Ronde 3 VERDICT: PASS (0 mutasi Intero). Skor Modul 07 tetap dibatasi 74/100 oleh 07-R2.",
+          "scoreAfter": 74
+        },
+        {
           "date": "2026-12-07",
           "agent": "Agent-DOKUMEN — Fase U7 Sinkronisasi Jalur Upload RAB & Korpus Berpersetujuan (feat/rab-upload-korpus)",
           "summary": "Mendaftarkan docs/audit/rab-upload/LAPORAN.md ke contextualDocs Modul 04. Jalur Upload RAB & analisa selisih (F-U1 di RabDetail/UploadRab) tetap terpisah dari opt-in korpus (F-U2), menjaga isRabEnabled() false, [PERINGATAN INDIKATIF RAB], & status DRAFT_BELUM_DITINJAU_HUKUM (UU PDP). Skor Modul 04 tetap 92/100 (04-R1 RENDAH).",
@@ -1145,6 +1169,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Orchestrator Fase I (I0–I10)",
+          "summary": "Menambahkan Mesin Waktu mode baca, backup logis Lapis B terjadwal pg_cron + SHA-256 + retensi 14h/8m/12b, pemulihan ke salinan / sebagian + Undo, jejak audit append-only (42501 & redaksi secret), dokumen laporan terhitung otomatis, & pengaturan I10 Super Admin/Pemilik. Terverifikasi Vitest 167/167 (1132/1132), build produksi 3820 modul, planner-backup-ops v2 ACTIVE (verify_jwt=true), & Audit Independen Ronde 3 VERDICT: PASS (0 mutasi Intero). Skor Modul 07 tetap dibatasi 74/100 oleh 07-R2.",
+          "scoreAfter": 74
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase B13",
@@ -1398,6 +1428,21 @@
           "path": "RUNBOOK.md",
           "title": "Runbook Deploy & Troubleshooting",
           "category": "panduan"
+        },
+        {
+          "path": "docs/agent/I-AUDIT-BACKUP.md",
+          "title": "Audit Backup, Paket Supabase & Inventaris Tabel (I0)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/I-AUDIT-INDEPENDEN.md",
+          "title": "Laporan Audit Keamanan Independen Fase I (Ronde 1–3)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-I.md",
+          "title": "Laporan Akhir Fase I — Mesin Waktu, Pemulihan Aman, Jejak Audit & I10",
+          "category": "laporan"
         }
       ],
       "weight": 0.1,
@@ -1439,6 +1484,11 @@
           "id": "07-D5",
           "title": "Hardening SECURITY DEFINER Fase B1 (anon 52->13) & penguncian verify_jwt planner-ai-proxy",
           "evidence": "Migrasi 20261206230000_b1_revoke_anon_security_definer.sql verified B1_SQL_GATE_PASS (39 SECURITY DEFINER + 3 INVOKER dicabut dari anon, get_advisors security 0 ERROR) & planner-ai-proxy verify_jwt=true di config.toml + CI"
+        },
+        {
+          "id": "07-D6",
+          "title": "Fase I: Mesin Waktu Mode Baca, Backup Lapis B Terverifikasi SHA-256, Pemulihan Aman & Jejak Audit Append-Only",
+          "evidence": "Migrasi 20261209130000–133000 terpasang, planner-backup-ops v2 deployed (401 tanpa JWT), sync-agent-shared 116 file, Vitest 167/167 (1132/1132 tes), tsc 0 error, build 3820 modul, Audit Independen Ronde 3 VERDICT: PASS, & 0 mutasi Intero"
         }
       ],
       "remainingItems": [
@@ -1451,6 +1501,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Orchestrator Fase I (I0–I10)",
+          "summary": "Menambahkan Mesin Waktu mode baca, backup logis Lapis B terjadwal pg_cron + SHA-256 + retensi 14h/8m/12b, pemulihan ke salinan / sebagian + Undo, jejak audit append-only (42501 & redaksi secret), dokumen laporan terhitung otomatis, & pengaturan I10 Super Admin/Pemilik. Terverifikasi Vitest 167/167 (1132/1132), build produksi 3820 modul, planner-backup-ops v2 ACTIVE (verify_jwt=true), & Audit Independen Ronde 3 VERDICT: PASS (0 mutasi Intero). Skor Modul 07 tetap dibatasi 74/100 oleh 07-R2.",
+          "scoreAfter": 74
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase B13",
@@ -1703,6 +1759,16 @@
           "path": "docs/agent/LAPORAN-AKHIR-AGEN-H.md",
           "title": "Laporan Akhir Fase H — Mesin Jawab AI, Pengetahuan Tunggal, Izin Server & Belajar",
           "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-I.md",
+          "title": "Laporan Checkpoint Fase I (I0–I10)",
+          "category": "laporan"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-I.md",
+          "title": "Laporan Akhir Fase I — Mesin Waktu, Pemulihan Aman, Jejak Audit & Panduan Pemilik",
+          "category": "laporan"
         }
       ],
       "weight": 0.12,
@@ -1845,6 +1911,11 @@
           "id": "08-D26",
           "title": "Fase H (H0–H8): Mesin Jawab 7 Tahap (planner-ai-answer), Pengetahuan Tunggal S0–S3 Terfilter Server (17 Dokumen/77 Potongan), 10 Metrik Semantik JWT, Perintah Majemuk, & Belajar (Jejak/Exemplar/Cache/Celah)",
           "evidence": "Audit H-AUDIT-DAN-ARSITEKTUR & H-INVENTARIS-PENGETAHUAN (286 berkas) + H-MODEL-ROUTING; 17 berkas kanonik knowledge/ + scripts/build-ai-knowledge.mjs --check (77 potongan S0–S3, 0 S4/S5) + sync-agent-shared --check (93 file; indeks S2-S3 TIDAK masuk bundle browser); perbaikan fallback llmEngine (hapus ernie, retry 400/404), AbortController 20s planner-agent-run, & A7 kunci org-owner fallback (:free only) di planner-ai-proxy; migrasi h_answer_engine (20261209090000_h_answer_engine.sql versi bebas-DROP) TERPASANG via MCP apply_migration di zzwqfmdyncxbolestkqp (CLI db push --dry-run minta SUPABASE_DB_PASSWORD sehingga tidak dipakai; tbl_cnt=4, fn_cnt=4, trg_cnt=1, policy_cnt=5, anon_metric_exec=false, auth_cache_ins/sel=false, auth_trace_ins=false; advisors 0 ERROR, 1 INFO rls_enabled_no_policy cache service_role-only & 1 WARN accepted RPC super_admin); 3 Edge Functions DEPLOYED via workflow_dispatch supabase-planner-deploy.yml di feat/fase-h-mesin-jawab (planner-ai-answer v1 run 48213175979, planner-ai-proxy v17 run 48213320224, planner-agent-run v33 run 48213437441, semua ACTIVE & verify_jwt: true; unauthenticated POST -> HTTP 401); integrasi answerEngineService + FroyekChatWorkspace + AdminAgentAiPanel H0-H8; Vitest penuh 165/165 file (1123/1123 tes termasuk answerEngine 14/14 & H7 smoke 23/23 skenario + 0 kebocoran), tsc 0 error, build dist/index.html 16.57 MB, NO_KB_LEAK_OK, Audit Independen (FAIL awal 1C/4H/3M/2L -> VERDICT: PASS pasca penutupan #1-#9; residual INFO: % belum dijaga & proxy 500 pada org_id non-UUID), 0 mutasi pada Intero; uji live end-to-end sesi pemilik belum terbukti."
+        },
+        {
+          "id": "08-D27",
+          "title": "Fase I (I0–I10): Mesin Waktu Mode Baca, Backup Lapis B Terverifikasi SHA-256, Pemulihan Salinan/Sebagian+Undo, Jejak Audit Append-Only & Hook AI (execute-plan v5, run v34, answer v2)",
+          "evidence": "Audit I-AUDIT-BACKUP.md (Free -> Lapis B), migrasi 20261209130000–133000 terpasang di zzwqfmdyncxbolestkqp, 4 Edge Functions deployed (planner-backup-ops v2, planner-agent-execute-plan v5, planner-agent-run v34, planner-ai-answer v2, verify_jwt=true -> 401), sync-agent-shared 116 file, Mesin Waktu Chat + DeveloperBackupAuditWidget + halaman I10 Cadangan & Uji 9 bagian, Vitest 167/167 (1132/1132 tes) termasuk faseIBackupAudit 5/5, tsc 0 error, build 3820 modul, i8-laporan-contoh.md, & Audit Independen Ronde 3 VERDICT: PASS (0 mutasi Intero)."
         }
       ],
       "remainingItems": [
@@ -1885,6 +1956,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-09",
+          "agent": "Orkestrator Fase I (I0–I10)",
+          "summary": "Menambahkan Mesin Waktu mode baca & dukungan Chat AI, jejak audit append-only terhubung ke seluruh aksi AI (planner-agent-execute-plan v5, planner-agent-run v34, planner-ai-answer v2) & planner-backup-ops v2, widget Developer Admin, serta halaman I10 Cadangan & Uji 9 bagian. Terverifikasi Vitest 167/167 (1132/1132 tes), tsc 0 error, build 3820 modul, Audit Independen Ronde 3 VERDICT: PASS, & 0 mutasi Intero. Uji live sesi pemilik (08-R6 & 08-R9) tetap terbuka; Modul 08 jujur 82/100 (SIAP_TERBATAS).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-09",
           "agent": "Orkestrator Fase H (H0–H8)",
