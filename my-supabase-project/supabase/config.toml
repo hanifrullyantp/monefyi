@@ -514,6 +514,11 @@ enabled = true
 verify_jwt = true
 entrypoint = "./functions/planner-ai-answer/index.ts"
 
+[functions.planner-backup-ops]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/planner-backup-ops/index.ts"
+
 [functions.tg-webhook]
 enabled = true
 verify_jwt = false

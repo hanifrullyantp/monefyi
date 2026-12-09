@@ -1,13 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Users, Building2, Settings, LayoutDashboard, Loader2, RefreshCw,
   Plus, Trash2, Save, ArrowLeft, Search, Activity, AlertTriangle, Archive, RotateCcw,
-  CreditCard, ShieldCheck, Download, Compass,
+  CreditCard, ShieldCheck, Download, Compass, Database,
 } from 'lucide-react';
 import PricingPlansAdmin from '../components/admin/PricingPlansAdmin';
 import AdminRefundsPanel from '../components/admin/AdminRefundsPanel';
 import AdminHelicopterReadinessTab from '../components/admin/AdminHelicopterReadinessTab';
+import BackupAuditSettingsPanel from '../components/admin/BackupAuditSettingsPanel';
+import TimeMachineBanner from '../components/time-machine/TimeMachineBanner';
+import TimeMachineDiffModal from '../components/time-machine/TimeMachineDiffModal';
 import {
   loadArchivedProjects,
   restoreArchivedProject,
@@ -23,10 +26,14 @@ import {
 import { showToast } from '../store/uiStore';
 import { fetchRuntimeTraces, type RuntimeTraceRow } from '../services/runtimeTracer';
 
-type Tab = 'overview' | 'helicopter' | 'users' | 'organizations' | 'company-types' | 'platform' | 'monitoring' | 'archives' | 'pricing' | 'refunds';
+type Tab = 'overview' | 'helicopter' | 'cadangan-uji' | 'users' | 'organizations' | 'company-types' | 'platform' | 'monitoring' | 'archives' | 'pricing' | 'refunds';
 
 export default function SuperAdmin() {
-  const [tab, setTab] = useState<Tab>('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTabParam = searchParams.get('tab') as Tab | null;
+  const [tab, setTab] = useState<Tab>(
+    initialTabParam === 'cadangan-uji' || initialTabParam === 'helicopter' ? initialTabParam : 'overview',
+  );
   const [loading, setLoading] = useState(false);
   const [stats, setStats] = useState<Record<string, unknown> | null>(null);
   const [appConfig, setAppConfig] = useState<Record<string, unknown>>({});
@@ -170,7 +177,7 @@ export default function SuperAdmin() {
     if (tab === 'company-types') loadTypes();
     if (tab === 'monitoring') loadMonitoring();
     if (tab === 'archives') loadArchives();
-    if (tab === 'organizations') loadOrganizations();
+    if (tab === 'organizations' || tab === 'cadangan-uji') loadOrganizations();
     if (tab === 'platform') loadApkRelease();
   }, [tab, loadOverview, loadUsers, loadTypes, loadMonitoring, loadArchives, loadOrganizations, loadApkRelease]);
 
@@ -234,6 +241,7 @@ export default function SuperAdmin() {
     { id: 'archives', label: 'Arsip Proyek', icon: Archive },
     { id: 'company-types', label: 'Jenis Perusahaan', icon: Building2 },
     { id: 'platform', label: 'Platform', icon: Settings },
+    { id: 'cadangan-uji', label: 'Cadangan & Uji', icon: Database },
     { id: 'helicopter', label: 'Developer', icon: Compass },
   ];
 
@@ -248,6 +256,8 @@ export default function SuperAdmin() {
 
   return (
     <div className="min-h-screen bg-[#F4F7F5] pb-24 text-[#0F172A]">
+      <TimeMachineBanner />
+      <TimeMachineDiffModal />
       <header className="bg-slate-900 text-white px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link to="/app" className="p-2 hover:bg-white/10 rounded-lg min-h-11 min-w-11 flex items-center justify-center"><ArrowLeft className="w-5 h-5" /></Link>
@@ -266,14 +276,28 @@ export default function SuperAdmin() {
       <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           {tabs.map(t => (
-            <button key={t.id} type="button" onClick={() => setTab(t.id)}
+            <button key={t.id} type="button" onClick={() => { setTab(t.id); setSearchParams(t.id === 'overview' ? {} : { tab: t.id }); }}
               className={`min-h-11 flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap border transition-all ${tab === t.id ? 'bg-[#059669] text-white border-[#059669] shadow-sm' : 'bg-white text-[#5B6B7A] border-[#E5EAE8] hover:bg-slate-50'}`}>
               <t.icon className="w-4 h-4" /> {t.label}
             </button>
           ))}
         </div>
 
-        {tab === 'helicopter' && <AdminHelicopterReadinessTab />}
+        {tab === 'helicopter' && (
+          <AdminHelicopterReadinessTab
+            onOpenBackupSettings={() => {
+              setTab('cadangan-uji');
+              setSearchParams({ tab: 'cadangan-uji' });
+            }}
+          />
+        )}
+
+        {tab === 'cadangan-uji' && (
+          <BackupAuditSettingsPanel
+            organizations={organizations.map((o) => ({ id: o.id, name: o.name, slug: o.slug }))}
+            canAccess={true}
+          />
+        )}
 
         {tab === 'overview' && stats && (
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -608,7 +632,23 @@ export default function SuperAdmin() {
               <Save className="w-4 h-4" /> Simpan
             </button>
 
-            <div className="mt-8 pt-6 border-t border-[#E5EAE8]">
+            <div className="mt-8 pt-6 border-t border-[#E5EAE8] space-y-4">
+              <div className="bg-[#F4F7F5] rounded-2xl p-4 border border-[#E5EAE8] flex items-center justify-between gap-3">
+                <div>
+                  <div className="font-bold text-sm text-[#0F172A]">Pengaturan &rarr; Cadangan &amp; Uji</div>
+                  <div className="text-xs text-[#5B6B7A]">Mesin waktu, jadwal snapshot, jejak audit, dan pemulihan aman.</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('cadangan-uji');
+                    setSearchParams({ tab: 'cadangan-uji' });
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#059669] text-white text-xs font-bold shrink-0"
+                >
+                  Buka Cadangan &amp; Uji
+                </button>
+              </div>
               <h3 className="font-bold text-[#0F172A] mb-3">Distribusi Aplikasi Mobile</h3>
               <div className="bg-[#F4F7F5] rounded-2xl p-5 border border-[#E5EAE8] shadow-sm">
                 <div className="flex items-start gap-3">

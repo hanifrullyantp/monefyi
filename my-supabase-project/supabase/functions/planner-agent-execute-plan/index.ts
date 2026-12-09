@@ -9,6 +9,7 @@ import {
 } from "../_shared/agent/planOrchestrator.ts";
 import { getCorsHeaders, handleCorsPreflightRequest } from "../_shared/cors.ts";
 import { monitorError } from "../_shared/monitoring.ts";
+import { logAuditEventServer } from "../_shared/agent/backup/auditLogger.ts";
 
 function mapOwnerAgentToCoreAgent(
   agent: string,
@@ -246,6 +247,32 @@ serve(async (req) => {
     const orgId = String(member.org_id);
     const isOwner = member.role === "owner";
 
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const auditAdmin = serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey) : null;
+    const auditPlan = async (p: {
+      aksi: string;
+      entitas: string;
+      entitasId?: string | null;
+      nilaiSesudah?: Record<string, unknown> | null;
+      hasil?: "berhasil" | "gagal" | "ditolak" | "dibatalkan";
+      catatan: string;
+    }) => {
+      if (!auditAdmin) return;
+      await logAuditEventServer(auditAdmin, {
+        orgId,
+        aktor: "ai",
+        aktorId: userId,
+        aksi: p.aksi,
+        entitas: p.entitas,
+        entitasId: p.entitasId ?? planId || null,
+        nilaiSesudah: p.nilaiSesudah ?? null,
+        sumber: "plan",
+        rencanaId: planId || null,
+        hasil: p.hasil ?? "berhasil",
+        catatan: p.catatan,
+      });
+    };
+
     if (action === "review_limitation") {
       const limitationId = typeof body.limitation_id === "string" ? body.limitation_id.trim() : "";
       const nextStatus = typeof body.status === "string" ? body.status.trim() : "";
@@ -272,6 +299,13 @@ serve(async (req) => {
       if (limErr || !updatedLim) {
         return json({ error: limErr?.message || "Keluhan sistem tidak ditemukan" }, limErr ? 400 : 404);
       }
+      await auditPlan({
+        aksi: `ai.limitation_${nextStatus}`,
+        entitas: "planner_agent_limitations",
+        entitasId: limitationId,
+        nilaiSesudah: { status: nextStatus },
+        catatan: `Tinjauan keluhan sistem AI: ${nextStatus}`,
+      });
       return json({ ok: true, limitation: updatedLim });
     }
 
@@ -310,6 +344,14 @@ serve(async (req) => {
         stage: "persetujuan",
         level: "peringatan",
         message: `Langkah #${stepRow.seq} (${stepRow.title}) ditolak oleh ${userId}${reason ? `: ${reason}` : "."}`,
+      });
+      await auditPlan({
+        aksi: "ai.plan_step_rejected",
+        entitas: "planner_agent_plan_steps",
+        entitasId: stepId,
+        nilaiSesudah: { status: "ditolak" },
+        hasil: "ditolak",
+        catatan: `Langkah rencana AI ditolak: ${stepRow.title}`,
       });
       return json({ ok: true, step: updatedStep });
     }
@@ -419,6 +461,14 @@ serve(async (req) => {
           500,
         );
       }
+      await auditPlan({
+        aksi: "ai.plan_step_undone",
+        entitas: String(rev.entity_type || "planner_agent_plan_steps"),
+        entitasId: stepId,
+        nilaiSesudah: { reversible_action_id: rev.id },
+        hasil: "dibatalkan",
+        catatan: `Pembatalan langkah rencana AI #${step.seq}`,
+      });
 
       return json({ ok: true, undone_step_id: stepId, reversible_action_id: rev.id });
     }
@@ -474,6 +524,13 @@ serve(async (req) => {
           level: "sukses",
           message: `${approvableIds.length} langkah disetujui oleh ${userId}.`,
         });
+        await auditPlan({
+          aksi: "ai.plan_batch_approved",
+          entitas: "planner_agent_plans",
+          entitasId: planId,
+          nilaiSesudah: { approved_count: approvableIds.length },
+          catatan: `${approvableIds.length} langkah rencana AI disetujui`,
+        });
       }
 
       return json({ ok: true, approved_count: approvableIds.length, approved_step_ids: approvableIds });
@@ -500,6 +557,14 @@ serve(async (req) => {
         stage: "eksekusi",
         level: effectiveMode === "cancel" ? "peringatan" : "info",
         message: `Rencana diubah status menjadi "${nextStatus}" oleh ${userId}.`,
+      });
+      await auditPlan({
+        aksi: `ai.plan_${effectiveMode}`,
+        entitas: "planner_agent_plans",
+        entitasId: planId,
+        nilaiSesudah: { status: nextStatus },
+        hasil: effectiveMode === "cancel" ? "dibatalkan" : "berhasil",
+        catatan: `Status rencana AI diubah menjadi ${nextStatus}`,
       });
       return json({ ok: true, plan: updated });
     }
@@ -648,6 +713,30 @@ serve(async (req) => {
       .eq("id", planId)
       .select("*")
       .single();
+
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (serviceRoleKey) {
+      const auditAdmin = createClient(supabaseUrl, serviceRoleKey);
+      await logAuditEventServer(auditAdmin, {
+        orgId,
+        aktor: "ai",
+        aktorId: userId,
+        aksi: "ai.plan_batch_executed",
+        entitas: "planner_agent_plans",
+        entitasId: planId,
+        nilaiSesudah: {
+          plan_status: batchRes.planStatus,
+          executed_count: batchRes.executedCount,
+          skipped_count: batchRes.skippedCount,
+          failed_count: batchRes.failedCount,
+          health_after: healthAfter,
+        },
+        sumber: "plan",
+        rencanaId: planId,
+        hasil: batchRes.failedCount > 0 && batchRes.executedCount === 0 ? "gagal" : "berhasil",
+        catatan: `Eksekusi rencana AI (${batchRes.executedCount} langkah dijalankan)`,
+      });
+    }
 
     return json({
       ok: true,

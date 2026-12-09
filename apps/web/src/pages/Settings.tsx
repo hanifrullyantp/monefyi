@@ -45,6 +45,7 @@ import {
   type OrgModelConfig,
 } from '../services/kantorAiService';
 import DatabaseMaster from './DatabaseMaster';
+import BackupAuditSettingsPanel from '../components/admin/BackupAuditSettingsPanel';
 import { formatPlanPriceIdr, planForOrg, type PricingPlan } from '../lib/pricingPlans';
 import { countProjectsCreatedThisMonth, loadPricingPlans } from '../services/pricingPlanService';
 import { useEntitlement } from '../hooks/useEntitlement';
@@ -52,10 +53,10 @@ import { entitlementPlanLabel, isAdminFullAccess, isEstimatorOnlyPlan } from '..
 import { hasEstimatorLicenseAccess } from '../lib/appProductBrand';
 import { canAccessManagerFeatures } from '../utils/platformUi';
 
-type SettingsTab = 'profil' | 'estimator' | 'akun' | 'model_ai' | 'koordinasi' | 'organisasi' | 'pricelist' | 'database' | 'domain' | 'notifikasi' | 'keamanan' | 'diagnostik' | 'tentang' | 'developer';
+type SettingsTab = 'profil' | 'estimator' | 'akun' | 'model_ai' | 'koordinasi' | 'organisasi' | 'pricelist' | 'database' | 'domain' | 'cadangan_uji' | 'notifikasi' | 'keamanan' | 'diagnostik' | 'tentang' | 'developer';
 
 const VALID_SETTINGS_TABS: SettingsTab[] = [
-  'profil', 'estimator', 'akun', 'model_ai', 'koordinasi', 'organisasi', 'pricelist', 'database', 'domain', 'notifikasi', 'keamanan', 'diagnostik', 'tentang', 'developer',
+  'profil', 'estimator', 'akun', 'model_ai', 'koordinasi', 'organisasi', 'pricelist', 'database', 'domain', 'cadangan_uji', 'notifikasi', 'keamanan', 'diagnostik', 'tentang', 'developer',
 ];
 
 const OWNER_ONLY_TABS: SettingsTab[] = ['organisasi', 'pricelist', 'domain', 'developer'];
@@ -184,6 +185,7 @@ export default function Settings() {
   const isTabRestricted = useCallback((candidate: SettingsTab) => {
     if (OWNER_ONLY_TABS.includes(candidate) && !isOwner) return true;
     if (ADMIN_ONLY_TABS.includes(candidate) && !showAdminLink) return true;
+    if (candidate === 'cadangan_uji' && !isOwner && !showAdminLink && !demoActive) return true;
     if (estimatorOnly && (candidate === 'koordinasi' || candidate === 'pricelist' || candidate === 'database' || candidate === 'domain')) return true;
     if ((candidate === 'koordinasi' || candidate === 'database') && !canManageTeam) return true;
     if (candidate === 'estimator' && !entitlement.isLoading && !hasEstimatorAccess) return true;
@@ -563,6 +565,7 @@ export default function Settings() {
     { id: 'pricelist', label: 'Pricelist', icon: CreditCard, show: canEditOrg && !estimatorOnly },
     { id: 'database', label: 'Database', icon: Database, show: canManageTeam && !estimatorOnly },
     { id: 'domain', label: 'Custom Domain', icon: Globe, show: canEditOrg && !estimatorOnly },
+    { id: 'cadangan_uji', label: 'Cadangan & Uji', icon: Shield, show: isOwner || showAdminLink || demoActive },
     { id: 'notifikasi', label: 'Notifikasi', icon: Bell, show: true },
     { id: 'keamanan', label: 'Keamanan', icon: Shield, show: true },
     { id: 'diagnostik', label: 'Trace & Error', icon: Bug, show: showAdminLink },
@@ -1066,6 +1069,14 @@ export default function Settings() {
               <MigrationDeveloperPanel userId={user.id} />
             )}
           </div>
+        )}
+
+        {tab === 'cadangan_uji' && (isOwner || showAdminLink || demoActive) && (
+          <BackupAuditSettingsPanel
+            orgId={tenant?.id || (demoActive ? 'demo' : '')}
+            orgName={tenant?.name || 'Organisasi'}
+            canAccess={isOwner || showAdminLink || demoActive}
+          />
         )}
 
         {tab === 'tentang' && (

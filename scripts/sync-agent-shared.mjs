@@ -109,6 +109,24 @@ const syncPairs = [
     dest: `apps/web/vendor/agent-core/src/answer/${file}`,
     transform: (s) => s,
   })),
+  // Fase I Backup, Mesin Waktu & Audit Append-Only
+  ...['catalog.ts', 'redaction.ts', 'checksum.ts', 'snapshotEngine.ts', 'diffEngine.ts', 'reportBuilder.ts', 'auditLogger.ts'].flatMap((file) => [
+    {
+      src: `agent-core/src/backup/${file}`,
+      dest: `my-supabase-project/supabase/functions/_shared/agent/backup/${file}`,
+      transform: transformForSupabaseShared,
+    },
+    {
+      src: `agent-core/src/backup/${file}`,
+      dest: `apps/web/vendor/agent-core/src/backup/${file}`,
+      transform: (s) => s,
+    },
+    {
+      src: `agent-core/src/backup/${file}`,
+      dest: `apps/web/vendor/agent-core/backup/${file}`,
+      transform: (s) => s,
+    },
+  ]),
   // Domain shared modules mirrored to apps/web/vendor/packages/domain/src (Vite alias @domain)
   ...['cashPosition.ts', 'reportInvariants.ts'].map((file) => ({
     src: `packages/domain/src/${file}`,

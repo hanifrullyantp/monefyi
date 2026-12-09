@@ -26,6 +26,8 @@ import { sendAgentChatMessage } from './kantorAiService';
 import { tryRunBizFinanceChatQuery } from './bizFinanceChatBridge';
 import { askAnswerEngine } from './answerEngineService';
 import type { AnswerResult } from '@agent-core/answer/types';
+import { tryHandleTimeMachineAndAuditChat } from './timeMachineChatHelper';
+import { isTimeMachineActive } from '../store/timeMachineStore';
 
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions?/i,
@@ -322,6 +324,19 @@ export async function runChatCommand(params: {
 
   const projects = params.rawData.projects ?? [];
   const interpretation = interpretCommandWithContext(trimmed, ctx, refs);
+
+  // 0. Mesin Waktu (Mode Baca), Perbandingan, Jejak Audit & Laporan Fase I
+  const tmResult = await tryHandleTimeMachineAndAuditChat(trimmed, params.orgId);
+  if (tmResult?.handled) {
+    return {
+      content: tmResult.content,
+      blocks: tmResult.blocks,
+      toolSteps: tmResult.toolSteps,
+      modelUsed: 'Mesin Waktu & Audit Deterministik',
+      degraded: false,
+      quickReplies: tmResult.quickReplies,
+    };
+  }
 
   // 1. Jika pertanyaan cara pakai / pengetahuan aplikasi / fitur tidak tersedia
   if (isHelpOrHowToQuestion(lower) || isUnsupportedTopicRequest(lower)) {
@@ -1111,6 +1126,18 @@ export async function runChatBackgroundFixFlow(params: {
   toolSteps: string[];
   updatedSnapshot: BusinessHealthPeriodSnapshot;
 }> {
+  if (isTimeMachineActive()) {
+    const currentSnap =
+      params.snapshot ??
+      getOrComputePeriodHealthSnapshot({ orgId: params.orgId, rawData: params.rawData });
+    const msg = 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.';
+    return {
+      content: msg,
+      blocks: [{ v: 1, type: 'teks', content: msg }],
+      toolSteps: ['Dihentikan: mode lihat saja (Mesin Waktu) aktif'],
+      updatedSnapshot: currentSnap,
+    };
+  }
   const ws = useChatWorkspaceStore.getState();
   if (ws.readOnlyAiMode) {
     const blocked = buildReadOnlyBlockedResponse();
@@ -1251,6 +1278,12 @@ export async function executeApprovedChatActionBlock(params: {
   block: ChatActionCardBlock;
   orgId: string;
 }): Promise<{ ok: boolean; undoGroupId?: string; resultText: string }> {
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      resultText: 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.',
+    };
+  }
   const ws = useChatWorkspaceStore.getState();
   const payload = params.block.payload ?? {};
 
@@ -1321,6 +1354,12 @@ export function approveChatActionBlock(params: {
   block: ChatActionCardBlock;
   orgId: string;
 }): { ok: boolean; undoGroupId?: string; resultText: string } {
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      resultText: 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.',
+    };
+  }
   const ws = useChatWorkspaceStore.getState();
   if (ws.readOnlyAiMode) {
     return {
@@ -1502,6 +1541,12 @@ export function applyScanDecisionAction(params: {
   orgId: string;
   rawData: ExtendedAgentOfficeRawData;
 }): { ok: boolean; updatedSnapshot?: BusinessHealthPeriodSnapshot; note: string } {
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      note: 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.',
+    };
+  }
   const ws = useChatWorkspaceStore.getState();
 
   if (params.decision === 'tunda_besok' || params.decision === 'tunda_minggu') {
@@ -1594,6 +1639,12 @@ export function undoFixGroup(params: {
   rawData: ExtendedAgentOfficeRawData;
 }): { ok: boolean; note: string } {
   const entry = readUndoEntry(params.undoGroupId);
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      note: 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.',
+    };
+  }
   const ws = useChatWorkspaceStore.getState();
 
   if (!entry || entry.undone) {

@@ -7,6 +7,7 @@ import { searchKnowledge } from "../_shared/agent/answer/knowledgeSearch.ts";
 import { redactPii, redactSecrets } from "../_shared/agent/answer/permissions.ts";
 import { answerQuestion, type LlmCall } from "../_shared/agent/answer/pipeline.ts";
 import type { AnswerClass, AnswerResult, AnswerRole, KnowledgeModule, PageContext, StatusEvent, StructuredRef } from "../_shared/agent/answer/types.ts";
+import { logAuditEventServer } from "../_shared/agent/backup/auditLogger.ts";
 
 const VALID_FREE_MODELS = [
   "nvidia/nemotron-3.5-lightning:free",
@@ -414,6 +415,27 @@ serve(async (req) => {
               .maybeSingle()
           : { data: null };
         if (ins?.id) traceId = String(ins.id);
+        if (admin) {
+          await logAuditEventServer(admin, {
+            orgId,
+            aktor: "ai",
+            aktorId: userId,
+            aksi: "ai.answer_generated",
+            entitas: "planner_ai_answer_traces",
+            entitasId: traceId ?? sessionId ?? orgId,
+            nilaiSesudah: {
+              kelas: result.trace.kelas,
+              router_tier: result.trace.routerTier,
+              domain: result.trace.domain,
+              refused: result.trace.refused,
+              model: result.trace.model,
+            },
+            sumber: "chat",
+            sesiId: sessionId,
+            hasil: result.trace.refused ? "ditolak" : "berhasil",
+            catatan: `Mesin Jawab (${result.trace.kelas})`,
+          });
+        }
       } catch {
         // Best-effort telemetry
       }

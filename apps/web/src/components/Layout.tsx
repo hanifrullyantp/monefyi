@@ -43,6 +43,10 @@ import CustomerSupportWidget from './common/CustomerSupportWidget';
 import { getOpenRouterKeyStatus } from '../services/kantorAiService';
 import { openChat } from '../lib/chat/openChat';
 import { resolvePageContext } from '../lib/chat/pageContextRegistry';
+import { useTimeMachineStore } from '../store/timeMachineStore';
+import TimeMachineBanner from './time-machine/TimeMachineBanner';
+import TimeMachineDiffModal from './time-machine/TimeMachineDiffModal';
+import TimeMachineReadOnlyView from './time-machine/TimeMachineReadOnlyView';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -105,6 +109,11 @@ export default function Layout({ children }: LayoutProps) {
   const hasEstimatorAccess = hasEstimatorLicenseAccess(entitlement, adminFullAccess);
   const showEstimatorBrand =
     !adminFullAccess && shouldShowEstimatorProductBrand(entitlement);
+
+  const { active: timeMachineActive } = useTimeMachineStore();
+  const isChatOrSettingsRoute =
+    location.pathname.startsWith('/app/chat') ||
+    (activeTab === 'settings' && location.search.includes('st=cadangan_uji'));
 
   const [openRouterConfigured, setOpenRouterConfigured] = useState(true);
   useEffect(() => {
@@ -813,10 +822,18 @@ export default function Layout({ children }: LayoutProps) {
           </ErrorBoundary>
         </div>
 
+        {/* Time Machine Read-Only Banner (I2) */}
+        <TimeMachineBanner />
+        <TimeMachineDiffModal />
+
         {/* Page Content + Right Panel */}
         <div className="flex-1 flex overflow-hidden min-h-0">
           <main className="flex-1 overflow-y-auto min-w-0">
-            {children}
+            {timeMachineActive && !isChatOrSettingsRoute ? (
+              <TimeMachineReadOnlyView activeTab={activeTab} pathname={location.pathname} />
+            ) : (
+              children
+            )}
           </main>
           {showRightPanel && !hideRightPanel && !rightPanelHidden && (
             <RightPanel

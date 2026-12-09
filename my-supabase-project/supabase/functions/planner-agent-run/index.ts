@@ -26,6 +26,7 @@ import { screenFlowBody } from "../_shared/agent/flow.ts";
 import { writeAudit } from "../_shared/audit.ts";
 import { getCorsHeaders, handleCorsPreflightRequest } from "../_shared/cors.ts";
 import { monitorEvent, monitorError, monitorAsync } from "../_shared/monitoring.ts";
+import { logAuditEventServer } from "../_shared/agent/backup/auditLogger.ts";
 
 const AUTONOMY_RANK: Record<Autonomy, number> = { L0: 0, L1: 1, L2: 2, L3: 3 };
 
@@ -439,6 +440,23 @@ serve(async (req) => {
         : rawAutonomy;
     const effectiveKillSwitch = Boolean(settings?.kill_switch) || Boolean(policy?.kill_switch_enabled);
 
+    const srKeyEarly = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const logEarlyRejection = async (code: string, note: string) => {
+      if (!srKeyEarly) return;
+      await logAuditEventServer(createClient(supabaseUrl, srKeyEarly), {
+        orgId,
+        aktor: "ai",
+        aktorId: agentSpec.id,
+        aksi: "ai.chat_rejected",
+        entitas: "planner_agent_runs",
+        entitasId: orgId,
+        nilaiSesudah: { code, agent_id: agentSpec.id, requested_by_user: userId },
+        sumber: "chat",
+        hasil: "ditolak",
+        catatan: note,
+      });
+    };
+
     const gate = await monitorAsync(
       () => Promise.resolve(admitRun({
         killSwitch: effectiveKillSwitch,
@@ -452,6 +470,7 @@ serve(async (req) => {
       { operation: "admit_run", org_id: orgId, user_id: userId, metadata: { plan_type: org?.plan_type, kill_switch: effectiveKillSwitch } },
     );
     if (!gate.ok) {
+      await logEarlyRejection(String(gate.error?.code || "admit_rejected"), "Aksi AI ditolak gerbang masuk");
       return json(gate.error, 429);
     }
 
@@ -459,6 +478,7 @@ serve(async (req) => {
       ? ((settings as Record<string, unknown>).paused_agents as unknown[]).map((v) => String(v || "").trim().toLowerCase())
       : [];
     if (pausedAgents.includes(agentSpec.id)) {
+      await logEarlyRejection("agen_dijeda", `Aksi AI ditolak karena agen ${agentSpec.name} dijeda`);
       return json(
         {
           code: "agen_dijeda",
@@ -483,6 +503,7 @@ serve(async (req) => {
         (profileRow?.document as CompanyProfile | undefined) ?? null,
       );
       if (!prereq.ok) {
+        await logEarlyRejection("prasyarat_profil", `Aksi AI tertahan prasyarat profil (${agentSpec.id})`);
         return json({
           ...prereq.error,
           next_question: prereq.nextQuestion,
@@ -639,6 +660,7 @@ serve(async (req) => {
     const quotaResult = await userClient.rpc("planner_agent_consume_quota", { p_org_id: orgId, p_tokens: quotaTokens });
     if (quotaResult.error || quotaResult.data?.ok === false) {
       const code = quotaResult.data?.code || "kuota_gagal";
+      await logEarlyRejection(String(code), `Aksi AI ditolak batas kuota (${code})`);
       return json({ code, message_id: code, fix_hint: "Coba lagi besok atau minta pemilik menaikkan paket.", valid_options: [] }, 429);
     }
 
@@ -937,6 +959,30 @@ serve(async (req) => {
       action: mode === "dry_run" ? "agent_dry_run" : "agent_run_executed",
       metadata: { run_id: runId, sop_id: route.sopId, agent_id: agentSpec.id, model_used: modelUsed, status },
     });
+
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (serviceRoleKey) {
+      const auditAdmin = createClient(supabaseUrl, serviceRoleKey);
+      await logAuditEventServer(auditAdmin, {
+        orgId,
+        aktor: "ai",
+        aktorId: agentSpec.id,
+        aksi: mode === "dry_run" ? "ai.chat_dry_run" : "ai.chat_executed",
+        entitas: "planner_agent_runs",
+        entitasId: runId ?? activeSessionId ?? orgId,
+        nilaiSesudah: {
+          sop_id: route.sopId,
+          agent_id: agentSpec.id,
+          model_used: modelUsed,
+          status,
+          requested_by_user: userId,
+        },
+        sumber: "chat",
+        sesiId: activeSessionId ?? runId,
+        hasil: status === "blocked" ? "ditolak" : "berhasil",
+        catatan: `Aksi AI (${agentSpec.id}): ${route.sopId || "chat"}`,
+      });
+    }
 
     return json({
       run_id: runId,
