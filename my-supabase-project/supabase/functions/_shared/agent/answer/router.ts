@@ -49,8 +49,14 @@ const STRICT_HOW_TO = /\b(bagaimana|gimana|cara|langkah|caranya|tutorial|panduan
 const HOW_TO = /\b(bagaimana|gimana|cara|langkah|caranya|tutorial|panduan|di ?mana (menu|tombol|halaman|letak|tempat)|menu apa|tombolnya|kenapa (fitur|tombol|menu|halaman|tidak bisa|ga bisa|gak bisa)|apa itu|apa arti|artinya|maksudnya)\b/;
 const COMMAND = /^(tolong |coba |bantu |minta |mohon )?(buat(kan)?|catat(kan)?|tambah(kan)?|ubah|ganti|update|perbarui|hapus|kirim(kan)?|jadwalkan|setujui|bayar(kan)?|terima|input|masukkan|isi(kan)?|tandai|tugaskan|undang)\b/;
 const ANALYSIS = /\b(analisa|analisis|bandingkan|perbandingan|tren|trend|naik|turun|peringkat|ranking|terbesar|terkecil|paling|anomali|janggal|aneh|kenapa (kas|biaya|pengeluaran|laba|rugi|piutang)|penyebab|proyeksi|evaluasi)\b/;
+
+/** Perintah eksplisit Fase G/H5 yang tetap masuk kelas 'perintah' agar 100% kompatibel dengan kartu_tindakan. */
+const LEGACY_EXPLICIT_COMMAND_RE =
+  /^(?:tolong\s+|coba\s+|bantu\s+|minta\s+|mohon\s+)?(?:catat(?:kan)?\s+(?:pengeluaran|biaya|dp|uang\s+masuk|pelunasan)|buat(?:kan)?\s+(?:proyek|estimasi|penawaran|rab|faktur)|bikin(?:kan)?\s+(?:proyek|estimasi|penawaran|rab)|bayar(?:kan)?\s+hutang|terima\s+(?:dp|uang|pembayaran))\b/i;
+
 const REALIZATION_ENTRY_RE =
-  /(?:^|\n)\s*(?:duit\s+(?:keluar|masuk)\s*:|[-–•*]\s*(?:rp\.?\s*)?\d[\d.,]*(?:\s*(?:k|rb|ribu|jt|juta))?\s+\S+|(?:rp\.?\s*)?\d{1,3}(?:\.\d{3})+(?:\s+\S+)|(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta)\s+(?:beli|gaji|upah|bbm|bensin|tambahan|tmbahan|makan|makanan|bayar|engsel|kabel|pipa|baut|edging|kawat|spidol|sikat|silikon|semen)\b)|\b(?:catat realisasi|input realisasi)\b/i;
+  /(?:^|\n)\s*(?:duit\s+(?:keluar|masuk)\s*:|uang\s+(?:keluar|masuk)\s*:|[-–•*]\s*(?:rp\.?\s*)?\d[\d.,]*(?:\s*(?:k|rb|ribu|jt|juta))?\s+\S+|(?:rp\.?\s*)?\d{1,3}(?:\.\d{3})+(?:\s+\S+)|(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta)\s+[A-Za-zÀ-ÿ])|\b(?:catat\s+realisasi|input\s+realisasi)\b|(?:^|\n)\s*(?:beli\s+|gaji\s+|upah\s+|tambahan\s+bbm\s+|tmbahan\s+bbm\s+|bbm\s+)?[A-Za-zÀ-ÿ0-9°"'.\s-]{2,48}\s+\d+(?:[.,]\d+)?\s*(?:psg|pasang|pcs|pc|pce|m|mtr|meter|bks|bungkus|kg|kilo|hari|hr|tube|kotak|sak|lbr|lembar|btg|batang|roll|liter|dus|set|unit)\s+(?:rp\.?\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta))\b/i;
+
 const DATA_Q = /\b(berapa|brp|siapa|kapan|apakah|daftar|list|tampilkan|lihat|cek|status|sisa|total|jumlah|ringkas|ringkasan|rekap|laporan)\b/;
 
 const DOMAIN_WORDS: Array<[KnowledgeModule, RegExp]> = [
@@ -87,8 +93,14 @@ export function routeTier1(message: string, page?: PageContext | null, refs?: St
   const isHowTo = HOW_TO.test(t);
   const isAnalysis = ANALYSIS.test(t);
   const isData = DATA_Q.test(t) || metrics.length > 0;
+  const isPureDataQuestion = /^(berapa|brp|siapa|kapan|apakah|tampilkan|lihat|cek|daftar)\b/.test(t);
 
-  if (REALIZATION_ENTRY_RE.test(String(message ?? '')) && !isStrictHowTo) {
+  if (
+    REALIZATION_ENTRY_RE.test(String(message ?? '')) &&
+    !LEGACY_EXPLICIT_COMMAND_RE.test(String(message ?? '').trim()) &&
+    !isStrictHowTo &&
+    !isPureDataQuestion
+  ) {
     return { ...base, domain: 'keuangan', kelas: 'catat_realisasi', confidence: 0.92, metricIds: [], reason: 'pola_catat_realisasi' };
   }
 

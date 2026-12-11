@@ -25,13 +25,18 @@ export interface RealizationRule {
 export interface ProjectRefItem {
   id: string;
   name: string;
+  client_name?: string | null;
+  location?: string | null;
+  description?: string | null;
   status?: string | null;
+  updated_at?: string | null;
 }
 
 export interface RapRefItem {
   id: string;
   project_id: string;
   name: string;
+  description?: string | null;
   type: string;
   unit?: string | null;
   quantity: number;
@@ -116,6 +121,8 @@ export interface MatchedRealizationPreviewRow {
   nominalAmbiguous: boolean;
   projectId: string | null;
   projectName: string | null;
+  projectOwnerName?: string | null;
+  projectMatchedVia?: 'name' | 'owner' | 'location' | 'alias' | 'fuzzy' | 'context' | null;
   projectHint: string | null;
   projectSplitRatioLabel?: string | null;
   category: RealizationCategory;
@@ -146,10 +153,13 @@ export interface ClarificationOption {
   patch?: Partial<{
     projectId: string;
     projectName: string;
+    rapItemId: string | null;
+    rapItemName: string | null;
     date: string;
     category: RealizationCategory;
     ignoreAmbiguousParenthetical: boolean;
     treatAsSecondTransaction: boolean;
+    splitIntoPartyAndCash: { partyAmount: number; cashAmount: number };
     createPayableParty: string;
     confirmDuplicate: boolean;
   }>;
@@ -162,6 +172,7 @@ export interface ClarificationQuestion {
   kind: 'missing_project' | 'missing_date' | 'ambiguous_parenthetical' | 'create_payable' | 'duplicate' | 'ambiguous_nominal' | 'salary_restricted';
   question: string;
   helperText?: string;
+  projectHint?: string | null;
   targetRowIds: string[];
   options: ClarificationOption[];
 }

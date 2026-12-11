@@ -71,6 +71,10 @@ export const UNIT_ALIAS_MAP: Record<string, string> = {
   l: 'liter',
   dus: 'dus',
   dos: 'dus',
+  kaleng: 'kaleng',
+  galon: 'galon',
+  lot: 'lot',
+  ls: 'ls',
   set: 'set',
   unit: 'unit',
 };
@@ -149,7 +153,7 @@ export function classifyCategory(
   }
 
   // Aturan wajib J1: "Tambahan BBM ... 5 hari" tanpa kata gaji/upah tetap masuk kategori bbm
-  if (/\b(bbm|bensin|pertalite|pertamax|solar|dexlite|tol|parkir|ongkir)\b/.test(norm)) {
+  if (/\b(bbm|bensin|pertalite|pertamax|solar|dexlite|tol|parkir|ongkir|transport)\b/.test(norm)) {
     return { category: 'bbm', confidence: 0.95, isSalarySensitive: false };
   }
 
@@ -161,11 +165,11 @@ export function classifyCategory(
     return { category: 'alat', confidence: 0.85, isSalarySensitive: false };
   }
 
-  if (/\b(admin|pulsa|paket data|listrik|air pdam|sewa kantor|operasional)\b/.test(norm)) {
+  if (/\b(admin|pulsa|paket data|listrik|air pdam|sewa kantor|operasional|wifi|internet)\b/.test(norm)) {
     return { category: 'operasional', confidence: 0.85, isSalarySensitive: false };
   }
 
-  if (/\b(engsel|edging|pvc|kabel|sakelar|stop kontak|steker|trafo|housing|lampu|baut|seng|kawat|silikon|pipa|semen|pasir|cat|triplek|hpl|besi|kayu)\b/.test(norm)) {
+  if (/\b(engsel|edging|pvc|kabel|sakelar|stop kontak|steker|trafo|housing|lampu|baut|seng|kawat|silikon|pipa|semen|pasir|cat|triplek|hpl|besi|kayu|keramik|paku|amplas)\b/.test(norm)) {
     return { category: 'bahan', confidence: 0.9, isSalarySensitive: false };
   }
 
@@ -256,6 +260,18 @@ const NUMBER_WORD_SET = new Set([
 
 function evalSpokenNumberPhrase(tokens: string[]): number | null {
   if (!tokens.length) return null;
+
+  // Pola "X setengah juta/ribu" (misal "satu setengah juta" -> 1.500.000)
+  const setengahIdx = tokens.indexOf('setengah');
+  if (setengahIdx > 0 && setengahIdx === tokens.length - 2) {
+    const last = tokens[tokens.length - 1];
+    const mult = last === 'juta' ? 1_000_000 : last === 'ribu' ? 1_000 : 1;
+    const leftVal = parseUnderThousandWords(tokens.slice(0, setengahIdx));
+    if (leftVal !== null && mult > 1) {
+      return Math.round((leftVal + 0.5) * mult);
+    }
+  }
+
   // Pola "X koma Y juta/ribu": misal "satu koma lima juta" -> 1.5 * 1_000_000
   const komaIdx = tokens.indexOf('koma');
   if (komaIdx > 0 && komaIdx < tokens.length - 1) {
@@ -268,7 +284,7 @@ function evalSpokenNumberPhrase(tokens: string[]): number | null {
     if (leftVal !== null && rightVal !== null) {
       const decStr = `${leftVal}.${String(rightVal)}`;
       const parsed = Number(decStr);
-      if (Number.isFinite(parsed)) return Math.round(parsed * mult);
+      if (Number.isFinite(parsed)) return mult > 1 ? Math.round(parsed * mult) : parsed;
     }
   }
 
@@ -295,7 +311,7 @@ function evalSpokenNumberPhrase(tokens: string[]): number | null {
       total += n * 1_000;
       chunk = [];
       matchedScale = true;
-    } else if (w === 'setengah' && !chunk.length) {
+    } else if (w === 'setengah') {
       total += 0.5;
     } else {
       chunk.push(w);
@@ -306,11 +322,11 @@ function evalSpokenNumberPhrase(tokens: string[]): number | null {
     const rem = parseUnderThousandWords(chunk);
     if (rem === null) return null;
     total += rem;
-  } else if (!matchedScale) {
+  } else if (!matchedScale && !tokens.includes('setengah')) {
     return null;
   }
 
-  return total > 0 ? Math.round(total) : null;
+  return total > 0 ? total : null;
 }
 
 function formatRupiahDots(n: number): string {
@@ -321,27 +337,35 @@ function formatRupiahDots(n: number): string {
 
 /**
  * Mengubah hasil transkrip suara bahasa Indonesia menjadi teks angka dan satuan baku yang siap disunting,
- * mis. "seratus dua puluh ribu beli semen dua sak" -> "120.000 beli semen 2 sak".
+ * mis. "seratus dua puluh ribu beli semen dua sak" -> "120.000 beli semen 2 sak",
+ * atau "empat setengah hari verita" -> "4.5 hari verita".
  */
 export function normalizeSpokenIndonesian(raw: string): string {
-  let text = normalizeLocalText(raw)
-    .replace(/\brupiah\b/gi, '')
-    .replace(/\b(\d+)\s+koma\s+(\d+)\s+(juta|ribu)\b/gi, (_, a, b, scale) => {
-      const mult = scale.toLowerCase() === 'juta' ? 1_000_000 : 1_000;
-      return formatRupiahDots(Math.round(Number(`${a}.${b}`) * mult));
-    })
-    .replace(/\b(\d+(?:[.,]\d+)?)\s*(juta|jt)\b/gi, (_, num, _u) => {
-      const val = Number(String(num).replace(',', '.'));
-      return Number.isFinite(val) ? formatRupiahDots(Math.round(val * 1_000_000)) : `${num} ${_u}`;
-    })
-    .replace(/\b(\d+(?:[.,]\d+)?)\s*(ribu|rb)\b/gi, (_, num, _u) => {
-      const val = Number(String(num).replace(',', '.'));
-      return Number.isFinite(val) ? formatRupiahDots(Math.round(val * 1_000)) : `${num} ${_u}`;
-    });
+  const rawLines = String(raw ?? '').split(/\r?\n/);
+  const preCleanedLines = rawLines.map((ln) =>
+    normalizeLocalText(ln)
+      .replace(/\brupiah\b/gi, '')
+      .replace(/\b(\d+)\s+setengah\s+(juta|ribu)\b/gi, (_, a, scale) => {
+        const mult = scale.toLowerCase() === 'juta' ? 1_000_000 : 1_000;
+        return formatRupiahDots(Math.round((Number(a) + 0.5) * mult));
+      })
+      .replace(/\b(\d+)\s+setengah\b/gi, (_, a) => `${Number(a)}.5`)
+      .replace(/\b(\d+)\s+koma\s+(\d+)\s+(juta|ribu)\b/gi, (_, a, b, scale) => {
+        const mult = scale.toLowerCase() === 'juta' ? 1_000_000 : 1_000;
+        return formatRupiahDots(Math.round(Number(`${a}.${b}`) * mult));
+      })
+      .replace(/\b(\d+)\s+koma\s+(\d+)\b/gi, (_, a, b) => `${a}.${b}`)
+      .replace(/\b(\d+(?:[.,]\d+)?)\s*(juta|jt)\b/gi, (_, num, _u) => {
+        const val = Number(String(num).replace(',', '.'));
+        return Number.isFinite(val) ? formatRupiahDots(Math.round(val * 1_000_000)) : `${num} ${_u}`;
+      })
+      .replace(/\b(\d+(?:[.,]\d+)?)\s*(ribu|rb)\b/gi, (_, num, _u) => {
+        const val = Number(String(num).replace(',', '.'));
+        return Number.isFinite(val) ? formatRupiahDots(Math.round(val * 1_000)) : `${num} ${_u}`;
+      }),
+  );
 
-  // Tokenize preserving line breaks
-  const lines = text.split(/\r?\n/);
-  const normalizedLines = lines.map((line) => {
+  const normalizedLines = preCleanedLines.map((line) => {
     const words = line.trim().split(/\s+/).filter(Boolean);
     const out: string[] = [];
     let i = 0;
@@ -361,8 +385,12 @@ export function normalizeSpokenIndonesian(raw: string): string {
         }
         const evaluated = evalSpokenNumberPhrase(phrase);
         if (evaluated !== null && phrase.length >= 1) {
-          // Hanya format titik bila >= 1000 atau skala uang, agar "2 sak" tetap "2"
-          out.push(evaluated >= 1000 ? formatRupiahDots(evaluated) : String(evaluated));
+          const isDecimal = !Number.isInteger(evaluated);
+          out.push(
+            evaluated >= 1000 && !isDecimal
+              ? formatRupiahDots(evaluated)
+              : String(evaluated),
+          );
           i = j;
           continue;
         }
