@@ -1,0 +1,316 @@
+import { findMatchingProjectWithMeta, stripHonorific } from '@agent-core/realization';
+import type { Project } from '../../store/appStore';
+
+export interface LiveAppScreenSnapshot {
+  pathname: string;
+  search: string;
+  fullUrl: string;
+  pageHeading: string | null;
+  activeProjectName: string | null;
+  visibleActionLabels: string[];
+}
+
+export interface AppControlAction {
+  kind: 'navigate' | 'open_project' | 'trigger_scan' | 'open_quick_input';
+  route?: string;
+  projectId?: string;
+  projectName?: string;
+  projectOwner?: string | null;
+  targetLabel: string;
+  summary: string;
+}
+
+interface AppRouteEntry {
+  id: string;
+  label: string;
+  route: string;
+  patterns: RegExp[];
+}
+
+const APP_ROUTE_CATALOG: readonly AppRouteEntry[] = [
+  {
+    id: 'home',
+    label: 'Dashboard Ringkasan',
+    route: '/app?tab=home',
+    patterns: [/\b(beranda|dashboard|ringkasan(\s+bisnis|\s+utama)?|halaman\s+utama|home)\b/i],
+  },
+  {
+    id: 'projects',
+    label: 'Daftar Proyek',
+    route: '/app?tab=projects',
+    patterns: [/\b(daftar\s+proyek|menu\s+proyek|halaman\s+proyek|semua\s+proyek|tab\s+proyek)\b/i],
+  },
+  {
+    id: 'estimator',
+    label: 'Estimator & Penawaran RAB',
+    route: '/app/estimator',
+    patterns: [/\b(estimator|halaman\s+rab|menu\s+rab|penawaran(\s+harga)?|kalkulator\s+rab|sph)\b/i],
+  },
+  {
+    id: 'finance_overview',
+    label: 'Keuangan Bisnis',
+    route: '/app/finance-v2',
+    patterns: [/\b(keuangan(\s+bisnis)?|finance|arus\s+kas|buku\s+kas|dashboard\s+keuangan)\b/i],
+  },
+  {
+    id: 'finance_transactions',
+    label: 'Transaksi & Buku Besar',
+    route: '/app/finance-v2/transactions',
+    patterns: [/\b(daftar\s+transaksi|riwayat\s+transaksi|mutasi\s+kas|buku\s+besar|jurnal\s+keuangan)\b/i],
+  },
+  {
+    id: 'finance_receivables',
+    label: 'Piutang & Tagihan Klien',
+    route: '/app/finance-v2/receivables',
+    patterns: [/\b(halaman\s+piutang|menu\s+piutang|tagihan\s+klien|invoice\s+klien|daftar\s+piutang)\b/i],
+  },
+  {
+    id: 'finance_payables',
+    label: 'Hutang & Kewajiban Pihak',
+    route: '/app/finance-v2/payables',
+    patterns: [/\b(halaman\s+hutang|menu\s+hutang|daftar\s+hutang|utang\s+supplier|hutang\s+pihak)\b/i],
+  },
+  {
+    id: 'finance_reports',
+    label: 'Laporan Keuangan (Laba Rugi & Neraca)',
+    route: '/app/finance-v2/reports',
+    patterns: [/\b(laporan\s+keuangan|laba\s+rugi|neraca|tutup\s+bulan|balance\s+sheet)\b/i],
+  },
+  {
+    id: 'finance_budget',
+    label: 'Anggaran & Budgeting Bisnis',
+    route: '/app/finance-v2/budgeting',
+    patterns: [/\b(budgeting|anggaran\s+bisnis|anggaran\s+operasional|opex)\b/i],
+  },
+  {
+    id: 'finance_tax',
+    label: 'Pusat Pajak (Tax Center)',
+    route: '/app/finance-v2/tax',
+    patterns: [/\b(pusat\s+pajak|tax\s+center|halaman\s+pajak|menu\s+pajak|ppn|pph)\b/i],
+  },
+  {
+    id: 'hr',
+    label: 'SDM, Absensi & Karyawan',
+    route: '/app?tab=hr',
+    patterns: [/\b(menu\s+sdm|halaman\s+sdm|menu\s+hr|karyawan|daftar\s+tukang|halaman\s+absensi|menu\s+kasbon|payroll)\b/i],
+  },
+  {
+    id: 'database',
+    label: 'Database Barang, Material & Pihak',
+    route: '/app/database',
+    patterns: [/\b(database(\s+master|\s+barang|\s+material)?|master\s+data|daftar\s+harga|pricelist\s+material|kontak\s+supplier)\b/i],
+  },
+  {
+    id: 'settings_org',
+    label: 'Pengaturan Profil & Logo Usaha',
+    route: '/app?tab=settings&st=organisasi',
+    patterns: [/\b(pengaturan\s+organisasi|pengaturan\s+usaha|atur\s+logo|warna\s+brand|profil\s+perusahaan)\b/i],
+  },
+  {
+    id: 'settings_ai',
+    label: 'Pengaturan Model AI & Koordinasi',
+    route: '/app?tab=settings&st=model_ai',
+    patterns: [/\b(pengaturan\s+ai|pengaturan\s+model|kunci\s+openrouter|model\s+ai)\b/i],
+  },
+  {
+    id: 'settings_telegram',
+    label: 'Pengaturan Bot Telegram',
+    route: '/app?tab=settings&st=koordinasi',
+    patterns: [/\b(pengaturan\s+telegram|bot\s+telegram|koordinasi\s+tim)\b/i],
+  },
+  {
+    id: 'settings_backup',
+    label: 'Cadangan & Mesin Waktu',
+    route: '/app?tab=settings&st=backup',
+    patterns: [/\b(cadangan|backup(\s+data)?|mesin\s+waktu|riwayat\s+audit)\b/i],
+  },
+  {
+    id: 'settings',
+    label: 'Pengaturan Akun',
+    route: '/app?tab=settings',
+    patterns: [/\b(pengaturan|settings|akun\s+saya)\b/i],
+  },
+  {
+    id: 'chat',
+    label: 'Ruang Kerja Chat AI Penuh',
+    route: '/app/chat',
+    patterns: [/\b(chat\s+penuh|layar\s+penuh\s+chat|halaman\s+chat)\b/i],
+  },
+];
+
+const NAV_VERB_RE =
+  /^(?:tolong\s+|coba\s+|bantu\s+|mohon\s+)?(?:buka(?:kan)?|masuk(?:\s+ke)?|pindah(?:\s+ke)?|arahkan(?:\s+saya)?(?:\s+ke)?|pergi\s+ke|tampilkan\s+halaman|lihat\s+halaman|navigasi\s+ke|menuju(?:\s+ke)?)\s+(.+)$/i;
+
+export function captureLiveAppSnapshot(selectedProjectName?: string | null): LiveAppScreenSnapshot {
+  if (typeof window === 'undefined') {
+    return {
+      pathname: '/app',
+      search: '',
+      fullUrl: '/app',
+      pageHeading: null,
+      activeProjectName: selectedProjectName ?? null,
+      visibleActionLabels: [],
+    };
+  }
+
+  const pathname = window.location?.pathname || '/app';
+  const search = window.location?.search || '';
+  let pageHeading: string | null = null;
+  const visibleActionLabels: string[] = [];
+
+  if (typeof document !== 'undefined') {
+    const h1 = document.querySelector('main h1, main h2, [data-page-title]');
+    if (h1?.textContent) {
+      pageHeading = h1.textContent.replace(/\s+/g, ' ').trim().slice(0, 80);
+    }
+    const buttons = Array.from(document.querySelectorAll('main button, header button')).slice(0, 18);
+    for (const btn of buttons) {
+      const txt = (btn.textContent || btn.getAttribute('aria-label') || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (txt.length >= 3 && txt.length <= 36 && !visibleActionLabels.includes(txt)) {
+        visibleActionLabels.push(txt);
+      }
+      if (visibleActionLabels.length >= 8) break;
+    }
+  }
+
+  return {
+    pathname,
+    search,
+    fullUrl: `${pathname}${search}`,
+    pageHeading,
+    activeProjectName: selectedProjectName ?? null,
+    visibleActionLabels,
+  };
+}
+
+/**
+ * Memecah perintah multi-langkah fleksibel yang menggabungkan aksi data & kontrol navigasi aplikasi,
+ * tanpa merusak daftar bulk WhatsApp multi-baris.
+ */
+export function splitFlexibleMultiStepPrompt(raw: string): string[] {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed || trimmed.includes('\n')) return [trimmed];
+  // Jangan pecah kalimat yang tidak punya kata hubung langkah eksplisit
+  if (!/\b(?:lalu|kemudian|habis\s+itu|setelah\s+itu)\b/i.test(trimmed)) {
+    return [trimmed];
+  }
+  const parts = trimmed
+    .split(/\s*(?:,?\s*\b(?:lalu|kemudian|habis\s+itu|setelah\s+itu)\b\s*)\s*/i)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 3);
+  return parts.length >= 2 ? parts.slice(0, 4) : [trimmed];
+}
+
+/**
+ * Mendeteksi maksud kontrol langsung atas aplikasi (navigasi menu, buka detail proyek berdasar nama/owner/lokasi,
+ * jalankan pemindaian kesehatan, atau buka input cepat) dengan bahasa sehari-hari yang fleksibel.
+ */
+export function tryResolveAppControlIntent(
+  rawText: string,
+  projects: readonly Project[],
+): AppControlAction | null {
+  const clean = String(rawText ?? '').trim();
+  if (!clean || clean.includes('\n')) return null;
+
+  // Jangan intersep pertanyaan cara pakai ("bagaimana cara buka...", "di mana menu...")
+  if (/\b(bagaimana|gimana|cara|langkah|apa\s+itu|kenapa|mengapa)\b/i.test(clean)) {
+    return null;
+  }
+
+  if (/^(?:tolong\s+|coba\s+)?(?:scan\s+kesehatan(?:\s+bisnis)?|scan\s+&\s*perbaiki|mulai\s+scan\s+bisnis|periksa\s+kesehatan\s+bisnis)(?:\s+sekarang)?$/i.test(clean)) {
+    return {
+      kind: 'trigger_scan',
+      targetLabel: 'Scan Kesehatan Bisnis',
+      summary: 'Menjalankan pemindaian kesehatan bisnis langsung untuk organisasi Anda.',
+    };
+  }
+
+  if (/^(?:tolong\s+|coba\s+)?(?:buka\s+form\s+input\s+cepat|buka\s+input\s+cepat)$/i.test(clean)) {
+    return {
+      kind: 'open_quick_input',
+      targetLabel: 'Formulir Input Cepat',
+      summary: 'Membuka formulir Input Cepat.',
+    };
+  }
+
+  const navMatch = clean.match(NAV_VERB_RE);
+  if (!navMatch) return null;
+
+  const targetPhrase = navMatch[1].replace(/[.!?]+$/, '').trim();
+  if (!targetPhrase) return null;
+
+  // 1. Cek apakah pengguna meminta membuka proyek tertentu (berdasarkan nama proyek, nama owner/client_name, atau lokasi)
+  const explicitProjectQuery = targetPhrase.match(
+    /^(?:detail\s+)?(?:proyek|project|pekerjaan|rumah|tempat|owner|klien)\s+(.+)$/i,
+  );
+  const projectRefs = projects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    client_name: p.client_name ?? null,
+    location: p.location ?? null,
+    status: p.status ?? null,
+  }));
+
+  if (explicitProjectQuery) {
+    const queryName = explicitProjectQuery[1]
+      .replace(/\b(sekarang|dong|ya|deh)\b/gi, '')
+      .trim();
+    if (queryName && !/^(baru|saya|aktif|semua)$/i.test(queryName)) {
+      const hit = findMatchingProjectWithMeta(queryName, projectRefs);
+      if (hit.project) {
+        const ownerNote =
+          hit.project.client_name &&
+          !hit.project.name.toLowerCase().includes(stripHonorific(hit.project.client_name).toLowerCase())
+            ? ` (Owner: ${hit.project.client_name})`
+            : '';
+        return {
+          kind: 'open_project',
+          route: `/app/projects/${hit.project.id}`,
+          projectId: hit.project.id,
+          projectName: hit.project.name,
+          projectOwner: hit.project.client_name ?? null,
+          targetLabel: `Proyek ${hit.project.name}${ownerNote}`,
+          summary: `Membuka halaman proyek **${hit.project.name}**${ownerNote}.`,
+        };
+      }
+    }
+  }
+
+  // 2. Cek katalog rute halaman aplikasi
+  for (const entry of APP_ROUTE_CATALOG) {
+    if (entry.patterns.some((re) => re.test(targetPhrase))) {
+      return {
+        kind: 'navigate',
+        route: entry.route,
+        targetLabel: entry.label,
+        summary: `Mengarahkan layar aplikasi langsung ke **${entry.label}**.`,
+      };
+    }
+  }
+
+  // 3. Fallback: bila pengguna langsung menyebut nama proyek atau nama owner ("buka Verita", "masuk ke kanopi aloevera")
+  const cleanDirectHint = targetPhrase.replace(/\b(sekarang|dong|ya|deh)\b/gi, '').trim();
+  if (cleanDirectHint.length >= 3) {
+    const directHit = findMatchingProjectWithMeta(cleanDirectHint, projectRefs);
+    if (directHit.project) {
+      const ownerNote =
+        directHit.project.client_name &&
+        !directHit.project.name.toLowerCase().includes(stripHonorific(directHit.project.client_name).toLowerCase())
+          ? ` (Owner: ${directHit.project.client_name})`
+          : '';
+      return {
+        kind: 'open_project',
+        route: `/app/projects/${directHit.project.id}`,
+        projectId: directHit.project.id,
+        projectName: directHit.project.name,
+        projectOwner: directHit.project.client_name ?? null,
+        targetLabel: `Proyek ${directHit.project.name}${ownerNote}`,
+        summary: `Membuka halaman proyek **${directHit.project.name}**${ownerNote}.`,
+      };
+    }
+  }
+
+  return null;
+}

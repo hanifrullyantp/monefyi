@@ -118,7 +118,6 @@ export async function syncCreateSessionToDb(session: PersistentChatSession): Pro
       updated_at: session.updatedAt,
     });
     if (error) {
-      // Fallback bila kolom G1 belum dimigrasikan ke DB produksi saat preview lokal
       await supabase.from('planner_agent_chat_sessions').upsert({
         id: session.id,
         org_id: session.orgId,
@@ -142,6 +141,7 @@ export async function syncPatchSessionToDb(
   sessionId: string,
   orgId: string,
   patch: Partial<PersistentChatSession>,
+  userId?: string,
 ): Promise<void> {
   if (!orgId || orgId === 'demo' || !sessionId) return;
   try {
@@ -157,14 +157,16 @@ export async function syncPatchSessionToDb(
     if (patch.rollingSummary !== undefined) payload.rolling_summary = patch.rollingSummary;
     if (patch.lastMessageAt !== undefined) payload.last_message_at = patch.lastMessageAt;
 
-    const { error } = await supabase
+    let q = supabase
       .from('planner_agent_chat_sessions')
       .update(payload)
       .eq('id', sessionId)
       .eq('org_id', orgId);
+    if (userId) q = q.eq('user_id', userId);
+    const { error } = await q;
 
     if (error && (patch.title !== undefined || patch.pinned !== undefined || patch.archived !== undefined)) {
-      await supabase
+      let fb = supabase
         .from('planner_agent_chat_sessions')
         .update({
           ...(patch.title !== undefined ? { title: patch.title } : {}),
@@ -174,6 +176,8 @@ export async function syncPatchSessionToDb(
         })
         .eq('id', sessionId)
         .eq('org_id', orgId);
+      if (userId) fb = fb.eq('user_id', userId);
+      await fb;
     }
   } catch {
     // Non-blocking
@@ -183,6 +187,12 @@ export async function syncPatchSessionToDb(
 export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise<void> {
   if (!msg.orgId || msg.orgId === 'demo') return;
   try {
+    const lightAttachments = (msg.attachments ?? []).map((att) => ({
+      id: att.id,
+      name: att.name,
+      mimeType: att.mimeType,
+      sizeBytes: att.sizeBytes,
+    }));
     const { error } = await supabase.from('planner_agent_chat_messages').upsert({
       id: msg.id,
       session_id: msg.sessionId,
@@ -193,7 +203,7 @@ export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise
       content: msg.content,
       blocks: msg.blocks,
       refs: msg.refs,
-      attachments: msg.attachments,
+      attachments: lightAttachments,
       status: msg.status,
       error_message: msg.errorMessage ?? null,
       feedback: msg.feedback ?? null,
@@ -210,7 +220,7 @@ export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise
         role: msg.role,
         agent_id: msg.agentName ?? 'manager',
         content: msg.content,
-        attachments: msg.attachments,
+        attachments: lightAttachments,
         model_used: msg.modelUsed ?? null,
         degraded: Boolean(msg.degraded),
         created_at: msg.createdAt,
@@ -234,6 +244,7 @@ export async function fetchWorkspaceFromDb(
       .from('planner_agent_chat_sessions')
       .select('*')
       .eq('org_id', orgId)
+      .eq('user_id', userId)
       .order('last_message_at', { ascending: false })
       .limit(80);
     if (sessErr || !Array.isArray(sessRows)) return null;
@@ -274,6 +285,7 @@ export async function fetchWorkspaceFromDb(
         .from('planner_agent_chat_messages')
         .select('*')
         .eq('org_id', orgId)
+        .eq('user_id', userId)
         .in('session_id', sessionIds.slice(0, 40))
         .order('created_at', { ascending: true })
         .limit(400);

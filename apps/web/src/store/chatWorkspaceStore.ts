@@ -45,12 +45,18 @@ interface WorkspacePersistedPayload {
 }
 
 const STORAGE_PREFIX = 'froyek.chat.workspace.v1:';
+const MAX_PERSISTED_DATA_URL_CHARS = 180_000;
 
 function makeUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return `chat-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  // Fallback RFC-4122 UUID v4 valid agar kolom uuid Postgres tidak pernah menolak insert
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
 
 export function getWorkspaceStorageKey(orgId: string, userId: string): string {
@@ -81,18 +87,59 @@ function readLocalWorkspace(orgId: string, userId: string): WorkspacePersistedPa
   }
 }
 
+function stripHeavyAttachmentsForStorage(
+  messagesBySession: Record<string, PersistentChatMessage[]>,
+  dropAllDataUrls = false,
+): Record<string, PersistentChatMessage[]> {
+  const out: Record<string, PersistentChatMessage[]> = {};
+  for (const [sid, list] of Object.entries(messagesBySession)) {
+    out[sid] = list.map((m) => {
+      if (!m.attachments || m.attachments.length === 0) return m;
+      return {
+        ...m,
+        attachments: m.attachments.map((att) =>
+          dropAllDataUrls || (att.dataUrl && att.dataUrl.length > MAX_PERSISTED_DATA_URL_CHARS)
+            ? { id: att.id, name: att.name, mimeType: att.mimeType, sizeBytes: att.sizeBytes }
+            : att,
+        ),
+      };
+    });
+  }
+  return out;
+}
+
 function writeLocalWorkspace(
   orgId: string,
   userId: string,
   payload: WorkspacePersistedPayload,
 ): void {
   if (typeof window === 'undefined') return;
+  const key = getWorkspaceStorageKey(orgId, userId);
   try {
-    window.localStorage.setItem(getWorkspaceStorageKey(orgId, userId), JSON.stringify(payload));
+    window.localStorage.setItem(
+      key,
+      JSON.stringify({
+        ...payload,
+        messagesBySession: stripHeavyAttachmentsForStorage(payload.messagesBySession, false),
+      }),
+    );
   } catch {
-    // Abaikan kuota penuh
+    // Bila kuota hampir penuh, simpan ulang tanpa base64 dataUrl agar teks & blok chat tetap aman 100%
+    try {
+      window.localStorage.setItem(
+        key,
+        JSON.stringify({
+          ...payload,
+          messagesBySession: stripHeavyAttachmentsForStorage(payload.messagesBySession, true),
+        }),
+      );
+    } catch {
+      // Abaikan kuota penuh ekstrem
+    }
   }
 }
+
+let scrollPersistTimer: ReturnType<typeof setTimeout> | null = null;
 
 export interface ChatWorkspaceState {
   orgId: string;
@@ -345,7 +392,11 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
     set((s) => ({
       scrollTopBySession: { ...s.scrollTopBySession, [sessionId]: scrollTop },
     }));
-    persistSnapshot(get());
+    if (scrollPersistTimer) clearTimeout(scrollPersistTimer);
+    scrollPersistTimer = setTimeout(() => {
+      scrollPersistTimer = null;
+      persistSnapshot(get());
+    }, 220);
   },
 
   createSession: (opts) => {
@@ -392,7 +443,7 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       title: clean,
       autoTitle: isAuto,
       updatedAt: now,
-    });
+    }, get().userId);
   },
 
   togglePinSession: (sessionId) => {
@@ -406,7 +457,7 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       ),
     }));
     persistSnapshot(get());
-    void syncPatchSessionToDb(sessionId, get().orgId, { pinned: nextPinned, updatedAt: now });
+    void syncPatchSessionToDb(sessionId, get().orgId, { pinned: nextPinned, updatedAt: now }, get().userId);
   },
 
   archiveSession: (sessionId, archived = true) => {
@@ -423,7 +474,7 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       return { sessions: nextSessions, activeSessionId: nextActive };
     });
     persistSnapshot(get());
-    void syncPatchSessionToDb(sessionId, get().orgId, { archived, archivedAt, updatedAt: now });
+    void syncPatchSessionToDb(sessionId, get().orgId, { archived, archivedAt, updatedAt: now }, get().userId);
   },
 
   softDeleteSession: (sessionId) => {
@@ -443,7 +494,7 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       deletedAt: now,
       pinned: false,
       updatedAt: now,
-    });
+    }, get().userId);
   },
 
   restoreSession: (sessionId) => {
@@ -462,7 +513,7 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       archived: false,
       archivedAt: null,
       updatedAt: now,
-    });
+    }, get().userId);
   },
 
   appendUserMessage: ({ sessionId, content, refs = [], attachments = [] }) => {
@@ -514,7 +565,7 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       rollingSummary: nextSummary,
       lastMessageAt: now,
       updatedAt: now,
-    });
+    }, state.userId);
     return msg;
   },
 
@@ -574,7 +625,7 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       rollingSummary: nextSummary,
       lastMessageAt: now,
       updatedAt: now,
-    });
+    }, state.userId);
     return msg;
   },
 
