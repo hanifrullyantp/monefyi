@@ -1,599 +1,925 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
-  Filter,
+  ChevronDown,
+  ChevronUp,
   RotateCcw,
+  Search,
   Sparkles,
-  XCircle,
+  X,
 } from 'lucide-react';
 import {
   CATEGORY_LABELS,
+  formatProjectOptionLabel,
   type ClarificationOption,
+  type MatchedRealizationPreviewRow,
   type RealizationCategory,
-} from '@agent-core/realization/index';
+  type RuleSuggestion,
+} from '@agent-core/realization';
 import type { ChatRealizationPreviewBlock } from '../../lib/chat/chatBlocks';
+import { cn } from '../../lib/utils';
 
-interface RealizationPreviewCardProps {
-  messageId: string;
+const ALL_CATEGORIES: RealizationCategory[] = [
+  'bahan',
+  'upah',
+  'bbm',
+  'konsumsi',
+  'alat',
+  'operasional',
+  'gaji_sdm',
+];
+
+function formatRp(n: number): string {
+  return `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
+}
+
+function formatShortDate(iso: string): string {
+  const m = String(iso ?? '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+}
+
+function matchStatusBadge(row: MatchedRealizationPreviewRow): { label: string; tone: string } {
+  if (row.salaryRestricted) {
+    return { label: 'Terbatas SDM', tone: 'border-amber/35 bg-amber/10 text-amber' };
+  }
+  switch (row.matchStatus) {
+    case 'cocok_pas':
+      return { label: '☑ Centang RAP (Pas)', tone: 'border-emerald/35 bg-emerald/10 text-emerald' };
+    case 'cocok_selisih':
+      return { label: '☑ Centang RAP (Selisih)', tone: 'border-amber/35 bg-amber/10 text-amber' };
+    case 'non_proyek_sdm':
+      return { label: 'Gaji SDM', tone: 'border-sky/35 bg-sky/10 text-sky' };
+    case 'non_proyek_bisnis':
+      return { label: 'Biaya Bisnis', tone: 'border-sky/35 bg-sky/10 text-sky' };
+    case 'tanpa_rap':
+    default:
+      return { label: '☐ Di luar RAP', tone: 'border-line bg-surface text-mist' };
+  }
+}
+
+export interface RealizationPreviewCardProps {
   block: ChatRealizationPreviewBlock;
-  onEditRow: (
-    messageId: string,
-    blockId: string,
+  busy?: boolean;
+  onEditRow?: (
     rowId: string,
     patch: Partial<{
       date: string;
       item: string;
+      nominal: number;
       projectId: string | null;
       projectName: string | null;
-      nominal: number;
+      rapItemId: string | null;
+      rapItemName: string | null;
       category: RealizationCategory;
       fundingType: 'kas' | 'hutang_pihak';
       fundingPartyName: string | null;
-    }>
+      quantity: number | null;
+      unit: string | null;
+    }>,
   ) => void;
-  onChooseClarification: (
-    messageId: string,
-    blockId: string,
-    questionId: string,
-    option: ClarificationOption
-  ) => void;
-  onApproveBatch: (messageId: string, block: ChatRealizationPreviewBlock) => void;
-  onCancelBatch: (messageId: string, blockId: string) => void;
-  onUndoBatch: (messageId: string, blockId: string, undoGroupId: string) => void;
-  onApproveRule: (
-    messageId: string,
-    blockId: string,
-    ruleId: string,
-    rule: { ruleType: 'category' | 'unit' | 'project_alias' | 'party_alias'; pattern: string; targetValue: string }
-  ) => void;
-  isBusy?: boolean;
+  onSelectClarificationOption?: (questionId: string, option: ClarificationOption) => void;
+  onApproveReady?: () => void;
+  onCancelPreview?: () => void;
+  onUndoRecorded?: (undoGroupId: string) => void;
+  onApproveRuleSuggestion?: (rule: RuleSuggestion) => void;
 }
 
-const MATCH_LABEL: Record<string, { text: string; tone: string }> = {
-  cocok_pas: { text: 'Cocok RAP', tone: 'bg-emerald-100 text-emerald-800' },
-  cocok_selisih: { text: 'Cocok (selisih)', tone: 'bg-amber-100 text-amber-900' },
-  tanpa_rap: { text: 'Tanpa RAP', tone: 'bg-slate-100 text-slate-700' },
-  non_proyek_sdm: { text: 'SDM', tone: 'bg-indigo-100 text-indigo-800' },
-  non_proyek_bisnis: { text: 'Bisnis', tone: 'bg-cyan-100 text-cyan-800' },
-};
-
-function fmtRp(n: number | null | undefined): string {
-  return `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
-}
-
-export const RealizationPreviewCard: React.FC<RealizationPreviewCardProps> = ({
-  messageId,
+export function RealizationPreviewCard({
   block,
+  busy = false,
   onEditRow,
-  onChooseClarification,
-  onApproveBatch,
-  onCancelBatch,
-  onUndoBatch,
-  onApproveRule,
-  isBusy = false,
-}) => {
-  const [onlyNeedsCheck, setOnlyNeedsCheck] = useState(false);
-  const { preview } = block;
-  const blockKey = block.id ?? block.batchId;
-  const isFullyDone =
-    block.status === 'tercatat' ||
-    block.status === 'dibatalkan' ||
-    block.status === 'diurungkan';
-  const hasPartialDone = block.status === 'sebagian_tercatat';
+  onSelectClarificationOption,
+  onApproveReady,
+  onCancelPreview,
+  onUndoRecorded,
+  onApproveRuleSuggestion,
+}: RealizationPreviewCardProps) {
+  const [filterMode, setFilterMode] = useState<'all' | 'needs_check'>('all');
+  const [expanded, setExpanded] = useState(true);
+  const [openProjectPickerForQ, setOpenProjectPickerForQ] = useState<string | null>(null);
+  const [projectSearchQuery, setProjectSearchQuery] = useState('');
 
-  const fallbackPartyLabel = useMemo(
-    () => preview.rows.find((r) => Boolean(r.fundingPartyName))?.fundingPartyName ?? 'Pihak Terkait',
-    [preview.rows]
-  );
+  const { preview, status } = block;
+  const isEditable = (status === 'menunggu' || status === 'sebagian_tercatat') && !busy;
+  const remainingUnapprovedCount = preview.rows.filter((r) => !r.approved).length;
+  const approvedDoneCount = preview.rows.filter((r) => r.approved).length;
 
-  const attentionCount = useMemo(
-    () => preview.rows.filter((r) => !r.approved && (!r.readyToApprove || r.needsCheck)).length,
-    [preview.rows]
-  );
+  const visibleRows = useMemo(() => {
+    if (filterMode === 'needs_check') {
+      return preview.rows.filter((r) => (r.needsCheck || !r.readyToApprove) && !r.approved);
+    }
+    return preview.rows;
+  }, [preview.rows, filterMode]);
 
-  const visibleRows = useMemo(
-    () =>
-      onlyNeedsCheck
-        ? preview.rows.filter((r) => !r.approved && (!r.readyToApprove || r.needsCheck))
-        : preview.rows,
-    [onlyNeedsCheck, preview.rows]
-  );
+  const filteredProjectsForPicker = useMemo(() => {
+    const q = projectSearchQuery.trim().toLowerCase();
+    if (!q) return block.projects;
+    return block.projects.filter((p) => {
+      const hay = `${p.name} ${p.client_name ?? ''} ${p.location ?? ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [block.projects, projectSearchQuery]);
+
+  if (preview.blockedReasons.length > 0) {
+    return (
+      <div
+        data-testid="chat-realization-blocked"
+        className="rounded-xl border border-rose/35 bg-rose/5 p-3.5 text-xs text-bone space-y-1.5"
+      >
+        <div className="flex items-center gap-1.5 font-semibold text-rose">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>Catatan Ditolak Pengaman Data</span>
+        </div>
+        {preview.blockedReasons.map((reason, idx) => (
+          <p key={idx} className="text-mist leading-relaxed">
+            {reason}
+          </p>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div
-      data-testid="realization-preview-card"
-      className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      data-testid="chat-realization-preview-card"
+      className="rounded-xl border border-line bg-panel p-3.5 shadow-sm space-y-3"
     >
-      {/* Header Ringkasan */}
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-        <div className="min-w-0">
-          <div className="text-sm font-bold text-slate-900 dark:text-white">
-            Pratinjau Catat Realisasi ({preview.rows.length} baris)
+      {/* Header ringkas */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald/10 px-2 py-0.5 text-[10px] font-semibold text-emerald">
+              <Sparkles className="h-3 w-3" />
+              Pratinjau Catat Realisasi
+            </span>
+            {status === 'tercatat' && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald/15 px-2 py-0.5 text-[10px] font-semibold text-emerald">
+                <CheckCircle2 className="h-3 w-3" />
+                Tercatat ({block.recordedCount ?? preview.readyCount} baris)
+              </span>
+            )}
+            {status === 'sebagian_tercatat' && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-amber/15 px-2 py-0.5 text-[10px] font-semibold text-amber">
+                <CheckCircle2 className="h-3 w-3" />
+                {approvedDoneCount} tercatat · {remainingUnapprovedCount} menunggu dicek
+              </span>
+            )}
+            {status === 'diurungkan' && (
+              <span className="rounded-md bg-surface px-2 py-0.5 text-[10px] font-semibold text-mist">
+                Sudah dibatalkan (Undo)
+              </span>
+            )}
+            {status === 'dibatalkan' && (
+              <span className="rounded-md bg-surface px-2 py-0.5 text-[10px] font-semibold text-mist">
+                Pratinjau ditutup
+              </span>
+            )}
           </div>
-          <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-            Total pratinjau: <span className="font-semibold text-slate-900 dark:text-white">{fmtRp(preview.totalNominal)}</span>
-            {' · '}Siap dicatat: <span className="font-semibold text-emerald-700 dark:text-emerald-400">{preview.readyCount} baris ({fmtRp(preview.readyTotalNominal)})</span>
-            {' · '}Perlu dicek: <span className="font-semibold text-amber-700 dark:text-amber-400">{preview.needsCheckCount}</span>
-          </div>
+          <h4 className="mt-1 text-xs font-bold text-bone">
+            {preview.rows.length} baris pratinjau · Total {formatRp(preview.totalNominal)}
+          </h4>
+          <p className="text-[11px] text-mist">
+            Siap dicatat: <strong className="text-emerald">{preview.readyCount}</strong> ({formatRp(preview.readyTotalNominal)})
+            {' · '}Perlu dicek: <strong className="text-amber">{preview.needsCheckCount}</strong>
+            {' · '}Centang RAP: <strong className="text-bone">{preview.rapMatchedCount}/{preview.rows.length}</strong> ({preview.rapMatchRatePct}%)
+          </p>
         </div>
+
         <button
           type="button"
-          onClick={() => setOnlyNeedsCheck((v) => !v)}
-          className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-            onlyNeedsCheck
-              ? 'border-amber-300 bg-amber-50 text-amber-900'
-              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-          }`}
+          onClick={() => setExpanded((e) => !e)}
+          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-mist hover:text-bone"
         >
-          <Filter className="h-3.5 w-3.5" />
-          Tinjau yang perlu dicek ({attentionCount})
+          {expanded ? (
+            <>
+              <span>Ringkas</span>
+              <ChevronUp className="h-3.5 w-3.5" />
+            </>
+          ) : (
+            <>
+              <span>Buka tabel ({preview.rows.length})</span>
+              <ChevronDown className="h-3.5 w-3.5" />
+            </>
+          )}
         </button>
       </div>
 
-      {/* Info otomatis */}
+      {/* Konteks header & pengenalan owner/lokasi otomatis */}
       {preview.inheritedContextSummary.length > 0 && (
-        <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2 text-[11px] text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
-          Info otomatis: {preview.inheritedContextSummary.slice(0, 3).join(' · ')}
+        <div className="rounded-lg border border-line/70 bg-surface/60 px-2.5 py-1.5 text-[11px] text-mist">
+          <span className="font-semibold text-bone">Konteks terbaca: </span>
+          {preview.inheritedContextSummary.slice(0, 4).join(' · ')}
+          {preview.inheritedContextSummary.length > 4 && ` (+${preview.inheritedContextSummary.length - 4} lainnya)`}
         </div>
       )}
 
-      {/* Status persetujuan sebagian + tombol Undo cepat sambil menyelesaikan sisa baris */}
-      {hasPartialDone && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs dark:border-emerald-900 dark:bg-emerald-950/30">
-          <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>
-              {block.resultSummary ||
-                `Tercatat ${block.approvedCount ?? 0} baris, ${fmtRp(block.approvedTotalNominal)}. Lengkapi sisa di bawah ini lalu setujui.`}
-            </span>
-          </div>
-          {block.undoGroupId && (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onUndoBatch(messageId, blockKey, block.undoGroupId!)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Batalkan semua (Undo)
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Pertanyaan Klarifikasi Maks 3 dengan Tombol */}
-      {!isFullyDone && preview.questions.length > 0 && (
-        <div className="space-y-2">
-          {preview.questions.map((q) => (
-            <div
-              key={q.id}
-              data-testid={`clarification-${q.id}`}
-              className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 dark:border-amber-900/70 dark:bg-amber-950/30"
-            >
-              <div className="text-xs font-semibold text-amber-950 dark:text-amber-100">{q.question}</div>
-              {q.helperText && <div className="mt-0.5 text-[11px] text-amber-800 dark:text-amber-300">{q.helperText}</div>}
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {q.options.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => onChooseClarification(messageId, blockKey, q.id, opt)}
-                    className="inline-flex min-h-[44px] items-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-800 dark:text-white"
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-          {preview.summaryQuestionNote && (
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">{preview.summaryQuestionNote}</div>
-          )}
-        </div>
-      )}
-
-      {/* Daftar Kartu Mobile (< sm) agar semua kolom terbaca & bisa diedit tanpa geser samping */}
-      <div className="max-h-[420px] space-y-2 overflow-y-auto sm:hidden">
-        {visibleRows.map((row) => {
-          const badge = row.approved
-            ? { text: 'Sudah dicatat', tone: 'bg-emerald-100 text-emerald-800' }
-            : MATCH_LABEL[row.matchStatus] ?? MATCH_LABEL.tanpa_rap;
-          const rowLocked = isFullyDone || Boolean(row.approved);
-          return (
-            <div
-              key={`mob-${row.rowId}`}
-              className={`space-y-2 rounded-xl border p-2.5 text-xs ${
-                row.approved
-                  ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/20'
-                  : row.needsCheck && !row.readyToApprove
-                  ? 'border-amber-300 bg-amber-50/40 dark:border-amber-800 dark:bg-amber-950/20'
-                  : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.tone}`}>
-                  {badge.text}
-                </span>
-                <button
-                  type="button"
-                  disabled={rowLocked || row.salaryRestricted}
-                  title="Klik untuk beralih antara Kas dan Hutang Pihak"
-                  onClick={() =>
-                    onEditRow(messageId, blockKey, row.rowId, {
-                      fundingType: row.fundingType === 'hutang_pihak' ? 'kas' : 'hutang_pihak',
-                      fundingPartyName:
-                        row.fundingType === 'hutang_pihak' ? null : (row.fundingPartyName ?? fallbackPartyLabel),
-                    })
-                  }
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                    row.fundingType === 'hutang_pihak'
-                      ? 'bg-purple-100 text-purple-900'
-                      : 'bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  {row.fundingType === 'hutang_pihak' ? `Hutang: ${row.fundingPartyName}` : 'Kas'}
-                </button>
-              </div>
-
-              <input
-                type="text"
-                disabled={rowLocked || row.salaryRestricted}
-                aria-label={`Barang mobile ${row.lineNumber}`}
-                value={row.item}
-                onChange={(e) => onEditRow(messageId, blockKey, row.rowId, { item: e.target.value })}
-                className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
-              />
-
-              <div className="grid grid-cols-2 gap-1.5">
+      {/* Pertanyaan klarifikasi ber-tombol + pencarian proyek fleksibel (nama proyek / owner / lokasi) */}
+      {isEditable && preview.questions.length > 0 && (
+        <div data-testid="chat-realization-questions" className="space-y-2">
+          {preview.questions.map((q) => {
+            const isMissingProj = q.kind === 'missing_project';
+            const pickerOpen = isMissingProj && openProjectPickerForQ === q.id;
+            return (
+              <div key={q.id} className="rounded-lg border border-amber/35 bg-amber/5 p-2.5 space-y-2">
                 <div>
-                  <div className="flex items-center rounded-lg border border-slate-200 bg-white px-2 dark:border-slate-700 dark:bg-slate-900">
-                    <span className="text-[11px] font-medium text-slate-500">Rp</span>
-                    <input
-                      type="number"
-                      disabled={rowLocked || row.salaryRestricted}
-                      aria-label={`Nominal mobile ${row.item}`}
-                      value={row.salaryRestricted ? 0 : row.nominal}
-                      onChange={(e) =>
-                        onEditRow(messageId, blockKey, row.rowId, {
-                          nominal: Number(e.target.value) || 0,
-                        })
-                      }
-                      className="min-h-[36px] w-full bg-transparent px-1 py-1 text-right font-mono text-xs font-semibold tabular-nums focus:outline-none"
-                    />
-                  </div>
-                  <div className="mt-0.5 text-right text-[10px] text-slate-500">
-                    {row.salaryRestricted ? 'Terlindungi SDM' : fmtRp(row.nominal)}
-                  </div>
+                  <p className="text-xs font-semibold text-bone">{q.question}</p>
+                  {q.helperText && <p className="mt-0.5 text-[11px] text-mist">{q.helperText}</p>}
                 </div>
-                <input
-                  type="date"
-                  disabled={rowLocked}
-                  aria-label={`Tanggal mobile ${row.item}`}
-                  value={row.date}
-                  onChange={(e) => onEditRow(messageId, blockKey, row.rowId, { date: e.target.value })}
-                  className="min-h-[38px] w-full self-start rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-900"
-                />
-                <select
-                  disabled={rowLocked}
-                  aria-label={`Proyek mobile ${row.item}`}
-                  value={row.projectId ?? ''}
-                  onChange={(e) => {
-                    const pid = e.target.value || null;
-                    const proj = block.projects.find((p) => p.id === pid);
-                    onEditRow(messageId, blockKey, row.rowId, {
-                      projectId: pid,
-                      projectName: proj?.name ?? null,
-                    });
-                  }}
-                  className={`min-h-[38px] w-full rounded-lg border px-2 py-1 text-[11px] font-medium dark:bg-slate-900 ${
-                    !row.projectId ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white dark:border-slate-700'
-                  }`}
-                >
-                  <option value="">Pilih proyek…</option>
-                  {block.projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
+                <div className="flex flex-wrap gap-1.5">
+                  {q.options.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`realization-q-opt-${q.id}-${opt.id}`}
+                      onClick={() => {
+                        setOpenProjectPickerForQ(null);
+                        onSelectClarificationOption?.(q.id, opt);
+                      }}
+                      className="rounded-lg border border-emerald/40 bg-panel px-2.5 py-1 text-[11px] font-semibold text-emerald hover:bg-emerald hover:text-on-accent transition-colors"
+                    >
+                      {opt.label}
+                    </button>
                   ))}
-                </select>
-                <select
-                  disabled={rowLocked || row.salaryRestricted}
-                  aria-label={`Kategori mobile ${row.item}`}
-                  value={row.category}
-                  onChange={(e) =>
-                    onEditRow(messageId, blockKey, row.rowId, {
-                      category: e.target.value as RealizationCategory,
-                    })
-                  }
-                  className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-900"
-                >
-                  {(Object.keys(CATEGORY_LABELS) as RealizationCategory[]).map((cat) => (
-                    <option key={cat} value={cat}>
-                      {CATEGORY_LABELS[cat]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {row.needsCheck && !row.approved && row.needsCheckReasons.length > 0 && (
-                <div className="space-y-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                  {row.needsCheckReasons.slice(0, 3).map((reason, idx) => (
-                    <div key={idx} className="flex items-start gap-1">
-                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      <span>{reason}</span>
-                    </div>
-                  ))}
+                  {isMissingProj && block.projects.length > 0 && (
+                    <button
+                      type="button"
+                      data-testid={`realization-q-more-proj-${q.id}`}
+                      onClick={() => {
+                        if (pickerOpen) {
+                          setOpenProjectPickerForQ(null);
+                        } else {
+                          setOpenProjectPickerForQ(q.id);
+                          setProjectSearchQuery(q.projectHint ?? '');
+                        }
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                        pickerOpen
+                          ? 'border-bone bg-bone text-canvas'
+                          : 'border-line bg-surface text-bone hover:border-emerald/40',
+                      )}
+                    >
+                      <Search className="h-3 w-3" />
+                      <span>Lainnya / Cari proyek ({block.projects.length})</span>
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
 
-      {/* Tabel Pratinjau Desktop (>= sm): seluruh kolom utama terlihat tanpa terpotong */}
-      <div className="hidden max-h-[420px] overflow-auto rounded-xl border border-slate-200 sm:block dark:border-slate-700">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            <tr>
-              <th className="px-2.5 py-2">Tanggal &amp; Proyek</th>
-              <th className="px-2.5 py-2">Barang &amp; Kategori</th>
-              <th className="px-2.5 py-2 text-right">Nominal (Rp)</th>
-              <th className="px-2.5 py-2">Status Anggaran (RAP)</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {visibleRows.map((row) => {
-              const badge = row.approved
-                ? { text: 'Sudah dicatat', tone: 'bg-emerald-100 text-emerald-800' }
-                : MATCH_LABEL[row.matchStatus] ?? MATCH_LABEL.tanpa_rap;
-              const rowLocked = isFullyDone || Boolean(row.approved);
-              return (
-                <tr
-                  key={row.rowId}
-                  className={
-                    row.approved
-                      ? 'bg-emerald-50/30 dark:bg-emerald-950/15'
-                      : row.needsCheck && !row.readyToApprove
-                      ? 'bg-amber-50/40 dark:bg-amber-950/20'
-                      : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
-                  }
-                >
-                  <td className="px-2 py-2 align-top">
-                    <div className="flex flex-col gap-1">
-                      <input
-                        type="date"
-                        disabled={rowLocked}
-                        aria-label={`Tanggal ${row.item}`}
-                        value={row.date}
-                        onChange={(e) => onEditRow(messageId, blockKey, row.rowId, { date: e.target.value })}
-                        className="w-[116px] rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-900"
-                      />
-                      <select
-                        disabled={rowLocked}
-                        aria-label={`Proyek ${row.item}`}
-                        value={row.projectId ?? ''}
-                        onChange={(e) => {
-                          const pid = e.target.value || null;
-                          const proj = block.projects.find((p) => p.id === pid);
-                          onEditRow(messageId, blockKey, row.rowId, {
-                            projectId: pid,
-                            projectName: proj?.name ?? null,
-                          });
-                        }}
-                        className={`w-[116px] rounded-lg border px-1.5 py-1 text-[11px] font-medium dark:bg-slate-900 ${
-                          !row.projectId ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white dark:border-slate-700'
-                        }`}
-                      >
-                        <option value="">Pilih proyek…</option>
-                        {block.projects.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </td>
-                  <td className="px-2 py-2 align-top">
-                    <div className="space-y-1">
+                {pickerOpen && (
+                  <div className="rounded-lg border border-line bg-panel p-2 space-y-2">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-mist" />
                       <input
                         type="text"
-                        disabled={rowLocked || row.salaryRestricted}
-                        aria-label={`Barang ${row.lineNumber}`}
-                        value={row.item}
-                        onChange={(e) => onEditRow(messageId, blockKey, row.rowId, { item: e.target.value })}
-                        className="w-full min-w-[140px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
+                        value={projectSearchQuery}
+                        onChange={(e) => setProjectSearchQuery(e.target.value)}
+                        placeholder="Ketik nama proyek, nama owner/klien, atau lokasi…"
+                        aria-label="Cari proyek berdasarkan nama, owner, atau lokasi"
+                        className="w-full rounded-md border border-line bg-surface py-1.5 pl-8 pr-7 text-[11px] text-bone placeholder:text-mist/70 focus:border-emerald focus:outline-none"
                       />
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      {projectSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setProjectSearchQuery('')}
+                          aria-label="Bersihkan pencarian proyek"
+                          className="absolute right-2 top-1.5 text-mist hover:text-bone"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-40 overflow-y-auto divide-y divide-line/50 rounded border border-line/60">
+                      {filteredProjectsForPicker.length === 0 ? (
+                        <p className="p-2 text-[11px] text-mist">
+                          Tidak ada proyek dengan nama/owner/lokasi &ldquo;{projectSearchQuery}&rdquo;.
+                        </p>
+                      ) : (
+                        filteredProjectsForPicker.map((proj) => (
+                          <button
+                            key={proj.id}
+                            type="button"
+                            onClick={() => {
+                              setOpenProjectPickerForQ(null);
+                              setProjectSearchQuery('');
+                              onSelectClarificationOption?.(q.id, {
+                                id: `picker-proj-${proj.id}`,
+                                label: formatProjectOptionLabel(proj),
+                                targetRowIds: q.targetRowIds,
+                                patch: { projectId: proj.id, projectName: proj.name },
+                              });
+                            }}
+                            className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[11px] hover:bg-emerald/10 transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-semibold text-bone truncate">{proj.name}</div>
+                              {(proj.client_name || proj.location) && (
+                                <div className="text-[10px] text-mist truncate">
+                                  {proj.client_name ? `Owner: ${proj.client_name}` : ''}
+                                  {proj.client_name && proj.location ? ' · ' : ''}
+                                  {proj.location ? `Lokasi: ${proj.location}` : ''}
+                                </div>
+                              )}
+                            </div>
+                            <span className="shrink-0 rounded bg-emerald/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald">
+                              Pilih
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {preview.summaryQuestionNote && (
+            <p className="text-[11px] text-mist italic">{preview.summaryQuestionNote}</p>
+          )}
+        </div>
+      )}
+
+      {/* Filter tab */}
+      {expanded && preview.rows.length > 3 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setFilterMode('all')}
+              className={cn(
+                'rounded-md px-2.5 py-1 font-medium transition-colors',
+                filterMode === 'all' ? 'bg-panel text-bone shadow-sm' : 'text-mist hover:text-bone',
+              )}
+            >
+              Semua ({preview.rows.length})
+            </button>
+            <button
+              type="button"
+              data-testid="realization-filter-needs-check"
+              onClick={() => setFilterMode('needs_check')}
+              className={cn(
+                'rounded-md px-2.5 py-1 font-medium transition-colors',
+                filterMode === 'needs_check' ? 'bg-panel text-amber shadow-sm' : 'text-mist hover:text-bone',
+              )}
+            >
+              Perlu dicek ({preview.needsCheckCount})
+            </button>
+          </div>
+          <span className="text-[10px] text-mist">
+            {isEditable ? 'Proyek, item RAP yang dicentang, tanggal & nominal dapat diedit' : 'Mode pratinjau terkunci'}
+          </span>
+        </div>
+      )}
+
+      {/* Daftar pratinjau responsif */}
+      {expanded && (
+        <>
+          {/* Tampilan Kartu Mobile (< 640px) */}
+          <div className="space-y-2 sm:hidden">
+            {visibleRows.map((row) => {
+              const badge = matchStatusBadge(row);
+              const rowLocked = !isEditable || Boolean(row.approved) || row.salaryRestricted;
+              const projectRapOptions = row.projectId
+                ? (block.rapItems ?? []).filter((ri) => ri.project_id === row.projectId)
+                : [];
+              return (
+                <div
+                  key={row.rowId}
+                  data-testid={`realization-card-row-${row.rowId}`}
+                  className={cn(
+                    'rounded-lg border p-2.5 space-y-2 text-xs',
+                    row.approved
+                      ? 'border-emerald/30 bg-emerald/5 opacity-80'
+                      : !row.readyToApprove
+                        ? 'border-amber/40 bg-amber/5'
+                        : 'border-line bg-surface/40',
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      {!rowLocked ? (
+                        <input
+                          type="text"
+                          value={row.item}
+                          aria-label={`Barang baris ${row.lineNumber}`}
+                          onChange={(e) => onEditRow?.(row.rowId, { item: e.target.value })}
+                          className="w-full rounded border border-line bg-panel px-2 py-1 text-xs font-semibold text-bone"
+                        />
+                      ) : (
+                        <div className="font-semibold text-bone">{row.item}</div>
+                      )}
+                      {row.projectSplitRatioLabel && (
+                        <span className="mt-0.5 inline-block text-[10px] font-medium text-emerald">
+                          Proporsi: {row.projectSplitRatioLabel}
+                        </span>
+                      )}
+                    </div>
+                    <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold', badge.tone)}>
+                      {row.approved ? 'Tercatat' : badge.label}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div>
+                      <span className="block text-[10px] text-mist">Tanggal</span>
+                      {!rowLocked ? (
+                        <input
+                          type="date"
+                          value={row.date}
+                          aria-label={`Tanggal baris ${row.lineNumber}`}
+                          onChange={(e) => onEditRow?.(row.rowId, { date: e.target.value })}
+                          className="w-full rounded border border-line bg-panel px-1.5 py-1 text-[11px] text-bone"
+                        />
+                      ) : (
+                        <span className="font-mono text-[11px] text-bone">{formatShortDate(row.date)}</span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-mist">Nominal</span>
+                      {!rowLocked ? (
+                        <div className="flex items-center rounded border border-line bg-panel px-1.5 py-1">
+                          <span className="mr-1 text-[10px] font-semibold text-mist">Rp</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step={500}
+                            value={row.nominal}
+                            aria-label={`Nominal baris ${row.lineNumber}`}
+                            onChange={(e) => onEditRow?.(row.rowId, { nominal: Number(e.target.value) || 0 })}
+                            className="w-full bg-transparent text-right font-mono text-[11px] font-semibold text-bone focus:outline-none"
+                          />
+                        </div>
+                      ) : (
+                        <span className="block text-right font-mono text-[11px] font-semibold text-bone">
+                          {row.salaryRestricted ? 'Terlindungi' : formatRp(row.nominal)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div>
+                      <span className="block text-[10px] text-mist">Proyek / Owner</span>
+                      {!rowLocked ? (
                         <select
-                          disabled={rowLocked || row.salaryRestricted}
-                          aria-label={`Kategori ${row.item}`}
+                          aria-label={`Proyek baris ${row.lineNumber}`}
+                          value={row.projectId ?? ''}
+                          onChange={(e) => {
+                            const pid = e.target.value || null;
+                            const pName = block.projects.find((p) => p.id === pid)?.name ?? null;
+                            onEditRow?.(row.rowId, { projectId: pid, projectName: pName });
+                          }}
+                          className={cn(
+                            'w-full rounded border px-1.5 py-1 text-[11px]',
+                            row.projectId
+                              ? 'border-line bg-panel text-bone'
+                              : 'border-amber/60 bg-amber/10 font-semibold text-amber',
+                          )}
+                        >
+                          <option value="">-- Pilih Proyek --</option>
+                          {block.projects.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {formatProjectOptionLabel(p)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-[11px] text-bone">{row.projectName ?? 'Tanpa proyek'}</span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-mist">Kategori</span>
+                      {!rowLocked ? (
+                        <select
+                          aria-label={`Kategori baris ${row.lineNumber}`}
                           value={row.category}
                           onChange={(e) =>
-                            onEditRow(messageId, blockKey, row.rowId, {
-                              category: e.target.value as RealizationCategory,
-                            })
+                            onEditRow?.(row.rowId, { category: e.target.value as RealizationCategory })
                           }
-                          className="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-900"
+                          className="w-full rounded border border-line bg-panel px-1.5 py-1 text-[11px] text-bone"
                         >
-                          {(Object.keys(CATEGORY_LABELS) as RealizationCategory[]).map((cat) => (
+                          {ALL_CATEGORIES.map((cat) => (
                             <option key={cat} value={cat}>
                               {CATEGORY_LABELS[cat]}
                             </option>
                           ))}
                         </select>
-                        {row.quantity != null && (
-                          <span className="text-[11px] text-slate-600 dark:text-slate-300">
-                            {`${row.quantity} ${row.unit ?? ''}`.trim()}
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          disabled={rowLocked || row.salaryRestricted}
-                          title="Dibayar sebagai hutang pihak (bukan pengeluaran kas ganda). Klik untuk beralih."
-                          onClick={() =>
-                            onEditRow(messageId, blockKey, row.rowId, {
-                              fundingType: row.fundingType === 'hutang_pihak' ? 'kas' : 'hutang_pihak',
-                              fundingPartyName:
-                                row.fundingType === 'hutang_pihak' ? null : (row.fundingPartyName ?? fallbackPartyLabel),
-                            })
-                          }
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition ${
-                            row.fundingType === 'hutang_pihak'
-                              ? 'bg-purple-100 text-purple-900 hover:bg-purple-200'
-                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                          }`}
-                        >
-                          {row.fundingType === 'hutang_pihak' ? `Hutang: ${row.fundingPartyName}` : 'Kas'}
-                        </button>
-                      </div>
-                      {row.projectSplitRatioLabel && (
-                        <div className="text-[10px] text-blue-700 dark:text-blue-300">
-                          Porsi proporsi: {row.projectSplitRatioLabel}
-                        </div>
-                      )}
-                      {row.subItems.length > 1 && (
-                        <div className="text-[10px] text-slate-500">
-                          Rincian: {row.subItems.map((s) => s.raw).join(' · ')}
-                        </div>
+                      ) : (
+                        <span className="text-[11px] text-bone">{CATEGORY_LABELS[row.category]}</span>
                       )}
                     </div>
-                  </td>
-                  <td className="px-2 py-2 align-top text-right">
-                    <div className="ml-auto flex w-[112px] items-center rounded-lg border border-slate-200 bg-white px-1.5 dark:border-slate-700 dark:bg-slate-900">
-                      <span className="text-[10px] font-medium text-slate-400">Rp</span>
-                      <input
-                        type="number"
-                        disabled={rowLocked || row.salaryRestricted}
-                        aria-label={`Nominal ${row.item}`}
-                        value={row.salaryRestricted ? 0 : row.nominal}
+                  </div>
+
+                  {!rowLocked && projectRapOptions.length > 0 && (
+                    <div>
+                      <span className="block text-[10px] text-mist">Tautan & Centang Item RAP</span>
+                      <select
+                        aria-label={`Item RAP baris ${row.lineNumber}`}
+                        value={row.rapItemId ?? ''}
                         onChange={(e) =>
-                          onEditRow(messageId, blockKey, row.rowId, {
-                            nominal: Number(e.target.value) || 0,
-                          })
+                          onEditRow?.(row.rowId, { rapItemId: e.target.value ? e.target.value : null })
                         }
-                        className="w-full bg-transparent px-1 py-1 text-right font-mono text-xs font-semibold tabular-nums focus:outline-none"
-                      />
+                        className="w-full rounded border border-line bg-panel px-1.5 py-1 text-[11px] text-bone"
+                      >
+                        <option value="">-- Di luar RAP (Tanpa centang) --</option>
+                        {projectRapOptions.map((ri) => {
+                          const pagu = Math.round((Number(ri.quantity) || 0) * (Number(ri.unit_price) || 0));
+                          return (
+                            <option key={ri.id} value={ri.id}>
+                              ☑ {ri.name} (RAP {formatRp(pagu)})
+                            </option>
+                          );
+                        })}
+                      </select>
                     </div>
-                    <div className="mt-0.5 text-[10px] text-slate-500">
-                      {row.salaryRestricted ? 'Terlindungi' : fmtRp(row.nominal)}
-                    </div>
-                  </td>
-                  <td className="px-2 py-2 align-top">
-                    <div className="flex max-w-[165px] flex-col gap-1">
-                      <span className={`inline-block w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.tone}`}>
-                        {badge.text}
-                      </span>
-                      {row.rapPlannedTotal !== null && (
-                        <span className="text-[10px] text-slate-500">
-                          RAP {fmtRp(row.rapPlannedTotal)} · selisih {fmtRp(row.rapDiff)}
-                        </span>
-                      )}
-                      {row.needsCheck && !row.approved && row.needsCheckReasons.slice(0, 3).map((reason, idx) => (
-                        <span
-                          key={idx}
-                          className="inline-flex items-start gap-1 text-[10px] font-medium text-amber-800 dark:text-amber-300"
-                        >
-                          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-                          <span>{reason}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                </tr>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-[10px]">
+                    <span className="text-mist">
+                      Dana:{' '}
+                      <strong className="text-bone">
+                        {row.fundingType === 'hutang_pihak'
+                          ? `Hutang: ${row.fundingPartyName ?? 'Pihak'}`
+                          : 'Kas'}
+                      </strong>
+                    </span>
+                    {row.needsCheckReasons.length > 0 && !row.approved && (
+                      <span className="text-amber font-medium">{row.needsCheckReasons.join(' · ')}</span>
+                    )}
+                  </div>
+                </div>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </div>
 
-      {/* Usulan Aturan Baru J6 (hanya aktif jika pemilik setujui) */}
-      {preview.suggestedRules.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-800/50">
-          <Sparkles className="h-3.5 w-3.5 text-blue-600" />
-          <span className="font-medium text-slate-700 dark:text-slate-200">Usulan aturan:</span>
-          {preview.suggestedRules.map((rule) => {
-            const approved = (block.approvedRuleIds ?? []).includes(rule.id);
-            return (
-              <button
-                key={rule.id}
-                type="button"
-                disabled={approved || isBusy}
-                onClick={() =>
-                  onApproveRule(messageId, blockKey, rule.id, {
-                    ruleType: rule.ruleType,
-                    pattern: rule.pattern,
-                    targetValue: rule.targetValue,
-                  })
-                }
-                className={`inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
-                  approved
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'border border-blue-200 bg-white text-blue-800 hover:bg-blue-50'
-                }`}
-              >
-                {approved ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}
-                {approved ? `Aturan aktif: ${rule.pattern}` : rule.label}
-              </button>
-            );
-          })}
+          {/* Tabel Desktop (>= 640px) */}
+          <div className="hidden sm:block max-h-[380px] overflow-auto rounded-lg border border-line">
+            <table className="w-full border-collapse text-left text-[11px]">
+              <thead className="sticky top-0 z-10 bg-surface text-[10px] uppercase tracking-wider text-mist">
+                <tr>
+                  <th className="px-2.5 py-2">Tanggal & Proyek</th>
+                  <th className="px-2.5 py-2">Rincian Barang / Pekerjaan</th>
+                  <th className="px-2.5 py-2 text-right">Nominal (Rp)</th>
+                  <th className="px-2.5 py-2">Centang RAP & Dana</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {visibleRows.map((row) => {
+                  const badge = matchStatusBadge(row);
+                  const rowLocked = !isEditable || Boolean(row.approved) || row.salaryRestricted;
+                  const projectRapOptions = row.projectId
+                    ? (block.rapItems ?? []).filter((ri) => ri.project_id === row.projectId)
+                    : [];
+                  return (
+                    <tr
+                      key={row.rowId}
+                      data-testid={`realization-row-${row.rowId}`}
+                      className={cn(
+                        'align-top transition-colors',
+                        row.approved
+                          ? 'bg-emerald/5 opacity-80'
+                          : !row.readyToApprove
+                            ? 'bg-amber/5'
+                            : 'hover:bg-surface/50',
+                      )}
+                    >
+                      {/* Tanggal & Proyek */}
+                      <td className="px-2.5 py-2 space-y-1 min-w-[155px]">
+                        {!rowLocked ? (
+                          <input
+                            type="date"
+                            value={row.date}
+                            aria-label={`Tanggal baris ${row.lineNumber}`}
+                            onChange={(e) => onEditRow?.(row.rowId, { date: e.target.value })}
+                            className="w-full rounded border border-line bg-panel px-1.5 py-0.5 text-[11px] text-bone"
+                          />
+                        ) : (
+                          <div className="font-mono text-bone">{formatShortDate(row.date)}</div>
+                        )}
+                        {!rowLocked ? (
+                          <select
+                            aria-label={`Proyek baris ${row.lineNumber}`}
+                            value={row.projectId ?? ''}
+                            onChange={(e) => {
+                              const pid = e.target.value || null;
+                              const pName = block.projects.find((p) => p.id === pid)?.name ?? null;
+                              onEditRow?.(row.rowId, { projectId: pid, projectName: pName });
+                            }}
+                            className={cn(
+                              'w-full rounded border px-1.5 py-0.5 text-[11px]',
+                              row.projectId
+                                ? 'border-line bg-panel text-bone'
+                                : 'border-amber/60 bg-amber/10 font-semibold text-amber',
+                            )}
+                          >
+                            <option value="">-- Pilih Proyek --</option>
+                            {block.projects.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {formatProjectOptionLabel(p)}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <div className="font-medium text-bone">
+                            {row.projectName ?? <span className="text-amber">Tanpa proyek</span>}
+                          </div>
+                        )}
+                        {row.projectOwnerName &&
+                          row.projectName &&
+                          !row.projectName.toLowerCase().includes(row.projectOwnerName.toLowerCase()) && (
+                            <div className="text-[10px] text-mist">Owner: {row.projectOwnerName}</div>
+                          )}
+                      </td>
+
+                      {/* Barang + Kategori */}
+                      <td className="px-2.5 py-2 space-y-1 min-w-[190px]">
+                        {!rowLocked ? (
+                          <input
+                            type="text"
+                            value={row.item}
+                            aria-label={`Barang baris ${row.lineNumber}`}
+                            onChange={(e) => onEditRow?.(row.rowId, { item: e.target.value })}
+                            className="w-full rounded border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-bone"
+                          />
+                        ) : (
+                          <div className="font-medium text-bone">{row.item}</div>
+                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {!rowLocked ? (
+                            <select
+                              aria-label={`Kategori baris ${row.lineNumber}`}
+                              value={row.category}
+                              onChange={(e) =>
+                                onEditRow?.(row.rowId, { category: e.target.value as RealizationCategory })
+                              }
+                              className="rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] text-mist"
+                            >
+                              {ALL_CATEGORIES.map((cat) => (
+                                <option key={cat} value={cat}>
+                                  {CATEGORY_LABELS[cat]}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="text-[10px] text-mist">{CATEGORY_LABELS[row.category]}</span>
+                          )}
+                          {row.quantity !== null && (
+                            <span className="text-[10px] text-mist">
+                              · {row.quantity} {row.unit ?? ''}
+                            </span>
+                          )}
+                          {row.projectSplitRatioLabel && (
+                            <span className="rounded bg-emerald/10 px-1.5 py-0.2 text-[10px] font-medium text-emerald">
+                              Proporsi {row.projectSplitRatioLabel}
+                            </span>
+                          )}
+                        </div>
+                        {row.subItems.length > 1 && (
+                          <div className="text-[10px] text-mist">
+                            {row.subItems.length} item: {row.subItems.map((s) => s.name).join(', ')}
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Nominal */}
+                      <td className="px-2.5 py-2 text-right whitespace-nowrap min-w-[125px]">
+                        {!rowLocked ? (
+                          <div className="inline-flex items-center rounded border border-line bg-panel px-1.5 py-0.5">
+                            <span className="mr-1 text-[10px] text-mist">Rp</span>
+                            <input
+                              type="number"
+                              min={0}
+                              step={500}
+                              value={row.nominal}
+                              aria-label={`Nominal baris ${row.lineNumber}`}
+                              onChange={(e) =>
+                                onEditRow?.(row.rowId, { nominal: Number(e.target.value) || 0 })
+                              }
+                              className="w-24 bg-transparent text-right font-mono text-[11px] font-semibold text-bone focus:outline-none"
+                            />
+                          </div>
+                        ) : (
+                          <span className="font-mono font-semibold text-bone">
+                            {row.salaryRestricted ? 'Terlindungi' : formatRp(row.nominal)}
+                          </span>
+                        )}
+                        {!row.salaryRestricted && (
+                          <div className="mt-0.5 font-mono text-[10px] text-mist">{formatRp(row.nominal)}</div>
+                        )}
+                      </td>
+
+                      {/* Status RAP, Dropdown Centang RAP & Sumber Dana */}
+                      <td className="px-2.5 py-2 space-y-1 min-w-[180px]">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span
+                            className={cn(
+                              'inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold',
+                              row.approved
+                                ? 'border-emerald/40 bg-emerald/15 text-emerald'
+                                : badge.tone,
+                            )}
+                          >
+                            {row.approved ? 'Sudah Tercatat' : badge.label}
+                          </span>
+                          {!rowLocked ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onEditRow?.(row.rowId, {
+                                  fundingType: row.fundingType === 'hutang_pihak' ? 'kas' : 'hutang_pihak',
+                                  fundingPartyName:
+                                    row.fundingType === 'hutang_pihak'
+                                      ? null
+                                      : row.fundingPartyName || 'Indra',
+                                })
+                              }
+                              className={cn(
+                                'rounded border px-1.5 py-0.5 text-[10px] font-medium',
+                                row.fundingType === 'hutang_pihak'
+                                  ? 'border-sky/35 bg-sky/10 text-sky'
+                                  : 'border-line bg-surface text-mist',
+                              )}
+                            >
+                              {row.fundingType === 'hutang_pihak'
+                                ? `Hutang: ${row.fundingPartyName ?? 'Pihak'}`
+                                : 'Kas'}
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-mist">
+                              ·{' '}
+                              {row.fundingType === 'hutang_pihak'
+                                ? `Hutang: ${row.fundingPartyName ?? 'Pihak'}`
+                                : 'Kas'}
+                            </span>
+                          )}
+                        </div>
+
+                        {!rowLocked && projectRapOptions.length > 0 && (
+                          <select
+                            aria-label={`Pilih item RAP baris ${row.lineNumber}`}
+                            value={row.rapItemId ?? ''}
+                            onChange={(e) =>
+                              onEditRow?.(row.rowId, { rapItemId: e.target.value ? e.target.value : null })
+                            }
+                            className="w-full rounded border border-line bg-panel px-1.5 py-0.5 text-[10px] text-bone"
+                          >
+                            <option value="">-- Di luar RAP (Tanpa centang) --</option>
+                            {projectRapOptions.map((ri) => {
+                              const pagu = Math.round((Number(ri.quantity) || 0) * (Number(ri.unit_price) || 0));
+                              return (
+                                <option key={ri.id} value={ri.id}>
+                                  ☑ {ri.name} (RAP {formatRp(pagu)})
+                                </option>
+                              );
+                            })}
+                          </select>
+                        )}
+
+                        {row.rapItemName && (rowLocked || projectRapOptions.length === 0) && (
+                          <div className="text-[10px] text-mist">
+                            RAP: {row.rapItemName}
+                            {row.rapPlannedTotal !== null ? ` (${formatRp(row.rapPlannedTotal)})` : ''}
+                          </div>
+                        )}
+                        {row.rapItemName && !rowLocked && row.rapDiff !== null && row.rapDiff !== 0 && (
+                          <div className="text-[10px] text-amber">
+                            RAP {formatRp(row.rapPlannedTotal ?? 0)} ({row.rapDiff > 0 ? '+' : ''}
+                            {formatRp(row.rapDiff)}, pagu RAP tetap utuh)
+                          </div>
+                        )}
+                        {row.needsCheckReasons.length > 0 && !row.approved && (
+                          <div className="text-[10px] text-amber leading-snug">
+                            {row.needsCheckReasons.join(' · ')}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* Usulan aturan kamus baru (J6) */}
+      {isEditable && preview.suggestedRules.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-2.5 py-2 text-[11px]">
+          <span className="text-mist">Ingat kebiasaan ini?</span>
+          {preview.suggestedRules.map((rule) => (
+            <button
+              key={rule.id}
+              type="button"
+              data-testid={`approve-rule-${rule.id}`}
+              onClick={() => onApproveRuleSuggestion?.(rule)}
+              className="inline-flex items-center gap-1 rounded-md border border-emerald/40 bg-emerald/10 px-2 py-0.5 text-[10px] font-semibold text-emerald hover:bg-emerald hover:text-on-accent"
+            >
+              <Check className="h-3 w-3" />
+              <span>{rule.label}</span>
+            </button>
+          ))}
         </div>
       )}
 
-      {/* Footer Persetujuan & Undo */}
-      {isFullyDone ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/30">
-          <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>
-              {block.status === 'dibatalkan'
-                ? 'Pencatatan dibatalkan; tidak ada data yang ditulis.'
-                : block.status === 'diurungkan'
-                ? 'Pencatatan kelompok sudah dibatalkan (Undo).'
-                : block.resultSummary || `Tercatat ${block.approvedCount ?? 0} baris, ${fmtRp(block.approvedTotalNominal)}.`}
-            </span>
-          </div>
-          {block.status === 'tercatat' && block.undoGroupId && (
+      {/* Tombol Aksi Utama & Undo */}
+      {(status === 'menunggu' || status === 'sebagian_tercatat') && (
+        <div className="space-y-2 pt-1">
+          {status === 'sebagian_tercatat' && block.resultNote && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald/30 bg-emerald/5 px-3 py-2 text-xs">
+              <span className="text-bone">{block.resultNote}</span>
+              {block.undoGroupId && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  data-testid="realization-undo-btn"
+                  onClick={() => onUndoRecorded?.(block.undoGroupId!)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[11px] font-semibold text-bone hover:border-rose/40 hover:text-rose"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Batalkan yang sudah tercatat</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={isBusy}
-              onClick={() => onUndoBatch(messageId, blockKey, block.undoGroupId!)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+              disabled={busy || preview.readyCount === 0}
+              data-testid="realization-approve-ready-btn"
+              onClick={() => onApproveReady?.()}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                preview.readyCount > 0 && !busy
+                  ? 'bg-emerald text-on-accent hover:opacity-95'
+                  : 'cursor-not-allowed bg-surface text-mist border border-line',
+              )}
+            >
+              <Check className="h-3.5 w-3.5" />
+              <span>
+                {busy
+                  ? 'Mencatat realisasi…'
+                  : status === 'sebagian_tercatat'
+                    ? `Setujui sisa yang siap (${preview.readyCount} baris · ${formatRp(preview.readyTotalNominal)})`
+                    : `Setujui semua yang siap (${preview.readyCount} baris · ${formatRp(preview.readyTotalNominal)})`}
+              </span>
+            </button>
+
+            {preview.needsCheckCount > 0 && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setExpanded(true);
+                  setFilterMode((m) => (m === 'needs_check' ? 'all' : 'needs_check'));
+                }}
+                className="rounded-lg border border-amber/40 bg-amber/10 px-3 py-1.5 text-xs font-semibold text-amber hover:bg-amber/15"
+              >
+                {filterMode === 'needs_check'
+                  ? 'Tampilkan semua baris'
+                  : `Tinjau yang perlu dicek (${preview.needsCheckCount})`}
+              </button>
+            )}
+
+            {status === 'menunggu' && (
+              <button
+                type="button"
+                disabled={busy}
+                data-testid="realization-cancel-preview-btn"
+                onClick={() => onCancelPreview?.()}
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-mist hover:text-bone"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>Batalkan</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {status === 'tercatat' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald/30 bg-emerald/5 px-3 py-2 text-xs">
+          <span className="text-bone">
+            {block.resultNote ||
+              `Tercatat ${block.recordedCount ?? preview.readyCount} realisasi (${formatRp(
+                block.recordedTotal ?? preview.readyTotalNominal,
+              )}).`}
+          </span>
+          {block.undoGroupId && (
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="realization-undo-btn"
+              onClick={() => onUndoRecorded?.(block.undoGroupId!)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1 text-xs font-semibold text-bone hover:border-rose/40 hover:text-rose"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Batalkan semua (Undo)
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <button
-            type="button"
-            disabled={preview.readyCount === 0 || isBusy}
-            onClick={() => onApproveBatch(messageId, block)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            <Check className="h-4 w-4" />
-            {isBusy
-              ? 'Sedang mencatat…'
-              : hasPartialDone
-              ? `Setujui sisa yang siap (${preview.readyCount} · ${fmtRp(preview.readyTotalNominal)})`
-              : `Setujui semua yang siap (${preview.readyCount} · ${fmtRp(preview.readyTotalNominal)})`}
-          </button>
-          {!hasPartialDone && (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onCancelBatch(messageId, blockKey)}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              <XCircle className="h-4 w-4 text-slate-400" />
-              Batalkan
+              <span>Batalkan semua (Undo)</span>
             </button>
           )}
         </div>
       )}
     </div>
   );
-};
+}

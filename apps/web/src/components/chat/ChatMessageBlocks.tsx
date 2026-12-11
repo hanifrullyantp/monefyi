@@ -1,198 +1,204 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  ArrowDownUp,
+  AlertTriangle,
+  ArrowUpRight,
   Check,
   CheckCircle2,
   Clock,
   Download,
   ExternalLink,
   Loader2,
+  MessageSquarePlus,
   RotateCcw,
-  ShieldAlert,
   Sparkles,
 } from 'lucide-react';
-import type { ClarificationOption, RealizationCategory } from '@agent-core/realization/index';
+import type {
+  ClarificationOption,
+  RealizationCategory,
+  RuleSuggestion,
+} from '@agent-core/realization';
 import type {
   ChatActionCardBlock,
   ChatChartBlock,
-  ChatRealizationPreviewBlock,
   ChatRichBlock,
   ChatScanDecisionBlock,
   ChatTableBlock,
 } from '../../lib/chat/chatBlocks';
+import { cn } from '../../lib/utils';
 import { RealizationPreviewCard } from './RealizationPreviewCard';
 
-interface ChatMessageBlocksProps {
+export interface ChatMessageBlocksProps {
   messageId: string;
-  blocks: ChatRichBlock[];
-  toolSteps?: Array<{ tool: string; summary: string; source?: string }>;
-  sourceCitation?: string | null;
-  onNavigateRoute: (route: string) => void;
-  onSendPrompt: (prompt: string) => void;
-  onApproveAction: (messageId: string, block: ChatActionCardBlock) => void;
-  onCancelAction: (messageId: string, block: ChatActionCardBlock) => void;
-  onDecideScan: (
+  blocks: readonly ChatRichBlock[];
+  readOnlyMode?: boolean;
+  realizationBusy?: boolean;
+  onNavigate?: (route: string) => void;
+  onSendPrompt?: (prompt: string) => void;
+  onApproveActionCard?: (messageId: string, block: ChatActionCardBlock) => void;
+  onCancelActionCard?: (messageId: string, actionId: string) => void;
+  onScanDecision?: (
     messageId: string,
     block: ChatScanDecisionBlock,
     decision: 'setuju' | 'selalu_setuju' | 'tunda_besok' | 'tunda_minggu'
   ) => void;
-  onPrefillCommand: (text: string) => void;
-  onUndoGroup: (messageId: string, undoGroupId: string) => void;
+  onUndoGroup?: (messageId: string, undoGroupId: string) => void;
   onEditRealizationRow?: (
     messageId: string,
-    blockId: string,
+    batchId: string,
     rowId: string,
     patch: Partial<{
       date: string;
       item: string;
+      nominal: number;
       projectId: string | null;
       projectName: string | null;
-      nominal: number;
+      rapItemId: string | null;
+      rapItemName: string | null;
       category: RealizationCategory;
       fundingType: 'kas' | 'hutang_pihak';
       fundingPartyName: string | null;
+      quantity: number | null;
+      unit: string | null;
     }>
   ) => void;
-  onChooseRealizationClarification?: (
+  onRealizationClarifyOption?: (
     messageId: string,
-    blockId: string,
+    batchId: string,
     questionId: string,
     option: ClarificationOption
   ) => void;
-  onApproveRealizationBatch?: (messageId: string, block: ChatRealizationPreviewBlock) => void;
-  onCancelRealizationBatch?: (messageId: string, blockId: string) => void;
-  onUndoRealizationBatch?: (messageId: string, blockId: string, undoGroupId: string) => void;
-  onApproveRealizationRule?: (
-    messageId: string,
-    blockId: string,
-    ruleId: string,
-    rule: { ruleType: 'category' | 'unit' | 'project_alias' | 'party_alias'; pattern: string; targetValue: string }
-  ) => void;
-  busyRealizationBlockIds?: Record<string, boolean>;
+  onApproveRealizationBatch?: (messageId: string, batchId: string) => void;
+  onCancelRealizationBatch?: (messageId: string, batchId: string) => void;
+  onUndoRealizationBatch?: (messageId: string, batchId: string, undoGroupId: string) => void;
+  onApproveRealizationRule?: (messageId: string, batchId: string, rule: RuleSuggestion) => void;
 }
 
-function renderFormattedInline(text: string): React.ReactNode {
-  const parts = String(text ?? '').split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return (
-        <strong key={i} className="font-semibold text-slate-950 dark:text-white">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
-      return (
-        <code
-          key={i}
-          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] text-slate-800 dark:bg-slate-800 dark:text-slate-200"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return <React.Fragment key={i}>{part}</React.Fragment>;
+function renderFormattedText(raw: string): React.ReactNode {
+  const lines = String(raw ?? '').split('\n');
+  return lines.map((line, idx) => {
+    const parts = line.split(/(\*\*[^*]+\*\*)/g);
+    return (
+      <span key={idx}>
+        {parts.map((part, pIdx) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return (
+              <strong key={pIdx} className="font-semibold text-bone">
+                {part.slice(2, -2)}
+              </strong>
+            );
+          }
+          return <span key={pIdx}>{part}</span>;
+        })}
+        {idx < lines.length - 1 && <br />}
+      </span>
+    );
   });
 }
 
-function downloadCsv(table: ChatTableBlock): void {
-  const headers = table.columns.map((c) => `"${String(c.label).replace(/"/g, '""')}"`).join(',');
-  const lines = table.rows.map((row) =>
-    table.columns
-      .map((c) => {
-        const val = row[c.key] ?? '';
-        return `"${String(val).replace(/"/g, '""')}"`;
-      })
-      .join(',')
-  );
-  const csv = [headers, ...lines].join('\n');
+function downloadTableCsv(block: ChatTableBlock): void {
+  const header = block.columns.map((c) => `"${c.label.replace(/"/g, '""')}"`).join(',');
+  const body = block.rows
+    .map((row) =>
+      block.columns
+        .map((c) => {
+          const val = row[c.key] ?? '';
+          return `"${String(val).replace(/"/g, '""')}"`;
+        })
+        .join(',')
+    )
+    .join('\n');
+  const csv = `${header}\n${body}`;
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = table.exportFileName || 'data-froyek.csv';
-  link.click();
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = block.exportFileName || 'data-froyek.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
 
-const TableBlockView: React.FC<{ block: ChatTableBlock }> = ({ block }) => {
+function TableBlockView({ block }: { block: ChatTableBlock }) {
   const [sortKey, setSortKey] = useState<string | null>(null);
-  const [sortAsc, setSortAsc] = useState(true);
+  const [sortAsc, setSortAsc] = useState(false);
 
   const sortedRows = useMemo(() => {
     if (!sortKey) return block.rows;
-    const copy = [...block.rows];
-    copy.sort((a, b) => {
+    const col = block.columns.find((c) => c.key === sortKey);
+    return [...block.rows].sort((a, b) => {
       const av = a[sortKey];
       const bv = b[sortKey];
-      if (typeof av === 'number' && typeof bv === 'number') {
-        return sortAsc ? av - bv : bv - av;
+      if (col?.numeric) {
+        return sortAsc ? Number(av) - Number(bv) : Number(bv) - Number(av);
       }
       return sortAsc
         ? String(av ?? '').localeCompare(String(bv ?? ''), 'id')
         : String(bv ?? '').localeCompare(String(av ?? ''), 'id');
     });
-    return copy;
-  }, [block.rows, sortKey, sortAsc]);
-
-  const handleSort = (key: string) => {
-    if (sortKey === key) {
-      setSortAsc(!sortAsc);
-    } else {
-      setSortKey(key);
-      setSortAsc(true);
-    }
-  };
+  }, [block.rows, block.columns, sortKey, sortAsc]);
 
   return (
-    <div className="my-2 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5 dark:border-slate-800">
-        <div className="min-w-0">
-          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">{block.title}</div>
-          {block.subtitle && (
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">{block.subtitle}</div>
-          )}
+    <div
+      data-testid="chat-block-table"
+      className="rounded-xl border border-line bg-panel overflow-hidden shadow-sm"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5 bg-surface/60">
+        <div>
+          <h4 className="text-xs font-bold text-bone">{block.title}</h4>
+          {block.subtitle && <p className="text-[11px] text-mist">{block.subtitle}</p>}
         </div>
         <button
           type="button"
-          onClick={() => downloadCsv(block)}
-          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          data-testid="chat-table-export-csv"
+          onClick={() => downloadTableCsv(block)}
+          className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[11px] font-medium text-bone hover:border-emerald/40 hover:text-emerald transition-colors"
         >
-          <Download className="h-3.5 w-3.5" />
-          Unduh CSV
+          <Download className="h-3 w-3" />
+          <span>Unduh CSV</span>
         </button>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead className="bg-slate-50/90 text-[11px] text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
-            <tr>
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="border-b border-line bg-surface/40 text-[11px] text-mist">
               {block.columns.map((col) => (
-                <th key={col.key} className={`px-3 py-2 font-medium ${col.align === 'right' ? 'text-right' : ''}`}>
-                  <button
-                    type="button"
-                    onClick={() => handleSort(col.key)}
-                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
-                  >
-                    <span>{col.label}</span>
-                    <ArrowDownUp className="h-3 w-3 opacity-50" />
-                  </button>
+                <th
+                  key={col.key}
+                  onClick={() => {
+                    if (sortKey === col.key) setSortAsc(!sortAsc);
+                    else {
+                      setSortKey(col.key);
+                      setSortAsc(false);
+                    }
+                  }}
+                  className={cn(
+                    'cursor-pointer select-none px-3.5 py-2 font-semibold hover:text-bone',
+                    col.align === 'right' ? 'text-right' : 'text-left'
+                  )}
+                >
+                  {col.label}
+                  {sortKey === col.key ? (sortAsc ? ' ↑' : ' ↓') : ''}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-line/60">
             {sortedRows.map((row, idx) => (
-              <tr key={idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+              <tr key={idx} className="hover:bg-surface/40 transition-colors">
                 {block.columns.map((col) => {
                   const val = row[col.key];
                   const formatted =
-                    col.numeric && typeof val === 'number' ? val.toLocaleString('id-ID') : String(val ?? '-');
+                    col.numeric && typeof val === 'number'
+                      ? val.toLocaleString('id-ID')
+                      : String(val ?? '-');
                   return (
                     <td
                       key={col.key}
-                      className={`px-3 py-2 text-slate-700 dark:text-slate-200 ${
-                        col.align === 'right' ? 'text-right tabular-nums' : ''
-                      }`}
+                      className={cn(
+                        'px-3.5 py-2 text-bone',
+                        col.align === 'right' ? 'text-right font-mono tabular-nums' : 'text-left'
+                      )}
                     >
                       {formatted}
                     </td>
@@ -205,615 +211,644 @@ const TableBlockView: React.FC<{ block: ChatTableBlock }> = ({ block }) => {
       </div>
     </div>
   );
-};
+}
 
-const ChartBlockView: React.FC<{ block: ChatChartBlock }> = ({ block }) => {
-  const maxVal = Math.max(
-    1,
-    ...block.series.flatMap((s) => s.values.map((v) => Math.max(0, Number(v) || 0)))
-  );
+function ChartBlockView({ block }: { block: ChatChartBlock }) {
+  const allValues = block.series.flatMap((s) => s.values);
+  const maxVal = Math.max(1, ...allValues);
+  const width = 460;
+  const height = 160;
+  const padLeft = 36;
+  const padBottom = 26;
+  const padTop = 14;
+  const plotW = width - padLeft - 14;
+  const plotH = height - padTop - padBottom;
   const count = Math.max(1, block.labels.length);
-  const chartW = Math.max(320, count * 38);
-  const chartH = 148;
-  const padX = 24;
-  const padY = 18;
-  const plotW = chartW - padX * 2;
-  const plotH = chartH - padY * 2;
+  const groupW = plotW / count;
 
   return (
-    <div className="my-2 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
+    <div
+      data-testid="chat-block-chart"
+      className="rounded-xl border border-line bg-panel p-3.5 shadow-sm space-y-2.5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">{block.title}</div>
-          {block.subtitle && (
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">{block.subtitle}</div>
-          )}
+          <h4 className="text-xs font-bold text-bone">{block.title}</h4>
+          {block.subtitle && <p className="text-[11px] text-mist">{block.subtitle}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[11px]">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-mist">
           {block.series.map((s) => (
-            <span key={s.name} className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
-              {s.name}
+            <span key={s.name} className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-sm"
+                style={{ backgroundColor: s.color }}
+              />
+              <span>{s.name}</span>
             </span>
           ))}
         </div>
       </div>
 
-      {block.kind === 'donut' ? (
-        <div className="flex flex-wrap items-center gap-4 py-2">
-          <svg viewBox="0 0 120 120" className="h-28 w-28 shrink-0" role="img" aria-label={block.title}>
-            <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" strokeWidth="16" />
-            {(() => {
-              const vals = block.series[0]?.values ?? [];
-              const sum = Math.max(1, vals.reduce((a, b) => a + Math.max(0, b), 0));
-              const circ = 2 * Math.PI * 44;
-              const colors = ['#2563eb', '#059669', '#d97706', '#e11d48', '#7c3aed'];
-              let offset = 0;
-              return vals.map((v, idx) => {
-                const len = (Math.max(0, v) / sum) * circ;
-                const el = (
-                  <circle
-                    key={idx}
-                    cx="60"
-                    cy="60"
-                    r="44"
-                    fill="none"
-                    stroke={colors[idx % colors.length]}
-                    strokeWidth="16"
-                    strokeDasharray={`${len} ${circ - len}`}
-                    strokeDashoffset={-offset}
-                    transform="rotate(-90 60 60)"
-                  />
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full h-40 overflow-visible"
+        role="img"
+        aria-label={block.title}
+      >
+        {[0, 0.5, 1].map((ratio) => {
+          const y = padTop + plotH - ratio * plotH;
+          const labelVal = Math.round(ratio * maxVal);
+          return (
+            <g key={ratio}>
+              <line
+                x1={padLeft}
+                x2={width - 10}
+                y1={y}
+                y2={y}
+                stroke="currentColor"
+                className="text-line"
+                strokeDasharray="3 3"
+                strokeWidth="0.8"
+              />
+              <text
+                x={padLeft - 5}
+                y={y + 3}
+                textAnchor="end"
+                className="fill-mist text-[9px] font-mono"
+              >
+                {labelVal}
+              </text>
+            </g>
+          );
+        })}
+
+        {block.labels.map((lbl, idx) => {
+          const gx = padLeft + idx * groupW;
+          const sCount = Math.max(1, block.series.length);
+          const barW = Math.max(4, Math.min(20, (groupW - 8) / sCount));
+          const showLabel = count <= 8 || idx % Math.ceil(count / 7) === 0;
+          return (
+            <g key={`${lbl}-${idx}`}>
+              {block.series.map((s, sIdx) => {
+                const v = Math.max(0, Number(s.values[idx]) || 0);
+                const h = (v / maxVal) * plotH;
+                const x = gx + 4 + sIdx * (barW + 2);
+                const y = padTop + plotH - h;
+                return (
+                  <rect
+                    key={s.name}
+                    x={x}
+                    y={y}
+                    width={barW}
+                    height={Math.max(1.5, h)}
+                    rx={2}
+                    fill={s.color}
+                  >
+                    <title>{`${lbl} · ${s.name}: ${v.toLocaleString('id-ID')} ${block.unit || ''}`}</title>
+                  </rect>
                 );
-                offset += len;
-                return el;
-              });
-            })()}
-          </svg>
-          <div className="grid gap-1 text-xs">
-            {block.labels.map((lbl, idx) => (
-              <div key={lbl} className="flex items-center justify-between gap-4">
-                <span className="text-slate-600 dark:text-slate-300">{lbl}</span>
-                <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
-                  {block.series[0]?.values[idx] ?? 0} {block.unit || ''}
-                </span>
-              </div>
-            ))}
+              })}
+              {showLabel && (
+                <text
+                  x={gx + groupW / 2}
+                  y={height - 8}
+                  textAnchor="middle"
+                  className="fill-mist text-[9px]"
+                >
+                  {lbl}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+
+      {block.sourceLabel && (
+        <div className="text-[10px] text-mist">Sumber: {block.sourceLabel}</div>
+      )}
+    </div>
+  );
+}
+
+function ScanDecisionCard({
+  messageId,
+  block,
+  readOnlyMode,
+  onScanDecision,
+  onSendPrompt,
+  onNavigate,
+}: {
+  messageId: string;
+  block: ChatScanDecisionBlock;
+  readOnlyMode?: boolean;
+  onScanDecision?: ChatMessageBlocksProps['onScanDecision'];
+  onSendPrompt?: (prompt: string) => void;
+  onNavigate?: (route: string) => void;
+}) {
+  const [addingNote, setAddingNote] = useState(false);
+  const [customNote, setCustomNote] = useState('');
+  const [showSnoozeMenu, setShowSnoozeMenu] = useState(false);
+
+  const isResolved = block.status !== 'menunggu';
+  const canShowAlways =
+    block.allowAlwaysApprove && !block.isMoneyAction && !block.isNeverAutonomous && block.reversible;
+
+  return (
+    <div
+      data-testid={`chat-scan-decision-${block.clusterKey}`}
+      className={cn(
+        'rounded-xl border p-3.5 transition-colors space-y-2.5',
+        isResolved ? 'border-line/70 bg-surface/40' : 'border-line bg-panel shadow-sm'
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="space-y-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {block.agentName && (
+              <span className="rounded-md bg-surface px-2 py-0.5 text-[10px] font-semibold text-mist border border-line">
+                {block.agentName}
+              </span>
+            )}
+            {block.isMoneyAction && (
+              <span className="rounded-md bg-amber/10 px-2 py-0.5 text-[10px] font-semibold text-amber border border-amber/30">
+                Wajib persetujuan Anda
+              </span>
+            )}
           </div>
+          <h4 className="text-xs font-bold text-bone">{block.title}</h4>
+          <p className="text-xs text-mist leading-relaxed">{block.explanation}</p>
+          {block.impactText && (
+            <p className="text-[11px] font-semibold text-bone pt-0.5">{block.impactText}</p>
+          )}
+        </div>
+        {block.route && onNavigate && (
+          <button
+            type="button"
+            onClick={() => onNavigate(block.route!)}
+            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-mist hover:text-bone"
+          >
+            <span>Lihat</span>
+            <ArrowUpRight className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+
+      {isResolved ? (
+        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          <span>
+            {block.status === 'selalu_disetujui'
+              ? 'Disetujui & diingat untuk pemindaian berikutnya'
+              : block.status === 'ditunda'
+                ? block.remindLabel || 'Ditunda sementara'
+                : 'Sudah disetujui'}
+          </span>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <svg
-            viewBox={`0 0 ${chartW} ${chartH}`}
-            className="h-40 w-full min-w-[300px]"
-            role="img"
-            aria-label={block.title}
-          >
-            <line
-              x1={padX}
-              y1={chartH - padY}
-              x2={chartW - padX}
-              y2={chartH - padY}
-              stroke="currentColor"
-              className="text-slate-200 dark:text-slate-700"
-            />
-            {block.kind === 'line'
-              ? block.series.map((s) => {
-                  const pts = block.labels
-                    .map((_, i) => {
-                      const x = padX + (count === 1 ? plotW / 2 : (i / (count - 1)) * plotW);
-                      const y = chartH - padY - ((Math.max(0, s.values[i] ?? 0) / maxVal) * plotH);
-                      return `${x},${y}`;
-                    })
-                    .join(' ');
-                  return (
-                    <polyline
-                      key={s.name}
-                      fill="none"
-                      stroke={s.color}
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={pts}
-                    />
-                  );
-                })
-              : block.labels.map((lbl, i) => {
-                  const groupW = plotW / count;
-                  const barW = Math.max(6, Math.min(18, (groupW - 8) / Math.max(1, block.series.length)));
-                  const baseX = padX + i * groupW + (groupW - barW * block.series.length) / 2;
-                  return (
-                    <g key={`${lbl}-${i}`}>
-                      {block.series.map((s, si) => {
-                        const v = Math.max(0, s.values[i] ?? 0);
-                        const h = (v / maxVal) * plotH;
-                        const x = baseX + si * barW;
-                        const y = chartH - padY - h;
-                        return (
-                          <rect
-                            key={s.name}
-                            x={x}
-                            y={y}
-                            width={Math.max(4, barW - 2)}
-                            height={Math.max(2, h)}
-                            rx={3}
-                            fill={s.color}
-                          >
-                            <title>{`${lbl} — ${s.name}: ${v} ${block.unit || ''}`}</title>
-                          </rect>
-                        );
-                      })}
-                      <text
-                        x={padX + i * groupW + groupW / 2}
-                        y={chartH - 4}
-                        textAnchor="middle"
-                        className="fill-slate-500 text-[9px]"
-                      >
-                        {lbl.slice(0, 8)}
-                      </text>
-                    </g>
-                  );
-                })}
-          </svg>
-        </div>
-      )}
-      {block.sourceLabel && (
-        <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-          Sumber: {block.sourceLabel}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={readOnlyMode}
+              data-testid={`scan-approve-${block.clusterKey}`}
+              onClick={() => onScanDecision?.(messageId, block, 'setuju')}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald px-3 py-1.5 text-xs font-semibold text-on-accent hover:opacity-95 disabled:opacity-45"
+            >
+              <Check className="h-3.5 w-3.5" />
+              <span>Setuju</span>
+            </button>
+
+            {canShowAlways && (
+              <button
+                type="button"
+                disabled={readOnlyMode}
+                data-testid={`scan-always-${block.clusterKey}`}
+                onClick={() => onScanDecision?.(messageId, block, 'selalu_setuju')}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald/40 bg-emerald/10 px-2.5 py-1.5 text-xs font-semibold text-emerald hover:bg-emerald/15 disabled:opacity-45"
+              >
+                <Sparkles className="h-3 w-3" />
+                <span>Selalu setuju</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setAddingNote((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-bone hover:border-bone/30"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              <span>Tambah perintah</span>
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowSnoozeMenu((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-mist hover:text-bone"
+              >
+                <Clock className="h-3.5 w-3.5" />
+                <span>Tunda</span>
+              </button>
+              {showSnoozeMenu && (
+                <div className="absolute left-0 top-full z-20 mt-1 w-44 rounded-xl border border-line bg-panel p-1 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSnoozeMenu(false);
+                      onScanDecision?.(messageId, block, 'tunda_besok');
+                    }}
+                    className="w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-bone hover:bg-surface"
+                  >
+                    Ingatkan besok
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSnoozeMenu(false);
+                      onScanDecision?.(messageId, block, 'tunda_minggu');
+                    }}
+                    className="w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-bone hover:bg-surface"
+                  >
+                    Ingatkan minggu depan
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {addingNote && (
+            <div className="flex items-center gap-1.5 pt-1">
+              <input
+                type="text"
+                value={customNote}
+                onChange={(e) => setCustomNote(e.target.value)}
+                placeholder="Tulis arahan tambahan untuk hal ini…"
+                className="flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-bone placeholder:text-mist focus:border-emerald focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const clean = customNote.trim();
+                  if (!clean) return;
+                  setAddingNote(false);
+                  setCustomNote('');
+                  onSendPrompt?.(`Terkait "${block.title}": ${clean}`);
+                }}
+                className="rounded-lg bg-bone px-2.5 py-1.5 text-xs font-semibold text-canvas"
+              >
+                Kirim
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
   );
-};
+}
 
-export const ChatMessageBlocks: React.FC<ChatMessageBlocksProps> = ({
+export function ChatMessageBlocks({
   messageId,
   blocks,
-  toolSteps = [],
-  sourceCitation,
-  onNavigateRoute,
+  readOnlyMode,
+  realizationBusy,
+  onNavigate,
   onSendPrompt,
-  onApproveAction,
-  onCancelAction,
-  onDecideScan,
-  onPrefillCommand,
+  onApproveActionCard,
+  onCancelActionCard,
+  onScanDecision,
   onUndoGroup,
   onEditRealizationRow,
-  onChooseRealizationClarification,
+  onRealizationClarifyOption,
   onApproveRealizationBatch,
   onCancelRealizationBatch,
   onUndoRealizationBatch,
   onApproveRealizationRule,
-  busyRealizationBlockIds,
-}) => {
-  const [openDelayMenuFor, setOpenDelayMenuFor] = useState<string | null>(null);
-
+}: ChatMessageBlocksProps) {
   return (
-    <div className="space-y-2.5 text-sm leading-relaxed text-slate-800 dark:text-slate-100">
+    <div className="space-y-2.5">
       {blocks.map((block, index) => {
         const key = block.id || `${block.type}-${index}`;
-        switch (block.type) {
-          case 'teks':
-            return (
-              <div key={key} className="whitespace-pre-line">
-                {renderFormattedInline(block.content)}
-              </div>
-            );
 
-          case 'tabel':
-            return <TableBlockView key={key} block={block} />;
+        if (block.type === 'teks') {
+          return (
+            <div key={key} className="text-[13px] leading-relaxed text-bone/95">
+              {renderFormattedText(block.content)}
+            </div>
+          );
+        }
 
-          case 'grafik':
-            return <ChartBlockView key={key} block={block} />;
+        if (block.type === 'tabel') {
+          return <TableBlockView key={key} block={block} />;
+        }
 
-          case 'kartu_entitas':
-            return (
-              <div
-                key={key}
-                className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-900 dark:text-white">{block.title}</div>
-                    {block.subtitle && (
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">{block.subtitle}</div>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigateRoute(block.route)}
-                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
-                  >
-                    <span>{block.actionLabel || 'Buka'}</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </button>
-                </div>
-                {block.metrics && block.metrics.length > 0 && (
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {block.metrics.map((m) => (
-                      <div
-                        key={m.label}
-                        className="rounded-lg bg-slate-50 px-2.5 py-2 dark:bg-slate-800/70"
-                      >
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">{m.label}</div>
-                        <div className="mt-0.5 text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
-                          {m.value}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
+        if (block.type === 'grafik') {
+          return <ChartBlockView key={key} block={block} />;
+        }
 
-          case 'kartu_temuan':
-            return (
-              <div
-                key={key}
-                className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 dark:border-amber-900/50 dark:bg-amber-950/20"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-900 dark:text-white">{block.title}</span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200 dark:bg-slate-900 dark:text-amber-300 dark:ring-amber-800">
-                    {block.domainLabel} · {block.severityLabel}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{block.reason}</p>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  {block.impactText && <span className="text-slate-500 dark:text-slate-400">{block.impactText}</span>}
-                  {block.route && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigateRoute(block.route!)}
-                      className="inline-flex items-center gap-1 font-medium text-blue-700 hover:underline dark:text-blue-400"
-                    >
-                      Lihat halaman terkait <ExternalLink className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-
-          case 'kartu_tindakan': {
-            const done = block.status === 'selesai';
-            const cancelled = block.status === 'dibatalkan';
-            return (
-              <div
-                key={key}
-                data-testid="chat-action-card"
-                className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900 dark:text-white">{block.title}</div>
-                    <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{block.summary}</div>
-                  </div>
-                  {(block.isMoneyAction || block.isNeverAutonomous) && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
-                      <ShieldAlert className="h-3 w-3" />
-                      Perlu persetujuan manual
-                    </span>
-                  )}
-                </div>
-                <div className="mt-2.5 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
-                  {block.preview}
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {done ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                      <CheckCircle2 className="h-4 w-4" /> Disetujui & dijalankan
-                    </span>
-                  ) : cancelled ? (
-                    <span className="text-xs text-slate-500">Dibatalkan</span>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => onApproveAction(messageId, block)}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        Setujui &amp; jalankan
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onCancelAction(messageId, block)}
-                        className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                      >
-                        Batal
-                      </button>
-                    </>
-                  )}
-                  {block.route && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigateRoute(block.route!)}
-                      className="ml-auto inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                    >
-                      Buka menu <ExternalLink className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          }
-
-          case 'kartu_keputusan_scan': {
-            const canAlways =
-              block.allowAlwaysApprove &&
-              !block.isMoneyAction &&
-              !block.isNeverAutonomous &&
-              block.reversible;
-            const decided =
-              block.status === 'disetujui' ||
-              block.status === 'selalu_disetujui' ||
-              block.status === 'ditunda' ||
-              block.status === 'diabaikan';
-
-            return (
-              <div
-                key={key}
-                data-testid="chat-scan-decision-card"
-                className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900 dark:text-white">{block.title}</div>
-                    <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{block.explanation}</div>
-                  </div>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                    {block.agentName} · {block.itemCount} item
-                  </span>
-                </div>
-                {block.impactText && (
-                  <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{block.impactText}</div>
-                )}
-
-                {decided ? (
-                  <div className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>
-                      {block.status === 'selalu_disetujui'
-                        ? 'Disetujui & aturan "Selalu setuju" aktif'
-                        : block.status === 'ditunda'
-                        ? block.remindLabel || 'Ditunda'
-                        : 'Sudah disetujui'}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onDecideScan(messageId, block, 'setuju')}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      Setuju
-                    </button>
-                    {canAlways && (
-                      <button
-                        type="button"
-                        onClick={() => onDecideScan(messageId, block, 'selalu_setuju')}
-                        className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Selalu setuju
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onPrefillCommand(`Terkait "${block.title}", tolong: `)}
-                      className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                    >
-                      Tambah perintah
-                    </button>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenDelayMenuFor(openDelayMenuFor === block.decisionId ? null : block.decisionId)
-                        }
-                        className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                      >
-                        <Clock className="h-3.5 w-3.5" />
-                        Tunda
-                      </button>
-                      {openDelayMenuFor === block.decisionId && (
-                        <div className="absolute right-0 z-20 mt-1 w-36 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenDelayMenuFor(null);
-                              onDecideScan(messageId, block, 'tunda_besok');
-                            }}
-                            className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
-                          >
-                            Besok
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenDelayMenuFor(null);
-                              onDecideScan(messageId, block, 'tunda_minggu');
-                            }}
-                            className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
-                          >
-                            Minggu depan
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          }
-
-          case 'progres':
-            return (
-              <div
-                key={key}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/70"
-              >
-                <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
-                  {block.running ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" /> : <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
-                  <span>{block.title}</span>
-                </div>
-                <ul className="space-y-1 text-xs">
-                  {block.steps.map((s) => (
-                    <li key={s.label} className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          s.state === 'selesai'
-                            ? 'bg-emerald-500'
-                            : s.state === 'berjalan'
-                            ? 'animate-pulse bg-blue-500'
-                            : 'bg-slate-300 dark:bg-slate-600'
-                        }`}
-                      />
-                      <span>{s.label}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-
-          case 'hasil_dengan_undo':
-            return (
-              <div
-                key={key}
-                data-testid="chat-undo-result-card"
-                className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/25"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-                      <CheckCircle2 className="h-4 w-4 shrink-0" />
-                      <span>{block.title}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-emerald-800 dark:text-emerald-300">{block.summary}</p>
-                  </div>
-                  {block.scoreBefore !== undefined &&
-                    block.scoreAfter !== undefined &&
-                    block.scoreBefore !== null &&
-                    block.scoreAfter !== null && (
-                      <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold tabular-nums text-emerald-800 ring-1 ring-emerald-200 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-800">
-                        Skor {block.scoreBefore} → {block.scoreAfter}
-                      </span>
-                    )}
-                </div>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  {block.undone ? (
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                      Sudah dibatalkan (Undo)
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onUndoGroup(messageId, block.undoGroupId)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-200"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      {block.undoLabel || 'Batalkan'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-
-          case 'pertanyaan_dengan_tombol':
-            return (
-              <div
-                key={key}
-                className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-900/70"
-              >
-                <div className="text-xs font-semibold text-slate-900 dark:text-white">{block.question}</div>
-                {block.helperText && (
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{block.helperText}</p>
-                )}
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {block.options.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => onSendPrompt(opt.prompt)}
-                      className={`inline-flex min-h-[38px] items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                        opt.variant === 'primary'
-                          ? 'bg-blue-600 text-white hover:bg-blue-700'
-                          : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-
-          case 'tautan_halaman':
-            return (
-              <div
-                key={key}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-slate-900 dark:text-white">{block.label}</div>
-                  {block.description && (
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">{block.description}</div>
-                  )}
-                  {(block.sourceLabel || block.updatedAt) && (
-                    <div className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">
-                      {block.sourceLabel ? `Sumber: ${block.sourceLabel}` : ''}
-                      {block.updatedAt ? ` · Diperbarui ${block.updatedAt}` : ''}
-                    </div>
-                  )}
+        if (block.type === 'kartu_entitas') {
+          return (
+            <div
+              key={key}
+              data-testid="chat-block-entity-card"
+              className="rounded-xl border border-line bg-panel p-3.5 shadow-sm space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold text-bone">{block.title}</h4>
+                  {block.subtitle && <p className="text-[11px] text-mist">{block.subtitle}</p>}
                 </div>
                 <button
                   type="button"
-                  onClick={() => onNavigateRoute(block.route)}
-                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  onClick={() => onNavigate?.(block.route)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald/40 bg-emerald/10 px-2.5 py-1 text-[11px] font-semibold text-emerald hover:bg-emerald/15"
                 >
-                  Buka halaman <ExternalLink className="h-3 w-3" />
+                  <span>{block.actionLabel || 'Buka'}</span>
+                  <ArrowUpRight className="h-3 w-3" />
                 </button>
               </div>
-            );
-
-          case 'pratinjau_realisasi':
-            return (
-              <RealizationPreviewCard
-                key={key}
-                messageId={messageId}
-                block={block}
-                onEditRow={onEditRealizationRow ?? (() => undefined)}
-                onChooseClarification={onChooseRealizationClarification ?? (() => undefined)}
-                onApproveBatch={onApproveRealizationBatch ?? (() => undefined)}
-                onCancelBatch={onCancelRealizationBatch ?? (() => undefined)}
-                onUndoBatch={onUndoRealizationBatch ?? (() => undefined)}
-                onApproveRule={onApproveRealizationRule ?? (() => undefined)}
-                isBusy={Boolean(busyRealizationBlockIds?.[block.id ?? block.batchId])}
-              />
-            );
-
-          default:
-            return null;
-        }
-      })}
-
-      {(toolSteps.length > 0 || sourceCitation) && (
-        <details className="pt-1 text-[11px] text-slate-500 dark:text-slate-400">
-          <summary className="cursor-pointer select-none font-medium hover:text-slate-800 dark:hover:text-slate-200">
-            Lihat langkah AI
-          </summary>
-          <div className="mt-1.5 space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-900">
-            {sourceCitation && <div>Rujukan: {sourceCitation}</div>}
-            {toolSteps.map((step, i) => (
-              <div key={i} className="font-mono text-[11px]">
-                {i + 1}. {step.tool}: {step.summary}{step.source ? ` (${step.source})` : ''}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {block.metrics.map((m) => (
+                  <div key={m.label} className="rounded-lg bg-surface/70 px-2.5 py-1.5 border border-line/60">
+                    <div className="text-[10px] text-mist">{m.label}</div>
+                    <div className="text-xs font-bold text-bone tabular-nums">{m.value}</div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </details>
-      )}
+            </div>
+          );
+        }
+
+        if (block.type === 'kartu_temuan') {
+          return (
+            <div
+              key={key}
+              className="rounded-xl border border-line bg-panel px-3.5 py-2.5 flex items-start justify-between gap-3"
+            >
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-mist border border-line">
+                    {block.domainLabel}
+                  </span>
+                  <span className="text-[10px] font-medium text-emerald">{block.severityLabel}</span>
+                </div>
+                <div className="text-xs font-semibold text-bone">{block.title}</div>
+                <div className="text-[11px] text-mist">{block.reason}</div>
+                {block.impactText && (
+                  <div className="text-[11px] font-medium text-amber">{block.impactText}</div>
+                )}
+              </div>
+              {block.route && onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate(block.route!)}
+                  className="shrink-0 rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-mist hover:text-bone"
+                >
+                  Buka
+                </button>
+              )}
+            </div>
+          );
+        }
+
+        if (block.type === 'kartu_tindakan') {
+          const waiting = block.status === 'menunggu';
+          return (
+            <div
+              key={key}
+              data-testid="chat-block-action-card"
+              className="rounded-xl border border-emerald/35 bg-panel p-3.5 shadow-sm space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {block.agentName && (
+                      <span className="rounded bg-emerald/10 px-2 py-0.5 text-[10px] font-semibold text-emerald">
+                        {block.agentName}
+                      </span>
+                    )}
+                    {block.isMoneyAction && (
+                      <span className="inline-flex items-center gap-1 rounded bg-amber/10 px-2 py-0.5 text-[10px] font-semibold text-amber">
+                        <AlertTriangle className="h-3 w-3" />
+                        Transaksi Uang · Wajib Izin
+                      </span>
+                    )}
+                  </div>
+                  <h4 className="text-xs font-bold text-bone">{block.title}</h4>
+                  <p className="text-xs text-mist">{block.summary}</p>
+                </div>
+              </div>
+              <div className="rounded-lg border border-line/70 bg-surface/60 px-2.5 py-2 text-[11px] text-bone font-mono">
+                {block.preview}
+              </div>
+
+              {waiting ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={readOnlyMode}
+                    data-testid="chat-action-approve-btn"
+                    onClick={() => onApproveActionCard?.(messageId, block)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald px-3 py-1.5 text-xs font-semibold text-on-accent hover:opacity-95 disabled:opacity-45"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Setujui & jalankan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onCancelActionCard?.(messageId, block.actionId)}
+                    className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-mist hover:text-bone"
+                  >
+                    Batal
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>{block.status === 'dibatalkan' ? 'Dibatalkan' : 'Sudah disetujui & dijalankan'}</span>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        if (block.type === 'kartu_keputusan_scan') {
+          return (
+            <ScanDecisionCard
+              key={key}
+              messageId={messageId}
+              block={block}
+              readOnlyMode={readOnlyMode}
+              onScanDecision={onScanDecision}
+              onSendPrompt={onSendPrompt}
+              onNavigate={onNavigate}
+            />
+          );
+        }
+
+        if (block.type === 'pertanyaan_dengan_tombol') {
+          return (
+            <div
+              key={key}
+              data-testid="chat-block-prompt-options"
+              className="rounded-xl border border-line bg-panel p-3.5 space-y-2.5"
+            >
+              <div>
+                <p className="text-xs font-semibold text-bone">{block.question}</p>
+                {block.helperText && <p className="text-[11px] text-mist mt-0.5">{block.helperText}</p>}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {block.options.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`chat-prompt-opt-${opt.id}`}
+                    onClick={() => onSendPrompt?.(opt.prompt)}
+                    className={cn(
+                      'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
+                      opt.variant === 'primary'
+                        ? 'bg-emerald text-on-accent hover:opacity-95'
+                        : 'border border-line bg-surface text-bone hover:border-emerald/40'
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        }
+
+        if (block.type === 'progres') {
+          return (
+            <div
+              key={key}
+              data-testid="chat-block-progress"
+              className="rounded-xl border border-line bg-panel p-3.5 space-y-2"
+            >
+              <div className="flex items-center gap-2 text-xs font-semibold text-bone">
+                {block.running && <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald" />}
+                <span>{block.title}</span>
+              </div>
+              <div className="space-y-1">
+                {block.steps.map((st, sIdx) => (
+                  <div key={sIdx} className="flex items-center gap-2 text-[11px] text-mist">
+                    <span
+                      className={cn(
+                        'inline-block h-2 w-2 rounded-full',
+                        st.state === 'selesai'
+                          ? 'bg-emerald'
+                          : st.state === 'berjalan'
+                            ? 'bg-amber animate-pulse'
+                            : 'bg-line'
+                      )}
+                    />
+                    <span className={st.state === 'selesai' ? 'text-bone' : ''}>{st.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        }
+
+        if (block.type === 'hasil_dengan_undo') {
+          return (
+            <div
+              key={key}
+              data-testid="chat-block-undo-result"
+              className="rounded-xl border border-emerald/35 bg-emerald/5 p-3.5 space-y-2.5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-bone">
+                    <CheckCircle2 className="h-4 w-4 text-emerald shrink-0" />
+                    <span>{block.title}</span>
+                  </div>
+                  <p className="text-xs text-mist">{block.summary}</p>
+                  {typeof block.scoreBefore === 'number' && typeof block.scoreAfter === 'number' && (
+                    <p className="text-[11px] font-semibold text-emerald">
+                      Skor kesehatan: {block.scoreBefore}/100 → {block.scoreAfter}/100
+                    </p>
+                  )}
+                </div>
+
+                {block.undone ? (
+                  <span className="rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-mist">
+                    Sudah dibatalkan
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="chat-undo-action-btn"
+                    onClick={() => onUndoGroup?.(messageId, block.undoGroupId)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-bone hover:border-rose/40 hover:text-rose transition-colors"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>{block.undoLabel || 'Batalkan'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        if (block.type === 'tautan_halaman') {
+          return (
+            <div
+              key={key}
+              data-testid="chat-block-page-link"
+              className="rounded-xl border border-line bg-panel p-3 flex flex-wrap items-center justify-between gap-2"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-xs font-semibold text-bone">{block.label}</div>
+                {block.description && (
+                  <p className="text-[11px] text-mist line-clamp-2">{block.description}</p>
+                )}
+                {(block.sourceLabel || block.updatedAt) && (
+                  <p className="text-[10px] text-mist">
+                    {[block.sourceLabel, block.updatedAt ? `diperbarui ${block.updatedAt}` : null]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate?.(block.route)}
+                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-emerald/40 bg-emerald/10 px-3 py-1.5 text-xs font-semibold text-emerald hover:bg-emerald/15"
+              >
+                <span>Buka Halaman</span>
+                <ExternalLink className="h-3 w-3" />
+              </button>
+            </div>
+          );
+        }
+
+        if (block.type === 'pratinjau_realisasi') {
+          return (
+            <RealizationPreviewCard
+              key={key}
+              block={block}
+              busy={realizationBusy}
+              onEditRow={(rowId, patch) =>
+                onEditRealizationRow?.(messageId, block.batchId, rowId, patch)
+              }
+              onSelectClarificationOption={(qId, opt) =>
+                onRealizationClarifyOption?.(messageId, block.batchId, qId, opt)
+              }
+              onApproveReady={() => onApproveRealizationBatch?.(messageId, block.batchId)}
+              onCancelPreview={() => onCancelRealizationBatch?.(messageId, block.batchId)}
+              onUndoRecorded={(undoGroupId) =>
+                onUndoRealizationBatch?.(messageId, block.batchId, undoGroupId)
+              }
+              onApproveRuleSuggestion={(rule) =>
+                onApproveRealizationRule?.(messageId, block.batchId, rule)
+              }
+            />
+          );
+        }
+
+        return null;
+      })}
     </div>
   );
-};
+}

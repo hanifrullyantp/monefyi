@@ -1,477 +1,563 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Camera,
-  CornerDownLeft,
-  Mic,
-  MicOff,
-  Paperclip,
-  Plus,
-  ScanSearch,
-  Send,
-  Sparkles,
-  SquarePen,
-  X,
-} from 'lucide-react';
-import { normalizeSpokenIndonesian } from '@agent-core/realization/dictionary';
-import type { ChatEntityRef } from '../../lib/chat/chatBlocks';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AtSign, ImagePlus, Loader2, Mic, MicOff, Send, Slash, X } from 'lucide-react';
+import { normalizeSpokenIndonesian } from '@agent-core/realization';
+import type { ChatAttachmentItem, ChatEntityRef } from '../../lib/chat/chatBlocks';
+import type { PageContextDescriptor } from '../../lib/chat/pageContextRegistry';
 import {
   MENTION_TYPE_LABEL,
   SLASH_COMMANDS,
   searchLocalMentions,
+  searchMentionsWithOrgRls,
   type MentionSearchDataset,
+  type SlashCommandItem,
 } from '../../services/chatMentionSearchService';
+import { cn } from '../../lib/utils';
 
-export interface ComposerAttachmentItem {
-  name: string;
-  mimeType: string;
-  dataUrl?: string;
+interface BrowserSpeechRecognitionAlternative {
+  transcript: string;
+}
+interface BrowserSpeechRecognitionResult {
+  readonly isFinal: boolean;
+  readonly length: number;
+  [index: number]: BrowserSpeechRecognitionAlternative;
+}
+interface BrowserSpeechRecognitionEvent {
+  readonly resultIndex?: number;
+  readonly results: ArrayLike<BrowserSpeechRecognitionResult>;
+}
+interface BrowserSpeechRecognitionErrorEvent {
+  readonly error?: string;
+}
+interface BrowserSpeechRecognitionInstance {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((ev: BrowserSpeechRecognitionEvent) => void) | null;
+  onerror: ((ev: BrowserSpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+type SpeechRecognitionConstructor = new () => BrowserSpeechRecognitionInstance;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-interface ChatComposerProps {
-  draft: string;
-  onDraftChange: (text: string) => void;
+async function compressImageFileToDataUrl(file: File, maxSide = 1280, quality = 0.78): Promise<string> {
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Gagal membaca berkas gambar'));
+    reader.readAsDataURL(file);
+  });
+
+  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    return rawDataUrl;
+  }
+
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          resolve(rawDataUrl);
+          return;
+        }
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        const targetW = Math.max(1, Math.round(w * scale));
+        const targetH = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+      } catch {
+        resolve(rawDataUrl);
+      }
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
+export interface ChatComposerProps {
+  value: string;
+  onChange: (val: string) => void;
   refs: ChatEntityRef[];
-  onAddRef: (ref: ChatEntityRef) => void;
-  onRemoveRef: (id: string) => void;
-  attachments: ComposerAttachmentItem[];
-  onAddAttachment: (item: ComposerAttachmentItem) => void;
-  onRemoveAttachment: (index: number) => void;
-  contextChipLabel?: string | null;
-  onClearContextChip?: () => void;
-  mentionDataset: MentionSearchDataset;
+  onRefsChange: (refs: ChatEntityRef[]) => void;
+  attachments: ChatAttachmentItem[];
+  onAttachmentsChange: (items: ChatAttachmentItem[]) => void;
+  contextChip: PageContextDescriptor | null;
+  contextChipDismissed: boolean;
+  onDismissContextChip: () => void;
+  dataset: MentionSearchDataset;
+  demoActive: boolean;
   sending: boolean;
-  onSend: () => void;
-  onTriggerScan: () => void;
-  onTriggerQuickInput: () => void;
-  onTriggerNewChat: () => void;
-  pendingConflictPrompt?: string | null;
-  onInsertConflictPrompt?: () => void;
-  onReplaceConflictPrompt?: () => void;
-  onDismissConflictPrompt?: () => void;
+  readOnlyMode: boolean;
+  onSubmit: (opts?: { fromVoice?: boolean }) => void;
+  onSlashCommand: (cmd: SlashCommandItem['command']) => void;
 }
 
-export const ChatComposer: React.FC<ChatComposerProps> = ({
-  draft,
-  onDraftChange,
+export function ChatComposer({
+  value,
+  onChange,
   refs,
-  onAddRef,
-  onRemoveRef,
+  onRefsChange,
   attachments,
-  onAddAttachment,
-  onRemoveAttachment,
-  contextChipLabel,
-  onClearContextChip,
-  mentionDataset,
+  onAttachmentsChange,
+  contextChip,
+  contextChipDismissed,
+  onDismissContextChip,
+  dataset,
+  demoActive,
   sending,
-  onSend,
-  onTriggerScan,
-  onTriggerQuickInput,
-  onTriggerNewChat,
-  pendingConflictPrompt,
-  onInsertConflictPrompt,
-  onReplaceConflictPrompt,
-  onDismissConflictPrompt,
-}) => {
+  readOnlyMode,
+  onSubmit,
+  onSlashCommand,
+}: ChatComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
-  const [plusOpen, setPlusOpen] = useState(false);
+  const speechRef = useRef<BrowserSpeechRecognitionInstance | null>(null);
+  const voicePrefixRef = useRef<string>('');
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [slashQuery, setSlashQuery] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [debouncedMentionQ, setDebouncedMentionQ] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
-  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [remoteMentions, setRemoteMentions] = useState<ChatEntityRef[] | null>(null);
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceDraftReady, setVoiceDraftReady] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+
+  const speechSupported = useMemo(() => Boolean(getSpeechRecognitionCtor()), []);
 
   useEffect(() => {
     return () => {
       try {
-        recognitionRef.current?.stop();
+        speechRef.current?.stop();
       } catch {
-        // noop
+        // ignore cleanup error
       }
     };
   }, []);
 
-  const toggleVoiceInput = () => {
-    setVoiceNote(null);
-    if (listening) {
+  const toggleVoiceRecording = () => {
+    setVoiceError(null);
+    if (voiceListening) {
       try {
-        recognitionRef.current?.stop();
+        speechRef.current?.stop();
       } catch {
-        // noop
+        // ignore
       }
-      setListening(false);
+      setVoiceListening(false);
       return;
     }
 
-    const win = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : {};
-    const SR = (win.SpeechRecognition || win.webkitSpeechRecognition) as
-      | (new () => {
-          lang: string;
-          interimResults: boolean;
-          continuous: boolean;
-          onresult: ((ev: { results: ArrayLike<{ 0?: { transcript?: string }; isFinal?: boolean }> }) => void) | null;
-          onerror: ((ev: { error?: string }) => void) | null;
-          onend: (() => void) | null;
-          start: () => void;
-          stop: () => void;
-        })
-      | undefined;
-
-    if (!SR) {
-      setVoiceNote('Browser ini belum mendukung pengenal suara. Anda tetap bisa mengetik atau menempel catatan.');
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setVoiceError('Browser Anda belum mendukung input suara. Silakan ketik langsung di kotak pesan.');
       return;
     }
 
     try {
-      const rec = new SR();
+      const rec = new Ctor();
       rec.lang = 'id-ID';
+      // Continuous = true agar jeda napas saat membaca beberapa item pengeluaran tidak langsung mematikan mikrofon
+      rec.continuous = true;
       rec.interimResults = true;
-      rec.continuous = false;
-      const baseDraft = draft.trim();
-      rec.onresult = (ev) => {
-        const chunks: string[] = [];
+      voicePrefixRef.current = value.trim();
+
+      rec.onresult = (ev: BrowserSpeechRecognitionEvent) => {
+        const finalParts: string[] = [];
+        const interimParts: string[] = [];
         for (let i = 0; i < ev.results.length; i += 1) {
-          const item = ev.results[i];
-          const text = item?.[0]?.transcript?.trim();
-          if (text) chunks.push(text);
+          const r = ev.results[i];
+          const t = r?.[0]?.transcript ?? '';
+          if (!t.trim()) continue;
+          if (r.isFinal) {
+            finalParts.push(t.trim());
+          } else {
+            interimParts.push(t.trim());
+          }
         }
-        const spokenRaw = chunks.join(' ').trim();
-        if (!spokenRaw) return;
-        const normalized = normalizeSpokenIndonesian(spokenRaw);
-        const combined = baseDraft ? `${baseDraft}\n${normalized}` : normalized;
-        onDraftChange(combined);
+        const rawFinal = finalParts.join(' ').trim();
+        const normalizedFinal = rawFinal ? normalizeSpokenIndonesian(rawFinal) : '';
+        const interimRaw = interimParts.join(' ').trim();
+        const spokenCombined = [normalizedFinal, interimRaw].filter(Boolean).join(' ').trim();
+        if (!spokenCombined) return;
+
+        const prefix = voicePrefixRef.current;
+        const nextVal = prefix ? `${prefix}\n${spokenCombined}` : spokenCombined;
+        onChange(nextVal);
+        setVoiceDraftReady(true);
+        textareaRef.current?.focus();
       };
-      rec.onerror = (ev) => {
-        setListening(false);
-        const err = ev?.error || '';
-        setVoiceNote(
-          err === 'not-allowed'
-            ? 'Izin mikrofon belum aktif. Aktifkan mikrofon di browser atau langsung ketik catatan Anda.'
-            : 'Pengenal suara sedang tidak tersedia. Anda tetap bisa mengetik langsung.',
-        );
+      rec.onerror = (ev: BrowserSpeechRecognitionErrorEvent) => {
+        const code = ev?.error || 'unknown';
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          setVoiceError('Izin mikrofon ditolak browser. Anda tetap bisa mengetik catatan seperti biasa.');
+        } else if (code === 'no-speech') {
+          setVoiceError('Suara belum terdengar. Tekan tombol mikrofon untuk mencoba lagi atau ketik langsung.');
+        } else {
+          setVoiceError('Input suara terhenti. Silakan periksa teks di kotak ketik atau coba lagi.');
+        }
+        setVoiceListening(false);
       };
       rec.onend = () => {
-        setListening(false);
+        setVoiceListening(false);
       };
-      recognitionRef.current = rec;
-      setListening(true);
+
+      speechRef.current = rec;
+      setVoiceListening(true);
       rec.start();
     } catch {
-      setListening(false);
-      setVoiceNote('Gagal menyalakan mikrofon. Silakan ketik catatan langsung di kotak ini.');
+      setVoiceListening(false);
+      setVoiceError('Mikrofon tidak dapat dijalankan di perangkat ini. Silakan ketik catatan Anda.');
     }
   };
 
-  // Deteksi @mention atau /command di akhir kursor / teks
-  const triggerState = useMemo(() => {
-    const slashMatch = draft.match(/(?:^|\s)\/([a-z0-9_-]*)$/i);
-    if (slashMatch) {
-      return { type: 'slash' as const, query: slashMatch[1].toLowerCase(), rawMatch: slashMatch[0] };
-    }
-    const atMatch = draft.match(/(?:^|\s)@([^\s@]{0,40})$/);
-    if (atMatch) {
-      return { type: 'mention' as const, query: atMatch[1], rawMatch: atMatch[0] };
-    }
-    return null;
-  }, [draft]);
-
-  useEffect(() => {
-    if (triggerState?.type !== 'mention') {
-      setDebouncedMentionQ(null);
-      return undefined;
-    }
-    const timer = window.setTimeout(() => {
-      setDebouncedMentionQ(triggerState.query);
-    }, 100);
-    return () => window.clearTimeout(timer);
-  }, [triggerState]);
-
-  const mentionResults = useMemo(() => {
-    if (triggerState?.type !== 'mention') return [];
-    const q = debouncedMentionQ ?? triggerState.query;
-    return searchLocalMentions(q, mentionDataset, 8);
-  }, [triggerState, debouncedMentionQ, mentionDataset]);
-
-  const slashResults = useMemo(() => {
-    if (triggerState?.type !== 'slash') return [];
-    const q = triggerState.query;
-    return SLASH_COMMANDS.filter(
-      (c) => c.command.slice(1).includes(q) || c.label.toLowerCase().includes(q)
-    );
-  }, [triggerState]);
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [triggerState?.type, triggerState?.query]);
-
-  // Auto-resize tinggi textarea hingga maks 150px
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(150, Math.max(40, el.scrollHeight))}px`;
-  }, [draft]);
+    el.style.height = `${Math.min(156, Math.max(42, el.scrollHeight))}px`;
+  }, [value]);
 
-  const selectMention = (ref: ChatEntityRef) => {
-    const stripped = draft.replace(/(?:^|\s)@[^\s@]*$/, (full) => (full.startsWith(' ') ? ' ' : ''));
-    onDraftChange(stripped.trimStart());
-    onAddRef(ref);
-    textareaRef.current?.focus();
+  const localMentions = useMemo(() => {
+    if (mentionQuery === null) return [];
+    return searchLocalMentions(mentionQuery, dataset, 12);
+  }, [mentionQuery, dataset]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (mentionQuery === null || demoActive || mentionQuery.trim().length < 2) {
+      setRemoteMentions(null);
+      return;
+    }
+    void searchMentionsWithOrgRls(mentionQuery, dataset, demoActive).then((res) => {
+      if (!cancelled) setRemoteMentions(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mentionQuery, dataset, demoActive]);
+
+  const mentionResults = remoteMentions ?? localMentions;
+
+  const groupedMentions = useMemo(() => {
+    const groups = new Map<string, ChatEntityRef[]>();
+    for (const item of mentionResults) {
+      const label = MENTION_TYPE_LABEL[item.tipe] || item.tipe;
+      groups.set(label, [...(groups.get(label) ?? []), item]);
+    }
+    return Array.from(groups.entries());
+  }, [mentionResults]);
+
+  const filteredSlash = useMemo(() => {
+    if (slashQuery === null) return [];
+    const q = slashQuery.toLowerCase();
+    return SLASH_COMMANDS.filter(
+      (s) => s.command.slice(1).startsWith(q) || s.label.toLowerCase().includes(q)
+    );
+  }, [slashQuery]);
+
+  const handleTextChange = (next: string) => {
+    onChange(next);
+    if (!next.trim()) setVoiceDraftReady(false);
+    const caret = textareaRef.current?.selectionStart ?? next.length;
+    const before = next.slice(0, caret);
+
+    const slashMatch = before.match(/(?:^|\s)\/([a-zA-Z0-9_-]*)$/);
+    if (slashMatch) {
+      setSlashQuery(slashMatch[1] ?? '');
+      setMentionQuery(null);
+      setActiveIndex(0);
+      return;
+    }
+
+    const atMatch = before.match(/(?:^|\s)@([^\s@]{0,36})$/);
+    if (atMatch) {
+      setMentionQuery(atMatch[1] ?? '');
+      setSlashQuery(null);
+      setActiveIndex(0);
+      return;
+    }
+
+    setMentionQuery(null);
+    setSlashQuery(null);
   };
 
-  const selectSlash = (cmd: (typeof SLASH_COMMANDS)[number]['command']) => {
-    const stripped = draft.replace(/(?:^|\s)\/[a-z0-9_-]*$/i, '').trim();
-    onDraftChange(stripped);
-    if (cmd === '/catat') {
-      onTriggerQuickInput();
-    } else if (cmd === '/scan') {
-      onTriggerScan();
-    } else if (cmd === '/foto') {
+  const selectMention = (item: ChatEntityRef) => {
+    const el = textareaRef.current;
+    const caret = el?.selectionStart ?? value.length;
+    const before = value.slice(0, caret);
+    const after = value.slice(caret);
+    const replacedBefore = before.replace(/(^|\s)@([^\s@]{0,36})$/, `$1@${item.nama} `);
+    onChange(`${replacedBefore}${after}`);
+    if (!refs.some((r) => r.tipe === item.tipe && r.id === item.id)) {
+      onRefsChange([...refs, item]);
+    }
+    setMentionQuery(null);
+    setTimeout(() => el?.focus(), 0);
+  };
+
+  const selectSlash = (item: SlashCommandItem) => {
+    const cleaned = value.replace(/(?:^|\s)\/[a-zA-Z0-9_-]*$/, '').trim();
+    onChange(cleaned);
+    setSlashQuery(null);
+    if (item.command === '/foto') {
       fileInputRef.current?.click();
-    } else if (cmd === '/baru') {
-      onTriggerNewChat();
+      return;
+    }
+    onSlashCommand(item.command);
+  };
+
+  const handleFilesSelected = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const picked = Array.from(files).slice(0, 3);
+    const converted: ChatAttachmentItem[] = [];
+    for (const file of picked) {
+      try {
+        const dataUrl = await compressImageFileToDataUrl(file);
+        converted.push({
+          id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: file.name,
+          mimeType: 'image/jpeg',
+          sizeBytes: Math.round((dataUrl.length * 3) / 4),
+          dataUrl,
+        });
+      } catch {
+        // skip unreadable file
+      }
+    }
+    if (converted.length > 0) {
+      onAttachmentsChange([...attachments, ...converted]);
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (triggerState?.type === 'mention' && mentionResults.length > 0) {
+    if (mentionQuery !== null && mentionResults.length > 0) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setActiveIndex((prev) => (prev + 1) % mentionResults.length);
+        setActiveIndex((i) => (i + 1) % mentionResults.length);
         return;
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setActiveIndex((prev) => (prev - 1 + mentionResults.length) % mentionResults.length);
+        setActiveIndex((i) => (i - 1 + mentionResults.length) % mentionResults.length);
         return;
       }
       if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
-        selectMention(mentionResults[activeIndex] ?? mentionResults[0]);
+        const target = mentionResults[activeIndex] ?? mentionResults[0];
+        if (target) selectMention(target);
         return;
       }
       if (e.key === 'Escape') {
-        e.preventDefault();
-        onDraftChange(draft.replace(/@([^\s@]*)$/, '$1'));
+        setMentionQuery(null);
         return;
       }
     }
 
-    if (triggerState?.type === 'slash' && slashResults.length > 0) {
+    if (slashQuery !== null && filteredSlash.length > 0) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setActiveIndex((prev) => (prev + 1) % slashResults.length);
+        setActiveIndex((i) => (i + 1) % filteredSlash.length);
         return;
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setActiveIndex((prev) => (prev - 1 + slashResults.length) % slashResults.length);
+        setActiveIndex((i) => (i - 1 + filteredSlash.length) % filteredSlash.length);
         return;
       }
       if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
-        selectSlash((slashResults[activeIndex] ?? slashResults[0]).command);
+        const target = filteredSlash[activeIndex] ?? filteredSlash[0];
+        if (target) selectSlash(target);
         return;
       }
       if (e.key === 'Escape') {
-        e.preventDefault();
-        onDraftChange(draft.replace(/\/([a-z0-9_-]*)$/i, '$1'));
+        setSlashQuery(null);
         return;
       }
     }
 
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if ((draft.trim() || attachments.length > 0) && !sending) {
-        onSend();
+      if (!sending && (value.trim() || attachments.length > 0)) {
+        if (voiceListening) {
+          try {
+            speechRef.current?.stop();
+          } catch {
+            // ignore
+          }
+          setVoiceListening(false);
+        }
+        const wasVoice = voiceDraftReady;
+        setVoiceDraftReady(false);
+        onSubmit({ fromVoice: wasVoice });
       }
     }
   };
 
-  const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      onAddAttachment({
-        name: file.name,
-        mimeType: file.type || 'image/jpeg',
-        dataUrl: typeof reader.result === 'string' ? reader.result : undefined,
-      });
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
-
-  const canSend = (draft.trim().length > 0 || attachments.length > 0 || refs.length > 0) && !sending;
-
   return (
-    <div className="relative border-t border-slate-200 bg-white px-3 pb-3 pt-2 dark:border-slate-800 dark:bg-slate-950">
-      {voiceNote && (
+    <div className="relative border-t border-line bg-panel px-3 py-2.5 sm:px-4">
+      {mentionQuery !== null && (
         <div
-          role="status"
-          className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-        >
-          <span>{voiceNote}</span>
-          <button type="button" onClick={() => setVoiceNote(null)} aria-label="Tutup info suara">
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
-      {listening && (
-        <div
-          role="status"
-          className="mb-2 flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200"
-        >
-          <span className="h-2 w-2 animate-pulse rounded-full bg-rose-600" />
-          <span>Mendengarkan bahasa Indonesia… Hasil suara masuk ke kotak ketik agar bisa dicek dulu.</span>
-        </div>
-      )}
-      {/* Banner non-destruktif saat ada prefill tapi draf masih terisi */}
-      {pendingConflictPrompt && (
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-100">
-          <span className="truncate">Ada perintah baru dari halaman lain. Pilih tindakan untuk draf Anda:</span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onInsertConflictPrompt}
-              className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
-            >
-              Sisipkan ke draf
-            </button>
-            <button
-              type="button"
-              onClick={onReplaceConflictPrompt}
-              className="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-[11px] font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-700 dark:bg-slate-900 dark:text-blue-200"
-            >
-              Ganti draf
-            </button>
-            <button
-              type="button"
-              onClick={onDismissConflictPrompt}
-              className="rounded p-1 text-blue-700 hover:bg-blue-100 dark:text-blue-300"
-              aria-label="Abaikan sisipan"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Popover @mention */}
-      {triggerState?.type === 'mention' && mentionResults.length > 0 && (
-        <div
+          data-testid="chat-mention-popover"
           role="listbox"
-          aria-label="Pilih data untuk disebut"
-          className="absolute bottom-full left-3 right-3 z-30 mb-2 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          aria-label="Referensi data organisasi"
+          className="absolute bottom-full left-3 right-3 sm:right-auto sm:w-96 mb-2 max-h-64 overflow-y-auto rounded-xl border border-line bg-panel p-1.5 shadow-xl z-30"
         >
-          <div className="px-2 py-1 text-[11px] font-medium text-slate-400">
-            Pilih proyek, transaksi, atau karyawan:
-          </div>
-          {mentionResults.map((item, idx) => (
-            <button
-              key={`${item.tipe}-${item.id}`}
-              type="button"
-              role="option"
-              aria-selected={idx === activeIndex}
-              onClick={() => selectMention(item)}
-              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs ${
-                idx === activeIndex
-                  ? 'bg-blue-50 text-blue-900 dark:bg-blue-950/70 dark:text-blue-100'
-                  : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
-              }`}
-            >
-              <div className="min-w-0">
-                <div className="truncate font-medium">{item.nama}</div>
-                {item.subtitle && (
-                  <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">{item.subtitle}</div>
-                )}
+          {groupedMentions.length === 0 ? (
+            <div className="px-3 py-2 text-xs text-mist">
+              Tidak ditemukan data untuk &ldquo;@{mentionQuery}&rdquo;
+            </div>
+          ) : (
+            groupedMentions.map(([groupLabel, items]) => (
+              <div key={groupLabel} className="mb-1 last:mb-0">
+                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-mist">
+                  {groupLabel}
+                </div>
+                {items.map((item) => {
+                  const flatIdx = mentionResults.findIndex(
+                    (x) => x.tipe === item.tipe && x.id === item.id
+                  );
+                  const active = flatIdx === activeIndex;
+                  return (
+                    <button
+                      key={`${item.tipe}:${item.id}`}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      data-testid={`mention-item-${item.tipe}-${item.id}`}
+                      onClick={() => selectMention(item)}
+                      className={cn(
+                        'w-full rounded-lg px-2.5 py-1.5 text-left transition-colors flex items-center justify-between gap-2',
+                        active ? 'bg-emerald/15 text-bone' : 'hover:bg-surface text-bone'
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold">{item.nama}</div>
+                        {item.subtitle && (
+                          <div className="truncate text-[10px] text-mist">{item.subtitle}</div>
+                        )}
+                      </div>
+                      <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10px] text-mist border border-line">
+                        @{item.tipe}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-              <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                {MENTION_TYPE_LABEL[item.tipe]}
-              </span>
-            </button>
-          ))}
+            ))
+          )}
         </div>
       )}
 
-      {/* Popover /command */}
-      {triggerState?.type === 'slash' && slashResults.length > 0 && (
+      {slashQuery !== null && filteredSlash.length > 0 && (
         <div
+          data-testid="chat-slash-popover"
           role="listbox"
           aria-label="Perintah cepat"
-          className="absolute bottom-full left-3 right-3 z-30 mb-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          className="absolute bottom-full left-3 right-3 sm:right-auto sm:w-80 mb-2 rounded-xl border border-line bg-panel p-1.5 shadow-xl z-30"
         >
-          {slashResults.map((cmd, idx) => (
+          {filteredSlash.map((item, idx) => (
             <button
-              key={cmd.command}
+              key={item.command}
               type="button"
               role="option"
               aria-selected={idx === activeIndex}
-              onClick={() => selectSlash(cmd.command)}
-              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs ${
-                idx === activeIndex
-                  ? 'bg-blue-50 text-blue-900 dark:bg-blue-950/70 dark:text-blue-100'
-                  : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
-              }`}
+              data-testid={`slash-cmd-${item.command.slice(1)}`}
+              onClick={() => selectSlash(item)}
+              className={cn(
+                'w-full rounded-lg px-2.5 py-1.5 text-left transition-colors',
+                idx === activeIndex ? 'bg-emerald/15 text-bone' : 'hover:bg-surface text-bone'
+              )}
             >
-              <div>
-                <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{cmd.command}</span>
-                <span className="ml-2 font-medium">{cmd.label}</span>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">{cmd.description}</div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-emerald">{item.command}</span>
+                <span className="text-[11px] font-medium text-bone">{item.label}</span>
               </div>
-              <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <div className="text-[10px] text-mist">{item.description}</div>
             </button>
           ))}
         </div>
       )}
 
-      {/* Konteks & lampiran aktif sebagai chip yang dapat dihapus */}
-      {(contextChipLabel || refs.length > 0 || attachments.length > 0) && (
+      {((contextChip?.defaultChipLabel && !contextChipDismissed) ||
+        refs.length > 0 ||
+        attachments.length > 0 ||
+        readOnlyMode) && (
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
-          {contextChipLabel && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              <span>{contextChipLabel}</span>
-              {onClearContextChip && (
-                <button
-                  type="button"
-                  onClick={onClearContextChip}
-                  aria-label="Lepas konteks halaman"
-                  className="rounded-full p-0.5 hover:bg-slate-200 dark:hover:bg-slate-700"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
+          {readOnlyMode && (
+            <span
+              data-testid="chat-readonly-badge"
+              className="inline-flex items-center gap-1 rounded-full border border-amber/40 bg-amber/10 px-2.5 py-0.5 text-[11px] font-medium text-amber"
+            >
+              Mode hanya menjawab (tanpa ubah data)
             </span>
           )}
+
+          {contextChip?.defaultChipLabel && !contextChipDismissed && (
+            <span
+              data-testid="chat-context-chip"
+              className="inline-flex items-center gap-1 rounded-full border border-emerald/35 bg-emerald/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald"
+            >
+              <span>Konteks: {contextChip.defaultChipLabel}</span>
+              <button
+                type="button"
+                aria-label="Hapus konteks halaman"
+                onClick={onDismissContextChip}
+                className="rounded-full p-0.5 hover:bg-emerald/20"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+
           {refs.map((r) => (
             <span
-              key={`${r.tipe}-${r.id}`}
-              className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-800 ring-1 ring-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:ring-blue-800"
+              key={`${r.tipe}:${r.id}`}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-bone"
             >
               <span>@{r.nama}</span>
               <button
                 type="button"
-                onClick={() => onRemoveRef(r.id)}
                 aria-label={`Hapus referensi ${r.nama}`}
-                className="rounded-full p-0.5 hover:bg-blue-200/70 dark:hover:bg-blue-900"
+                onClick={() =>
+                  onRefsChange(refs.filter((x) => !(x.tipe === r.tipe && x.id === r.id)))
+                }
+                className="text-mist hover:text-bone"
               >
                 <X className="h-3 w-3" />
               </button>
             </span>
           ))}
-          {attachments.map((att, idx) => (
+
+          {attachments.map((att) => (
             <span
-              key={`${att.name}-${idx}`}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200"
+              key={att.id}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-0.5 text-[11px] text-bone"
             >
-              <Paperclip className="h-3 w-3" />
               <span className="max-w-[140px] truncate">{att.name}</span>
               <button
                 type="button"
-                onClick={() => onRemoveAttachment(idx)}
                 aria-label={`Hapus lampiran ${att.name}`}
-                className="rounded-full p-0.5 hover:bg-emerald-200/70"
+                onClick={() => onAttachmentsChange(attachments.filter((a) => a.id !== att.id))}
+                className="text-mist hover:text-bone"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -480,101 +566,143 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         </div>
       )}
 
-      {/* Satu kotak input bersih */}
-      <div className="relative flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-1.5 focus-within:border-blue-500 focus-within:bg-white dark:border-slate-700 dark:bg-slate-900 dark:focus-within:bg-slate-900">
-        <div className="relative">
-          <button
-            type="button"
-            aria-label="Menu lampiran dan alat"
-            onClick={() => setPlusOpen(!plusOpen)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-
-          {plusOpen && (
-            <div className="absolute bottom-12 left-0 z-30 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-              <button
-                type="button"
-                onClick={() => {
-                  setPlusOpen(false);
-                  fileInputRef.current?.click();
-                }}
-                className="flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <Camera className="h-4 w-4 text-slate-500" />
-                <span>Foto / struk</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPlusOpen(false);
-                  onTriggerQuickInput();
-                }}
-                className="flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <SquarePen className="h-4 w-4 text-slate-500" />
-                <span>Input Cepat (/catat)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPlusOpen(false);
-                  onTriggerScan();
-                }}
-                className="flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <ScanSearch className="h-4 w-4 text-blue-600" />
-                <span>Scan &amp; perbaiki</span>
-              </button>
+      {(voiceListening || voiceDraftReady || voiceError) && (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface/70 px-3 py-1.5 text-[11px]">
+          {voiceListening ? (
+            <div data-testid="chat-voice-listening-banner" className="flex items-center gap-2 text-emerald font-semibold">
+              <span className="inline-block h-2 w-2 rounded-full bg-rose animate-ping" />
+              <span>Mendengarkan Bahasa Indonesia (terus aktif saat jeda)… Ucapkan nominal, barang & nama proyek/owner.</span>
+            </div>
+          ) : voiceError ? (
+            <div data-testid="chat-voice-error-banner" className="text-amber font-medium">
+              {voiceError}
+            </div>
+          ) : (
+            <div data-testid="chat-voice-draft-banner" className="text-mist">
+              Hasil suara sudah ditaruh di kotak ketik. <strong className="text-bone">Periksa atau sunting dulu</strong>, lalu tekan Kirim.
             </div>
           )}
+          {voiceListening && (
+            <button
+              type="button"
+              onClick={toggleVoiceRecording}
+              className="rounded-md bg-rose/15 px-2 py-0.5 text-[10px] font-semibold text-rose hover:bg-rose/25"
+            >
+              Selesai bicara
+            </button>
+          )}
         </div>
+      )}
 
+      <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface/60 px-2.5 py-1.5 focus-within:border-emerald/60 transition-colors">
         <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
-          onChange={handleFilePick}
+          multiple
           className="hidden"
-          aria-hidden="true"
+          onChange={(e) => {
+            void handleFilesSelected(e.target.files);
+            e.target.value = '';
+          }}
         />
+
+        <button
+          type="button"
+          title="Lampirkan foto nota atau lapangan"
+          aria-label="Lampirkan foto"
+          onClick={() => fileInputRef.current?.click()}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-mist hover:bg-panel hover:text-bone transition-colors"
+        >
+          <ImagePlus className="h-4 w-4" />
+        </button>
+
+        <button
+          type="button"
+          title="Sebut proyek, karyawan, atau transaksi (@)"
+          aria-label="Sebut data dengan @"
+          onClick={() => {
+            const next = value.endsWith(' ') || value.length === 0 ? `${value}@` : `${value} @`;
+            handleTextChange(next);
+            textareaRef.current?.focus();
+          }}
+          className="hidden sm:grid h-8 w-8 shrink-0 place-items-center rounded-xl text-mist hover:bg-panel hover:text-bone transition-colors"
+        >
+          <AtSign className="h-4 w-4" />
+        </button>
+
+        <button
+          type="button"
+          title="Perintah cepat (/)"
+          aria-label="Perintah cepat /"
+          onClick={() => {
+            const next = value.endsWith(' ') || value.length === 0 ? `${value}/` : `${value} /`;
+            handleTextChange(next);
+            textareaRef.current?.focus();
+          }}
+          className="hidden sm:grid h-8 w-8 shrink-0 place-items-center rounded-xl text-mist hover:bg-panel hover:text-bone transition-colors"
+        >
+          <Slash className="h-4 w-4" />
+        </button>
 
         <textarea
           ref={textareaRef}
           rows={1}
-          value={draft}
-          onChange={(e) => onDraftChange(e.target.value)}
+          data-testid="chat-composer-input"
+          value={value}
+          onChange={(e) => handleTextChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ketik pengeluaran, tanya AI, atau ketik / …"
-          aria-label="Tulis pesan untuk AI Froyek"
-          className="max-h-[150px] min-h-[40px] flex-1 resize-none bg-transparent py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
+          placeholder="Tanya data, tempel catatan WA, bicara via mikrofon, atau suruh AI buka halaman/proyek…"
+          className="max-h-40 min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-[13px] text-bone placeholder:text-mist/75 focus:outline-none"
         />
 
         <button
           type="button"
-          onClick={toggleVoiceInput}
-          aria-label={listening ? 'Hentikan rekam suara' : 'Ketik dengan suara'}
-          title="Ketik dengan suara (Bahasa Indonesia)"
-          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
-            listening
-              ? 'bg-rose-100 text-rose-700 ring-1 ring-rose-300'
-              : 'text-slate-600 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:bg-slate-800'
-          }`}
+          data-testid="chat-voice-mic-btn"
+          title={
+            speechSupported
+              ? voiceListening
+                ? 'Hentikan dikte suara'
+                : 'Bicara dalam Bahasa Indonesia (dikte ke kotak ketik)'
+              : 'Browser belum mendukung input suara'
+          }
+          aria-label={voiceListening ? 'Hentikan input suara' : 'Rekam input suara Bahasa Indonesia'}
+          onClick={toggleVoiceRecording}
+          className={cn(
+            'grid h-8 w-8 shrink-0 place-items-center rounded-xl transition-colors',
+            voiceListening
+              ? 'bg-rose text-white animate-pulse'
+              : speechSupported
+                ? 'text-mist hover:bg-panel hover:text-emerald'
+                : 'text-mist/40 cursor-not-allowed',
+          )}
         >
-          {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          {voiceListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
         </button>
 
         <button
           type="button"
-          onClick={onSend}
-          disabled={!canSend}
+          data-testid="chat-composer-send"
+          disabled={sending || (!value.trim() && attachments.length === 0)}
+          onClick={() => {
+            if (voiceListening) {
+              try {
+                speechRef.current?.stop();
+              } catch {
+                // ignore
+              }
+              setVoiceListening(false);
+            }
+            const wasVoice = voiceDraftReady;
+            setVoiceDraftReady(false);
+            onSubmit({ fromVoice: wasVoice });
+          }}
           aria-label="Kirim pesan"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald text-on-accent hover:opacity-95 disabled:opacity-35 transition-opacity"
         >
-          {sending ? <Sparkles className="h-4 w-4 animate-pulse" /> : <Send className="h-4 w-4" />}
+          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </button>
       </div>
     </div>
   );
-};
+}
