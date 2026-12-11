@@ -1,43 +1,32 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  AlertCircle,
-  ArrowDown,
+  ChevronRight,
   Copy,
-  Check,
   Maximize2,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  RotateCcw,
-  ScanSearch,
+  PanelLeft,
+  Plus,
+  RefreshCw,
+  Settings2,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
-  Wifi,
   X,
 } from 'lucide-react';
 import type {
   ChatActionCardBlock,
+  ChatAttachmentItem,
   ChatEntityRef,
-  ChatRealizationPreviewBlock,
+  ChatRichBlock,
   ChatScanDecisionBlock,
+  PersistentChatMessage,
 } from '../../lib/chat/chatBlocks';
-import type { ClarificationOption, RealizationCategory, ViewerRole } from '@agent-core/realization/index';
-import {
-  applyClarificationOptionToPreview,
-  applyRowPatchToPreview,
-  approveRealizationBatch,
-  markRowsApprovedInPreview,
-  saveApprovedRealizationRule,
-  undoRealizationBatch,
-} from '../../services/realizationChatService';
 import { resolvePageContext } from '../../lib/chat/pageContextRegistry';
-import { useAgentOffice } from '../../hooks/useAgentOffice';
 import { useAppStore } from '../../store/appStore';
 import { showToast } from '../../store/uiStore';
-import {
-  bindCrossTabChatSync,
-  useChatWorkspaceStore,
-} from '../../store/chatWorkspaceStore';
+import { bindCrossTabChatSync, useChatWorkspaceStore } from '../../store/chatWorkspaceStore';
+import { useAgentOffice } from '../../hooks/useAgentOffice';
+import { getOrComputePeriodHealthSnapshot } from '../../services/businessHealthSnapshotService';
 import {
   applyScanDecisionAction,
   executeApprovedChatActionBlock,
@@ -47,149 +36,134 @@ import {
   undoFixGroup,
 } from '../../services/chatCommandEngine';
 import { sendAnswerFeedback } from '../../services/answerEngineService';
-import { isTimeMachineActive } from '../../store/timeMachineStore';
-import { isDemoOrInvalidUuid } from '../../lib/demo/demoMode';
-import { useEntitlement } from '../../hooks/useEntitlement';
-import { isAdminFullAccess } from '../../lib/entitlement';
+import type {
+  ClarificationOption,
+  RealizationCategory,
+  RuleSuggestion,
+  ViewerRole,
+} from '@agent-core/realization';
+import {
+  applyClarificationOptionToPreview,
+  applyRowPatchToPreview,
+  approveRealizationBatch,
+  approveRealizationRuleSuggestion,
+  undoRealizationBatch,
+} from '../../services/realizationChatService';
+import type { MentionSearchDataset } from '../../services/chatMentionSearchService';
+import { cn } from '../../lib/utils';
+import CommandModal from '../CommandModal';
 import { ChatAiSettingsDrawer } from './ChatAiSettingsDrawer';
-import { ChatComposer, type ComposerAttachmentItem } from './ChatComposer';
+import { ChatComposer } from './ChatComposer';
 import { ChatMessageBlocks } from './ChatMessageBlocks';
 import { ChatSidebar } from './ChatSidebar';
 
-interface FroyekChatWorkspaceProps {
-  mode: 'full' | 'modal';
-  urlSessionId?: string;
-  onNavigateRoute: (route: string) => void;
-  onOpenQuickInput: () => void;
-  onCloseModal?: () => void;
+export interface FroyekChatWorkspaceProps {
+  mode: 'page' | 'modal';
+  routeSessionId?: string | null;
+  onRequestCloseModal?: () => void;
 }
 
-const EMPTY_STARTER_CHIPS = [
-  'Apa yang perlu dibereskan?',
-  'Lihat grafik kas bulan ini',
-  'Tampilkan tabel piutang jatuh tempo',
-  'Bagaimana cara membuat penawaran?',
-];
-
-export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
+export function FroyekChatWorkspace({
   mode,
-  urlSessionId,
-  onNavigateRoute,
-  onOpenQuickInput,
-  onCloseModal,
-}) => {
-  const { user, tenant, isDemoMode, platformRole, entitlementPreviewMode, projects, transactions, todos, selectedProjectId } = useAppStore();
-  const { canAccessEstimator } = useEntitlement();
-  const allowEstimatorInfo =
-    canAccessEstimator || isAdminFullAccess(platformRole, user?.email, entitlementPreviewMode);
-  const orgId = isDemoMode ? 'demo' : (tenant?.id || user?.tenant_id || 'demo');
-  const userId = user?.id || (isDemoMode ? 'demo-owner' : 'anon');
-  const demoActive = isDemoMode || isDemoOrInvalidUuid(orgId);
-  const userRole = demoActive ? 'owner' : (user?.role || 'worker');
+  routeSessionId,
+  onRequestCloseModal,
+}: FroyekChatWorkspaceProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const memoTransactions = useMemo(
-    () =>
-      transactions.map((t) => ({
-        type: t.type,
-        amount: t.amount,
-        date: t.date,
-      })),
-    [transactions]
-  );
+  const user = useAppStore((s) => s.user);
+  const tenant = useAppStore((s) => s.tenant);
+  const isDemoMode = useAppStore((s) => s.isDemoMode);
+  const projects = useAppStore((s) => s.projects);
+  const transactions = useAppStore((s) => s.transactions);
+  const todos = useAppStore((s) => s.todos);
+  const estimatorLicensed = useAppStore((s) => s.estimatorLicensed);
 
-  const stableOnNotify = useCallback(
-    (msg: string, desc?: string, type?: 'info' | 'success' | 'warn' | 'error') => {
-      const mapped = type === 'success' || type === 'error' ? type : 'info';
-      showToast(desc ? `${msg}: ${desc}` : msg, mapped);
-    },
-    []
-  );
+  const orgId = isDemoMode ? 'demo' : tenant?.id || user?.tenant_id || 'demo';
+  const demoActive = isDemoMode || orgId === 'demo';
+  const userId = demoActive ? 'demo-owner' : user?.id || 'owner';
 
-  const stableOnNavigate = useCallback(
-    (route: string) => onNavigateRoute(route),
-    [onNavigateRoute]
-  );
-
-  const {
-    rawData,
-    openRouterStatus,
-    testingConnection,
-    connectionTestResult,
-    testConnection,
-  } = useAgentOffice({
+  const { rawData } = useAgentOffice({
     orgId,
-    tenantName: tenant?.name,
     demoActive,
-    userId,
-    userRole,
     projects,
-    transactions: memoTransactions,
+    transactions,
     todos,
-    onNavigate: stableOnNavigate,
-    onNotify: stableOnNotify,
   });
 
-  const {
-    sessions,
-    messagesBySession,
-    activeSessionId,
-    sidebarOpen,
-    readOnlyAiMode,
-    autoApproveRules,
-    scrollTopBySession,
-    pendingPrefill,
-    hydrateWorkspace,
-    setSidebarOpen,
-    setReadOnlyAiMode,
-    setActiveSession,
-    setScrollTop,
-    createSession,
-    renameSession,
-    togglePinSession,
-    archiveSession,
-    softDeleteSession,
-    restoreSession,
-    appendUserMessage,
-    appendAssistantMessage,
-    updateMessage,
-    setMessageFeedback,
-    updateBlockStatus,
-    revokeAutoApproveRule,
-    setPendingPrefill,
-  } = useChatWorkspaceStore();
+  const sessions = useChatWorkspaceStore((s) => s.sessions);
+  const messagesBySession = useChatWorkspaceStore((s) => s.messagesBySession);
+  const activeSessionId = useChatWorkspaceStore((s) => s.activeSessionId);
+  const sidebarOpen = useChatWorkspaceStore((s) => s.sidebarOpen);
+  const readOnlyAiMode = useChatWorkspaceStore((s) => s.readOnlyAiMode);
+  const autoApproveRules = useChatWorkspaceStore((s) => s.autoApproveRules);
+  const scrollTopBySession = useChatWorkspaceStore((s) => s.scrollTopBySession);
+  const backgroundScanRunning = useChatWorkspaceStore((s) => s.backgroundScanRunning);
+  const backgroundFixRunning = useChatWorkspaceStore((s) => s.backgroundFixRunning);
+  const pendingPrefill = useChatWorkspaceStore((s) => s.pendingPrefill);
 
-  const [draft, setDraft] = useState('');
+  const hydrateWorkspace = useChatWorkspaceStore((s) => s.hydrateWorkspace);
+  const setSidebarOpen = useChatWorkspaceStore((s) => s.setSidebarOpen);
+  const setReadOnlyAiMode = useChatWorkspaceStore((s) => s.setReadOnlyAiMode);
+  const setActiveSession = useChatWorkspaceStore((s) => s.setActiveSession);
+  const setScrollTop = useChatWorkspaceStore((s) => s.setScrollTop);
+  const createSession = useChatWorkspaceStore((s) => s.createSession);
+  const renameSession = useChatWorkspaceStore((s) => s.renameSession);
+  const togglePinSession = useChatWorkspaceStore((s) => s.togglePinSession);
+  const archiveSession = useChatWorkspaceStore((s) => s.archiveSession);
+  const softDeleteSession = useChatWorkspaceStore((s) => s.softDeleteSession);
+  const restoreSession = useChatWorkspaceStore((s) => s.restoreSession);
+  const appendUserMessage = useChatWorkspaceStore((s) => s.appendUserMessage);
+  const appendAssistantMessage = useChatWorkspaceStore((s) => s.appendAssistantMessage);
+  const updateMessage = useChatWorkspaceStore((s) => s.updateMessage);
+  const setMessageFeedback = useChatWorkspaceStore((s) => s.setMessageFeedback);
+  const revokeAutoApproveRule = useChatWorkspaceStore((s) => s.revokeAutoApproveRule);
+  const setPendingPrefill = useChatWorkspaceStore((s) => s.setPendingPrefill);
+
+  const [inputText, setInputText] = useState('');
   const [refs, setRefs] = useState<ChatEntityRef[]>([]);
-  const [attachments, setAttachments] = useState<ComposerAttachmentItem[]>([]);
-  const [sending, setSending] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [attachments, setAttachments] = useState<ChatAttachmentItem[]>([]);
   const [contextChipDismissed, setContextChipDismissed] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [showScrollBottom, setShowScrollBottom] = useState(false);
-  const [conflictPrompt, setConflictPrompt] = useState<string | null>(null);
-  const [lastConnectionError, setLastConnectionError] = useState<string | null>(null);
-  const [busyRealizationBlockIds, setBusyRealizationBlockIds] = useState<Record<string, boolean>>({});
+  const [sending, setSending] = useState(false);
+  const [realizationBusy, setRealizationBusy] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [quickFormOpen, setQuickFormOpen] = useState(false);
 
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const autoScanRanRef = useRef<number>(0);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const lastRestoredSessionRef = useRef<string | null>(null);
 
-  // Hydrate workspace & sinkron antar tab
   useEffect(() => {
     void hydrateWorkspace(orgId, userId, demoActive);
-    const unbind = bindCrossTabChatSync();
-    return unbind;
   }, [orgId, userId, demoActive, hydrateWorkspace]);
 
-  // Sinkron parameter URL :sessionId bila ada
   useEffect(() => {
-    if (!urlSessionId) return;
-    const exists = sessions.some((s) => s.id === urlSessionId && !s.deletedAt);
-    if (exists && activeSessionId !== urlSessionId) {
-      setActiveSession(urlSessionId);
+    return bindCrossTabChatSync();
+  }, []);
+
+  useEffect(() => {
+    if (
+      routeSessionId &&
+      sessions.some((s) => s.id === routeSessionId && !s.deletedAt) &&
+      activeSessionId !== routeSessionId
+    ) {
+      setActiveSession(routeSessionId);
     }
-  }, [urlSessionId, sessions, activeSessionId, setActiveSession]);
+  }, [routeSessionId, sessions, activeSessionId, setActiveSession]);
+
+  const pageContext = useMemo(
+    () =>
+      resolvePageContext({
+        pathname: location.pathname,
+        search: location.search,
+        projects,
+      }),
+    [location.pathname, location.search, projects]
+  );
+
+  useEffect(() => {
+    setContextChipDismissed(false);
+  }, [location.pathname, location.search]);
 
   const activeSession = useMemo(() => {
     const found = sessions.find((s) => s.id === activeSessionId && !s.deletedAt);
@@ -197,369 +171,653 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
     return sessions.find((s) => !s.deletedAt && !s.archived) ?? null;
   }, [sessions, activeSessionId]);
 
-  const currentMessages = useMemo(() => {
+  const activeMessages: PersistentChatMessage[] = useMemo(() => {
     if (!activeSession) return [];
     return messagesBySession[activeSession.id] ?? [];
   }, [activeSession, messagesBySession]);
 
-  const pageContext = useMemo(() => {
-    if (typeof window === 'undefined') return null;
-    return resolvePageContext({
-      pathname: window.location.pathname,
-      search: window.location.search,
-      projects,
-      selectedProjectId,
+  const ensureSessionId = useCallback((): string => {
+    if (activeSession) return activeSession.id;
+    const created = createSession({
+      initialContext: {
+        routeKey: pageContext.routeKey,
+        label: pageContext.label,
+        domain: pageContext.domain,
+        entityType: pageContext.entityType,
+        entityId: pageContext.entityId,
+        entityName: pageContext.entityName,
+      },
+      activate: true,
     });
-  }, [projects, selectedProjectId]);
-
-  const activeContextLabel = useMemo(() => {
-    if (contextChipDismissed) return null;
-    if (activeSession?.initialContext?.label) {
-      return `Sedang membahas: ${activeSession.initialContext.label}`;
+    if (mode === 'page') {
+      navigate(`/app/chat/${created.id}`, { replace: true });
     }
-    return pageContext?.defaultChipLabel ?? null;
-  }, [activeSession, pageContext, contextChipDismissed]);
+    return created.id;
+  }, [activeSession, createSession, pageContext, mode, navigate]);
 
-  const mentionDataset = useMemo(
+  const healthSnapshot = useMemo(
+    () => getOrComputePeriodHealthSnapshot({ orgId, rawData }),
+    [orgId, rawData]
+  );
+
+  const mentionDataset: MentionSearchDataset = useMemo(
     () => ({
       orgId,
-      projects,
-      transactions,
+      projects: rawData.projects,
+      transactions: transactions.map((t) => ({
+        ...t,
+        org_id: orgId,
+      })),
       estimations: rawData.estimations.map((e) => ({
-        id: e.id,
-        org_id: e.org_id || orgId,
-        title: e.title || 'Estimasi',
-        client_name: e.customer_name ?? undefined,
-        updated_at: e.updated_at,
+        id: String(e.id || ''),
+        org_id: orgId,
+        title: String(e.title || 'Estimasi'),
+        client_name: e.client_name ? String(e.client_name) : undefined,
+        updated_at: e.updated_at ? String(e.updated_at) : undefined,
       })),
       materials: rawData.pricelist.map((m) => ({
-        id: m.id,
-        org_id: m.org_id || orgId,
-        name: m.name,
-        unit: m.unit,
-        unit_price: m.selling_price,
+        id: String(m.id || ''),
+        org_id: orgId,
+        name: String(m.name || 'Material'),
+        unit: m.unit ? String(m.unit) : undefined,
+        unit_price: typeof m.price === 'number' ? m.price : undefined,
       })),
-      employees: rawData.members.map((m) => ({
-        id: m.id,
-        org_id: m.org_id || orgId,
+      employees: rawData.members.map((m, idx) => ({
+        id: String(m.id || m.user_id || `emp-${idx}`),
+        org_id: orgId,
         name: m.profile?.name || m.user_id,
         role: m.position || m.role,
       })),
     }),
-    [orgId, projects, transactions, rawData.estimations, rawData.pricelist, rawData.members]
+    [orgId, rawData, transactions]
   );
 
-  // Konsumsi pendingPrefill (baik prefill teks biasa maupun autoStartScan: true)
-  useEffect(() => {
-    if (!pendingPrefill) return;
-    if (pendingPrefill.refs?.length) {
-      setRefs((prev) => {
-        const merged = [...prev];
-        for (const r of pendingPrefill.refs ?? []) {
-          if (!merged.some((m) => m.id === r.id)) merged.push(r);
-        }
-        return merged;
-      });
-    }
-    setContextChipDismissed(false);
-
-    if (pendingPrefill.autoStartScan) {
-      if (autoScanRanRef.current === pendingPrefill.createdAt) return;
-      autoScanRanRef.current = pendingPrefill.createdAt;
-      setPendingPrefill(null);
-      void handleRunScan();
-      return;
-    }
-
-    const incoming = pendingPrefill.prompt;
-    setPendingPrefill(null);
-    if (incoming) {
-      if (draft.trim()) {
-        setConflictPrompt(incoming);
-      } else {
-        setDraft(incoming);
-      }
-    }
-  }, [pendingPrefill]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Pulihkan posisi scroll saat berpindah utas atau kembali ke chat
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el || !activeSession) return;
-    const saved = scrollTopBySession[activeSession.id];
-    if (typeof saved === 'number' && saved > 0) {
-      el.scrollTop = saved;
-    } else {
+  const scrollToBottom = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    requestAnimationFrame(() => {
       el.scrollTop = el.scrollHeight;
-    }
-  }, [activeSession?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const scrollToBottom = () => {
-    const run = () => {
-      const el = scrollRef.current;
-      if (!el) return;
-      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-      setShowScrollBottom(false);
-    };
-    run();
-    if (typeof window !== 'undefined') window.setTimeout(run, 60);
-  };
-
-  const ensureActiveSession = (): string => {
-    if (activeSession) return activeSession.id;
-    const created = createSession({
-      initialContext: pageContext
-        ? {
-            routeKey: pageContext.routeKey,
-            label: pageContext.label,
-            domain: pageContext.domain,
-            entityType: pageContext.entityType,
-            entityId: pageContext.entityId,
-            entityName: pageContext.entityName,
-          }
-        : null,
-      activate: true,
     });
-    return created.id;
-  };
+  }, []);
 
-  const handleRunScan = async () => {
-    const sid = ensureActiveSession();
-    setSending(true);
-    appendUserMessage({
-      sessionId: sid,
-      content: 'Scan & perbaiki kondisi bisnis',
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el || !activeSession) return;
+    if (lastRestoredSessionRef.current === activeSession.id) return;
+    lastRestoredSessionRef.current = activeSession.id;
+    const saved = scrollTopBySession[activeSession.id];
+    requestAnimationFrame(() => {
+      if (typeof saved === 'number' && saved > 0) {
+        el.scrollTop = saved;
+      } else {
+        el.scrollTop = el.scrollHeight;
+      }
     });
-    const assistantMsg = appendAssistantMessage({
-      sessionId: sid,
-      agentName: 'Asisten Froyek',
-      content: 'Memeriksa kondisi bisnis Anda…',
-      status: 'streaming',
-      blocks: [
-        {
-          v: 1,
-          type: 'progres',
-          title: 'Memindai data usaha…',
-          running: true,
-          steps: [
-            { label: 'Menghitung kas & piutang', state: 'berjalan' },
-            { label: 'Memeriksa anggaran proyek', state: 'menunggu' },
-          ],
-        },
-      ],
-    });
-    scrollToBottom();
+  }, [activeSession, scrollTopBySession]);
 
-    try {
-      const scanRes = await runChatHealthScanFlow({
+  const handleNavigateRoute = useCallback(
+    (route: string) => {
+      if (onRequestCloseModal) onRequestCloseModal();
+      navigate(route);
+    },
+    [navigate, onRequestCloseModal]
+  );
+
+  const executeHealthScan = useCallback(
+    async (targetSessionId?: string) => {
+      const sid = targetSessionId || ensureSessionId();
+      appendUserMessage({
+        sessionId: sid,
+        content: 'Scan & periksa kesehatan bisnis saya sekarang',
+      });
+      const pendingMsg = appendAssistantMessage({
+        sessionId: sid,
+        agentName: 'Asisten Froyek',
+        content: 'Sedang memindai kondisi bisnis Anda…',
+        status: 'streaming',
+        blocks: [
+          {
+            v: 1,
+            type: 'progres',
+            title: 'Memeriksa kondisi bisnis Anda…',
+            running: true,
+            steps: [
+              { label: 'Memeriksa kas & piutang jatuh tempo', state: 'berjalan' },
+              { label: 'Memeriksa anggaran & progres proyek', state: 'menunggu' },
+              { label: 'Menghitung skor kesehatan periode ini', state: 'menunggu' },
+            ],
+          },
+        ],
+      });
+      scrollToBottom();
+
+      const res = await runChatHealthScanFlow({
         sessionId: sid,
         orgId,
         rawData,
-        onProgress: (blocks, text) => {
-          updateMessage(sid, assistantMsg.id, { content: text, blocks, status: 'streaming' });
-        },
       });
-      updateMessage(sid, assistantMsg.id, {
-        content: scanRes.content,
-        blocks: scanRes.blocks,
-        toolSteps: scanRes.toolSteps.map((s) => ({ tool: 'Audit', summary: s })),
+
+      updateMessage(sid, pendingMsg.id, {
+        content: res.content,
+        blocks: res.blocks,
+        toolSteps: res.toolSteps,
         status: 'done',
         modelUsed: 'Froyek Audit Deterministik',
       });
       scrollToBottom();
-    } finally {
-      setSending(false);
-    }
-  };
+    },
+    [
+      ensureSessionId,
+      appendUserMessage,
+      appendAssistantMessage,
+      orgId,
+      rawData,
+      updateMessage,
+      scrollToBottom,
+    ]
+  );
 
-  const handleRunBackgroundFix = async () => {
-    const sid = ensureActiveSession();
-    setSending(true);
-    const assistantMsg = appendAssistantMessage({
-      sessionId: sid,
-      agentName: 'Asisten Froyek',
-      content: 'Menjalankan perbaikan aman di latar belakang…',
-      status: 'streaming',
-      blocks: [
-        {
-          v: 1,
-          type: 'progres',
-          title: 'Merapikan item non-keuangan yang aman…',
-          running: true,
-          steps: [
-            { label: 'Menerapkan perbaikan aman & dapat dibatalkan', state: 'berjalan' },
-            { label: 'Menghitung ulang skor kesehatan', state: 'menunggu' },
-          ],
-        },
-      ],
-    });
-    scrollToBottom();
+  const executeBackgroundFix = useCallback(
+    async (targetSessionId?: string) => {
+      const sid = targetSessionId || ensureSessionId();
+      const pendingMsg = appendAssistantMessage({
+        sessionId: sid,
+        agentName: 'Asisten Froyek',
+        content: 'Merapikan hal-hal yang aman di latar belakang…',
+        status: 'streaming',
+        blocks: [
+          {
+            v: 1,
+            type: 'progres',
+            title: 'Merapikan item non-keuangan yang aman…',
+            running: true,
+            steps: [
+              { label: 'Menjalankan perbaikan otomatis yang aman', state: 'berjalan' },
+              { label: 'Menghitung ulang skor kesehatan bisnis', state: 'menunggu' },
+              { label: 'Menyiapkan kartu keputusan untuk Anda', state: 'menunggu' },
+            ],
+          },
+        ],
+      });
+      scrollToBottom();
 
-    try {
-      const fixRes = await runChatBackgroundFixFlow({
+      const res = await runChatBackgroundFixFlow({
         sessionId: sid,
         orgId,
         rawData,
       });
-      updateMessage(sid, assistantMsg.id, {
-        content: fixRes.content,
-        blocks: fixRes.blocks,
-        toolSteps: fixRes.toolSteps.map((s) => ({ tool: 'Perbaikan Aman', summary: s })),
+
+      updateMessage(sid, pendingMsg.id, {
+        content: res.content,
+        blocks: res.blocks,
+        toolSteps: res.toolSteps,
         status: 'done',
         modelUsed: 'Froyek Perbaikan Aman',
       });
       scrollToBottom();
-    } finally {
-      setSending(false);
-    }
-  };
+    },
+    [ensureSessionId, appendAssistantMessage, orgId, rawData, updateMessage, scrollToBottom]
+  );
 
-  const submitPrompt = async (promptText: string, customRefs = refs, customAttachments = attachments) => {
-    const clean = String(promptText ?? '').trim();
-    if (!clean && customAttachments.length === 0) return;
+  const sendPrompt = useCallback(
+    async (
+      rawPrompt: string,
+      customRefs?: ChatEntityRef[],
+      customAttachments?: ChatAttachmentItem[],
+      opts?: { fromVoice?: boolean }
+    ) => {
+      const clean = rawPrompt.trim();
+      const attList = customAttachments ?? [];
+      if (!clean && attList.length === 0) return;
 
-    if (clean === '__START_BACKGROUND_FIX__') {
-      await handleRunBackgroundFix();
-      return;
-    }
-
-    const sid = ensureActiveSession();
-    setLastConnectionError(null);
-    setSending(true);
-
-    appendUserMessage({
-      sessionId: sid,
-      content: clean || 'Lampiran foto',
-      refs: customRefs,
-      attachments: customAttachments.map((a) => ({
-        name: a.name,
-        url: a.dataUrl || '',
-        mimeType: a.mimeType,
-      })),
-    });
-
-    const placeholder = appendAssistantMessage({
-      sessionId: sid,
-      agentName: 'Asisten Froyek',
-      content: 'Sedang memproses…',
-      status: 'streaming',
-    });
-    scrollToBottom();
-
-    try {
-      const effectiveCtx = contextChipDismissed
-        ? null
-        : activeSession?.initialContext
-        ? {
-            routeKey: activeSession.initialContext.routeKey,
-            label: activeSession.initialContext.label,
-            domain: activeSession.initialContext.domain as NonNullable<typeof pageContext>['domain'],
-            entityType: activeSession.initialContext.entityType,
-            entityId: activeSession.initialContext.entityId,
-            entityName: activeSession.initialContext.entityName,
-            relevantTools: [],
-            defaultChipLabel: null,
-          }
-        : pageContext;
-
-      const prevMsgs = useChatWorkspaceStore.getState().messagesBySession[sid] ?? [];
-      const prevAsst = [...prevMsgs].reverse().find((m) => m.role === 'assistant' && m.id !== placeholder.id);
-      const isClarificationReply = Boolean(
-        prevAsst?.blocks?.some((b) => b.type === 'pertanyaan_dengan_tombol'),
-      );
-
-      const reply = await runChatCommand({
-        sessionId: sid,
-        text: clean,
-        refs: customRefs,
-        pageContext: effectiveCtx,
-        rawData,
-        orgId,
-        demoActive,
-        allowEstimatorInfo,
-        viewerRole: userRole as ViewerRole,
-        rollingSummary: activeSession?.rollingSummary,
-        clarificationAnswered: isClarificationReply,
-        onStatus: (statusLabel) => {
-          updateMessage(sid, placeholder.id, { content: statusLabel });
-        },
-      });
-
-      if (reply.errorMessage) {
-        setLastConnectionError(reply.errorMessage);
+      if (clean === '__START_BACKGROUND_FIX__' || /^perbaiki(\s+sekarang)?$/i.test(clean)) {
+        await executeBackgroundFix();
+        return;
       }
 
-      updateMessage(sid, placeholder.id, {
-        content: reply.content,
-        blocks: reply.blocks,
-        toolSteps: reply.toolSteps.map((s) => ({ tool: 'Asisten', summary: s })),
-        modelUsed: reply.modelUsed,
-        degraded: reply.degraded,
-        errorMessage: reply.errorMessage ?? null,
-        traceId: reply.traceId ?? null,
-        sourceCitation: reply.sourceCitation ?? null,
-        quickReplies: reply.quickReplies,
-        status: reply.errorMessage ? 'error' : 'done',
+      const sid = ensureSessionId();
+      const activeRefs = customRefs ?? refs;
+      const effectiveText =
+        clean || `Lampirkan ${attList.length} foto (${attList.map((a) => a.name).join(', ')})`;
+
+      setSending(true);
+      appendUserMessage({
+        sessionId: sid,
+        content: effectiveText,
+        refs: activeRefs,
+        attachments: attList,
       });
-      scrollToBottom();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Terjadi gangguan saat memproses pesan.';
-      setLastConnectionError(msg);
-      updateMessage(sid, placeholder.id, {
-        content: 'Maaf, permintaan belum berhasil diproses. Silakan coba lagi.',
-        status: 'error',
-        errorMessage: msg,
+
+      const assistantPlaceholder = appendAssistantMessage({
+        sessionId: sid,
+        agentName: 'Asisten Froyek',
+        content: 'Memeriksa data…',
+        status: 'streaming',
         blocks: [
           {
             v: 1,
-            type: 'teks',
-            content: 'Maaf, permintaan belum berhasil diproses. Percakapan Anda tetap aman tersimpan.',
+            type: 'progres',
+            title: 'Menyiapkan jawaban dari data organisasi Anda…',
+            running: true,
+            steps: [{ label: 'Membaca konteks & data bisnis', state: 'berjalan' }],
           },
         ],
       });
+      scrollToBottom();
+
+      try {
+        const currentSess = useChatWorkspaceStore
+          .getState()
+          .sessions.find((s) => s.id === sid);
+        const effectiveContext = contextChipDismissed
+          ? {
+              routeKey: 'home',
+              label: 'Ringkasan Bisnis',
+              domain: 'umum' as const,
+              relevantTools: [],
+              defaultChipLabel: null,
+            }
+          : pageContext;
+
+        const viewerRole: ViewerRole =
+          (user?.role as ViewerRole | undefined) ?? 'owner';
+
+        const res = await runChatCommand({
+          sessionId: sid,
+          text: effectiveText,
+          refs: activeRefs,
+          attachments: attList,
+          pageContext: effectiveContext,
+          rawData,
+          orgId,
+          demoActive,
+          viewerRole,
+          isVoiceTranscript: opts?.fromVoice,
+          allowEstimatorInfo: Boolean(estimatorLicensed) || demoActive,
+          rollingSummary: currentSess?.rollingSummary,
+          onStatus: (label) => {
+            updateMessage(sid, assistantPlaceholder.id, {
+              content: label,
+              blocks: [
+                {
+                  v: 1,
+                  type: 'progres',
+                  title: label,
+                  running: true,
+                  steps: [{ label, state: 'berjalan' }],
+                },
+              ],
+            });
+          },
+        });
+
+        updateMessage(sid, assistantPlaceholder.id, {
+          content: res.content,
+          blocks: res.blocks,
+          toolSteps: res.toolSteps,
+          modelUsed: res.modelUsed,
+          degraded: res.degraded,
+          status: res.errorMessage ? 'error' : 'done',
+          errorMessage: res.errorMessage ?? null,
+          sourceCitation: res.sourceCitation ?? null,
+          quickReplies: res.quickReplies,
+          traceId: res.traceId ?? null,
+        });
+
+        // Jalankan aksi kontrol aplikasi langsung (navigasi halaman, buka proyek, mulai scan, atau form input cepat)
+        if (res.appControlActions && res.appControlActions.length > 0) {
+          for (const act of res.appControlActions) {
+            if (act.kind === 'trigger_scan') {
+              void executeHealthScan(sid);
+            } else if (act.kind === 'open_quick_input') {
+              setQuickFormOpen(true);
+            } else if ((act.kind === 'navigate' || act.kind === 'open_project') && act.route) {
+              handleNavigateRoute(act.route);
+            }
+          }
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Terjadi kendala saat memproses pesan.';
+        updateMessage(sid, assistantPlaceholder.id, {
+          content: msg,
+          blocks: [{ v: 1, type: 'teks', content: msg }],
+          status: 'error',
+          errorMessage: msg,
+        });
+      } finally {
+        setSending(false);
+        scrollToBottom();
+      }
+    },
+    [
+      refs,
+      ensureSessionId,
+      appendUserMessage,
+      appendAssistantMessage,
+      contextChipDismissed,
+      pageContext,
+      user?.role,
+      rawData,
+      orgId,
+      demoActive,
+      estimatorLicensed,
+      updateMessage,
+      scrollToBottom,
+      executeBackgroundFix,
+      executeHealthScan,
+      handleNavigateRoute,
+    ]
+  );
+
+  // Konsumsi prefill dari openChat()
+  useEffect(() => {
+    if (!pendingPrefill) return;
+    const item = pendingPrefill;
+    setPendingPrefill(null);
+
+    if (item.autoStartScan) {
+      void executeHealthScan();
+      return;
+    }
+    if (item.refs && item.refs.length > 0) {
+      setRefs(item.refs);
+    }
+    if (item.prompt) {
+      setInputText(item.prompt);
+    }
+  }, [pendingPrefill, setPendingPrefill, executeHealthScan]);
+
+  const handleComposerSubmit = (opts?: { fromVoice?: boolean }) => {
+    const text = inputText;
+    const currentRefs = refs;
+    const currentAtts = attachments;
+    setInputText('');
+    setRefs([]);
+    setAttachments([]);
+    void sendPrompt(text, currentRefs, currentAtts, opts);
+  };
+
+  const handleEditRealizationRow = (
+    messageId: string,
+    batchId: string,
+    rowId: string,
+    patch: Partial<{
+      date: string;
+      item: string;
+      nominal: number;
+      projectId: string | null;
+      projectName: string | null;
+      rapItemId: string | null;
+      rapItemName: string | null;
+      category: RealizationCategory;
+      fundingType: 'kas' | 'hutang_pihak';
+      fundingPartyName: string | null;
+      quantity: number | null;
+      unit: string | null;
+    }>
+  ) => {
+    if (!activeSession) return;
+    useChatWorkspaceStore.getState().updateBlockStatus(
+      activeSession.id,
+      messageId,
+      (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+      (b): ChatRichBlock =>
+        b.type === 'pratinjau_realisasi'
+          ? {
+              ...b,
+              preview: applyRowPatchToPreview(b.preview, rowId, patch, b.projects, b.rapItems),
+            }
+          : b
+    );
+  };
+
+  const handleRealizationClarifyOption = (
+    messageId: string,
+    batchId: string,
+    questionId: string,
+    option: ClarificationOption
+  ) => {
+    if (!activeSession) return;
+    useChatWorkspaceStore.getState().updateBlockStatus(
+      activeSession.id,
+      messageId,
+      (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+      (b): ChatRichBlock =>
+        b.type === 'pratinjau_realisasi'
+          ? {
+              ...b,
+              preview: applyClarificationOptionToPreview(
+                b.preview,
+                questionId,
+                option,
+                b.projects,
+                b.rapItems,
+              ),
+            }
+          : b
+    );
+  };
+
+  const handleApproveRealizationBatch = async (messageId: string, batchId: string) => {
+    if (!activeSession) return;
+    const msg = (messagesBySession[activeSession.id] ?? []).find((m) => m.id === messageId);
+    const block = msg?.blocks.find(
+      (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId
+    );
+    if (!block || block.type !== 'pratinjau_realisasi') return;
+
+    setRealizationBusy(true);
+    try {
+      const viewerRole: ViewerRole = (user?.role as ViewerRole | undefined) ?? 'owner';
+      const res = await approveRealizationBatch({
+        orgId,
+        userId: user?.id ?? null,
+        viewerRole,
+        demoActive,
+        preview: block.preview,
+        onlyReadyRows: true,
+        ownerConfirmedIntero: true,
+        readOnly: readOnlyAiMode,
+      });
+
+      if (!res.ok) {
+        showToast(res.message, 'info');
+        return;
+      }
+
+      const approvedSet = new Set(res.approvedRowIds ?? []);
+      useChatWorkspaceStore.getState().updateBlockStatus(
+        activeSession.id,
+        messageId,
+        (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+        (b): ChatRichBlock => {
+          if (b.type !== 'pratinjau_realisasi') return b;
+          const updatedRows = b.preview.rows.map((r) =>
+            approvedSet.has(r.rowId) ? { ...r, approved: true } : r
+          );
+          const unapprovedRows = updatedRows.filter((r) => !r.approved);
+          const unapprovedReady = unapprovedRows.filter((r) => r.readyToApprove);
+          const prevRecordedCount = b.recordedCount ?? 0;
+          const prevRecordedTotal = b.recordedTotal ?? 0;
+          const nextStatus = unapprovedRows.length === 0 ? 'tercatat' : 'sebagian_tercatat';
+          return {
+            ...b,
+            preview: {
+              ...b.preview,
+              rows: updatedRows,
+              readyCount: unapprovedReady.length,
+              readyTotalNominal: unapprovedReady.reduce((s, r) => s + r.nominal, 0),
+              needsCheckCount: unapprovedRows.filter((r) => r.needsCheck).length,
+            },
+            status: nextStatus,
+            undoGroupId: res.undoGroupId ?? b.undoGroupId,
+            recordedCount: prevRecordedCount + res.recordedCount,
+            recordedTotal: prevRecordedTotal + res.recordedTotal,
+            resultNote:
+              nextStatus === 'sebagian_tercatat'
+                ? `${res.message} Sisa ${unapprovedRows.length} baris masih bisa Anda lengkapi dan setujui di bawah.`
+                : res.message,
+          };
+        }
+      );
+      showToast(res.message, 'success');
     } finally {
-      setSending(false);
+      setRealizationBusy(false);
     }
   };
 
-  const handleSendFromComposer = () => {
-    const toSend = draft;
-    const usedRefs = refs;
-    const usedAtts = attachments;
-    setDraft('');
-    setRefs([]);
-    setAttachments([]);
-    void submitPrompt(toSend, usedRefs, usedAtts);
+  const handleCancelRealizationBatch = (messageId: string, batchId: string) => {
+    if (!activeSession) return;
+    useChatWorkspaceStore.getState().updateBlockStatus(
+      activeSession.id,
+      messageId,
+      (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+      (b): ChatRichBlock =>
+        b.type === 'pratinjau_realisasi' ? { ...b, status: 'dibatalkan' } : b
+    );
   };
 
-  const handleNavigate = (route: string) => {
-    if (mode === 'modal') onCloseModal?.();
-    onNavigateRoute(route);
+  const handleUndoRealizationBatch = async (
+    messageId: string,
+    batchId: string,
+    undoGroupId: string
+  ) => {
+    if (!activeSession) return;
+    setRealizationBusy(true);
+    try {
+      const res = await undoRealizationBatch({
+        orgId,
+        userId: user?.id ?? null,
+        demoActive,
+        undoGroupId,
+      });
+      if (!res.ok) {
+        showToast(res.message, 'info');
+        return;
+      }
+      useChatWorkspaceStore.getState().updateBlockStatus(
+        activeSession.id,
+        messageId,
+        (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+        (b): ChatRichBlock =>
+          b.type === 'pratinjau_realisasi'
+            ? { ...b, status: 'diurungkan', resultNote: res.message }
+            : b
+      );
+      showToast(res.message, 'success');
+    } finally {
+      setRealizationBusy(false);
+    }
   };
 
-  const handleApproveAction = (messageId: string, block: ChatActionCardBlock) => {
+  const handleApproveRealizationRule = async (
+    messageId: string,
+    batchId: string,
+    rule: RuleSuggestion
+  ) => {
+    if (!activeSession) return;
+    const res = await approveRealizationRuleSuggestion({
+      orgId,
+      userId: user?.id ?? null,
+      demoActive,
+      suggestion: rule,
+    });
+    if (!res.ok) {
+      showToast(res.message, 'info');
+      return;
+    }
+    useChatWorkspaceStore.getState().updateBlockStatus(
+      activeSession.id,
+      messageId,
+      (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+      (b): ChatRichBlock =>
+        b.type === 'pratinjau_realisasi'
+          ? {
+              ...b,
+              preview: {
+                ...b.preview,
+                suggestedRules: b.preview.suggestedRules.filter((r) => r.id !== rule.id),
+              },
+            }
+          : b
+    );
+    showToast(res.message, 'success');
+  };
+
+  const handleSlashCommand = (cmd: '/catat' | '/scan' | '/foto' | '/baru') => {
+    if (cmd === '/catat') {
+      setQuickFormOpen(true);
+    } else if (cmd === '/scan') {
+      void executeHealthScan();
+    } else if (cmd === '/baru') {
+      const created = createSession({
+        initialContext: {
+          routeKey: pageContext.routeKey,
+          label: pageContext.label,
+          domain: pageContext.domain,
+          entityType: pageContext.entityType,
+          entityId: pageContext.entityId,
+          entityName: pageContext.entityName,
+        },
+      });
+      if (mode === 'page') navigate(`/app/chat/${created.id}`);
+    }
+  };
+
+  const handleSelectSession = (sessionId: string) => {
+    lastRestoredSessionRef.current = null;
+    setActiveSession(sessionId);
+    setMobileDrawerOpen(false);
+    if (mode === 'page') {
+      navigate(`/app/chat/${sessionId}`);
+    }
+  };
+
+  const handleNewChat = () => {
+    lastRestoredSessionRef.current = null;
+    const created = createSession({
+      initialContext: {
+        routeKey: pageContext.routeKey,
+        label: pageContext.label,
+        domain: pageContext.domain,
+        entityType: pageContext.entityType,
+        entityId: pageContext.entityId,
+        entityName: pageContext.entityName,
+      },
+    });
+    setMobileDrawerOpen(false);
+    if (mode === 'page') {
+      navigate(`/app/chat/${created.id}`);
+    }
+  };
+
+  const handleApproveActionCard = (messageId: string, block: ChatActionCardBlock) => {
     if (!activeSession) return;
     void executeApprovedChatActionBlock({
       sessionId: activeSession.id,
       messageId,
       block,
       orgId,
+      demoActive,
     }).then((res) => {
-      showToast(res.resultText, res.ok ? 'success' : 'error');
+      showToast(res.resultText, res.ok ? 'success' : 'info');
+      scrollToBottom();
     });
   };
 
-  const handleCancelAction = (messageId: string, block: ChatActionCardBlock) => {
+  const handleCancelActionCard = (messageId: string, actionId: string) => {
     if (!activeSession) return;
-    updateBlockStatus(
-      activeSession.id,
-      messageId,
-      (b) => b.type === 'kartu_tindakan' && b.actionId === block.actionId,
-      (b) => (b.type === 'kartu_tindakan' ? { ...b, status: 'dibatalkan' } : b)
-    );
+    useChatWorkspaceStore
+      .getState()
+      .updateBlockStatus(
+        activeSession.id,
+        messageId,
+        (b) => b.type === 'kartu_tindakan' && b.actionId === actionId,
+        (b): ChatRichBlock => (b.type === 'kartu_tindakan' ? { ...b, status: 'dibatalkan' } : b)
+      );
   };
 
-  const handleDecideScan = (
+  const handleScanDecision = (
     messageId: string,
     block: ChatScanDecisionBlock,
     decision: 'setuju' | 'selalu_setuju' | 'tunda_besok' | 'tunda_minggu'
@@ -573,7 +831,7 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
       orgId,
       rawData,
     });
-    showToast(res.note, res.ok ? 'success' : 'error');
+    showToast(res.note, res.ok ? 'success' : 'info');
   };
 
   const handleUndoGroup = (messageId: string, undoGroupId: string) => {
@@ -585,539 +843,426 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
       orgId,
       rawData,
     });
-    showToast(res.note, res.ok ? 'success' : 'error');
+    showToast(res.note, res.ok ? 'success' : 'info');
+    scrollToBottom();
   };
 
-  const handleEditRealizationRow = (
-    messageId: string,
-    blockId: string,
-    rowId: string,
-    patch: Partial<{
-      date: string;
-      item: string;
-      projectId: string | null;
-      projectName: string | null;
-      nominal: number;
-      category: RealizationCategory;
-      fundingType: 'kas' | 'hutang_pihak';
-      fundingPartyName: string | null;
-    }>,
-  ) => {
+  const handleRetryFailedMessage = (failedAssistantMsg: PersistentChatMessage) => {
     if (!activeSession) return;
-    useChatWorkspaceStore.getState().updateBlockStatus(
-      activeSession.id,
-      messageId,
-      (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
-      (b) => {
-        const rb = b as ChatRealizationPreviewBlock;
-        const { preview: nextPreview } = applyRowPatchToPreview(rb.preview, rowId, patch);
-        return { ...rb, preview: nextPreview };
+    const list = messagesBySession[activeSession.id] ?? [];
+    const idx = list.findIndex((m) => m.id === failedAssistantMsg.id);
+    for (let i = idx - 1; i >= 0; i--) {
+      if (list[i].role === 'user') {
+        void sendPrompt(list[i].content, list[i].refs, list[i].attachments);
+        return;
+      }
+    }
+  };
+
+  const topQuestions = useMemo(
+    () => [
+      {
+        id: 'q1',
+        label: 'Apa yang perlu dibereskan?',
+        prompt: 'Lihat rinciannya',
       },
-    );
-  };
-
-  const handleChooseRealizationClarification = (
-    messageId: string,
-    blockId: string,
-    questionId: string,
-    option: ClarificationOption,
-  ) => {
-    if (!activeSession) return;
-    useChatWorkspaceStore.getState().updateBlockStatus(
-      activeSession.id,
-      messageId,
-      (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
-      (b) => {
-        const rb = b as ChatRealizationPreviewBlock;
-        const nextPreview = applyClarificationOptionToPreview(rb.preview, questionId, option, rb.projects);
-        return { ...rb, preview: nextPreview };
+      {
+        id: 'q2',
+        label: 'Lihat grafik kas bulan ini',
+        prompt: 'Lihat grafik kas bulan ini',
       },
-    );
-  };
-
-  const handleApproveRealizationBatch = async (
-    messageId: string,
-    block: ChatRealizationPreviewBlock,
-  ) => {
-    if (!activeSession) return;
-    if (useChatWorkspaceStore.getState().readOnlyAiMode || isTimeMachineActive()) {
-      showToast('Mode baca aktif — matikan mode baca atau keluar dari Mesin Waktu untuk mencatat.', 'error');
-      return;
-    }
-    const blockKey = block.id ?? block.batchId;
-    if (busyRealizationBlockIds[blockKey]) return;
-    setBusyRealizationBlockIds((prev) => ({ ...prev, [blockKey]: true }));
-    try {
-      const res = await approveRealizationBatch({
-        orgId,
-        userId,
-        demoActive,
-        preview: block.preview,
-        mode: 'ready_only',
-        ownerConfirmedIntero: !demoActive && userRole === 'owner',
-      });
-      if (!res.ok) {
-        showToast(res.summaryText, 'error');
-        return;
-      }
-      useChatWorkspaceStore.getState().updateBlockStatus(
-        activeSession.id,
-        messageId,
-        (b) => b.type === 'pratinjau_realisasi' && (b.id ?? b.batchId) === blockKey,
-        (b) => {
-          const rb = b as ChatRealizationPreviewBlock;
-          const nextPreview = markRowsApprovedInPreview(rb.preview, res.recordedRowIds);
-          return {
-            ...rb,
-            preview: nextPreview,
-            status: res.pendingCount > 0 ? ('sebagian_tercatat' as const) : ('tercatat' as const),
-            undoGroupId: res.undoGroupId || rb.undoGroupId || null,
-            approvedCount: (rb.approvedCount ?? 0) + res.recordedCount,
-            approvedTotalNominal: (rb.approvedTotalNominal ?? 0) + res.recordedTotalNominal,
-            pendingCount: res.pendingCount,
-            resultSummary: res.summaryText,
-          };
-        },
-      );
-      showToast(res.summaryText, 'success');
-    } finally {
-      setBusyRealizationBlockIds((prev) => ({ ...prev, [blockKey]: false }));
-    }
-  };
-
-  const handleCancelRealizationBatch = (messageId: string, blockId: string) => {
-    if (!activeSession) return;
-    useChatWorkspaceStore.getState().updateBlockStatus(
-      activeSession.id,
-      messageId,
-      (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
-      (b) => ({
-        ...(b as ChatRealizationPreviewBlock),
-        status: 'dibatalkan',
-        resultSummary: 'Pratinjau pencatatan dibatalkan. Tidak ada data yang ditulis.',
-      }),
-    );
-    showToast('Pratinjau pencatatan dibatalkan.', 'info');
-  };
-
-  const handleUndoRealizationBatch = async (
-    messageId: string,
-    blockId: string,
-    undoGroupId: string,
-  ) => {
-    if (!activeSession) return;
-    if (useChatWorkspaceStore.getState().readOnlyAiMode || isTimeMachineActive()) {
-      showToast('Mode baca aktif — pembatalan (Undo) dinonaktifkan sementara.', 'error');
-      return;
-    }
-    if (busyRealizationBlockIds[blockId]) return;
-    setBusyRealizationBlockIds((prev) => ({ ...prev, [blockId]: true }));
-    try {
-      const res = await undoRealizationBatch({
-        orgId,
-        userId,
-        demoActive,
-        undoGroupId,
-        ownerConfirmedIntero: !demoActive && userRole === 'owner',
-      });
-      if (!res.ok) {
-        showToast(res.summaryText, 'error');
-        return;
-      }
-      useChatWorkspaceStore.getState().updateBlockStatus(
-        activeSession.id,
-        messageId,
-        (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
-        (b) => ({
-          ...(b as ChatRealizationPreviewBlock),
-          status: 'diurungkan',
-          resultSummary: res.summaryText,
-        }),
-      );
-      showToast(res.summaryText, 'success');
-    } finally {
-      setBusyRealizationBlockIds((prev) => ({ ...prev, [blockId]: false }));
-    }
-  };
-
-  const handleApproveRealizationRule = async (
-    messageId: string,
-    blockId: string,
-    ruleId: string,
-    rule: { ruleType: 'category' | 'unit' | 'project_alias' | 'party_alias'; pattern: string; targetValue: string },
-  ) => {
-    if (!activeSession) return;
-    if (useChatWorkspaceStore.getState().readOnlyAiMode || isTimeMachineActive()) {
-      showToast('Mode baca aktif — penyimpanan aturan baru dinonaktifkan sementara.', 'error');
-      return;
-    }
-    if (busyRealizationBlockIds[blockId]) return;
-    setBusyRealizationBlockIds((prev) => ({ ...prev, [blockId]: true }));
-    try {
-      const res = await saveApprovedRealizationRule({
-        orgId,
-        userId,
-        demoActive,
-        rule: { ...rule, isActive: true },
-        ownerConfirmedIntero: !demoActive && userRole === 'owner',
-      });
-      if (!res.ok) {
-        showToast(res.message, 'error');
-        return;
-      }
-      useChatWorkspaceStore.getState().updateBlockStatus(
-        activeSession.id,
-        messageId,
-        (b) => b.type === 'pratinjau_realisasi' && b.id === blockId,
-        (b) => {
-          const rb = b as ChatRealizationPreviewBlock;
-          const currentRules = rb.approvedRuleIds ?? [];
-          return {
-            ...rb,
-            approvedRuleIds: currentRules.includes(ruleId)
-              ? currentRules
-              : [...currentRules, ruleId],
-          };
-        },
-      );
-      showToast(res.message, 'success');
-    } finally {
-      setBusyRealizationBlockIds((prev) => ({ ...prev, [blockId]: false }));
-    }
-  };
-
-  const connectionConnected = Boolean(openRouterStatus.configured || demoActive || connectionTestResult?.ok);
-  const connectionSummary = demoActive
-    ? 'Mode Demo aktif — asisten data & pengetahuan aplikasi berjalan langsung di browser.'
-    : openRouterStatus.configured
-    ? `Kunci AI aktif (${openRouterStatus.hint || 'tersimpan'}) untuk jawaban cerdas.`
-    : 'Belum terhubung ke OpenRouter live. Fitur hitungan data & panduan aplikasi tetap berjalan lokal.';
+      {
+        id: 'q3',
+        label: 'Piutang jatuh tempo',
+        prompt: 'Tampilkan tabel piutang jatuh tempo',
+      },
+    ],
+    []
+  );
 
   return (
-    <div className="flex h-full min-h-0 w-full overflow-hidden bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* Sidebar Desktop */}
+    <div
+      data-testid={mode === 'page' ? 'froyek-chat-page' : 'froyek-chat-modal-workspace'}
+      className="relative flex h-full w-full overflow-hidden bg-canvas text-bone"
+    >
       {sidebarOpen && (
-        <div className="hidden h-full lg:block">
+        <div className="hidden lg:block w-72 shrink-0 h-full">
           <ChatSidebar
             sessions={sessions}
             activeSessionId={activeSession?.id ?? null}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onSelectSession={(sid) => {
-              setActiveSession(sid);
-              if (mode === 'full') onNavigateRoute(`/app/chat/${sid}`);
-            }}
-            onNewChat={() => {
-              const created = createSession({ activate: true });
-              if (mode === 'full') onNavigateRoute(`/app/chat/${created.id}`);
-            }}
-            onRenameSession={renameSession}
+            onSelectSession={handleSelectSession}
+            onNewChat={handleNewChat}
+            onRenameSession={(id, title) => renameSession(id, title, false)}
             onTogglePin={togglePinSession}
-            onArchiveSession={archiveSession}
-            onSoftDeleteSession={softDeleteSession}
-            onRestoreSession={restoreSession}
+            onArchive={archiveSession}
+            onSoftDelete={softDeleteSession}
+            onRestore={restoreSession}
             onOpenSettings={() => setSettingsOpen(true)}
+            onCollapseSidebar={() => setSidebarOpen(false)}
           />
         </div>
       )}
 
-      {/* Sidebar Mobile Drawer */}
-      {mobileSidebarOpen && (
-        <div
-          className="fixed inset-0 z-50 flex bg-slate-900/40 lg:hidden"
-          onClick={() => setMobileSidebarOpen(false)}
-        >
-          <div className="h-full" onClick={(e) => e.stopPropagation()}>
+      {mobileDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
+          <div className="relative z-10 w-72 max-w-[85vw] h-full bg-panel shadow-2xl">
             <ChatSidebar
               sessions={sessions}
               activeSessionId={activeSession?.id ?? null}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              onSelectSession={(sid) => {
-                setActiveSession(sid);
-                if (mode === 'full') onNavigateRoute(`/app/chat/${sid}`);
-              }}
-              onNewChat={() => {
-                const created = createSession({ activate: true });
-                if (mode === 'full') onNavigateRoute(`/app/chat/${created.id}`);
-              }}
-              onRenameSession={renameSession}
+              onSelectSession={handleSelectSession}
+              onNewChat={handleNewChat}
+              onRenameSession={(id, title) => renameSession(id, title, false)}
               onTogglePin={togglePinSession}
-              onArchiveSession={archiveSession}
-              onSoftDeleteSession={softDeleteSession}
-              onRestoreSession={restoreSession}
+              onArchive={archiveSession}
+              onSoftDelete={softDeleteSession}
+              onRestore={restoreSession}
               onOpenSettings={() => {
-                setMobileSidebarOpen(false);
+                setMobileDrawerOpen(false);
                 setSettingsOpen(true);
               }}
-              onCloseMobile={() => setMobileSidebarOpen(false)}
+              onCollapseSidebar={() => setMobileDrawerOpen(false)}
+              isMobileDrawer
             />
           </div>
         </div>
       )}
 
-      {/* Kolom Percakapan Utama */}
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        {/* Header 1 Baris Tipis */}
-        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-3 dark:border-slate-800">
+      <div className="flex min-w-0 flex-1 flex-col h-full">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-panel px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setMobileSidebarOpen(true)}
-              aria-label="Buka daftar percakapan"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
+              aria-label="Buka daftar riwayat percakapan"
+              data-testid="chat-toggle-sidebar-btn"
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                  setMobileDrawerOpen(true);
+                } else {
+                  setSidebarOpen(!sidebarOpen);
+                }
+              }}
+              className="grid h-8 w-8 place-items-center rounded-lg text-mist hover:bg-surface hover:text-bone transition-colors"
             >
-              <Menu className="h-4 w-4" />
+              <PanelLeft className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              aria-label={sidebarOpen ? 'Sembunyikan sidebar' : 'Tampilkan sidebar'}
-              className="hidden h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:inline-flex dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-            </button>
-            <h1 className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-              {activeSession?.title || 'Chat AI Froyek'}
-            </h1>
-            <span
-              title={connectionConnected ? 'Asisten siap' : 'Sambungan AI belum teruji'}
-              className={`inline-block h-2 w-2 shrink-0 rounded-full ${
-                lastConnectionError
-                  ? 'bg-rose-500'
-                  : connectionConnected
-                  ? 'bg-emerald-500'
-                  : 'bg-amber-400'
-              }`}
-            />
+
+            <div className="min-w-0">
+              <h1 className="truncate text-xs sm:text-sm font-bold text-bone">
+                {activeSession?.title || 'Chat AI Froyek'}
+              </h1>
+            </div>
+
+            {(backgroundScanRunning || backgroundFixRunning) && (
+              <span
+                data-testid="chat-background-running-pill"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald/40 bg-emerald/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald animate-ping" />
+                <span>{backgroundFixRunning ? 'Merapikan…' : 'Memindai…'}</span>
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleNewChat}
+              title="Mulai chat baru"
+              data-testid="chat-header-new-btn"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-medium text-bone hover:border-emerald/40"
+            >
+              <Plus className="h-3.5 w-3.5 text-emerald" />
+              <span className="hidden sm:inline">Baru</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              title="Pengaturan AI"
+              aria-label="Pengaturan AI"
+              data-testid="chat-header-settings-btn"
+              className="grid h-8 w-8 place-items-center rounded-lg text-mist hover:bg-surface hover:text-bone"
+            >
+              <Settings2 className="h-4 w-4" />
+            </button>
+
             {mode === 'modal' && (
               <>
                 <button
                   type="button"
+                  title="Buka halaman penuh"
+                  aria-label="Buka halaman penuh"
+                  data-testid="chat-open-fullpage-btn"
                   onClick={() => {
                     const sid = activeSession?.id;
-                    onCloseModal?.();
-                    onNavigateRoute(sid ? `/app/chat/${sid}` : '/app/chat');
+                    if (onRequestCloseModal) onRequestCloseModal();
+                    navigate(sid ? `/app/chat/${sid}` : '/app/chat');
                   }}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className="grid h-8 w-8 place-items-center rounded-lg text-mist hover:bg-surface hover:text-bone"
                 >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Buka penuh</span>
+                  <Maximize2 className="h-4 w-4" />
                 </button>
-                {onCloseModal && (
-                  <button
-                    type="button"
-                    onClick={onCloseModal}
-                    aria-label="Tutup jendela chat"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  title="Tutup"
+                  aria-label="Tutup jendela chat"
+                  data-testid="chat-close-modal-btn"
+                  onClick={onRequestCloseModal}
+                  className="grid h-8 w-8 place-items-center rounded-lg text-mist hover:bg-surface hover:text-bone"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </>
             )}
           </div>
         </header>
 
-        {/* Banner Error Koneksi HANYA muncul bila memang gagal koneksi */}
-        {lastConnectionError && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{lastConnectionError}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => void testConnection()}
-              disabled={testingConnection}
-              className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-rose-900 ring-1 ring-rose-200 hover:bg-rose-100"
-            >
-              <Wifi className="h-3.5 w-3.5" />
-              Tes Koneksi
-            </button>
-          </div>
-        )}
-
-        {/* Thread Pesan Tunggal */}
         <div
-          ref={scrollRef}
+          ref={scrollContainerRef}
           onScroll={(e) => {
-            const el = e.currentTarget;
             if (activeSession) {
-              setScrollTop(activeSession.id, el.scrollTop);
+              setScrollTop(activeSession.id, e.currentTarget.scrollTop);
             }
-            const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-            setShowScrollBottom(distanceFromBottom > 140);
           }}
-          className="relative flex-1 overflow-y-auto px-3 py-5 sm:px-6"
+          className="flex-1 overflow-y-auto px-3 py-4 sm:px-6"
         >
-          <div className="mx-auto max-w-3xl space-y-5">
-            {currentMessages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 text-center">
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
-                  <ScanSearch className="h-5 w-5" />
+          <div className="mx-auto max-w-3xl space-y-4">
+            {activeMessages.length === 0 ? (
+              <div
+                data-testid="chat-empty-welcome"
+                className="py-4 sm:py-8 space-y-5"
+              >
+                <div className="space-y-1.5 text-center">
+                  <div className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-emerald/10 text-emerald border border-emerald/30">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <h2 className="text-base sm:text-lg font-bold text-bone">
+                    Halo{user?.name ? `, ${user.name.split(' ')[0]}` : ''}! Apa yang ingin kita bereskan?
+                  </h2>
+                  <p className="text-xs text-mist max-w-md mx-auto">
+                    Tempel catatan pengeluaran WA, bicara lewat mikrofon, tanya data usaha, atau minta AI membuka halaman & proyek (bisa sebut nama proyek, owner, atau lokasi).
+                  </p>
                 </div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Halo, ada yang bisa saya bantu hari ini?
-                </h2>
-                <p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
-                  Tanyakan sisa anggaran proyek, minta grafik kas, pindai masalah usaha, atau tanyakan cara memakai fitur Froyek.
-                </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  {EMPTY_STARTER_CHIPS.map((chip) => (
+
+                <div
+                  data-testid="chat-health-welcome-card"
+                  className="rounded-2xl border border-line bg-panel p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="space-y-0.5">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-mist">
+                      Kesehatan Bisnis Periode {healthSnapshot.periode}
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-xl font-extrabold text-bone tabular-nums">
+                        {healthSnapshot.skor ?? '—'}/100
+                      </span>
+                      <span className="text-xs text-mist">
+                        · {healthSnapshot.jumlahPerluPerhatian} hal perlu perhatian
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="chat-welcome-scan-btn"
+                    onClick={() => void executeHealthScan()}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald px-4 py-2 text-xs font-semibold text-on-accent hover:opacity-95 shrink-0"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Scan & perbaiki</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {topQuestions.map((q) => (
                     <button
-                      key={chip}
+                      key={q.id}
                       type="button"
-                      onClick={() => void submitPrompt(chip)}
-                      className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:border-blue-300 hover:bg-blue-50/60 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-800"
+                      data-testid={`chat-starter-${q.id}`}
+                      onClick={() => void sendPrompt(q.prompt)}
+                      className="rounded-xl border border-line bg-panel p-3 text-left text-xs font-semibold text-bone hover:border-emerald/50 hover:bg-surface/60 transition-colors"
                     >
-                      {chip}
+                      {q.label}
                     </button>
                   ))}
                 </div>
               </div>
             ) : (
-              currentMessages.map((msg, idx) => {
+              activeMessages.map((msg, mIdx) => {
                 const isUser = msg.role === 'user';
-                const prevUserPrompt =
-                  !isUser && idx > 0
-                    ? [...currentMessages]
-                        .slice(0, idx)
-                        .reverse()
-                        .find((m) => m.role === 'user')?.content || ''
-                    : '';
+                const isLastAssistant =
+                  !isUser && mIdx === activeMessages.length - 1 && msg.status === 'done';
 
-                if (isUser) {
-                  return (
-                    <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[85%] rounded-2xl bg-slate-900 px-4 py-2.5 text-sm text-white dark:bg-blue-600">
-                        {msg.refs && msg.refs.length > 0 && (
-                          <div className="mb-1 flex flex-wrap gap-1">
+                return (
+                  <div
+                    key={msg.id}
+                    data-testid={`chat-msg-${msg.role}`}
+                    className={cn('flex flex-col', isUser ? 'items-end' : 'items-start')}
+                  >
+                    {isUser ? (
+                      <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-tr-sm bg-emerald px-3.5 py-2.5 text-[13px] text-on-accent shadow-sm space-y-1.5">
+                        {msg.refs.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
                             {msg.refs.map((r) => (
                               <span
-                                key={`${r.tipe}-${r.id}`}
-                                className="rounded-full bg-white/15 px-2 py-0.5 text-[11px]"
+                                key={`${r.tipe}:${r.id}`}
+                                className="rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-semibold"
                               >
                                 @{r.nama}
                               </span>
                             ))}
                           </div>
                         )}
-                        <div className="whitespace-pre-line">{msg.content}</div>
+                        <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
+                        {msg.attachments.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {msg.attachments.map((att) =>
+                              att.dataUrl ? (
+                                <img
+                                  key={att.id}
+                                  src={att.dataUrl}
+                                  alt={att.name}
+                                  className="h-16 w-16 rounded-lg object-cover border border-white/25"
+                                />
+                              ) : (
+                                <span key={att.id} className="text-[11px] underline">
+                                  {att.name}
+                                </span>
+                              )
+                            )}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  );
-                }
+                    ) : (
+                      <div className="w-full max-w-full space-y-2 rounded-2xl border border-line/80 bg-panel/70 p-3.5 sm:p-4">
+                        <ChatMessageBlocks
+                          messageId={msg.id}
+                          blocks={msg.blocks}
+                          readOnlyMode={readOnlyAiMode}
+                          realizationBusy={realizationBusy}
+                          onNavigate={handleNavigateRoute}
+                          onSendPrompt={(p) => void sendPrompt(p)}
+                          onApproveActionCard={handleApproveActionCard}
+                          onCancelActionCard={handleCancelActionCard}
+                          onScanDecision={handleScanDecision}
+                          onUndoGroup={handleUndoGroup}
+                          onEditRealizationRow={handleEditRealizationRow}
+                          onRealizationClarifyOption={handleRealizationClarifyOption}
+                          onApproveRealizationBatch={(mId, bId) =>
+                            void handleApproveRealizationBatch(mId, bId)
+                          }
+                          onCancelRealizationBatch={handleCancelRealizationBatch}
+                          onUndoRealizationBatch={(mId, bId, uId) =>
+                            void handleUndoRealizationBatch(mId, bId, uId)
+                          }
+                          onApproveRealizationRule={(mId, bId, rule) =>
+                            void handleApproveRealizationRule(mId, bId, rule)
+                          }
+                        />
 
-                return (
-                  <div key={msg.id} className="flex flex-col items-start gap-2">
-                    <div className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/50 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900/40">
-                      <ChatMessageBlocks
-                        messageId={msg.id}
-                        blocks={
-                          msg.blocks && msg.blocks.length > 0
-                            ? msg.blocks
-                            : [{ v: 1, type: 'teks', content: msg.content }]
-                        }
-                        toolSteps={msg.toolSteps}
-                        sourceCitation={msg.sourceCitation}
-                        onNavigateRoute={handleNavigate}
-                        onSendPrompt={(p) => void submitPrompt(p)}
-                        onApproveAction={handleApproveAction}
-                        onCancelAction={handleCancelAction}
-                        onDecideScan={handleDecideScan}
-                        onPrefillCommand={(txt) => setDraft(txt)}
-                        onUndoGroup={handleUndoGroup}
-                        onEditRealizationRow={handleEditRealizationRow}
-                        onChooseRealizationClarification={handleChooseRealizationClarification}
-                        onApproveRealizationBatch={(mId, blk) => void handleApproveRealizationBatch(mId, blk)}
-                        onCancelRealizationBatch={handleCancelRealizationBatch}
-                        onUndoRealizationBatch={(mId, bId, uId) => void handleUndoRealizationBatch(mId, bId, uId)}
-                        onApproveRealizationRule={(mId, bId, rId, rule) =>
-                          void handleApproveRealizationRule(mId, bId, rId, rule)
-                        }
-                        busyRealizationBlockIds={busyRealizationBlockIds}
-                      />
-
-                      {msg.status !== 'streaming' && (
-                        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-200/70 pt-2 text-[11px] text-slate-500 dark:border-slate-800">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void navigator.clipboard?.writeText(msg.content);
-                              setCopiedId(msg.id);
-                              setTimeout(() => setCopiedId(null), 1500);
-                            }}
-                            aria-label="Salin jawaban"
-                            className="inline-flex items-center gap-1 rounded px-1.5 py-1 hover:bg-slate-200/70 dark:hover:bg-slate-800"
-                          >
-                            {copiedId === msg.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                            <span>{copiedId === msg.id ? 'Disalin' : 'Salin'}</span>
-                          </button>
-
-                          {prevUserPrompt && (
+                        {msg.status === 'error' && (
+                          <div className="flex items-center gap-2 pt-1">
                             <button
                               type="button"
-                              onClick={() => void submitPrompt(prevUserPrompt)}
-                              aria-label="Ulangi jawaban"
-                              className="inline-flex items-center gap-1 rounded px-1.5 py-1 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+                              data-testid="chat-retry-btn"
+                              onClick={() => handleRetryFailedMessage(msg)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber/40 bg-amber/10 px-2.5 py-1 text-xs font-semibold text-amber hover:bg-amber/15"
                             >
-                              <RotateCcw className="h-3.5 w-3.5" />
-                              <span>Ulangi</span>
+                              <RefreshCw className="h-3 w-3" />
+                              <span>Coba lagi</span>
                             </button>
-                          )}
+                          </div>
+                        )}
 
-                          {activeSession && (
-                            <div className="ml-auto flex items-center gap-1">
+                        {msg.toolSteps && msg.toolSteps.length > 0 && msg.status !== 'streaming' && (
+                          <details className="group pt-1 text-[11px] text-mist">
+                            <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium hover:text-bone">
+                              <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
+                              <span>Lihat langkah AI ({msg.toolSteps.length})</span>
+                            </summary>
+                            <ul className="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-[11px]">
+                              {msg.toolSteps.map((step, sIdx) => (
+                                <li key={sIdx}>{step}</li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+
+                        {msg.status === 'done' && (
+                          <div className="flex items-center justify-between gap-2 pt-1 text-mist">
+                            <div className="flex items-center gap-1">
                               <button
                                 type="button"
-                                aria-label="Bermanfaat"
+                                title="Salin jawaban"
+                                aria-label="Salin jawaban"
                                 onClick={() => {
+                                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                    void navigator.clipboard.writeText(msg.content);
+                                    showToast('Jawaban disalin.', 'success');
+                                  }
+                                }}
+                                className="rounded p-1 hover:bg-surface hover:text-bone"
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="Jawaban membantu"
+                                aria-label="Jawaban membantu"
+                                onClick={() => {
+                                  if (!activeSession) return;
                                   const next = msg.feedback === 'up' ? null : 'up';
                                   setMessageFeedback(activeSession.id, msg.id, next);
                                   if (next && msg.traceId) void sendAnswerFeedback(msg.traceId, next);
                                 }}
-                                className={`rounded p-1 hover:bg-slate-200/70 dark:hover:bg-slate-800 ${
-                                  msg.feedback === 'up' ? 'text-emerald-600' : ''
-                                }`}
+                                className={cn(
+                                  'rounded p-1 hover:bg-surface',
+                                  msg.feedback === 'up' ? 'text-emerald' : 'hover:text-bone'
+                                )}
                               >
                                 <ThumbsUp className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 type="button"
-                                aria-label="Kurang membantu"
+                                title="Kurang tepat"
+                                aria-label="Kurang tepat"
                                 onClick={() => {
+                                  if (!activeSession) return;
                                   const next = msg.feedback === 'down' ? null : 'down';
                                   setMessageFeedback(activeSession.id, msg.id, next);
                                   if (next && msg.traceId) void sendAnswerFeedback(msg.traceId, next);
                                 }}
-                                className={`rounded p-1 hover:bg-slate-200/70 dark:hover:bg-slate-800 ${
-                                  msg.feedback === 'down' ? 'text-rose-600' : ''
-                                }`}
+                                className={cn(
+                                  'rounded p-1 hover:bg-surface',
+                                  msg.feedback === 'down' ? 'text-rose' : 'hover:text-bone'
+                                )}
                               >
                                 <ThumbsDown className="h-3.5 w-3.5" />
                               </button>
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                            {msg.sourceCitation && (
+                              <span className="truncate text-[10px]">{msg.sourceCitation}</span>
+                            )}
+                          </div>
+                        )}
 
-                    {msg.quickReplies && msg.quickReplies.length > 0 && msg.status === 'done' && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {msg.quickReplies.slice(0, 3).map((qr) => (
-                          <button
-                            key={qr}
-                            type="button"
-                            onClick={() => void submitPrompt(qr)}
-                            className="inline-flex min-h-[34px] items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50/70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                          >
-                            {qr}
-                          </button>
-                        ))}
+                        {isLastAssistant && msg.quickReplies && msg.quickReplies.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {msg.quickReplies.map((qr) => (
+                              <button
+                                key={qr}
+                                type="button"
+                                onClick={() => void sendPrompt(qr)}
+                                className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-bone hover:border-emerald/50 hover:text-emerald transition-colors"
+                              >
+                                {qr}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1127,53 +1272,22 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
           </div>
         </div>
 
-        {/* Pill Lompat ke Pesan Terbaru */}
-        {showScrollBottom && (
-          <button
-            type="button"
-            onClick={scrollToBottom}
-            className="absolute bottom-24 right-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-lg hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          >
-            <ArrowDown className="h-3.5 w-3.5" />
-            <span>Pesan terbaru</span>
-          </button>
-        )}
-
-        {/* Composer */}
         <ChatComposer
-          draft={draft}
-          onDraftChange={setDraft}
+          value={inputText}
+          onChange={setInputText}
           refs={refs}
-          onAddRef={(r) =>
-            setRefs((prev) => (prev.some((x) => x.id === r.id) ? prev : [...prev, r]))
-          }
-          onRemoveRef={(id) => setRefs((prev) => prev.filter((r) => r.id !== id))}
+          onRefsChange={setRefs}
           attachments={attachments}
-          onAddAttachment={(att) => setAttachments((prev) => [...prev, att])}
-          onRemoveAttachment={(idx) =>
-            setAttachments((prev) => prev.filter((_, i) => i !== idx))
-          }
-          contextChipLabel={activeContextLabel}
-          onClearContextChip={() => setContextChipDismissed(true)}
-          mentionDataset={mentionDataset}
+          onAttachmentsChange={setAttachments}
+          contextChip={pageContext}
+          contextChipDismissed={contextChipDismissed}
+          onDismissContextChip={() => setContextChipDismissed(true)}
+          dataset={mentionDataset}
+          demoActive={demoActive}
           sending={sending}
-          onSend={handleSendFromComposer}
-          onTriggerScan={() => void handleRunScan()}
-          onTriggerQuickInput={onOpenQuickInput}
-          onTriggerNewChat={() => {
-            const created = createSession({ activate: true });
-            if (mode === 'full') onNavigateRoute(`/app/chat/${created.id}`);
-          }}
-          pendingConflictPrompt={conflictPrompt}
-          onInsertConflictPrompt={() => {
-            if (conflictPrompt) setDraft((prev) => `${prev.trim()} ${conflictPrompt}`.trim());
-            setConflictPrompt(null);
-          }}
-          onReplaceConflictPrompt={() => {
-            if (conflictPrompt) setDraft(conflictPrompt);
-            setConflictPrompt(null);
-          }}
-          onDismissConflictPrompt={() => setConflictPrompt(null)}
+          readOnlyMode={readOnlyAiMode}
+          onSubmit={handleComposerSubmit}
+          onSlashCommand={handleSlashCommand}
         />
       </div>
 
@@ -1184,11 +1298,32 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
         onToggleReadOnly={setReadOnlyAiMode}
         autoApproveRules={autoApproveRules}
         onRevokeRule={revokeAutoApproveRule}
-        connectionConnected={connectionConnected}
-        connectionSummary={connectionSummary}
-        testingConnection={testingConnection}
-        onTestConnection={() => void testConnection()}
+        isOwnerOrAdmin={user?.role === 'owner' || user?.role === 'admin'}
+        onOpenModelConfig={() => {
+          setSettingsOpen(false);
+          handleNavigateRoute('/app?tab=settings&st=model_ai');
+        }}
       />
+
+      {quickFormOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3">
+          <div className="relative w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-2xl border border-line bg-panel shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <h3 className="text-sm font-bold text-bone">Formulir Input Cepat (/catat)</h3>
+              <button
+                type="button"
+                onClick={() => setQuickFormOpen(false)}
+                className="rounded-lg p-1 text-mist hover:bg-surface hover:text-bone"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-2">
+              <CommandModal embedded onClose={() => setQuickFormOpen(false)} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
-};
+}

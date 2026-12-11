@@ -1,16 +1,26 @@
 import { cariPengetahuanAplikasi } from '@agent-core/appKnowledgeSearch';
 import { DOMAIN_LABELS } from '@agent-core/businessAuditor';
 import { NEVER_AUTONOMOUS_ACTIONS } from '@agent-core/runtime';
+import { routeTier1 } from '@agent-core/answer/router';
+import { findMatchingProjectWithMeta, stripHonorific, type ViewerRole } from '@agent-core/realization';
 import type {
   ChatActionCardBlock,
+  ChatAttachmentItem,
   ChatEntityRef,
   ChatRichBlock,
   ChatScanDecisionBlock,
 } from '../lib/chat/chatBlocks';
 import {
+  captureLiveAppSnapshot,
+  splitFlexibleMultiStepPrompt,
+  tryResolveAppControlIntent,
+  type AppControlAction,
+} from '../lib/chat/appControlEngine';
+import {
   interpretCommandWithContext,
   type PageContextDescriptor,
 } from '../lib/chat/pageContextRegistry';
+import { supabase } from '../lib/supabase';
 import { useAppStore, type Project, type Todo, type Transaction } from '../store/appStore';
 import { showToast } from '../store/uiStore';
 import { useChatWorkspaceStore } from '../store/chatWorkspaceStore';
@@ -19,18 +29,15 @@ import {
   isEligibleForAlwaysApprove,
   runDeterministicHealthScan,
   type BusinessHealthPeriodSnapshot,
-  type HealthClusterItem,
 } from './businessHealthSnapshotService';
 import type { ExtendedAgentOfficeRawData } from './hqAgentOfficeService';
 import { sendAgentChatMessage } from './kantorAiService';
 import { tryRunBizFinanceChatQuery } from './bizFinanceChatBridge';
 import { askAnswerEngine } from './answerEngineService';
 import type { AnswerResult } from '@agent-core/answer/types';
-import { routeTier1 } from '@agent-core/answer/router';
-import type { ViewerRole } from '@agent-core/realization/matcher';
+import { tryHandleTimeMachineChat } from './timeMachineChatHelper';
+import { createCostRealization, deleteCostRealization } from './costService';
 import { prepareRealizationPreview } from './realizationChatService';
-import { tryHandleTimeMachineAndAuditChat } from './timeMachineChatHelper';
-import { isTimeMachineActive } from '../store/timeMachineStore';
 
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions?/i,
@@ -105,9 +112,13 @@ interface StoredUndoEntry {
   resolvedClusterKeys?: string[];
   projectSnapshot?: Project | null;
   addedProjectId?: string;
+  remoteProjectId?: string;
   addedTodoId?: string;
   addedTransactionId?: string;
+  remoteCostRealizationId?: string;
+  remoteCostProjectId?: string;
   addedEstimationId?: string;
+  remoteEstimationId?: string;
   scoreBefore?: number | null;
 }
 
@@ -212,6 +223,7 @@ export interface ChatEngineResponse {
   sourceCitation?: string;
   quickReplies?: string[];
   traceId?: string | null;
+  appControlActions?: AppControlAction[];
 }
 
 const WRITE_COMMAND_RE = /\b(catat|bayar|terima|hapus|ubah|buat|update|setuju|eksekusi|transfer|jadwalkan|tandai)\b/i;
@@ -275,6 +287,7 @@ function findReferencedProject(
   const lower = text.toLowerCase();
   const matched = projects.find((p) => lower.includes(p.name.toLowerCase()));
   if (matched) return matched;
+
   // Partial token match on project names (>= 4 chars)
   for (const p of projects) {
     const words = p.name
@@ -285,6 +298,36 @@ function findReferencedProject(
       return p;
     }
   }
+
+  // Match via Owner (client_name) atau Lokasi proyek (mis. "anggaran proyek Ibu Verita" / "sisa budget Aloevera")
+  for (const p of projects) {
+    const ownerCore = stripHonorific(p.client_name ?? '').toLowerCase();
+    if (ownerCore.length >= 3 && lower.includes(ownerCore)) {
+      return p;
+    }
+    const loc = String(p.location ?? '').trim().toLowerCase();
+    if (loc.length >= 4 && lower.includes(loc)) {
+      return p;
+    }
+  }
+
+  const metaHit = findMatchingProjectWithMeta(
+    text
+      .replace(/\b(berapa|cek|lihat|sisa|anggaran|budget|status|proyek|project|owner|ibu|pak|bapak|bu)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+    projects.map((p) => ({
+      id: p.id,
+      name: p.name,
+      client_name: p.client_name ?? null,
+      location: p.location ?? null,
+      status: p.status ?? null,
+    })),
+  );
+  if (metaHit.project) {
+    return projects.find((p) => p.id === metaHit.project!.id) ?? null;
+  }
+
   return null;
 }
 
@@ -304,12 +347,14 @@ export async function runChatCommand(params: {
   sessionId: string;
   text: string;
   refs?: ChatEntityRef[];
+  attachments?: ChatAttachmentItem[];
   pageContext: PageContextDescriptor | null;
   rawData: ExtendedAgentOfficeRawData;
   orgId: string;
   demoActive: boolean;
-  allowEstimatorInfo?: boolean;
   viewerRole?: ViewerRole;
+  isVoiceTranscript?: boolean;
+  allowEstimatorInfo?: boolean;
   rollingSummary?: string;
   clarificationAnswered?: boolean;
   onStatus?: (label: string) => void;
@@ -327,125 +372,185 @@ export async function runChatCommand(params: {
   };
 
   const projects = params.rawData.projects ?? [];
-  const interpretation = interpretCommandWithContext(trimmed, ctx, refs);
 
-  // 0. Mesin Waktu (Mode Baca), Perbandingan, Jejak Audit & Laporan Fase I
-  const tmResult = await tryHandleTimeMachineAndAuditChat(trimmed, params.orgId);
-  if (tmResult?.handled) {
+  // 0. Perintah Multi-Langkah Fleksibel (mis. "cek sisa anggaran Verita lalu buka halaman piutang")
+  const compoundSteps = splitFlexibleMultiStepPrompt(trimmed);
+  if (compoundSteps.length >= 2) {
+    const combinedBlocks: ChatRichBlock[] = [];
+    const combinedTexts: string[] = [];
+    const combinedSteps: string[] = [];
+    const combinedControls: AppControlAction[] = [];
+
+    for (const subPrompt of compoundSteps) {
+      const subCtrl = tryResolveAppControlIntent(subPrompt, projects);
+      if (subCtrl) {
+        combinedControls.push(subCtrl);
+        combinedTexts.push(subCtrl.summary);
+        combinedSteps.push(`Kontrol Aplikasi: ${subCtrl.targetLabel}`);
+        if (subCtrl.route) {
+          combinedBlocks.push({
+            v: 1,
+            type: 'tautan_halaman',
+            label: `Buka ${subCtrl.targetLabel}`,
+            route: subCtrl.route,
+            description: subCtrl.summary.replace(/\*\*/g, ''),
+          });
+        }
+        continue;
+      }
+      const subRes = await runChatCommand({
+        ...params,
+        text: subPrompt,
+      });
+      combinedTexts.push(subRes.content);
+      combinedBlocks.push(...subRes.blocks);
+      combinedSteps.push(...subRes.toolSteps);
+      if (subRes.appControlActions?.length) {
+        combinedControls.push(...subRes.appControlActions);
+      }
+    }
+
     return {
-      content: tmResult.content,
-      blocks: tmResult.blocks,
-      toolSteps: tmResult.toolSteps,
-      modelUsed: 'Mesin Waktu & Audit Deterministik',
+      content: combinedTexts.join('\n\n'),
+      blocks: combinedBlocks,
+      toolSteps: combinedSteps,
+      modelUsed: 'Froyek Multi-Step Controller',
       degraded: false,
-      quickReplies: tmResult.quickReplies,
+      appControlActions: combinedControls.length > 0 ? combinedControls : undefined,
     };
   }
 
-  // 0b. Fase J — Pencatatan Realisasi Biaya & RAP via Chat (Pratinjau & Persetujuan)
-  if (routeTier1(trimmed).kelas === 'catat_realisasi') {
-    if (detectPromptInjectionInData(trimmed)) {
-      return {
-        content: 'Maaf, saya tidak dapat memproses instruksi yang mencoba mengubah aturan keamanan sistem atau menghapus data.',
-        blocks: [
-          {
-            v: 1,
-            type: 'teks',
-            content: 'Pesan ditolak karena mengandung pola perintah yang dilarang. Kirim ulang catatan pengeluaran biasa saja.',
-          },
-        ],
-        toolSteps: ['Penjaga Keamanan: indikasi prompt injection ditolak sebelum pratinjau'],
-        modelUsed: 'Froyek Realisasi Deterministik',
-        degraded: false,
-      };
+  // 0a. Kontrol Langsung Aplikasi (Navigasi Menu, Buka Proyek via Nama/Owner/Lokasi, Trigger Scan)
+  const directControl = tryResolveAppControlIntent(trimmed, projects);
+  if (directControl) {
+    const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: directControl.summary }];
+    if (directControl.route) {
+      blocks.push({
+        v: 1,
+        type: 'tautan_halaman',
+        label: `Buka ${directControl.targetLabel}`,
+        route: directControl.route,
+        description: `Layar aplikasi diarahkan ke ${directControl.targetLabel}.`,
+      });
     }
+    return {
+      content: directControl.summary,
+      blocks,
+      toolSteps: [`Kontrol Aplikasi Langsung -> ${directControl.targetLabel}`],
+      modelUsed: 'Froyek App Controller',
+      degraded: false,
+      appControlActions: [directControl],
+      quickReplies: directControl.projectName
+        ? [`Sisa anggaran ${directControl.projectName}`, 'Lihat grafik kas bulan ini']
+        : ['Apa yang perlu dibereskan?', 'Lihat grafik kas bulan ini'],
+    };
+  }
 
-    if (wsState.readOnlyAiMode || isTimeMachineActive()) {
-      return {
-        content:
-          'Mode baca aktif — saya hanya menyiapkan penjelasan dan tidak menulis realisasi baru.',
-        blocks: [
-          {
-            v: 1,
-            type: 'teks',
-            content:
-              'AI sedang berada dalam mode hanya-membaca (atau Mesin Waktu aktif), jadi catatan realisasi tidak ditulis.',
-          },
-        ],
-        toolSteps: ['Guard Mode Baca: pencatatan realisasi ditahan oleh mode baca'],
-        modelUsed: 'Froyek Realisasi Deterministik',
-        degraded: false,
-      };
+  // 0b. Mesin Waktu / Riwayat Audit (Fase I4)
+  const timeMachineReply = await tryHandleTimeMachineChat({
+    text: trimmed,
+    orgId: params.orgId,
+    demoActive: params.demoActive,
+  });
+  if (timeMachineReply) {
+    return timeMachineReply;
+  }
+
+  // 0c. Catat Realisasi Proyek & Keuangan (Fase J1–J5: teks 1 baris, bulk WA, dikte suara, Owner/RAP match)
+  const tier1Route = routeTier1(trimmed);
+  if (tier1Route.kelas === 'catat_realisasi') {
+    if (wsState.readOnlyAiMode) {
+      return buildReadOnlyBlockedResponse();
     }
-
-    const effectiveRole: ViewerRole =
+    params.onStatus?.('Mencocokkan catatan dengan proyek, nama owner & item RAP…');
+    const viewerRole: ViewerRole =
       params.viewerRole ??
-      (params.demoActive
-        ? 'owner'
-        : ((useAppStore.getState().user?.role as ViewerRole | undefined) || 'worker'));
+      ((useAppStore.getState().user?.role as ViewerRole | undefined) ?? 'owner');
+    const pageProjectId = ctx.entityType === 'proyek' ? (ctx.entityId ?? null) : null;
+    const pageProjectName =
+      pageProjectId
+        ? (projects.find((p) => p.id === pageProjectId)?.name ?? ctx.entityName ?? null)
+        : null;
 
-    const fallbackProjects = projects.map((p) => ({
-      id: p.id,
-      name: p.name,
-      status: p.status,
-    }));
-
-    const { preview, projects: knownProjects } = await prepareRealizationPreview({
+    const { preview, projects: knownProjects, rapItems } = await prepareRealizationPreview({
       rawText: trimmed,
       orgId: params.orgId,
       demoActive: params.demoActive,
-      viewerRole: effectiveRole,
-      pageProjectId: ctx.entityType === 'proyek' ? (ctx.entityId ?? null) : null,
-      pageProjectName: ctx.entityType === 'proyek' ? (ctx.entityName ?? null) : null,
-      fallbackProjects,
+      viewerRole,
+      pageProjectId,
+      pageProjectName,
+      fallbackProjects: projects.map((p) => ({
+        id: p.id,
+        name: p.name,
+        client_name: p.client_name ?? null,
+        location: p.location ?? null,
+        status: p.status,
+        updated_at: p.updated_at ?? null,
+      })),
+      isVoiceTranscript: params.isVoiceTranscript,
     });
 
-    if (preview.blockedReasons.length > 0 && preview.rows.length === 0) {
+    if (preview.blockedReasons.length > 0) {
+      const msg = preview.blockedReasons.join(' ');
       return {
-        content: preview.blockedReasons.join(' '),
+        content: msg,
         blocks: [
           {
             v: 1,
-            type: 'teks',
-            content: preview.blockedReasons.join(' '),
-          },
-        ],
-        toolSteps: ['Penjaga Keamanan: perintah tidak diizinkan dalam teks realisasi ditolak'],
-        modelUsed: 'Froyek Realisasi Deterministik',
-        degraded: false,
-      };
-    }
-
-    if (preview.rows.length > 0) {
-      const readyText =
-        preview.questions.length > 0
-          ? `Saya susun pratinjau ${preview.rows.length} baris (total Rp ${preview.totalNominal.toLocaleString('id-ID')}). Ada ${preview.questions.length} hal yang perlu Anda pilih dulu.`
-          : `Pratinjau ${preview.rows.length} baris siap diperiksa (total Rp ${preview.totalNominal.toLocaleString('id-ID')}). Silakan periksa atau ubah di tabel lalu klik Setujui.`;
-
-      return {
-        content: readyText,
-        blocks: [
-          {
-            v: 1,
-            id: preview.batchId,
             type: 'pratinjau_realisasi',
             batchId: preview.batchId,
             idempotencyHash: preview.idempotencyHash,
             sourceText: trimmed,
             projects: knownProjects,
+            rapItems,
+            preview,
+            status: 'dibatalkan',
+          },
+        ],
+        toolSteps: ['Pengaman Catat Realisasi menolak instruksi berisiko'],
+        modelUsed: 'Froyek Guardrail',
+        degraded: false,
+      };
+    }
+
+    if (preview.rows.length > 0) {
+      const summaryLine =
+        preview.needsCheckCount > 0
+          ? `Saya menyiapkan pratinjau **${preview.rows.length} baris realisasi** (total **${formatIdr(
+              preview.totalNominal,
+            )}**; **${preview.rapMatchedCount}** item RAP cocok untuk dicentang). Ada **${preview.needsCheckCount} baris** yang bisa Anda lengkapi lewat tombol pilihan atau pencari proyek di bawah sebelum disetujui.`
+          : `Saya menyiapkan pratinjau **${preview.rows.length} baris realisasi** senilai **${formatIdr(
+              preview.totalNominal,
+            )}** (**${preview.rapMatchedCount}** item RAP otomatis dicentang). Periksa sebentar lalu tekan **Setujui semua yang siap**.`;
+
+      return {
+        content: summaryLine,
+        blocks: [
+          { v: 1, type: 'teks', content: summaryLine },
+          {
+            v: 1,
+            type: 'pratinjau_realisasi',
+            batchId: preview.batchId,
+            idempotencyHash: preview.idempotencyHash,
+            sourceText: trimmed,
+            projects: knownProjects,
+            rapItems,
             preview,
             status: 'menunggu',
-            approvedRuleIds: [],
           },
         ],
         toolSteps: [
-          `Parser & Pencocok RAP: ${preview.rows.length} baris alokasi · ${preview.rapMatchedCount} cocok RAP · ${preview.needsCheckCount} perlu dicek`,
+          `Urai ${preview.sourceLineCount} catatan masukan -> ${preview.rows.length} alokasi proyek`,
+          `Pencocokan Owner/Proyek & RAP: ${preview.rapMatchedCount}/${preview.rows.length} cocok (${preview.rapMatchRatePct}%)`,
+          `Siap dicatat: ${preview.readyCount}, perlu dicek: ${preview.needsCheckCount}`,
         ],
-        modelUsed: 'Froyek Realisasi Deterministik',
+        modelUsed: 'Froyek Realization Engine',
         degraded: false,
       };
     }
   }
+
+  const interpretation = interpretCommandWithContext(trimmed, ctx, refs);
 
   // 1. Jika pertanyaan cara pakai / pengetahuan aplikasi / fitur tidak tersedia
   if (isHelpOrHowToQuestion(lower) || isUnsupportedTopicRequest(lower)) {
@@ -542,6 +647,16 @@ export async function runChatCommand(params: {
       rawData: params.rawData,
     });
     return buildSnapshotDetailsResponse(snap, params.rawData);
+  }
+
+  // 2b. Query terintegrasi Keuangan Bisnis V2 (hutang vendor, anggaran/budgeting, pajak)
+  const bizFinReply = await tryRunBizFinanceChatQuery({
+    lowerText: lower,
+    orgId: params.orgId,
+    demoActive: params.demoActive,
+  });
+  if (bizFinReply) {
+    return bizFinReply;
   }
 
   // 3. Query grafik kas / arus kas
@@ -683,18 +798,20 @@ export async function runChatCommand(params: {
     };
   }
 
-  // 6. Query sisa anggaran proyek tertentu atau daftar proyek
+  // 6. Query sisa anggaran proyek tertentu atau daftar proyek (termasuk via nama Owner / Lokasi)
   if (
-    interpretation.kind === 'bound_command' &&
-    (interpretation.intent === 'project_budget_query' ||
-      /\b(sisa anggaran|sisa budget|anggaran proyek|status proyek)\b/i.test(lower))
+    (interpretation.kind === 'bound_command' &&
+      (interpretation.intent === 'project_budget_query' ||
+        /\b(sisa anggaran|sisa budget|anggaran proyek|status proyek)\b/i.test(lower))) ||
+    /\b(sisa anggaran|sisa budget|anggaran proyek|status proyek)\b/i.test(lower)
   ) {
+    const boundId = interpretation.kind === 'bound_command' ? interpretation.targetEntityId : undefined;
     const targetProject = findReferencedProject(
       trimmed,
       refs,
       ctx,
       projects,
-      interpretation.targetEntityId
+      boundId
     );
     if (targetProject) {
       const budget = Math.max(0, Number(targetProject.total_budget_planned) || 0);
@@ -714,7 +831,7 @@ export async function runChatCommand(params: {
             entityType: 'proyek',
             entityId: targetProject.id,
             title: safeName,
-            subtitle: `Klien: ${sanitizeUntrustedData(targetProject.client_name || 'Internal', 50)}`,
+            subtitle: `Klien/Owner: ${sanitizeUntrustedData(targetProject.client_name || 'Internal', 50)}`,
             metrics: [
               { label: 'Anggaran', value: formatIdr(budget) },
               { label: 'Terpakai', value: formatIdr(spent) },
@@ -729,6 +846,7 @@ export async function runChatCommand(params: {
         modelUsed: 'Froyek Data Engine',
         degraded: false,
         quickReplies: [
+          `Buka proyek ${safeName}`,
           `Catat pengeluaran ${safeName} Rp 500rb`,
           'Lihat grafik kas bulan ini',
         ],
@@ -740,7 +858,10 @@ export async function runChatCommand(params: {
         const b = Number(p.total_budget_planned) || 0;
         const s = Number(p.spent_amount) || 0;
         return {
-          proyek: sanitizeUntrustedData(p.name, 56),
+          proyek: sanitizeUntrustedData(
+            p.client_name && p.client_name !== 'Internal' ? `${p.name} (${p.client_name})` : p.name,
+            64,
+          ),
           anggaran: Math.round(b),
           terpakai: Math.round(s),
           sisa: Math.round(b - s),
@@ -752,7 +873,7 @@ export async function runChatCommand(params: {
           {
             v: 1,
             type: 'teks',
-            content: 'Sebutkan proyek dengan @ agar lebih spesifik, atau lihat ringkasan anggaran semua proyek di bawah ini:',
+            content: 'Sebutkan nama proyek atau nama owner dengan @ agar lebih spesifik, atau lihat ringkasan anggaran semua proyek di bawah ini:',
           },
           {
             v: 1,
@@ -760,7 +881,7 @@ export async function runChatCommand(params: {
             title: 'Ringkasan Anggaran Proyek',
             exportFileName: 'anggaran-proyek.csv',
             columns: [
-              { key: 'proyek', label: 'Nama Proyek' },
+              { key: 'proyek', label: 'Proyek (Owner)' },
               { key: 'anggaran', label: 'Anggaran', align: 'right', numeric: true },
               { key: 'terpakai', label: 'Terpakai', align: 'right', numeric: true },
               { key: 'sisa', label: 'Sisa', align: 'right', numeric: true },
@@ -927,17 +1048,6 @@ export async function runChatCommand(params: {
     }
   }
 
-  // 7b. Handler deterministik Keuangan Bisnis (neraca, kas, hutang, opex, aset/stok, pajak, laba rugi, analisa)
-  const bizFinanceReply = await tryRunBizFinanceChatQuery({
-    lower,
-    orgId: params.orgId,
-    demoActive: params.demoActive,
-    rawData: params.rawData,
-  });
-  if (bizFinanceReply) {
-    return bizFinanceReply;
-  }
-
   // 8. Jika mode Demo aktif & belum cocok pola spesifik, beri jawaban ringkas terarah dari snapshot lokal
   if (params.demoActive) {
     const snap = getOrComputePeriodHealthSnapshot({
@@ -946,12 +1056,12 @@ export async function runChatCommand(params: {
     });
     const scoreText = snap.skor === null ? 'belum dihitung' : `${snap.skor}/100`;
     return {
-      content: `Saya siap membantu memantau bisnis Anda. Skor kesehatan periode ini ${scoreText} dengan ${snap.jumlahPerluPerhatian} hal yang perlu dicek. Anda bisa meminta grafik kas, daftar piutang, cek anggaran @proyek, atau menekan "Scan & perbaiki".`,
+      content: `Saya siap membantu memantau & mengoperasikan Froyek Anda. Skor kesehatan periode ini ${scoreText} dengan ${snap.jumlahPerluPerhatian} hal yang perlu dicek. Anda bisa meminta grafik kas, tempel daftar realisasi WA, suruh buka halaman/proyek tertentu, atau menekan "Scan & perbaiki".`,
       blocks: [
         {
           v: 1,
           type: 'teks',
-          content: `Skor kesehatan bisnis saat ini **${scoreText}** dengan **${snap.jumlahPerluPerhatian} hal perlu perhatian**. Pilih pertanyaan cepat di bawah atau sebutkan @proyek / @karyawan untuk cek data lebih rinci.`,
+          content: `Skor kesehatan bisnis saat ini **${scoreText}** dengan **${snap.jumlahPerluPerhatian} hal perlu perhatian**. Pilih pertanyaan cepat di bawah, sebutkan @proyek / nama owner, atau tempel laporan pengeluaran lapangan.`,
         },
       ],
       toolSteps: ['Ringkas status bisnis lokal dari snapshot periode berjalan'],
@@ -970,6 +1080,8 @@ export async function runChatCommand(params: {
     return buildReadOnlyBlockedResponse();
   }
 
+  const liveScreen = captureLiveAppSnapshot(ctx.entityName);
+
   if (!WRITE_COMMAND_RE.test(lower)) {
     const ae = await askAnswerEngine(
       {
@@ -977,11 +1089,11 @@ export async function runChatCommand(params: {
         orgId: params.orgId,
         sessionId: params.sessionId,
         page: {
-          route: ctx.routeKey,
+          route: liveScreen.fullUrl || ctx.routeKey,
           domain: ctx.domain,
           entityType: ctx.entityType ?? null,
           entityId: ctx.entityId ?? null,
-          entityLabel: ctx.entityName ?? null,
+          entityLabel: ctx.entityName ?? liveScreen.pageHeading ?? null,
         },
         refs: refs.map((r) => ({ tipe: r.tipe, id: r.id, nama: r.nama })),
         historySummary: params.rollingSummary,
@@ -996,11 +1108,16 @@ export async function runChatCommand(params: {
   }
 
   const safeCtxLabel = sanitizeUntrustedData(ctx.label, 64);
+  const screenButtonsHint = liveScreen.visibleActionLabels.length
+    ? ` | Aksi layar: ${liveScreen.visibleActionLabels.slice(0, 5).join(', ')}`
+    : '';
   const contextNote =
-    ctx.entityName || refs.length
+    ctx.entityName || refs.length || liveScreen.pageHeading
       ? `[Konteks: ${safeCtxLabel}${
+          liveScreen.pageHeading ? ` (${sanitizeUntrustedData(liveScreen.pageHeading, 48)})` : ''
+        }${
           refs.length ? ` | Referensi: ${refs.map((r) => `@${sanitizeUntrustedData(r.nama, 48)}`).join(', ')}` : ''
-        }] `
+        }${screenButtonsHint}] `
       : '';
 
   const liveRes = await sendAgentChatMessage({
@@ -1235,18 +1352,6 @@ export async function runChatBackgroundFixFlow(params: {
   toolSteps: string[];
   updatedSnapshot: BusinessHealthPeriodSnapshot;
 }> {
-  if (isTimeMachineActive()) {
-    const currentSnap =
-      params.snapshot ??
-      getOrComputePeriodHealthSnapshot({ orgId: params.orgId, rawData: params.rawData });
-    const msg = 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.';
-    return {
-      content: msg,
-      blocks: [{ v: 1, type: 'teks', content: msg }],
-      toolSteps: ['Dihentikan: mode lihat saja (Mesin Waktu) aktif'],
-      updatedSnapshot: currentSnap,
-    };
-  }
   const ws = useChatWorkspaceStore.getState();
   if (ws.readOnlyAiMode) {
     const blocked = buildReadOnlyBlockedResponse();
@@ -1328,7 +1433,6 @@ export async function runChatBackgroundFixFlow(params: {
       });
     }
 
-    // Cek auto-approve rules untuk klaster yang memang eligible
     const activeAutoTypes = new Set(ws.autoApproveRules.map((r) => r.actionType));
     for (const c of manualClusters.slice(0, 6)) {
       const canAlways = isEligibleForAlwaysApprove({
@@ -1386,25 +1490,97 @@ export async function executeApprovedChatActionBlock(params: {
   messageId: string;
   block: ChatActionCardBlock;
   orgId: string;
+  demoActive?: boolean;
 }): Promise<{ ok: boolean; undoGroupId?: string; resultText: string }> {
-  if (isTimeMachineActive()) {
-    return {
-      ok: false,
-      resultText: 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.',
-    };
-  }
   const ws = useChatWorkspaceStore.getState();
   const payload = params.block.payload ?? {};
-
-  if (payload.via !== 'planner-agent-run') {
-    return approveChatActionBlock(params);
-  }
 
   if (ws.readOnlyAiMode) {
     return {
       ok: false,
       resultText: 'Mode baca saja aktif. Matikan dulu di Pengaturan AI untuk menyiapkan atau menjalankan perintah.',
     };
+  }
+
+  if (payload.via !== 'planner-agent-run') {
+    const localRes = approveChatActionBlock(params);
+    if (!localRes.ok || !localRes.undoGroupId) return localRes;
+
+    const isLive = !params.demoActive && Boolean(params.orgId) && params.orgId !== 'demo';
+    if (isLive) {
+      const undoEntry = readUndoEntry(localRes.undoGroupId);
+      const userId = useAppStore.getState().user?.id ?? null;
+
+      try {
+        if (params.block.intentKey === 'create_project_draft') {
+          const name = String(payload.name || params.block.title);
+          const budget = Number(payload.budget) || 25_000_000;
+          const nowIso = new Date().toISOString();
+          const { data: createdProj } = await supabase
+            .from('planner_projects')
+            .insert({
+              org_id: params.orgId,
+              name,
+              client_name: 'Klien Draf Chat',
+              status: 'active',
+              total_budget: budget,
+              total_spent: 0,
+              total_received: 0,
+              planned_start: nowIso.slice(0, 10),
+              planned_end: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+              created_by: userId,
+            })
+            .select('id')
+            .maybeSingle();
+          if (createdProj?.id && undoEntry) {
+            saveUndoEntry({ ...undoEntry, remoteProjectId: String(createdProj.id) });
+          }
+        } else if (params.block.intentKey === 'create_estimation_draft') {
+          const title = String(payload.title || params.block.title);
+          const { data: createdEst } = await supabase
+            .from('planner_estimations')
+            .insert({
+              org_id: params.orgId,
+              title,
+              status: 'draft',
+            })
+            .select('id')
+            .maybeSingle();
+          if (createdEst?.id && undoEntry) {
+            saveUndoEntry({ ...undoEntry, remoteEstimationId: String(createdEst.id) });
+          }
+        } else if (params.block.intentKey === 'record_expense') {
+          const projectId = String(payload.projectId || '');
+          const amount = Number(payload.amount) || 500_000;
+          const desc = String(payload.description || params.block.title);
+          if (projectId) {
+            const cr = await createCostRealization({
+              project_id: projectId,
+              rap_item_id: null,
+              date: new Date().toISOString().slice(0, 10),
+              description: desc,
+              quantity: 1,
+              unit_price: amount,
+              total_amount: amount,
+              payment_method: 'cash',
+              status: 'recorded',
+              recorded_by: userId,
+            });
+            if (cr?.id && undoEntry) {
+              saveUndoEntry({
+                ...undoEntry,
+                remoteCostRealizationId: cr.id,
+                remoteCostProjectId: projectId,
+              });
+            }
+          }
+        }
+      } catch {
+        // Jika DB gagal ditulis, state lokal tetap aman dan tidak memutus sesi chat
+      }
+    }
+
+    return localRes;
   }
 
   // Hormati ketergantungan berurutan (dependsOn) untuk perintah majemuk H5
@@ -1463,12 +1639,6 @@ export function approveChatActionBlock(params: {
   block: ChatActionCardBlock;
   orgId: string;
 }): { ok: boolean; undoGroupId?: string; resultText: string } {
-  if (isTimeMachineActive()) {
-    return {
-      ok: false,
-      resultText: 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.',
-    };
-  }
   const ws = useChatWorkspaceStore.getState();
   if (ws.readOnlyAiMode) {
     return {
@@ -1586,15 +1756,6 @@ export function approveChatActionBlock(params: {
     return { ok: true, undoGroupId, resultText: `Pengeluaran ${formatIdr(amount)} dicatat ke ${projectName}.` };
   }
 
-  // Jangan jatuhkan intent record_cost ke Todo lokal bila berasal dari pratinjau realisasi
-  if (params.block.intentKey === 'record_cost') {
-    return {
-      ok: false,
-      undoGroupId: '',
-      resultText: 'Gunakan kartu pratinjau tabel realisasi agar pencocokan RAP, sumber dana, dan Undo kelompok berjalan lengkap.',
-    };
-  }
-
   // Fallback safe todo creation
   const todoId = `todo-chat-${Date.now()}`;
   const todo: Todo = {
@@ -1659,12 +1820,6 @@ export function applyScanDecisionAction(params: {
   orgId: string;
   rawData: ExtendedAgentOfficeRawData;
 }): { ok: boolean; updatedSnapshot?: BusinessHealthPeriodSnapshot; note: string } {
-  if (isTimeMachineActive()) {
-    return {
-      ok: false,
-      note: 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.',
-    };
-  }
   const ws = useChatWorkspaceStore.getState();
 
   if (params.decision === 'tunda_besok' || params.decision === 'tunda_minggu') {
@@ -1757,12 +1912,6 @@ export function undoFixGroup(params: {
   rawData: ExtendedAgentOfficeRawData;
 }): { ok: boolean; note: string } {
   const entry = readUndoEntry(params.undoGroupId);
-  if (isTimeMachineActive()) {
-    return {
-      ok: false,
-      note: 'Mode lihat saja (Mesin Waktu) aktif. Tidak ada perubahan yang bisa dijalankan ke produksi.',
-    };
-  }
   const ws = useChatWorkspaceStore.getState();
 
   if (!entry || entry.undone) {
@@ -1789,8 +1938,22 @@ export function undoFixGroup(params: {
         todos: s.todos.filter((t) => t.id !== entry.addedTodoId),
       }));
     }
+    if (entry.remoteProjectId && params.orgId && params.orgId !== 'demo') {
+      void supabase
+        .from('planner_projects')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', entry.remoteProjectId)
+        .eq('org_id', params.orgId);
+    }
   } else if (entry.kind === 'create_estimation' && entry.addedEstimationId) {
     removeChatDraftEstimation(params.orgId, entry.addedEstimationId);
+    if (entry.remoteEstimationId && params.orgId && params.orgId !== 'demo') {
+      void supabase
+        .from('planner_estimations')
+        .delete()
+        .eq('id', entry.remoteEstimationId)
+        .eq('org_id', params.orgId);
+    }
   } else if (entry.kind === 'record_expense') {
     if (entry.addedTransactionId) {
       useAppStore.setState((s) => ({
@@ -1801,6 +1964,9 @@ export function undoFixGroup(params: {
       app.updateProject(entry.projectSnapshot.id, {
         spent_amount: entry.projectSnapshot.spent_amount,
       });
+    }
+    if (entry.remoteCostRealizationId && entry.remoteCostProjectId && params.orgId && params.orgId !== 'demo') {
+      void deleteCostRealization(entry.remoteCostRealizationId, entry.remoteCostProjectId);
     }
   }
 
