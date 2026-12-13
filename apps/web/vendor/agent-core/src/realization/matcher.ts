@@ -149,7 +149,7 @@ export function findMatchingProjectWithMeta(
     return (
       rawOwner === lower ||
       strippedOwner === coreHint ||
-      (coreHint.length >= 4 && strippedOwner.split(/\s+/).includes(coreHint))
+      (coreHint.length >= 3 && strippedOwner.split(/\s+/).includes(coreHint))
     );
   });
   if (ownerMatches.length === 1) {

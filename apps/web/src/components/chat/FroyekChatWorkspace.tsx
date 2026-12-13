@@ -23,8 +23,10 @@ import type {
 } from '../../lib/chat/chatBlocks';
 import { resolvePageContext } from '../../lib/chat/pageContextRegistry';
 import { useAppStore } from '../../store/appStore';
+import { useShellStore } from '../../store/shellStore';
 import { showToast } from '../../store/uiStore';
 import { bindCrossTabChatSync, useChatWorkspaceStore } from '../../store/chatWorkspaceStore';
+import { useEntitlement } from '../../hooks/useEntitlement';
 import { useAgentOffice } from '../../hooks/useAgentOffice';
 import { getOrComputePeriodHealthSnapshot } from '../../services/businessHealthSnapshotService';
 import {
@@ -77,18 +79,36 @@ export function FroyekChatWorkspace({
   const projects = useAppStore((s) => s.projects);
   const transactions = useAppStore((s) => s.transactions);
   const todos = useAppStore((s) => s.todos);
-  const estimatorLicensed = useAppStore((s) => s.estimatorLicensed);
+  const entitlement = useEntitlement();
+  const estimatorLicensed = Boolean(entitlement.isEstimator);
+  const selectedProjectId = useAppStore((s) => s.selectedProjectId);
+  const activeEstimation = useShellStore((s) => s.activeEstimation);
 
   const orgId = isDemoMode ? 'demo' : tenant?.id || user?.tenant_id || 'demo';
   const demoActive = isDemoMode || orgId === 'demo';
   const userId = demoActive ? 'demo-owner' : user?.id || 'owner';
 
-  const { rawData } = useAgentOffice({
+  const {
+    rawData,
+    openRouterStatus,
+    testingConnection,
+    connectionTestResult,
+    testConnection,
+  } = useAgentOffice({
     orgId,
+    tenantName: tenant?.name,
     demoActive,
+    userId,
+    userRole: user?.role || 'owner',
     projects,
     transactions,
     todos,
+    onNavigate: (path) => {
+      if (onRequestCloseModal) onRequestCloseModal();
+      navigate(path);
+    },
+    onNotify: (title, desc, kind) =>
+      showToast(desc ? `${title}: ${desc}` : title, kind === 'error' ? 'error' : kind === 'success' ? 'success' : 'info'),
   });
 
   const sessions = useChatWorkspaceStore((s) => s.sessions);
@@ -129,6 +149,7 @@ export function FroyekChatWorkspace({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [quickFormOpen, setQuickFormOpen] = useState(false);
+  const [sidebarSearch, setSidebarSearch] = useState('');
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const lastRestoredSessionRef = useRef<string | null>(null);
@@ -157,8 +178,11 @@ export function FroyekChatWorkspace({
         pathname: location.pathname,
         search: location.search,
         projects,
+        estimations: rawData.estimations,
+        activeEstimation,
+        selectedProjectId,
       }),
-    [location.pathname, location.search, projects]
+    [location.pathname, location.search, projects, rawData.estimations, activeEstimation, selectedProjectId]
   );
 
   useEffect(() => {
@@ -211,8 +235,13 @@ export function FroyekChatWorkspace({
       estimations: rawData.estimations.map((e) => ({
         id: String(e.id || ''),
         org_id: orgId,
+        code: e.code ? String(e.code) : undefined,
         title: String(e.title || 'Estimasi'),
-        client_name: e.client_name ? String(e.client_name) : undefined,
+        customer_name: e.customer_name ? String(e.customer_name) : undefined,
+        client_name: e.customer_name ? String(e.customer_name) : undefined,
+        project_id: (e.project_id || e.converted_project_id)
+          ? String(e.project_id || e.converted_project_id)
+          : undefined,
         updated_at: e.updated_at ? String(e.updated_at) : undefined,
       })),
       materials: rawData.pricelist.map((m) => ({
@@ -220,7 +249,7 @@ export function FroyekChatWorkspace({
         org_id: orgId,
         name: String(m.name || 'Material'),
         unit: m.unit ? String(m.unit) : undefined,
-        unit_price: typeof m.price === 'number' ? m.price : undefined,
+        unit_price: typeof m.selling_price === 'number' ? m.selling_price : undefined,
       })),
       employees: rawData.members.map((m, idx) => ({
         id: String(m.id || m.user_id || `emp-${idx}`),
@@ -890,15 +919,16 @@ export function FroyekChatWorkspace({
           <ChatSidebar
             sessions={sessions}
             activeSessionId={activeSession?.id ?? null}
+            searchQuery={sidebarSearch}
+            onSearchChange={setSidebarSearch}
             onSelectSession={handleSelectSession}
             onNewChat={handleNewChat}
             onRenameSession={(id, title) => renameSession(id, title, false)}
             onTogglePin={togglePinSession}
-            onArchive={archiveSession}
-            onSoftDelete={softDeleteSession}
-            onRestore={restoreSession}
+            onArchiveSession={archiveSession}
+            onSoftDeleteSession={softDeleteSession}
+            onRestoreSession={restoreSession}
             onOpenSettings={() => setSettingsOpen(true)}
-            onCollapseSidebar={() => setSidebarOpen(false)}
           />
         </div>
       )}
@@ -913,19 +943,20 @@ export function FroyekChatWorkspace({
             <ChatSidebar
               sessions={sessions}
               activeSessionId={activeSession?.id ?? null}
+              searchQuery={sidebarSearch}
+              onSearchChange={setSidebarSearch}
               onSelectSession={handleSelectSession}
               onNewChat={handleNewChat}
               onRenameSession={(id, title) => renameSession(id, title, false)}
               onTogglePin={togglePinSession}
-              onArchive={archiveSession}
-              onSoftDelete={softDeleteSession}
-              onRestore={restoreSession}
+              onArchiveSession={archiveSession}
+              onSoftDeleteSession={softDeleteSession}
+              onRestoreSession={restoreSession}
               onOpenSettings={() => {
                 setMobileDrawerOpen(false);
                 setSettingsOpen(true);
               }}
-              onCollapseSidebar={() => setMobileDrawerOpen(false)}
-              isMobileDrawer
+              onCloseMobile={() => setMobileDrawerOpen(false)}
             />
           </div>
         </div>
@@ -1298,10 +1329,17 @@ export function FroyekChatWorkspace({
         onToggleReadOnly={setReadOnlyAiMode}
         autoApproveRules={autoApproveRules}
         onRevokeRule={revokeAutoApproveRule}
-        isOwnerOrAdmin={user?.role === 'owner' || user?.role === 'admin'}
-        onOpenModelConfig={() => {
-          setSettingsOpen(false);
-          handleNavigateRoute('/app?tab=settings&st=model_ai');
+        connectionConnected={Boolean(connectionTestResult?.ok || openRouterStatus?.configured)}
+        connectionSummary={
+          connectionTestResult?.error ||
+          connectionTestResult?.replyPreview ||
+          (openRouterStatus?.configured
+            ? `Kunci OpenRouter aktif (${openRouterStatus.hint || 'tersimpan'})`
+            : 'Belum ada kunci OpenRouter — menggunakan mesin deterministik lokal')
+        }
+        testingConnection={testingConnection}
+        onTestConnection={() => {
+          void testConnection();
         }}
       />
 
@@ -1319,7 +1357,7 @@ export function FroyekChatWorkspace({
               </button>
             </div>
             <div className="p-2">
-              <CommandModal embedded onClose={() => setQuickFormOpen(false)} />
+              <CommandModal forceQuickMode onSwitchToChat={() => setQuickFormOpen(false)} />
             </div>
           </div>
         </div>

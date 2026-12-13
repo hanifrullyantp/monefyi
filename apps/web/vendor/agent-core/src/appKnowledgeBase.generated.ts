@@ -17,7 +17,7 @@ export interface AppKnowledgeEntry {
 }
 
 export const APP_KB_VERSION = '2026.12.08-g4.v1';
-export const APP_KB_UPDATED_AT = "2026-12-09";
+export const APP_KB_UPDATED_AT = "2026-12-13";
 
 export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
   {
@@ -42,7 +42,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Akun & Bantuan CS",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": false
   },
   {
@@ -70,7 +70,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan HR & Tim Froyek",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": false
   },
   {
@@ -96,7 +96,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan HR & Agen SDM",
     "sourcePath": "docs/readiness/modules/05-eksekusi-proyek-sdm.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Tampilkan ringkasan kehadiran tim dan kasbon yang menunggu hari ini"
   },
@@ -123,7 +123,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Modul Proyek Froyek",
     "sourcePath": "docs/readiness/modules/05-eksekusi-proyek-sdm.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Siapkan draf proyek baru untuk saya"
   },
@@ -152,7 +152,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Basis Pengetahuan Estimator",
     "sourcePath": "docs/ESTIMATOR_MARKETING_KNOWLEDGE_BASE.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Buatkan draf estimasi penawaran baru"
   },
@@ -180,7 +180,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Organisasi & Merek",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": false
   },
   {
@@ -210,7 +210,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Peran Keuangan",
     "sourcePath": "docs/finance/USER-GUIDE-ROLES.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Tampilkan ringkasan transaksi keuangan bulan ini"
   },
@@ -236,7 +236,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Peran Keuangan & Piutang",
     "sourcePath": "docs/finance/USER-GUIDE-ROLES.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Buatkan tabel piutang jatuh tempo organisasi saya"
   },
@@ -263,7 +263,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan CFO & Tutup Bulan",
     "sourcePath": "docs/finance/USER-GUIDE-ROLES.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Buatkan grafik kas bulan ini"
   },
@@ -291,7 +291,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
     "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Tampilkan posisi neraca keuangan bisnis saya"
   },
@@ -318,7 +318,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
     "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": false
   },
   {
@@ -343,7 +343,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
     "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Tampilkan daftar akun kas dan saldonya"
   },
@@ -372,7 +372,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
     "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Cek status stok bahan, aset tetap, dan pra-bayar"
   },
@@ -398,7 +398,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
     "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Cek realisasi budget operasional bulan ini"
   },
@@ -427,7 +427,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
     "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Cek estimasi pajak dan PPh Final bulan ini"
   },
@@ -453,7 +453,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Dokumentasi Wiring Keuangan Bisnis",
     "sourcePath": "docs/finance/BIZFINANCE-WIRING.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Analisa kesehatan keuangan bisnis saya"
   },
@@ -478,7 +478,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Koordinasi & Modul 08",
     "sourcePath": "docs/readiness/modules/08-agen-manajer-otonom.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": false
   },
   {
@@ -507,7 +507,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Chat Pusat Kerja AI (Fase G)",
     "sourcePath": "data/readiness/froyek-readiness.json",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": true,
     "automatePrompt": "Scan kesehatan bisnis saya sekarang"
   },
@@ -534,7 +534,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Layanan & Bantuan CS",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": false
   },
   {
@@ -559,7 +559,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Kontak Resmi Bantuan CS",
     "sourcePath": "apps/web/src/services/customerSupportService.ts",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": false
   },
   {
@@ -587,7 +587,7 @@ export const APP_KNOWLEDGE_ENTRIES: readonly AppKnowledgeEntry[] = [
     ],
     "sourceLabel": "Panduan Fondasi Data Master",
     "sourcePath": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
-    "updatedAt": "2026-12-09",
+    "updatedAt": "2026-12-13",
     "canAutomate": false
   }
 ] as const;

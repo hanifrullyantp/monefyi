@@ -54,6 +54,10 @@ const ANALYSIS = /\b(analisa|analisis|bandingkan|perbandingan|tren|trend|naik|tu
 const LEGACY_EXPLICIT_COMMAND_RE =
   /^(?:tolong\s+|coba\s+|bantu\s+|minta\s+|mohon\s+)?(?:catat(?:kan)?\s+(?:pengeluaran|biaya|dp|uang\s+masuk|pelunasan)|buat(?:kan)?\s+(?:proyek|estimasi|penawaran|rab|faktur)|bikin(?:kan)?\s+(?:proyek|estimasi|penawaran|rab)|bayar(?:kan)?\s+hutang|terima\s+(?:dp|uang|pembayaran))\b/i;
 
+/** Perintah eksplisit membuat/memasukkan daftar item Estimator agar tidak terbajak ke catat_realisasi kas. */
+const EXPLICIT_ESTIMATOR_COMMAND_RE =
+  /\b(?:masukkan|input|tambah(?:kan)?|buat(?:kan)?|bikin(?:kan)?|siapkan|isi(?:kan)?)\b[\s\S]{0,80}\b(?:estimator|estimasi|penawaran|rab|sph|quotation)\b|^(?:tolong\s+|coba\s+|bantu\s+)?(?:di\s+|ke\s+|pada\s+)?estimator\b/i;
+
 const REALIZATION_ENTRY_RE =
   /(?:^|\n)\s*(?:duit\s+(?:keluar|masuk)\s*:|uang\s+(?:keluar|masuk)\s*:|[-–•*]\s*(?:rp\.?\s*)?\d[\d.,]*(?:\s*(?:k|rb|ribu|jt|juta))?\s+\S+|(?:rp\.?\s*)?\d{1,3}(?:\.\d{3})+(?:\s+\S+)|(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta)\s+[A-Za-zÀ-ÿ])|\b(?:catat\s+realisasi|input\s+realisasi)\b|(?:^|\n)\s*(?:beli\s+|gaji\s+|upah\s+|tambahan\s+bbm\s+|tmbahan\s+bbm\s+|bbm\s+)?[A-Za-zÀ-ÿ0-9°"'.\s-]{2,48}\s+\d+(?:[.,]\d+)?\s*(?:psg|pasang|pcs|pc|pce|m|mtr|meter|bks|bungkus|kg|kilo|hari|hr|tube|kotak|sak|lbr|lembar|btg|batang|roll|liter|dus|set|unit)\s+(?:rp\.?\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta))\b/i;
 
@@ -98,6 +102,7 @@ export function routeTier1(message: string, page?: PageContext | null, refs?: St
   if (
     REALIZATION_ENTRY_RE.test(String(message ?? '')) &&
     !LEGACY_EXPLICIT_COMMAND_RE.test(String(message ?? '').trim()) &&
+    !EXPLICIT_ESTIMATOR_COMMAND_RE.test(String(message ?? '')) &&
     !isStrictHowTo &&
     !isPureDataQuestion
   ) {

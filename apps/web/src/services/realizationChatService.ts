@@ -1100,22 +1100,17 @@ export async function approveRealizationBatch(params: {
       const existingPartyId = partyIdByName.get(partyKey) ?? null;
       const sampleRow = rowsForParty[0];
       try {
-        const py = await createPayable(
-          {
-            org_id: params.orgId,
-            creditor_type: 'other',
-            creditor_name: partyName,
-            creditor_project_id: sampleRow?.projectId ?? null,
-            party_id: existingPartyId,
-            category: 'other',
-            amount: totalDebtForParty,
-            paid_amount: 0,
-            due_date: null,
-            status: 'open',
-            notes: `Sumber dana realisasi chat (${rowsForParty.length} catatan)`,
-          },
-          { withJournal: false },
-        );
+        const py = await createPayable({
+          orgId: params.orgId,
+          creditorType: 'other',
+          creditorName: partyName,
+          creditorProjectId: sampleRow?.projectId ?? undefined,
+          partyId: existingPartyId ?? undefined,
+          category: 'lain',
+          amount: totalDebtForParty,
+          notes: `Sumber dana realisasi chat (${rowsForParty.length} catatan)`,
+          withJournal: false,
+        });
         createdPayableIds.push(py.id);
         if (!createdPayableParties.includes(partyName)) {
           createdPayableParties.push(partyName);
@@ -1175,8 +1170,6 @@ export async function approveRealizationBatch(params: {
       }
 
       if (!row.projectId) continue;
-      const partyKey = row.fundingPartyName?.toLowerCase() ?? '';
-      const resolvedPartyId = partyKey ? (partyIdByName.get(partyKey) ?? null) : null;
 
       // Tulis lewat createCostRealization dengan rap_item_id agar item RAP otomatis tercentang di TabV2Rap!
       const created = await createCostRealization({
@@ -1189,9 +1182,8 @@ export async function approveRealizationBatch(params: {
         total_amount: row.nominal,
         payment_method: row.fundingType === 'hutang_pihak' ? 'hutang' : 'cash',
         supplier: row.fundingPartyName ?? null,
-        party_id: resolvedPartyId,
         status: 'recorded',
-        recorded_by: params.userId ?? null,
+        recorded_by: params.userId || 'system',
       });
 
       createdRecords.push({

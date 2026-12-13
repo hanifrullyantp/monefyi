@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -23,9 +23,12 @@ import {
 } from '../../services/realizationChatService';
 import { tryResolveAppControlIntent, splitFlexibleMultiStepPrompt } from '../chat/appControlEngine';
 import { runChatCommand } from '../../services/chatCommandEngine';
-import type { ExtendedAgentOfficeRawData } from '../../services/hqAgentOfficeService';
+import { buildLocalFallbackOfficeRawData, type ExtendedAgentOfficeRawData } from '../../services/hqAgentOfficeService';
 
-const FIXTURE_PATH = resolve(process.cwd(), 'fixtures/catat-realisasi/contoh-whatsapp-30-nov-5-des.txt');
+const FIXTURE_REL = 'fixtures/catat-realisasi/contoh-whatsapp-30-nov-5-des.txt';
+const FIXTURE_PATH = existsSync(resolve(process.cwd(), FIXTURE_REL))
+  ? resolve(process.cwd(), FIXTURE_REL)
+  : resolve(process.cwd(), '../..', FIXTURE_REL);
 const FIXTURE_TEXT = readFileSync(FIXTURE_PATH, 'utf8');
 
 const DEMO_PROJECTS: ProjectRefItem[] = [
@@ -405,20 +408,11 @@ describe('Fase J (J1–J7) — Mesin Catat Realisasi Proyek & Keuangan via Chat 
       'buka halaman piutang',
     ]);
 
-    const emptyRaw: ExtendedAgentOfficeRawData = {
+    const emptyRaw: ExtendedAgentOfficeRawData = buildLocalFallbackOfficeRawData({
+      orgId: 'demo',
+      demoActive: true,
       projects: [],
-      members: [],
-      attendance: { present: 0, working: 0, checkedOut: 0, absent: 0, total: 0 },
-      absentMemberNames: [],
-      pendingBons: [],
-      receivables: [],
-      payables: [],
-      financeTotals: { totalInflow: 0, totalOutflow: 0, netCash: 0 },
-      cashflow30d: [],
-      estimations: [],
-      pricelist: [],
-      financeReminders: [],
-    };
+    });
 
     const chatRes = await runChatCommand({
       sessionId: 'sess-j-test',

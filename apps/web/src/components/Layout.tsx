@@ -323,10 +323,12 @@ export default function Layout({ children }: LayoutProps) {
     }
     setSidebarOpen(false);
     const { projects, selectedProjectId } = useAppStore.getState();
+    const { activeEstimation } = useShellStore.getState();
     const ctx = resolvePageContext({
       pathname: location.pathname,
       search: location.search,
       projects,
+      activeEstimation,
       selectedProjectId,
     });
     openChat({
@@ -666,6 +668,18 @@ export default function Layout({ children }: LayoutProps) {
               )}
             </div>
             <div className="flex items-center gap-1.5">
+              {!estimatorOnly && (
+                <button
+                  type="button"
+                  onClick={openCommandModal}
+                  aria-label="Tanya Froyek AI"
+                  title="Tanya Froyek AI"
+                  className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Froyek</span>
+                </button>
+              )}
               {isSuperAdmin && (
                 <button
                   type="button"
@@ -722,6 +736,19 @@ export default function Layout({ children }: LayoutProps) {
                 <span className="hidden lg:inline text-[#5B6B7A] font-normal">· {lastSyncText}</span>
                 {isOnline ? <Wifi className="w-3.5 h-3.5 text-[#047857]" /> : <WifiOff className="w-3.5 h-3.5 text-slate-500" />}
               </div>
+            )}
+
+            {!estimatorOnly && (
+              <button
+                type="button"
+                onClick={openCommandModal}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors"
+                aria-label="Tanya Froyek AI"
+                title="Tanya Froyek AI"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Froyek AI</span>
+              </button>
             )}
 
             {showRightPanel && (

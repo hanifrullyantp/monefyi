@@ -4,6 +4,11 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AI-CHAT-ESTIMATOR-01] 2026-12-13 — Audit AI Chat, Quick Bar 1-Baris Navbar, & Pembuatan Daftar Estimator via Owner Proyek
+- **Branch:** `feat/ai-chat-navbar-estimator` → `main`
+- **Audit Root Cause on `main`:** (1) `executeApprovedChatActionBlock` di `chatCommandEngine.ts` meng-insert `planner_estimations` tanpa kolom wajib `code`, dengan `status: 'draft'` (melanggar `planner_estimations_status_check`), menelan error Supabase, & memakai fallback `Rp 18.500.000` / `localStorage`; (2) `interpretCommandWithContext` memetakan perintah `"masukkan di estimator project ..."` ke `create_project_draft` dan `routeTier1` berisiko mengarah ke `catat_realisasi`; (3) `chatMentionSearchService.ts` & `FroyekChatWorkspace.tsx` memfilter `planner_estimations.client_name` (kolom asli: `customer_name`).
+- **Ringkas Perubahan:** Menambahkan `FroyekQuickChatBar.tsx` (placeholder `"Tanya apapun, @ untuk tag, / untuk perintah"`, tombol `+` upload gambar/`@`/`/`, ikon mic abu halus, panah kanan abu→hijau saat terisi, dropdown konteks otomatis halaman/proyek mis. `Estimator @Kc Karet`), guard `EXPLICIT_ESTIMATOR_COMMAND_RE` di `agent-core/src/answer/router.ts`, pelonggaran token nama owner minimal 3 huruf di `agent-core/src/realization/matcher.ts`, `estimatorChatParser.ts` + persistence DB nyata `createEstimation` + soft-delete undo, rincian komponen `item.notes` di `EstimationItemsTable.tsx`, dan pemicu Froyek AI di topbar Desktop & header detail Estimator Mobile (`Layout.tsx`).
+
 ## [KEUANGAN-WIRING-01] 2026-12-09 — Single-Ledger Kas Proyek vs Kas Bisnis & Hutang Piutang Berbasis Counterparty
 - **Branch / PR:** `fix/keuangan-wiring` → `main`
 - **Dokumen Audit:** [`docs/audit/KEUANGAN-AKAR-MASALAH-2026-12-09.md`](../audit/KEUANGAN-AKAR-MASALAH-2026-12-09.md) & [`docs/audit/KEUANGAN-WIRING-FINAL-2026-12-09.md`](../audit/KEUANGAN-WIRING-FINAL-2026-12-09.md)

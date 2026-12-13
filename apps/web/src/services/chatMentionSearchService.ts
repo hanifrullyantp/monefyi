@@ -20,8 +20,11 @@ export interface MentionSearchDataset {
     id: string;
     org_id?: string;
     tenant_id?: string;
+    code?: string | null;
     title?: string;
+    customer_name?: string | null;
     client_name?: string;
+    project_id?: string | null;
     updated_at?: string;
   }>;
   materials?: ReadonlyArray<{
@@ -115,12 +118,13 @@ export function searchLocalMentions(
     .sort((a, b) => Date.parse(b.updated_at || b.created_at || '') - Date.parse(a.updated_at || a.created_at || ''));
   for (const p of sortedProjects) {
     if (!q || p.name.toLowerCase().includes(q) || (p.client_name || '').toLowerCase().includes(q)) {
+      const ownerPrefix = p.client_name ? `Owner: ${p.client_name} · ` : '';
       hits.push({
         tipe: 'proyek',
         id: p.id,
         nama: p.name,
         route: `/app/projects/${p.id}`,
-        subtitle: `Proyek · Progres ${Math.round(Number(p.progress_percentage || 0))}%`,
+        subtitle: `Proyek · ${ownerPrefix}Progres ${Math.round(Number(p.progress_percentage || 0))}%`,
       });
     }
   }
@@ -146,13 +150,20 @@ export function searchLocalMentions(
   for (const est of dataset.estimations ?? []) {
     if (!belongsToOrg(est.org_id ?? est.tenant_id, orgId)) continue;
     const title = est.title || 'Estimasi Penawaran';
-    if (!q || title.toLowerCase().includes(q) || (est.client_name || '').toLowerCase().includes(q)) {
+    const owner = String(est.customer_name || est.client_name || '').trim();
+    const code = String(est.code || '').trim();
+    if (
+      !q ||
+      title.toLowerCase().includes(q) ||
+      owner.toLowerCase().includes(q) ||
+      code.toLowerCase().includes(q)
+    ) {
       hits.push({
         tipe: 'estimasi',
         id: est.id,
         nama: title,
         route: `/app/estimator/${est.id}`,
-        subtitle: est.client_name ? `Klien: ${est.client_name}` : 'Estimasi / RAB',
+        subtitle: owner ? `Estimator · Owner: ${owner}` : 'Estimasi / RAB',
       });
     }
   }
@@ -260,44 +271,66 @@ export async function searchMentionsWithOrgRls(
   }
   const clean = query.trim();
   if (clean.length < 2) return local;
+  const safeQ = clean.replace(/[%_,()]/g, ' ').trim();
+  if (safeQ.length < 2) return local;
 
   const extra: ChatEntityRef[] = [];
   try {
-    const [estRes, partyRes, empRes, matRes] = await Promise.all([
+    const [projRes, estRes, partyRes, empRes, matRes] = await Promise.all([
+      supabase
+        .from('planner_projects')
+        .select('id, name, client_name, progress_pct, updated_at')
+        .eq('org_id', dataset.orgId)
+        .is('deleted_at', null)
+        .or(`name.ilike.%${safeQ}%,client_name.ilike.%${safeQ}%`)
+        .order('updated_at', { ascending: false })
+        .limit(5),
       supabase
         .from('planner_estimations')
-        .select('id, title, client_name, updated_at')
+        .select('id, code, title, customer_name, project_id, converted_project_id, updated_at')
         .eq('org_id', dataset.orgId)
-        .ilike('title', `%${clean}%`)
+        .is('deleted_at', null)
+        .or(`title.ilike.%${safeQ}%,customer_name.ilike.%${safeQ}%,code.ilike.%${safeQ}%`)
         .order('updated_at', { ascending: false })
-        .limit(3),
+        .limit(5),
       supabase
         .from('planner_parties')
         .select('id, name, kind')
         .eq('org_id', dataset.orgId)
-        .ilike('name', `%${clean}%`)
+        .ilike('name', `%${safeQ}%`)
         .limit(3),
       supabase
         .from('planner_org_members')
         .select('id, display_name, role')
         .eq('org_id', dataset.orgId)
-        .ilike('display_name', `%${clean}%`)
+        .ilike('display_name', `%${safeQ}%`)
         .limit(3),
       supabase
         .from('planner_inventory_items')
         .select('id, name, unit')
         .eq('org_id', dataset.orgId)
-        .ilike('name', `%${clean}%`)
+        .ilike('name', `%${safeQ}%`)
         .limit(3),
     ]);
 
+    for (const r of (projRes.data ?? []) as Array<Record<string, unknown>>) {
+      const owner = r.client_name ? `Owner: ${String(r.client_name)} · ` : '';
+      extra.push({
+        tipe: 'proyek',
+        id: String(r.id),
+        nama: String(r.name || 'Proyek'),
+        route: `/app/projects/${String(r.id)}`,
+        subtitle: `Proyek · ${owner}Progres ${Math.round(Number(r.progress_pct || 0))}%`,
+      });
+    }
     for (const r of (estRes.data ?? []) as Array<Record<string, unknown>>) {
+      const owner = r.customer_name ? String(r.customer_name) : '';
       extra.push({
         tipe: 'estimasi',
         id: String(r.id),
         nama: String(r.title || 'Estimasi'),
         route: `/app/estimator/${String(r.id)}`,
-        subtitle: r.client_name ? `Klien: ${String(r.client_name)}` : 'Estimasi / RAB',
+        subtitle: owner ? `Estimator · Owner: ${owner}` : 'Estimasi / RAB',
       });
     }
     for (const r of (partyRes.data ?? []) as Array<Record<string, unknown>>) {

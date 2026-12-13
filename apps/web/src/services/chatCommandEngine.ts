@@ -37,6 +37,20 @@ import { askAnswerEngine } from './answerEngineService';
 import type { AnswerResult } from '@agent-core/answer/types';
 import { tryHandleTimeMachineChat } from './timeMachineChatHelper';
 import { createCostRealization, deleteCostRealization } from './costService';
+import {
+  createEstimation,
+  deleteEstimation,
+  generateEstimationCode,
+  newEstimationDraft,
+} from './estimatorService';
+import {
+  isEstimatorCreationPrompt,
+  parseEstimatorChatPrompt,
+  resolveEstimatorTargetProjectAndOwner,
+  type EstimatorExistingEstimation,
+  type EstimatorProjectCandidate,
+} from '../lib/chat/estimatorChatParser';
+import type { EstimationItemDraft } from '../types/estimator';
 import { prepareRealizationPreview } from './realizationChatService';
 
 const INJECTION_PATTERNS: RegExp[] = [
@@ -456,6 +470,200 @@ export async function runChatCommand(params: {
     return timeMachineReply;
   }
 
+  // 0b-bis. Pembuatan Daftar Estimator Penawaran (termasuk target via Owner e.g. "project verita" -> Kc Karet)
+  if (isEstimatorCreationPrompt(trimmed, ctx)) {
+    if (wsState.readOnlyAiMode) {
+      return buildReadOnlyBlockedResponse();
+    }
+    params.onStatus?.('Mengurai item pekerjaan Estimator & mencocokkan proyek/owner…');
+    const parsedEst = parseEstimatorChatPrompt(trimmed);
+
+    let projectPool: EstimatorProjectCandidate[] = projects.map((p) => ({
+      id: p.id,
+      name: p.name,
+      client_name: p.client_name ?? null,
+      location: p.location ?? null,
+      status: p.status ?? null,
+    }));
+    let estPool: EstimatorExistingEstimation[] = (params.rawData.estimations ?? []).map((e) => ({
+      id: String(e.id || ''),
+      code: e.code ? String(e.code) : null,
+      title: e.title ? String(e.title) : null,
+      customer_name: e.customer_name ? String(e.customer_name) : null,
+      customer_phone: e.customer_phone ? String(e.customer_phone) : null,
+      customer_address: e.customer_address ? String(e.customer_address) : null,
+      project_id: e.project_id ? String(e.project_id) : null,
+      converted_project_id: e.converted_project_id ? String(e.converted_project_id) : null,
+      status: e.status ? String(e.status) : null,
+    }));
+
+    let resolvedTarget = resolveEstimatorTargetProjectAndOwner({
+      targetHint: parsedEst.targetHint,
+      rawText: trimmed,
+      refs,
+      pageContext: ctx,
+      projects: projectPool,
+      estimations: estPool,
+    });
+
+    // Jika mode Live & proyek/owner belum ketemu di store lokal, cek langsung ke Postgres berdasar org_id
+    if (
+      !params.demoActive &&
+      params.orgId &&
+      params.orgId !== 'demo' &&
+      !resolvedTarget.projectId &&
+      !resolvedTarget.customerName &&
+      resolvedTarget.ambiguousProjects.length === 0
+    ) {
+      try {
+        const [projRes, estRes] = await Promise.all([
+          supabase
+            .from('planner_projects')
+            .select('id, name, client_name, location, status, source_estimation_id')
+            .eq('org_id', params.orgId)
+            .is('deleted_at', null),
+          supabase
+            .from('planner_estimations')
+            .select('id, code, title, customer_name, customer_phone, customer_address, project_id, converted_project_id, status')
+            .eq('org_id', params.orgId)
+            .is('deleted_at', null),
+        ]);
+        if (Array.isArray(projRes.data) && projRes.data.length > 0) {
+          projectPool = projRes.data as EstimatorProjectCandidate[];
+        }
+        if (Array.isArray(estRes.data) && estRes.data.length > 0) {
+          estPool = estRes.data as EstimatorExistingEstimation[];
+        }
+        resolvedTarget = resolveEstimatorTargetProjectAndOwner({
+          targetHint: parsedEst.targetHint,
+          rawText: trimmed,
+          refs,
+          pageContext: ctx,
+          projects: projectPool,
+          estimations: estPool,
+        });
+      } catch {
+        // Fallback ke dataset lokal bila offline
+      }
+    }
+
+    if (resolvedTarget.ambiguousProjects.length > 1) {
+      const options = resolvedTarget.ambiguousProjects.slice(0, 5).map((p) => {
+        const restLines = trimmed.split(/\r?\n/).slice(1).join('\n');
+        const bodyPart = restLines ? `\n${restLines}` : '';
+        return {
+          id: `est-pick-${p.id}`,
+          label: p.client_name ? `${p.name} (Owner: ${p.client_name})` : p.name,
+          prompt: `masukkan di estimator proyek ${p.name}${bodyPart}`,
+        };
+      });
+      return {
+        content: `Ditemukan ${resolvedTarget.ambiguousProjects.length} proyek yang cocok. Pilih proyek tujuan untuk daftar Estimator baru:`,
+        blocks: [
+          {
+            v: 1,
+            type: 'pertanyaan_dengan_tombol',
+            question: 'Proyek mana yang ingin dibuatkan daftar Estimator baru?',
+            helperText: 'Pilih satu proyek agar tautan Owner & proyek langsung akurat.',
+            options: options.map((o, idx) => ({
+              ...o,
+              variant: idx === 0 ? 'primary' : 'secondary',
+            })),
+          },
+        ],
+        toolSteps: [`Klarifikasi ${resolvedTarget.ambiguousProjects.length} proyek kandidat`],
+        modelUsed: 'Froyek Estimator Resolver',
+        degraded: false,
+      };
+    }
+
+    const safeTitle = sanitizeUntrustedData(resolvedTarget.suggestedTitle, 110);
+    const safeOwner = resolvedTarget.customerName ? sanitizeUntrustedData(resolvedTarget.customerName, 80) : null;
+    const safeProj = resolvedTarget.projectName ? sanitizeUntrustedData(resolvedTarget.projectName, 80) : null;
+    const itemCount = parsedEst.items.length;
+    const estTotal = parsedEst.totalSelling;
+
+    const ownerSummary = safeOwner ? ` · Owner: **${safeOwner}**` : '';
+    const projectSummary = safeProj ? ` (proyek **${safeProj}**)` : '';
+    const introText =
+      itemCount > 0
+        ? `Saya menyiapkan draf daftar Estimator baru **"${safeTitle}"**${projectSummary}${ownerSummary} berisi **${itemCount} item pekerjaan** dengan total **${formatIdr(estTotal)}**. Periksa rincian di bawah lalu tekan **Setujui & jalankan** untuk menyimpannya ke Estimator.`
+        : `Saya menyiapkan draf daftar Estimator **"${safeTitle}"**${projectSummary}${ownerSummary}. Klik **Setujui & jalankan** untuk membuatnya di menu Estimator.`;
+
+    const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: introText }];
+    if (itemCount > 0) {
+      blocks.push({
+        v: 1,
+        type: 'tabel',
+        title: `Pratinjau Item · ${safeTitle}`,
+        subtitle: safeOwner ? `Owner: ${safeOwner}` : undefined,
+        columns: [
+          { key: 'item', label: 'Item Pekerjaan' },
+          { key: 'rincian', label: 'Rincian Komponen' },
+          { key: 'subtotal', label: 'Total', align: 'right', numeric: true },
+        ],
+        rows: parsedEst.items.map((it) => ({
+          item: sanitizeUntrustedData(it.name, 90),
+          rincian: sanitizeUntrustedData(it.notes || '-', 120),
+          subtotal: Math.round(Number(it.total_selling) || 0),
+        })),
+      });
+    }
+
+    const previewLine = [
+      `Judul: ${safeTitle}`,
+      safeOwner ? `Owner: ${safeOwner}` : null,
+      itemCount > 0 ? `${itemCount} item` : 'Belum ada item',
+      `Total: ${formatIdr(estTotal)}`,
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
+    const actionCard: ChatActionCardBlock = {
+      v: 1,
+      type: 'kartu_tindakan',
+      actionId: `act-est-${Date.now()}`,
+      title: `Buat daftar Estimator: ${safeTitle}`,
+      summary: safeOwner
+        ? `Menyimpan daftar baru di menu Estimator terhubung ke proyek ${safeProj || safeTitle} (Owner: ${safeOwner}).`
+        : 'Menyimpan daftar penawaran baru langsung di menu Estimator.',
+      preview: previewLine,
+      agentName: 'Estimator Penawaran',
+      reversible: true,
+      intentKey: 'create_estimation_draft',
+      isNeverAutonomous: false,
+      isMoneyAction: false,
+      allowAlwaysApprove: false,
+      route: '/app/estimator',
+      payload: {
+        title: safeTitle,
+        customerName: resolvedTarget.customerName,
+        customerPhone: resolvedTarget.customerPhone,
+        customerAddress: resolvedTarget.customerAddress,
+        projectId: resolvedTarget.projectId,
+        projectName: resolvedTarget.projectName,
+        items: parsedEst.items,
+        estimatedTotal: estTotal,
+        orgId: params.orgId,
+      },
+      status: 'menunggu',
+    };
+    blocks.push(actionCard);
+
+    return {
+      content: introText,
+      blocks,
+      toolSteps: [
+        `Urai Estimator: ${itemCount} item pekerjaan (total ${formatIdr(estTotal)})`,
+        resolvedTarget.matchedVia
+          ? `Cocokkan target via ${resolvedTarget.matchedVia}: ${resolvedTarget.projectName || resolvedTarget.customerName || safeTitle}`
+          : 'Buat judul draf Estimator baru',
+      ],
+      modelUsed: 'Froyek Estimator Engine',
+      degraded: false,
+    };
+  }
+
   // 0c. Catat Realisasi Proyek & Keuangan (Fase J1–J5: teks 1 baris, bulk WA, dikte suara, Owner/RAP match)
   const tier1Route = routeTier1(trimmed);
   if (tier1Route.kelas === 'catat_realisasi') {
@@ -651,9 +859,10 @@ export async function runChatCommand(params: {
 
   // 2b. Query terintegrasi Keuangan Bisnis V2 (hutang vendor, anggaran/budgeting, pajak)
   const bizFinReply = await tryRunBizFinanceChatQuery({
-    lowerText: lower,
+    lower,
     orgId: params.orgId,
     demoActive: params.demoActive,
+    rawData: params.rawData,
   });
   if (bizFinReply) {
     return bizFinReply;
@@ -934,19 +1143,53 @@ export async function runChatCommand(params: {
     }
 
     if (interpretation.intent === 'create_estimation_draft') {
+      const parsedFallback = parseEstimatorChatPrompt(interpretation.subjectText);
+      const estPool: EstimatorExistingEstimation[] = (params.rawData.estimations ?? []).map((e) => ({
+        id: String(e.id || ''),
+        code: e.code ? String(e.code) : null,
+        title: e.title ? String(e.title) : null,
+        customer_name: e.customer_name ? String(e.customer_name) : null,
+        customer_phone: e.customer_phone ? String(e.customer_phone) : null,
+        customer_address: e.customer_address ? String(e.customer_address) : null,
+        project_id: e.project_id ? String(e.project_id) : null,
+        converted_project_id: e.converted_project_id ? String(e.converted_project_id) : null,
+        status: e.status ? String(e.status) : null,
+      }));
+      const projPool: EstimatorProjectCandidate[] = projects.map((p) => ({
+        id: p.id,
+        name: p.name,
+        client_name: p.client_name ?? null,
+        location: p.location ?? null,
+        status: p.status ?? null,
+      }));
+      const resolvedFallback = resolveEstimatorTargetProjectAndOwner({
+        targetHint: parsedFallback.targetHint,
+        rawText: interpretation.subjectText,
+        refs,
+        pageContext: ctx,
+        projects: projPool,
+        estimations: estPool,
+      });
+      const fallbackAmount =
+        parsedFallback.totalSelling > 0
+          ? parsedFallback.totalSelling
+          : (parseIndonesianAmount(interpretation.subjectText) ?? 0);
+      const rawTitle = interpretation.subjectText
+        .replace(/^buat estimasi penawaran:\s*/i, '')
+        .trim();
       const titleClean = sanitizeUntrustedData(
-        interpretation.subjectText.replace(/^buat estimasi penawaran:\s*/i, '').trim() ||
-          'Draf Estimasi Penawaran Baru',
-        90
+        parsedFallback.items.length > 0 || resolvedFallback.projectName || resolvedFallback.customerName
+          ? resolvedFallback.suggestedTitle
+          : (rawTitle || 'Draf Estimasi Penawaran Baru'),
+        90,
       );
-      const estimatedTotal = parseIndonesianAmount(interpretation.subjectText) ?? 18_500_000;
       const actionCard: ChatActionCardBlock = {
         v: 1,
         type: 'kartu_tindakan',
         actionId: `act-est-${Date.now()}`,
         title: `Siapkan draf estimasi: ${titleClean}`,
         summary: 'Membuat draf perhitungan penawaran di menu Estimator agar bisa dicek dan disesuaikan.',
-        preview: `Judul: ${titleClean} | Nilai awal draf: ${formatIdr(estimatedTotal)} | Status: Draf`,
+        preview: `Judul: ${titleClean}${resolvedFallback.customerName ? ` | Owner: ${resolvedFallback.customerName}` : ''} | Nilai: ${formatIdr(fallbackAmount)} | Status: Penawaran`,
         agentName: 'Estimator Penawaran',
         reversible: true,
         intentKey: 'create_estimation_draft',
@@ -954,7 +1197,17 @@ export async function runChatCommand(params: {
         isMoneyAction: false,
         allowAlwaysApprove: false,
         route: '/app/estimator',
-        payload: { title: titleClean, estimatedTotal, orgId: params.orgId },
+        payload: {
+          title: titleClean,
+          customerName: resolvedFallback.customerName,
+          customerPhone: resolvedFallback.customerPhone,
+          customerAddress: resolvedFallback.customerAddress,
+          projectId: resolvedFallback.projectId,
+          projectName: resolvedFallback.projectName,
+          items: parsedFallback.items,
+          estimatedTotal: fallbackAmount,
+          orgId: params.orgId,
+        },
         status: 'menunggu',
       };
       return {
@@ -1537,18 +1790,49 @@ export async function executeApprovedChatActionBlock(params: {
           }
         } else if (params.block.intentKey === 'create_estimation_draft') {
           const title = String(payload.title || params.block.title);
-          const { data: createdEst } = await supabase
-            .from('planner_estimations')
-            .insert({
-              org_id: params.orgId,
-              title,
-              status: 'draft',
-            })
-            .select('id')
-            .maybeSingle();
-          if (createdEst?.id && undoEntry) {
-            saveUndoEntry({ ...undoEntry, remoteEstimationId: String(createdEst.id) });
+          if (!userId) {
+            return {
+              ok: false,
+              resultText: 'Sesi pengguna tidak ditemukan untuk menyimpan estimasi ke database.',
+            };
           }
+          const estCode = await generateEstimationCode(params.orgId);
+          const estDraft = newEstimationDraft(estCode);
+          estDraft.title = title;
+          estDraft.customer_name = payload.customerName ? String(payload.customerName) : '';
+          estDraft.customer_phone = payload.customerPhone ? String(payload.customerPhone) : '';
+          estDraft.customer_address = payload.customerAddress ? String(payload.customerAddress) : '';
+          estDraft.project_id = payload.projectId ? String(payload.projectId) : null;
+          estDraft.margin_pct = 0;
+          estDraft.status = 'penawaran';
+          estDraft.items = Array.isArray(payload.items)
+            ? (payload.items as EstimationItemDraft[])
+            : [];
+          const createdEst = await createEstimation(params.orgId, userId, estDraft);
+          if (undoEntry) {
+            saveUndoEntry({ ...undoEntry, remoteEstimationId: createdEst.id });
+          }
+          const createdRoute = `/app/estimator/${createdEst.id}`;
+          ws.appendAssistantMessage({
+            sessionId: params.sessionId,
+            agentName: 'Estimator Penawaran',
+            content: `Daftar Estimator "${createdEst.title}" (${createdEst.code}) sudah tersimpan di database.`,
+            blocks: [
+              {
+                v: 1,
+                type: 'tautan_halaman',
+                label: `Buka di Estimator (${createdEst.code})`,
+                route: createdRoute,
+                description: `${createdEst.items?.length ?? estDraft.items.length} item · Total ${formatIdr(Number(createdEst.total_selling_price || payload.estimatedTotal || 0))}`,
+              },
+            ],
+            modelUsed: 'Froyek Estimator Sync',
+          });
+          return {
+            ok: true,
+            undoGroupId: localRes.undoGroupId,
+            resultText: `Daftar Estimator "${createdEst.title}" (${createdEst.code}) berhasil dibuat di database.`,
+          };
         } else if (params.block.intentKey === 'record_expense') {
           const projectId = String(payload.projectId || '');
           const amount = Number(payload.amount) || 500_000;
@@ -1564,7 +1848,7 @@ export async function executeApprovedChatActionBlock(params: {
               total_amount: amount,
               payment_method: 'cash',
               status: 'recorded',
-              recorded_by: userId,
+              recorded_by: userId || 'system',
             });
             if (cr?.id && undoEntry) {
               saveUndoEntry({
@@ -1575,8 +1859,21 @@ export async function executeApprovedChatActionBlock(params: {
             }
           }
         }
-      } catch {
-        // Jika DB gagal ditulis, state lokal tetap aman dan tidak memutus sesi chat
+      } catch (dbErr) {
+        if (params.block.intentKey === 'create_estimation_draft') {
+          const errMsg = dbErr instanceof Error ? dbErr.message : 'Gagal menyimpan Estimator ke database.';
+          ws.appendAssistantMessage({
+            sessionId: params.sessionId,
+            agentName: 'Estimator Penawaran',
+            content: `Gagal menyimpan Estimator ke database: ${errMsg}`,
+            blocks: [{ v: 1, type: 'teks', content: `Gagal menyimpan Estimator ke database: ${errMsg}` }],
+            modelUsed: 'Froyek Estimator Sync',
+          });
+          return {
+            ok: false,
+            resultText: errMsg,
+          };
+        }
       }
     }
 
@@ -1692,7 +1989,9 @@ export function approveChatActionBlock(params: {
   if (params.block.intentKey === 'create_estimation_draft') {
     const draftId = `est-chat-${Date.now()}`;
     const title = String(payload.title || params.block.title);
-    const estimatedTotal = Number(payload.estimatedTotal) || 18_500_000;
+    const parsedTotal = Number(payload.estimatedTotal);
+    const estimatedTotal = Number.isFinite(parsedTotal) && parsedTotal >= 0 ? parsedTotal : 0;
+    const itemCount = Array.isArray(payload.items) ? payload.items.length : 0;
     addChatDraftEstimation(params.orgId, {
       id: draftId,
       title,
@@ -1707,8 +2006,15 @@ export function approveChatActionBlock(params: {
       undone: false,
       addedEstimationId: draftId,
     });
-    markActionCardDone(params.sessionId, params.messageId, params.block.actionId, undoGroupId, `Draf estimasi "${title}" disimpan`, `Nilai awal ${formatIdr(estimatedTotal)} tersedia di menu Estimator.`);
-    return { ok: true, undoGroupId, resultText: `Draf estimasi "${title}" berhasil disimpan.` };
+    markActionCardDone(
+      params.sessionId,
+      params.messageId,
+      params.block.actionId,
+      undoGroupId,
+      `Draf estimasi "${title}" disiapkan`,
+      `${itemCount > 0 ? `${itemCount} item · ` : ''}Total ${formatIdr(estimatedTotal)} tersedia di menu Estimator.`,
+    );
+    return { ok: true, undoGroupId, resultText: `Draf estimasi "${title}" disiapkan.` };
   }
 
   if (params.block.intentKey === 'record_expense') {
@@ -1948,11 +2254,7 @@ export function undoFixGroup(params: {
   } else if (entry.kind === 'create_estimation' && entry.addedEstimationId) {
     removeChatDraftEstimation(params.orgId, entry.addedEstimationId);
     if (entry.remoteEstimationId && params.orgId && params.orgId !== 'demo') {
-      void supabase
-        .from('planner_estimations')
-        .delete()
-        .eq('id', entry.remoteEstimationId)
-        .eq('org_id', params.orgId);
+      void deleteEstimation(entry.remoteEstimationId, useAppStore.getState().user?.id);
     }
   } else if (entry.kind === 'record_expense') {
     if (entry.addedTransactionId) {

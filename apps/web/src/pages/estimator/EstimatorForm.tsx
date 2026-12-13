@@ -264,9 +264,29 @@ export default function EstimatorForm() {
     setShellMeta({
       estimatorCode: draft?.code || null,
       onEstimatorBack: goBackToList,
+      activeEstimation: draft
+        ? {
+            id: isNew ? 'new' : (id || 'new'),
+            code: draft.code || null,
+            title: (draft.title || '').trim(),
+            customerName: (draft.customer_name || '').trim() || null,
+            projectId: draft.project_id || convertedProjectId || null,
+          }
+        : null,
     });
-    return () => setShellMeta({ estimatorCode: null, onEstimatorBack: null });
-  }, [draft?.code, goBackToList, setShellMeta]);
+    return () => setShellMeta({ estimatorCode: null, onEstimatorBack: null, activeEstimation: null });
+  }, [
+    draft?.code,
+    draft?.title,
+    draft?.customer_name,
+    draft?.project_id,
+    convertedProjectId,
+    id,
+    isNew,
+    draft,
+    goBackToList,
+    setShellMeta,
+  ]);
 
   useEffect(() => {
     if (!draft || isNew || isReadOnly || loading) return;
