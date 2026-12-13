@@ -133,6 +133,19 @@ const syncPairs = [
     dest: `apps/web/vendor/packages/domain/src/${file}`,
     transform: (s) => s,
   })),
+  // Fase J Catat Realisasi: engine murni disinkronkan ke Edge shared & web vendor
+  ...['types.ts', 'dictionary.ts', 'parser.ts', 'matcher.ts', 'index.ts'].flatMap((file) => [
+    {
+      src: `agent-core/src/realization/${file}`,
+      dest: `my-supabase-project/supabase/functions/_shared/agent/realization/${file}`,
+      transform: transformForSupabaseShared,
+    },
+    {
+      src: `agent-core/src/realization/${file}`,
+      dest: `apps/web/vendor/agent-core/src/realization/${file}`,
+      transform: (s) => s,
+    },
+  ]),
 ];
 
 const drifted = [];

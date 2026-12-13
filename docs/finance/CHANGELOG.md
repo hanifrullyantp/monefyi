@@ -5,13 +5,24 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 ---
 
 ## [KEUANGAN-WIRING-01] 2026-12-09 — Single-Ledger Kas Proyek vs Kas Bisnis & Hutang Piutang Berbasis Counterparty
-- **Branch / PR:** `fix/keuangan-wiring` (teruji di PostgreSQL lokal `16.14`, **belum** di-merge ke `main` / belum deploy produksi)
+- **Branch / PR:** `fix/keuangan-wiring` → `main`
 - **Dokumen Audit:** [`docs/audit/KEUANGAN-AKAR-MASALAH-2026-12-09.md`](../audit/KEUANGAN-AKAR-MASALAH-2026-12-09.md) & [`docs/audit/KEUANGAN-WIRING-FINAL-2026-12-09.md`](../audit/KEUANGAN-WIRING-FINAL-2026-12-09.md)
 - **Perubahan:**
   - **Migrasi Ledger Tunggal & Penjaga Integritas DB (`20261209150000`, `20261209151000`):** View `v_project_cash_ledger` sebagai sumber tunggal saldo kas proyek (`SUM(debit - credit)` langsung dari `planner_journal_lines`), pembaruan view `planner_v_project_cash`, RPC `get_project_cash_balance`, `get_project_cash_mutations`, `planner_close_project_cash` (idempoten) & `planner_reopen_project_cash` (jurnal pembalik), tabel `planner_finance_review_queue` (+ RLS) untuk antrean *Perlu Ditinjau Pemilik*, constraint/trigger keseimbangan jurnal tertunda & sumber kas wajib, serta backfill *append-only* lokal (19 proyek Intero rekonsiliasi selisih Rp 0 termasuk `Kitchen set Ghifari Purnama 2` = `Rp 10.742.526`).
   - **Wiring Halaman Proyek & Keuangan Bisnis (`projectCashLedgerService.ts`, `ProjectDetailV2.tsx`, `planner-mapper.ts`, `TabV2Keuangan.tsx`, `kasService.ts`, `projectCloseService.ts`, `repository.ts`, `Dashboard.tsx`, `Kas.tsx`):** Kedua halaman membaca dari sumber ledger yang sama, menampilkan mutasi buku besar kas proyek, tautan langsung kas proyek → halaman proyek, dan panel antrean tinjauan pemilik.
   - **Counterparty Wajib & Jurnal Ganda Hutang Piutang (`20261209152000`, `counterpartyService.ts`, `CounterpartySelect.tsx`, `payableService.ts`, `receivableService.ts`, `partyLedgerService.ts`, `PiutangHutang.tsx`, `ProjectPayablePanel.tsx`, `ProjectReceivablePanel.tsx`, `FinanceSandboxTabsContent.tsx`):** Menambahkan kolom `source_table`/`source_id`/`needs_review` pada `planner_parties`, tabel riwayat pembayaran (`planner_payable_payments`, `planner_receivable_payments`), constraint `party_id NOT NULL` & anti-overpayment, penghapusan akun legacy `'laba'` pada piutang/hutang, ID unik per pembayaran parsial, serta UI dikelompokkan per subjek dengan *aging* & rincian pembayaran.
-- **Verifikasi:** `typecheck:web` (`0` error), `test:web` (`168/168` file, `1.138/1.138` tes lulus termasuk `keuanganWiring.test.ts`), `build:web` (`dist/index.html`), PostgreSQL lokal `test_fase4_postgres.sql` (`5/5 PASS` termasuk isolasi RLS multi-tenant), & uji mutasi guard overpayment.
+- **Verifikasi:** `typecheck:web` (`0` error), `test:web` (`168/168` file, `1.138/1.138` tes lulus termasuk `keuanganWiring.test.ts`), `build:web` (`dist/index.html`), PostgreSQL lokal `test_fase4_postgres.sql` (`6/6 PASS` termasuk isolasi RLS multi-tenant & `security_invoker`), & uji mutasi guard overpayment.
+
+---
+
+## [FASE-J-01] 2026-12-09 — Catat Realisasi Proyek & Keuangan via Chat AI, Pencocokan RAP, Hutang Pihak, Suara `id-ID` & Undo Kelompok
+- **Branch / PR:** `feat/fase-j-catat-realisasi` → `main`
+- **Dokumen Audit & Alur:** [`J-AUDIT-CATAT-REALISASI.md`](../agent/J-AUDIT-CATAT-REALISASI.md), [`J-ALUR-MANUSIA.md`](../agent/J-ALUR-MANUSIA.md), [`LAPORAN-AKHIR-AGEN-J.md`](../agent/LAPORAN-AKHIR-AGEN-J.md)
+- **Perubahan:**
+  - **Engine deterministik (`agent-core/src/realization/*`, `answer/router.ts`):** Parser multi-format (teks 1 baris, bulk WhatsApp, hasil suara ternormalisasi `normalizeSpokenIndonesian`), pewarisan header tanggal/`Duit keluar :`, pembagian proporsional berbasis hari antar proyek dengan penyesuaian sisa pembulatan rupiah di kode, prioritas kategori `bbm`, deteksi kurung ambigu `(Indra 100K)` tanpa menggandakan transaksi, klarifikasi ber-tombol (maks 3/giliran), pencocokan RAP & sumber dana `planner_payables`, deteksi duplikasi, dan redaksi total data gaji untuk peran non-SDM (`worker`/`anon`).
+  - **Pratinjau Editable, Persetujuan Bertahap, & Undo (`realizationChatService.ts`, `RealizationPreviewCard.tsx`, `ChatComposer.tsx`, `FroyekChatWorkspace.tsx`):** Menambahkan blok `pratinjau_realisasi`, tombol mikrofon `id-ID` ke kotak ketik (tanpa simpan audio/auto-submit), persetujuan sebagian tanpa buntu (`sebagian_tercatat` tetap bisa melengkapi sisa baris), idempotensi batch & subset (`planner_realization_chat_batches`), persetujuan aturan baru (`planner_realization_rules`), serta integrasi `createCostRealization` / `createPayable` / `deleteCostRealization` + guard org `Intero`.
+  - **Developer Admin (`AdminAgentAiPanel.tsx`):** Menampilkan ringkasan batch catatan realisasi chat, `% cocok RAP`, & item `perlu dicek`.
+- **Verifikasi:** `sync-agent-shared --check` (`126` file), `realizationEngine.test.ts` (termasuk fixture `29` input → `31` alokasi **Rp 5.890.000**), `faseGChatCore.test.ts`, `answerEngine.test.ts`, Playwright `1280×800` & `380×812` (`0` overflow, `0` page error), serta perbaikan UX Layman Tester.
 
 ---
 

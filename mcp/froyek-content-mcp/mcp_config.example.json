@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "froyek-content-mcp": {
+      "command": "npx",
+      "args": [
+        "tsx",
+        "./mcp/froyek-content-mcp/src/index.ts"
+      ],
+      "env": {
+        "GOOGLE_APPLICATION_CREDENTIALS": "./mcp/froyek-content-mcp/.secrets/gdrive-service-account.json",
+        "GOOGLE_DRIVE_INBOX_FOLDER_ID": "ISI_FOLDER_ID_01_INBOX_RAW",
+        "TIKTOK_ACCESS_TOKEN": "OPSIONAL_JIKA_MODE_OFFICIAL_API_V2",
+        "YOUTUBE_ACCESS_TOKEN": "OPSIONAL_YOUTUBE_DATA_API_V3",
+        "META_PAGE_ACCESS_TOKEN": "OPSIONAL_IG_FB_GRAPH_API",
+        "WIB_PRIME_SLOTS": "07:30,11:30,15:30,18:30,20:30"
+      }
+    }
+  }
+}

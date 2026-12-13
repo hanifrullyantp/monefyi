@@ -316,3 +316,21 @@ export async function tryHandleTimeMachineAndAuditChat(
 
   return null;
 }
+
+export async function tryHandleTimeMachineChat(params: {
+  text: string;
+  orgId: string;
+  demoActive?: boolean;
+}) {
+  if (params.demoActive) return null;
+  const res = await tryHandleTimeMachineAndAuditChat(params.text, params.orgId);
+  if (!res?.handled) return null;
+  return {
+    content: res.content,
+    blocks: res.blocks,
+    toolSteps: res.toolSteps,
+    modelUsed: 'Mesin Waktu & Audit Deterministik',
+    degraded: false,
+    quickReplies: res.quickReplies,
+  };
+}

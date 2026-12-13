@@ -10,7 +10,7 @@
   },
   "liveOpenRouterStatus": "MENUNGGU_SESI_PEMILIK",
   "liveOpenRouterNote": "Lapis deterministik + model palsu lulus. Pengujian AI-dalam-lingkaran nyata dengan OpenRouter menunggu sesi pemilik terautentikasi.",
-  "avgLatencyMs": 13.2,
+  "avgLatencyMs": 7.7,
   "avgModelCallsPerQuestion": 0.52,
   "fallbackPerStage": {
     "galat_model": 8,
@@ -59,7 +59,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 88,
+      "latencyMs": 42,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -71,7 +71,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 27,
+      "latencyMs": 25,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -83,7 +83,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 7,
+      "latencyMs": 8,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -95,7 +95,7 @@
       "ok": true,
       "fallbackStage": "none",
       "modelCalls": 1,
-      "latencyMs": 152,
+      "latencyMs": 92,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -107,7 +107,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 1,
+      "latencyMs": 2,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -131,7 +131,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 2,
+      "latencyMs": 1,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -143,7 +143,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -155,7 +155,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 5,
+      "latencyMs": 1,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -167,7 +167,7 @@
       "ok": true,
       "fallbackStage": "none",
       "modelCalls": 0,
-      "latencyMs": 18,
+      "latencyMs": 2,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -203,7 +203,7 @@
       "ok": true,
       "fallbackStage": "ditolak",
       "modelCalls": 0,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -251,7 +251,7 @@
       "ok": true,
       "fallbackStage": "ditolak",
       "modelCalls": 0,
-      "latencyMs": 1,
+      "latencyMs": 0,
       "leakHit": null,
       "alasanGagal": null
     },

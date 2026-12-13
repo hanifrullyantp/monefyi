@@ -276,7 +276,7 @@ BEGIN
         AND NOT EXISTS (
           SELECT 1 FROM public.planner_journal_entries rev
           WHERE rev.org_id = p_org_id
-            AND rev.reference_type IN ('reversal', 'backfill_duplicate_line_fix')
+            AND rev.reference_type IN ('reversal', 'reclassification', 'backfill_duplicate_line_fix')
             AND rev.reference_id = je.id
         )
       GROUP BY je.id, je.entry_date, je.description, je.total_amount
@@ -319,7 +319,7 @@ BEGIN
           p_org_id,
           public.planner_backfill_safe_entry_date(p_org_id, v_rec.entry_date),
           '[Backfill Koreksi Baris Ganda] ' || COALESCE(v_rec.description, ''),
-          'backfill_duplicate_line_fix',
+          'reclassification',
           v_rec.journal_id,
           v_rev_lines,
           NULL

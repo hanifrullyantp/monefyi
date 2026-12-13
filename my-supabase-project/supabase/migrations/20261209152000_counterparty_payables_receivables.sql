@@ -22,6 +22,7 @@ SET kind = CASE
   ELSE 'pihak_luar'
 END;
 
+ALTER TABLE public.planner_parties DROP CONSTRAINT IF EXISTS planner_parties_kind_check;
 ALTER TABLE public.planner_parties DROP CONSTRAINT IF EXISTS chk_planner_parties_kind;
 ALTER TABLE public.planner_parties
   ADD CONSTRAINT chk_planner_parties_kind

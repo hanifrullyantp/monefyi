@@ -250,6 +250,37 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
     return finish({ text: ROLE_LIMITED_REFUSAL, stage: 'ditolak' });
   }
 
+  // ---------------- Catat Realisasi (J1–J4): pratinjau dulu, tidak menulis tanpa persetujuan.
+  if (route.kelas === 'catat_realisasi') {
+    if (req.readOnlyAiMode) {
+      return finish({ text: 'Mode "AI hanya menjawab" sedang aktif, jadi saya tidak menyiapkan perubahan data. Matikan mode itu di Pengaturan AI bila ingin mencatat realisasi.', stage: 'ditolak' });
+    }
+    if (req.role === 'anon') return finish({ text: ROLE_LIMITED_REFUSAL, stage: 'ditolak' });
+    trace.toolNames.push('prepare_record_cost');
+    return finish({
+      text: 'Catatan realisasi sudah dikenali dan akan disiapkan sebagai pratinjau pencocokan RAP & proyek dulu sebelum dicatat.',
+      blocks: [
+        {
+          v: 1,
+          type: 'kartu_tindakan',
+          actionId: `j1-${hash(message)}`,
+          title: 'Siapkan Pratinjau Catat Realisasi',
+          summary: quoteUntrusted(message, 200),
+          preview: 'Tidak ada data yang ditulis sebelum Anda memeriksa tabel pratinjau dan menekan Setujui.',
+          agentName: 'Keuangan & Proyek',
+          reversible: true,
+          intentKey: 'record_cost',
+          isNeverAutonomous: true,
+          isMoneyAction: true,
+          allowAlwaysApprove: false,
+          payload: { text: message, via: 'realization-preview' },
+          status: 'menunggu',
+        },
+      ],
+      quickReplies: ['Tampilkan sisa anggaran proyek', 'Ringkasan proyek saya'],
+    });
+  }
+
   // ---------------- Perintah (H5): pecah → kartu persetujuan; eksekusi tetap lewat jalur yang ada.
   if (route.kelas === 'perintah') {
     if (req.readOnlyAiMode) {
