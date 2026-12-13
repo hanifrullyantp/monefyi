@@ -237,8 +237,40 @@ export interface BuildingModel {
   layoutTypology?: LayoutTypology;
   /** Arah jalan relatif terhadap denah (derajat, 0 = dari depan/bawah). */
   roadDirection?: number;
+  /** Jumlah slot carport mobil (0 | 1 | 2). */
+  carportCars?: 0 | 1 | 2;
+  /** Elemen luar bangunan (kolam renang, taman, void courtyard). */
+  outdoorFeatures?: OutdoorFeature[];
   /** Furnitur skala di dalam ruangan (visualisasi gambar kerja, tidak memengaruhi perhitungan RAB). */
   furniture?: FurnitureItem[];
+}
+
+export interface OutdoorFeature {
+  id: string;
+  kind: "kolam_renang" | "taman" | "void_courtyard";
+  label: string;
+  level: number;
+  polygon: Pt[];
+  areaM2: number;
+}
+
+export interface CompromiseOption {
+  id: string;
+  label: string;
+  description: string;
+  patchedBrief: LayoutBrief;
+}
+
+export interface SoftScoreV2Breakdown {
+  total: number;
+  circulationCompactness: number;
+  kitchenDiningAdjacency: number;
+  bathroomNearBedrooms: number;
+  masterBedroomPrivacy: number;
+  openingOrientation: number;
+  wallCostEfficiency: number;
+  roomProportion: number;
+  shapeFidelity: number;
 }
 
 /* ---------- Denah: kebutuhan, alternatif, validasi ---------- */
@@ -268,6 +300,14 @@ export interface LayoutBrief {
   typologyHint?: LayoutTypology | null;
   seed: number;
   priorities?: string[];
+  carportCars?: 0 | 1 | 2;
+  hasPool?: boolean;
+  isHook?: boolean;
+  roadSides?: number[];
+  desiredShape?: "persegi" | "L" | "T" | "courtyard" | "U" | "bebas";
+  setbacks?: { front: number; left: number; right: number; back: number };
+  freeText?: string;
+  strictV2?: boolean;
 }
 
 export interface LayoutScore {
@@ -327,6 +367,10 @@ export interface LayoutAlternative {
   architectNotes?: string[];
   feasible?: boolean;
   feasibilityReasons?: string[];
+  compromiseOptions?: CompromiseOption[];
+  limitations?: string[];
+  softScoreBreakdown?: SoftScoreV2Breakdown;
+  outdoorFeatures?: OutdoorFeature[];
   roadBearing?: number;
   walls?: WallSegment[];
   openings?: Opening[];

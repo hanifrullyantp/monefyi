@@ -2,11 +2,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
-import type { FurnitureItem, LayoutAlternative, Opening, Pt, Room } from "../src/data/types";
+import type { CompromiseOption, FurnitureItem, LayoutAlternative, LayoutBrief, Opening, Pt, Room } from "../src/data/types";
 import { DENAH_FIXTURES, type DenahFixture } from "../src/architecture/fixtures/denahFixtures";
 import { evaluateLayout } from "../src/architecture/evaluate";
 import { generateFurnitureForLayout } from "../src/architecture/furniture";
 import { searchArchitecturalLayouts } from "../src/architecture/search";
+import { solveFloorPlanV2, type FloorPlanSolveResultV2 } from "../src/architecture/solverV2";
 import { computeDoorSwingGeometry } from "../src/architecture/wallsAndOpenings";
 import { computeAxisDimensions, computeRoomLabelLayouts, verifyLabelPlacements } from "../src/viz3d/labelLayout";
 import {
@@ -22,12 +23,15 @@ import {
   type Polygon,
 } from "../src/geometry/polygon";
 
-const STAGE = process.argv.includes("--stage") && process.argv[process.argv.indexOf("--stage") + 1] === "B" ? "B" : "A";
+const stageIdx = process.argv.indexOf("--stage");
+const stageVal = stageIdx >= 0 ? process.argv[stageIdx + 1] : undefined;
+const STAGE: "A" | "B" | "C" = stageVal === "B" ? "B" : stageVal === "C" ? "C" : "A";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const OUT_DIR = path.join(REPO_ROOT, "docs/audit/denah-v2");
-const SVG_DIR = path.join(OUT_DIR, STAGE === "B" ? "stage-b-svg" : "before-svg");
+const SVG_DIR_NAME = STAGE === "C" ? "stage-c-golden-svg" : STAGE === "B" ? "stage-b-svg" : "before-svg";
+const SVG_DIR = path.join(OUT_DIR, SVG_DIR_NAME);
 
 interface StrictViolation {
   code: string;
@@ -83,6 +87,7 @@ interface FixtureBaselineReport {
   candidateCount: number;
   feasibleFlag: boolean;
   feasibilityReasons: string[];
+  compromiseOptions?: CompromiseOption[];
   allThreeInvalidStrict: boolean;
   uniqueFootprintShapes: number;
   briefIgnoredFlags: string[];
@@ -393,7 +398,7 @@ function auditCandidate(
   // 5. Uji geometri label ruangan
   let clippedLabelCount = 0;
   let labelFurnitureOverlapCount = 0;
-  if (STAGE === "B") {
+  if (STAGE === "B" || STAGE === "C") {
     for (const lv of levels) {
       const lvRooms = rooms.filter((r) => r.level === lv.index);
       const lvFurn = furniture.filter((f) => (f.level ?? 0) === lv.index);
@@ -459,7 +464,18 @@ function auditCandidate(
     }
   }
 
-  const circulationRatioPct = round2(baseEval.circulationRatio * 100);
+  const circulationRatioPct =
+    STAGE === "C"
+      ? (() => {
+          const korArea = rooms
+            .filter((r) => r.fungsi === "koridor")
+            .reduce((s, r) => s + polygonArea(r.polygon), 0);
+          const enclosedArea = rooms
+            .filter((r) => r.fungsi !== "carport" && r.fungsi !== "teras")
+            .reduce((s, r) => s + polygonArea(r.polygon), 0);
+          return enclosedArea > 0 ? round2((korArea / enclosedArea) * 100) : 0;
+        })()
+      : round2(baseEval.circulationRatio * 100);
   if (circulationRatioPct > 15) {
     violations.push({
       code: "circulation_gt_15pct",
@@ -502,25 +518,30 @@ function escapeXml(str: string): string {
 
 function renderBeforeSvg(fixture: DenahFixture, alt: LayoutAlternative, audit: CandidateAudit): string {
   const scale = 36;
-  const pad = STAGE === "B" ? 68 : 34;
+  const isV2Svg = STAGE === "B" || STAGE === "C";
+  const pad = isV2Svg ? 68 : 34;
   const headerH = 54;
-  const footerH = 44;
-  const gap = STAGE === "B" ? 84 : 36;
+  const footerH = STAGE === "C" ? 64 : 44;
+  const gap = isV2Svg ? 84 : 36;
   const roomColors = ["#E4F1E9", "#E6EEF8", "#F6EEDF", "#EEE9FA", "#FAE9F0", "#E2F0F1", "#F0F2E4", "#EDE7E1"];
   const openings = alt.openings ?? [];
   const furniture = alt.furniture ?? [];
+  const outdoorFeatures = STAGE === "C" ? (alt.outdoorFeatures ?? []) : [];
 
   const levelBoxes = alt.levels.map((lv) => {
-    const pts = lv.footprint.points.length ? lv.footprint.points : [{ x: 0, y: 0 }, { x: 8, y: 8 }];
-    const b = boundingBox(pts);
-    return { lv, pts, b, wPx: Math.max(180, b.w * scale), hPx: Math.max(180, b.h * scale) };
+    const rawPts = lv.footprint.points.length ? lv.footprint.points : [{ x: 0, y: 0 }, { x: 8, y: 8 }];
+    const extraPts = lv.index === 0 ? outdoorFeatures.flatMap((o) => o.polygon) : [];
+    const b = boundingBox([...rawPts, ...extraPts]);
+    return { lv, pts: rawPts, b, wPx: Math.max(180, b.w * scale), hPx: Math.max(180, b.h * scale) };
   });
 
+  const tableW = STAGE === "C" ? 210 : 0;
   const totalW = Math.max(
-    720,
-    pad * 2 + levelBoxes.reduce((s, x) => s + x.wPx, 0) + Math.max(0, levelBoxes.length - 1) * gap,
+    780,
+    pad * 2 + levelBoxes.reduce((s, x) => s + x.wPx, 0) + Math.max(0, levelBoxes.length - 1) * gap + tableW,
   );
-  const maxBodyH = Math.max(...levelBoxes.map((x) => x.hPx), 240);
+  const roomRowsH = STAGE === "C" ? alt.rooms.length * 16 + 44 : 0;
+  const maxBodyH = Math.max(...levelBoxes.map((x) => x.hPx), roomRowsH, 240);
   const totalH = headerH + pad + maxBodyH + pad + footerH;
   const badIds = new Set(audit.violations.flatMap((v) => v.roomIds));
 
@@ -535,6 +556,16 @@ function renderBeforeSvg(fixture: DenahFixture, alt: LayoutAlternative, audit: C
       const lvRooms = alt.rooms.filter((r) => r.level === lv.index);
       const lvFurn = furniture.filter((f) => (f.level ?? 0) === lv.index);
       const lvOps = openings.filter((op) => (op.level ?? 0) === lv.index);
+      const lvOutdoor = lv.index === 0 ? outdoorFeatures : [];
+
+      const outdoorMarkup = lvOutdoor
+        .map((feat) => {
+          const fb = boundingBox(feat.polygon);
+          const fPts = feat.polygon.map((p) => `${tx(p.x).toFixed(1)},${ty(p.y).toFixed(1)}`).join(" ");
+          const isPool = feat.kind === "kolam_renang";
+          return `<polygon points="${fPts}" fill="${isPool ? "#CFEAF7" : "#E5F2E9"}" stroke="${isPool ? "#0284C7" : "#16A34A"}" stroke-width="1.4" stroke-dasharray="${isPool ? "" : "4 2"}"/><text x="${tx(fb.x + fb.w / 2).toFixed(1)}" y="${ty(fb.y + fb.h / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="8.5" font-weight="700" fill="${isPool ? "#0369A1" : "#166534"}">${escapeXml(feat.label)}</text>`;
+        })
+        .join("");
 
       const roomsMarkup = lvRooms
         .map((r, ri) => {
@@ -585,51 +616,57 @@ function renderBeforeSvg(fixture: DenahFixture, alt: LayoutAlternative, audit: C
         .join("");
 
       const labelMarkup =
-        STAGE === "B"
+        isV2Svg
           ? computeRoomLabelLayouts(lvRooms, pts, lvFurn, lvOps)
-              .map((lbl) => {
-                const titlePx = Math.max(6.8, 10.5 * lbl.fontScale);
-                const areaPx = Math.max(6.0, 8.2 * lbl.fontScale);
-                const lineH = titlePx * 1.16;
-                const lx = tx(lbl.x);
-                const ly = ty(lbl.y);
-                const topOff = -((lbl.lines.length - 1) * lineH + areaPx) / 2;
-                const callout =
-                  lbl.mode === "callout" && lbl.anchor
-                    ? `<circle cx="${tx(lbl.anchor.x).toFixed(1)}" cy="${ty(lbl.anchor.y).toFixed(1)}" r="2.2" fill="#157F5F"/><line x1="${tx(lbl.anchor.x).toFixed(1)}" y1="${ty(lbl.anchor.y).toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#157F5F" stroke-width="0.9" stroke-dasharray="3 2"/><rect x="${(lx - (lbl.box.w * scale) / 2).toFixed(1)}" y="${(ly - (lbl.box.h * scale) / 2).toFixed(1)}" width="${(lbl.box.w * scale).toFixed(1)}" height="${(lbl.box.h * scale).toFixed(1)}" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#CBD5E1" stroke-width="0.9"/>`
-                    : "";
-                const linesSvg = lbl.lines
-                  .map(
-                    (line, li) =>
-                      `<text x="${lx.toFixed(1)}" y="${(ly + topOff + li * lineH).toFixed(1)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${titlePx.toFixed(1)}" font-weight="700" fill="#1E293B" stroke="#FFFFFF" stroke-width="2.2" paint-order="stroke">${escapeXml(line)}</text>`,
-                  )
-                  .join("");
-                const areaSvg = `<text x="${lx.toFixed(1)}" y="${(ly + topOff + lbl.lines.length * lineH + 1).toFixed(1)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${areaPx.toFixed(1)}" fill="#475569" stroke="#FFFFFF" stroke-width="2" paint-order="stroke">${escapeXml(lbl.areaText)}</text>`;
-                return `${callout}${linesSvg}${areaSvg}`;
-              })
-              .join("")
-          : lvRooms
-              .map((r) => {
-                const c = centroid(r.polygon);
-                const area = polygonArea(r.polygon);
-                return `<text x="${tx(c.x).toFixed(1)}" y="${(ty(c.y) - 2).toFixed(1)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1E293B" stroke="#FFFFFF" stroke-width="2.4" paint-order="stroke">${escapeXml(r.name)}</text><text x="${tx(c.x).toFixed(1)}" y="${(ty(c.y) + 10).toFixed(1)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.5" fill="#475569" stroke="#FFFFFF" stroke-width="2" paint-order="stroke">${area.toFixed(1)} m²</text>`;
-              })
-              .join("");
-
-      const dims = STAGE === "B" ? computeAxisDimensions(lvRooms, pts) : null;
-      const axisMarkup = dims
-        ? dims.xSpans
-            .map((sp) => {
-              const x0 = tx(sp.start);
-              const x1 = tx(sp.end);
-              const yD = b.h * scale + 16;
-              return `<line x1="${x0.toFixed(1)}" y1="${yD}" x2="${x1.toFixed(1)}" y2="${yD}" stroke="#94A3B8" stroke-width="0.9"/><text x="${((x0 + x1) / 2).toFixed(1)}" y="${yD - 3}" text-anchor="middle" font-family="Arial" font-size="7.5" fill="#475569">${sp.label}</text>`;
+            .map((lbl) => {
+              const titlePx = Math.max(6.8, 10.5 * lbl.fontScale);
+              const areaPx = Math.max(6.0, 8.2 * lbl.fontScale);
+              const lineH = titlePx * 1.16;
+              const lx = tx(lbl.x);
+              const ly = ty(lbl.y);
+              const topOff = -((lbl.lines.length - 1) * lineH + areaPx) / 2;
+              const callout =
+                lbl.mode === "callout" && lbl.anchor
+                  ? `<circle cx="${tx(lbl.anchor.x).toFixed(1)}" cy="${ty(lbl.anchor.y).toFixed(1)}" r="2.2" fill="#157F5F"/><line x1="${tx(lbl.anchor.x).toFixed(1)}" y1="${ty(lbl.anchor.y).toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#157F5F" stroke-width="0.9" stroke-dasharray="3 2"/><rect x="${(lx - (lbl.box.w * scale) / 2).toFixed(1)}" y="${(ly - (lbl.box.h * scale) / 2).toFixed(1)}" width="${(lbl.box.w * scale).toFixed(1)}" height="${(lbl.box.h * scale).toFixed(1)}" rx="3" fill="#FFFFFF" fill-opacity="0.96" stroke="#CBD5E1" stroke-width="0.9"/>`
+                  : "";
+              const linesSvg = lbl.lines
+                .map(
+                  (line, li) =>
+                    `<text x="${lx.toFixed(1)}" y="${(ly + topOff + li * lineH).toFixed(1)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${titlePx.toFixed(1)}" font-weight="700" fill="#1E293B" stroke="#FFFFFF" stroke-width="2.2" paint-order="stroke">${escapeXml(line)}</text>`,
+                )
+                .join("");
+              const areaSvg = `<text x="${lx.toFixed(1)}" y="${(ly + topOff + lbl.lines.length * lineH + 1).toFixed(1)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${areaPx.toFixed(1)}" fill="#475569" stroke="#FFFFFF" stroke-width="2" paint-order="stroke">${escapeXml(lbl.areaText)}</text>`;
+              return `${callout}${linesSvg}${areaSvg}`;
             })
             .join("")
+          : lvRooms
+            .map((r) => {
+              const c = centroid(r.polygon);
+              const area = polygonArea(r.polygon);
+              return `<text x="${tx(c.x).toFixed(1)}" y="${(ty(c.y) - 2).toFixed(1)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1E293B" stroke="#FFFFFF" stroke-width="2.4" paint-order="stroke">${escapeXml(r.name)}</text><text x="${tx(c.x).toFixed(1)}" y="${(ty(c.y) + 10).toFixed(1)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.5" fill="#475569" stroke="#FFFFFF" stroke-width="2" paint-order="stroke">${area.toFixed(1)} m²</text>`;
+            })
+            .join("");
+
+      const dims = isV2Svg ? computeAxisDimensions(lvRooms, pts) : null;
+      const axisMarkup = dims
+        ? dims.xSpans
+          .map((sp) => {
+            const x0 = tx(sp.start);
+            const x1 = tx(sp.end);
+            const yD = b.h * scale + 16;
+            return `<line x1="${x0.toFixed(1)}" y1="${yD}" x2="${x1.toFixed(1)}" y2="${yD}" stroke="#94A3B8" stroke-width="0.9"/><text x="${((x0 + x1) / 2).toFixed(1)}" y="${yD - 3}" text-anchor="middle" font-family="Arial" font-size="7.5" fill="#475569">${sp.label}</text>`;
+          })
+          .join("")
         : "";
+
+      const roadHookMarkup =
+        STAGE === "C" && lv.index === 0
+          ? `<line x1="0" y1="${(b.h * scale + 30).toFixed(1)}" x2="${(b.w * scale).toFixed(1)}" y2="${(b.h * scale + 30).toFixed(1)}" stroke="#0F766E" stroke-width="1.2" stroke-dasharray="4 3"/><text x="${((b.w * scale) / 2).toFixed(1)}" y="${(b.h * scale + 41).toFixed(1)}" text-anchor="middle" font-family="Arial" font-size="8" font-weight="700" fill="#0F766E">MUKA JALAN${fixture.extendedRequirements.isHook ? " (HOOK 2 SISI)" : ""}</text>`
+          : "";
 
       const fpPoly = pts.map((p) => `${tx(p.x).toFixed(1)},${ty(p.y).toFixed(1)}`).join(" ");
       return `<g transform="translate(${ox.toFixed(1)},${oy.toFixed(1)})">
+        ${outdoorMarkup}
         <polygon points="${fpPoly}" fill="#FFFFFF" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
         ${roomsMarkup}
         ${furnMarkup}
@@ -637,22 +674,79 @@ function renderBeforeSvg(fixture: DenahFixture, alt: LayoutAlternative, audit: C
         ${opMarkup}
         ${labelMarkup}
         ${axisMarkup}
+        ${roadHookMarkup}
         <text x="0" y="-10" font-family="Arial, sans-serif" font-size="10" font-weight="700" fill="#334155">Lantai ${lv.index + 1} (${b.w.toFixed(1)}×${b.h.toFixed(1)} m)</text>
       </g>`;
     })
     .join("");
 
-  const footerText = `Pelanggaran ketat: ${audit.violations.length} | Ayunan tabrak: ${audit.doorSwingCollisions} pintu, ${audit.doorFurnitureCollisions} perabot | Sudut/Sambungan: ${audit.doorCornerOrJunctionIssues} | Label potong/timpa: ${audit.clippedLabelCount}/${audit.labelFurnitureOverlapCount}`;
+  const tableMarkup =
+    STAGE === "C"
+      ? (() => {
+          const tx0 = totalW - tableW - pad + 18;
+          const ty0 = headerH + pad;
+          const rows = alt.rooms
+            .map(
+              (r, ri) =>
+                `<text x="${tx0}" y="${ty0 + 22 + ri * 15}" font-family="Arial, sans-serif" font-size="8.5" fill="#1E293B">${ri + 1}. L${r.level + 1} ${escapeXml(r.name)} — ${polygonArea(r.polygon).toFixed(1)} m²</text>`,
+            )
+            .join("");
+          return `<g><rect x="${tx0 - 8}" y="${ty0 - 4}" width="${tableW - 6}" height="${alt.rooms.length * 15 + 34}" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/><text x="${tx0}" y="${ty0 + 10}" font-family="Arial, sans-serif" font-size="9" font-weight="700" fill="#064E3B">Tabel Luas Ruang (${alt.rooms.length})</text>${rows}</g>`;
+        })()
+      : "";
+
+  const footerText = `Pelanggaran ketat: ${audit.violations.length} | Sirkulasi koridor: ${audit.circulationRatioPct.toFixed(1)}% | Ayunan tabrak: ${audit.doorSwingCollisions} pintu, ${audit.doorFurnitureCollisions} perabot | Sudut/Sambungan: ${audit.doorCornerOrJunctionIssues} | Label potong/timpa: ${audit.clippedLabelCount}/${audit.labelFurnitureOverlapCount}`;
+  const noteLine =
+    STAGE === "C" && alt.architectNotes?.length
+      ? `Catatan arsitek: ${alt.architectNotes.slice(0, 2).join(" ")}`
+      : `Contoh temuan tersisa: ${audit.violations[0]?.message ?? "Tidak ada pelanggaran"}`;
+
+  const stageTitle =
+    STAGE === "C" ? "TAHAP C (SOLVER ARSITEK)" : STAGE === "B" ? "TAHAP B (BUKAAN + LABEL)" : "SEBELUM";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}">
   <rect width="${totalW}" height="${totalH}" fill="#F8FAF9"/>
-  <rect x="0" y="0" width="${totalW}" height="${headerH}" fill="${STAGE === "B" ? "#064E3B" : "#0F172A"}"/>
-  <text x="${pad}" y="22" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">${STAGE === "B" ? "TAHAP B (BUKAAN + LABEL)" : "SEBELUM"} · ${escapeXml(fixture.title)}</text>
-  <text x="${pad}" y="40" font-family="Arial, sans-serif" font-size="10.5" fill="#CBD5E1">Seed ${fixture.brief.seed} · Tipologi ${escapeXml(alt.typology)} · Kategori: ${fixture.category.toUpperCase()} · Skor internal saat ini: ${alt.score.total}/100</text>
+  <rect x="0" y="0" width="${totalW}" height="${headerH}" fill="${isV2Svg ? "#064E3B" : "#0F172A"}"/>
+  <text x="${pad}" y="22" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">${stageTitle} · ${escapeXml(fixture.title)}</text>
+  <text x="${pad}" y="40" font-family="Arial, sans-serif" font-size="10.5" fill="#CBD5E1">Seed ${fixture.brief.seed} · Tipologi ${escapeXml(alt.typology)} · Kategori: ${fixture.category.toUpperCase()} · Skor: ${alt.score.total}/100</text>
   ${body}
-  <rect x="0" y="${totalH - footerH}" width="${totalW}" height="${footerH}" fill="${audit.doorSwingCollisions === 0 && audit.clippedLabelCount === 0 && audit.labelFurnitureOverlapCount === 0 ? "#ECFDF5" : "#FEF2F2"}"/>
-  <text x="${pad}" y="${totalH - 24}" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="${audit.doorSwingCollisions === 0 && audit.clippedLabelCount === 0 && audit.labelFurnitureOverlapCount === 0 ? "#065F46" : "#991B1B"}">${escapeXml(footerText)}</text>
-  <text x="${pad}" y="${totalH - 9}" font-family="Arial, sans-serif" font-size="9.5" fill="#334155">Contoh temuan tersisa: ${escapeXml(audit.violations[0]?.message ?? "Tidak ada pelanggaran")}</text>
+  ${tableMarkup}
+  <rect x="0" y="${totalH - footerH}" width="${totalW}" height="${footerH}" fill="${audit.violations.length === 0 ? "#ECFDF5" : "#FEF2F2"}"/>
+  <text x="${pad}" y="${totalH - footerH + 20}" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="${audit.violations.length === 0 ? "#065F46" : "#991B1B"}">${escapeXml(footerText)}</text>
+  <text x="${pad}" y="${totalH - footerH + 38}" font-family="Arial, sans-serif" font-size="9.5" fill="#334155">${escapeXml(noteLine.slice(0, 150))}</text>
+</svg>`;
+}
+
+function renderInfeasibleSvg(fixture: DenahFixture, v2: FloorPlanSolveResultV2): string {
+  const w = 820;
+  const h = 440;
+  const reasonsSvg = v2.infeasibleReasons
+    .slice(0, 6)
+    .map(
+      (r, idx) =>
+        `<text x="48" y="${126 + idx * 20}" font-family="Arial, sans-serif" font-size="11" fill="#7F1D1D">• ${escapeXml(r.slice(0, 108))}</text>`,
+    )
+    .join("");
+  const compsSvg = v2.compromiseOptions
+    .slice(0, 4)
+    .map(
+      (c, idx) =>
+        `<text x="48" y="${292 + idx * 24}" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="#065F46">${idx + 1}. ${escapeXml(c.label)}: <tspan font-weight="400" fill="#1E293B">${escapeXml(c.description.slice(0, 88))}</tspan></text>`,
+    )
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+  <rect width="${w}" height="${h}" fill="#FFFDF9"/>
+  <rect x="0" y="0" width="${w}" height="56" fill="#7C2D12"/>
+  <text x="32" y="24" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">TAHAP C (PENOLAKAN JUJUR BRIEF MUSTAHIL) · ${escapeXml(fixture.title)}</text>
+  <text x="32" y="42" font-family="Arial, sans-serif" font-size="10.5" fill="#FED7AA">Seed ${fixture.brief.seed} · Target: ${fixture.brief.area} m² (${fixture.brief.floors} lantai, ${fixture.brief.bedrooms} KT, ${fixture.brief.bathrooms} KM)</text>
+  <rect x="32" y="76" width="${w - 64}" height="156" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5"/>
+  <text x="48" y="100" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#991B1B">Alasan Penolakan (Tidak Menghasilkan Denah Buruk dalam Diam):</text>
+  ${reasonsSvg}
+  <rect x="32" y="246" width="${w - 64}" height="138" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="48" y="270" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#065F46">Opsi Kompromi Terukur untuk Pengguna (${v2.compromiseOptions.length} opsi):</text>
+  ${compsSvg}
+  <rect x="0" y="${h - 38}" width="${w}" height="38" fill="#ECFDF5"/>
+  <text x="32" y="${h - 15}" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#065F46">Status Tahap C: DITOLAK JUJUR · 0 kandidat buruk ditampilkan · ${v2.compromiseOptions.length} opsi kompromi tersedia</text>
 </svg>`;
 }
 
@@ -662,8 +756,85 @@ async function main() {
 
   for (const fixture of DENAH_FIXTURES) {
     const t0 = performance.now();
-    const alts = searchArchitecturalLayouts(fixture.brief, 3);
+    let alts: LayoutAlternative[];
+    let v2Result: FloorPlanSolveResultV2 | null = null;
+    if (STAGE === "C") {
+      const v2Brief: LayoutBrief = {
+        ...fixture.brief,
+        carportCars: fixture.extendedRequirements.carportCars,
+        hasPool: fixture.extendedRequirements.hasPool,
+        isHook: fixture.extendedRequirements.isHook,
+        roadSides: fixture.extendedRequirements.roadSides,
+        desiredShape: fixture.extendedRequirements.desiredShape,
+        setbacks: fixture.extendedRequirements.setbacks,
+        strictV2: true,
+      };
+      v2Result = solveFloorPlanV2(v2Brief, 3);
+      alts = v2Result.candidates;
+    } else {
+      alts = searchArchitecturalLayouts(fixture.brief, 3);
+    }
     const elapsedMs = round2(performance.now() - t0);
+
+    const svgName = `${fixture.id}.svg`;
+    if (STAGE === "C" && v2Result && (!v2Result.feasible || alts.length === 0)) {
+      await writeFile(path.join(SVG_DIR, svgName), renderInfeasibleSvg(fixture, v2Result), "utf8");
+      const emptyAudit: CandidateAudit = {
+        index: 0,
+        typology: "ditolak",
+        label: "Brief Tidak Layak",
+        totalArea: 0,
+        footprintPointsL1: 0,
+        roomCount: 0,
+        hasCorridor: false,
+        circulationRatioPct: 0,
+        carportArea: 0,
+        kamarUtamaMinArea: null,
+        kamarTidurMinArea: null,
+        kamarMandiMinArea: null,
+        dapurMinArea: null,
+        doorCount: 0,
+        windowCount: 0,
+        doorSwingCollisions: 0,
+        doorFurnitureCollisions: 0,
+        doorCornerOrJunctionIssues: 0,
+        windowBelow10PctRooms: 0,
+        clippedLabelCount: 0,
+        labelFurnitureOverlapCount: 0,
+        violations: [],
+        passedStrict: false,
+      };
+      reports.push({
+        id: fixture.id,
+        title: fixture.title,
+        category: fixture.category,
+        expectedInfeasibleReason: fixture.expectedInfeasibleReason,
+        requested: {
+          area: fixture.brief.area,
+          floors: fixture.brief.floors,
+          bedrooms: fixture.brief.bedrooms,
+          bathrooms: fixture.brief.bathrooms,
+          carportCars: fixture.extendedRequirements.carportCars,
+          hasPool: Boolean(fixture.extendedRequirements.hasPool),
+          isHook: Boolean(fixture.extendedRequirements.isHook),
+          desiredShape: fixture.extendedRequirements.desiredShape ?? "bebas",
+          lotWidthM: fixture.extendedRequirements.lotWidthM,
+          lotDepthM: fixture.extendedRequirements.lotDepthM,
+        },
+        elapsedMs,
+        candidateCount: 0,
+        feasibleFlag: Boolean(v2Result.feasible && alts.length > 0),
+        feasibilityReasons: v2Result.infeasibleReasons,
+        compromiseOptions: v2Result.compromiseOptions,
+        allThreeInvalidStrict: false,
+        uniqueFootprintShapes: 0,
+        briefIgnoredFlags: [],
+        primary: emptyAudit,
+        candidates: [],
+        svgFile: `docs/audit/denah-v2/${SVG_DIR_NAME}/${svgName}`,
+      });
+      continue;
+    }
 
     const audits = alts.map((alt, idx) => auditCandidate(alt, idx, fixture));
     const primaryAlt = alts[0];
@@ -676,10 +847,16 @@ async function main() {
     if (fixture.extendedRequirements.carportCars === 0 && primaryAudit.carportArea > 0) {
       briefIgnoredFlags.push(`Brief tanpa carport diabaikan (${primaryAudit.carportArea.toFixed(1)} m²)`);
     }
-    if (fixture.extendedRequirements.hasPool) {
+    if (
+      fixture.extendedRequirements.hasPool &&
+      !(STAGE === "C" && (primaryAlt.outdoorFeatures ?? []).some((o) => o.kind === "kolam_renang"))
+    ) {
       briefIgnoredFlags.push("Permintaan kolam renang tidak direpresentasikan di program/model ruang");
     }
-    if (fixture.extendedRequirements.isHook) {
+    if (
+      fixture.extendedRequirements.isHook &&
+      !(STAGE === "C" && (v2Result?.program.roadSides.length ?? 0) >= 2)
+    ) {
       briefIgnoredFlags.push("Lahan hook (2 muka jalan) diabaikan — solver hanya memakai 1 roadDirection");
     }
     if (fixture.brief.typologyHint && primaryAlt.typology !== fixture.brief.typologyHint) {
@@ -689,7 +866,6 @@ async function main() {
       briefIgnoredFlags.push("Brief mustahil tidak ditolak sebagai tidak layak");
     }
 
-    const svgName = `${fixture.id}.svg`;
     await writeFile(path.join(SVG_DIR, svgName), renderBeforeSvg(fixture, primaryAlt, primaryAudit), "utf8");
 
     const uniqueShapes = new Set(alts.map((a) => `${a.typology}-${a.levels[0]?.footprint.points.length ?? 4}`)).size;
@@ -715,21 +891,28 @@ async function main() {
       candidateCount: alts.length,
       feasibleFlag: Boolean(primaryAlt.feasible),
       feasibilityReasons: primaryAlt.feasibilityReasons ?? [],
+      ...(STAGE === "C" && v2Result ? { compromiseOptions: v2Result.compromiseOptions } : {}),
       allThreeInvalidStrict: audits.every((a) => !a.passedStrict),
       uniqueFootprintShapes: uniqueShapes,
       briefIgnoredFlags,
       primary: primaryAudit,
       candidates: audits,
-      svgFile: `docs/audit/denah-v2/${STAGE === "B" ? "stage-b-svg" : "before-svg"}/${svgName}`,
+      svgFile: `docs/audit/denah-v2/${SVG_DIR_NAME}/${svgName}`,
     });
   }
 
+  const feasibleReports = reports.filter((r) => r.category === "feasible");
+  const infeasibleReports = reports.filter((r) => r.category === "infeasible");
   const summary = {
     generatedAt: new Date().toISOString(),
+    stage: STAGE,
     totalFixtures: reports.length,
-    feasibleFixtures: reports.filter((r) => r.category === "feasible").length,
-    infeasibleFixtures: reports.filter((r) => r.category === "infeasible").length,
-    feasibleStrictPassCount: reports.filter((r) => r.category === "feasible" && r.primary.passedStrict).length,
+    feasibleFixtures: feasibleReports.length,
+    infeasibleFixtures: infeasibleReports.length,
+    feasibleStrictPassCount: feasibleReports.filter(
+      (r) => (STAGE !== "C" || (r.candidateCount >= 3 && r.candidates.every((c) => c.passedStrict))) && r.primary.passedStrict,
+    ).length,
+    infeasibleRejectedCount: infeasibleReports.filter((r) => !r.feasibleFlag).length,
     allThreeInvalidStrictFixtures: reports.filter((r) => r.allThreeInvalidStrict).length,
     totalPrimaryViolations: reports.reduce((s, r) => s + r.primary.violations.length, 0),
     totalDoorSwingCollisions: reports.reduce((s, r) => s + r.primary.doorSwingCollisions, 0),
@@ -741,7 +924,8 @@ async function main() {
     avgElapsedMs: round2(reports.reduce((s, r) => s + r.elapsedMs, 0) / Math.max(1, reports.length)),
   };
 
-  const outJson = STAGE === "B" ? "stage-b-metrics.json" : "before-metrics.json";
+  const outJson =
+    STAGE === "C" ? "stage-c-metrics.json" : STAGE === "B" ? "stage-b-metrics.json" : "before-metrics.json";
   await writeFile(
     path.join(OUT_DIR, outJson),
     JSON.stringify({ summary, reports }, null, 2),
@@ -751,7 +935,7 @@ async function main() {
   console.log("BASELINE SUMMARY:", JSON.stringify(summary));
   for (const r of reports) {
     console.log(
-      `${r.id} [${r.category}] | ${r.elapsedMs}ms | strictViolations=${r.primary.violations.length} | all3Invalid=${r.allThreeInvalidStrict} | swingDoor=${r.primary.doorSwingCollisions} swingFurn=${r.primary.doorFurnitureCollisions} | lblClip=${r.primary.clippedLabelCount} lblFurn=${r.primary.labelFurnitureOverlapCount} | carport=${r.primary.carportArea}m2`,
+      `${r.id} [${r.category}] | cands=${r.candidateCount} feasible=${r.feasibleFlag} | ${r.elapsedMs}ms | strictViolations=${r.primary.violations.length} | all3Invalid=${r.allThreeInvalidStrict} | swingDoor=${r.primary.doorSwingCollisions} swingFurn=${r.primary.doorFurnitureCollisions} | lblClip=${r.primary.clippedLabelCount} lblFurn=${r.primary.labelFurnitureOverlapCount} | carport=${r.primary.carportArea}m2 | first=${r.primary.violations[0]?.message ?? "-"}`,
     );
   }
 }

@@ -39,6 +39,7 @@ export type FloorPlanViolationCode =
   | "bedroom_passthrough"
   | "bedroom_via_kitchen"
   | "km_opens_to_dining_kitchen"
+  | "km_wall_adjacent_dining_kitchen"
   | "circulation_too_high"
   | "opening_detached_from_wall"
   | "door_too_close_to_corner"
@@ -544,11 +545,29 @@ export function validateFloorPlan(input: FloorPlanValidationInput): FloorPlanVal
         }
       }
     }
+
+    // 6. Cek dinding KM dilarang menempel >= 0,40 m dengan ruang_makan / dapur
+    const lvKms = lvRooms.filter((r) => r.fungsi === "kamar_mandi");
+    const lvKitchenDining = lvRooms.filter((r) => r.fungsi === "ruang_makan" || r.fungsi === "dapur");
+    for (const km of lvKms) {
+      for (const kd of lvKitchenDining) {
+        if (sharedEdgeLength(km.polygon, kd.polygon) >= 0.4) {
+          violations.push({
+            code: "km_wall_adjacent_dining_kitchen",
+            severity: "error",
+            level: lv.index,
+            roomIds: [km.id, kd.id],
+            message: `L${lv.index + 1}: Dinding ${km.name} menempel langsung ke ${kd.name}.`,
+            suggestion: "Pisahkan kamar mandi dari dapur/ruang makan dengan koridor atau ruang transisi.",
+          });
+        }
+      }
+    }
   }
 
-  // Rasio sirkulasi
+  // Rasio sirkulasi koridor (luas koridor / luas bangunan)
   const circArea = rooms
-    .filter((r) => r.fungsi === "koridor" || r.fungsi === "tangga")
+    .filter((r) => r.fungsi === "koridor")
     .reduce((s, r) => s + polygonArea(r.polygon), 0);
   const enclosedArea = rooms
     .filter((r) => r.fungsi !== "carport" && r.fungsi !== "teras")

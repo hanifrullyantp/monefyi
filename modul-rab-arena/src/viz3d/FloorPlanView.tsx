@@ -21,7 +21,12 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
   const [showSymbols, setShowSymbols] = useState(true);
   const [showFurniture, setShowFurniture] = useState(true);
   const fp: Polygon = model.levels[level]?.footprint.points ?? model.levels[0]?.footprint.points ?? [];
-  const box = boundingBox(fp.length ? fp : [{ x: 0, y: 0 }, { x: 8, y: 8 }]);
+  const outdoor = useMemo(
+    () => (level === 0 ? (model.outdoorFeatures ?? []).filter((o) => o.level === 0) : []),
+    [model.outdoorFeatures, level],
+  );
+  const boxPts = useMemo(() => [...fp, ...outdoor.flatMap((o) => o.polygon)], [fp, outdoor]);
+  const box = boundingBox(boxPts.length ? boxPts : [{ x: 0, y: 0 }, { x: 8, y: 8 }]);
   const allRooms = useMemo(() => generateLayout(model), [model]);
   const rooms = useMemo(() => allRooms.filter((room) => room.level === level), [allRooms, level]);
   const openings = useMemo(
@@ -71,6 +76,26 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
         <rect width={width} height={height} fill="#F7FAF8" />
         <rect width={width} height={height} fill="url(#plan-grid)" />
         <g transform={`translate(${pad},${pad})`}>
+          {outdoor.map((feat) => {
+            const fb = boundingBox(feat.polygon);
+            const cx = ((fb.x + fb.w / 2 - box.x) * scale).toFixed(1);
+            const cy = ((fb.y + fb.h / 2 - box.y) * scale).toFixed(1);
+            const isPool = feat.kind === "kolam_renang";
+            return (
+              <g key={feat.id}>
+                <polygon
+                  points={feat.polygon.map(tx).join(" ")}
+                  fill={isPool ? "#CFEAF7" : "#E5F2E9"}
+                  stroke={isPool ? "#38BDF8" : "#86EFAC"}
+                  strokeWidth="1.5"
+                  strokeDasharray={isPool ? undefined : "4 2"}
+                />
+                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="8" fontWeight="700" fill={isPool ? "#0369A1" : "#166534"}>
+                  {feat.label}
+                </text>
+              </g>
+            );
+          })}
           {fp.length >= 3 && <polygon points={fp.map(tx).join(" ")} fill="#ffffff" stroke="#157F5F" strokeWidth="5" strokeLinejoin="round" />}
           {rooms.map((room, index) => {
             const isSelected = selectedId === room.id;
