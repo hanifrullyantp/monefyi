@@ -36,6 +36,7 @@ import { buildSiteEnvelope, normalizeRoadBearing } from "./site";
 import { EVALUATE_THRESHOLDS } from "./standards";
 import { placeArchitecturalOpenings } from "./wallsAndOpenings";
 import { evaluateZoningScore } from "./zoning";
+import { solveFloorPlanV2 } from "./solverV2";
 
 const TYPOLOGY_ORDER: LayoutTypology[] = ["linear", "L", "split", "courtyard"];
 
@@ -200,21 +201,21 @@ function buildFootprintGeometry(
 
     const pts: Pt[] = mirror
       ? [
-          { x: 0, y: 0 },
-          { x: w, y: 0 },
-          { x: w, y: totalH },
-          { x: round2(w - wBack), y: totalH },
-          { x: round2(w - wBack), y: hFront },
-          { x: 0, y: hFront },
-        ]
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: totalH },
+        { x: round2(w - wBack), y: totalH },
+        { x: round2(w - wBack), y: hFront },
+        { x: 0, y: hFront },
+      ]
       : [
-          { x: 0, y: 0 },
-          { x: w, y: 0 },
-          { x: w, y: hFront },
-          { x: wBack, y: hFront },
-          { x: wBack, y: totalH },
-          { x: 0, y: totalH },
-        ];
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: hFront },
+        { x: wBack, y: hFront },
+        { x: wBack, y: totalH },
+        { x: 0, y: totalH },
+      ];
 
     return {
       polygon: ensureCCW(simplifyPolygon(pts)),
@@ -241,25 +242,25 @@ function buildFootprintGeometry(
 
     const pts: Pt[] = mirror
       ? [
-          { x: 0, y: 0 },
-          { x: w, y: 0 },
-          { x: w, y: totalH },
-          { x: 0, y: totalH },
-          { x: 0, y: round2(h1 + h2) },
-          { x: notchW, y: round2(h1 + h2) },
-          { x: notchW, y: h1 },
-          { x: 0, y: h1 },
-        ]
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: totalH },
+        { x: 0, y: totalH },
+        { x: 0, y: round2(h1 + h2) },
+        { x: notchW, y: round2(h1 + h2) },
+        { x: notchW, y: h1 },
+        { x: 0, y: h1 },
+      ]
       : [
-          { x: 0, y: 0 },
-          { x: w, y: 0 },
-          { x: w, y: h1 },
-          { x: wMid, y: h1 },
-          { x: wMid, y: round2(h1 + h2) },
-          { x: w, y: round2(h1 + h2) },
-          { x: w, y: totalH },
-          { x: 0, y: totalH },
-        ];
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: h1 },
+        { x: wMid, y: h1 },
+        { x: wMid, y: round2(h1 + h2) },
+        { x: w, y: round2(h1 + h2) },
+        { x: w, y: totalH },
+        { x: 0, y: totalH },
+      ];
 
     return {
       polygon: ensureCCW(simplifyPolygon(pts)),
@@ -637,10 +638,10 @@ function layoutGroundRectangle(
       const botH =
         botSpine.length > 0
           ? clamp(
-              round2(botMinTotal + (botSpine.length > 1 ? 0.06 : 0)),
-              botSpine[0].fungsi === "dapur" ? 1.85 : 2.05,
-              Math.max(2.05, round2(D - Math.max(1.2, topMinH) - neededSrvH)),
-            )
+            round2(botMinTotal + (botSpine.length > 1 ? 0.06 : 0)),
+            botSpine[0].fungsi === "dapur" ? 1.85 : 2.05,
+            Math.max(2.05, round2(D - Math.max(1.2, topMinH) - neededSrvH)),
+          )
           : 0;
       const topH =
         botSpine.length === 0
@@ -1570,6 +1571,24 @@ export function searchArchitecturalLayouts(
   const roadBearing = normalizeRoadBearing(brief.roadDirection);
   const hasFixedLevels = Boolean(fixedLevels && fixedLevels.length > 0);
   const fastFixedMode = hasFixedLevels && count <= 1;
+  if (
+    !hasFixedLevels &&
+    !options?.roomsOnly &&
+    (brief.strictV2 ||
+      brief.carportCars !== undefined ||
+      brief.setbacks !== undefined ||
+      brief.isHook ||
+      brief.hasPool ||
+      brief.desiredShape)
+  ) {
+    const v2 = solveFloorPlanV2(brief, count);
+    if (!v2.feasible) {
+      return [];
+    }
+    return v2.candidates.map((cand) =>
+      options?.includeFurniture === false ? { ...cand, furniture: undefined } : cand,
+    );
+  }
   if (fastFixedMode && options?.roomsOnly) {
     const typology = brief.typologyHint ?? "linear";
     const candSeed = brief.seed + 97;

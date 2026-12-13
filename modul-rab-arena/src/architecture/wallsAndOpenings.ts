@@ -342,6 +342,28 @@ export function placeArchitecturalOpenings(
     const arr = occupiedByWall.get(wallId) ?? [];
     return arr.every((iv) => !intervalsOverlap(start, end, iv.start, iv.end, gap));
   };
+  const findFreeWallOffset = (
+    wallId: string,
+    spanW: number,
+    wallLen: number,
+    cornerClr: number,
+    gap = 0.12,
+  ): number | null => {
+    if (wallLen + 1e-6 < spanW) return null;
+    const clr = wallLen >= spanW + cornerClr * 2 ? cornerClr : Math.max(0, (wallLen - spanW) / 2);
+    const minOff = round2(clr);
+    const maxOff = round2(Math.max(minOff, wallLen - spanW - clr));
+    const midOff = round2((minOff + maxOff) / 2);
+    const tryList: number[] = [midOff, minOff, maxOff];
+    for (let off = minOff + 0.15; off < maxOff - 0.04; off += 0.15) {
+      const rOff = round2(off);
+      if (!tryList.some((x) => Math.abs(x - rOff) < 0.02)) tryList.push(rOff);
+    }
+    for (const off of tryList) {
+      if (isWallIntervalFree(wallId, off, off + spanW, gap)) return off;
+    }
+    return null;
+  };
 
   for (const lv of levels) {
     const lvRooms = rooms.filter((r) => (r.level ?? 0) === lv.index);
@@ -549,11 +571,15 @@ export function placeArchitecturalOpenings(
 
       // Fase 2: fallback deterministik ke pintu geser (0 ayunan = 0 tabrakan) di dinding yang cukup
       for (const w of wallsSorted) {
-        for (const tryWidth of [ideal, min, Math.min(min, w.length)]) {
+        const rawWidths = [ideal, min, Math.min(min, w.length)];
+        const orderedWidths = [
+          ...rawWidths.filter((tw) => w.length + 1e-6 >= tw + cornerClearance * 2),
+          ...rawWidths.filter((tw) => w.length + 1e-6 < tw + cornerClearance * 2),
+        ];
+        for (const tryWidth of orderedWidths) {
           if (tryWidth < 0.65 || w.length + 1e-6 < tryWidth) continue;
-          const clearance = w.length >= tryWidth + cornerClearance * 2 ? cornerClearance : Math.max(0, (w.length - tryWidth) / 2);
-          const offsetM = round2(Math.max(clearance, (w.length - tryWidth) / 2));
-          if (!isWallIntervalFree(w.id, offsetM, offsetM + tryWidth)) continue;
+          const offsetM = findFreeWallOffset(w.id, tryWidth, w.length, cornerClearance, 0.12);
+          if (offsetM === null) continue;
           const seg = resolveOpeningSegment(w, offsetM, tryWidth);
           opCounter++;
           const op: Opening = {
@@ -635,7 +661,7 @@ export function placeArchitecturalOpenings(
             if (pairWalls.length === 0) continue;
 
             const maxLen = Math.max(...pairWalls.map((w) => w.length));
-            let prio = maxLen;
+            let prio = maxLen + (maxLen >= 1.15 ? 80 : maxLen >= 1.0 ? 20 : -90);
             if (HUB_TRANSIT_SET.has(b.fungsi)) prio += 120;
             else if (b.fungsi === "ruang_makan") prio += 90;
             else if (b.fungsi === "dapur") prio += 65;
@@ -731,9 +757,8 @@ export function placeArchitecturalOpenings(
         for (const w of extWalls) {
           if (w.length < 0.55) continue;
           const bvnW = Math.min(0.6, Math.max(0.45, round2(w.length * 0.45)));
-          const clr = w.length >= bvnW + cornerClearance * 2 ? cornerClearance : Math.max(0, (w.length - bvnW) / 2);
-          const off = round2(Math.max(clr, (w.length - bvnW) / 2));
-          if (!isWallIntervalFree(w.id, off, off + bvnW, 0.1)) continue;
+          const off = findFreeWallOffset(w.id, bvnW, w.length, cornerClearance, 0.1);
+          if (off === null) continue;
           const seg = resolveOpeningSegment(w, off, bvnW);
           opCounter++;
           openings.push({
@@ -764,41 +789,53 @@ export function placeArchitecturalOpenings(
       if (extLen < EVALUATE_THRESHOLDS.minExteriorWallLengthM) continue;
 
       let accumulatedWinArea = 0;
-      const maxWinHeight = 1.4;
+      const maxWinHeight = 1.5;
       const stdWinHeight = 1.2;
 
       for (const w of extWalls) {
-        if (accumulatedWinArea + 1e-3 >= targetWinArea && extWalls.length > 0 && openings.some((op) => (op.type === "jendela") && op.roomIds?.includes(r.id))) {
-          break;
+        for (let slot = 0; slot < 2; slot++) {
+          if (
+            accumulatedWinArea + 1e-3 >= targetWinArea &&
+            openings.some((op) => op.type === "jendela" && op.roomIds?.includes(r.id))
+          ) {
+            break;
+          }
+          if (w.length < 0.65) break;
+          const needArea = Math.max(0.72, targetWinArea - accumulatedWinArea);
+          const maxPossibleW = Math.max(0.55, w.length - (w.length >= 1.1 ? cornerClearance * 2 : 0.16));
+          const h =
+            needArea / stdWinHeight > maxPossibleW
+              ? needArea / 1.4 > maxPossibleW
+                ? maxWinHeight
+                : 1.4
+              : stdWinHeight;
+          const targetW = clampWidth(round2(needArea / h), 0.58, Math.min(2.4, maxPossibleW));
+          const off =
+            findFreeWallOffset(w.id, targetW, w.length, cornerClearance, 0.12) ??
+            findFreeWallOffset(w.id, 0.6, w.length, 0.08, 0.1);
+          if (off === null) break;
+          const actualW = isWallIntervalFree(w.id, off, off + targetW, 0.12) ? targetW : 0.6;
+          const seg = resolveOpeningSegment(w, off, actualW);
+          opCounter++;
+          openings.push({
+            id: `op-win-${lv.index}-${opCounter}`,
+            type: "jendela",
+            kind: "jendela",
+            level: lv.index,
+            roomIds: [r.id],
+            wallId: w.id,
+            offsetM: seg.offsetM,
+            wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
+            width: seg.width,
+            height: h,
+            swing: "none",
+            toExterior: true,
+            a: { x: seg.x1, y: seg.y1 },
+            b: { x: seg.x2, y: seg.y2 },
+          });
+          markOccupied(w.id, seg.offsetM, seg.offsetM + seg.width);
+          accumulatedWinArea += seg.width * h;
         }
-        if (w.length < 0.65) continue;
-        const needArea = Math.max(0.72, targetWinArea - accumulatedWinArea);
-        const h = needArea / stdWinHeight > w.length - cornerClearance * 2 ? maxWinHeight : stdWinHeight;
-        const maxPossibleW = Math.max(0.55, w.length - (w.length >= 1.1 ? cornerClearance * 2 : 0.16));
-        const targetW = clampWidth(round2(needArea / h), 0.6, Math.min(2.2, maxPossibleW));
-        const clr = w.length >= targetW + cornerClearance * 2 ? cornerClearance : Math.max(0.05, (w.length - targetW) / 2);
-        const off = round2(Math.max(clr, (w.length - targetW) / 2));
-        if (!isWallIntervalFree(w.id, off, off + targetW, 0.12)) continue;
-        const seg = resolveOpeningSegment(w, off, targetW);
-        opCounter++;
-        openings.push({
-          id: `op-win-${lv.index}-${opCounter}`,
-          type: "jendela",
-          kind: "jendela",
-          level: lv.index,
-          roomIds: [r.id],
-          wallId: w.id,
-          offsetM: seg.offsetM,
-          wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
-          width: seg.width,
-          height: h,
-          swing: "none",
-          toExterior: true,
-          a: { x: seg.x1, y: seg.y1 },
-          b: { x: seg.x2, y: seg.y2 },
-        });
-        markOccupied(w.id, seg.offsetM, seg.offsetM + seg.width);
-        accumulatedWinArea += seg.width * h;
       }
     }
   }

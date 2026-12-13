@@ -530,6 +530,35 @@ export function PlanEditor({
           />
         )}
 
+        {/* Fitur Luar Bangunan (Kolam / Taman) di Lantai Dasar */}
+        {activeLevel === 0 &&
+          (editor.draft.outdoorFeatures ?? []).map((feat) => {
+            const fb = boundingBox(feat.polygon);
+            const isPool = feat.kind === "kolam_renang";
+            return (
+              <g key={feat.id}>
+                <polygon
+                  points={feat.polygon.map((p) => `${p.x},${p.y}`).join(" ")}
+                  fill={isPool ? "#CFEAF7" : "#E5F2E9"}
+                  stroke={isPool ? "#38BDF8" : "#86EFAC"}
+                  strokeWidth="0.06"
+                  strokeDasharray={isPool ? undefined : "0.18 0.1"}
+                />
+                <text
+                  x={fb.x + fb.w / 2}
+                  y={fb.y + fb.h / 2}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize="0.28"
+                  fontWeight="700"
+                  fill={isPool ? "#0369A1" : "#166534"}
+                >
+                  {feat.label}
+                </text>
+              </g>
+            );
+          })}
+
         {/* Ruangan-ruangan Denah */}
         {rooms.map((room) => {
           const isSel = room.id === editor.selectedId;
@@ -965,8 +994,8 @@ export function PlanEditor({
               Luas sekarang: {project.model.area} m² → Perkiraan:{" "}
               {round2(
                 (boundingBox(fp).w + editor.fpDelta.dx) *
-                  (boundingBox(fp).h + editor.fpDelta.dy) *
-                  editor.draft.levels.length,
+                (boundingBox(fp).h + editor.fpDelta.dy) *
+                editor.draft.levels.length,
               )}{" "}
               m²
             </p>
@@ -1558,9 +1587,27 @@ export function PlanEditor({
 
             <AlternativesGrid
               alternatives={editor.alternatives}
-              showNotes={false}
+              showNotes={true}
               onSelect={editor.selectAlternative}
             />
+            {editor.alternatives.length === 0 && editor.infeasibleReasons.length > 0 && (
+              <div className="mt-2 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] p-3 text-[11.5px] text-[#92400E]">
+                <p className="font-bold">Program ruang tidak memenuhi batas minimum lahan/luas:</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {editor.infeasibleReasons.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+                {editor.compromiseOptions.length > 0 && (
+                  <div className="mt-2 space-y-1 border-t border-[#FDE68A] pt-2">
+                    <p className="font-bold text-[#78350F]">Saran Kompromi:</p>
+                    {editor.compromiseOptions.map((c) => (
+                      <p key={c.id} className="text-[11px]">• <strong>{c.label}:</strong> {c.description}</p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </Card>
         </div>
 
