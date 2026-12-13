@@ -13,7 +13,7 @@ STABLE
 SET search_path TO 'public'
 AS $$
 BEGIN
-  IF current_user IN ('postgres', 'service_role') AND auth.uid() IS NULL THEN
+  IF current_user IN ('postgres', 'supabase_admin', 'service_role') AND auth.uid() IS NULL THEN
     RETURN;
   END IF;
   IF auth.uid() IS NULL OR NOT public.is_org_member(p_org_id, p_min_role) THEN
@@ -49,8 +49,7 @@ WHERE p.deleted_at IS NULL
 GROUP BY p.org_id, p.id, p.name, p.status, p.finance_status, a.id, a.name, a.is_active;
 
 -- Keep legacy view pointing at the same live ledger calculation (no drift from stored column)
-DROP VIEW IF EXISTS public.planner_v_project_cash;
-CREATE VIEW public.planner_v_project_cash
+CREATE OR REPLACE VIEW public.planner_v_project_cash
 WITH (security_invoker = true) AS
 SELECT
   v.org_id,

@@ -6,6 +6,26 @@
 
 BEGIN;
 
+-- Helper: return original date if period is unlocked, else CURRENT_DATE (respecting locked periods)
+CREATE OR REPLACE FUNCTION public.planner_backfill_safe_entry_date(
+  p_org_id uuid,
+  p_orig_date date
+)
+RETURNS date
+LANGUAGE sql
+STABLE
+SET search_path TO 'public'
+AS $$
+  SELECT CASE
+    WHEN EXISTS (
+      SELECT 1 FROM public.planner_finance_period_snapshots s
+      WHERE s.org_id = p_org_id
+        AND s.period_month = date_trunc('month', COALESCE(p_orig_date, CURRENT_DATE))::date
+    ) THEN CURRENT_DATE
+    ELSE COALESCE(p_orig_date, CURRENT_DATE)
+  END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.planner_run_orphan_reconciliation_backfill(
   p_org_id uuid,
   p_dry_run boolean DEFAULT true
@@ -94,6 +114,9 @@ BEGIN
         WHERE org_id = p_org_id AND type = 'pendapatan_proyek'
         LIMIT 1;
       END IF;
+      IF v_contra_id IS NULL THEN
+        CONTINUE;
+      END IF;
 
       v_lines := jsonb_build_array(
         jsonb_build_object('account_id', v_project_kas_id, 'debit', ROUND(v_rec.amount)::bigint, 'credit', 0, 'project_id', v_rec.project_id),
@@ -102,7 +125,7 @@ BEGIN
 
       v_je_id := public.planner_post_journal(
         p_org_id,
-        v_rec.date,
+        public.planner_backfill_safe_entry_date(p_org_id, v_rec.date),
         '[Backfill] Pemasukan proyek: ' || COALESCE(v_rec.description, v_rec.category),
         'project_income',
         v_rec.id,
@@ -156,7 +179,7 @@ BEGIN
           );
           v_je_id := public.planner_post_journal(
             p_org_id,
-            v_rec.date,
+            public.planner_backfill_safe_entry_date(p_org_id, v_rec.date),
             '[Backfill] Biaya proyek: ' || COALESCE(v_rec.description, 'realisasi'),
             'project_expense',
             v_rec.id,
@@ -224,7 +247,7 @@ BEGIN
       IF v_rev_lines IS NOT NULL THEN
         PERFORM public.planner_post_journal(
           p_org_id,
-          v_rec.entry_date,
+          public.planner_backfill_safe_entry_date(p_org_id, v_rec.entry_date),
           '[Backfill Pembalik Yatim] ' || COALESCE(v_rec.description, v_rec.reference_type),
           'reversal',
           v_rec.id,
@@ -294,7 +317,7 @@ BEGIN
       IF v_rev_lines IS NOT NULL THEN
         PERFORM public.planner_post_journal(
           p_org_id,
-          v_rec.entry_date,
+          public.planner_backfill_safe_entry_date(p_org_id, v_rec.entry_date),
           '[Backfill Koreksi Baris Ganda] ' || COALESCE(v_rec.description, ''),
           'backfill_duplicate_line_fix',
           v_rec.journal_id,
@@ -377,6 +400,8 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.planner_backfill_safe_entry_date(uuid, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.planner_backfill_safe_entry_date(uuid, date) TO authenticated;
 REVOKE ALL ON FUNCTION public.planner_run_orphan_reconciliation_backfill(uuid, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.planner_run_orphan_reconciliation_backfill(uuid, boolean) TO authenticated;
 

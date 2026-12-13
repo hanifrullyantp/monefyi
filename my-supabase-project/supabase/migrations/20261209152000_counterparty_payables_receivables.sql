@@ -273,19 +273,19 @@ ALTER TABLE public.planner_receivables
 
 ALTER TABLE public.planner_payables DROP CONSTRAINT IF EXISTS chk_payables_amount_pos;
 ALTER TABLE public.planner_payables
-  ADD CONSTRAINT chk_payables_amount_pos CHECK (amount > 0);
+  ADD CONSTRAINT chk_payables_amount_pos CHECK (amount > 0) NOT VALID;
 
 ALTER TABLE public.planner_payables DROP CONSTRAINT IF EXISTS chk_payables_paid_not_exceed;
 ALTER TABLE public.planner_payables
-  ADD CONSTRAINT chk_payables_paid_not_exceed CHECK (paid_amount >= 0 AND paid_amount <= amount);
+  ADD CONSTRAINT chk_payables_paid_not_exceed CHECK (paid_amount >= 0 AND paid_amount <= amount) NOT VALID;
 
 ALTER TABLE public.planner_receivables DROP CONSTRAINT IF EXISTS chk_receivables_amount_pos;
 ALTER TABLE public.planner_receivables
-  ADD CONSTRAINT chk_receivables_amount_pos CHECK (amount > 0);
+  ADD CONSTRAINT chk_receivables_amount_pos CHECK (amount > 0) NOT VALID;
 
 ALTER TABLE public.planner_receivables DROP CONSTRAINT IF EXISTS chk_receivables_paid_not_exceed;
 ALTER TABLE public.planner_receivables
-  ADD CONSTRAINT chk_receivables_paid_not_exceed CHECK (paid_amount >= 0 AND paid_amount <= amount);
+  ADD CONSTRAINT chk_receivables_paid_not_exceed CHECK (paid_amount >= 0 AND paid_amount <= amount) NOT VALID;
 
 -- 5. Enforce derived status strictly from payments & due_date (cannot arbitrarily flip status)
 CREATE OR REPLACE FUNCTION public.planner_sync_debt_derived_status()
