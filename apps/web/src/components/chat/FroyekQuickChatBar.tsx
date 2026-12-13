@@ -7,6 +7,7 @@ import {
   ChevronDown,
   FileSpreadsheet,
   FolderOpen,
+  History,
   ImagePlus,
   Loader2,
   Maximize2,
@@ -18,7 +19,10 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { normalizeSpokenIndonesian } from '@agent-core/realization';
+import {
+  normalizeSpokenIndonesian,
+} from '@agent-core/realization';
+import type { ViewerRole } from '@agent-core/realization';
 import type {
   ChatActionCardBlock,
   ChatAttachmentItem,
@@ -38,10 +42,18 @@ import { bindCrossTabChatSync, useChatWorkspaceStore } from '../../store/chatWor
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { useAgentOffice } from '../../hooks/useAgentOffice';
 import {
+  applyScanDecisionAction,
   executeApprovedChatActionBlock,
   runChatCommand,
   undoFixGroup,
 } from '../../services/chatCommandEngine';
+import {
+  applyClarificationOptionToPreview,
+  applyRowPatchToPreview,
+  approveRealizationBatch,
+  approveRealizationRuleSuggestion,
+  undoRealizationBatch,
+} from '../../services/realizationChatService';
 import {
   MENTION_TYPE_LABEL,
   SLASH_COMMANDS,
@@ -50,7 +62,7 @@ import {
   type MentionSearchDataset,
   type SlashCommandItem,
 } from '../../services/chatMentionSearchService';
-import { ChatMessageBlocks } from './ChatMessageBlocks';
+import { ChatMessageBlocks, type ChatMessageBlocksProps } from './ChatMessageBlocks';
 import { cn } from '../../lib/utils';
 
 export const QUICK_CHAT_PLACEHOLDER = 'Tanya apapun, @ untuk tag, / untuk perintah';
@@ -98,11 +110,39 @@ function getSpeechCtor(): SpeechCtor | null {
 }
 
 async function readImagePreviewDataUrl(file: File): Promise<string> {
-  return new Promise<string>((resolve, reject) => {
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
     reader.onerror = () => reject(new Error('Gagal membaca gambar'));
     reader.readAsDataURL(file);
+  });
+  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    return rawDataUrl;
+  }
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxSide = 1400;
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round((img.width || 1) * scale));
+        const height = Math.max(1, Math.round((img.height || 1) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      } catch {
+        resolve(rawDataUrl);
+      }
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
   });
 }
 
@@ -247,6 +287,26 @@ export interface FroyekQuickChatBarViewProps {
   onCancelActionCard?: (messageId: string, actionId: string) => void;
   onUndoGroup?: (messageId: string, undoGroupId: string) => void;
   onSendPrompt?: (prompt: string) => void;
+  sessions?: ReadonlyArray<{
+    id: string;
+    title: string;
+    updatedAt: string;
+    messageCount: number;
+    archived?: boolean;
+    deletedAt?: string | null;
+    lastContext?: { label?: string } | null;
+  }>;
+  activeSessionId?: string | null;
+  onSelectHistorySession?: (sessionId: string) => void;
+  onNewSession?: () => void;
+  realizationBusy?: boolean;
+  onScanDecision?: ChatMessageBlocksProps['onScanDecision'];
+  onEditRealizationRow?: ChatMessageBlocksProps['onEditRealizationRow'];
+  onRealizationClarifyOption?: ChatMessageBlocksProps['onRealizationClarifyOption'];
+  onApproveRealizationBatch?: ChatMessageBlocksProps['onApproveRealizationBatch'];
+  onCancelRealizationBatch?: ChatMessageBlocksProps['onCancelRealizationBatch'];
+  onUndoRealizationBatch?: ChatMessageBlocksProps['onUndoRealizationBatch'];
+  onApproveRealizationRule?: ChatMessageBlocksProps['onApproveRealizationRule'];
 }
 
 /**
@@ -278,6 +338,18 @@ export function FroyekQuickChatBarView({
   onCancelActionCard,
   onUndoGroup,
   onSendPrompt,
+  sessions,
+  activeSessionId = null,
+  onSelectHistorySession,
+  onNewSession,
+  realizationBusy = false,
+  onScanDecision,
+  onEditRealizationRow,
+  onRealizationClarifyOption,
+  onApproveRealizationBatch,
+  onCancelRealizationBatch,
+  onUndoRealizationBatch,
+  onApproveRealizationRule,
 }: FroyekQuickChatBarViewProps) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -287,6 +359,7 @@ export function FroyekQuickChatBarView({
 
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const [historyMenuOpen, setHistoryMenuOpen] = useState(false);
   const [contextSearch, setContextSearch] = useState('');
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [slashQuery, setSlashQuery] = useState<string | null>(null);
@@ -397,17 +470,21 @@ export function FroyekQuickChatBarView({
     onSlashCommand(cmd.command);
   };
 
-  const handleFilesSelected = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return;
+  const handleFilesSelected = async (fileList: FileList | File[] | null) => {
+    const arr = fileList ? Array.from(fileList) : [];
+    if (arr.length === 0) return;
     const added: ChatAttachmentItem[] = [];
-    for (const file of Array.from(fileList).slice(0, 4)) {
+    for (const file of arr.slice(0, 4)) {
+      if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|heic)$/i.test(file.name)) {
+        continue;
+      }
       try {
         const dataUrl = await readImagePreviewDataUrl(file);
         added.push({
           id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          name: file.name,
-          mimeType: file.type || 'image/jpeg',
-          sizeBytes: file.size,
+          name: file.name || `lampiran-${added.length + 1}.jpg`,
+          mimeType: dataUrl.startsWith('data:image/jpeg') ? 'image/jpeg' : file.type || 'image/jpeg',
+          sizeBytes: Math.round((dataUrl.length * 3) / 4),
           dataUrl,
         });
       } catch {
@@ -419,6 +496,32 @@ export function FroyekQuickChatBarView({
     }
     setPlusMenuOpen(false);
   };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const imageFiles: File[] = [];
+    const items = e.clipboardData?.items;
+    if (items && items.length > 0) {
+      for (const item of Array.from(items)) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) imageFiles.push(f);
+        }
+      }
+    } else if (e.clipboardData?.files?.length) {
+      for (const f of Array.from(e.clipboardData.files)) {
+        if (f.type.startsWith('image/')) imageFiles.push(f);
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      void handleFilesSelected(imageFiles);
+    }
+  };
+
+  const visibleHistorySessions = useMemo(
+    () => (sessions ?? []).filter((s) => !s.deletedAt && !s.archived && s.messageCount > 0).slice(0, 12),
+    [sessions],
+  );
 
   const toggleVoice = () => {
     if (voiceListening) {
@@ -481,25 +584,52 @@ export function FroyekQuickChatBarView({
   return (
     <div
       data-testid="froyek-quick-chat-bar"
-      className="relative w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-[0_20px_60px_-15px_rgba(15,23,42,0.28)] dark:border-slate-700 dark:bg-slate-900"
+      style={{ colorScheme: 'light' }}
+      className="relative w-full max-w-2xl rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.22)]"
     >
       {/* Area percakapan muncul hanya setelah ada pesan agar awal klik murni 1 baris */}
       {messages.length > 0 && (
-        <div className="border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center justify-between px-4 py-2 text-[11px] text-slate-500">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+        <div className="border-b border-slate-200 bg-white rounded-t-2xl">
+          <div className="flex items-center justify-between px-4 py-2 text-[11px] text-slate-600">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
               <Sparkles className="h-3.5 w-3.5" />
               Asisten Froyek
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
+              {onNewSession && (
+                <button
+                  type="button"
+                  data-testid="froyek-quick-new-chat-btn"
+                  onClick={onNewSession}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>Chat baru</span>
+                </button>
+              )}
+              {onSelectHistorySession && (
+                <button
+                  type="button"
+                  data-testid="froyek-quick-history-btn"
+                  onClick={() => {
+                    setPlusMenuOpen(false);
+                    setContextMenuOpen(false);
+                    setHistoryMenuOpen((v) => !v);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  <History className="h-3 w-3" />
+                  <span>Riwayat</span>
+                </button>
+              )}
               {onOpenFullWorkspace && (
                 <button
                   type="button"
                   onClick={onOpenFullWorkspace}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
                 >
                   <Maximize2 className="h-3 w-3" />
-                  <span>Layar penuh</span>
+                  <span className="hidden sm:inline">Layar penuh</span>
                 </button>
               )}
               {onClose && (
@@ -507,7 +637,7 @@ export function FroyekQuickChatBarView({
                   type="button"
                   onClick={onClose}
                   aria-label="Tutup chat"
-                  className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                  className="grid h-7 w-7 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -519,8 +649,9 @@ export function FroyekQuickChatBarView({
             ref={threadScrollRef}
             className="max-h-[54dvh] space-y-3 overflow-y-auto px-4 pb-3 pt-1"
           >
-            {messages.map((m) => {
+            {messages.map((m, idx) => {
               const isUser = m.role === 'user';
+              const isLastAssistant = !isUser && idx === messages.length - 1;
               return (
                 <div
                   key={m.id}
@@ -530,11 +661,25 @@ export function FroyekQuickChatBarView({
                   )}
                 >
                   {isUser ? (
-                    <div className="max-w-[85%] rounded-2xl bg-emerald-600 px-3.5 py-2 text-xs text-white shadow-xs whitespace-pre-wrap">
-                      {m.content}
+                    <div className="max-w-[85%] space-y-1.5 rounded-2xl bg-emerald-600 px-3.5 py-2 text-xs text-white shadow-xs">
+                      {m.attachments && m.attachments.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.attachments.map((att) =>
+                            att.dataUrl ? (
+                              <img
+                                key={att.id}
+                                src={att.dataUrl}
+                                alt={att.name}
+                                className="h-14 w-14 rounded-lg border border-white/30 object-cover"
+                              />
+                            ) : null,
+                          )}
+                        </div>
+                      )}
+                      <div className="whitespace-pre-wrap">{m.content}</div>
                     </div>
                   ) : (
-                    <div className="w-full space-y-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+                    <div className="w-full space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900">
                       <ChatMessageBlocks
                         messageId={m.id}
                         blocks={
@@ -543,12 +688,34 @@ export function FroyekQuickChatBarView({
                             : [{ v: 1, type: 'teks', content: m.content }]
                         }
                         readOnlyMode={readOnlyMode}
+                        realizationBusy={realizationBusy}
                         onNavigate={onNavigate}
                         onSendPrompt={onSendPrompt}
                         onApproveActionCard={onApproveActionCard}
                         onCancelActionCard={onCancelActionCard}
+                        onScanDecision={onScanDecision}
                         onUndoGroup={onUndoGroup}
+                        onEditRealizationRow={onEditRealizationRow}
+                        onRealizationClarifyOption={onRealizationClarifyOption}
+                        onApproveRealizationBatch={onApproveRealizationBatch}
+                        onCancelRealizationBatch={onCancelRealizationBatch}
+                        onUndoRealizationBatch={onUndoRealizationBatch}
+                        onApproveRealizationRule={onApproveRealizationRule}
                       />
+                      {isLastAssistant && m.quickReplies && m.quickReplies.length > 0 && onSendPrompt && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {m.quickReplies.map((qr) => (
+                            <button
+                              key={qr}
+                              type="button"
+                              onClick={() => onSendPrompt(qr)}
+                              className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800 transition-colors"
+                            >
+                              {qr}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -562,24 +729,24 @@ export function FroyekQuickChatBarView({
       {mentionQuery !== null && mentionResults.length > 0 && (
         <div
           data-testid="froyek-quick-mention-menu"
-          className="absolute bottom-full left-0 right-0 mb-2 max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          className="absolute bottom-full left-0 right-0 mb-2 max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl"
         >
           {mentionResults.map((item) => (
             <button
               key={`${item.tipe}:${item.id}`}
               type="button"
               onClick={() => handlePickMention(item)}
-              className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs hover:bg-emerald-50 dark:hover:bg-slate-800"
+              className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs hover:bg-emerald-50"
             >
               <div className="min-w-0">
-                <div className="truncate font-semibold text-slate-900 dark:text-slate-100">
+                <div className="truncate font-semibold text-slate-900">
                   {item.nama}
                 </div>
                 {item.subtitle && (
-                  <div className="truncate text-[11px] text-slate-500">{item.subtitle}</div>
+                  <div className="truncate text-[11px] text-slate-600">{item.subtitle}</div>
                 )}
               </div>
-              <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
                 {MENTION_TYPE_LABEL[item.tipe] || item.tipe}
               </span>
             </button>
@@ -591,19 +758,19 @@ export function FroyekQuickChatBarView({
       {slashQuery !== null && slashResults.length > 0 && (
         <div
           data-testid="froyek-quick-slash-menu"
-          className="absolute bottom-full left-0 right-0 mb-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          className="absolute bottom-full left-0 right-0 mb-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl"
         >
           {slashResults.map((cmd) => (
             <button
               key={cmd.command}
               type="button"
               onClick={() => handlePickSlash(cmd)}
-              className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs hover:bg-emerald-50 dark:hover:bg-slate-800"
+              className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs hover:bg-emerald-50"
             >
-              <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+              <span className="font-mono font-bold text-emerald-700">
                 {cmd.command}
               </span>
-              <span className="flex-1 truncate text-slate-600 dark:text-slate-300">
+              <span className="flex-1 truncate text-slate-700">
                 {cmd.label} — {cmd.description}
               </span>
             </button>
@@ -615,12 +782,12 @@ export function FroyekQuickChatBarView({
       {plusMenuOpen && (
         <div
           data-testid="froyek-quick-plus-menu"
-          className="absolute bottom-full left-2 mb-2 w-60 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          className="absolute bottom-full left-2 mb-2 w-60 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl"
         >
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100"
           >
             <ImagePlus className="h-4 w-4 text-emerald-600" />
             <span>Upload gambar / foto</span>
@@ -633,9 +800,9 @@ export function FroyekQuickChatBarView({
               handleTextChange(next);
               inputRef.current?.focus();
             }}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100"
           >
-            <AtSign className="h-4 w-4 text-slate-500" />
+            <AtSign className="h-4 w-4 text-slate-600" />
             <span>Tag proyek / estimator (@)</span>
           </button>
           <button
@@ -645,9 +812,9 @@ export function FroyekQuickChatBarView({
               handleTextChange('/');
               inputRef.current?.focus();
             }}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100"
           >
-            <Slash className="h-4 w-4 text-slate-500" />
+            <Slash className="h-4 w-4 text-slate-600" />
             <span>Perintah cepat (/)</span>
           </button>
           {onOpenQuickInput && (
@@ -657,9 +824,9 @@ export function FroyekQuickChatBarView({
                 setPlusMenuOpen(false);
                 onOpenQuickInput();
               }}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100"
             >
-              <FileSpreadsheet className="h-4 w-4 text-slate-500" />
+              <FileSpreadsheet className="h-4 w-4 text-slate-600" />
               <span>Formulir catat cepat</span>
             </button>
           )}
@@ -732,9 +899,10 @@ export function FroyekQuickChatBarView({
           title="Tambah gambar, @tag, atau /perintah"
           onClick={() => {
             setContextMenuOpen(false);
+            setHistoryMenuOpen(false);
             setPlusMenuOpen((v) => !v);
           }}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -745,6 +913,7 @@ export function FroyekQuickChatBarView({
           data-testid="froyek-quick-chat-input"
           value={value}
           onChange={(e) => handleTextChange(e.target.value)}
+          onPaste={handlePaste}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
@@ -752,7 +921,7 @@ export function FroyekQuickChatBarView({
             }
           }}
           placeholder={QUICK_CHAT_PLACEHOLDER}
-          className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
+          className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
         />
 
         <button
@@ -771,7 +940,7 @@ export function FroyekQuickChatBarView({
             'grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors',
             voiceListening
               ? 'bg-rose-500 text-white animate-pulse'
-              : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300',
+              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800',
           )}
         >
           {voiceListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -787,23 +956,24 @@ export function FroyekQuickChatBarView({
             'grid h-9 w-9 shrink-0 place-items-center rounded-full transition-all',
             hasContent
               ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
-              : 'bg-slate-100 text-slate-400 cursor-not-allowed dark:bg-slate-800 dark:text-slate-500',
+              : 'bg-slate-100 text-slate-500 cursor-not-allowed',
           )}
         >
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
         </button>
       </div>
 
-      {/* BARIS BAWAH: Dropdown Konteks Proyek / Halaman Otomatis + Tombol Layar Penuh */}
-      <div className="relative flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2 dark:border-slate-800">
+      {/* BARIS BAWAH: Dropdown Konteks Proyek / Halaman Otomatis + Riwayat + Layar Penuh */}
+      <div className="relative flex items-center justify-between gap-2 border-t border-slate-200 px-3 py-2">
         <button
           type="button"
           data-testid="froyek-context-dropdown"
           onClick={() => {
             setPlusMenuOpen(false);
+            setHistoryMenuOpen(false);
             setContextMenuOpen((v) => !v);
           }}
-          className="inline-flex max-w-[78%] items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200/80 transition-colors dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700"
+          className="inline-flex max-w-[64%] items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors"
         >
           {selectedContext.domain === 'estimator' ? (
             <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
@@ -811,16 +981,32 @@ export function FroyekQuickChatBarView({
             <FolderOpen className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
           )}
           <span className="truncate">{activeBadgeLabel}</span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
         </button>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
+          {messages.length === 0 && onSelectHistorySession && (
+            <button
+              type="button"
+              data-testid="froyek-quick-history-btn"
+              onClick={() => {
+                setPlusMenuOpen(false);
+                setContextMenuOpen(false);
+                setHistoryMenuOpen((v) => !v);
+              }}
+              title="Buka riwayat percakapan sebelumnya"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            >
+              <History className="h-3 w-3" />
+              <span>Riwayat</span>
+            </button>
+          )}
           {messages.length === 0 && onOpenFullWorkspace && (
             <button
               type="button"
               onClick={onOpenFullWorkspace}
               title="Buka tampilan Chat lengkap"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             >
               <Maximize2 className="h-3 w-3" />
               <span className="hidden sm:inline">Layar penuh</span>
@@ -831,27 +1017,89 @@ export function FroyekQuickChatBarView({
               type="button"
               onClick={onClose}
               aria-label="Tutup"
-              className="grid h-6 w-6 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="grid h-6 w-6 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
 
+        {/* Popover Riwayat Percakapan */}
+        {historyMenuOpen && onSelectHistorySession && (
+          <div
+            data-testid="froyek-quick-history-menu"
+            className="absolute right-2 top-full z-30 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+          >
+            <div className="mb-1.5 flex items-center justify-between px-2 py-1">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                Riwayat Percakapan
+              </span>
+              {activeSessionId && onNewSession && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistoryMenuOpen(false);
+                    onNewSession();
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50"
+                >
+                  <Plus className="h-3 w-3" />
+                  Chat baru
+                </button>
+              )}
+            </div>
+            <div className="max-h-60 space-y-0.5 overflow-y-auto">
+              {visibleHistorySessions.map((s) => {
+                const isSelected = s.id === activeSessionId;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setHistoryMenuOpen(false);
+                      onSelectHistorySession(s.id);
+                    }}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
+                      isSelected
+                        ? 'bg-emerald-50 text-emerald-900'
+                        : 'text-slate-800 hover:bg-slate-50',
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold">{s.title || 'Percakapan'}</div>
+                      <div className="truncate text-[10px] text-slate-500">
+                        {s.lastContext?.label ? `${s.lastContext.label} · ` : ''}
+                        {s.messageCount} pesan
+                      </div>
+                    </div>
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
+                  </button>
+                );
+              })}
+              {visibleHistorySessions.length === 0 && (
+                <div className="px-2.5 py-3 text-center text-xs text-slate-500">
+                  Belum ada riwayat percakapan tersimpan.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Popover Pilihan Konteks */}
         {contextMenuOpen && (
           <div
             data-testid="froyek-context-menu"
-            className="absolute left-2 top-full z-30 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+            className="absolute left-2 top-full z-30 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
           >
-            <div className="mb-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-800">
-              <Search className="h-3.5 w-3.5 text-slate-400" />
+            <div className="mb-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+              <Search className="h-3.5 w-3.5 text-slate-500" />
               <input
                 type="text"
                 value={contextSearch}
                 onChange={(e) => setContextSearch(e.target.value)}
                 placeholder="Cari proyek, estimator, atau owner..."
-                className="w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
+                className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none"
               />
             </div>
             <div className="max-h-60 space-y-0.5 overflow-y-auto">
@@ -872,14 +1120,14 @@ export function FroyekQuickChatBarView({
                     className={cn(
                       'flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
                       isSelected
-                        ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200'
-                        : 'hover:bg-slate-50 text-slate-700 dark:hover:bg-slate-800 dark:text-slate-200',
+                        ? 'bg-emerald-50 text-emerald-900'
+                        : 'hover:bg-slate-50 text-slate-800',
                     )}
                   >
                     <div className="min-w-0">
                       <div className="truncate font-semibold">{opt.label}</div>
                       {opt.subtitle && (
-                        <div className="truncate text-[10px] text-slate-500">{opt.subtitle}</div>
+                        <div className="truncate text-[10px] text-slate-600">{opt.subtitle}</div>
                       )}
                     </div>
                     {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
@@ -887,7 +1135,7 @@ export function FroyekQuickChatBarView({
                 );
               })}
               {filteredContextOptions.length === 0 && (
-                <div className="px-2.5 py-3 text-center text-xs text-slate-400">
+                <div className="px-2.5 py-3 text-center text-xs text-slate-500">
                   Tidak ada proyek atau halaman yang cocok.
                 </div>
               )}
@@ -900,12 +1148,16 @@ export function FroyekQuickChatBarView({
 }
 
 export interface FroyekQuickChatBarProps {
+  popupSessionId?: string | null;
+  onPopupSessionChange?: (sessionId: string | null) => void;
   onClose: () => void;
   onExpandFullWorkspace: () => void;
   onOpenQuickInput?: () => void;
 }
 
 export function FroyekQuickChatBar({
+  popupSessionId = null,
+  onPopupSessionChange,
   onClose,
   onExpandFullWorkspace,
   onOpenQuickInput,
@@ -944,13 +1196,15 @@ export function FroyekQuickChatBar({
 
   const sessions = useChatWorkspaceStore((s) => s.sessions);
   const messagesBySession = useChatWorkspaceStore((s) => s.messagesBySession);
-  const activeSessionId = useChatWorkspaceStore((s) => s.activeSessionId);
   const readOnlyAiMode = useChatWorkspaceStore((s) => s.readOnlyAiMode);
   const hydrateWorkspace = useChatWorkspaceStore((s) => s.hydrateWorkspace);
   const createSession = useChatWorkspaceStore((s) => s.createSession);
+  const setActiveSession = useChatWorkspaceStore((s) => s.setActiveSession);
   const appendUserMessage = useChatWorkspaceStore((s) => s.appendUserMessage);
   const appendAssistantMessage = useChatWorkspaceStore((s) => s.appendAssistantMessage);
   const updateMessage = useChatWorkspaceStore((s) => s.updateMessage);
+  const updateBlockStatus = useChatWorkspaceStore((s) => s.updateBlockStatus);
+  const viewerRole = ((user?.role || 'owner') as ViewerRole);
 
   const detectedContext = useMemo(
     () =>
@@ -976,6 +1230,7 @@ export function FroyekQuickChatBar({
   const [refs, setRefs] = useState<ChatEntityRef[]>([]);
   const [attachments, setAttachments] = useState<ChatAttachmentItem[]>([]);
   const [sending, setSending] = useState(false);
+  const [realizationBusy, setRealizationBusy] = useState(false);
 
   useEffect(() => {
     void hydrateWorkspace(orgId, userId, demoActive);
@@ -985,11 +1240,11 @@ export function FroyekQuickChatBar({
     return bindCrossTabChatSync();
   }, []);
 
+  // Popup navbar selalu mulai kosong & baru sampai user mengirim pesan pertama atau membuka Riwayat
   const activeSession = useMemo(() => {
-    const found = sessions.find((s) => s.id === activeSessionId && !s.deletedAt);
-    if (found) return found;
-    return sessions.find((s) => !s.deletedAt && !s.archived) ?? null;
-  }, [sessions, activeSessionId]);
+    if (!popupSessionId) return null;
+    return sessions.find((s) => s.id === popupSessionId && !s.deletedAt) ?? null;
+  }, [sessions, popupSessionId]);
 
   const activeMessages: PersistentChatMessage[] = useMemo(() => {
     if (!activeSession) return [];
@@ -1009,8 +1264,9 @@ export function FroyekQuickChatBar({
       },
       activate: true,
     });
+    onPopupSessionChange?.(created.id);
     return created.id;
-  }, [activeSession, createSession, selectedContext]);
+  }, [activeSession, createSession, selectedContext, onPopupSessionChange]);
 
   const contextOptions = useMemo(
     () =>
@@ -1074,6 +1330,9 @@ export function FroyekQuickChatBar({
       if (!clean && attList.length === 0) return;
 
       const sid = ensureSessionId();
+      const priorMessages = (useChatWorkspaceStore.getState().messagesBySession[sid] ?? [])
+        .slice(-8)
+        .map((m) => ({ role: m.role, content: m.content }));
       const activeRefs = customRefs ?? refs;
       const effectiveText =
         clean || `Lampirkan ${attList.length} foto (${attList.map((a) => a.name).join(', ')})`;
@@ -1108,6 +1367,7 @@ export function FroyekQuickChatBar({
           text: effectiveText,
           refs: activeRefs,
           attachments: attList,
+          recentMessages: priorMessages,
           pageContext: selectedContext,
           rawData,
           orgId,
@@ -1168,19 +1428,38 @@ export function FroyekQuickChatBar({
     ],
   );
 
+  const handleStartNewPopupChat = useCallback(() => {
+    setInputText('');
+    setRefs([]);
+    setAttachments([]);
+    onPopupSessionChange?.(null);
+  }, [onPopupSessionChange]);
+
+  const handleSelectHistorySession = useCallback(
+    (sessionId: string) => {
+      setActiveSession(sessionId);
+      onPopupSessionChange?.(sessionId);
+    },
+    [setActiveSession, onPopupSessionChange],
+  );
+
+  const historySessions = useMemo(
+    () =>
+      sessions.map((s) => ({
+        id: s.id,
+        title: s.title,
+        updatedAt: s.updatedAt,
+        messageCount: (messagesBySession[s.id] ?? []).length,
+        archived: s.archived,
+        deletedAt: s.deletedAt,
+        lastContext: s.initialContext ? { label: s.initialContext.label } : null,
+      })),
+    [sessions, messagesBySession],
+  );
+
   const handleSlash = (cmd: SlashCommandItem['command']) => {
     if (cmd === '/baru') {
-      createSession({
-        initialContext: {
-          routeKey: selectedContext.routeKey,
-          label: selectedContext.shortBadgeLabel || selectedContext.label,
-          domain: selectedContext.domain,
-          entityType: selectedContext.entityType,
-          entityId: selectedContext.entityId,
-          entityName: selectedContext.entityName,
-        },
-        activate: true,
-      });
+      handleStartNewPopupChat();
       return;
     }
     if (cmd === '/catat') {
@@ -1208,6 +1487,11 @@ export function FroyekQuickChatBar({
       readOnlyMode={readOnlyAiMode}
       dataset={mentionDataset}
       demoActive={demoActive}
+      sessions={historySessions}
+      activeSessionId={activeSession?.id ?? null}
+      onSelectHistorySession={handleSelectHistorySession}
+      onNewSession={handleStartNewPopupChat}
+      realizationBusy={realizationBusy}
       onSubmit={(opts) => {
         const text = inputText;
         const curRefs = refs;
@@ -1239,7 +1523,7 @@ export function FroyekQuickChatBar({
       }}
       onCancelActionCard={(messageId, actionId) => {
         if (!activeSession) return;
-        useChatWorkspaceStore.getState().updateBlockStatus(
+        updateBlockStatus(
           activeSession.id,
           messageId,
           (b) => b.type === 'kartu_tindakan' && b.actionId === actionId,
@@ -1256,6 +1540,154 @@ export function FroyekQuickChatBar({
           rawData,
         });
         showToast(res.note, res.ok ? 'success' : 'error');
+      }}
+      onScanDecision={(messageId, block, decision) => {
+        if (!activeSession) return;
+        const res = applyScanDecisionAction({
+          sessionId: activeSession.id,
+          messageId,
+          block,
+          decision,
+          orgId,
+          rawData,
+        });
+        showToast(res.note, res.ok ? 'success' : 'info');
+      }}
+      onEditRealizationRow={(messageId, batchId, rowId, patch) => {
+        if (!activeSession) return;
+        updateBlockStatus(
+          activeSession.id,
+          messageId,
+          (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+          (b): ChatRichBlock => {
+            if (b.type !== 'pratinjau_realisasi') return b;
+            return {
+              ...b,
+              preview: applyRowPatchToPreview(b.preview, rowId, patch, b.projects, b.rapItems),
+            };
+          },
+        );
+      }}
+      onRealizationClarifyOption={(messageId, batchId, questionId, option) => {
+        if (!activeSession) return;
+        updateBlockStatus(
+          activeSession.id,
+          messageId,
+          (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+          (b): ChatRichBlock => {
+            if (b.type !== 'pratinjau_realisasi') return b;
+            return {
+              ...b,
+              preview: applyClarificationOptionToPreview(
+                b.preview,
+                questionId,
+                option,
+                b.projects,
+                b.rapItems,
+              ),
+            };
+          },
+        );
+      }}
+      onApproveRealizationBatch={(messageId, batchId) => {
+        if (!activeSession) return;
+        const msg = (messagesBySession[activeSession.id] ?? []).find((m) => m.id === messageId);
+        const block = msg?.blocks.find((b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId);
+        if (!block || block.type !== 'pratinjau_realisasi') return;
+        setRealizationBusy(true);
+        void approveRealizationBatch({
+          orgId,
+          userId,
+          viewerRole,
+          demoActive,
+          preview: block.preview,
+          onlyReadyRows: true,
+          ownerConfirmedIntero: true,
+          readOnly: readOnlyAiMode,
+        })
+          .then((res) => {
+            const approvedSet = new Set(res.approvedRowIds ?? []);
+            updateBlockStatus(
+              activeSession.id,
+              messageId,
+              (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+              (b): ChatRichBlock => {
+                if (b.type !== 'pratinjau_realisasi') return b;
+                if (!res.ok) return { ...b, resultNote: res.message };
+                const updatedRows = b.preview.rows.map((r) =>
+                  approvedSet.has(r.rowId) ? { ...r, approved: true } : r,
+                );
+                const remainingReady = updatedRows.filter((r) => !r.approved && r.readyToApprove).length;
+                const remainingCheck = updatedRows.filter((r) => !r.approved && !r.readyToApprove).length;
+                const nextStatus = remainingReady === 0 && remainingCheck === 0 ? 'tercatat' : 'sebagian_tercatat';
+                return {
+                  ...b,
+                  preview: { ...b.preview, rows: updatedRows },
+                  status: nextStatus,
+                  recordedCount: (b.recordedCount ?? 0) + res.recordedCount,
+                  recordedTotal: (b.recordedTotal ?? 0) + res.recordedTotal,
+                  undoGroupId: res.undoGroupId ?? b.undoGroupId,
+                  resultNote: res.message,
+                };
+              },
+            );
+            showToast(res.message, res.ok ? 'success' : 'error');
+          })
+          .finally(() => {
+            setRealizationBusy(false);
+          });
+      }}
+      onCancelRealizationBatch={(messageId, batchId) => {
+        if (!activeSession) return;
+        updateBlockStatus(
+          activeSession.id,
+          messageId,
+          (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+          (b): ChatRichBlock =>
+            b.type === 'pratinjau_realisasi'
+              ? { ...b, status: 'dibatalkan', resultNote: 'Draf dibatalkan sebelum masuk database.' }
+              : b,
+        );
+      }}
+      onUndoRealizationBatch={(messageId, batchId, undoGroupId) => {
+        if (!activeSession) return;
+        setRealizationBusy(true);
+        void undoRealizationBatch({ orgId, userId, demoActive, undoGroupId })
+          .then((res) => {
+            if (res.ok) {
+              updateBlockStatus(
+                activeSession.id,
+                messageId,
+                (b) => b.type === 'pratinjau_realisasi' && b.batchId === batchId,
+                (b): ChatRichBlock =>
+                  b.type === 'pratinjau_realisasi'
+                    ? {
+                        ...b,
+                        status: 'diurungkan',
+                        resultNote: res.message,
+                        preview: {
+                          ...b.preview,
+                          rows: b.preview.rows.map((r) => ({ ...r, approved: false })),
+                        },
+                      }
+                    : b,
+              );
+            }
+            showToast(res.message, res.ok ? 'success' : 'info');
+          })
+          .finally(() => {
+            setRealizationBusy(false);
+          });
+      }}
+      onApproveRealizationRule={(_messageId, _batchId, rule) => {
+        void approveRealizationRuleSuggestion({
+          orgId,
+          userId,
+          demoActive,
+          suggestion: rule,
+        }).then((res) => {
+          showToast(res.message, res.ok ? 'success' : 'info');
+        });
       }}
       onSendPrompt={(prompt) => {
         void sendPrompt(prompt, [], []);

@@ -62,12 +62,14 @@ import { ChatSidebar } from './ChatSidebar';
 export interface FroyekChatWorkspaceProps {
   mode: 'page' | 'modal';
   routeSessionId?: string | null;
+  startFreshWhenNoRouteSession?: boolean;
   onRequestCloseModal?: () => void;
 }
 
 export function FroyekChatWorkspace({
   mode,
   routeSessionId,
+  startFreshWhenNoRouteSession = false,
   onRequestCloseModal,
 }: FroyekChatWorkspaceProps) {
   const navigate = useNavigate();
@@ -190,10 +192,16 @@ export function FroyekChatWorkspace({
   }, [location.pathname, location.search]);
 
   const activeSession = useMemo(() => {
+    if (routeSessionId) {
+      return sessions.find((s) => s.id === routeSessionId && !s.deletedAt) ?? null;
+    }
+    if (startFreshWhenNoRouteSession && !activeSessionId) {
+      return null;
+    }
     const found = sessions.find((s) => s.id === activeSessionId && !s.deletedAt);
     if (found) return found;
     return sessions.find((s) => !s.deletedAt && !s.archived) ?? null;
-  }, [sessions, activeSessionId]);
+  }, [sessions, activeSessionId, routeSessionId, startFreshWhenNoRouteSession]);
 
   const activeMessages: PersistentChatMessage[] = useMemo(() => {
     if (!activeSession) return [];
@@ -451,6 +459,11 @@ export function FroyekChatWorkspace({
         const viewerRole: ViewerRole =
           (user?.role as ViewerRole | undefined) ?? 'owner';
 
+        const recentHistory = (messagesBySession[sid] ?? [])
+          .filter((m) => m.id !== assistantPlaceholder.id && m.status !== 'streaming')
+          .slice(-8)
+          .map((m) => ({ role: m.role, content: m.content }));
+
         const res = await runChatCommand({
           sessionId: sid,
           text: effectiveText,
@@ -464,6 +477,7 @@ export function FroyekChatWorkspace({
           isVoiceTranscript: opts?.fromVoice,
           allowEstimatorInfo: Boolean(estimatorLicensed) || demoActive,
           rollingSummary: currentSess?.rollingSummary,
+          recentMessages: recentHistory,
           onStatus: (label) => {
             updateMessage(sid, assistantPlaceholder.id, {
               content: label,
@@ -912,7 +926,8 @@ export function FroyekChatWorkspace({
   return (
     <div
       data-testid={mode === 'page' ? 'froyek-chat-page' : 'froyek-chat-modal-workspace'}
-      className="relative flex h-full w-full overflow-hidden bg-canvas text-bone"
+      style={{ colorScheme: 'light' }}
+      className="relative flex h-full w-full overflow-hidden bg-slate-50 text-slate-900"
     >
       {sidebarOpen && (
         <div className="hidden lg:block w-72 shrink-0 h-full">
@@ -939,7 +954,7 @@ export function FroyekChatWorkspace({
             className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] h-full bg-panel shadow-2xl">
+          <div className="relative z-10 w-72 max-w-[85vw] h-full bg-white shadow-2xl">
             <ChatSidebar
               sessions={sessions}
               activeSessionId={activeSession?.id ?? null}
@@ -963,7 +978,7 @@ export function FroyekChatWorkspace({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col h-full">
-        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-panel px-3 sm:px-4">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -976,13 +991,13 @@ export function FroyekChatWorkspace({
                   setSidebarOpen(!sidebarOpen);
                 }
               }}
-              className="grid h-8 w-8 place-items-center rounded-lg text-mist hover:bg-surface hover:text-bone transition-colors"
+              className="grid h-8 w-8 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
             >
               <PanelLeft className="h-4 w-4" />
             </button>
 
             <div className="min-w-0">
-              <h1 className="truncate text-xs sm:text-sm font-bold text-bone">
+              <h1 className="truncate text-xs sm:text-sm font-bold text-slate-900">
                 {activeSession?.title || 'Chat AI Froyek'}
               </h1>
             </div>
@@ -990,9 +1005,9 @@ export function FroyekChatWorkspace({
             {(backgroundScanRunning || backgroundFixRunning) && (
               <span
                 data-testid="chat-background-running-pill"
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald/40 bg-emerald/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald animate-ping" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-ping" />
                 <span>{backgroundFixRunning ? 'Merapikan…' : 'Memindai…'}</span>
               </span>
             )}
@@ -1004,9 +1019,9 @@ export function FroyekChatWorkspace({
               onClick={handleNewChat}
               title="Mulai chat baru"
               data-testid="chat-header-new-btn"
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-medium text-bone hover:border-emerald/40"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:border-emerald-500"
             >
-              <Plus className="h-3.5 w-3.5 text-emerald" />
+              <Plus className="h-3.5 w-3.5 text-emerald-700" />
               <span className="hidden sm:inline">Baru</span>
             </button>
 
@@ -1016,7 +1031,7 @@ export function FroyekChatWorkspace({
               title="Pengaturan AI"
               aria-label="Pengaturan AI"
               data-testid="chat-header-settings-btn"
-              className="grid h-8 w-8 place-items-center rounded-lg text-mist hover:bg-surface hover:text-bone"
+              className="grid h-8 w-8 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             >
               <Settings2 className="h-4 w-4" />
             </button>
@@ -1033,7 +1048,7 @@ export function FroyekChatWorkspace({
                     if (onRequestCloseModal) onRequestCloseModal();
                     navigate(sid ? `/app/chat/${sid}` : '/app/chat');
                   }}
-                  className="grid h-8 w-8 place-items-center rounded-lg text-mist hover:bg-surface hover:text-bone"
+                  className="grid h-8 w-8 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 >
                   <Maximize2 className="h-4 w-4" />
                 </button>
@@ -1043,7 +1058,7 @@ export function FroyekChatWorkspace({
                   aria-label="Tutup jendela chat"
                   data-testid="chat-close-modal-btn"
                   onClick={onRequestCloseModal}
-                  className="grid h-8 w-8 place-items-center rounded-lg text-mist hover:bg-surface hover:text-bone"
+                  className="grid h-8 w-8 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1068,30 +1083,30 @@ export function FroyekChatWorkspace({
                 className="py-4 sm:py-8 space-y-5"
               >
                 <div className="space-y-1.5 text-center">
-                  <div className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-emerald/10 text-emerald border border-emerald/30">
+                  <div className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200">
                     <Sparkles className="h-5 w-5" />
                   </div>
-                  <h2 className="text-base sm:text-lg font-bold text-bone">
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900">
                     Halo{user?.name ? `, ${user.name.split(' ')[0]}` : ''}! Apa yang ingin kita bereskan?
                   </h2>
-                  <p className="text-xs text-mist max-w-md mx-auto">
+                  <p className="text-xs text-slate-600 max-w-md mx-auto">
                     Tempel catatan pengeluaran WA, bicara lewat mikrofon, tanya data usaha, atau minta AI membuka halaman & proyek (bisa sebut nama proyek, owner, atau lokasi).
                   </p>
                 </div>
 
                 <div
                   data-testid="chat-health-welcome-card"
-                  className="rounded-2xl border border-line bg-panel p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-0.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-mist">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                       Kesehatan Bisnis Periode {healthSnapshot.periode}
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-extrabold text-bone tabular-nums">
+                      <span className="text-xl font-extrabold text-slate-900 tabular-nums">
                         {healthSnapshot.skor ?? '—'}/100
                       </span>
-                      <span className="text-xs text-mist">
+                      <span className="text-xs text-slate-600">
                         · {healthSnapshot.jumlahPerluPerhatian} hal perlu perhatian
                       </span>
                     </div>
@@ -1100,7 +1115,7 @@ export function FroyekChatWorkspace({
                     type="button"
                     data-testid="chat-welcome-scan-btn"
                     onClick={() => void executeHealthScan()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald px-4 py-2 text-xs font-semibold text-on-accent hover:opacity-95 shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 shrink-0"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>Scan & perbaiki</span>
@@ -1114,7 +1129,7 @@ export function FroyekChatWorkspace({
                       type="button"
                       data-testid={`chat-starter-${q.id}`}
                       onClick={() => void sendPrompt(q.prompt)}
-                      className="rounded-xl border border-line bg-panel p-3 text-left text-xs font-semibold text-bone hover:border-emerald/50 hover:bg-surface/60 transition-colors"
+                      className="rounded-xl border border-slate-200 bg-white p-3 text-left text-xs font-semibold text-slate-800 hover:border-emerald-500 hover:bg-emerald-50/40 transition-colors"
                     >
                       {q.label}
                     </button>
@@ -1134,7 +1149,7 @@ export function FroyekChatWorkspace({
                     className={cn('flex flex-col', isUser ? 'items-end' : 'items-start')}
                   >
                     {isUser ? (
-                      <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-tr-sm bg-emerald px-3.5 py-2.5 text-[13px] text-on-accent shadow-sm space-y-1.5">
+                      <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-tr-sm bg-emerald-600 px-3.5 py-2.5 text-[13px] text-white shadow-sm space-y-1.5">
                         {msg.refs.length > 0 && (
                           <div className="flex flex-wrap gap-1">
                             {msg.refs.map((r) => (
@@ -1168,7 +1183,7 @@ export function FroyekChatWorkspace({
                         )}
                       </div>
                     ) : (
-                      <div className="w-full max-w-full space-y-2 rounded-2xl border border-line/80 bg-panel/70 p-3.5 sm:p-4">
+                      <div className="w-full max-w-full space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs">
                         <ChatMessageBlocks
                           messageId={msg.id}
                           blocks={msg.blocks}
@@ -1200,7 +1215,7 @@ export function FroyekChatWorkspace({
                               type="button"
                               data-testid="chat-retry-btn"
                               onClick={() => handleRetryFailedMessage(msg)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-amber/40 bg-amber/10 px-2.5 py-1 text-xs font-semibold text-amber hover:bg-amber/15"
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
                             >
                               <RefreshCw className="h-3 w-3" />
                               <span>Coba lagi</span>
@@ -1209,12 +1224,12 @@ export function FroyekChatWorkspace({
                         )}
 
                         {msg.toolSteps && msg.toolSteps.length > 0 && msg.status !== 'streaming' && (
-                          <details className="group pt-1 text-[11px] text-mist">
-                            <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium hover:text-bone">
+                          <details className="group pt-1 text-[11px] text-slate-600">
+                            <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium hover:text-slate-900">
                               <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
                               <span>Lihat langkah AI ({msg.toolSteps.length})</span>
                             </summary>
-                            <ul className="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-[11px]">
+                            <ul className="mt-1.5 space-y-1 border-l-2 border-slate-200 pl-3 text-[11px]">
                               {msg.toolSteps.map((step, sIdx) => (
                                 <li key={sIdx}>{step}</li>
                               ))}
@@ -1223,7 +1238,7 @@ export function FroyekChatWorkspace({
                         )}
 
                         {msg.status === 'done' && (
-                          <div className="flex items-center justify-between gap-2 pt-1 text-mist">
+                          <div className="flex items-center justify-between gap-2 pt-1 text-slate-600">
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
@@ -1235,7 +1250,7 @@ export function FroyekChatWorkspace({
                                     showToast('Jawaban disalin.', 'success');
                                   }
                                 }}
-                                className="rounded p-1 hover:bg-surface hover:text-bone"
+                                className="rounded p-1 hover:bg-slate-100 hover:text-slate-900"
                               >
                                 <Copy className="h-3.5 w-3.5" />
                               </button>
@@ -1250,8 +1265,8 @@ export function FroyekChatWorkspace({
                                   if (next && msg.traceId) void sendAnswerFeedback(msg.traceId, next);
                                 }}
                                 className={cn(
-                                  'rounded p-1 hover:bg-surface',
-                                  msg.feedback === 'up' ? 'text-emerald' : 'hover:text-bone'
+                                  'rounded p-1 hover:bg-slate-100',
+                                  msg.feedback === 'up' ? 'text-emerald-700' : 'hover:text-slate-900'
                                 )}
                               >
                                 <ThumbsUp className="h-3.5 w-3.5" />
@@ -1267,8 +1282,8 @@ export function FroyekChatWorkspace({
                                   if (next && msg.traceId) void sendAnswerFeedback(msg.traceId, next);
                                 }}
                                 className={cn(
-                                  'rounded p-1 hover:bg-surface',
-                                  msg.feedback === 'down' ? 'text-rose' : 'hover:text-bone'
+                                  'rounded p-1 hover:bg-slate-100',
+                                  msg.feedback === 'down' ? 'text-rose-700' : 'hover:text-slate-900'
                                 )}
                               >
                                 <ThumbsDown className="h-3.5 w-3.5" />
@@ -1287,7 +1302,7 @@ export function FroyekChatWorkspace({
                                 key={qr}
                                 type="button"
                                 onClick={() => void sendPrompt(qr)}
-                                className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-bone hover:border-emerald/50 hover:text-emerald transition-colors"
+                                className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 hover:border-emerald-500 hover:text-emerald-800 transition-colors"
                               >
                                 {qr}
                               </button>
@@ -1345,13 +1360,13 @@ export function FroyekChatWorkspace({
 
       {quickFormOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3">
-          <div className="relative w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-2xl border border-line bg-panel shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <h3 className="text-sm font-bold text-bone">Formulir Input Cepat (/catat)</h3>
+          <div className="relative w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+              <h3 className="text-sm font-bold text-slate-900">Formulir Input Cepat (/catat)</h3>
               <button
                 type="button"
                 onClick={() => setQuickFormOpen(false)}
-                className="rounded-lg p-1 text-mist hover:bg-surface hover:text-bone"
+                className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               >
                 <X className="h-4 w-4" />
               </button>

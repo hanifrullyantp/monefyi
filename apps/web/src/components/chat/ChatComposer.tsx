@@ -324,16 +324,20 @@ export function ChatComposer({
     onSlashCommand(item.command);
   };
 
-  const handleFilesSelected = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const picked = Array.from(files).slice(0, 3);
+  const handleFilesSelected = async (files: FileList | File[] | null) => {
+    const arr = files ? Array.from(files) : [];
+    if (arr.length === 0) return;
+    const picked = arr.slice(0, 3);
     const converted: ChatAttachmentItem[] = [];
     for (const file of picked) {
+      if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|heic)$/i.test(file.name)) {
+        continue;
+      }
       try {
         const dataUrl = await compressImageFileToDataUrl(file);
         converted.push({
           id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          name: file.name,
+          name: file.name || `lampiran-${converted.length + 1}.jpg`,
           mimeType: 'image/jpeg',
           sizeBytes: Math.round((dataUrl.length * 3) / 4),
           dataUrl,
@@ -344,6 +348,27 @@ export function ChatComposer({
     }
     if (converted.length > 0) {
       onAttachmentsChange([...attachments, ...converted]);
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const imageFiles: File[] = [];
+    const items = e.clipboardData?.items;
+    if (items && items.length > 0) {
+      for (const item of Array.from(items)) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) imageFiles.push(f);
+        }
+      }
+    } else if (e.clipboardData?.files?.length) {
+      for (const f of Array.from(e.clipboardData.files)) {
+        if (f.type.startsWith('image/')) imageFiles.push(f);
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      void handleFilesSelected(imageFiles);
     }
   };
 
@@ -413,22 +438,22 @@ export function ChatComposer({
   };
 
   return (
-    <div className="relative border-t border-line bg-panel px-3 py-2.5 sm:px-4">
+    <div className="relative border-t border-slate-200 bg-white px-3 py-2.5 sm:px-4">
       {mentionQuery !== null && (
         <div
           data-testid="chat-mention-popover"
           role="listbox"
           aria-label="Referensi data organisasi"
-          className="absolute bottom-full left-3 right-3 sm:right-auto sm:w-96 mb-2 max-h-64 overflow-y-auto rounded-xl border border-line bg-panel p-1.5 shadow-xl z-30"
+          className="absolute bottom-full left-3 right-3 sm:right-auto sm:w-96 mb-2 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl z-30"
         >
           {groupedMentions.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-mist">
+            <div className="px-3 py-2 text-xs text-slate-600">
               Tidak ditemukan data untuk &ldquo;@{mentionQuery}&rdquo;
             </div>
           ) : (
             groupedMentions.map(([groupLabel, items]) => (
               <div key={groupLabel} className="mb-1 last:mb-0">
-                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-mist">
+                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-600">
                   {groupLabel}
                 </div>
                 {items.map((item) => {
@@ -446,16 +471,16 @@ export function ChatComposer({
                       onClick={() => selectMention(item)}
                       className={cn(
                         'w-full rounded-lg px-2.5 py-1.5 text-left transition-colors flex items-center justify-between gap-2',
-                        active ? 'bg-emerald/15 text-bone' : 'hover:bg-surface text-bone'
+                        active ? 'bg-emerald-50 text-slate-900' : 'hover:bg-slate-50 text-slate-900'
                       )}
                     >
                       <div className="min-w-0">
                         <div className="truncate text-xs font-semibold">{item.nama}</div>
                         {item.subtitle && (
-                          <div className="truncate text-[10px] text-mist">{item.subtitle}</div>
+                          <div className="truncate text-[10px] text-slate-600">{item.subtitle}</div>
                         )}
                       </div>
-                      <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10px] text-mist border border-line">
+                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700 border border-slate-200">
                         @{item.tipe}
                       </span>
                     </button>
@@ -472,7 +497,7 @@ export function ChatComposer({
           data-testid="chat-slash-popover"
           role="listbox"
           aria-label="Perintah cepat"
-          className="absolute bottom-full left-3 right-3 sm:right-auto sm:w-80 mb-2 rounded-xl border border-line bg-panel p-1.5 shadow-xl z-30"
+          className="absolute bottom-full left-3 right-3 sm:right-auto sm:w-80 mb-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl z-30"
         >
           {filteredSlash.map((item, idx) => (
             <button
@@ -484,14 +509,14 @@ export function ChatComposer({
               onClick={() => selectSlash(item)}
               className={cn(
                 'w-full rounded-lg px-2.5 py-1.5 text-left transition-colors',
-                idx === activeIndex ? 'bg-emerald/15 text-bone' : 'hover:bg-surface text-bone'
+                idx === activeIndex ? 'bg-emerald-50 text-slate-900' : 'hover:bg-slate-50 text-slate-900'
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald">{item.command}</span>
-                <span className="text-[11px] font-medium text-bone">{item.label}</span>
+                <span className="text-xs font-bold text-emerald-700">{item.command}</span>
+                <span className="text-[11px] font-medium text-slate-900">{item.label}</span>
               </div>
-              <div className="text-[10px] text-mist">{item.description}</div>
+              <div className="text-[10px] text-slate-600">{item.description}</div>
             </button>
           ))}
         </div>
@@ -505,7 +530,7 @@ export function ChatComposer({
           {readOnlyMode && (
             <span
               data-testid="chat-readonly-badge"
-              className="inline-flex items-center gap-1 rounded-full border border-amber/40 bg-amber/10 px-2.5 py-0.5 text-[11px] font-medium text-amber"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800"
             >
               Mode hanya menjawab (tanpa ubah data)
             </span>
@@ -514,14 +539,14 @@ export function ChatComposer({
           {contextChip?.defaultChipLabel && !contextChipDismissed && (
             <span
               data-testid="chat-context-chip"
-              className="inline-flex items-center gap-1 rounded-full border border-emerald/35 bg-emerald/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald"
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800"
             >
               <span>Konteks: {contextChip.defaultChipLabel}</span>
               <button
                 type="button"
                 aria-label="Hapus konteks halaman"
                 onClick={onDismissContextChip}
-                className="rounded-full p-0.5 hover:bg-emerald/20"
+                className="rounded-full p-0.5 hover:bg-emerald-100"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -531,7 +556,7 @@ export function ChatComposer({
           {refs.map((r) => (
             <span
               key={`${r.tipe}:${r.id}`}
-              className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-bone"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-800"
             >
               <span>@{r.nama}</span>
               <button
@@ -540,7 +565,7 @@ export function ChatComposer({
                 onClick={() =>
                   onRefsChange(refs.filter((x) => !(x.tipe === r.tipe && x.id === r.id)))
                 }
-                className="text-mist hover:text-bone"
+                className="text-slate-500 hover:text-slate-900"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -550,14 +575,14 @@ export function ChatComposer({
           {attachments.map((att) => (
             <span
               key={att.id}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-0.5 text-[11px] text-bone"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-800"
             >
               <span className="max-w-[140px] truncate">{att.name}</span>
               <button
                 type="button"
                 aria-label={`Hapus lampiran ${att.name}`}
                 onClick={() => onAttachmentsChange(attachments.filter((a) => a.id !== att.id))}
-                className="text-mist hover:text-bone"
+                className="text-slate-500 hover:text-slate-900"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -567,26 +592,26 @@ export function ChatComposer({
       )}
 
       {(voiceListening || voiceDraftReady || voiceError) && (
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface/70 px-3 py-1.5 text-[11px]">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px]">
           {voiceListening ? (
-            <div data-testid="chat-voice-listening-banner" className="flex items-center gap-2 text-emerald font-semibold">
-              <span className="inline-block h-2 w-2 rounded-full bg-rose animate-ping" />
+            <div data-testid="chat-voice-listening-banner" className="flex items-center gap-2 text-emerald-700 font-semibold">
+              <span className="inline-block h-2 w-2 rounded-full bg-rose-500 animate-ping" />
               <span>Mendengarkan Bahasa Indonesia (terus aktif saat jeda)… Ucapkan nominal, barang & nama proyek/owner.</span>
             </div>
           ) : voiceError ? (
-            <div data-testid="chat-voice-error-banner" className="text-amber font-medium">
+            <div data-testid="chat-voice-error-banner" className="text-amber-800 font-medium">
               {voiceError}
             </div>
           ) : (
-            <div data-testid="chat-voice-draft-banner" className="text-mist">
-              Hasil suara sudah ditaruh di kotak ketik. <strong className="text-bone">Periksa atau sunting dulu</strong>, lalu tekan Kirim.
+            <div data-testid="chat-voice-draft-banner" className="text-slate-700">
+              Hasil suara sudah ditaruh di kotak ketik. <strong className="text-slate-900">Periksa atau sunting dulu</strong>, lalu tekan Kirim.
             </div>
           )}
           {voiceListening && (
             <button
               type="button"
               onClick={toggleVoiceRecording}
-              className="rounded-md bg-rose/15 px-2 py-0.5 text-[10px] font-semibold text-rose hover:bg-rose/25"
+              className="rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800 hover:bg-rose-200"
             >
               Selesai bicara
             </button>
@@ -594,7 +619,7 @@ export function ChatComposer({
         </div>
       )}
 
-      <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface/60 px-2.5 py-1.5 focus-within:border-emerald/60 transition-colors">
+      <div className="flex items-end gap-2 rounded-2xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 focus-within:border-emerald-600 focus-within:bg-white transition-colors">
         <input
           ref={fileInputRef}
           type="file"
@@ -612,7 +637,7 @@ export function ChatComposer({
           title="Lampirkan foto nota atau lapangan"
           aria-label="Lampirkan foto"
           onClick={() => fileInputRef.current?.click()}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-mist hover:bg-panel hover:text-bone transition-colors"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-white hover:text-slate-900 transition-colors"
         >
           <ImagePlus className="h-4 w-4" />
         </button>
@@ -626,7 +651,7 @@ export function ChatComposer({
             handleTextChange(next);
             textareaRef.current?.focus();
           }}
-          className="hidden sm:grid h-8 w-8 shrink-0 place-items-center rounded-xl text-mist hover:bg-panel hover:text-bone transition-colors"
+          className="hidden sm:grid h-8 w-8 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-white hover:text-slate-900 transition-colors"
         >
           <AtSign className="h-4 w-4" />
         </button>
@@ -640,7 +665,7 @@ export function ChatComposer({
             handleTextChange(next);
             textareaRef.current?.focus();
           }}
-          className="hidden sm:grid h-8 w-8 shrink-0 place-items-center rounded-xl text-mist hover:bg-panel hover:text-bone transition-colors"
+          className="hidden sm:grid h-8 w-8 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-white hover:text-slate-900 transition-colors"
         >
           <Slash className="h-4 w-4" />
         </button>
@@ -653,7 +678,8 @@ export function ChatComposer({
           onChange={(e) => handleTextChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Tanya data, tempel catatan WA, bicara via mikrofon, atau suruh AI buka halaman/proyek…"
-          className="max-h-40 min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-[13px] text-bone placeholder:text-mist/75 focus:outline-none"
+          onPaste={handlePaste}
+          className="max-h-40 min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-[13px] text-slate-900 placeholder:text-slate-500 focus:outline-none"
         />
 
         <button
@@ -671,10 +697,10 @@ export function ChatComposer({
           className={cn(
             'grid h-8 w-8 shrink-0 place-items-center rounded-xl transition-colors',
             voiceListening
-              ? 'bg-rose text-white animate-pulse'
+              ? 'bg-rose-500 text-white animate-pulse'
               : speechSupported
-                ? 'text-mist hover:bg-panel hover:text-emerald'
-                : 'text-mist/40 cursor-not-allowed',
+                ? 'text-slate-600 hover:bg-white hover:text-emerald-700'
+                : 'text-slate-400 cursor-not-allowed',
           )}
         >
           {voiceListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -698,7 +724,7 @@ export function ChatComposer({
             onSubmit({ fromVoice: wasVoice });
           }}
           aria-label="Kirim pesan"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald text-on-accent hover:opacity-95 disabled:opacity-35 transition-opacity"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-35 transition-opacity"
         >
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </button>

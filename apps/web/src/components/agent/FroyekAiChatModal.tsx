@@ -12,8 +12,10 @@ export default function FroyekAiChatModal() {
   const { clearAiChatDraft } = useUiStore();
   const isWorker = showWorkerShell(user?.role, platformRole, user?.email, uiViewMode);
 
-  const [quickMode, setQuickMode] = useState(() => isWorker);
+  const [quickMode, setQuickMode] = useState(false);
   const [expandedWorkspace, setExpandedWorkspace] = useState(false);
+  // Setiap klik tombol Froyek di navbar otomatis mulai sesi dialog baru (null) sampai user memilih Riwayat
+  const [popupSessionId, setPopupSessionId] = useState<string | null>(null);
 
   const handleClose = useCallback(() => {
     clearAiChatDraft();
@@ -61,11 +63,14 @@ export default function FroyekAiChatModal() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 16, scale: 0.98 }}
           transition={{ duration: 0.16 }}
-          className="relative z-10 flex h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:h-[85dvh] sm:rounded-2xl dark:border-slate-800 dark:bg-slate-950"
+          className="relative z-10 flex h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl sm:h-[85dvh] sm:rounded-2xl"
+          style={{ colorScheme: 'light' }}
         >
           <div className="min-h-0 flex-1">
             <FroyekChatWorkspace
               mode="modal"
+              routeSessionId={popupSessionId}
+              startFreshWhenNoRouteSession
               onRequestCloseModal={handleClose}
             />
           </div>
@@ -95,8 +100,11 @@ export default function FroyekAiChatModal() {
         exit={{ opacity: 0, y: 12, scale: 0.98 }}
         transition={{ duration: 0.14 }}
         className="relative z-10 w-full max-w-2xl"
+        style={{ colorScheme: 'light' }}
       >
         <FroyekQuickChatBar
+          popupSessionId={popupSessionId}
+          onPopupSessionChange={setPopupSessionId}
           onClose={handleClose}
           onExpandFullWorkspace={() => setExpandedWorkspace(true)}
           onOpenQuickInput={() => setQuickMode(true)}

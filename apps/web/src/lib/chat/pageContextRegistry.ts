@@ -281,13 +281,16 @@ export function interpretCommandWithContext(
     projectRef?.nama || (context.entityType === 'proyek' ? context.entityName : undefined);
 
   // Perintah ambigu "buat ..." / "bikin ..." tanpa menyebut "estimasi" atau "proyek" secara eksplisit
-  const isBuildThing = /\b(buat|bikin|buatkan|bikinkan|siapkan|masukkan|input|tambah|tambahkan|isi|isikan)\b/i.test(lower);
+  const isBuildThing = /\b(buat|bikin|buatkan|bikinkan|siapkan|masukkan|masukin|input|tambah|tambahkan|tambahin|isi|isikan)\b/i.test(lower);
+  const isInspectOrEditOrFollowUp =
+    /\b(apa\s+saja|apa\s+isi|isinya|isi\s+estimator|isi\s+estimasi|rincian|detail|daftar|semua|list|cek|lihat|tampilkan|hapus|buang|keluarkan|kurangi|ubah\s+harga|ganti\s+harga|revisi|whatsapp|pesan\s+wa|chat\s+wa|progres|progress|tugas|todo|task|buka)\b/i.test(lower) ||
+    (/\?\s*$/.test(clean) && !/\d/.test(clean));
   const explicitlyEstimation = /\b(estimator|estimasi|penawaran|rab|sph|quotation)\b/i.test(lower);
   const explicitlyProject = /\b(proyek|project|kerjaan baru)\b/i.test(lower);
   const isFinancialOrChart =
     /\b(tabel|grafik|chart|kas|piutang|hutang|transaksi|pengeluaran|pemasukan|draf)\b/i.test(lower);
 
-  if (isBuildThing && !isFinancialOrChart && !explicitlyEstimation && !explicitlyProject) {
+  if (isBuildThing && !isInspectOrEditOrFollowUp && !isFinancialOrChart && !explicitlyEstimation && !explicitlyProject) {
     if (context.domain === 'estimator') {
       return {
         kind: 'bound_command',
@@ -325,7 +328,7 @@ export function interpretCommandWithContext(
   }
 
   // Perintah Estimator didahulukan dari kata "project" agar "masukkan di estimator project verita" selalu ke Estimator
-  if (explicitlyEstimation || (isBuildThing && context.domain === 'estimator')) {
+  if (!isInspectOrEditOrFollowUp && ((explicitlyEstimation && (isBuildThing || /:\s*rp|\d\s*(?:rb|ribu|jt|juta)|\n/i.test(lower))) || (isBuildThing && context.domain === 'estimator'))) {
     return {
       kind: 'bound_command',
       intent: 'create_estimation_draft',
@@ -335,7 +338,7 @@ export function interpretCommandWithContext(
     };
   }
 
-  if (explicitlyProject && !/\b(proyek yang|daftar proyek|proyek mana)\b/i.test(lower)) {
+  if (explicitlyProject && isBuildThing && !isInspectOrEditOrFollowUp && !/\b(proyek yang|daftar proyek|proyek mana)\b/i.test(lower)) {
     return {
       kind: 'bound_command',
       intent: 'create_project_draft',

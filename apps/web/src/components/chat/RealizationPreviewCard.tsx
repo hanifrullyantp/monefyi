@@ -42,20 +42,20 @@ function formatShortDate(iso: string): string {
 
 function matchStatusBadge(row: MatchedRealizationPreviewRow): { label: string; tone: string } {
   if (row.salaryRestricted) {
-    return { label: 'Terbatas SDM', tone: 'border-amber/35 bg-amber/10 text-amber' };
+    return { label: 'Terbatas SDM', tone: 'border-amber-300 bg-amber-50 text-amber-800' };
   }
   switch (row.matchStatus) {
     case 'cocok_pas':
-      return { label: '☑ Centang RAP (Pas)', tone: 'border-emerald/35 bg-emerald/10 text-emerald' };
+      return { label: '☑ Centang RAP (Pas)', tone: 'border-emerald-300 bg-emerald-50 text-emerald-800' };
     case 'cocok_selisih':
-      return { label: '☑ Centang RAP (Selisih)', tone: 'border-amber/35 bg-amber/10 text-amber' };
+      return { label: '☑ Centang RAP (Selisih)', tone: 'border-amber-300 bg-amber-50 text-amber-800' };
     case 'non_proyek_sdm':
-      return { label: 'Gaji SDM', tone: 'border-sky/35 bg-sky/10 text-sky' };
+      return { label: 'Gaji SDM', tone: 'border-sky-300 bg-sky-50 text-sky-800' };
     case 'non_proyek_bisnis':
-      return { label: 'Biaya Bisnis', tone: 'border-sky/35 bg-sky/10 text-sky' };
+      return { label: 'Biaya Bisnis', tone: 'border-sky-300 bg-sky-50 text-sky-800' };
     case 'tanpa_rap':
     default:
-      return { label: '☐ Di luar RAP', tone: 'border-line bg-surface text-mist' };
+      return { label: '☐ Di luar RAP', tone: 'border-slate-200 bg-slate-100 text-slate-700' };
   }
 }
 
@@ -126,14 +126,14 @@ export function RealizationPreviewCard({
     return (
       <div
         data-testid="chat-realization-blocked"
-        className="rounded-xl border border-rose/35 bg-rose/5 p-3.5 text-xs text-bone space-y-1.5"
+        className="rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs text-slate-900 space-y-1.5"
       >
-        <div className="flex items-center gap-1.5 font-semibold text-rose">
+        <div className="flex items-center gap-1.5 font-semibold text-rose-700">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>Catatan Ditolak Pengaman Data</span>
         </div>
         {preview.blockedReasons.map((reason, idx) => (
-          <p key={idx} className="text-mist leading-relaxed">
+          <p key={idx} className="text-slate-700 leading-relaxed">
             {reason}
           </p>
         ))}
@@ -144,53 +144,53 @@ export function RealizationPreviewCard({
   return (
     <div
       data-testid="chat-realization-preview-card"
-      className="rounded-xl border border-line bg-panel p-3.5 shadow-sm space-y-3"
+      className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-3"
     >
       {/* Header ringkas */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald/10 px-2 py-0.5 text-[10px] font-semibold text-emerald">
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200">
               <Sparkles className="h-3 w-3" />
               Pratinjau Catat Realisasi
             </span>
             {status === 'tercatat' && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-emerald/15 px-2 py-0.5 text-[10px] font-semibold text-emerald">
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200">
                 <CheckCircle2 className="h-3 w-3" />
                 Tercatat ({block.recordedCount ?? preview.readyCount} baris)
               </span>
             )}
             {status === 'sebagian_tercatat' && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber/15 px-2 py-0.5 text-[10px] font-semibold text-amber">
+              <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
                 <CheckCircle2 className="h-3 w-3" />
                 {approvedDoneCount} tercatat · {remainingUnapprovedCount} menunggu dicek
               </span>
             )}
             {status === 'diurungkan' && (
-              <span className="rounded-md bg-surface px-2 py-0.5 text-[10px] font-semibold text-mist">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                 Sudah dibatalkan (Undo)
               </span>
             )}
             {status === 'dibatalkan' && (
-              <span className="rounded-md bg-surface px-2 py-0.5 text-[10px] font-semibold text-mist">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                 Pratinjau ditutup
               </span>
             )}
           </div>
-          <h4 className="mt-1 text-xs font-bold text-bone">
+          <h4 className="mt-1 text-xs font-bold text-slate-900">
             {preview.rows.length} baris pratinjau · Total {formatRp(preview.totalNominal)}
           </h4>
-          <p className="text-[11px] text-mist">
-            Siap dicatat: <strong className="text-emerald">{preview.readyCount}</strong> ({formatRp(preview.readyTotalNominal)})
-            {' · '}Perlu dicek: <strong className="text-amber">{preview.needsCheckCount}</strong>
-            {' · '}Centang RAP: <strong className="text-bone">{preview.rapMatchedCount}/{preview.rows.length}</strong> ({preview.rapMatchRatePct}%)
+          <p className="text-[11px] text-slate-600">
+            Siap dicatat: <strong className="text-emerald-700">{preview.readyCount}</strong> ({formatRp(preview.readyTotalNominal)})
+            {' · '}Perlu dicek: <strong className="text-amber-800">{preview.needsCheckCount}</strong>
+            {' · '}Centang RAP: <strong className="text-slate-900">{preview.rapMatchedCount}/{preview.rows.length}</strong> ({preview.rapMatchRatePct}%)
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setExpanded((e) => !e)}
-          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-mist hover:text-bone"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:text-slate-900"
         >
           {expanded ? (
             <>
@@ -208,8 +208,8 @@ export function RealizationPreviewCard({
 
       {/* Konteks header & pengenalan owner/lokasi otomatis */}
       {preview.inheritedContextSummary.length > 0 && (
-        <div className="rounded-lg border border-line/70 bg-surface/60 px-2.5 py-1.5 text-[11px] text-mist">
-          <span className="font-semibold text-bone">Konteks terbaca: </span>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-700">
+          <span className="font-semibold text-slate-900">Konteks terbaca: </span>
           {preview.inheritedContextSummary.slice(0, 4).join(' · ')}
           {preview.inheritedContextSummary.length > 4 && ` (+${preview.inheritedContextSummary.length - 4} lainnya)`}
         </div>
@@ -222,10 +222,10 @@ export function RealizationPreviewCard({
             const isMissingProj = q.kind === 'missing_project';
             const pickerOpen = isMissingProj && openProjectPickerForQ === q.id;
             return (
-              <div key={q.id} className="rounded-lg border border-amber/35 bg-amber/5 p-2.5 space-y-2">
+              <div key={q.id} className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 space-y-2">
                 <div>
-                  <p className="text-xs font-semibold text-bone">{q.question}</p>
-                  {q.helperText && <p className="mt-0.5 text-[11px] text-mist">{q.helperText}</p>}
+                  <p className="text-xs font-semibold text-slate-900">{q.question}</p>
+                  {q.helperText && <p className="mt-0.5 text-[11px] text-slate-700">{q.helperText}</p>}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {q.options.map((opt) => (
@@ -237,7 +237,7 @@ export function RealizationPreviewCard({
                         setOpenProjectPickerForQ(null);
                         onSelectClarificationOption?.(q.id, opt);
                       }}
-                      className="rounded-lg border border-emerald/40 bg-panel px-2.5 py-1 text-[11px] font-semibold text-emerald hover:bg-emerald hover:text-on-accent transition-colors"
+                      className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-600 hover:text-white transition-colors"
                     >
                       {opt.label}
                     </button>
@@ -257,8 +257,8 @@ export function RealizationPreviewCard({
                       className={cn(
                         'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
                         pickerOpen
-                          ? 'border-bone bg-bone text-canvas'
-                          : 'border-line bg-surface text-bone hover:border-emerald/40',
+                          ? 'border-slate-900 bg-slate-900 text-white'
+                          : 'border-slate-300 bg-white text-slate-800 hover:border-emerald-500',
                       )}
                     >
                       <Search className="h-3 w-3" />
@@ -268,31 +268,31 @@ export function RealizationPreviewCard({
                 </div>
 
                 {pickerOpen && (
-                  <div className="rounded-lg border border-line bg-panel p-2 space-y-2">
+                  <div className="rounded-lg border border-slate-200 bg-white p-2 space-y-2">
                     <div className="relative">
-                      <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-mist" />
+                      <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
                       <input
                         type="text"
                         value={projectSearchQuery}
                         onChange={(e) => setProjectSearchQuery(e.target.value)}
                         placeholder="Ketik nama proyek, nama owner/klien, atau lokasi…"
                         aria-label="Cari proyek berdasarkan nama, owner, atau lokasi"
-                        className="w-full rounded-md border border-line bg-surface py-1.5 pl-8 pr-7 text-[11px] text-bone placeholder:text-mist/70 focus:border-emerald focus:outline-none"
+                        className="w-full rounded-md border border-slate-300 bg-slate-50 py-1.5 pl-8 pr-7 text-[11px] text-slate-900 placeholder:text-slate-500 focus:border-emerald-600 focus:bg-white focus:outline-none"
                       />
                       {projectSearchQuery && (
                         <button
                           type="button"
                           onClick={() => setProjectSearchQuery('')}
                           aria-label="Bersihkan pencarian proyek"
-                          className="absolute right-2 top-1.5 text-mist hover:text-bone"
+                          className="absolute right-2 top-1.5 text-slate-500 hover:text-slate-900"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
-                    <div className="max-h-40 overflow-y-auto divide-y divide-line/50 rounded border border-line/60">
+                    <div className="max-h-40 overflow-y-auto divide-y divide-slate-200 rounded border border-slate-200">
                       {filteredProjectsForPicker.length === 0 ? (
-                        <p className="p-2 text-[11px] text-mist">
+                        <p className="p-2 text-[11px] text-slate-600">
                           Tidak ada proyek dengan nama/owner/lokasi &ldquo;{projectSearchQuery}&rdquo;.
                         </p>
                       ) : (
@@ -310,19 +310,19 @@ export function RealizationPreviewCard({
                                 patch: { projectId: proj.id, projectName: proj.name },
                               });
                             }}
-                            className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[11px] hover:bg-emerald/10 transition-colors"
+                            className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[11px] hover:bg-emerald-50 transition-colors"
                           >
                             <div className="min-w-0">
-                              <div className="font-semibold text-bone truncate">{proj.name}</div>
+                              <div className="font-semibold text-slate-900 truncate">{proj.name}</div>
                               {(proj.client_name || proj.location) && (
-                                <div className="text-[10px] text-mist truncate">
+                                <div className="text-[10px] text-slate-600 truncate">
                                   {proj.client_name ? `Owner: ${proj.client_name}` : ''}
                                   {proj.client_name && proj.location ? ' · ' : ''}
                                   {proj.location ? `Lokasi: ${proj.location}` : ''}
                                 </div>
                               )}
                             </div>
-                            <span className="shrink-0 rounded bg-emerald/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald">
+                            <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200">
                               Pilih
                             </span>
                           </button>
@@ -335,7 +335,7 @@ export function RealizationPreviewCard({
             );
           })}
           {preview.summaryQuestionNote && (
-            <p className="text-[11px] text-mist italic">{preview.summaryQuestionNote}</p>
+            <p className="text-[11px] text-slate-600 italic">{preview.summaryQuestionNote}</p>
           )}
         </div>
       )}
@@ -343,13 +343,13 @@ export function RealizationPreviewCard({
       {/* Filter tab */}
       {expanded && preview.rows.length > 3 && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-[11px]">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px]">
             <button
               type="button"
               onClick={() => setFilterMode('all')}
               className={cn(
                 'rounded-md px-2.5 py-1 font-medium transition-colors',
-                filterMode === 'all' ? 'bg-panel text-bone shadow-sm' : 'text-mist hover:text-bone',
+                filterMode === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900',
               )}
             >
               Semua ({preview.rows.length})
@@ -360,13 +360,13 @@ export function RealizationPreviewCard({
               onClick={() => setFilterMode('needs_check')}
               className={cn(
                 'rounded-md px-2.5 py-1 font-medium transition-colors',
-                filterMode === 'needs_check' ? 'bg-panel text-amber shadow-sm' : 'text-mist hover:text-bone',
+                filterMode === 'needs_check' ? 'bg-white text-amber-800 shadow-sm' : 'text-slate-600 hover:text-slate-900',
               )}
             >
               Perlu dicek ({preview.needsCheckCount})
             </button>
           </div>
-          <span className="text-[10px] text-mist">
+          <span className="text-[10px] text-slate-600">
             {isEditable ? 'Proyek, item RAP yang dicentang, tanggal & nominal dapat diedit' : 'Mode pratinjau terkunci'}
           </span>
         </div>
@@ -390,10 +390,10 @@ export function RealizationPreviewCard({
                   className={cn(
                     'rounded-lg border p-2.5 space-y-2 text-xs',
                     row.approved
-                      ? 'border-emerald/30 bg-emerald/5 opacity-80'
+                      ? 'border-emerald-300 bg-emerald-50'
                       : !row.readyToApprove
-                        ? 'border-amber/40 bg-amber/5'
-                        : 'border-line bg-surface/40',
+                        ? 'border-amber-300 bg-amber-50'
+                        : 'border-slate-200 bg-slate-50',
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -404,13 +404,13 @@ export function RealizationPreviewCard({
                           value={row.item}
                           aria-label={`Barang baris ${row.lineNumber}`}
                           onChange={(e) => onEditRow?.(row.rowId, { item: e.target.value })}
-                          className="w-full rounded border border-line bg-panel px-2 py-1 text-xs font-semibold text-bone"
+                          className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-900"
                         />
                       ) : (
-                        <div className="font-semibold text-bone">{row.item}</div>
+                        <div className="font-semibold text-slate-900">{row.item}</div>
                       )}
                       {row.projectSplitRatioLabel && (
-                        <span className="mt-0.5 inline-block text-[10px] font-medium text-emerald">
+                        <span className="mt-0.5 inline-block text-[10px] font-medium text-emerald-700">
                           Proporsi: {row.projectSplitRatioLabel}
                         </span>
                       )}
@@ -422,24 +422,24 @@ export function RealizationPreviewCard({
 
                   <div className="grid grid-cols-2 gap-1.5">
                     <div>
-                      <span className="block text-[10px] text-mist">Tanggal</span>
+                      <span className="block text-[10px] text-slate-600">Tanggal</span>
                       {!rowLocked ? (
                         <input
                           type="date"
                           value={row.date}
                           aria-label={`Tanggal baris ${row.lineNumber}`}
                           onChange={(e) => onEditRow?.(row.rowId, { date: e.target.value })}
-                          className="w-full rounded border border-line bg-panel px-1.5 py-1 text-[11px] text-bone"
+                          className="w-full rounded border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-slate-900"
                         />
                       ) : (
-                        <span className="font-mono text-[11px] text-bone">{formatShortDate(row.date)}</span>
+                        <span className="font-mono text-[11px] text-slate-900">{formatShortDate(row.date)}</span>
                       )}
                     </div>
                     <div>
-                      <span className="block text-[10px] text-mist">Nominal</span>
+                      <span className="block text-[10px] text-slate-600">Nominal</span>
                       {!rowLocked ? (
-                        <div className="flex items-center rounded border border-line bg-panel px-1.5 py-1">
-                          <span className="mr-1 text-[10px] font-semibold text-mist">Rp</span>
+                        <div className="flex items-center rounded border border-slate-300 bg-white px-1.5 py-1">
+                          <span className="mr-1 text-[10px] font-semibold text-slate-600">Rp</span>
                           <input
                             type="number"
                             min={0}
@@ -447,11 +447,11 @@ export function RealizationPreviewCard({
                             value={row.nominal}
                             aria-label={`Nominal baris ${row.lineNumber}`}
                             onChange={(e) => onEditRow?.(row.rowId, { nominal: Number(e.target.value) || 0 })}
-                            className="w-full bg-transparent text-right font-mono text-[11px] font-semibold text-bone focus:outline-none"
+                            className="w-full bg-transparent text-right font-mono text-[11px] font-semibold text-slate-900 focus:outline-none"
                           />
                         </div>
                       ) : (
-                        <span className="block text-right font-mono text-[11px] font-semibold text-bone">
+                        <span className="block text-right font-mono text-[11px] font-semibold text-slate-900">
                           {row.salaryRestricted ? 'Terlindungi' : formatRp(row.nominal)}
                         </span>
                       )}
@@ -460,7 +460,7 @@ export function RealizationPreviewCard({
 
                   <div className="grid grid-cols-2 gap-1.5">
                     <div>
-                      <span className="block text-[10px] text-mist">Proyek / Owner</span>
+                      <span className="block text-[10px] text-slate-600">Proyek / Owner</span>
                       {!rowLocked ? (
                         <select
                           aria-label={`Proyek baris ${row.lineNumber}`}
@@ -473,8 +473,8 @@ export function RealizationPreviewCard({
                           className={cn(
                             'w-full rounded border px-1.5 py-1 text-[11px]',
                             row.projectId
-                              ? 'border-line bg-panel text-bone'
-                              : 'border-amber/60 bg-amber/10 font-semibold text-amber',
+                              ? 'border-slate-300 bg-white text-slate-900'
+                              : 'border-amber-400 bg-amber-50 font-semibold text-amber-900',
                           )}
                         >
                           <option value="">-- Pilih Proyek --</option>
@@ -485,11 +485,11 @@ export function RealizationPreviewCard({
                           ))}
                         </select>
                       ) : (
-                        <span className="text-[11px] text-bone">{row.projectName ?? 'Tanpa proyek'}</span>
+                        <span className="text-[11px] text-slate-900">{row.projectName ?? 'Tanpa proyek'}</span>
                       )}
                     </div>
                     <div>
-                      <span className="block text-[10px] text-mist">Kategori</span>
+                      <span className="block text-[10px] text-slate-600">Kategori</span>
                       {!rowLocked ? (
                         <select
                           aria-label={`Kategori baris ${row.lineNumber}`}
@@ -497,7 +497,7 @@ export function RealizationPreviewCard({
                           onChange={(e) =>
                             onEditRow?.(row.rowId, { category: e.target.value as RealizationCategory })
                           }
-                          className="w-full rounded border border-line bg-panel px-1.5 py-1 text-[11px] text-bone"
+                          className="w-full rounded border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-slate-900"
                         >
                           {ALL_CATEGORIES.map((cat) => (
                             <option key={cat} value={cat}>
@@ -506,21 +506,21 @@ export function RealizationPreviewCard({
                           ))}
                         </select>
                       ) : (
-                        <span className="text-[11px] text-bone">{CATEGORY_LABELS[row.category]}</span>
+                        <span className="text-[11px] text-slate-900">{CATEGORY_LABELS[row.category]}</span>
                       )}
                     </div>
                   </div>
 
                   {!rowLocked && projectRapOptions.length > 0 && (
                     <div>
-                      <span className="block text-[10px] text-mist">Tautan & Centang Item RAP</span>
+                      <span className="block text-[10px] text-slate-600">Tautan & Centang Item RAP</span>
                       <select
                         aria-label={`Item RAP baris ${row.lineNumber}`}
                         value={row.rapItemId ?? ''}
                         onChange={(e) =>
                           onEditRow?.(row.rowId, { rapItemId: e.target.value ? e.target.value : null })
                         }
-                        className="w-full rounded border border-line bg-panel px-1.5 py-1 text-[11px] text-bone"
+                        className="w-full rounded border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-slate-900"
                       >
                         <option value="">-- Di luar RAP (Tanpa centang) --</option>
                         {projectRapOptions.map((ri) => {
@@ -536,16 +536,16 @@ export function RealizationPreviewCard({
                   )}
 
                   <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-[10px]">
-                    <span className="text-mist">
+                    <span className="text-slate-600">
                       Dana:{' '}
-                      <strong className="text-bone">
+                      <strong className="text-slate-900">
                         {row.fundingType === 'hutang_pihak'
                           ? `Hutang: ${row.fundingPartyName ?? 'Pihak'}`
                           : 'Kas'}
                       </strong>
                     </span>
                     {row.needsCheckReasons.length > 0 && !row.approved && (
-                      <span className="text-amber font-medium">{row.needsCheckReasons.join(' · ')}</span>
+                      <span className="text-amber-800 font-medium">{row.needsCheckReasons.join(' · ')}</span>
                     )}
                   </div>
                 </div>
@@ -554,9 +554,9 @@ export function RealizationPreviewCard({
           </div>
 
           {/* Tabel Desktop (>= 640px) */}
-          <div className="hidden sm:block max-h-[380px] overflow-auto rounded-lg border border-line">
+          <div className="hidden sm:block max-h-[380px] overflow-auto rounded-lg border border-slate-200 bg-white">
             <table className="w-full border-collapse text-left text-[11px]">
-              <thead className="sticky top-0 z-10 bg-surface text-[10px] uppercase tracking-wider text-mist">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-600">
                 <tr>
                   <th className="px-2.5 py-2">Tanggal & Proyek</th>
                   <th className="px-2.5 py-2">Rincian Barang / Pekerjaan</th>
@@ -564,7 +564,7 @@ export function RealizationPreviewCard({
                   <th className="px-2.5 py-2">Centang RAP & Dana</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line/60">
+              <tbody className="divide-y divide-slate-200">
                 {visibleRows.map((row) => {
                   const badge = matchStatusBadge(row);
                   const rowLocked = !isEditable || Boolean(row.approved) || row.salaryRestricted;
@@ -578,10 +578,10 @@ export function RealizationPreviewCard({
                       className={cn(
                         'align-top transition-colors',
                         row.approved
-                          ? 'bg-emerald/5 opacity-80'
+                          ? 'bg-emerald-50'
                           : !row.readyToApprove
-                            ? 'bg-amber/5'
-                            : 'hover:bg-surface/50',
+                            ? 'bg-amber-50/70'
+                            : 'hover:bg-slate-50',
                       )}
                     >
                       {/* Tanggal & Proyek */}
@@ -592,10 +592,10 @@ export function RealizationPreviewCard({
                             value={row.date}
                             aria-label={`Tanggal baris ${row.lineNumber}`}
                             onChange={(e) => onEditRow?.(row.rowId, { date: e.target.value })}
-                            className="w-full rounded border border-line bg-panel px-1.5 py-0.5 text-[11px] text-bone"
+                            className="w-full rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] text-slate-900"
                           />
                         ) : (
-                          <div className="font-mono text-bone">{formatShortDate(row.date)}</div>
+                          <div className="font-mono text-slate-900">{formatShortDate(row.date)}</div>
                         )}
                         {!rowLocked ? (
                           <select
@@ -609,8 +609,8 @@ export function RealizationPreviewCard({
                             className={cn(
                               'w-full rounded border px-1.5 py-0.5 text-[11px]',
                               row.projectId
-                                ? 'border-line bg-panel text-bone'
-                                : 'border-amber/60 bg-amber/10 font-semibold text-amber',
+                                ? 'border-slate-300 bg-white text-slate-900'
+                                : 'border-amber-400 bg-amber-50 font-semibold text-amber-900',
                             )}
                           >
                             <option value="">-- Pilih Proyek --</option>
@@ -621,14 +621,14 @@ export function RealizationPreviewCard({
                             ))}
                           </select>
                         ) : (
-                          <div className="font-medium text-bone">
-                            {row.projectName ?? <span className="text-amber">Tanpa proyek</span>}
+                          <div className="font-medium text-slate-900">
+                            {row.projectName ?? <span className="text-amber-800">Tanpa proyek</span>}
                           </div>
                         )}
                         {row.projectOwnerName &&
                           row.projectName &&
                           !row.projectName.toLowerCase().includes(row.projectOwnerName.toLowerCase()) && (
-                            <div className="text-[10px] text-mist">Owner: {row.projectOwnerName}</div>
+                            <div className="text-[10px] text-slate-600">Owner: {row.projectOwnerName}</div>
                           )}
                       </td>
 
@@ -640,10 +640,10 @@ export function RealizationPreviewCard({
                             value={row.item}
                             aria-label={`Barang baris ${row.lineNumber}`}
                             onChange={(e) => onEditRow?.(row.rowId, { item: e.target.value })}
-                            className="w-full rounded border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-bone"
+                            className="w-full rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-900"
                           />
                         ) : (
-                          <div className="font-medium text-bone">{row.item}</div>
+                          <div className="font-medium text-slate-900">{row.item}</div>
                         )}
                         <div className="flex flex-wrap items-center gap-1.5">
                           {!rowLocked ? (
@@ -653,7 +653,7 @@ export function RealizationPreviewCard({
                               onChange={(e) =>
                                 onEditRow?.(row.rowId, { category: e.target.value as RealizationCategory })
                               }
-                              className="rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] text-mist"
+                              className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-800"
                             >
                               {ALL_CATEGORIES.map((cat) => (
                                 <option key={cat} value={cat}>
@@ -662,21 +662,21 @@ export function RealizationPreviewCard({
                               ))}
                             </select>
                           ) : (
-                            <span className="text-[10px] text-mist">{CATEGORY_LABELS[row.category]}</span>
+                            <span className="text-[10px] text-slate-600">{CATEGORY_LABELS[row.category]}</span>
                           )}
                           {row.quantity !== null && (
-                            <span className="text-[10px] text-mist">
+                            <span className="text-[10px] text-slate-600">
                               · {row.quantity} {row.unit ?? ''}
                             </span>
                           )}
                           {row.projectSplitRatioLabel && (
-                            <span className="rounded bg-emerald/10 px-1.5 py-0.2 text-[10px] font-medium text-emerald">
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.2 text-[10px] font-medium text-emerald-800">
                               Proporsi {row.projectSplitRatioLabel}
                             </span>
                           )}
                         </div>
                         {row.subItems.length > 1 && (
-                          <div className="text-[10px] text-mist">
+                          <div className="text-[10px] text-slate-600">
                             {row.subItems.length} item: {row.subItems.map((s) => s.name).join(', ')}
                           </div>
                         )}
@@ -685,8 +685,8 @@ export function RealizationPreviewCard({
                       {/* Nominal */}
                       <td className="px-2.5 py-2 text-right whitespace-nowrap min-w-[125px]">
                         {!rowLocked ? (
-                          <div className="inline-flex items-center rounded border border-line bg-panel px-1.5 py-0.5">
-                            <span className="mr-1 text-[10px] text-mist">Rp</span>
+                          <div className="inline-flex items-center rounded border border-slate-300 bg-white px-1.5 py-0.5">
+                            <span className="mr-1 text-[10px] text-slate-600">Rp</span>
                             <input
                               type="number"
                               min={0}
@@ -696,16 +696,16 @@ export function RealizationPreviewCard({
                               onChange={(e) =>
                                 onEditRow?.(row.rowId, { nominal: Number(e.target.value) || 0 })
                               }
-                              className="w-24 bg-transparent text-right font-mono text-[11px] font-semibold text-bone focus:outline-none"
+                              className="w-24 bg-transparent text-right font-mono text-[11px] font-semibold text-slate-900 focus:outline-none"
                             />
                           </div>
                         ) : (
-                          <span className="font-mono font-semibold text-bone">
+                          <span className="font-mono font-semibold text-slate-900">
                             {row.salaryRestricted ? 'Terlindungi' : formatRp(row.nominal)}
                           </span>
                         )}
                         {!row.salaryRestricted && (
-                          <div className="mt-0.5 font-mono text-[10px] text-mist">{formatRp(row.nominal)}</div>
+                          <div className="mt-0.5 font-mono text-[10px] text-slate-600">{formatRp(row.nominal)}</div>
                         )}
                       </td>
 
@@ -716,7 +716,7 @@ export function RealizationPreviewCard({
                             className={cn(
                               'inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold',
                               row.approved
-                                ? 'border-emerald/40 bg-emerald/15 text-emerald'
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                                 : badge.tone,
                             )}
                           >
@@ -737,8 +737,8 @@ export function RealizationPreviewCard({
                               className={cn(
                                 'rounded border px-1.5 py-0.5 text-[10px] font-medium',
                                 row.fundingType === 'hutang_pihak'
-                                  ? 'border-sky/35 bg-sky/10 text-sky'
-                                  : 'border-line bg-surface text-mist',
+                                  ? 'border-sky-300 bg-sky-50 text-sky-900'
+                                  : 'border-slate-300 bg-slate-50 text-slate-700',
                               )}
                             >
                               {row.fundingType === 'hutang_pihak'
@@ -746,7 +746,7 @@ export function RealizationPreviewCard({
                                 : 'Kas'}
                             </button>
                           ) : (
-                            <span className="text-[10px] text-mist">
+                            <span className="text-[10px] text-slate-600">
                               ·{' '}
                               {row.fundingType === 'hutang_pihak'
                                 ? `Hutang: ${row.fundingPartyName ?? 'Pihak'}`
@@ -762,7 +762,7 @@ export function RealizationPreviewCard({
                             onChange={(e) =>
                               onEditRow?.(row.rowId, { rapItemId: e.target.value ? e.target.value : null })
                             }
-                            className="w-full rounded border border-line bg-panel px-1.5 py-0.5 text-[10px] text-bone"
+                            className="w-full rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] text-slate-900"
                           >
                             <option value="">-- Di luar RAP (Tanpa centang) --</option>
                             {projectRapOptions.map((ri) => {
@@ -777,19 +777,19 @@ export function RealizationPreviewCard({
                         )}
 
                         {row.rapItemName && (rowLocked || projectRapOptions.length === 0) && (
-                          <div className="text-[10px] text-mist">
+                          <div className="text-[10px] text-slate-600">
                             RAP: {row.rapItemName}
                             {row.rapPlannedTotal !== null ? ` (${formatRp(row.rapPlannedTotal)})` : ''}
                           </div>
                         )}
                         {row.rapItemName && !rowLocked && row.rapDiff !== null && row.rapDiff !== 0 && (
-                          <div className="text-[10px] text-amber">
+                          <div className="text-[10px] text-amber-800">
                             RAP {formatRp(row.rapPlannedTotal ?? 0)} ({row.rapDiff > 0 ? '+' : ''}
                             {formatRp(row.rapDiff)}, pagu RAP tetap utuh)
                           </div>
                         )}
                         {row.needsCheckReasons.length > 0 && !row.approved && (
-                          <div className="text-[10px] text-amber leading-snug">
+                          <div className="text-[10px] text-amber-800 leading-snug">
                             {row.needsCheckReasons.join(' · ')}
                           </div>
                         )}
@@ -805,15 +805,15 @@ export function RealizationPreviewCard({
 
       {/* Usulan aturan kamus baru (J6) */}
       {isEditable && preview.suggestedRules.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-2.5 py-2 text-[11px]">
-          <span className="text-mist">Ingat kebiasaan ini?</span>
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px]">
+          <span className="text-slate-600">Ingat kebiasaan ini?</span>
           {preview.suggestedRules.map((rule) => (
             <button
               key={rule.id}
               type="button"
               data-testid={`approve-rule-${rule.id}`}
               onClick={() => onApproveRuleSuggestion?.(rule)}
-              className="inline-flex items-center gap-1 rounded-md border border-emerald/40 bg-emerald/10 px-2 py-0.5 text-[10px] font-semibold text-emerald hover:bg-emerald hover:text-on-accent"
+              className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-600 hover:text-white"
             >
               <Check className="h-3 w-3" />
               <span>{rule.label}</span>
@@ -826,15 +826,15 @@ export function RealizationPreviewCard({
       {(status === 'menunggu' || status === 'sebagian_tercatat') && (
         <div className="space-y-2 pt-1">
           {status === 'sebagian_tercatat' && block.resultNote && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald/30 bg-emerald/5 px-3 py-2 text-xs">
-              <span className="text-bone">{block.resultNote}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs">
+              <span className="text-slate-900">{block.resultNote}</span>
               {block.undoGroupId && (
                 <button
                   type="button"
                   disabled={busy}
                   data-testid="realization-undo-btn"
                   onClick={() => onUndoRecorded?.(block.undoGroupId!)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[11px] font-semibold text-bone hover:border-rose/40 hover:text-rose"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:border-rose-400 hover:text-rose-700"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Batalkan yang sudah tercatat</span>
@@ -852,8 +852,8 @@ export function RealizationPreviewCard({
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors',
                 preview.readyCount > 0 && !busy
-                  ? 'bg-emerald text-on-accent hover:opacity-95'
-                  : 'cursor-not-allowed bg-surface text-mist border border-line',
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'cursor-not-allowed bg-slate-100 text-slate-500 border border-slate-200',
               )}
             >
               <Check className="h-3.5 w-3.5" />
@@ -874,7 +874,7 @@ export function RealizationPreviewCard({
                   setExpanded(true);
                   setFilterMode((m) => (m === 'needs_check' ? 'all' : 'needs_check'));
                 }}
-                className="rounded-lg border border-amber/40 bg-amber/10 px-3 py-1.5 text-xs font-semibold text-amber hover:bg-amber/15"
+                className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
               >
                 {filterMode === 'needs_check'
                   ? 'Tampilkan semua baris'
@@ -888,7 +888,7 @@ export function RealizationPreviewCard({
                 disabled={busy}
                 data-testid="realization-cancel-preview-btn"
                 onClick={() => onCancelPreview?.()}
-                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-mist hover:text-bone"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900"
               >
                 <X className="h-3.5 w-3.5" />
                 <span>Batalkan</span>
@@ -899,8 +899,8 @@ export function RealizationPreviewCard({
       )}
 
       {status === 'tercatat' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald/30 bg-emerald/5 px-3 py-2 text-xs">
-          <span className="text-bone">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs">
+          <span className="text-slate-900">
             {block.resultNote ||
               `Tercatat ${block.recordedCount ?? preview.readyCount} realisasi (${formatRp(
                 block.recordedTotal ?? preview.readyTotalNominal,
@@ -912,7 +912,7 @@ export function RealizationPreviewCard({
               disabled={busy}
               data-testid="realization-undo-btn"
               onClick={() => onUndoRecorded?.(block.undoGroupId!)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1 text-xs font-semibold text-bone hover:border-rose/40 hover:text-rose"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-800 hover:border-rose-400 hover:text-rose-700"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Batalkan semua (Undo)</span>

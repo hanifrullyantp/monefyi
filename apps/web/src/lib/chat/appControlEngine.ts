@@ -1,5 +1,23 @@
 import { findMatchingProjectWithMeta, stripHonorific } from '@agent-core/realization';
 import type { Project } from '../../store/appStore';
+import type { PageContextDescriptor } from './pageContextRegistry';
+
+export interface AppControlEstimationRef {
+  id: string;
+  code?: string | null;
+  title?: string | null;
+  customer_name?: string | null;
+  project_id?: string | null;
+  converted_project_id?: string | null;
+  status?: string | null;
+}
+
+export interface TryResolveAppControlOptions {
+  estimations?: readonly AppControlEstimationRef[];
+  activeContext?: PageContextDescriptor | null;
+  recentProjectId?: string | null;
+  recentEstimationId?: string | null;
+}
 
 export interface LiveAppScreenSnapshot {
   pathname: string;
@@ -27,7 +45,7 @@ interface AppRouteEntry {
   patterns: RegExp[];
 }
 
-const APP_ROUTE_CATALOG: readonly AppRouteEntry[] = [
+export const APP_ROUTE_CATALOG: readonly AppRouteEntry[] = [
   {
     id: 'home',
     label: 'Dashboard Ringkasan',
@@ -41,10 +59,28 @@ const APP_ROUTE_CATALOG: readonly AppRouteEntry[] = [
     patterns: [/\b(daftar\s+proyek|menu\s+proyek|halaman\s+proyek|semua\s+proyek|tab\s+proyek)\b/i],
   },
   {
+    id: 'estimator_new',
+    label: 'Form Estimasi Baru',
+    route: '/app/estimator/new',
+    patterns: [/\b(form\s+estimasi\s+baru|estimator\s+baru|buat\s+estimasi\s+di\s+layar)\b/i],
+  },
+  {
     id: 'estimator',
     label: 'Estimator & Penawaran RAB',
     route: '/app/estimator',
     patterns: [/\b(estimator|halaman\s+rab|menu\s+rab|penawaran(\s+harga)?|kalkulator\s+rab|sph)\b/i],
+  },
+  {
+    id: 'rab_arena',
+    label: 'Studio Hitung RAB',
+    route: '/app/rab',
+    patterns: [/\b(rab\s+arena|studio\s+rab|kalkulator\s+denah)\b/i],
+  },
+  {
+    id: 'kantor_agen',
+    label: 'Kantor Agen AI',
+    route: '/app/kantor-agen',
+    patterns: [/\b(kantor\s+agen|ruang\s+agen|office\s+ai)\b/i],
   },
   {
     id: 'finance_overview',
@@ -139,7 +175,7 @@ const APP_ROUTE_CATALOG: readonly AppRouteEntry[] = [
 ];
 
 const NAV_VERB_RE =
-  /^(?:tolong\s+|coba\s+|bantu\s+|mohon\s+)?(?:buka(?:kan)?|masuk(?:\s+ke)?|pindah(?:\s+ke)?|arahkan(?:\s+saya)?(?:\s+ke)?|pergi\s+ke|tampilkan\s+halaman|lihat\s+halaman|navigasi\s+ke|menuju(?:\s+ke)?)\s+(.+)$/i;
+  /^(?:tolong\s+|coba\s+|bantu\s+|mohon\s+|ayo\s+|yuk\s+)?(?:buka(?:kan|in)?|masuk(?:\s+ke)?|pindah(?:\s+ke)?|arahkan(?:\s+saya)?(?:\s+ke)?|bawa(?:\s+ke)?|pergi\s+ke|ke\s+(?=menu|halaman|proyek|estimator|keuangan|piutang|hutang|sdm|hr|database|pengaturan|rab)|tampil(?:kan|in)\s+halaman|lihat(?:kan)?\s+halaman|navigasi\s+ke|menuju(?:\s+ke)?)\s*(.+)$/i;
 
 export function captureLiveAppSnapshot(selectedProjectName?: string | null): LiveAppScreenSnapshot {
   if (typeof window === 'undefined') {
@@ -210,6 +246,7 @@ export function splitFlexibleMultiStepPrompt(raw: string): string[] {
 export function tryResolveAppControlIntent(
   rawText: string,
   projects: readonly Project[],
+  options?: TryResolveAppControlOptions,
 ): AppControlAction | null {
   const clean = String(rawText ?? '').trim();
   if (!clean || clean.includes('\n')) return null;
@@ -238,13 +275,12 @@ export function tryResolveAppControlIntent(
   const navMatch = clean.match(NAV_VERB_RE);
   if (!navMatch) return null;
 
-  const targetPhrase = navMatch[1].replace(/[.!?]+$/, '').trim();
+  const rawAfterVerb = navMatch[1].replace(/[.!?]+$/, '').trim();
+  const targetPhrase = rawAfterVerb
+    .replace(/^(?:halaman|menu|tab)\s+/i, '')
+    .trim();
   if (!targetPhrase) return null;
 
-  // 1. Cek apakah pengguna meminta membuka proyek tertentu (berdasarkan nama proyek, nama owner/client_name, atau lokasi)
-  const explicitProjectQuery = targetPhrase.match(
-    /^(?:detail\s+)?(?:proyek|project|pekerjaan|rumah|tempat|owner|klien)\s+(.+)$/i,
-  );
   const projectRefs = projects.map((p) => ({
     id: p.id,
     name: p.name,
@@ -252,6 +288,90 @@ export function tryResolveAppControlIntent(
     location: p.location ?? null,
     status: p.status ?? null,
   }));
+  const estimations = options?.estimations ?? [];
+
+  // 0. Deteksi navigasi ke detail Estimator spesifik ("buka estimator verita", "buka estimatornya", "buka penawaran kc karet")
+  const explicitEstimatorQuery = targetPhrase.match(
+    /^(?:detail\s+|daftar\s+)?(?:estimator|estimasi|penawaran|rab|sph|quotation)(?:\s+(?:proyek|project|owner|klien))?(?:\s+(.+)|nya)$/i,
+  );
+  if (explicitEstimatorQuery && estimations.length > 0) {
+    const rawEstHint = (explicitEstimatorQuery[1] || '')
+      .replace(/\b(sekarang|dong|ya|deh|itu|ini)\b/gi, '')
+      .trim();
+
+    if (!rawEstHint && (options?.activeContext?.entityType === 'estimasi' || options?.recentEstimationId)) {
+      const targetId = options?.activeContext?.entityType === 'estimasi'
+        ? options.activeContext.entityId
+        : options?.recentEstimationId;
+      const found = estimations.find((e) => e.id === targetId);
+      if (found) {
+        return {
+          kind: 'navigate',
+          route: `/app/estimator/${found.id}`,
+          targetLabel: `Estimator ${found.title || found.code || ''}`.trim(),
+          summary: `Membuka halaman Estimator **${found.title || found.code}**${found.customer_name ? ` (Owner: ${found.customer_name})` : ''}.`,
+        };
+      }
+    }
+
+    if (rawEstHint && !/^(baru|semua|daftar|kosong)$/i.test(rawEstHint)) {
+      const hintCore = stripHonorific(rawEstHint).toLowerCase();
+      const projHit = findMatchingProjectWithMeta(rawEstHint, projectRefs).project;
+      const nonRejected = estimations.filter((e) => e.status !== 'rejected');
+      const estPool = nonRejected.length > 0 ? nonRejected : estimations;
+
+      const scoreCandidate = (e: AppControlEstimationRef): number => {
+        let s = 0;
+        const titleL = String(e.title ?? '').toLowerCase();
+        const custL = stripHonorific(String(e.customer_name ?? '')).toLowerCase();
+        const codeL = String(e.code ?? '').toLowerCase();
+        if (codeL && codeL === rawEstHint.toLowerCase()) s += 120;
+        if (titleL === rawEstHint.toLowerCase()) s += 100;
+        if (hintCore.length >= 3 && titleL.includes(hintCore)) s += 70;
+        if (hintCore.length >= 3 && (custL === hintCore || custL.split(/\s+/).includes(hintCore))) s += 75;
+        if (projHit && (e.converted_project_id === projHit.id || e.project_id === projHit.id)) s += 90;
+        if (!/pekerjaan\s+tambahan/i.test(titleL)) s += 20;
+        return s;
+      };
+
+      const best = [...estPool]
+        .map((e) => ({ e, s: scoreCandidate(e) }))
+        .filter((x) => x.s > 25)
+        .sort((a, b) => b.s - a.s)[0];
+
+      if (best) {
+        const ownerSuffix = best.e.customer_name ? ` (Owner: ${best.e.customer_name})` : '';
+        return {
+          kind: 'navigate',
+          route: `/app/estimator/${best.e.id}`,
+          targetLabel: `Estimator ${best.e.title || best.e.code || ''}`.trim(),
+          summary: `Membuka halaman Estimator **${best.e.title || best.e.code}**${ownerSuffix}.`,
+        };
+      }
+    }
+  }
+
+  // 0b. Konteks kata ganti: "buka proyeknya" saat membuka Estimator terhubung atau setelah membahas proyek
+  if (/^(?:proyek|project)nya$/i.test(targetPhrase)) {
+    const pid = options?.activeContext?.linkedProjectId || options?.recentProjectId;
+    const p = pid ? projects.find((x) => x.id === pid) : null;
+    if (p) {
+      return {
+        kind: 'open_project',
+        route: `/app/projects/${p.id}`,
+        projectId: p.id,
+        projectName: p.name,
+        projectOwner: p.client_name ?? null,
+        targetLabel: `Proyek ${p.name}`,
+        summary: `Membuka halaman proyek **${p.name}**${p.client_name ? ` (Owner: ${p.client_name})` : ''}.`,
+      };
+    }
+  }
+
+  // 1. Cek apakah pengguna meminta membuka proyek tertentu (berdasarkan nama proyek, nama owner/client_name, atau lokasi)
+  const explicitProjectQuery = targetPhrase.match(
+    /^(?:detail\s+)?(?:proyek|project|pekerjaan|rumah|tempat|owner|klien)\s+(.+)$/i,
+  );
 
   if (explicitProjectQuery) {
     const queryName = explicitProjectQuery[1]
@@ -280,7 +400,7 @@ export function tryResolveAppControlIntent(
 
   // 2. Cek katalog rute halaman aplikasi
   for (const entry of APP_ROUTE_CATALOG) {
-    if (entry.patterns.some((re) => re.test(targetPhrase))) {
+    if (entry.patterns.some((re) => re.test(targetPhrase) || re.test(rawAfterVerb))) {
       return {
         kind: 'navigate',
         route: entry.route,

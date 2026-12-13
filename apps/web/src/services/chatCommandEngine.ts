@@ -38,12 +38,24 @@ import type { AnswerResult } from '@agent-core/answer/types';
 import { tryHandleTimeMachineChat } from './timeMachineChatHelper';
 import { createCostRealization, deleteCostRealization } from './costService';
 import {
+  appendItemsToEstimation,
   createEstimation,
   deleteEstimation,
   generateEstimationCode,
   newEstimationDraft,
+  restoreEstimationItemsSnapshot,
+  updateEstimation,
+  estimationToFormDraft,
+  loadEstimation,
 } from './estimatorService';
 import {
+  extractConversationFocus,
+  runMultimodalLlmCopilot,
+  tryRunContextualCopilotQuery,
+  type CopilotRecentTurn,
+} from './conversationalCopilotService';
+import {
+  EXPLICIT_NEW_ESTIMATION_DOC_RE,
   isEstimatorCreationPrompt,
   parseEstimatorChatPrompt,
   resolveEstimatorTargetProjectAndOwner,
@@ -120,7 +132,15 @@ export function parseIndonesianAmount(text: string): number | null {
 interface StoredUndoEntry {
   undoGroupId: string;
   orgId: string;
-  kind: 'scan_fix' | 'create_project' | 'create_estimation' | 'record_expense';
+  kind:
+    | 'scan_fix'
+    | 'create_project'
+    | 'create_estimation'
+    | 'append_estimation_items'
+    | 'update_estimation_items'
+    | 'update_project_progress'
+    | 'create_todo'
+    | 'record_expense';
   createdAt: string;
   undone: boolean;
   resolvedClusterKeys?: string[];
@@ -128,11 +148,16 @@ interface StoredUndoEntry {
   addedProjectId?: string;
   remoteProjectId?: string;
   addedTodoId?: string;
+  remoteTodoId?: string;
   addedTransactionId?: string;
   remoteCostRealizationId?: string;
   remoteCostProjectId?: string;
   addedEstimationId?: string;
   remoteEstimationId?: string;
+  targetEstimationId?: string;
+  previousEstimationItems?: EstimationItemDraft[];
+  targetProjectIdForProgress?: string;
+  previousProjectProgress?: number;
   scoreBefore?: number | null;
 }
 
@@ -371,11 +396,13 @@ export async function runChatCommand(params: {
   allowEstimatorInfo?: boolean;
   rollingSummary?: string;
   clarificationAnswered?: boolean;
+  recentMessages?: readonly CopilotRecentTurn[];
   onStatus?: (label: string) => void;
 }): Promise<ChatEngineResponse> {
   const trimmed = String(params.text ?? '').trim();
   const lower = trimmed.toLowerCase();
   const refs = params.refs ?? [];
+  const attachments = params.attachments ?? [];
   const wsState = useChatWorkspaceStore.getState();
   const ctx: PageContextDescriptor = params.pageContext ?? {
     routeKey: 'home',
@@ -386,6 +413,48 @@ export async function runChatCommand(params: {
   };
 
   const projects = params.rawData.projects ?? [];
+  const rawEsts = params.rawData.estimations ?? [];
+  const convFocus = extractConversationFocus({
+    pageContext: ctx,
+    refs,
+    projects,
+    estimations: rawEsts.map((e) => ({
+      id: String(e.id || ''),
+      code: e.code ? String(e.code) : null,
+      title: e.title ? String(e.title) : null,
+      customer_name: e.customer_name ? String(e.customer_name) : null,
+      project_id: e.project_id ? String(e.project_id) : null,
+      converted_project_id: e.converted_project_id ? String(e.converted_project_id) : null,
+      status: e.status ? String(e.status) : null,
+    })),
+    recentMessages: params.recentMessages,
+  });
+
+  // 0-foto. Jika ada lampiran foto/gambar, arahkan ke Kopilot Multimodal agar gambar terbaca & terurai ke tindakan
+  if (attachments.some((a) => Boolean(a.dataUrl))) {
+    const copilotRes = await runMultimodalLlmCopilot({
+      sessionId: params.sessionId,
+      text: trimmed || 'Tolong baca foto ini dan sarankan tindakan yang sesuai di Froyek.',
+      refs,
+      attachments,
+      pageContext: ctx,
+      rawData: params.rawData,
+      orgId: params.orgId,
+      demoActive: params.demoActive,
+      readOnlyAiMode: wsState.readOnlyAiMode,
+      recentMessages: params.recentMessages,
+      onStatus: params.onStatus,
+    });
+    return {
+      content: copilotRes.content,
+      blocks: copilotRes.blocks,
+      toolSteps: copilotRes.toolSteps,
+      modelUsed: copilotRes.modelUsed,
+      degraded: copilotRes.degraded,
+      quickReplies: copilotRes.quickReplies,
+      appControlActions: copilotRes.appControlActions,
+    };
+  }
 
   // 0. Perintah Multi-Langkah Fleksibel (mis. "cek sisa anggaran Verita lalu buka halaman piutang")
   const compoundSteps = splitFlexibleMultiStepPrompt(trimmed);
@@ -396,7 +465,12 @@ export async function runChatCommand(params: {
     const combinedControls: AppControlAction[] = [];
 
     for (const subPrompt of compoundSteps) {
-      const subCtrl = tryResolveAppControlIntent(subPrompt, projects);
+      const subCtrl = tryResolveAppControlIntent(subPrompt, projects, {
+        estimations: rawEsts,
+        activeContext: ctx,
+        recentProjectId: convFocus.project?.id ?? null,
+        recentEstimationId: convFocus.estimation?.id ?? null,
+      });
       if (subCtrl) {
         combinedControls.push(subCtrl);
         combinedTexts.push(subCtrl.summary);
@@ -434,8 +508,13 @@ export async function runChatCommand(params: {
     };
   }
 
-  // 0a. Kontrol Langsung Aplikasi (Navigasi Menu, Buka Proyek via Nama/Owner/Lokasi, Trigger Scan)
-  const directControl = tryResolveAppControlIntent(trimmed, projects);
+  // 0a. Kontrol Langsung Aplikasi (Navigasi Menu, Buka Estimator/Proyek via Nama/Owner/Lokasi, Trigger Scan)
+  const directControl = tryResolveAppControlIntent(trimmed, projects, {
+    estimations: rawEsts,
+    activeContext: ctx,
+    recentProjectId: convFocus.project?.id ?? null,
+    recentEstimationId: convFocus.estimation?.id ?? null,
+  });
   if (directControl) {
     const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: directControl.summary }];
     if (directControl.route) {
@@ -470,7 +549,7 @@ export async function runChatCommand(params: {
     return timeMachineReply;
   }
 
-  // 0b-bis. Pembuatan Daftar Estimator Penawaran (termasuk target via Owner e.g. "project verita" -> Kc Karet)
+  // 0b-bis. Memasukkan Item ke Estimator yang ADA (atau buat baru hanya bila belum ada / diminta eksplisit "baru")
   if (isEstimatorCreationPrompt(trimmed, ctx)) {
     if (wsState.readOnlyAiMode) {
       return buildReadOnlyBlockedResponse();
@@ -484,6 +563,7 @@ export async function runChatCommand(params: {
       client_name: p.client_name ?? null,
       location: p.location ?? null,
       status: p.status ?? null,
+      source_estimation_id: p.source_estimation_id ?? null,
     }));
     let estPool: EstimatorExistingEstimation[] = (params.rawData.estimations ?? []).map((e) => ({
       id: String(e.id || ''),
@@ -506,14 +586,12 @@ export async function runChatCommand(params: {
       estimations: estPool,
     });
 
-    // Jika mode Live & proyek/owner belum ketemu di store lokal, cek langsung ke Postgres berdasar org_id
+    // Mode Live: muat langsung dari Postgres (RLS per org) bila store belum lengkap atau estimasi target belum ketemu
     if (
       !params.demoActive &&
       params.orgId &&
       params.orgId !== 'demo' &&
-      !resolvedTarget.projectId &&
-      !resolvedTarget.customerName &&
-      resolvedTarget.ambiguousProjects.length === 0
+      (projectPool.length === 0 || estPool.length === 0 || !resolvedTarget.existingEstimation)
     ) {
       try {
         const [projRes, estRes] = await Promise.all([
@@ -526,7 +604,8 @@ export async function runChatCommand(params: {
             .from('planner_estimations')
             .select('id, code, title, customer_name, customer_phone, customer_address, project_id, converted_project_id, status')
             .eq('org_id', params.orgId)
-            .is('deleted_at', null),
+            .is('deleted_at', null)
+            .order('updated_at', { ascending: false }),
         ]);
         if (Array.isArray(projRes.data) && projRes.data.length > 0) {
           projectPool = projRes.data as EstimatorProjectCandidate[];
@@ -558,13 +637,13 @@ export async function runChatCommand(params: {
         };
       });
       return {
-        content: `Ditemukan ${resolvedTarget.ambiguousProjects.length} proyek yang cocok. Pilih proyek tujuan untuk daftar Estimator baru:`,
+        content: `Ditemukan ${resolvedTarget.ambiguousProjects.length} proyek yang cocok. Pilih proyek tujuan untuk Estimator:`,
         blocks: [
           {
             v: 1,
             type: 'pertanyaan_dengan_tombol',
-            question: 'Proyek mana yang ingin dibuatkan daftar Estimator baru?',
-            helperText: 'Pilih satu proyek agar tautan Owner & proyek langsung akurat.',
+            question: 'Proyek mana yang ingin dituju?',
+            helperText: 'Pilih satu proyek agar item masuk ke Estimator yang tepat.',
             options: options.map((o, idx) => ({
               ...o,
               variant: idx === 0 ? 'primary' : 'secondary',
@@ -582,25 +661,32 @@ export async function runChatCommand(params: {
     const safeProj = resolvedTarget.projectName ? sanitizeUntrustedData(resolvedTarget.projectName, 80) : null;
     const itemCount = parsedEst.items.length;
     const estTotal = parsedEst.totalSelling;
+    const existingEst = resolvedTarget.existingEstimation;
+    const isAppend = resolvedTarget.mode === 'append_existing' && Boolean(existingEst);
 
     const ownerSummary = safeOwner ? ` · Owner: **${safeOwner}**` : '';
     const projectSummary = safeProj ? ` (proyek **${safeProj}**)` : '';
-    const introText =
-      itemCount > 0
-        ? `Saya menyiapkan draf daftar Estimator baru **"${safeTitle}"**${projectSummary}${ownerSummary} berisi **${itemCount} item pekerjaan** dengan total **${formatIdr(estTotal)}**. Periksa rincian di bawah lalu tekan **Setujui & jalankan** untuk menyimpannya ke Estimator.`
-        : `Saya menyiapkan draf daftar Estimator **"${safeTitle}"**${projectSummary}${ownerSummary}. Klik **Setujui & jalankan** untuk membuatnya di menu Estimator.`;
+    const estCodeLabel = existingEst?.code ? ` (${existingEst.code})` : '';
+
+    const introText = isAppend && existingEst
+      ? `Saya menyiapkan **${itemCount} item pekerjaan** (+**${formatIdr(estTotal)}**) untuk dimasukkan langsung ke Estimator yang sudah ada: **"${sanitizeUntrustedData(existingEst.title || safeTitle, 90)}"**${estCodeLabel}${ownerSummary}. Periksa rincian di bawah lalu tekan **Setujui & jalankan**.`
+      : itemCount > 0
+        ? `Belum ada Estimator aktif untuk target ini — saya menyiapkan draf Estimator baru **"${safeTitle}"**${projectSummary}${ownerSummary} berisi **${itemCount} item pekerjaan** dengan total **${formatIdr(estTotal)}**.`
+        : `Saya menyiapkan draf Estimator **"${safeTitle}"**${projectSummary}${ownerSummary}. Klik **Setujui & jalankan** untuk membuatnya di menu Estimator.`;
 
     const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: introText }];
     if (itemCount > 0) {
       blocks.push({
         v: 1,
         type: 'tabel',
-        title: `Pratinjau Item · ${safeTitle}`,
+        title: isAppend && existingEst
+          ? `Item yang Akan Ditambahkan ke ${existingEst.title || safeTitle}${estCodeLabel}`
+          : `Pratinjau Item · ${safeTitle}`,
         subtitle: safeOwner ? `Owner: ${safeOwner}` : undefined,
         columns: [
           { key: 'item', label: 'Item Pekerjaan' },
           { key: 'rincian', label: 'Rincian Komponen' },
-          { key: 'subtotal', label: 'Total', align: 'right', numeric: true },
+          { key: 'subtotal', label: 'Subtotal', align: 'right', numeric: true },
         ],
         rows: parsedEst.items.map((it) => ({
           item: sanitizeUntrustedData(it.name, 90),
@@ -611,53 +697,107 @@ export async function runChatCommand(params: {
     }
 
     const previewLine = [
-      `Judul: ${safeTitle}`,
+      isAppend && existingEst
+        ? `Masuk ke Estimator: ${existingEst.title || safeTitle}${estCodeLabel}`
+        : `Buat Estimator baru: ${safeTitle}`,
       safeOwner ? `Owner: ${safeOwner}` : null,
       itemCount > 0 ? `${itemCount} item` : 'Belum ada item',
-      `Total: ${formatIdr(estTotal)}`,
+      `Tambahan: ${formatIdr(estTotal)}`,
     ]
       .filter(Boolean)
       .join(' | ');
 
-    const actionCard: ChatActionCardBlock = {
-      v: 1,
-      type: 'kartu_tindakan',
-      actionId: `act-est-${Date.now()}`,
-      title: `Buat daftar Estimator: ${safeTitle}`,
-      summary: safeOwner
-        ? `Menyimpan daftar baru di menu Estimator terhubung ke proyek ${safeProj || safeTitle} (Owner: ${safeOwner}).`
-        : 'Menyimpan daftar penawaran baru langsung di menu Estimator.',
-      preview: previewLine,
-      agentName: 'Estimator Penawaran',
-      reversible: true,
-      intentKey: 'create_estimation_draft',
-      isNeverAutonomous: false,
-      isMoneyAction: false,
-      allowAlwaysApprove: false,
-      route: '/app/estimator',
-      payload: {
-        title: safeTitle,
-        customerName: resolvedTarget.customerName,
-        customerPhone: resolvedTarget.customerPhone,
-        customerAddress: resolvedTarget.customerAddress,
-        projectId: resolvedTarget.projectId,
-        projectName: resolvedTarget.projectName,
-        items: parsedEst.items,
-        estimatedTotal: estTotal,
-        orgId: params.orgId,
-      },
-      status: 'menunggu',
-    };
+    const actionCard: ChatActionCardBlock = isAppend && existingEst
+      ? {
+          v: 1,
+          type: 'kartu_tindakan',
+          actionId: `act-est-app-${Date.now()}`,
+          title: `Masukkan ${itemCount} item ke Estimator: ${sanitizeUntrustedData(existingEst.title || safeTitle, 75)}${estCodeLabel}`,
+          summary: `Menambahkan ${itemCount} item pekerjaan (+${formatIdr(estTotal)}) langsung ke daftar Estimator yang sudah ada${safeOwner ? ` (Owner: ${safeOwner})` : ''}.`,
+          preview: previewLine,
+          agentName: 'Estimator Penawaran',
+          reversible: true,
+          intentKey: 'append_estimation_items',
+          isNeverAutonomous: false,
+          isMoneyAction: false,
+          allowAlwaysApprove: false,
+          route: `/app/estimator/${existingEst.id}`,
+          payload: {
+            estimationId: existingEst.id,
+            estimationCode: existingEst.code ?? null,
+            title: existingEst.title || safeTitle,
+            customerName: resolvedTarget.customerName,
+            customerPhone: resolvedTarget.customerPhone,
+            customerAddress: resolvedTarget.customerAddress,
+            projectId: resolvedTarget.projectId,
+            projectName: resolvedTarget.projectName,
+            items: parsedEst.items,
+            estimatedTotal: estTotal,
+            orgId: params.orgId,
+          },
+          status: 'menunggu',
+        }
+      : {
+          v: 1,
+          type: 'kartu_tindakan',
+          actionId: `act-est-${Date.now()}`,
+          title: `Buat daftar Estimator baru: ${safeTitle}`,
+          summary: safeOwner
+            ? `Menyimpan daftar baru di menu Estimator terhubung ke proyek ${safeProj || safeTitle} (Owner: ${safeOwner}).`
+            : 'Menyimpan daftar penawaran baru langsung di menu Estimator.',
+          preview: previewLine,
+          agentName: 'Estimator Penawaran',
+          reversible: true,
+          intentKey: 'create_estimation_draft',
+          isNeverAutonomous: false,
+          isMoneyAction: false,
+          allowAlwaysApprove: false,
+          route: '/app/estimator',
+          payload: {
+            title: safeTitle,
+            customerName: resolvedTarget.customerName,
+            customerPhone: resolvedTarget.customerPhone,
+            customerAddress: resolvedTarget.customerAddress,
+            projectId: resolvedTarget.projectId,
+            projectName: resolvedTarget.projectName,
+            items: parsedEst.items,
+            estimatedTotal: estTotal,
+            orgId: params.orgId,
+          },
+          status: 'menunggu',
+        };
     blocks.push(actionCard);
+
+    if (isAppend && !EXPLICIT_NEW_ESTIMATION_DOC_RE.test(trimmed)) {
+      const restBody = trimmed.split(/\r?\n/).slice(1).join('\n');
+      const altBody = restBody ? `\n${restBody}` : '';
+      const altOptions: Array<{ id: string; label: string; prompt: string; variant?: 'primary' | 'secondary' }> = [];
+      for (const cand of resolvedTarget.candidateEstimations.slice(1, 3)) {
+        altOptions.push({
+          id: `alt-est-${cand.id}`,
+          label: `Atau masukkan ke ${cand.title || cand.code || 'Estimasi lain'}${cand.code ? ` (${cand.code})` : ''}`,
+          prompt: `masukkan di estimator ${cand.code || cand.title || cand.id}${altBody}`,
+          variant: 'secondary',
+        });
+      }
+      if (altOptions.length > 0) {
+        blocks.push({
+          v: 1,
+          type: 'pertanyaan_dengan_tombol',
+          question: 'Ingin mengarahkan ke daftar Estimator lain untuk proyek/owner ini?',
+          options: altOptions,
+        });
+      }
+    }
 
     return {
       content: introText,
       blocks,
       toolSteps: [
-        `Urai Estimator: ${itemCount} item pekerjaan (total ${formatIdr(estTotal)})`,
-        resolvedTarget.matchedVia
-          ? `Cocokkan target via ${resolvedTarget.matchedVia}: ${resolvedTarget.projectName || resolvedTarget.customerName || safeTitle}`
-          : 'Buat judul draf Estimator baru',
+        isAppend && existingEst
+          ? `Cocokkan Estimator eksisting ${existingEst.title || existingEst.id} (${existingEst.code || '-'})`
+          : 'Buat draf Estimator baru',
+        `Urai ${itemCount} item pekerjaan (total ${formatIdr(estTotal)})`,
       ],
       modelUsed: 'Froyek Estimator Engine',
       degraded: false,
@@ -756,6 +896,29 @@ export async function runChatCommand(params: {
         degraded: false,
       };
     }
+  }
+
+  // 0c-guard. Mode "hanya menjawab" langsung memblokir perintah tulis sebelum query DB/LLM eksternal
+  if (wsState.readOnlyAiMode && WRITE_COMMAND_RE.test(lower)) {
+    return buildReadOnlyBlockedResponse();
+  }
+
+  // 0d. Kopilot Kontekstual Cerdas (inspeksi/sunting Estimator, ringkasan entitas singkat, WA draf, update progres, todo)
+  const contextualCopilotReply = await tryRunContextualCopilotQuery({
+    sessionId: params.sessionId,
+    text: trimmed,
+    refs,
+    attachments,
+    pageContext: ctx,
+    rawData: params.rawData,
+    orgId: params.orgId,
+    demoActive: params.demoActive,
+    readOnlyAiMode: wsState.readOnlyAiMode,
+    recentMessages: params.recentMessages,
+    onStatus: params.onStatus,
+  });
+  if (contextualCopilotReply) {
+    return contextualCopilotReply;
   }
 
   const interpretation = interpretCommandWithContext(trimmed, ctx, refs);
@@ -1224,14 +1387,14 @@ export async function runChatCommand(params: {
         interpretation.subjectText.replace(/^buat proyek baru:\s*/i, '').trim() || 'Proyek Baru',
         90
       );
-      const budget = parseIndonesianAmount(interpretation.subjectText) ?? 25_000_000;
+      const budget = parseIndonesianAmount(interpretation.subjectText) ?? 0;
       const actionCard: ChatActionCardBlock = {
         v: 1,
         type: 'kartu_tindakan',
         actionId: `act-proj-${Date.now()}`,
         title: `Buat proyek baru: ${titleClean}`,
         summary: 'Menambahkan proyek baru ke daftar proyek dengan status berjalan dan bisa dibatalkan lewat Undo.',
-        preview: `Nama proyek: ${titleClean} | Estimasi anggaran: ${formatIdr(budget)} | Status: Berjalan`,
+        preview: `Nama proyek: ${titleClean} | ${budget > 0 ? `Anggaran awal: ${formatIdr(budget)}` : 'Anggaran belum diisi (Rp 0)'} | Status: Berjalan`,
         agentName: 'Manajer Proyek',
         reversible: true,
         intentKey: 'create_project_draft',
@@ -1256,8 +1419,9 @@ export async function runChatCommand(params: {
         findReferencedProject(trimmed, refs, ctx, projects, interpretation.targetEntityId) ??
         projects[0] ??
         null;
-      if (targetProject) {
-        const amount = parseIndonesianAmount(trimmed) ?? 500_000;
+      const parsedAmount = parseIndonesianAmount(trimmed);
+      if (targetProject && parsedAmount && parsedAmount > 0) {
+        const amount = parsedAmount;
         const safeName = sanitizeUntrustedData(targetProject.name, 70);
         const safeDesc = sanitizeUntrustedData(trimmed, 80);
         const actionCard: ChatActionCardBlock = {
@@ -1301,34 +1465,33 @@ export async function runChatCommand(params: {
     }
   }
 
-  // 8. Jika mode Demo aktif & belum cocok pola spesifik, beri jawaban ringkas terarah dari snapshot lokal
+  // 8. Mode Demo: teruskan ke Kopilot Cerdas agar pertanyaan bebas tetap dijawab kontekstual
   if (params.demoActive) {
-    const snap = getOrComputePeriodHealthSnapshot({
-      orgId: params.orgId,
+    const demoCopilot = await runMultimodalLlmCopilot({
+      sessionId: params.sessionId,
+      text: trimmed,
+      refs,
+      attachments,
+      pageContext: ctx,
       rawData: params.rawData,
+      orgId: params.orgId,
+      demoActive: true,
+      readOnlyAiMode: wsState.readOnlyAiMode,
+      recentMessages: params.recentMessages,
+      onStatus: params.onStatus,
     });
-    const scoreText = snap.skor === null ? 'belum dihitung' : `${snap.skor}/100`;
     return {
-      content: `Saya siap membantu memantau & mengoperasikan Froyek Anda. Skor kesehatan periode ini ${scoreText} dengan ${snap.jumlahPerluPerhatian} hal yang perlu dicek. Anda bisa meminta grafik kas, tempel daftar realisasi WA, suruh buka halaman/proyek tertentu, atau menekan "Scan & perbaiki".`,
-      blocks: [
-        {
-          v: 1,
-          type: 'teks',
-          content: `Skor kesehatan bisnis saat ini **${scoreText}** dengan **${snap.jumlahPerluPerhatian} hal perlu perhatian**. Pilih pertanyaan cepat di bawah, sebutkan @proyek / nama owner, atau tempel laporan pengeluaran lapangan.`,
-        },
-      ],
-      toolSteps: ['Ringkas status bisnis lokal dari snapshot periode berjalan'],
-      modelUsed: 'Froyek Asisten Lokal',
-      degraded: false,
-      quickReplies: [
-        'Lihat grafik kas bulan ini',
-        'Tampilkan tabel piutang jatuh tempo',
-        'Lihat rinciannya',
-      ],
+      content: demoCopilot.content,
+      blocks: demoCopilot.blocks,
+      toolSteps: demoCopilot.toolSteps,
+      modelUsed: demoCopilot.modelUsed,
+      degraded: demoCopilot.degraded,
+      quickReplies: demoCopilot.quickReplies,
+      appControlActions: demoCopilot.appControlActions,
     };
   }
 
-  // 9. Mode Live: blokir tulis bila readOnlyAiMode aktif; pertanyaan baca → Mesin Jawab 7 tahap (H3)
+  // 9. Mode Live: blokir tulis bila readOnlyAiMode aktif; pertanyaan baca → Mesin Jawab (H3) → Kopilot LLM Luwes
   if (wsState.readOnlyAiMode && WRITE_COMMAND_RE.test(lower)) {
     return buildReadOnlyBlockedResponse();
   }
@@ -1355,67 +1518,39 @@ export async function runChatCommand(params: {
       },
       (ev) => params.onStatus?.(ev.label),
     );
-    if (ae.ok) {
+    if (
+      ae.ok &&
+      ae.result.trace?.fallbackStage !== 'd_belum_bisa' &&
+      ae.result.trace?.fallbackStage !== 'b_klarifikasi' &&
+      ae.code !== 'galat_model'
+    ) {
       return mapAnswerResultToChatResponse(ae.result, ae.traceId, ae.code);
     }
   }
 
-  const safeCtxLabel = sanitizeUntrustedData(ctx.label, 64);
-  const screenButtonsHint = liveScreen.visibleActionLabels.length
-    ? ` | Aksi layar: ${liveScreen.visibleActionLabels.slice(0, 5).join(', ')}`
-    : '';
-  const contextNote =
-    ctx.entityName || refs.length || liveScreen.pageHeading
-      ? `[Konteks: ${safeCtxLabel}${
-          liveScreen.pageHeading ? ` (${sanitizeUntrustedData(liveScreen.pageHeading, 48)})` : ''
-        }${
-          refs.length ? ` | Referensi: ${refs.map((r) => `@${sanitizeUntrustedData(r.nama, 48)}`).join(', ')}` : ''
-        }${screenButtonsHint}] `
-      : '';
-
-  const liveRes = await sendAgentChatMessage({
-    text: `${contextNote}${trimmed}`,
-    mode: wsState.readOnlyAiMode ? 'dry_run' : 'execute',
+  // Fallback cerdas & fleksibel: Kopilot Multimodal LLM memahami konteks penuh aplikasi + riwayat percakapan
+  const copilotRes = await runMultimodalLlmCopilot({
     sessionId: params.sessionId,
-    scopeType: ctx.entityType === 'proyek' ? 'proyek' : 'global',
-    scopeId: ctx.entityId ?? null,
-    scopeLabel: safeCtxLabel,
-    rollingSummary: params.rollingSummary ?? null,
+    text: trimmed,
+    refs,
+    attachments,
+    pageContext: ctx,
+    rawData: params.rawData,
+    orgId: params.orgId,
+    demoActive: false,
+    readOnlyAiMode: wsState.readOnlyAiMode,
+    recentMessages: params.recentMessages,
+    onStatus: params.onStatus,
   });
-
-  const mappedTrace = Array.isArray(liveRes.toolTrace)
-    ? liveRes.toolTrace.map((t) =>
-        typeof t === 'string'
-          ? t
-          : `${t.tool || 'alat'}: ${t.outcome || t.actionStatus || 'selesai'}`
-      )
-    : [];
-
-  if (!liveRes.ok) {
-    return {
-      content: liveRes.explanation || 'AI belum merespons. Coba cek koneksi AI atau ulangi sebentar lagi.',
-      blocks: [
-        {
-          v: 1,
-          type: 'teks',
-          content:
-            liveRes.explanation ||
-            'AI belum tersambung saat ini. Percakapan Anda tetap tersimpan dan bisa dicoba ulang kapan saja.',
-        },
-      ],
-      toolSteps: mappedTrace.length ? mappedTrace : ['Gagal menghubungi layanan LLM OpenRouter'],
-      modelUsed: liveRes.modelUsed || 'Offline',
-      degraded: true,
-      errorMessage: liveRes.explanation || 'Gagal terhubung ke server AI.',
-    };
-  }
-
   return {
-    content: liveRes.explanation,
-    blocks: [{ v: 1, type: 'teks', content: liveRes.explanation }],
-    toolSteps: mappedTrace,
-    modelUsed: liveRes.modelUsed || 'OpenRouter',
-    degraded: liveRes.degraded,
+    content: copilotRes.content,
+    blocks: copilotRes.blocks,
+    toolSteps: copilotRes.toolSteps,
+    modelUsed: copilotRes.modelUsed,
+    degraded: copilotRes.degraded,
+    quickReplies: copilotRes.quickReplies,
+    appControlActions: copilotRes.appControlActions,
+    errorMessage: copilotRes.errorMessage,
   };
 }
 
@@ -1756,10 +1891,287 @@ export async function executeApprovedChatActionBlock(params: {
   }
 
   if (payload.via !== 'planner-agent-run') {
+    const isLive = !params.demoActive && Boolean(params.orgId) && params.orgId !== 'demo';
+    const intentKey = params.block.intentKey;
+
+    if (
+      isLive &&
+      (intentKey === 'append_estimation_items' ||
+        intentKey === 'update_estimation_items' ||
+        intentKey === 'create_estimation_draft' ||
+        intentKey === 'update_project_progress' ||
+        intentKey === 'create_todo')
+    ) {
+      const userId = useAppStore.getState().user?.id ?? null;
+      const undoGroupId = `undo-act-${Date.now()}`;
+      try {
+        if (intentKey === 'append_estimation_items') {
+          const estId = String(payload.estimationId || '');
+          const newItems = Array.isArray(payload.items) ? (payload.items as EstimationItemDraft[]) : [];
+          if (!estId || newItems.length === 0) {
+            return { ok: false, resultText: 'Data Estimator tujuan atau item tambahan tidak lengkap.' };
+          }
+          const { updated, previousItems, addedCount } = await appendItemsToEstimation(estId, newItems);
+          saveUndoEntry({
+            undoGroupId,
+            orgId: params.orgId,
+            kind: 'append_estimation_items',
+            createdAt: new Date().toISOString(),
+            undone: false,
+            targetEstimationId: updated.id,
+            previousEstimationItems: previousItems,
+          });
+          ws.updateBlockStatus(
+            params.sessionId,
+            params.messageId,
+            (b) => b.type === 'kartu_tindakan' && b.actionId === params.block.actionId,
+            (b): ChatRichBlock => (b.type === 'kartu_tindakan' ? { ...b, status: 'selesai' } : b),
+          );
+          const totalItemsNow = updated.items?.length ?? previousItems.length + addedCount;
+          const totalSellingNow = Number(updated.total_selling_price || 0);
+          ws.appendAssistantMessage({
+            sessionId: params.sessionId,
+            agentName: 'Estimator Penawaran',
+            content: `${addedCount} item berhasil ditambahkan ke Estimator "${updated.title}" (${updated.code}).`,
+            blocks: [
+              {
+                v: 1,
+                type: 'hasil_dengan_undo',
+                title: `+${addedCount} item masuk ke Estimator "${updated.title}" (${updated.code})`,
+                summary: `Sekarang berisi ${totalItemsNow} item pekerjaan · Total penawaran ${formatIdr(totalSellingNow)}.`,
+                undoGroupId,
+                undoLabel: 'Urungkan',
+                undone: false,
+              },
+              {
+                v: 1,
+                type: 'tautan_halaman',
+                label: `Buka Estimator (${updated.code})`,
+                route: `/app/estimator/${updated.id}`,
+                description: `Lihat ${addedCount} item yang baru ditambahkan di Estimator.`,
+              },
+            ],
+            modelUsed: 'Froyek Estimator Sync',
+          });
+          return {
+            ok: true,
+            undoGroupId,
+            resultText: `${addedCount} item berhasil dimasukkan ke Estimator "${updated.title}" (${updated.code}).`,
+          };
+        }
+
+        if (intentKey === 'update_estimation_items') {
+          const estId = String(payload.estimationId || '');
+          const nextItems = Array.isArray(payload.nextItems) ? (payload.nextItems as EstimationItemDraft[]) : null;
+          if (!estId || !nextItems) {
+            return { ok: false, resultText: 'Data perubahan item Estimator tidak lengkap.' };
+          }
+          const current = await loadEstimation(estId);
+          if (!current) return { ok: false, resultText: 'Estimator tidak ditemukan.' };
+          const formDraft = await estimationToFormDraft(current);
+          const previousItems = formDraft.items.map((it) => ({ ...it }));
+          const updated = await updateEstimation(estId, { ...formDraft, items: nextItems });
+          saveUndoEntry({
+            undoGroupId,
+            orgId: params.orgId,
+            kind: 'update_estimation_items',
+            createdAt: new Date().toISOString(),
+            undone: false,
+            targetEstimationId: updated.id,
+            previousEstimationItems: previousItems,
+          });
+          ws.updateBlockStatus(
+            params.sessionId,
+            params.messageId,
+            (b) => b.type === 'kartu_tindakan' && b.actionId === params.block.actionId,
+            (b): ChatRichBlock => (b.type === 'kartu_tindakan' ? { ...b, status: 'selesai' } : b),
+          );
+          ws.appendAssistantMessage({
+            sessionId: params.sessionId,
+            agentName: 'Estimator Penawaran',
+            content: `Estimator "${updated.title}" (${updated.code}) diperbarui · Total ${formatIdr(Number(updated.total_selling_price || 0))}.`,
+            blocks: [
+              {
+                v: 1,
+                type: 'hasil_dengan_undo',
+                title: `Estimator "${updated.title}" (${updated.code}) diperbarui`,
+                summary: `Total terbaru: ${formatIdr(Number(updated.total_selling_price || 0))} (${updated.items?.length ?? nextItems.length} item).`,
+                undoGroupId,
+                undoLabel: 'Urungkan',
+                undone: false,
+              },
+              {
+                v: 1,
+                type: 'tautan_halaman',
+                label: `Buka Estimator (${updated.code})`,
+                route: `/app/estimator/${updated.id}`,
+              },
+            ],
+            modelUsed: 'Froyek Estimator Sync',
+          });
+          return {
+            ok: true,
+            undoGroupId,
+            resultText: `Estimator "${updated.title}" berhasil diperbarui.`,
+          };
+        }
+
+        if (intentKey === 'create_estimation_draft') {
+          const title = String(payload.title || params.block.title);
+          if (!userId) {
+            return {
+              ok: false,
+              resultText: 'Sesi pengguna tidak ditemukan untuk menyimpan estimasi ke database.',
+            };
+          }
+          const estCode = await generateEstimationCode(params.orgId);
+          const estDraft = newEstimationDraft(estCode);
+          estDraft.title = title;
+          estDraft.customer_name = payload.customerName ? String(payload.customerName) : '';
+          estDraft.customer_phone = payload.customerPhone ? String(payload.customerPhone) : '';
+          estDraft.customer_address = payload.customerAddress ? String(payload.customerAddress) : '';
+          estDraft.project_id = payload.projectId ? String(payload.projectId) : null;
+          estDraft.margin_pct = 0;
+          estDraft.status = 'penawaran';
+          estDraft.items = Array.isArray(payload.items) ? (payload.items as EstimationItemDraft[]) : [];
+          const createdEst = await createEstimation(params.orgId, userId, estDraft);
+          saveUndoEntry({
+            undoGroupId,
+            orgId: params.orgId,
+            kind: 'create_estimation',
+            createdAt: new Date().toISOString(),
+            undone: false,
+            addedEstimationId: createdEst.id,
+            remoteEstimationId: createdEst.id,
+          });
+          ws.updateBlockStatus(
+            params.sessionId,
+            params.messageId,
+            (b) => b.type === 'kartu_tindakan' && b.actionId === params.block.actionId,
+            (b): ChatRichBlock => (b.type === 'kartu_tindakan' ? { ...b, status: 'selesai' } : b),
+          );
+          const createdRoute = `/app/estimator/${createdEst.id}`;
+          ws.appendAssistantMessage({
+            sessionId: params.sessionId,
+            agentName: 'Estimator Penawaran',
+            content: `Daftar Estimator baru "${createdEst.title}" (${createdEst.code}) sudah tersimpan di database.`,
+            blocks: [
+              {
+                v: 1,
+                type: 'hasil_dengan_undo',
+                title: `Daftar Estimator "${createdEst.title}" (${createdEst.code}) tersimpan`,
+                summary: `${createdEst.items?.length ?? estDraft.items.length} item · Total ${formatIdr(Number(createdEst.total_selling_price || payload.estimatedTotal || 0))}`,
+                undoGroupId,
+                undoLabel: 'Urungkan',
+                undone: false,
+              },
+              {
+                v: 1,
+                type: 'tautan_halaman',
+                label: `Buka di Estimator (${createdEst.code})`,
+                route: createdRoute,
+                description: `${createdEst.items?.length ?? estDraft.items.length} item · Total ${formatIdr(Number(createdEst.total_selling_price || payload.estimatedTotal || 0))}`,
+              },
+            ],
+            modelUsed: 'Froyek Estimator Sync',
+          });
+          return {
+            ok: true,
+            undoGroupId,
+            resultText: `Daftar Estimator "${createdEst.title}" (${createdEst.code}) berhasil dibuat di database.`,
+          };
+        }
+
+        if (intentKey === 'update_project_progress') {
+          const projectId = String(payload.projectId || '');
+          const nextProg = Math.min(100, Math.max(0, Math.round(Number(payload.progress) || 0)));
+          const oldProg = Math.round(Number(payload.oldProgress) || 0);
+          if (!projectId) return { ok: false, resultText: 'Proyek tujuan tidak ditemukan.' };
+          const { error: upErr } = await supabase
+            .from('planner_projects')
+            .update({ progress_pct: nextProg, updated_at: new Date().toISOString() })
+            .eq('id', projectId)
+            .eq('org_id', params.orgId);
+          if (upErr) throw new Error(upErr.message);
+          useAppStore.getState().updateProject(projectId, { progress_percentage: nextProg });
+          saveUndoEntry({
+            undoGroupId,
+            orgId: params.orgId,
+            kind: 'update_project_progress',
+            createdAt: new Date().toISOString(),
+            undone: false,
+            targetProjectIdForProgress: projectId,
+            previousProjectProgress: oldProg,
+          });
+          markActionCardDone(
+            params.sessionId,
+            params.messageId,
+            params.block.actionId,
+            undoGroupId,
+            `Progres proyek diperbarui menjadi ${nextProg}%`,
+            `Sebelumnya ${oldProg}% → sekarang ${nextProg}%.`,
+          );
+          return { ok: true, undoGroupId, resultText: `Progres proyek diperbarui menjadi ${nextProg}%.` };
+        }
+
+        if (intentKey === 'create_todo') {
+          const title = String(payload.title || params.block.title);
+          const { data: createdTodo, error: todoErr } = await supabase
+            .from('planner_todos')
+            .insert({
+              org_id: params.orgId,
+              title,
+              project_id: payload.projectId ? String(payload.projectId) : null,
+              status: 'pending',
+              priority: 'medium',
+              created_by: userId,
+            })
+            .select('id')
+            .single();
+          if (todoErr) throw new Error(todoErr.message);
+          const todoId = String(createdTodo.id);
+          useAppStore.getState().addTodo({
+            id: todoId,
+            title,
+            status: 'pending',
+            priority: 'medium',
+            created_at: new Date().toISOString(),
+          });
+          saveUndoEntry({
+            undoGroupId,
+            orgId: params.orgId,
+            kind: 'create_todo',
+            createdAt: new Date().toISOString(),
+            undone: false,
+            addedTodoId: todoId,
+            remoteTodoId: todoId,
+          });
+          markActionCardDone(
+            params.sessionId,
+            params.messageId,
+            params.block.actionId,
+            undoGroupId,
+            `Tugas "${title}" ditambahkan`,
+            'Tugas tersimpan dan bisa dibatalkan lewat tombol Urungkan.',
+          );
+          return { ok: true, undoGroupId, resultText: `Tugas "${title}" berhasil dibuat.` };
+        }
+      } catch (dbErr) {
+        const errMsg = dbErr instanceof Error ? dbErr.message : 'Gagal menyimpan perubahan ke database.';
+        ws.appendAssistantMessage({
+          sessionId: params.sessionId,
+          agentName: params.block.agentName || 'Asisten Froyek',
+          content: `Gagal menyimpan perubahan ke database: ${errMsg}`,
+          blocks: [{ v: 1, type: 'teks', content: `Gagal menyimpan perubahan ke database: ${errMsg}` }],
+          modelUsed: 'Froyek Database Sync',
+        });
+        return { ok: false, resultText: errMsg };
+      }
+    }
+
     const localRes = approveChatActionBlock(params);
     if (!localRes.ok || !localRes.undoGroupId) return localRes;
 
-    const isLive = !params.demoActive && Boolean(params.orgId) && params.orgId !== 'demo';
     if (isLive) {
       const undoEntry = readUndoEntry(localRes.undoGroupId);
       const userId = useAppStore.getState().user?.id ?? null;
@@ -1767,7 +2179,7 @@ export async function executeApprovedChatActionBlock(params: {
       try {
         if (params.block.intentKey === 'create_project_draft') {
           const name = String(payload.name || params.block.title);
-          const budget = Number(payload.budget) || 25_000_000;
+          const budget = Number(payload.budget) || 0;
           const nowIso = new Date().toISOString();
           const { data: createdProj } = await supabase
             .from('planner_projects')
@@ -1788,56 +2200,11 @@ export async function executeApprovedChatActionBlock(params: {
           if (createdProj?.id && undoEntry) {
             saveUndoEntry({ ...undoEntry, remoteProjectId: String(createdProj.id) });
           }
-        } else if (params.block.intentKey === 'create_estimation_draft') {
-          const title = String(payload.title || params.block.title);
-          if (!userId) {
-            return {
-              ok: false,
-              resultText: 'Sesi pengguna tidak ditemukan untuk menyimpan estimasi ke database.',
-            };
-          }
-          const estCode = await generateEstimationCode(params.orgId);
-          const estDraft = newEstimationDraft(estCode);
-          estDraft.title = title;
-          estDraft.customer_name = payload.customerName ? String(payload.customerName) : '';
-          estDraft.customer_phone = payload.customerPhone ? String(payload.customerPhone) : '';
-          estDraft.customer_address = payload.customerAddress ? String(payload.customerAddress) : '';
-          estDraft.project_id = payload.projectId ? String(payload.projectId) : null;
-          estDraft.margin_pct = 0;
-          estDraft.status = 'penawaran';
-          estDraft.items = Array.isArray(payload.items)
-            ? (payload.items as EstimationItemDraft[])
-            : [];
-          const createdEst = await createEstimation(params.orgId, userId, estDraft);
-          if (undoEntry) {
-            saveUndoEntry({ ...undoEntry, remoteEstimationId: createdEst.id });
-          }
-          const createdRoute = `/app/estimator/${createdEst.id}`;
-          ws.appendAssistantMessage({
-            sessionId: params.sessionId,
-            agentName: 'Estimator Penawaran',
-            content: `Daftar Estimator "${createdEst.title}" (${createdEst.code}) sudah tersimpan di database.`,
-            blocks: [
-              {
-                v: 1,
-                type: 'tautan_halaman',
-                label: `Buka di Estimator (${createdEst.code})`,
-                route: createdRoute,
-                description: `${createdEst.items?.length ?? estDraft.items.length} item · Total ${formatIdr(Number(createdEst.total_selling_price || payload.estimatedTotal || 0))}`,
-              },
-            ],
-            modelUsed: 'Froyek Estimator Sync',
-          });
-          return {
-            ok: true,
-            undoGroupId: localRes.undoGroupId,
-            resultText: `Daftar Estimator "${createdEst.title}" (${createdEst.code}) berhasil dibuat di database.`,
-          };
         } else if (params.block.intentKey === 'record_expense') {
           const projectId = String(payload.projectId || '');
-          const amount = Number(payload.amount) || 500_000;
+          const amount = Number(payload.amount) || 0;
           const desc = String(payload.description || params.block.title);
-          if (projectId) {
+          if (projectId && amount > 0) {
             const cr = await createCostRealization({
               project_id: projectId,
               rap_item_id: null,
@@ -1859,21 +2226,8 @@ export async function executeApprovedChatActionBlock(params: {
             }
           }
         }
-      } catch (dbErr) {
-        if (params.block.intentKey === 'create_estimation_draft') {
-          const errMsg = dbErr instanceof Error ? dbErr.message : 'Gagal menyimpan Estimator ke database.';
-          ws.appendAssistantMessage({
-            sessionId: params.sessionId,
-            agentName: 'Estimator Penawaran',
-            content: `Gagal menyimpan Estimator ke database: ${errMsg}`,
-            blocks: [{ v: 1, type: 'teks', content: `Gagal menyimpan Estimator ke database: ${errMsg}` }],
-            modelUsed: 'Froyek Estimator Sync',
-          });
-          return {
-            ok: false,
-            resultText: errMsg,
-          };
-        }
+      } catch {
+        // Fallback aman ke state lokal
       }
     }
 
@@ -1948,11 +2302,84 @@ export function approveChatActionBlock(params: {
   const undoGroupId = `undo-act-${Date.now()}`;
   const payload = params.block.payload ?? {};
 
+  if (params.block.intentKey === 'append_estimation_items') {
+    const title = String(payload.title || 'Estimator');
+    const itemCount = Array.isArray(payload.items) ? payload.items.length : 0;
+    const estTotal = Number(payload.estimatedTotal) || 0;
+    const targetEstId = String(payload.estimationId || '');
+    saveUndoEntry({
+      undoGroupId,
+      orgId: params.orgId,
+      kind: 'append_estimation_items',
+      createdAt: new Date().toISOString(),
+      undone: false,
+      targetEstimationId: targetEstId,
+    });
+    markActionCardDone(
+      params.sessionId,
+      params.messageId,
+      params.block.actionId,
+      undoGroupId,
+      `+${itemCount} item ditambahkan ke "${title}"`,
+      `Tambahan senilai ${formatIdr(estTotal)} dimasukkan ke Estimator yang sudah ada (simulasi demo).`,
+    );
+    return { ok: true, undoGroupId, resultText: `${itemCount} item ditambahkan ke "${title}".` };
+  }
+
+  if (params.block.intentKey === 'update_estimation_items') {
+    const title = String(payload.title || 'Estimator');
+    const newTotal = Number(payload.newTotal) || 0;
+    saveUndoEntry({
+      undoGroupId,
+      orgId: params.orgId,
+      kind: 'update_estimation_items',
+      createdAt: new Date().toISOString(),
+      undone: false,
+      targetEstimationId: String(payload.estimationId || ''),
+    });
+    markActionCardDone(
+      params.sessionId,
+      params.messageId,
+      params.block.actionId,
+      undoGroupId,
+      `Estimator "${title}" diperbarui`,
+      `Total penawaran terbaru: ${formatIdr(newTotal)} (simulasi demo).`,
+    );
+    return { ok: true, undoGroupId, resultText: `Estimator "${title}" diperbarui.` };
+  }
+
+  if (params.block.intentKey === 'update_project_progress') {
+    const projectId = String(payload.projectId || '');
+    const nextProg = Math.min(100, Math.max(0, Math.round(Number(payload.progress) || 0)));
+    const oldProg = Math.round(Number(payload.oldProgress) || 0);
+    if (projectId) {
+      app.updateProject(projectId, { progress_percentage: nextProg });
+    }
+    saveUndoEntry({
+      undoGroupId,
+      orgId: params.orgId,
+      kind: 'update_project_progress',
+      createdAt: new Date().toISOString(),
+      undone: false,
+      targetProjectIdForProgress: projectId,
+      previousProjectProgress: oldProg,
+    });
+    markActionCardDone(
+      params.sessionId,
+      params.messageId,
+      params.block.actionId,
+      undoGroupId,
+      `Progres proyek diperbarui ke ${nextProg}%`,
+      `Sebelumnya ${oldProg}% → sekarang ${nextProg}%.`,
+    );
+    return { ok: true, undoGroupId, resultText: `Progres diperbarui ke ${nextProg}%.` };
+  }
+
   if (params.block.intentKey === 'create_project_draft') {
     const newId = `proj-chat-${Date.now()}`;
     const nowIso = new Date().toISOString();
     const name = String(payload.name || params.block.title);
-    const budget = Number(payload.budget) || 25_000_000;
+    const budget = Number(payload.budget) || 0;
     const newProject: Project = {
       id: newId,
       tenant_id: params.orgId || 'demo',
@@ -2249,6 +2676,36 @@ export function undoFixGroup(params: {
         .from('planner_projects')
         .update({ deleted_at: new Date().toISOString() })
         .eq('id', entry.remoteProjectId)
+        .eq('org_id', params.orgId);
+    }
+  } else if (
+    (entry.kind === 'append_estimation_items' || entry.kind === 'update_estimation_items') &&
+    entry.targetEstimationId
+  ) {
+    if (entry.previousEstimationItems && params.orgId && params.orgId !== 'demo') {
+      void restoreEstimationItemsSnapshot(entry.targetEstimationId, entry.previousEstimationItems);
+    }
+  } else if (entry.kind === 'update_project_progress' && entry.targetProjectIdForProgress) {
+    const prevProg = Number(entry.previousProjectProgress ?? 0);
+    app.updateProject(entry.targetProjectIdForProgress, { progress_percentage: prevProg });
+    if (params.orgId && params.orgId !== 'demo') {
+      void supabase
+        .from('planner_projects')
+        .update({ progress_pct: prevProg, updated_at: new Date().toISOString() })
+        .eq('id', entry.targetProjectIdForProgress)
+        .eq('org_id', params.orgId);
+    }
+  } else if (entry.kind === 'create_todo') {
+    if (entry.addedTodoId) {
+      useAppStore.setState((s) => ({
+        todos: s.todos.filter((t) => t.id !== entry.addedTodoId),
+      }));
+    }
+    if (entry.remoteTodoId && params.orgId && params.orgId !== 'demo') {
+      void supabase
+        .from('planner_todos')
+        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+        .eq('id', entry.remoteTodoId)
         .eq('org_id', params.orgId);
     }
   } else if (entry.kind === 'create_estimation' && entry.addedEstimationId) {

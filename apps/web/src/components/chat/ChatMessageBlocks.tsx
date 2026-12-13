@@ -82,7 +82,7 @@ function renderFormattedText(raw: string): React.ReactNode {
         {parts.map((part, pIdx) => {
           if (part.startsWith('**') && part.endsWith('**')) {
             return (
-              <strong key={pIdx} className="font-semibold text-bone">
+              <strong key={pIdx} className="font-semibold text-slate-900">
                 {part.slice(2, -2)}
               </strong>
             );
@@ -141,18 +141,18 @@ function TableBlockView({ block }: { block: ChatTableBlock }) {
   return (
     <div
       data-testid="chat-block-table"
-      className="rounded-xl border border-line bg-panel overflow-hidden shadow-sm"
+      className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5 bg-surface/60">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-2.5 bg-slate-50">
         <div>
-          <h4 className="text-xs font-bold text-bone">{block.title}</h4>
-          {block.subtitle && <p className="text-[11px] text-mist">{block.subtitle}</p>}
+          <h4 className="text-xs font-bold text-slate-900">{block.title}</h4>
+          {block.subtitle && <p className="text-[11px] text-slate-600">{block.subtitle}</p>}
         </div>
         <button
           type="button"
           data-testid="chat-table-export-csv"
           onClick={() => downloadTableCsv(block)}
-          className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[11px] font-medium text-bone hover:border-emerald/40 hover:text-emerald transition-colors"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-800 hover:border-emerald-500 hover:text-emerald-700 transition-colors"
         >
           <Download className="h-3 w-3" />
           <span>Unduh CSV</span>
@@ -161,7 +161,7 @@ function TableBlockView({ block }: { block: ChatTableBlock }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-line bg-surface/40 text-[11px] text-mist">
+            <tr className="border-b border-slate-200 bg-slate-50 text-[11px] text-slate-600">
               {block.columns.map((col) => (
                 <th
                   key={col.key}
@@ -173,7 +173,7 @@ function TableBlockView({ block }: { block: ChatTableBlock }) {
                     }
                   }}
                   className={cn(
-                    'cursor-pointer select-none px-3.5 py-2 font-semibold hover:text-bone',
+                    'cursor-pointer select-none px-3.5 py-2 font-semibold hover:text-slate-900',
                     col.align === 'right' ? 'text-right' : 'text-left'
                   )}
                 >
@@ -183,9 +183,9 @@ function TableBlockView({ block }: { block: ChatTableBlock }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/60">
+          <tbody className="divide-y divide-slate-200">
             {sortedRows.map((row, idx) => (
-              <tr key={idx} className="hover:bg-surface/40 transition-colors">
+              <tr key={idx} className="hover:bg-slate-50 transition-colors">
                 {block.columns.map((col) => {
                   const val = row[col.key];
                   const formatted =
@@ -196,7 +196,7 @@ function TableBlockView({ block }: { block: ChatTableBlock }) {
                     <td
                       key={col.key}
                       className={cn(
-                        'px-3.5 py-2 text-bone',
+                        'px-3.5 py-2 text-slate-900',
                         col.align === 'right' ? 'text-right font-mono tabular-nums' : 'text-left'
                       )}
                     >
@@ -229,14 +229,14 @@ function ChartBlockView({ block }: { block: ChatChartBlock }) {
   return (
     <div
       data-testid="chat-block-chart"
-      className="rounded-xl border border-line bg-panel p-3.5 shadow-sm space-y-2.5"
+      className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h4 className="text-xs font-bold text-bone">{block.title}</h4>
-          {block.subtitle && <p className="text-[11px] text-mist">{block.subtitle}</p>}
+          <h4 className="text-xs font-bold text-slate-900">{block.title}</h4>
+          {block.subtitle && <p className="text-[11px] text-slate-600">{block.subtitle}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-mist">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
           {block.series.map((s) => (
             <span key={s.name} className="inline-flex items-center gap-1.5">
               <span
@@ -266,7 +266,7 @@ function ChartBlockView({ block }: { block: ChatChartBlock }) {
                 y1={y}
                 y2={y}
                 stroke="currentColor"
-                className="text-line"
+                className="text-slate-200"
                 strokeDasharray="3 3"
                 strokeWidth="0.8"
               />
@@ -274,7 +274,7 @@ function ChartBlockView({ block }: { block: ChatChartBlock }) {
                 x={padLeft - 5}
                 y={y + 3}
                 textAnchor="end"
-                className="fill-mist text-[9px] font-mono"
+                className="fill-slate-600 text-[9px] font-mono"
               >
                 {labelVal}
               </text>
@@ -313,7 +313,7 @@ function ChartBlockView({ block }: { block: ChatChartBlock }) {
                   x={gx + groupW / 2}
                   y={height - 8}
                   textAnchor="middle"
-                  className="fill-mist text-[9px]"
+                  className="fill-slate-600 text-[9px]"
                 >
                   {lbl}
                 </text>
@@ -324,7 +324,7 @@ function ChartBlockView({ block }: { block: ChatChartBlock }) {
       </svg>
 
       {block.sourceLabel && (
-        <div className="text-[10px] text-mist">Sumber: {block.sourceLabel}</div>
+        <div className="text-[10px] text-slate-600">Sumber: {block.sourceLabel}</div>
       )}
     </div>
   );
@@ -358,34 +358,34 @@ function ScanDecisionCard({
       data-testid={`chat-scan-decision-${block.clusterKey}`}
       className={cn(
         'rounded-xl border p-3.5 transition-colors space-y-2.5',
-        isResolved ? 'border-line/70 bg-surface/40' : 'border-line bg-panel shadow-sm'
+        isResolved ? 'border-slate-200 bg-slate-50' : 'border-slate-200 bg-white shadow-sm'
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {block.agentName && (
-              <span className="rounded-md bg-surface px-2 py-0.5 text-[10px] font-semibold text-mist border border-line">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200">
                 {block.agentName}
               </span>
             )}
             {block.isMoneyAction && (
-              <span className="rounded-md bg-amber/10 px-2 py-0.5 text-[10px] font-semibold text-amber border border-amber/30">
+              <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-300">
                 Wajib persetujuan Anda
               </span>
             )}
           </div>
-          <h4 className="text-xs font-bold text-bone">{block.title}</h4>
-          <p className="text-xs text-mist leading-relaxed">{block.explanation}</p>
+          <h4 className="text-xs font-bold text-slate-900">{block.title}</h4>
+          <p className="text-xs text-slate-600 leading-relaxed">{block.explanation}</p>
           {block.impactText && (
-            <p className="text-[11px] font-semibold text-bone pt-0.5">{block.impactText}</p>
+            <p className="text-[11px] font-semibold text-slate-900 pt-0.5">{block.impactText}</p>
           )}
         </div>
         {block.route && onNavigate && (
           <button
             type="button"
             onClick={() => onNavigate(block.route!)}
-            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-mist hover:text-bone"
+            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 hover:text-slate-900"
           >
             <span>Lihat</span>
             <ArrowUpRight className="h-3 w-3" />
@@ -394,7 +394,7 @@ function ScanDecisionCard({
       </div>
 
       {isResolved ? (
-        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>
             {block.status === 'selalu_disetujui'
@@ -412,7 +412,7 @@ function ScanDecisionCard({
               disabled={readOnlyMode}
               data-testid={`scan-approve-${block.clusterKey}`}
               onClick={() => onScanDecision?.(messageId, block, 'setuju')}
-              className="inline-flex items-center gap-1 rounded-lg bg-emerald px-3 py-1.5 text-xs font-semibold text-on-accent hover:opacity-95 disabled:opacity-45"
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-45"
             >
               <Check className="h-3.5 w-3.5" />
               <span>Setuju</span>
@@ -424,7 +424,7 @@ function ScanDecisionCard({
                 disabled={readOnlyMode}
                 data-testid={`scan-always-${block.clusterKey}`}
                 onClick={() => onScanDecision?.(messageId, block, 'selalu_setuju')}
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald/40 bg-emerald/10 px-2.5 py-1.5 text-xs font-semibold text-emerald hover:bg-emerald/15 disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-45"
               >
                 <Sparkles className="h-3 w-3" />
                 <span>Selalu setuju</span>
@@ -434,7 +434,7 @@ function ScanDecisionCard({
             <button
               type="button"
               onClick={() => setAddingNote((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-bone hover:border-bone/30"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50"
             >
               <MessageSquarePlus className="h-3.5 w-3.5" />
               <span>Tambah perintah</span>
@@ -444,20 +444,20 @@ function ScanDecisionCard({
               <button
                 type="button"
                 onClick={() => setShowSnoozeMenu((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-mist hover:text-bone"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900"
               >
                 <Clock className="h-3.5 w-3.5" />
                 <span>Tunda</span>
               </button>
               {showSnoozeMenu && (
-                <div className="absolute left-0 top-full z-20 mt-1 w-44 rounded-xl border border-line bg-panel p-1 shadow-lg">
+                <div className="absolute left-0 top-full z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
                   <button
                     type="button"
                     onClick={() => {
                       setShowSnoozeMenu(false);
                       onScanDecision?.(messageId, block, 'tunda_besok');
                     }}
-                    className="w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-bone hover:bg-surface"
+                    className="w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-800 hover:bg-slate-100"
                   >
                     Ingatkan besok
                   </button>
@@ -467,7 +467,7 @@ function ScanDecisionCard({
                       setShowSnoozeMenu(false);
                       onScanDecision?.(messageId, block, 'tunda_minggu');
                     }}
-                    className="w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-bone hover:bg-surface"
+                    className="w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-800 hover:bg-slate-100"
                   >
                     Ingatkan minggu depan
                   </button>
@@ -483,7 +483,7 @@ function ScanDecisionCard({
                 value={customNote}
                 onChange={(e) => setCustomNote(e.target.value)}
                 placeholder="Tulis arahan tambahan untuk hal ini…"
-                className="flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-bone placeholder:text-mist focus:border-emerald focus:outline-none"
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none"
               />
               <button
                 type="button"
@@ -494,7 +494,7 @@ function ScanDecisionCard({
                   setCustomNote('');
                   onSendPrompt?.(`Terkait "${block.title}": ${clean}`);
                 }}
-                className="rounded-lg bg-bone px-2.5 py-1.5 text-xs font-semibold text-canvas"
+                className="rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
               >
                 Kirim
               </button>
@@ -531,7 +531,7 @@ export function ChatMessageBlocks({
 
         if (block.type === 'teks') {
           return (
-            <div key={key} className="text-[13px] leading-relaxed text-bone/95">
+            <div key={key} className="text-[13px] leading-relaxed text-slate-900">
               {renderFormattedText(block.content)}
             </div>
           );
@@ -550,17 +550,17 @@ export function ChatMessageBlocks({
             <div
               key={key}
               data-testid="chat-block-entity-card"
-              className="rounded-xl border border-line bg-panel p-3.5 shadow-sm space-y-2.5"
+              className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h4 className="text-xs font-bold text-bone">{block.title}</h4>
-                  {block.subtitle && <p className="text-[11px] text-mist">{block.subtitle}</p>}
+                  <h4 className="text-xs font-bold text-slate-900">{block.title}</h4>
+                  {block.subtitle && <p className="text-[11px] text-slate-600">{block.subtitle}</p>}
                 </div>
                 <button
                   type="button"
                   onClick={() => onNavigate?.(block.route)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-emerald/40 bg-emerald/10 px-2.5 py-1 text-[11px] font-semibold text-emerald hover:bg-emerald/15"
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
                 >
                   <span>{block.actionLabel || 'Buka'}</span>
                   <ArrowUpRight className="h-3 w-3" />
@@ -568,9 +568,9 @@ export function ChatMessageBlocks({
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {block.metrics.map((m) => (
-                  <div key={m.label} className="rounded-lg bg-surface/70 px-2.5 py-1.5 border border-line/60">
-                    <div className="text-[10px] text-mist">{m.label}</div>
-                    <div className="text-xs font-bold text-bone tabular-nums">{m.value}</div>
+                  <div key={m.label} className="rounded-lg bg-slate-50 px-2.5 py-1.5 border border-slate-200">
+                    <div className="text-[10px] text-slate-600">{m.label}</div>
+                    <div className="text-xs font-bold text-slate-900 tabular-nums">{m.value}</div>
                   </div>
                 ))}
               </div>
@@ -582,26 +582,26 @@ export function ChatMessageBlocks({
           return (
             <div
               key={key}
-              className="rounded-xl border border-line bg-panel px-3.5 py-2.5 flex items-start justify-between gap-3"
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 flex items-start justify-between gap-3"
             >
               <div className="space-y-0.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-mist border border-line">
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200">
                     {block.domainLabel}
                   </span>
-                  <span className="text-[10px] font-medium text-emerald">{block.severityLabel}</span>
+                  <span className="text-[10px] font-medium text-emerald-700">{block.severityLabel}</span>
                 </div>
-                <div className="text-xs font-semibold text-bone">{block.title}</div>
-                <div className="text-[11px] text-mist">{block.reason}</div>
+                <div className="text-xs font-semibold text-slate-900">{block.title}</div>
+                <div className="text-[11px] text-slate-600">{block.reason}</div>
                 {block.impactText && (
-                  <div className="text-[11px] font-medium text-amber">{block.impactText}</div>
+                  <div className="text-[11px] font-medium text-amber-800">{block.impactText}</div>
                 )}
               </div>
               {block.route && onNavigate && (
                 <button
                   type="button"
                   onClick={() => onNavigate(block.route!)}
-                  className="shrink-0 rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-mist hover:text-bone"
+                  className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 hover:text-slate-900"
                 >
                   Buka
                 </button>
@@ -616,28 +616,28 @@ export function ChatMessageBlocks({
             <div
               key={key}
               data-testid="chat-block-action-card"
-              className="rounded-xl border border-emerald/35 bg-panel p-3.5 shadow-sm space-y-2.5"
+              className="rounded-xl border border-emerald-300 bg-white p-3.5 shadow-sm space-y-2.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {block.agentName && (
-                      <span className="rounded bg-emerald/10 px-2 py-0.5 text-[10px] font-semibold text-emerald">
+                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200">
                         {block.agentName}
                       </span>
                     )}
                     {block.isMoneyAction && (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber/10 px-2 py-0.5 text-[10px] font-semibold text-amber">
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
                         <AlertTriangle className="h-3 w-3" />
                         Transaksi Uang · Wajib Izin
                       </span>
                     )}
                   </div>
-                  <h4 className="text-xs font-bold text-bone">{block.title}</h4>
-                  <p className="text-xs text-mist">{block.summary}</p>
+                  <h4 className="text-xs font-bold text-slate-900">{block.title}</h4>
+                  <p className="text-xs text-slate-600">{block.summary}</p>
                 </div>
               </div>
-              <div className="rounded-lg border border-line/70 bg-surface/60 px-2.5 py-2 text-[11px] text-bone font-mono">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-800 font-mono">
                 {block.preview}
               </div>
 
@@ -648,7 +648,7 @@ export function ChatMessageBlocks({
                     disabled={readOnlyMode}
                     data-testid="chat-action-approve-btn"
                     onClick={() => onApproveActionCard?.(messageId, block)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald px-3 py-1.5 text-xs font-semibold text-on-accent hover:opacity-95 disabled:opacity-45"
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-45"
                   >
                     <Check className="h-3.5 w-3.5" />
                     <span>Setujui & jalankan</span>
@@ -656,13 +656,13 @@ export function ChatMessageBlocks({
                   <button
                     type="button"
                     onClick={() => onCancelActionCard?.(messageId, block.actionId)}
-                    className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-mist hover:text-bone"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900"
                   >
                     Batal
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>{block.status === 'dibatalkan' ? 'Dibatalkan' : 'Sudah disetujui & dijalankan'}</span>
                 </div>
@@ -690,11 +690,11 @@ export function ChatMessageBlocks({
             <div
               key={key}
               data-testid="chat-block-prompt-options"
-              className="rounded-xl border border-line bg-panel p-3.5 space-y-2.5"
+              className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5"
             >
               <div>
-                <p className="text-xs font-semibold text-bone">{block.question}</p>
-                {block.helperText && <p className="text-[11px] text-mist mt-0.5">{block.helperText}</p>}
+                <p className="text-xs font-semibold text-slate-900">{block.question}</p>
+                {block.helperText && <p className="text-[11px] text-slate-600 mt-0.5">{block.helperText}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {block.options.map((opt) => (
@@ -706,8 +706,8 @@ export function ChatMessageBlocks({
                     className={cn(
                       'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
                       opt.variant === 'primary'
-                        ? 'bg-emerald text-on-accent hover:opacity-95'
-                        : 'border border-line bg-surface text-bone hover:border-emerald/40'
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        : 'border border-slate-300 bg-white text-slate-800 hover:border-emerald-500'
                     )}
                   >
                     {opt.label}
@@ -723,26 +723,26 @@ export function ChatMessageBlocks({
             <div
               key={key}
               data-testid="chat-block-progress"
-              className="rounded-xl border border-line bg-panel p-3.5 space-y-2"
+              className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2"
             >
-              <div className="flex items-center gap-2 text-xs font-semibold text-bone">
-                {block.running && <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald" />}
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                {block.running && <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />}
                 <span>{block.title}</span>
               </div>
               <div className="space-y-1">
                 {block.steps.map((st, sIdx) => (
-                  <div key={sIdx} className="flex items-center gap-2 text-[11px] text-mist">
+                  <div key={sIdx} className="flex items-center gap-2 text-[11px] text-slate-600">
                     <span
                       className={cn(
                         'inline-block h-2 w-2 rounded-full',
                         st.state === 'selesai'
-                          ? 'bg-emerald'
+                          ? 'bg-emerald-600'
                           : st.state === 'berjalan'
-                            ? 'bg-amber animate-pulse'
-                            : 'bg-line'
+                            ? 'bg-amber-500 animate-pulse'
+                            : 'bg-slate-300'
                       )}
                     />
-                    <span className={st.state === 'selesai' ? 'text-bone' : ''}>{st.label}</span>
+                    <span className={st.state === 'selesai' ? 'text-slate-900 font-medium' : ''}>{st.label}</span>
                   </div>
                 ))}
               </div>
@@ -755,24 +755,24 @@ export function ChatMessageBlocks({
             <div
               key={key}
               data-testid="chat-block-undo-result"
-              className="rounded-xl border border-emerald/35 bg-emerald/5 p-3.5 space-y-2.5"
+              className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 space-y-2.5"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-bone">
-                    <CheckCircle2 className="h-4 w-4 text-emerald shrink-0" />
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" />
                     <span>{block.title}</span>
                   </div>
-                  <p className="text-xs text-mist">{block.summary}</p>
+                  <p className="text-xs text-slate-700">{block.summary}</p>
                   {typeof block.scoreBefore === 'number' && typeof block.scoreAfter === 'number' && (
-                    <p className="text-[11px] font-semibold text-emerald">
+                    <p className="text-[11px] font-semibold text-emerald-800">
                       Skor kesehatan: {block.scoreBefore}/100 → {block.scoreAfter}/100
                     </p>
                   )}
                 </div>
 
                 {block.undone ? (
-                  <span className="rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-mist">
+                  <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600">
                     Sudah dibatalkan
                   </span>
                 ) : (
@@ -780,7 +780,7 @@ export function ChatMessageBlocks({
                     type="button"
                     data-testid="chat-undo-action-btn"
                     onClick={() => onUndoGroup?.(messageId, block.undoGroupId)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-bone hover:border-rose/40 hover:text-rose transition-colors"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:border-rose-400 hover:text-rose-700 transition-colors"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>{block.undoLabel || 'Batalkan'}</span>
@@ -796,15 +796,15 @@ export function ChatMessageBlocks({
             <div
               key={key}
               data-testid="chat-block-page-link"
-              className="rounded-xl border border-line bg-panel p-3 flex flex-wrap items-center justify-between gap-2"
+              className="rounded-xl border border-slate-200 bg-white p-3 flex flex-wrap items-center justify-between gap-2"
             >
               <div className="min-w-0 space-y-0.5">
-                <div className="text-xs font-semibold text-bone">{block.label}</div>
+                <div className="text-xs font-semibold text-slate-900">{block.label}</div>
                 {block.description && (
-                  <p className="text-[11px] text-mist line-clamp-2">{block.description}</p>
+                  <p className="text-[11px] text-slate-600 line-clamp-2">{block.description}</p>
                 )}
                 {(block.sourceLabel || block.updatedAt) && (
-                  <p className="text-[10px] text-mist">
+                  <p className="text-[10px] text-slate-600">
                     {[block.sourceLabel, block.updatedAt ? `diperbarui ${block.updatedAt}` : null]
                       .filter(Boolean)
                       .join(', ')}
@@ -814,7 +814,7 @@ export function ChatMessageBlocks({
               <button
                 type="button"
                 onClick={() => onNavigate?.(block.route)}
-                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-emerald/40 bg-emerald/10 px-3 py-1.5 text-xs font-semibold text-emerald hover:bg-emerald/15"
+                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
               >
                 <span>Buka Halaman</span>
                 <ExternalLink className="h-3 w-3" />

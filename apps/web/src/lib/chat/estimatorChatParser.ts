@@ -53,6 +53,9 @@ export interface EstimatorExistingEstimation {
 }
 
 export interface ResolvedEstimatorTarget {
+  mode: 'append_existing' | 'create_new';
+  existingEstimation: EstimatorExistingEstimation | null;
+  candidateEstimations: EstimatorExistingEstimation[];
   projectId: string | null;
   projectName: string | null;
   customerName: string | null;
@@ -72,8 +75,11 @@ const UNIT_PATTERN =
 const PURE_COMPONENT_HEAD_RE =
   /^(?:barang|material|bahan|upah|jasa|tenaga|ongkos|alat)\b\s*[:\-]\s*(?:rp\.?\s*)?\d/i;
 
+export const EXPLICIT_NEW_ESTIMATION_DOC_RE =
+  /\b(?:buat(?:kan)?|bikin(?:kan)?|siapkan)\s+(?:dokumen\s+|file\s+)?(?:estimator|estimasi|penawaran|rab|sph|quotation)\s+baru\b|\bdaftar\s+estimator\s+baru\b/i;
+
 const EXPLICIT_ESTIMATOR_CMD_RE =
-  /\b(?:masukkan|masukin|input|tambah(?:kan)?|buat(?:kan)?|bikin(?:kan)?|siapkan|isi(?:kan)?)\b[\s\S]{0,90}\b(?:estimator|estimasi|penawaran|rab|sph|quotation)\b|^(?:tolong\s+|coba\s+|bantu\s+|mohon\s+)?(?:di\s+|ke\s+|pada\s+)?estimator\b/i;
+  /\b(?:masukkan|masukin|input|tambah(?:kan|in)?|buat(?:kan)?|bikin(?:kan)?|siapkan|isi(?:kan)?)\b[\s\S]{0,90}\b(?:estimator|estimasi|penawaran|rab|sph|quotation)\b|^(?:tolong\s+|coba\s+|bantu\s+|mohon\s+)?(?:di\s+|ke\s+|pada\s+)?estimator\b/i;
 
 const READ_QUESTION_RE =
   /^(?:berapa|brp|siapa|kapan|apakah|bagaimana|gimana|cara|apa|kenapa|cek|lihat|tampilkan|daftar)\b/i;
@@ -411,6 +417,8 @@ export function resolveEstimatorTargetProjectAndOwner(params: {
       const pid = matchedEst.converted_project_id || matchedEst.project_id;
       if (pid) matchedProj = projects.find((p) => p.id === pid) ?? null;
     }
+  } else if (estMention) {
+    matchedEst = estimations.find((e) => e.id === estMention.id) ?? null;
   }
 
   // 2. Pencocokan teks targetHint / header terhadap projects & estimations
@@ -427,12 +435,37 @@ export function resolveEstimatorTargetProjectAndOwner(params: {
 
     if (!matchedProj && !ambiguousProjects.length) {
       const estHits = estimations.filter((e) => estimationMatchesHint(e, hintCandidate));
-      if (estHits.length === 1) {
+      if (estHits.length >= 1) {
         matchedEst = estHits[0];
         matchedVia = 'estimation';
         const pid = matchedEst.converted_project_id || matchedEst.project_id;
         if (pid) matchedProj = projects.find((p) => p.id === pid) ?? null;
       }
+    }
+  }
+
+  // 2b. Bila sedang membuka Estimator detail dan targetHint kosong atau cocok dengan estimasi terbuka, pakai estimasi itu
+  if (!matchedEst && pageContext?.routeKey === 'estimator_detail' && pageContext.entityId) {
+    const activeEst = estimations.find((e) => e.id === pageContext.entityId) ?? {
+      id: pageContext.entityId,
+      title: pageContext.entityName ?? null,
+      customer_name: pageContext.customerName ?? null,
+      project_id: pageContext.linkedProjectId ?? null,
+      converted_project_id: pageContext.linkedProjectId ?? null,
+      status: null,
+    };
+    const activeHints = [activeEst.title, activeEst.customer_name, matchedProj?.name]
+      .filter(Boolean)
+      .map((s) => stripHonorific(String(s)).toLowerCase());
+    const hintCore = stripHonorific(targetHint || '').toLowerCase();
+    const matchesOpen =
+      !targetHint ||
+      activeHints.some((h) => h && (h.includes(hintCore) || hintCore.includes(h)));
+    if (matchesOpen) {
+      matchedEst = activeEst;
+      if (!matchedVia) matchedVia = 'context';
+      const pid = pageContext.linkedProjectId || activeEst.converted_project_id || activeEst.project_id;
+      if (!matchedProj && pid) matchedProj = projects.find((p) => p.id === pid) ?? null;
     }
   }
 
@@ -449,23 +482,46 @@ export function resolveEstimatorTargetProjectAndOwner(params: {
     }
   }
 
-  // 4. Hubungkan silang proyek <-> estimasi yang sudah ada
-  const relatedEstimations = estimations.filter((e) => {
+  // 4. Hubungkan silang proyek <-> estimasi yang sudah ada dan pilih estimasi utama lebih dulu
+  const rawRelated = estimations.filter((e) => {
+    if (matchedEst && e.id === matchedEst.id) return true;
     if (matchedProj) {
       if (e.project_id === matchedProj.id || e.converted_project_id === matchedProj.id) return true;
       if (matchedProj.source_estimation_id && e.id === matchedProj.source_estimation_id) return true;
       const pOwner = stripHonorific(matchedProj.client_name ?? '').toLowerCase();
       const eOwner = stripHonorific(e.customer_name ?? '').toLowerCase();
-      if (pOwner.length >= 3 && pOwner === eOwner && e.title?.toLowerCase().includes(matchedProj.name.toLowerCase().split(/\s+/)[0] || '')) {
+      const projFirstToken = matchedProj.name.toLowerCase().split(/\s+/)[0] || '';
+      if (pOwner.length >= 3 && pOwner === eOwner && (!projFirstToken || e.title?.toLowerCase().includes(projFirstToken))) {
         return true;
       }
     }
-    if (matchedEst && e.id === matchedEst.id) return true;
     return false;
   });
 
-  if (!matchedEst && relatedEstimations.length > 0) {
-    matchedEst = relatedEstimations[0];
+  const nonRejected = rawRelated.filter((e) => e.status !== 'rejected');
+  const poolToScore = nonRejected.length > 0 ? nonRejected : rawRelated;
+
+  const scoreEst = (e: EstimatorExistingEstimation): number => {
+    let score = 0;
+    if (matchedEst && e.id === matchedEst.id) score += 80;
+    if (matchedProj?.source_estimation_id && e.id === matchedProj.source_estimation_id) score += 100;
+    if (matchedProj && (e.converted_project_id === matchedProj.id || e.project_id === matchedProj.id)) score += 60;
+    if (!/pekerjaan\s+tambahan/i.test(e.title ?? '')) score += 30;
+    if (matchedProj?.name && e.title?.trim().toLowerCase() === matchedProj.name.trim().toLowerCase()) score += 20;
+    return score;
+  };
+
+  const candidateEstimations = [...poolToScore].sort((a, b) => scoreEst(b) - scoreEst(a));
+  if (!matchedEst && candidateEstimations.length > 0) {
+    matchedEst = candidateEstimations[0];
+  } else if (
+    matchedEst &&
+    candidateEstimations.length > 0 &&
+    !estMention &&
+    pageContext?.entityId !== matchedEst.id &&
+    scoreEst(candidateEstimations[0]) > scoreEst(matchedEst)
+  ) {
+    matchedEst = candidateEstimations[0];
   }
 
   const projectId = matchedProj?.id ?? matchedEst?.converted_project_id ?? matchedEst?.project_id ?? null;
@@ -475,18 +531,26 @@ export function resolveEstimatorTargetProjectAndOwner(params: {
   const customerPhone = matchedEst?.customer_phone?.trim() || null;
   const customerAddress = (matchedEst?.customer_address || matchedProj?.location || '').trim() || null;
 
+  const explicitNewDoc = EXPLICIT_NEW_ESTIMATION_DOC_RE.test(rawText);
+  const existingEstimation = matchedEst;
+  const mode: ResolvedEstimatorTarget['mode'] =
+    existingEstimation && !explicitNewDoc ? 'append_existing' : 'create_new';
+
   const baseTitle =
     projectName ||
     (customerName ? `Pekerjaan ${customerName}` : null) ||
     (targetHint ? targetHint : 'Estimasi Penawaran Baru');
 
-  const existingCount = relatedEstimations.length;
+  const existingCount = candidateEstimations.length;
   const suggestedTitle =
-    existingCount > 0 && !/\bdaftar\s+baru\b/i.test(baseTitle)
-      ? `${baseTitle} — Pekerjaan Tambahan`
+    mode === 'append_existing' && existingEstimation?.title
+      ? existingEstimation.title
       : baseTitle;
 
   return {
+    mode,
+    existingEstimation,
+    candidateEstimations,
     projectId,
     projectName,
     customerName,

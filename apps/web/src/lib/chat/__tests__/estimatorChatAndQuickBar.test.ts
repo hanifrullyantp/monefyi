@@ -46,7 +46,13 @@ ensureBrowserStorageShim();
 
 import { routeTier1 } from '@agent-core/answer/router';
 import { syncEstimationItemPricesList } from '../../estimatorCalc';
-import type { ChatActionCardBlock, ChatTableBlock } from '../chatBlocks';
+import type {
+  ChatActionCardBlock,
+  ChatRealizationPreviewBlock,
+  ChatRichBlock,
+  ChatTableBlock,
+} from '../chatBlocks';
+import { tryResolveAppControlIntent } from '../appControlEngine';
 import {
   isEstimatorCreationPrompt,
   parseEstimatorChatPrompt,
@@ -54,6 +60,8 @@ import {
 } from '../estimatorChatParser';
 import { interpretCommandWithContext, resolvePageContext } from '../pageContextRegistry';
 import { runChatCommand } from '../../../services/chatCommandEngine';
+import { ChatMessageBlocks } from '../../../components/chat/ChatMessageBlocks';
+import { RealizationPreviewCard } from '../../../components/chat/RealizationPreviewCard';
 import {
   searchLocalMentions,
   type MentionSearchDataset,
@@ -132,6 +140,37 @@ function makeVeritaFixture(): {
       customer_name: 'Verita',
       status: 'converted',
       converted_project_id: VERITA_PROJECT_ID,
+      total_selling_price: 1_600_000,
+      items: [
+        {
+          id: 'item-verita-1',
+          name: 'Ganti sink',
+          unit: 'ls',
+          quantity: 1,
+          unit_price: 900_000,
+          hpp_unit: 700_000,
+          total_hpp: 700_000,
+          margin_pct: 22.22,
+          selling_unit: 900_000,
+          total_selling: 900_000,
+          category: 'Material',
+          notes: 'Item awal',
+        },
+        {
+          id: 'item-verita-2',
+          name: 'Pasang keran dapur',
+          unit: 'ls',
+          quantity: 1,
+          unit_price: 700_000,
+          hpp_unit: 500_000,
+          total_hpp: 500_000,
+          margin_pct: 28.57,
+          selling_unit: 700_000,
+          total_selling: 700_000,
+          category: 'Pekerjaan',
+          notes: 'Item awal',
+        },
+      ],
       updated_at: '2026-12-06T00:00:00Z',
     },
   ];
@@ -168,7 +207,7 @@ function makeVeritaFixture(): {
 }
 
 describe('Audit AI Chat, Quick Bar 1-Baris, & Pembuatan Estimator Project Verita', () => {
-  it('mengurai tepat 6 item pekerjaan Verita = Rp 2.384.000 dengan catatan komponen & mencegah salah rute ke realisasi', async () => {
+  it('memasukkan 6 item pekerjaan Verita = Rp 2.384.000 ke Estimator yang sudah ada (append_estimation_items) & hanya buat baru bila diminta eksplisit', async () => {
     const { rawData } = makeVeritaFixture();
 
     expect(isEstimatorCreationPrompt(VERITA_PROMPT)).toBe(true);
@@ -214,10 +253,12 @@ describe('Audit AI Chat, Quick Bar 1-Baris, & Pembuatan Estimator Project Verita
         converted_project_id: e.converted_project_id ? String(e.converted_project_id) : null,
       })),
     });
+    expect(resolved.mode).toBe('append_existing');
+    expect(resolved.existingEstimation?.id).toBe(VERITA_EST_ID);
     expect(resolved.projectId).toBe(VERITA_PROJECT_ID);
     expect(resolved.projectName).toBe('Kc Karet');
     expect(resolved.customerName).toBe('Verita');
-    expect(resolved.suggestedTitle).toBe('Kc Karet — Pekerjaan Tambahan');
+    expect(resolved.suggestedTitle).toBe('Kc Karet');
 
     const reply = await runChatCommand({
       sessionId: 'sess-verita-est',
@@ -234,13 +275,126 @@ describe('Audit AI Chat, Quick Bar 1-Baris, & Pembuatan Estimator Project Verita
 
     const actionCard = reply.blocks.find((b): b is ChatActionCardBlock => b.type === 'kartu_tindakan');
     expect(actionCard).toBeDefined();
-    expect(actionCard?.intentKey).toBe('create_estimation_draft');
+    expect(actionCard?.intentKey).toBe('append_estimation_items');
+    expect(actionCard?.route).toBe(`/app/estimator/${VERITA_EST_ID}`);
     const payload = actionCard?.payload ?? {};
+    expect(payload.estimationId).toBe(VERITA_EST_ID);
     expect(payload.estimatedTotal).toBe(2_384_000);
     expect(payload.customerName).toBe('Verita');
     expect(payload.projectId).toBe(VERITA_PROJECT_ID);
     expect(Array.isArray(payload.items)).toBe(true);
     expect((payload.items as unknown[]).length).toBe(6);
+
+    // Jika eksplisit meminta "buat estimasi baru", tetap buat dokumen Estimator terpisah
+    const explicitNewReply = await runChatCommand({
+      sessionId: 'sess-verita-est-new',
+      text: `buat estimasi baru untuk project verita\nPasang exhaust fan dinding: Rp700.000`,
+      pageContext: homeCtx,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const newActionCard = explicitNewReply.blocks.find(
+      (b): b is ChatActionCardBlock => b.type === 'kartu_tindakan',
+    );
+    expect(newActionCard?.intentKey).toBe('create_estimation_draft');
+  });
+
+  it('navigasi "buka estimator verita", tanya isi estimator, follow-up multi-turn, edit/hapus item, progres proyek, & draf WA', async () => {
+    const { rawData } = makeVeritaFixture();
+    const homeCtx = resolvePageContext({
+      pathname: '/app',
+      search: '',
+      projects: rawData.projects,
+    });
+
+    // 1. Navigasi langsung ke Estimator Verita (Kc Karet)
+    const navAction = tryResolveAppControlIntent('buka estimator verita', rawData.projects, {
+      estimations: rawData.estimations.map((e) => ({
+        id: String(e.id),
+        title: String(e.title || ''),
+        code: e.code ? String(e.code) : null,
+        customer_name: e.customer_name ? String(e.customer_name) : null,
+        project_id: e.converted_project_id ? String(e.converted_project_id) : null,
+        converted_project_id: e.converted_project_id ? String(e.converted_project_id) : null,
+      })),
+    });
+    expect(navAction?.kind).toBe('navigate');
+    expect(navAction?.route).toBe(`/app/estimator/${VERITA_EST_ID}`);
+
+    // 2. Bertanya isi Estimator
+    const inspectReply = await runChatCommand({
+      sessionId: 'sess-copilot-inspect',
+      text: 'apa saja isi estimator verita?',
+      pageContext: homeCtx,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(inspectReply.content).toContain('Kc Karet');
+    expect(inspectReply.content).not.toMatch(/belum mengenali/i);
+    const estTable = inspectReply.blocks.find((b): b is ChatTableBlock => b.type === 'tabel');
+    expect(estTable?.rows.length).toBe(2);
+
+    // 3. Pertanyaan pendek 1 kata ("verita") tidak buntu
+    const shortReply = await runChatCommand({
+      sessionId: 'sess-copilot-short',
+      text: 'verita',
+      pageContext: homeCtx,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(shortReply.content).toContain('Kc Karet');
+    expect(shortReply.content).toContain('Verita');
+    expect(shortReply.content).not.toMatch(/belum mengenali/i);
+
+    // 4. Multi-turn follow-up memakai recentMessages tanpa mengulang nama proyek
+    const removeFollowUp = await runChatCommand({
+      sessionId: 'sess-copilot-followup',
+      text: 'hapus item ganti sink',
+      recentMessages: [
+        { role: 'user', content: 'verita' },
+        { role: 'assistant', content: 'Ringkasan Estimator Kc Karet (Owner: Verita).' },
+      ],
+      pageContext: homeCtx,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const removeCard = removeFollowUp.blocks.find(
+      (b): b is ChatActionCardBlock => b.type === 'kartu_tindakan',
+    );
+    expect(removeCard?.intentKey).toBe('update_estimation_items');
+    expect(removeCard?.payload?.estimationId).toBe(VERITA_EST_ID);
+
+    // 5. Update progres proyek -> approval card
+    const progressReply = await runChatCommand({
+      sessionId: 'sess-copilot-progress',
+      text: 'update progres verita jadi 75%',
+      pageContext: homeCtx,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const progressCard = progressReply.blocks.find(
+      (b): b is ChatActionCardBlock => b.type === 'kartu_tindakan',
+    );
+    expect(progressCard?.intentKey).toBe('update_project_progress');
+    expect(progressCard?.payload?.projectId).toBe(VERITA_PROJECT_ID);
+    expect(progressCard?.payload?.progress).toBe(75);
+
+    // 6. Draf WA klien -> draf aman di chat
+    const waReply = await runChatCommand({
+      sessionId: 'sess-copilot-wa',
+      text: 'buatkan pesan whatsapp penawaran untuk verita',
+      pageContext: homeCtx,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(waReply.content).toContain('Verita');
+    expect(waReply.content).toContain('Kc Karet');
   });
 
   it('mengisi konteks otomatis Estimator @Kc Karet & menemukan @verita pada pencarian mention', () => {
@@ -279,7 +433,7 @@ describe('Audit AI Chat, Quick Bar 1-Baris, & Pembuatan Estimator Project Verita
     expect(projHit?.nama).toBe('Kc Karet');
   });
 
-  it('merender Quick Bar 1-baris dengan placeholder tepat, tombol +, mic abu, panah abu->hijau, & dropdown Estimator @Kc Karet', () => {
+  it('merender Quick Bar 1-baris tema Light kontras tinggi, tombol Riwayat, serta bebas token gelap pada ChatMessageBlocks & RealizationPreviewCard', () => {
     const { rawData } = makeVeritaFixture();
     const activeContext = resolvePageContext({
       pathname: `/app/estimator/${VERITA_EST_ID}`,
@@ -318,6 +472,17 @@ describe('Audit AI Chat, Quick Bar 1-Baris, & Pembuatan Estimator Project Verita
       onChange: () => {},
       onSubmit: () => {},
       onSlashCommand: () => {},
+      sessions: [
+        {
+          id: 'sess-prev-1',
+          title: 'Estimasi Verita',
+          updatedAt: '2026-12-06T00:00:00Z',
+          messageCount: 4,
+          lastContext: { label: 'Estimator @Kc Karet' },
+        },
+      ],
+      onSelectHistorySession: () => {},
+      onNewSession: () => {},
     };
 
     const emptyHtml = renderToStaticMarkup(
@@ -328,14 +493,97 @@ describe('Audit AI Chat, Quick Bar 1-Baris, & Pembuatan Estimator Project Verita
     expect(emptyHtml).toContain('data-testid="froyek-quick-plus-btn"');
     expect(emptyHtml).toContain('data-testid="froyek-quick-mic-btn"');
     expect(emptyHtml).toContain('data-testid="froyek-quick-send-btn"');
+    expect(emptyHtml).toContain('data-testid="froyek-quick-history-btn"');
     expect(emptyHtml).toContain('data-testid="froyek-context-dropdown"');
     expect(emptyHtml).toContain('Estimator @Kc Karet');
-    expect(emptyHtml).toContain('bg-slate-100 text-slate-400');
+    expect(emptyHtml).toContain('bg-slate-100 text-slate-500');
+    expect(emptyHtml).toContain('color-scheme:light');
     expect(emptyHtml).not.toContain('bg-emerald-600 text-white hover:bg-emerald-700');
 
     const filledHtml = renderToStaticMarkup(
       React.createElement(FroyekQuickChatBarView, { ...baseProps, value: 'Cek estimator Verita' }),
     );
     expect(filledHtml).toContain('bg-emerald-600 text-white hover:bg-emerald-700');
+
+    const sampleBlocks: ChatRichBlock[] = [
+      { v: 1, type: 'teks', content: 'Ringkasan **Kc Karet** siap diperiksa.' },
+      {
+        v: 1,
+        type: 'tabel',
+        title: 'Daftar Item',
+        columns: [{ key: 'nama', label: 'Item' }],
+        rows: [{ nama: 'Ganti sink' }],
+      },
+      {
+        v: 1,
+        type: 'kartu_tindakan',
+        actionId: 'act-preview-1',
+        intentKey: 'append_estimation_items',
+        title: 'Tambah item Verita',
+        summary: 'Masuk ke Estimator Kc Karet',
+        preview: '6 item | Rp 2.384.000',
+        reversible: true,
+        status: 'menunggu',
+      },
+      {
+        v: 1,
+        type: 'kartu_keputusan_scan',
+        decisionId: 'dec-1',
+        clusterKey: 'k-1',
+        title: 'Piutang jatuh tempo',
+        explanation: 'Perlu tindak lanjut penagihan.',
+        itemCount: 1,
+        actionType: 'reminder',
+        reversible: true,
+        allowAlwaysApprove: false,
+        status: 'menunggu',
+      },
+    ];
+
+    const blocksHtml = renderToStaticMarkup(
+      React.createElement(ChatMessageBlocks, {
+        messageId: 'msg-1',
+        blocks: sampleBlocks,
+      }),
+    );
+
+    const realizationBlock: ChatRealizationPreviewBlock = {
+      v: 1,
+      type: 'pratinjau_realisasi',
+      batchId: 'batch-1',
+      idempotencyHash: 'hash-1',
+      sourceText: 'Beli sink 900rb untuk Verita',
+      projects: rawData.projects.map((p) => ({ id: p.id, name: p.name, client_name: p.client_name })),
+      preview: {
+        batchId: 'batch-1',
+        idempotencyHash: 'hash-1',
+        sourceTextHash: 'src-1',
+        inheritedContextSummary: ['Estimator @Kc Karet'],
+        sourceLineCount: 1,
+        rows: [],
+        totalNominal: 900_000,
+        readyCount: 0,
+        readyTotalNominal: 0,
+        needsCheckCount: 1,
+        rapMatchedCount: 0,
+        rapMatchRatePct: 0,
+        questions: [],
+        suppressedQuestionsCount: 0,
+        summaryQuestionNote: null,
+        suggestedRules: [],
+        blockedReasons: [],
+      },
+      status: 'menunggu',
+    };
+
+    const realizationHtml = renderToStaticMarkup(
+      React.createElement(RealizationPreviewCard, {
+        block: realizationBlock,
+      }),
+    );
+
+    for (const html of [emptyHtml, filledHtml, blocksHtml, realizationHtml]) {
+      expect(html).not.toMatch(/text-bone|text-mist|bg-panel|bg-surface|bg-canvas|border-line|fill-mist|text-on-accent|dark:/);
+    }
   });
 });
