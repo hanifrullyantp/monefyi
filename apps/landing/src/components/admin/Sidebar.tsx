@@ -16,6 +16,7 @@ import {
   Moon,
   PanelsTopLeft,
   Compass,
+  Video,
 } from "lucide-react";
 import { EstimatorLogo } from "@/components/brand/EstimatorLogo";
 import { cn } from "@/lib/utils/cn";
@@ -58,6 +59,12 @@ const mainNavItems = [
     icon: BarChart3,
     label: "Page Analytic",
   },
+  {
+    href: "/admin/konten-sosmed",
+    icon: Video,
+    label: "Konten",
+  },
+
   {
     href: "/admin/froyek",
     icon: PanelsTopLeft,
