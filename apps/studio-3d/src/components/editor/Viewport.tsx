@@ -38,7 +38,7 @@ export function Viewport() {
   const [webglError, setWebglError] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; id: string } | null>(null);
   const [drawStartPt, setDrawStartPt] = useState<{ x: number; z: number } | null>(null);
-  const [, setTapeStartPt] = useState<{ x: number; y: number; z: number } | null>(null);
+  const [tapeStartPt, setTapeStartPt] = useState<{ x: number; y: number; z: number } | null>(null);
   const [precInput, setPrecInput] = useState('');
   const [compassDeg, setCompassDeg] = useState(0);
   const measurePts = useRef<V3[]>([]);

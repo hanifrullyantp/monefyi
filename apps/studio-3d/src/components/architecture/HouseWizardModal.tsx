@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  FileCode2,
   History,
   Lock,
   RefreshCw,
@@ -383,6 +384,17 @@ export function HouseWizardModal() {
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {stage === 'brief' && (
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                onClick={() => {
+                  s.ui({ showHouseWizard: false, showImportJson: true });
+                }}
+              >
+                <FileCode2 size={13} /> Impor JSON AI
+              </button>
+            )}
             {stage === 'plans' && (
               <>
                 <button

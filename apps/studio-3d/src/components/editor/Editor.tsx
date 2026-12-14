@@ -46,6 +46,7 @@ import { ArchInspectorPanel } from '../architecture/ArchInspectorPanel';
 import { RabLiveHud } from '../architecture/RabLiveHud';
 import { HouseWizardModal } from '../architecture/HouseWizardModal';
 import { Blueprint2DModal } from '../architecture/Blueprint2DModal';
+import { ImportJsonModal } from '../architecture/ImportJsonModal';
 import { parseFroyekLaunchParams } from '../../architecture/bridgeRuntime';
 
 export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
@@ -102,9 +103,14 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       cur.ui({ resetViewRequest: cur.resetViewRequest + 1 });
     };
     if (isArchBridgeLaunch()) {
+      const hasParentHost = typeof window !== 'undefined' && (Boolean(window.opener) || window.parent !== window);
+      if (!hasParentHost && !useStore.getState().houseScene) {
+        void ensureStarterHouse();
+        return;
+      }
       const bridgeWait = window.setTimeout(() => {
         const cur = useStore.getState();
-        if (!cur.houseScene && cur.designDomain !== 'architecture') {
+        if (!cur.houseScene && !cur.froyekSession.connected) {
           void ensureStarterHouse();
         }
       }, 1500);
@@ -414,6 +420,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       {s.showWizard && !shell && <Wizard onClose={() => s.ui({ showWizard: false })} />}
       <HouseWizardModal />
       <Blueprint2DModal />
+      <ImportJsonModal />
       <AiAssistant open={s.showAiChat} onClose={() => s.ui({ showAiChat: false })} />
       <RenderAi open={s.showRenderAi} onClose={() => s.ui({ showRenderAi: false })} />
       <ArDialog /><PinPickBanner /><PhotoOverlay /><PriceListDialog />
