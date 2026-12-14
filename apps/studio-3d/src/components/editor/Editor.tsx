@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, Link2, MoveDiagonal2, Palette, Settings2, GripHorizontal, Layers as LayersIcon, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Link2, MoveDiagonal2, Palette, Settings2, GripHorizontal, Layers as LayersIcon, X } from 'lucide-react';
 import { useStore } from '../../store';
 import { TopToolbar, fileActions } from './TopToolbar';
 import { LeftToolbar } from './LeftToolbar';
@@ -221,6 +221,10 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       const readOnly = st.shareMode === 'view';
       if (st.designDomain === 'architecture') {
         if (k === 'escape') {
+          if (st.walkthroughMode) {
+            st.ui({ walkthroughMode: false });
+            return;
+          }
           st.setArchSelection([]);
           st.ui({ dialog: null });
           sceneRef.current?.clearMeasures();
@@ -340,7 +344,8 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     useStore.setState({ showPeople: false });
   }, [mobileV2]);
   const showLayersFloating = s.showLayers && !s.layersDocked && !isMobile && s.uiMode === 'advanced' && !inProd;
-  const showSidebar = !isMobile && s.showProps && !inProd;
+  const archPanelCollapsed = s.designDomain === 'architecture' && s.archInspectorCollapsed;
+  const showSidebar = !isMobile && s.showProps && !inProd && !archPanelCollapsed;
   const [sidebarW, setSidebarW] = useState(() => { try { return Math.max(260, Math.min(480, JSON.parse(localStorage.getItem(scopedStudioStorageKey('intero_sidebarW')) || '320'))); } catch { return 320; } });
   const sidebarDrag = useRef<{ startX: number; startW: number } | null>(null);
   const onSidebarResize = (e: React.PointerEvent) => {
@@ -368,6 +373,18 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
           {!mobileV2 && <ViewControls />}
           {!shell && <DimensionPanel />}
           {!inProd && !mobileV2 && <RabLiveHud />}
+          {!isMobile && !inProd && !shell && s.designDomain === 'architecture' && (
+            <button
+              type="button"
+              aria-label={s.archInspectorCollapsed ? 'Tampilkan panel inspektor' : 'Lipat panel inspektor'}
+              title={s.archInspectorCollapsed ? 'Tampilkan Panel Inspektor' : 'Sembunyikan Panel agar Kanvas Lega'}
+              onClick={() => s.ui({ archInspectorCollapsed: !s.archInspectorCollapsed })}
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-30 flex items-center gap-1 px-1.5 py-2.5 rounded-xl shadow-md text-[10.5px] font-semibold"
+              style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
+            >
+              {s.archInspectorCollapsed ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+            </button>
+          )}
           {mobileV2 && !inProd && <MobileV2CanvasHud />}
         </div>
         {showSidebar && !shell && (
