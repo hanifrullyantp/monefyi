@@ -13,7 +13,9 @@ import {
   addUpperLevel,
   autoFurnishScene,
   drawRoomRect,
+  ensureBalconyAccessDoor,
   generateArchitecturalHouse,
+  hasBalconyAccessDoor,
   moveRoomOrElement,
   placeOpeningOnNearestWall,
   polygonBBox2D,
@@ -269,12 +271,20 @@ export function applyArchCommand(
       return { scene: next, summary: `Memasang ${cmd.kind.replace('_', ' ')} pada dinding Lantai ${wall.level + 1}` };
     }
     case 'remove_opening': {
+      const openings = scene.openings.filter((o) => o.id !== cmd.targetId);
+      let nextScene: HouseSceneV1 = {
+        ...scene,
+        meta: { ...scene.meta, revision: scene.meta.revision + 1 },
+        openings,
+      };
+      if (nextScene.facade.balcony && !hasBalconyAccessDoor(nextScene)) {
+        nextScene = {
+          ...nextScene,
+          facade: { ...nextScene.facade, balcony: false },
+        };
+      }
       return {
-        scene: {
-          ...scene,
-          meta: { ...scene.meta, revision: scene.meta.revision + 1 },
-          openings: scene.openings.filter((o) => o.id !== cmd.targetId),
-        },
+        scene: nextScene,
         summary: 'Menghapus bukaan pintu/jendela',
       };
     }
@@ -298,9 +308,28 @@ export function applyArchCommand(
     }
     case 'set_facade': {
       const nextFacade: ArchFacade = { ...scene.facade, ...cmd.patch };
+      if (nextFacade.balcony && scene.levels.length < 2) {
+        return {
+          scene: {
+            ...scene,
+            meta: { ...scene.meta, revision: scene.meta.revision + 1 },
+            facade: { ...nextFacade, balcony: false },
+          },
+          summary: `Memperbarui desain fasad (${nextFacade.style}) — balkon dinonaktifkan (butuh 2 lantai)`,
+          violation: 'Balkon lantai atas membutuhkan minimal 2 lantai.',
+        };
+      }
+      let nextScene: HouseSceneV1 = {
+        ...scene,
+        meta: { ...scene.meta, revision: scene.meta.revision + 1 },
+        facade: nextFacade,
+      };
+      if (nextFacade.balcony) {
+        nextScene = ensureBalconyAccessDoor(nextScene);
+      }
       return {
-        scene: { ...scene, meta: { ...scene.meta, revision: scene.meta.revision + 1 }, facade: nextFacade },
-        summary: `Memperbarui desain fasad (${nextFacade.style})`,
+        scene: nextScene,
+        summary: `Memperbarui desain fasad (${nextScene.facade.style})`,
       };
     }
     case 'set_room_material': {

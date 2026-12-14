@@ -232,6 +232,152 @@ export function deriveWallsFromRooms(
   return { walls, openings };
 }
 
+function pointInPoly2D(x: number, z: number, poly: Pt2D[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x;
+    const zi = poly[i].z;
+    const xj = poly[j].x;
+    const zj = poly[j].z;
+    const intersect = zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Menghitung union ortogonal sejajar sumbu X/Z dari sekumpulan poligon ruang sehingga denah L/U/courtyard
+ * mempertahankan bentuk cekungnya dan tidak digelembungkan menjadi bounding box persegi.
+ */
+export function orthogonalUnionPolygon2D(polygons: Pt2D[][]): Pt2D[] | null {
+  if (!polygons.length) return null;
+  const xSet = new Set<number>();
+  const zSet = new Set<number>();
+  for (const poly of polygons) {
+    for (const p of poly) {
+      xSet.add(round2(p.x));
+      zSet.add(round2(p.z));
+    }
+  }
+  const xs = [...xSet].sort((a, b) => a - b);
+  const zs = [...zSet].sort((a, b) => a - b);
+  if (xs.length < 2 || zs.length < 2) return null;
+
+  const nx = xs.length - 1;
+  const nz = zs.length - 1;
+  const active: boolean[][] = Array.from({ length: nx }, () => Array(nz).fill(false));
+  for (let ix = 0; ix < nx; ix++) {
+    const cx = (xs[ix] + xs[ix + 1]) / 2;
+    for (let iz = 0; iz < nz; iz++) {
+      const cz = (zs[iz] + zs[iz + 1]) / 2;
+      active[ix][iz] = polygons.some((poly) => pointInPoly2D(cx, cz, poly));
+    }
+  }
+
+  type Edge = { x0: number; z0: number; x1: number; z1: number };
+  const edges: Edge[] = [];
+  for (let ix = 0; ix < nx; ix++) {
+    for (let iz = 0; iz < nz; iz++) {
+      if (!active[ix][iz]) continue;
+      if (iz === 0 || !active[ix][iz - 1]) edges.push({ x0: xs[ix], z0: zs[iz], x1: xs[ix + 1], z1: zs[iz] });
+      if (ix === nx - 1 || !active[ix + 1][iz]) edges.push({ x0: xs[ix + 1], z0: zs[iz], x1: xs[ix + 1], z1: zs[iz + 1] });
+      if (iz === nz - 1 || !active[ix][iz + 1]) edges.push({ x0: xs[ix + 1], z0: zs[iz + 1], x1: xs[ix], z1: zs[iz + 1] });
+      if (ix === 0 || !active[ix - 1][iz]) edges.push({ x0: xs[ix], z0: zs[iz + 1], x1: xs[ix], z1: zs[iz] });
+    }
+  }
+  if (!edges.length) return null;
+
+  const ptKey = (x: number, z: number) => `${round2(x)}:${round2(z)}`;
+  const byStart = new Map<string, Edge[]>();
+  for (const e of edges) {
+    const k = ptKey(e.x0, e.z0);
+    const list = byStart.get(k);
+    if (list) list.push(e);
+    else byStart.set(k, [e]);
+  }
+
+  const used = new Set<Edge>();
+  const loops: Pt2D[][] = [];
+  for (const startEdge of edges) {
+    if (used.has(startEdge)) continue;
+    // Ambil loop baru hanya bila semua vertex unambiguous; bila bercabang, fallback ke bbox
+    const loop: Pt2D[] = [{ x: startEdge.x0, z: startEdge.z0 }];
+    let cur: Edge | undefined = startEdge;
+    let safety = 0;
+    while (cur && safety < edges.length + 2) {
+      used.add(cur);
+      loop.push({ x: cur.x1, z: cur.z1 });
+      const nextList: Edge[] = (byStart.get(ptKey(cur.x1, cur.z1)) ?? []).filter((e) => !used.has(e));
+      if (nextList.length === 0) break;
+      if (nextList.length > 1) return null;
+      cur = nextList[0];
+      safety++;
+    }
+    if (loop.length >= 4) {
+      const first = loop[0];
+      const last = loop[loop.length - 1];
+      if (Math.abs(first.x - last.x) < 0.02 && Math.abs(first.z - last.z) < 0.02) {
+        loop.pop();
+      }
+      loops.push(loop);
+    }
+  }
+
+  if (loops.length !== 1) return null;
+  const raw = loops[0];
+  const simplified: Pt2D[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const prev = raw[(i - 1 + raw.length) % raw.length];
+    const curr = raw[i];
+    const next = raw[(i + 1) % raw.length];
+    const sameX = Math.abs(prev.x - curr.x) < 0.01 && Math.abs(curr.x - next.x) < 0.01;
+    const sameZ = Math.abs(prev.z - curr.z) < 0.01 && Math.abs(curr.z - next.z) < 0.01;
+    if (!sameX && !sameZ) simplified.push({ x: round2(curr.x), z: round2(curr.z) });
+  }
+  return simplified.length >= 4 ? simplified : null;
+}
+
+export interface HouseAreaBreakdown {
+  buildingAreaM2: number;
+  carportM2: number;
+  terasM2: number;
+  indoorOnlyM2: number;
+  grossFloorM2: number;
+  footprintLv0M2: number;
+  landAreaM2: number;
+  kdbPct: number;
+}
+
+export function computeHouseAreas(scene: HouseSceneV1): HouseAreaBreakdown {
+  let buildingAreaM2 = 0;
+  let carportM2 = 0;
+  let terasM2 = 0;
+  let indoorOnlyM2 = 0;
+  for (const r of scene.rooms) {
+    const a = polygonArea2D(r.polygon);
+    if (r.fungsi === 'carport') {
+      carportM2 += a;
+    } else {
+      buildingAreaM2 += a;
+      if (r.fungsi === 'teras') terasM2 += a;
+      else indoorOnlyM2 += a;
+    }
+  }
+  const footprintLv0M2 = scene.levels[0] ? polygonArea2D(scene.levels[0].footprint) : 0;
+  const landAreaM2 = scene.site.landWidthM * scene.site.landDepthM;
+  const kdbPct = landAreaM2 > 0 ? Math.round((footprintLv0M2 / landAreaM2) * 100) : 0;
+  return {
+    buildingAreaM2: round2(buildingAreaM2),
+    carportM2: round2(carportM2),
+    terasM2: round2(terasM2),
+    indoorOnlyM2: round2(indoorOnlyM2),
+    grossFloorM2: round2(buildingAreaM2 + carportM2),
+    footprintLv0M2: round2(footprintLv0M2),
+    landAreaM2: round2(landAreaM2),
+    kdbPct,
+  };
+}
+
 export function recalcFootprintsFromRooms(levels: ArchLevel[], rooms: ArchRoom[]): ArchLevel[] {
   return levels.map((lv) => {
     const lvRooms = rooms.filter((r) => r.level === lv.index);
@@ -247,23 +393,125 @@ export function recalcFootprintsFromRooms(levels: ArchLevel[], rooms: ArchRoom[]
       if (bb.maxX > maxX) maxX = bb.maxX;
       if (bb.maxZ > maxZ) maxZ = bb.maxZ;
     }
+    const unionPoly = orthogonalUnionPolygon2D(lvRooms.map((r) => r.polygon));
+    const nextFootprint = unionPoly ?? [
+      { x: round2(minX), z: round2(minZ) },
+      { x: round2(maxX), z: round2(minZ) },
+      { x: round2(maxX), z: round2(maxZ) },
+      { x: round2(minX), z: round2(maxZ) },
+    ];
+    const nextArea = polygonArea2D(nextFootprint);
     const existingArea = polygonArea2D(lv.footprint);
-    const roomsArea = lvRooms.reduce((s, r) => s + polygonArea2D(r.polygon), 0);
-    // Hanya perbarui bounding footprint bila ruang keluar dari footprint atau footprint menyusut drastis
     const eb = polygonBBox2D(lv.footprint);
-    if (minX < eb.minX - 0.05 || minZ < eb.minZ - 0.05 || maxX > eb.maxX + 0.05 || maxZ > eb.maxZ + 0.05 || Math.abs(existingArea - roomsArea) > 1.5) {
+    if (
+      minX < eb.minX - 0.05 ||
+      minZ < eb.minZ - 0.05 ||
+      maxX > eb.maxX + 0.05 ||
+      maxZ > eb.maxZ + 0.05 ||
+      Math.abs(existingArea - nextArea) > 0.25 ||
+      nextFootprint.length !== lv.footprint.length
+    ) {
       return {
         ...lv,
-        footprint: [
-          { x: round2(minX), z: round2(minZ) },
-          { x: round2(maxX), z: round2(minZ) },
-          { x: round2(maxX), z: round2(maxZ) },
-          { x: round2(minX), z: round2(maxZ) },
-        ],
+        footprint: nextFootprint,
       };
     }
     return lv;
   });
+}
+
+export function hasBalconyAccessDoor(scene: HouseSceneV1): boolean {
+  const lv1 = scene.levels.find((l) => l.index === 1);
+  if (!lv1) return false;
+  const fp1 = polygonBBox2D(lv1.footprint);
+  const frontWallIds = new Set(
+    scene.archWalls
+      .filter((w) => w.level === 1 && !w.interior && Math.abs(w.start.z - fp1.minZ) < 0.45 && Math.abs(w.end.z - fp1.minZ) < 0.45)
+      .map((w) => w.id),
+  );
+  return scene.openings.some(
+    (o) =>
+      o.level === 1 &&
+      frontWallIds.has(o.wallId) &&
+      (o.kind === 'pintu' || o.kind === 'pintu_ganda' || o.kind === 'pintu_geser'),
+  );
+}
+
+export function ensureBalconyAccessDoor(scene: HouseSceneV1): HouseSceneV1 {
+  const lv1 = scene.levels.find((l) => l.index === 1);
+  if (!lv1 || scene.levels.length < 2) {
+    return scene.facade.balcony
+      ? {
+          ...scene,
+          meta: { ...scene.meta, revision: scene.meta.revision + 1 },
+          facade: { ...scene.facade, balcony: false },
+        }
+      : scene;
+  }
+  if (hasBalconyAccessDoor(scene)) return scene;
+
+  const fp1 = polygonBBox2D(lv1.footprint);
+  const wetRooms = scene.rooms.filter((r) => r.level === 1 && r.wet);
+  const frontWalls = scene.archWalls
+    .filter((w) => w.level === 1 && !w.interior && Math.abs(w.start.z - fp1.minZ) < 0.45 && Math.abs(w.end.z - fp1.minZ) < 0.45)
+    .map((w) => {
+      const len = dist2D(w.start, w.end);
+      const midX = (w.start.x + w.end.x) / 2;
+      const midZ = (w.start.z + w.end.z) / 2;
+      const touchesWet = wetRooms.some((r) => {
+        const rb = polygonBBox2D(r.polygon);
+        return midX >= rb.minX - 0.1 && midX <= rb.maxX + 0.1 && Math.abs(midZ - rb.minZ) < 0.45;
+      });
+      return { w, len, touchesWet };
+    })
+    .filter((item) => item.len >= 1.35)
+    .sort((a, b) => Number(a.touchesWet) - Number(b.touchesWet) || b.len - a.len);
+
+  const chosen = frontWalls[0];
+  if (!chosen) {
+    return {
+      ...scene,
+      meta: { ...scene.meta, revision: scene.meta.revision + 1 },
+      facade: { ...scene.facade, balcony: false },
+    };
+  }
+
+  const wall = chosen.w;
+  const len = chosen.len;
+  const doorW = Math.min(1.5, round2(Math.max(0.9, len - 0.5)));
+  const doorHalfT = doorW / (2 * len);
+  const filteredOpenings = scene.openings.filter((o) => {
+    if (o.wallId !== wall.id) return true;
+    const oHalfT = o.widthM / (2 * len);
+    return Math.abs(o.t - 0.5) > doorHalfT + oHalfT + 0.04;
+  });
+
+  const balconyDoor: ArchOpening = {
+    id: `op-balcony-door-${Date.now().toString(36)}`,
+    level: 1,
+    wallId: wall.id,
+    kind: len >= 2.0 ? 'pintu_geser' : 'pintu',
+    t: 0.5,
+    widthM: doorW,
+    heightM: 2.1,
+    sillM: 0,
+    swing: len >= 2.0 ? 'sliding' : 'left',
+    frameColor: scene.materials?.frameColor ?? '#3A2E26',
+    toExterior: true,
+    isEntry: false,
+  };
+  const nextOpenings = [...filteredOpenings, balconyDoor];
+  const nextGeometryHash = computeGeometryHash({ levels: scene.levels, rooms: scene.rooms, openings: nextOpenings });
+  return {
+    ...scene,
+    meta: {
+      ...scene.meta,
+      updatedAt: new Date().toISOString(),
+      revision: scene.meta.revision + 1,
+      geometryHash: nextGeometryHash,
+    },
+    openings: nextOpenings,
+  };
 }
 
 export function syncWallsAfterEdit(scene: HouseSceneV1, prevWalls = scene.archWalls, prevOpenings = scene.openings): HouseSceneV1 {
@@ -496,7 +744,7 @@ export function addUpperLevel(scene: HouseSceneV1): HouseSceneV1 {
       level: nextIndex,
       polygon: [{ x: bb.minX, z: bb.minZ }, { x: midX, z: bb.minZ }, { x: midX, z: midZ }, { x: bb.minX, z: midZ }],
       wet: false,
-      zone: 'belakang',
+      zone: 'depan',
       floorMaterial: 'parket_kayu',
       wallColor: '#F5F2EB',
     },
@@ -507,7 +755,7 @@ export function addUpperLevel(scene: HouseSceneV1): HouseSceneV1 {
       level: nextIndex,
       polygon: [{ x: midX, z: bb.minZ }, { x: bb.maxX, z: bb.minZ }, { x: bb.maxX, z: bb.maxZ }, { x: midX, z: bb.maxZ }],
       wet: false,
-      zone: 'tengah',
+      zone: 'depan',
       floorMaterial: 'granit',
       wallColor: '#F5F2EB',
     },
@@ -549,7 +797,7 @@ export function addUpperLevel(scene: HouseSceneV1): HouseSceneV1 {
     stairs,
     facade: { ...scene.facade, balcony: true },
   });
-  return autoFurnishScene(next);
+  return ensureBalconyAccessDoor(autoFurnishScene(next));
 }
 
 export function removeLevel(scene: HouseSceneV1, levelIndex: number): HouseSceneV1 {
@@ -576,6 +824,7 @@ export function removeLevel(scene: HouseSceneV1, levelIndex: number): HouseScene
     openings,
     furniture,
     stairs,
+    facade: levels.length < 2 ? { ...scene.facade, balcony: false } : scene.facade,
   };
 }
 
@@ -791,14 +1040,14 @@ export function generateArchitecturalHouse(brief: HouseGeneratorBrief): HouseSce
         });
       }
     } else {
-      // Lantai atas: Zona privat (Kamar Utama, Kamar Tidur, Kamar Mandi, Ruang Keluarga atas)
+      // Lantai atas: Zona depan (menghadap jalan Z = 0) & belakang (privat/servis)
       const splitX = snapM(w * 0.5);
       const splitZ = snapM(d * 0.52);
-      addR(`r-${lv}-ku`, `Kamar Utama Lt.${lv + 1}`, 'kamar_utama', 0, 0, splitX, splitZ, 'belakang', 'parket_kayu');
-      addR(`r-${lv}-kt`, `Kamar Tidur Lt.${lv + 1}`, 'kamar_tidur', splitX, 0, w, splitZ, 'belakang', 'parket_kayu');
-      addR(`r-${lv}-kel`, `Ruang Keluarga Lt.${lv + 1}`, 'ruang_keluarga', splitX, splitZ, w, d, 'tengah', 'granit');
+      addR(`r-${lv}-ku`, `Kamar Utama Lt.${lv + 1}`, 'kamar_utama', 0, 0, splitX, splitZ, 'depan', 'parket_kayu');
+      addR(`r-${lv}-kt`, `Kamar Tidur Lt.${lv + 1}`, 'kamar_tidur', splitX, 0, w, splitZ, 'depan', 'parket_kayu');
+      addR(`r-${lv}-kel`, `Ruang Keluarga Lt.${lv + 1}`, 'ruang_keluarga', splitX, splitZ, w, d, 'belakang', 'granit');
       addR(`r-${lv}-km`, `Kamar Mandi Lt.${lv + 1}`, 'kamar_mandi', 0, splitZ, Math.max(1.8, snapM(splitX * 0.55)), d, 'belakang', 'keramik');
-      addR(`r-${lv}-kerja`, `Ruang Kerja Lt.${lv + 1}`, 'kerja', Math.max(1.8, snapM(splitX * 0.55)), splitZ, splitX, d, 'tengah', 'parket_kayu');
+      addR(`r-${lv}-kerja`, `Ruang Kerja Lt.${lv + 1}`, 'kerja', Math.max(1.8, snapM(splitX * 0.55)), splitZ, splitX, d, 'belakang', 'parket_kayu');
     }
   }
 
@@ -891,6 +1140,10 @@ export function generateArchitecturalHouse(brief: HouseGeneratorBrief): HouseSce
     } else if (!wItem.interior && wItem.id !== extFrontWall?.id && len >= 1.8) {
       withWalls = placeOpeningOnNearestWall(withWalls, wItem.level, mid, 'jendela', 1.2);
     }
+  }
+
+  if (withWalls.facade.balcony && floors > 1) {
+    withWalls = ensureBalconyAccessDoor(withWalls);
   }
 
   return ensureHouseSceneV1(autoFurnishScene(withWalls));
