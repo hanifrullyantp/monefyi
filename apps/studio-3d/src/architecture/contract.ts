@@ -187,8 +187,11 @@ export const archColumnSchema = z.object({
 });
 export type ArchColumn = z.infer<typeof archColumnSchema>;
 
+export const ROOF_TYPES = ['pelana', 'perisai', 'limasan', 'datar', 'sandar'] as const;
+export type ArchRoofType = (typeof ROOF_TYPES)[number];
+
 export const archRoofSchema = z.object({
-  type: z.enum(['pelana', 'perisai', 'limasan', 'datar']).default('pelana'),
+  type: z.enum(ROOF_TYPES).default('pelana'),
   pitchDeg: z.number().min(0).max(55).default(28),
   overhangM: z.number().min(0).max(2).default(0.6),
   material: z.enum(ROOF_MATERIALS).default('genteng_beton'),
@@ -200,7 +203,7 @@ export const archFacadeSchema = z.object({
   style: z.enum(['minimalis', 'tropis', 'skandinavia', 'klasik_modern', 'industrial']).default('minimalis'),
   cantilever: z.number().min(0).max(2).default(0),
   splitLevel: z.boolean().default(false),
-  roofType: z.enum(['pelana', 'perisai', 'limasan', 'datar']).default('pelana'),
+  roofType: z.enum(ROOF_TYPES).default('pelana'),
   roofPitch: z.number().min(0).max(55).default(28),
   overhang: z.number().min(0).max(2).default(0.6),
   canopy: z.boolean().default(true),
@@ -471,7 +474,7 @@ export type HouseSceneV1Input = z.input<typeof rawHouseSceneV1Schema>;
 
 export function ensureHouseSceneV1(scene: RawHouseSceneV1 | HouseSceneV1): HouseSceneV1 {
   const geometryHash = computeGeometryHash(scene);
-  const materials = resolveCanonicalMaterials({
+  const baseMaterials = resolveCanonicalMaterials({
     materials: scene.materials as Record<string, unknown> | undefined,
     facade: scene.facade,
     roof: scene.roof,
@@ -479,6 +482,22 @@ export function ensureHouseSceneV1(scene: RawHouseSceneV1 | HouseSceneV1): House
     archWalls: scene.archWalls,
     openings: scene.openings,
   });
+  const overrideVariant =
+    baseMaterials.overrides && typeof baseMaterials.overrides === 'object'
+      ? (baseMaterials.overrides as Record<string, unknown>).roofVariant
+      : undefined;
+  const effectiveRoofType: ArchRoofType =
+    scene.roof.type === 'sandar' || overrideVariant === 'sandar' ? 'sandar' : scene.roof.type;
+  const nextOverrides = { ...(baseMaterials.overrides ?? {}) };
+  if (effectiveRoofType === 'sandar') {
+    nextOverrides.roofVariant = 'sandar';
+  } else if (nextOverrides.roofVariant === 'sandar') {
+    delete nextOverrides.roofVariant;
+  }
+  const materials: ArchMaterials = {
+    ...baseMaterials,
+    ...(Object.keys(nextOverrides).length > 0 ? { overrides: nextOverrides } : { overrides: undefined }),
+  };
   return {
     ...scene,
     schemaVersion: HOUSE_SCENE_SCHEMA_VERSION,
@@ -489,6 +508,14 @@ export function ensureHouseSceneV1(scene: RawHouseSceneV1 | HouseSceneV1): House
       ...scene.meta,
       modelVersion: scene.meta.modelVersion ?? 1,
       geometryHash,
+    },
+    roof: {
+      ...scene.roof,
+      type: effectiveRoofType,
+    },
+    facade: {
+      ...scene.facade,
+      roofType: effectiveRoofType,
     },
     materials,
   };
