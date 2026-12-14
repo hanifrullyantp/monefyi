@@ -1260,6 +1260,14 @@ export function FroyekQuickChatBar({
   const demoActive = isDemoMode || orgId === 'demo';
   const userId = demoActive ? 'demo-owner' : user?.id || 'owner';
 
+  const handleQuickBarNavigate = useCallback((path: string) => navigate(path), [navigate]);
+  const handleQuickBarNotify = useCallback(
+    (title: string, desc?: string, kind?: 'info' | 'success' | 'warn' | 'error') => {
+      showToast(desc ? `${title}: ${desc}` : title, kind === 'error' ? 'error' : kind === 'success' ? 'success' : 'info');
+    },
+    [],
+  );
+
   const { rawData } = useAgentOffice({
     orgId,
     tenantName: tenant?.name,
@@ -1269,9 +1277,8 @@ export function FroyekQuickChatBar({
     projects,
     transactions,
     todos,
-    onNavigate: (path) => navigate(path),
-    onNotify: (title, desc, kind) =>
-      showToast(desc ? `${title}: ${desc}` : title, kind === 'error' ? 'error' : kind === 'success' ? 'success' : 'info'),
+    onNavigate: handleQuickBarNavigate,
+    onNotify: handleQuickBarNotify,
   });
 
   const sessions = useChatWorkspaceStore((s) => s.sessions);

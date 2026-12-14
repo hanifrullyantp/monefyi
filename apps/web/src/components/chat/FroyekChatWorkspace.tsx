@@ -95,6 +95,20 @@ export function FroyekChatWorkspace({
   const demoActive = isDemoMode || orgId === 'demo';
   const userId = demoActive ? 'demo-owner' : user?.id || 'owner';
 
+  const handleAgentNavigate = useCallback(
+    (path: string) => {
+      if (onRequestCloseModal) onRequestCloseModal();
+      navigate(path);
+    },
+    [navigate, onRequestCloseModal],
+  );
+  const handleAgentNotify = useCallback(
+    (title: string, desc?: string, kind?: 'info' | 'success' | 'warn' | 'error') => {
+      showToast(desc ? `${title}: ${desc}` : title, kind === 'error' ? 'error' : kind === 'success' ? 'success' : 'info');
+    },
+    [],
+  );
+
   const {
     rawData,
     openRouterStatus,
@@ -110,12 +124,8 @@ export function FroyekChatWorkspace({
     projects,
     transactions,
     todos,
-    onNavigate: (path) => {
-      if (onRequestCloseModal) onRequestCloseModal();
-      navigate(path);
-    },
-    onNotify: (title, desc, kind) =>
-      showToast(desc ? `${title}: ${desc}` : title, kind === 'error' ? 'error' : kind === 'success' ? 'success' : 'info'),
+    onNavigate: handleAgentNavigate,
+    onNotify: handleAgentNotify,
   });
 
   const sessions = useChatWorkspaceStore((s) => s.sessions);

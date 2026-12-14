@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   buildAgentOfficeViewModel,
   changeOrgAutonomySafe,
@@ -172,5 +174,22 @@ describe('Unified Agent Office & Safe Governance (Fase C1)', () => {
     expect(mapKantorAgenTabToView('settings')).toBe('model');
     expect(mapKantorAgenTabToView('models')).toBe('model');
     expect(mapKantorAgenTabToView('audit')).toBe('audit');
+  });
+
+  it('menjaga loadData di useAgentOffice tetap stabil tanpa onNotify/array di deps dan punya guard in-flight (regresi FND-001)', () => {
+    const hookSrc = readFileSync(resolve(__dirname, '../hooks/useAgentOffice.ts'), 'utf8');
+    const depsMatch = hookSrc.match(/finally\s*\{[\s\S]*?loadInFlightRef\.current\s*=\s*false;[\s\S]*?\},\s*\[([^\]]*)\]/);
+    expect(depsMatch).not.toBeNull();
+    const depsList = depsMatch?.[1] ?? '';
+    expect(depsList).not.toContain('onNotify');
+    expect(depsList).not.toContain('projects');
+    expect(depsList).not.toContain('todos');
+    expect(depsList).not.toContain('transactions');
+    expect(hookSrc).toContain('if (loadInFlightRef.current) return;');
+
+    const workspaceSrc = readFileSync(resolve(__dirname, '../components/chat/FroyekChatWorkspace.tsx'), 'utf8');
+    const quickBarSrc = readFileSync(resolve(__dirname, '../components/chat/FroyekQuickChatBar.tsx'), 'utf8');
+    expect(workspaceSrc).toContain('handleAgentNotify');
+    expect(quickBarSrc).toContain('handleQuickBarNotify');
   });
 });
