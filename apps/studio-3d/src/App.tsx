@@ -85,6 +85,8 @@ export default function App() {
       if (launch.archScene) {
         clearActiveProject();
         setOpenShare(null);
+        const qsMode = new URLSearchParams(window.location.search).get('mode');
+        if (qsMode === 'view') useStore.getState().ui({ shareMode: 'view' });
         useStore.getState().loadHouseScene(launch.archScene, { pushHistory: false, resetCamera: true });
         setView('editor');
         toast(`Froyek 3D Studio: "${launch.archScene.meta.projectName}" dimuat`, 'success');

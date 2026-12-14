@@ -70,9 +70,11 @@ export function HouseWizardModal() {
 
         <form onSubmit={handleGenerate} className="p-5 space-y-4 text-[12px]">
           <div>
-            <label className="block font-semibold mb-1">Nama Proyek</label>
+            <label htmlFor="wizard-project-name" className="block font-semibold mb-1">Nama Proyek</label>
             <input
-              className="inp w-full"
+              id="wizard-project-name"
+              name="projectName"
+              className="input w-full"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
               placeholder="Rumah Tropis Modern 70m²"
@@ -81,7 +83,7 @@ export function HouseWizardModal() {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="font-semibold">Luas Bangunan Target (m²)</label>
+              <label htmlFor="wizard-area-range" className="font-semibold">Luas Bangunan Target (m²)</label>
               <span className="font-bold text-emerald-500">{areaM2} m²</span>
             </div>
             <div className="flex gap-1.5 mb-2">
@@ -101,6 +103,8 @@ export function HouseWizardModal() {
               ))}
             </div>
             <input
+              id="wizard-area-range"
+              name="areaM2"
               type="range"
               min={30}
               max={260}
@@ -113,24 +117,24 @@ export function HouseWizardModal() {
 
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block font-semibold mb-1">Jumlah Lantai</label>
-              <select className="inp w-full" value={floors} onChange={(e) => setFloors(Number(e.target.value))}>
+              <label htmlFor="wizard-floors" className="block font-semibold mb-1">Jumlah Lantai</label>
+              <select id="wizard-floors" name="floors" className="input w-full" value={floors} onChange={(e) => setFloors(Number(e.target.value))}>
                 <option value={1}>1 Lantai</option>
                 <option value={2}>2 Lantai</option>
                 <option value={3}>3 Lantai</option>
               </select>
             </div>
             <div>
-              <label className="block font-semibold mb-1">Kamar Tidur</label>
-              <select className="inp w-full" value={bedrooms} onChange={(e) => setBedrooms(Number(e.target.value))}>
+              <label htmlFor="wizard-bedrooms" className="block font-semibold mb-1">Kamar Tidur</label>
+              <select id="wizard-bedrooms" name="bedrooms" className="input w-full" value={bedrooms} onChange={(e) => setBedrooms(Number(e.target.value))}>
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <option key={n} value={n}>{n} Kamar</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block font-semibold mb-1">Kamar Mandi</label>
-              <select className="inp w-full" value={bathrooms} onChange={(e) => setBathrooms(Number(e.target.value))}>
+              <label htmlFor="wizard-bathrooms" className="block font-semibold mb-1">Kamar Mandi</label>
+              <select id="wizard-bathrooms" name="bathrooms" className="input w-full" value={bathrooms} onChange={(e) => setBathrooms(Number(e.target.value))}>
                 {[1, 2, 3, 4].map((n) => (
                   <option key={n} value={n}>{n} KM</option>
                 ))}
@@ -140,9 +144,11 @@ export function HouseWizardModal() {
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block font-semibold mb-1">Gaya Arsitektur</label>
+              <label htmlFor="wizard-style" className="block font-semibold mb-1">Gaya Arsitektur</label>
               <select
-                className="inp w-full"
+                id="wizard-style"
+                name="style"
+                className="input w-full"
                 value={style}
                 onChange={(e) => setStyle(e.target.value as ArchFacade['style'])}
               >
@@ -154,9 +160,11 @@ export function HouseWizardModal() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold mb-1">Model Atap</label>
+              <label htmlFor="wizard-roof" className="block font-semibold mb-1">Model Atap</label>
               <select
-                className="inp w-full"
+                id="wizard-roof"
+                name="roofType"
+                className="input w-full"
                 value={roofType}
                 onChange={(e) => setRoofType(e.target.value as ArchRoof['type'])}
               >
@@ -170,9 +178,11 @@ export function HouseWizardModal() {
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block font-semibold mb-1">Kelas Finishing</label>
+              <label htmlFor="wizard-finishing" className="block font-semibold mb-1">Kelas Finishing</label>
               <select
-                className="inp w-full"
+                id="wizard-finishing"
+                name="finishing"
+                className="input w-full"
                 value={finishing}
                 onChange={(e) => setFinishing(e.target.value as 'standar' | 'menengah' | 'premium')}
               >
@@ -182,11 +192,13 @@ export function HouseWizardModal() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold mb-1">Target Budget (Juta Rp)</label>
+              <label htmlFor="wizard-budget" className="block font-semibold mb-1">Target Budget (Juta Rp)</label>
               <input
+                id="wizard-budget"
+                name="budgetJuta"
                 type="number"
                 min={0}
-                className="inp w-full"
+                className="input w-full"
                 placeholder="Opsional, misal 450"
                 value={budgetJuta}
                 onChange={(e) => setBudgetJuta(e.target.value)}

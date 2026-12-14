@@ -36,6 +36,7 @@ export function Viewport() {
   const [webglError, setWebglError] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; id: string } | null>(null);
   const [drawStartPt, setDrawStartPt] = useState<{ x: number; z: number } | null>(null);
+  const [tapeStartPt, setTapeStartPt] = useState<{ x: number; y: number; z: number } | null>(null);
   const [precInput, setPrecInput] = useState('');
   const measurePts = useRef<V3[]>([]);
   const down = useRef<{ x: number; y: number; t: number; shift: boolean; boxSel: boolean; pointerType: string; gizmo: boolean } | null>(null);
@@ -321,6 +322,26 @@ export function Viewport() {
         s.setArchSelection(hitArch ? [hitArch.id] : []);
         return;
       }
+      if (s.archTool === 'tape') {
+        const planePt = ctl.raycastArchPlaneM(e.clientX, e.clientY, elevM);
+        const pt = hitArch?.pointM ?? (planePt ? { x: planePt.x, y: elevM, z: planePt.z } : null);
+        if (!pt) return;
+        if (!tapeStartPt) {
+          setTapeStartPt(pt);
+          ctl.clearMeasures();
+          toast('Titik awal ukur ditetapkan — klik titik kedua', 'info');
+        } else {
+          const distM = Math.hypot(pt.x - tapeStartPt.x, pt.y - tapeStartPt.y, pt.z - tapeStartPt.z);
+          ctl.addMeasure(
+            { x: tapeStartPt.x * 1000, y: tapeStartPt.y * 1000, z: tapeStartPt.z * 1000 },
+            { x: pt.x * 1000, y: pt.y * 1000, z: pt.z * 1000 },
+          );
+          ctl.invalidate(4);
+          setTapeStartPt(null);
+          toast(`Jarak terukur: ${distM.toFixed(2)} m`, 'success');
+        }
+        return;
+      }
       if (readOnlyArch) return;
       if (s.archTool === 'draw_wall' || s.archTool === 'draw_room') {
         const pt = ctl.raycastArchPlaneM(e.clientX, e.clientY, elevM);
@@ -540,7 +561,9 @@ export function Viewport() {
                   : 'Mode Ruang'}
           </span>
           <input
-            className="inp"
+            id="arch-precision-input"
+            aria-label="Input dimensi presisi"
+            className="input"
             style={{ width: 96, height: 26, fontSize: 11.5 }}
             placeholder={archTool === 'draw_wall' ? 'mis: 4.2' : 'mis: 3.5x4'}
             value={precInput}

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { decompressFromEncodedURIComponent } from 'lz-string';
+import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import {
   ensureHouseSceneV1,
   froyekBridgeMessageSchema,
@@ -140,6 +140,10 @@ export function parseArchFromHash(hash: string): HouseSceneV1 | null {
   } catch {
     return null;
   }
+}
+
+export function encodeHouseSceneToHash(scene: HouseSceneV1): string {
+  return compressToEncodedURIComponent(JSON.stringify(ensureHouseSceneV1(scene)));
 }
 
 export function parseFroyekLaunchParams(

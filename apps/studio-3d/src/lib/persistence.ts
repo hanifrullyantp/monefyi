@@ -89,6 +89,38 @@ export async function loadHouseSceneDraft(id = 'draft'): Promise<HouseSceneRecor
   return parsed ? { ...mem, scene: parsed } : undefined;
 }
 
+export async function listHouseScenes(): Promise<HouseSceneRecord[]> {
+  const out = new Map<string, HouseSceneRecord>();
+  for (const [k, rec] of memoryHouseScenes.entries()) {
+    const id = k.replace(getStudioStoragePrefix(), '');
+    if (id !== 'draft') out.set(id, rec);
+  }
+  try {
+    if (typeof indexedDB !== 'undefined') {
+      const rows = await db.houseScenes.toArray();
+      for (const row of rows) {
+        if (row.id === 'draft') continue;
+        const parsed = parseHouseSceneV1(row.scene);
+        if (parsed) out.set(row.id, { ...row, scene: parsed });
+      }
+    }
+  } catch {
+    /* fallback in-memory */
+  }
+  return [...out.values()].sort((a, b) => b.savedAt - a.savedAt);
+}
+
+export async function deleteHouseScene(id: string): Promise<void> {
+  memoryHouseScenes.delete(`${getStudioStoragePrefix()}${id}`);
+  try {
+    if (typeof indexedDB !== 'undefined') {
+      await db.houseScenes.delete(id);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export async function saveProjectDocDraft(bundle: { doc: ProjectDoc; past: HistoryEntry[]; future: HistoryEntry[] }): Promise<void> {
   try { await db.projectDocs.put({ id: 'draft', ...bundle, savedAt: Date.now() }); } catch (e) { console.warn('Autosave ProjectDoc gagal', e); }
 }

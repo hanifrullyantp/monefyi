@@ -13,7 +13,7 @@ import { StartChat } from './StartChat';
 import { Wizard } from './Wizard';
 import { ComponentBuilder } from './ComponentBuilder';
 import { DragNumber, Field, Modal, Select, toast, useIsMobile } from '../ui';
-import { listMyComponents, loadDraft, loadPrices, loadProjectDocDraft, saveDraft, saveLocalProject, saveProjectDocDraft } from '../../lib/persistence';
+import { listMyComponents, loadDraft, loadHouseSceneDraft, loadPrices, loadProjectDocDraft, saveDraft, saveHouseSceneDraft, saveLocalProject, saveProjectDocDraft } from '../../lib/persistence';
 import { toProjectData } from '../../projectdoc/adapter';
 import { isProjectDocV1Enabled } from '../../projectdoc/flag';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
@@ -25,7 +25,8 @@ import { loadCatalog, saveCatalog, PRESET_CATALOG } from '../../lib/catalog';
 import { COLOR_PRESETS } from '../../lib/constants';
 import type { DoorMaterial } from '../../types';
 import { timeAgo } from '../../lib/utils';
-import { scopedStudioStorageKey } from '../../lib/froyekBrand';
+import { isFroyekStudioMode, scopedStudioStorageKey } from '../../lib/froyekBrand';
+import { generateArchitecturalHouse } from '../../architecture/geometry';
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
 import { MobileChrome, MobileDrawers, MobileTopbar } from '../mobile/MobileUI';
 import { MobileV2Bottom, MobileV2CanvasHud, MobileV2TopBar } from '../mobile/MobileShell';
@@ -77,7 +78,42 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       }
       return false;
     };
-    if (isArchBridgeLaunch()) return;
+    const ensureStarterHouse = async () => {
+      const savedHouse = await loadHouseSceneDraft('draft');
+      const cur = useStore.getState();
+      if (cur.houseScene || cur.items.length) return;
+      if (savedHouse) {
+        cur.loadHouseScene(savedHouse.scene);
+        cur.markSaved();
+        cur.ui({ resetViewRequest: cur.resetViewRequest + 1 });
+        return;
+      }
+      const starter = generateArchitecturalHouse({
+        projectName: 'Rumah Tropis Modern 70m²',
+        areaM2: 70,
+        floors: 2,
+        bedrooms: 3,
+        bathrooms: 2,
+        style: 'minimalis',
+        roofType: 'limasan',
+      });
+      cur.loadHouseScene(starter);
+      cur.markSaved();
+      cur.ui({ resetViewRequest: cur.resetViewRequest + 1 });
+    };
+    if (isArchBridgeLaunch()) {
+      const bridgeWait = window.setTimeout(() => {
+        const cur = useStore.getState();
+        if (!cur.houseScene && cur.designDomain !== 'architecture') {
+          void ensureStarterHouse();
+        }
+      }, 1500);
+      return () => window.clearTimeout(bridgeWait);
+    }
+    if (isFroyekStudioMode()) {
+      void ensureStarterHouse();
+      return;
+    }
     const offerLegacy = () => loadDraft().then((d) => {
       if (isArchBridgeLaunch()) return;
       if (d && d.data.cabinets.length) setDraft({ savedAt: d.savedAt, name: d.data.projectName, count: d.data.cabinets.length });
@@ -127,6 +163,12 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     const save = async () => {
       const st = useStore.getState();
       if (st.shareMode === 'view') return;
+      if (st.designDomain === 'architecture' && st.houseScene) {
+        await saveHouseSceneDraft(st.houseScene, 'draft');
+        await saveHouseSceneDraft(st.houseScene, st.houseScene.meta.projectId);
+        st.markSaved();
+        return;
+      }
       if (!st.items.length && !st.walls.length) return;
       if (isProjectDocV1Enabled()) {
         const bundle = docForAutosave();
@@ -149,7 +191,20 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       }
       st.markSaved();
     };
-    const unsub = useStore.subscribe((st, p) => { if (st.items !== p.items || st.walls !== p.walls || st.settings !== p.settings || st.projectName !== p.projectName || st.dimensions !== p.dimensions || st.customComponents !== p.customComponents) { if (t) clearTimeout(t); t = setTimeout(save, 2000); } });
+    const unsub = useStore.subscribe((st, p) => {
+      if (
+        st.houseScene !== p.houseScene ||
+        st.items !== p.items ||
+        st.walls !== p.walls ||
+        st.settings !== p.settings ||
+        st.projectName !== p.projectName ||
+        st.dimensions !== p.dimensions ||
+        st.customComponents !== p.customComponents
+      ) {
+        if (t) clearTimeout(t);
+        t = setTimeout(save, 1500);
+      }
+    });
     const iv = setInterval(() => { if (useStore.getState().dirty) save(); }, 10000);
     return () => { unsub(); clearInterval(iv); if (t) clearTimeout(t); };
   }, []);
@@ -164,6 +219,39 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
       const readOnly = st.shareMode === 'view';
+      if (st.designDomain === 'architecture') {
+        if (k === 'escape') {
+          st.setArchSelection([]);
+          st.ui({ dialog: null });
+          sceneRef.current?.clearMeasures();
+          return;
+        }
+        if ((k === 'delete' || k === 'backspace') && !readOnly && st.selectedArchIds.length && st.houseScene) {
+          e.preventDefault();
+          const cmds: Array<{ type: 'remove_opening' | 'remove_furniture'; targetId: string }> = [];
+          for (const id of st.selectedArchIds) {
+            if (st.houseScene.openings.some((o) => o.id === id)) cmds.push({ type: 'remove_opening', targetId: id });
+            else if (st.houseScene.furniture.some((f) => f.id === id)) cmds.push({ type: 'remove_furniture', targetId: id });
+          }
+          if (cmds.length) {
+            st.applyArchCommandsToStore(cmds);
+            st.setArchSelection([]);
+            toast('Elemen terpilih dihapus', 'info');
+          }
+          return;
+        }
+        if (k === 'f') { st.ui({ focusRequest: st.focusRequest + 1 }); return; }
+        if (!mod && !e.shiftKey) {
+          if (k === 'v') { st.ui({ archTool: 'select' }); return; }
+          if (k === 'm' && !readOnly) { st.ui({ archTool: 'move' }); return; }
+          if (k === 't') { st.ui({ archTool: 'tape' }); return; }
+          if (k === '1') { st.setViewMode('perspective'); return; }
+          if (k === '2') { st.setViewMode('top'); return; }
+          if (k === '3') { st.setViewMode('front'); return; }
+          if (k === '4') { st.setViewMode('right'); return; }
+          if (k === '5') { st.setViewMode('iso'); return; }
+        }
+      }
       if (isSimpleShellActive(st.uiMode)) {
         if (mod && e.shiftKey && k === 'u') { e.preventDefault(); st.setUiMode(st.uiMode === 'simple' ? 'advanced' : 'simple'); return; }
         if (mod && e.shiftKey && k === 'p') { e.preventDefault(); st.setAppMode(st.appMode === 'design' ? 'production' : 'design'); return; }
