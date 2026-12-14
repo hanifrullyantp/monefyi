@@ -3,10 +3,11 @@ import { Box, ChevronDown, Eye, EyeOff, FileCode2, Layers, Plus, RotateCcw, Scis
 import { useStore } from '../../store';
 import { addUpperLevel, generateArchitecturalHouse } from '../../architecture/geometry';
 import { LIGHTING_PRESETS_LIST, getLightingPreset } from '../../three/lightingPresets';
-import { toast } from '../ui';
+import { toast, useIsMobile } from '../ui';
 
 export function ArchStudioBar() {
   const s = useStore();
+  const isMobile = useIsMobile();
   const scene = s.houseScene;
   const isArch = s.designDomain === 'architecture';
   const [lightOpen, setLightOpen] = useState(false);
@@ -21,6 +22,8 @@ export function ArchStudioBar() {
     window.addEventListener('mousedown', onDown);
     return () => window.removeEventListener('mousedown', onDown);
   }, [lightOpen]);
+
+  if (isMobile) return null;
 
   const enterArch = () => {
     if (!scene) {
@@ -42,7 +45,7 @@ export function ArchStudioBar() {
 
   return (
     <div
-      className="flex items-center gap-2 px-3 py-1.5 overflow-x-auto shrink-0 text-[11.5px]"
+      className="flex items-center gap-1 px-2 py-1 overflow-x-auto shrink-0 text-[11px]"
       style={{ background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)', scrollbarWidth: 'none' }}
     >
       {/* Switch Domain */}
@@ -50,13 +53,15 @@ export function ArchStudioBar() {
         <button
           type="button"
           className={isArch ? 'active' : ''}
+          style={{ padding: '0 7px', fontSize: 10.5 }}
           onClick={enterArch}
         >
-          <Box size={13} /> Rumah &amp; Arsitek 3D
+          <Box size={12} /> Rumah &amp; Arsitek 3D
         </button>
         <button
           type="button"
           className={!isArch ? 'active' : ''}
+          style={{ padding: '0 7px', fontSize: 10.5 }}
           onClick={() => s.setDesignDomain('interior')}
         >
           Interior &amp; Kabinet
@@ -69,13 +74,13 @@ export function ArchStudioBar() {
 
           {/* Multi-Lantai */}
           <div className="flex items-center gap-1 shrink-0">
-            <span className="text-[10.5px] font-semibold mr-0.5 hidden xl:inline" style={{ color: 'var(--text-tertiary)' }}>Lantai:</span>
+            <span className="text-[10px] font-semibold hidden 2xl:inline" style={{ color: 'var(--text-tertiary)' }}>Lantai:</span>
             {scene.levels.map((lv) => (
               <button
                 key={lv.index}
                 type="button"
                 className={`btn btn-sm ${s.activeLevel === lv.index ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ height: 26, padding: '0 7px', fontSize: 11 }}
+                style={{ height: 25, padding: '0 6px', fontSize: 10.5 }}
                 onClick={() => s.ui({ activeLevel: lv.index })}
               >
                 Lt {lv.index + 1}
@@ -85,25 +90,25 @@ export function ArchStudioBar() {
               <button
                 type="button"
                 className="btn btn-sm btn-secondary"
-                style={{ height: 26, padding: '0 7px', fontSize: 11 }}
+                style={{ height: 25, padding: '0 6px', fontSize: 10.5 }}
                 title="Tambah Lantai Atas + Tangga Otomatis"
                 onClick={() => {
                   s.updateHouseScene((prev) => addUpperLevel(prev));
                   toast('Lantai atas + tangga ditambahkan', 'success');
                 }}
               >
-                <Plus size={12} /> Lantai
+                <Plus size={11} /> Lantai
               </button>
             )}
             {scene.levels.length > 1 && (
               <button
                 type="button"
                 className={`btn btn-sm ${s.soloLevel ? 'btn-primary' : 'btn-ghost'}`}
-                style={{ height: 26, padding: '0 8px', fontSize: 11 }}
+                style={{ height: 25, padding: '0 6px', fontSize: 10.5 }}
                 title="Fokus hanya lantai aktif"
                 onClick={() => s.ui({ soloLevel: !s.soloLevel })}
               >
-                <Layers size={12} /> Solo
+                <Layers size={11} /> Solo
               </button>
             )}
           </div>
@@ -114,26 +119,26 @@ export function ArchStudioBar() {
           <button
             type="button"
             className={`btn btn-sm shrink-0 ${s.roofMode !== 'solid' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ height: 26, padding: '0 9px', fontSize: 11 }}
+            style={{ height: 25, padding: '0 7px', fontSize: 10.5 }}
             title="Mode Dollhouse: buka atau transparankan atap"
             onClick={() => {
               const next = s.roofMode === 'solid' ? 'xray' : s.roofMode === 'xray' ? 'hidden' : 'solid';
               s.ui({ roofMode: next });
             }}
           >
-            {s.roofMode === 'hidden' ? <EyeOff size={12} /> : <Eye size={12} />}
+            {s.roofMode === 'hidden' ? <EyeOff size={11} /> : <Eye size={11} />}
             Atap: {s.roofMode === 'solid' ? 'Penuh' : s.roofMode === 'xray' ? 'X-Ray' : 'Dollhouse'}
           </button>
 
           {/* Section Cut */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               className={`btn btn-sm ${s.sectionCut.enabled ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ height: 26, padding: '0 9px', fontSize: 11 }}
+              style={{ height: 25, padding: '0 7px', fontSize: 10.5 }}
               onClick={() => s.ui({ sectionCut: { ...s.sectionCut, enabled: !s.sectionCut.enabled } })}
             >
-              <Scissors size={12} /> Potongan
+              <Scissors size={11} /> Potongan
             </button>
             {s.sectionCut.enabled && (
               <>
@@ -167,12 +172,12 @@ export function ArchStudioBar() {
             <button
               type="button"
               className={`btn btn-sm ${lightOpen ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ height: 26, padding: '0 8px', fontSize: 11 }}
+              style={{ height: 25, padding: '0 7px', fontSize: 10.5 }}
               aria-label="Preset Pencahayaan dan Exposure"
               aria-expanded={lightOpen}
               onClick={() => setLightOpen((v) => !v)}
             >
-              <Sun size={12} /> {activePreset.label} <ChevronDown size={11} />
+              <Sun size={11} /> {activePreset.label} <ChevronDown size={10} />
             </button>
             {lightOpen && (
               <div
@@ -239,36 +244,36 @@ export function ArchStudioBar() {
           <button
             type="button"
             className="btn btn-sm btn-secondary shrink-0"
-            style={{ height: 26, padding: '0 8px', fontSize: 11 }}
+            style={{ height: 25, padding: '0 7px', fontSize: 10.5 }}
             onClick={() => s.ui({ showBlueprint2D: true })}
           >
-            <FileCode2 size={12} /> Gambar Kerja 2D
+            <FileCode2 size={11} /> Gambar Kerja 2D
           </button>
           <button
             type="button"
             className="btn btn-sm btn-secondary shrink-0"
-            style={{ height: 26, padding: '0 8px', fontSize: 11 }}
+            style={{ height: 25, padding: '0 7px', fontSize: 10.5 }}
             onClick={() => s.ui({ showHouseWizard: true })}
           >
-            <Wand2 size={12} /> Wizard Rumah
+            <Wand2 size={11} /> Wizard Rumah
           </button>
           <button
             type="button"
             className={`btn btn-sm shrink-0 ${s.showAiChat ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ height: 26, padding: '0 8px', fontSize: 11 }}
+            style={{ height: 25, padding: '0 7px', fontSize: 10.5 }}
             onClick={() => s.ui({ showAiChat: !s.showAiChat })}
           >
-            <Sparkles size={12} /> AI Arsitek
+            <Sparkles size={11} /> AI Arsitek
           </button>
 
-          <div className="flex-1" />
+          <div className="flex-1 min-w-1" />
 
           {/* Mode Mudah vs Pro */}
           <div className="seg shrink-0">
-            <button type="button" className={s.uiMode === 'simple' ? 'active' : ''} onClick={() => s.setUiMode('simple')}>
+            <button type="button" style={{ padding: '0 6px', fontSize: 10.5 }} className={s.uiMode === 'simple' ? 'active' : ''} onClick={() => s.setUiMode('simple')}>
               Mudah
             </button>
-            <button type="button" className={s.uiMode === 'advanced' ? 'active' : ''} onClick={() => s.setUiMode('advanced')}>
+            <button type="button" style={{ padding: '0 6px', fontSize: 10.5 }} className={s.uiMode === 'advanced' ? 'active' : ''} onClick={() => s.setUiMode('advanced')}>
               Arsitek Pro
             </button>
           </div>

@@ -110,7 +110,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
     {!headless && <header className="flex items-center gap-1 px-2 shrink-0 theme-transition overflow-hidden" style={{ height: 'var(--toolbar-h)', background: 'var(--bg-panel)', borderBottom: '1px solid var(--border)' }}>
       <button type="button" className="flex items-center gap-2 px-2 h-9 rounded-lg hover:bg-[var(--bg-hover)] shrink-0 whitespace-nowrap" onClick={() => s.ui({ dialog: { kind: 'confirm', title: 'Kembali ke halaman utama?', message: 'Draft terakhir tetap tersimpan di browser perangkat ini.', onConfirm: onBackToLanding } })} data-tip="Kembali ke halaman utama" data-tip-side="bottom">
         <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={16} /></span>
-        <span className="font-bold text-[14px] hidden md:inline whitespace-nowrap" style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>
+        <span className="font-bold text-[14px] hidden lg:inline whitespace-nowrap" style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>
       </button>
       {!shell && <div className="hidden md:flex items-center shrink-0">
         <Menu label="File">{(close) => (<>
@@ -173,11 +173,11 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
         </>)}</Menu>
       </div>}
       <div className="flex-1 min-w-2" />
-      <div className="flex items-center gap-1 min-w-0">
+      <div className="hidden lg:flex items-center gap-1 min-w-0">
         {editingName ? (
           <input autoFocus className="input" style={{ width: 200, height: 32 }} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} onBlur={() => { s.setProjectName(nameDraft.trim() || 'Proyek'); setEditingName(false); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditingName(false); }} />
         ) : (
-          <button type="button" className="px-2.5 h-8 rounded-lg text-[12.5px] font-semibold truncate max-w-[140px] lg:max-w-[200px] hover:bg-[var(--bg-hover)]" onClick={() => { setNameDraft(s.projectName); setEditingName(true); }} data-tip="Klik untuk ganti nama proyek" data-tip-side="bottom">{s.projectName}{s.dirty ? ' •' : ''}</button>
+          <button type="button" className="px-2.5 h-8 rounded-lg text-[12.5px] font-semibold truncate max-w-[160px] xl:max-w-[210px] hover:bg-[var(--bg-hover)]" onClick={() => { setNameDraft(s.projectName); setEditingName(true); }} data-tip="Klik untuk ganti nama proyek" data-tip-side="bottom">{s.projectName}{s.dirty ? ' •' : ''}</button>
         )}
       </div>
       <div className="flex-1 min-w-2" />

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useStore, type ArchToolId } from '../../store';
 import { autoFurnishScene } from '../../architecture/geometry';
-import { toast } from '../ui';
+import { toast, useIsMobile } from '../ui';
 
 const ARCH_TOOLS: {
   id: ArchToolId;
@@ -33,7 +33,8 @@ const ARCH_TOOLS: {
 
 export function ArchLeftToolbar() {
   const s = useStore();
-  if (s.designDomain !== 'architecture' || s.shareMode === 'view') return null;
+  const isMobile = useIsMobile();
+  if (isMobile || s.designDomain !== 'architecture' || s.shareMode === 'view') return null;
 
   const isEasy = s.uiMode === 'simple';
   const tools = isEasy ? ARCH_TOOLS.filter((t) => t.easy) : ARCH_TOOLS;

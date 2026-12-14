@@ -57,9 +57,13 @@ export function exportBlueprintSvg(scene: HouseSceneV1, levelIndex = 0): string 
       const cx = sx(rbb.minX + rbb.w / 2);
       const cz = sz(rbb.minZ + rbb.d / 2);
       const fill = r.wet ? '#ECFEFF' : r.fungsi === 'carport' ? '#F1F5F9' : '#FFFFFF';
+      const narrow = rbb.w < 1.65;
+      const fontTitle = narrow ? 8.5 : rbb.w < 2.2 ? 9.5 : 11;
+      const fontMeta = narrow ? 7.5 : 9;
+      const label = narrow && r.name.length > 10 ? r.name.replace('Kamar Mandi', 'KM').replace('Ruang ', 'R. ') : r.name;
       return `<polygon points="${pts}" fill="${fill}" stroke="none" />
-      <text x="${cx}" y="${cz - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">${esc(r.name)}</text>
-      <text x="${cx}" y="${cz + 9}" text-anchor="middle" font-size="9.5" fill="#475569">${area.toFixed(1)} m² (${rbb.w.toFixed(1)}×${rbb.d.toFixed(1)}m)</text>`;
+      <text x="${cx}" y="${cz - 5}" text-anchor="middle" font-size="${fontTitle}" font-weight="700" fill="#0F172A">${esc(label)}</text>
+      <text x="${cx}" y="${cz + 8}" text-anchor="middle" font-size="${fontMeta}" fill="#475569">${area.toFixed(1)} m² (${rbb.w.toFixed(1)}×${rbb.d.toFixed(1)}m)</text>`;
     })
     .join('\n');
 
