@@ -11,8 +11,10 @@ import type {
 } from './contract';
 import { dist2D, polygonBBox2D } from './geometry';
 import { resolveFacadeLayout } from './facadeLayout';
+import { getLightingPreset, type LightingPresetConfig, type LightingPresetId } from '../three/lightingPresets';
 
 const MM = 1000;
+const STATIC_ARCH_TEXTURES = new Map<string, THREE.CanvasTexture>();
 
 export interface ArchBuildOpts {
   activeLevel?: number;
@@ -22,12 +24,14 @@ export interface ArchBuildOpts {
   selectedIds?: string[];
   clippingPlanes?: THREE.Plane[];
   soloActiveLevel?: boolean;
+  lightingPreset?: LightingPresetId;
 }
 
 export interface BuiltArchScene {
   group: THREE.Group;
   centerMm: { x: number; z: number };
   radiusMm: number;
+  updateClippingPlanes: (planes: THREE.Plane[]) => void;
   dispose: () => void;
 }
 
@@ -54,40 +58,137 @@ function makeProceduralTex(
   tex.repeat.set(repX, repY);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  tex.userData.sharedStatic = true;
   cache.set(key, tex);
   return tex;
 }
 
+function softContactShadowTex(): THREE.CanvasTexture | null {
+  return makeProceduralTex(
+    STATIC_ARCH_TEXTURES,
+    'arch-contact-shadow',
+    256,
+    256,
+    (ctx) => {
+      const gr = ctx.createRadialGradient(128, 128, 36, 128, 128, 126);
+      gr.addColorStop(0, 'rgba(15, 23, 42, 0.34)');
+      gr.addColorStop(0.62, 'rgba(15, 23, 42, 0.16)');
+      gr.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, 256, 256);
+    },
+    1,
+    1,
+  );
+}
+
+function applyBoxAO(geo: THREE.BoxGeometry, bottomFactor = 0.84): THREE.BoxGeometry {
+  const pos = geo.getAttribute('position');
+  if (!pos) return geo;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const shade = pos.getY(i) < 0 ? bottomFactor : 1.0;
+    colors[i * 3] = shade;
+    colors[i * 3 + 1] = shade;
+    colors[i * 3 + 2] = shade;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geo;
+}
+
 class ArchMatPool {
   private mats = new Map<string, THREE.MeshStandardMaterial>();
-  private texs = new Map<string, THREE.CanvasTexture>();
+  private basicMats: THREE.Material[] = [];
+  private edgeMats: THREE.LineBasicMaterial[] = [];
   private geos: THREE.BufferGeometry[] = [];
-  constructor(private clippingPlanes: THREE.Plane[] = []) {}
+  readonly preset: LightingPresetConfig;
+
+  constructor(private clippingPlanes: THREE.Plane[] = [], presetId: LightingPresetId = 'siang') {
+    this.preset = getLightingPreset(presetId);
+  }
 
   trackGeo<T extends THREE.BufferGeometry>(g: T): T {
     this.geos.push(g);
     return g;
   }
 
+  trackBasicMat<T extends THREE.Material>(m: T): T {
+    this.basicMats.push(m);
+    return m;
+  }
+
+  addCreaseEdges(mesh: THREE.Mesh, thresholdDeg = 32): void {
+    const geo = mesh.geometry;
+    if (!geo) return;
+    const edgeGeo = this.trackGeo(new THREE.EdgesGeometry(geo, thresholdDeg));
+    const edgeMat = new THREE.LineBasicMaterial({
+      color: 0x1e293b,
+      transparent: true,
+      opacity: this.preset.edgeOpacity,
+      depthWrite: false,
+      ...(this.clippingPlanes.length ? { clippingPlanes: this.clippingPlanes } : {}),
+    });
+    this.edgeMats.push(edgeMat);
+    const lines = new THREE.LineSegments(edgeGeo, edgeMat);
+    lines.userData.isCreaseEdge = true;
+    lines.raycast = () => {};
+    lines.castShadow = false;
+    lines.receiveShadow = false;
+    mesh.add(lines);
+  }
+
+  updateClippingPlanes(planes: THREE.Plane[]): void {
+    this.clippingPlanes = planes;
+    const apply = (m: THREE.Material) => {
+      m.clippingPlanes = planes.length ? planes : null;
+      m.clipShadows = true;
+      m.needsUpdate = true;
+    };
+    for (const m of this.mats.values()) apply(m);
+    for (const m of this.basicMats) apply(m);
+    for (const m of this.edgeMats) {
+      m.clippingPlanes = planes.length ? planes : null;
+      m.needsUpdate = true;
+    }
+  }
+
   get(
     color: string,
-    opts: { roughness?: number; metalness?: number; opacity?: number; map?: THREE.CanvasTexture | null; side?: THREE.Side } = {},
+    opts: {
+      roughness?: number;
+      metalness?: number;
+      opacity?: number;
+      map?: THREE.CanvasTexture | null;
+      side?: THREE.Side;
+      vertexColors?: boolean;
+      emissive?: string;
+      emissiveIntensity?: number;
+      preserveColorInMaket?: boolean;
+    } = {},
   ): THREE.MeshStandardMaterial {
+    const resolvedColor =
+      this.preset.maketMode && !opts.preserveColorInMaket ? '#EBE8E0' : color;
     const r = opts.roughness ?? 0.65;
-    const m = opts.metalness ?? 0.05;
+    const m = this.preset.maketMode ? 0.02 : opts.metalness ?? 0.05;
     const o = opts.opacity ?? 1;
     const s = opts.side ?? THREE.FrontSide;
-    const key = `${color}|${r}|${m}|${o}|${s}|${opts.map?.uuid ?? ''}|${this.clippingPlanes.length}`;
+    const vc = Boolean(opts.vertexColors);
+    const em = opts.emissive ?? '';
+    const emI = opts.emissiveIntensity ?? 0;
+    const mapToUse = this.preset.maketMode ? null : opts.map ?? null;
+    const key = `${resolvedColor}|${r}|${m}|${o}|${s}|${vc}|${em}|${emI}|${mapToUse?.uuid ?? ''}|${this.clippingPlanes.length}`;
     let mat = this.mats.get(key);
     if (!mat) {
       mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(color),
+        color: new THREE.Color(resolvedColor),
         roughness: r,
         metalness: m,
         transparent: o < 1,
         opacity: o,
-        map: opts.map ?? null,
+        map: mapToUse,
         side: s,
+        vertexColors: vc,
+        ...(em ? { emissive: new THREE.Color(em), emissiveIntensity: emI } : {}),
         ...(this.clippingPlanes.length ? { clippingPlanes: this.clippingPlanes, clipShadows: true } : {}),
       });
       this.mats.set(key, mat);
@@ -96,9 +197,12 @@ class ArchMatPool {
   }
 
   floorMat(kind: ArchFloorMaterial): THREE.MeshStandardMaterial {
+    if (this.preset.maketMode) {
+      return this.get('#DFDCD4', { roughness: 0.85, metalness: 0.02, preserveColorInMaket: true });
+    }
     if (kind === 'parket_kayu') {
-      const map = makeProceduralTex(this.texs, 'arch-parket', 256, 256, (ctx) => {
-        ctx.fillStyle = '#B88D63';
+      const map = makeProceduralTex(STATIC_ARCH_TEXTURES, 'arch-parket', 256, 256, (ctx) => {
+        ctx.fillStyle = '#B4885E';
         ctx.fillRect(0, 0, 256, 256);
         ctx.strokeStyle = 'rgba(70,40,15,0.22)';
         ctx.lineWidth = 2;
@@ -106,20 +210,20 @@ class ArchMatPool {
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
         }
       }, 6, 6);
-      return this.get('#FFFFFF', { roughness: 0.45, metalness: 0.05, map });
+      return this.get('#EDE8DF', { roughness: 0.48, metalness: 0.04, map });
     }
     if (kind === 'granit') {
-      const map = makeProceduralTex(this.texs, 'arch-granit', 256, 256, (ctx) => {
-        ctx.fillStyle = '#ECE9E2';
+      const map = makeProceduralTex(STATIC_ARCH_TEXTURES, 'arch-granit', 256, 256, (ctx) => {
+        ctx.fillStyle = '#E0DCD4';
         ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = 'rgba(120,120,115,0.22)';
+        ctx.strokeStyle = 'rgba(110,110,105,0.26)';
         ctx.lineWidth = 2;
         ctx.strokeRect(0, 0, 128, 128);
         ctx.strokeRect(128, 0, 128, 128);
         ctx.strokeRect(0, 128, 128, 128);
         ctx.strokeRect(128, 128, 128, 128);
       }, 5, 5);
-      return this.get('#FFFFFF', { roughness: 0.25, metalness: 0.08, map });
+      return this.get('#ECEAE4', { roughness: 0.34, metalness: 0.05, map });
     }
     if (kind === 'beton_ekspos') {
       return this.get('#9CA3AF', { roughness: 0.85, metalness: 0.02 });
@@ -127,22 +231,25 @@ class ArchMatPool {
     if (kind === 'batu_alam') {
       return this.get('#78716C', { roughness: 0.9, metalness: 0.04 });
     }
-    const map = makeProceduralTex(this.texs, 'arch-keramik', 256, 256, (ctx) => {
-      ctx.fillStyle = '#F3F1EB';
+    const map = makeProceduralTex(STATIC_ARCH_TEXTURES, 'arch-keramik', 256, 256, (ctx) => {
+      ctx.fillStyle = '#E6E2DA';
       ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = 'rgba(140,140,135,0.28)';
+      ctx.strokeStyle = 'rgba(120,120,115,0.28)';
       ctx.lineWidth = 2;
       for (let i = 0; i <= 256; i += 64) {
         ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
       }
     }, 6, 6);
-    return this.get('#FFFFFF', { roughness: 0.35, metalness: 0.04, map });
+    return this.get('#ECEAE4', { roughness: 0.4, metalness: 0.04, map });
   }
 
-  wallMat(kind: ArchWallMaterial, color: string): THREE.MeshStandardMaterial {
+  wallMat(kind: ArchWallMaterial, color: string, vertexColors = false): THREE.MeshStandardMaterial {
+    if (this.preset.maketMode) {
+      return this.get('#ECE9E1', { roughness: 0.84, vertexColors, preserveColorInMaket: true });
+    }
     if (kind === 'bata_ekspos') {
-      const map = makeProceduralTex(this.texs, 'arch-bata', 256, 256, (ctx) => {
+      const map = makeProceduralTex(STATIC_ARCH_TEXTURES, 'arch-bata', 256, 256, (ctx) => {
         ctx.fillStyle = '#9A4B38';
         ctx.fillRect(0, 0, 256, 256);
         ctx.strokeStyle = 'rgba(235,225,210,0.45)';
@@ -156,25 +263,27 @@ class ArchMatPool {
           }
         }
       }, 3, 2);
-      return this.get('#FFFFFF', { roughness: 0.88, map });
+      return this.get('#EDE8E2', { roughness: 0.88, map, vertexColors });
     }
-    if (kind === 'batu_alam') return this.get('#73706B', { roughness: 0.92 });
-    if (kind === 'beton_ekspos') return this.get('#8D9297', { roughness: 0.85 });
-    if (kind === 'kayu_wpc') return this.get('#9A6B46', { roughness: 0.6 });
-    return this.get(color, { roughness: 0.78 });
+    if (kind === 'batu_alam') return this.get('#73706B', { roughness: 0.92, vertexColors });
+    if (kind === 'beton_ekspos') return this.get('#8D9297', { roughness: 0.85, vertexColors });
+    if (kind === 'kayu_wpc') return this.get('#9A6B46', { roughness: 0.62, vertexColors });
+    return this.get(color || '#EDEAE2', { roughness: 0.82, vertexColors });
   }
 
   dispose() {
     for (const m of this.mats.values()) m.dispose();
-    for (const t of this.texs.values()) t.dispose();
+    for (const m of this.basicMats) m.dispose();
+    for (const m of this.edgeMats) m.dispose();
     for (const g of this.geos) g.dispose();
     this.mats.clear();
-    this.texs.clear();
+    this.basicMats = [];
+    this.edgeMats = [];
     this.geos = [];
   }
 }
 
-function tagArch(obj: THREE.Object3D, archId: string, archKind: string, archLabel: string) {
+function tagArch(obj: THREE.Object3D, archId: string, archKind: string, archLabel: string, castShadow = true) {
   obj.userData.archId = archId;
   obj.userData.archKind = archKind;
   obj.userData.archLabel = archLabel;
@@ -183,7 +292,7 @@ function tagArch(obj: THREE.Object3D, archId: string, archKind: string, archLabe
     child.userData.archKind = archKind;
     child.userData.archLabel = archLabel;
     if ((child as THREE.Mesh).isMesh) {
-      child.castShadow = true;
+      child.castShadow = castShadow;
       child.receiveShadow = true;
     }
   });
@@ -244,7 +353,7 @@ function buildWallSegment(
   g.position.set(wall.start.x * MM, baseYMm, wall.start.z * MM);
   g.rotation.y = angle;
 
-  const wallMat = pool.wallMat(wall.material, wall.color);
+  const wallMat = pool.wallMat(wall.material, wall.color, true);
   const sortedOps = [...openings]
     .filter((o) => o.wallId === wall.id)
     .sort((a, b) => a.t - b.t);
@@ -253,8 +362,10 @@ function buildWallSegment(
     const w = xEndMm - xStartMm;
     const h = yTopMm - yBotMm;
     if (w < 10 || h < 10) return;
-    const m = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(w, h, zThick)), mat);
+    const geo = pool.trackGeo(applyBoxAO(new THREE.BoxGeometry(w, h, zThick), yBotMm <= 20 ? 0.84 : 0.95));
+    const m = new THREE.Mesh(geo, mat);
     m.position.set(xStartMm + w / 2, yBotMm + h / 2, 0);
+    pool.addCreaseEdges(m, 34);
     g.add(m);
   };
 
@@ -304,8 +415,10 @@ function buildOpeningMesh(
   const g = new THREE.Group();
   const frameT = 48;
   const frameD = thickMm + 22;
-  const frameMat = pool.get(op.frameColor || '#3A2E26', { roughness: 0.45, metalness: 0.15 });
-  const glassMat = pool.get('#BEE3F8', { roughness: 0.1, metalness: 0.2, opacity: 0.36 });
+  const frameMat = pool.get(op.frameColor || '#3A2E26', { roughness: 0.45, metalness: 0.15, preserveColorInMaket: true });
+  const glassMat = pool.preset.nightGlow
+    ? pool.get('#FFCC80', { roughness: 0.12, metalness: 0.08, opacity: 0.88, emissive: '#FFB35C', emissiveIntensity: 0.95, preserveColorInMaket: true })
+    : pool.get('#98C4E0', { roughness: 0.12, metalness: 0.22, opacity: 0.42, preserveColorInMaket: true });
   const doorMat = pool.get(op.kind === 'pintu_ganda' ? '#7C5338' : '#9B6E4C', { roughness: 0.55 });
   const handleMat = pool.get('#D4D4D8', { roughness: 0.25, metalness: 0.85 });
 
@@ -404,17 +517,21 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
   const cz = (bb.minZ + bb.d / 2) * MM;
   const opacity = mode === 'xray' ? 0.25 : 1;
 
-  const roofMat = pool.get(scene.roof.color || '#4A4E4B', { roughness: 0.72, opacity, side: THREE.DoubleSide });
-  const trimMat = pool.get('#EDEAE2', { roughness: 0.55, opacity });
-  const wallMat = pool.get(scene.materials?.exteriorWallColor || '#F4F1EA', { roughness: 0.85, opacity });
+  const roofMat = pool.get(
+    pool.preset.maketMode ? '#D4D0C7' : scene.roof.color || '#4A4E4B',
+    { roughness: 0.76, opacity, side: THREE.DoubleSide, preserveColorInMaket: true },
+  );
+  const trimMat = pool.get(pool.preset.maketMode ? '#ECE9E1' : '#E8E4DA', { roughness: 0.58, opacity, preserveColorInMaket: true });
+  const wallMat = pool.wallMat('plester_cat', scene.materials?.exteriorWallColor || '#EDEAE2', false);
 
   const fasciaH = 200;
   const fasciaT = 50;
-  const addBox = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, rx = 0, rz = 0) => {
+  const addBox = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, rx = 0, rz = 0, withEdges = true) => {
     const m = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(w, h, d)), mat);
     m.position.set(x, y, z);
     if (rx) m.rotation.x = rx;
     if (rz) m.rotation.z = rz;
+    if (withEdges && mode !== 'xray') pool.addCreaseEdges(m, 34);
     g.add(m);
     return m;
   };
@@ -555,7 +672,9 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
   const hipGeo = new THREE.BufferGeometry();
   hipGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   hipGeo.computeVertexNormals();
-  g.add(new THREE.Mesh(pool.trackGeo(hipGeo), roofMat));
+  const hipMesh = new THREE.Mesh(pool.trackGeo(hipGeo), roofMat);
+  if (mode !== 'xray') pool.addCreaseEdges(hipMesh, 22);
+  g.add(hipMesh);
 
   // Plafon / soffit bawah atap agar tidak berlubang dari bawah
   addBox(wMm - fasciaT * 2, 30, dMm - fasciaT * 2, trimMat, cx, baseY - 15, cz);
@@ -581,9 +700,10 @@ function buildFacadeAccents(pool: ArchMatPool, scene: HouseSceneV1): THREE.Group
   const glassMat = pool.get('#93C5FD', { roughness: 0.12, metalness: 0.25, opacity: 0.38 });
   const woodMat = pool.get('#A9754F', { roughness: 0.65 });
 
-  const addBox = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number) => {
+  const addBox = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, edges = true) => {
     const m = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(w, h, d)), mat);
     m.position.set(x, y, z);
+    if (edges) pool.addCreaseEdges(m, 34);
     g.add(m);
     return m;
   };
@@ -722,12 +842,12 @@ function buildArchFurnitureMesh(pool: ArchMatPool, item: ArchFurniture, elevMm: 
 
   g.position.set(item.xM * MM, elevMm + item.yM * MM, item.zM * MM);
   g.rotation.y = (item.rotationDeg * Math.PI) / 180;
-  tagArch(g, item.id, 'furniture', item.label);
+  tagArch(g, item.id, 'furniture', item.label, false);
   return g;
 }
 
 export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuildOpts = {}): BuiltArchScene {
-  const pool = new ArchMatPool(opts.clippingPlanes ?? []);
+  const pool = new ArchMatPool(opts.clippingPlanes ?? [], opts.lightingPreset ?? 'siang');
   const group = new THREE.Group();
   const openIds = new Set(opts.openIds ?? []);
   const selectedIds = new Set(opts.selectedIds ?? []);
@@ -743,24 +863,49 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
   const lotFrontZMm = fp0.minZ * MM - setbackMm;
   const lotCenterZMm = lotFrontZMm + landD / 2;
 
+  const isMaket = pool.preset.maketMode;
   const grass = new THREE.Mesh(
     pool.trackGeo(new THREE.BoxGeometry(landW, 40, landD)),
-    pool.get('#BDD4B0', { roughness: 0.94 }),
+    pool.get(isMaket ? '#B8C2CC' : '#B2CA9F', { roughness: 0.94, preserveColorInMaket: true }),
   );
   grass.position.set(centerX, -22, lotCenterZMm);
   grass.receiveShadow = true;
   grass.castShadow = false;
+  pool.addCreaseEdges(grass, 36);
   group.add(grass);
 
   // List pembatas kapling tipis agar batas tanah dan rumput terbaca kontras terhadap lantai
   const lotCurb = new THREE.Mesh(
     pool.trackGeo(new THREE.BoxGeometry(landW + 160, 32, landD + 160)),
-    pool.get('#D5D1C8', { roughness: 0.85 }),
+    pool.get(isMaket ? '#CFD5DC' : '#CFCBC2', { roughness: 0.85, preserveColorInMaket: true }),
   );
   lotCurb.position.set(centerX, -27, lotCenterZMm);
   lotCurb.receiveShadow = true;
   lotCurb.castShadow = false;
   group.add(lotCurb);
+
+  // Soft Ground Contact Shadow di bawah tapak bangunan utama agar pertemuan dinding-lantai tegas
+  const contactTex = softContactShadowTex();
+  if (contactTex) {
+    const contactMat = pool.trackBasicMat(
+      new THREE.MeshBasicMaterial({
+        map: contactTex,
+        transparent: true,
+        opacity: isMaket ? 0.34 : 0.28,
+        depthWrite: false,
+      }),
+    );
+    const contactPlane = new THREE.Mesh(
+      pool.trackGeo(new THREE.PlaneGeometry(fp0.w * MM + 1200, fp0.d * MM + 1200)),
+      contactMat,
+    );
+    contactPlane.rotation.x = -Math.PI / 2;
+    contactPlane.position.set(centerX, 2, centerZ);
+    contactPlane.castShadow = false;
+    contactPlane.receiveShadow = false;
+    contactPlane.raycast = () => {};
+    group.add(contactPlane);
+  }
 
   // Jalur driveway / akses masuk dari batas jalan menuju carport atau pintu depan
   const carportRoom = scene.rooms.find((r) => r.level === 0 && r.fungsi === 'carport');
@@ -770,7 +915,7 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
   const drivewayLen = Math.max(800, setbackMm + 150);
   const driveway = new THREE.Mesh(
     pool.trackGeo(new THREE.BoxGeometry(driveW, 38, drivewayLen)),
-    pool.get('#CBD5E1', { roughness: 0.88 }),
+    pool.get(isMaket ? '#C5CCD4' : '#BFC8D4', { roughness: 0.88, preserveColorInMaket: true }),
   );
   driveway.position.set(driveX, -19, lotFrontZMm + drivewayLen / 2);
   driveway.receiveShadow = true;
@@ -780,9 +925,9 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
   // Trotoar & Badan Jalan Depan berorientasi sesuai roadDirection
   const roadGroup = new THREE.Group();
   const roadLen = landW + 6000;
-  const roadMat = pool.get('#64707D', { roughness: 0.88 });
-  const sidewalkMat = pool.get('#E2E8F0', { roughness: 0.85 });
-  const stripeMat = pool.get('#E2E8F0', { roughness: 0.7 });
+  const roadMat = pool.get(isMaket ? '#8B95A1' : '#5E6976', { roughness: 0.88, preserveColorInMaket: true });
+  const sidewalkMat = pool.get(isMaket ? '#CFD5DC' : '#D5DCE4', { roughness: 0.85, preserveColorInMaket: true });
+  const stripeMat = pool.get(isMaket ? '#E2E7ED' : '#E2E8F0', { roughness: 0.7, preserveColorInMaket: true });
 
   const sidewalk = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(roadLen, 36, 900)), sidewalkMat);
   sidewalk.position.set(0, -21, -450);
@@ -844,10 +989,11 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
       pool,
       lv.footprint,
       lv.slabThicknessM * MM,
-      pool.get('#CBD5E1', { roughness: 0.85 }),
+      pool.get('#C5CCD4', { roughness: 0.85 }),
       elevMm - lv.slabThicknessM * MM,
       holes,
     );
+    pool.addCreaseEdges(slab, 34);
     group.add(slab);
 
     // Lantai keramik/parket per ruangan
@@ -858,12 +1004,13 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
           pool,
           r.polygon,
           24,
-          pool.get('#157F5F', { opacity: 0.24, roughness: 0.4 }),
+          pool.get('#157F5F', { opacity: 0.24, roughness: 0.4, preserveColorInMaket: true }),
           elevMm + 4,
         );
+        hl.castShadow = false;
         group.add(hl);
       }
-      tagArch(rMesh, r.id, 'room', r.name);
+      tagArch(rMesh, r.id, 'room', r.name, false);
       group.add(rMesh);
     }
 
@@ -874,12 +1021,14 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
 
     // Kolom
     for (const col of scene.columns.filter((c) => c.level === lv.index)) {
+      const colGeo = pool.trackGeo(new THREE.BoxGeometry(col.widthM * MM, col.heightM * MM, col.depthM * MM));
       const cm = new THREE.Mesh(
-        pool.trackGeo(new THREE.BoxGeometry(col.widthM * MM, col.heightM * MM, col.depthM * MM)),
+        colGeo,
         pool.get(col.style === 'dekoratif' ? '#D6C7B2' : '#94A3B8', { roughness: 0.7 }),
       );
       cm.position.set(col.xM * MM, elevMm + (col.heightM * MM) / 2, col.zM * MM);
-      tagArch(cm, col.id, 'column', 'Kolom');
+      pool.addCreaseEdges(cm, 34);
+      tagArch(cm, col.id, 'column', 'Kolom', true);
       group.add(cm);
     }
 
@@ -901,10 +1050,27 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
   }
   group.add(buildFacadeAccents(pool, scene));
 
+  // Pencahayaan hangat eksterior pada mode Malam
+  if (pool.preset.nightGlow) {
+    const porchLight = new THREE.PointLight(0xffb45c, 2.2, 8.5, 1.5);
+    porchLight.position.set(centerX - fp0.w * MM * 0.15, 2450, fp0.minZ * MM - 650);
+    porchLight.castShadow = false;
+    group.add(porchLight);
+    if (scene.levels.length > 1) {
+      const upperLight = new THREE.PointLight(0xffc078, 1.4, 7.0, 1.5);
+      upperLight.position.set(centerX, (scene.levels[1].elevationM + 2.2) * MM, fp0.minZ * MM - 700);
+      upperLight.castShadow = false;
+      group.add(upperLight);
+    }
+  }
+
   return {
     group,
     centerMm: { x: centerX, z: centerZ },
     radiusMm: Math.max(landW, landD) * 0.65,
+    updateClippingPlanes: (planes: THREE.Plane[]) => {
+      pool.updateClippingPlanes(planes);
+    },
     dispose: () => {
       pool.dispose();
     },

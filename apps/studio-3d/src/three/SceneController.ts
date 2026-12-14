@@ -8,6 +8,7 @@ import type { DimensionLine, Item, ProjectSettings, RowKind, ToolId, TopSubMode,
 import type { HouseSceneV1 } from '../architecture/contract';
 import { buildHouseArchitectureGroup, type BuiltArchScene } from '../architecture/meshes';
 import { computeSectionPlane, exportSceneGlb } from '../architecture/sectionAndExport';
+import { applyPresetLights, getLightingPreset, type LightingPresetId } from './lightingPresets';
 import { MatCache, makeLabel, makeDimLabel, setGroupOpacity } from '../generators/common';
 import { buildItem, buildRoom, type GenCtx } from '../generators';
 import { computeCountertopRuns, genCountertopRun } from '../generators/countertop';
@@ -69,7 +70,9 @@ export class SceneController {
   private dimGroup = new THREE.Group();
   private previewGroup = new THREE.Group();
   private selHelpers = new Map<string, THREE.BoxHelper>();
-  private grid: THREE.GridHelper;
+  private grid: THREE.Group;
+  private gridMajorMat!: THREE.LineBasicMaterial;
+  private gridMinorMat!: THREE.LineBasicMaterial;
   private dirLight: THREE.DirectionalLight;
   private ambient: THREE.AmbientLight; private hemi: THREE.HemisphereLight; private fill: THREE.DirectionalLight;
   private peopleGroup = new THREE.Group();
@@ -83,6 +86,15 @@ export class SceneController {
   private rafId = 0;
   private disposed = false;
   private frames = 0; private fpsT = performance.now();
+  private dirtyFrames = 8;
+  private archShadowPending = true;
+  private prevCamPos = new THREE.Vector3();
+  private prevCamQuat = new THREE.Quaternion();
+  private fpsReportedIdle = false;
+  private lightingPreset: LightingPresetId = 'siang';
+  private exposureVal = 0.92;
+  private archActive = false;
+  private archLastSectionCut?: { enabled: boolean; axis: 'y' | 'x' | 'z'; offsetM: number };
   private items: Item[] = []; private walls: Wall[] = []; private settings: ProjectSettings | null = null;
   private roomKey = '';
   private uiTheme: 'light' | 'dark' = 'dark';
@@ -119,44 +131,50 @@ export class SceneController {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isMobile ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.localClippingEnabled = true;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.toneMapping =
+      (THREE as unknown as { AgXToneMapping?: THREE.ToneMapping }).AgXToneMapping ??
+      THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = this.exposureVal;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.scene.background = new THREE.Color('#FAFBFC');
+    this.scene.background = new THREE.Color('#DCE5F0');
     this.root.scale.setScalar(S);
     this.scene.add(this.root);
     this.root.add(this.ctGroup, this.measureGroup, this.dimGroup, this.previewGroup, this.peopleGroup, this.dimOverlay, this.pinGroup, this.archGroup);
 
-    this.camP = new THREE.PerspectiveCamera(45, 1, 0.05, 200);
+    this.camP = new THREE.PerspectiveCamera(45, 1, 0.05, 220);
     this.camP.position.set(3, 2.5, 4);
-    this.camO = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.01, 200);
+    this.camO = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.01, 220);
     this.camera = this.camP;
 
-    // Lighting merata (seperti foto 2): ambient tinggi, directional lembut agar produk terbaca
-    this.ambient = new THREE.AmbientLight(0xfff7ee, 0.62 * Math.PI); this.scene.add(this.ambient);
-    this.hemi = new THREE.HemisphereLight(0xfffaf3, 0xc4b9a6, 0.58 * Math.PI); this.scene.add(this.hemi);
-    this.dirLight = new THREE.DirectionalLight(0xfff3e0, 0.42 * Math.PI);
-    this.dirLight.position.set(4.5, 8.5, 5.5); this.dirLight.castShadow = true;
-    const sm = this.isMobile ? 512 : 2048;
+    // Pencahayaan PBR terkalibrasi (1 matahari utama + fill lembut ~4:1)
+    this.ambient = new THREE.AmbientLight(0xf5efe6, 0.14); this.scene.add(this.ambient);
+    this.hemi = new THREE.HemisphereLight(0xdfeeff, 0x7b7468, 0.42); this.scene.add(this.hemi);
+    this.dirLight = new THREE.DirectionalLight(0xfff5e4, 2.65);
+    this.dirLight.position.set(14, 19, -15); this.dirLight.castShadow = true;
+    const sm = this.isMobile ? 1024 : 1536;
     this.dirLight.shadow.mapSize.set(sm, sm);
-    this.dirLight.shadow.radius = 4; this.dirLight.shadow.blurSamples = 8;
-    this.dirLight.shadow.camera.left = -9; this.dirLight.shadow.camera.right = 9; this.dirLight.shadow.camera.top = 9; this.dirLight.shadow.camera.bottom = -9;
-    this.dirLight.shadow.camera.near = 0.5; this.dirLight.shadow.camera.far = 40; this.dirLight.shadow.bias = -0.0003; this.dirLight.shadow.normalBias = 0.03;
+    this.dirLight.shadow.radius = 2.5;
+    this.dirLight.shadow.camera.left = -14; this.dirLight.shadow.camera.right = 14;
+    this.dirLight.shadow.camera.top = 14; this.dirLight.shadow.camera.bottom = -14;
+    this.dirLight.shadow.camera.near = 0.5; this.dirLight.shadow.camera.far = 70;
+    this.dirLight.shadow.bias = -0.0004; this.dirLight.shadow.normalBias = 0.02;
     this.scene.add(this.dirLight, this.dirLight.target);
-    this.fill = new THREE.DirectionalLight(0xe8eef8, 0.38 * Math.PI); this.fill.position.set(-5, 5, -2.5); this.scene.add(this.fill);
+    this.fill = new THREE.DirectionalLight(0xc9dbf2, 0.48); this.fill.position.set(-12, 7, 13); this.scene.add(this.fill);
 
-    this.grid = new THREE.GridHelper(40, 400, 0x9CA3AF, 0xD1D5DB);
-    (this.grid.material as THREE.Material).transparent = true; (this.grid.material as THREE.Material).opacity = 0.35;
-    this.grid.position.y = 0.002; this.scene.add(this.grid);
+    this.grid = this.buildArchitecturalGrid(40);
+    this.grid.position.y = 0.002;
+    this.scene.add(this.grid);
 
     this.controls = new OrbitControls(this.camP, canvas);
     this.controls.enableDamping = true; this.controls.dampingFactor = 0.08;
-    this.controls.maxPolarAngle = Math.PI / 2 - 0.02; this.controls.minDistance = 0.4; this.controls.maxDistance = 60;
+    this.controls.maxPolarAngle = Math.PI / 2 - 0.02; this.controls.minDistance = 0.4; this.controls.maxDistance = 65;
     this.controls.target.set(0, 0.9, 0);
+    this.controls.addEventListener('change', () => this.invalidate(4));
     if (opts.landing) {
       this.controls.autoRotate = true; this.controls.autoRotateSpeed = 0.35; this.controls.enablePan = false; this.controls.enableZoom = false;
-      this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.autoRotatePaused = performance.now(); });
+      this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.autoRotatePaused = performance.now(); this.invalidate(6); });
     } else {
       this.controls.addEventListener('start', () => this.markInteract());
       this.controls.addEventListener('end', () => this.markInteract());
@@ -189,11 +207,13 @@ export class SceneController {
         this.cb.onTransformLive?.(obj.userData.itemId as string, { x: obj.position.x, y: obj.position.y, z: obj.position.z }, radToDeg(obj.rotation.y));
         this.updateDragLabel(obj);
       }
+      this.invalidate(4);
     });
     this.scene.add(this.transform);
 
     window.addEventListener('keydown', this.onKey); window.addEventListener('keyup', this.onKey);
     this.resize();
+    this.cb.onFps?.(60);
     this.loop();
   }
 
@@ -206,16 +226,50 @@ export class SceneController {
     }
   };
 
-  // ─── Loop ───
+  private buildArchitecturalGrid(spanM: number): THREE.Group {
+    const grp = new THREE.Group();
+    const half = spanM / 2;
+    const minorPos: number[] = [];
+    const majorPos: number[] = [];
+    for (let v = -half; v <= half; v += 1) {
+      const target = Math.abs(v % 5) < 0.01 ? majorPos : minorPos;
+      target.push(-half, 0, v, half, 0, v);
+      target.push(v, 0, -half, v, 0, half);
+    }
+    this.gridMinorMat = new THREE.LineBasicMaterial({ color: 0xc2cbd6, transparent: true, opacity: 0.2, depthWrite: false });
+    this.gridMajorMat = new THREE.LineBasicMaterial({ color: 0x8d99a8, transparent: true, opacity: 0.36, depthWrite: false });
+    const minorGeo = new THREE.BufferGeometry();
+    minorGeo.setAttribute('position', new THREE.Float32BufferAttribute(minorPos, 3));
+    const majorGeo = new THREE.BufferGeometry();
+    majorGeo.setAttribute('position', new THREE.Float32BufferAttribute(majorPos, 3));
+    const minorLines = new THREE.LineSegments(minorGeo, this.gridMinorMat);
+    const majorLines = new THREE.LineSegments(majorGeo, this.gridMajorMat);
+    minorLines.raycast = () => {};
+    majorLines.raycast = () => {};
+    grp.add(minorLines, majorLines);
+    return grp;
+  }
+
+  invalidate(frames = 6) {
+    this.dirtyFrames = Math.max(this.dirtyFrames, frames);
+  }
+
+  requestShadowUpdate() {
+    this.archShadowPending = true;
+    this.invalidate(6);
+  }
+
+  // ─── Demand-driven Loop (60 FPS responsif, 0% GPU saat idle) ───
   private loop = () => {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(this.loop);
     if (this.paused) return;
+
     if (this.controls.autoRotate === false && this.autoRotatePaused && performance.now() - this.autoRotatePaused > 3000 && this.controls.enablePan === false) {
       this.controls.autoRotate = true; this.autoRotatePaused = 0;
     }
-    // Idle 5 menit: ayunan lembut kiri-kanan (tidak sampai belakang)
-    if (!this.isLanding && this.viewMode === 'perspective' && !this.transform.dragging) {
+
+    if (!this.isLanding && !this.archActive && this.viewMode === 'perspective' && !this.transform.dragging) {
       const nowI = performance.now();
       if (!this.idleRotating && nowI - this.lastInteract > 300000) {
         this.idleRotating = true; this.idlePhase = 0;
@@ -223,36 +277,68 @@ export class SceneController {
       }
       if (this.idleRotating) {
         this.idlePhase += 0.004;
-        const swing = Math.sin(this.idlePhase) * 0.52; // ±30°
+        const swing = Math.sin(this.idlePhase) * 0.52;
         const ox = this.idleBase.x, oz = this.idleBase.z;
         const c = Math.cos(swing), s = Math.sin(swing);
         this.camP.position.x = this.controls.target.x + ox * c - oz * s;
         this.camP.position.z = this.controls.target.z + ox * s + oz * c;
       }
     }
-    if (!this.manualCamera) this.controls.update();
-    for (const h of this.selHelpers.values()) h.update();
-    if (this.peopleGroup.visible && this.personUpdates.length) {
-      const t = this.clock.getElapsedTime();
-      for (const u of this.personUpdates) u(t);
+
+    const animatePeople = this.peopleGroup.visible && !this.archActive && this.personUpdates.length > 0;
+    const alwaysActive = this.controls.autoRotate || this.idleRotating || this.transform.dragging || animatePeople;
+    if (!this.manualCamera && (this.dirtyFrames > 0 || alwaysActive)) {
+      this.controls.update();
+      const posMoved = this.camera.position.distanceToSquared(this.prevCamPos) > 1e-10;
+      const rotMoved = 1 - Math.abs(this.camera.quaternion.dot(this.prevCamQuat)) > 1e-8;
+      if (posMoved || rotMoved) {
+        this.dirtyFrames = Math.max(this.dirtyFrames, 3);
+        this.prevCamPos.copy(this.camera.position);
+        this.prevCamQuat.copy(this.camera.quaternion);
+      }
     }
-    const size = this.renderer.getSize(new THREE.Vector2());
-    if (this.viewMode === 'top' && this.topSub === 'split') {
-      const w = size.x, h = size.y;
-      this.renderer.setScissorTest(true);
-      this.setOrthoAspect(w / (h / 2));
-      this.applyRowVisibility('wall');
-      this.renderer.setViewport(0, h / 2, w, h / 2); this.renderer.setScissor(0, h / 2, w, h / 2); this.renderer.render(this.scene, this.camO);
-      this.applyRowVisibility('base');
-      this.renderer.setViewport(0, 0, w, h / 2); this.renderer.setScissor(0, 0, w, h / 2); this.renderer.render(this.scene, this.camO);
-      this.renderer.setScissorTest(false); this.renderer.setViewport(0, 0, w, h);
-      this.setOrthoAspect(w / h);
-    } else {
-      this.renderer.render(this.scene, this.camera);
+
+    const shouldRender = this.dirtyFrames > 0 || alwaysActive;
+    if (shouldRender) {
+      for (const h of this.selHelpers.values()) h.update();
+      if (animatePeople) {
+        const t = this.clock.getElapsedTime();
+        for (const u of this.personUpdates) u(t);
+      }
+      if (this.archShadowPending) {
+        this.renderer.shadowMap.needsUpdate = true;
+        this.archShadowPending = false;
+      }
+      const size = this.renderer.getSize(new THREE.Vector2());
+      if (this.viewMode === 'top' && this.topSub === 'split' && !this.archActive) {
+        const w = size.x, h = size.y;
+        this.renderer.setScissorTest(true);
+        this.setOrthoAspect(w / (h / 2));
+        this.applyRowVisibility('wall');
+        this.renderer.setViewport(0, h / 2, w, h / 2); this.renderer.setScissor(0, h / 2, w, h / 2); this.renderer.render(this.scene, this.camO);
+        this.applyRowVisibility('base');
+        this.renderer.setViewport(0, 0, w, h / 2); this.renderer.setScissor(0, 0, w, h / 2); this.renderer.render(this.scene, this.camO);
+        this.renderer.setScissorTest(false); this.renderer.setViewport(0, 0, w, h);
+        this.setOrthoAspect(w / h);
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
+      this.dirtyFrames = Math.max(0, this.dirtyFrames - 1);
+      this.frames++;
+      this.fpsReportedIdle = false;
     }
-    this.frames++;
+
     const now = performance.now();
-    if (now - this.fpsT > 1000) { this.cb.onFps?.(Math.round((this.frames * 1000) / (now - this.fpsT))); this.frames = 0; this.fpsT = now; }
+    if (now - this.fpsT >= 1000) {
+      if (this.frames > 0) {
+        this.cb.onFps?.(Math.min(60, Math.round((this.frames * 1000) / (now - this.fpsT))));
+      } else if (!this.fpsReportedIdle) {
+        this.cb.onFps?.(60);
+        this.fpsReportedIdle = true;
+      }
+      this.frames = 0;
+      this.fpsT = now;
+    }
   };
 
   resize() {
@@ -262,6 +348,7 @@ export class SceneController {
     this.aspect = w / h;
     this.camP.aspect = this.aspect; this.camP.updateProjectionMatrix();
     this.setOrthoAspect(this.aspect);
+    this.invalidate(4);
   }
   private orthoHalf = 4;
   private setOrthoAspect(aspect: number) {
@@ -269,23 +356,95 @@ export class SceneController {
     this.camO.updateProjectionMatrix();
   }
 
+  private applyArchLighting() {
+    const preset = getLightingPreset(this.lightingPreset);
+    applyPresetLights(preset, this.exposureVal, {
+      renderer: this.renderer,
+      ambient: this.ambient,
+      hemi: this.hemi,
+      dirLight: this.dirLight,
+      fill: this.fill,
+    });
+    const cx = this.archCenterM.x;
+    const cz = this.archCenterM.z;
+    this.dirLight.target.position.set(cx, 0, cz);
+    this.dirLight.position.set(cx + preset.sunPos[0], preset.sunPos[1], cz + preset.sunPos[2]);
+    this.fill.position.set(cx + preset.fillPos[0], preset.fillPos[1], cz + preset.fillPos[2]);
+    const fr = Math.max(12, this.archRadiusM * 1.65);
+    this.dirLight.shadow.camera.left = -fr;
+    this.dirLight.shadow.camera.right = fr;
+    this.dirLight.shadow.camera.top = fr;
+    this.dirLight.shadow.camera.bottom = -fr;
+    this.dirLight.shadow.camera.near = 0.5;
+    this.dirLight.shadow.camera.far = 75;
+    this.dirLight.shadow.camera.updateProjectionMatrix();
+
+    if (!this.transparentBg) {
+      const bg =
+        this.uiTheme === 'dark' && !preset.nightGlow && !preset.maketMode
+          ? preset.darkBgHex
+          : preset.bgHex;
+      if (!(this.scene.background instanceof THREE.Color)) this.scene.background = new THREE.Color();
+      (this.scene.background as THREE.Color).set(bg);
+    }
+    this.gridMajorMat?.color.setHex(preset.gridMajorHex);
+    this.gridMinorMat?.color.setHex(preset.gridMinorHex);
+    this.requestShadowUpdate();
+  }
+
+  setLightingPreset(presetId: LightingPresetId, exposure?: number) {
+    this.lightingPreset = presetId;
+    if (exposure !== undefined) this.exposureVal = exposure;
+    else this.exposureVal = getLightingPreset(presetId).defaultExposure;
+    if (this.archActive) {
+      this.applyArchLighting();
+    } else {
+      this.renderer.toneMappingExposure = Math.max(0.5, Math.min(1.6, this.exposureVal));
+      this.requestShadowUpdate();
+    }
+  }
+
+  setExposure(exposure: number) {
+    this.exposureVal = Math.max(0.5, Math.min(1.6, exposure));
+    this.renderer.toneMappingExposure = this.exposureVal;
+    this.invalidate(4);
+  }
+
   setBackground(theme: 'light' | 'dark', canvasColor?: string) {
     this.uiTheme = theme;
-    const fallback = theme === 'dark' ? '#1C2128' : '#E8EAEE';
+    if (this.archActive) {
+      this.applyArchLighting();
+      return;
+    }
+    const fallback = theme === 'dark' ? '#1C2128' : '#D9E1EB';
     if (this.transparentBg) this.scene.background = null;
     else { if (!(this.scene.background instanceof THREE.Color)) this.scene.background = new THREE.Color(); (this.scene.background as THREE.Color).set(canvasColor || fallback); }
-    const gm = this.grid.material as THREE.LineBasicMaterial;
-    gm.color.set(theme === 'dark' ? '#4B5563' : '#B6BCC4');
+    this.gridMajorMat?.color.set(theme === 'dark' ? '#4B5563' : '#94A3B8');
+    this.gridMinorMat?.color.set(theme === 'dark' ? '#334155' : '#CBD5E1');
+    this.invalidate(4);
   }
-  setGrid(v: boolean) { this.grid.visible = v; }
+  setGrid(v: boolean) { this.grid.visible = v; this.invalidate(3); }
   setBrightness(v: number) {
     this.brightnessVal = v;
-    this.dirLight.intensity = 0.68 * Math.PI * v;
-    this.hemi.intensity = 0.52 * Math.PI * v;
-    this.ambient.intensity = 0.36 * Math.PI * v;
-    this.fill.intensity = 0.22 * Math.PI * v;
+    if (this.archActive) {
+      this.setExposure(Math.max(0.5, Math.min(1.6, v)));
+      return;
+    }
+    this.dirLight.intensity = 1.9 * v;
+    this.hemi.intensity = 0.45 * v;
+    this.ambient.intensity = 0.16 * v;
+    this.fill.intensity = 0.42 * v;
+    this.requestShadowUpdate();
   }
-  setShadows(v: boolean) { this.renderer.shadowMap.enabled = v; this.dirLight.castShadow = v; this.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material) (m.material as THREE.Material).needsUpdate = true; }); }
+  setShadows(v: boolean) {
+    this.renderer.shadowMap.enabled = v;
+    this.dirLight.castShadow = v;
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && m.material) (m.material as THREE.Material).needsUpdate = true;
+    });
+    this.requestShadowUpdate();
+  }
 
   // ─── Sinkronisasi item ───
   sync(items: Item[], walls: Wall[], settings: ProjectSettings) {
@@ -365,9 +524,19 @@ export class SceneController {
   private disposeObject(o: THREE.Object3D) {
     o.traverse((c) => {
       const m = c as THREE.Mesh;
-      if (m.isMesh && m.geometry && m.geometry.type !== 'BoxGeometry') m.geometry.dispose();
+      if ((m.isMesh || (c as THREE.Line).isLine) && m.geometry && !m.geometry.userData?.sharedStatic) {
+        m.geometry.dispose();
+      }
       const sp = c as THREE.Sprite;
-      if (sp.isSprite) { sp.material.map?.dispose(); sp.material.dispose(); }
+      if (sp.isSprite) {
+        sp.material.map?.dispose();
+        sp.material.dispose();
+        return;
+      }
+      const line = c as THREE.Line;
+      if (line.isLine && line.material && !Array.isArray(line.material)) {
+        line.material.dispose();
+      }
     });
   }
 
@@ -530,11 +699,15 @@ export class SceneController {
   setViewMode(mode: ViewMode, sub: TopSubMode) {
     const prev = this.viewMode;
     this.viewMode = mode; this.topSub = sub;
+    gsap.killTweensOf(this.camP.position);
+    gsap.killTweensOf(this.controls.target);
+    const useArch = this.archActive && Boolean(this.builtArch);
     const c = roomCenter(this.walls);
-    const cx = c.x * S, cz = c.z * S;
+    const cx = useArch ? this.archCenterM.x : c.x * S;
+    const cz = useArch ? this.archCenterM.z : c.z * S;
     const b = roomBounds(this.walls);
-    const extent = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) * S;
-    this.orthoHalf = Math.max(2.5, extent * 0.6);
+    const extent = useArch ? this.archRadiusM * 1.85 : Math.max(b.maxX - b.minX, b.maxZ - b.minZ) * S;
+    this.orthoHalf = useArch ? Math.max(5.5, this.archRadiusM * 0.95) : Math.max(2.5, extent * 0.6);
     this.setOrthoAspect(this.aspect);
     const useOrtho = mode !== 'perspective';
     const cam = useOrtho ? this.camO : this.camP;
@@ -543,16 +716,45 @@ export class SceneController {
     this.transform.camera = cam;
     cam.up.set(0, 1, 0);
     this.camO.zoom = 1;
-    const dist = 30;
+    const dist = useArch ? Math.max(35, this.archRadiusM * 3) : 30;
+    const eyeY = useArch ? 2.1 : 1.3;
+    const archD = Math.max(10, this.archRadiusM * 1.5);
     switch (mode) {
-      case 'top': this.camO.position.set(cx, dist, cz); this.camO.up.set(0, 0, -1); this.controls.target.set(cx, 0, cz); break;
-      case 'front': this.camO.position.set(cx, 1.3, cz + dist); this.controls.target.set(cx, 1.3, cz); break;
-      case 'back': this.camO.position.set(cx, 1.3, cz - dist); this.controls.target.set(cx, 1.3, cz); break;
-      case 'left': this.camO.position.set(cx - dist, 1.3, cz); this.controls.target.set(cx, 1.3, cz); break;
-      case 'right': this.camO.position.set(cx + dist, 1.3, cz); this.controls.target.set(cx, 1.3, cz); break;
-      case 'iso': this.camO.position.set(cx + dist * 0.577, dist * 0.577, cz + dist * 0.577); this.controls.target.set(cx, 0.9, cz); break;
+      case 'top':
+        this.camO.position.set(cx, dist, cz);
+        this.camO.up.set(0, 0, useArch ? 1 : -1);
+        this.controls.target.set(cx, 0, cz);
+        break;
+      case 'front':
+        // Fasad depan rumah berada pada sisi -Z (roadDirection = 0)
+        this.camO.position.set(cx, eyeY, useArch ? cz - dist : cz + dist);
+        this.controls.target.set(cx, eyeY, cz);
+        break;
+      case 'back':
+        this.camO.position.set(cx, eyeY, useArch ? cz + dist : cz - dist);
+        this.controls.target.set(cx, eyeY, cz);
+        break;
+      case 'left': this.camO.position.set(cx - dist, eyeY, cz); this.controls.target.set(cx, eyeY, cz); break;
+      case 'right': this.camO.position.set(cx + dist, eyeY, cz); this.controls.target.set(cx, eyeY, cz); break;
+      case 'iso':
+        if (useArch) {
+          this.camO.position.set(cx - dist * 0.577, dist * 0.577, cz - dist * 0.577);
+          this.controls.target.set(cx, 1.4, cz);
+        } else {
+          this.camO.position.set(cx + dist * 0.577, dist * 0.577, cz + dist * 0.577);
+          this.controls.target.set(cx, 0.9, cz);
+        }
+        break;
       default:
-        if (prev !== 'perspective') { this.camP.position.set(cx + 3.2, 2.4, cz + 4.2); this.controls.target.set(cx, 0.9, cz); }
+        if (prev !== 'perspective') {
+          if (useArch) {
+            this.camP.position.set(cx - archD * 0.72, archD * 0.6, cz - archD * 1.02);
+            this.controls.target.set(cx, 1.4, cz);
+          } else {
+            this.camP.position.set(cx + 3.2, 2.4, cz + 4.2);
+            this.controls.target.set(cx, 0.9, cz);
+          }
+        }
     }
     this.camO.updateProjectionMatrix();
     this.controls.enableRotate = mode === 'perspective' || mode === 'iso';
@@ -561,28 +763,44 @@ export class SceneController {
     this.applyMouseButtons();
     this.controls.update();
     this.applyViewVisibility();
+    this.invalidate(6);
   }
-  setTopSubMode(sub: TopSubMode) { this.topSub = sub; this.applyViewVisibility(); }
+  setTopSubMode(sub: TopSubMode) { this.topSub = sub; this.applyViewVisibility(); this.invalidate(4); }
 
   focus(ids: string[]) {
     const bb = new THREE.Box3();
     let any = false;
-    for (const id of ids) { const e = this.built.get(id); if (e) { bb.expandByObject(e.group); any = true; } }
+    if (this.archActive && this.builtArch) {
+      const idSet = new Set(ids);
+      this.archGroup.traverse((o) => {
+        const aid = o.userData?.archId as string | undefined;
+        if (aid && idSet.has(aid) && (o as THREE.Mesh).isMesh) {
+          bb.expandByObject(o);
+          any = true;
+        }
+      });
+    } else {
+      for (const id of ids) { const e = this.built.get(id); if (e) { bb.expandByObject(e.group); any = true; } }
+    }
     if (!any) { this.resetView(); return; }
     const center = bb.getCenter(new THREE.Vector3()); const size = bb.getSize(new THREE.Vector3()).length();
     const dir = this.camera.position.clone().sub(this.controls.target).normalize();
     const dist = Math.max(1.2, size * 1.4);
     const target = center.clone().add(dir.multiplyScalar(dist));
-    gsap.to(this.controls.target, { x: center.x, y: center.y, z: center.z, duration: 0.6, ease: 'power3.inOut' });
-    if (this.camera === this.camP) gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.6, ease: 'power3.inOut' });
-    else { this.camO.position.copy(center.clone().add(dir.normalize().multiplyScalar(30))); gsap.to(this.camO, { zoom: Math.max(1, (this.orthoHalf * 2) / (size * 1.6)), duration: 0.5, onUpdate: () => this.camO.updateProjectionMatrix() }); }
+    gsap.killTweensOf(this.camP.position);
+    gsap.killTweensOf(this.controls.target);
+    gsap.to(this.controls.target, { x: center.x, y: center.y, z: center.z, duration: 0.6, ease: 'power3.inOut', onUpdate: () => this.invalidate(3) });
+    if (this.camera === this.camP) gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.6, ease: 'power3.inOut', onUpdate: () => this.invalidate(3) });
+    else { this.camO.position.copy(center.clone().add(dir.normalize().multiplyScalar(30))); gsap.to(this.camO, { zoom: Math.max(1, (this.orthoHalf * 2) / (size * 1.6)), duration: 0.5, onUpdate: () => { this.camO.updateProjectionMatrix(); this.invalidate(3); } }); }
   }
   resetView() {
     if (this.builtArch) { this.fitArchitectureCamera(); return; }
     const c = roomCenter(this.walls);
     if (this.viewMode === 'perspective') {
-      gsap.to(this.camP.position, { x: c.x * S + 3.2, y: 2.4, z: c.z * S + 4.2, duration: 0.7, ease: 'power3.inOut' });
-      gsap.to(this.controls.target, { x: c.x * S, y: 0.9, z: c.z * S, duration: 0.7, ease: 'power3.inOut' });
+      gsap.killTweensOf(this.camP.position);
+      gsap.killTweensOf(this.controls.target);
+      gsap.to(this.camP.position, { x: c.x * S + 3.2, y: 2.4, z: c.z * S + 4.2, duration: 0.7, ease: 'power3.inOut', onUpdate: () => this.invalidate(3) });
+      gsap.to(this.controls.target, { x: c.x * S, y: 0.9, z: c.z * S, duration: 0.7, ease: 'power3.inOut', onUpdate: () => this.invalidate(3) });
     } else this.setViewMode(this.viewMode, this.topSub);
   }
   zoom(factor: number) {
@@ -590,8 +808,8 @@ export class SceneController {
       const dir = this.camP.position.clone().sub(this.controls.target);
       const len = THREE.MathUtils.clamp(dir.length() / factor, this.controls.minDistance, this.controls.maxDistance);
       const target = this.controls.target.clone().add(dir.normalize().multiplyScalar(len));
-      gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.3, ease: 'power2.out' });
-    } else gsap.to(this.camO, { zoom: THREE.MathUtils.clamp(this.camO.zoom * factor, 0.2, 20), duration: 0.3, onUpdate: () => this.camO.updateProjectionMatrix() });
+      gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.3, ease: 'power2.out', onUpdate: () => this.invalidate(3) });
+    } else gsap.to(this.camO, { zoom: THREE.MathUtils.clamp(this.camO.zoom * factor, 0.2, 20), duration: 0.3, onUpdate: () => { this.camO.updateProjectionMatrix(); this.invalidate(3); } });
   }
   zoomPercent(): number {
     if (this.camera === this.camP) return Math.round((6 / Math.max(0.1, this.camP.position.distanceTo(this.controls.target))) * 100);
@@ -695,7 +913,7 @@ export class SceneController {
   }
 
   // ─── Mode animasi ───
-  markInteract() { this.lastInteract = performance.now(); this.idleRotating = false; }
+  markInteract() { this.lastInteract = performance.now(); this.idleRotating = false; this.invalidate(6); }
   setOpenAll(open: boolean) { this.anim.setOpenAll(open); }
   setOpenItems(ids: string[], open: boolean) { this.anim.setOpenFor(ids, open); }
   setXray(on: boolean) { this.xray = on; for (const e of this.built.values()) setGroupOpacity(e.group, on ? 0.28 : null, true); this.applyViewVisibility(); }
@@ -713,7 +931,7 @@ export class SceneController {
   }
 
   // ─── Util publik (dimensi, pin AR, foto, XR) ───
-  setPaused(v: boolean) { this.paused = v; }
+  setPaused(v: boolean) { this.paused = v; if (!v) this.invalidate(4); }
   /** Panel/door/side kabinet dibuat transparan otomatis saat Mode Produksi (rangka terlihat). */
   setSkinOpacity(v: number | null) {
     if (v === null) {
@@ -919,9 +1137,11 @@ export class SceneController {
       selectedIds?: string[];
       soloActiveLevel?: boolean;
       sectionCut?: { enabled: boolean; axis: 'y' | 'x' | 'z'; offsetM: number };
+      lightingPreset?: LightingPresetId;
     } = {},
   ) {
     if (!sceneData) {
+      this.archActive = false;
       this.archKey = '';
       if (this.builtArch) {
         this.archGroup.remove(this.builtArch.group);
@@ -929,12 +1149,38 @@ export class SceneController {
         this.builtArch = null;
       }
       this.setInteriorRoomVisible(true);
+      this.setBackground(this.uiTheme, this.settings?.appearance?.canvasColor);
+      this.requestShadowUpdate();
       return;
     }
 
+    this.archActive = true;
     this.setInteriorRoomVisible(false);
-    const key = JSON.stringify([sceneData.meta.revision, sceneData.rooms, sceneData.archWalls, sceneData.openings, sceneData.stairs, sceneData.roof, sceneData.facade, sceneData.furniture, opts]);
-    if (key === this.archKey) return;
+    if (opts.lightingPreset) this.lightingPreset = opts.lightingPreset;
+    this.archLastSectionCut = opts.sectionCut;
+
+    const key = JSON.stringify([
+      sceneData.meta.revision,
+      sceneData.rooms,
+      sceneData.archWalls,
+      sceneData.openings,
+      sceneData.stairs,
+      sceneData.roof,
+      sceneData.facade,
+      sceneData.materials,
+      sceneData.site,
+      sceneData.furniture,
+      opts.activeLevel,
+      opts.roofMode,
+      opts.openIds,
+      opts.selectedIds,
+      opts.soloActiveLevel,
+      this.lightingPreset,
+    ]);
+    if (key === this.archKey) {
+      this.updateArchitectureSectionCut(opts.sectionCut);
+      return;
+    }
     const isFirst = !this.builtArch;
     this.archKey = key;
 
@@ -944,8 +1190,21 @@ export class SceneController {
       this.builtArch = null;
     }
 
+    const fp0 = sceneData.levels[0]?.footprint ?? [];
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const p of fp0) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+    const estCenter = {
+      x: Number.isFinite(minX) ? (minX + maxX) / 2 : 0,
+      z: Number.isFinite(minZ) ? (minZ + maxZ) / 2 : 0,
+    };
+
     const planes = opts.sectionCut?.enabled
-      ? [computeSectionPlane(opts.sectionCut.axis, opts.sectionCut.offsetM, this.archCenterM)]
+      ? [computeSectionPlane(opts.sectionCut.axis, opts.sectionCut.offsetM, estCenter)]
       : [];
 
     const built = buildHouseArchitectureGroup(sceneData, {
@@ -956,30 +1215,44 @@ export class SceneController {
       soloActiveLevel: opts.soloActiveLevel,
       clippingPlanes: planes,
       showFurniture: true,
+      lightingPreset: this.lightingPreset,
     });
     this.builtArch = built;
     this.archCenterM = { x: built.centerMm.x * S, z: built.centerMm.z * S };
     this.archRadiusM = built.radiusMm * S;
     this.archGroup.add(built.group);
-    this.dirLight.target.position.set(this.archCenterM.x, 0, this.archCenterM.z);
-    this.dirLight.position.set(this.archCenterM.x + 12, 20, this.archCenterM.z + 14);
+    this.applyArchLighting();
     if (isFirst) this.fitArchitectureCamera();
+    this.requestShadowUpdate();
+  }
+
+  updateArchitectureSectionCut(sectionCut?: { enabled: boolean; axis: 'y' | 'x' | 'z'; offsetM: number }) {
+    this.archLastSectionCut = sectionCut ?? this.archLastSectionCut;
+    if (!this.builtArch) return;
+    const sc = this.archLastSectionCut;
+    const planes = sc?.enabled ? [computeSectionPlane(sc.axis, sc.offsetM, this.archCenterM)] : [];
+    this.builtArch.updateClippingPlanes(planes);
+    this.requestShadowUpdate();
   }
 
   fitArchitectureCamera() {
+    gsap.killTweensOf(this.camP.position);
+    gsap.killTweensOf(this.controls.target);
     const cx = this.archCenterM.x;
     const cz = this.archCenterM.z;
-    const d = Math.max(9, this.archRadiusM * 1.45);
-    this.camP.position.set(cx + d * 0.85, d * 0.72, cz + d * 0.95);
+    const d = Math.max(10, this.archRadiusM * 1.5);
+    // Menghadap sisi depan rumah (-Z) dari sudut 3/4 kiri depan agar fasad, teras & jalan terbaca
+    this.camP.position.set(cx - d * 0.72, d * 0.6, cz - d * 1.02);
     this.controls.target.set(cx, 1.4, cz);
     this.controls.update();
     if (this.viewMode !== 'perspective') {
-      this.orthoHalf = Math.max(5, this.archRadiusM * 0.9);
+      this.orthoHalf = Math.max(5.5, this.archRadiusM * 0.95);
       this.setOrthoAspect(this.aspect);
-      this.camO.position.set(cx, 30, cz);
+      this.camO.position.set(cx, 35, cz);
       this.controls.target.set(cx, 0, cz);
       this.controls.update();
     }
+    this.invalidate(6);
   }
 
   raycastArch(clientX: number, clientY: number): { id: string; kind: string; label: string; pointM: { x: number; y: number; z: number } } | null {
@@ -1018,7 +1291,13 @@ export class SceneController {
   exportGLB(): Promise<ArrayBuffer> {
     const tmp = new THREE.Group();
     if (this.archGroup.children.length) {
-      tmp.add(this.archGroup.clone(true));
+      const archClone = this.archGroup.clone(true);
+      const edgesToStrip: THREE.Object3D[] = [];
+      archClone.traverse((o) => {
+        if (o.userData?.isCreaseEdge) edgesToStrip.push(o);
+      });
+      for (const e of edgesToStrip) e.parent?.remove(e);
+      tmp.add(archClone);
     } else {
       for (const e of this.built.values()) tmp.add(e.group.clone(true));
       tmp.add(this.ctGroup.clone(true));
@@ -1045,6 +1324,20 @@ export class SceneController {
     try { window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKey); } catch { /* abaikan */ }
     try { for (const [id, e] of this.built) this.disposeEntry(id, e); } catch { /* abaikan */ }
     try { this.builtArch?.dispose(); } catch { /* abaikan */ }
+    try {
+      if (this.roomGroup) this.disposeObject(this.roomGroup);
+      this.disposeObject(this.ctGroup);
+      this.disposeObject(this.peopleGroup);
+      this.disposeObject(this.measureGroup);
+      this.disposeObject(this.dimGroup);
+      this.disposeObject(this.previewGroup);
+      this.disposeObject(this.dimOverlay);
+      this.disposeObject(this.pinGroup);
+      this.disposeObject(this.grid);
+      for (const h of this.selHelpers.values()) h.dispose();
+      this.selHelpers.clear();
+      this.dirLight.shadow.map?.dispose();
+    } catch { /* abaikan */ }
     try { this.renderer.setAnimationLoop(null); } catch { /* abaikan */ }
     try { this.anim.dispose(); } catch { /* abaikan */ }
     try { this.transform.dispose(); } catch { /* abaikan */ }
