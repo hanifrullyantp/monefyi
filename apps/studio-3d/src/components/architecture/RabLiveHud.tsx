@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, Download, FileSpreadsheet, Link2, Save, TrendingDown, TrendingUp } from 'lucide-react';
 import { useStore } from '../../store';
 import { downloadFroyek3dFile, triggerFroyekSave } from '../../architecture/bridgeRuntime';
-import { dist2D, polygonArea2D } from '../../architecture/geometry';
+import { computeHouseAreas, dist2D } from '../../architecture/geometry';
 import { toast } from '../ui';
 
 function fmtRp(n: number): string {
@@ -20,7 +20,8 @@ export function RabLiveHud() {
   const budget = scene.meta.budgetTargetRp;
   const connected = s.froyekSession.connected;
 
-  const fallbackFloorM2 = scene.rooms.reduce((sum, r) => sum + polygonArea2D(r.polygon), 0);
+  const areas = computeHouseAreas(scene);
+  const fallbackFloorM2 = areas.buildingAreaM2;
   const fallbackWallM2 = scene.archWalls.reduce(
     (sum, w) => sum + dist2D(w.start, w.end) * w.heightM,
     0,
@@ -73,7 +74,7 @@ export function RabLiveHud() {
             </div>
           ) : (
             <div className="text-[12px] font-bold mt-0.5">
-              {fallbackFloorM2.toFixed(1)} m² lantai · {fallbackWallM2.toFixed(1)} m² dinding
+              {fallbackFloorM2.toFixed(1)} m² bangunan{areas.carportM2 > 0 ? ` · +${areas.carportM2.toFixed(1)} m² carport` : ''} · {fallbackWallM2.toFixed(1)} m² dinding
             </div>
           )}
         </div>
@@ -165,8 +166,8 @@ export function RabLiveHud() {
               </div>
               <div className="grid grid-cols-3 gap-1.5 text-center">
                 <div className="p-1.5 rounded-lg" style={{ background: 'var(--bg-secondary)' }}>
-                  <div className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>Ruang</div>
-                  <div className="font-bold">{scene.rooms.length} ({fallbackFloorM2.toFixed(1)}m²)</div>
+                  <div className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>Bangunan</div>
+                  <div className="font-bold">{scene.rooms.length} rg ({fallbackFloorM2.toFixed(1)}m²)</div>
                 </div>
                 <div className="p-1.5 rounded-lg" style={{ background: 'var(--bg-secondary)' }}>
                   <div className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>Dinding</div>

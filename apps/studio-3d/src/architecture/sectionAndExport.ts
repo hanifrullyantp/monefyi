@@ -35,10 +35,10 @@ export function exportBlueprintSvg(scene: HouseSceneV1, levelIndex = 0): string 
   const bb = polygonBBox2D(lv.footprint);
 
   const scale = 68; // 68 px per meter
-  const padL = 95;
-  const padT = 85;
-  const padR = 60;
-  const titleH = 118;
+  const padL = 115;
+  const padT = 100;
+  const padR = 85;
+  const titleH = 122;
   const planW = Math.max(320, bb.w * scale);
   const planH = Math.max(260, bb.d * scale);
   const svgW = Math.round(padL + planW + padR);
@@ -73,8 +73,30 @@ export function exportBlueprintSvg(scene: HouseSceneV1, levelIndex = 0): string 
     })
     .join('\n');
 
+  const openRooms = rooms.filter((r) => r.fungsi === 'carport' || r.fungsi === 'teras');
+  const enclosedRooms = rooms.filter((r) => r.fungsi !== 'carport' && r.fungsi !== 'teras');
+
+  const isOpenPerimeterWall = (w: ArchWall) => {
+    if (w.interior) return false;
+    const mx = (w.start.x + w.end.x) / 2;
+    const mz = (w.start.z + w.end.z) / 2;
+    const nearBox = (poly: Pt2D[]) => {
+      const rbb = polygonBBox2D(poly);
+      return mx >= rbb.minX - 0.12 && mx <= rbb.maxX + 0.12 && mz >= rbb.minZ - 0.12 && mz <= rbb.maxZ + 0.12;
+    };
+    const touchesOpen = openRooms.some((r) => nearBox(r.polygon));
+    const touchesEnclosed = enclosedRooms.some((r) => nearBox(r.polygon));
+    return touchesOpen && !touchesEnclosed;
+  };
+
   const wallEls = walls
     .map((w) => {
+      if (isOpenPerimeterWall(w)) {
+        const c1 = `<rect x="${round2(sx(w.start.x) - 5)}" y="${round2(sz(w.start.z) - 5)}" width="10" height="10" fill="#475569" />`;
+        const c2 = `<rect x="${round2(sx(w.end.x) - 5)}" y="${round2(sz(w.end.z) - 5)}" width="10" height="10" fill="#475569" />`;
+        const line = `<line x1="${sx(w.start.x)}" y1="${sz(w.start.z)}" x2="${sx(w.end.x)}" y2="${sz(w.end.z)}" stroke="#64748B" stroke-width="2" stroke-dasharray="6 4" />`;
+        return `${line}\n${c1}\n${c2}`;
+      }
       const sw = Math.max(4, w.thicknessM * scale);
       return `<line x1="${sx(w.start.x)}" y1="${sz(w.start.z)}" x2="${sx(w.end.x)}" y2="${sz(w.end.z)}" stroke="#1E293B" stroke-width="${round2(sw)}" stroke-linecap="square" />`;
     })

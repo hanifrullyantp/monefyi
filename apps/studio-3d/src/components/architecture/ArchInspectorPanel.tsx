@@ -13,6 +13,8 @@ import {
 } from '../../architecture/contract';
 import {
   autoFurnishScene,
+  computeHouseAreas,
+  ensureBalconyAccessDoor,
   moveRoomOrElement,
   placeOpeningOnNearestWall,
   polygonArea2D,
@@ -58,12 +60,9 @@ export function ArchInspectorPanel() {
     );
   }
 
-  const totalArea = scene.rooms
-    .filter((r) => r.fungsi !== 'carport')
-    .reduce((sum, r) => sum + polygonArea2D(r.polygon), 0);
-  const landArea = scene.site.landWidthM * scene.site.landDepthM;
-  const lv0Area = polygonArea2D(scene.levels[0].footprint);
-  const kdbPct = landArea > 0 ? Math.round((lv0Area / landArea) * 100) : 0;
+  const areas = computeHouseAreas(scene);
+  const totalArea = areas.buildingAreaM2;
+  const kdbPct = areas.kdbPct;
 
   return (
     <div className="p-3.5 space-y-4 overflow-y-auto h-full text-[12.5px]">
@@ -393,8 +392,13 @@ export function ArchInspectorPanel() {
         <div className="font-bold text-[12px]">Ringkasan Bangunan &amp; Tapak</div>
         <div className="grid grid-cols-2 gap-2 text-[11px]">
           <div className="rounded-lg p-2" style={{ background: 'var(--bg-secondary)' }}>
-            <div style={{ color: 'var(--text-tertiary)' }}>Luas Ruang</div>
+            <div style={{ color: 'var(--text-tertiary)' }}>Luas Bangunan</div>
             <div className="font-bold text-[13px]">{totalArea.toFixed(1)} m² ({scene.levels.length} Lt)</div>
+            {areas.carportM2 > 0 && (
+              <div className="text-[10px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+                +{areas.carportM2.toFixed(1)} m² carport
+              </div>
+            )}
           </div>
           <div className="rounded-lg p-2" style={{ background: 'var(--bg-secondary)' }}>
             <div style={{ color: 'var(--text-tertiary)' }}>KDB Lahan</div>
@@ -480,13 +484,21 @@ export function ArchInspectorPanel() {
               <input
                 type="checkbox"
                 checked={Boolean(scene.facade[key])}
+                disabled={key === 'balcony' && scene.levels.length < 2}
                 onChange={(e) => {
                   const val = e.target.checked;
-                  s.updateHouseScene((prev) => ({
-                    ...prev,
-                    meta: { ...prev.meta, revision: prev.meta.revision + 1 },
-                    facade: { ...prev.facade, [key]: val },
-                  }));
+                  if (key === 'balcony' && val && scene.levels.length < 2) {
+                    toast('Tambahkan Lantai 2 terlebih dahulu untuk memasang balkon', 'warning');
+                    return;
+                  }
+                  s.updateHouseScene((prev) => {
+                    const updated = {
+                      ...prev,
+                      meta: { ...prev.meta, revision: prev.meta.revision + 1 },
+                      facade: { ...prev.facade, [key]: val },
+                    };
+                    return key === 'balcony' && val ? ensureBalconyAccessDoor(updated) : updated;
+                  });
                 }}
               />
             </label>
