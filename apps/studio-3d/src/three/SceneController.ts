@@ -86,6 +86,8 @@ export class SceneController {
   private rafId = 0;
   private disposed = false;
   private frames = 0; private fpsT = performance.now();
+  private lastRenderTick = 0;
+  private smoothedFps = 60;
   private dirtyFrames = 8;
   private archShadowPending = true;
   private prevCamPos = new THREE.Vector3();
@@ -324,14 +326,25 @@ export class SceneController {
         this.renderer.render(this.scene, this.camera);
       }
       this.dirtyFrames = Math.max(0, this.dirtyFrames - 1);
+      const nowFrame = performance.now();
+      if (this.lastRenderTick > 0) {
+        const dt = nowFrame - this.lastRenderTick;
+        if (dt > 4 && dt < 90) {
+          const instFps = Math.min(60, 1000 / Math.max(16, dt));
+          this.smoothedFps = this.smoothedFps * 0.72 + instFps * 0.28;
+        }
+      }
+      this.lastRenderTick = nowFrame;
       this.frames++;
       this.fpsReportedIdle = false;
+    } else {
+      this.lastRenderTick = 0;
     }
 
     const now = performance.now();
-    if (now - this.fpsT >= 1000) {
+    if (now - this.fpsT >= 800) {
       if (this.frames > 0) {
-        this.cb.onFps?.(Math.min(60, Math.round((this.frames * 1000) / (now - this.fpsT))));
+        this.cb.onFps?.(Math.min(60, Math.max(15, Math.round(this.smoothedFps))));
       } else if (!this.fpsReportedIdle) {
         this.cb.onFps?.(60);
         this.fpsReportedIdle = true;
@@ -1240,10 +1253,10 @@ export class SceneController {
     gsap.killTweensOf(this.controls.target);
     const cx = this.archCenterM.x;
     const cz = this.archCenterM.z;
-    const d = Math.max(10, this.archRadiusM * 1.5);
-    // Menghadap sisi depan rumah (-Z) dari sudut 3/4 kiri depan agar fasad, teras & jalan terbaca
-    this.camP.position.set(cx - d * 0.72, d * 0.6, cz - d * 1.02);
-    this.controls.target.set(cx, 1.4, cz);
+    const d = Math.max(12.2, this.archRadiusM * 1.82);
+    // Menghadap sisi depan rumah (-Z) dari sudut 3/4 kiri depan agar fasad, teras, carport & jalan terbaca
+    this.camP.position.set(cx - d * 0.72, d * 0.56, cz - d * 1.05);
+    this.controls.target.set(cx, 1.5, cz);
     this.controls.update();
     if (this.viewMode !== 'perspective') {
       this.orthoHalf = Math.max(5.5, this.archRadiusM * 0.95);

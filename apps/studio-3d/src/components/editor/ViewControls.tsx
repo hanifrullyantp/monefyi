@@ -5,6 +5,7 @@ import type { TopSubMode, ViewMode } from '../../types';
 import { sceneRef, liveBus } from './Viewport';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { timeAgo } from '../../lib/utils';
+import { useIsMobile } from '../ui';
 
 const VIEWS: { id: ViewMode; label: string }[] = [
   { id: 'perspective', label: 'Perspective (3D)' }, { id: 'top', label: 'Top (2D plan)' }, { id: 'front', label: 'Front' }, { id: 'back', label: 'Back' }, { id: 'left', label: 'Left' }, { id: 'right', label: 'Right' }, { id: 'iso', label: 'Isometric' },
@@ -15,9 +16,11 @@ const SUBS: { id: TopSubMode; label: string; hint: string }[] = [
 
 export function ViewControls() {
   const s = useStore();
+  const isMobile = useIsMobile();
   const [open, setOpen] = useState<null | 'view' | 'sub'>(null);
   const [zoom, setZoom] = useState(100);
   useEffect(() => { const t = setInterval(() => { const z = sceneRef.current?.zoomPercent(); if (z !== undefined) setZoom(z); }, 400); return () => clearInterval(t); }, []);
+  if (isMobile && s.designDomain === 'architecture') return null;
   const simple = s.uiMode === 'simple';
   const shell = isSimpleShellActive(s.uiMode);
   const cur = VIEWS.find((v) => v.id === s.viewMode)!;

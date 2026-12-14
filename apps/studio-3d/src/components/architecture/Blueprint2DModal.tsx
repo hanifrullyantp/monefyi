@@ -108,17 +108,24 @@ export function Blueprint2DModal() {
             <button type="button" className="btn btn-sm btn-primary" onClick={handlePrint}>
               <Printer size={13} /> Cetak / PDF
             </button>
-            <button type="button" className="btn btn-icon-sm btn-ghost" onClick={() => s.ui({ showBlueprint2D: false })}>
+            <button type="button" aria-label="Tutup Denah 2D" className="btn btn-icon-sm btn-ghost" onClick={() => s.ui({ showBlueprint2D: false })}>
               <X size={16} />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto p-6 bg-slate-100 flex items-center justify-center">
+        <div className="flex-1 overflow-auto p-5 bg-slate-100 flex items-center justify-center">
           <img
             src={dataUri}
             alt={`Denah 2D ${scene.meta.projectName} Lantai ${levelIdx + 1}`}
-            style={{ width: `${Math.round(zoom * 100)}%`, maxWidth: 'none', background: '#fff', borderRadius: 12, boxShadow: '0 8px 30px rgba(0,0,0,0.08)' }}
+            style={{
+              width: zoom === 1 ? 'auto' : `${Math.round(zoom * 100)}%`,
+              maxHeight: zoom === 1 ? '68vh' : 'none',
+              maxWidth: zoom === 1 ? '100%' : 'none',
+              background: '#fff',
+              borderRadius: 12,
+              boxShadow: '0 8px 30px rgba(0,0,0,0.08)',
+            }}
           />
         </div>
       </div>

@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Download, FileSpreadsheet, Link2, Save, TrendingDown, TrendingUp } from 'lucide-react';
 import { useStore } from '../../store';
 import { downloadFroyek3dFile, triggerFroyekSave } from '../../architecture/bridgeRuntime';
 import { computeHouseAreas, dist2D } from '../../architecture/geometry';
-import { toast } from '../ui';
+import { toast, useIsMobile } from '../ui';
 
 function fmtRp(n: number): string {
   return `Rp ${Math.round(n).toLocaleString('id-ID')}`;
@@ -11,14 +11,19 @@ function fmtRp(n: number): string {
 
 export function RabLiveHud() {
   const s = useStore();
-  const [collapsed, setCollapsed] = useState(false);
+  const isMobile = useIsMobile();
+  const connected = s.froyekSession.connected;
+  const [collapsed, setCollapsed] = useState(!connected);
 
-  if (s.designDomain !== 'architecture' || !s.houseScene) return null;
+  useEffect(() => {
+    if (connected) setCollapsed(false);
+  }, [connected]);
+
+  if (isMobile || s.designDomain !== 'architecture' || !s.houseScene) return null;
 
   const scene = s.houseScene;
   const rab = scene.rabSnapshot;
   const budget = scene.meta.budgetTargetRp;
-  const connected = s.froyekSession.connected;
 
   const areas = computeHouseAreas(scene);
   const fallbackFloorM2 = areas.buildingAreaM2;
@@ -42,7 +47,7 @@ export function RabLiveHud() {
 
   return (
     <div
-      className="fixed bottom-10 left-16 z-30 w-72 max-w-[calc(100vw-280px)] rounded-2xl shadow-xl backdrop-blur-md transition-all"
+      className="fixed bottom-24 lg:bottom-10 left-16 z-30 w-64 max-w-[calc(100vw-300px)] rounded-2xl shadow-xl backdrop-blur-md transition-all"
       style={{
         background: 'var(--bg-panel)',
         border: '1px solid var(--border)',
@@ -78,9 +83,26 @@ export function RabLiveHud() {
             </div>
           )}
         </div>
-        <button type="button" className="btn btn-icon-sm btn-ghost" aria-label="Toggle RAB HUD">
-          {collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-        </button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          {collapsed && (
+            <button
+              type="button"
+              className="btn btn-icon-sm btn-ghost"
+              title="Unduh file .froyek3d.json"
+              aria-label="Unduh file .froyek3d.json"
+              onClick={(e) => {
+                e.stopPropagation();
+                downloadFroyek3dFile(scene);
+                toast('File .froyek3d.json diunduh', 'success');
+              }}
+            >
+              <Download size={14} />
+            </button>
+          )}
+          <button type="button" className="btn btn-icon-sm btn-ghost" aria-label="Toggle RAB HUD">
+            {collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          </button>
+        </div>
       </div>
 
       {!collapsed && (
