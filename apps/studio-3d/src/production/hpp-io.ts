@@ -106,10 +106,14 @@ const num = (v: string | undefined) => { const n = Number(String(v ?? '').replac
 export async function importRows(mode: 'rows' | 'catalog'): Promise<{ rows: HppRow[] } | { catalog: CatalogItem[] } | null> {
   const f = await pickFile('.csv,.xlsx,.xls', true);
   if (!f) return null;
+  const buf = f.data as ArrayBuffer;
+  if (buf.byteLength > 5 * 1024 * 1024) {
+    throw new Error('Ukuran file melebihi batas 5 MB');
+  }
   let grid: string[][];
   try {
-    if (/\.csv$/i.test(f.name)) grid = parseCsvText(new TextDecoder().decode(f.data as ArrayBuffer));
-    else { const XLSX = await import('xlsx'); const wb = XLSX.read(f.data as ArrayBuffer, { type: 'array' }); grid = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false }) as string[][]; }
+    if (/\.csv$/i.test(f.name)) grid = parseCsvText(new TextDecoder().decode(buf));
+    else { const XLSX = await import('xlsx'); const wb = XLSX.read(buf, { type: 'array' }); grid = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false }) as string[][]; }
   } catch { throw new Error('File tidak dapat dibaca'); }
   if (grid.length < 2) throw new Error('File kosong atau tanpa baris data');
   const head = grid[0].map((h) => h.trim().toLowerCase());

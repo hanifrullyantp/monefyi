@@ -494,8 +494,7 @@ export function ensureHouseSceneV1(scene: RawHouseSceneV1 | HouseSceneV1): House
   };
 }
 
-export const houseSceneV1Schema: z.ZodType<HouseSceneV1, z.ZodTypeDef, HouseSceneV1Input> =
-  rawHouseSceneV1Schema.transform((parsed) => ensureHouseSceneV1(parsed));
+export const houseSceneV1Schema = rawHouseSceneV1Schema.transform((parsed): HouseSceneV1 => ensureHouseSceneV1(parsed));
 
 export const froyekBridgeMessageSchema = z
   .discriminatedUnion('type', [

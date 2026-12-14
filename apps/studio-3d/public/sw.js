@@ -1,7 +1,7 @@
 /* 3D Intero — Service Worker offline-first.
  * Strategi: cache-first untuk aset same-origin & font, network-first untuk navigasi.
  * Tidak ada request ke server bisnis: hanya CDN font/library yang di-cache. */
-const CACHE = '3d-intero-v3';
+const CACHE = 'froyek-3d-v4';
 const PRECACHE = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -24,6 +24,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   const isFont = url.hostname.includes('fonts.googleapis.com') || url.hostname.includes('fonts.gstatic.com');
   const isSameOrigin = url.origin === self.location.origin;
+  if (isSameOrigin && (url.pathname.startsWith('/api/') || url.pathname === '/mcp' || url.pathname.startsWith('/mcp/'))) {
+    return;
+  }
   if (!isSameOrigin && !isFont) return;
 
   if (req.mode === 'navigate') {

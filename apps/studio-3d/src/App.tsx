@@ -164,7 +164,7 @@ export default function App() {
     setView('landing');
   };
 
-  if (window.location.pathname.replace(/\/+$/, '').endsWith('/admin')) return <SuperAdmin />;
+  if (!isFroyekStudioMode() && window.location.pathname.replace(/\/+$/, '').endsWith('/admin')) return <SuperAdmin />;
 
   return (
     <div className="h-full w-full" style={{ fontFamily: 'var(--font-body)', minHeight: '100dvh' }}>

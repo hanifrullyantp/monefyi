@@ -80,7 +80,7 @@ export function isTrustedFroyekOrigin(origin: string, currentOrigin?: string | n
     if (u.hostname === 'froyek.com' || u.hostname.endsWith('.froyek.com')) {
       return true;
     }
-    if (u.hostname.endsWith('.vercel.app') && u.hostname.length > '.vercel.app'.length) {
+    if (/^(?:froyek|monefyi|estimator|intero|3d-intero)(?:-[a-z0-9-]+)*\.vercel\.app$/i.test(u.hostname)) {
       return true;
     }
   }
