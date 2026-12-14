@@ -4,12 +4,14 @@ import React, { useState } from "react";
 import {
   CheckCircle2,
   Copy,
+  ExternalLink,
   KeyRound,
   Link2,
   Lock,
   Play,
   QrCode,
   RefreshCw,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -45,6 +47,46 @@ interface Props {
   onExecMcpTool: (tool: string, args: Record<string, unknown>) => Promise<unknown>;
   onNotify: (msg: string, tone?: "emerald" | "amber" | "rose") => void;
 }
+
+const PLATFORM_PORTAL_LINKS: Record<
+  PlatformKey,
+  {
+    devPortalUrl: string;
+    devPortalLabel: string;
+    tokenToolUrl: string;
+    tokenToolLabel: string;
+    callbackPath: string;
+  }
+> = {
+  tiktok: {
+    devPortalUrl: "https://developers.tiktok.com/apps/",
+    devPortalLabel: "Buka TikTok Developer Portal (Client Key & Secret)",
+    tokenToolUrl: "https://developers.tiktok.com/apps/",
+    tokenToolLabel: "Ambil Token / Sandbox di TikTok Developer Portal",
+    callbackPath: "/api/admin/content/oauth/tiktok/callback",
+  },
+  youtube: {
+    devPortalUrl: "https://console.cloud.google.com/apis/credentials",
+    devPortalLabel: "Buka Google Cloud Credentials (OAuth Client ID & Secret)",
+    tokenToolUrl: "https://developers.google.com/oauthplayground/",
+    tokenToolLabel: "Ambil Access/Refresh Token di Google OAuth Playground",
+    callbackPath: "/api/admin/content/oauth/youtube/callback",
+  },
+  instagram: {
+    devPortalUrl: "https://developers.facebook.com/apps/",
+    devPortalLabel: "Buka Meta for Developers (App ID & Secret)",
+    tokenToolUrl: "https://developers.facebook.com/tools/explorer/",
+    tokenToolLabel: "Ambil Token & IG Business ID di Meta Graph Explorer",
+    callbackPath: "/api/admin/content/oauth/instagram/callback",
+  },
+  facebook: {
+    devPortalUrl: "https://developers.facebook.com/apps/",
+    devPortalLabel: "Buka Meta for Developers (App ID & Secret)",
+    tokenToolUrl: "https://developers.facebook.com/tools/explorer/",
+    tokenToolLabel: "Ambil Page Access Token di Meta Graph Explorer",
+    callbackPath: "/api/admin/content/oauth/facebook/callback",
+  },
+};
 
 const MCP_TOOLS_CATALOG = [
   {
@@ -85,16 +127,86 @@ const VAULT_FIELDS = [
     label: "Google Drive Service Account JSON",
     isJson: true,
     placeholder: '{"type":"service_account","client_email":...}',
+    getUrl: "https://console.cloud.google.com/iam-admin/serviceaccounts",
+    getTitle: "Buat Service Account & unduh JSON Key di Google Cloud IAM",
+    extraUrl: "https://console.cloud.google.com/apis/library/drive.googleapis.com",
+    extraLabel: "Aktifkan Drive API",
   },
-  { key: "youtube_client_id", label: "YouTube OAuth Client ID", isJson: false, placeholder: "xxx.apps.googleusercontent.com" },
-  { key: "youtube_client_secret", label: "YouTube OAuth Client Secret", isJson: false, placeholder: "GOCSPX-..." },
-  { key: "tiktok_client_key", label: "TikTok Client Key (v2)", isJson: false, placeholder: "aw..." },
-  { key: "tiktok_client_secret", label: "TikTok Client Secret (v2)", isJson: false, placeholder: "..." },
-  { key: "meta_app_id", label: "Meta Graph App ID (IG & FB)", isJson: false, placeholder: "154..." },
-  { key: "meta_app_secret", label: "Meta Graph App Secret", isJson: false, placeholder: "..." },
-  { key: "apify_token", label: "Apify Research Token (Opsional)", isJson: false, placeholder: "apify_api_..." },
-  { key: "mcp_worker_token", label: "MCP Worker Shared Token (Contabo/Lokal)", isJson: false, placeholder: "Token rahasia worker" },
+  {
+    key: "youtube_client_id",
+    label: "YouTube OAuth Client ID",
+    isJson: false,
+    placeholder: "xxx.apps.googleusercontent.com",
+    getUrl: "https://console.cloud.google.com/apis/credentials",
+    getTitle: "Ambil OAuth 2.0 Client ID di Google Cloud Console",
+    extraUrl: "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+    extraLabel: "Aktifkan YouTube API v3",
+  },
+  {
+    key: "youtube_client_secret",
+    label: "YouTube OAuth Client Secret",
+    isJson: false,
+    placeholder: "GOCSPX-...",
+    getUrl: "https://console.cloud.google.com/apis/credentials",
+    getTitle: "Ambil OAuth 2.0 Client Secret di Google Cloud Console",
+  },
+  {
+    key: "tiktok_client_key",
+    label: "TikTok Client Key (v2)",
+    isJson: false,
+    placeholder: "aw...",
+    getUrl: "https://developers.tiktok.com/apps/",
+    getTitle: "Ambil Client Key di TikTok for Developers (aktifkan Login Kit & Content Posting API)",
+  },
+  {
+    key: "tiktok_client_secret",
+    label: "TikTok Client Secret (v2)",
+    isJson: false,
+    placeholder: "...",
+    getUrl: "https://developers.tiktok.com/apps/",
+    getTitle: "Ambil Client Secret di TikTok for Developers",
+  },
+  {
+    key: "meta_app_id",
+    label: "Meta Graph App ID (IG & FB)",
+    isJson: false,
+    placeholder: "154...",
+    getUrl: "https://developers.facebook.com/apps/",
+    getTitle: "Ambil App ID di Meta for Developers -> App Settings -> Basic",
+  },
+  {
+    key: "meta_app_secret",
+    label: "Meta Graph App Secret",
+    isJson: false,
+    placeholder: "...",
+    getUrl: "https://developers.facebook.com/apps/",
+    getTitle: "Ambil App Secret di Meta for Developers -> App Settings -> Basic",
+  },
+  {
+    key: "apify_token",
+    label: "Apify Research Token (Opsional)",
+    isJson: false,
+    placeholder: "apify_api_...",
+    getUrl: "https://console.apify.com/settings/integrations",
+    getTitle: "Ambil Personal API Token di Apify Console -> Settings -> Integrations",
+  },
+  {
+    key: "mcp_worker_token",
+    label: "MCP Worker Shared Token (Contabo/Lokal)",
+    isJson: false,
+    placeholder: "Klik ikon bintang untuk buat token acak otomatis",
+    canGenerate: true,
+  },
 ] as const;
+
+function generateRandomWorkerToken(): string {
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    const bytes = new Uint8Array(24);
+    window.crypto.getRandomValues(bytes);
+    return `froyek_mcp_${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+  }
+  return `froyek_mcp_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+}
 
 export function AccountsVaultPanel({
   accounts,
@@ -125,6 +237,12 @@ export function AccountsVaultPanel({
 
   const accountByPlatform = (plat: PlatformKey) =>
     accounts.find((a) => a.platform === plat) || null;
+
+  const getCallbackUrl = (plat: PlatformKey) => {
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "https://froyek.com";
+    return `${origin}${PLATFORM_PORTAL_LINKS[plat].callbackPath}`;
+  };
 
   const handleSaveVault = async () => {
     const nonEmpty: Record<string, string> = {};
@@ -166,6 +284,7 @@ export function AccountsVaultPanel({
         {(["tiktok", "youtube", "instagram", "facebook"] as const).map((plat) => {
           const acc = accountByPlatform(plat);
           const meta = PLATFORM_META[plat];
+          const portal = PLATFORM_PORTAL_LINKS[plat];
           const isConnected = acc?.connection_status === "connected";
 
           return (
@@ -179,7 +298,19 @@ export function AccountsVaultPanel({
                     <div className="font-bold text-sm truncate">
                       {acc ? acc.handle : "Belum Terhubung"}
                     </div>
-                    <div className={`text-[11px] ${mutedCls}`}>{meta.name}</div>
+                    <div className={`text-[11px] flex items-center gap-1 ${mutedCls}`}>
+                      <span>{meta.name}</span>
+                      <a
+                        href={portal.devPortalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={portal.devPortalLabel}
+                        aria-label={portal.devPortalLabel}
+                        className="inline-flex items-center justify-center p-0.5 rounded hover:bg-emerald-500/15 text-[#059669] transition"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
                   </div>
                 </div>
                 <span
@@ -193,7 +324,7 @@ export function AccountsVaultPanel({
                 </span>
               </div>
 
-              {acc && (
+              {acc ? (
                 <div className={`p-2.5 rounded-xl space-y-2 text-xs ${subCls}`}>
                   <div className="flex items-center justify-between">
                     <span className={`text-[11px] ${mutedCls}`}>Mode Upload</span>
@@ -214,6 +345,32 @@ export function AccountsVaultPanel({
                         : "Belum diatur"}
                     </span>
                   </div>
+                </div>
+              ) : (
+                <div className={`p-2.5 rounded-xl flex items-center justify-between gap-2 text-[11px] ${subCls}`}>
+                  <a
+                    href={portal.devPortalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={portal.devPortalLabel}
+                    className="inline-flex items-center gap-1 font-semibold text-[#059669] hover:underline truncate"
+                  >
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                    <span className="truncate">Ambil ID &amp; Secret</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cb = getCallbackUrl(plat);
+                      void navigator.clipboard?.writeText(cb);
+                      onNotify(`Redirect URI ${meta.name} disalin: ${cb}`);
+                    }}
+                    title={`Salin Redirect URI OAuth (${getCallbackUrl(plat)})`}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold shrink-0 cursor-pointer ${cardCls}`}
+                  >
+                    <Copy className="w-2.5 h-2.5 text-[#059669]" />
+                    Callback
+                  </button>
                 </div>
               )}
 
@@ -242,6 +399,17 @@ export function AccountsVaultPanel({
                   <KeyRound className="w-3 h-3 text-[#059669]" />
                   Token
                 </button>
+
+                <a
+                  href={portal.tokenToolUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={portal.tokenToolLabel}
+                  aria-label={portal.tokenToolLabel}
+                  className={`p-1.5 rounded-xl inline-flex items-center justify-center hover:border-[#059669] transition ${subCls}`}
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-[#059669]" />
+                </a>
 
                 {acc && (
                   <>
@@ -290,25 +458,69 @@ export function AccountsVaultPanel({
                 Server Vault Terenkripsi (AES-256-GCM)
               </h3>
               <p className={`text-[11px] mt-0.5 ${mutedCls}`}>
-                Kredensial disimpan terenkripsi di server. Nilai mentah tidak pernah dikirim ulang ke browser.
+                Klik ikon <ExternalLink className="w-3 h-3 inline text-[#059669]" /> di tiap baris untuk langsung membuka portal tempat mengambil ID/Secret.
               </p>
             </div>
           </div>
 
-          <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+          <div className="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
             {VAULT_FIELDS.map((f) => {
               const hint = vaultHints[f.key];
               return (
                 <div key={f.key} className={`p-3 rounded-xl space-y-1.5 ${subCls}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-bold">{f.label}</label>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <label className="text-[11px] font-bold truncate">{f.label}</label>
+                      {"getUrl" in f && f.getUrl && (
+                        <a
+                          href={f.getUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={f.getTitle}
+                          aria-label={f.getTitle}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-[#059669] text-[10px] font-semibold shrink-0 transition"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>Ambil</span>
+                        </a>
+                      )}
+                      {"extraUrl" in f && f.extraUrl && (
+                        <a
+                          href={f.extraUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={f.extraLabel}
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold shrink-0 hover:underline ${cardCls}`}
+                        >
+                          <ExternalLink className="w-2.5 h-2.5 text-[#059669]" />
+                          <span>{f.extraLabel}</span>
+                        </a>
+                      )}
+                      {"canGenerate" in f && f.canGenerate && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const tok = generateRandomWorkerToken();
+                            setVaultInputs((p) => ({ ...p, [f.key]: tok }));
+                            void navigator.clipboard?.writeText(tok);
+                            onNotify("Token Worker baru dibuat & disalin ke clipboard. Klik Simpan ke Server Vault.");
+                          }}
+                          title="Buat & salin token acak aman otomatis"
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-[#059669] text-[10px] font-semibold shrink-0 cursor-pointer"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>Generate</span>
+                        </button>
+                      )}
+                    </div>
+
                     {hint?.configured ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#059669]">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#059669] shrink-0">
                         <CheckCircle2 className="w-3 h-3" />
                         {hint.hint}
                       </span>
                     ) : (
-                      <span className="text-[10px] text-amber-600 font-semibold">Belum diisi</span>
+                      <span className="text-[10px] text-amber-600 font-semibold shrink-0">Belum diisi</span>
                     )}
                   </div>
 
@@ -341,7 +553,7 @@ export function AccountsVaultPanel({
                     </div>
                   ) : (
                     <input
-                      type="password"
+                      type={f.key === "mcp_worker_token" ? "text" : "password"}
                       value={vaultInputs[f.key] || ""}
                       onChange={(e) =>
                         setVaultInputs((p) => ({ ...p, [f.key]: e.target.value }))
@@ -467,6 +679,19 @@ export function AccountsVaultPanel({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            <div className={`p-3 rounded-xl flex items-center justify-between gap-2 text-xs ${subCls}`}>
+              <a
+                href={PLATFORM_PORTAL_LINKS[manualModalPlat].tokenToolUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold text-[#059669] hover:underline"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                <span>{PLATFORM_PORTAL_LINKS[manualModalPlat].tokenToolLabel}</span>
+              </a>
+            </div>
+
             <input
               type="password"
               value={manualToken}
@@ -572,4 +797,3 @@ export function AccountsVaultPanel({
     </div>
   );
 }
-

@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Copy,
+  ExternalLink,
   FileCode,
   FolderOpen,
   HardDrive,
@@ -223,6 +224,20 @@ export function StudioDrivePanel({
             <div>
               <div className="text-xs font-bold flex items-center gap-2">
                 <span>Google Drive Hub: {settings.drive_root_folder_name}</span>
+                <a
+                  href={
+                    folderId.trim()
+                      ? `https://drive.google.com/drive/folders/${encodeURIComponent(folderId.trim())}`
+                      : "https://drive.google.com/drive/my-drive"
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Buka Google Drive untuk salin Folder ID dari URL"
+                  aria-label="Buka Google Drive"
+                  className="inline-flex items-center justify-center p-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-[#059669]"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                     driveConfigured
@@ -280,9 +295,24 @@ export function StudioDrivePanel({
               />
             </div>
             <div className="md:col-span-5">
-              <label className={`block text-[11px] font-semibold mb-1 ${mutedCls}`}>
-                Google Drive Root Folder ID
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className={`block text-[11px] font-semibold ${mutedCls}`}>
+                  Google Drive Root Folder ID
+                </label>
+                <a
+                  href={
+                    folderId.trim()
+                      ? `https://drive.google.com/drive/folders/${encodeURIComponent(folderId.trim())}`
+                      : "https://drive.google.com/drive/my-drive"
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#059669] hover:underline"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  <span>Buka Drive</span>
+                </a>
+              </div>
               <input
                 value={folderId}
                 onChange={(e) => setFolderId(e.target.value)}
