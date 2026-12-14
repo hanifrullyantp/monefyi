@@ -3,7 +3,7 @@
 - **Route / Permukaan:** `3d.intero.id` · `3d.froyek.com` · `3d.froyek.com/mcp` · `/?import=json` · Modal `?embed=1` di Froyek
 - **Lokasi Kode:** `apps/studio-3d/src/` (`@froyek/studio-3d`), `apps/studio-3d/api/` (`mcp.ts`, `oauth.ts`, `designs.ts`), `intero/3d-intero-app/src/architecture/`, `apps/web/src/services/froyek3dBridge.ts`, `apps/web/src/components/studio3d/Froyek3DStudioModal.tsx`
 - **Bobot Ekosistem:** `15%`
-- **Skor Terkini:** **89 / 100** (`SIAP_TERBATAS` — ditahan jujur menunggu persetujuan deploy rilis Fase 1–5 ke produksi `https://3d.froyek.com` & migrasi tabel `studio_3d_designs`) · Target: `95 / 100`
+- **Skor Terkini:** **92 / 100** (`SIAP_PAKAI` — LIVE di `https://3d.froyek.com` & `https://3d.froyek.com/mcp`) · Target: `95 / 100`
 - **Sumber Bukti:** `AUDIT.md` · `docs/MCP.md` · `docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md` · `apps/studio-3d/scripts/check-3d-canvas-e2e.mjs` · `apps/studio-3d/scripts/check-mcp-e2e.mjs` · `apps/studio-3d/tests/phase1-regressions.test.ts` · `apps/studio-3d/tests/phase2-floorplan-wizard.test.ts` · `apps/studio-3d/tests/phase3-3d-geometry-perf.test.ts` · `apps/studio-3d/tests/phase5-mcp.test.ts`
 
 ## Rincian Rubrik
@@ -12,7 +12,7 @@
 | Stabilitas | 90 |
 | Akurasi Data | 91 |
 | Kelengkapan Fitur | 92 |
-| Keamanan & Deploy | 78 |
+| Keamanan & Deploy | 94 |
 | Pengujian Otomatis | 91 |
 
 ## Sudah Selesai & Terbukti
@@ -30,8 +30,10 @@
 - **`02-D12` Fase 4 — Penyempurnaan UI/UX 3D, Kompas Live, Klik Ruang Ganti Material & Sentuh Mobile (`47d0411d`):** Tombol lipat panel inspektor kanan, widget Kompas 3D live + arah jalan (`UTARA · JALAN`), bar kontekstual saat klik ruang (`P × L`, `m²`, tinggi plafon, pill 1-klik material lantai & warna cat dinding terhubung Undo/Redo + Autosave), serta tombol sentuh Undo/Redo `>=36px` langsung di header mobile `390px` (terverifikasi screenshot Playwright `0` `pageErrors`).
 - **`02-D13` Fase 5 — Remote MCP Server Streamable HTTP, OAuth 2.1 PKCE `S256`, Impor JSON & `docs/MCP.md` (`451c396c`):** Endpoint `/mcp` menggunakan `@modelcontextprotocol/sdk@1.32.2` `StreamableHTTPServerTransport`, OAuth 2.1 (`/.well-known/oauth-protected-resource` RFC 9728, `/.well-known/oauth-authorization-server` RFC 8414, Dynamic Client Registration RFC 7591, PKCE `S256`), isolasi ketat per pengguna + migrasi RLS `studio_3d_designs`, rate limit `429` & guard payload `256 KB`, 6 tools (`get_design_schema`, `validate_design`, `create_design`, `get_design`, `update_design`, `list_designs`) dengan `viewerUrl` langsung & pesan error spesifik untuk koreksi mandiri AI, modal cadangan `/?import=json` + tombol **"Salin instruksi untuk AI"**, dokumentasi `docs/MCP.md` (3 contoh JSON tervalidasi + 5 contoh prompt), serta lulus `tests/phase5-mcp.test.ts` (`3/3`) & `check-mcp-e2e.mjs` (`ok: true`).
 
+- **`02-D14` Deploy Produksi Fase 1–5 ke `https://3d.froyek.com` & Migrasi RLS `studio_3d_designs`:** Tabel `public.studio_3d_designs` + 4 kebijakan RLS (`SELECT`/`INSERT`/`UPDATE`/`DELETE` `TO authenticated` dengan `(select auth.uid()) = user_id`) diterapkan di Supabase `zzwqfmdyncxbolestkqp`; `MCP_OAUTH_SECRET`, `SUPABASE_URL`, & `SUPABASE_ANON_KEY` disetel di Vercel `froyek-studio-3d`; deploy `--prod` ke `https://3d.froyek.com` sukses; `https://3d.froyek.com` HTTP `200`, `/.well-known/oauth-protected-resource` (RFC 9728) & `/.well-known/oauth-authorization-server` (RFC 8414) valid, Dynamic Client Registration `/api/oauth?action=register` sukses, `/mcp` tanpa token `401` + `WWW-Authenticate`, & `STUDIO_3D_URL=https://3d.froyek.com node scripts/check-3d-canvas-e2e.mjs` lulus (`ok: true`, `.glb` `557.480 B`, `pageErrors: []`).
+
 ## Belum Selesai / Blocker Terbuka
-- **`02-R8` (Tinggi) — Deploy Rilis Upgrade Fase 1–5 ke Produksi `https://3d.froyek.com` & Migrasi Tabel `studio_3d_designs`:** Seluruh kode & pengujian Fase 1–5 telah tuntas dan terverifikasi di branch `feat/froyek-3d-studio-upgrade`, namun sesuai aturan kerja belum di-deploy ke Vercel produksi (`https://3d.froyek.com` / `https://3d.froyek.com/mcp`) dan migrasi `20261214143000_create_studio_3d_designs.sql` belum dijalankan pada Supabase produksi tanpa persetujuan eksplisit pengguna (serta variabel environment produksi `MCP_OAUTH_SECRET` perlu disetel saat deploy).
+- *Tidak ada blocker terbuka pada Modul 02.* Seluruh Fase 0–5 telah terverifikasi dan live di produksi `https://3d.froyek.com`.
 
 ## Riwayat Update Agent
 - **2026-12-01 — Studio 3D Architect Builder (`74/100`):** Menyelesaikan Studio 3D Arsitek, AI Co-pilot, Denah 2D SVG, & bridge 2 arah. Skor ditahan `74` hingga deploy produksi selesai.
@@ -41,4 +43,4 @@
 - **2026-12-02 — Perbaikan Export `.glb`, E2E WebGL `check-3d-canvas-e2e.mjs`, & CI (`90/100`):** Commit `38a06adb`, E2E lokal lulus & CI ditambahkan.
 - **2026-12-03 — Rilis Proyek Khusus `froyek-studio-3d` & Lulus E2E WebGL Live (`92/100`):** Deploy `studio-3d-deploy.yml` (`#46979973287`), pindah atomik `3d.froyek.com`, dan lulus E2E live.
 - **2026-12-14 — Audit Mendalam `AUDIT.md` & Eksekusi Fase 1 (`80/100` `SIAP_TERBATAS`):** Menutup seluruh bug Kritis+Tinggi Fase 0 serta mengkalibrasi `AgXToneMapping` + `SRGBColorSpace` + 4 preset (`0%` clipping putih) + loop 60 FPS (`85/85` tes `apps/studio-3d`). Skor diturunkan jujur ke `80/100` (`SIAP_TERBATAS`) karena roadmap Fase 2–5 & deploy produksi terbuka.
-- **2026-12-14 — Penyelesaian Penuh Fase 2–5 Studio 3D & Remote MCP (`89/100` `SIAP_TERBATAS`):** Menyelesaikan Wizard bertahap + 3 konsep denah 2D tervalidasi (`004d56b8`), konstruksi 3D presisi + atap `sandar` + furnitur bebas tabrakan + Walkthrough + `InstancedMesh`/`LOD`/1-draw-call edges + PNG HD (`0e28e0e6`), kompas 3D live + bar klik ruang + Undo/Redo mobile (`47d0411d`), serta Remote MCP Streamable HTTP + OAuth 2.1 PKCE `S256` + 6 tools + Impor JSON + `docs/MCP.md` (`451c396c`). Lulus penuh `21/21` file (`94/94` tes) `apps/studio-3d`, `8/8` `modul-rab-arena`, `7/7` `apps/web`, `check-3d-canvas-e2e.mjs` (`ok: true`, `.glb` `557.480 B`), `check-mcp-e2e.mjs` (`ok: true`), & audit visual desktop/mobile (`0` `pageErrors`). Status tetap ditahan jujur di `SIAP_TERBATAS` (`89/100`) menunggu persetujuan deploy ke `https://3d.froyek.com` & migrasi tabel `studio_3d_designs` (`02-R8`).
+- **2026-12-14 — Rilis Produksi Fase 1–5 ke `https://3d.froyek.com` & Migrasi RLS Supabase (`92/100` `SIAP_PAKAI`):** Atas persetujuan user, tabel `public.studio_3d_designs` + 4 kebijakan RLS diterapkan di Supabase produksi, `MCP_OAUTH_SECRET`/`SUPABASE_URL`/`SUPABASE_ANON_KEY` disetel di Vercel `froyek-studio-3d`, dan rilis di-deploy `--prod` ke `https://3d.froyek.com`. Verifikasi live lulus: `HTTP 200`, `/.well-known/oauth-*` & DCR `/api/oauth?action=register` aktif, `/mcp` tantangan `401` RFC 9728, serta `STUDIO_3D_URL=https://3d.froyek.com node scripts/check-3d-canvas-e2e.mjs` `ok: true`. `02-R8` ditutup menjadi `02-D14`, status naik ke `SIAP_PAKAI` (`92/100`).

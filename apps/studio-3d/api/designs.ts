@@ -1,9 +1,16 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { getDefaultDesignStore } from '../src/mcp/designStore';
-import { authenticateBearerRequest, resolveBaseUrl } from '../src/mcp/oauth21';
+import type { getDefaultDesignStore as GetStoreFn } from '../src/mcp/designStore';
+import type {
+  authenticateBearerRequest as AuthFn,
+  resolveBaseUrl as ResolveBaseUrlFn,
+} from '../src/mcp/oauth21';
+// @ts-ignore Dibundel ke ESM oleh scripts/build-mcp-api.mjs saat build
+import { getDefaultDesignStore } from './_bundles/designs.mjs';
+// @ts-ignore Dibundel ke ESM oleh scripts/build-mcp-api.mjs saat build
+import { authenticateBearerRequest, resolveBaseUrl } from './_bundles/oauth.mjs';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const baseUrl = resolveBaseUrl(req);
+  const baseUrl = (resolveBaseUrl as typeof ResolveBaseUrlFn)(req);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -18,7 +25,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
-  const auth = await authenticateBearerRequest(req, baseUrl);
+  const auth = await (authenticateBearerRequest as typeof AuthFn)(req, baseUrl);
   if (!auth.ok) {
     res.writeHead(auth.status, {
       'Content-Type': 'application/json; charset=utf-8',
@@ -30,7 +37,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const url = new URL(req.url || '/', baseUrl);
   const designId = (url.searchParams.get('id') || '').trim();
-  const store = getDefaultDesignStore();
+  const store = (getDefaultDesignStore as typeof GetStoreFn)();
 
   if (designId) {
     const found = await store.getDesign(auth.user, designId);
@@ -53,4 +60,3 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify({ ok: true, designs: list }));
 }
-
