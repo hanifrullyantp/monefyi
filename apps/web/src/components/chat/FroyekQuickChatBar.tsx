@@ -3,8 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   AtSign,
+  Briefcase,
   Check,
-  ChevronDown,
+  ChevronUp,
+  ClipboardList,
   FileSpreadsheet,
   FolderOpen,
   History,
@@ -13,10 +15,12 @@ import {
   Maximize2,
   Mic,
   MicOff,
+  Package,
   Plus,
-  Search,
   Slash,
   Sparkles,
+  Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import {
@@ -71,13 +75,39 @@ import { cn } from '../../lib/utils';
 
 export const QUICK_CHAT_PLACEHOLDER = 'Tanya apapun, @ untuk tag, / untuk perintah';
 
+export type ContextOptionIconKind =
+  | 'project'
+  | 'estimator'
+  | 'finance'
+  | 'material'
+  | 'hr'
+  | 'general';
+
 export interface ContextPickerOption {
   id: string;
   label: string;
   subtitle?: string;
   keywords: string;
   descriptor: PageContextDescriptor;
-  icon: 'estimator' | 'project' | 'page';
+  icon: ContextOptionIconKind;
+}
+
+export function getCleanContextDomainLabel(domain: PageContextDescriptor['domain']): string {
+  switch (domain) {
+    case 'proyek':
+    case 'proyek_detail':
+      return 'Proyek & RAP';
+    case 'estimator':
+      return 'Estimator';
+    case 'keuangan':
+      return 'Keuangan Bisnis';
+    case 'master':
+      return 'Material & Pricelist';
+    case 'sdm':
+      return 'SDM & Absensi';
+    default:
+      return 'Tugas & Umum';
+  }
 }
 
 interface SpeechRecognitionAlt {
@@ -150,120 +180,150 @@ async function readImagePreviewDataUrl(file: File): Promise<string> {
   });
 }
 
+/**
+ * Menyusun opsi dropdown konteks domain yang bersih (TANPA daftar panjang nama proyek/estimasi)
+ * agar pengguna cukup memilih ranah kerja AI (Proyek & RAP, Estimator, Keuangan Bisnis, dst.)
+ * sambil tetap mempertahankan pengaitan entitas halaman aktif di balik layar.
+ */
 export function buildContextPickerOptions(params: {
   activeContext: PageContextDescriptor;
   projects?: ReadonlyArray<{ id: string; name: string; client_name?: string | null; location?: string | null }>;
   estimations?: ReadonlyArray<EstimationSummaryForContext>;
 }): ContextPickerOption[] {
-  const options: ContextPickerOption[] = [];
-  const seen = new Set<string>();
+  const active = params.activeContext;
+  const activeProjectId =
+    active.entityType === 'proyek'
+      ? active.entityId ?? active.linkedProjectId ?? null
+      : active.linkedProjectId ?? null;
+  const activeProjectObj = activeProjectId
+    ? (params.projects ?? []).find((p) => p.id === activeProjectId) ?? null
+    : null;
+  const activeProjectName =
+    active.entityType === 'proyek'
+      ? active.entityName ?? activeProjectObj?.name
+      : activeProjectObj?.name;
+  const activeCustomerName =
+    active.customerName ?? activeProjectObj?.client_name ?? null;
 
-  const activeLabel = params.activeContext.shortBadgeLabel || params.activeContext.label;
-  const activeKey = `${params.activeContext.routeKey}:${params.activeContext.entityId || 'none'}`;
-  seen.add(activeKey);
-  options.push({
-    id: `ctx-active-${activeKey}`,
-    label: activeLabel,
-    subtitle: params.activeContext.customerName
-      ? `Halaman aktif · Owner: ${params.activeContext.customerName}`
-      : 'Konteks halaman aktif',
-    keywords: `${activeLabel} ${params.activeContext.label} ${params.activeContext.customerName || ''}`.toLowerCase(),
-    descriptor: { ...params.activeContext, shortBadgeLabel: activeLabel },
-    icon:
-      params.activeContext.domain === 'estimator'
-        ? 'estimator'
-        : params.activeContext.domain === 'proyek_detail' || params.activeContext.domain === 'proyek'
-          ? 'project'
-          : 'page',
-  });
-
-  for (const est of params.estimations ?? []) {
-    const estTitle = String(est.title || est.code || '').trim();
-    if (!estTitle) continue;
-    const key = `estimator_detail:${est.id}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const owner = String(est.customer_name || est.client_name || '').trim();
-    const label = `Estimator @${estTitle}`;
-    options.push({
-      id: `ctx-est-${est.id}`,
-      label,
-      subtitle: owner ? `Estimator · Owner: ${owner}` : 'Estimator & Penawaran',
-      keywords: `${estTitle} ${owner} ${est.code || ''} estimator`.toLowerCase(),
-      descriptor: {
-        routeKey: 'estimator_detail',
-        label,
-        domain: 'estimator',
-        entityType: 'estimasi',
-        entityId: est.id,
-        entityName: estTitle,
-        customerName: owner || null,
-        linkedProjectId: est.converted_project_id || est.project_id || null,
-        shortBadgeLabel: label,
-        relevantTools: ['find_project', 'cari_pengetahuan_aplikasi', 'buat_estimasi_draf'],
-        defaultChipLabel: label,
-      },
-      icon: 'estimator',
-    });
-  }
-
-  for (const p of params.projects ?? []) {
-    const key = `proyek_detail:${p.id}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const owner = String(p.client_name || '').trim();
-    const label = `Proyek @${p.name}`;
-    options.push({
-      id: `ctx-proj-${p.id}`,
-      label,
-      subtitle: owner ? `Proyek · Owner: ${owner}` : 'Detail Proyek',
-      keywords: `${p.name} ${owner} ${p.location || ''} proyek`.toLowerCase(),
-      descriptor: {
-        routeKey: 'proyek_detail',
-        label: p.name,
-        domain: 'proyek_detail',
-        entityType: 'proyek',
-        entityId: p.id,
-        entityName: p.name,
-        customerName: owner || null,
-        linkedProjectId: p.id,
-        shortBadgeLabel: label,
-        relevantTools: ['get_project_cash', 'get_finance_snapshot', 'prepare_record_cost'],
-        defaultChipLabel: label,
-      },
+  const domainDefinitions: Array<{
+    id: string;
+    routeKey: string;
+    label: string;
+    subtitle: string;
+    domain: PageContextDescriptor['domain'];
+    icon: ContextOptionIconKind;
+    keywords: string;
+    relevantTools: string[];
+  }> = [
+    {
+      id: 'ctx-domain-proyek',
+      routeKey: 'proyek',
+      label: 'Proyek & RAP',
+      subtitle: 'Proyek, anggaran RAP, tahapan pekerjaan & progres',
+      domain: 'proyek',
       icon: 'project',
-    });
-  }
-
-  const staticPages: Array<{ routeKey: string; label: string; domain: PageContextDescriptor['domain'] }> = [
-    { routeKey: 'estimator', label: 'Estimator', domain: 'estimator' },
-    { routeKey: 'proyek', label: 'Daftar Proyek', domain: 'proyek' },
-    { routeKey: 'keuangan', label: 'Keuangan Bisnis', domain: 'keuangan' },
-    { routeKey: 'sdm', label: 'HR & Karyawan', domain: 'sdm' },
-    { routeKey: 'home', label: 'Beranda Utama', domain: 'umum' },
+      keywords: 'proyek project rap anggaran tahapan jadwal gantt progres lapangan',
+      relevantTools: ['find_project', 'get_project_cash', 'prepare_progress_update', 'buat_proyek_draf'],
+    },
+    {
+      id: 'ctx-domain-estimator',
+      routeKey: 'estimator',
+      label: 'Estimator',
+      subtitle: 'Penawaran harga, rincian estimasi & RAB klien',
+      domain: 'estimator',
+      icon: 'estimator',
+      keywords: 'estimator estimasi penawaran rab sph quotation harga jual klien',
+      relevantTools: ['find_project', 'buat_estimasi_draf', 'cari_pengetahuan_aplikasi'],
+    },
+    {
+      id: 'ctx-domain-keuangan',
+      routeKey: 'keuangan',
+      label: 'Keuangan Bisnis',
+      subtitle: 'Realisasi biaya, kas, termin masuk, hutang & piutang',
+      domain: 'keuangan',
+      icon: 'finance',
+      keywords: 'keuangan bisnis realisasi biaya pengeluaran pemasukan kas termin dp hutang piutang',
+      relevantTools: ['get_finance_snapshot', 'get_party_debt', 'prepare_entry', 'prepare_record_cost'],
+    },
+    {
+      id: 'ctx-domain-master',
+      routeKey: 'master',
+      label: 'Material & Pricelist',
+      subtitle: 'Katalog harga satuan (pricelist), material & vendor',
+      domain: 'master',
+      icon: 'material',
+      keywords: 'material pricelist harga satuan katalog barang stok purchasing vendor',
+      relevantTools: ['find_party', 'cari_barang_material'],
+    },
+    {
+      id: 'ctx-domain-sdm',
+      routeKey: 'sdm',
+      label: 'SDM & Absensi',
+      subtitle: 'Kehadiran tim, upah tukang, karyawan & kasbon',
+      domain: 'sdm',
+      icon: 'hr',
+      keywords: 'sdm hr absensi kehadiran karyawan tukang upah gaji kasbon bon',
+      relevantTools: ['cek_absensi_sdm', 'cek_kasbon_menunggu'],
+    },
+    {
+      id: 'ctx-domain-umum',
+      routeKey: 'home',
+      label: 'Tugas & Umum',
+      subtitle: 'To-do kerja, ringkasan bisnis & pertanyaan umum',
+      domain: 'umum',
+      icon: 'general',
+      keywords: 'tugas todo pengingat umum ringkasan beranda kesehatan bisnis',
+      relevantTools: ['scan_kesehatan', 'get_finance_snapshot', 'find_project'],
+    },
   ];
-  for (const sp of staticPages) {
-    const key = `${sp.routeKey}:none`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    options.push({
-      id: `ctx-page-${sp.routeKey}`,
-      label: sp.label,
-      subtitle: 'Halaman aplikasi',
-      keywords: sp.label.toLowerCase(),
-      descriptor: {
-        routeKey: sp.routeKey,
-        label: sp.label,
-        domain: sp.domain,
-        shortBadgeLabel: sp.label,
-        relevantTools: [],
-        defaultChipLabel: sp.label,
-      },
-      icon: sp.domain === 'estimator' ? 'estimator' : sp.domain === 'proyek' ? 'project' : 'page',
-    });
-  }
 
-  return options;
+  return domainDefinitions.map((def) => {
+    const isEstimatorActive =
+      def.domain === 'estimator' && active.domain === 'estimator' && active.entityType === 'estimasi';
+    const isProyekActive =
+      def.domain === 'proyek' && Boolean(activeProjectId);
+
+    const descriptor: PageContextDescriptor = isEstimatorActive
+      ? {
+          ...active,
+          label: def.label,
+          domain: 'estimator',
+          shortBadgeLabel: def.label,
+        }
+      : isProyekActive
+        ? {
+            routeKey: active.domain === 'proyek_detail' ? 'proyek_detail' : def.routeKey,
+            label: def.label,
+            domain: active.domain === 'proyek_detail' ? 'proyek_detail' : 'proyek',
+            entityType: 'proyek',
+            entityId: activeProjectId ?? undefined,
+            entityName: activeProjectName ?? undefined,
+            customerName: activeCustomerName,
+            linkedProjectId: activeProjectId,
+            shortBadgeLabel: def.label,
+            relevantTools: def.relevantTools,
+            defaultChipLabel: def.label,
+          }
+        : {
+            routeKey: def.routeKey,
+            label: def.label,
+            domain: def.domain,
+            linkedProjectId: activeProjectId,
+            customerName: activeCustomerName,
+            shortBadgeLabel: def.label,
+            relevantTools: def.relevantTools,
+            defaultChipLabel: def.label,
+          };
+
+    return {
+      id: def.id,
+      label: def.label,
+      subtitle: def.subtitle,
+      keywords: def.keywords,
+      descriptor,
+      icon: def.icon,
+    };
+  });
 }
 
 export interface FroyekQuickChatBarViewProps {
@@ -303,6 +363,8 @@ export interface FroyekQuickChatBarViewProps {
   activeSessionId?: string | null;
   onSelectHistorySession?: (sessionId: string) => void;
   onNewSession?: () => void;
+  defaultContextMenuOpen?: boolean;
+  defaultHistoryMenuOpen?: boolean;
   realizationBusy?: boolean;
   onScanDecision?: ChatMessageBlocksProps['onScanDecision'];
   onEditRealizationRow?: ChatMessageBlocksProps['onEditRealizationRow'];
@@ -346,6 +408,8 @@ export function FroyekQuickChatBarView({
   activeSessionId = null,
   onSelectHistorySession,
   onNewSession,
+  defaultContextMenuOpen = false,
+  defaultHistoryMenuOpen = false,
   realizationBusy = false,
   onScanDecision,
   onEditRealizationRow,
@@ -362,9 +426,8 @@ export function FroyekQuickChatBarView({
   const voicePrefixRef = useRef<string>('');
 
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
-  const [contextMenuOpen, setContextMenuOpen] = useState(false);
-  const [historyMenuOpen, setHistoryMenuOpen] = useState(false);
-  const [contextSearch, setContextSearch] = useState('');
+  const [contextMenuOpen, setContextMenuOpen] = useState(defaultContextMenuOpen);
+  const [historyMenuOpen, setHistoryMenuOpen] = useState(defaultHistoryMenuOpen);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [slashQuery, setSlashQuery] = useState<string | null>(null);
   const [remoteMentions, setRemoteMentions] = useState<ChatEntityRef[] | null>(null);
@@ -426,13 +489,22 @@ export function FroyekQuickChatBarView({
     );
   }, [slashQuery]);
 
-  const filteredContextOptions = useMemo(() => {
-    const q = contextSearch.trim().toLowerCase();
-    if (!q) return contextOptions;
-    return contextOptions.filter(
-      (o) => o.label.toLowerCase().includes(q) || o.keywords.includes(q),
-    );
-  }, [contextOptions, contextSearch]);
+  const renderContextIcon = (icon: ContextOptionIconKind, className = 'h-3.5 w-3.5 shrink-0 text-emerald-600') => {
+    switch (icon) {
+      case 'project':
+        return <FolderOpen className={className} />;
+      case 'estimator':
+        return <FileSpreadsheet className={className} />;
+      case 'finance':
+        return <Wallet className={className} />;
+      case 'material':
+        return <Package className={className} />;
+      case 'hr':
+        return <Users className={className} />;
+      default:
+        return <ClipboardList className={className} />;
+    }
+  };
 
   const handleTextChange = (next: string) => {
     onChange(next);
@@ -582,8 +654,19 @@ export function FroyekQuickChatBarView({
     onSubmit({ fromVoice: wasVoice });
   };
 
-  const activeBadgeLabel =
-    selectedContext.shortBadgeLabel || selectedContext.label || 'Beranda Utama';
+  const activeBadgeLabel = getCleanContextDomainLabel(selectedContext.domain);
+  const activeDomainIcon: ContextOptionIconKind =
+    selectedContext.domain === 'proyek' || selectedContext.domain === 'proyek_detail'
+      ? 'project'
+      : selectedContext.domain === 'estimator'
+        ? 'estimator'
+        : selectedContext.domain === 'keuangan'
+          ? 'finance'
+          : selectedContext.domain === 'master'
+            ? 'material'
+            : selectedContext.domain === 'sdm'
+              ? 'hr'
+              : 'general';
 
   return (
     <div
@@ -609,21 +692,6 @@ export function FroyekQuickChatBarView({
                 >
                   <Plus className="h-3 w-3" />
                   <span>Chat baru</span>
-                </button>
-              )}
-              {onSelectHistorySession && (
-                <button
-                  type="button"
-                  data-testid="froyek-quick-history-btn"
-                  onClick={() => {
-                    setPlusMenuOpen(false);
-                    setContextMenuOpen(false);
-                    setHistoryMenuOpen((v) => !v);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  <History className="h-3 w-3" />
-                  <span>Riwayat</span>
                 </button>
               )}
               {onOpenFullWorkspace && (
@@ -967,32 +1035,35 @@ export function FroyekQuickChatBarView({
         </button>
       </div>
 
-      {/* BARIS BAWAH: Dropdown Konteks Proyek / Halaman Otomatis + Riwayat + Layar Penuh */}
+      {/* BARIS BAWAH: Dropdown Konteks Domain (Ke Atas) + Riwayat (Ke Atas) + Layar Penuh */}
       <div className="relative flex items-center justify-between gap-2 border-t border-slate-200 px-3 py-2">
         <button
           type="button"
           data-testid="froyek-context-dropdown"
+          aria-expanded={contextMenuOpen}
           onClick={() => {
             setPlusMenuOpen(false);
             setHistoryMenuOpen(false);
             setContextMenuOpen((v) => !v);
           }}
-          className="inline-flex max-w-[64%] items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors"
+          className="inline-flex max-w-[60%] items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors"
         >
-          {selectedContext.domain === 'estimator' ? (
-            <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-          ) : (
-            <FolderOpen className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-          )}
+          {renderContextIcon(activeDomainIcon)}
           <span className="truncate">{activeBadgeLabel}</span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+          <ChevronUp
+            className={cn(
+              'h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform',
+              contextMenuOpen ? 'rotate-180 text-emerald-700' : '',
+            )}
+          />
         </button>
 
         <div className="flex items-center gap-1">
-          {messages.length === 0 && onSelectHistorySession && (
+          {onSelectHistorySession && (
             <button
               type="button"
               data-testid="froyek-quick-history-btn"
+              aria-expanded={historyMenuOpen}
               onClick={() => {
                 setPlusMenuOpen(false);
                 setContextMenuOpen(false);
@@ -1003,6 +1074,12 @@ export function FroyekQuickChatBarView({
             >
               <History className="h-3 w-3" />
               <span>Riwayat</span>
+              <ChevronUp
+                className={cn(
+                  'h-3 w-3 text-slate-500 transition-transform',
+                  historyMenuOpen ? 'rotate-180 text-emerald-700' : '',
+                )}
+              />
             </button>
           )}
           {messages.length === 0 && onOpenFullWorkspace && (
@@ -1028,11 +1105,11 @@ export function FroyekQuickChatBarView({
           )}
         </div>
 
-        {/* Popover Riwayat Percakapan */}
+        {/* Popover Riwayat Percakapan — Membuka KE ATAS agar tidak tertutup batas layar/navbar */}
         {historyMenuOpen && onSelectHistorySession && (
           <div
             data-testid="froyek-quick-history-menu"
-            className="absolute right-2 top-full z-30 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+            className="absolute right-2 bottom-full z-40 mb-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"
           >
             <div className="mb-1.5 flex items-center justify-between px-2 py-1">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
@@ -1052,7 +1129,7 @@ export function FroyekQuickChatBarView({
                 </button>
               )}
             </div>
-            <div className="max-h-60 space-y-0.5 overflow-y-auto">
+            <div className="max-h-[min(16rem,calc(100dvh-11rem))] space-y-0.5 overflow-y-auto">
               {visibleHistorySessions.map((s) => {
                 const isSelected = s.id === activeSessionId;
                 return (
@@ -1090,28 +1167,22 @@ export function FroyekQuickChatBarView({
           </div>
         )}
 
-        {/* Popover Pilihan Konteks */}
+        {/* Popover Pilihan Konteks Domain — Membuka KE ATAS & hanya berisi ranah konteks relevan */}
         {contextMenuOpen && (
           <div
             data-testid="froyek-context-menu"
-            className="absolute left-2 top-full z-30 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+            className="absolute left-2 bottom-full z-40 mb-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"
           >
-            <div className="mb-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5">
-              <Search className="h-3.5 w-3.5 text-slate-500" />
-              <input
-                type="text"
-                value={contextSearch}
-                onChange={(e) => setContextSearch(e.target.value)}
-                placeholder="Cari proyek, estimator, atau owner..."
-                className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none"
-              />
+            <div className="mb-1 flex items-center justify-between px-2.5 py-1">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                <Briefcase className="h-3 w-3 text-emerald-600" />
+                Konteks Kerja AI
+              </span>
+              <span className="text-[10px] text-slate-500">Gunakan @ untuk tag nama</span>
             </div>
-            <div className="max-h-60 space-y-0.5 overflow-y-auto">
-              {filteredContextOptions.map((opt) => {
-                const isSelected =
-                  opt.descriptor.routeKey === selectedContext.routeKey &&
-                  (opt.descriptor.entityId || '') === (selectedContext.entityId || '') &&
-                  opt.label === activeBadgeLabel;
+            <div className="max-h-[min(19rem,calc(100dvh-11rem))] space-y-0.5 overflow-y-auto">
+              {contextOptions.map((opt) => {
+                const isSelected = getCleanContextDomainLabel(opt.descriptor.domain) === activeBadgeLabel;
                 return (
                   <button
                     key={opt.id}
@@ -1119,30 +1190,35 @@ export function FroyekQuickChatBarView({
                     onClick={() => {
                       onSelectContext(opt.descriptor);
                       setContextMenuOpen(false);
-                      setContextSearch('');
                     }}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
+                      'flex w-full items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
                       isSelected
                         ? 'bg-emerald-50 text-emerald-900'
                         : 'hover:bg-slate-50 text-slate-800',
                     )}
                   >
-                    <div className="min-w-0">
-                      <div className="truncate font-semibold">{opt.label}</div>
-                      {opt.subtitle && (
-                        <div className="truncate text-[10px] text-slate-600">{opt.subtitle}</div>
-                      )}
+                    <div className="flex min-w-0 items-start gap-2">
+                      <span className="mt-0.5">
+                        {renderContextIcon(
+                          opt.icon,
+                          cn(
+                            'h-3.5 w-3.5 shrink-0',
+                            isSelected ? 'text-emerald-700' : 'text-slate-600',
+                          ),
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold">{opt.label}</div>
+                        {opt.subtitle && (
+                          <div className="truncate text-[10px] text-slate-600">{opt.subtitle}</div>
+                        )}
+                      </div>
                     </div>
                     {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
                   </button>
                 );
               })}
-              {filteredContextOptions.length === 0 && (
-                <div className="px-2.5 py-3 text-center text-xs text-slate-500">
-                  Tidak ada proyek atau halaman yang cocok.
-                </div>
-              )}
             </div>
           </div>
         )}

@@ -119,8 +119,14 @@ function formatRupiahCompact(amount: number): string {
   return `Rp ${Math.round(Math.max(0, amount)).toLocaleString('id-ID')}`;
 }
 
+const NON_ESTIMATOR_DOMAIN_CMD_RE =
+  /\b(?:rap|rencana\s+anggaran\s+proyek|realisasi|pengeluaran|catat\s+biaya|beli\s+|bayar\s+|pemasukan|terima\s+(?:dp|termin|uang|pelunasan)|hutang|piutang|pricelist|katalog\s+harga|tahapan\s+pekerjaan|work\s*item|gantt|update\s+progres|buat\s+proyek\s+baru|tambah(?:kan)?\s+tugas|ingatkan\s+saya)\b/i;
+
+const ESTIMATOR_ITEM_EDIT_OR_REMOVE_RE =
+  /^(?:tolong\s+|coba\s+)?(?:hapus(?:kan)?|ubah|ganti|revisi|update)\s+(?:item\s+|baris\s+|harga\s+|nilai\s+)/i;
+
 /**
- * Menentukan apakah prompt chat pemilik merupakan perintah pembuatan daftar Estimator.
+ * Menentukan apakah prompt chat pemilik merupakan perintah pembuatan/penambahan daftar Estimator.
  */
 export function isEstimatorCreationPrompt(
   rawText: string,
@@ -129,9 +135,10 @@ export function isEstimatorCreationPrompt(
   const clean = String(rawText ?? '').trim();
   if (!clean) return false;
   if (READ_QUESTION_RE.test(clean) && !/\n/.test(clean)) return false;
+  if (ESTIMATOR_ITEM_EDIT_OR_REMOVE_RE.test(clean)) return false;
   if (EXPLICIT_ESTIMATOR_CMD_RE.test(clean)) return true;
 
-  if (pageContext?.domain === 'estimator') {
+  if (pageContext?.domain === 'estimator' && !NON_ESTIMATOR_DOMAIN_CMD_RE.test(clean)) {
     const parsed = parseEstimatorChatPrompt(clean);
     if (parsed.items.length > 0) return true;
   }

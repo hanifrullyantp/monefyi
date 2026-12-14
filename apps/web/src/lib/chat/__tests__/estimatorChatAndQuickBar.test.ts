@@ -453,9 +453,21 @@ describe('Audit AI Chat, Quick Bar 1-Baris, & Pembuatan Estimator Project Verita
       })),
     });
 
-    expect(contextOptions[0]?.label).toBe('Estimator @Kc Karet');
-    expect(contextOptions.filter((o) => o.label === 'Estimator @Kc Karet')).toHaveLength(1);
-    expect(contextOptions.some((o) => o.label === 'Proyek @Kc Karet')).toBe(true);
+    expect(contextOptions.map((o) => o.label)).toEqual([
+      'Proyek & RAP',
+      'Estimator',
+      'Keuangan Bisnis',
+      'Material & Pricelist',
+      'SDM & Absensi',
+      'Tugas & Umum',
+    ]);
+    // Tidak boleh ada spam nama item daftar proyek/estimator di dalam menu dropdown konteks
+    expect(contextOptions.some((o) => o.label.includes('@'))).toBe(false);
+    // Namun descriptor Estimator tetap menyimpan tautan entitas halaman aktif di balik layar
+    const estOption = contextOptions.find((o) => o.label === 'Estimator');
+    expect(estOption?.descriptor.entityId).toBe(VERITA_EST_ID);
+    expect(estOption?.descriptor.customerName).toBe('Verita');
+    expect(estOption?.descriptor.linkedProjectId).toBe(VERITA_PROJECT_ID);
 
     const baseProps = {
       refs: [],
@@ -478,7 +490,7 @@ describe('Audit AI Chat, Quick Bar 1-Baris, & Pembuatan Estimator Project Verita
           title: 'Estimasi Verita',
           updatedAt: '2026-12-06T00:00:00Z',
           messageCount: 4,
-          lastContext: { label: 'Estimator @Kc Karet' },
+          lastContext: { label: 'Estimator' },
         },
       ],
       onSelectHistorySession: () => {},
@@ -495,10 +507,27 @@ describe('Audit AI Chat, Quick Bar 1-Baris, & Pembuatan Estimator Project Verita
     expect(emptyHtml).toContain('data-testid="froyek-quick-send-btn"');
     expect(emptyHtml).toContain('data-testid="froyek-quick-history-btn"');
     expect(emptyHtml).toContain('data-testid="froyek-context-dropdown"');
-    expect(emptyHtml).toContain('Estimator @Kc Karet');
+    expect(emptyHtml).toContain('Estimator');
     expect(emptyHtml).toContain('bg-slate-100 text-slate-500');
     expect(emptyHtml).toContain('color-scheme:light');
     expect(emptyHtml).not.toContain('bg-emerald-600 text-white hover:bg-emerald-700');
+
+    // Pastikan KEDUA dropdown (Konteks & Riwayat) membuka KE ATAS (bottom-full) dan bukan ke bawah (top-full)
+    const openMenusHtml = renderToStaticMarkup(
+      React.createElement(FroyekQuickChatBarView, {
+        ...baseProps,
+        value: '',
+        defaultContextMenuOpen: true,
+        defaultHistoryMenuOpen: true,
+      }),
+    );
+    expect(openMenusHtml).toContain('data-testid="froyek-context-menu"');
+    expect(openMenusHtml).toContain('data-testid="froyek-quick-history-menu"');
+    expect(openMenusHtml).toContain('bottom-full');
+    expect(openMenusHtml).not.toContain('top-full');
+    expect(openMenusHtml).toContain('Proyek &amp; RAP');
+    expect(openMenusHtml).toContain('Keuangan Bisnis');
+    expect(openMenusHtml).not.toContain('Estimator @Kc Karet');
 
     const filledHtml = renderToStaticMarkup(
       React.createElement(FroyekQuickChatBarView, { ...baseProps, value: 'Cek estimator Verita' }),

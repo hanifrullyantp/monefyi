@@ -50,8 +50,10 @@ export interface ValidatedWorkspacePatchOp {
   entityIds: {
     projectId?: string;
     workItemId?: string;
+    rapItemId?: string;
     estimationId?: string;
     estimationItemId?: string;
+    pricelistItemId?: string;
     todoId?: string;
   };
   sanitizedValue: Record<string, unknown> | null;
@@ -129,6 +131,137 @@ const VALID_WORK_ITEM_STATUSES = new Set([
 
 const VALID_TODO_STATUSES = new Set(['pending', 'in_progress', 'done', 'cancelled']);
 const VALID_TODO_PRIORITIES = new Set(['low', 'medium', 'high']);
+
+const VALID_RAP_TYPES = new Set(['material', 'labor', 'equipment', 'subcon', 'other']);
+const VALID_INCOME_CATEGORIES = new Set(['dp', 'termin', 'pelunasan', 'retensi', 'other']);
+const VALID_PRICELIST_CATEGORIES = new Set(['material', 'upah', 'alat', 'jasa', 'borongan', 'other']);
+const VALID_PAYABLE_CATEGORIES = new Set(['dagang', 'pajak', 'lain']);
+
+function normalizeRapType(raw: string): 'material' | 'labor' | 'equipment' | 'subcon' | 'other' {
+  const s = String(raw || 'material').trim().toLowerCase();
+  if (s === 'upah' || s === 'tenaga' || s === 'jasa' || s === 'tukang') return 'labor';
+  if (s === 'alat' || s === 'sewa') return 'equipment';
+  if (s === 'subkon' || s === 'borongan') return 'subcon';
+  if (s === 'lainnya') return 'other';
+  if (VALID_RAP_TYPES.has(s)) return s as 'material' | 'labor' | 'equipment' | 'subcon' | 'other';
+  return 'material';
+}
+
+function sanitizeRapItemPayload(raw: unknown):
+  | {
+      ok: true;
+      item: {
+        name: string;
+        type: 'material' | 'labor' | 'equipment' | 'subcon' | 'other';
+        qty: number;
+        unit: string;
+        unit_price_rp: number;
+        subtotal_rp: number;
+        supplier: string | null;
+        notes: string | null;
+      };
+    }
+  | { ok: false; code: PatchRejectionCode; message: string } {
+  if (!checkPlainObject(raw)) {
+    return {
+      ok: false,
+      code: 'SCHEMA_VALIDATION_FAILED',
+      message: 'Item RAP harus berupa objek JSON.',
+    };
+  }
+  const allowed = new Set([
+    'name',
+    'type',
+    'category',
+    'qty',
+    'unit',
+    'unit_price_rp',
+    'subtotal_rp',
+    'supplier',
+    'notes',
+  ]);
+  const kc = assertAllowedKeys(raw, allowed);
+  if (!kc.ok) return kc;
+
+  const name = sanitizeUntrustedAuditText(String(raw.name ?? ''), 140);
+  if (!name || name.length < 2) {
+    return {
+      ok: false,
+      code: 'SCHEMA_VALIDATION_FAILED',
+      message: 'Nama item RAP wajib diisi minimal 2 karakter.',
+    };
+  }
+
+  const qty = raw.qty !== undefined ? Number(raw.qty) : 1;
+  if (!Number.isFinite(qty) || qty <= 0 || qty > 1_000_000) {
+    return {
+      ok: false,
+      code: 'SCHEMA_VALIDATION_FAILED',
+      message: 'Qty item RAP harus berupa angka positif (> 0).',
+    };
+  }
+
+  const unit = sanitizeUntrustedAuditText(String(raw.unit ?? 'ls'), 20) || 'ls';
+  const rapType = normalizeRapType(String(raw.type ?? raw.category ?? 'material'));
+
+  const hasUnitPrice = raw.unit_price_rp !== undefined;
+  const hasSubtotal = raw.subtotal_rp !== undefined;
+  if (!hasUnitPrice && !hasSubtotal) {
+    return {
+      ok: false,
+      code: 'SCHEMA_VALIDATION_FAILED',
+      message: 'Item RAP wajib menyertakan unit_price_rp atau subtotal_rp.',
+    };
+  }
+
+  let unitPrice = 0;
+  let subtotal = 0;
+  if (hasUnitPrice) {
+    const u = Number(raw.unit_price_rp);
+    if (!Number.isFinite(u) || u < 0 || u > MAX_RUPIAH) {
+      return {
+        ok: false,
+        code: 'SCHEMA_VALIDATION_FAILED',
+        message: 'unit_price_rp RAP harus berupa angka rupiah valid (>= 0).',
+      };
+    }
+    unitPrice = Math.round(u);
+    subtotal = Math.round(qty * unitPrice);
+  } else {
+    const t = Number(raw.subtotal_rp);
+    if (!Number.isFinite(t) || t < 0 || t > MAX_RUPIAH) {
+      return {
+        ok: false,
+        code: 'SCHEMA_VALIDATION_FAILED',
+        message: 'subtotal_rp RAP harus berupa angka rupiah valid (>= 0).',
+      };
+    }
+    subtotal = Math.round(t);
+    unitPrice = Math.round(subtotal / qty);
+    if (qty !== 1) {
+      subtotal = Math.round(qty * unitPrice);
+    }
+  }
+
+  const supplier = raw.supplier
+    ? sanitizeUntrustedAuditText(String(raw.supplier), 100) || null
+    : null;
+  const notes = raw.notes ? sanitizeUntrustedAuditText(String(raw.notes), 180) || null : null;
+
+  return {
+    ok: true,
+    item: {
+      name,
+      type: rapType,
+      qty,
+      unit,
+      unit_price_rp: unitPrice,
+      subtotal_rp: subtotal,
+      supplier,
+      notes,
+    },
+  };
+}
 
 const COMPUTED_READ_ONLY_FIELD_NAMES = new Set([
   'id',
@@ -710,6 +843,161 @@ export function validateWorkspacePatchEnvelope(
       continue;
     }
 
+    if (domain === 'estimation_header_fields') {
+      const estId = classified.entityIds.estimationId!;
+      const targetEst = twin.estimations[estId];
+      if (!targetEst) {
+        return fail('TARGET_NOT_FOUND', `Estimator "${estId}" tidak ditemukan.`);
+      }
+      if (!checkPlainObject(rawOp.value) || Object.keys(rawOp.value).length === 0) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Pembaruan header Estimator wajib menyertakan field yang diubah.');
+      }
+      const kc = assertAllowedKeys(
+        rawOp.value,
+        new Set(['title', 'owner_name', 'owner_phone', 'owner_address', 'status']),
+      );
+      if (!kc.ok) return fail(kc.code, kc.message);
+
+      const sanitized: Record<string, unknown> = {};
+      const beforeSnap: Record<string, unknown> = {};
+      const diffParts: string[] = [];
+
+      if (rawOp.value.title !== undefined) {
+        const t = sanitizeUntrustedAuditText(String(rawOp.value.title ?? ''), 140);
+        if (!t || t.length < 2) {
+          return fail('SCHEMA_VALIDATION_FAILED', 'Judul Estimator minimal 2 karakter.');
+        }
+        sanitized.title = t;
+        beforeSnap.title = targetEst.title;
+        diffParts.push(`judul "${targetEst.title}" → "${t}"`);
+      }
+      if (rawOp.value.owner_name !== undefined) {
+        const on = rawOp.value.owner_name
+          ? sanitizeUntrustedAuditText(String(rawOp.value.owner_name), 100)
+          : null;
+        sanitized.owner_name = on;
+        beforeSnap.owner_name = targetEst.owner_name;
+        diffParts.push(`owner "${targetEst.owner_name ?? '-'}" → "${on ?? '-'}"`);
+      }
+      if (rawOp.value.owner_phone !== undefined) {
+        const opPhone = rawOp.value.owner_phone
+          ? sanitizeUntrustedAuditText(String(rawOp.value.owner_phone), 36)
+          : null;
+        sanitized.owner_phone = opPhone;
+        beforeSnap.owner_phone = targetEst.owner_phone;
+        diffParts.push(`telepon owner diperbarui`);
+      }
+      if (rawOp.value.owner_address !== undefined) {
+        const addr = rawOp.value.owner_address
+          ? sanitizeUntrustedAuditText(String(rawOp.value.owner_address), 180)
+          : null;
+        sanitized.owner_address = addr;
+        beforeSnap.owner_address = targetEst.owner_address;
+        diffParts.push(`alamat owner diperbarui`);
+      }
+      if (rawOp.value.status !== undefined) {
+        const st = sanitizeUntrustedAuditText(String(rawOp.value.status), 32).toLowerCase();
+        sanitized.status = st;
+        beforeSnap.status = targetEst.status;
+        diffParts.push(`status ${targetEst.status} → ${st}`);
+      }
+
+      anyRequiresApproval = true;
+      validatedOps.push({
+        index: i,
+        op: 'update_fields',
+        path: `/estimations/${estId}`,
+        domain,
+        entityIds: { estimationId: estId },
+        sanitizedValue: sanitized,
+        beforeValue: beforeSnap,
+        afterValue: sanitized,
+        humanDiffSummary: `Perbarui header Estimator "${targetEst.title}": ${diffParts.join(', ')}`,
+        requiresApproval: true,
+        isMoneyAction: false,
+        isNeverAutonomous: false,
+      });
+      continue;
+    }
+
+    if (domain === 'project_doc_append') {
+      if (!checkPlainObject(rawOp.value)) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Data pembuatan proyek baru harus berupa objek JSON.');
+      }
+      const allowed = new Set([
+        'name',
+        'owner_name',
+        'location',
+        'initial_budget_rp',
+        'planned_start',
+        'planned_end',
+        'type',
+        'status',
+        'description',
+      ]);
+      const kc = assertAllowedKeys(rawOp.value, allowed);
+      if (!kc.ok) return fail(kc.code, kc.message);
+
+      const name = sanitizeUntrustedAuditText(String(rawOp.value.name ?? ''), 140);
+      if (!name || name.length < 2) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Nama proyek baru wajib diisi minimal 2 karakter.');
+      }
+      const ownerName = rawOp.value.owner_name
+        ? sanitizeUntrustedAuditText(String(rawOp.value.owner_name), 100) || null
+        : null;
+      const location = rawOp.value.location
+        ? sanitizeUntrustedAuditText(String(rawOp.value.location), 140) || null
+        : null;
+      const initialBudget =
+        rawOp.value.initial_budget_rp !== undefined ? Number(rawOp.value.initial_budget_rp) : 0;
+      if (!Number.isFinite(initialBudget) || initialBudget < 0 || initialBudget > MAX_RUPIAH) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'initial_budget_rp proyek harus angka rupiah >= 0.');
+      }
+      const plannedStart = rawOp.value.planned_start
+        ? String(rawOp.value.planned_start).trim()
+        : todayIso;
+      const plannedEnd = rawOp.value.planned_end ? String(rawOp.value.planned_end).trim() : null;
+      if (!ISO_DATE_RE.test(plannedStart) || (plannedEnd && !ISO_DATE_RE.test(plannedEnd))) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Tanggal proyek wajib berformat YYYY-MM-DD.');
+      }
+      const stRaw = String(rawOp.value.status ?? 'active').trim().toLowerCase();
+      const status = VALID_PROJECT_STATUSES.has(stRaw) ? stRaw : 'active';
+      const projType = rawOp.value.type
+        ? sanitizeUntrustedAuditText(String(rawOp.value.type), 60) || null
+        : null;
+      const description = rawOp.value.description
+        ? sanitizeUntrustedAuditText(String(rawOp.value.description), 240) || null
+        : null;
+
+      const sanitized = {
+        name,
+        owner_name: ownerName,
+        location,
+        initial_budget_rp: Math.round(initialBudget),
+        planned_start: plannedStart,
+        planned_end: plannedEnd,
+        type: projType,
+        status,
+        description,
+      };
+      anyRequiresApproval = true;
+      validatedOps.push({
+        index: i,
+        op: 'append_item',
+        path: '/projects/-',
+        domain,
+        entityIds: {},
+        sanitizedValue: sanitized,
+        beforeValue: null,
+        afterValue: sanitized,
+        humanDiffSummary: `Buat proyek baru "${name}"${ownerName ? ` (Owner: ${ownerName})` : ''}${initialBudget > 0 ? ` · Anggaran awal ${fmtRp(initialBudget)}` : ''}`,
+        requiresApproval: true,
+        isMoneyAction: false,
+        isNeverAutonomous: false,
+      });
+      continue;
+    }
+
     if (domain === 'project_fields' || domain === 'project_progress_leaf') {
       const projectId = classified.entityIds.projectId!;
       const targetProj = twin.projects[projectId];
@@ -728,12 +1016,34 @@ export function validateWorkspacePatchEnvelope(
         return fail('SCHEMA_VALIDATION_FAILED', 'Pembaruan proyek wajib menyertakan field yang diubah.');
       }
 
-      const kc = assertAllowedKeys(patchObj, new Set(['progress_pct', 'status', 'location']));
+      const kc = assertAllowedKeys(
+        patchObj,
+        new Set(['name', 'owner_name', 'progress_pct', 'status', 'location']),
+      );
       if (!kc.ok) return fail(kc.code, kc.message);
 
       const sanitized: Record<string, unknown> = {};
       const beforeSnap: Record<string, unknown> = {};
       const diffParts: string[] = [];
+
+      if (patchObj.name !== undefined) {
+        const nm = sanitizeUntrustedAuditText(String(patchObj.name ?? ''), 140);
+        if (!nm || nm.length < 2) {
+          return fail('SCHEMA_VALIDATION_FAILED', 'Nama proyek minimal 2 karakter.');
+        }
+        sanitized.name = nm;
+        beforeSnap.name = targetProj.name;
+        diffParts.push(`nama "${targetProj.name}" → "${nm}"`);
+      }
+
+      if (patchObj.owner_name !== undefined) {
+        const on = patchObj.owner_name
+          ? sanitizeUntrustedAuditText(String(patchObj.owner_name), 100) || null
+          : null;
+        sanitized.owner_name = on;
+        beforeSnap.owner_name = targetProj.owner_name;
+        diffParts.push(`owner "${targetProj.owner_name ?? '-'}" → "${on ?? '-'}"`);
+      }
 
       if (patchObj.progress_pct !== undefined) {
         const pct = Number(patchObj.progress_pct);
@@ -784,12 +1094,222 @@ export function validateWorkspacePatchEnvelope(
       continue;
     }
 
+    if (domain === 'project_rap_items_append') {
+      const projectId = classified.entityIds.projectId!;
+      const targetProj = twin.projects[projectId];
+      if (!targetProj) {
+        return fail('TARGET_NOT_FOUND', `Proyek "${projectId}" tidak ditemukan.`);
+      }
+      const parsedRap = sanitizeRapItemPayload(rawOp.value);
+      if (!parsedRap.ok) return fail(parsedRap.code, parsedRap.message);
+
+      const beforeRapTotal =
+        targetProj.rap_summary?.total_planned_rp ?? targetProj.budget_planned_rp ?? 0;
+      const afterRapTotal = beforeRapTotal + parsedRap.item.subtotal_rp;
+      anyRequiresApproval = true;
+
+      validatedOps.push({
+        index: i,
+        op: 'append_item',
+        path: classified.normalizedPath,
+        domain,
+        entityIds: { projectId },
+        sanitizedValue: parsedRap.item,
+        beforeValue: null,
+        afterValue: parsedRap.item,
+        humanDiffSummary: `Tambah item RAP "${parsedRap.item.name}" (${parsedRap.item.qty} ${parsedRap.item.unit} × ${fmtRp(parsedRap.item.unit_price_rp)} = ${fmtRp(parsedRap.item.subtotal_rp)}, kategori: ${parsedRap.item.type}) pada proyek "${targetProj.name}" (Total RAP: ${fmtRp(beforeRapTotal)} → ${fmtRp(afterRapTotal)})`,
+        requiresApproval: true,
+        isMoneyAction: false,
+        isNeverAutonomous: false,
+      });
+      continue;
+    }
+
+    if (domain === 'project_rap_item_mutate') {
+      const projectId = classified.entityIds.projectId!;
+      const rapItemId = classified.entityIds.rapItemId!;
+      const targetProj = twin.projects[projectId];
+      if (!targetProj) {
+        return fail('TARGET_NOT_FOUND', `Proyek "${projectId}" tidak ditemukan.`);
+      }
+      const existingRap = targetProj.rap_items?.[rapItemId];
+      if (!existingRap) {
+        return fail(
+          'TARGET_NOT_FOUND',
+          `Item RAP "${rapItemId}" tidak ditemukan di proyek "${targetProj.name}".`,
+        );
+      }
+      anyRequiresApproval = true;
+      const beforeRapTotal =
+        targetProj.rap_summary?.total_planned_rp ?? targetProj.budget_planned_rp ?? 0;
+
+      if (opName === 'soft_remove_item') {
+        const afterRapTotal = Math.max(0, beforeRapTotal - existingRap.subtotal_rp);
+        validatedOps.push({
+          index: i,
+          op: 'soft_remove_item',
+          path: classified.normalizedPath,
+          domain,
+          entityIds: { projectId, rapItemId },
+          sanitizedValue: null,
+          beforeValue: existingRap,
+          afterValue: null,
+          humanDiffSummary: `Keluarkan item RAP "${existingRap.name}" (${fmtRp(existingRap.subtotal_rp)}) dari proyek "${targetProj.name}" (Total RAP: ${fmtRp(beforeRapTotal)} → ${fmtRp(afterRapTotal)})`,
+          requiresApproval: true,
+          isMoneyAction: false,
+          isNeverAutonomous: true,
+        });
+        continue;
+      }
+
+      if (!checkPlainObject(rawOp.value) || Object.keys(rawOp.value).length === 0) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'update_fields RAP wajib memiliki minimal 1 field.');
+      }
+      const mergedRaw: Record<string, unknown> = {
+        name: rawOp.value.name !== undefined ? rawOp.value.name : existingRap.name,
+        type:
+          rawOp.value.type !== undefined
+            ? rawOp.value.type
+            : rawOp.value.category !== undefined
+              ? rawOp.value.category
+              : existingRap.type,
+        qty: rawOp.value.qty !== undefined ? rawOp.value.qty : existingRap.qty,
+        unit: rawOp.value.unit !== undefined ? rawOp.value.unit : existingRap.unit,
+        supplier: rawOp.value.supplier !== undefined ? rawOp.value.supplier : existingRap.supplier,
+        notes: rawOp.value.notes !== undefined ? rawOp.value.notes : existingRap.notes,
+      };
+      if (rawOp.value.unit_price_rp !== undefined) {
+        mergedRaw.unit_price_rp = rawOp.value.unit_price_rp;
+      } else if (rawOp.value.subtotal_rp !== undefined) {
+        mergedRaw.subtotal_rp = rawOp.value.subtotal_rp;
+      } else {
+        mergedRaw.unit_price_rp = existingRap.unit_price_rp;
+      }
+      // Validasi key yang dikirim user tetap ketat
+      const keyCheck = assertAllowedKeys(
+        rawOp.value,
+        new Set(['name', 'type', 'category', 'qty', 'unit', 'unit_price_rp', 'subtotal_rp', 'supplier', 'notes']),
+      );
+      if (!keyCheck.ok) return fail(keyCheck.code, keyCheck.message);
+
+      const normalizedRap = sanitizeRapItemPayload(mergedRaw);
+      if (!normalizedRap.ok) return fail(normalizedRap.code, normalizedRap.message);
+
+      const afterRapTotal = Math.max(
+        0,
+        beforeRapTotal - existingRap.subtotal_rp + normalizedRap.item.subtotal_rp,
+      );
+      validatedOps.push({
+        index: i,
+        op: 'update_fields',
+        path: classified.normalizedPath,
+        domain,
+        entityIds: { projectId, rapItemId },
+        sanitizedValue: normalizedRap.item,
+        beforeValue: existingRap,
+        afterValue: { ...existingRap, ...normalizedRap.item },
+        humanDiffSummary: `Perbarui item RAP "${existingRap.name}" pada proyek "${targetProj.name}": ${fmtRp(existingRap.subtotal_rp)} → ${fmtRp(normalizedRap.item.subtotal_rp)} (Total RAP: ${fmtRp(beforeRapTotal)} → ${fmtRp(afterRapTotal)})`,
+        requiresApproval: true,
+        isMoneyAction: false,
+        isNeverAutonomous: false,
+      });
+      continue;
+    }
+
+    if (domain === 'project_incomes_append') {
+      const projectId = classified.entityIds.projectId!;
+      const targetProj = twin.projects[projectId];
+      if (!targetProj) {
+        return fail('TARGET_NOT_FOUND', `Proyek "${projectId}" tidak ditemukan.`);
+      }
+      if (!checkPlainObject(rawOp.value)) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Data pemasukan proyek harus berupa objek JSON.');
+      }
+      const kc = assertAllowedKeys(
+        rawOp.value,
+        new Set(['amount_rp', 'category', 'description', 'date']),
+      );
+      if (!kc.ok) return fail(kc.code, kc.message);
+
+      const amount = Number(rawOp.value.amount_rp);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_RUPIAH) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'amount_rp pemasukan proyek harus angka bulat positif (> 0).');
+      }
+      const catRaw = String(rawOp.value.category ?? 'termin').trim().toLowerCase();
+      const category = VALID_INCOME_CATEGORIES.has(catRaw) ? catRaw : 'termin';
+      const dateStr = rawOp.value.date ? String(rawOp.value.date).trim() : todayIso;
+      if (!ISO_DATE_RE.test(dateStr)) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Tanggal pemasukan wajib berformat YYYY-MM-DD.');
+      }
+      const description = sanitizeUntrustedAuditText(
+        String(rawOp.value.description ?? `Penerimaan ${category.toUpperCase()} ${targetProj.name}`),
+        160,
+      );
+      const sanitized = {
+        amount_rp: Math.round(amount),
+        category,
+        description,
+        date: dateStr,
+      };
+      anyRequiresApproval = true;
+      anyMoneyAction = true;
+      validatedOps.push({
+        index: i,
+        op: 'append_item',
+        path: classified.normalizedPath,
+        domain,
+        entityIds: { projectId },
+        sanitizedValue: sanitized,
+        beforeValue: null,
+        afterValue: sanitized,
+        humanDiffSummary: `Catat pemasukan proyek (${category.toUpperCase()}) sebesar ${fmtRp(sanitized.amount_rp)} pada proyek "${targetProj.name}" (${dateStr})`,
+        requiresApproval: true,
+        isMoneyAction: true,
+        isNeverAutonomous: true,
+      });
+      continue;
+    }
+
     if (domain === 'project_work_items_append' || domain === 'project_work_item_mutate') {
       const projectId = classified.entityIds.projectId!;
       const targetProj = twin.projects[projectId];
       if (!targetProj) {
         return fail('TARGET_NOT_FOUND', `Proyek "${projectId}" tidak ditemukan.`);
       }
+
+      if (domain === 'project_work_item_mutate' && opName === 'soft_remove_item') {
+        const workItemId = classified.entityIds.workItemId!;
+        const existingWi = targetProj.work_items[workItemId];
+        if (!existingWi) {
+          return fail(
+            'TARGET_NOT_FOUND',
+            `Tahapan pekerjaan "${workItemId}" tidak ditemukan pada proyek "${targetProj.name}".`,
+          );
+        }
+        if (!hasMinimumWorkspaceRole(twin.meta.viewerRole, 'manager')) {
+          return fail(
+            'FORBIDDEN_ROLE',
+            'Menghapus tahapan pekerjaan membutuhkan minimal peran manager/owner.',
+          );
+        }
+        anyRequiresApproval = true;
+        validatedOps.push({
+          index: i,
+          op: 'soft_remove_item',
+          path: classified.normalizedPath,
+          domain,
+          entityIds: { projectId, workItemId },
+          sanitizedValue: null,
+          beforeValue: existingWi,
+          afterValue: null,
+          humanDiffSummary: `Keluarkan tahapan pekerjaan "${existingWi.name}" dari proyek "${targetProj.name}"`,
+          requiresApproval: true,
+          isMoneyAction: false,
+          isNeverAutonomous: true,
+        });
+        continue;
+      }
+
       if (!checkPlainObject(rawOp.value) || Object.keys(rawOp.value).length === 0) {
         return fail('SCHEMA_VALIDATION_FAILED', 'Data tahapan pekerjaan (work_item) wajib berupa objek JSON.');
       }
@@ -968,6 +1488,278 @@ export function validateWorkspacePatchEnvelope(
         humanDiffSummary: `Catat realisasi biaya "${item}" sebesar ${fmtRp(sanitized.nominal_rp)} pada ${projLabel} (${dateStr})`,
         requiresApproval: true,
         isMoneyAction: true,
+        isNeverAutonomous: true,
+      });
+      continue;
+    }
+
+    if (domain === 'finance_payables_append' || domain === 'finance_receivables_append') {
+      if (!checkPlainObject(rawOp.value)) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Data hutang/piutang harus berupa objek JSON.');
+      }
+      const kc = assertAllowedKeys(
+        rawOp.value,
+        new Set(['party_name', 'amount_rp', 'category', 'project_id', 'due_date', 'notes']),
+      );
+      if (!kc.ok) return fail(kc.code, kc.message);
+
+      const partyName = sanitizeUntrustedAuditText(String(rawOp.value.party_name ?? ''), 120);
+      if (!partyName || partyName.length < 2) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Nama pihak (vendor/klien) wajib diisi minimal 2 karakter.');
+      }
+      const amount = Number(rawOp.value.amount_rp);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_RUPIAH) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'amount_rp hutang/piutang harus angka positif (> 0).');
+      }
+      const projectId = rawOp.value.project_id ? String(rawOp.value.project_id).trim() : null;
+      if (projectId && !twin.projects[projectId]) {
+        return fail('TARGET_NOT_FOUND', `project_id "${projectId}" tidak ditemukan.`);
+      }
+      const dueDate = rawOp.value.due_date ? String(rawOp.value.due_date).trim() : null;
+      if (dueDate && !ISO_DATE_RE.test(dueDate)) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'due_date wajib berformat YYYY-MM-DD.');
+      }
+      const catRaw = String(rawOp.value.category ?? 'dagang').trim().toLowerCase();
+      const category = VALID_PAYABLE_CATEGORIES.has(catRaw) ? catRaw : 'dagang';
+      const notes = rawOp.value.notes
+        ? sanitizeUntrustedAuditText(String(rawOp.value.notes), 180) || null
+        : null;
+
+      const sanitized = {
+        party_name: partyName,
+        amount_rp: Math.round(amount),
+        category,
+        project_id: projectId,
+        due_date: dueDate,
+        notes,
+      };
+      anyRequiresApproval = true;
+      anyMoneyAction = true;
+      const isPayable = domain === 'finance_payables_append';
+      const projSuffix = projectId ? ` (Proyek: ${twin.projects[projectId]?.name})` : '';
+      validatedOps.push({
+        index: i,
+        op: 'append_item',
+        path: classified.normalizedPath,
+        domain,
+        entityIds: projectId ? { projectId } : {},
+        sanitizedValue: sanitized,
+        beforeValue: null,
+        afterValue: sanitized,
+        humanDiffSummary: isPayable
+          ? `Catat hutang ke "${partyName}" sebesar ${fmtRp(sanitized.amount_rp)}${projSuffix}${dueDate ? ` · Jatuh tempo ${dueDate}` : ''}`
+          : `Catat piutang dari "${partyName}" sebesar ${fmtRp(sanitized.amount_rp)}${projSuffix}${dueDate ? ` · Jatuh tempo ${dueDate}` : ''}`,
+        requiresApproval: true,
+        isMoneyAction: true,
+        isNeverAutonomous: true,
+      });
+      continue;
+    }
+
+    if (domain === 'pricelist_items_append' || domain === 'pricelist_item_mutate') {
+      anyRequiresApproval = true;
+
+      if (domain === 'pricelist_item_mutate') {
+        const plId = classified.entityIds.pricelistItemId!;
+        const existingPl = twin.pricelist[plId];
+        if (!existingPl) {
+          return fail('TARGET_NOT_FOUND', `Item Pricelist "${plId}" tidak ditemukan.`);
+        }
+        if (opName === 'soft_remove_item') {
+          validatedOps.push({
+            index: i,
+            op: 'soft_remove_item',
+            path: classified.normalizedPath,
+            domain,
+            entityIds: { pricelistItemId: plId },
+            sanitizedValue: null,
+            beforeValue: existingPl,
+            afterValue: null,
+            humanDiffSummary: `Nonaktifkan item Pricelist "${existingPl.name}" (${fmtRp(existingPl.selling_price_rp)}/${existingPl.unit})`,
+            requiresApproval: true,
+            isMoneyAction: false,
+            isNeverAutonomous: true,
+          });
+          continue;
+        }
+
+        if (!checkPlainObject(rawOp.value) || Object.keys(rawOp.value).length === 0) {
+          return fail('SCHEMA_VALIDATION_FAILED', 'Pembaruan Pricelist wajib menyertakan minimal 1 field.');
+        }
+        const kc = assertAllowedKeys(
+          rawOp.value,
+          new Set([
+            'name',
+            'product',
+            'category',
+            'unit',
+            'selling_price_rp',
+            'base_cost_rp',
+            'default_margin_pct',
+            'notes',
+          ]),
+        );
+        if (!kc.ok) return fail(kc.code, kc.message);
+
+        const sanitized: Record<string, unknown> = {};
+        const beforeSnap: Record<string, unknown> = {};
+        if (rawOp.value.name !== undefined) {
+          const nm = sanitizeUntrustedAuditText(String(rawOp.value.name), 140);
+          if (!nm) return fail('SCHEMA_VALIDATION_FAILED', 'Nama Pricelist tidak boleh kosong.');
+          sanitized.name = nm;
+          beforeSnap.name = existingPl.name;
+        }
+        if (rawOp.value.product !== undefined) {
+          sanitized.product = rawOp.value.product
+            ? sanitizeUntrustedAuditText(String(rawOp.value.product), 100) || null
+            : null;
+          beforeSnap.product = existingPl.product;
+        }
+        if (rawOp.value.category !== undefined) {
+          const catRaw = String(rawOp.value.category).trim().toLowerCase();
+          sanitized.category = VALID_PRICELIST_CATEGORIES.has(catRaw) ? catRaw : existingPl.category;
+          beforeSnap.category = existingPl.category;
+        }
+        if (rawOp.value.unit !== undefined) {
+          sanitized.unit = sanitizeUntrustedAuditText(String(rawOp.value.unit), 20) || existingPl.unit;
+          beforeSnap.unit = existingPl.unit;
+        }
+        if (rawOp.value.selling_price_rp !== undefined) {
+          const sp = Number(rawOp.value.selling_price_rp);
+          if (!Number.isFinite(sp) || sp < 0 || sp > MAX_RUPIAH) {
+            return fail('SCHEMA_VALIDATION_FAILED', 'selling_price_rp Pricelist tidak valid.');
+          }
+          sanitized.selling_price_rp = Math.round(sp);
+          beforeSnap.selling_price_rp = existingPl.selling_price_rp;
+        }
+        if (rawOp.value.base_cost_rp !== undefined) {
+          const bc = Number(rawOp.value.base_cost_rp);
+          if (!Number.isFinite(bc) || bc < 0 || bc > MAX_RUPIAH) {
+            return fail('SCHEMA_VALIDATION_FAILED', 'base_cost_rp Pricelist tidak valid.');
+          }
+          sanitized.base_cost_rp = Math.round(bc);
+          beforeSnap.base_cost_rp = existingPl.base_cost_rp ?? 0;
+        }
+        if (rawOp.value.default_margin_pct !== undefined) {
+          const mp = Number(rawOp.value.default_margin_pct);
+          if (!Number.isFinite(mp) || mp < 0 || mp > 500) {
+            return fail('SCHEMA_VALIDATION_FAILED', 'default_margin_pct Pricelist harus 0..500.');
+          }
+          sanitized.default_margin_pct = Math.round(mp * 100) / 100;
+          beforeSnap.default_margin_pct = existingPl.default_margin_pct ?? 20;
+        }
+        if (rawOp.value.notes !== undefined) {
+          sanitized.notes = rawOp.value.notes
+            ? sanitizeUntrustedAuditText(String(rawOp.value.notes), 180) || null
+            : null;
+          beforeSnap.notes = existingPl.notes;
+        }
+
+        validatedOps.push({
+          index: i,
+          op: 'update_fields',
+          path: classified.normalizedPath,
+          domain,
+          entityIds: { pricelistItemId: plId },
+          sanitizedValue: sanitized,
+          beforeValue: beforeSnap,
+          afterValue: { ...existingPl, ...sanitized },
+          humanDiffSummary: `Perbarui master Pricelist "${existingPl.name}"${
+            sanitized.selling_price_rp !== undefined
+              ? ` (${fmtRp(existingPl.selling_price_rp)} → ${fmtRp(Number(sanitized.selling_price_rp))})`
+              : ''
+          }`,
+          requiresApproval: true,
+          isMoneyAction: false,
+          isNeverAutonomous: true,
+        });
+        continue;
+      }
+
+      // pricelist_items_append
+      if (!checkPlainObject(rawOp.value)) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Item Pricelist baru harus berupa objek JSON.');
+      }
+      const kc = assertAllowedKeys(
+        rawOp.value,
+        new Set([
+          'name',
+          'product',
+          'category',
+          'unit',
+          'selling_price_rp',
+          'base_cost_rp',
+          'default_margin_pct',
+          'notes',
+        ]),
+      );
+      if (!kc.ok) return fail(kc.code, kc.message);
+
+      const name = sanitizeUntrustedAuditText(String(rawOp.value.name ?? ''), 140);
+      if (!name || name.length < 2) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'Nama item Pricelist minimal 2 karakter.');
+      }
+      const unit = sanitizeUntrustedAuditText(String(rawOp.value.unit ?? 'pcs'), 20) || 'pcs';
+      const catRaw = String(rawOp.value.category ?? 'material').trim().toLowerCase();
+      const category = VALID_PRICELIST_CATEGORIES.has(catRaw) ? catRaw : 'material';
+      const marginPct =
+        rawOp.value.default_margin_pct !== undefined ? Number(rawOp.value.default_margin_pct) : 20;
+      if (!Number.isFinite(marginPct) || marginPct < 0 || marginPct > 500) {
+        return fail('SCHEMA_VALIDATION_FAILED', 'default_margin_pct harus 0..500.');
+      }
+      const sellingRaw =
+        rawOp.value.selling_price_rp !== undefined ? Number(rawOp.value.selling_price_rp) : 0;
+      const baseRaw =
+        rawOp.value.base_cost_rp !== undefined ? Number(rawOp.value.base_cost_rp) : 0;
+      if (
+        !Number.isFinite(sellingRaw) ||
+        sellingRaw < 0 ||
+        !Number.isFinite(baseRaw) ||
+        baseRaw < 0 ||
+        (sellingRaw <= 0 && baseRaw <= 0)
+      ) {
+        return fail(
+          'SCHEMA_VALIDATION_FAILED',
+          'Item Pricelist baru wajib memiliki selling_price_rp atau base_cost_rp (> 0).',
+        );
+      }
+      const sellingPrice =
+        sellingRaw > 0
+          ? Math.round(sellingRaw)
+          : Math.round(baseRaw * (1 + marginPct / 100));
+      const baseCost =
+        baseRaw > 0
+          ? Math.round(baseRaw)
+          : Math.round(sellingPrice / (1 + marginPct / 100));
+      const product = rawOp.value.product
+        ? sanitizeUntrustedAuditText(String(rawOp.value.product), 100) || null
+        : null;
+      const notes = rawOp.value.notes
+        ? sanitizeUntrustedAuditText(String(rawOp.value.notes), 180) || null
+        : null;
+
+      const sanitized = {
+        name,
+        product,
+        category,
+        unit,
+        base_cost_rp: baseCost,
+        default_margin_pct: Math.round(marginPct * 100) / 100,
+        selling_price_rp: sellingPrice,
+        notes,
+      };
+      validatedOps.push({
+        index: i,
+        op: 'append_item',
+        path: '/pricelist/-',
+        domain,
+        entityIds: {},
+        sanitizedValue: sanitized,
+        beforeValue: null,
+        afterValue: sanitized,
+        humanDiffSummary: `Tambah item master Pricelist "${name}" (${fmtRp(sellingPrice)}/${unit}, HPP ${fmtRp(baseCost)})`,
+        requiresApproval: true,
+        isMoneyAction: false,
         isNeverAutonomous: true,
       });
       continue;

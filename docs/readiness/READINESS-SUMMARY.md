@@ -2,10 +2,10 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-14T08:38:00+07:00 (Super Admin AI Error Report, Fase I Pre-Write Auto-Backup Hook, & Persistent Undo)
+- **Pembaruan Terakhir:** 2026-12-14T10:00:00+07:00 (Upward Clean-Context Dropdowns & Full Multi-Domain Workspace JSON CRUD (RAP, Realisasi, Termin, Hutang/Piutang, Proyek, Pricelist))
 - **Skor Keseluruhan Jujur:** **82 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 9 modul · 19 relasi · 74 selesai · 19 belum selesai (**2 blocker KRITIS**)
+- **Statistik:** 9 modul · 19 relasi · 75 selesai · 19 belum selesai (**2 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -18,7 +18,7 @@
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **94/100** (raw 94) | `SIAP_PAKAI` | 5 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 10% | **74/100** (raw 82) | `SIAP_TERBATAS` | 6 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
-| 08 | **Agen Manajer Otonom** | 12% | **82/100** (raw 82) | `SIAP_TERBATAS` | 31 ✅ / 5 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
+| 08 | **Agen Manajer Otonom** | 12% | **82/100** (raw 82) | `SIAP_TERBATAS` | 32 ✅ / 5 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
 | 09 | **Konten Admin & MCP** | 8% | **85/100** (raw 85) | `SIAP_TERBATAS` | 5 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/09-konten-admin-mcp.md) |
 
 ## Peta Hubungan Antar-Bagian (`relations[]`)

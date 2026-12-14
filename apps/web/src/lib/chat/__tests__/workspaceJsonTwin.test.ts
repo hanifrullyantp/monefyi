@@ -1167,4 +1167,248 @@ describe('Workspace JSON Twin & 8-Gate Anti-Corruption Patch Firewall', () => {
     const resolvedInc = dashAfter.incidents.find((i) => i.id === flagged.id);
     expect(resolvedInc?.recoveryStatus).toBe('sudah_di_undo');
   });
+
+  it('12. supports full context-aware Read + Edit + Undo across RAP, Realisasi, Pemasukan Termin, Hutang/Piutang, Buat Proyek Baru, Tahapan, & Pricelist', async () => {
+    const fixture = makeTwinFixtureInput('owner');
+    const twin0 = useWorkspaceJsonTwinStore.getState().syncFromInput(fixture);
+    expect(twin0.projects[VERITA_PROJECT_ID]?.rap_items).toEqual({});
+
+    const rawData = {
+      ...buildLocalFallbackOfficeRawData({
+        orgId: 'demo',
+        demoActive: true,
+        projects: fixture.projects as never[],
+      }),
+      estimations: fixture.estimations as unknown as Estimation[],
+    };
+
+    const proyekContext = {
+      routeKey: 'proyek',
+      label: 'Proyek & RAP',
+      domain: 'proyek' as const,
+      shortBadgeLabel: 'Proyek & RAP',
+      relevantTools: [],
+      defaultChipLabel: 'Proyek & RAP',
+    };
+
+    const keuanganContext = {
+      routeKey: 'keuangan',
+      label: 'Keuangan Bisnis',
+      domain: 'keuangan' as const,
+      linkedProjectId: VERITA_PROJECT_ID,
+      shortBadgeLabel: 'Keuangan Bisnis',
+      relevantTools: [],
+      defaultChipLabel: 'Keuangan Bisnis',
+    };
+
+    const sess = useChatWorkspaceStore.getState().createSession({ title: 'Multi-Domain CRUD' });
+
+    // A. Menambahkan RAP lewat konteks "Proyek & RAP" tanpa wajib menulis @ atau /
+    const rapAddReply = await runChatCommand({
+      sessionId: sess.id,
+      text: 'Proyek Verita\nSemen Gresik 50 sak @ 65.000\nUpah tukang 10 hari @ 200.000',
+      pageContext: proyekContext,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const rapCard = rapAddReply.blocks.find((b) => b.type === 'kartu_tindakan');
+    expect(rapCard?.type).toBe('kartu_tindakan');
+    if (!rapCard || rapCard.type !== 'kartu_tindakan') throw new Error('Missing RAP action card');
+    expect(rapCard.intentKey).toBe('apply_workspace_json_patch');
+    expect(rapCard.preview).toContain(`/projects/${VERITA_PROJECT_ID}/rap_items/-`);
+
+    const rapMsg = useChatWorkspaceStore.getState().appendAssistantMessage({
+      sessionId: sess.id,
+      agentName: 'Froyek Workspace JSON Copilot',
+      content: rapAddReply.content,
+      blocks: rapAddReply.blocks,
+    });
+    const rapExec = await executeApprovedChatActionBlock({
+      sessionId: sess.id,
+      messageId: rapMsg.id,
+      block: rapCard,
+      orgId: 'demo',
+    });
+    expect(rapExec.ok).toBe(true);
+
+    // Membaca isi RAP yang baru ditambahkan pada giliran berikutnya (multi-turn persistence)
+    const rapReadReply = await runChatCommand({
+      sessionId: sess.id,
+      text: 'apa isi rap proyek verita?',
+      pageContext: proyekContext,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(rapReadReply.content).toContain('2 item RAP');
+    expect(rapReadReply.content).toContain('Rp 5.250.000');
+
+    // Mengubah harga satuan item di RAP
+    const rapEditReply = await runChatCommand({
+      sessionId: sess.id,
+      text: 'ubah harga semen di rap verita jadi 70rb',
+      pageContext: proyekContext,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const rapEditCard = rapEditReply.blocks.find((b) => b.type === 'kartu_tindakan');
+    expect(rapEditCard?.type).toBe('kartu_tindakan');
+    if (!rapEditCard || rapEditCard.type !== 'kartu_tindakan') throw new Error('Missing RAP edit card');
+    const rapEditMsg = useChatWorkspaceStore.getState().appendAssistantMessage({
+      sessionId: sess.id,
+      agentName: 'Froyek Workspace JSON Copilot',
+      content: rapEditReply.content,
+      blocks: rapEditReply.blocks,
+    });
+    const rapEditExec = await executeApprovedChatActionBlock({
+      sessionId: sess.id,
+      messageId: rapEditMsg.id,
+      block: rapEditCard,
+      orgId: 'demo',
+    });
+    expect(rapEditExec.ok).toBe(true);
+    expect(
+      useWorkspaceJsonTwinStore.getState().twin?.projects[VERITA_PROJECT_ID]?.rap_summary
+        ?.total_planned_rp,
+    ).toBe(5_500_000);
+
+    // B. Konteks "Keuangan Bisnis": mencatat realisasi implisit + menerima DP proyek + mencatat hutang vendor
+    const realReply = await runChatCommand({
+      sessionId: sess.id,
+      text: 'Semen 10 sak 650rb',
+      pageContext: keuanganContext,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(realReply.blocks.some((b) => b.type === 'pratinjau_realisasi')).toBe(true);
+
+    const dpReply = await runChatCommand({
+      sessionId: sess.id,
+      text: 'terima dp proyek verita 25 juta',
+      pageContext: keuanganContext,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const dpCard = dpReply.blocks.find((b) => b.type === 'kartu_tindakan');
+    if (!dpCard || dpCard.type !== 'kartu_tindakan') throw new Error('Missing DP income card');
+    expect(dpCard.isMoneyAction).toBe(true);
+    expect(dpCard.isNeverAutonomous).toBe(true);
+    const dpMsg = useChatWorkspaceStore.getState().appendAssistantMessage({
+      sessionId: sess.id,
+      agentName: 'Froyek Workspace JSON Copilot',
+      content: dpReply.content,
+      blocks: dpReply.blocks,
+    });
+    const dpExec = await executeApprovedChatActionBlock({
+      sessionId: sess.id,
+      messageId: dpMsg.id,
+      block: dpCard,
+      orgId: 'demo',
+    });
+    expect(dpExec.ok).toBe(true);
+    expect(
+      useWorkspaceJsonTwinStore.getState().twin?.projects[VERITA_PROJECT_ID]?.received_rp,
+    ).toBe(75_000_000);
+
+    // Undo penerimaan DP -> kembali tepat ke Rp 50.000.000
+    const dpUndo = await undoWorkspaceJsonPatch(dpExec.undoGroupId!, { orgId: 'demo' });
+    expect(dpUndo.ok).toBe(true);
+    expect(
+      useWorkspaceJsonTwinStore.getState().twin?.projects[VERITA_PROJECT_ID]?.received_rp,
+    ).toBe(50_000_000);
+
+    // Catat hutang vendor
+    const debtReply = await runChatCommand({
+      sessionId: sess.id,
+      text: 'catat hutang ke TB Makmur 4,5 juta proyek verita',
+      pageContext: keuanganContext,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const debtCard = debtReply.blocks.find((b) => b.type === 'kartu_tindakan');
+    if (!debtCard || debtCard.type !== 'kartu_tindakan') throw new Error('Missing Payable card');
+    const debtMsg = useChatWorkspaceStore.getState().appendAssistantMessage({
+      sessionId: sess.id,
+      agentName: 'Froyek Workspace JSON Copilot',
+      content: debtReply.content,
+      blocks: debtReply.blocks,
+    });
+    const debtExec = await executeApprovedChatActionBlock({
+      sessionId: sess.id,
+      messageId: debtMsg.id,
+      block: debtCard,
+      orgId: 'demo',
+    });
+    expect(debtExec.ok).toBe(true);
+    expect(
+      useWorkspaceJsonTwinStore.getState().twin?.finance.cash_balances?.open_payables_rp,
+    ).toBe(4_500_000);
+
+    // C. Membuat Proyek Baru + Tahapan Pekerjaan + Pricelist Master (Aturan Besi #4: Owner-only)
+    const newProjReply = await runChatCommand({
+      sessionId: sess.id,
+      text: 'buat proyek baru Renovasi Cafe Kemang owner Pak Budi lokasi Kemang anggaran 150 juta',
+      pageContext: proyekContext,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const newProjCard = newProjReply.blocks.find((b) => b.type === 'kartu_tindakan');
+    if (!newProjCard || newProjCard.type !== 'kartu_tindakan') {
+      throw new Error('Missing New Project card');
+    }
+    const newProjMsg = useChatWorkspaceStore.getState().appendAssistantMessage({
+      sessionId: sess.id,
+      agentName: 'Froyek Workspace JSON Copilot',
+      content: newProjReply.content,
+      blocks: newProjReply.blocks,
+    });
+    const newProjExec = await executeApprovedChatActionBlock({
+      sessionId: sess.id,
+      messageId: newProjMsg.id,
+      block: newProjCard,
+      orgId: 'demo',
+    });
+    expect(newProjExec.ok).toBe(true);
+    const createdProjNode = Object.values(
+      useWorkspaceJsonTwinStore.getState().twin?.projects ?? {},
+    ).find((p) => p.name === 'Renovasi Cafe Kemang');
+    expect(createdProjNode?.owner_name).toBe('Pak Budi');
+    expect(createdProjNode?.location).toBe('Kemang');
+    expect(createdProjNode?.budget_planned_rp).toBe(150_000_000);
+
+    // Pricelist Master: Owner berhasil, Manager ditolak oleh 8-Gate Firewall (FORBIDDEN_ROLE)
+    const plReply = await runChatCommand({
+      sessionId: sess.id,
+      text: 'tambah pricelist HPL Taco Putih Rp 285.000 per lembar',
+      pageContext: proyekContext,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+      viewerRole: 'owner',
+    });
+    const plCard = plReply.blocks.find((b) => b.type === 'kartu_tindakan');
+    if (!plCard || plCard.type !== 'kartu_tindakan') throw new Error('Missing Pricelist card');
+    expect(plCard.isNeverAutonomous).toBe(true);
+
+    const managerTwin = buildWorkspaceJsonTwin(makeTwinFixtureInput('manager'));
+    const blockedPl = validateWorkspacePatchEnvelope(managerTwin, {
+      baseRev: managerTwin.meta.rev,
+      idempotencyKey: 'idem-mgr-pl',
+      ops: [
+        {
+          op: 'append_item',
+          path: '/pricelist/-',
+          value: { name: 'HPL Taco', unit: 'lembar', selling_price_rp: 285_000 },
+        },
+      ],
+    });
+    expect(blockedPl.ok).toBe(false);
+    expect(blockedPl.errorCode).toBe('FORBIDDEN_ROLE');
+  });
 });

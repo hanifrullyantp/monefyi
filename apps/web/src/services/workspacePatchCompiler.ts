@@ -15,6 +15,7 @@ import {
 } from '../lib/estimatorCalc';
 import { supabase } from '../lib/supabase';
 import { useAppStore } from '../store/appStore';
+import { isTimeMachineActive } from '../store/timeMachineStore';
 import { useWorkspaceJsonTwinStore } from '../store/workspaceJsonTwinStore';
 import type { EstimationItemDraft, PricelistCategory } from '../types/estimator';
 import { createCostRealization, deleteCostRealization } from './costService';
@@ -35,6 +36,22 @@ import {
   restoreEstimationItemsSnapshot,
   updateEstimation,
 } from './estimatorService';
+import { ensureCounterpartyFromSource } from './financeV2/counterpartyService';
+import { createPayable, reversePayable } from './financeV2/payableService';
+import { createReceivable, reverseReceivable } from './financeV2/receivableService';
+import { createProjectIncome, deleteProjectIncome } from './incomeService';
+import {
+  createPricelistItem,
+  deletePricelistItem,
+  updatePricelistItem,
+} from './pricelistService';
+import { archiveProject, createProject } from './projectService';
+import {
+  createRapItem,
+  deleteRapItem,
+  syncProjectBudgetFromRap,
+  updateRapItem,
+} from './rapService';
 import { createTodo, updateTodo } from './todoService';
 import { createWorkItem, deleteWorkItem, updateWorkItem } from './workItemService';
 
@@ -98,6 +115,61 @@ type InverseUndoStep =
       costId: string;
       projectId: string;
       localTxId?: string;
+    }
+  | {
+      kind: 'restore_estimation_header';
+      estimationId: string;
+      previousFields: Record<string, unknown>;
+    }
+  | {
+      kind: 'archive_created_project';
+      projectId: string;
+    }
+  | {
+      kind: 'delete_created_rap_item';
+      rapItemId: string;
+      projectId: string;
+    }
+  | {
+      kind: 'restore_rap_item';
+      rapItemId: string;
+      projectId: string;
+      previousItem: Record<string, unknown>;
+    }
+  | {
+      kind: 'recreate_removed_rap_item';
+      projectId: string;
+      removedItem: Record<string, unknown>;
+    }
+  | {
+      kind: 'recreate_removed_work_item';
+      projectId: string;
+      removedItem: Record<string, unknown>;
+    }
+  | {
+      kind: 'delete_created_project_income';
+      incomeId: string;
+      projectId: string;
+      localTxId?: string;
+    }
+  | {
+      kind: 'reverse_created_payable';
+      payableId: string;
+      orgId: string;
+    }
+  | {
+      kind: 'reverse_created_receivable';
+      receivableId: string;
+      orgId: string;
+    }
+  | {
+      kind: 'delete_created_pricelist_item';
+      pricelistItemId: string;
+    }
+  | {
+      kind: 'restore_pricelist_item';
+      pricelistItemId: string;
+      previousFields: Record<string, unknown>;
     };
 
 interface StoredWorkspacePatchUndoRecord {
@@ -111,6 +183,9 @@ interface StoredWorkspacePatchUndoRecord {
   previousHydratedSnapshot: ReturnType<
     typeof useWorkspaceJsonTwinStore.getState
   >['hydratedEstimationsById'];
+  previousHydratedProjectsSnapshot?: ReturnType<
+    typeof useWorkspaceJsonTwinStore.getState
+  >['hydratedProjectDeepById'];
   inverseSteps: InverseUndoStep[];
   undone: boolean;
   createdAt: string;
@@ -220,7 +295,17 @@ function derivePrimaryRouteFromOps(ops: readonly ValidatedWorkspacePatchOp[]): s
   for (const op of ops) {
     if (op.entityIds.estimationId) return `/app/estimator/${op.entityIds.estimationId}`;
     if (op.entityIds.projectId) return `/app/projects/${op.entityIds.projectId}`;
-    if (op.domain === 'finance_realizations_append') return '/app/finance-v2';
+    if (op.domain === 'project_doc_append') return '/app/projects';
+    if (op.domain === 'pricelist_items_append' || op.domain === 'pricelist_item_mutate') {
+      return '/app/estimator/pricelist';
+    }
+    if (
+      op.domain === 'finance_realizations_append' ||
+      op.domain === 'finance_payables_append' ||
+      op.domain === 'finance_receivables_append'
+    ) {
+      return '/app/finance-v2';
+    }
     if (op.domain === 'todos_append' || op.domain === 'todo_mutate') return '/app?tab=home';
   }
   return '/app';
@@ -236,8 +321,9 @@ export function prepareWorkspaceJsonPatch(params: {
   readOnlyAiMode?: boolean;
   cardTitle?: string;
 }): PreparedWorkspacePatchResult {
+  const effectiveReadOnly = Boolean(params.readOnlyAiMode) || isTimeMachineActive();
   const validation = validateWorkspacePatchEnvelope(params.twin, params.envelope, {
-    readOnlyAiMode: params.readOnlyAiMode,
+    readOnlyAiMode: effectiveReadOnly,
   });
 
   if (!validation.ok) {
@@ -354,8 +440,9 @@ export async function commitWorkspaceJsonPatch(params: {
     return { ...cached, idempotentReplay: true };
   }
 
+  const effectiveReadOnly = Boolean(params.readOnlyAiMode) || isTimeMachineActive();
   const recheck = validateWorkspacePatchEnvelope(params.currentTwin, params.envelope, {
-    readOnlyAiMode: params.readOnlyAiMode,
+    readOnlyAiMode: effectiveReadOnly,
   });
   if (!recheck.ok) {
     reportAiIncident({
@@ -393,6 +480,9 @@ export async function commitWorkspaceJsonPatch(params: {
   const previousHydratedSnapshot = JSON.parse(
     JSON.stringify(twinStore.hydratedEstimationsById),
   ) as typeof twinStore.hydratedEstimationsById;
+  const previousHydratedProjectsSnapshot = JSON.parse(
+    JSON.stringify(twinStore.hydratedProjectDeepById),
+  ) as typeof twinStore.hydratedProjectDeepById;
 
   const inverseSteps: InverseUndoStep[] = [];
   const appliedSummaries: string[] = [];
@@ -589,6 +679,147 @@ export async function commitWorkspaceJsonPatch(params: {
         continue;
       }
 
+      if (op.domain === 'estimation_header_fields') {
+        const estId = op.entityIds.estimationId!;
+        const val = op.sanitizedValue ?? {};
+        const beforeFields = (op.beforeValue as Record<string, unknown>) ?? {};
+
+        if (!params.demoActive) {
+          const dbPatch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+          if (val.title !== undefined) dbPatch.title = String(val.title);
+          if (val.owner_name !== undefined) dbPatch.customer_name = val.owner_name ? String(val.owner_name) : null;
+          if (val.owner_phone !== undefined) dbPatch.customer_phone = val.owner_phone ? String(val.owner_phone) : null;
+          if (val.owner_address !== undefined) dbPatch.customer_address = val.owner_address ? String(val.owner_address) : null;
+          if (val.status !== undefined) dbPatch.status = String(val.status);
+
+          const { error } = await supabase
+            .from('planner_estimations')
+            .update(dbPatch)
+            .eq('id', estId);
+          if (error) throw new Error(error.message);
+
+          inverseSteps.push({
+            kind: 'restore_estimation_header',
+            estimationId: estId,
+            previousFields: beforeFields,
+          });
+          const refreshed = await loadEstimation(estId).catch(() => null);
+          if (refreshed) twinStore.registerHydratedEstimation(refreshed);
+        } else {
+          twinStore.mutateCurrentInput((prev) => ({
+            ...prev,
+            estimations: (prev.estimations ?? []).map((e) =>
+              e.id === estId
+                ? {
+                    ...e,
+                    ...(val.title !== undefined ? { title: String(val.title) } : {}),
+                    ...(val.owner_name !== undefined
+                      ? { customer_name: val.owner_name ? String(val.owner_name) : null }
+                      : {}),
+                    ...(val.owner_phone !== undefined
+                      ? { customer_phone: val.owner_phone ? String(val.owner_phone) : null }
+                      : {}),
+                    ...(val.owner_address !== undefined
+                      ? { customer_address: val.owner_address ? String(val.owner_address) : null }
+                      : {}),
+                    ...(val.status !== undefined ? { status: String(val.status) } : {}),
+                    updated_at: new Date().toISOString(),
+                  }
+                : e,
+            ),
+          }));
+        }
+
+        appliedSummaries.push(op.humanDiffSummary);
+        continue;
+      }
+
+      if (op.domain === 'project_doc_append') {
+        const val = op.sanitizedValue ?? {};
+        const name = String(val.name || 'Proyek Baru');
+        const ownerName = val.owner_name ? String(val.owner_name) : undefined;
+        const location = val.location ? String(val.location) : undefined;
+        const initialBudget = Math.round(Number(val.initial_budget_rp) || 0);
+        const startDate = String(val.planned_start || new Date().toISOString().slice(0, 10));
+        const defaultEndDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+        const endDate = val.planned_end ? String(val.planned_end) : defaultEndDate;
+        const projStatus = (String(val.status || 'active') === 'paused'
+          ? 'on_hold'
+          : String(val.status || 'active')) as 'planning' | 'active' | 'on_hold' | 'completed';
+
+        let createdProjId = `demo-proj-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+        let createdCode = `PRJ-${String((useAppStore.getState().projects?.length ?? 0) + 1).padStart(3, '0')}`;
+
+        if (!params.demoActive) {
+          const created = await createProject({
+            org_id: params.orgId,
+            created_by: params.userId || 'owner',
+            name,
+            client_name: ownerName,
+            location,
+            type: (val.type ? String(val.type) : 'interior') as 'construction' | 'interior' | 'maintenance' | 'other',
+            status: projStatus,
+            total_budget: initialBudget,
+            start_date: startDate,
+            end_date: endDate,
+            description: val.description ? String(val.description) : undefined,
+          });
+          createdProjId = created.id;
+          createdCode = created.code || createdCode;
+          inverseSteps.push({
+            kind: 'archive_created_project',
+            projectId: created.id,
+          });
+          useAppStore.getState().addProject(created);
+        } else {
+          useAppStore.getState().addProject({
+            id: createdProjId,
+            tenant_id: params.orgId || 'demo',
+            code: createdCode,
+            name,
+            client_name: ownerName || '',
+            location,
+            type: (val.type ? String(val.type) : 'interior') as 'construction' | 'interior' | 'maintenance' | 'other',
+            status: projStatus,
+            progress_percentage: 0,
+            planned_progress: 0,
+            health_status: 'on_track',
+            total_budget_planned: initialBudget,
+            spent_amount: 0,
+            total_received: 0,
+            currency: 'IDR',
+            start_date: startDate,
+            end_date: endDate,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+        }
+
+        twinStore.mutateCurrentInput((prev) => ({
+          ...prev,
+          projects: [
+            ...(prev.projects ?? []),
+            {
+              id: createdProjId,
+              code: createdCode,
+              name,
+              client_name: ownerName ?? null,
+              location: location ?? null,
+              status: String(val.status || 'active'),
+              progress_percentage: 0,
+              planned_progress: 0,
+              total_budget_planned: initialBudget,
+              spent_amount: 0,
+              total_received: 0,
+              updated_at: new Date().toISOString(),
+            },
+          ],
+        }));
+
+        appliedSummaries.push(op.humanDiffSummary);
+        continue;
+      }
+
       if (op.domain === 'project_fields') {
         const projectId = op.entityIds.projectId!;
         const val = op.sanitizedValue ?? {};
@@ -598,6 +829,10 @@ export async function commitWorkspaceJsonPatch(params: {
           const dbPatch: Record<string, unknown> = {
             updated_at: new Date().toISOString(),
           };
+          if (val.name !== undefined) dbPatch.name = String(val.name);
+          if (val.owner_name !== undefined) {
+            dbPatch.client_name = val.owner_name ? String(val.owner_name) : null;
+          }
           if (val.progress_pct !== undefined) dbPatch.progress_pct = val.progress_pct;
           if (val.status !== undefined) dbPatch.status = val.status;
           if (val.location !== undefined) dbPatch.location = val.location;
@@ -623,6 +858,10 @@ export async function commitWorkspaceJsonPatch(params: {
             : undefined;
 
         useAppStore.getState().updateProject(projectId, {
+          ...(val.name !== undefined ? { name: String(val.name) } : {}),
+          ...(val.owner_name !== undefined
+            ? { client_name: val.owner_name ? String(val.owner_name) : undefined }
+            : {}),
           ...(val.progress_pct !== undefined
             ? { progress_percentage: Number(val.progress_pct) }
             : {}),
@@ -636,6 +875,10 @@ export async function commitWorkspaceJsonPatch(params: {
             p.id === projectId
               ? {
                   ...p,
+                  ...(val.name !== undefined ? { name: String(val.name) } : {}),
+                  ...(val.owner_name !== undefined
+                    ? { client_name: val.owner_name ? String(val.owner_name) : null }
+                    : {}),
                   ...(val.progress_pct !== undefined
                     ? {
                         progress_pct: Number(val.progress_pct),
@@ -650,6 +893,289 @@ export async function commitWorkspaceJsonPatch(params: {
           ),
         }));
 
+        appliedSummaries.push(op.humanDiffSummary);
+        continue;
+      }
+
+      if (op.domain === 'project_rap_items_append') {
+        const projectId = op.entityIds.projectId!;
+        const val = op.sanitizedValue ?? {};
+        const rapType = (String(val.type || 'material') as
+          | 'material'
+          | 'labor'
+          | 'equipment'
+          | 'subcon'
+          | 'other');
+        const qty = Number(val.qty) || 1;
+        const unitPrice = Math.round(Number(val.unit_price_rp) || 0);
+        const subtotal = Math.round(qty * unitPrice);
+        let createdRapId = `demo-rap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+        if (!params.demoActive) {
+          const createdRap = await createRapItem({
+            project_id: projectId,
+            type: rapType,
+            name: String(val.name || 'Item RAP'),
+            unit: String(val.unit || 'ls'),
+            quantity: qty,
+            unit_price: unitPrice,
+            supplier: val.supplier ? String(val.supplier) : null,
+            notes: val.notes ? String(val.notes) : null,
+            updated_by: params.userId ?? null,
+          });
+          createdRapId = createdRap.id;
+          const newProjectBudget = await syncProjectBudgetFromRap(projectId);
+          useAppStore.getState().updateProject(projectId, {
+            total_budget_planned: newProjectBudget,
+          });
+          inverseSteps.push({
+            kind: 'delete_created_rap_item',
+            rapItemId: createdRap.id,
+            projectId,
+          });
+        }
+
+        const newRapNode = {
+          id: createdRapId,
+          project_id: projectId,
+          type: rapType,
+          name: String(val.name || 'Item RAP'),
+          unit: String(val.unit || 'ls'),
+          quantity: qty,
+          unit_price: unitPrice,
+          supplier: val.supplier ? String(val.supplier) : null,
+          notes: val.notes ? String(val.notes) : null,
+        };
+
+        twinStore.mutateCurrentInput((prev) => {
+          const nextRapItems = [...(prev.rapItems ?? []), newRapNode];
+          const projRapSum = nextRapItems
+            .filter((r) => r.project_id === projectId)
+            .reduce(
+              (acc, r) => acc + Math.round((Number(r.quantity) || 0) * (Number(r.unit_price) || 0)),
+              0,
+            );
+          return {
+            ...prev,
+            rapItems: nextRapItems,
+            projects: (prev.projects ?? []).map((p) =>
+              p.id === projectId
+                ? {
+                    ...p,
+                    total_budget_planned:
+                      projRapSum > 0
+                        ? projRapSum
+                        : (Number(p.total_budget_planned) || 0) + subtotal,
+                  }
+                : p,
+            ),
+          };
+        });
+        const curHydProj = twinStore.hydratedProjectDeepById[projectId];
+        if (curHydProj?.rapItems) {
+          twinStore.registerHydratedProjectDeep(projectId, {
+            rapItems: [...curHydProj.rapItems, newRapNode],
+          });
+        }
+
+        appliedSummaries.push(op.humanDiffSummary);
+        continue;
+      }
+
+      if (op.domain === 'project_rap_item_mutate') {
+        const projectId = op.entityIds.projectId!;
+        const rapItemId = op.entityIds.rapItemId!;
+        const val = op.sanitizedValue ?? {};
+        const beforeItem = (op.beforeValue as Record<string, unknown>) ?? {};
+
+        if (op.op === 'soft_remove_item') {
+          if (!params.demoActive) {
+            await deleteRapItem(rapItemId);
+            const newBudget = await syncProjectBudgetFromRap(projectId);
+            useAppStore.getState().updateProject(projectId, {
+              total_budget_planned: newBudget,
+            });
+            inverseSteps.push({
+              kind: 'recreate_removed_rap_item',
+              projectId,
+              removedItem: beforeItem,
+            });
+          }
+          twinStore.mutateCurrentInput((prev) => {
+            const nextRapItems = (prev.rapItems ?? []).filter((r) => r.id !== rapItemId);
+            const projRapSum = nextRapItems
+              .filter((r) => r.project_id === projectId)
+              .reduce(
+                (acc, r) => acc + Math.round((Number(r.quantity) || 0) * (Number(r.unit_price) || 0)),
+                0,
+              );
+            return {
+              ...prev,
+              rapItems: nextRapItems,
+              projects: (prev.projects ?? []).map((p) =>
+                p.id === projectId ? { ...p, total_budget_planned: projRapSum } : p,
+              ),
+            };
+          });
+          const curHydProj = twinStore.hydratedProjectDeepById[projectId];
+          if (curHydProj?.rapItems) {
+            twinStore.registerHydratedProjectDeep(projectId, {
+              rapItems: curHydProj.rapItems.filter((r) => r.id !== rapItemId),
+            });
+          }
+          appliedSummaries.push(op.humanDiffSummary);
+          continue;
+        }
+
+        // update_fields RAP
+        const rapType = (String(val.type || beforeItem.type || 'material') as
+          | 'material'
+          | 'labor'
+          | 'equipment'
+          | 'subcon'
+          | 'other');
+        const qty = Number(val.qty ?? beforeItem.qty ?? 1);
+        const unitPrice = Math.round(Number(val.unit_price_rp ?? beforeItem.unit_price_rp ?? 0));
+
+        if (!params.demoActive) {
+          await updateRapItem(rapItemId, {
+            name: String(val.name ?? beforeItem.name ?? 'Item RAP'),
+            type: rapType,
+            unit: String(val.unit ?? beforeItem.unit ?? 'ls'),
+            quantity: qty,
+            unit_price: unitPrice,
+            supplier: val.supplier !== undefined ? (val.supplier ? String(val.supplier) : null) : undefined,
+            notes: val.notes !== undefined ? (val.notes ? String(val.notes) : null) : undefined,
+            updated_by: params.userId ?? null,
+          });
+          const newBudget = await syncProjectBudgetFromRap(projectId);
+          useAppStore.getState().updateProject(projectId, {
+            total_budget_planned: newBudget,
+          });
+          inverseSteps.push({
+            kind: 'restore_rap_item',
+            rapItemId,
+            projectId,
+            previousItem: beforeItem,
+          });
+        }
+
+        twinStore.mutateCurrentInput((prev) => {
+          const nextRapItems = (prev.rapItems ?? []).map((r) =>
+            r.id === rapItemId && r.project_id === projectId
+              ? {
+                  ...r,
+                  name: String(val.name ?? r.name),
+                  type: rapType,
+                  unit: String(val.unit ?? r.unit),
+                  quantity: qty,
+                  unit_price: unitPrice,
+                  supplier: val.supplier !== undefined ? (val.supplier ? String(val.supplier) : null) : r.supplier,
+                  notes: val.notes !== undefined ? (val.notes ? String(val.notes) : null) : r.notes,
+                }
+              : r,
+          );
+          const projRapSum = nextRapItems
+            .filter((r) => r.project_id === projectId)
+            .reduce(
+              (acc, r) => acc + Math.round((Number(r.quantity) || 0) * (Number(r.unit_price) || 0)),
+              0,
+            );
+          return {
+            ...prev,
+            rapItems: nextRapItems,
+            projects: (prev.projects ?? []).map((p) =>
+              p.id === projectId ? { ...p, total_budget_planned: projRapSum } : p,
+            ),
+          };
+        });
+        const curHydProj = twinStore.hydratedProjectDeepById[projectId];
+        if (curHydProj?.rapItems) {
+          twinStore.registerHydratedProjectDeep(projectId, {
+            rapItems: curHydProj.rapItems.map((r) =>
+              r.id === rapItemId
+                ? {
+                    ...r,
+                    name: String(val.name ?? r.name),
+                    type: rapType,
+                    unit: String(val.unit ?? r.unit),
+                    quantity: qty,
+                    unit_price: unitPrice,
+                  }
+                : r,
+            ),
+          });
+        }
+
+        appliedSummaries.push(op.humanDiffSummary);
+        continue;
+      }
+
+      if (op.domain === 'project_incomes_append') {
+        const projectId = op.entityIds.projectId!;
+        const val = op.sanitizedValue ?? {};
+        const amount = Math.round(Number(val.amount_rp) || 0);
+        const category = (String(val.category || 'termin') as
+          | 'dp'
+          | 'termin'
+          | 'pelunasan'
+          | 'retensi'
+          | 'other');
+        const dateStr = String(val.date || new Date().toISOString().slice(0, 10));
+        const desc = String(val.description || `Penerimaan ${category.toUpperCase()}`);
+        const localTxId = `tx-inc-ws-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+        if (!params.demoActive) {
+          const { income } = await createProjectIncome({
+            project_id: projectId,
+            date: dateStr,
+            category,
+            description: desc,
+            amount,
+            payment_method: 'transfer',
+            status: 'received',
+            recorded_by: params.userId || 'owner',
+          });
+          inverseSteps.push({
+            kind: 'delete_created_project_income',
+            incomeId: income.id,
+            projectId,
+            localTxId,
+          });
+        }
+
+        useAppStore.getState().addTransaction({
+          id: localTxId,
+          project_id: projectId,
+          type: 'income',
+          category,
+          amount,
+          description: desc,
+          account: 'Kas Operasional',
+          date: dateStr,
+          created_at: new Date().toISOString(),
+        });
+
+        twinStore.mutateCurrentInput((prev) => ({
+          ...prev,
+          projectIncomes: [
+            {
+              id: localTxId,
+              project_id: projectId,
+              date: dateStr,
+              category,
+              description: desc,
+              amount,
+              status: 'received',
+            },
+            ...(prev.projectIncomes ?? []),
+          ],
+          projects: (prev.projects ?? []).map((p) =>
+            p.id === projectId
+              ? { ...p, total_received: (Number(p.total_received) || 0) + amount }
+              : p,
+          ),
+        }));
         appliedSummaries.push(op.humanDiffSummary);
         continue;
       }
@@ -696,6 +1222,23 @@ export async function commitWorkspaceJsonPatch(params: {
         const workItemId = op.entityIds.workItemId!;
         const val = op.sanitizedValue ?? {};
         const beforeFields = (op.beforeValue as Record<string, unknown>) ?? {};
+
+        if (op.op === 'soft_remove_item') {
+          if (!params.demoActive) {
+            await deleteWorkItem(workItemId);
+            inverseSteps.push({
+              kind: 'recreate_removed_work_item',
+              projectId,
+              removedItem: beforeFields,
+            });
+          }
+          twinStore.mutateCurrentInput((prev) => ({
+            ...prev,
+            workItems: (prev.workItems ?? []).filter((wi) => wi.id !== workItemId),
+          }));
+          appliedSummaries.push(op.humanDiffSummary);
+          continue;
+        }
 
         if (!params.demoActive) {
           await updateWorkItem(workItemId, {
@@ -784,6 +1327,253 @@ export async function commitWorkspaceJsonPatch(params: {
             },
             ...(prev.realizationsRecent ?? []),
           ],
+        }));
+        appliedSummaries.push(op.humanDiffSummary);
+        continue;
+      }
+
+      if (op.domain === 'finance_payables_append') {
+        const val = op.sanitizedValue ?? {};
+        const partyName = String(val.party_name || 'Vendor');
+        const amount = Math.round(Number(val.amount_rp) || 0);
+        const projectId = val.project_id ? String(val.project_id) : undefined;
+        const dueDate = val.due_date ? String(val.due_date) : undefined;
+        const category = (String(val.category || 'dagang') as 'dagang' | 'pajak' | 'lain');
+        let createdPayId = `demo-pay-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+
+        if (!params.demoActive) {
+          const cp = await ensureCounterpartyFromSource({
+            orgId: params.orgId,
+            displayName: partyName,
+            kind: 'vendor',
+          });
+          const createdPay = await createPayable({
+            orgId: params.orgId,
+            creditorType: 'vendor',
+            creditorName: partyName,
+            creditorProjectId: projectId,
+            partyId: cp.id,
+            partyKind: 'vendor',
+            category,
+            amount,
+            dueDate,
+            notes: val.notes ? String(val.notes) : undefined,
+            createdBy: params.userId ?? undefined,
+          });
+          createdPayId = createdPay.id;
+          inverseSteps.push({
+            kind: 'reverse_created_payable',
+            payableId: createdPay.id,
+            orgId: params.orgId,
+          });
+        }
+
+        twinStore.mutateCurrentInput((prev) => ({
+          ...prev,
+          payables: [
+            {
+              id: createdPayId,
+              creditor_name: partyName,
+              creditor_project_id: projectId ?? null,
+              category,
+              amount,
+              paid_amount: 0,
+              due_date: dueDate ?? null,
+              status: 'open',
+            },
+            ...(prev.payables ?? []),
+          ],
+        }));
+        appliedSummaries.push(op.humanDiffSummary);
+        continue;
+      }
+
+      if (op.domain === 'finance_receivables_append') {
+        const val = op.sanitizedValue ?? {};
+        const partyName = String(val.party_name || 'Klien');
+        const amount = Math.round(Number(val.amount_rp) || 0);
+        const projectId = val.project_id ? String(val.project_id) : undefined;
+        const dueDate = val.due_date ? String(val.due_date) : undefined;
+        let createdRecId = `demo-rec-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+
+        if (!params.demoActive) {
+          const cp = await ensureCounterpartyFromSource({
+            orgId: params.orgId,
+            displayName: partyName,
+            kind: 'pelanggan',
+          });
+          const createdRec = await createReceivable({
+            orgId: params.orgId,
+            debtorType: 'client',
+            debtorName: partyName,
+            debtorProjectId: projectId,
+            partyId: cp.id,
+            partyKind: 'pelanggan',
+            amount,
+            dueDate,
+            notes: val.notes ? String(val.notes) : undefined,
+            createdBy: params.userId ?? undefined,
+          });
+          createdRecId = createdRec.id;
+          inverseSteps.push({
+            kind: 'reverse_created_receivable',
+            receivableId: createdRec.id,
+            orgId: params.orgId,
+          });
+        }
+
+        twinStore.mutateCurrentInput((prev) => ({
+          ...prev,
+          receivables: [
+            {
+              id: createdRecId,
+              debtor_name: partyName,
+              debtor_project_id: projectId ?? null,
+              amount,
+              paid_amount: 0,
+              remaining_amount: amount,
+              due_date: dueDate ?? null,
+              status: 'open',
+            },
+            ...(prev.receivables ?? []),
+          ],
+        }));
+        appliedSummaries.push(op.humanDiffSummary);
+        continue;
+      }
+
+      if (op.domain === 'pricelist_items_append') {
+        const val = op.sanitizedValue ?? {};
+        const name = String(val.name || 'Material');
+        const category = (String(val.category || 'material') as PricelistCategory);
+        const unit = String(val.unit || 'pcs');
+        const baseCost = Math.round(Number(val.base_cost_rp) || 0);
+        const marginPct = Number(val.default_margin_pct) || 20;
+        const sellingPrice = Math.round(Number(val.selling_price_rp) || 0);
+        let createdPlId = `demo-pl-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+
+        if (!params.demoActive) {
+          const createdPl = await createPricelistItem({
+            org_id: params.orgId,
+            name,
+            product: val.product ? String(val.product) : null,
+            category,
+            unit,
+            base_cost: baseCost,
+            default_margin_pct: marginPct,
+            selling_price: sellingPrice,
+            notes: val.notes ? String(val.notes) : null,
+            is_active: true,
+            created_by: params.userId || 'owner',
+          });
+          createdPlId = createdPl.id;
+          inverseSteps.push({
+            kind: 'delete_created_pricelist_item',
+            pricelistItemId: createdPl.id,
+          });
+        }
+
+        twinStore.mutateCurrentInput((prev) => ({
+          ...prev,
+          pricelistItems: [
+            ...(prev.pricelistItems ?? []),
+            {
+              id: createdPlId,
+              name,
+              product: val.product ? String(val.product) : null,
+              category,
+              unit,
+              base_cost: baseCost,
+              default_margin_pct: marginPct,
+              selling_price: sellingPrice,
+              notes: val.notes ? String(val.notes) : null,
+              is_active: true,
+            },
+          ],
+        }));
+        appliedSummaries.push(op.humanDiffSummary);
+        continue;
+      }
+
+      if (op.domain === 'pricelist_item_mutate') {
+        const plId = op.entityIds.pricelistItemId!;
+        const val = op.sanitizedValue ?? {};
+        const beforeFields = (op.beforeValue as Record<string, unknown>) ?? {};
+
+        if (op.op === 'soft_remove_item') {
+          if (!params.demoActive) {
+            await updatePricelistItem(plId, { is_active: false });
+            inverseSteps.push({
+              kind: 'restore_pricelist_item',
+              pricelistItemId: plId,
+              previousFields: { is_active: true },
+            });
+          }
+          twinStore.mutateCurrentInput((prev) => ({
+            ...prev,
+            pricelistItems: (prev.pricelistItems ?? []).map((pl) =>
+              pl.id === plId ? { ...pl, is_active: false } : pl,
+            ),
+          }));
+          appliedSummaries.push(op.humanDiffSummary);
+          continue;
+        }
+
+        if (!params.demoActive) {
+          await updatePricelistItem(plId, {
+            ...(val.name !== undefined ? { name: String(val.name) } : {}),
+            ...(val.product !== undefined
+              ? { product: val.product ? String(val.product) : null }
+              : {}),
+            ...(val.category !== undefined
+              ? { category: String(val.category) as PricelistCategory }
+              : {}),
+            ...(val.unit !== undefined ? { unit: String(val.unit) } : {}),
+            ...(val.base_cost_rp !== undefined ? { base_cost: Number(val.base_cost_rp) } : {}),
+            ...(val.default_margin_pct !== undefined
+              ? { default_margin_pct: Number(val.default_margin_pct) }
+              : {}),
+            ...(val.selling_price_rp !== undefined
+              ? { selling_price: Number(val.selling_price_rp) }
+              : {}),
+            ...(val.notes !== undefined
+              ? { notes: val.notes ? String(val.notes) : null }
+              : {}),
+          });
+          inverseSteps.push({
+            kind: 'restore_pricelist_item',
+            pricelistItemId: plId,
+            previousFields: beforeFields,
+          });
+        }
+
+        twinStore.mutateCurrentInput((prev) => ({
+          ...prev,
+          pricelistItems: (prev.pricelistItems ?? []).map((pl) =>
+            pl.id === plId
+              ? {
+                  ...pl,
+                  ...(val.name !== undefined ? { name: String(val.name) } : {}),
+                  ...(val.product !== undefined
+                    ? { product: val.product ? String(val.product) : null }
+                    : {}),
+                  ...(val.category !== undefined ? { category: String(val.category) } : {}),
+                  ...(val.unit !== undefined ? { unit: String(val.unit) } : {}),
+                  ...(val.base_cost_rp !== undefined
+                    ? { base_cost: Number(val.base_cost_rp) }
+                    : {}),
+                  ...(val.default_margin_pct !== undefined
+                    ? { default_margin_pct: Number(val.default_margin_pct) }
+                    : {}),
+                  ...(val.selling_price_rp !== undefined
+                    ? { selling_price: Number(val.selling_price_rp) }
+                    : {}),
+                  ...(val.notes !== undefined
+                    ? { notes: val.notes ? String(val.notes) : null }
+                    : {}),
+                }
+              : pl,
+          ),
         }));
         appliedSummaries.push(op.humanDiffSummary);
         continue;
@@ -940,6 +1730,7 @@ export async function commitWorkspaceJsonPatch(params: {
       appliedSummaries,
       previousTwinInputSnapshot,
       previousHydratedSnapshot,
+      previousHydratedProjectsSnapshot,
       inverseSteps,
       undone: false,
       createdAt: new Date().toISOString(),
@@ -1045,6 +1836,12 @@ export async function undoWorkspaceJsonPatch(
   safetySnapshotId?: string | null;
   note: string;
 }> {
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      note: 'Mode Mesin Waktu sedang aktif (hanya-baca). Keluar dari Mesin Waktu terlebih dahulu untuk melakukan Undo.',
+    };
+  }
   let record = loadPatchUndoRecord(undoGroupId);
 
   // Fallback lintas perangkat: pulihkan catatan Undo dari planner_reversible_actions di Supabase
@@ -1112,6 +1909,12 @@ export async function undoWorkspaceJsonPatch(
         useWorkspaceJsonTwinStore.getState().invalidateHydratedEstimation(step.estimationId);
       } else if (step.kind === 'restore_project_fields') {
         const dbPatch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        if (step.previousFields.name !== undefined) {
+          dbPatch.name = step.previousFields.name;
+        }
+        if (step.previousFields.owner_name !== undefined) {
+          dbPatch.client_name = step.previousFields.owner_name;
+        }
         if (step.previousFields.progress_pct !== undefined) {
           dbPatch.progress_pct = step.previousFields.progress_pct;
         }
@@ -1125,6 +1928,16 @@ export async function undoWorkspaceJsonPatch(
           await supabase.from('planner_projects').update(dbPatch).eq('id', step.projectId);
         }
         useAppStore.getState().updateProject(step.projectId, {
+          ...(step.previousFields.name !== undefined
+            ? { name: String(step.previousFields.name) }
+            : {}),
+          ...(step.previousFields.owner_name !== undefined
+            ? {
+                client_name: step.previousFields.owner_name
+                  ? String(step.previousFields.owner_name)
+                  : undefined,
+              }
+            : {}),
           ...(step.previousFields.progress_pct !== undefined
             ? { progress_percentage: Number(step.previousFields.progress_pct) }
             : {}),
@@ -1132,6 +1945,125 @@ export async function undoWorkspaceJsonPatch(
             ? { location: String(step.previousFields.location) }
             : {}),
         });
+      } else if (step.kind === 'restore_estimation_header') {
+        if (!record.demoActive) {
+          const dbPatch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+          if (step.previousFields.title !== undefined) dbPatch.title = step.previousFields.title;
+          if (step.previousFields.owner_name !== undefined) {
+            dbPatch.customer_name = step.previousFields.owner_name;
+          }
+          if (step.previousFields.owner_phone !== undefined) {
+            dbPatch.customer_phone = step.previousFields.owner_phone;
+          }
+          if (step.previousFields.owner_address !== undefined) {
+            dbPatch.customer_address = step.previousFields.owner_address;
+          }
+          if (step.previousFields.status !== undefined) dbPatch.status = step.previousFields.status;
+          await supabase.from('planner_estimations').update(dbPatch).eq('id', step.estimationId);
+          const refreshed = await loadEstimation(step.estimationId).catch(() => null);
+          if (refreshed) useWorkspaceJsonTwinStore.getState().registerHydratedEstimation(refreshed);
+        }
+      } else if (step.kind === 'archive_created_project') {
+        if (!record.demoActive) {
+          await archiveProject(step.projectId, options?.userId || 'owner');
+        }
+        const curProjs = useAppStore.getState().projects;
+        useAppStore.getState().setProjects(curProjs.filter((p) => p.id !== step.projectId));
+      } else if (step.kind === 'delete_created_rap_item') {
+        if (!record.demoActive) {
+          await deleteRapItem(step.rapItemId);
+          const newBudget = await syncProjectBudgetFromRap(step.projectId);
+          useAppStore.getState().updateProject(step.projectId, {
+            total_budget_planned: newBudget,
+          });
+        }
+      } else if (step.kind === 'restore_rap_item') {
+        if (!record.demoActive) {
+          const prev = step.previousItem;
+          await updateRapItem(step.rapItemId, {
+            name: prev.name !== undefined ? String(prev.name) : undefined,
+            type: prev.type !== undefined ? (String(prev.type) as 'material' | 'labor' | 'equipment' | 'subcon' | 'other') : undefined,
+            unit: prev.unit !== undefined ? String(prev.unit) : undefined,
+            quantity: prev.qty !== undefined ? Number(prev.qty) : undefined,
+            unit_price: prev.unit_price_rp !== undefined ? Number(prev.unit_price_rp) : undefined,
+            supplier: prev.supplier !== undefined ? (prev.supplier ? String(prev.supplier) : null) : undefined,
+            notes: prev.notes !== undefined ? (prev.notes ? String(prev.notes) : null) : undefined,
+          });
+          const newBudget = await syncProjectBudgetFromRap(step.projectId);
+          useAppStore.getState().updateProject(step.projectId, {
+            total_budget_planned: newBudget,
+          });
+        }
+      } else if (step.kind === 'recreate_removed_rap_item') {
+        if (!record.demoActive) {
+          const rem = step.removedItem;
+          await createRapItem({
+            project_id: step.projectId,
+            name: String(rem.name || 'Item RAP'),
+            type: (String(rem.type || 'material') as 'material' | 'labor' | 'equipment' | 'subcon' | 'other'),
+            unit: String(rem.unit || 'ls'),
+            quantity: Number(rem.qty) || 1,
+            unit_price: Number(rem.unit_price_rp) || 0,
+            supplier: rem.supplier ? String(rem.supplier) : null,
+            notes: rem.notes ? String(rem.notes) : null,
+          });
+          const newBudget = await syncProjectBudgetFromRap(step.projectId);
+          useAppStore.getState().updateProject(step.projectId, {
+            total_budget_planned: newBudget,
+          });
+        }
+      } else if (step.kind === 'recreate_removed_work_item') {
+        if (!record.demoActive) {
+          const rem = step.removedItem;
+          await createWorkItem({
+            project_id: step.projectId,
+            name: String(rem.name || 'Tahapan'),
+            status: String(rem.status || 'pending'),
+            progress_pct: Number(rem.progress_pct) || 0,
+            weight: rem.weight != null ? Number(rem.weight) : null,
+            planned_start: String(rem.planned_start || new Date().toISOString().slice(0, 10)),
+            planned_end: String(rem.planned_end || new Date().toISOString().slice(0, 10)),
+          });
+        }
+      } else if (step.kind === 'delete_created_project_income') {
+        if (!record.demoActive) {
+          await deleteProjectIncome(step.incomeId, step.projectId);
+        }
+        if (step.localTxId) {
+          const curTxs = useAppStore.getState().transactions;
+          useAppStore.getState().setTransactions(curTxs.filter((tx) => tx.id !== step.localTxId));
+        }
+      } else if (step.kind === 'reverse_created_payable') {
+        if (!record.demoActive) {
+          await reversePayable(step.orgId, step.payableId, 'Undo pencatatan hutang via AI');
+        }
+      } else if (step.kind === 'reverse_created_receivable') {
+        if (!record.demoActive) {
+          await reverseReceivable(step.orgId, step.receivableId, 'Undo pencatatan piutang via AI');
+        }
+      } else if (step.kind === 'delete_created_pricelist_item') {
+        if (!record.demoActive) {
+          await deletePricelistItem(step.pricelistItemId);
+        }
+      } else if (step.kind === 'restore_pricelist_item') {
+        if (!record.demoActive) {
+          const pf = step.previousFields;
+          await updatePricelistItem(step.pricelistItemId, {
+            ...(pf.is_active !== undefined ? { is_active: Boolean(pf.is_active) } : {}),
+            ...(pf.name !== undefined ? { name: String(pf.name) } : {}),
+            ...(pf.product !== undefined ? { product: pf.product ? String(pf.product) : null } : {}),
+            ...(pf.category !== undefined ? { category: String(pf.category) as PricelistCategory } : {}),
+            ...(pf.unit !== undefined ? { unit: String(pf.unit) } : {}),
+            ...(pf.base_cost_rp !== undefined ? { base_cost: Number(pf.base_cost_rp) } : {}),
+            ...(pf.default_margin_pct !== undefined
+              ? { default_margin_pct: Number(pf.default_margin_pct) }
+              : {}),
+            ...(pf.selling_price_rp !== undefined
+              ? { selling_price: Number(pf.selling_price_rp) }
+              : {}),
+            ...(pf.notes !== undefined ? { notes: pf.notes ? String(pf.notes) : null } : {}),
+          });
+        }
       } else if (step.kind === 'delete_created_work_item') {
         await deleteWorkItem(step.workItemId);
       } else if (step.kind === 'restore_work_item_fields') {
@@ -1210,7 +2142,11 @@ export async function undoWorkspaceJsonPatch(
     if (record.previousTwinInputSnapshot) {
       const restoredTwin = useWorkspaceJsonTwinStore
         .getState()
-        .restoreSnapshot(record.previousTwinInputSnapshot, record.previousHydratedSnapshot);
+        .restoreSnapshot(
+          record.previousTwinInputSnapshot,
+          record.previousHydratedSnapshot,
+          record.previousHydratedProjectsSnapshot,
+        );
       restoredRev = restoredTwin.meta.rev;
     }
 

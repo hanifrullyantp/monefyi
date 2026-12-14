@@ -40,11 +40,20 @@ export type WritableTargetDomain =
   | 'estimation_items_append'
   | 'estimation_item_mutate'
   | 'estimation_doc_append'
+  | 'estimation_header_fields'
+  | 'project_doc_append'
   | 'project_fields'
   | 'project_progress_leaf'
+  | 'project_rap_items_append'
+  | 'project_rap_item_mutate'
   | 'project_work_items_append'
   | 'project_work_item_mutate'
+  | 'project_incomes_append'
   | 'finance_realizations_append'
+  | 'finance_payables_append'
+  | 'finance_receivables_append'
+  | 'pricelist_items_append'
+  | 'pricelist_item_mutate'
   | 'todos_append'
   | 'todo_mutate'
   | 'ui_navigation';
@@ -59,8 +68,10 @@ export interface ClassifiedWorkspaceAddress {
   entityIds: {
     projectId?: string;
     workItemId?: string;
+    rapItemId?: string;
     estimationId?: string;
     estimationItemId?: string;
+    pricelistItemId?: string;
     todoId?: string;
   };
   readOnlyReason?: string;
@@ -137,11 +148,11 @@ export function classifyWorkspaceAddress(rawPointer: string): ClassifiedWorkspac
       return {
         normalizedPath,
         segments,
-        access: 'READ_ONLY',
-        allowedOps: [],
+        access: 'WRITABLE',
+        domain: 'estimation_header_fields',
+        allowedOps: ['update_fields'],
         minRole: 'manager',
         entityIds: { estimationId: s1 },
-        readOnlyReason: 'Dokumen Estimator tidak boleh ditimpa penuh; ubah item di /estimations/<id>/items/<itemId> atau tambah di /estimations/<id>/items/-.',
       };
     }
     if (s1 && s1 !== '-' && s2 === 'items') {
@@ -190,7 +201,7 @@ export function classifyWorkspaceAddress(rawPointer: string): ClassifiedWorkspac
     };
   }
 
-  // 3. Proyek: /projects/<projectId>, /projects/<projectId>/progress_pct, /projects/<projectId>/work_items/-|<workItemId>
+  // 3. Proyek: /projects/-, /projects/<projectId>, /projects/<projectId>/rap_items/*, /work_items/*, /incomes/-
   if (root === 'projects') {
     if (segments.length === 1) {
       return {
@@ -201,6 +212,17 @@ export function classifyWorkspaceAddress(rawPointer: string): ClassifiedWorkspac
         minRole: 'manager',
         entityIds: {},
         readOnlyReason: 'Dilarang menimpa seluruh koleksi /projects.',
+      };
+    }
+    if (s1 === '-' && segments.length === 2) {
+      return {
+        normalizedPath,
+        segments,
+        access: 'WRITABLE',
+        domain: 'project_doc_append',
+        allowedOps: ['append_item'],
+        minRole: 'manager',
+        entityIds: {},
       };
     }
     if (s1 && s1 !== '-' && segments.length === 2) {
@@ -224,6 +246,41 @@ export function classifyWorkspaceAddress(rawPointer: string): ClassifiedWorkspac
         minRole: 'manager',
         entityIds: { projectId: s1 },
       };
+    }
+    if (s1 && s1 !== '-' && s2 === 'rap_items') {
+      if (segments.length === 3) {
+        return {
+          normalizedPath,
+          segments,
+          access: 'READ_ONLY',
+          allowedOps: [],
+          minRole: 'manager',
+          entityIds: { projectId: s1 },
+          readOnlyReason: 'Dilarang menimpa seluruh rap_items sekaligus; gunakan /rap_items/- atau /rap_items/<id>.',
+        };
+      }
+      if (s3 === '-' && segments.length === 4) {
+        return {
+          normalizedPath,
+          segments,
+          access: 'WRITABLE',
+          domain: 'project_rap_items_append',
+          allowedOps: ['append_item'],
+          minRole: 'manager',
+          entityIds: { projectId: s1 },
+        };
+      }
+      if (s3 && s3 !== '-' && segments.length === 4) {
+        return {
+          normalizedPath,
+          segments,
+          access: 'WRITABLE',
+          domain: 'project_rap_item_mutate',
+          allowedOps: ['update_fields', 'soft_remove_item'],
+          minRole: 'manager',
+          entityIds: { projectId: s1, rapItemId: s3 },
+        };
+      }
     }
     if (s1 && s1 !== '-' && s2 === 'work_items') {
       if (segments.length === 3) {
@@ -254,11 +311,33 @@ export function classifyWorkspaceAddress(rawPointer: string): ClassifiedWorkspac
           segments,
           access: 'WRITABLE',
           domain: 'project_work_item_mutate',
-          allowedOps: ['update_fields'],
+          allowedOps: ['update_fields', 'soft_remove_item'],
           minRole: 'worker',
           entityIds: { projectId: s1, workItemId: s3 },
         };
       }
+    }
+    if (s1 && s1 !== '-' && s2 === 'incomes') {
+      if (s3 === '-' && segments.length === 4) {
+        return {
+          normalizedPath,
+          segments,
+          access: 'WRITABLE',
+          domain: 'project_incomes_append',
+          allowedOps: ['append_item'],
+          minRole: 'manager',
+          entityIds: { projectId: s1 },
+        };
+      }
+      return {
+        normalizedPath,
+        segments,
+        access: 'READ_ONLY',
+        allowedOps: [],
+        minRole: 'manager',
+        entityIds: { projectId: s1 },
+        readOnlyReason: 'Pemasukan proyek hanya boleh ditambah lewat /projects/<id>/incomes/- dan dibatalkan lewat Undo resmi.',
+      };
     }
     return {
       normalizedPath,
@@ -271,7 +350,7 @@ export function classifyWorkspaceAddress(rawPointer: string): ClassifiedWorkspac
     };
   }
 
-  // 4. Keuangan: HANYA /finance/realizations/- yang boleh ditambah; saldo kas & piutang READ_ONLY
+  // 4. Keuangan: /finance/realizations/-, /finance/payables/-, /finance/receivables/-; saldo kas READ_ONLY
   if (root === 'finance') {
     if (s1 === 'realizations' && s2 === '-' && segments.length === 3) {
       return {
@@ -284,6 +363,28 @@ export function classifyWorkspaceAddress(rawPointer: string): ClassifiedWorkspac
         entityIds: {},
       };
     }
+    if (s1 === 'payables' && s2 === '-' && segments.length === 3) {
+      return {
+        normalizedPath,
+        segments,
+        access: 'WRITABLE',
+        domain: 'finance_payables_append',
+        allowedOps: ['append_item'],
+        minRole: 'manager',
+        entityIds: {},
+      };
+    }
+    if (s1 === 'receivables' && s2 === '-' && segments.length === 3) {
+      return {
+        normalizedPath,
+        segments,
+        access: 'WRITABLE',
+        domain: 'finance_receivables_append',
+        allowedOps: ['append_item'],
+        minRole: 'manager',
+        entityIds: {},
+      };
+    }
     return {
       normalizedPath,
       segments,
@@ -293,6 +394,43 @@ export function classifyWorkspaceAddress(rawPointer: string): ClassifiedWorkspac
       entityIds: {},
       readOnlyReason: 'Saldo kas dan buku besar keuangan dikunci READ_ONLY; perubahan kas hanya sah lewat transaksi realisasi/jurnal resmi.',
     };
+  }
+
+  // 4b. Pricelist Master (Aturan Besi #4: perubahan data master/harga wajib persetujuan Owner)
+  if (root === 'pricelist') {
+    if (segments.length === 1) {
+      return {
+        normalizedPath,
+        segments,
+        access: 'READ_ONLY',
+        allowedOps: [],
+        minRole: 'owner',
+        entityIds: {},
+        readOnlyReason: 'Dilarang menimpa seluruh katalog /pricelist sekaligus.',
+      };
+    }
+    if (s1 === '-' && segments.length === 2) {
+      return {
+        normalizedPath,
+        segments,
+        access: 'WRITABLE',
+        domain: 'pricelist_items_append',
+        allowedOps: ['append_item'],
+        minRole: 'owner',
+        entityIds: {},
+      };
+    }
+    if (s1 && s1 !== '-' && segments.length === 2) {
+      return {
+        normalizedPath,
+        segments,
+        access: 'WRITABLE',
+        domain: 'pricelist_item_mutate',
+        allowedOps: ['update_fields', 'soft_remove_item'],
+        minRole: 'owner',
+        entityIds: { pricelistItemId: s1 },
+      };
+    }
   }
 
   // 5. Todos: /todos/- atau /todos/<todoId>
@@ -409,7 +547,9 @@ export function readWorkspacePath(
   if (
     twin.meta.viewerRole === 'worker' &&
     ((segments[0] === 'finance' && segments[1] !== 'realizations_recent') ||
-      segments[0] === 'estimations')
+      segments[0] === 'estimations' ||
+      segments[0] === 'pricelist' ||
+      (segments[0] === 'projects' && (segments[2] === 'rap_items' || segments[2] === 'incomes')))
   ) {
     return {
       ok: false,

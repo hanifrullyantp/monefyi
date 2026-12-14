@@ -34,8 +34,12 @@ import type { Project } from '../store/appStore';
 import { useWorkspaceJsonTwinStore } from '../store/workspaceJsonTwinStore';
 import type { Estimation, EstimationItemDraft } from '../types/estimator';
 import { loadEstimation } from './estimatorService';
+import { loadPayables } from './financeV2/payableService';
 import type { ExtendedAgentOfficeRawData } from './hqAgentOfficeService';
+import { loadProjectIncomes } from './incomeService';
 import { loadOrgModelConfig } from './kantorAiService';
+import { loadRapItems } from './rapService';
+import { loadWorkItems } from './workItemService';
 import { prepareWorkspaceJsonPatch } from './workspacePatchCompiler';
 import { reportAiIncident } from './aiErrorReportService';
 
@@ -291,6 +295,244 @@ async function hydratePoolsIfLive(
   return { projects, estimations };
 }
 
+async function hydrateProjectDeepDataSafe(
+  projectId: string,
+  orgId: string,
+  demoActive: boolean,
+): Promise<void> {
+  if (!projectId || demoActive || !orgId || orgId === 'demo') return;
+  const store = useWorkspaceJsonTwinStore.getState();
+  const existing = store.hydratedProjectDeepById[projectId];
+  if (existing?.rapItems && existing?.workItems && existing?.projectIncomes) {
+    return;
+  }
+  try {
+    const queryPromise = Promise.all([
+      loadRapItems(projectId).catch(() => []),
+      loadWorkItems(projectId).catch(() => []),
+      loadProjectIncomes(projectId).catch(() => []),
+      store.hydratedPayables && store.hydratedPayables.length > 0
+        ? Promise.resolve(null)
+        : loadPayables(orgId).catch(() => null),
+    ]);
+    const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1400));
+    const settled = await Promise.race([queryPromise, timeoutPromise]);
+    if (settled) {
+      const [rapItems, workItems, incomes, payables] = settled;
+      useWorkspaceJsonTwinStore.getState().registerHydratedProjectDeep(projectId, {
+        rapItems: rapItems.map((r) => ({
+          id: r.id,
+          project_id: r.project_id,
+          type: r.type,
+          name: r.name,
+          unit: r.unit,
+          quantity: r.quantity,
+          unit_price: r.unit_price,
+          supplier: r.supplier ?? null,
+          notes: r.notes ?? null,
+        })),
+        workItems: workItems.map((w) => ({
+          id: w.id,
+          project_id: w.project_id,
+          name: w.name,
+          status: w.status ?? 'pending',
+          progress_pct: w.progress_pct ?? 0,
+          weight: w.weight ?? null,
+          planned_start: w.planned_start ?? null,
+          planned_end: w.planned_end ?? null,
+        })),
+        projectIncomes: incomes.map((inc) => ({
+          id: inc.id,
+          project_id: inc.project_id,
+          date: inc.date,
+          category: inc.category,
+          description: inc.description ?? null,
+          amount: inc.amount,
+          status: inc.status,
+        })),
+      });
+      if (Array.isArray(payables)) {
+        useWorkspaceJsonTwinStore.getState().registerHydratedPayables(
+          payables.map((p) => ({
+            id: p.id,
+            creditor_name: p.creditor_name,
+            creditor_project_id: p.creditor_project_id,
+            category: p.category ?? 'dagang',
+            amount: p.amount,
+            paid_amount: p.paid_amount,
+            due_date: p.due_date,
+            status: p.status,
+          })),
+        );
+      }
+    }
+  } catch {
+    // Abaikan bila offline; gunakan data twin yang sudah ada
+  }
+}
+
+export interface ParsedRapDraftRow {
+  name: string;
+  type: 'material' | 'labor' | 'equipment' | 'subcon' | 'other';
+  qty: number;
+  unit: string;
+  unit_price_rp: number;
+  subtotal_rp: number;
+  notes: string | null;
+}
+
+function inferRapTypeFromText(text: string): ParsedRapDraftRow['type'] {
+  const l = text.toLowerCase();
+  if (/\b(upah|tukang|mandor|pekerja|tenaga|harian|lembur|gaji\s+tukang)\b/.test(l)) {
+    return 'labor';
+  }
+  if (/\b(sewa|alat|scaffolding|stamper|molen|excavator|genset|mesin)\b/.test(l)) {
+    return 'equipment';
+  }
+  if (/\b(subkon|subcon|borongan|vendor\s+borong)\b/.test(l)) {
+    return 'subcon';
+  }
+  return 'material';
+}
+
+/**
+ * Mengurai teks satu baris maupun multi-baris untuk RAP Proyek:
+ * - "Semen Gresik 50 sak @ 65.000, Pasir 2 rit @ 1.200.000"
+ * - "masukkan ke rap proyek verita\nSemen 50 sak: Rp 3.250.000\nUpah tukang 10 hari @ 200rb"
+ */
+export function parseRapItemsFromPrompt(rawText: string): ParsedRapDraftRow[] {
+  const lines = String(rawText ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return [];
+
+  let candidateSegments: string[] = [];
+  if (lines.length === 1) {
+    const bodyAfterColon = lines[0].includes(':') && /\b(rap|anggaran)\b/i.test(lines[0].split(':')[0])
+      ? lines[0].slice(lines[0].indexOf(':') + 1).trim()
+      : lines[0].replace(
+          /^(?:tolong\s+|bantu\s+)?(?:tambah(?:kan|in)?|masukkan|masukin|input|buat(?:kan)?|isi(?:kan)?)\s+(?:item\s+|daftar\s+)?(?:ke\s+|di\s+|pada\s+)?(?:rap|rencana\s+anggaran(?:\s+proyek)?)(?:\s+(?:proyek|project|owner)\s+[A-Za-zÀ-ÿ0-9\s-]{2,35}?)?\s*[:\-]?\s*/i,
+          '',
+        );
+    candidateSegments = bodyAfterColon
+      .split(/\s*;\s*|\s*,\s*(?=[A-Za-zÀ-ÿ][^,]*?(?:@|rp\.?\s*\d|\d+\s*(?:rb|ribu|jt|juta|k)\b))/i)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } else {
+    candidateSegments = lines.filter((ln, idx) => {
+      if (
+        idx === 0 &&
+        /\b(rap|anggaran|proyek|project|masukkan|tambahkan)\b/i.test(ln) &&
+        !/(?:@|rp\.?\s*\d|\d+\s*(?:rb|ribu|jt|juta|k)\b|\d{1,3}(?:\.\d{3})+)/i.test(ln)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  const rows: ParsedRapDraftRow[] = [];
+  const unitRe =
+    /\b(\d+(?:[.,]\d+)?)\s*(sak|zak|rit|m2|m²|m3|m³|m1|m|ls|pcs|bh|buah|btg|batang|lbr|lembar|kaleng|pail|kg|ton|set|unit|titik|hari|hr|org|orang|paket|pkt|roll|dus|box)\b/i;
+
+  for (const seg of candidateSegments) {
+    const cleaned = seg.replace(/^[-•*\d.)]+\s*/, '').trim();
+    if (!cleaned) continue;
+
+    // Pola 1: "<nama + qty unit> @ <harga satuan>"
+    const atMatch = cleaned.match(
+      /^(.+?)\s*@\s*(?:rp\.?\s*)?([\d.,]+(?:\s*(?:jt|juta|rb|ribu|k))?)(.*)$/i,
+    );
+    if (atMatch) {
+      const left = atMatch[1].trim();
+      const unitPrice = parseRupiahToken(atMatch[2]);
+      if (unitPrice > 0) {
+        const qm = left.match(unitRe);
+        const qty = qm ? Number(qm[1].replace(',', '.')) || 1 : 1;
+        const unit = qm ? qm[2].toLowerCase() : 'ls';
+        const namePart = (qm ? left.replace(qm[0], ' ') : left)
+          .replace(
+            /\b(?:di|ke|pada|untuk)\s+(?:rap\s+)?(?:proyek|project)\s+[A-Za-zÀ-ÿ0-9\s-]+$/i,
+            '',
+          )
+          .replace(/\s+/g, ' ')
+          .replace(/[:\-–]+$/, '')
+          .trim();
+        if (namePart.length >= 2) {
+          rows.push({
+            name: cleanText(namePart, 120),
+            type: inferRapTypeFromText(namePart),
+            qty,
+            unit,
+            unit_price_rp: unitPrice,
+            subtotal_rp: Math.round(qty * unitPrice),
+            notes: atMatch[3]?.trim() ? cleanText(atMatch[3], 140) : null,
+          });
+          continue;
+        }
+      }
+    }
+
+    // Pola 2: "<nama> [qty unit] [:|-] Rp <total>"
+    const priceTailMatch = cleaned.match(
+      /^(.+?)(?:\s*[:\-–=]\s*|\s+)(rp\.?\s*[\d.,]+(?:\s*(?:jt|juta|rb|ribu|k))?|[\d.,]+\s*(?:jt|juta|rb|ribu|k)|\d{1,3}(?:\.\d{3})+)\s*$/i,
+    );
+    if (priceTailMatch) {
+      const left = priceTailMatch[1].trim();
+      const totalOrUnit = parseRupiahToken(priceTailMatch[2]);
+      if (totalOrUnit > 0) {
+        const qm = left.match(unitRe);
+        const qty = qm ? Number(qm[1].replace(',', '.')) || 1 : 1;
+        const unit = qm ? qm[2].toLowerCase() : 'ls';
+        const namePart = (qm ? left.replace(qm[0], ' ') : left)
+          .replace(/^(?:tambah(?:kan)?|masukkan|input)\s+(?:item\s+)?(?:rap\s+)?/i, '')
+          .replace(
+            /\b(?:di|ke|pada|untuk)\s+(?:rap\s+)?(?:proyek|project)\s+[A-Za-zÀ-ÿ0-9\s-]+$/i,
+            '',
+          )
+          .replace(/\s+/g, ' ')
+          .replace(/[:\-–]+$/, '')
+          .trim();
+        if (namePart.length >= 2) {
+          const unitPrice = qty > 0 ? Math.round(totalOrUnit / qty) : totalOrUnit;
+          rows.push({
+            name: cleanText(namePart, 120),
+            type: inferRapTypeFromText(namePart),
+            qty,
+            unit,
+            unit_price_rp: unitPrice,
+            subtotal_rp: Math.round(qty * unitPrice),
+            notes: null,
+          });
+          continue;
+        }
+      }
+    }
+  }
+
+  if (rows.length === 0) {
+    const estParsed = parseEstimatorChatPrompt(rawText);
+    for (const it of estParsed.items) {
+      const qty = Number(it.qty) > 0 ? Number(it.qty) : 1;
+      const unitPrice = Math.round(Number(it.selling_price_per_unit) || 0);
+      if (unitPrice > 0) {
+        rows.push({
+          name: cleanText(it.name, 120),
+          type: inferRapTypeFromText(`${it.category || ''} ${it.name}`),
+          qty,
+          unit: it.unit || 'ls',
+          unit_price_rp: unitPrice,
+          subtotal_rp: Math.round(qty * unitPrice),
+          notes: it.notes ? cleanText(it.notes, 140) : null,
+        });
+      }
+    }
+  }
+
+  return rows;
+}
+
 function buildItemsFromSimpleList(
   rawItems: ReadonlyArray<{
     name?: string;
@@ -329,11 +571,15 @@ function buildItemsFromSimpleList(
 function extractInlineHint(text: string): string | null {
   const cleanedRaw = String(text ?? '').replace(/[?!.,\s]+$/, '').trim();
   const m =
-    cleanedRaw.match(/\b(?:estimator|estimasi|penawaran|proyek|project|owner|klien)\s+([^\n]+?)(?:\s+(?:isinya|berapa|jadi|ke|untuk)\b|$)/i) ||
-    cleanedRaw.match(/\b(?:untuk|milik|punya)\s+(?:owner\s+|klien\s+|pak\s+|bu\s+|ibu\s+)?([A-Za-zÀ-ÿ0-9\s-]{3,40})$/i);
+    cleanedRaw.match(
+      /\b(?:estimator|estimasi|penawaran|rap|proyek|project|owner|klien)\s+([^\n:]+?)(?:\s+(?:isinya|berapa|jadi|menjadi|ke|untuk)\b|:|$)/i,
+    ) ||
+    cleanedRaw.match(
+      /\b(?:untuk|milik|punya|dari)\s+(?:rap\s+)?(?:owner\s+|klien\s+|pak\s+|bu\s+|ibu\s+)?([A-Za-zÀ-ÿ0-9\s-]{3,40})$/i,
+    );
   if (!m?.[1]) return null;
   const candidate = m[1]
-    .replace(/\b(isinya apa|apa saja|berapa|total|daftar|saya|ini|itu|nya|yang ada)\b/gi, '')
+    .replace(/\b(isinya apa|apa saja|berapa|total|daftar|saya|ini|itu|nya|yang ada|proyek|project)\b/gi, '')
     .trim();
   return candidate.length >= 3 ? candidate : null;
 }
@@ -447,9 +693,728 @@ export async function tryRunContextualCopilotQuery(
   });
 
   const targetEstSummary = resolved?.existingEstimation ?? focus.estimation;
-  const targetProject =
+  let targetProject =
     (resolved?.projectId ? projects.find((p) => p.id === resolved.projectId) ?? null : null) ??
     focus.project;
+
+  // Untuk teks satu baris maupun multi-baris, cocokkan juga nama proyek / nama owner langsung di teks bila belum ketemu
+  if (!targetProject && projects.length > 0) {
+    const firstLine = trimmed.split(/\r?\n/)[0] || trimmed;
+    const hit = findMatchingProjectWithMeta(
+      firstLine,
+      projects.map((p) => ({
+        id: p.id,
+        name: p.name,
+        client_name: p.client_name ?? null,
+        location: p.location ?? null,
+        status: p.status ?? null,
+      })),
+    );
+    if (hit.project) {
+      targetProject = projects.find((p) => p.id === hit.project!.id) ?? null;
+    }
+    if (!targetProject) {
+      const lowerFirst = firstLine.toLowerCase();
+      targetProject =
+        projects.find((p) => lowerFirst.includes(p.name.toLowerCase())) ??
+        projects.find((p) => {
+          const ownerCore = stripHonorific(p.client_name ?? '').toLowerCase();
+          return ownerCore.length >= 3 && lowerFirst.includes(ownerCore);
+        }) ??
+        null;
+    }
+  }
+
+  if (targetProject) {
+    await hydrateProjectDeepDataSafe(targetProject.id, params.orgId, params.demoActive);
+  }
+  const latestTwin = useWorkspaceJsonTwinStore.getState().twin ?? twin;
+
+  const isProyekContext =
+    params.pageContext.domain === 'proyek' || params.pageContext.domain === 'proyek_detail';
+  const isMaterialContext = params.pageContext.domain === 'master';
+  const isKeuanganContext = params.pageContext.domain === 'keuangan';
+  const mentionsRapExplicitly = /\b(?:rap|rencana\s+anggaran\s+proyek)\b/i.test(lower);
+  const mentionsEstimatorExplicitly = /\b(?:estimator|estimasi|penawaran|sph|quotation)\b/i.test(lower);
+  const mentionsPricelistExplicitly = /\b(?:pricelist|katalog\s+harga|harga\s+satuan\s+master)\b/i.test(lower);
+
+  const buildPatchReply = (opts: {
+    ops: WorkspacePatchOpInput[];
+    summary: string;
+    cardTitle?: string;
+    introText: string;
+    extraBlocks?: ChatRichBlock[];
+    toolStep: string;
+    quickReplies?: string[];
+  }): CopilotResponsePayload | null => {
+    const activeTwin = useWorkspaceJsonTwinStore.getState().twin ?? latestTwin;
+    const prepared = prepareWorkspaceJsonPatch({
+      twin: activeTwin,
+      envelope: {
+        baseRev: activeTwin.meta.rev,
+        idempotencyKey: `det-ws-${params.sessionId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        summary: opts.summary,
+        ops: opts.ops,
+      },
+      readOnlyAiMode: params.readOnlyAiMode,
+      cardTitle: opts.cardTitle,
+    });
+    if (!prepared.ok || !prepared.actionCard) {
+      const errText =
+        prepared.errorMessage ||
+        'Perubahan tidak dapat disiapkan karena ditolak aturan keamanan 8-Gate Firewall.';
+      return {
+        content: errText,
+        blocks: [{ v: 1, type: 'teks', content: errText }],
+        toolSteps: [`8-Gate Firewall menolak: ${prepared.validation.errorCode || 'DITOLAK'}`],
+        modelUsed: 'Froyek Workspace JSON Firewall',
+        degraded: false,
+      };
+    }
+    return {
+      content: opts.introText,
+      blocks: [
+        { v: 1, type: 'teks', content: opts.introText },
+        ...(opts.extraBlocks ?? []),
+        prepared.actionCard,
+      ],
+      toolSteps: [opts.toolStep, `8-Gate JSON Firewall lolos (${activeTwin.meta.rev})`],
+      modelUsed: 'Froyek Workspace JSON Copilot',
+      degraded: false,
+      quickReplies: opts.quickReplies,
+    };
+  };
+
+  // A0-1. BUAT PROYEK BARU ("buat proyek baru Renovasi Cafe Kemang owner Pak Budi lokasi Kemang anggaran 150 juta")
+  const createProjMatch = trimmed.match(
+    /^(?:tolong\s+|bantu\s+)?(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan)?)\s+(?:proyek|project)(?:\s+baru)?\s*[:\-]?\s+(.+)$/i,
+  );
+  if (
+    createProjMatch &&
+    !mentionsEstimatorExplicitly &&
+    !mentionsRapExplicitly &&
+    !/\b(tahapan|work\s*item|tugas|todo)\b/i.test(lower)
+  ) {
+    const rest = createProjMatch[1].trim();
+    const ownerMatch = rest.match(
+      /\b(?:owner|klien|client|pemilik|milik)\s*[:\-]?\s*([A-Za-zÀ-ÿ0-9.\s]{2,45}?)(?=\s+\b(?:lokasi|alamat|di|anggaran|budget|nilai|mulai|start)\b|$)/i,
+    );
+    const locMatch = rest.match(
+      /\b(?:lokasi|alamat)\s*[:\-]?\s*([A-Za-zÀ-ÿ0-9.,\-\s]{2,55}?)(?=\s+\b(?:owner|klien|anggaran|budget|nilai|mulai)\b|$)/i,
+    );
+    const budgetMatch = rest.match(
+      /\b(?:anggaran|budget|nilai(?:\s+kontrak)?)\s*[:\-]?\s*(?:rp\.?\s*)?([\d.,]+\s*(?:jt|juta|rb|ribu|k)?)/i,
+    );
+    const initialBudget = budgetMatch ? parseRupiahToken(budgetMatch[1]) : 0;
+    const rawName = rest
+      .replace(/\b(?:owner|klien|client|pemilik|milik)\s*[:\-]?\s*[A-Za-zÀ-ÿ0-9.\s]{2,45}?(?=\s+\b(?:lokasi|alamat|di|anggaran|budget|nilai|mulai|start)\b|$)/i, ' ')
+      .replace(/\b(?:lokasi|alamat)\s*[:\-]?\s*[A-Za-zÀ-ÿ0-9.,\-\s]{2,55}?(?=\s+\b(?:owner|klien|anggaran|budget|nilai|mulai)\b|$)/i, ' ')
+      .replace(/\b(?:anggaran|budget|nilai(?:\s+kontrak)?)\s*[:\-]?\s*(?:rp\.?\s*)?[\d.,]+\s*(?:jt|juta|rb|ribu|k)?/i, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^[:\-–\s]+|[:\-–\s]+$/g, '')
+      .trim();
+    const projName = cleanText(rawName || rest, 110);
+    if (projName.length >= 2) {
+      const ownerName = ownerMatch ? cleanText(ownerMatch[1], 80) : null;
+      const location = locMatch ? cleanText(locMatch[1], 100) : null;
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'append_item',
+            path: '/projects/-',
+            value: {
+              name: projName,
+              ...(ownerName ? { owner_name: ownerName } : {}),
+              ...(location ? { location } : {}),
+              ...(initialBudget > 0 ? { initial_budget_rp: initialBudget } : {}),
+              status: 'active',
+            },
+          },
+        ],
+        summary: `Membuat proyek baru "${projName}"${ownerName ? ` (Owner: ${ownerName})` : ''}.`,
+        cardTitle: `Buat Proyek Baru: ${projName}`,
+        introText: `Saya siapkan pembuatan proyek baru **"${projName}"**${ownerName ? ` · Owner: **${ownerName}**` : ''}${location ? ` · Lokasi: **${location}**` : ''}${initialBudget > 0 ? ` · Anggaran awal **${fmtIdr(initialBudget)}**` : ''}. Tekan **Setujui & jalankan** untuk menyimpannya.`,
+        toolStep: `Siapkan pembuatan proyek baru di /projects/-`,
+      });
+    }
+  }
+
+  // A0-2. RAP PROYEK: Baca, Tambah (1 baris / multi-baris / konteks Proyek & RAP), Ubah, & Hapus
+  const asksRapRead =
+    (mentionsRapExplicitly &&
+      /\b(apa|isi(?:nya)?|rincian|detail|daftar|lihat|cek|tampilkan|berapa|total)\b/i.test(lower) &&
+      !/\b(tambah(?:kan|in)?|masukkan|masukin|input|ubah|ganti|revisi|hapus)\b/i.test(lower)) ||
+    (isProyekContext &&
+      Boolean(targetProject) &&
+      !mentionsEstimatorExplicitly &&
+      /^(?:isi\s+rap|rincian\s+anggaran|daftar\s+rap|apa\s+isi\s+anggarannya)\??$/i.test(trimmed));
+
+  if (asksRapRead && targetProject) {
+    const projTwin = latestTwin.projects[targetProject.id];
+    const rapList = Object.values(projTwin?.rap_items ?? {});
+    const totalRap =
+      rapList.length > 0
+        ? rapList.reduce((s, r) => s + r.subtotal_rp, 0)
+        : Number(projTwin?.rap_summary?.total_planned_rp ?? targetProject.total_budget_planned ?? 0);
+    const spentRp = Number(targetProject.spent_amount) || 0;
+    const summary =
+      rapList.length > 0
+        ? `Proyek **${targetProject.name}**${targetProject.client_name ? ` (Owner: **${targetProject.client_name}**)` : ''} memiliki **${rapList.length} item RAP** dengan total anggaran rencana **${fmtIdr(totalRap)}** (terpakai **${fmtIdr(spentRp)}**, sisa **${fmtIdr(totalRap - spentRp)}**).`
+        : `Proyek **${targetProject.name}** memiliki anggaran rencana **${fmtIdr(totalRap)}**, namun belum ada rincian baris item RAP yang tercatat. Anda bisa mengetik *"tambahkan rap ${targetProject.name}: semen 50 sak @ 65rb"* untuk mengisinya.`;
+    const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: summary }];
+    if (rapList.length > 0) {
+      blocks.push({
+        v: 1,
+        type: 'tabel',
+        title: `Rincian RAP · ${targetProject.name}`,
+        exportFileName: `rap-${targetProject.code || targetProject.id}.csv`,
+        columns: [
+          { key: 'nama', label: 'Item RAP' },
+          { key: 'tipe', label: 'Tipe' },
+          { key: 'qty', label: 'Volume' },
+          { key: 'harga', label: 'Harga Satuan', align: 'right', numeric: true },
+          { key: 'subtotal', label: 'Subtotal', align: 'right', numeric: true },
+        ],
+        rows: rapList.map((r) => ({
+          nama: r.name,
+          tipe: r.type,
+          qty: `${r.qty} ${r.unit}`,
+          harga: r.unit_price_rp,
+          subtotal: r.subtotal_rp,
+        })),
+      });
+    }
+    blocks.push({
+      v: 1,
+      type: 'tautan_halaman',
+      label: `Buka Proyek & RAP ${targetProject.name}`,
+      route: `/app/projects/${targetProject.id}`,
+      description: 'Kelola rincian RAP dan realisasi anggaran proyek.',
+    });
+    return {
+      content: summary,
+      blocks,
+      toolSteps: [`Baca /projects/${targetProject.id}/rap_items (${rapList.length} item)`],
+      modelUsed: 'Froyek RAP Copilot',
+      degraded: false,
+      quickReplies: [`Sisa anggaran ${targetProject.name}`, `Tahapan pekerjaan ${targetProject.name}`],
+    };
+  }
+
+  // Hapus / Ubah item RAP (ketika menyebut "rap" ATAU konteks dropdown = Proyek & RAP dan item ditemukan di rap_items)
+  const removeRapMatch = trimmed.match(
+    /^(?:tolong\s+|coba\s+)?hapus(?:kan)?\s+(?:item\s+|baris\s+)?(.+?)(?:\s+(?:di|dari|pada)\s+rap\b.*)?$/i,
+  );
+  if (
+    removeRapMatch &&
+    targetProject &&
+    (mentionsRapExplicitly || (isProyekContext && !mentionsEstimatorExplicitly)) &&
+    !/\b(semua|proyek|estimator|database)\b/i.test(removeRapMatch[1])
+  ) {
+    const kw = removeRapMatch[1]
+      .replace(/\b(?:di|dari|pada|untuk)\s+(?:rap|anggaran|proyek|project)\b.*$/i, '')
+      .replace(/\b(?:item|baris|rap)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    const rapItemsMap = latestTwin.projects[targetProject.id]?.rap_items ?? {};
+    const matchedRap = Object.values(rapItemsMap).find((r) => r.name.toLowerCase().includes(kw));
+    if (matchedRap) {
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'soft_remove_item',
+            path: `/projects/${targetProject.id}/rap_items/${matchedRap.id}`,
+          },
+        ],
+        summary: `Keluarkan item RAP "${matchedRap.name}" dari proyek ${targetProject.name}.`,
+        cardTitle: `Keluarkan "${matchedRap.name}" dari RAP ${targetProject.name}`,
+        introText: `Item RAP **"${matchedRap.name}"** (${fmtIdr(matchedRap.subtotal_rp)}) pada proyek **${targetProject.name}** siap dikeluarkan. Tekan **Setujui & jalankan** (dapat di-Undo).`,
+        toolStep: `Cocokkan item RAP /projects/${targetProject.id}/rap_items/${matchedRap.id}`,
+      });
+    }
+  }
+
+  const updateRapMatch = trimmed.match(
+    /^(?:tolong\s+|coba\s+)?(?:ubah|ganti|revisi|update)\s+(?:harga\s+|nilai\s+)?(.+?)\s+(?:menjadi|jadi|ke)\s+(?:rp\.?\s*)?([\d.,]+(?:\s*(?:jt|juta|rb|ribu|k))?)(?:\s+(?:di|pada)\s+rap\b.*)?$/i,
+  );
+  if (
+    updateRapMatch &&
+    targetProject &&
+    (mentionsRapExplicitly || (isProyekContext && !mentionsEstimatorExplicitly)) &&
+    !/\b(progres|progress)\b/i.test(updateRapMatch[1])
+  ) {
+    const kw = updateRapMatch[1]
+      .replace(/\b(?:di|dari|pada|untuk)\s+(?:rap|anggaran|proyek|project)\b.*$/i, '')
+      .replace(/\b(?:item|baris|di|pada|rap)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    const newUnitPrice = parseRupiahToken(updateRapMatch[2]);
+    const rapItemsMap = latestTwin.projects[targetProject.id]?.rap_items ?? {};
+    const matchedRap =
+      newUnitPrice > 0 && kw.length >= 2
+        ? Object.values(rapItemsMap).find((r) => r.name.toLowerCase().includes(kw))
+        : undefined;
+    if (matchedRap) {
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'update_fields',
+            path: `/projects/${targetProject.id}/rap_items/${matchedRap.id}`,
+            value: { unit_price_rp: newUnitPrice },
+          },
+        ],
+        summary: `Ubah harga satuan RAP "${matchedRap.name}" menjadi ${fmtIdr(newUnitPrice)}.`,
+        cardTitle: `Ubah Harga RAP "${matchedRap.name}" → ${fmtIdr(newUnitPrice)}`,
+        introText: `Saya siapkan perubahan harga satuan **"${matchedRap.name}"** di RAP **${targetProject.name}** dari **${fmtIdr(matchedRap.unit_price_rp)}** menjadi **${fmtIdr(newUnitPrice)}**.`,
+        toolStep: `Ubah /projects/${targetProject.id}/rap_items/${matchedRap.id}`,
+      });
+    }
+  }
+
+  // Tambah item RAP (eksplisit menyebut "rap" ATAU konteks dropdown = Proyek & RAP dengan daftar item berharga tanpa kata realisasi/beli/bayar)
+  const isExplicitRapAppend =
+    mentionsRapExplicitly &&
+    /\b(tambah(?:kan|in)?|masukkan|masukin|input|buat(?:kan)?|isi(?:kan)?)\b/i.test(lower);
+  const isContextualRapList =
+    isProyekContext &&
+    !mentionsEstimatorExplicitly &&
+    !mentionsPricelistExplicitly &&
+    !/\b(beli|bayar|realisasi|pengeluaran|keluar\s+uang|kemarin|tadi|terima|dp|termin|pelunasan|hutang|piutang|progres|progress|tahapan|tugas|todo)\b/i.test(
+      lower,
+    ) &&
+    (/\b(tambah(?:kan|in)?|masukkan|masukin|input|anggaran)\b/i.test(lower) || trimmed.includes('\n')) &&
+    /(?:@|rp\.?\s*\d|\d+\s*(?:rb|ribu|jt|juta|k)\b|\d{1,3}(?:\.\d{3})+)/i.test(lower);
+
+  if ((isExplicitRapAppend || isContextualRapList) && targetProject) {
+    const parsedRapRows = parseRapItemsFromPrompt(trimmed);
+    if (parsedRapRows.length > 0) {
+      const rapTotal = parsedRapRows.reduce((s, r) => s + r.subtotal_rp, 0);
+      const ops: WorkspacePatchOpInput[] = parsedRapRows.map((r) => ({
+        op: 'append_item',
+        path: `/projects/${targetProject!.id}/rap_items/-`,
+        value: {
+          name: r.name,
+          type: r.type,
+          qty: r.qty,
+          unit: r.unit,
+          unit_price_rp: r.unit_price_rp,
+          ...(r.notes ? { notes: r.notes } : {}),
+        },
+      }));
+      const previewTable: ChatRichBlock = {
+        v: 1,
+        type: 'tabel',
+        title: `Pratinjau Penambahan RAP · ${targetProject.name}`,
+        columns: [
+          { key: 'nama', label: 'Item RAP' },
+          { key: 'tipe', label: 'Kategori' },
+          { key: 'qty', label: 'Volume' },
+          { key: 'harga', label: 'Harga Satuan', align: 'right', numeric: true },
+          { key: 'subtotal', label: 'Subtotal', align: 'right', numeric: true },
+        ],
+        rows: parsedRapRows.map((r) => ({
+          nama: r.name,
+          tipe: r.type,
+          qty: `${r.qty} ${r.unit}`,
+          harga: r.unit_price_rp,
+          subtotal: r.subtotal_rp,
+        })),
+      };
+      return buildPatchReply({
+        ops,
+        summary: `Menambahkan ${parsedRapRows.length} item RAP (+${fmtIdr(rapTotal)}) ke proyek ${targetProject.name}.`,
+        cardTitle: `Tambahkan ${parsedRapRows.length} item ke RAP ${targetProject.name} (+${fmtIdr(rapTotal)})`,
+        introText: `Saya menyiapkan **${parsedRapRows.length} item RAP** senilai **${fmtIdr(rapTotal)}** untuk proyek **${targetProject.name}**${targetProject.client_name ? ` (Owner: **${targetProject.client_name}**)` : ''}. Tekan **Setujui & jalankan** untuk menyimpan ke RAP dan menyinkronkan anggaran proyek.`,
+        extraBlocks: [previewTable],
+        toolStep: `Urai ${parsedRapRows.length} item RAP -> /projects/${targetProject.id}/rap_items/-`,
+      });
+    }
+  }
+
+  // A0-3. PEMASUKAN PROYEK (DP / TERMIN / PELUNASAN) & HUTANG / PIUTANG
+  const incomeMatch = trimmed.match(
+    /\b(?:catat\s+pemasukan|terima(?:\s+pembayaran|\s+uang)?|masuk(?:\s+uang|\s+pembayaran)?)\b[\s\S]*?\b(dp|uang\s+muka|termin(?:\s*\d+)?|pelunasan|retensi)\b/i,
+  );
+  if (incomeMatch && targetProject) {
+    const amountMatch = trimmed.match(
+      /(?:rp\.?\s*\d[\d.,]*(?:\s*(?:jt|juta|rb|ribu|k))?|\b\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\b\d{1,3}(?:\.\d{3})+\b)/i,
+    );
+    const amountRp = amountMatch ? parseRupiahToken(amountMatch[0]) : 0;
+    if (amountRp > 0) {
+      const rawCat = incomeMatch[1].toLowerCase();
+      const category = rawCat.startsWith('dp') || rawCat.includes('muka')
+        ? 'dp'
+        : rawCat.startsWith('pelunasan')
+          ? 'pelunasan'
+          : rawCat.startsWith('retensi')
+            ? 'retensi'
+            : 'termin';
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'append_item',
+            path: `/projects/${targetProject.id}/incomes/-`,
+            value: {
+              amount_rp: amountRp,
+              category,
+              description: cleanText(trimmed, 130),
+            },
+          },
+        ],
+        summary: `Mencatat penerimaan ${category.toUpperCase()} sebesar ${fmtIdr(amountRp)} untuk proyek ${targetProject.name}.`,
+        cardTitle: `Catat Penerimaan ${category.toUpperCase()} ${targetProject.name}: ${fmtIdr(amountRp)}`,
+        introText: `Saya siapkan pencatatan pemasukan **${category.toUpperCase()}** sebesar **${fmtIdr(amountRp)}** pada proyek **${targetProject.name}**${targetProject.client_name ? ` (Owner: **${targetProject.client_name}**)` : ''}. Tekan **Setujui & jalankan** untuk membukukan ke kas & proyek.`,
+        toolStep: `Siapkan /projects/${targetProject.id}/incomes/-`,
+      });
+    }
+  }
+
+  const debtWriteMatch = trimmed.match(
+    /^(?:tolong\s+|bantu\s+)?(?:catat|tambah(?:kan)?|buat(?:kan)?|rekam)\s+(hutang|utang|piutang)\s+(?:ke|kepada|dari|klien|vendor|toko)?\s*([A-Za-zÀ-ÿ0-9.&'\-\s]{2,45}?)\s+(?:sebesar\s+)?(rp\.?\s*\d[\d.,]*(?:\s*(?:jt|juta|rb|ribu|k))?|\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)|\d{1,3}(?:\.\d{3})+)(.*)$/i,
+  );
+  if (debtWriteMatch) {
+    const kindWord = debtWriteMatch[1].toLowerCase();
+    const isPayable = kindWord === 'hutang' || kindWord === 'utang';
+    const partyName = cleanText(
+      debtWriteMatch[2].replace(/\b(sebesar|senilai|untuk|proyek|project)\b/gi, '').trim(),
+      90,
+    );
+    const amountRp = parseRupiahToken(debtWriteMatch[3]);
+    const tail = debtWriteMatch[4] || '';
+    const dueMatch = tail.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+    if (partyName.length >= 2 && amountRp > 0) {
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'append_item',
+            path: isPayable ? '/finance/payables/-' : '/finance/receivables/-',
+            value: {
+              party_name: partyName,
+              amount_rp: amountRp,
+              ...(targetProject ? { project_id: targetProject.id } : {}),
+              ...(dueMatch ? { due_date: dueMatch[1] } : {}),
+              notes: cleanText(trimmed, 140),
+            },
+          },
+        ],
+        summary: isPayable
+          ? `Mencatat hutang ke ${partyName} sebesar ${fmtIdr(amountRp)}.`
+          : `Mencatat piutang dari ${partyName} sebesar ${fmtIdr(amountRp)}.`,
+        cardTitle: isPayable
+          ? `Catat Hutang ke ${partyName}: ${fmtIdr(amountRp)}`
+          : `Catat Piutang dari ${partyName}: ${fmtIdr(amountRp)}`,
+        introText: isPayable
+          ? `Saya siapkan pencatatan **hutang** ke **${partyName}** sebesar **${fmtIdr(amountRp)}**${targetProject ? ` (terkait proyek **${targetProject.name}**)` : ''}.`
+          : `Saya siapkan pencatatan **piutang** dari **${partyName}** sebesar **${fmtIdr(amountRp)}**${targetProject ? ` (terkait proyek **${targetProject.name}**)` : ''}.`,
+        toolStep: `Siapkan ${isPayable ? '/finance/payables/-' : '/finance/receivables/-'}`,
+      });
+    }
+  }
+
+  // A0-4. TAHAPAN PEKERJAAN (WORK ITEMS / GANTT) & UBAH FIELD PROYEK
+  const asksWorkItemsRead =
+    Boolean(targetProject) &&
+    /\b(tahapan(?:\s+pekerjaan)?|jadwal\s+pekerjaan|work\s*items?|gantt)\b/i.test(lower) &&
+    !/\b(tambah(?:kan)?|buat(?:kan)?|ubah|update|hapus)\b/i.test(lower);
+  if (asksWorkItemsRead && targetProject) {
+    const wiList = Object.values(latestTwin.projects[targetProject.id]?.work_items ?? {});
+    const summary =
+      wiList.length > 0
+        ? `Proyek **${targetProject.name}** memiliki **${wiList.length} tahapan pekerjaan** terjadwal.`
+        : `Belum ada tahapan pekerjaan (Gantt) yang tercatat pada proyek **${targetProject.name}**.`;
+    const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: summary }];
+    if (wiList.length > 0) {
+      blocks.push({
+        v: 1,
+        type: 'tabel',
+        title: `Tahapan Pekerjaan · ${targetProject.name}`,
+        columns: [
+          { key: 'nama', label: 'Tahapan' },
+          { key: 'status', label: 'Status' },
+          { key: 'progres', label: 'Progres' },
+          { key: 'jadwal', label: 'Jadwal' },
+        ],
+        rows: wiList.map((w) => ({
+          nama: w.name,
+          status: w.status,
+          progres: `${w.progress_pct}%`,
+          jadwal:
+            w.planned_start && w.planned_end ? `${w.planned_start} s/d ${w.planned_end}` : w.planned_start || '-',
+        })),
+      });
+    }
+    return {
+      content: summary,
+      blocks,
+      toolSteps: [`Baca /projects/${targetProject.id}/work_items (${wiList.length} tahapan)`],
+      modelUsed: 'Froyek Schedule Copilot',
+      degraded: false,
+    };
+  }
+
+  const addWorkItemMatch = trimmed.match(
+    /^(?:tolong\s+|bantu\s+)?(?:tambah(?:kan)?|buat(?:kan)?)\s+(?:tahapan(?:\s+pekerjaan)?|jadwal\s+pekerjaan|work\s*item)\s*[:\-]?\s+(.+)$/i,
+  );
+  if (addWorkItemMatch && targetProject) {
+    const wiName = cleanText(
+      addWorkItemMatch[1]
+        .replace(/\b(?:di|pada|untuk)\s+(?:proyek|project)\s+[A-Za-zÀ-ÿ0-9\s-]+$/i, '')
+        .trim(),
+      120,
+    );
+    if (wiName.length >= 2) {
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'append_item',
+            path: `/projects/${targetProject.id}/work_items/-`,
+            value: {
+              name: wiName,
+              status: 'pending',
+              progress_pct: 0,
+            },
+          },
+        ],
+        summary: `Menambahkan tahapan pekerjaan "${wiName}" ke proyek ${targetProject.name}.`,
+        cardTitle: `Tambah Tahapan "${wiName}" · ${targetProject.name}`,
+        introText: `Saya siapkan tahapan pekerjaan baru **"${wiName}"** pada proyek **${targetProject.name}**.`,
+        toolStep: `Siapkan /projects/${targetProject.id}/work_items/-`,
+      });
+    }
+  }
+
+  const updateProjLocMatch = trimmed.match(
+    /^(?:tolong\s+|coba\s+)?(?:ubah|ganti|update|set)\s+(lokasi|status|nama\s+owner|owner)\s+(?:proyek|project)?\s*([A-Za-zÀ-ÿ0-9\s-]{0,35}?)\s+(?:menjadi|jadi|ke)\s+(.+)$/i,
+  );
+  if (updateProjLocMatch && targetProject && !mentionsEstimatorExplicitly) {
+    const fieldKind = updateProjLocMatch[1].toLowerCase();
+    const newVal = cleanText(updateProjLocMatch[3], 120);
+    if (newVal.length >= 2) {
+      const patchValue: Record<string, unknown> =
+        fieldKind === 'lokasi'
+          ? { location: newVal }
+          : fieldKind === 'status'
+            ? { status: newVal.toLowerCase() }
+            : { owner_name: newVal };
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'update_fields',
+            path: `/projects/${targetProject.id}`,
+            value: patchValue,
+          },
+        ],
+        summary: `Memperbarui ${fieldKind} proyek ${targetProject.name} menjadi "${newVal}".`,
+        cardTitle: `Ubah ${fieldKind} ${targetProject.name} → ${newVal}`,
+        introText: `Saya siapkan perubahan **${fieldKind}** proyek **${targetProject.name}** menjadi **"${newVal}"**.`,
+        toolStep: `Siapkan /projects/${targetProject.id}`,
+      });
+    }
+  }
+
+  // A0-5. MATERIAL & PRICELIST MASTER (Baca, Tambah, Ubah Harga — Aturan Besi #4: Owner-only + persetujuan)
+  const asksPricelistRead =
+    (mentionsPricelistExplicitly || isMaterialContext) &&
+    /\b(daftar|isi|lihat|cek|tampilkan|cari|harga)\b/i.test(lower) &&
+    !/\b(tambah(?:kan)?|buat(?:kan)?|ubah|ganti|update|hapus)\b/i.test(lower);
+  if (asksPricelistRead) {
+    const plItems = Object.values(latestTwin.pricelist);
+    const searchKw = trimmed
+      .replace(/\b(daftar|isi|lihat|cek|tampilkan|cari|harga|pricelist|katalog|material|master|di|apa|saja)\b/gi, ' ')
+      .replace(/[?!.,]/g, ' ')
+      .trim()
+      .toLowerCase();
+    const filtered = searchKw.length >= 2
+      ? plItems.filter(
+          (p) =>
+            p.name.toLowerCase().includes(searchKw) ||
+            (p.product || '').toLowerCase().includes(searchKw) ||
+            p.category.toLowerCase().includes(searchKw),
+        )
+      : plItems;
+    const shown = filtered.slice(0, 15);
+    const summary =
+      shown.length > 0
+        ? `Ditemukan **${filtered.length} item katalog Pricelist**${searchKw ? ` untuk pencarian **"${searchKw}"**` : ''}.`
+        : `Belum ditemukan item Pricelist${searchKw ? ` yang cocok dengan **"${searchKw}"**` : ''}. Anda bisa menambahkannya dengan mengetik *"tambah pricelist HPL Taco Rp 285.000 per lembar"*.`;
+    const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: summary }];
+    if (shown.length > 0) {
+      blocks.push({
+        v: 1,
+        type: 'tabel',
+        title: 'Katalog Harga Satuan (Pricelist)',
+        columns: [
+          { key: 'nama', label: 'Material / Pekerjaan' },
+          { key: 'kategori', label: 'Kategori' },
+          { key: 'satuan', label: 'Satuan' },
+          { key: 'harga', label: 'Harga Jual', align: 'right', numeric: true },
+        ],
+        rows: shown.map((p) => ({
+          nama: p.product ? `${p.name} (${p.product})` : p.name,
+          kategori: p.category,
+          satuan: p.unit,
+          harga: p.selling_price_rp,
+        })),
+      });
+    }
+    return {
+      content: summary,
+      blocks,
+      toolSteps: [`Baca /pricelist (${shown.length}/${plItems.length} item)`],
+      modelUsed: 'Froyek Pricelist Copilot',
+      degraded: false,
+    };
+  }
+
+  const addPricelistMatch = trimmed.match(
+    /^(?:tolong\s+|bantu\s+)?(?:tambah(?:kan)?|masukkan|input|buat(?:kan)?)\s+(?:item\s+)?(?:pricelist|katalog\s+harga)(?:\s+baru)?\s*[:\-]?\s+(.+)$/i,
+  );
+  if (addPricelistMatch || (isMaterialContext && /^(?:tambah(?:kan)?|input)\s+(.+?)\s+(?:rp\.?\s*\d|\d+\s*(?:rb|ribu|jt|juta))/i.test(trimmed))) {
+    const body = addPricelistMatch
+      ? addPricelistMatch[1].trim()
+      : trimmed.replace(/^(?:tambah(?:kan)?|input)\s+/i, '').trim();
+    const priceMatch = body.match(
+      /(?:@\s*)?(rp\.?\s*\d[\d.,]*(?:\s*(?:jt|juta|rb|ribu|k))?|\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)|\d{1,3}(?:\.\d{3})+)/i,
+    );
+    const sellingPrice = priceMatch ? parseRupiahToken(priceMatch[1]) : 0;
+    const unitMatch = body.match(/\b(?:per|\/)\s*(lembar|lbr|sak|m2|m3|m|ls|pcs|buah|btg|batang|kaleng|kg|set|unit|hari)\b/i);
+    const unit = unitMatch ? unitMatch[1].toLowerCase() : 'pcs';
+    const itemName = cleanText(
+      body
+        .replace(priceMatch ? priceMatch[0] : '', ' ')
+        .replace(unitMatch ? unitMatch[0] : '', ' ')
+        .replace(/[@:\-–/]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+      120,
+    );
+    if (itemName.length >= 2 && sellingPrice > 0) {
+      const cat = /\b(upah|tukang)\b/i.test(itemName)
+        ? 'upah'
+        : /\b(sewa|alat)\b/i.test(itemName)
+          ? 'alat'
+          : /\b(borongan)\b/i.test(itemName)
+            ? 'borongan'
+            : 'material';
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'append_item',
+            path: '/pricelist/-',
+            value: {
+              name: itemName,
+              category: cat,
+              unit,
+              selling_price_rp: sellingPrice,
+            },
+          },
+        ],
+        summary: `Menambahkan item master Pricelist "${itemName}" (${fmtIdr(sellingPrice)}/${unit}).`,
+        cardTitle: `Tambah Pricelist Master: ${itemName} (${fmtIdr(sellingPrice)}/${unit})`,
+        introText: `Saya siapkan penambahan katalog **Pricelist Master** **"${itemName}"** dengan harga jual **${fmtIdr(sellingPrice)}/${unit}** (sesuai Aturan Besi #4, perubahan harga master selalu meminta persetujuan Owner).`,
+        toolStep: `Siapkan /pricelist/-`,
+      });
+    }
+  }
+
+  const updatePricelistMatch = trimmed.match(
+    /^(?:tolong\s+|coba\s+)?(?:ubah|ganti|update)\s+(?:harga\s+)?(?:pricelist|katalog\s+harga)\s+(.+?)\s+(?:menjadi|jadi|ke)\s+(?:rp\.?\s*)?([\d.,]+(?:\s*(?:jt|juta|rb|ribu|k))?)$/i,
+  );
+  if (updatePricelistMatch) {
+    const kw = updatePricelistMatch[1].trim().toLowerCase();
+    const newPrice = parseRupiahToken(updatePricelistMatch[2]);
+    const matchedPl =
+      newPrice > 0
+        ? Object.values(latestTwin.pricelist).find((p) => p.name.toLowerCase().includes(kw))
+        : undefined;
+    if (matchedPl) {
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'update_fields',
+            path: `/pricelist/${matchedPl.id}`,
+            value: { selling_price_rp: newPrice },
+          },
+        ],
+        summary: `Mengubah harga Pricelist "${matchedPl.name}" menjadi ${fmtIdr(newPrice)}.`,
+        cardTitle: `Ubah Pricelist "${matchedPl.name}" → ${fmtIdr(newPrice)}`,
+        introText: `Saya siapkan perubahan harga master Pricelist **"${matchedPl.name}"** dari **${fmtIdr(matchedPl.selling_price_rp)}** menjadi **${fmtIdr(newPrice)}**.`,
+        toolStep: `Siapkan /pricelist/${matchedPl.id}`,
+      });
+    }
+  }
+
+  // A0-6. TUGAS (TODOS): Tandai Selesai / Batalkan Tugas yang Ada
+  const completeTodoMatch = trimmed.match(
+    /^(?:tolong\s+)?(?:selesaikan|tandai\s+selesai|centang)\s+(?:tugas|todo|task)\s+(.+)$/i,
+  );
+  if (completeTodoMatch) {
+    const kw = completeTodoMatch[1].trim().toLowerCase();
+    const matchedTodo = Object.values(latestTwin.todos).find((t) =>
+      t.title.toLowerCase().includes(kw),
+    );
+    if (matchedTodo) {
+      return buildPatchReply({
+        ops: [
+          {
+            op: 'update_fields',
+            path: `/todos/${matchedTodo.id}`,
+            value: { status: 'done' },
+          },
+        ],
+        summary: `Menandai tugas "${matchedTodo.title}" selesai.`,
+        cardTitle: `Tandai Tugas Selesai: ${matchedTodo.title}`,
+        introText: `Tugas **"${matchedTodo.title}"** siap ditandai selesai (**done**).`,
+        toolStep: `Siapkan /todos/${matchedTodo.id}`,
+      });
+    }
+  }
+
+  // A0-7. BACA REALISASI PROYEK ("apa saja realisasi biaya verita?", "daftar pengeluaran proyek karet")
+  if (
+    (Boolean(targetProject) || isKeuanganContext) &&
+    /\b(daftar\s+realisasi|rincian\s+realisasi|realisasi\s+biaya|daftar\s+pengeluaran)\b/i.test(lower) &&
+    !/\b(catat|tambah|input|masukkan|beli|bayar)\b/i.test(lower)
+  ) {
+    const allRecent = latestTwin.finance.realizations_recent;
+    const filtered = targetProject
+      ? allRecent.filter((r) => r.project_id === targetProject!.id)
+      : allRecent;
+    const totalSum = filtered.reduce((s, r) => s + r.total_rp, 0);
+    const summary =
+      filtered.length > 0
+        ? `Tercatat **${filtered.length} realisasi pengeluaran terbaru**${targetProject ? ` pada proyek **${targetProject.name}**` : ''} dengan total **${fmtIdr(totalSum)}**.`
+        : `Belum ada catatan realisasi pengeluaran terbaru${targetProject ? ` pada proyek **${targetProject.name}**` : ''} di ringkasan aktif.`;
+    const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: summary }];
+    if (filtered.length > 0) {
+      blocks.push({
+        v: 1,
+        type: 'tabel',
+        title: targetProject ? `Realisasi Terbaru · ${targetProject.name}` : 'Realisasi Biaya Terbaru',
+        columns: [
+          { key: 'tanggal', label: 'Tanggal' },
+          { key: 'item', label: 'Rincian' },
+          { key: 'kategori', label: 'Kategori' },
+          { key: 'nominal', label: 'Nominal', align: 'right', numeric: true },
+        ],
+        rows: filtered.map((r) => ({
+          tanggal: r.date || '-',
+          item: r.item,
+          kategori: r.category,
+          nominal: r.total_rp,
+        })),
+      });
+    }
+    return {
+      content: summary,
+      blocks,
+      toolSteps: [`Baca /finance/realizations_recent (${filtered.length} baris)`],
+      modelUsed: 'Froyek Finance Copilot',
+      degraded: false,
+    };
+  }
 
   // A. Sunting / Hapus / Ubah Item di Estimator yang ada (via Kartu Tindakan + Undo)
   const removeItemMatch = trimmed.match(
@@ -553,6 +1518,7 @@ export async function tryRunContextualCopilotQuery(
   ) {
     if (params.readOnlyAiMode) return null;
     const itemKey = updateItemPriceMatch[1]
+      .replace(/\b(?:di|dari|pada|untuk)\s+(?:estimator|estimasi|penawaran|proyek|project)\b.*$/i, '')
       .replace(/\bitem\s+/i, '')
       .trim()
       .toLowerCase();
@@ -1231,6 +2197,9 @@ export async function runMultimodalLlmCopilot(
       false,
     );
   }
+  if (focus.project) {
+    await hydrateProjectDeepDataSafe(focus.project.id, params.orgId, false);
+  }
 
   const twin = useWorkspaceJsonTwinStore.getState().syncFromRuntime({
     orgId: params.orgId,
@@ -1255,19 +2224,32 @@ export async function runMultimodalLlmCopilot(
       rawData: params.rawData,
     });
 
+  const activeDomainGuide = `KONTEKS DROPDOWN AKTIF PILIHAN USER: domain="${params.pageContext.domain}", label="${params.pageContext.shortBadgeLabel || params.pageContext.label}"${
+    params.pageContext.entityName ? `, entitasLayar="${params.pageContext.entityName}"` : ''
+  }. Bila prompt user ambigu (misal menempel daftar item & harga tanpa menyebut tujuan), utamakan domain ini ("proyek" -> RAP/Tahapan Proyek, "estimator" -> Estimator Penawaran, "keuangan" -> Realisasi/Pemasukan/Hutang-Piutang, "master" -> Pricelist).`;
+
   const systemPrompt = [
     'Kamu adalah Asisten AI utama di dalam aplikasi Froyek (manajemen proyek konstruksi, interior, & keuangan). Berkomunikasilah seluwes, secerdas, dan seramah Gemini/Claude dalam Bahasa Indonesia sehari-hari.',
+    activeDomainGuide,
     'ATURAN KETAT WORKSPACE JSON (froyek.workspace.v1):',
-    '1. Seluruh isi aplikasi user tertuang di WORKSPACE_JSON di bawah lengkap dengan alamat baca (`_path`) dan alamat tulis (`writableAddresses`, `_append_items_path`), peta `aliases` (nama owner/proyek -> pointer pasti), serta kunci revisi `meta.rev`. Jangan pernah mengarang ID atau angka bisnis di luar WORKSPACE_JSON.',
+    '1. Seluruh isi aplikasi user tertuang di WORKSPACE_JSON di bawah lengkap dengan alamat baca (`_path`) dan alamat tulis (`writableAddresses`, `_append_items_path`, `_append_rap_path`, `_append_work_items_path`, `_append_income_path`), peta `aliases` (nama owner/proyek -> pointer pasti), serta kunci revisi `meta.rev`. Jangan pernah mengarang ID atau angka bisnis di luar WORKSPACE_JSON.',
     '2. Untuk pertanyaan kalkulasi umum (estimasi kebutuhan cat/keramik/semen/luas), bantu hitung dengan jelas dan beri tanda "perkiraan standar lapangan".',
-    '3. DILARANG menggunakan operasi replace/overwrite koleksi penuh atau menulis ke alamat READ_ONLY (`/finance/cash_balances/*`, `total_selling_rp`, `spent_rp`). Gunakan `patchOps` ber-alamat JSON Pointer spesifik bila user ingin menambah/mengubah data:',
+    '3. DILARANG menggunakan operasi replace/overwrite koleksi penuh atau menulis ke alamat READ_ONLY (`/finance/cash_balances/*`, `total_selling_rp`, `spent_rp`). Gunakan `patchOps` ber-alamat JSON Pointer spesifik bila user ingin membuat, menambah, atau mengubah data apa pun:',
+    '   - Buat proyek baru: {"op":"append_item","path":"/projects/-","value":{"name":"...","owner_name":"...","location":"...","initial_budget_rp":150000000,"status":"active"}}',
+    '   - Ubah info/progres proyek: {"op":"update_fields","path":"/projects/<projectId>","value":{"progress_pct":75,"location":"...","status":"active"}}',
+    '   - Tambah item RAP proyek: {"op":"append_item","path":"/projects/<projectId>/rap_items/-","value":{"name":"Semen Gresik","type":"material|labor|equipment|subcon|other","qty":50,"unit":"sak","unit_price_rp":65000}}',
+    '   - Ubah/hapus item RAP: {"op":"update_fields"|"soft_remove_item","path":"/projects/<projectId>/rap_items/<rapItemId>","value":{"unit_price_rp":70000}}',
+    '   - Tambah/ubah tahapan pekerjaan (Gantt): {"op":"append_item","path":"/projects/<projectId>/work_items/-","value":{"name":"...","status":"pending","progress_pct":0}}',
+    '   - Catat pemasukan proyek (DP/Termin/Pelunasan): {"op":"append_item","path":"/projects/<projectId>/incomes/-","value":{"amount_rp":25000000,"category":"dp|termin|pelunasan|retensi","description":"..."}}',
     '   - Tambah item ke Estimator yg sudah ada: {"op":"append_item","path":"/estimations/<estId>/items/-","value":{"name":"...","qty":1,"unit":"ls","selling_per_unit_rp":700000,"notes":"..."}}',
     '   - Ubah/hapus item Estimator: {"op":"update_fields"|"soft_remove_item","path":"/estimations/<estId>/items/<itemId>","value":{...}}',
-    '   - Update progres proyek: {"op":"update_fields","path":"/projects/<projectId>","value":{"progress_pct":75}}',
-    '   - Tambah tugas: {"op":"append_item","path":"/todos/-","value":{"title":"...","priority":"medium"}}',
+    '   - Catat realisasi pengeluaran: {"op":"append_item","path":"/finance/realizations/-","value":{"item":"...","nominal_rp":650000,"category":"material|upah|alat|operasional","project_id":"<projectId atau null>"}}',
+    '   - Catat hutang / piutang: {"op":"append_item","path":"/finance/payables/-"|"/finance/receivables/-","value":{"party_name":"...","amount_rp":4500000,"project_id":"<projectId atau null>"}}',
+    '   - Tambah/ubah katalog Pricelist Master (Owner): {"op":"append_item","path":"/pricelist/-","value":{"name":"...","category":"material","unit":"lembar","selling_price_rp":285000}}',
+    '   - Tambah/ubah tugas: {"op":"append_item","path":"/todos/-","value":{"title":"...","priority":"medium"}}',
     '4. Susun output JSON persis format ini tanpa blok markdown lain:',
     '{"reply":"string jawaban natural","navigateRoute":"/app/... atau null","navigateLabel":"string label tombol atau null","patchOps":[],"proposedAction":{"intent":"none|append_estimation_items|create_estimation_draft|update_project_progress|create_todo","targetEstimationId":"id estimasi yg sudah ada atau null","targetProjectId":"id proyek atau null","title":"judul","items":[{"name":"nama item","qty":1,"unit":"ls","sellingPrice":700000,"notes":"rincian komponen"}],"progressPct":0},"quickReplies":["saran lanjutan 1","saran lanjutan 2"]}',
-    '5. Jika user minta "masukkan di estimator <nama/owner>", PRIORITASKAN Estimator yang SUDAH ADA di `aliases` / `estimationsSummary` kecuali user eksplisit minta dokumen baru.',
+    '5. Jika user minta "masukkan di estimator <nama/owner>", PRIORITASKAN Estimator yang SUDAH ADA di `aliases` / `estimations` kecuali user eksplisit minta dokumen baru.',
     `6. Mode readOnlyAiMode saat ini: ${params.readOnlyAiMode ? 'AKTIF (set patchOps = [] dan proposedAction.intent = "none")' : 'nonaktif'}.`,
     '',
     `WORKSPACE_JSON:\n${workspaceJson}`,

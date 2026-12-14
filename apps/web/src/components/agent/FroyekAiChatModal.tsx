@@ -81,7 +81,7 @@ export default function FroyekAiChatModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-end justify-center px-3 pb-24 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[95] flex items-end justify-center px-3 pt-16 pb-24 sm:items-center sm:p-4 sm:pt-20"
       role="dialog"
       aria-modal="true"
       aria-label="Chat AI Froyek"
@@ -99,7 +99,7 @@ export default function FroyekAiChatModal() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 12, scale: 0.98 }}
         transition={{ duration: 0.14 }}
-        className="relative z-10 w-full max-w-2xl"
+        className="relative z-10 w-full max-w-2xl overflow-visible"
         style={{ colorScheme: 'light' }}
       >
         <FroyekQuickChatBar

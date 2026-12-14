@@ -25,6 +25,12 @@ function emitWorkspaceTwinUpdated(rev: string): void {
   }
 }
 
+export interface HydratedProjectDeepSlice {
+  rapItems?: BuildWorkspaceTwinInput['rapItems'];
+  workItems?: BuildWorkspaceTwinInput['workItems'];
+  projectIncomes?: BuildWorkspaceTwinInput['projectIncomes'];
+}
+
 export interface SyncWorkspaceTwinFromRuntimeParams {
   orgId: string;
   orgName?: string | null;
@@ -36,6 +42,9 @@ export interface SyncWorkspaceTwinFromRuntimeParams {
   rawData?: ExtendedAgentOfficeRawData | null;
   workItems?: BuildWorkspaceTwinInput['workItems'];
   rapItems?: BuildWorkspaceTwinInput['rapItems'];
+  projectIncomes?: BuildWorkspaceTwinInput['projectIncomes'];
+  payables?: BuildWorkspaceTwinInput['payables'];
+  pricelistItems?: BuildWorkspaceTwinInput['pricelistItems'];
   todos?: readonly Todo[];
   transactions?: readonly Transaction[];
 }
@@ -44,13 +53,18 @@ export interface WorkspaceJsonTwinState {
   twin: WorkspaceJsonTwinV1 | null;
   lastBuildInput: BuildWorkspaceTwinInput | null;
   hydratedEstimationsById: Record<string, Estimation>;
+  hydratedProjectDeepById: Record<string, HydratedProjectDeepSlice>;
+  hydratedPayables: BuildWorkspaceTwinInput['payables'];
   syncFromInput: (input: BuildWorkspaceTwinInput) => WorkspaceJsonTwinV1;
   syncFromRuntime: (params: SyncWorkspaceTwinFromRuntimeParams) => WorkspaceJsonTwinV1;
   registerHydratedEstimation: (estimation: Estimation) => void;
   invalidateHydratedEstimation: (estimationId: string) => void;
+  registerHydratedProjectDeep: (projectId: string, slice: HydratedProjectDeepSlice) => void;
+  registerHydratedPayables: (payables: BuildWorkspaceTwinInput['payables']) => void;
   restoreSnapshot: (
     input: BuildWorkspaceTwinInput,
     hydratedMap: Record<string, Estimation>,
+    hydratedProjects?: Record<string, HydratedProjectDeepSlice>,
   ) => WorkspaceJsonTwinV1;
   mutateCurrentInput: (
     mutator: (prev: BuildWorkspaceTwinInput) => BuildWorkspaceTwinInput,
@@ -59,9 +73,11 @@ export interface WorkspaceJsonTwinState {
   getPromptView: (focusedPaths?: readonly string[]) => Record<string, unknown> | null;
 }
 
-function mergeHydratedEstimations(
+function mergeHydratedState(
   input: BuildWorkspaceTwinInput,
   hydratedMap: Record<string, Estimation>,
+  hydratedProjects: Record<string, HydratedProjectDeepSlice>,
+  hydratedPayables?: BuildWorkspaceTwinInput['payables'],
 ): BuildWorkspaceTwinInput {
   const baseList = input.estimations ?? [];
   const seen = new Set<string>();
@@ -82,9 +98,43 @@ function mergeHydratedEstimations(
     }
   }
 
+  let rapItems = [...(input.rapItems ?? [])];
+  let workItems = [...(input.workItems ?? [])];
+  let projectIncomes = [...(input.projectIncomes ?? [])];
+
+  for (const [projectId, slice] of Object.entries(hydratedProjects)) {
+    if (Array.isArray(slice.rapItems)) {
+      rapItems = [
+        ...rapItems.filter((r) => r.project_id !== projectId),
+        ...slice.rapItems,
+      ];
+    }
+    if (Array.isArray(slice.workItems)) {
+      workItems = [
+        ...workItems.filter((w) => w.project_id !== projectId),
+        ...slice.workItems,
+      ];
+    }
+    if (Array.isArray(slice.projectIncomes)) {
+      projectIncomes = [
+        ...projectIncomes.filter((inc) => inc.project_id !== projectId),
+        ...slice.projectIncomes,
+      ];
+    }
+  }
+
+  const payables =
+    input.payables && input.payables.length > 0
+      ? input.payables
+      : hydratedPayables ?? [];
+
   return {
     ...input,
     estimations: merged,
+    rapItems,
+    workItems,
+    projectIncomes,
+    payables,
   };
 }
 
@@ -142,6 +192,8 @@ export function convertRuntimeToWorkspaceInput(
     projects: params.projects,
     workItems: params.workItems ?? [],
     rapItems: params.rapItems ?? [],
+    projectIncomes: params.projectIncomes ?? [],
+    pricelistItems: params.pricelistItems ?? rawData?.pricelist ?? [],
     estimations: estimationsSource,
     financeTotals: rawData?.financeTotals
       ? {
@@ -156,6 +208,7 @@ export function convertRuntimeToWorkspaceInput(
         }
       : null,
     receivables: rawData?.receivables ?? [],
+    payables: params.payables ?? [],
     realizationsRecent: recentRealizations,
     hr: {
       members: rawData?.members ?? [],
@@ -180,9 +233,16 @@ export const useWorkspaceJsonTwinStore = create<WorkspaceJsonTwinState>((set, ge
   twin: null,
   lastBuildInput: null,
   hydratedEstimationsById: {},
+  hydratedProjectDeepById: {},
+  hydratedPayables: [],
 
   syncFromInput: (input) => {
-    const mergedInput = mergeHydratedEstimations(input, get().hydratedEstimationsById);
+    const mergedInput = mergeHydratedState(
+      input,
+      get().hydratedEstimationsById,
+      get().hydratedProjectDeepById,
+      get().hydratedPayables,
+    );
     const nextTwin = buildWorkspaceJsonTwin(mergedInput);
     const prevRev = get().twin?.meta.rev;
     set({ twin: nextTwin, lastBuildInput: mergedInput });
@@ -193,7 +253,22 @@ export const useWorkspaceJsonTwinStore = create<WorkspaceJsonTwinState>((set, ge
   },
 
   syncFromRuntime: (params) => {
-    const baseInput = convertRuntimeToWorkspaceInput(params);
+    const prev = get().lastBuildInput;
+    const sameOrg = prev && prev.orgId === (params.orgId || 'demo');
+    const baseInput = convertRuntimeToWorkspaceInput({
+      ...params,
+      workItems: params.workItems ?? (sameOrg ? prev.workItems : []),
+      rapItems: params.rapItems ?? (sameOrg ? prev.rapItems : []),
+      projectIncomes: params.projectIncomes ?? (sameOrg ? prev.projectIncomes : []),
+      payables: params.payables ?? (sameOrg ? prev.payables : []),
+      pricelistItems:
+        params.pricelistItems ??
+        (params.rawData?.pricelist && params.rawData.pricelist.length > 0
+          ? params.rawData.pricelist
+          : sameOrg
+            ? prev.pricelistItems
+            : []),
+    });
     return get().syncFromInput(baseInput);
   },
 
@@ -205,7 +280,12 @@ export const useWorkspaceJsonTwinStore = create<WorkspaceJsonTwinState>((set, ge
       set({ hydratedEstimationsById: nextMap });
       return;
     }
-    const merged = mergeHydratedEstimations(last, nextMap);
+    const merged = mergeHydratedState(
+      last,
+      nextMap,
+      get().hydratedProjectDeepById,
+      get().hydratedPayables,
+    );
     const nextTwin = buildWorkspaceJsonTwin(merged);
     set({
       hydratedEstimationsById: nextMap,
@@ -221,11 +301,65 @@ export const useWorkspaceJsonTwinStore = create<WorkspaceJsonTwinState>((set, ge
     set({ hydratedEstimationsById: nextMap });
   },
 
-  restoreSnapshot: (input, hydratedMap) => {
-    const merged = mergeHydratedEstimations(input, hydratedMap);
+  registerHydratedProjectDeep: (projectId, slice) => {
+    if (!projectId) return;
+    const prevSlice = get().hydratedProjectDeepById[projectId] ?? {};
+    const nextSlice: HydratedProjectDeepSlice = {
+      rapItems: slice.rapItems !== undefined ? slice.rapItems : prevSlice.rapItems,
+      workItems: slice.workItems !== undefined ? slice.workItems : prevSlice.workItems,
+      projectIncomes:
+        slice.projectIncomes !== undefined ? slice.projectIncomes : prevSlice.projectIncomes,
+    };
+    const nextProjMap = { ...get().hydratedProjectDeepById, [projectId]: nextSlice };
+    const last = get().lastBuildInput;
+    if (!last) {
+      set({ hydratedProjectDeepById: nextProjMap });
+      return;
+    }
+    const merged = mergeHydratedState(
+      last,
+      get().hydratedEstimationsById,
+      nextProjMap,
+      get().hydratedPayables,
+    );
+    const nextTwin = buildWorkspaceJsonTwin(merged);
+    set({
+      hydratedProjectDeepById: nextProjMap,
+      lastBuildInput: merged,
+      twin: nextTwin,
+    });
+    emitWorkspaceTwinUpdated(nextTwin.meta.rev);
+  },
+
+  registerHydratedPayables: (payables) => {
+    const safeList = payables ?? [];
+    const last = get().lastBuildInput;
+    if (!last) {
+      set({ hydratedPayables: safeList });
+      return;
+    }
+    const merged = mergeHydratedState(
+      { ...last, payables: safeList },
+      get().hydratedEstimationsById,
+      get().hydratedProjectDeepById,
+      safeList,
+    );
+    const nextTwin = buildWorkspaceJsonTwin(merged);
+    set({
+      hydratedPayables: safeList,
+      lastBuildInput: merged,
+      twin: nextTwin,
+    });
+    emitWorkspaceTwinUpdated(nextTwin.meta.rev);
+  },
+
+  restoreSnapshot: (input, hydratedMap, hydratedProjects) => {
+    const nextProjMap = hydratedProjects ?? get().hydratedProjectDeepById;
+    const merged = mergeHydratedState(input, hydratedMap, nextProjMap, input.payables);
     const nextTwin = buildWorkspaceJsonTwin(merged);
     set({
       hydratedEstimationsById: hydratedMap,
+      hydratedProjectDeepById: nextProjMap,
       lastBuildInput: merged,
       twin: nextTwin,
     });

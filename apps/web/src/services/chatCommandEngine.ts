@@ -297,7 +297,8 @@ export interface ChatEngineResponse {
   appControlActions?: AppControlAction[];
 }
 
-const WRITE_COMMAND_RE = /\b(catat|bayar|terima|hapus|ubah|buat|update|setuju|eksekusi|transfer|jadwalkan|tandai)\b/i;
+const WRITE_COMMAND_RE =
+  /\b(catat|bayar|terima|hapus|ubah|buat|bikin|tambah|tambahkan|masukkan|input|rekam|selesaikan|update|setuju|eksekusi|transfer|jadwalkan|tandai)\b/i;
 
 function mapAnswerResultToChatResponse(
   res: AnswerResult,
@@ -938,9 +939,28 @@ export async function runChatCommand(params: {
     };
   }
 
-  // 0c. Catat Realisasi Proyek & Keuangan (Fase J1–J5: teks 1 baris, bulk WA, dikte suara, Owner/RAP match)
+  // 0c. Catat Realisasi Proyek & Keuangan (Fase J1–J5: teks 1 baris, bulk WA, dikte suara, Owner/RAP match, & konteks Keuangan Bisnis)
+  const isIncomeOrDebtWritePrompt =
+    /\b(?:catat\s+(?:pemasukan|hutang|utang|piutang)|tambah(?:kan)?\s+(?:hutang|utang|piutang)|terima(?:\s+pembayaran|\s+uang)?[\s\S]{0,40}\b(?:dp|uang\s+muka|termin|pelunasan|retensi)\b|masuk(?:\s+uang|\s+pembayaran)?[\s\S]{0,40}\b(?:dp|termin|pelunasan)\b)/i.test(
+      trimmed,
+    );
+  const isContextualFinanceExpense =
+    ctx.domain === 'keuangan' &&
+    !isIncomeOrDebtWritePrompt &&
+    !/^(?:berapa|brp|apa|siapa|kapan|cek|lihat|tampilkan|daftar|grafik|arus\s+kas|cashflow|laporan|piutang|hutang|pajak)\b/i.test(
+      trimmed,
+    ) &&
+    !/\?\s*$/.test(trimmed) &&
+    /(?:rp\.?\s*\d|\b\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\b\d{1,3}(?:\.\d{3})+\b)/i.test(
+      trimmed,
+    );
+
   const tier1Route = routeTier1(trimmed);
-  if (tier1Route.kelas === 'catat_realisasi') {
+  if (
+    !isIncomeOrDebtWritePrompt &&
+    !/\b(rap|rencana\s+anggaran\s+proyek|pricelist|katalog\s+harga)\b/i.test(trimmed) &&
+    (tier1Route.kelas === 'catat_realisasi' || isContextualFinanceExpense)
+  ) {
     if (wsState.readOnlyAiMode) {
       return buildReadOnlyBlockedResponse();
     }
@@ -948,11 +968,15 @@ export async function runChatCommand(params: {
     const viewerRole: ViewerRole =
       params.viewerRole ??
       ((useAppStore.getState().user?.role as ViewerRole | undefined) ?? 'owner');
-    const pageProjectId = ctx.entityType === 'proyek' ? (ctx.entityId ?? null) : null;
-    const pageProjectName =
-      pageProjectId
-        ? (projects.find((p) => p.id === pageProjectId)?.name ?? ctx.entityName ?? null)
-        : null;
+    const pageProjectId =
+      (ctx.entityType === 'proyek' ? ctx.entityId : null) ??
+      ctx.linkedProjectId ??
+      convFocus.project?.id ??
+      null;
+    const pageProjectName = pageProjectId
+      ? projects.find((p) => p.id === pageProjectId)?.name ??
+        (ctx.entityType === 'proyek' ? ctx.entityName ?? null : null)
+      : null;
 
     const { preview, projects: knownProjects, rapItems } = await prepareRealizationPreview({
       rawText: trimmed,

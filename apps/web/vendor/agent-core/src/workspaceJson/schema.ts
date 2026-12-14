@@ -23,6 +23,18 @@ export interface WorkspaceProjectWorkItemNode {
   planned_end: string | null;
 }
 
+export interface WorkspaceProjectRapItemNode {
+  id: string;
+  type: 'material' | 'labor' | 'equipment' | 'subcon' | 'other';
+  name: string;
+  unit: string;
+  qty: number;
+  unit_price_rp: number;
+  subtotal_rp: number;
+  supplier: string | null;
+  notes: string | null;
+}
+
 export interface WorkspaceProjectRapSummaryNode {
   total_items: number;
   total_planned_rp: number;
@@ -34,6 +46,15 @@ export interface WorkspaceProjectRapSummaryNode {
     unit_price_rp: number;
     subtotal_rp: number;
   }>;
+}
+
+export interface WorkspaceProjectIncomeNode {
+  id: string;
+  date: string;
+  category: string;
+  description: string;
+  amount_rp: number;
+  status: string;
 }
 
 export interface WorkspaceProjectNode {
@@ -52,7 +73,9 @@ export interface WorkspaceProjectNode {
   linked_estimation_id: string | null;
   updated_at: string | null;
   work_items: Record<string, WorkspaceProjectWorkItemNode>;
+  rap_items: Record<string, WorkspaceProjectRapItemNode>;
   rap_summary: WorkspaceProjectRapSummaryNode | null;
+  incomes_recent: WorkspaceProjectIncomeNode[];
 }
 
 export interface WorkspaceEstimationItemNode {
@@ -98,6 +121,18 @@ export interface WorkspaceReceivableNode {
   status: string;
 }
 
+export interface WorkspacePayableNode {
+  id: string;
+  party_name: string;
+  project_id: string | null;
+  category: string;
+  total_rp: number;
+  paid_rp: number;
+  remaining_rp: number;
+  due_date: string | null;
+  status: string;
+}
+
 export interface WorkspaceRealizationSummaryNode {
   id: string;
   date: string;
@@ -115,9 +150,23 @@ export interface WorkspaceFinanceNode {
     outflow_30d_rp: number;
     open_receivables_rp: number;
     overdue_receivables_count: number;
+    open_payables_rp?: number;
   } | null;
   receivables: Record<string, WorkspaceReceivableNode>;
+  payables: Record<string, WorkspacePayableNode>;
   realizations_recent: WorkspaceRealizationSummaryNode[];
+}
+
+export interface WorkspacePricelistItemNode {
+  id: string;
+  name: string;
+  product: string | null;
+  category: string;
+  unit: string;
+  base_cost_rp?: number;
+  default_margin_pct?: number;
+  selling_price_rp: number;
+  notes: string | null;
 }
 
 export interface WorkspaceHrMemberNode {
@@ -179,6 +228,7 @@ export interface WorkspaceJsonTwinV1 {
   aliases: Record<string, WorkspaceAliasEntry>;
   projects: Record<string, WorkspaceProjectNode>;
   estimations: Record<string, WorkspaceEstimationNode>;
+  pricelist: Record<string, WorkspacePricelistItemNode>;
   finance: WorkspaceFinanceNode;
   hr: WorkspaceHrNode;
   todos: Record<string, WorkspaceTodoNode>;
@@ -232,10 +282,34 @@ export interface BuildWorkspaceTwinInput {
   rapItems?: ReadonlyArray<{
     id: string;
     project_id: string;
+    type?: string | null;
     name: string;
     unit?: string | null;
     quantity?: number | null;
     unit_price?: number | null;
+    supplier?: string | null;
+    notes?: string | null;
+  }>;
+  projectIncomes?: ReadonlyArray<{
+    id: string;
+    project_id: string;
+    date?: string | null;
+    category?: string | null;
+    description?: string | null;
+    amount?: number | null;
+    status?: string | null;
+  }>;
+  pricelistItems?: ReadonlyArray<{
+    id: string;
+    name: string;
+    product?: string | null;
+    category?: string | null;
+    unit?: string | null;
+    base_cost?: number | null;
+    default_margin_pct?: number | null;
+    selling_price?: number | null;
+    notes?: string | null;
+    is_active?: boolean | null;
   }>;
   estimations?: ReadonlyArray<{
     id: string;
@@ -284,6 +358,16 @@ export interface BuildWorkspaceTwinInput {
     amount?: number | null;
     paid_amount?: number | null;
     remaining_amount?: number | null;
+    due_date?: string | null;
+    status?: string | null;
+  }>;
+  payables?: ReadonlyArray<{
+    id: string;
+    creditor_name: string;
+    creditor_project_id?: string | null;
+    category?: string | null;
+    amount?: number | null;
+    paid_amount?: number | null;
     due_date?: string | null;
     status?: string | null;
   }>;
@@ -345,32 +429,95 @@ export const WORKSPACE_ADDRESS_DIRECTORY: WorkspaceAddressRuleSummary[] = [
     description: 'Buat dokumen Estimator penawaran baru (hanya bila belum ada atau diminta eksplisit)',
   },
   {
+    pattern: '/projects/-',
+    access: 'WRITABLE',
+    allowedOps: ['append_item'],
+    minRole: 'manager',
+    description: 'Buat proyek baru lengkap dengan nama owner, lokasi, jadwal & rencana anggaran',
+  },
+  {
     pattern: '/projects/<projectId>',
     access: 'WRITABLE',
     allowedOps: ['update_fields'],
     minRole: 'manager',
-    description: 'Ubah progress_pct (0-100), status, atau location proyek',
+    description: 'Ubah nama, owner_name, progress_pct (0-100), status, atau location proyek',
+  },
+  {
+    pattern: '/projects/<projectId>/rap_items/-',
+    access: 'WRITABLE',
+    allowedOps: ['append_item'],
+    minRole: 'manager',
+    description: 'Tambah item Rencana Anggaran Proyek (RAP: material, upah/labor, alat, subkon)',
+  },
+  {
+    pattern: '/projects/<projectId>/rap_items/<rapItemId>',
+    access: 'WRITABLE',
+    allowedOps: ['update_fields', 'soft_remove_item'],
+    minRole: 'manager',
+    description: 'Ubah qty/harga/nama atau keluarkan item dari RAP proyek',
   },
   {
     pattern: '/projects/<projectId>/work_items/-',
     access: 'WRITABLE',
     allowedOps: ['append_item'],
     minRole: 'manager',
-    description: 'Tambah tahapan/item pekerjaan baru pada proyek',
+    description: 'Tambah tahapan/item pekerjaan baru pada jadwal proyek',
   },
   {
     pattern: '/projects/<projectId>/work_items/<workItemId>',
     access: 'WRITABLE',
-    allowedOps: ['update_fields'],
+    allowedOps: ['update_fields', 'soft_remove_item'],
     minRole: 'worker',
-    description: 'Perbarui progress_pct atau status tahapan pekerjaan proyek',
+    description: 'Perbarui progress_pct/status tahapan pekerjaan atau keluarkan tahapan',
+  },
+  {
+    pattern: '/projects/<projectId>/incomes/-',
+    access: 'WRITABLE',
+    allowedOps: ['append_item'],
+    minRole: 'manager',
+    description: 'Catat penerimaan pembayaran klien proyek (DP, Termin, Pelunasan, Retensi)',
+  },
+  {
+    pattern: '/estimations/<estimationId>',
+    access: 'WRITABLE',
+    allowedOps: ['update_fields'],
+    minRole: 'manager',
+    description: 'Ubah informasi header Estimator (title, owner_name, owner_phone, owner_address, status)',
   },
   {
     pattern: '/finance/realizations/-',
     access: 'WRITABLE',
     allowedOps: ['append_item'],
     minRole: 'worker',
-    description: 'Siapkan pencatatan pengeluaran/realisasi biaya proyek atau bisnis',
+    description: 'Catat pengeluaran / realisasi biaya proyek atau operasional bisnis',
+  },
+  {
+    pattern: '/finance/payables/-',
+    access: 'WRITABLE',
+    allowedOps: ['append_item'],
+    minRole: 'manager',
+    description: 'Catat hutang baru ke vendor / pihak terkait proyek atau bisnis',
+  },
+  {
+    pattern: '/finance/receivables/-',
+    access: 'WRITABLE',
+    allowedOps: ['append_item'],
+    minRole: 'manager',
+    description: 'Catat piutang / tagihan baru dari klien atau pihak terkait',
+  },
+  {
+    pattern: '/pricelist/-',
+    access: 'WRITABLE',
+    allowedOps: ['append_item'],
+    minRole: 'owner',
+    description: 'Tambah item master katalog harga satuan (Pricelist — selalu draf persetujuan Owner)',
+  },
+  {
+    pattern: '/pricelist/<pricelistItemId>',
+    access: 'WRITABLE',
+    allowedOps: ['update_fields', 'soft_remove_item'],
+    minRole: 'owner',
+    description: 'Ubah harga/nama atau nonaktifkan item Pricelist (selalu persetujuan Owner)',
   },
   {
     pattern: '/todos/-',
@@ -495,7 +642,9 @@ export function buildWorkspaceJsonTwin(input: BuildWorkspaceTwinInput): Workspac
   }
 
   const rapByProject = new Map<string, WorkspaceProjectRapSummaryNode>();
+  const rapItemsMapByProject = new Map<string, Record<string, WorkspaceProjectRapItemNode>>();
   const rawRapGroup = new Map<string, Array<{ id: string; name: string; unit: string; qty: number; unit_price_rp: number; subtotal_rp: number }>>();
+  const validRapTypes = new Set(['material', 'labor', 'equipment', 'subcon', 'other']);
   for (const ri of input.rapItems ?? []) {
     const pid = cleanStr(ri.project_id, 64);
     const rid = cleanStr(ri.id, 64);
@@ -503,11 +652,32 @@ export function buildWorkspaceJsonTwin(input: BuildWorkspaceTwinInput): Workspac
     const qty = Number.isFinite(Number(ri.quantity)) ? Number(ri.quantity) : 0;
     const unitPrice = roundInt(ri.unit_price);
     const subtotal = Math.round(qty * unitPrice);
+    const rawType = cleanStr(ri.type || 'material', 20).toLowerCase();
+    const rapType = (validRapTypes.has(rawType) ? rawType : 'material') as WorkspaceProjectRapItemNode['type'];
+    const nameClean = cleanStr(ri.name, 140);
+    const unitClean = cleanStr(ri.unit || 'ls', 20) || 'ls';
+
+    if (!isWorker) {
+      const rec = rapItemsMapByProject.get(pid) ?? {};
+      rec[rid] = {
+        id: rid,
+        type: rapType,
+        name: nameClean,
+        unit: unitClean,
+        qty,
+        unit_price_rp: unitPrice,
+        subtotal_rp: subtotal,
+        supplier: cleanNullableStr(ri.supplier, 100),
+        notes: cleanNullableStr(ri.notes, 180),
+      };
+      rapItemsMapByProject.set(pid, rec);
+    }
+
     const arr = rawRapGroup.get(pid) ?? [];
     arr.push({
       id: rid,
-      name: cleanStr(ri.name, 120),
-      unit: cleanStr(ri.unit || 'ls', 20) || 'ls',
+      name: nameClean,
+      unit: unitClean,
       qty,
       unit_price_rp: unitPrice,
       subtotal_rp: subtotal,
@@ -518,9 +688,28 @@ export function buildWorkspaceJsonTwin(input: BuildWorkspaceTwinInput): Workspac
     const sorted = [...list].sort((a, b) => b.subtotal_rp - a.subtotal_rp);
     rapByProject.set(pid, {
       total_items: list.length,
-      total_planned_rp: list.reduce((acc, x) => acc + x.subtotal_rp, 0),
+      total_planned_rp: isWorker ? 0 : list.reduce((acc, x) => acc + x.subtotal_rp, 0),
       top_items: isWorker ? [] : sorted.slice(0, 15),
     });
+  }
+
+  const incomesByProject = new Map<string, WorkspaceProjectIncomeNode[]>();
+  if (!isWorker) {
+    for (const inc of input.projectIncomes ?? []) {
+      const pid = cleanStr(inc.project_id, 64);
+      const iid = cleanStr(inc.id, 64);
+      if (!pid || !iid || inc.status === 'cancelled') continue;
+      const list = incomesByProject.get(pid) ?? [];
+      list.push({
+        id: iid,
+        date: cleanStr(inc.date || '', 24),
+        category: cleanStr(inc.category || 'termin', 24),
+        description: cleanStr(inc.description || inc.category || 'Pemasukan proyek', 140),
+        amount_rp: roundInt(inc.amount),
+        status: cleanStr(inc.status || 'received', 24),
+      });
+      incomesByProject.set(pid, list.slice(0, 20));
+    }
   }
 
   // 2. Estimations (worker tidak boleh melihat HPP/margin/penawaran klien)
@@ -629,7 +818,9 @@ export function buildWorkspaceJsonTwin(input: BuildWorkspaceTwinInput): Workspac
       linked_estimation_id: isWorker ? null : linkedEst,
       updated_at: cleanNullableStr(p.updated_at, 40),
       work_items: workItemsByProject.get(pid) ?? {},
+      rap_items: isWorker ? {} : (rapItemsMapByProject.get(pid) ?? {}),
       rap_summary: rapByProject.get(pid) ?? null,
+      incomes_recent: isWorker ? [] : (incomesByProject.get(pid) ?? []),
     };
   }
 
@@ -669,21 +860,68 @@ export function buildWorkspaceJsonTwin(input: BuildWorkspaceTwinInput): Workspac
     }
   }
 
+  // 4b. Pricelist Master (worker tidak boleh membaca harga modal/jual master)
+  const pricelist: Record<string, WorkspacePricelistItemNode> = {};
+  if (!isWorker) {
+    for (const pl of input.pricelistItems ?? []) {
+      if (pl.is_active === false) continue;
+      const plId = cleanStr(pl.id, 64);
+      if (!plId) continue;
+      const node: WorkspacePricelistItemNode = {
+        id: plId,
+        name: cleanStr(pl.name, 140),
+        product: cleanNullableStr(pl.product, 100),
+        category: cleanStr(pl.category || 'material', 32),
+        unit: cleanStr(pl.unit || 'ls', 20) || 'ls',
+        selling_price_rp: roundInt(pl.selling_price),
+        notes: cleanNullableStr(pl.notes, 180),
+      };
+      if (viewerRole === 'owner') {
+        node.base_cost_rp = roundInt(pl.base_cost);
+        node.default_margin_pct = Number.isFinite(Number(pl.default_margin_pct))
+          ? Math.round(Number(pl.default_margin_pct) * 100) / 100
+          : 0;
+      }
+      pricelist[plId] = node;
+    }
+  }
+
   // 5. Finance (direduksi ketat untuk worker)
   const receivables: Record<string, WorkspaceReceivableNode> = {};
+  const payables: Record<string, WorkspacePayableNode> = {};
   if (!isWorker) {
     for (const rec of input.receivables ?? []) {
       const rid = cleanStr(rec.id, 64);
-      if (!rid) continue;
+      if (!rid || rec.status === 'cancelled') continue;
+      const total = roundInt(rec.amount);
+      const paid = roundInt(rec.paid_amount);
+      const rem = rec.remaining_amount != null ? roundInt(rec.remaining_amount) : Math.max(0, total - paid);
       receivables[rid] = {
         id: rid,
         party_name: cleanStr(rec.debtor_name, 120),
         project_id: cleanNullableStr(rec.debtor_project_id, 64),
-        total_rp: roundInt(rec.amount),
-        paid_rp: roundInt(rec.paid_amount),
-        remaining_rp: roundInt(rec.remaining_amount),
+        total_rp: total,
+        paid_rp: paid,
+        remaining_rp: rem,
         due_date: cleanNullableStr(rec.due_date, 24),
         status: cleanStr(rec.status || 'open', 24),
+      };
+    }
+    for (const pay of input.payables ?? []) {
+      const pid = cleanStr(pay.id, 64);
+      if (!pid || pay.status === 'cancelled') continue;
+      const total = roundInt(pay.amount);
+      const paid = roundInt(pay.paid_amount);
+      payables[pid] = {
+        id: pid,
+        party_name: cleanStr(pay.creditor_name, 120),
+        project_id: cleanNullableStr(pay.creditor_project_id, 64),
+        category: cleanStr(pay.category || 'dagang', 24),
+        total_rp: total,
+        paid_rp: paid,
+        remaining_rp: Math.max(0, total - paid),
+        due_date: cleanNullableStr(pay.due_date, 24),
+        status: cleanStr(pay.status || 'open', 24),
       };
     }
   }
@@ -705,11 +943,13 @@ export function buildWorkspaceJsonTwin(input: BuildWorkspaceTwinInput): Workspac
       category: cleanStr(r.category || 'material', 32),
     }));
 
+  const openPayablesRp = Object.values(payables).reduce((s, p) => s + Math.max(0, p.remaining_rp), 0);
   const finance: WorkspaceFinanceNode = isWorker
     ? {
         redacted_for_role: true,
         cash_balances: null,
         receivables: {},
+        payables: {},
         realizations_recent: realizationsRecent,
       }
     : {
@@ -722,8 +962,10 @@ export function buildWorkspaceJsonTwin(input: BuildWorkspaceTwinInput): Workspac
               ? roundInt(input.financeTotals.openReceivables)
               : Object.values(receivables).reduce((s, r) => s + Math.max(0, r.remaining_rp), 0),
           overdue_receivables_count: roundInt(input.financeTotals?.overdueReceivablesCount),
+          open_payables_rp: openPayablesRp,
         },
         receivables,
+        payables,
         realizations_recent: realizationsRecent,
       };
 
@@ -786,6 +1028,7 @@ export function buildWorkspaceJsonTwin(input: BuildWorkspaceTwinInput): Workspac
     viewerRole,
     projects,
     estimations,
+    pricelist,
     finance,
     hr,
     todos,
@@ -811,6 +1054,7 @@ export function buildWorkspaceJsonTwin(input: BuildWorkspaceTwinInput): Workspac
     aliases,
     projects,
     estimations,
+    pricelist,
     finance,
     hr,
     todos,
@@ -844,17 +1088,30 @@ export function extractPromptWorkspaceView(
     const includeDeep = focusSet.has(pPath);
     l0Projects[p.id] = {
       _path: pPath,
+      _append_rap_path: `${pPath}/rap_items/-`,
+      _append_work_items_path: `${pPath}/work_items/-`,
+      _append_income_path: `${pPath}/incomes/-`,
       name: p.name,
       code: p.code,
       owner_name: p.owner_name,
+      location: p.location,
       status: p.status,
       progress_pct: p.progress_pct,
       budget_planned_rp: p.budget_planned_rp,
       spent_rp: p.spent_rp,
+      received_rp: p.received_rp,
       remaining_budget_rp: p.remaining_budget_rp,
       linked_estimation_path: p.linked_estimation_id ? `/estimations/${p.linked_estimation_id}` : null,
       work_items_count: Object.keys(p.work_items).length,
-      ...(includeDeep ? { work_items: p.work_items, rap_summary: p.rap_summary } : {}),
+      rap_items_count: Object.keys(p.rap_items).length,
+      ...(includeDeep
+        ? {
+            work_items: p.work_items,
+            rap_items: p.rap_items,
+            rap_summary: p.rap_summary,
+            incomes_recent: p.incomes_recent,
+          }
+        : {}),
     };
   }
 
@@ -890,7 +1147,12 @@ export function extractPromptWorkspaceView(
       open_receivables: Object.values(twin.finance.receivables)
         .filter((r) => r.remaining_rp > 0)
         .slice(0, 10),
+      open_payables: Object.values(twin.finance.payables)
+        .filter((p) => p.remaining_rp > 0)
+        .slice(0, 10),
+      realizations_recent: twin.finance.realizations_recent.slice(0, 10),
     },
+    pricelist_sample: Object.values(twin.pricelist).slice(0, 20),
     hr: {
       total_members: twin.hr.total_members,
       present_today_count: twin.hr.present_today_count,
