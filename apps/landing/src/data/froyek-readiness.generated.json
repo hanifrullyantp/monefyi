@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-14T05:35:00+07:00",
-  "updatedBy": "Kopilot AI Chat Luwes, Tema Terang Kontras, & Estimator Append Mode",
+  "updatedAt": "2026-12-14T07:05:00+07:00",
+  "updatedBy": "Agen Audit & Remediasi Konten Admin (2026-12-14): Upgrade penuh /admin/konten-sosmed + @froyek/content-mcp v1.1.0 + Google Drive v3 + Vault AES-256-GCM + OAuth2 & Auto-Upload 4 platform + UI 4-tab tanpa dummy (Modul 09 85/100 SIAP_TERBATAS menunggu deploy & kredensial Vault)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -184,6 +184,24 @@
       "label": "Termin, Biaya & Project dari Keuangan Bisnis",
       "protocol": "createProjectIncome / createCostRealization (RPC atomik + item RAP) / createProject",
       "description": "Modul Keuangan Bisnis mencatat termin & realisasi biaya proyek langsung ke tabel proyek (planner_project_incomes / cost realizations) sehingga RAP vs realisasi dan kas proyek tetap satu sumber dengan modul Eksekusi Proyek."
+    },
+    {
+      "id": "rel-07-09",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "09-konten-admin-mcp",
+      "kind": "foundation",
+      "label": "RLS Super Admin, Vault & Cron",
+      "protocol": "is_super_admin() + admin_content_* + Vault AES-256-GCM + /api/cron/content-tick",
+      "description": "Seluruh akun sosial, secret terenkripsi, antrean upload, & pengaturan Google Drive dilindungi RLS Super Admin dan RPC terproteksi."
+    },
+    {
+      "id": "rel-09-01",
+      "from": "09-konten-admin-mcp",
+      "to": "01-akuisisi-onboarding",
+      "kind": "flow",
+      "label": "Traffic Organik Multi-Platform -> froyek.com",
+      "protocol": "TikTok + YT Shorts + IG Reels + FB Reels -> Landing & CRM Leads",
+      "description": "Konten video edukasi konstruksi yang terbit otomatis di 4 platform mengarahkan klik profil organik ke halaman akuisisi froyek.com."
     }
   ],
   "globalDocs": [
@@ -244,7 +262,7 @@
     }
   ],
   "overall": {
-    "score": 81,
+    "score": 82,
     "rawWeightedScore": 82,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
@@ -263,8 +281,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 67,
-    "totalRemaining": 17,
+    "totalDone": 72,
+    "totalRemaining": 19,
     "criticalBlockers": 2
   },
   "modules": [
@@ -2245,6 +2263,109 @@
           "agent": "Orchestrator Agen Froyek (Fase A0)",
           "summary": "Verifikasi baseline produksi zzwqfmdyncxbolestkqp & origin/main (5ae3cabb), penyusunan PLAN-AGEN-FROYEK.md, & penambahan Modul 08 (08a–08h) beserta 5 relasi (05->08, 06->08, 08->05, 08->06, 07->08) pada skor awal jujur 25/100 (BELUM_LAYAK).",
           "scoreAfter": 25
+        }
+      ]
+    },
+    {
+      "id": "09-konten-admin-mcp",
+      "code": "09",
+      "stageGroup": "extensions",
+      "name": "Pusat Konten Admin, Google Drive & Otomasi MCP",
+      "shortName": "Konten Admin & MCP",
+      "domainRoute": "froyek.com/admin/konten-sosmed · /api/admin/content/* · mcp/froyek-content-mcp",
+      "repoPaths": [
+        "apps/landing/src/components/admin/content-hub/",
+        "apps/landing/src/lib/content-hub/",
+        "apps/landing/src/app/api/admin/content/",
+        "apps/landing/src/app/api/cron/content-tick/",
+        "mcp/froyek-content-mcp/"
+      ],
+      "docPath": "docs/readiness/modules/09-konten-admin-mcp.md",
+      "relatedDocs": [
+        "docs/audit/AUDIT-KONTEN-ADMIN-2026-12-14.md",
+        "docs/content/PANDUAN-MCP-KONTEN-ADMIN.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/09-konten-admin-mcp.md",
+          "title": "Dokumen Modul 09 — Pusat Konten Admin, Google Drive & MCP",
+          "category": "modul"
+        },
+        {
+          "path": "docs/audit/AUDIT-KONTEN-ADMIN-2026-12-14.md",
+          "title": "Audit Forensik & Remediasi Pusat Konten Admin (2026-12-14)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/content/PANDUAN-MCP-KONTEN-ADMIN.md",
+          "title": "Panduan Setup Google Drive, OAuth 4 Platform & MCP Worker",
+          "category": "panduan"
+        }
+      ],
+      "weight": 0.08,
+      "subScores": {
+        "stabilitas": 86,
+        "akurasiData": 90,
+        "kelengkapanFitur": 88,
+        "keamananDeploy": 70,
+        "pengujianOtomatis": 88
+      },
+      "rawScore": 85,
+      "score": 85,
+      "targetScore": 92,
+      "status": "SIAP_TERBATAS",
+      "maxStatus": "SIAP_TERBATAS",
+      "capReason": "Dibatasi SIAP_TERBATAS sesuai aturan Anti-Penggelembungan Nilai menunggu deploy apps/landing ke produksi froyek.com (09-R1) dan pengisian kredensial Vault oleh pemilik (09-R2).",
+      "honestSummary": "Pusat Konten Admin (/admin/konten-sosmed) telah dirombak total dari prototipe mock menjadi implementasi end-to-end nyata: migrasi K2 (admin_content_settings, admin_content_vault, 5 RPC berpenjaga Super Admin, is_super_admin hardened) terpasang di Supabase zzwqfmdyncxbolestkqp (0 ERROR advisor), Vault enkripsi AES-256-GCM, Google Drive API v3 RS256 (auto-create 5 folder baku, validasi sidecar .froyek.json, karantina .error.txt, Range stream video), OAuth2 + token refresh + auto-upload 4 platform (YouTube Shorts, TikTok v2, Instagram Reels, Facebook Reels), @froyek/content-mcp v1.1.0 (6 tool kanonik + Playwright Studio daemon), UI 4-tab bersih bebas data dummy, serta 16/16 tes apps/landing + 4/4 tes MCP + next build lulus. Menunggu deploy ke froyek.com (09-R1) & pengisian kredensial Vault pemilik (09-R2).",
+      "doneItems": [
+        {
+          "id": "09-D1",
+          "title": "Perbaikan migrasi SQL K + Migrasi K2 Vault & Pengaturan Global aktif di Supabase Cloud (zzwqfmdyncxbolestkqp)",
+          "evidence": "20261213130000 bebas sa.user_id; 20261214070000 applied (admin_content_settings, admin_content_vault, 5 RPC prosecdef=true, is_super_admin SET search_path=public); get_advisors security 0 ERROR & anon privilege false"
+        },
+        {
+          "id": "09-D2",
+          "title": "Engine Deterministik Google Drive v3, Vault AES-256-GCM & Stream Video Range",
+          "evidence": "googleDriveClient.ts (JWT RS256 via node:crypto, 5 folder baku, validasi + karantina .error.txt), vaultCrypto.ts (AES-256-GCM + HMAC signed stream token), & /api/admin/content/drive/*"
+        },
+        {
+          "id": "09-D3",
+          "title": "OAuth2, Refresh Token, Auto-Upload 4 Platform, Kill Switch & Cron Scheduler",
+          "evidence": "socialPlatforms.ts + /api/admin/content/oauth/[platform]/*, accounts, items, schedule, research, analytics/sync, mcp-exec, worker, & /api/cron/content-tick"
+        },
+        {
+          "id": "09-D4",
+          "title": "Upgrade @froyek/content-mcp v1.1.0 (6 Tool Kanonik + Playwright Studio Worker)",
+          "evidence": "mcp/froyek-content-mcp: npm run typecheck & npm test (4/4 lulus)"
+        },
+        {
+          "id": "09-D5",
+          "title": "Redesign UI /admin/konten-sosmed 4-Tab Simpel & Cepat Bebas Data Dummy",
+          "evidence": "ContentMcpHubClient.tsx + 4 panel modular terhubung penuh ke API nyata; apps/landing typecheck, test:froyek (16/16), & next build (87/87 static + dynamic routes) lulus"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "09-R1",
+          "severity": "TINGGI",
+          "title": "Deploy apps/landing ke produksi froyek.com & pasang CONTENT_VAULT_SECRET di Vercel",
+          "impact": "Perubahan API Vault, Google Drive, OAuth2, & UI baru sudah terverifikasi di build lokal, menunggu rollout ke produksi froyek.com",
+          "nextAction": "Gabungkan ke main / jalankan CI planner-lp2-deploy.yml dan pastikan CONTENT_VAULT_SECRET terpasang di Vercel"
+        },
+        {
+          "id": "09-R2",
+          "severity": "SEDANG",
+          "title": "Pengisian kredensial produksi Google Drive Service Account & OAuth App 4 Platform di Vault",
+          "impact": "Sinkronisasi Drive & auto-upload produksi membutuhkan file JSON Service Account & Client ID/Secret YouTube/TikTok/Meta di tab 3. Akun & Otomasi",
+          "nextAction": "Unggah JSON Service Account + Client ID/Secret platform di /admin/konten-sosmed lalu jalankan uji Sync Drive & upload pertama"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-14",
+          "agent": "Agen Audit & Remediasi Konten Admin",
+          "summary": "Audit forensik menemukan /admin/konten-sosmed masih 18/100 (mock useState tanpa backend & bug SQL sa.user_id). Merombak total: migrasi K2 aktif di Supabase Cloud (0 ERROR), Vault AES-256-GCM, Google Drive v3 RS256 + stream video, OAuth2 + auto-upload 4 platform, MCP v1.1.0 (4/4 tes), UI 4-tab bebas data dummy, serta 16/16 tes & next build lulus. Skor jujur 85 raw / dibatasi SIAP_TERBATAS menunggu deploy & kredensial Vault.",
+          "scoreAfter": 85
         }
       ]
     }

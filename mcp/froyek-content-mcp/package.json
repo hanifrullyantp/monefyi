@@ -1,14 +1,17 @@
 {
   "name": "@froyek/content-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "worker": "tsx src/index.ts --daemon",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/__tests__/mcpTools.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.11.0",
+    "@supabase/supabase-js": "^2.49.1",
     "googleapis": "^144.0.0",
     "playwright": "^1.50.0",
     "zod": "^3.24.2"
