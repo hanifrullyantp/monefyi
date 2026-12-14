@@ -65,14 +65,29 @@ import {
   validateWorkspacePatchEnvelope,
   type BuildWorkspaceTwinInput,
 } from '@agent-core/workspaceJson';
+import SuperAdminAiIncidentPanel from '../../../components/admin/SuperAdminAiIncidentPanel';
 import { ChatAiSettingsDrawer } from '../../../components/chat/ChatAiSettingsDrawer';
 import {
+  buildAiIncidentMarkdownReport,
+  fetchSuperAdminAiIncidentDashboard,
+  reportAiIncident,
+  resetAiIncidentStoreForTest,
+} from '../../../services/aiErrorReportService';
+import {
+  fetchBackupAuditStatus,
+  openSnapshotInTimeMachine,
+  resetDemoBackupAuditStore,
+} from '../../../services/backupAuditService';
+import {
+  clearChatUndoMemoryCacheForTest,
   executeApprovedChatActionBlock,
   runChatCommand,
   undoFixGroup,
+  undoFixGroupAsync,
 } from '../../../services/chatCommandEngine';
 import { buildLocalFallbackOfficeRawData } from '../../../services/hqAgentOfficeService';
 import {
+  clearWorkspacePatchMemoryCacheForTest,
   commitWorkspaceJsonPatch,
   prepareWorkspaceJsonPatch,
   resetWorkspacePatchRegistriesForTest,
@@ -80,6 +95,7 @@ import {
 } from '../../../services/workspacePatchCompiler';
 import { useAppStore } from '../../../store/appStore';
 import { useChatWorkspaceStore } from '../../../store/chatWorkspaceStore';
+import { useTimeMachineStore } from '../../../store/timeMachineStore';
 import { useWorkspaceJsonTwinStore } from '../../../store/workspaceJsonTwinStore';
 import type { Estimation } from '../../../types/estimator';
 
@@ -225,6 +241,9 @@ function makeTwinFixtureInput(viewerRole = 'owner'): BuildWorkspaceTwinInput {
 describe('Workspace JSON Twin & 8-Gate Anti-Corruption Patch Firewall', () => {
   beforeEach(() => {
     resetWorkspacePatchRegistriesForTest();
+    resetAiIncidentStoreForTest();
+    resetDemoBackupAuditStore('demo');
+    useTimeMachineStore.getState().exitTimeMachine();
     useChatWorkspaceStore.getState().setReadOnlyAiMode(false);
     useWorkspaceJsonTwinStore.setState({
       twin: null,
@@ -781,5 +800,371 @@ describe('Workspace JSON Twin & 8-Gate Anti-Corruption Patch Firewall', () => {
       }),
     );
     expect(staffDrawerHtml).not.toContain('Workspace JSON Hidup (Baca-Saja)');
+  });
+
+  it('8. understands everyday natural Indonesian without requiring @ or / symbols', async () => {
+    const fixtureInput = makeTwinFixtureInput('owner');
+    const projects = [
+      {
+        id: VERITA_PROJECT_ID,
+        tenant_id: 'demo',
+        name: 'Kc Karet',
+        code: 'PRJ-KCR',
+        client_name: 'Ibu Verita',
+        location: 'Karet, Jakarta',
+        type: 'Interior',
+        status: 'active' as const,
+        start_date: '2026-12-01',
+        end_date: '2026-12-30',
+        total_budget_planned: 85_000_000,
+        currency: 'IDR',
+        progress_percentage: 45,
+        health_status: 'on_track' as const,
+        planned_progress: 50,
+        spent_amount: 32_000_000,
+        total_received: 50_000_000,
+        created_at: '2026-12-01T00:00:00Z',
+        updated_at: '2026-12-13T10:00:00Z',
+      },
+    ];
+    useAppStore.setState({ projects });
+    const rawData = buildLocalFallbackOfficeRawData({
+      orgId: 'demo',
+      demoActive: true,
+      projects,
+      transactions: [],
+      todos: [],
+    });
+    rawData.estimations = fixtureInput.estimations as unknown as Estimation[];
+
+    // FAQ question: whether @ or / is mandatory
+    const faqRes = await runChatCommand({
+      sessionId: 'sess-natural-1',
+      text: 'apakah wajib pakai @ atau / waktu chat?',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(faqRes.content).toMatch(/tidak wajib/i);
+
+    // Natural JSON lookup WITHOUT @ or /
+    const natJsonRes = await runChatCommand({
+      sessionId: 'sess-natural-1',
+      text: 'lihat data json verita',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(natJsonRes.content).toContain(`/projects/${VERITA_PROJECT_ID}`);
+    expect(natJsonRes.content).toContain(`/estimations/${VERITA_EST_ID}`);
+
+    // Natural project progress update WITHOUT @ or /
+    const natProgRes = await runChatCommand({
+      sessionId: 'sess-natural-1',
+      text: 'update progres verita jadi 75%',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const card = natProgRes.blocks.find((b) => b.type === 'kartu_tindakan');
+    expect(card).toBeTruthy();
+    expect(card && card.type === 'kartu_tindakan' ? card.intentKey : '').toBe(
+      'update_project_progress',
+    );
+  });
+
+  it('9. automatically creates pre-write Fase I safety backup snapshot before AI mutates data', async () => {
+    useAppStore.setState({
+      isDemoMode: true,
+      projects: [
+        {
+          id: VERITA_PROJECT_ID,
+          tenant_id: 'demo',
+          name: 'Kc Karet',
+          code: 'PRJ-KCR',
+          client_name: 'Ibu Verita',
+          location: 'Karet, Jakarta',
+          type: 'Interior',
+          status: 'active',
+          start_date: '2026-12-01',
+          end_date: '2026-12-30',
+          total_budget_planned: 85_000_000,
+          currency: 'IDR',
+          progress_percentage: 45,
+          health_status: 'on_track',
+          planned_progress: 50,
+          spent_amount: 32_000_000,
+          total_received: 50_000_000,
+          created_at: '2026-12-01T00:00:00Z',
+          updated_at: '2026-12-13T10:00:00Z',
+        },
+      ],
+    });
+
+    const initialBackupStatus = await fetchBackupAuditStatus('demo');
+    expect(initialBackupStatus.snapshots).toHaveLength(0);
+
+    const twin0 = useWorkspaceJsonTwinStore
+      .getState()
+      .syncFromInput(makeTwinFixtureInput('owner'));
+
+    const commitRes = await commitWorkspaceJsonPatch({
+      currentTwin: twin0,
+      envelope: {
+        baseRev: twin0.meta.rev,
+        idempotencyKey: 'idem-autobackup-1',
+        summary: 'Update progres proyek dengan pengaman backup otomatis',
+        ops: [
+          {
+            op: 'update_fields',
+            path: `/projects/${VERITA_PROJECT_ID}`,
+            value: { progress_pct: 82 },
+          },
+        ],
+      },
+      orgId: 'demo',
+      demoActive: true,
+    });
+
+    expect(commitRes.ok).toBe(true);
+    expect(commitRes.safetySnapshotId).toBeTruthy();
+
+    const afterBackupStatus = await fetchBackupAuditStatus('demo');
+    expect(afterBackupStatus.snapshots.length).toBeGreaterThanOrEqual(1);
+    const safetySnap = afterBackupStatus.snapshots.find(
+      (s) => s.id === commitRes.safetySnapshotId,
+    );
+    expect(safetySnap).toBeTruthy();
+    expect(safetySnap?.pemicu).toBe('sebelum_perubahan_besar');
+    expect(safetySnap?.status).toBe('siap');
+
+    // Time Machine can open that exact pre-write safety snapshot (where progress_pct was still 45!)
+    const tmRes = await openSnapshotInTimeMachine({
+      orgId: 'demo',
+      snapshotId: commitRes.safetySnapshotId!,
+    });
+    expect(tmRes.opened).toBe(true);
+    useTimeMachineStore.getState().exitTimeMachine();
+  });
+
+  it('10. preserves Undo across browser reload (localStorage) AND supports natural text Undo ("batalkan perubahan tadi")', async () => {
+    const projects = [
+      {
+        id: VERITA_PROJECT_ID,
+        tenant_id: 'demo',
+        name: 'Kc Karet',
+        code: 'PRJ-KCR',
+        client_name: 'Ibu Verita',
+        location: 'Karet, Jakarta',
+        type: 'Interior',
+        status: 'active' as const,
+        start_date: '2026-12-01',
+        end_date: '2026-12-30',
+        total_budget_planned: 85_000_000,
+        currency: 'IDR',
+        progress_percentage: 45,
+        health_status: 'on_track' as const,
+        planned_progress: 50,
+        spent_amount: 32_000_000,
+        total_received: 50_000_000,
+        created_at: '2026-12-01T00:00:00Z',
+        updated_at: '2026-12-13T10:00:00Z',
+      },
+    ];
+    useAppStore.setState({ isDemoMode: true, projects });
+
+    // Part A: Workspace JSON Patch Undo after RAM wipe (simulating browser F5 refresh)
+    const twin0 = useWorkspaceJsonTwinStore
+      .getState()
+      .syncFromInput(makeTwinFixtureInput('owner'));
+    const rev0 = twin0.meta.rev;
+
+    const commitRes = await commitWorkspaceJsonPatch({
+      currentTwin: twin0,
+      envelope: {
+        baseRev: rev0,
+        idempotencyKey: 'idem-reload-undo-1',
+        ops: [
+          {
+            op: 'append_item',
+            path: `/estimations/${VERITA_EST_ID}/items/-`,
+            value: {
+              name: 'Exhaust Fan Dinding',
+              qty: 1,
+              unit: 'ls',
+              selling_per_unit_rp: 700_000,
+            },
+          },
+        ],
+      },
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(commitRes.ok).toBe(true);
+    expect(useWorkspaceJsonTwinStore.getState().twin?.estimations[VERITA_EST_ID].item_count).toBe(2);
+
+    // Wipe RAM Map (keep localStorage intact) -> Undo must STILL succeed from persisted localStorage!
+    clearWorkspacePatchMemoryCacheForTest();
+    expect(
+      (await undoWorkspaceJsonPatch(commitRes.undoGroupId!, { orgId: 'demo' })).restoredRev,
+    ).toBe(rev0);
+    expect(useWorkspaceJsonTwinStore.getState().twin?.estimations[VERITA_EST_ID].item_count).toBe(1);
+
+    // Part B: Natural text command "batalkan perubahan tadi" in Chat after RAM wipe
+    const rawData = buildLocalFallbackOfficeRawData({
+      orgId: 'demo',
+      demoActive: true,
+      projects: useAppStore.getState().projects,
+      transactions: [],
+      todos: [],
+    });
+    const ws = useChatWorkspaceStore.getState();
+    const session = ws.createSession({ activate: true });
+
+    const progCmd = await runChatCommand({
+      sessionId: session.id,
+      text: 'update progres verita jadi 88%',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const progCard = progCmd.blocks.find((b) => b.type === 'kartu_tindakan')!;
+    const cardMsg = ws.appendAssistantMessage({
+      sessionId: session.id,
+      content: progCmd.content,
+      blocks: progCmd.blocks,
+    });
+
+    const approved = await executeApprovedChatActionBlock({
+      sessionId: session.id,
+      messageId: cardMsg.id,
+      block: progCard as Parameters<typeof executeApprovedChatActionBlock>[0]['block'],
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(approved.ok).toBe(true);
+    expect(useAppStore.getState().projects[0].progress_percentage).toBe(88);
+
+    // Wipe chat undo RAM map -> user simply types "batalkan perubahan tadi"
+    clearChatUndoMemoryCacheForTest();
+    const naturalUndoReply = await runChatCommand({
+      sessionId: session.id,
+      text: 'batalkan perubahan tadi',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(naturalUndoReply.content).toMatch(/sudah saya batalkan/i);
+    expect(useAppStore.getState().projects[0].progress_percentage).toBe(45);
+  });
+
+  it('11. records AI incidents to Super Admin report and supports 1-click Super Admin Undo & Light-theme rendering', async () => {
+    useAppStore.setState({ isDemoMode: true });
+    const twin0 = useWorkspaceJsonTwinStore
+      .getState()
+      .syncFromInput(makeTwinFixtureInput('owner'));
+
+    // 1. Trigger a firewall block -> recorded as 'dicegah_firewall' ('aman_dicegah')
+    const blocked = prepareWorkspaceJsonPatch({
+      twin: twin0,
+      envelope: {
+        baseRev: twin0.meta.rev,
+        idempotencyKey: 'idem-sa-block',
+        ops: [
+          {
+            op: 'overwrite',
+            path: `/estimations/${VERITA_EST_ID}/items`,
+            value: [],
+          },
+        ],
+      },
+    });
+    expect(blocked.ok).toBe(false);
+
+    // 2. Commit a change, then simulate user flagging wrong AI work (👎)
+    const committed = await commitWorkspaceJsonPatch({
+      currentTwin: twin0,
+      envelope: {
+        baseRev: twin0.meta.rev,
+        idempotencyKey: 'idem-sa-wrong-work',
+        ops: [
+          {
+            op: 'update_fields',
+            path: `/projects/${VERITA_PROJECT_ID}`,
+            value: { progress_pct: 95 },
+          },
+        ],
+      },
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(committed.ok).toBe(true);
+    expect(
+      useWorkspaceJsonTwinStore.getState().twin?.projects[VERITA_PROJECT_ID]?.progress_pct,
+    ).toBe(95);
+
+    const flagged = reportAiIncident({
+      orgId: 'demo',
+      kind: 'salah_pekerjaan',
+      errorCode: 'USER_FLAGGED_WRONG_WORK',
+      title: 'User menandai AI salah mengubah progres proyek (👎)',
+      detail: 'Seharusnya tetap 45%, bukan 95%',
+      targetPaths: [`/projects/${VERITA_PROJECT_ID}`],
+      baseRev: twin0.meta.rev,
+      undoGroupId: committed.undoGroupId,
+      safetySnapshotId: committed.safetySnapshotId,
+      recoveryStatus: 'perlu_ditinjau',
+    });
+
+    const dashBefore = await fetchSuperAdminAiIncidentDashboard({ orgId: 'demo' });
+    expect(dashBefore.incidents.some((i) => i.errorCode === 'FULL_OVERWRITE_FORBIDDEN')).toBe(true);
+    expect(
+      dashBefore.incidents.some(
+        (i) => i.id === flagged.id && i.recoveryStatus === 'perlu_ditinjau',
+      ),
+    ).toBe(true);
+
+    // Markdown report builds cleanly with 0 secrets and contains both incidents + backup snapshot ref
+    const mdReport = buildAiIncidentMarkdownReport({
+      orgId: 'demo',
+      incidents: dashBefore.incidents,
+      backupStatus: dashBefore.backupStatus,
+    });
+    expect(mdReport).toContain('FULL_OVERWRITE_FORBIDDEN');
+    expect(mdReport).toContain('USER_FLAGGED_WRONG_WORK');
+    expect(mdReport).toContain(committed.safetySnapshotId!);
+
+    // Render SuperAdminAiIncidentPanel in crisp Light theme with 0 dark tokens
+    const panelHtml = renderToStaticMarkup(
+      React.createElement(SuperAdminAiIncidentPanel, {
+        initialIncidentsForRender: dashBefore.incidents,
+        initialBackupStatusForRender: dashBefore.backupStatus,
+      }),
+    );
+    expect(panelHtml).toContain('Laporan Kesalahan AI');
+    expect(panelHtml).toContain('Urungkan 1-Klik (Undo)');
+    expect(panelHtml).toContain('Buka Snapshot Pengaman (Mesin Waktu)');
+    expect(panelHtml).not.toMatch(/text-bone|text-mist|bg-panel|bg-surface|dark:/);
+
+    // Execute Super Admin 1-Click Undo via undoFixGroupAsync -> restores progress to 45% & marks incident recovered!
+    const saUndo = await undoFixGroupAsync({
+      undoGroupId: committed.undoGroupId!,
+      orgId: 'demo',
+      appendChatReply: false,
+      reasonNote: 'Di-Undo oleh Super Admin',
+    });
+    expect(saUndo.ok).toBe(true);
+    expect(
+      useWorkspaceJsonTwinStore.getState().twin?.projects[VERITA_PROJECT_ID]?.progress_pct,
+    ).toBe(45);
+
+    const dashAfter = await fetchSuperAdminAiIncidentDashboard({ orgId: 'demo' });
+    const resolvedInc = dashAfter.incidents.find((i) => i.id === flagged.id);
+    expect(resolvedInc?.recoveryStatus).toBe('sudah_di_undo');
   });
 });

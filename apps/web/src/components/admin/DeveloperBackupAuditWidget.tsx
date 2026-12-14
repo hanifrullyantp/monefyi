@@ -8,6 +8,7 @@ import {
   FileText,
   FlaskConical,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -15,10 +16,12 @@ import {
   type AuditReportRow,
   type BackupAuditStatusPayload,
 } from '../../services/backupAuditService';
+import { listLocalAiIncidents } from '../../services/aiErrorReportService';
 import { useAppStore } from '../../store/appStore';
 
 interface DeveloperBackupAuditWidgetProps {
   onOpenBackupSettings?: () => void;
+  onOpenAiIncidents?: () => void;
 }
 
 function fmtDate(iso: string | null | undefined): string {
@@ -36,11 +39,13 @@ function fmtDate(iso: string | null | undefined): string {
 
 export default function DeveloperBackupAuditWidget({
   onOpenBackupSettings,
+  onOpenAiIncidents,
 }: DeveloperBackupAuditWidgetProps) {
   const { tenant, isDemoMode } = useAppStore();
   const activeOrgId = tenant?.id || (isDemoMode ? 'demo' : '');
   const [status, setStatus] = useState<BackupAuditStatusPayload | null>(null);
   const [loading, setLoading] = useState(false);
+  const localAiIncidents = listLocalAiIncidents(activeOrgId || undefined);
 
   const load = useCallback(async () => {
     if (!activeOrgId) return;
@@ -99,6 +104,15 @@ export default function DeveloperBackupAuditWidget({
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Segarkan
           </button>
+          {onOpenAiIncidents && (
+            <button
+              type="button"
+              onClick={onOpenAiIncidents}
+              className="px-3.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" /> Laporan Kesalahan AI ({localAiIncidents.length})
+            </button>
+          )}
           {onOpenBackupSettings && (
             <button
               type="button"

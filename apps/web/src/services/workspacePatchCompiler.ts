@@ -19,6 +19,12 @@ import { useWorkspaceJsonTwinStore } from '../store/workspaceJsonTwinStore';
 import type { EstimationItemDraft, PricelistCategory } from '../types/estimator';
 import { createCostRealization, deleteCostRealization } from './costService';
 import {
+  ensurePreWriteSafetyBackup,
+  markAiIncidentRecovered,
+  reportAiIncident,
+} from './aiErrorReportService';
+import { recordAuditActionEvent } from './backupAuditService';
+import {
   appendItemsToEstimation,
   createEstimation,
   deleteEstimation,
@@ -46,6 +52,7 @@ export interface WorkspacePatchCommitResult {
   idempotentReplay?: boolean;
   undoGroupId?: string;
   newRev?: string;
+  safetySnapshotId?: string | null;
   appliedSummaries: string[];
   navigationActions: AppControlAction[];
   errorCode?: string;
@@ -98,6 +105,8 @@ interface StoredWorkspacePatchUndoRecord {
   orgId: string;
   demoActive: boolean;
   baseRev: string;
+  safetySnapshotId?: string | null;
+  appliedSummaries?: string[];
   previousTwinInputSnapshot: ReturnType<typeof useWorkspaceJsonTwinStore.getState>['lastBuildInput'];
   previousHydratedSnapshot: ReturnType<
     typeof useWorkspaceJsonTwinStore.getState
@@ -107,16 +116,72 @@ interface StoredWorkspacePatchUndoRecord {
   createdAt: string;
 }
 
+const WS_PATCH_UNDO_STORAGE_KEY = 'froyek.workspaceJson.undoRegistry.v1';
+const MAX_STORED_WS_UNDO = 40;
 const committedByIdempotencyKey = new Map<string, WorkspacePatchCommitResult>();
 const patchUndoRegistry = new Map<string, StoredWorkspacePatchUndoRecord>();
 
+function readPersistedUndoList(): StoredWorkspacePatchUndoRecord[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(WS_PATCH_UNDO_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as StoredWorkspacePatchUndoRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePatchUndoRecord(record: StoredWorkspacePatchUndoRecord): void {
+  patchUndoRegistry.set(record.undoGroupId, record);
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const list = readPersistedUndoList().filter((r) => r.undoGroupId !== record.undoGroupId);
+    list.unshift(record);
+    localStorage.setItem(
+      WS_PATCH_UNDO_STORAGE_KEY,
+      JSON.stringify(list.slice(0, MAX_STORED_WS_UNDO)),
+    );
+  } catch {
+    // abaikan bila kuota penuh; salinan memori & planner_reversible_actions tetap menjaga Undo
+  }
+}
+
+function loadPatchUndoRecord(undoGroupId: string): StoredWorkspacePatchUndoRecord | null {
+  if (patchUndoRegistry.has(undoGroupId)) {
+    return patchUndoRegistry.get(undoGroupId) ?? null;
+  }
+  const persisted = readPersistedUndoList().find((r) => r.undoGroupId === undoGroupId) ?? null;
+  if (persisted) {
+    patchUndoRegistry.set(undoGroupId, persisted);
+  }
+  return persisted;
+}
+
 export function resetWorkspacePatchRegistriesForTest(): void {
+  committedByIdempotencyKey.clear();
+  patchUndoRegistry.clear();
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(WS_PATCH_UNDO_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+/**
+ * Hanya mengosongkan Map RAM tanpa menghapus localStorage untuk menguji ketahanan Undo setelah refresh browser (F5).
+ */
+export function clearWorkspacePatchMemoryCacheForTest(): void {
   committedByIdempotencyKey.clear();
   patchUndoRegistry.clear();
 }
 
 export function hasWorkspacePatchUndoRecord(undoGroupId: string): boolean {
-  return patchUndoRegistry.has(undoGroupId);
+  const rec = loadPatchUndoRecord(undoGroupId);
+  return Boolean(rec && !rec.undone);
 }
 
 function toEstimationDraftItem(
@@ -176,6 +241,17 @@ export function prepareWorkspaceJsonPatch(params: {
   });
 
   if (!validation.ok) {
+    reportAiIncident({
+      orgId: params.twin.meta.orgId,
+      orgName: params.twin.meta.orgName,
+      kind: 'dicegah_firewall',
+      errorCode: validation.errorCode || 'FIREWALL_REJECTED',
+      title: `8-Gate Firewall menolak usulan tulis (${validation.errorCode || 'DITOLAK'})`,
+      detail: validation.errorMessage || 'Usulan perubahan tidak memenuhi aturan keamanan tulis.',
+      targetPaths: (params.envelope?.ops ?? []).map((o) => String(o?.path || '')),
+      baseRev: params.envelope?.baseRev || params.twin.meta.rev,
+      recoveryStatus: 'aman_dicegah',
+    });
     return {
       ok: false,
       validation,
@@ -282,6 +358,18 @@ export async function commitWorkspaceJsonPatch(params: {
     readOnlyAiMode: params.readOnlyAiMode,
   });
   if (!recheck.ok) {
+    reportAiIncident({
+      orgId: params.orgId || params.currentTwin.meta.orgId,
+      orgName: params.currentTwin.meta.orgName,
+      userId: params.userId,
+      kind: 'dicegah_firewall',
+      errorCode: recheck.errorCode || 'STALE_REVISION_CONFLICT',
+      title: `Commit dicegah Firewall (${recheck.errorCode || 'DITOLAK'})`,
+      detail: recheck.errorMessage || 'Revisi data telah berubah sebelum perubahan dijalankan.',
+      targetPaths: (params.envelope?.ops ?? []).map((o) => String(o?.path || '')),
+      baseRev: params.envelope?.baseRev ?? null,
+      recoveryStatus: 'aman_dicegah',
+    });
     return {
       ok: false,
       appliedSummaries: [],
@@ -290,6 +378,13 @@ export async function commitWorkspaceJsonPatch(params: {
       errorMessage: recheck.errorMessage,
     };
   }
+
+  // Kait otomatis ke sistem Backup Fase I sebelum 1 baris data pun diubah
+  const safetyBackup = await ensurePreWriteSafetyBackup({
+    orgId: params.orgId || params.currentTwin.meta.orgId,
+    demoActive: params.demoActive,
+    reason: params.envelope.summary || 'workspace_json_patch',
+  });
 
   const twinStore = useWorkspaceJsonTwinStore.getState();
   const previousTwinInputSnapshot = twinStore.lastBuildInput
@@ -836,23 +931,70 @@ export async function commitWorkspaceJsonPatch(params: {
     }
 
     const undoGroupId = `ws-undo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    patchUndoRegistry.set(undoGroupId, {
+    const undoRecord: StoredWorkspacePatchUndoRecord = {
       undoGroupId,
       orgId: params.orgId,
       demoActive: params.demoActive,
       baseRev: recheck.baseRev,
+      safetySnapshotId: safetyBackup.snapshotId,
+      appliedSummaries,
       previousTwinInputSnapshot,
       previousHydratedSnapshot,
       inverseSteps,
       undone: false,
       createdAt: new Date().toISOString(),
-    });
+    };
+    savePatchUndoRecord(undoRecord);
 
     const newRev = useWorkspaceJsonTwinStore.getState().twin?.meta.rev ?? recheck.baseRev;
+
+    if (!params.demoActive && params.orgId && params.orgId !== 'demo' && params.userId) {
+      void supabase
+        .from('planner_reversible_actions')
+        .insert({
+          org_id: params.orgId,
+          actor_id: params.userId,
+          action_type: 'workspace_json_patch',
+          entity_type: 'workspace_json_twin',
+          entity_id: undoGroupId,
+          before_state: {
+            baseRev: recheck.baseRev,
+            safetySnapshotId: safetyBackup.snapshotId,
+            inverseSteps,
+          },
+          after_state: {
+            newRev,
+            appliedSummaries,
+          },
+          status: 'active',
+        })
+        .then(() => {});
+    }
+
+    void recordAuditActionEvent({
+      orgId: params.orgId || 'demo',
+      aktorId: params.userId ?? null,
+      aksi: 'workspace_json.patch_committed',
+      entitas: 'workspace_json_twin',
+      entitasId: undoGroupId,
+      nilaiSebelum: {
+        baseRev: recheck.baseRev,
+        safetySnapshotId: safetyBackup.snapshotId,
+      },
+      nilaiSesudah: {
+        newRev,
+        appliedSummaries,
+      },
+      sumber: 'chat',
+      hasil: 'berhasil',
+      catatan: appliedSummaries.join(' · ').slice(0, 220),
+    }).catch(() => {});
+
     const result: WorkspacePatchCommitResult = {
       ok: true,
       undoGroupId,
       newRev,
+      safetySnapshotId: safetyBackup.snapshotId,
       appliedSummaries,
       navigationActions,
     };
@@ -862,8 +1004,23 @@ export async function commitWorkspaceJsonPatch(params: {
     return result;
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Gagal menjalankan patch Workspace JSON.';
+    reportAiIncident({
+      orgId: params.orgId || params.currentTwin.meta.orgId,
+      orgName: params.currentTwin.meta.orgName,
+      userId: params.userId,
+      kind: 'gagal_eksekusi',
+      severity: 'error',
+      errorCode: 'COMMIT_EXECUTION_ERROR',
+      title: 'Gagal menyimpan perubahan Workspace JSON',
+      detail: msg,
+      targetPaths: recheck.validatedOps.map((o) => o.path),
+      baseRev: recheck.baseRev,
+      safetySnapshotId: safetyBackup.snapshotId,
+      recoveryStatus: 'perlu_ditinjau',
+    });
     return {
       ok: false,
+      safetySnapshotId: safetyBackup.snapshotId,
       appliedSummaries,
       navigationActions: [],
       errorCode: 'COMMIT_EXECUTION_ERROR',
@@ -875,12 +1032,65 @@ export async function commitWorkspaceJsonPatch(params: {
 /**
  * Tahap UNDO: Mengembalikan state database dan Workspace JSON Twin ke kondisi tepat sebelum patch diterapkan.
  */
-export async function undoWorkspaceJsonPatch(undoGroupId: string): Promise<{
+export async function undoWorkspaceJsonPatch(
+  undoGroupId: string,
+  options?: {
+    orgId?: string;
+    userId?: string | null;
+    reasonNote?: string;
+  },
+): Promise<{
   ok: boolean;
   restoredRev?: string;
+  safetySnapshotId?: string | null;
   note: string;
 }> {
-  const record = patchUndoRegistry.get(undoGroupId);
+  let record = loadPatchUndoRecord(undoGroupId);
+
+  // Fallback lintas perangkat: pulihkan catatan Undo dari planner_reversible_actions di Supabase
+  if (
+    !record &&
+    options?.orgId &&
+    options.orgId !== 'demo' &&
+    !useAppStore.getState().isDemoMode
+  ) {
+    try {
+      const { data: remoteRev } = await supabase
+        .from('planner_reversible_actions')
+        .select('org_id, status, before_state, after_state, created_at')
+        .eq('org_id', options.orgId)
+        .eq('entity_id', undoGroupId)
+        .maybeSingle();
+      if (remoteRev && remoteRev.status === 'active') {
+        const beforeState = (remoteRev.before_state ?? {}) as {
+          baseRev?: string;
+          safetySnapshotId?: string | null;
+          inverseSteps?: InverseUndoStep[];
+        };
+        const afterState = (remoteRev.after_state ?? {}) as {
+          appliedSummaries?: string[];
+        };
+        record = {
+          undoGroupId,
+          orgId: String(remoteRev.org_id),
+          demoActive: false,
+          baseRev: String(beforeState.baseRev || 'wrev-remote'),
+          safetySnapshotId: beforeState.safetySnapshotId ?? null,
+          appliedSummaries: Array.isArray(afterState.appliedSummaries)
+            ? afterState.appliedSummaries
+            : [],
+          previousTwinInputSnapshot: null,
+          previousHydratedSnapshot: {},
+          inverseSteps: Array.isArray(beforeState.inverseSteps) ? beforeState.inverseSteps : [],
+          undone: false,
+          createdAt: String(remoteRev.created_at || new Date().toISOString()),
+        };
+      }
+    } catch {
+      // lanjutkan evaluasi
+    }
+  }
+
   if (!record || record.undone) {
     return {
       ok: false,
@@ -898,7 +1108,7 @@ export async function undoWorkspaceJsonPatch(undoGroupId: string): Promise<{
           useWorkspaceJsonTwinStore.getState().registerHydratedEstimation(restored);
         }
       } else if (step.kind === 'delete_created_estimation') {
-        await deleteEstimation(step.estimationId);
+        await deleteEstimation(step.estimationId, options?.userId ?? undefined);
         useWorkspaceJsonTwinStore.getState().invalidateHydratedEstimation(step.estimationId);
       } else if (step.kind === 'restore_project_fields') {
         const dbPatch: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -911,15 +1121,48 @@ export async function undoWorkspaceJsonPatch(undoGroupId: string): Promise<{
         if (step.previousFields.location !== undefined) {
           dbPatch.location = step.previousFields.location;
         }
-        await supabase.from('planner_projects').update(dbPatch).eq('id', step.projectId);
+        if (!record.demoActive) {
+          await supabase.from('planner_projects').update(dbPatch).eq('id', step.projectId);
+        }
+        useAppStore.getState().updateProject(step.projectId, {
+          ...(step.previousFields.progress_pct !== undefined
+            ? { progress_percentage: Number(step.previousFields.progress_pct) }
+            : {}),
+          ...(step.previousFields.location !== undefined
+            ? { location: String(step.previousFields.location) }
+            : {}),
+        });
       } else if (step.kind === 'delete_created_work_item') {
         await deleteWorkItem(step.workItemId);
       } else if (step.kind === 'restore_work_item_fields') {
-        await updateWorkItem(step.workItemId, step.previousFields);
+        if (!record.demoActive) {
+          await updateWorkItem(step.workItemId, step.previousFields);
+        }
       } else if (step.kind === 'cancel_created_todo') {
-        await updateTodo(step.todoId, { status: 'cancelled' });
+        if (!record.demoActive) {
+          await updateTodo(step.todoId, { status: 'cancelled' });
+        }
+        const removeId = step.localTodoId || step.todoId;
+        const curTodos = useAppStore.getState().todos;
+        useAppStore.getState().setTodos(curTodos.filter((t) => t.id !== removeId));
       } else if (step.kind === 'restore_todo_fields') {
-        await updateTodo(step.todoId, {
+        if (!record.demoActive) {
+          await updateTodo(step.todoId, {
+            ...(step.previousFields.title !== undefined
+              ? { title: String(step.previousFields.title) }
+              : {}),
+            ...(step.previousFields.status !== undefined
+              ? {
+                  status: String(step.previousFields.status) as
+                    | 'pending'
+                    | 'in_progress'
+                    | 'done'
+                    | 'cancelled',
+                }
+              : {}),
+          });
+        }
+        useAppStore.getState().updateTodo(step.todoId, {
           ...(step.previousFields.title !== undefined
             ? { title: String(step.previousFields.title) }
             : {}),
@@ -934,11 +1177,34 @@ export async function undoWorkspaceJsonPatch(undoGroupId: string): Promise<{
             : {}),
         });
       } else if (step.kind === 'delete_created_cost') {
-        await deleteCostRealization(step.costId, step.projectId);
+        if (!record.demoActive) {
+          await deleteCostRealization(step.costId, step.projectId);
+        }
+        if (step.localTxId) {
+          const curTxs = useAppStore.getState().transactions;
+          useAppStore.getState().setTransactions(curTxs.filter((tx) => tx.id !== step.localTxId));
+        }
       }
     }
 
-    record.undone = true;
+    const updatedRecord: StoredWorkspacePatchUndoRecord = {
+      ...record,
+      undone: true,
+    };
+    savePatchUndoRecord(updatedRecord);
+
+    if (!record.demoActive && record.orgId && record.orgId !== 'demo') {
+      void supabase
+        .from('planner_reversible_actions')
+        .update({
+          status: 'undone',
+          undone_at: new Date().toISOString(),
+          undone_by: options?.userId ?? null,
+        })
+        .eq('org_id', record.orgId)
+        .eq('entity_id', undoGroupId)
+        .then(() => {});
+    }
 
     let restoredRev: string | undefined;
     if (record.previousTwinInputSnapshot) {
@@ -948,15 +1214,56 @@ export async function undoWorkspaceJsonPatch(undoGroupId: string): Promise<{
       restoredRev = restoredTwin.meta.rev;
     }
 
+    const note = `Perubahan berhasil dibatalkan dan dikembalikan ke revisi ${restoredRev || record.baseRev}.`;
+    const matchedExisting = markAiIncidentRecovered({
+      undoGroupId,
+      status: 'sudah_di_undo',
+      note,
+    });
+    if (matchedExisting === 0) {
+      reportAiIncident({
+        orgId: record.orgId || options?.orgId || 'demo',
+        userId: options?.userId ?? useAppStore.getState().user?.id ?? null,
+        kind: 'salah_pekerjaan',
+        severity: 'warning',
+        errorCode: 'UNDO_TRIGGERED_BY_USER',
+        title: 'Pengguna membatalkan (Undo) perubahan AI',
+        detail:
+          options?.reasonNote ||
+          (record.appliedSummaries?.length
+            ? `Dibatalkan: ${record.appliedSummaries.join(' · ')}`
+            : note),
+        baseRev: record.baseRev,
+        undoGroupId,
+        safetySnapshotId: record.safetySnapshotId ?? null,
+        recoveryStatus: 'sudah_di_undo',
+      });
+    }
+
     return {
       ok: true,
       restoredRev,
-      note: `Perubahan berhasil dibatalkan dan dikembalikan ke revisi ${restoredRev || record.baseRev}.`,
+      safetySnapshotId: record.safetySnapshotId ?? null,
+      note,
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Gagal membatalkan perubahan Workspace JSON.';
+    reportAiIncident({
+      orgId: record.orgId || options?.orgId || 'demo',
+      userId: options?.userId ?? useAppStore.getState().user?.id ?? null,
+      kind: 'gagal_eksekusi',
+      severity: 'error',
+      errorCode: 'UNDO_EXECUTION_ERROR',
+      title: 'Gagal menjalankan Undo perubahan AI',
+      detail: msg,
+      baseRev: record.baseRev,
+      undoGroupId,
+      safetySnapshotId: record.safetySnapshotId ?? null,
+      recoveryStatus: 'perlu_ditinjau',
+    });
     return {
       ok: false,
+      safetySnapshotId: record.safetySnapshotId ?? null,
       note: msg,
     };
   }

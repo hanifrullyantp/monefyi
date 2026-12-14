@@ -189,8 +189,10 @@ function scoreColor(score: number): string {
 
 export default function AdminHelicopterReadinessTab({
   onOpenBackupSettings,
+  onOpenAiIncidents,
 }: {
   onOpenBackupSettings?: () => void;
+  onOpenAiIncidents?: () => void;
 } = {}) {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({
@@ -542,7 +544,10 @@ export default function AdminHelicopterReadinessTab({
           </section>
 
           {/* Fase I: Recovery Source, Latest Snapshot, Audit Trail, Tests & Reports */}
-          <DeveloperBackupAuditWidget onOpenBackupSettings={onOpenBackupSettings} />
+          <DeveloperBackupAuditWidget
+        onOpenBackupSettings={onOpenBackupSettings}
+        onOpenAiIncidents={onOpenAiIncidents}
+      />
 
           {/* Ready Now vs Not Ready */}
           <div className="grid md:grid-cols-2 gap-4 text-xs">

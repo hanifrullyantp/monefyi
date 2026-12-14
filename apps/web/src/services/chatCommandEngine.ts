@@ -24,6 +24,7 @@ import { supabase } from '../lib/supabase';
 import { useAppStore, type Project, type Todo, type Transaction } from '../store/appStore';
 import { showToast } from '../store/uiStore';
 import { useChatWorkspaceStore } from '../store/chatWorkspaceStore';
+import { isTimeMachineActive } from '../store/timeMachineStore';
 import { useWorkspaceJsonTwinStore } from '../store/workspaceJsonTwinStore';
 import type { WorkspacePatchEnvelopeInput } from '@agent-core/workspaceJson';
 import {
@@ -70,7 +71,15 @@ import {
   type EstimatorProjectCandidate,
 } from '../lib/chat/estimatorChatParser';
 import type { EstimationItemDraft } from '../types/estimator';
-import { prepareRealizationPreview } from './realizationChatService';
+import {
+  prepareRealizationPreview,
+  undoRealizationBatch,
+} from './realizationChatService';
+import {
+  ensurePreWriteSafetyBackup,
+  markAiIncidentRecovered,
+  reportAiIncident,
+} from './aiErrorReportService';
 
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions?/i,
@@ -166,6 +175,8 @@ interface StoredUndoEntry {
   targetProjectIdForProgress?: string;
   previousProjectProgress?: number;
   scoreBefore?: number | null;
+  safetySnapshotId?: string | null;
+  actionSummary?: string;
 }
 
 const UNDO_STORAGE_KEY = 'froyek.chat.undoRegistry.v1';
@@ -173,14 +184,27 @@ const DRAFT_ESTIMATIONS_KEY = 'froyek.chat.draftEstimations.v1';
 const RESOLVED_CLUSTERS_KEY = 'froyek.chat.resolvedClusters.v1';
 const memoryUndoMap = new Map<string, StoredUndoEntry>();
 
+export function clearChatUndoMemoryCacheForTest(): void {
+  memoryUndoMap.clear();
+}
+
+function getStorageSafe(): Storage | null {
+  if (typeof localStorage !== 'undefined') return localStorage;
+  if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+  return null;
+}
+
 function readUndoEntry(undoGroupId: string): StoredUndoEntry | null {
   if (memoryUndoMap.has(undoGroupId)) return memoryUndoMap.get(undoGroupId) ?? null;
-  if (typeof window === 'undefined') return null;
+  const st = getStorageSafe();
+  if (!st) return null;
   try {
-    const raw = window.localStorage.getItem(UNDO_STORAGE_KEY);
+    const raw = st.getItem(UNDO_STORAGE_KEY);
     if (!raw) return null;
     const all = JSON.parse(raw) as Record<string, StoredUndoEntry>;
-    return all[undoGroupId] ?? null;
+    const hit = all[undoGroupId] ?? null;
+    if (hit) memoryUndoMap.set(undoGroupId, hit);
+    return hit;
   } catch {
     return null;
   }
@@ -188,12 +212,13 @@ function readUndoEntry(undoGroupId: string): StoredUndoEntry | null {
 
 function saveUndoEntry(entry: StoredUndoEntry): void {
   memoryUndoMap.set(entry.undoGroupId, entry);
-  if (typeof window === 'undefined') return;
+  const st = getStorageSafe();
+  if (!st) return;
   try {
-    const raw = window.localStorage.getItem(UNDO_STORAGE_KEY);
+    const raw = st.getItem(UNDO_STORAGE_KEY);
     const all = raw ? (JSON.parse(raw) as Record<string, StoredUndoEntry>) : {};
     all[entry.undoGroupId] = entry;
-    window.localStorage.setItem(UNDO_STORAGE_KEY, JSON.stringify(all));
+    st.setItem(UNDO_STORAGE_KEY, JSON.stringify(all));
   } catch {
     // ignore storage quota errors
   }
@@ -452,6 +477,91 @@ export async function runChatCommand(params: {
     })),
     recentMessages: params.recentMessages,
   });
+
+  // 0-undo. Perintah Undo alami lewat teks/suara tanpa wajib klik tombol ("undo", "urungkan", "batalkan perubahan tadi", "salah kembalikan")
+  const naturalUndoRe =
+    /^(?:tolong\s+|coba\s+)?(?:undo|urungkan|batalkan\s+(?:perubahan|tindakan|yang)\s*(?:tadi|barusan|terakhir)?|kembalikan\s+(?:data\s+)?(?:seperti\s+semula|tadi)|salah[,\s]+(?:tolong\s+)?(?:batalkan|urungkan|kembalikan)(?:\s+seperti\s+semula)?)[.!]?$/i;
+  if (naturalUndoRe.test(trimmed)) {
+    const sessionMsgs = wsState.messagesBySession[params.sessionId] ?? [];
+    for (let i = sessionMsgs.length - 1; i >= 0; i -= 1) {
+      const m = sessionMsgs[i];
+      for (let bIdx = (m.blocks?.length ?? 0) - 1; bIdx >= 0; bIdx -= 1) {
+        const blk = m.blocks[bIdx];
+        if (blk.type === 'hasil_dengan_undo' && !blk.undone && blk.undoGroupId) {
+          const uRes = await undoFixGroupAsync({
+            undoGroupId: blk.undoGroupId,
+            sessionId: params.sessionId,
+            messageId: m.id,
+            orgId: params.orgId,
+            rawData: params.rawData,
+            appendChatReply: false,
+            reasonNote: `Undo lewat perintah chat: "${trimmed}"`,
+          });
+          const msgText = uRes.ok
+            ? `Baik, perubahan **"${blk.title}"** sudah saya batalkan (Undo) dan data telah dikembalikan ke kondisi semula.`
+            : `Belum dapat membatalkan perubahan: ${uRes.note}`;
+          return {
+            content: msgText,
+            blocks: [{ v: 1, type: 'teks', content: msgText }],
+            toolSteps: [`Undo otomatis (${blk.undoGroupId}) -> ${uRes.ok ? 'BERHASIL' : 'GAGAL'}`],
+            modelUsed: 'Froyek Undo Aman',
+            degraded: false,
+          };
+        }
+        if (
+          blk.type === 'pratinjau_realisasi' &&
+          (blk.status === 'tercatat' || blk.status === 'sebagian_tercatat') &&
+          blk.undoGroupId
+        ) {
+          const rUndo = await undoRealizationBatch({
+            orgId: params.orgId,
+            userId: useAppStore.getState().user?.id ?? null,
+            demoActive: params.demoActive,
+            undoGroupId: blk.undoGroupId,
+          });
+          if (rUndo.ok) {
+            wsState.updateBlockStatus(
+              params.sessionId,
+              m.id,
+              (b) => b.type === 'pratinjau_realisasi' && b.batchId === blk.batchId,
+              (b): ChatRichBlock =>
+                b.type === 'pratinjau_realisasi'
+                  ? { ...b, status: 'diurungkan', resultNote: rUndo.message }
+                  : b,
+            );
+            reportAiIncident({
+              orgId: params.orgId,
+              sessionId: params.sessionId,
+              messageId: m.id,
+              kind: 'salah_pekerjaan',
+              errorCode: 'UNDO_REALIZATION_VIA_CHAT',
+              title: 'Pengguna membatalkan batch realisasi lewat perintah chat',
+              detail: rUndo.message,
+              userPrompt: trimmed,
+              undoGroupId: blk.undoGroupId,
+              recoveryStatus: 'sudah_di_undo',
+            });
+          }
+          return {
+            content: rUndo.message,
+            blocks: [{ v: 1, type: 'teks', content: rUndo.message }],
+            toolSteps: [`Undo batch realisasi (${blk.undoGroupId})`],
+            modelUsed: 'Froyek Undo Aman',
+            degraded: false,
+          };
+        }
+      }
+    }
+    const noneText =
+      'Belum ada perubahan terbaru di sesi percakapan ini yang berstatus aktif untuk dibatalkan. Jika ingin memulihkan data lebih lama, Anda juga dapat membuka **Pengaturan → Cadangan & Uji (Mesin Waktu)**.';
+    return {
+      content: noneText,
+      blocks: [{ v: 1, type: 'teks', content: noneText }],
+      toolSteps: ['Cek riwayat Undo sesi aktif -> kosong'],
+      modelUsed: 'Froyek Undo Aman',
+      degraded: false,
+    };
+  }
 
   // 0-foto. Jika ada lampiran foto/gambar, arahkan ke Kopilot Multimodal agar gambar terbaca & terurai ke tindakan
   if (attachments.some((a) => Boolean(a.dataUrl))) {
@@ -1909,6 +2019,14 @@ export async function executeApprovedChatActionBlock(params: {
   const ws = useChatWorkspaceStore.getState();
   const payload = params.block.payload ?? {};
 
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      resultText:
+        'Mode Mesin Waktu (lihat saja) sedang aktif. Keluar dari Mesin Waktu terlebih dahulu sebelum menjalankan perintah.',
+    };
+  }
+
   if (ws.readOnlyAiMode) {
     return {
       ok: false,
@@ -2000,6 +2118,13 @@ export async function executeApprovedChatActionBlock(params: {
       };
     }
 
+    // Kait otomatis ke sistem Backup Fase I sebelum menjalankan kartu tindakan
+    const safetyBackup = await ensurePreWriteSafetyBackup({
+      orgId: params.orgId,
+      demoActive: !isLive,
+      reason: `chat_action:${intentKey}`,
+    });
+
     if (
       isLive &&
       (intentKey === 'append_estimation_items' ||
@@ -2010,6 +2135,29 @@ export async function executeApprovedChatActionBlock(params: {
     ) {
       const userId = useAppStore.getState().user?.id ?? null;
       const undoGroupId = `undo-act-${Date.now()}`;
+      const registerLiveReversible = (
+        entityType: string,
+        beforeState: Record<string, unknown>,
+        afterState: Record<string, unknown>,
+      ) => {
+        if (!userId) return;
+        void supabase
+          .from('planner_reversible_actions')
+          .insert({
+            org_id: params.orgId,
+            actor_id: userId,
+            action_type: intentKey,
+            entity_type: entityType,
+            entity_id: undoGroupId,
+            before_state: {
+              ...beforeState,
+              safetySnapshotId: safetyBackup.snapshotId,
+            },
+            after_state: afterState,
+            status: 'active',
+          })
+          .then(() => {});
+      };
       try {
         if (intentKey === 'append_estimation_items') {
           const estId = String(payload.estimationId || '');
@@ -2018,6 +2166,7 @@ export async function executeApprovedChatActionBlock(params: {
             return { ok: false, resultText: 'Data Estimator tujuan atau item tambahan tidak lengkap.' };
           }
           const { updated, previousItems, addedCount } = await appendItemsToEstimation(estId, newItems);
+          useWorkspaceJsonTwinStore.getState().registerHydratedEstimation(updated);
           saveUndoEntry({
             undoGroupId,
             orgId: params.orgId,
@@ -2026,7 +2175,14 @@ export async function executeApprovedChatActionBlock(params: {
             undone: false,
             targetEstimationId: updated.id,
             previousEstimationItems: previousItems,
+            safetySnapshotId: safetyBackup.snapshotId,
+            actionSummary: `+${addedCount} item ke Estimator ${updated.title}`,
           });
+          registerLiveReversible(
+            'planner_estimations',
+            { kind: 'append_estimation_items', targetEstimationId: updated.id, previousEstimationItems: previousItems },
+            { addedCount, totalSelling: updated.total_selling_price },
+          );
           ws.updateBlockStatus(
             params.sessionId,
             params.messageId,
@@ -2077,6 +2233,7 @@ export async function executeApprovedChatActionBlock(params: {
           const formDraft = await estimationToFormDraft(current);
           const previousItems = formDraft.items.map((it) => ({ ...it }));
           const updated = await updateEstimation(estId, { ...formDraft, items: nextItems });
+          useWorkspaceJsonTwinStore.getState().registerHydratedEstimation(updated);
           saveUndoEntry({
             undoGroupId,
             orgId: params.orgId,
@@ -2085,7 +2242,14 @@ export async function executeApprovedChatActionBlock(params: {
             undone: false,
             targetEstimationId: updated.id,
             previousEstimationItems: previousItems,
+            safetySnapshotId: safetyBackup.snapshotId,
+            actionSummary: `Perbarui item Estimator ${updated.title}`,
           });
+          registerLiveReversible(
+            'planner_estimations',
+            { kind: 'update_estimation_items', targetEstimationId: updated.id, previousEstimationItems: previousItems },
+            { itemCount: nextItems.length, totalSelling: updated.total_selling_price },
+          );
           ws.updateBlockStatus(
             params.sessionId,
             params.messageId,
@@ -2141,6 +2305,7 @@ export async function executeApprovedChatActionBlock(params: {
           estDraft.status = 'penawaran';
           estDraft.items = Array.isArray(payload.items) ? (payload.items as EstimationItemDraft[]) : [];
           const createdEst = await createEstimation(params.orgId, userId, estDraft);
+          useWorkspaceJsonTwinStore.getState().registerHydratedEstimation(createdEst);
           saveUndoEntry({
             undoGroupId,
             orgId: params.orgId,
@@ -2149,7 +2314,14 @@ export async function executeApprovedChatActionBlock(params: {
             undone: false,
             addedEstimationId: createdEst.id,
             remoteEstimationId: createdEst.id,
+            safetySnapshotId: safetyBackup.snapshotId,
+            actionSummary: `Buat Estimator baru ${createdEst.title}`,
           });
+          registerLiveReversible(
+            'planner_estimations',
+            { kind: 'create_estimation', remoteEstimationId: createdEst.id },
+            { estimationId: createdEst.id, code: createdEst.code },
+          );
           ws.updateBlockStatus(
             params.sessionId,
             params.messageId,
@@ -2208,7 +2380,14 @@ export async function executeApprovedChatActionBlock(params: {
             undone: false,
             targetProjectIdForProgress: projectId,
             previousProjectProgress: oldProg,
+            safetySnapshotId: safetyBackup.snapshotId,
+            actionSummary: `Update progres proyek ${oldProg}% -> ${nextProg}%`,
           });
+          registerLiveReversible(
+            'planner_projects',
+            { kind: 'update_project_progress', targetProjectIdForProgress: projectId, previousProjectProgress: oldProg },
+            { progress_pct: nextProg },
+          );
           markActionCardDone(
             params.sessionId,
             params.messageId,
@@ -2251,7 +2430,14 @@ export async function executeApprovedChatActionBlock(params: {
             undone: false,
             addedTodoId: todoId,
             remoteTodoId: todoId,
+            safetySnapshotId: safetyBackup.snapshotId,
+            actionSummary: `Tambah tugas "${title}"`,
           });
+          registerLiveReversible(
+            'planner_todos',
+            { kind: 'create_todo', remoteTodoId: todoId },
+            { todoId, title },
+          );
           markActionCardDone(
             params.sessionId,
             params.messageId,
@@ -2264,6 +2450,19 @@ export async function executeApprovedChatActionBlock(params: {
         }
       } catch (dbErr) {
         const errMsg = dbErr instanceof Error ? dbErr.message : 'Gagal menyimpan perubahan ke database.';
+        reportAiIncident({
+          orgId: params.orgId,
+          sessionId: params.sessionId,
+          messageId: params.messageId,
+          kind: 'gagal_eksekusi',
+          severity: 'error',
+          errorCode: 'ACTION_CARD_DB_ERROR',
+          title: `Gagal menjalankan "${params.block.title}"`,
+          detail: errMsg,
+          targetPaths: [params.block.route || intentKey],
+          safetySnapshotId: safetyBackup.snapshotId,
+          recoveryStatus: 'perlu_ditinjau',
+        });
         ws.appendAssistantMessage({
           sessionId: params.sessionId,
           agentName: params.block.agentName || 'Asisten Froyek',
@@ -2397,6 +2596,13 @@ export function approveChatActionBlock(params: {
   orgId: string;
 }): { ok: boolean; undoGroupId?: string; resultText: string } {
   const ws = useChatWorkspaceStore.getState();
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      resultText:
+        'Mode Mesin Waktu (lihat saja) sedang aktif. Keluar dari Mesin Waktu terlebih dahulu sebelum menyimpan perubahan.',
+    };
+  }
   if (ws.readOnlyAiMode) {
     return {
       ok: false,
@@ -2410,9 +2616,48 @@ export function approveChatActionBlock(params: {
 
   if (params.block.intentKey === 'append_estimation_items') {
     const title = String(payload.title || 'Estimator');
-    const itemCount = Array.isArray(payload.items) ? payload.items.length : 0;
+    const newItems = Array.isArray(payload.items) ? (payload.items as EstimationItemDraft[]) : [];
+    const itemCount = newItems.length;
     const estTotal = Number(payload.estimatedTotal) || 0;
     const targetEstId = String(payload.estimationId || '');
+    let previousDemoItems: EstimationItemDraft[] | undefined;
+    if (targetEstId && newItems.length > 0) {
+      const twinInput = useWorkspaceJsonTwinStore.getState().lastBuildInput;
+      const foundEst = twinInput?.estimations?.find((e) => e.id === targetEstId);
+      if (foundEst && Array.isArray(foundEst.items)) {
+        previousDemoItems = foundEst.items.map((it, idx) => ({
+          id: it.id ?? undefined,
+          name: it.name,
+          category: ((it.category as EstimationItemDraft['category']) || 'material'),
+          unit: it.unit || 'ls',
+          qty: Number(it.qty ?? it.quantity ?? 1),
+          hpp_per_unit: Number(it.hpp_per_unit ?? it.hpp_unit ?? 0),
+          margin_pct: Number(it.margin_pct ?? 20),
+          selling_price_per_unit: Number(it.selling_price_per_unit ?? it.selling_unit ?? 0),
+          item_discount_pct: 0,
+          item_discount_amount: 0,
+          is_bonus: false,
+          included: true,
+          total_hpp: Number(it.total_hpp ?? 0),
+          total_selling: Number(it.total_selling ?? 0),
+          total_profit: Math.max(0, Number(it.total_selling ?? 0) - Number(it.total_hpp ?? 0)),
+          sort_order: idx,
+          notes: it.notes || '',
+        }));
+      }
+      useWorkspaceJsonTwinStore.getState().mutateCurrentInput((prev) => ({
+        ...prev,
+        estimations: (prev.estimations ?? []).map((e) =>
+          e.id === targetEstId
+            ? {
+                ...e,
+                items: [...(e.items ?? []), ...newItems],
+                total_selling_price: Number(e.total_selling_price || 0) + estTotal,
+              }
+            : e,
+        ),
+      }));
+    }
     saveUndoEntry({
       undoGroupId,
       orgId: params.orgId,
@@ -2420,6 +2665,8 @@ export function approveChatActionBlock(params: {
       createdAt: new Date().toISOString(),
       undone: false,
       targetEstimationId: targetEstId,
+      previousEstimationItems: previousDemoItems,
+      actionSummary: `+${itemCount} item ke "${title}"`,
     });
     markActionCardDone(
       params.sessionId,
@@ -2435,13 +2682,55 @@ export function approveChatActionBlock(params: {
   if (params.block.intentKey === 'update_estimation_items') {
     const title = String(payload.title || 'Estimator');
     const newTotal = Number(payload.newTotal) || 0;
+    const targetEstId = String(payload.estimationId || '');
+    const nextItems = Array.isArray(payload.nextItems) ? (payload.nextItems as EstimationItemDraft[]) : null;
+    let previousDemoItems: EstimationItemDraft[] | undefined;
+    if (targetEstId && nextItems) {
+      const twinInput = useWorkspaceJsonTwinStore.getState().lastBuildInput;
+      const foundEst = twinInput?.estimations?.find((e) => e.id === targetEstId);
+      if (foundEst && Array.isArray(foundEst.items)) {
+        previousDemoItems = foundEst.items.map((it, idx) => ({
+          id: it.id ?? undefined,
+          name: it.name,
+          category: ((it.category as EstimationItemDraft['category']) || 'material'),
+          unit: it.unit || 'ls',
+          qty: Number(it.qty ?? it.quantity ?? 1),
+          hpp_per_unit: Number(it.hpp_per_unit ?? it.hpp_unit ?? 0),
+          margin_pct: Number(it.margin_pct ?? 20),
+          selling_price_per_unit: Number(it.selling_price_per_unit ?? it.selling_unit ?? 0),
+          item_discount_pct: 0,
+          item_discount_amount: 0,
+          is_bonus: false,
+          included: true,
+          total_hpp: Number(it.total_hpp ?? 0),
+          total_selling: Number(it.total_selling ?? 0),
+          total_profit: Math.max(0, Number(it.total_selling ?? 0) - Number(it.total_hpp ?? 0)),
+          sort_order: idx,
+          notes: it.notes || '',
+        }));
+      }
+      useWorkspaceJsonTwinStore.getState().mutateCurrentInput((prev) => ({
+        ...prev,
+        estimations: (prev.estimations ?? []).map((e) =>
+          e.id === targetEstId
+            ? {
+                ...e,
+                items: nextItems,
+                total_selling_price: newTotal,
+              }
+            : e,
+        ),
+      }));
+    }
     saveUndoEntry({
       undoGroupId,
       orgId: params.orgId,
       kind: 'update_estimation_items',
       createdAt: new Date().toISOString(),
       undone: false,
-      targetEstimationId: String(payload.estimationId || ''),
+      targetEstimationId: targetEstId,
+      previousEstimationItems: previousDemoItems,
+      actionSummary: `Perbarui Estimator "${title}"`,
     });
     markActionCardDone(
       params.sessionId,
@@ -2661,6 +2950,13 @@ export function applyScanDecisionAction(params: {
 }): { ok: boolean; updatedSnapshot?: BusinessHealthPeriodSnapshot; note: string } {
   const ws = useChatWorkspaceStore.getState();
 
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      note: 'Mode Mesin Waktu (lihat saja) sedang aktif. Keluar dari Mesin Waktu terlebih dahulu.',
+    };
+  }
+
   if (params.decision === 'tunda_besok' || params.decision === 'tunda_minggu') {
     const days = params.decision === 'tunda_besok' ? 1 : 7;
     const untilIso = new Date(Date.now() + days * 86_400_000).toISOString();
@@ -2750,6 +3046,12 @@ export function undoFixGroup(params: {
   orgId: string;
   rawData: ExtendedAgentOfficeRawData;
 }): { ok: boolean; note: string } {
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      note: 'Mode Mesin Waktu (lihat saja) sedang aktif. Keluar dari Mesin Waktu terlebih dahulu sebelum membatalkan tindakan.',
+    };
+  }
   const ws = useChatWorkspaceStore.getState();
 
   if (hasWorkspacePatchUndoRecord(params.undoGroupId)) {
@@ -2813,8 +3115,25 @@ export function undoFixGroup(params: {
     (entry.kind === 'append_estimation_items' || entry.kind === 'update_estimation_items') &&
     entry.targetEstimationId
   ) {
-    if (entry.previousEstimationItems && params.orgId && params.orgId !== 'demo') {
-      void restoreEstimationItemsSnapshot(entry.targetEstimationId, entry.previousEstimationItems);
+    if (entry.previousEstimationItems) {
+      if (params.orgId && params.orgId !== 'demo') {
+        void restoreEstimationItemsSnapshot(entry.targetEstimationId, entry.previousEstimationItems).then(
+          (restored) => {
+            if (restored) useWorkspaceJsonTwinStore.getState().registerHydratedEstimation(restored);
+          },
+        );
+      } else {
+        const prevItems = entry.previousEstimationItems;
+        const prevTotal = prevItems.reduce((s, it) => s + Math.round(Number(it.total_selling) || 0), 0);
+        useWorkspaceJsonTwinStore.getState().mutateCurrentInput((prev) => ({
+          ...prev,
+          estimations: (prev.estimations ?? []).map((e) =>
+            e.id === entry.targetEstimationId
+              ? { ...e, items: prevItems, total_selling_price: prevTotal }
+              : e,
+          ),
+        }));
+      }
     }
   } else if (entry.kind === 'update_project_progress' && entry.targetProjectIdForProgress) {
     const prevProg = Number(entry.previousProjectProgress ?? 0);
@@ -2862,6 +3181,39 @@ export function undoFixGroup(params: {
 
   saveUndoEntry({ ...entry, undone: true });
 
+  if (params.orgId && params.orgId !== 'demo') {
+    void supabase
+      .from('planner_reversible_actions')
+      .update({
+        status: 'undone',
+        undone_at: new Date().toISOString(),
+        undone_by: useAppStore.getState().user?.id ?? null,
+      })
+      .eq('org_id', params.orgId)
+      .eq('entity_id', params.undoGroupId)
+      .then(() => {});
+  }
+
+  const matchedExisting = markAiIncidentRecovered({
+    undoGroupId: params.undoGroupId,
+    status: 'sudah_di_undo',
+    note: 'Dibatalkan lewat tombol Urungkan di Chat.',
+  });
+  if (matchedExisting === 0) {
+    reportAiIncident({
+      orgId: params.orgId,
+      sessionId: params.sessionId,
+      messageId: params.messageId,
+      kind: 'salah_pekerjaan',
+      errorCode: 'UNDO_TRIGGERED_BY_USER',
+      title: `Pengguna membatalkan (Undo) tindakan AI (${entry.kind})`,
+      detail: entry.actionSummary || `Undo ${entry.kind} (${params.undoGroupId})`,
+      undoGroupId: params.undoGroupId,
+      safetySnapshotId: entry.safetySnapshotId ?? null,
+      recoveryStatus: 'sudah_di_undo',
+    });
+  }
+
   ws.updateBlockStatus(
     params.sessionId,
     params.messageId,
@@ -2884,4 +3236,304 @@ export function undoFixGroup(params: {
   });
 
   return { ok: true, note: 'Berhasil dibatalkan.' };
+}
+
+/**
+ * Versi async terverifikasi penuh dari `undoFixGroup`:
+ * menunggu pemulihan DB nyata (termasuk fallback lintas perangkat via `planner_reversible_actions`),
+ * memperbarui state aplikasi + Workspace JSON Twin, dan melaporkan error ke Super Admin bila gagal.
+ */
+export async function undoFixGroupAsync(params: {
+  undoGroupId: string;
+  sessionId?: string;
+  messageId?: string;
+  orgId: string;
+  rawData?: ExtendedAgentOfficeRawData;
+  appendChatReply?: boolean;
+  reasonNote?: string;
+}): Promise<{ ok: boolean; note: string }> {
+  if (isTimeMachineActive()) {
+    return {
+      ok: false,
+      note: 'Mode Mesin Waktu (lihat saja) sedang aktif. Keluar dari Mesin Waktu terlebih dahulu sebelum membatalkan tindakan.',
+    };
+  }
+  const ws = useChatWorkspaceStore.getState();
+  const userId = useAppStore.getState().user?.id ?? null;
+  const isLive = Boolean(params.orgId && params.orgId !== 'demo' && !useAppStore.getState().isDemoMode);
+
+  const markBlocksUndoneAcrossStore = () => {
+    if (params.sessionId && params.messageId) {
+      ws.updateBlockStatus(
+        params.sessionId,
+        params.messageId,
+        (b) => b.type === 'hasil_dengan_undo' && b.undoGroupId === params.undoGroupId,
+        (b) => ({ ...b, undone: true }),
+      );
+    } else {
+      for (const [sid, msgs] of Object.entries(ws.messagesBySession)) {
+        for (const m of msgs) {
+          if (m.blocks?.some((b) => b.type === 'hasil_dengan_undo' && b.undoGroupId === params.undoGroupId)) {
+            ws.updateBlockStatus(
+              sid,
+              m.id,
+              (b) => b.type === 'hasil_dengan_undo' && b.undoGroupId === params.undoGroupId,
+              (b) => ({ ...b, undone: true }),
+            );
+          }
+        }
+      }
+    }
+  };
+
+  // 1. Jalur Workspace JSON Patch (`ws-undo-*` atau tercatat di patchUndoRegistry / planner_reversible_actions)
+  if (params.undoGroupId.startsWith('ws-undo-') || hasWorkspacePatchUndoRecord(params.undoGroupId)) {
+    const res = await undoWorkspaceJsonPatch(params.undoGroupId, {
+      orgId: params.orgId,
+      userId,
+      reasonNote: params.reasonNote,
+    });
+    if (!res.ok) return { ok: false, note: res.note };
+    markBlocksUndoneAcrossStore();
+    if (params.appendChatReply !== false && params.sessionId) {
+      ws.appendAssistantMessage({
+        sessionId: params.sessionId,
+        agentName: 'Workspace JSON Firewall',
+        content: res.note,
+        blocks: [{ v: 1, type: 'teks', content: res.note }],
+        modelUsed: 'Froyek Undo Aman',
+      });
+    }
+    return { ok: true, note: res.note };
+  }
+
+  // 2. Jalur Batch Realisasi (`undo-real-*`)
+  if (params.undoGroupId.startsWith('undo-real-')) {
+    const rRes = await undoRealizationBatch({
+      orgId: params.orgId,
+      userId,
+      demoActive: !isLive,
+      undoGroupId: params.undoGroupId,
+    });
+    if (rRes.ok) {
+      markAiIncidentRecovered({
+        undoGroupId: params.undoGroupId,
+        status: 'sudah_di_undo',
+        note: rRes.message,
+      });
+    }
+    return { ok: rRes.ok, note: rRes.message };
+  }
+
+  // 3. Jalur StoredUndoEntry (`undo-act-*` / `scan_fix`) + fallback lintas perangkat dari planner_reversible_actions
+  let entry = readUndoEntry(params.undoGroupId);
+  if (!entry && isLive) {
+    try {
+      const { data: revRow } = await supabase
+        .from('planner_reversible_actions')
+        .select('action_type, status, before_state, created_at')
+        .eq('org_id', params.orgId)
+        .eq('entity_id', params.undoGroupId)
+        .maybeSingle();
+      if (revRow && revRow.status === 'active') {
+        const bs = (revRow.before_state ?? {}) as Partial<StoredUndoEntry>;
+        entry = {
+          undoGroupId: params.undoGroupId,
+          orgId: params.orgId,
+          kind: (bs.kind || (revRow.action_type as StoredUndoEntry['kind']) || 'update_project_progress'),
+          createdAt: String(revRow.created_at || new Date().toISOString()),
+          undone: false,
+          ...bs,
+        };
+      }
+    } catch {
+      // lanjutkan evaluasi
+    }
+  }
+
+  if (!entry || entry.undone) {
+    return { ok: false, note: 'Tindakan ini sudah dibatalkan sebelumnya atau tidak ditemukan.' };
+  }
+
+  try {
+    const app = useAppStore.getState();
+    if (entry.kind === 'scan_fix' && params.rawData) {
+      saveResolvedClustersForOrg(params.orgId, entry.resolvedClusterKeys ?? []);
+      runDeterministicHealthScan({
+        orgId: params.orgId,
+        rawData: params.rawData,
+        resolvedClusterKeys: entry.resolvedClusterKeys ?? [],
+        sumberScan: 'rescan_pasca_perbaikan',
+      });
+    } else if (entry.kind === 'create_project') {
+      if (entry.addedProjectId) {
+        useAppStore.setState((s) => ({
+          projects: s.projects.filter((p) => p.id !== entry!.addedProjectId),
+        }));
+      }
+      if (entry.addedTodoId) {
+        useAppStore.setState((s) => ({
+          todos: s.todos.filter((t) => t.id !== entry!.addedTodoId),
+        }));
+      }
+      if (entry.remoteProjectId && isLive) {
+        const { error } = await supabase
+          .from('planner_projects')
+          .update({ deleted_at: new Date().toISOString() })
+          .eq('id', entry.remoteProjectId)
+          .eq('org_id', params.orgId);
+        if (error) throw new Error(error.message);
+      }
+    } else if (
+      (entry.kind === 'append_estimation_items' || entry.kind === 'update_estimation_items') &&
+      entry.targetEstimationId
+    ) {
+      if (entry.previousEstimationItems) {
+        if (isLive) {
+          const restored = await restoreEstimationItemsSnapshot(
+            entry.targetEstimationId,
+            entry.previousEstimationItems,
+          );
+          if (restored) {
+            useWorkspaceJsonTwinStore.getState().registerHydratedEstimation(restored);
+          }
+        } else {
+          const prevItems = entry.previousEstimationItems;
+          const prevTotal = prevItems.reduce((s, it) => s + Math.round(Number(it.total_selling) || 0), 0);
+          useWorkspaceJsonTwinStore.getState().mutateCurrentInput((prev) => ({
+            ...prev,
+            estimations: (prev.estimations ?? []).map((e) =>
+              e.id === entry!.targetEstimationId
+                ? { ...e, items: prevItems, total_selling_price: prevTotal }
+                : e,
+            ),
+          }));
+        }
+      }
+    } else if (entry.kind === 'update_project_progress' && entry.targetProjectIdForProgress) {
+      const prevProg = Number(entry.previousProjectProgress ?? 0);
+      if (isLive) {
+        const { error } = await supabase
+          .from('planner_projects')
+          .update({ progress_pct: prevProg, updated_at: new Date().toISOString() })
+          .eq('id', entry.targetProjectIdForProgress)
+          .eq('org_id', params.orgId);
+        if (error) throw new Error(error.message);
+      }
+      app.updateProject(entry.targetProjectIdForProgress, { progress_percentage: prevProg });
+      useWorkspaceJsonTwinStore.getState().mutateCurrentInput((prev) => ({
+        ...prev,
+        projects: (prev.projects ?? []).map((p) =>
+          p.id === entry!.targetProjectIdForProgress
+            ? { ...p, progress_pct: prevProg, progress_percentage: prevProg }
+            : p,
+        ),
+      }));
+    } else if (entry.kind === 'create_todo') {
+      if (isLive && entry.remoteTodoId) {
+        const { error } = await supabase
+          .from('planner_todos')
+          .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+          .eq('id', entry.remoteTodoId)
+          .eq('org_id', params.orgId);
+        if (error) throw new Error(error.message);
+      }
+      if (entry.addedTodoId) {
+        useAppStore.setState((s) => ({
+          todos: s.todos.filter((t) => t.id !== entry!.addedTodoId),
+        }));
+      }
+    } else if (entry.kind === 'create_estimation' && entry.addedEstimationId) {
+      if (isLive && entry.remoteEstimationId) {
+        await deleteEstimation(entry.remoteEstimationId, userId ?? undefined);
+      }
+      removeChatDraftEstimation(params.orgId, entry.addedEstimationId);
+      useWorkspaceJsonTwinStore.getState().invalidateHydratedEstimation(entry.addedEstimationId);
+    } else if (entry.kind === 'record_expense') {
+      if (isLive && entry.remoteCostRealizationId && entry.remoteCostProjectId) {
+        await deleteCostRealization(entry.remoteCostRealizationId, entry.remoteCostProjectId);
+      }
+      if (entry.addedTransactionId) {
+        useAppStore.setState((s) => ({
+          transactions: s.transactions.filter((t) => t.id !== entry!.addedTransactionId),
+        }));
+      }
+      if (entry.projectSnapshot) {
+        app.updateProject(entry.projectSnapshot.id, {
+          spent_amount: entry.projectSnapshot.spent_amount,
+        });
+      }
+    }
+
+    saveUndoEntry({ ...entry, undone: true });
+
+    if (isLive) {
+      void supabase
+        .from('planner_reversible_actions')
+        .update({
+          status: 'undone',
+          undone_at: new Date().toISOString(),
+          undone_by: userId,
+        })
+        .eq('org_id', params.orgId)
+        .eq('entity_id', params.undoGroupId)
+        .then(() => {});
+    }
+
+    markBlocksUndoneAcrossStore();
+
+    const matchedExisting = markAiIncidentRecovered({
+      undoGroupId: params.undoGroupId,
+      status: 'sudah_di_undo',
+      note: params.reasonNote || 'Perubahan berhasil dibatalkan (Undo).',
+    });
+    if (matchedExisting === 0) {
+      reportAiIncident({
+        orgId: params.orgId,
+        sessionId: params.sessionId,
+        messageId: params.messageId,
+        kind: 'salah_pekerjaan',
+        errorCode: 'UNDO_TRIGGERED_BY_USER',
+        title: `Pengguna membatalkan (Undo) tindakan AI (${entry.kind})`,
+        detail: params.reasonNote || entry.actionSummary || `Undo ${entry.kind} (${params.undoGroupId})`,
+        undoGroupId: params.undoGroupId,
+        safetySnapshotId: entry.safetySnapshotId ?? null,
+        recoveryStatus: 'sudah_di_undo',
+      });
+    }
+
+    if (params.appendChatReply !== false && params.sessionId) {
+      ws.appendAssistantMessage({
+        sessionId: params.sessionId,
+        agentName: 'Asisten Froyek',
+        content: 'Tindakan telah dibatalkan (Undo) dan data dikembalikan ke kondisi sebelumnya.',
+        blocks: [
+          {
+            v: 1,
+            type: 'teks',
+            content: 'Perubahan sudah dibatalkan (Undo) dan kondisi data dikembalikan seperti semula.',
+          },
+        ],
+        modelUsed: 'Froyek Undo Aman',
+      });
+    }
+
+    return { ok: true, note: 'Perubahan berhasil dibatalkan dan data dikembalikan seperti semula.' };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Gagal membatalkan perubahan di database.';
+    reportAiIncident({
+      orgId: params.orgId,
+      sessionId: params.sessionId,
+      messageId: params.messageId,
+      kind: 'gagal_eksekusi',
+      severity: 'error',
+      errorCode: 'UNDO_DB_ERROR',
+      title: `Gagal menjalankan Undo (${entry.kind})`,
+      detail: msg,
+      undoGroupId: params.undoGroupId,
+      safetySnapshotId: entry.safetySnapshotId ?? null,
+      recoveryStatus: 'perlu_ditinjau',
+    });
+    return { ok: false, note: msg };
+  }
 }

@@ -49,7 +49,7 @@ import {
   applyScanDecisionAction,
   executeApprovedChatActionBlock,
   runChatCommand,
-  undoFixGroup,
+  undoFixGroupAsync,
 } from '../../services/chatCommandEngine';
 import {
   applyClarificationOptionToPreview,
@@ -1566,14 +1566,15 @@ export function FroyekQuickChatBar({
       }}
       onUndoGroup={(messageId, undoGroupId) => {
         if (!activeSession) return;
-        const res = undoFixGroup({
+        void undoFixGroupAsync({
           undoGroupId,
           sessionId: activeSession.id,
           messageId,
           orgId,
           rawData,
+        }).then((res) => {
+          showToast(res.note, res.ok ? 'success' : 'error');
         });
-        showToast(res.note, res.ok ? 'success' : 'error');
       }}
       onScanDecision={(messageId, block, decision) => {
         if (!activeSession) return;

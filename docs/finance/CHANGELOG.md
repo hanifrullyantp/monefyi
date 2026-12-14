@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AI-WORKSPACE-JSON-02] 2026-12-14 — Laporan Kesalahan AI di Super Admin, Kait Backup Otomatis Pra-Tulis Fase I, Undo Persisten Lintas Refresh/Chat, & Bahasa Alami Tanpa `@`/`/`
+- **Branch:** `feat/agent-workspace-json-backup-superadmin` → `main`
+- **Penyempurnaan Keamanan, Backup & Pemulihan:**
+  - **Kait Backup Pengaman Otomatis Pra-Tulis Fase I (`aiErrorReportService.ts`, `backupAuditService.ts`, `workspacePatchCompiler.ts`, `chatCommandEngine.ts`):** Setiap aksi tulis AI otomatis memastikan tersedianya snapshot backup terverifikasi SHA-256 (`pemicu: 'sebelum_perubahan_besar'`, *reuse* jendela 10 menit agar hemat storage) sebelum menyentuh data, mencatat jejak audit append-only `audit_events` (`recordAuditActionEvent`), serta menghormati kunci baca-saja Mesin Waktu (`isTimeMachineActive()`).
+  - **Undo Persisten Lintas Refresh & Perintah Teks Alami (`workspacePatchCompiler.ts`, `chatCommandEngine.ts`, `FroyekChatWorkspace.tsx`, `FroyekQuickChatBar.tsx`):** Menyimpan riwayat Undo ke `localStorage` (`froyek.workspaceJson.undoRegistry.v1` & `froyek.chat.undoRegistry.v1`) sekaligus `planner_reversible_actions` di Supabase (fallback lintas perangkat), memulihkan penuh state lokal `useAppStore` + `WorkspaceJsonTwinV1`, menjalankan `undoFixGroupAsync` yang menunggu pemulihan DB nyata, serta mendukung perintah Undo bahasa alami lewat chat/suara tanpa tombol (`"undo"`, `"urungkan"`, `"batalkan perubahan tadi"`).
+  - **Tab Super Admin `Laporan Kesalahan AI` (`SuperAdminAiIncidentPanel.tsx`, `SuperAdmin.tsx`, `DeveloperBackupAuditWidget.tsx`):** Menambahkan pusat pemantauan khusus Super Admin (`?tab=kesalahan-ai`) untuk percobaan tulis yang dicegah 8-Gate Firewall, kegagalan eksekusi DB/model, serta salah pekerjaan AI yang di-Undo atau ditandai `👎` oleh pengguna — lengkap dengan tombol **Urungkan 1-Klik (Undo)**, **Buka Snapshot Pengaman (Mesin Waktu)**, dan ekspor laporan Markdown bebas secret.
+  - **Fleksibilitas Chat Tanpa Simbol `@`/`/` (`conversationalCopilotService.ts`):** Memperluas pencocokan bahasa alami tanpa wajib mengetik `@` atau `/` (mis. `"lihat data json verita"`, `"update progres verita jadi 75%"`, `"batalkan perubahan tadi"`).
+- **Verifikasi:** `workspaceJsonTwin.test.ts` (`11/11` lulus), `faseIBackupAudit.test.ts` (`5/5`), `8/8` suite Vitest (`53/53` tes), `tsc --noEmit` (`0` error), `vite build`, `sync-readiness.mjs --check`, & `docs-gate-check.mjs`.
+
 ## [AI-WORKSPACE-JSON-01] 2026-12-14 — Workspace JSON Twin Hidup (`froyek.workspace.v1`) & 8-Gate Anti-Corruption Patch Firewall
 - **Branch:** `feat/agent-workspace-json-twin` → `main`
 - **Arsitektur & Keamanan Tulis:**

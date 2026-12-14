@@ -39,8 +39,9 @@ import {
   runChatBackgroundFixFlow,
   runChatCommand,
   runChatHealthScanFlow,
-  undoFixGroup,
+  undoFixGroupAsync,
 } from '../../services/chatCommandEngine';
+import { reportAiIncident } from '../../services/aiErrorReportService';
 import { sendAnswerFeedback } from '../../services/answerEngineService';
 import type {
   ClarificationOption,
@@ -913,15 +914,16 @@ export function FroyekChatWorkspace({
 
   const handleUndoGroup = (messageId: string, undoGroupId: string) => {
     if (!activeSession) return;
-    const res = undoFixGroup({
+    void undoFixGroupAsync({
       undoGroupId,
       sessionId: activeSession.id,
       messageId,
       orgId,
       rawData,
+    }).then((res) => {
+      showToast(res.note, res.ok ? 'success' : 'error');
+      scrollToBottom();
     });
-    showToast(res.note, res.ok ? 'success' : 'info');
-    scrollToBottom();
   };
 
   const handleRetryFailedMessage = (failedAssistantMsg: PersistentChatMessage) => {
@@ -1314,6 +1316,31 @@ export function FroyekChatWorkspace({
                                   const next = msg.feedback === 'down' ? null : 'down';
                                   setMessageFeedback(activeSession.id, msg.id, next);
                                   if (next && msg.traceId) void sendAnswerFeedback(msg.traceId, next);
+                                  if (next === 'down') {
+                                    const undoBlk = msg.blocks?.find(
+                                      (b) => b.type === 'hasil_dengan_undo' && !b.undone,
+                                    );
+                                    reportAiIncident({
+                                      orgId,
+                                      orgName: tenant?.name ?? null,
+                                      userId,
+                                      sessionId: activeSession.id,
+                                      messageId: msg.id,
+                                      kind: 'salah_pekerjaan',
+                                      errorCode: 'USER_FLAGGED_WRONG_WORK',
+                                      title: 'Pengguna menandai jawaban/pekerjaan AI kurang tepat (👎)',
+                                      detail: msg.content.slice(0, 280),
+                                      undoGroupId:
+                                        undoBlk && undoBlk.type === 'hasil_dengan_undo'
+                                          ? undoBlk.undoGroupId
+                                          : null,
+                                      recoveryStatus: 'perlu_ditinjau',
+                                    });
+                                    showToast(
+                                      'Laporan tercatat di Super Admin (Laporan Kesalahan AI).',
+                                      'info',
+                                    );
+                                  }
                                 }}
                                 className={cn(
                                   'rounded p-1 hover:bg-slate-100',

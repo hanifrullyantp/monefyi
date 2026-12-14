@@ -1044,6 +1044,71 @@ export async function recordAuditCorrection(
   });
 }
 
+/**
+ * Mencatat kejadian aksi/kesalahan/undo Chat AI ke jejak audit append-only Fase I (`audit_events`).
+ * Menggunakan `aktor: 'pengguna'` pada klien terautentikasi agar sesuai policy RLS `audit_events_insert_member`.
+ */
+export async function recordAuditActionEvent(input: {
+  orgId: string;
+  aktorId?: string | null;
+  aksi: string;
+  entitas: string;
+  entitasId?: string | null;
+  nilaiSebelum?: Record<string, unknown> | null;
+  nilaiSesudah?: Record<string, unknown> | null;
+  sumber?: 'ui' | 'chat' | 'plan' | 'job' | 'db_trigger';
+  sesiId?: string | null;
+  hasil?: 'berhasil' | 'gagal' | 'ditolak' | 'dibatalkan';
+  catatan?: string | null;
+}): Promise<{ ok: boolean; id?: string }> {
+  const sumber = input.sumber ?? 'chat';
+  const hasil = input.hasil ?? 'berhasil';
+
+  if (isDemoOrg(input.orgId)) {
+    const db = loadDemoDb(input.orgId || 'demo');
+    const row = appendDemoAuditEvent(db, {
+      orgId: input.orgId || 'demo',
+      aktor: 'pengguna',
+      aktorId: input.aktorId ?? 'demo-user',
+      aksi: input.aksi,
+      entitas: input.entitas,
+      entitasId: input.entitasId ?? null,
+      nilaiSebelum: input.nilaiSebelum ?? null,
+      nilaiSesudah: input.nilaiSesudah ?? null,
+      sumber,
+      sesiId: input.sesiId ?? null,
+      hasil,
+      catatan: input.catatan ?? null,
+    });
+    saveDemoDb(input.orgId || 'demo', db);
+    return { ok: true, id: row.id };
+  }
+
+  const { data, error } = await supabase
+    .from('audit_events')
+    .insert({
+      org_id: input.orgId,
+      aktor: 'pengguna',
+      aktor_id: input.aktorId ?? null,
+      aksi: input.aksi,
+      entitas: input.entitas,
+      entitas_id: input.entitasId ?? null,
+      nilai_sebelum: input.nilaiSebelum ? redactAuditPayload(input.nilaiSebelum) : null,
+      nilai_sesudah: input.nilaiSesudah ? redactAuditPayload(input.nilaiSesudah) : null,
+      sumber,
+      sesi_id: input.sesiId ?? null,
+      hasil,
+      catatan: input.catatan ? sanitizeUntrustedAuditText(input.catatan, 240) : null,
+    })
+    .select('id')
+    .maybeSingle();
+
+  if (error) {
+    return { ok: false };
+  }
+  return { ok: true, id: data?.id ? String(data.id) : undefined };
+}
+
 export async function generateAuditReportDocument(params: {
   orgId: string;
   orgName?: string;

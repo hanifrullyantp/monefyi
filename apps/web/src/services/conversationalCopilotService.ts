@@ -37,6 +37,7 @@ import { loadEstimation } from './estimatorService';
 import type { ExtendedAgentOfficeRawData } from './hqAgentOfficeService';
 import { loadOrgModelConfig } from './kantorAiService';
 import { prepareWorkspaceJsonPatch } from './workspacePatchCompiler';
+import { reportAiIncident } from './aiErrorReportService';
 
 export interface CopilotRecentTurn {
   role: 'user' | 'assistant' | 'system';
@@ -363,19 +364,38 @@ export async function tryRunContextualCopilotQuery(
     rawData: params.rawData,
   });
 
-  // 0-json. Baca alamat JSON Pointer / alias Workspace JSON Twin secara langsung & akurat
+  // 0-faq-simbol. Jika pengguna bertanya apakah wajib memakai @ atau / saat chat
+  if (
+    /\b(?:wajib|harus)\b.*\b(?:pakai|gunakan|ketik)\b.*(?:@|\/|tag|slash|pointer|alamat\s+json)/i.test(
+      trimmed,
+    ) ||
+    /(?:@|\/)\b.*\b(?:wajib|harus)\b/i.test(trimmed)
+  ) {
+    const msg =
+      '**Tidak wajib sama sekali.** Simbol `@` (tag entitas) dan `/` (daftar perintah cepat) hanyalah **jalan pintas opsional**. Anda bebas mengetik atau mendiktekan kalimat bahasa Indonesia sehari-hari seperti *"masukkan di estimator project verita..."*, *"update progres karet jadi 80%"*, atau *"batalkan perubahan tadi"* — AI otomatis mencocokkan nama proyek, nama owner, serta konteks halaman yang sedang Anda buka.';
+    return {
+      content: msg,
+      blocks: [{ v: 1, type: 'teks', content: msg }],
+      toolSteps: ['Penjelasan fleksibilitas bahasa alami (@ dan / bersifat opsional)'],
+      modelUsed: 'Froyek Workspace Copilot',
+      degraded: false,
+      quickReplies: ['Daftar proyek aktif', 'Daftar estimator saya'],
+    };
+  }
+
+  // 0-json. Baca alamat JSON Pointer / alias Workspace JSON Twin secara langsung maupun bahasa alami tanpa @ atau /
   const pointerQueryMatch =
     trimmed.match(
       /^(?:baca|lihat|cek|tampilkan|inspeksi)?\s*(?:alamat\s+json\s+|json\s+path\s+|pointer\s+)?(\/(?:meta|projects|estimations|finance|hr|todos|aliases|routes|addressDirectory)(?:\/[^\s?]*)?)\??$/i,
     ) ||
     trimmed.match(
-      /^(?:alamat\s+json|json\s+pointer|path\s+json)\s+(?:untuk\s+|proyek\s+|estimator\s+|owner\s+)?([@A-Za-z0-9_-]{2,48})\??$/i,
+      /^(?:(?:lihat|baca|cek|tampilkan)\s+)?(?:alamat\s+json|json\s+pointer|path\s+json|data\s+json|pohon\s+json)\s+(?:untuk\s+|proyek\s+|project\s+|estimator\s+|estimasi\s+|owner\s+)?([@A-Za-z0-9_\s-]{2,48})\??$/i,
     );
   if (pointerQueryMatch?.[1]) {
     const rawTarget = pointerQueryMatch[1].trim();
     const lookupTarget = rawTarget.startsWith('/') || rawTarget.startsWith('@')
       ? rawTarget
-      : `@${rawTarget}`;
+      : `@${rawTarget.toLowerCase().replace(/\s+/g, '_')}`;
     const readRes = readWorkspacePath(twin, lookupTarget);
     if (!readRes.ok) {
       const errMsg = `Alamat JSON \`${rawTarget}\` belum dapat dibaca: ${readRes.errorMessage || readRes.errorCode || 'tidak ditemukan'}.`;
@@ -1319,6 +1339,19 @@ export async function runMultimodalLlmCopilot(
   }
 
   if (!rawResponseText) {
+    if (lastErrorMsg) {
+      reportAiIncident({
+        orgId: params.orgId,
+        sessionId: params.sessionId,
+        kind: 'gagal_eksekusi',
+        severity: 'warning',
+        errorCode: 'LLM_PROXY_FALLBACK',
+        title: 'Model percakapan eksternal tidak merespons (beralih ke Kopilot Lokal)',
+        detail: lastErrorMsg,
+        userPrompt: params.text,
+        recoveryStatus: 'aman_dicegah',
+      });
+    }
     return buildLocalIntelligentFallback({
       text: params.text,
       projects,

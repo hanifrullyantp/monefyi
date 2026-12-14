@@ -3,12 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   Users, Building2, Settings, LayoutDashboard, Loader2, RefreshCw,
   Plus, Trash2, Save, ArrowLeft, Search, Activity, AlertTriangle, Archive, RotateCcw,
-  CreditCard, ShieldCheck, Download, Compass, Database,
+  CreditCard, ShieldCheck, ShieldAlert, Download, Compass, Database,
 } from 'lucide-react';
 import PricingPlansAdmin from '../components/admin/PricingPlansAdmin';
 import AdminRefundsPanel from '../components/admin/AdminRefundsPanel';
 import AdminHelicopterReadinessTab from '../components/admin/AdminHelicopterReadinessTab';
 import BackupAuditSettingsPanel from '../components/admin/BackupAuditSettingsPanel';
+import SuperAdminAiIncidentPanel from '../components/admin/SuperAdminAiIncidentPanel';
 import TimeMachineBanner from '../components/time-machine/TimeMachineBanner';
 import TimeMachineDiffModal from '../components/time-machine/TimeMachineDiffModal';
 import {
@@ -26,13 +27,17 @@ import {
 import { showToast } from '../store/uiStore';
 import { fetchRuntimeTraces, type RuntimeTraceRow } from '../services/runtimeTracer';
 
-type Tab = 'overview' | 'helicopter' | 'cadangan-uji' | 'users' | 'organizations' | 'company-types' | 'platform' | 'monitoring' | 'archives' | 'pricing' | 'refunds';
+type Tab = 'overview' | 'helicopter' | 'kesalahan-ai' | 'cadangan-uji' | 'users' | 'organizations' | 'company-types' | 'platform' | 'monitoring' | 'archives' | 'pricing' | 'refunds';
 
 export default function SuperAdmin() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTabParam = searchParams.get('tab') as Tab | null;
   const [tab, setTab] = useState<Tab>(
-    initialTabParam === 'cadangan-uji' || initialTabParam === 'helicopter' ? initialTabParam : 'overview',
+    initialTabParam === 'cadangan-uji' ||
+      initialTabParam === 'helicopter' ||
+      initialTabParam === 'kesalahan-ai'
+      ? initialTabParam
+      : 'overview',
   );
   const [loading, setLoading] = useState(false);
   const [stats, setStats] = useState<Record<string, unknown> | null>(null);
@@ -177,7 +182,7 @@ export default function SuperAdmin() {
     if (tab === 'company-types') loadTypes();
     if (tab === 'monitoring') loadMonitoring();
     if (tab === 'archives') loadArchives();
-    if (tab === 'organizations' || tab === 'cadangan-uji') loadOrganizations();
+    if (tab === 'organizations' || tab === 'cadangan-uji' || tab === 'kesalahan-ai') loadOrganizations();
     if (tab === 'platform') loadApkRelease();
   }, [tab, loadOverview, loadUsers, loadTypes, loadMonitoring, loadArchives, loadOrganizations, loadApkRelease]);
 
@@ -238,10 +243,11 @@ export default function SuperAdmin() {
     { id: 'pricing', label: 'Paket Harga', icon: CreditCard },
     { id: 'refunds', label: 'Refund', icon: ShieldCheck },
     { id: 'monitoring', label: 'Monitoring', icon: Activity },
+    { id: 'kesalahan-ai', label: 'Laporan Kesalahan AI', icon: ShieldAlert },
+    { id: 'cadangan-uji', label: 'Cadangan & Uji', icon: Database },
     { id: 'archives', label: 'Arsip Proyek', icon: Archive },
     { id: 'company-types', label: 'Jenis Perusahaan', icon: Building2 },
     { id: 'platform', label: 'Platform', icon: Settings },
-    { id: 'cadangan-uji', label: 'Cadangan & Uji', icon: Database },
     { id: 'helicopter', label: 'Developer', icon: Compass },
   ];
 
@@ -285,6 +291,20 @@ export default function SuperAdmin() {
 
         {tab === 'helicopter' && (
           <AdminHelicopterReadinessTab
+            onOpenBackupSettings={() => {
+              setTab('cadangan-uji');
+              setSearchParams({ tab: 'cadangan-uji' });
+            }}
+            onOpenAiIncidents={() => {
+              setTab('kesalahan-ai');
+              setSearchParams({ tab: 'kesalahan-ai' });
+            }}
+          />
+        )}
+
+        {tab === 'kesalahan-ai' && (
+          <SuperAdminAiIncidentPanel
+            organizations={organizations.map((o) => ({ id: o.id, name: o.name, slug: o.slug }))}
             onOpenBackupSettings={() => {
               setTab('cadangan-uji');
               setSearchParams({ tab: 'cadangan-uji' });
@@ -388,6 +408,27 @@ export default function SuperAdmin() {
 
         {tab === 'monitoring' && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <div>
+                <div className="text-xs font-bold text-emerald-900">
+                  Laporan Kesalahan AI, Blokir 8-Gate Firewall &amp; Pemulihan Undo / Backup
+                </div>
+                <p className="text-xs text-slate-700">
+                  Lihat salah pekerjaan AI yang dibatalkan user, percobaan tulis yang dicegah firewall, serta tombol Undo 1-Klik &amp; Mesin Waktu Backup.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('kesalahan-ai');
+                  setSearchParams({ tab: 'kesalahan-ai' });
+                }}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#059669] px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                <ShieldAlert className="h-4 w-4" />
+                <span>Buka Laporan Kesalahan AI</span>
+              </button>
+            </div>
             <div className="grid sm:grid-cols-3 gap-3">
               <div className="bg-white rounded-2xl p-4 border border-[#E5EAE8] shadow-sm">
                 <div className="text-2xl font-black text-rose-600">{errorCount}</div>
