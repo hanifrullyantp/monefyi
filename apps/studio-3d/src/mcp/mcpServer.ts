@@ -115,14 +115,21 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
     },
     async ({ design, kdbLimit, gsbFrontM, gsbBackM }) => {
       const res = validateDesignPayload(design, { kdbLimit, gsbFrontM, gsbBackM });
+      const userNotice =
+        res.warnings.length > 0
+          ? `PERINGATAN UNTUK PENGGUNA: ${res.warnings.map((w) => w.message).join(' ')}`
+          : undefined;
       return jsonToolResponse({
         valid: res.valid,
         errors: res.errors,
         warnings: res.warnings,
+        ...(userNotice ? { userNotice } : {}),
         scores: res.scores,
         summary: res.summary,
         hint: res.valid
-          ? 'Desain lulus seluruh aturan arsitektur. Lanjutkan memanggil create_design atau update_design.'
+          ? res.warnings.length > 0
+            ? 'Desain lulus validasi dengan peringatan. Sampaikan seluruh warnings[] kepada pengguna saat memberikan hasil.'
+            : 'Desain lulus seluruh aturan arsitektur. Lanjutkan memanggil create_design atau update_design.'
           : 'Desain belum valid. Perbaiki setiap item pada errors[] sesuai koordinat/ukuran yang disebutkan lalu panggil validate_design kembali.',
       });
     },
@@ -173,6 +180,10 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         buildingAreaM2: check.summary.buildingAreaM2,
       });
       const viewerUrl = buildDirectViewerUrl(opts.baseUrl, saved.id, saved.scene);
+      const userNotice =
+        check.warnings.length > 0
+          ? `PERINGATAN UNTUK PENGGUNA: ${check.warnings.map((w) => w.message).join(' ')}`
+          : undefined;
 
       return jsonToolResponse({
         ok: true,
@@ -183,6 +194,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         scores: check.scores,
         summary: check.summary,
         warnings: check.warnings,
+        ...(userNotice ? { userNotice } : {}),
       });
     },
   );
@@ -314,6 +326,10 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
       }
 
       const viewerUrl = buildDirectViewerUrl(opts.baseUrl, updated.record.id, updated.record.scene);
+      const userNotice =
+        check.warnings.length > 0
+          ? `PERINGATAN UNTUK PENGGUNA: ${check.warnings.map((w) => w.message).join(' ')}`
+          : undefined;
       return jsonToolResponse({
         ok: true,
         designId: updated.record.id,
@@ -323,6 +339,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         scores: check.scores,
         summary: check.summary,
         warnings: check.warnings,
+        ...(userNotice ? { userNotice } : {}),
       });
     },
   );

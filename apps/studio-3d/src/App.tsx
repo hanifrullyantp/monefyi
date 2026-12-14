@@ -14,6 +14,7 @@ import { clearActiveProject } from './lib/account';
 import { getStudioDocumentTitle, isFroyekStudioMode } from './lib/froyekBrand';
 import { SuperAdmin } from './components/SuperAdmin';
 import { parseFroyekLaunchParams, useFroyekBridgeRuntime } from './architecture/bridgeRuntime';
+import { collectSiteRegulationWarnings } from './mcp/designValidator';
 
 function shouldShowOpeningShare(loc: Location): boolean {
   const launch = parseFroyekLaunchParams(
@@ -98,6 +99,10 @@ export default function App() {
         useStore.getState().loadHouseScene(launch.archScene, { pushHistory: false, resetCamera: true });
         setView('editor');
         toast(`Froyek 3D Studio: "${launch.archScene.meta.projectName}" dimuat`, 'success');
+        const siteWarnings = collectSiteRegulationWarnings(launch.archScene.site);
+        if (siteWarnings.length > 0) {
+          toast(`Peringatan aturan lahan: ${siteWarnings.map((w) => w.message).join(' · ')}`, 'warning');
+        }
         return;
       }
       if (launch.shouldEnterEditorImmediately) {

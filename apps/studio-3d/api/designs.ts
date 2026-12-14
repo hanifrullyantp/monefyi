@@ -5,9 +5,7 @@ import type {
   resolveBaseUrl as ResolveBaseUrlFn,
 } from '../src/mcp/oauth21';
 // @ts-ignore Dibundel ke ESM oleh scripts/build-mcp-api.mjs saat build
-import { getDefaultDesignStore } from './_bundles/designs.mjs';
-// @ts-ignore Dibundel ke ESM oleh scripts/build-mcp-api.mjs saat build
-import { authenticateBearerRequest, resolveBaseUrl } from './_bundles/oauth.mjs';
+import { authenticateBearerRequest, getDefaultDesignStore, resolveBaseUrl } from './_bundles/server.mjs';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const baseUrl = (resolveBaseUrl as typeof ResolveBaseUrlFn)(req);

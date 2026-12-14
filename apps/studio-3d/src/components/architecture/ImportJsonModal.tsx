@@ -57,9 +57,11 @@ export function ImportJsonModal() {
     setValidation(res);
     toast(
       res.valid
-        ? `File "${file.name}" valid (Skor ${res.scores?.total ?? '-'}/100)`
+        ? res.warnings.length > 0
+          ? `File "${file.name}" valid (Skor ${res.scores?.total ?? '-'}/100) dengan ${res.warnings.length} peringatan`
+          : `File "${file.name}" valid (Skor ${res.scores?.total ?? '-'}/100)`
         : `File "${file.name}" memiliki ${res.errors.length} error validasi`,
-      res.valid ? 'success' : 'warning',
+      res.valid ? (res.warnings.length > 0 ? 'warning' : 'success') : 'warning',
     );
   };
 
@@ -67,7 +69,14 @@ export function ImportJsonModal() {
     const res = validateDesignPayload(jsonText);
     setValidation(res);
     if (res.valid) {
-      toast(`Desain valid! Skor arsitektur ${res.scores?.total ?? 0}/100`, 'success');
+      if (res.warnings.length > 0) {
+        toast(
+          `Desain valid (Skor ${res.scores?.total ?? 0}/100) — Perhatian: ${res.warnings.map((w) => w.message).join(' · ')}`,
+          'warning',
+        );
+      } else {
+        toast(`Desain valid! Skor arsitektur ${res.scores?.total ?? 0}/100`, 'success');
+      }
     } else {
       toast(`Ditemukan ${res.errors.length} pelanggaran arsitektur/skema`, 'warning');
     }
@@ -85,6 +94,9 @@ export function ImportJsonModal() {
     s.loadHouseScene(res.compiledScene, { pushHistory: true, resetCamera: true });
     s.ui({ showImportJson: false, showHouseWizard: false });
     toast(`Desain "${res.compiledScene.meta.projectName}" dibangun ke Studio 3D & RAB`, 'success');
+    if (res.warnings.length > 0) {
+      toast(`Peringatan regulasi/desain: ${res.warnings.map((w) => w.message).join(' · ')}`, 'warning');
+    }
   };
 
   return (
@@ -258,11 +270,6 @@ export function ImportJsonModal() {
                     <span>Sirkulasi &amp; Privasi: <b>{validation.scores.sirkulasiPrivasi}</b></span>
                     <span>Cahaya &amp; Ventilasi: <b>{validation.scores.cahayaVentilasi}</b></span>
                   </div>
-                  {validation.warnings.length > 0 && (
-                    <div className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
-                      Catatan: {validation.warnings.map((w) => w.message).join(' · ')}
-                    </div>
-                  )}
                 </>
               ) : (
                 <>
@@ -278,6 +285,29 @@ export function ImportJsonModal() {
                     ))}
                   </ul>
                 </>
+              )}
+              {validation.warnings.length > 0 && (
+                <div
+                  role="alert"
+                  data-testid="design-validation-warnings"
+                  className="rounded-lg p-2.5 mt-1 flex flex-col gap-1"
+                  style={{
+                    background: 'rgba(245, 158, 11, 0.14)',
+                    border: '1px solid rgba(245, 158, 11, 0.45)',
+                  }}
+                >
+                  <div className="flex items-center gap-1.5 text-[12px] font-bold text-amber-700 dark:text-amber-300">
+                    <AlertTriangle size={14} className="shrink-0" />
+                    <span>Peringatan Regulasi &amp; Arsitektur ({validation.warnings.length}):</span>
+                  </div>
+                  <ul className="list-disc pl-5 text-[11.5px] flex flex-col gap-0.5 text-amber-900 dark:text-amber-200">
+                    {validation.warnings.map((w, idx) => (
+                      <li key={`${w.code}-${idx}`}>
+                        <code className="text-[11px] font-semibold">{w.path}</code>: {w.message}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           )}

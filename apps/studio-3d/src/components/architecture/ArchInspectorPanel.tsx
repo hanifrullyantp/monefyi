@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Sofa, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Sofa, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useStore } from '../../store';
+import { collectSiteRegulationWarnings } from '../../mcp/designValidator';
 import {
   FLOOR_MATERIALS,
   ROOM_FUNCTIONS,
@@ -63,6 +64,7 @@ export function ArchInspectorPanel() {
   const areas = computeHouseAreas(scene);
   const totalArea = areas.buildingAreaM2;
   const kdbPct = areas.kdbPct;
+  const siteRegulationWarnings = collectSiteRegulationWarnings(scene.site);
 
   return (
     <div className="p-3.5 space-y-4 overflow-y-auto h-full text-[12.5px]">
@@ -405,6 +407,27 @@ export function ArchInspectorPanel() {
             <div className="font-bold text-[13px]">{kdbPct}% ({scene.site.landWidthM}×{scene.site.landDepthM}m)</div>
           </div>
         </div>
+        {siteRegulationWarnings.length > 0 && (
+          <div
+            role="alert"
+            data-testid="inspector-site-warnings"
+            className="rounded-lg p-2.5 text-[11px] flex flex-col gap-1"
+            style={{
+              background: 'rgba(245, 158, 11, 0.14)',
+              border: '1px solid rgba(245, 158, 11, 0.45)',
+            }}
+          >
+            <div className="flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-300">
+              <AlertTriangle size={13} className="shrink-0" />
+              <span>Peringatan Aturan Lahan Non-Default</span>
+            </div>
+            {siteRegulationWarnings.map((w) => (
+              <div key={w.code} className="leading-snug text-amber-900 dark:text-amber-200">
+                • {w.message}
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-2">
           <label className="text-[11px]">

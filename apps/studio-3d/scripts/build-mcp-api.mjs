@@ -9,23 +9,22 @@ const OUT_DIR = path.join(STUDIO_DIR, 'api', '_bundles');
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const entries = [
-  { name: 'mcp', entry: path.join(STUDIO_DIR, 'src', 'mcp', 'mcpServer.ts') },
-  { name: 'oauth', entry: path.join(STUDIO_DIR, 'src', 'mcp', 'oauth21.ts') },
-  { name: 'designs', entry: path.join(STUDIO_DIR, 'src', 'mcp', 'designStore.ts') },
-];
+await esbuild.build({
+  stdin: {
+    contents: [
+      `export { handleMcpHttpRequest } from './src/mcp/mcpServer.ts';`,
+      `export { authenticateBearerRequest, handleOAuthHttpRequest, resolveBaseUrl } from './src/mcp/oauth21.ts';`,
+      `export { getDefaultDesignStore } from './src/mcp/designStore.ts';`,
+    ].join('\n'),
+    resolveDir: STUDIO_DIR,
+    loader: 'ts',
+  },
+  outfile: path.join(OUT_DIR, 'server.mjs'),
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node20',
+  packages: 'external',
+});
 
-for (const item of entries) {
-  await esbuild.build({
-    entryPoints: [item.entry],
-    outfile: path.join(OUT_DIR, `${item.name}.mjs`),
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    target: 'node20',
-    packages: 'external',
-  });
-}
-
-console.log(`Built ${entries.length} MCP API ESM bundles in api/_bundles/`);
-
+console.log('Built unified MCP API ESM bundle in api/_bundles/server.mjs');

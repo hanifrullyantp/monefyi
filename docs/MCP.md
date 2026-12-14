@@ -80,8 +80,8 @@ AI diarahkan mengikuti alur deterministik 4 langkah:
 - **Struktur Objek Utama:**
   - `schemaVersion`: `"HouseSceneV1"` (wajib)
   - `app`: `"froyek-3d"`, `kind`: `"house_scene"`, `version`: `1`
-  - `meta`: `{ projectName, location, revision, modelVersion, budgetTargetRp? }`
-  - `site`: `{ landWidthM (3.5..80), landDepthM (5..100), roadDirection (0|90|180|270), setbackFrontM (0..20), kdbLimit (0.2..0.95) }`
+  - `meta`: `{ projectName, location?, revision, modelVersion, budgetTargetRp? }` (`location` opsional tanpa default kota tertentu)
+  - `site`: `{ landWidthM (3.5..80), landDepthM (5..100), roadDirection (0|90|180|270), setbackFrontM (0..20, default 3.0 m), kdbLimit (0.2..0.95, default 0.60) }` — perubahan `kdbLimit` atau `setbackFrontM` di luar default memunculkan peringatan regulasi kepada pengguna
   - `rooms[]` (`1..48` ruang):
     - `id`: string unik (mis. `"r-keluarga"`)
     - `name`: label ruang bahasa Indonesia
@@ -124,7 +124,6 @@ AI diarahkan mengikuti alur deterministik 4 langkah:
   "version": 1,
   "meta": {
     "projectName": "Rumah Kompak Tipe 45 Hemat",
-    "location": "Yogyakarta",
     "revision": 1,
     "modelVersion": 1,
     "budgetTargetRp": 240000000
