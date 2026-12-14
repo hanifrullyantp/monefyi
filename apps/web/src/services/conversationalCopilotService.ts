@@ -1,5 +1,10 @@
 import { findMatchingProjectWithMeta, stripHonorific } from '@agent-core/realization';
 import {
+  extractPromptWorkspaceView,
+  readWorkspacePath,
+  type WorkspacePatchOpInput,
+} from '@agent-core/workspaceJson';
+import {
   APP_ROUTE_CATALOG,
   type AppControlAction,
 } from '../lib/chat/appControlEngine';
@@ -26,10 +31,12 @@ import {
 } from '../lib/estimatorCalc';
 import { supabase } from '../lib/supabase';
 import type { Project } from '../store/appStore';
+import { useWorkspaceJsonTwinStore } from '../store/workspaceJsonTwinStore';
 import type { Estimation, EstimationItemDraft } from '../types/estimator';
 import { loadEstimation } from './estimatorService';
 import type { ExtendedAgentOfficeRawData } from './hqAgentOfficeService';
 import { loadOrgModelConfig } from './kantorAiService';
+import { prepareWorkspaceJsonPatch } from './workspacePatchCompiler';
 
 export interface CopilotRecentTurn {
   role: 'user' | 'assistant' | 'system';
@@ -57,6 +64,7 @@ export interface CopilotRunParams {
   orgId: string;
   demoActive: boolean;
   readOnlyAiMode: boolean;
+  viewerRole?: string | null;
   recentMessages?: readonly CopilotRecentTurn[];
   onStatus?: (label: string) => void;
 }
@@ -215,10 +223,17 @@ async function fetchEstimationDetailsSafe(
 ): Promise<Estimation | null> {
   const local = rawEstimations.find((e) => e.id === estId) ?? null;
   if (demoActive || (local && Array.isArray(local.items) && local.items.length > 0)) {
+    if (local && Array.isArray(local.items) && local.items.length > 0) {
+      useWorkspaceJsonTwinStore.getState().registerHydratedEstimation(local);
+    }
     return local;
   }
   try {
-    return (await loadEstimation(estId)) ?? local;
+    const loaded = (await loadEstimation(estId)) ?? local;
+    if (loaded && Array.isArray(loaded.items) && loaded.items.length > 0) {
+      useWorkspaceJsonTwinStore.getState().registerHydratedEstimation(loaded);
+    }
+    return loaded;
   } catch {
     return local;
   }
@@ -339,6 +354,55 @@ export async function tryRunContextualCopilotQuery(
     params.demoActive,
     params.rawData,
   );
+  const twin = useWorkspaceJsonTwinStore.getState().syncFromRuntime({
+    orgId: params.orgId,
+    viewerRole: params.viewerRole ?? 'owner',
+    pageContext: params.pageContext,
+    projects,
+    estimations,
+    rawData: params.rawData,
+  });
+
+  // 0-json. Baca alamat JSON Pointer / alias Workspace JSON Twin secara langsung & akurat
+  const pointerQueryMatch =
+    trimmed.match(
+      /^(?:baca|lihat|cek|tampilkan|inspeksi)?\s*(?:alamat\s+json\s+|json\s+path\s+|pointer\s+)?(\/(?:meta|projects|estimations|finance|hr|todos|aliases|routes|addressDirectory)(?:\/[^\s?]*)?)\??$/i,
+    ) ||
+    trimmed.match(
+      /^(?:alamat\s+json|json\s+pointer|path\s+json)\s+(?:untuk\s+|proyek\s+|estimator\s+|owner\s+)?([@A-Za-z0-9_-]{2,48})\??$/i,
+    );
+  if (pointerQueryMatch?.[1]) {
+    const rawTarget = pointerQueryMatch[1].trim();
+    const lookupTarget = rawTarget.startsWith('/') || rawTarget.startsWith('@')
+      ? rawTarget
+      : `@${rawTarget}`;
+    const readRes = readWorkspacePath(twin, lookupTarget);
+    if (!readRes.ok) {
+      const errMsg = `Alamat JSON \`${rawTarget}\` belum dapat dibaca: ${readRes.errorMessage || readRes.errorCode || 'tidak ditemukan'}.`;
+      return {
+        content: errMsg,
+        blocks: [{ v: 1, type: 'teks', content: errMsg }],
+        toolSteps: [`Baca Workspace JSON (${twin.meta.rev}) -> ${readRes.errorCode || 'GAGAL'}`],
+        modelUsed: 'Froyek Workspace JSON Engine',
+        degraded: false,
+      };
+    }
+    const serialized = JSON.stringify(readRes.value, null, 2);
+    const boundedJson =
+      serialized.length > 2600 ? `${serialized.slice(0, 2600)}\n  … (dipotong agar ringkas)` : serialized;
+    const reply = [
+      `**Alamat Baca Workspace JSON:** \`${readRes.resolvedPath}\` · Revisi \`${twin.meta.rev}\``,
+      `\`\`\`json\n${boundedJson}\n\`\`\``,
+    ].join('\n\n');
+    return {
+      content: reply,
+      blocks: [{ v: 1, type: 'teks', content: reply }],
+      toolSteps: [`readWorkspacePath("${readRes.resolvedPath}") @ ${twin.meta.rev}`],
+      modelUsed: 'Froyek Workspace JSON Engine',
+      degraded: false,
+    };
+  }
+
   const projCands = toProjectCandidates(projects);
   const estCands = toEstCandidates(estimations);
 
@@ -1068,6 +1132,7 @@ interface LlmProposedPayload {
   navigateRoute?: string | null;
   navigateLabel?: string | null;
   quickReplies?: string[];
+  patchOps?: WorkspacePatchOpInput[] | null;
   proposedAction?: {
     intent?: string;
     targetEstimationId?: string | null;
@@ -1147,25 +1212,45 @@ export async function runMultimodalLlmCopilot(
     );
   }
 
-  const workspaceJson = buildCompactWorkspaceContext({
+  const twin = useWorkspaceJsonTwinStore.getState().syncFromRuntime({
+    orgId: params.orgId,
+    viewerRole: params.viewerRole ?? 'owner',
     pageContext: params.pageContext,
     projects,
     estimations,
-    activeEstDetail,
     rawData: params.rawData,
   });
 
+  const focusedPaths: string[] = [];
+  if (focus.project) focusedPaths.push(`/projects/${focus.project.id}`);
+  if (focus.estimation) focusedPaths.push(`/estimations/${focus.estimation.id}`);
+
+  const workspaceJson =
+    JSON.stringify(extractPromptWorkspaceView(twin, { focusedPaths })) ||
+    buildCompactWorkspaceContext({
+      pageContext: params.pageContext,
+      projects,
+      estimations,
+      activeEstDetail,
+      rawData: params.rawData,
+    });
+
   const systemPrompt = [
     'Kamu adalah Asisten AI utama di dalam aplikasi Froyek (manajemen proyek konstruksi, interior, & keuangan). Berkomunikasilah seluwes, secerdas, dan seramah Gemini/Claude dalam Bahasa Indonesia sehari-hari.',
-    'ATURAN KETAT:',
-    '1. Gunakan HANYA data nyata organisasi di SNAPSHOT_DATA di bawah saat menyebut angka keuangan, nama proyek, atau status. Jangan pernah mengarang angka bisnis.',
+    'ATURAN KETAT WORKSPACE JSON (froyek.workspace.v1):',
+    '1. Seluruh isi aplikasi user tertuang di WORKSPACE_JSON di bawah lengkap dengan alamat baca (`_path`) dan alamat tulis (`writableAddresses`, `_append_items_path`), peta `aliases` (nama owner/proyek -> pointer pasti), serta kunci revisi `meta.rev`. Jangan pernah mengarang ID atau angka bisnis di luar WORKSPACE_JSON.',
     '2. Untuk pertanyaan kalkulasi umum (estimasi kebutuhan cat/keramik/semen/luas), bantu hitung dengan jelas dan beri tanda "perkiraan standar lapangan".',
-    '3. Jika user mengunggah FOTO daftar pekerjaan atau ingin menambah item/progres/tugas/membuka halaman, susun output JSON persis format ini tanpa blok markdown lain:',
-    '{"reply":"string jawaban natural","navigateRoute":"/app/... atau null","navigateLabel":"string label tombol atau null","proposedAction":{"intent":"none|append_estimation_items|create_estimation_draft|update_project_progress|create_todo","targetEstimationId":"id estimasi yg sudah ada atau null","targetProjectId":"id proyek atau null","title":"judul","items":[{"name":"nama item","qty":1,"unit":"ls","sellingPrice":700000,"notes":"rincian komponen"}],"progressPct":0},"quickReplies":["saran lanjutan 1","saran lanjutan 2"]}',
-    '4. Jika user minta "masukkan di estimator <nama/owner>", PRIORITASKAN targetEstimationId yang SUDAH ADA di SNAPSHOT_DATA kecuali user eksplisit minta dokumen baru.',
-    `5. Mode readOnlyAiMode saat ini: ${params.readOnlyAiMode ? 'AKTIF (set proposedAction.intent = "none")' : 'nonaktif'}.`,
+    '3. DILARANG menggunakan operasi replace/overwrite koleksi penuh atau menulis ke alamat READ_ONLY (`/finance/cash_balances/*`, `total_selling_rp`, `spent_rp`). Gunakan `patchOps` ber-alamat JSON Pointer spesifik bila user ingin menambah/mengubah data:',
+    '   - Tambah item ke Estimator yg sudah ada: {"op":"append_item","path":"/estimations/<estId>/items/-","value":{"name":"...","qty":1,"unit":"ls","selling_per_unit_rp":700000,"notes":"..."}}',
+    '   - Ubah/hapus item Estimator: {"op":"update_fields"|"soft_remove_item","path":"/estimations/<estId>/items/<itemId>","value":{...}}',
+    '   - Update progres proyek: {"op":"update_fields","path":"/projects/<projectId>","value":{"progress_pct":75}}',
+    '   - Tambah tugas: {"op":"append_item","path":"/todos/-","value":{"title":"...","priority":"medium"}}',
+    '4. Susun output JSON persis format ini tanpa blok markdown lain:',
+    '{"reply":"string jawaban natural","navigateRoute":"/app/... atau null","navigateLabel":"string label tombol atau null","patchOps":[],"proposedAction":{"intent":"none|append_estimation_items|create_estimation_draft|update_project_progress|create_todo","targetEstimationId":"id estimasi yg sudah ada atau null","targetProjectId":"id proyek atau null","title":"judul","items":[{"name":"nama item","qty":1,"unit":"ls","sellingPrice":700000,"notes":"rincian komponen"}],"progressPct":0},"quickReplies":["saran lanjutan 1","saran lanjutan 2"]}',
+    '5. Jika user minta "masukkan di estimator <nama/owner>", PRIORITASKAN Estimator yang SUDAH ADA di `aliases` / `estimationsSummary` kecuali user eksplisit minta dokumen baru.',
+    `6. Mode readOnlyAiMode saat ini: ${params.readOnlyAiMode ? 'AKTIF (set patchOps = [] dan proposedAction.intent = "none")' : 'nonaktif'}.`,
     '',
-    `SNAPSHOT_DATA:\n${workspaceJson}`,
+    `WORKSPACE_JSON:\n${workspaceJson}`,
   ].join('\n');
 
   const historyTurns = (params.recentMessages ?? [])
@@ -1281,8 +1366,40 @@ export async function runMultimodalLlmCopilot(
     }
   }
 
+  let handledViaWorkspacePatch = false;
+  if (
+    Array.isArray(parsed?.patchOps) &&
+    parsed.patchOps.length > 0 &&
+    !params.readOnlyAiMode
+  ) {
+    const preparedPatch = prepareWorkspaceJsonPatch({
+      twin,
+      envelope: {
+        baseRev: twin.meta.rev,
+        idempotencyKey: `llm-ws-${params.sessionId}-${Date.now()}`,
+        summary: replyText.slice(0, 180),
+        ops: parsed.patchOps,
+      },
+      readOnlyAiMode: params.readOnlyAiMode,
+    });
+    if (preparedPatch.ok) {
+      if (preparedPatch.immediateNavigationActions.length > 0) {
+        appControlActions.push(...preparedPatch.immediateNavigationActions);
+      }
+      if (preparedPatch.actionCard) {
+        blocks.push(preparedPatch.actionCard);
+        toolSteps.push(
+          `8-Gate JSON Firewall lolos (${twin.meta.rev}): ${preparedPatch.diffLines.length} alamat tulis`,
+        );
+        handledViaWorkspacePatch = true;
+      }
+    } else if (preparedPatch.errorMessage) {
+      toolSteps.push(`8-Gate JSON Firewall menolak patch: ${preparedPatch.errorMessage}`);
+    }
+  }
+
   const act = parsed?.proposedAction;
-  if (act && act.intent && act.intent !== 'none' && !params.readOnlyAiMode) {
+  if (!handledViaWorkspacePatch && act && act.intent && act.intent !== 'none' && !params.readOnlyAiMode) {
     if (
       (act.intent === 'append_estimation_items' || act.intent === 'create_estimation_draft') &&
       Array.isArray(act.items) &&

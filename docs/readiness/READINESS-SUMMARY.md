@@ -2,10 +2,10 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-14T07:05:00+07:00 (Agen Audit & Remediasi Konten Admin (2026-12-14): Upgrade penuh /admin/konten-sosmed + @froyek/content-mcp v1.1.0 + Google Drive v3 + Vault AES-256-GCM + OAuth2 & Auto-Upload 4 platform + UI 4-tab tanpa dummy (Modul 09 85/100 SIAP_TERBATAS menunggu deploy & kredensial Vault))
+- **Pembaruan Terakhir:** 2026-12-14T08:06:00+07:00 (Workspace JSON Twin & 8-Gate Anti-Corruption Patch Firewall)
 - **Skor Keseluruhan Jujur:** **82 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 9 modul · 19 relasi · 72 selesai · 19 belum selesai (**2 blocker KRITIS**)
+- **Statistik:** 9 modul · 19 relasi · 73 selesai · 19 belum selesai (**2 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -18,7 +18,7 @@
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 12% | **94/100** (raw 94) | `SIAP_PAKAI` | 5 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 10% | **74/100** (raw 82) | `SIAP_TERBATAS` | 6 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
-| 08 | **Agen Manajer Otonom** | 12% | **82/100** (raw 82) | `SIAP_TERBATAS` | 29 ✅ / 5 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
+| 08 | **Agen Manajer Otonom** | 12% | **82/100** (raw 82) | `SIAP_TERBATAS` | 30 ✅ / 5 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
 | 09 | **Konten Admin & MCP** | 8% | **85/100** (raw 85) | `SIAP_TERBATAS` | 5 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/09-konten-admin-mcp.md) |
 
 ## Peta Hubungan Antar-Bagian (`relations[]`)

@@ -24,6 +24,13 @@ import { supabase } from '../lib/supabase';
 import { useAppStore, type Project, type Todo, type Transaction } from '../store/appStore';
 import { showToast } from '../store/uiStore';
 import { useChatWorkspaceStore } from '../store/chatWorkspaceStore';
+import { useWorkspaceJsonTwinStore } from '../store/workspaceJsonTwinStore';
+import type { WorkspacePatchEnvelopeInput } from '@agent-core/workspaceJson';
+import {
+  commitWorkspaceJsonPatch,
+  hasWorkspacePatchUndoRecord,
+  undoWorkspaceJsonPatch,
+} from './workspacePatchCompiler';
 import {
   getOrComputePeriodHealthSnapshot,
   isEligibleForAlwaysApprove,
@@ -414,6 +421,22 @@ export async function runChatCommand(params: {
 
   const projects = params.rawData.projects ?? [];
   const rawEsts = params.rawData.estimations ?? [];
+  const effectiveViewerRole: ViewerRole =
+    params.viewerRole ??
+    ((useAppStore.getState().user?.role as ViewerRole | undefined) ?? 'owner');
+
+  useWorkspaceJsonTwinStore.getState().syncFromRuntime({
+    orgId: params.orgId,
+    orgName: useAppStore.getState().tenant?.name ?? null,
+    viewerRole: effectiveViewerRole,
+    pageContext: ctx,
+    projects,
+    estimations: rawEsts,
+    rawData: params.rawData,
+    todos: useAppStore.getState().todos,
+    transactions: useAppStore.getState().transactions,
+  });
+
   const convFocus = extractConversationFocus({
     pageContext: ctx,
     refs,
@@ -442,6 +465,7 @@ export async function runChatCommand(params: {
       orgId: params.orgId,
       demoActive: params.demoActive,
       readOnlyAiMode: wsState.readOnlyAiMode,
+      viewerRole: effectiveViewerRole,
       recentMessages: params.recentMessages,
       onStatus: params.onStatus,
     });
@@ -914,6 +938,7 @@ export async function runChatCommand(params: {
     orgId: params.orgId,
     demoActive: params.demoActive,
     readOnlyAiMode: wsState.readOnlyAiMode,
+    viewerRole: effectiveViewerRole,
     recentMessages: params.recentMessages,
     onStatus: params.onStatus,
   });
@@ -1539,6 +1564,7 @@ export async function runChatCommand(params: {
     orgId: params.orgId,
     demoActive: false,
     readOnlyAiMode: wsState.readOnlyAiMode,
+    viewerRole: effectiveViewerRole,
     recentMessages: params.recentMessages,
     onStatus: params.onStatus,
   });
@@ -1893,6 +1919,86 @@ export async function executeApprovedChatActionBlock(params: {
   if (payload.via !== 'planner-agent-run') {
     const isLive = !params.demoActive && Boolean(params.orgId) && params.orgId !== 'demo';
     const intentKey = params.block.intentKey;
+
+    if (intentKey === 'apply_workspace_json_patch') {
+      const envelope = payload.envelope as WorkspacePatchEnvelopeInput | undefined;
+      if (!envelope || !Array.isArray(envelope.ops)) {
+        return { ok: false, resultText: 'Amplop patch Workspace JSON tidak lengkap.' };
+      }
+      const appState = useAppStore.getState();
+      const currentTwin =
+        useWorkspaceJsonTwinStore.getState().twin ??
+        useWorkspaceJsonTwinStore.getState().syncFromRuntime({
+          orgId: params.orgId || 'demo',
+          orgName: appState.tenant?.name ?? null,
+          viewerRole: appState.user?.role ?? 'owner',
+          projects: appState.projects,
+          todos: appState.todos,
+          transactions: appState.transactions,
+        });
+      const commitRes = await commitWorkspaceJsonPatch({
+        currentTwin,
+        envelope,
+        orgId: params.orgId,
+        userId: appState.user?.id ?? null,
+        demoActive: !isLive,
+        readOnlyAiMode: ws.readOnlyAiMode,
+      });
+      if (!commitRes.ok) {
+        const failMsg =
+          commitRes.errorMessage ||
+          'Perubahan ditolak oleh 8-Gate Workspace JSON Firewall demi menjaga keutuhan data.';
+        ws.appendAssistantMessage({
+          sessionId: params.sessionId,
+          agentName: 'Workspace JSON Firewall',
+          content: failMsg,
+          blocks: [{ v: 1, type: 'teks', content: failMsg }],
+          modelUsed: 'Froyek 8-Gate Firewall',
+        });
+        return { ok: false, resultText: failMsg };
+      }
+
+      ws.updateBlockStatus(
+        params.sessionId,
+        params.messageId,
+        (b) => b.type === 'kartu_tindakan' && b.actionId === params.block.actionId,
+        (b): ChatRichBlock => (b.type === 'kartu_tindakan' ? { ...b, status: 'selesai' } : b),
+      );
+      const summaryLines = commitRes.appliedSummaries.join(' · ');
+      const revTransition = `Revisi ${envelope.baseRev} → ${commitRes.newRev || envelope.baseRev}`;
+      const resultBlocks: ChatRichBlock[] = [
+        {
+          v: 1,
+          type: 'hasil_dengan_undo',
+          title: params.block.title,
+          summary: `${summaryLines} (${revTransition}).`,
+          undoGroupId: commitRes.undoGroupId || `ws-undo-${Date.now()}`,
+          undoLabel: 'Urungkan',
+          undone: false,
+        },
+      ];
+      if (params.block.route) {
+        resultBlocks.push({
+          v: 1,
+          type: 'tautan_halaman',
+          label: 'Buka Halaman Terkait',
+          route: params.block.route,
+          description: revTransition,
+        });
+      }
+      ws.appendAssistantMessage({
+        sessionId: params.sessionId,
+        agentName: 'Workspace JSON Firewall',
+        content: `${summaryLines} (${revTransition}).`,
+        blocks: resultBlocks,
+        modelUsed: 'Froyek Workspace JSON Compiler',
+      });
+      return {
+        ok: true,
+        undoGroupId: commitRes.undoGroupId,
+        resultText: `${summaryLines} (${revTransition}).`,
+      };
+    }
 
     if (
       isLive &&
@@ -2644,8 +2750,33 @@ export function undoFixGroup(params: {
   orgId: string;
   rawData: ExtendedAgentOfficeRawData;
 }): { ok: boolean; note: string } {
-  const entry = readUndoEntry(params.undoGroupId);
   const ws = useChatWorkspaceStore.getState();
+
+  if (hasWorkspacePatchUndoRecord(params.undoGroupId)) {
+    void undoWorkspaceJsonPatch(params.undoGroupId);
+    ws.updateBlockStatus(
+      params.sessionId,
+      params.messageId,
+      (b) => b.type === 'hasil_dengan_undo' && b.undoGroupId === params.undoGroupId,
+      (b) => ({ ...b, undone: true }),
+    );
+    ws.appendAssistantMessage({
+      sessionId: params.sessionId,
+      agentName: 'Workspace JSON Firewall',
+      content: 'Perubahan Workspace JSON telah dibatalkan (Undo) dan revisi data dikembalikan ke kondisi semula.',
+      blocks: [
+        {
+          v: 1,
+          type: 'teks',
+          content: 'Perubahan Workspace JSON sudah dibatalkan (Undo) dan revisi data dikembalikan seperti semula.',
+        },
+      ],
+      modelUsed: 'Froyek Undo Aman',
+    });
+    return { ok: true, note: 'Perubahan Workspace JSON berhasil dibatalkan.' };
+  }
+
+  const entry = readUndoEntry(params.undoGroupId);
 
   if (!entry || entry.undone) {
     return { ok: false, note: 'Tindakan ini sudah dibatalkan sebelumnya atau tidak ditemukan.' };

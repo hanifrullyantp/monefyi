@@ -26,6 +26,10 @@ import { useAppStore } from '../../store/appStore';
 import { useShellStore } from '../../store/shellStore';
 import { showToast } from '../../store/uiStore';
 import { bindCrossTabChatSync, useChatWorkspaceStore } from '../../store/chatWorkspaceStore';
+import {
+  bindWorkspaceTwinLiveEvents,
+  useWorkspaceJsonTwinStore,
+} from '../../store/workspaceJsonTwinStore';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { useAgentOffice } from '../../hooks/useAgentOffice';
 import { getOrComputePeriodHealthSnapshot } from '../../services/businessHealthSnapshotService';
@@ -165,6 +169,10 @@ export function FroyekChatWorkspace({
   }, []);
 
   useEffect(() => {
+    return bindWorkspaceTwinLiveEvents(demoActive);
+  }, [demoActive]);
+
+  useEffect(() => {
     if (
       routeSessionId &&
       sessions.some((s) => s.id === routeSessionId && !s.deletedAt) &&
@@ -190,6 +198,32 @@ export function FroyekChatWorkspace({
   useEffect(() => {
     setContextChipDismissed(false);
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    useWorkspaceJsonTwinStore.getState().syncFromRuntime({
+      orgId,
+      orgName: tenant?.name ?? null,
+      viewerRole: user?.role || 'owner',
+      pageContext,
+      pathname: `${location.pathname}${location.search}`,
+      projects,
+      estimations: rawData.estimations,
+      rawData,
+      todos,
+      transactions,
+    });
+  }, [
+    orgId,
+    tenant?.name,
+    user?.role,
+    pageContext,
+    location.pathname,
+    location.search,
+    projects,
+    rawData,
+    todos,
+    transactions,
+  ]);
 
   const activeSession = useMemo(() => {
     if (routeSessionId) {
@@ -1356,6 +1390,7 @@ export function FroyekChatWorkspace({
         onTestConnection={() => {
           void testConnection();
         }}
+        isOwner={(user?.role || 'owner') === 'owner'}
       />
 
       {quickFormOpen && (

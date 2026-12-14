@@ -1,6 +1,8 @@
-import React from 'react';
-import { Loader2, ShieldCheck, Trash2, Wifi, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Copy, FileJson, Loader2, ShieldCheck, Trash2, Wifi, X } from 'lucide-react';
+import type { WorkspaceJsonTwinV1 } from '@agent-core/workspaceJson';
 import type { AutoApproveRule } from '../../store/chatWorkspaceStore';
+import { useWorkspaceJsonTwinStore } from '../../store/workspaceJsonTwinStore';
 
 interface ChatAiSettingsDrawerProps {
   open: boolean;
@@ -13,6 +15,8 @@ interface ChatAiSettingsDrawerProps {
   connectionSummary: string;
   testingConnection: boolean;
   onTestConnection: () => void;
+  isOwner?: boolean;
+  workspaceTwin?: WorkspaceJsonTwinV1 | null;
 }
 
 export const ChatAiSettingsDrawer: React.FC<ChatAiSettingsDrawerProps> = ({
@@ -26,8 +30,29 @@ export const ChatAiSettingsDrawer: React.FC<ChatAiSettingsDrawerProps> = ({
   connectionSummary,
   testingConnection,
   onTestConnection,
+  isOwner,
+  workspaceTwin: workspaceTwinProp,
 }) => {
+  const hookTwin = useWorkspaceJsonTwinStore((s) => s.twin);
+  const workspaceTwin =
+    workspaceTwinProp !== undefined
+      ? workspaceTwinProp
+      : (hookTwin ?? useWorkspaceJsonTwinStore.getState().twin);
+  const [showJsonTree, setShowJsonTree] = useState(false);
+  const [copiedJson, setCopiedJson] = useState(false);
+
   if (!open) return null;
+
+  const canInspectWorkspaceJson =
+    Boolean(workspaceTwin) && (isOwner ?? workspaceTwin?.meta.viewerRole === 'owner');
+
+  const handleCopyJson = () => {
+    if (!workspaceTwin || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(JSON.stringify(workspaceTwin, null, 2)).then(() => {
+      setCopiedJson(true);
+      setTimeout(() => setCopiedJson(false), 1800);
+    });
+  };
 
   return (
     <div
@@ -142,6 +167,69 @@ export const ChatAiSettingsDrawer: React.FC<ChatAiSettingsDrawerProps> = ({
               </ul>
             )}
           </section>
+
+          {/* Inspektor Workspace JSON Hidup (Khusus Owner, Baca-Saja) */}
+          {canInspectWorkspaceJson && workspaceTwin && (
+            <section className="rounded-xl border border-slate-200 bg-white p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                  <FileJson className="h-4 w-4 text-emerald-700" />
+                  <span>Workspace JSON Hidup (Baca-Saja)</span>
+                </div>
+                <span className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-700">
+                  {workspaceTwin.meta.rev}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-slate-600">
+                Peta alamat baca &amp; tulis yang dilihat AI secara langsung, dijaga 8-Gate Anti-Corruption Firewall.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-700">
+                <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5">
+                  {Object.keys(workspaceTwin.projects).length} proyek
+                </span>
+                <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5">
+                  {Object.keys(workspaceTwin.estimations).length} estimator
+                </span>
+                <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5">
+                  {Object.keys(workspaceTwin.todos).length} tugas
+                </span>
+              </div>
+              <div className="mt-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowJsonTree((prev) => !prev)}
+                  className="inline-flex min-h-[34px] items-center rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+                >
+                  {showJsonTree ? 'Sembunyikan JSON' : 'Lihat Pohon JSON'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyJson}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                >
+                  {copiedJson ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-700" />
+                      <span>Tersalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-slate-600" />
+                      <span>Salin JSON</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              {showJsonTree && (
+                <pre
+                  aria-label="Pohon Workspace JSON Baca-Saja"
+                  className="mt-3 max-h-60 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-mono text-[10px] leading-relaxed text-slate-800"
+                >
+                  {JSON.stringify(workspaceTwin, null, 2)}
+                </pre>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </div>

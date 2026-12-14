@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-14T07:05:00+07:00",
-  "updatedBy": "Agen Audit & Remediasi Konten Admin (2026-12-14): Upgrade penuh /admin/konten-sosmed + @froyek/content-mcp v1.1.0 + Google Drive v3 + Vault AES-256-GCM + OAuth2 & Auto-Upload 4 platform + UI 4-tab tanpa dummy (Modul 09 85/100 SIAP_TERBATAS menunggu deploy & kredensial Vault)",
+  "updatedAt": "2026-12-14T08:06:00+07:00",
+  "updatedBy": "Workspace JSON Twin & 8-Gate Anti-Corruption Patch Firewall",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -281,7 +281,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 72,
+    "totalDone": 73,
     "totalRemaining": 19,
     "criticalBlockers": 2
   },
@@ -1080,6 +1080,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-14",
+          "agent": "Workspace JSON Twin & 8-Gate Anti-Corruption Patch Firewall",
+          "summary": "Membangun proyeksi kanonik hidup WorkspaceJsonTwinV1 (froyek.workspace.v1, revisi deterministik wrev-<16hex>, resolver alamat baca/tulis RFC 6901 + alias owner/proyek, tampilan L0+L1 extractPromptWorkspaceView, redaksi ketat peran worker/manager/owner) beserta 8-Gate Anti-Corruption Patch Firewall bebas dependensi di agent-core/src/workspaceJson/ (sync 138 file), store reaktif workspaceJsonTwinStore.ts, kompilator transaksi workspacePatchCompiler.ts (prepare -> commit idempoten -> undo kembali identik ke baseRev), kueri alamat JSON langsung di chatCommandEngine/conversationalCopilotService, panel baca-saja Owner bertema terang di ChatAiSettingsDrawer.tsx, dan suite uji workspaceJsonTwin.test.ts (7/7 lulus). Skor Modul 08 dijaga jujur 82/100 (SIAP_TERBATAS) menunggu uji sesi pemilik (08-R6 & 08-R9).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-14",
           "agent": "Kopilot AI Chat Luwes, Tema Terang Kontras, & Estimator Append Mode",
@@ -2032,6 +2038,11 @@
           "id": "08-D30",
           "title": "Estimator Append Mode, Popup Navbar Baru Kontras Terang, Kelengkapan Tombol Interaktif, & Kopilot Percakapan Luwes",
           "evidence": "append_estimation_items default ke Estimator eksisting + live ESTIMATION_UPDATED_EVENT reload; FroyekAiChatModal & FroyekQuickChatBar selalu mulai sesi baru (popupSessionId=null) + popover Riwayat + tempel gambar (onPaste) & kompresi + callback ScanDecision/Realization/quickReplies lengkap; pembersihan total token gelap & dark: ke tema Light kontras tinggi (0 sisa grep + uji static markup); conversationalCopilotService (8-turn memory, inspeksi Estimator, tanya singkat entitas, hapus item, progres progress_pct, todo, draf WA, & fallback multimodal planner-ai-proxy); + guard readOnlyAiMode sebelum network call."
+        },
+        {
+          "id": "08-D31",
+          "title": "Workspace JSON Twin Hidup (froyek.workspace.v1), Alamat Baca/Tulis RFC 6901, 8-Gate Anti-Corruption Patch Firewall, & Inspektor Baca-Saja Pemilik",
+          "evidence": "agent-core/src/workspaceJson/{schema,addressResolver,patchFirewall,index}.ts (sync-agent-shared 138 file; revisi deterministik wrev-<16hex>, alias owner/proyek, redaksi peran worker/manager/owner, larangan mutlak replace/overwrite/hard_delete & kunci alamat READ_ONLY saldo kas/total kalkulasi, konflik baseRev STALE_REVISION_CONFLICT, skema tertutup .strict(), & blokir secret/injeksi); workspaceJsonTwinStore.ts + workspacePatchCompiler.ts (prepare -> commit idempoten -> undo kembali ke baseRev); integrasi conversationalCopilotService.ts + chatCommandEngine.ts + panel baca-saja Owner tema terang di ChatAiSettingsDrawer.tsx; workspaceJsonTwin.test.ts (7/7), tsc 0 error, & vite build lulus."
         }
       ],
       "remainingItems": [
@@ -2072,6 +2083,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-14",
+          "agent": "Workspace JSON Twin & 8-Gate Anti-Corruption Patch Firewall",
+          "summary": "Membangun proyeksi kanonik hidup WorkspaceJsonTwinV1 (froyek.workspace.v1, revisi deterministik wrev-<16hex>, resolver alamat baca/tulis RFC 6901 + alias owner/proyek, tampilan L0+L1 extractPromptWorkspaceView, redaksi ketat peran worker/manager/owner) beserta 8-Gate Anti-Corruption Patch Firewall bebas dependensi di agent-core/src/workspaceJson/ (sync 138 file), store reaktif workspaceJsonTwinStore.ts, kompilator transaksi workspacePatchCompiler.ts (prepare -> commit idempoten -> undo kembali identik ke baseRev), kueri alamat JSON langsung di chatCommandEngine/conversationalCopilotService, panel baca-saja Owner bertema terang di ChatAiSettingsDrawer.tsx, dan suite uji workspaceJsonTwin.test.ts (7/7 lulus). Skor Modul 08 dijaga jujur 82/100 (SIAP_TERBATAS) menunggu uji sesi pemilik (08-R6 & 08-R9).",
+          "scoreAfter": 82
+        },
         {
           "date": "2026-12-14",
           "agent": "Kopilot AI Chat Luwes, Tema Terang Kontras, & Estimator Append Mode",

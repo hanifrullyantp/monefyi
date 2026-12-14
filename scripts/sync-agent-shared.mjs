@@ -146,6 +146,24 @@ const syncPairs = [
       transform: (s) => s,
     },
   ]),
+  // Workspace JSON Twin & 8-Gate Write Firewall: disinkronkan ke Edge shared & web vendor
+  ...['schema.ts', 'addressResolver.ts', 'patchFirewall.ts', 'index.ts'].flatMap((file) => [
+    {
+      src: `agent-core/src/workspaceJson/${file}`,
+      dest: `my-supabase-project/supabase/functions/_shared/agent/workspaceJson/${file}`,
+      transform: transformForSupabaseShared,
+    },
+    {
+      src: `agent-core/src/workspaceJson/${file}`,
+      dest: `apps/web/vendor/agent-core/src/workspaceJson/${file}`,
+      transform: (s) => s,
+    },
+    {
+      src: `agent-core/src/workspaceJson/${file}`,
+      dest: `apps/web/vendor/agent-core/workspaceJson/${file}`,
+      transform: (s) => s,
+    },
+  ]),
 ];
 
 const drifted = [];

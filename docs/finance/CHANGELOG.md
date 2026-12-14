@@ -4,6 +4,14 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AI-WORKSPACE-JSON-01] 2026-12-14 — Workspace JSON Twin Hidup (`froyek.workspace.v1`) & 8-Gate Anti-Corruption Patch Firewall
+- **Branch:** `feat/agent-workspace-json-twin` → `main`
+- **Arsitektur & Keamanan Tulis:**
+  - **Kanonik `WorkspaceJsonTwinV1` & Resolver Alamat (`agent-core/src/workspaceJson/{schema,addressResolver,patchFirewall,index}.ts`, `sync-agent-shared.mjs` `138` file):** Seluruh isi aplikasi per organisasi/peran diproyeksikan secara deterministik ke pohon JSON kanonik ber-sidik revisi `wrev-<16hex>` dengan pemetaan RFC 6901 JSON Pointer (`alamat baca` & `alamat tulis`), peta alias owner/proyek tanpa gelar (`/aliases/verita`, `@verita`), tampilan 2-tingkat `extractPromptWorkspaceView` (`L0 + L1`), serta redaksi ketat per peran (`worker` menyembunyikan Estimator, saldo kas, piutang, anggaran proyek, & gaji; `manager` menyembunyikan HPP & `margin_pct`). PostgreSQL tetap menjadi *Single Source of Truth*.
+  - **8-Gate Anti-Corruption Patch Firewall (`patchFirewall.ts`):** Mencegah AI merusak data dengan (1) kunci `readOnlyAiMode`, (2) batas 25 operasi & wajib `idempotencyKey`, (3) *optimistic concurrency* `baseRev === twin.meta.rev` (`STALE_REVISION_CONFLICT`), (4) larangan mutlak kata kerja timpa penuh (`replace`, `overwrite`, `hard_delete`, `truncate` → `FULL_OVERWRITE_FORBIDDEN`) & penguncian alamat `READ_ONLY` (`/finance/cash_balances/*`, `total_selling_rp`, `spent_rp`, `/meta/*`), (5) validasi izin peran minimum & keberadaan UUID target (`FORBIDDEN_ROLE`, `TARGET_NOT_FOUND`), (6) skema tertutup `.strict()` + pemindai kebocoran secret & injeksi (`SCHEMA_UNKNOWN_FIELD`, `SECRET_DETECTED_IN_PAYLOAD`, `UNSAFE_CONTENT_DETECTED`), (7) hitung ulang total rupiah deterministik di kode, serta (8) klasifikasi kartu persetujuan (`requiresApproval: true`).
+  - **Store Reaktif, Transactional Patch Compiler + Undo, & Inspektor Baca-Saja Pemilik (`workspaceJsonTwinStore.ts`, `workspacePatchCompiler.ts`, `conversationalCopilotService.ts`, `chatCommandEngine.ts`, `ChatAiSettingsDrawer.tsx`):** Menambahkan alur `prepareWorkspaceJsonPatch` → `commitWorkspaceJsonPatch` → `undoWorkspaceJsonPatch` (mengembalikan DB & revisi JSON Twin identik ke `baseRev`), pembacaan alamat JSON langsung di chat (`baca /aliases/verita`), serta panel baca-saja **"Workspace JSON Hidup (Baca-Saja)"** bertema terang kontras tinggi khusus peran `owner` di Pengaturan AI.
+- **Verifikasi:** `workspaceJsonTwin.test.ts` (`7/7` lulus), `estimatorChatAndQuickBar.test.ts` (`4/4`), `faseGChatCore.test.ts` (`7/7`), `tsc --noEmit` (`0` error), `vite build`, `sync-agent-shared.mjs --check`, `sync-readiness.mjs --check`, & `docs-gate-check.mjs`.
+
 ## [AI-CHAT-ESTIMATOR-02] 2026-12-14 — Estimator Mode Append, Popup Navbar Baru Kontras Terang, & Kopilot Luwes
 - **Branch:** `feat/ai-chat-luwes-kontras-estimator` → `main`
 - **Perbaikan Inti:**

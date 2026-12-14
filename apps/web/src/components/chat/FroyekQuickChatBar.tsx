@@ -39,6 +39,10 @@ import { useAppStore } from '../../store/appStore';
 import { useShellStore } from '../../store/shellStore';
 import { showToast } from '../../store/uiStore';
 import { bindCrossTabChatSync, useChatWorkspaceStore } from '../../store/chatWorkspaceStore';
+import {
+  bindWorkspaceTwinLiveEvents,
+  useWorkspaceJsonTwinStore,
+} from '../../store/workspaceJsonTwinStore';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { useAgentOffice } from '../../hooks/useAgentOffice';
 import {
@@ -1239,6 +1243,36 @@ export function FroyekQuickChatBar({
   useEffect(() => {
     return bindCrossTabChatSync();
   }, []);
+
+  useEffect(() => {
+    return bindWorkspaceTwinLiveEvents(demoActive);
+  }, [demoActive]);
+
+  useEffect(() => {
+    useWorkspaceJsonTwinStore.getState().syncFromRuntime({
+      orgId,
+      orgName: tenant?.name ?? null,
+      viewerRole,
+      pageContext: selectedContext,
+      pathname: `${location.pathname}${location.search}`,
+      projects,
+      estimations: rawData.estimations,
+      rawData,
+      todos,
+      transactions,
+    });
+  }, [
+    orgId,
+    tenant?.name,
+    viewerRole,
+    selectedContext,
+    location.pathname,
+    location.search,
+    projects,
+    rawData,
+    todos,
+    transactions,
+  ]);
 
   // Popup navbar selalu mulai kosong & baru sampai user mengirim pesan pertama atau membuka Riwayat
   const activeSession = useMemo(() => {
