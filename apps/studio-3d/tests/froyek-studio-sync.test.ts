@@ -207,6 +207,7 @@ describe('isTrustedFroyekOrigin allowlist ketat', () => {
     expect(isTrustedFroyekOrigin('http://froyek.com', 'https://3d.froyek.com')).toBe(false);
     expect(isTrustedFroyekOrigin('http://3d.froyek.com', 'https://3d.froyek.com')).toBe(false);
     expect(isTrustedFroyekOrigin('https://vercel.app', 'https://3d.froyek.com')).toBe(false);
+    expect(isTrustedFroyekOrigin('https://attacker-app.vercel.app', 'https://3d.froyek.com')).toBe(false);
     expect(isTrustedFroyekOrigin('https://froyek.com@evil.com', 'https://3d.froyek.com')).toBe(false);
     expect(isTrustedFroyekOrigin('https://froyek.com/app', 'https://3d.froyek.com')).toBe(false);
     expect(isTrustedFroyekOrigin('null', 'https://3d.froyek.com')).toBe(false);

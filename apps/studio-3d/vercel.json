@@ -22,7 +22,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'self' https://froyek.com https://*.froyek.com https://*.vercel.app http://localhost:* http://127.0.0.1:*"
+          "value": "frame-ancestors 'self' https://froyek.com https://*.froyek.com https://froyek.vercel.app https://monefyi.vercel.app https://monefyi-planner.vercel.app http://localhost:* http://127.0.0.1:*"
         },
         {
           "key": "X-Content-Type-Options",

@@ -62,10 +62,15 @@ export function PriceListDialog() {
   };
   const importFile = async () => {
     const f = await pickFile('.csv,.xlsx,.xls', true); if (!f) return;
+    const buf = f.data as ArrayBuffer;
+    if (buf.byteLength > 5 * 1024 * 1024) {
+      toast('Ukuran file terlalu besar (maksimum 5 MB)', 'error');
+      return;
+    }
     try {
       let items: PriceItem[] = [];
-      if (/\.csv$/i.test(f.name)) items = rowsToItems(parseCsv(new TextDecoder().decode(f.data as ArrayBuffer)));
-      else { const XLSX = await import('xlsx'); const wb = XLSX.read(f.data as ArrayBuffer, { type: 'array' }); const aoa = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false }); items = rowsToItems(aoa as string[][]); }
+      if (/\.csv$/i.test(f.name)) items = rowsToItems(parseCsv(new TextDecoder().decode(buf)));
+      else { const XLSX = await import('xlsx'); const wb = XLSX.read(buf, { type: 'array' }); const aoa = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false }); items = rowsToItems(aoa as string[][]); }
       if (!items.length) { toast('Tidak ada baris harga valid. Kolom: id, group, name, unit, price, slot', 'error'); return; }
       setRows((cur) => { const map = new Map(cur.map((r) => [r.id, r])); for (const it of items) map.set(it.id, it); return [...map.values()]; });
       toast(`${items.length} harga diimpor — klik Simpan untuk menerapkan`, 'success');

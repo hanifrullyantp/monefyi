@@ -69,6 +69,8 @@ export function resolveStudioDomain(mode: StudioDomainMode = 'froyek'): string {
  * `http(s)://localhost(:port)`, dan `http(s)://127.0.0.1(:port)`.
  * Menolak origin asing (`evil.com`) maupun subdomain palsu (`froyek.com.evil.com`, `evilfroyek.com`).
  */
+const TRUSTED_VERCEL_PREVIEW_RE = /^(?:froyek|monefyi|estimator|intero|3d-intero)(?:-[a-z0-9-]+)*\.vercel\.app$/i;
+
 export function isTrustedFroyekOrigin(origin: string): boolean {
   if (!origin || typeof origin !== 'string' || origin === 'null') return false;
   let parsed: URL;
@@ -93,7 +95,7 @@ export function isTrustedFroyekOrigin(origin: string): boolean {
     return true;
   }
 
-  if (host.endsWith('.vercel.app') && host.length > '.vercel.app'.length) {
+  if (TRUSTED_VERCEL_PREVIEW_RE.test(host)) {
     return true;
   }
 

@@ -157,6 +157,7 @@ describe('services/froyek3dBridge', () => {
     expect(isTrustedFroyekOrigin('https://froyek.com.evil.com')).toBe(false);
     expect(isTrustedFroyekOrigin('https://evilfroyek.com')).toBe(false);
     expect(isTrustedFroyekOrigin('https://vercel.app')).toBe(false);
+    expect(isTrustedFroyekOrigin('https://attacker-app.vercel.app')).toBe(false);
     expect(isTrustedFroyekOrigin('https://vercel.app.evil.com')).toBe(false);
     expect(isTrustedFroyekOrigin('http://3d.froyek.com')).toBe(false);
     expect(isTrustedFroyekOrigin('http://localhost.evil.com:5173')).toBe(false);

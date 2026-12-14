@@ -4,6 +4,20 @@ import { useStore } from '../../store';
 import { exportBlueprintSvg } from '../../architecture/sectionAndExport';
 import { toast } from '../ui';
 
+export function escapeHtml(raw: string): string {
+  return String(raw)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function formatBlueprintPrintTitle(projectName: string): string {
+  const safeName = String(projectName ?? '').replace(/[\r\n\0]+/g, ' ').trim() || 'Proyek Froyek';
+  return `Denah 2D - ${safeName}`;
+}
+
 export function Blueprint2DModal() {
   const s = useStore();
   const [levelIdx, setLevelIdx] = useState(s.activeLevel);
@@ -35,12 +49,23 @@ export function Blueprint2DModal() {
   const handlePrint = () => {
     const w = window.open('', '_blank', 'width=960,height=720');
     if (!w) return;
-    w.document.write(
-      `<!doctype html><html><head><title>Denah 2D - ${scene.meta.projectName}</title>` +
-      `<style>body{margin:0;padding:24px;display:flex;justify-content:center;font-family:sans-serif}@media print{body{padding:0}}</style></head>` +
-      `<body><img src="${dataUri}" style="max-width:100%;height:auto" onload="window.print()" /></body></html>`,
-    );
-    w.document.close();
+    const doc = w.document;
+    doc.open();
+    doc.write('<!doctype html><html><head><title></title></head><body></body></html>');
+    doc.close();
+    doc.title = formatBlueprintPrintTitle(scene.meta.projectName);
+    const style = doc.createElement('style');
+    style.textContent = 'body{margin:0;padding:24px;display:flex;justify-content:center;font-family:sans-serif}@media print{body{padding:0}}';
+    doc.head.appendChild(style);
+    const img = doc.createElement('img');
+    img.src = dataUri;
+    img.alt = formatBlueprintPrintTitle(scene.meta.projectName);
+    img.style.maxWidth = '100%';
+    img.style.height = 'auto';
+    img.onload = () => {
+      try { w.print(); } catch { /* ignore */ }
+    };
+    doc.body.appendChild(img);
   };
 
   return (
