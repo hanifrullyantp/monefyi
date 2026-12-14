@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleMcpHttpRequest } from '../src/mcp/mcpServer';
+import type { handleMcpHttpRequest as HandleMcpFn } from '../src/mcp/mcpServer';
+// @ts-ignore Dibundel ke ESM oleh scripts/build-mcp-api.mjs saat build
+import { handleMcpHttpRequest } from './_bundles/mcp.mjs';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  await handleMcpHttpRequest(req, res);
+  await (handleMcpHttpRequest as typeof HandleMcpFn)(req, res);
 }
-
