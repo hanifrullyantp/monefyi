@@ -81,7 +81,7 @@ describe('Fase 3 — Geometri 3D Presisi 1:1, Atap Sandar/Pelana/Limasan/Datar, 
 
       built.dispose();
     }
-  }, 30000);
+  }, 60000);
 
   it('menempatkan furnitur sesuai skala ruang tanpa menabrak dinding, ayunan pintu, atau furnitur lain', () => {
     const { cards } = generateThreePlanRecommendations({

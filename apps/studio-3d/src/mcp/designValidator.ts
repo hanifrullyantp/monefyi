@@ -8,6 +8,8 @@ import type { HouseSceneV1 } from '../architecture/contract';
 import {
   aiDesignInputSchema,
   compileDesignJsonToHouseScene,
+  DEFAULT_SITE_KDB_LIMIT,
+  DEFAULT_SITE_SETBACK_FRONT_M,
   MAX_DESIGN_PAYLOAD_BYTES,
 } from './designSchema';
 
@@ -25,6 +27,7 @@ export interface ValidateDesignOutput {
   scores?: DesignScoreBreakdown;
   summary?: {
     projectName: string;
+    location: string;
     floors: number;
     roomCount: number;
     buildingAreaM2: number;
@@ -43,11 +46,69 @@ const FORBIDDEN_CODE_PATTERNS = [
   /\bTHREE\.(?:Mesh|Scene|WebGLRenderer)\b/,
 ];
 
+function fmtIdNum(n: number, digits = 2): string {
+  return n.toFixed(digits).replace('.', ',');
+}
+
+/**
+ * Memeriksa apakah `kdbLimit` atau `setbackFrontM` (baik di `site` JSON maupun `ruleOverrides`)
+ * diubah di luar nilai default standar (`kdbLimit = 0.60`, `setbackFrontM = 3.00 m`) agar selalu
+ * ditampilkan sebagai peringatan yang terlihat jelas oleh pengguna.
+ */
+export function collectSiteRegulationWarnings(
+  site: { kdbLimit: number; setbackFrontM: number },
+  ruleOverrides?: ValidationRuleOverrides,
+): McpValidationIssue[] {
+  const issues: McpValidationIssue[] = [];
+  const defaultKdbPct = Math.round(DEFAULT_SITE_KDB_LIMIT * 100);
+
+  const effectiveKdb = ruleOverrides?.kdbLimit ?? site.kdbLimit;
+  if (Math.abs(effectiveKdb - DEFAULT_SITE_KDB_LIMIT) > 1e-4) {
+    const activePct = Math.round(effectiveKdb * 100);
+    const direction = effectiveKdb > DEFAULT_SITE_KDB_LIMIT ? 'lebih longgar dari' : 'lebih ketat dari';
+    issues.push({
+      code: 'NON_DEFAULT_KDB_LIMIT',
+      path: ruleOverrides?.kdbLimit !== undefined ? 'kdbLimit' : 'site.kdbLimit',
+      severity: 'warning',
+      message: `Batas KDB disetel ke ${activePct}% (${direction} default standar ${defaultKdbPct}%). Periksa kesesuaiannya dengan aturan KDB/KRK daerah setempat.`,
+    });
+  } else if (Math.abs(site.kdbLimit - DEFAULT_SITE_KDB_LIMIT) > 1e-4) {
+    const sitePct = Math.round(site.kdbLimit * 100);
+    issues.push({
+      code: 'NON_DEFAULT_KDB_LIMIT',
+      path: 'site.kdbLimit',
+      severity: 'warning',
+      message: `Nilai site.kdbLimit di JSON disetel ke ${sitePct}% (di luar default standar ${defaultKdbPct}%). Periksa kesesuaiannya dengan aturan KDB/KRK daerah setempat.`,
+    });
+  }
+
+  const effectiveGsbFront = ruleOverrides?.gsbFrontM ?? site.setbackFrontM;
+  if (Math.abs(effectiveGsbFront - DEFAULT_SITE_SETBACK_FRONT_M) > 1e-4) {
+    const direction = effectiveGsbFront < DEFAULT_SITE_SETBACK_FRONT_M ? 'lebih kecil dari' : 'lebih besar dari';
+    issues.push({
+      code: 'NON_DEFAULT_SETBACK_FRONT',
+      path: ruleOverrides?.gsbFrontM !== undefined ? 'gsbFrontM' : 'site.setbackFrontM',
+      severity: 'warning',
+      message: `GSB / sempadan depan disetel ke ${fmtIdNum(effectiveGsbFront)} m (${direction} default standar ${fmtIdNum(DEFAULT_SITE_SETBACK_FRONT_M)} m). Pastikan tidak melanggar garis sempadan jalan setempat.`,
+    });
+  } else if (Math.abs(site.setbackFrontM - DEFAULT_SITE_SETBACK_FRONT_M) > 1e-4) {
+    issues.push({
+      code: 'NON_DEFAULT_SETBACK_FRONT',
+      path: 'site.setbackFrontM',
+      severity: 'warning',
+      message: `Nilai site.setbackFrontM di JSON disetel ke ${fmtIdNum(site.setbackFrontM)} m (di luar default standar ${fmtIdNum(DEFAULT_SITE_SETBACK_FRONT_M)} m). Pastikan tidak melanggar garis sempadan jalan setempat.`,
+    });
+  }
+
+  return issues;
+}
+
 /**
  * Memvalidasi payload JSON desain dari MCP atau modal "Impor JSON":
  * 1) Menolak kode eksekusi / payload berlebih
- * 2) Memvalidasi skema Zod dengan pesan bahasa Indonesia spesifik per path
+ * 2) Memvalidasi skema Zod ketat dengan pesan bahasa Indonesia spesifik per path
  * 3) Menjalankan validator geometri & arsitektur (overlap m², KDB, GSB, sirkulasi tanpa lewat kamar, jendela, tangga)
+ * 4) Mengeluarkan peringatan eksplisit bila `kdbLimit` atau `setbackFrontM` diubah di luar default standar
  */
 export function validateDesignPayload(
   rawInput: unknown,
@@ -151,6 +212,7 @@ export function validateDesignPayload(
 
   const compiledScene = compileDesignJsonToHouseScene(zodRes.data);
   const archCheck = validateArchitecturalDesign(compiledScene, ruleOverrides);
+  const siteWarnings = collectSiteRegulationWarnings(compiledScene.site, ruleOverrides);
 
   const mapViolation = (v: DesignViolation, severity: 'error' | 'warning'): McpValidationIssue => ({
     code: v.code,
@@ -160,7 +222,7 @@ export function validateDesignPayload(
   });
 
   const errors = archCheck.hardViolations.map((v) => mapViolation(v, 'error'));
-  const warnings = archCheck.warnings.map((v) => mapViolation(v, 'warning'));
+  const warnings = [...siteWarnings, ...archCheck.warnings.map((v) => mapViolation(v, 'warning'))];
 
   return {
     valid: errors.length === 0,
@@ -169,6 +231,7 @@ export function validateDesignPayload(
     scores: archCheck.scores,
     summary: {
       projectName: compiledScene.meta.projectName,
+      location: compiledScene.meta.location,
       floors: compiledScene.levels.length,
       roomCount: compiledScene.rooms.length,
       buildingAreaM2: archCheck.metrics.buildingAreaM2,
@@ -179,4 +242,3 @@ export function validateDesignPayload(
     ...(errors.length === 0 ? { compiledScene } : {}),
   };
 }
-

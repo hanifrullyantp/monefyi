@@ -6,9 +6,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { parseArchFromHash } from '../src/architecture/bridgeRuntime';
-import { buildAiPromptInstructionText, MAX_DESIGN_PAYLOAD_BYTES, MCP_EXAMPLE_DESIGNS } from '../src/mcp/designSchema';
+import {
+  aiDesignInputSchema,
+  buildAiPromptInstructionText,
+  MAX_DESIGN_PAYLOAD_BYTES,
+  MCP_EXAMPLE_DESIGNS,
+} from '../src/mcp/designSchema';
 import { InMemoryDesignStore } from '../src/mcp/designStore';
-import { validateDesignPayload } from '../src/mcp/designValidator';
+import { collectSiteRegulationWarnings, validateDesignPayload } from '../src/mcp/designValidator';
 import { handleMcpHttpRequest } from '../src/mcp/mcpServer';
 import {
   computePkceS256Challenge,
@@ -303,6 +308,184 @@ describe('Phase 5 — Remote MCP Server, OAuth 2.1, Validator & Docs', () => {
       }
     }
     expect(lastStatus).toBe(429);
+  }, 20000);
+
+  it('Poin 1 — menolak objek liar/tidak valid pada levels, archWalls, openings, columns, dan furniture (tanpa z.any) sekaligus menerima HouseSceneV1 lengkap yang valid', () => {
+    const schemaSource = fs.readFileSync(path.resolve(__dirname, '../src/mcp/designSchema.ts'), 'utf8');
+    expect(schemaSource).not.toContain('z.any(');
+
+    const validBase = structuredClone(MCP_EXAMPLE_DESIGNS[1].json);
+
+    // 1a. levels tidak valid -> ditolak ketat
+    const badLevels = { ...structuredClone(validBase), levels: [{ foo: 'bar' }] };
+    const resLevels = validateDesignPayload(badLevels);
+    expect(resLevels.valid).toBe(false);
+    expect(resLevels.errors.some((e) => e.code === 'SCHEMA_INVALID' && e.path.startsWith('levels[0]'))).toBe(true);
+
+    // 1b. archWalls tidak valid / properti asing / panjang 0 -> ditolak ketat
+    const badWalls = {
+      ...structuredClone(validBase),
+      archWalls: [
+        {
+          id: 'w-zero',
+          level: 0,
+          start: { x: 1, z: 1 },
+          end: { x: 1, z: 1 },
+          thicknessM: 0.15,
+          heightM: 3.2,
+          interior: false,
+        },
+      ],
+    };
+    const resWalls = validateDesignPayload(badWalls);
+    expect(resWalls.valid).toBe(false);
+    expect(resWalls.errors.some((e) => e.code === 'SCHEMA_INVALID' && e.path.startsWith('archWalls[0]'))).toBe(true);
+
+    // 1c. openings tanpa archWalls induk atau kind tidak valid -> ditolak ketat
+    const orphanOpenings = {
+      ...structuredClone(validBase),
+      openings: [
+        {
+          id: 'op-1',
+          level: 0,
+          wallId: 'wall-tidak-ada',
+          kind: 'pintu',
+          t: 0.5,
+          widthM: 0.9,
+          heightM: 2.1,
+          sillM: 0,
+        },
+      ],
+    };
+    const resOpenings = validateDesignPayload(orphanOpenings);
+    expect(resOpenings.valid).toBe(false);
+    expect(resOpenings.errors.some((e) => e.code === 'SCHEMA_INVALID' && e.path.startsWith('openings'))).toBe(true);
+
+    // 1d. columns tidak valid -> ditolak ketat
+    const badColumns = {
+      ...structuredClone(validBase),
+      columns: [{ id: 'col-1', level: 0, xM: 'bukan-angka', zM: 0 }],
+    };
+    const resColumns = validateDesignPayload(badColumns);
+    expect(resColumns.valid).toBe(false);
+    expect(resColumns.errors.some((e) => e.code === 'SCHEMA_INVALID' && e.path.startsWith('columns[0]'))).toBe(true);
+
+    // 1e. furniture dengan kind asing / properti ekstra -> ditolak ketat
+    const badFurniture = {
+      ...structuredClone(validBase),
+      furniture: [
+        {
+          id: 'f-1',
+          level: 0,
+          roomId: 'r0-keluarga',
+          kind: 'helikopter_pribadi',
+          label: 'Invalid',
+          xM: 2,
+          zM: 2,
+          wM: 1,
+          hM: 1,
+          dM: 1,
+        },
+      ],
+    };
+    const resFurniture = validateDesignPayload(badFurniture);
+    expect(resFurniture.valid).toBe(false);
+    expect(resFurniture.errors.some((e) => e.code === 'SCHEMA_INVALID' && e.path.startsWith('furniture[0]'))).toBe(true);
+
+    // 1f. Round-trip penuh: hasil kompilasi HouseSceneV1 (berisi levels, archWalls, openings, columns, furniture valid) tetap diterima
+    const compiled = validateDesignPayload(validBase).compiledScene;
+    expect(compiled).toBeDefined();
+    const roundTrip = validateDesignPayload(compiled);
+    expect(roundTrip.errors).toEqual([]);
+    expect(roundTrip.valid).toBe(true);
+  });
+
+  it('Poin 2 — memunculkan peringatan eksplisit yang terlihat user saat kdbLimit atau setbackFrontM diubah di luar default (60% / 3,00 m)', async () => {
+    // Nilai default (kdbLimit=0.6, setbackFrontM=3) tidak memunculkan peringatan non-default
+    const defaultDesign = structuredClone(MCP_EXAMPLE_DESIGNS[1].json);
+    expect(defaultDesign.site.kdbLimit).toBe(0.6);
+    expect(defaultDesign.site.setbackFrontM).toBe(3);
+    const defaultRes = validateDesignPayload(defaultDesign);
+    expect(defaultRes.valid).toBe(true);
+    expect(defaultRes.warnings.some((w) => w.code === 'NON_DEFAULT_KDB_LIMIT')).toBe(false);
+    expect(defaultRes.warnings.some((w) => w.code === 'NON_DEFAULT_SETBACK_FRONT')).toBe(false);
+
+    // Ubah site.kdbLimit (0.75) dan site.setbackFrontM (1.5) di JSON -> wajib muncul di warnings[] & collectSiteRegulationWarnings
+    const customSiteDesign = structuredClone(MCP_EXAMPLE_DESIGNS[1].json);
+    customSiteDesign.site.kdbLimit = 0.75;
+    customSiteDesign.site.setbackFrontM = 1.5;
+    const customRes = validateDesignPayload(customSiteDesign);
+    expect(customRes.valid).toBe(true);
+    const kdbWarn = customRes.warnings.find((w) => w.code === 'NON_DEFAULT_KDB_LIMIT');
+    const gsbWarn = customRes.warnings.find((w) => w.code === 'NON_DEFAULT_SETBACK_FRONT');
+    expect(kdbWarn?.path).toBe('site.kdbLimit');
+    expect(kdbWarn?.message).toContain('75%');
+    expect(kdbWarn?.message).toContain('60%');
+    expect(gsbWarn?.path).toBe('site.setbackFrontM');
+    expect(gsbWarn?.message).toContain('1,50 m');
+    expect(gsbWarn?.message).toContain('3,00 m');
+
+    // Dipakai langsung oleh ArchInspectorPanel & App.tsx saat merender peringatan di layar
+    const uiWarnings = collectSiteRegulationWarnings(customRes.compiledScene!.site);
+    expect(uiWarnings.map((w) => w.code)).toEqual(['NON_DEFAULT_KDB_LIMIT', 'NON_DEFAULT_SETBACK_FRONT']);
+
+    // Override lewat argumen ruleOverrides (misal di MCP validate_design) juga memunculkan peringatan & userNotice
+    const overrideRes = validateDesignPayload(defaultDesign, { kdbLimit: 0.7, gsbFrontM: 2.0 });
+    expect(overrideRes.warnings.some((w) => w.code === 'NON_DEFAULT_KDB_LIMIT' && w.path === 'kdbLimit')).toBe(true);
+    expect(overrideRes.warnings.some((w) => w.code === 'NON_DEFAULT_SETBACK_FRONT' && w.path === 'gsbFrontM')).toBe(true);
+
+    // Verifikasi respons MCP create_design menyertakan userNotice untuk ditampilkan ke pengguna
+    const store = new InMemoryDesignStore();
+    const server = http.createServer((req, res) => {
+      void handleMcpHttpRequest(req, res, { store });
+    });
+    serversToClose.push(server);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const addr = server.address();
+    if (!addr || typeof addr === 'string') throw new Error('Port gagal');
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+    const token = issueTestAccessToken({ userId: 'user_warn_test' }, baseUrl);
+    const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const client = new Client({ name: 'warn-check-client', version: '1.0.0' });
+    await client.connect(transport);
+    const mcpCreated = await client.callTool({ name: 'create_design', arguments: { design: customSiteDesign } });
+    const mcpJson = JSON.parse((mcpCreated.content as { text: string }[])[0].text);
+    expect(mcpJson.ok).toBe(true);
+    expect(mcpJson.warnings.some((w: { code: string }) => w.code === 'NON_DEFAULT_KDB_LIMIT')).toBe(true);
+    expect(mcpJson.warnings.some((w: { code: string }) => w.code === 'NON_DEFAULT_SETBACK_FRONT')).toBe(true);
+    expect(mcpJson.userNotice).toContain('PERINGATAN UNTUK PENGGUNA:');
+    await client.close();
+  });
+
+  it('Poin 3 — tidak memiliki default lokasi "Yogyakarta" ketika meta atau meta.location dikosongkan', () => {
+    const schemaSource = fs.readFileSync(path.resolve(__dirname, '../src/mcp/designSchema.ts'), 'utf8');
+    expect(schemaSource).not.toContain('Yogyakarta');
+
+    // Tanpa field meta sama sekali
+    const withoutMeta: Record<string, unknown> = {
+      rooms: structuredClone(MCP_EXAMPLE_DESIGNS[1].json.rooms),
+      stairs: structuredClone(MCP_EXAMPLE_DESIGNS[1].json.stairs),
+      site: { landWidthM: 8, landDepthM: 15 },
+    };
+    const parsedNoMeta = aiDesignInputSchema.parse(withoutMeta);
+    expect(parsedNoMeta.meta.location).toBeUndefined();
+
+    const validatedNoLoc = validateDesignPayload(withoutMeta);
+    expect(validatedNoLoc.valid).toBe(true);
+    expect(validatedNoLoc.compiledScene?.meta.location).toBe('');
+    expect(validatedNoLoc.summary?.location).toBe('');
+
+    // Dengan lokasi eksplisit tetap dipertahankan
+    const withExplicitLoc = {
+      ...withoutMeta,
+      meta: { projectName: 'Rumah Makassar', location: 'Makassar' },
+    };
+    const validatedExplicit = validateDesignPayload(withExplicitLoc);
+    expect(validatedExplicit.valid).toBe(true);
+    expect(validatedExplicit.compiledScene?.meta.location).toBe('Makassar');
+    expect(validatedExplicit.summary?.location).toBe('Makassar');
   });
 });
 

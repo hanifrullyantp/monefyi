@@ -273,8 +273,16 @@ async function main() {
     await page.waitForSelector('text=Salin instruksi untuk AI', { timeout: 10000 });
     await page.click('text=Validasi JSON');
     await page.waitForSelector('text=Validasi Lulus', { timeout: 5000 });
+    const modalWarnText = await page.textContent('[data-testid="design-validation-warnings"]');
+    if (!modalWarnText || !modalWarnText.includes('65%') || !modalWarnText.includes('60%')) {
+      throw new Error(`Peringatan KDB non-default tidak terlihat di ImportJsonModal: ${modalWarnText}`);
+    }
     await page.click('text=Bangun & Buka di Studio 3D');
     await page.waitForTimeout(700);
+    const inspectorWarnText = await page.textContent('[data-testid="inspector-site-warnings"]');
+    if (!inspectorWarnText || !inspectorWarnText.includes('65%')) {
+      throw new Error(`Peringatan KDB non-default tidak terlihat di ArchInspectorPanel: ${inspectorWarnText}`);
+    }
 
     console.log(
       JSON.stringify(

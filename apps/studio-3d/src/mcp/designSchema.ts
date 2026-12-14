@@ -1,16 +1,20 @@
 import { z } from 'zod';
 import {
+  ARCH_FURNITURE_KINDS,
   ensureHouseSceneV1,
   FLOOR_MATERIALS,
+  GEOMETRY_HASH_REGEX,
   HOUSE_SCENE_SCHEMA_VERSION,
   HOUSE_SCENE_VERSION,
   OPENING_KINDS,
+  rabSnapshotSchema,
   resolveFacadePalette,
   ROOF_MATERIALS,
   ROOF_TYPES,
   ROOM_FUNCTIONS,
   WALL_MATERIALS,
   type ArchColumn,
+  type ArchFurniture,
   type ArchLevel,
   type ArchOpening,
   type ArchRoom,
@@ -29,134 +33,331 @@ import {
 } from '../architecture/geometry';
 
 export const MAX_DESIGN_PAYLOAD_BYTES = 256 * 1024; // 256 KB
+export const MAX_DESIGN_LEVELS = 4;
 export const MAX_DESIGN_ROOMS = 48;
+export const MAX_DESIGN_WALLS = 240;
+export const MAX_DESIGN_OPENINGS = 160;
+export const MAX_DESIGN_COLUMNS = 96;
+export const MAX_DESIGN_FURNITURE = 160;
 export const MAX_POLYGON_VERTICES = 32;
 
-const pt2dAiSchema = z.object({
-  x: z.number().finite().min(-10).max(120),
-  z: z.number().finite().min(-10).max(150),
-});
+export const DEFAULT_SITE_SETBACK_FRONT_M = 3;
+export const DEFAULT_SITE_KDB_LIMIT = 0.6;
 
-export const aiRoomInputSchema = z.object({
-  id: z.string().min(1).max(64).optional(),
-  name: z.string().min(1).max(80),
-  fungsi: z.enum(ROOM_FUNCTIONS),
-  level: z.number().int().min(0).max(3).default(0),
-  polygon: z.array(pt2dAiSchema).min(3).max(MAX_POLYGON_VERTICES),
-  wet: z.boolean().optional(),
-  zone: z.enum(['depan', 'tengah', 'belakang']).optional(),
-  floorMaterial: z.enum(FLOOR_MATERIALS).optional(),
-  wallColor: z.string().max(32).optional(),
-  locked: z.boolean().optional(),
-});
+const pt2dAiSchema = z
+  .object({
+    x: z.number().finite().min(-10).max(120),
+    z: z.number().finite().min(-10).max(150),
+  })
+  .strict();
 
-export const aiDesignInputSchema = z.object({
-  schemaVersion: z.literal(HOUSE_SCENE_SCHEMA_VERSION).default(HOUSE_SCENE_SCHEMA_VERSION),
-  app: z.literal('froyek-3d').default('froyek-3d'),
-  kind: z.literal('house_scene').default('house_scene'),
-  version: z.literal(HOUSE_SCENE_VERSION).default(HOUSE_SCENE_VERSION),
-  meta: z
-    .object({
-      projectId: z.string().min(1).max(80).optional(),
-      projectName: z.string().min(1).max(120).default('Desain Rumah AI Froyek'),
-      clientName: z.string().max(100).optional(),
-      location: z.string().max(100).default('Yogyakarta'),
-      createdAt: z.string().optional(),
-      updatedAt: z.string().optional(),
-      revision: z.number().int().min(1).default(1),
-      modelVersion: z.number().int().min(1).default(1),
-      geometryHash: z.string().optional(),
-      budgetTargetRp: z.number().nonnegative().optional(),
-    })
-    .default({
-      projectName: 'Desain Rumah AI Froyek',
-      location: 'Yogyakarta',
-      revision: 1,
-      modelVersion: 1,
-    }),
-  site: z
-    .object({
-      landWidthM: z.number().min(3.5).max(80).default(8),
-      landDepthM: z.number().min(5).max(100).default(15),
-      landAreaM2: z.number().positive().optional(),
-      roadDirection: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0),
-      setbackFrontM: z.number().min(0).max(20).default(3),
-      kdbLimit: z.number().min(0.2).max(0.95).default(0.6),
-    })
-    .default({
-      landWidthM: 8,
-      landDepthM: 15,
-      roadDirection: 0,
-      setbackFrontM: 3,
-      kdbLimit: 0.6,
-    }),
-  rooms: z.array(aiRoomInputSchema).min(1).max(MAX_DESIGN_ROOMS),
-  levels: z.array(z.any()).optional(),
-  archWalls: z.array(z.any()).optional(),
-  openings: z.array(z.any()).optional(),
-  stairs: z
-    .array(
-      z.object({
-        id: z.string().min(1).optional(),
-        fromLevel: z.number().int().min(0).max(2).default(0),
-        toLevel: z.number().int().min(1).max(3).default(1),
-        shape: z.enum(['lurus', 'L', 'U']).default('L'),
-        xM: z.number().finite(),
-        zM: z.number().finite(),
-        widthM: z.number().min(0.8).max(2.2).default(0.95),
-        lengthM: z.number().min(2.1).max(6.0).default(2.5),
-        rotationDeg: z.number().finite().default(0),
+export const aiLevelInputSchema = z
+  .object({
+    index: z.number().int().min(0).max(3),
+    name: z.string().min(1).max(60),
+    elevationM: z.number().finite().min(0).max(25),
+    heightM: z.number().finite().min(2.2).max(6),
+    slabThicknessM: z.number().finite().min(0.08).max(0.4).default(0.14),
+    footprint: z.array(pt2dAiSchema).min(3).max(MAX_POLYGON_VERTICES),
+  })
+  .strict();
+
+export const aiRoomInputSchema = z
+  .object({
+    id: z.string().min(1).max(64).optional(),
+    name: z.string().min(1).max(80),
+    fungsi: z.enum(ROOM_FUNCTIONS),
+    level: z.number().int().min(0).max(3).default(0),
+    polygon: z.array(pt2dAiSchema).min(3).max(MAX_POLYGON_VERTICES),
+    wet: z.boolean().optional(),
+    zone: z.enum(['depan', 'tengah', 'belakang']).optional(),
+    floorMaterial: z.enum(FLOOR_MATERIALS).optional(),
+    wallColor: z.string().max(32).optional(),
+    locked: z.boolean().optional(),
+  })
+  .strict();
+
+export const aiWallInputSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    level: z.number().int().min(0).max(3),
+    start: pt2dAiSchema,
+    end: pt2dAiSchema,
+    thicknessM: z.number().finite().min(0.06).max(0.5).default(0.15),
+    heightM: z.number().finite().min(0.8).max(6),
+    interior: z.boolean(),
+    color: z.string().min(1).max(32).default('#F4F1EA'),
+    material: z.enum(WALL_MATERIALS).default('plester_cat'),
+    custom: z.boolean().optional(),
+  })
+  .strict()
+  .refine((w) => Math.hypot(w.end.x - w.start.x, w.end.z - w.start.z) >= 0.05, {
+    message: 'Panjang segmen dinding minimal 0,05 m (titik start dan end tidak boleh berimpit).',
+  });
+
+export const aiOpeningInputSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    level: z.number().int().min(0).max(3),
+    wallId: z.string().min(1).max(64),
+    kind: z.enum(OPENING_KINDS),
+    t: z.number().finite().min(0.02).max(0.98),
+    widthM: z.number().finite().min(0.35).max(4.5),
+    heightM: z.number().finite().min(0.35).max(3.5),
+    sillM: z.number().finite().min(0).max(2.6),
+    swing: z.enum(['left', 'right', 'sliding', 'fixed']).default('left'),
+    frameColor: z.string().min(1).max(32).default('#3A2E26'),
+    roomIds: z.array(z.string().min(1).max(64)).max(8).optional(),
+    toExterior: z.boolean().optional(),
+    isEntry: z.boolean().optional(),
+  })
+  .strict();
+
+export const aiStairInputSchema = z
+  .object({
+    id: z.string().min(1).max(64).optional(),
+    fromLevel: z.number().int().min(0).max(2).default(0),
+    toLevel: z.number().int().min(1).max(3).default(1),
+    shape: z.enum(['lurus', 'L', 'U']).default('L'),
+    xM: z.number().finite().min(-10).max(120),
+    zM: z.number().finite().min(-10).max(150),
+    widthM: z.number().finite().min(0.8).max(2.2).default(0.95),
+    lengthM: z.number().finite().min(2.1).max(6.0).default(2.5),
+    rotationDeg: z.number().finite().min(-360).max(360).default(0),
+  })
+  .strict();
+
+export const aiColumnInputSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    level: z.number().int().min(0).max(3),
+    xM: z.number().finite().min(-10).max(120),
+    zM: z.number().finite().min(-10).max(150),
+    widthM: z.number().finite().min(0.12).max(0.8).default(0.25),
+    depthM: z.number().finite().min(0.12).max(0.8).default(0.25),
+    heightM: z.number().finite().min(1.5).max(6).default(3.2),
+    style: z.enum(['struktural', 'dekoratif']).default('struktural'),
+  })
+  .strict();
+
+export const aiFurnitureInputSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    level: z.number().int().min(0).max(3),
+    roomId: z.string().min(1).max(64).nullable(),
+    kind: z.enum(ARCH_FURNITURE_KINDS),
+    label: z.string().min(1).max(80),
+    xM: z.number().finite().min(-10).max(120),
+    yM: z.number().finite().min(-2).max(25).default(0),
+    zM: z.number().finite().min(-10).max(150),
+    wM: z.number().finite().gt(0).max(15),
+    hM: z.number().finite().gt(0).max(10),
+    dM: z.number().finite().gt(0).max(15),
+    rotationDeg: z.number().finite().min(-360).max(360).default(0),
+    color: z.string().min(1).max(32).default('#C9A97A'),
+  })
+  .strict();
+
+export const aiMaterialsInputSchema = z
+  .object({
+    paletteId: z.string().min(1).max(64).optional(),
+    exteriorWall: z.enum(WALL_MATERIALS).optional(),
+    exteriorWallColor: z.string().min(1).max(32).optional(),
+    interiorWallColor: z.string().min(1).max(32).optional(),
+    defaultFloor: z.enum(FLOOR_MATERIALS).optional(),
+    wetFloor: z.enum(FLOOR_MATERIALS).optional(),
+    roofMaterial: z.enum(ROOF_MATERIALS).optional(),
+    roofColor: z.string().min(1).max(32).optional(),
+    frameColor: z.string().min(1).max(32).optional(),
+    accentColor: z.string().min(1).max(32).optional(),
+    overrides: z.record(z.string().max(64), z.union([z.string().max(120), z.number().finite(), z.boolean()])).optional(),
+  })
+  .strict();
+
+export const aiDesignInputSchema = z
+  .object({
+    schemaVersion: z.literal(HOUSE_SCENE_SCHEMA_VERSION).default(HOUSE_SCENE_SCHEMA_VERSION),
+    app: z.literal('froyek-3d').default('froyek-3d'),
+    kind: z.literal('house_scene').default('house_scene'),
+    version: z.literal(HOUSE_SCENE_VERSION).default(HOUSE_SCENE_VERSION),
+    meta: z
+      .object({
+        projectId: z.string().min(1).max(80).optional(),
+        rabProjectId: z.string().min(1).max(80).optional(),
+        plannerProjectId: z.string().min(1).max(80).optional(),
+        estimationId: z.string().min(1).max(80).optional(),
+        projectName: z.string().min(1).max(120).default('Desain Rumah AI Froyek'),
+        clientName: z.string().max(100).optional(),
+        location: z.string().trim().max(100).optional(),
+        createdAt: z.string().max(64).optional(),
+        updatedAt: z.string().max(64).optional(),
+        revision: z.number().int().min(1).default(1),
+        modelVersion: z.number().int().min(1).default(1),
+        geometryHash: z.string().regex(GEOMETRY_HASH_REGEX).optional(),
+        budgetTargetRp: z.number().nonnegative().optional(),
+      })
+      .strict()
+      .default({
+        projectName: 'Desain Rumah AI Froyek',
+        revision: 1,
+        modelVersion: 1,
       }),
-    )
-    .optional(),
-  columns: z.array(z.any()).optional(),
-  roof: z
-    .object({
-      type: z.enum(ROOF_TYPES).default('limasan'),
-      pitchDeg: z.number().min(0).max(55).optional(),
-      overhangM: z.number().min(0).max(2).optional(),
-      material: z.enum(ROOF_MATERIALS).optional(),
-      color: z.string().optional(),
-    })
-    .default({ type: 'limasan' }),
-  facade: z
-    .object({
-      style: z.enum(['minimalis', 'tropis', 'skandinavia', 'klasik_modern', 'industrial']).default('tropis'),
-      palette: z.string().default('putih-kayu'),
-      canopy: z.boolean().default(true),
-      balcony: z.boolean().optional(),
-      secondarySkin: z.boolean().default(false),
-      fence: z.boolean().default(false),
-      carport: z.enum(['tidak', 'terbuka', 'tertutup']).default('terbuka'),
-      roofType: z.enum(ROOF_TYPES).optional(),
-      roofPitch: z.number().min(0).max(55).optional(),
-      overhang: z.number().min(0).max(2).optional(),
-    })
-    .passthrough()
-    .default({
-      style: 'tropis',
-      palette: 'putih-kayu',
-      canopy: true,
-      secondarySkin: false,
-      fence: false,
-      carport: 'terbuka',
-    }),
-  materials: z.record(z.string(), z.unknown()).optional(),
-  furniture: z.array(z.any()).optional(),
-  spec: z
-    .object({
-      finishing: z.enum(['standar', 'menengah', 'premium']).default('menengah'),
-      foundation: z.enum(['batu_kali', 'footplat', 'cerucuk']).optional(),
-      soil: z.enum(['baik', 'sedang', 'buruk']).default('sedang'),
-      ceilingHeightM: z.number().min(2.4).max(5.5).default(3.2),
-      carport: z.boolean().optional(),
-    })
-    .default({
-      finishing: 'menengah',
-      soil: 'sedang',
-      ceilingHeightM: 3.2,
-    }),
-});
+    site: z
+      .object({
+        landWidthM: z.number().min(3.5).max(80).default(8),
+        landDepthM: z.number().min(5).max(100).default(15),
+        landAreaM2: z.number().positive().optional(),
+        roadDirection: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0),
+        setbackFrontM: z.number().min(0).max(20).default(DEFAULT_SITE_SETBACK_FRONT_M),
+        kdbLimit: z.number().min(0.2).max(0.95).default(DEFAULT_SITE_KDB_LIMIT),
+      })
+      .strict()
+      .default({
+        landWidthM: 8,
+        landDepthM: 15,
+        roadDirection: 0,
+        setbackFrontM: DEFAULT_SITE_SETBACK_FRONT_M,
+        kdbLimit: DEFAULT_SITE_KDB_LIMIT,
+      }),
+    rooms: z.array(aiRoomInputSchema).min(1).max(MAX_DESIGN_ROOMS),
+    levels: z.array(aiLevelInputSchema).min(1).max(MAX_DESIGN_LEVELS).optional(),
+    archWalls: z.array(aiWallInputSchema).max(MAX_DESIGN_WALLS).optional(),
+    openings: z.array(aiOpeningInputSchema).max(MAX_DESIGN_OPENINGS).optional(),
+    stairs: z.array(aiStairInputSchema).max(12).optional(),
+    columns: z.array(aiColumnInputSchema).max(MAX_DESIGN_COLUMNS).optional(),
+    roof: z
+      .object({
+        type: z.enum(ROOF_TYPES).default('limasan'),
+        pitchDeg: z.number().min(0).max(55).optional(),
+        overhangM: z.number().min(0).max(2).optional(),
+        material: z.enum(ROOF_MATERIALS).optional(),
+        color: z.string().max(32).optional(),
+      })
+      .strict()
+      .default({ type: 'limasan' }),
+    facade: z
+      .object({
+        style: z.enum(['minimalis', 'tropis', 'skandinavia', 'klasik_modern', 'industrial']).default('tropis'),
+        cantilever: z.number().min(0).max(2).optional(),
+        splitLevel: z.boolean().optional(),
+        palette: z.string().max(64).default('putih-kayu'),
+        canopy: z.boolean().default(true),
+        windows: z.enum(['standar', 'panjang', 'kaca_mati']).optional(),
+        louvre: z.boolean().optional(),
+        columns: z.number().int().min(0).max(8).optional(),
+        balcony: z.boolean().optional(),
+        secondarySkin: z.boolean().default(false),
+        fence: z.boolean().default(false),
+        carport: z.enum(['tidak', 'terbuka', 'tertutup']).default('terbuka'),
+        accentWall: z.boolean().optional(),
+        planter: z.boolean().optional(),
+        frontStairs: z.boolean().optional(),
+        roofType: z.enum(ROOF_TYPES).optional(),
+        roofPitch: z.number().min(0).max(55).optional(),
+        overhang: z.number().min(0).max(2).optional(),
+      })
+      .strict()
+      .default({
+        style: 'tropis',
+        palette: 'putih-kayu',
+        canopy: true,
+        secondarySkin: false,
+        fence: false,
+        carport: 'terbuka',
+      }),
+    materials: aiMaterialsInputSchema.optional(),
+    furniture: z.array(aiFurnitureInputSchema).max(MAX_DESIGN_FURNITURE).optional(),
+    spec: z
+      .object({
+        finishing: z.enum(['standar', 'menengah', 'premium']).default('menengah'),
+        foundation: z.enum(['batu_kali', 'footplat', 'cerucuk']).optional(),
+        soil: z.enum(['baik', 'sedang', 'buruk']).default('sedang'),
+        ceilingHeightM: z.number().min(2.4).max(5.5).default(3.2),
+        electricalPoints: z.number().int().nonnegative().optional(),
+        waterPoints: z.number().int().nonnegative().optional(),
+        carport: z.boolean().optional(),
+        specGroups: z.record(z.string().max(64), z.string().max(64)).optional(),
+      })
+      .strict()
+      .default({
+        finishing: 'menengah',
+        soil: 'sedang',
+        ceilingHeightM: 3.2,
+      }),
+    rabSnapshot: rabSnapshotSchema.optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.levels && data.levels.length > 0) {
+      const seenLevels = new Set<number>();
+      for (let i = 0; i < data.levels.length; i++) {
+        const idx = data.levels[i].index;
+        if (seenLevels.has(idx)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['levels', i, 'index'],
+            message: `levels[${i}].index (${idx}) duplikat; setiap lantai harus memiliki index unik.`,
+          });
+        }
+        seenLevels.add(idx);
+      }
+      for (let rIdx = 0; rIdx < data.rooms.length; rIdx++) {
+        const rLv = data.rooms[rIdx].level;
+        if (!seenLevels.has(rLv)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['levels'],
+            message: `levels[] tidak mencakup level=${rLv} yang dipakai oleh rooms[${rIdx}] ("${data.rooms[rIdx].name}").`,
+          });
+          break;
+        }
+      }
+    }
+
+    if (data.archWalls && data.archWalls.length > 0) {
+      const wallIds = new Set<string>();
+      for (let i = 0; i < data.archWalls.length; i++) {
+        const w = data.archWalls[i];
+        if (wallIds.has(w.id)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['archWalls', i, 'id'],
+            message: `archWalls[${i}].id ("${w.id}") duplikat.`,
+          });
+        }
+        wallIds.add(w.id);
+      }
+    }
+
+    if (data.openings && data.openings.length > 0) {
+      if (!data.archWalls || data.archWalls.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['openings'],
+          message: 'openings[] hanya boleh dikirim bersamaan dengan archWalls[] yang menjadi induk wallId-nya.',
+        });
+      } else {
+        const wallLevelById = new Map<string, number>(data.archWalls.map((w) => [w.id, w.level]));
+        for (let i = 0; i < data.openings.length; i++) {
+          const op = data.openings[i];
+          const wLv = wallLevelById.get(op.wallId);
+          if (wLv === undefined) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['openings', i, 'wallId'],
+              message: `openings[${i}].wallId ("${op.wallId}") tidak ditemukan pada archWalls[].`,
+            });
+          } else if (wLv !== op.level) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['openings', i, 'level'],
+              message: `openings[${i}].level (${op.level}) tidak sama dengan level dinding "${op.wallId}" (${wLv}).`,
+            });
+          }
+        }
+      }
+    }
+  });
 
 export type AiDesignInput = z.infer<typeof aiDesignInputSchema>;
 
@@ -193,54 +394,88 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
   }));
 
   const maxLevel = Math.max(0, ...rooms.map((r) => r.level));
-  const levels: ArchLevel[] = [];
-  for (let lvIdx = 0; lvIdx <= maxLevel; lvIdx++) {
-    const lvRooms = rooms.filter((r) => r.level === lvIdx);
-    const fallbackRooms = lvRooms.length ? lvRooms : rooms.filter((r) => r.level === 0);
-    const unionPoly = orthogonalUnionPolygon2D(fallbackRooms.map((r) => r.polygon));
-    const bbs = fallbackRooms.map((r) => polygonBBox2D(r.polygon));
-    const minX = Math.min(...bbs.map((b) => b.minX));
-    const maxX = Math.max(...bbs.map((b) => b.maxX));
-    const minZ = Math.min(...bbs.map((b) => b.minZ));
-    const maxZ = Math.max(...bbs.map((b) => b.maxZ));
-    levels.push({
-      index: lvIdx,
-      name: `Lantai ${lvIdx + 1}`,
-      elevationM: round2(lvIdx * ceilingH),
-      heightM: round2(ceilingH),
-      slabThicknessM: 0.14,
-      footprint: unionPoly ?? [
-        { x: minX, z: minZ },
-        { x: maxX, z: minZ },
-        { x: maxX, z: maxZ },
-        { x: minX, z: maxZ },
-      ],
-    });
-  }
+  const levels: ArchLevel[] =
+    parsed.levels && parsed.levels.length > 0
+      ? [...parsed.levels]
+          .sort((a, b) => a.index - b.index)
+          .map((lv) => ({
+            index: lv.index,
+            name: lv.name.trim(),
+            elevationM: round2(lv.elevationM),
+            heightM: round2(lv.heightM),
+            slabThicknessM: round2(lv.slabThicknessM),
+            footprint: lv.footprint.map((p) => ({ x: round2(p.x), z: round2(p.z) })),
+          }))
+      : (() => {
+          const generated: ArchLevel[] = [];
+          for (let lvIdx = 0; lvIdx <= maxLevel; lvIdx++) {
+            const lvRooms = rooms.filter((r) => r.level === lvIdx);
+            const fallbackRooms = lvRooms.length ? lvRooms : rooms.filter((r) => r.level === 0);
+            const unionPoly = orthogonalUnionPolygon2D(fallbackRooms.map((r) => r.polygon));
+            const bbs = fallbackRooms.map((r) => polygonBBox2D(r.polygon));
+            const minX = Math.min(...bbs.map((b) => b.minX));
+            const maxX = Math.max(...bbs.map((b) => b.maxX));
+            const minZ = Math.min(...bbs.map((b) => b.minZ));
+            const maxZ = Math.max(...bbs.map((b) => b.maxZ));
+            generated.push({
+              index: lvIdx,
+              name: `Lantai ${lvIdx + 1}`,
+              elevationM: round2(lvIdx * ceilingH),
+              heightM: round2(ceilingH),
+              slabThicknessM: 0.14,
+              footprint: unionPoly ?? [
+                { x: minX, z: minZ },
+                { x: maxX, z: minZ },
+                { x: maxX, z: maxZ },
+                { x: minX, z: maxZ },
+              ],
+            });
+          }
+          return generated;
+        })();
 
-  // Bangun atau pertahankan dinding
   const hasExplicitWalls = Array.isArray(parsed.archWalls) && parsed.archWalls.length > 0;
   const hasExplicitOpenings = Array.isArray(parsed.openings) && parsed.openings.length > 0;
 
-  let archWalls: ArchWall[];
-  let openings: ArchOpening[];
   const roofType = parsed.roof.type;
   const hasBalcony = parsed.facade.balcony ?? (levels.length > 1 && roofType !== 'sandar');
 
-  if (hasExplicitWalls && hasExplicitOpenings) {
-    archWalls = parsed.archWalls as ArchWall[];
-    openings = parsed.openings as ArchOpening[];
-  } else {
-    const derived = deriveWallsFromRooms(levels, rooms, [], [], pal.wall);
-    archWalls = derived.walls;
-    openings = hasExplicitOpenings
-      ? (parsed.openings as ArchOpening[])
-      : populateSmartOpenings(levels, rooms, archWalls, parsed.facade.style, pal.trim, hasBalcony);
-  }
+  const archWalls: ArchWall[] =
+    hasExplicitWalls && parsed.archWalls
+      ? parsed.archWalls.map((w) => ({
+          id: w.id,
+          level: w.level,
+          start: { x: round2(w.start.x), z: round2(w.start.z) },
+          end: { x: round2(w.end.x), z: round2(w.end.z) },
+          thicknessM: round2(w.thicknessM),
+          heightM: round2(w.heightM),
+          interior: w.interior,
+          color: w.color,
+          material: w.material,
+          ...(w.custom !== undefined ? { custom: w.custom } : {}),
+        }))
+      : deriveWallsFromRooms(levels, rooms, [], [], pal.wall).walls;
 
-  // Tangga: gunakan yang dikirim AI bila ada; jika kosong di rumah bertingkat, biarkan validator memeriksanya bila strict,
-  // atau tambahkan tangga otomatis di ruang sirkulasi tengah bila AI hanya mengirim daftar ruang.
-  let stairs: ArchStair[] = (parsed.stairs ?? []).map((st, idx) => ({
+  const openings: ArchOpening[] =
+    hasExplicitOpenings && parsed.openings
+      ? parsed.openings.map((o) => ({
+          id: o.id,
+          level: o.level,
+          wallId: o.wallId,
+          kind: o.kind,
+          t: round2(o.t),
+          widthM: round2(o.widthM),
+          heightM: round2(o.heightM),
+          sillM: round2(o.sillM),
+          swing: o.swing,
+          frameColor: o.frameColor,
+          ...(o.roomIds ? { roomIds: o.roomIds } : {}),
+          ...(o.toExterior !== undefined ? { toExterior: o.toExterior } : {}),
+          ...(o.isEntry !== undefined ? { isEntry: o.isEntry } : {}),
+        }))
+      : populateSmartOpenings(levels, rooms, archWalls, parsed.facade.style, pal.trim, hasBalcony);
+
+  const stairs: ArchStair[] = (parsed.stairs ?? []).map((st, idx) => ({
     id: st.id || `stair-${idx + 1}`,
     fromLevel: st.fromLevel,
     toLevel: st.toLevel,
@@ -273,35 +508,64 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
     }
   }
 
-  const columns: ArchColumn[] = Array.isArray(parsed.columns) && parsed.columns.length > 0
-    ? (parsed.columns as ArchColumn[])
-    : rooms
-        .filter((r) => r.level === 0 && (r.fungsi === 'carport' || r.fungsi === 'teras'))
-        .flatMap((r) => {
-          const ob = polygonBBox2D(r.polygon);
-          return [
-            {
-              id: `col-${r.id}-1`,
-              level: 0,
-              xM: round2(ob.minX + 0.12),
-              zM: round2(ob.minZ + 0.12),
-              widthM: 0.2,
-              depthM: 0.2,
-              heightM: round2(ceilingH - 0.15),
-              style: (r.fungsi === 'teras' ? 'dekoratif' : 'struktural') as 'dekoratif' | 'struktural',
-            },
-            {
-              id: `col-${r.id}-2`,
-              level: 0,
-              xM: round2(ob.maxX - 0.12),
-              zM: round2(ob.minZ + 0.12),
-              widthM: 0.2,
-              depthM: 0.2,
-              heightM: round2(ceilingH - 0.15),
-              style: (r.fungsi === 'teras' ? 'dekoratif' : 'struktural') as 'dekoratif' | 'struktural',
-            },
-          ];
-        });
+  const columns: ArchColumn[] =
+    parsed.columns && parsed.columns.length > 0
+      ? parsed.columns.map((c) => ({
+          id: c.id,
+          level: c.level,
+          xM: round2(c.xM),
+          zM: round2(c.zM),
+          widthM: round2(c.widthM),
+          depthM: round2(c.depthM),
+          heightM: round2(c.heightM),
+          style: c.style,
+        }))
+      : rooms
+          .filter((r) => r.level === 0 && (r.fungsi === 'carport' || r.fungsi === 'teras'))
+          .flatMap((r) => {
+            const ob = polygonBBox2D(r.polygon);
+            return [
+              {
+                id: `col-${r.id}-1`,
+                level: 0,
+                xM: round2(ob.minX + 0.12),
+                zM: round2(ob.minZ + 0.12),
+                widthM: 0.2,
+                depthM: 0.2,
+                heightM: round2(ceilingH - 0.15),
+                style: (r.fungsi === 'teras' ? 'dekoratif' : 'struktural') as 'dekoratif' | 'struktural',
+              },
+              {
+                id: `col-${r.id}-2`,
+                level: 0,
+                xM: round2(ob.maxX - 0.12),
+                zM: round2(ob.minZ + 0.12),
+                widthM: 0.2,
+                depthM: 0.2,
+                heightM: round2(ceilingH - 0.15),
+                style: (r.fungsi === 'teras' ? 'dekoratif' : 'struktural') as 'dekoratif' | 'struktural',
+              },
+            ];
+          });
+
+  const furniture: ArchFurniture[] =
+    parsed.furniture && parsed.furniture.length > 0
+      ? parsed.furniture.map((f) => ({
+          id: f.id,
+          level: f.level,
+          roomId: f.roomId,
+          kind: f.kind,
+          label: f.label,
+          xM: round2(f.xM),
+          yM: round2(f.yM),
+          zM: round2(f.zM),
+          wM: round2(f.wM),
+          hM: round2(f.hM),
+          dM: round2(f.dM),
+          rotationDeg: f.rotationDeg,
+          color: f.color,
+        }))
+      : [];
 
   const pitchDeg =
     parsed.roof.pitchDeg ??
@@ -311,6 +575,8 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
     parsed.roof.material ??
     (roofType === 'datar' ? 'dak_beton' : roofType === 'sandar' ? 'metal_pasir' : 'genteng_beton');
 
+  const resolvedLocation = parsed.meta.location?.trim() ?? '';
+
   const scene = ensureHouseSceneV1({
     schemaVersion: HOUSE_SCENE_SCHEMA_VERSION,
     app: 'froyek-3d',
@@ -318,9 +584,12 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
     version: HOUSE_SCENE_VERSION,
     meta: {
       projectId: parsed.meta.projectId || `mcp-${Date.now().toString(36)}`,
+      ...(parsed.meta.rabProjectId ? { rabProjectId: parsed.meta.rabProjectId } : {}),
+      ...(parsed.meta.plannerProjectId ? { plannerProjectId: parsed.meta.plannerProjectId } : {}),
+      ...(parsed.meta.estimationId ? { estimationId: parsed.meta.estimationId } : {}),
       projectName: parsed.meta.projectName,
       ...(parsed.meta.clientName ? { clientName: parsed.meta.clientName } : {}),
-      location: parsed.meta.location || 'Yogyakarta',
+      location: resolvedLocation,
       createdAt: parsed.meta.createdAt || now,
       updatedAt: now,
       revision: parsed.meta.revision || 1,
@@ -350,39 +619,41 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
     },
     facade: {
       style: parsed.facade.style,
-      cantilever: 0,
-      splitLevel: false,
+      cantilever: parsed.facade.cantilever ?? 0,
+      splitLevel: parsed.facade.splitLevel ?? false,
       roofType,
       roofPitch: pitchDeg,
       overhang: overhangM,
       canopy: parsed.facade.canopy ?? true,
-      windows: 'panjang',
-      louvre: parsed.facade.style === 'tropis',
-      columns: 2,
+      windows: parsed.facade.windows ?? 'panjang',
+      louvre: parsed.facade.louvre ?? parsed.facade.style === 'tropis',
+      columns: parsed.facade.columns ?? 2,
       secondarySkin: parsed.facade.secondarySkin ?? false,
       balcony: hasBalcony,
       carport: parsed.facade.carport ?? 'terbuka',
       fence: parsed.facade.fence ?? false,
-      accentWall: true,
-      planter: true,
-      frontStairs: true,
+      accentWall: parsed.facade.accentWall ?? true,
+      planter: parsed.facade.planter ?? true,
+      frontStairs: parsed.facade.frontStairs ?? true,
       palette: parsed.facade.palette,
     },
     materials: parsed.materials,
-    furniture: Array.isArray(parsed.furniture) ? (parsed.furniture as HouseSceneV1['furniture']) : [],
+    furniture,
     spec: {
       finishing: parsed.spec.finishing,
       foundation: parsed.spec.foundation ?? (levels.length > 1 ? 'footplat' : 'batu_kali'),
       soil: parsed.spec.soil,
       ceilingHeightM: ceilingH,
+      ...(parsed.spec.electricalPoints !== undefined ? { electricalPoints: parsed.spec.electricalPoints } : {}),
+      ...(parsed.spec.waterPoints !== undefined ? { waterPoints: parsed.spec.waterPoints } : {}),
       carport: parsed.spec.carport ?? rooms.some((r) => r.fungsi === 'carport'),
+      ...(parsed.spec.specGroups ? { specGroups: parsed.spec.specGroups } : {}),
     },
+    ...(parsed.rabSnapshot ? { rabSnapshot: parsed.rabSnapshot } : {}),
   });
 
   const withDoors = ensureBalconyAccessDoor(scene);
-  return Array.isArray(parsed.furniture) && parsed.furniture.length > 0
-    ? withDoors
-    : autoFurnishScene(withDoors);
+  return furniture.length > 0 ? withDoors : autoFurnishScene(withDoors);
 }
 
 /** 3 Contoh JSON Valid untuk Dokumentasi MCP & Prompt AI */
@@ -398,7 +669,6 @@ export const MCP_EXAMPLE_DESIGNS: { id: string; title: string; description: stri
       version: 1,
       meta: {
         projectName: 'Rumah Kompak Tipe 45 Hemat',
-        location: 'Yogyakarta',
         revision: 1,
         modelVersion: 1,
         budgetTargetRp: 240000000,
@@ -513,6 +783,11 @@ export function getDesignSchemaPayload() {
     schemaVersion: HOUSE_SCENE_SCHEMA_VERSION,
     version: HOUSE_SCENE_VERSION,
     units: 'meter (Y-up right-handed; Z=0 adalah garis sempadan bangunan depan menghadap jalan -Z)',
+    defaults: {
+      kdbLimit: DEFAULT_SITE_KDB_LIMIT,
+      setbackFrontM: DEFAULT_SITE_SETBACK_FRONT_M,
+      location: '',
+    },
     enums: {
       roomFunctions: ROOM_FUNCTIONS,
       roofTypes: ROOF_TYPES,
@@ -522,16 +797,19 @@ export function getDesignSchemaPayload() {
       wallMaterials: WALL_MATERIALS,
       roofMaterials: ROOF_MATERIALS,
       openingKinds: OPENING_KINDS,
+      furnitureKinds: ARCH_FURNITURE_KINDS,
     },
     architecturalRules: [
       '1. Ruang pada lantai yang sama TIDAK BOLEH tumpang tindih (overlap > 0,02 m² ditolak).',
-      '2. Tapak ruang tertutup lantai dasar (level=0, di luar carport terbuka) tidak boleh melebihi site.landWidthM * site.landDepthM * site.kdbLimit.',
-      '3. Kedalaman bangunan tidak boleh melebihi landDepthM - setbackFrontM - 1,0 m sempadan belakang.',
+      '2. Tapak ruang tertutup lantai dasar (level=0, di luar carport terbuka) tidak boleh melebihi site.landWidthM * site.landDepthM * site.kdbLimit (default kdbLimit=0,60; perubahan di luar default menghasilkan peringatan regulasi).',
+      '3. Kedalaman bangunan tidak boleh melebihi landDepthM - setbackFrontM - 1,0 m sempadan belakang (default setbackFrontM=3,0 m; perubahan di luar default menghasilkan peringatan regulasi).',
       '4. Luas minimum: kamar_utama >= 7,5 m² (lebar >= 2,4 m), kamar_tidur >= 5,8 m² (lebar >= 2,0 m), kamar_mandi >= 2,1 m² (lebar >= 1,15 m), dapur >= 3,2 m², ruang_keluarga >= 6,5 m².',
       '5. Semua ruang harus terhubung dengan ruang sirkulasi/keluarga tanpa harus melewati kamar_utama atau kamar_tidur.',
       '6. Setiap kamar_utama dan kamar_tidur wajib memiliki minimal satu sisi luar (atau menghadap courtyard terbuka) agar mendapat jendela cahaya & ventilasi alami.',
       '7. Rumah > 1 lantai wajib memiliki tangga (stairs[]) dengan widthM >= 0,85 m dan lengthM >= 2,1 m.',
-      '8. AI HANYA mengirim data JSON deklaratif; JANGAN mengirim kode JavaScript/Three.js dan JANGAN mengarang harga satuan RAB.',
+      '8. Field opsional levels[], archWalls[], openings[], columns[], dan furniture[] divalidasi dengan skema ketat; cukup kirim rooms[] bila ingin aplikasi menurunkan geometri dinding/bukaan/furnitur secara otomatis.',
+      '9. meta.location bersifat opsional (tanpa default kota tertentu); isi hanya jika kota/kabupaten proyek disebutkan pengguna.',
+      '10. AI HANYA mengirim data JSON deklaratif; JANGAN mengirim kode JavaScript/Three.js dan JANGAN mengarang harga satuan RAB.',
     ],
     sampleMinimalValidDesign: MCP_EXAMPLE_DESIGNS[0].json,
   };
