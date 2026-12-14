@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Copy, Settings2, Trash2 } from 'lucide-react';
+import { Compass, Copy, Settings2, Trash2, X } from 'lucide-react';
 import { sceneSource, captureDoc, commitDockCommand } from '../../projectdoc/session';
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
@@ -14,10 +14,12 @@ import { buildFrameGroup } from '../../production/frame3d';
 import {
   drawRoomRect,
   placeOpeningOnNearestWall,
+  polygonArea2D,
   polygonBBox2D,
   resizeRoomRect,
   splitOrDrawWall,
 } from '../../architecture/geometry';
+import { FLOOR_MATERIALS, type ArchFloorMaterial } from '../../architecture/contract';
 
 export const sceneRef: { current: SceneController | null } = { current: null };
 
@@ -36,8 +38,9 @@ export function Viewport() {
   const [webglError, setWebglError] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; id: string } | null>(null);
   const [drawStartPt, setDrawStartPt] = useState<{ x: number; z: number } | null>(null);
-  const [tapeStartPt, setTapeStartPt] = useState<{ x: number; y: number; z: number } | null>(null);
+  const [, setTapeStartPt] = useState<{ x: number; y: number; z: number } | null>(null);
   const [precInput, setPrecInput] = useState('');
+  const [compassDeg, setCompassDeg] = useState(0);
   const measurePts = useRef<V3[]>([]);
   const down = useRef<{ x: number; y: number; t: number; shift: boolean; boxSel: boolean; pointerType: string; gizmo: boolean } | null>(null);
   const lastMove = useRef(0);
@@ -538,6 +541,15 @@ export function Viewport() {
     : null;
 
   useEffect(() => {
+    if (!archActive) return;
+    const iv = setInterval(() => {
+      const az = sceneRef.current?.getCameraAzimuthDeg();
+      if (az !== undefined) setCompassDeg(az);
+    }, 220);
+    return () => clearInterval(iv);
+  }, [archActive]);
+
+  useEffect(() => {
     if (!drawStartPt) return;
     const onEsc = (ev: KeyboardEvent) => { if (ev.key === 'Escape') setDrawStartPt(null); };
     window.addEventListener('keydown', onEsc);
@@ -583,6 +595,142 @@ export function Viewport() {
   return (
     <div ref={hostRef} className={`absolute inset-0 overflow-hidden tool-${tool}`} style={{ background: 'var(--bg-canvas)', touchAction: 'none' }}>
       <canvas ref={canvasRef} className="block w-full h-full outline-none" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { down.current = null; setBox(null); }} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu} />
+
+      {/* Kompas Orientasi Mata Angin & Arah Jalan Depan (Fase 4) */}
+      {archActive && !walkthroughMode && archScene && (
+        <button
+          type="button"
+          title="Kompas & Arah Jalan Depan (Klik untuk reset kamera ke tampak depan)"
+          aria-label="Kompas Orientasi 3D"
+          onClick={() => {
+            useStore.getState().setViewMode('perspective');
+            sceneRef.current?.fitArchitectureCamera(true);
+          }}
+          className="absolute top-3 right-3 z-20 flex items-center gap-2 px-2.5 py-1.5 rounded-2xl shadow-md text-[10.5px] font-bold backdrop-blur-md"
+          style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+        >
+          <span
+            className="w-6 h-6 rounded-full flex items-center justify-center"
+            style={{
+              background: 'var(--bg-secondary)',
+              transform: `rotate(${-compassDeg}deg)`,
+              transition: 'transform 180ms ease-out',
+            }}
+          >
+            <Compass size={15} className="text-emerald-500" />
+          </span>
+          <span className="leading-tight text-left hidden sm:inline">
+            <span className="block text-[10px] text-emerald-500 font-extrabold">UTARA · JALAN</span>
+            <span className="block text-[9.5px]" style={{ color: 'var(--text-tertiary)' }}>
+              Lahan {archScene.site.landWidthM}×{archScene.site.landDepthM}m
+            </span>
+          </span>
+        </button>
+      )}
+
+      {/* Kartu Kontekstual Klik Ruang: Ukuran Nyata & Ganti Material 1-Klik (Fase 4) */}
+      {archActive && !walkthroughMode && selectedArchRoom && archScene && (
+        <div
+          className="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-[92vw] flex flex-wrap items-center gap-2 px-3 py-2 rounded-2xl shadow-xl text-[11px] backdrop-blur-md"
+          style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+        >
+          <div className="pr-1">
+            <div className="font-extrabold text-[12px] flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span>{selectedArchRoom.name}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 font-bold">
+                Lt {selectedArchRoom.level + 1}
+              </span>
+            </div>
+            <div className="text-[10.5px]" style={{ color: 'var(--text-secondary)' }}>
+              {polygonBBox2D(selectedArchRoom.polygon).w.toFixed(1)} × {polygonBBox2D(selectedArchRoom.polygon).d.toFixed(1)} m ·{' '}
+              <b>{polygonArea2D(selectedArchRoom.polygon).toFixed(1)} m²</b> · Plafon{' '}
+              {(archScene.levels.find((l) => l.index === selectedArchRoom.level)?.heightM ?? 3.2).toFixed(1)} m
+            </div>
+          </div>
+
+          {useStore.getState().shareMode !== 'view' && (
+            <>
+              <div className="divider-v hidden sm:block" />
+              <div className="flex items-center gap-1" role="group" aria-label="Ganti material lantai ruang">
+                {FLOOR_MATERIALS.map((fm: ArchFloorMaterial) => {
+                  const shortLbl: Record<ArchFloorMaterial, string> = {
+                    keramik: 'Keramik',
+                    granit: 'Granit',
+                    parket_kayu: 'Parket',
+                    beton_ekspos: 'Beton',
+                    batu_alam: 'Batu',
+                  };
+                  const active = selectedArchRoom.floorMaterial === fm;
+                  return (
+                    <button
+                      key={fm}
+                      type="button"
+                      onClick={() => {
+                        useStore.getState().updateHouseScene((prev) => ({
+                          ...prev,
+                          meta: { ...prev.meta, revision: prev.meta.revision + 1 },
+                          rooms: prev.rooms.map((r) => (r.id === selectedArchRoom.id ? { ...r, floorMaterial: fm } : r)),
+                        }));
+                        toast(`Lantai ${selectedArchRoom.name}: ${shortLbl[fm]}`, 'success');
+                      }}
+                      className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold transition-all ${
+                        active ? 'bg-emerald-600 text-white' : ''
+                      }`}
+                      style={!active ? { background: 'var(--bg-secondary)' } : undefined}
+                    >
+                      {shortLbl[fm]}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1" role="group" aria-label="Warna dinding ruang">
+                {[
+                  { hex: '#F5F1E8', name: 'Putih Hangat' },
+                  { hex: '#F1E4CE', name: 'Krem Tropis' },
+                  { hex: '#E9EDE4', name: 'Hijau Sage' },
+                  { hex: '#DDD9D2', name: 'Abu Muda' },
+                  { hex: '#E8D5C4', name: 'Terakota Muda' },
+                ].map((sw) => (
+                  <button
+                    key={sw.hex}
+                    type="button"
+                    title={`Cat Dinding: ${sw.name}`}
+                    onClick={() => {
+                      useStore.getState().updateHouseScene((prev) => ({
+                        ...prev,
+                        meta: { ...prev.meta, revision: prev.meta.revision + 1 },
+                        rooms: prev.rooms.map((r) => (r.id === selectedArchRoom.id ? { ...r, wallColor: sw.hex } : r)),
+                        archWalls: prev.archWalls.map((w) =>
+                          w.level === selectedArchRoom.level && w.interior ? { ...w, color: sw.hex } : w,
+                        ),
+                      }));
+                      toast(`Warna dinding ${selectedArchRoom.name}: ${sw.name}`, 'info');
+                    }}
+                    className="w-5 h-5 rounded-full border border-black/20"
+                    style={{
+                      background: sw.hex,
+                      outline: selectedArchRoom.wallColor === sw.hex ? '2px solid #10b981' : 'none',
+                      outlineOffset: 1,
+                    }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          <button
+            type="button"
+            className="icon-btn"
+            style={{ width: 24, height: 24 }}
+            aria-label="Lepas pilihan ruang"
+            onClick={() => useStore.getState().setArchSelection([])}
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
       {archActive && walkthroughMode && archScene && (
         <div
           className="fixed bottom-16 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3 py-2 rounded-2xl shadow-2xl text-[11.5px]"

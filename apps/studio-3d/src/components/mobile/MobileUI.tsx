@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  AlignHorizontalJustifyCenter, Box, Check, ClipboardPaste, Copy, CopyPlus, DoorOpen, Download, Eye, FilePlus2, FlipHorizontal2, FolderOpen, Glasses, Grid2X2, Hand, HelpCircle,
+  AlignHorizontalJustifyCenter, Box, Check, ClipboardPaste, Copy, CopyPlus, DoorOpen, Download, Eye, FileCode2, FilePlus2, FlipHorizontal2, FolderOpen, Footprints, Glasses, Grid2X2, Hand, HelpCircle,
   Image as ImageIcon, Keyboard, Layers, LayoutGrid, Lightbulb, LightbulbOff, LogOut, Menu, Moon, MousePointer2, Move, Move3D, MoreVertical, Orbit, Package, PaintBucket, PencilRuler, Pipette, Redo2,
   RotateCw, Ruler, Save, Scaling, Settings, Settings2, Share2, Smartphone, Sun, Trash2, Undo2, UsersRound, Wand2, Wrench, X, Camera, Factory, Hammer, Tag, ZoomIn,
 } from 'lucide-react';
@@ -45,14 +45,19 @@ export function MobileTopbar() {
   const froyekMode = isFroyekStudioMode();
   const initials = froyekMode ? 'F3' : (user?.name || 'P').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   const readOnly = s.shareMode === 'view';
-  const pill = (icon: ReactNode, label: string, onClick: () => void, active = false) => <button key={label} className={`m-pill ${active ? 'active' : ''}`} onClick={onClick}>{icon}<span>{label}</span></button>;
+  const isArch = s.designDomain === 'architecture';
+  const hasUndo = canUndo(s) || (isArch && s.archPast.length > 0);
+  const hasRedo = canRedo(s) || (isArch && s.archFuture.length > 0);
+  const pill = (icon: ReactNode, label: string, onClick: () => void, active = false) => <button key={label} className={`m-pill ${active ? 'active' : ''}`} style={{ minHeight: 36 }} onClick={onClick}>{icon}<span>{label}</span></button>;
   return (
     <div className="m-topbar-wrap">
       <header className="m-topbar">
-        <button className="icon-btn" aria-label="Menu" onClick={() => s.ui({ mobileDrawer: 'left' })}><Menu size={20} /></button>
+        <button className="icon-btn" style={{ minWidth: 40, minHeight: 40 }} aria-label="Menu" onClick={() => s.ui({ mobileDrawer: 'left' })}><Menu size={20} /></button>
         <span className="m-logo"><Box size={15} /></span>
         <button className="m-name" onClick={() => { if (readOnly) return; const n = window.prompt('Nama proyek:', s.projectName); if (n?.trim()) s.setProjectName(n.trim()); }}>{s.projectName}{s.dirty ? ' •' : ''}</button>
-        <button className="icon-btn" aria-label="Aksi" onClick={() => s.ui({ mobileDrawer: 'right' })}><MoreVertical size={20} /></button>
+        <button className="icon-btn" style={{ minWidth: 38, minHeight: 38 }} aria-label="Urungkan (Undo)" disabled={readOnly || !hasUndo} onClick={() => s.undo()}><Undo2 size={18} /></button>
+        <button className="icon-btn" style={{ minWidth: 38, minHeight: 38 }} aria-label="Ulangi (Redo)" disabled={readOnly || !hasRedo} onClick={() => s.redo()}><Redo2 size={18} /></button>
+        <button className="icon-btn" style={{ minWidth: 38, minHeight: 38 }} aria-label="Aksi" onClick={() => s.ui({ mobileDrawer: 'right' })}><MoreVertical size={20} /></button>
         <div className="relative">
           <button className="m-avatar" aria-label="Akun" onClick={() => setUserMenu(!userMenu)}>{initials}</button>
           {userMenu && (<>
@@ -85,6 +90,8 @@ export function MobileTopbar() {
           }, s.lightingPreset !== 'siang')}
           {pill(<Wand2 size={13} />, 'Wizard', () => s.ui({ showHouseWizard: true }))}
           {pill(<PencilRuler size={13} />, 'Denah 2D', () => s.ui({ showBlueprint2D: true }))}
+          {pill(<Footprints size={13} />, 'Walkthrough', () => s.ui({ walkthroughMode: !s.walkthroughMode }), s.walkthroughMode)}
+          {pill(<FileCode2 size={13} />, 'Impor JSON', () => s.ui({ showImportJson: true }))}
           {pill(<Eye size={13} />, `Atap: ${s.roofMode === 'solid' ? 'Penuh' : s.roofMode === 'xray' ? 'X-Ray' : 'Buka'}`, () => {
             const next = s.roofMode === 'solid' ? 'xray' : s.roofMode === 'xray' ? 'hidden' : 'solid';
             s.ui({ roofMode: next });
@@ -145,14 +152,15 @@ function Drawers({ legacyActions = true }: { legacyActions?: boolean }) {
     ) : (
     <Drawer side="left" open={s.mobileDrawer === 'left'} onClose={close} title={getStudioAppName()}>
       <Sec>File</Sec>
-      <DItem icon={<Wand2 size={17} />} label="Wizard Rumah 3D…" disabled={readOnly} onClick={go(() => s.ui({ showHouseWizard: true }))} />
+      <DItem icon={<Wand2 size={17} />} label="Wizard Rumah 3D (3 Konsep)…" disabled={readOnly} onClick={go(() => s.ui({ showHouseWizard: true }))} />
+      <DItem icon={<FileCode2 size={17} />} label="Impor JSON (AI / MCP)…" disabled={readOnly} onClick={go(() => s.ui({ showImportJson: true }))} />
       <DItem icon={<FilePlus2 size={17} />} label="Baru (Dapur Magic)" disabled={readOnly} onClick={go(() => fileActions.newProject())} />
       <DItem icon={<FolderOpen size={17} />} label="Buka proyek…" disabled={readOnly} onClick={go(() => fileActions.browse())} />
       <DItem icon={<Save size={17} />} label="Simpan di perangkat" disabled={readOnly} onClick={go(() => fileActions.save())} />
       {s.houseScene && <DItem icon={<Download size={17} />} label="Unduh .froyek3d.json" onClick={go(() => { if (s.houseScene) { downloadFroyek3dFile(s.houseScene); toast('File .froyek3d.json diunduh', 'success'); } })} />}
       {!isArch && <DItem icon={<Download size={17} />} label="Unduh file .intero" onClick={go(() => fileActions.download())} />}
-      <DItem icon={<ImageIcon size={17} />} label="Export PNG / JPG" onClick={go(() => fileActions.export('png'))} />
-      <DItem icon={<Download size={17} />} label="Export OBJ / GLB" onClick={go(() => fileActions.export('glb'))} />
+      <DItem icon={<ImageIcon size={17} />} label="Export PNG Resolusi Tinggi (HD)" onClick={go(() => void fileActions.export('png_hd'))} />
+      <DItem icon={<Download size={17} />} label="Export Model 3D (.glb)" onClick={go(() => void fileActions.export('glb'))} />
       <Sec>Edit</Sec>
       <DItem icon={<Undo2 size={17} />} label="Undo" disabled={readOnly || !hasUndo} onClick={() => s.undo()} />
       <DItem icon={<Redo2 size={17} />} label="Redo" disabled={readOnly || !hasRedo} onClick={() => s.redo()} />
@@ -264,13 +272,59 @@ function ToolsGrid() {
 
 function ViewSheet() {
   const s = useStore();
+  const isArch = s.designDomain === 'architecture';
+  const focusEmpty = isArch ? !s.selectedArchIds.length : !s.selectedIds.length;
   return (
     <div className="p-3 flex flex-col gap-3 overflow-y-auto h-full">
-      <div className="panel-title">Mode tampilan</div>
-      <div className="m-tools-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>{VIEWS.map((v) => <button key={v.id} className={`m-tile ${s.viewMode === v.id ? 'active' : ''}`} onClick={() => { s.setViewMode(v.id); if (v.id !== 'top') s.ui({ mobileSheet: null }); }}><Eye size={18} /><span>{v.label}</span></button>)}</div>
-      {s.viewMode === 'top' && (<><div className="panel-title">Sub-mode 2D</div><div className="m-tools-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>{SUBS.map((v) => <button key={v.id} className={`m-tile ${s.topSubMode === v.id ? 'active' : ''}`} onClick={() => { s.setTopSubMode(v.id); s.ui({ mobileSheet: null }); }}><LayoutGrid size={18} /><span>{v.label}</span></button>)}</div></>)}
-      <div className="flex gap-2"><button className="btn btn-secondary flex-1" onClick={() => s.ui({ resetViewRequest: s.resetViewRequest + 1 })}>Reset view</button><button className="btn btn-secondary flex-1" disabled={!s.selectedIds.length} onClick={() => s.ui({ focusRequest: s.focusRequest + 1 })}>Fokus terpilih</button></div>
-      <p className="text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>Gestur: ketuk 3 jari untuk berganti 3D → Top → Front.</p>
+      <div className="panel-title">Mode Kamera &amp; Eksplorasi</div>
+      <div className="m-tools-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            className={`m-tile ${s.viewMode === v.id && !s.walkthroughMode ? 'active' : ''}`}
+            onClick={() => {
+              if (s.walkthroughMode) s.ui({ walkthroughMode: false });
+              s.setViewMode(v.id);
+              if (v.id !== 'top') s.ui({ mobileSheet: null });
+            }}
+          >
+            <Eye size={18} />
+            <span>{v.label}</span>
+          </button>
+        ))}
+        {isArch && (
+          <button
+            className={`m-tile ${s.walkthroughMode ? 'active' : ''}`}
+            onClick={() => s.ui({ walkthroughMode: !s.walkthroughMode, mobileSheet: null })}
+          >
+            <Footprints size={18} />
+            <span>Walkthrough</span>
+          </button>
+        )}
+      </div>
+      {isArch && (
+        <>
+          <div className="panel-title">Preset Pencahayaan</div>
+          <div className="m-tools-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+            {LIGHTING_PRESETS_LIST.map((p) => (
+              <button
+                key={p.id}
+                className={`m-tile ${s.lightingPreset === p.id ? 'active' : ''}`}
+                onClick={() => s.setLightingPreset(p.id)}
+              >
+                <Sun size={17} />
+                <span>{p.label}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {s.viewMode === 'top' && !isArch && (<><div className="panel-title">Sub-mode 2D</div><div className="m-tools-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>{SUBS.map((v) => <button key={v.id} className={`m-tile ${s.topSubMode === v.id ? 'active' : ''}`} onClick={() => { s.setTopSubMode(v.id); s.ui({ mobileSheet: null }); }}><LayoutGrid size={18} /><span>{v.label}</span></button>)}</div></>)}
+      <div className="flex gap-2">
+        <button className="btn btn-secondary flex-1" onClick={() => { if (s.walkthroughMode) s.ui({ walkthroughMode: false }); s.ui({ resetViewRequest: s.resetViewRequest + 1 }); }}>Reset kamera</button>
+        <button className="btn btn-secondary flex-1" disabled={focusEmpty} onClick={() => s.ui({ focusRequest: s.focusRequest + 1 })}>Fokus terpilih</button>
+      </div>
+      <p className="text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>Gestur: 1 jari putar kamera, 2 jari cubit/geser, ketuk ruang untuk lihat ukuran &amp; ganti material.</p>
     </div>
   );
 }
