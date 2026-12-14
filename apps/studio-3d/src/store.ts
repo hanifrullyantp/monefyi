@@ -90,8 +90,11 @@ interface UIState {
   openArchIds: string[];
   lightingPreset: LightingPresetId;
   exposure: number;
+  walkthroughMode: boolean;
+  archInspectorCollapsed: boolean;
   showBlueprint2D: boolean;
   showHouseWizard: boolean;
+  showImportJson: boolean;
   embedMode: boolean;
   froyekSession: FroyekSessionState;
 }
@@ -242,8 +245,11 @@ const initialUI: UIState = {
   openArchIds: [],
   lightingPreset: storage.get<LightingPresetId>('froyek_lightingPreset', 'siang'),
   exposure: storage.get<number>('froyek_exposure', getLightingPreset('siang').defaultExposure),
+  walkthroughMode: false,
+  archInspectorCollapsed: false,
   showBlueprint2D: false,
   showHouseWizard: false,
+  showImportJson: false,
   embedMode: false,
   froyekSession: { connected: false, sessionNonce: null, readOnly: false, rabLoading: false, lastSyncedAt: null },
 };

@@ -44,6 +44,7 @@ export function Viewport() {
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTap = useRef<{ id: string; t: number } | null>(null);
   const dragMove = useRef<{ id: string; base: ReturnType<typeof captureDoc>; moved: boolean } | null>(null);
+  const walkDrag = useRef<{ lastX: number; lastY: number } | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -145,7 +146,28 @@ export function Viewport() {
       }
       if (s.selectedIds !== p.selectedIds) ctl.setSelection(s.selectedIds);
       if (s.tool !== p.tool || s.uiMode !== p.uiMode) { ctl.setManualGizmo(!isSimpleShellActive(s.uiMode)); ctl.setTool(s.tool); if (s.tool !== 'tape' && s.tool !== 'dimension' && s.tool !== 'protractor') { measurePts.current = []; ctl.clearPreview(); } }
-      if (s.viewMode !== p.viewMode) ctl.setViewMode(s.viewMode, s.topSubMode);
+      if (s.viewMode !== p.viewMode) {
+        ctl.setViewMode(s.viewMode, s.topSubMode);
+        if (s.designDomain === 'architecture' && s.houseScene) {
+          ctl.syncArchitecture(s.houseScene, {
+            activeLevel: s.activeLevel,
+            roofMode: s.roofMode,
+            soloActiveLevel: s.soloLevel,
+            sectionCut: s.sectionCut,
+            openIds: s.openArchIds,
+            selectedIds: s.selectedArchIds,
+            lightingPreset: s.lightingPreset,
+          });
+        }
+      }
+      if (s.walkthroughMode !== p.walkthroughMode) {
+        const lvElev = s.houseScene?.levels.find((l) => l.index === s.activeLevel)?.elevationM ?? 0;
+        ctl.setWalkthroughMode(s.walkthroughMode, lvElev);
+      }
+      if (s.walkthroughMode && s.activeLevel !== p.activeLevel && s.houseScene) {
+        const lvElev = s.houseScene.levels.find((l) => l.index === s.activeLevel)?.elevationM ?? 0;
+        ctl.moveWalkthrough(0, 0, lvElev);
+      }
       if (s.topSubMode !== p.topSubMode) ctl.setTopSubMode(s.topSubMode);
       if (s.openIds !== p.openIds) {
         const added = s.openIds.filter((id) => !p.openIds.includes(id));
@@ -229,6 +251,10 @@ export function Viewport() {
     setCtxMenu(null);
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const s = useStore.getState();
+    if (s.walkthroughMode && ctl.isWalkthroughActive()) {
+      walkDrag.current = { lastX: e.clientX, lastY: e.clientY };
+      return;
+    }
     const boxSel = s.tool === 'select' && e.shiftKey;
     down.current = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, boxSel, pointerType: e.pointerType, gizmo: !!ctl.transform.axis };
     if (boxSel) { ctl.setControlsEnabled(false); setBox({ x1: e.clientX, y1: e.clientY, x2: e.clientX, y2: e.clientY }); }
@@ -258,6 +284,13 @@ export function Viewport() {
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const ctl = sceneRef.current; if (!ctl) return;
+    if (walkDrag.current && ctl.isWalkthroughActive()) {
+      const dx = e.clientX - walkDrag.current.lastX;
+      const dy = e.clientY - walkDrag.current.lastY;
+      walkDrag.current = { lastX: e.clientX, lastY: e.clientY };
+      ctl.lookWalkthrough(dx * 0.0045, dy * 0.0035);
+      return;
+    }
     const d = down.current;
     if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 && longPress.current && !dragMove.current) { clearTimeout(longPress.current); longPress.current = null; }
     if (dragMove.current) {
@@ -281,6 +314,10 @@ export function Viewport() {
   };
   const onPointerUp = (e: React.PointerEvent) => {
     const ctl = sceneRef.current; if (!ctl) return;
+    if (walkDrag.current) {
+      walkDrag.current = null;
+      return;
+    }
     if (longPress.current) { clearTimeout(longPress.current); longPress.current = null; }
     if (dragMove.current) {
       const drag = dragMove.current;
@@ -494,6 +531,7 @@ export function Viewport() {
   const archTool = useStore((s) => s.archTool);
   const archScene = useStore((s) => s.houseScene);
   const activeLevel = useStore((s) => s.activeLevel);
+  const walkthroughMode = useStore((s) => s.walkthroughMode);
   const selectedArchIds = useStore((s) => s.selectedArchIds);
   const selectedArchRoom = archActive && archScene
     ? archScene.rooms.find((r) => selectedArchIds.includes(r.id)) ?? null
@@ -545,7 +583,44 @@ export function Viewport() {
   return (
     <div ref={hostRef} className={`absolute inset-0 overflow-hidden tool-${tool}`} style={{ background: 'var(--bg-canvas)', touchAction: 'none' }}>
       <canvas ref={canvasRef} className="block w-full h-full outline-none" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { down.current = null; setBox(null); }} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu} />
-      {archActive && (drawStartPt || archTool === 'draw_wall' || archTool === 'draw_room' || selectedArchRoom) && (
+      {archActive && walkthroughMode && archScene && (
+        <div
+          className="fixed bottom-16 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3 py-2 rounded-2xl shadow-2xl text-[11.5px]"
+          style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+        >
+          <span className="font-bold text-emerald-500 hidden sm:inline">Mode Walkthrough (1,62m)</span>
+          <div className="flex items-center gap-1">
+            <button type="button" className="btn btn-sm btn-secondary" style={{ minHeight: 34 }} onClick={() => sceneRef.current?.moveWalkthrough(0.75, 0)}>↑ Maju</button>
+            <button type="button" className="btn btn-sm btn-secondary" style={{ minHeight: 34 }} onClick={() => sceneRef.current?.moveWalkthrough(-0.75, 0)}>↓ Mundur</button>
+            <button type="button" className="btn btn-sm btn-secondary" style={{ minHeight: 34 }} onClick={() => sceneRef.current?.moveWalkthrough(0, -0.65)}>← Kiri</button>
+            <button type="button" className="btn btn-sm btn-secondary" style={{ minHeight: 34 }} onClick={() => sceneRef.current?.moveWalkthrough(0, 0.65)}>→ Kanan</button>
+          </div>
+          {archScene.levels.length > 1 && (
+            <div className="flex items-center gap-1">
+              {archScene.levels.map((lv) => (
+                <button
+                  key={`wk-lv-${lv.index}`}
+                  type="button"
+                  className={`btn btn-sm ${activeLevel === lv.index ? 'btn-primary' : 'btn-ghost'}`}
+                  style={{ minHeight: 34 }}
+                  onClick={() => useStore.getState().ui({ activeLevel: lv.index })}
+                >
+                  Lt {lv.index + 1}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            style={{ minHeight: 34 }}
+            onClick={() => useStore.getState().ui({ walkthroughMode: false })}
+          >
+            Keluar
+          </button>
+        </div>
+      )}
+      {archActive && !walkthroughMode && (drawStartPt || archTool === 'draw_wall' || archTool === 'draw_room' || selectedArchRoom) && (
         <form
           onSubmit={applyPrecisionInput}
           className="fixed bottom-12 right-4 z-30 flex items-center gap-2 px-3 py-1.5 rounded-xl shadow-lg text-[11.5px]"

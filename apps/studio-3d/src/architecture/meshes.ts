@@ -9,7 +9,7 @@ import type {
   HouseSceneV1,
   Pt2D,
 } from './contract';
-import { dist2D, polygonBBox2D } from './geometry';
+import { dist2D, isOpenOutdoorPerimeterWall, orthogonalUnionPolygon2D, polygonBBox2D } from './geometry';
 import { resolveFacadeLayout } from './facadeLayout';
 import { getLightingPreset, type LightingPresetConfig, type LightingPresetId } from '../three/lightingPresets';
 
@@ -20,6 +20,7 @@ export interface ArchBuildOpts {
   activeLevel?: number;
   roofMode?: 'solid' | 'xray' | 'hidden';
   showFurniture?: boolean;
+  hideCeilings?: boolean;
   openIds?: string[];
   selectedIds?: string[];
   clippingPlanes?: THREE.Plane[];
@@ -31,6 +32,10 @@ export interface BuiltArchScene {
   group: THREE.Group;
   centerMm: { x: number; z: number };
   radiusMm: number;
+  stats: {
+    instancedCount: number;
+    mergedEdgeSegments: number;
+  };
   updateClippingPlanes: (planes: THREE.Plane[]) => void;
   dispose: () => void;
 }
@@ -101,6 +106,9 @@ class ArchMatPool {
   private basicMats: THREE.Material[] = [];
   private edgeMats: THREE.LineBasicMaterial[] = [];
   private geos: THREE.BufferGeometry[] = [];
+  private pendingEdges: { mesh: THREE.Mesh; thresholdDeg: number }[] = [];
+  instancedMeshCount = 0;
+  mergedEdgeSegments = 0;
   readonly preset: LightingPresetConfig;
 
   constructor(private clippingPlanes: THREE.Plane[] = [], presetId: LightingPresetId = 'siang') {
@@ -118,9 +126,52 @@ class ArchMatPool {
   }
 
   addCreaseEdges(mesh: THREE.Mesh, thresholdDeg = 32): void {
-    const geo = mesh.geometry;
-    if (!geo) return;
-    const edgeGeo = this.trackGeo(new THREE.EdgesGeometry(geo, thresholdDeg));
+    if (!mesh.geometry) return;
+    this.pendingEdges.push({ mesh, thresholdDeg });
+  }
+
+  /**
+   * Menggabungkan seluruh garis tepi arsitektur menjadi SATU LineSegments tunggal
+   * untuk memangkas ratusan draw call menjadi 1 draw call.
+   */
+  flushMergedCreaseEdges(rootGroup: THREE.Group): void {
+    if (!this.pendingEdges.length) return;
+    rootGroup.updateMatrixWorld(true);
+    const invRoot = rootGroup.matrixWorld.clone().invert();
+    const chunks: Float32Array[] = [];
+    let totalFloats = 0;
+    const v = new THREE.Vector3();
+
+    for (const { mesh, thresholdDeg } of this.pendingEdges) {
+      if (!mesh.geometry) continue;
+      const eGeo = new THREE.EdgesGeometry(mesh.geometry, thresholdDeg);
+      const pos = eGeo.getAttribute('position');
+      if (pos && pos.count > 0) {
+        const mat = invRoot.clone().multiply(mesh.matrixWorld);
+        const arr = new Float32Array(pos.count * 3);
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(mat);
+          arr[i * 3] = v.x;
+          arr[i * 3 + 1] = v.y;
+          arr[i * 3 + 2] = v.z;
+        }
+        chunks.push(arr);
+        totalFloats += arr.length;
+      }
+      eGeo.dispose();
+    }
+    this.pendingEdges = [];
+    if (!totalFloats) return;
+
+    const merged = new Float32Array(totalFloats);
+    let offset = 0;
+    for (const ch of chunks) {
+      merged.set(ch, offset);
+      offset += ch.length;
+    }
+    this.mergedEdgeSegments = totalFloats / 6;
+    const mergedGeo = this.trackGeo(new THREE.BufferGeometry());
+    mergedGeo.setAttribute('position', new THREE.BufferAttribute(merged, 3));
     const edgeMat = new THREE.LineBasicMaterial({
       color: 0x1e293b,
       transparent: true,
@@ -129,12 +180,12 @@ class ArchMatPool {
       ...(this.clippingPlanes.length ? { clippingPlanes: this.clippingPlanes } : {}),
     });
     this.edgeMats.push(edgeMat);
-    const lines = new THREE.LineSegments(edgeGeo, edgeMat);
+    const lines = new THREE.LineSegments(mergedGeo, edgeMat);
     lines.userData.isCreaseEdge = true;
     lines.raycast = () => {};
     lines.castShadow = false;
     lines.receiveShadow = false;
-    mesh.add(lines);
+    rootGroup.add(lines);
   }
 
   updateClippingPlanes(planes: THREE.Plane[]): void {
@@ -265,9 +316,49 @@ class ArchMatPool {
       }, 3, 2);
       return this.get('#EDE8E2', { roughness: 0.88, map, vertexColors });
     }
-    if (kind === 'batu_alam') return this.get('#73706B', { roughness: 0.92, vertexColors });
-    if (kind === 'beton_ekspos') return this.get('#8D9297', { roughness: 0.85, vertexColors });
-    if (kind === 'kayu_wpc') return this.get('#9A6B46', { roughness: 0.62, vertexColors });
+    if (kind === 'batu_alam') {
+      const map = makeProceduralTex(STATIC_ARCH_TEXTURES, 'arch-batu-alam', 256, 256, (ctx) => {
+        ctx.fillStyle = '#78736D';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = 'rgba(35,33,30,0.38)';
+        ctx.lineWidth = 3;
+        for (let y = 0; y < 256; y += 42) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+          const shift = ((y / 42) % 2) * 48;
+          for (let x = shift; x < 256; x += 96) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 42); ctx.stroke();
+          }
+        }
+      }, 3, 3);
+      return this.get('#85807A', { roughness: 0.92, map, vertexColors });
+    }
+    if (kind === 'beton_ekspos') {
+      const map = makeProceduralTex(STATIC_ARCH_TEXTURES, 'arch-beton-ekspos', 256, 256, (ctx) => {
+        ctx.fillStyle = '#969CA2';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = 'rgba(55,60,66,0.22)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(2, 2, 252, 124);
+        ctx.strokeRect(2, 130, 252, 124);
+        ctx.fillStyle = 'rgba(60,65,70,0.35)';
+        for (const [px, py] of [[24, 24], [232, 24], [24, 104], [232, 104], [24, 154], [232, 154], [24, 232], [232, 232]]) {
+          ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }, 2, 2);
+      return this.get('#9DA3A9', { roughness: 0.84, map, vertexColors });
+    }
+    if (kind === 'kayu_wpc') {
+      const map = makeProceduralTex(STATIC_ARCH_TEXTURES, 'arch-kayu-wpc', 256, 256, (ctx) => {
+        ctx.fillStyle = '#9C6C44';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = 'rgba(48,28,12,0.34)';
+        ctx.lineWidth = 3;
+        for (let x = 0; x < 256; x += 24) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
+        }
+      }, 4, 2);
+      return this.get('#A6764E', { roughness: 0.58, map, vertexColors });
+    }
     return this.get(color || '#EDEAE2', { roughness: 0.82, vertexColors });
   }
 
@@ -335,12 +426,41 @@ function buildExtrudedPolygon(
   return mesh;
 }
 
+function resolveWallCornerTrimMm(wall: ArchWall, levelWalls: ArchWall[]): { startOffsetMm: number; endOffsetMm: number } {
+  const dx = wall.end.x - wall.start.x;
+  const dz = wall.end.z - wall.start.z;
+  const isHoriz = Math.abs(dx) >= Math.abs(dz);
+  let startOffsetMm = 0;
+  let endOffsetMm = 0;
+
+  for (const other of levelWalls) {
+    if (other.id === wall.id) continue;
+    const odx = other.end.x - other.start.x;
+    const odz = other.end.z - other.start.z;
+    const otherHoriz = Math.abs(odx) >= Math.abs(odz);
+    if (isHoriz === otherHoriz) continue;
+
+    const halfOtherMm = (other.thicknessM * MM) / 2;
+    const touchesStart = dist2D(wall.start, other.start) < 0.08 || dist2D(wall.start, other.end) < 0.08;
+    const touchesEnd = dist2D(wall.end, other.start) < 0.08 || dist2D(wall.end, other.end) < 0.08;
+    // Dinding sumbu X diperpanjang menutup ujung sudut, sedangkan dinding sumbu Z dipangkas agar nol celah & nol z-fighting
+    if (touchesStart) {
+      startOffsetMm = isHoriz ? Math.min(startOffsetMm, -halfOtherMm) : Math.max(startOffsetMm, halfOtherMm);
+    }
+    if (touchesEnd) {
+      endOffsetMm = isHoriz ? Math.max(endOffsetMm, halfOtherMm) : Math.min(endOffsetMm, -halfOtherMm);
+    }
+  }
+  return { startOffsetMm, endOffsetMm };
+}
+
 function buildWallSegment(
   pool: ArchMatPool,
   wall: ArchWall,
   openings: ArchOpening[],
   baseYMm: number,
   openIds: Set<string>,
+  levelSolidWalls: ArchWall[] = [],
 ): THREE.Group {
   const g = new THREE.Group();
   const lenM = dist2D(wall.start, wall.end);
@@ -352,6 +472,10 @@ function buildWallSegment(
   const angle = Math.atan2(-(wall.end.z - wall.start.z), wall.end.x - wall.start.x);
   g.position.set(wall.start.x * MM, baseYMm, wall.start.z * MM);
   g.rotation.y = angle;
+
+  const trim = levelSolidWalls.length ? resolveWallCornerTrimMm(wall, levelSolidWalls) : { startOffsetMm: 0, endOffsetMm: 0 };
+  const xMinWall = trim.startOffsetMm;
+  const xMaxWall = lenMm + trim.endOffsetMm;
 
   const wallMat = pool.wallMat(wall.material, wall.color, true);
   const sortedOps = [...openings]
@@ -370,17 +494,17 @@ function buildWallSegment(
   };
 
   if (!sortedOps.length) {
-    boxPiece(0, lenMm, 0, hMm, wallMat);
+    boxPiece(xMinWall, xMaxWall, 0, hMm, wallMat);
     tagArch(g, wall.id, 'wall', wall.interior ? 'Dinding Dalam' : 'Dinding Luar');
     return g;
   }
 
-  let cursor = 0;
+  let cursor = xMinWall;
   for (const op of sortedOps) {
     const centerMm = op.t * lenMm;
     const opWMm = Math.min(lenMm - 100, op.widthM * MM);
-    const x0 = Math.max(cursor, centerMm - opWMm / 2);
-    const x1 = Math.min(lenMm, x0 + opWMm);
+    const x0 = Math.max(Math.max(0, cursor), centerMm - opWMm / 2);
+    const x1 = Math.min(Math.min(lenMm, xMaxWall), x0 + opWMm);
     const y0 = Math.max(0, op.sillM * MM);
     const y1 = Math.min(hMm - 50, y0 + op.heightM * MM);
 
@@ -388,7 +512,7 @@ function buildWallSegment(
     if (y0 > 10) boxPiece(x0, x1, 0, y0, wallMat);
     if (hMm > y1 + 10) boxPiece(x0, x1, y1, hMm, wallMat);
 
-    // Build kusen + kaca / daun pintu
+    // Build kusen + ambang + kaca / daun pintu
     const opGroup = buildOpeningMesh(pool, op, x1 - x0, y1 - y0, thickMm, openIds.has(op.id));
     opGroup.position.set(x0, y0, 0);
     tagArch(opGroup, op.id, 'opening', `${op.kind} (${op.widthM}m)`);
@@ -396,8 +520,8 @@ function buildWallSegment(
 
     cursor = x1;
   }
-  if (cursor < lenMm - 10) {
-    boxPiece(cursor, lenMm, 0, hMm, wallMat);
+  if (cursor < xMaxWall - 10) {
+    boxPiece(cursor, xMaxWall, 0, hMm, wallMat);
   }
 
   tagArch(g, wall.id, 'wall', wall.interior ? 'Dinding Dalam' : 'Dinding Luar');
@@ -436,10 +560,13 @@ function buildOpeningMesh(
   const isDoor = op.kind === 'pintu' || op.kind === 'pintu_ganda' || op.kind === 'pintu_geser';
   if (!isDoor) {
     g.add(bar(wMm, frameT, frameD, frameMat, wMm / 2, frameT / 2));
+    // Ambang bawah jendela (window sill lip) menonjol tipis agar bayangan bukaan tegas
+    const sillMat = pool.get('#CFCBC2', { roughness: 0.75 });
+    g.add(bar(wMm + 50, 32, thickMm + 64, sillMat, wMm / 2, -14));
     const glassW = Math.max(40, wMm - frameT * 2);
     const glassH = Math.max(40, hMm - frameT * 2);
     g.add(bar(glassW, glassH, 14, glassMat, wMm / 2, hMm / 2));
-    if (wMm > 1000) g.add(bar(36, glassH, 28, frameMat, wMm / 2, hMm / 2));
+    if (wMm > 950) g.add(bar(34, glassH, 28, frameMat, wMm / 2, hMm / 2));
   } else if (op.kind === 'pintu_geser') {
     const panelW = (wMm - frameT * 2) * 0.54;
     const panelH = hMm - frameT - 10;
@@ -475,27 +602,89 @@ function buildStairMesh(pool: ArchMatPool, stair: ArchStair, scene: HouseSceneV1
   const g = new THREE.Group();
   const fromLv = scene.levels.find((l) => l.index === stair.fromLevel) ?? scene.levels[0];
   const riseTotalMm = fromLv.heightM * MM;
-  const steps = Math.max(10, Math.round(riseTotalMm / 185));
+  const steps = Math.max(12, Math.round(riseTotalMm / 180));
   const stepH = riseTotalMm / steps;
   const wMm = stair.widthM * MM;
   const lMm = stair.lengthM * MM;
-  const treadMm = lMm / steps;
-  const stepMat = pool.get('#D6CEC2', { roughness: 0.65 });
+  const stepMat = pool.get('#D6CEC2', { roughness: 0.62 });
+  const stringerMat = pool.get('#B5AEA2', { roughness: 0.75 });
   const railMat = pool.get('#272A2E', { roughness: 0.35, metalness: 0.7 });
 
-  for (let i = 0; i < steps; i++) {
-    const h = stepH * (i + 1);
-    const step = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(wMm, stepH + 30, treadMm)), stepMat);
-    step.position.set(0, h - stepH / 2, -lMm / 2 + treadMm * (i + 0.5));
-    g.add(step);
-  }
-  // Railing kiri & kanan
-  for (const side of [-wMm / 2 + 25, wMm / 2 - 25]) {
+  if (stair.shape === 'U' || stair.shape === 'L') {
+    const halfSteps = Math.floor(steps / 2);
+    const remSteps = steps - halfSteps;
+    const landingD = Math.min(950, lMm * 0.32);
+    const flightLen = Math.max(900, lMm - landingD);
+    const flightW = Math.max(420, (wMm - 80) / 2);
+    const tread1 = flightLen / halfSteps;
+    const tread2 = flightLen / Math.max(1, remSteps);
+
+    // Bordes tengah
+    const landingY = stepH * halfSteps;
+    const landing = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(wMm, 110, landingD)), stepMat);
+    landing.position.set(0, landingY - 55, lMm / 2 - landingD / 2);
+    pool.addCreaseEdges(landing, 34);
+    g.add(landing);
+
+    // Anak tangga dengan InstancedMesh (1 draw call untuk seluruh pijakan)
+    const stepGeo = pool.trackGeo(new THREE.BoxGeometry(flightW, Math.max(42, stepH * 0.35), Math.min(tread1, tread2) + 24));
+    const instSteps = new THREE.InstancedMesh(stepGeo, stepMat, steps);
+    pool.instancedMeshCount++;
+    const dummy = new THREE.Object3D();
+    let idx = 0;
+    for (let i = 0; i < halfSteps; i++) {
+      dummy.position.set(-wMm / 2 + flightW / 2, stepH * (i + 1), -lMm / 2 + tread1 * (i + 0.5));
+      dummy.updateMatrix();
+      instSteps.setMatrixAt(idx++, dummy.matrix);
+    }
+    for (let j = 0; j < remSteps; j++) {
+      dummy.position.set(wMm / 2 - flightW / 2, landingY + stepH * (j + 1), lMm / 2 - landingD - tread2 * (j + 0.5));
+      dummy.updateMatrix();
+      instSteps.setMatrixAt(idx++, dummy.matrix);
+    }
+    instSteps.instanceMatrix.needsUpdate = true;
+    g.add(instSteps);
+
+    // Railing pelindung tengah & tepi
+    const postGeo = pool.trackGeo(new THREE.BoxGeometry(28, 900, 28));
+    const postCount = 6;
+    const instPosts = new THREE.InstancedMesh(postGeo, railMat, postCount);
+    pool.instancedMeshCount++;
+    for (let p = 0; p < postCount; p++) {
+      const frac = p / Math.max(1, postCount - 1);
+      dummy.position.set(0, frac * riseTotalMm + 450, -lMm / 2 + frac * flightLen);
+      dummy.updateMatrix();
+      instPosts.setMatrixAt(p, dummy.matrix);
+    }
+    instPosts.instanceMatrix.needsUpdate = true;
+    g.add(instPosts);
+  } else {
+    const treadMm = lMm / steps;
+    const stepGeo = pool.trackGeo(new THREE.BoxGeometry(wMm, stepH + 24, treadMm + 18));
+    const instSteps = new THREE.InstancedMesh(stepGeo, stepMat, steps);
+    pool.instancedMeshCount++;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < steps; i++) {
+      dummy.position.set(0, stepH * (i + 0.5), -lMm / 2 + treadMm * (i + 0.5));
+      dummy.updateMatrix();
+      instSteps.setMatrixAt(i, dummy.matrix);
+    }
+    instSteps.instanceMatrix.needsUpdate = true;
+    g.add(instSteps);
+
     const diagLen = Math.hypot(lMm, riseTotalMm);
-    const handrail = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(40, 40, diagLen)), railMat);
-    handrail.position.set(side, riseTotalMm / 2 + 900, 0);
-    handrail.rotation.x = Math.atan2(riseTotalMm, lMm);
-    g.add(handrail);
+    const pitch = Math.atan2(riseTotalMm, lMm);
+    const waist = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(wMm - 40, 110, diagLen)), stringerMat);
+    waist.position.set(0, riseTotalMm / 2 - 70, 0);
+    waist.rotation.x = pitch;
+    g.add(waist);
+
+    for (const side of [-wMm / 2 + 25, wMm / 2 - 25]) {
+      const handrail = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(38, 38, diagLen)), railMat);
+      handrail.position.set(side, riseTotalMm / 2 + 880, 0);
+      handrail.rotation.x = pitch;
+      g.add(handrail);
+    }
   }
 
   g.position.set(stair.xM * MM, fromLv.elevationM * MM, stair.zM * MM);
@@ -551,6 +740,61 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
     addBox(parT + 40, 45, dMm + 40, copingMat, cx - wMm / 2 + parT / 2, baseY + parH + 100, cz);
     addBox(parT + 40, 45, dMm + 40, copingMat, cx + wMm / 2 - parT / 2, baseY + parH + 100, cz);
     tagArch(g, 'roof', 'roof', 'Atap Dak Beton');
+    return g;
+  }
+
+  if (scene.roof.type === 'sandar') {
+    // Atap Sandar (Mono-Pitch / Shed Roof): miring satu arah naik ke fasad depan (-Z) lengkap dengan sopi-sopi trapesium & dinding atas depan
+    const shedPitchRad = Math.max(0.14, Math.min(0.42, (Math.max(8, Math.min(24, scene.roof.pitchDeg)) * Math.PI) / 180));
+    const totalRise = Math.min(2400, Math.max(750, dMm * Math.tan(shedPitchRad)));
+    const slopeLen = Math.hypot(dMm, totalRise) + 50;
+    const theta = Math.atan2(totalRise, dMm);
+    const slabT = 110;
+    const midY = baseY + totalRise / 2 + (slabT / 2) * Math.cos(theta);
+
+    // Bidang atap miring tunggal (tinggi di z = cz - dMm/2, rendah di z = cz + dMm/2)
+    addBox(wMm, slabT, slopeLen, roofMat, cx, midY, cz, -theta, 0);
+    // Soffit bawah atap miring
+    addBox(wMm - fasciaT * 2, 26, slopeLen - 40, trimMat, cx, midY - slabT * 0.65, cz, -theta, 0, false);
+    // Lisplang horizontal depan (atas) & belakang (bawah)
+    addBox(wMm, fasciaH, fasciaT, trimMat, cx, baseY + totalRise - fasciaH * 0.25, cz - dMm / 2 + fasciaT / 2);
+    addBox(wMm, fasciaH, fasciaT, trimMat, cx, baseY - fasciaH * 0.35, cz + dMm / 2 - fasciaT / 2);
+    // Lisplang miring kiri & kanan (rake fascia)
+    for (const sx of [cx - wMm / 2 + fasciaT / 2, cx + wMm / 2 - fasciaT / 2]) {
+      addBox(fasciaT, fasciaH * 0.9, slopeLen, trimMat, sx, midY - 35, cz, -theta, 0);
+    }
+
+    // Dinding sopi-sopi samping (segitiga/trapesium) + spandrel dinding depan agar nol celah di bawah atap sandar
+    const zRoofBack = cz + dMm / 2;
+    const hAtZ = (zWorldMm: number) => Math.max(40, ((zRoofBack - zWorldMm) / dMm) * totalRise);
+    const hFrontWall = hAtZ(bb.minZ * MM);
+    const hBackWall = hAtZ(bb.maxZ * MM);
+    const bDepthMm = bb.d * MM;
+
+    const sideShape = new THREE.Shape();
+    // Setelah rotasi Y = -PI/2, sumbu +X lokal menghadap +Z dunia (dari minZ ke maxZ)
+    sideShape.moveTo(0, 0);
+    sideShape.lineTo(bDepthMm, 0);
+    sideShape.lineTo(bDepthMm, hBackWall);
+    sideShape.lineTo(0, hFrontWall);
+    sideShape.closePath();
+    const sideGeo = pool.trackGeo(new THREE.ExtrudeGeometry(sideShape, { depth: 150, bevelEnabled: false }));
+    for (const wx of [bb.minX * MM, bb.maxX * MM - 150]) {
+      const sm = new THREE.Mesh(sideGeo, wallMat);
+      sm.rotation.y = -Math.PI / 2;
+      sm.position.set(wx + 150, baseY, bb.minZ * MM);
+      pool.addCreaseEdges(sm, 34);
+      g.add(sm);
+    }
+    // Dinding penutup atas fasad depan & belakang
+    if (hFrontWall > 60) {
+      addBox(bb.w * MM, hFrontWall, 150, wallMat, cx, baseY + hFrontWall / 2, bb.minZ * MM + 75);
+    }
+    if (hBackWall > 60) {
+      addBox(bb.w * MM, hBackWall, 150, wallMat, cx, baseY + hBackWall / 2, bb.maxZ * MM - 75);
+    }
+
+    tagArch(g, 'roof', 'roof', 'Atap Sandar');
     return g;
   }
 
@@ -766,26 +1010,90 @@ function buildFacadeAccents(pool: ArchMatPool, scene: HouseSceneV1): THREE.Group
     const midY = ((b.minY + b.maxY) / 2) * MM;
     const midZ = ((b.minZ + b.maxZ) / 2) * MM;
     const step = spanW / Math.max(1, count - 1);
+    const slatGeo = pool.trackGeo(new THREE.BoxGeometry(45, h, d));
+    const instLouvers = new THREE.InstancedMesh(slatGeo, woodMat, count);
+    pool.instancedMeshCount++;
+    const dummy = new THREE.Object3D();
     for (let i = 0; i < count; i++) {
-      addBox(45, h, d, woodMat, b.minX * MM + i * step, midY, midZ);
+      dummy.position.set(b.minX * MM + i * step, midY, midZ);
+      dummy.updateMatrix();
+      instLouvers.setMatrixAt(i, dummy.matrix);
     }
+    instLouvers.instanceMatrix.needsUpdate = true;
+    instLouvers.castShadow = true;
+    g.add(instLouvers);
   }
 
   if (layout.fence.enabled) {
     const wallBaseMat = pool.get('#64748B', { roughness: 0.85 });
+    const slatPositions: number[] = [];
     const renderFenceSeg = (seg: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }) => {
       const segW = (seg.maxX - seg.minX) * MM;
       const sx = ((seg.minX + seg.maxX) / 2) * MM;
       const sz = ((seg.minZ + seg.maxZ) / 2) * MM;
-      addBox(segW, 650, 150, wallBaseMat, sx, 325, sz);
-      addBox(segW, 750, 50, trimMat, sx, 1025, sz);
+      addBox(segW, 620, 150, wallBaseMat, sx, 310, sz);
+      addBox(segW, 40, 60, trimMat, sx, 1380, sz);
+      const nSlats = Math.max(2, Math.floor(segW / 140));
+      for (let i = 0; i < nSlats; i++) {
+        slatPositions.push(seg.minX * MM + 70 + i * ((segW - 140) / Math.max(1, nSlats - 1)), sz);
+      }
     };
     if (layout.fence.leftBox) renderFenceSeg(layout.fence.leftBox);
     if (layout.fence.rightBox) renderFenceSeg(layout.fence.rightBox);
-    // Pilar gerbang di sisi kiri & kanan bukaan gerbang
+
+    if (slatPositions.length > 0) {
+      const fSlatGeo = pool.trackGeo(new THREE.BoxGeometry(28, 760, 32));
+      const count = slatPositions.length / 2;
+      const instFence = new THREE.InstancedMesh(fSlatGeo, trimMat, count);
+      pool.instancedMeshCount++;
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < count; i++) {
+        dummy.position.set(slatPositions[i * 2], 1000, slatPositions[i * 2 + 1]);
+        dummy.updateMatrix();
+        instFence.setMatrixAt(i, dummy.matrix);
+      }
+      instFence.instanceMatrix.needsUpdate = true;
+      g.add(instFence);
+    }
+
+    // Pilar gerbang & daun pintu gerbang geser semi-terbuka di depan carport
     const fz = layout.fence.frontZ * MM;
     addBox(220, 1480, 220, wallBaseMat, layout.fence.gateMinX * MM, 740, fz);
     addBox(220, 1480, 220, wallBaseMat, layout.fence.gateMaxX * MM, 740, fz);
+    const gateW = Math.max(800, (layout.fence.gateMaxX - layout.fence.gateMinX) * MM - 240);
+    addBox(gateW, 1280, 42, trimMat, ((layout.fence.gateMinX + layout.fence.gateMaxX) / 2) * MM, 680, fz + 20);
+  }
+
+  // Kanopi Carport Terbuka & Planter Box Taman Teras
+  const carportRoom = scene.rooms.find((r) => r.level === 0 && r.fungsi === 'carport');
+  if (carportRoom && f.carport !== 'tidak') {
+    const cb = polygonBBox2D(carportRoom.polygon);
+    const coveredByUpper = scene.levels.length > 1 && scene.rooms.some((ur) => {
+      if (ur.level !== 1) return false;
+      const ub = polygonBBox2D(ur.polygon);
+      return ub.minX < cb.maxX - 0.5 && ub.maxX > cb.minX + 0.5 && ub.minZ < cb.minZ + 1.2;
+    });
+    if (!coveredByUpper) {
+      const canY = Math.min(2650, lv0.heightM * MM - 350);
+      const cw = cb.w * MM + 200;
+      const cd = cb.d * MM + 200;
+      const ccx = (cb.minX + cb.w / 2) * MM;
+      const ccz = (cb.minZ + cb.d / 2) * MM;
+      addBox(cw, 70, cd, glassMat, ccx, canY + 35, ccz, false);
+      addBox(cw + 40, 95, 75, trimMat, ccx, canY, cb.minZ * MM - 60);
+      addBox(75, 95, cd, trimMat, cb.minX * MM + 40, canY, ccz);
+      addBox(75, 95, cd, trimMat, cb.maxX * MM - 40, canY, ccz);
+    }
+  }
+
+  if (f.planter) {
+    const teras = scene.rooms.find((r) => r.level === 0 && r.fungsi === 'teras');
+    const tb = teras ? polygonBBox2D(teras.polygon) : polygonBBox2D(lv0.footprint);
+    const pw = Math.min(1800, Math.max(900, tb.w * MM * 0.55));
+    const px = (tb.minX * MM) + pw / 2 + 80;
+    const pz = tb.minZ * MM - 260;
+    addBox(pw, 420, 420, slabMat, px, 210, pz);
+    addBox(pw - 100, 220, 320, pool.get('#3F7D4C', { roughness: 0.88 }), px, 460, pz, false);
   }
 
   return g;
@@ -824,11 +1132,28 @@ function buildArchFurnitureMesh(pool: ArchMatPool, item: ArchFurniture, elevMm: 
     add(w * 0.86, h * 0.42, d * 0.54, mainMat, 0, h * 0.75, -d * 0.05);
     add(w * 0.82, h * 0.32, d * 0.5, pool.get('#1E293B', { roughness: 0.15, metalness: 0.5 }), 0, h * 0.75, -d * 0.05);
   } else if (item.kind === 'pohon_tropis') {
-    const trunk = new THREE.Mesh(pool.trackGeo(new THREE.CylinderGeometry(85, 130, h * 0.45, 12)), pool.get('#6D4C3D', { roughness: 0.9 }));
-    trunk.position.y = h * 0.22;
-    const crown = new THREE.Mesh(pool.trackGeo(new THREE.DodecahedronGeometry(w * 0.52, 1)), pool.get('#3F7D4C', { roughness: 0.85 }));
-    crown.position.y = h * 0.68;
-    g.add(trunk, crown);
+    const trunkMat = pool.get('#6D4C3D', { roughness: 0.9 });
+    const leafMat = pool.get('#3F7D4C', { roughness: 0.85 });
+    const lod = new THREE.LOD();
+    // Level detail dekat (< 22 m)
+    const hi = new THREE.Group();
+    const trunkHi = new THREE.Mesh(pool.trackGeo(new THREE.CylinderGeometry(80, 130, h * 0.46, 10)), trunkMat);
+    trunkHi.position.y = h * 0.23;
+    const crownMain = new THREE.Mesh(pool.trackGeo(new THREE.DodecahedronGeometry(w * 0.48, 1)), leafMat);
+    crownMain.position.y = h * 0.68;
+    const crownSub = new THREE.Mesh(pool.trackGeo(new THREE.DodecahedronGeometry(w * 0.34, 0)), leafMat);
+    crownSub.position.set(w * 0.2, h * 0.56, w * 0.14);
+    hi.add(trunkHi, crownMain, crownSub);
+    // Level detail jauh (>= 22 m)
+    const lo = new THREE.Group();
+    const trunkLo = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(140, h * 0.45, 140)), trunkMat);
+    trunkLo.position.y = h * 0.22;
+    const crownLo = new THREE.Mesh(pool.trackGeo(new THREE.OctahedronGeometry(w * 0.48, 0)), leafMat);
+    crownLo.position.y = h * 0.68;
+    lo.add(trunkLo, crownLo);
+    lod.addLevel(hi, 0);
+    lod.addLevel(lo, 22000);
+    g.add(lod);
   } else if (item.kind === 'meja_makan_4' || item.kind === 'meja_makan_6' || item.kind === 'meja_tamu' || item.kind === 'meja_kerja') {
     add(w, 45, d, mainMat, 0, h - 22, 0);
     for (const sx of [-1, 1]) {
@@ -943,12 +1268,17 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
 
   const dashCount = Math.max(3, Math.floor(roadLen / 2600));
   const dashGeo = pool.trackGeo(new THREE.BoxGeometry(1100, 34, 140));
+  const instDashes = new THREE.InstancedMesh(dashGeo, stripeMat, dashCount);
+  pool.instancedMeshCount++;
+  const dashDummy = new THREE.Object3D();
   for (let i = 0; i < dashCount; i++) {
-    const dash = new THREE.Mesh(dashGeo, stripeMat);
-    dash.position.set(-roadLen / 2 + 1300 + i * 2600, -24, -2600);
-    dash.castShadow = false;
-    roadGroup.add(dash);
+    dashDummy.position.set(-roadLen / 2 + 1300 + i * 2600, -24, -2600);
+    dashDummy.updateMatrix();
+    instDashes.setMatrixAt(i, dashDummy.matrix);
   }
+  instDashes.instanceMatrix.needsUpdate = true;
+  instDashes.castShadow = false;
+  roadGroup.add(instDashes);
 
   const dir = scene.site.roadDirection ?? 0;
   if (dir === 180) {
@@ -1014,9 +1344,58 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
       group.add(rMesh);
     }
 
-    // Dinding & bukaan
-    for (const w of scene.archWalls.filter((wl) => wl.level === lv.index)) {
-      group.add(buildWallSegment(pool, w, scene.openings, elevMm, openIds));
+    // Dinding & bukaan (tepi luar terbuka carport & teras diganti kanstin rendah agar semi-outdoor terbuka nyata)
+    const lvWalls = scene.archWalls.filter((wl) => wl.level === lv.index);
+    const solidWalls = lvWalls.filter((wl) => !isOpenOutdoorPerimeterWall(wl, scene.rooms));
+    for (const w of lvWalls) {
+      if (isOpenOutdoorPerimeterWall(w, scene.rooms)) {
+        const lenM = dist2D(w.start, w.end);
+        if (lenM >= 0.2) {
+          const curb = new THREE.Mesh(
+            pool.trackGeo(new THREE.BoxGeometry(lenM * MM, 70, 120)),
+            pool.get('#CBD5E1', { roughness: 0.85 }),
+          );
+          curb.position.set(((w.start.x + w.end.x) / 2) * MM, elevMm + 35, ((w.start.z + w.end.z) / 2) * MM);
+          curb.rotation.y = Math.atan2(-(w.end.z - w.start.z), w.end.x - w.start.x);
+          curb.castShadow = false;
+          group.add(curb);
+        }
+        continue;
+      }
+      group.add(buildWallSegment(pool, w, scene.openings, elevMm, openIds, solidWalls));
+    }
+
+    // Plafon gipsum per lantai di atas ruang dalam (dengan bukaan void tangga, otomatis disembunyikan saat Dollhouse / Tampak Atas)
+    const shouldShowCeiling =
+      !opts.hideCeilings &&
+      !opts.soloActiveLevel &&
+      opts.roofMode !== 'hidden';
+    if (shouldShowCeiling) {
+      const indoorPolys = scene.rooms
+        .filter((rm) => rm.level === lv.index && rm.fungsi !== 'carport')
+        .map((rm) => rm.polygon);
+      const ceilingPoly = orthogonalUnionPolygon2D(indoorPolys);
+      if (ceilingPoly && ceilingPoly.length >= 3) {
+        const stairHolesThisFloor: Pt2D[][] = scene.stairs
+          .filter((st) => st.fromLevel === lv.index)
+          .map((st) => [
+            { x: st.xM - st.widthM / 2, z: st.zM - st.lengthM / 2 },
+            { x: st.xM + st.widthM / 2, z: st.zM - st.lengthM / 2 },
+            { x: st.xM + st.widthM / 2, z: st.zM + st.lengthM / 2 },
+            { x: st.xM - st.widthM / 2, z: st.zM + st.lengthM / 2 },
+          ]);
+        const ceilMesh = buildExtrudedPolygon(
+          pool,
+          ceilingPoly,
+          26,
+          pool.get('#F7F5F0', { roughness: 0.9, side: THREE.DoubleSide }),
+          elevMm + lv.heightM * MM - 30,
+          stairHolesThisFloor,
+        );
+        ceilMesh.castShadow = false;
+        ceilMesh.raycast = () => {};
+        group.add(ceilMesh);
+      }
     }
 
     // Kolom
@@ -1064,10 +1443,37 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
     }
   }
 
+  // Taman Dalam (Inner Courtyard) bila tersedia pada metadata konsep denah
+  const rawConcept = (scene.materials?.overrides as Record<string, unknown> | undefined)?.planConcept as
+    | { courtyardBox?: { minX: number; minZ: number; maxX: number; maxZ: number } | null }
+    | undefined;
+  if (rawConcept?.courtyardBox) {
+    const cb = rawConcept.courtyardBox;
+    const cw = (cb.maxX - cb.minX) * MM;
+    const cd = (cb.maxZ - cb.minZ) * MM;
+    if (cw > 600 && cd > 600) {
+      const turf = new THREE.Mesh(
+        pool.trackGeo(new THREE.BoxGeometry(cw - 80, 26, cd - 80)),
+        pool.get(isMaket ? '#C5CED6' : '#7CB368', { roughness: 0.92, preserveColorInMaket: true }),
+      );
+      turf.position.set(((cb.minX + cb.maxX) / 2) * MM, 4, ((cb.minZ + cb.maxZ) / 2) * MM);
+      turf.receiveShadow = true;
+      turf.castShadow = false;
+      group.add(turf);
+    }
+  }
+
+  // Gabungkan seluruh garis tepi arsitektur menjadi 1 LineSegments (1 draw call)
+  pool.flushMergedCreaseEdges(group);
+
   return {
     group,
     centerMm: { x: centerX, z: centerZ },
     radiusMm: Math.max(landW, landD) * 0.65,
+    stats: {
+      instancedCount: pool.instancedMeshCount,
+      mergedEdgeSegments: pool.mergedEdgeSegments,
+    },
     updateClippingPlanes: (planes: THREE.Plane[]) => {
       pool.updateClippingPlanes(planes);
     },

@@ -350,19 +350,89 @@ export function renderConceptCardPlanSvg(
 </svg>`;
 }
 
+export function prepareSceneForGlbExport(source: THREE.Object3D, scale = 1): THREE.Group {
+  source.updateMatrixWorld(true);
+  const invRoot = source.matrixWorld.clone().invert();
+  const out = new THREE.Group();
+  const instMat = new THREE.Matrix4();
+  const worldMat = new THREE.Matrix4();
+
+  const visit = (node: THREE.Object3D) => {
+    if (!node.visible || node.userData?.isCreaseEdge) return;
+    if (node instanceof THREE.LOD) {
+      if (node.levels.length > 0) visit(node.levels[0].object);
+      return;
+    }
+    if (node instanceof THREE.InstancedMesh) {
+      for (let i = 0; i < node.count; i++) {
+        node.getMatrixAt(i, instMat);
+        worldMat.copy(invRoot).multiply(node.matrixWorld).multiply(instMat);
+        const m = new THREE.Mesh(node.geometry, node.material);
+        m.applyMatrix4(worldMat);
+        out.add(m);
+      }
+      return;
+    }
+    if ((node as THREE.Mesh).isMesh) {
+      const mesh = node as THREE.Mesh;
+      worldMat.copy(invRoot).multiply(mesh.matrixWorld);
+      const m = new THREE.Mesh(mesh.geometry, mesh.material);
+      m.applyMatrix4(worldMat);
+      out.add(m);
+    }
+    for (const ch of node.children) visit(ch);
+  };
+
+  visit(source);
+  if (scale !== 1) {
+    out.scale.setScalar(scale);
+  }
+  out.updateMatrixWorld(true);
+  return out;
+}
+
 export async function exportSceneGlb(root: THREE.Object3D): Promise<ArrayBuffer> {
-  const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
-  const exporter = new GLTFExporter();
-  return new Promise<ArrayBuffer>((resolve, reject) => {
-    exporter.parse(
-      root,
-      (res) => {
-        if (res instanceof ArrayBuffer) resolve(res);
-        else resolve(new TextEncoder().encode(JSON.stringify(res)).buffer);
-      },
-      (err) => reject(err),
-      { binary: true },
-    );
-  });
+  const g = globalThis as Record<string, unknown>;
+  const hadFileReader = typeof g.FileReader !== 'undefined';
+  if (!hadFileReader) {
+    g.FileReader = class NodeFileReaderShim {
+      result: ArrayBuffer | string | null = null;
+      error: unknown = null;
+      onloadend: (() => void) | null = null;
+      onload: (() => void) | null = null;
+      onerror: ((err: unknown) => void) | null = null;
+      readAsArrayBuffer(blob: Blob) {
+        blob
+          .arrayBuffer()
+          .then((buf) => {
+            this.result = buf;
+            this.onload?.();
+            this.onloadend?.();
+          })
+          .catch((err) => {
+            this.error = err;
+            this.onerror?.(err);
+            this.onloadend?.();
+          });
+      }
+    };
+  }
+  try {
+    const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
+    const exporter = new GLTFExporter();
+    return await new Promise<ArrayBuffer>((resolve, reject) => {
+      exporter.parse(
+        root,
+        (res) => {
+          if (res instanceof ArrayBuffer) resolve(res);
+          else resolve(new TextEncoder().encode(JSON.stringify(res)).buffer);
+        },
+        (err) => reject(err),
+        { binary: true },
+      );
+    });
+  } finally {
+    if (!hadFileReader) delete g.FileReader;
+  }
 }
 

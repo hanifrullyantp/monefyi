@@ -137,13 +137,18 @@ export const fileActions = {
     if (s.items.length && s.dirty) s.ui({ dialog: { kind: 'confirm', title: 'Buat proyek baru?', message: 'Perubahan yang belum disimpan ke perangkat akan hilang.', onConfirm: go } });
     else go();
   },
-  async export(kind: 'png' | 'jpg' | 'obj' | 'skp' | 'glb') {
+  async export(kind: 'png' | 'png_hd' | 'jpg' | 'obj' | 'skp' | 'glb') {
     const ctl = sceneRef.current;
     const s = useStore.getState();
     if (!ctl) { toast('Viewport 3D belum siap.', 'warning'); return; }
     const activeName = s.designDomain === 'architecture' && s.houseScene
       ? s.houseScene.meta.projectName
       : s.projectName;
+    if (kind === 'png_hd') {
+      exportImage(ctl.screenshotHD(2), `${activeName}_HD`, 'png');
+      toast('Gambar PNG Resolusi Tinggi (HD) diunduh', 'success');
+      return;
+    }
     if (kind === 'png' || kind === 'jpg') { exportImage(ctl.screenshot(kind), activeName, kind); toast(`Gambar ${kind.toUpperCase()} diunduh`, 'success'); return; }
     if (kind === 'glb') {
       try {
