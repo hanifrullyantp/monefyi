@@ -753,15 +753,15 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
     const midY = baseY + totalRise / 2 + (slabT / 2) * Math.cos(theta);
 
     // Bidang atap miring tunggal (tinggi di z = cz - dMm/2, rendah di z = cz + dMm/2)
-    addBox(wMm, slabT, slopeLen, roofMat, cx, midY, cz, -theta, 0);
+    addBox(wMm, slabT, slopeLen, roofMat, cx, midY, cz, theta, 0);
     // Soffit bawah atap miring
-    addBox(wMm - fasciaT * 2, 26, slopeLen - 40, trimMat, cx, midY - slabT * 0.65, cz, -theta, 0, false);
+    addBox(wMm - fasciaT * 2, 26, slopeLen - 40, trimMat, cx, midY - slabT * 0.65, cz, theta, 0, false);
     // Lisplang horizontal depan (atas) & belakang (bawah)
     addBox(wMm, fasciaH, fasciaT, trimMat, cx, baseY + totalRise - fasciaH * 0.25, cz - dMm / 2 + fasciaT / 2);
     addBox(wMm, fasciaH, fasciaT, trimMat, cx, baseY - fasciaH * 0.35, cz + dMm / 2 - fasciaT / 2);
     // Lisplang miring kiri & kanan (rake fascia)
     for (const sx of [cx - wMm / 2 + fasciaT / 2, cx + wMm / 2 - fasciaT / 2]) {
-      addBox(fasciaT, fasciaH * 0.9, slopeLen, trimMat, sx, midY - 35, cz, -theta, 0);
+      addBox(fasciaT, fasciaH * 0.9, slopeLen, trimMat, sx, midY - 35, cz, theta, 0);
     }
 
     // Dinding sopi-sopi samping (segitiga/trapesium) + spandrel dinding depan agar nol celah di bawah atap sandar

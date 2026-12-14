@@ -57,6 +57,20 @@ describe('Fase 3 — Geometri 3D Presisi 1:1, Atap Sandar/Pelana/Limasan/Datar, 
       expect(built.stats.instancedCount).toBeGreaterThanOrEqual(3);
       expect(lodObjects).toBeGreaterThanOrEqual(1);
 
+      if (rt === 'sandar') {
+        built.group.updateMatrixWorld(true);
+        let roofGroup: THREE.Object3D | null = null;
+        built.group.traverse((o) => {
+          if (!roofGroup && o.userData?.archId === 'roof' && (o as THREE.Group).isGroup) roofGroup = o;
+        });
+        expect(roofGroup).not.toBeNull();
+        // Bidang atap miring pertama pada grup atap sandar harus lebih tinggi di depan (-Z) daripada di belakang (+Z)
+        const mainSlab = (roofGroup as unknown as THREE.Group).children[0] as THREE.Mesh;
+        const pFront = new THREE.Vector3(0, 0, -3000).applyMatrix4(mainSlab.matrixWorld);
+        const pBack = new THREE.Vector3(0, 0, 3000).applyMatrix4(mainSlab.matrixWorld);
+        expect(pFront.y).toBeGreaterThan(pBack.y + 400);
+      }
+
       if (rt === 'sandar' || rt === 'limasan') {
         const glbRoot = prepareSceneForGlbExport(built.group, 0.001);
         const buf = await exportSceneGlb(glbRoot);

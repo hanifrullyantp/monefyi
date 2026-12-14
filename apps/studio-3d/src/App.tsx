@@ -82,6 +82,14 @@ export default function App() {
       if (launch.embed) {
         useStore.getState().ui({ embedMode: true });
       }
+      if (launch.importJson || window.location.pathname.replace(/\/+$/, '').endsWith('/impor-json')) {
+        clearActiveProject();
+        setOpenShare(null);
+        useStore.getState().setDesignDomain('architecture');
+        useStore.getState().ui({ showImportJson: true });
+        setView('editor');
+        return;
+      }
       if (launch.archScene) {
         clearActiveProject();
         setOpenShare(null);
