@@ -443,6 +443,7 @@ export function ArchInspectorPanel() {
             >
               <option value="pelana">Pelana</option>
               <option value="limasan">Limasan</option>
+              <option value="sandar">Sandar (Miring 1 Arah)</option>
               <option value="perisai">Perisai</option>
               <option value="datar">Dak Beton</option>
             </select>

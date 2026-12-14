@@ -117,7 +117,7 @@ export function executeLocalArchAiCommand(
     const areaM2 = areaMatch ? Math.max(28, Math.min(300, parseInt(areaMatch[1], 10))) : 70;
     const floors = floorsMatch ? Math.max(1, Math.min(3, parseInt(floorsMatch[1], 10))) : areaM2 >= 85 ? 2 : 1;
     const style = /tropis/i.test(lower) ? 'tropis' : /skandinavia/i.test(lower) ? 'skandinavia' : /klasik/i.test(lower) ? 'klasik_modern' : /industrial/i.test(lower) ? 'industrial' : 'minimalis';
-    const roofType = /limasan/i.test(lower) ? 'limasan' : /perisai/i.test(lower) ? 'perisai' : /pelana/i.test(lower) ? 'pelana' : /dak|datar/i.test(lower) ? 'datar' : undefined;
+    const roofType = /limasan/i.test(lower) ? 'limasan' : /perisai/i.test(lower) ? 'perisai' : /sandar/i.test(lower) ? 'sandar' : /pelana/i.test(lower) ? 'pelana' : /dak|datar/i.test(lower) ? 'datar' : undefined;
     const budget = parseBudgetRp(lower);
     commands.push({
       type: 'generate_house',
@@ -201,8 +201,8 @@ export function executeLocalArchAiCommand(
   }
 
   // 9. Atap
-  if (/\batap\b|limasan|pelana|perisai|dak\s*beton/i.test(lower) && !commands.some((c) => c.type === 'generate_house')) {
-    const roofType: ArchRoof['type'] | undefined = /limasan/i.test(lower) ? 'limasan' : /pelana/i.test(lower) ? 'pelana' : /perisai/i.test(lower) ? 'perisai' : /dak|datar/i.test(lower) ? 'datar' : undefined;
+  if (/\batap\b|limasan|pelana|perisai|sandar|dak\s*beton/i.test(lower) && !commands.some((c) => c.type === 'generate_house')) {
+    const roofType: ArchRoof['type'] | undefined = /limasan/i.test(lower) ? 'limasan' : /sandar/i.test(lower) ? 'sandar' : /pelana/i.test(lower) ? 'pelana' : /perisai/i.test(lower) ? 'perisai' : /dak|datar/i.test(lower) ? 'datar' : undefined;
     if (roofType) commands.push({ type: 'set_roof', roofType });
   }
 

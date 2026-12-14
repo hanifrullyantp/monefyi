@@ -201,16 +201,46 @@ function withNonceFields(nonce?: string | null): { nonce: string; sessionNonce: 
   return clean ? { nonce: clean, sessionNonce: clean } : {};
 }
 
+/**
+ * Menjaga kompatibilitas penuh dengan kontrak `modul-rab-arena` (`["pelana","perisai","limasan","datar"]`)
+ * saat mengirim pesan `postMessage` keluar: atap `sandar` dipetakan ke `pelana` secara struktural
+ * sambil menyimpan penanda `materials.overrides.roofVariant = 'sandar'` agar pulih utuh di Studio 3D.
+ */
+export function toRabBridgeCompatibleScene(scene: HouseSceneV1): HouseSceneV1 {
+  const ensured = ensureHouseSceneV1(scene);
+  if (ensured.roof.type !== 'sandar' && ensured.facade.roofType !== 'sandar') {
+    return ensured;
+  }
+  return {
+    ...ensured,
+    roof: {
+      ...ensured.roof,
+      type: 'pelana',
+    },
+    facade: {
+      ...ensured.facade,
+      roofType: 'pelana',
+    },
+    materials: {
+      ...ensured.materials,
+      overrides: {
+        ...(ensured.materials.overrides ?? {}),
+        roofVariant: 'sandar',
+      },
+    },
+  };
+}
+
 export function postBridgeToHost(msg: unknown, opts?: PostBridgeOptions): string | null {
   const resolvedOrigin =
     opts?.targetOrigin ??
     lastTrustedOrigin ??
     (typeof window !== 'undefined'
       ? resolveReadyTargetOrigin({
-          hostOrigin: new URLSearchParams(window.location.search).get('hostOrigin'),
-          referrer: typeof document !== 'undefined' ? document.referrer : '',
-          currentOrigin: window.location.origin,
-        })
+        hostOrigin: new URLSearchParams(window.location.search).get('hostOrigin'),
+        referrer: typeof document !== 'undefined' ? document.referrer : '',
+        currentOrigin: window.location.origin,
+      })
       : null);
 
   if (!resolvedOrigin || resolvedOrigin === '*' || !isTrustedFroyekOrigin(resolvedOrigin)) {
@@ -455,7 +485,7 @@ export function triggerFroyekSave(
   if (!replyOrigin || !isTrustedFroyekOrigin(replyOrigin)) {
     return false;
   }
-  const ensured = ensureHouseSceneV1(s.houseScene);
+  const ensured = toRabBridgeCompatibleScene(s.houseScene);
   const nonce = activeExpectedNonce ?? s.froyekSession.sessionNonce ?? null;
   postBridgeToHost(
     {
@@ -567,7 +597,7 @@ export function useFroyekBridgeRuntime(opts?: { onEnterEditor?: () => void }) {
         timer = setTimeout(() => {
           const cur = useStore.getState();
           if (!cur.houseScene || !lastTrustedOrigin) return;
-          const ensured = ensureHouseSceneV1(cur.houseScene);
+          const ensured = toRabBridgeCompatibleScene(cur.houseScene);
           lastRevSent.current = ensured.meta.revision;
           const nonce = activeExpectedNonce ?? cur.froyekSession.sessionNonce ?? null;
           cur.ui({ froyekSession: { ...cur.froyekSession, rabLoading: true } });

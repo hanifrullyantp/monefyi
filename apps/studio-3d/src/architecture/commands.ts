@@ -33,7 +33,7 @@ export const archCommandSchema = z.discriminatedUnion('type', [
     bedrooms: z.number().int().min(1).max(8).optional(),
     bathrooms: z.number().int().min(1).max(6).optional(),
     style: z.enum(['minimalis', 'tropis', 'skandinavia', 'klasik_modern', 'industrial']).optional(),
-    roofType: z.enum(['pelana', 'perisai', 'limasan', 'datar']).optional(),
+    roofType: z.enum(['pelana', 'perisai', 'limasan', 'datar', 'sandar']).optional(),
     finishing: z.enum(['standar', 'menengah', 'premium']).optional(),
     budgetTargetRp: z.number().nonnegative().optional(),
   }),
@@ -92,7 +92,7 @@ export const archCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('set_roof'),
-    roofType: z.enum(['pelana', 'perisai', 'limasan', 'datar']).optional(),
+    roofType: z.enum(['pelana', 'perisai', 'limasan', 'datar', 'sandar']).optional(),
     pitchDeg: z.number().min(0).max(55).optional(),
     overhangM: z.number().min(0).max(2).optional(),
     color: z.string().optional(),
@@ -337,10 +337,10 @@ export function applyArchCommand(
       const rooms = scene.rooms.map((r) =>
         !ids || ids.has(r.id)
           ? {
-              ...r,
-              ...(cmd.floorMaterial ? { floorMaterial: cmd.floorMaterial as ArchFloorMaterial } : {}),
-              ...(cmd.wallColor ? { wallColor: cmd.wallColor } : {}),
-            }
+            ...r,
+            ...(cmd.floorMaterial ? { floorMaterial: cmd.floorMaterial as ArchFloorMaterial } : {}),
+            ...(cmd.wallColor ? { wallColor: cmd.wallColor } : {}),
+          }
           : r,
       );
       const archWalls = cmd.wallColor
