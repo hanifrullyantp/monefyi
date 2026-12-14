@@ -63,19 +63,20 @@ export function Viewport() {
     const s0 = st();
     try {
     ctl.setBackground(s0.theme, s0.settings.appearance?.canvasColor); ctl.setGrid(s0.showGrid); ctl.setShadows(s0.showShadows);
+    ctl.setLightingPreset(s0.lightingPreset, s0.exposure);
     const g0 = sceneSource(s0);
     ctl.sync(g0.items, g0.walls, g0.settings);
-    ctl.setViewMode(s0.viewMode, s0.topSubMode);
     ctl.setTool(s0.tool);
     ctl.setManualGizmo(!isSimpleShellActive(s0.uiMode));
     ctl.syncDimensions(s0.dimensions);
     ctl.setSelection(s0.selectedIds);
     ctl.setPinMarkers(s0.arPins.a, s0.arPins.b);
-    ctl.setBrightness(s0.brightness);
+    if (s0.designDomain !== 'architecture') {
+      ctl.setBrightness(s0.brightness);
+    }
     ctl.setPeopleVisible(s0.showPeople);
     ctl.setLightsOn(s0.lightsOn);
     if (s0.openIds.length) ctl.setOpenItems(s0.openIds, true);
-    if (s0.items.length) ctl.resetView();
     if (s0.designDomain === 'architecture' && s0.houseScene) {
       ctl.syncArchitecture(s0.houseScene, {
         activeLevel: s0.activeLevel,
@@ -84,8 +85,13 @@ export function Viewport() {
         sectionCut: s0.sectionCut,
         openIds: s0.openArchIds,
         selectedIds: s0.selectedArchIds,
+        lightingPreset: s0.lightingPreset,
       });
-      ctl.fitArchitectureCamera();
+      if (s0.viewMode !== 'perspective') ctl.setViewMode(s0.viewMode, s0.topSubMode);
+      else ctl.fitArchitectureCamera();
+    } else {
+      ctl.setViewMode(s0.viewMode, s0.topSubMode);
+      if (s0.items.length) ctl.resetView();
     }
 
     const refreshDims = () => {
@@ -146,7 +152,10 @@ export function Viewport() {
         if (added.length) ctl.setOpenItems(added, true);
         if (removed.length) ctl.setOpenItems(removed, false);
       }
-      if (s.brightness !== p.brightness) ctl.setBrightness(s.brightness);
+      if (s.brightness !== p.brightness && s.designDomain !== 'architecture') ctl.setBrightness(s.brightness);
+      if (s.lightingPreset !== p.lightingPreset || s.exposure !== p.exposure) {
+        ctl.setLightingPreset(s.lightingPreset, s.exposure);
+      }
       if (s.showPeople !== p.showPeople) ctl.setPeopleVisible(s.showPeople);
       if (s.lightsOn !== p.lightsOn) ctl.setLightsOn(s.lightsOn);
       if (s.xray !== p.xray) ctl.setXray(s.xray);
@@ -155,7 +164,7 @@ export function Viewport() {
       if (s.showGrid !== p.showGrid) ctl.setGrid(s.showGrid);
       if (s.showShadows !== p.showShadows) ctl.setShadows(s.showShadows);
       if (s.dimensions !== p.dimensions) ctl.syncDimensions(s.dimensions);
-      if (s.focusRequest !== p.focusRequest) ctl.focus(s.selectedIds);
+      if (s.focusRequest !== p.focusRequest) ctl.focus(s.designDomain === 'architecture' ? s.selectedArchIds : s.selectedIds);
       if (s.resetViewRequest !== p.resetViewRequest) ctl.resetView();
       if (s.zoomRequest !== p.zoomRequest && s.zoomRequest.dir) ctl.zoom(s.zoomRequest.dir > 0 ? 1.25 : 0.8);
       if (s.items !== p.items || s.walls !== p.walls || s.settings !== p.settings || s.selectedIds !== p.selectedIds || s.showDimensions !== p.showDimensions || s.dimLayers !== p.dimLayers || s.dimUnit !== p.dimUnit || s.dimDecimals !== p.dimDecimals || s.theme !== p.theme) refreshDims();
@@ -176,16 +185,16 @@ export function Viewport() {
       } else if (s.appMode === 'production' && s.prodTab === 'rangka' && (s.items !== p.items || s.walls !== p.walls || s.settings !== p.settings || s.selectedIds !== p.selectedIds || s.frameLabelMode !== p.frameLabelMode || s.frameLabelScale !== p.frameLabelScale || s.frameHideBlocks !== p.frameHideBlocks || s.frameHideDoors !== p.frameHideDoors)) {
         syncFrame();
       }
-      if (
+      const archGeomChanged =
         s.designDomain !== p.designDomain ||
         s.houseScene !== p.houseScene ||
         s.activeLevel !== p.activeLevel ||
         s.roofMode !== p.roofMode ||
         s.soloLevel !== p.soloLevel ||
-        s.sectionCut !== p.sectionCut ||
         s.openArchIds !== p.openArchIds ||
-        s.selectedArchIds !== p.selectedArchIds
-      ) {
+        s.selectedArchIds !== p.selectedArchIds ||
+        s.lightingPreset !== p.lightingPreset;
+      if (archGeomChanged) {
         ctl.syncArchitecture(s.designDomain === 'architecture' ? s.houseScene : null, {
           activeLevel: s.activeLevel,
           roofMode: s.roofMode,
@@ -193,10 +202,13 @@ export function Viewport() {
           sectionCut: s.sectionCut,
           openIds: s.openArchIds,
           selectedIds: s.selectedArchIds,
+          lightingPreset: s.lightingPreset,
         });
         if (s.designDomain === 'architecture' && s.designDomain !== p.designDomain && s.houseScene) {
           ctl.fitArchitectureCamera();
         }
+      } else if (s.sectionCut !== p.sectionCut && s.designDomain === 'architecture') {
+        ctl.updateArchitectureSectionCut(s.sectionCut);
       }
     });
     const ro = new ResizeObserver(() => ctl.resize());

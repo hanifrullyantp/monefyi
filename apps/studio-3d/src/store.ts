@@ -16,6 +16,7 @@ import type { ProjectDoc } from './projectdoc/schema';
 import { armDocHistory, cancelDocArm, redoDocHistory, undoDocHistory } from './projectdoc/session';
 import { ensureHouseSceneV1, type HouseSceneV1, type RabSnapshot } from './architecture/contract';
 import { applyArchCommands, type ArchCommand } from './architecture/commands';
+import { getLightingPreset, type LightingPresetId } from './three/lightingPresets';
 
 export type DesignDomain = 'interior' | 'architecture';
 export type ArchToolId = 'select' | 'draw_wall' | 'draw_room' | 'place_door' | 'place_window' | 'move' | 'rotate' | 'tape' | 'paint';
@@ -87,6 +88,8 @@ interface UIState {
   archTool: ArchToolId;
   selectedArchIds: string[];
   openArchIds: string[];
+  lightingPreset: LightingPresetId;
+  exposure: number;
   showBlueprint2D: boolean;
   showHouseWizard: boolean;
   embedMode: boolean;
@@ -132,6 +135,8 @@ export interface EditorStore extends Snapshot, UIState {
   setTool: (t: ToolId) => void; setViewMode: (v: ViewMode) => void; setTopSubMode: (s: TopSubMode) => void;
   setTheme: (t: Theme) => void; setUiMode: (m: UiMode) => void; toggleOpenMode: () => void; setOpenMode: (o: boolean) => void;
   setBrightness: (v: number) => void; setShowPeople: (v: boolean) => void; setLightsOn: (v: boolean) => void; toggleLights: () => void;
+  setLightingPreset: (preset: LightingPresetId) => void;
+  setExposure: (v: number) => void;
   setAppMode: (m: AppMode) => void;
   setDim: (p: Partial<{ showDimensions: boolean; dimLayers: DimLayers; dimUnit: DimUnit; dimDecimals: 0 | 1 | 2 }>) => void;
   setProduction: (p: Partial<ProductionSettings>) => void;
@@ -235,6 +240,8 @@ const initialUI: UIState = {
   archTool: 'select',
   selectedArchIds: [],
   openArchIds: [],
+  lightingPreset: storage.get<LightingPresetId>('froyek_lightingPreset', 'siang'),
+  exposure: storage.get<number>('froyek_exposure', getLightingPreset('siang').defaultExposure),
   showBlueprint2D: false,
   showHouseWizard: false,
   embedMode: false,
@@ -612,6 +619,17 @@ export const useStore = create<EditorStore>()((set, get) => ({
   }),
   setOpenMode: (o) => set((s) => ({ openIds: o ? s.items.map((i) => i.id) : [] })),
   setBrightness: (v) => { storage.set('intero_brightness', v); set({ brightness: v }); },
+  setLightingPreset: (preset) => {
+    const cfg = getLightingPreset(preset);
+    storage.set('froyek_lightingPreset', cfg.id);
+    storage.set('froyek_exposure', cfg.defaultExposure);
+    set({ lightingPreset: cfg.id, exposure: cfg.defaultExposure });
+  },
+  setExposure: (v) => {
+    const clamped = Math.max(0.5, Math.min(1.6, Math.round(v * 100) / 100));
+    storage.set('froyek_exposure', clamped);
+    set({ exposure: clamped });
+  },
   setShowPeople: (v) => { storage.set('intero_showPeople', v); set({ showPeople: v }); },
   setLightsOn: (v) => { storage.set('intero_lightsOn', v); set({ lightsOn: v }); },
   setAppMode: (m) => set({ appMode: m, selectedIds: m === 'production' ? get().selectedIds : get().selectedIds }),

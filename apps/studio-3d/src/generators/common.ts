@@ -40,7 +40,15 @@ const geoCache = new Map<string, THREE.BufferGeometry>();
 function boxGeo(w: number, h: number, d: number) {
   const k = `b${w}|${h}|${d}`;
   let g = geoCache.get(k);
-  if (!g) { g = new THREE.BoxGeometry(w, h, d); geoCache.set(k, g); }
+  if (!g) {
+    if (geoCache.size > 400) {
+      for (const old of geoCache.values()) old.dispose();
+      geoCache.clear();
+    }
+    g = new THREE.BoxGeometry(w, h, d);
+    g.userData.sharedStatic = true;
+    geoCache.set(k, g);
+  }
   return g;
 }
 export function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0) {
@@ -72,6 +80,7 @@ function canvasTex(key: string, w: number, h: number, draw: (ctx: CanvasRenderin
   t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.userData.sharedStatic = true;
   texCache.set(key, t);
   return t;
 }
