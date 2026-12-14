@@ -828,6 +828,132 @@ export function removeLevel(scene: HouseSceneV1, levelIndex: number): HouseScene
   };
 }
 
+export interface RectBox2D {
+  minX: number;
+  minZ: number;
+  maxX: number;
+  maxZ: number;
+}
+
+export function isOpenOutdoorPerimeterWall(wall: ArchWall, rooms: ArchRoom[]): boolean {
+  if (wall.interior) return false;
+  const lvRooms = rooms.filter((r) => r.level === wall.level);
+  const openRooms = lvRooms.filter((r) => r.fungsi === 'carport' || r.fungsi === 'teras');
+  if (!openRooms.length) return false;
+  const enclosedRooms = lvRooms.filter((r) => r.fungsi !== 'carport' && r.fungsi !== 'teras');
+  const mx = (wall.start.x + wall.end.x) / 2;
+  const mz = (wall.start.z + wall.end.z) / 2;
+  const touchesPoly = (poly: Pt2D[]) => {
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const len2 = dx * dx + dz * dz;
+      const t = len2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((mx - a.x) * dx + (mz - a.z) * dz) / len2));
+      if (Math.hypot(mx - (a.x + dx * t), mz - (a.z + dz * t)) <= 0.16) return true;
+    }
+    return false;
+  };
+  return openRooms.some((r) => touchesPoly(r.polygon)) && !enclosedRooms.some((r) => touchesPoly(r.polygon));
+}
+
+function furnitureFootprintBox(item: Pick<ArchFurniture, 'xM' | 'zM' | 'wM' | 'dM' | 'rotationDeg'>): RectBox2D {
+  const rad = ((item.rotationDeg ?? 0) * Math.PI) / 180;
+  const c = Math.abs(Math.cos(rad));
+  const s = Math.abs(Math.sin(rad));
+  const hw = (item.wM * c + item.dM * s) / 2;
+  const hd = (item.wM * s + item.dM * c) / 2;
+  return {
+    minX: round2(item.xM - hw),
+    maxX: round2(item.xM + hw),
+    minZ: round2(item.zM - hd),
+    maxZ: round2(item.zM + hd),
+  };
+}
+
+function boxesOverlap2D(a: RectBox2D, b: RectBox2D, pad = 0): boolean {
+  return a.minX - pad < b.maxX && a.maxX + pad > b.minX && a.minZ - pad < b.maxZ && a.maxZ + pad > b.minZ;
+}
+
+export function computeDoorClearanceZones(scene: HouseSceneV1, level: number): RectBox2D[] {
+  const zones: RectBox2D[] = [];
+  const wallMap = new Map(scene.archWalls.filter((w) => w.level === level).map((w) => [w.id, w]));
+  for (const op of scene.openings) {
+    if (op.level !== level) continue;
+    const isDoor = op.kind === 'pintu' || op.kind === 'pintu_ganda' || op.kind === 'pintu_geser';
+    if (!isDoor) continue;
+    const w = wallMap.get(op.wallId);
+    if (!w) continue;
+    const cx = w.start.x + (w.end.x - w.start.x) * op.t;
+    const cz = w.start.z + (w.end.z - w.start.z) * op.t;
+    const reach = op.kind === 'pintu_geser' ? 0.55 : Math.max(0.82, op.widthM * 0.92);
+    const halfSpan = Math.max(0.45, op.widthM / 2 + 0.08);
+    const horiz = Math.abs(w.end.x - w.start.x) >= Math.abs(w.end.z - w.start.z);
+    zones.push(
+      horiz
+        ? { minX: round2(cx - halfSpan), maxX: round2(cx + halfSpan), minZ: round2(cz - reach), maxZ: round2(cz + reach) }
+        : { minX: round2(cx - reach), maxX: round2(cx + reach), minZ: round2(cz - halfSpan), maxZ: round2(cz + halfSpan) },
+    );
+  }
+  return zones;
+}
+
+export interface FurnitureCollisionReport {
+  wallCollisions: string[];
+  doorCollisions: string[];
+  itemOverlaps: [string, string][];
+}
+
+export function detectFurnitureCollisions(scene: HouseSceneV1): FurnitureCollisionReport {
+  const wallCollisions: string[] = [];
+  const doorCollisions: string[] = [];
+  const itemOverlaps: [string, string][] = [];
+  const roomById = new Map(scene.rooms.map((r) => [r.id, r]));
+
+  const indoorItems = scene.furniture.filter((f) => f.roomId !== null);
+  for (const item of indoorItems) {
+    const room = item.roomId ? roomById.get(item.roomId) : undefined;
+    if (!room) continue;
+    const box = furnitureFootprintBox(item);
+    const inset = room.fungsi === 'carport' || room.fungsi === 'teras' ? 0.04 : 0.08;
+    const corners: Pt2D[] = [
+      { x: box.minX + inset * 0.2, z: box.minZ + inset * 0.2 },
+      { x: box.maxX - inset * 0.2, z: box.minZ + inset * 0.2 },
+      { x: box.maxX - inset * 0.2, z: box.maxZ - inset * 0.2 },
+      { x: box.minX + inset * 0.2, z: box.maxZ - inset * 0.2 },
+    ];
+    const rbb = polygonBBox2D(room.polygon);
+    const hitsWall =
+      box.minX < rbb.minX + inset - 0.02 ||
+      box.maxX > rbb.maxX - inset + 0.02 ||
+      box.minZ < rbb.minZ + inset - 0.02 ||
+      box.maxZ > rbb.maxZ - inset + 0.02 ||
+      !corners.every((pt) => pointInPoly2D(pt.x, pt.z, room.polygon));
+    if (hitsWall) wallCollisions.push(item.id);
+
+    if (room.fungsi !== 'carport') {
+      const doorZones = computeDoorClearanceZones(scene, item.level);
+      if (doorZones.some((dz) => boxesOverlap2D(box, dz, -0.03))) {
+        doorCollisions.push(item.id);
+      }
+    }
+  }
+
+  for (let i = 0; i < indoorItems.length; i++) {
+    for (let j = i + 1; j < indoorItems.length; j++) {
+      const a = indoorItems[i];
+      const b = indoorItems[j];
+      if (a.level !== b.level) continue;
+      if (boxesOverlap2D(furnitureFootprintBox(a), furnitureFootprintBox(b), -0.02)) {
+        itemOverlaps.push([a.id, b.id]);
+      }
+    }
+  }
+
+  return { wallCollisions, doorCollisions, itemOverlaps };
+}
+
 export function autoFurnishScene(scene: HouseSceneV1, roomId?: string): HouseSceneV1 {
   const targetRooms = roomId ? scene.rooms.filter((r) => r.id === roomId) : scene.rooms;
   const preserved = roomId
@@ -839,57 +965,133 @@ export function autoFurnishScene(scene: HouseSceneV1, roomId?: string): HouseSce
 
   for (const r of targetRooms) {
     const bb = polygonBBox2D(r.polygon);
-    const cx = round2(bb.minX + bb.w / 2);
-    const cz = round2(bb.minZ + bb.d / 2);
-    const pushItem = (kind: ArchFurnitureKind, label: string, wM: number, hM: number, dM: number, dx = 0, dz = 0, rot = 0, color = '#C9A97A') => {
-      if (wM > bb.w - 0.1 || dM > bb.d - 0.1) return;
-      generated.push({
-        id: `furn-${r.id}-${seq++}`,
-        level: r.level,
-        roomId: r.id,
-        kind,
-        label,
-        xM: round2(cx + dx),
-        yM: 0,
-        zM: round2(cz + dz),
-        wM,
-        hM,
-        dM,
-        rotationDeg: rot,
-        color,
-      });
+    const wallInset = r.fungsi === 'carport' || r.fungsi === 'teras' ? 0.08 : 0.14;
+    const usableW = bb.w - wallInset * 2;
+    const usableD = bb.d - wallInset * 2;
+    if (usableW < 0.55 || usableD < 0.55) continue;
+
+    const doorZones = r.fungsi === 'carport' ? [] : computeDoorClearanceZones(scene, r.level);
+    const stairZones: RectBox2D[] = scene.stairs
+      .filter((st) => st.fromLevel === r.level || st.toLevel === r.level)
+      .map((st) => ({
+        minX: st.xM - st.widthM / 2 - 0.15,
+        maxX: st.xM + st.widthM / 2 + 0.15,
+        minZ: st.zM - st.lengthM / 2 - 0.15,
+        maxZ: st.zM + st.lengthM / 2 + 0.15,
+      }));
+    const placedBoxes: RectBox2D[] = [];
+
+    const tryPlaceItem = (
+      kind: ArchFurnitureKind,
+      label: string,
+      rawW: number,
+      hM: number,
+      rawD: number,
+      prefAnchors: { ax: number; az: number; rot?: number }[],
+      color = '#C9A97A',
+    ) => {
+      const wM = round2(Math.min(rawW, usableW - 0.06));
+      const dM = round2(Math.min(rawD, usableD - 0.06));
+      if (wM < 0.35 || dM < 0.35) return;
+
+      const allCandidates: { ax: number; az: number; rot: number }[] = [
+        ...prefAnchors.map((a) => ({ ax: a.ax, az: a.az, rot: a.rot ?? 0 })),
+        { ax: 0.15, az: 0.15, rot: 0 },
+        { ax: 0.85, az: 0.15, rot: 0 },
+        { ax: 0.15, az: 0.85, rot: 0 },
+        { ax: 0.85, az: 0.85, rot: 0 },
+        { ax: 0.5, az: 0.18, rot: 0 },
+        { ax: 0.5, az: 0.82, rot: 180 },
+        { ax: 0.18, az: 0.5, rot: 90 },
+        { ax: 0.82, az: 0.5, rot: -90 },
+        { ax: 0.5, az: 0.5, rot: 0 },
+      ];
+
+      for (const cand of allCandidates) {
+        const rad = (cand.rot * Math.PI) / 180;
+        const c = Math.abs(Math.cos(rad));
+        const s = Math.abs(Math.sin(rad));
+        const effW = wM * c + dM * s;
+        const effD = wM * s + dM * c;
+        if (effW > usableW || effD > usableD) continue;
+
+        const minCX = bb.minX + wallInset + effW / 2;
+        const maxCX = bb.maxX - wallInset - effW / 2;
+        const minCZ = bb.minZ + wallInset + effD / 2;
+        const maxCZ = bb.maxZ - wallInset - effD / 2;
+        if (minCX > maxCX + 0.01 || minCZ > maxCZ + 0.01) continue;
+
+        const xM = round2(minCX + Math.max(0, maxCX - minCX) * Math.max(0, Math.min(1, cand.ax)));
+        const zM = round2(minCZ + Math.max(0, maxCZ - minCZ) * Math.max(0, Math.min(1, cand.az)));
+        const fBox = furnitureFootprintBox({ xM, zM, wM, dM, rotationDeg: cand.rot });
+
+        const corners: Pt2D[] = [
+          { x: fBox.minX, z: fBox.minZ },
+          { x: fBox.maxX, z: fBox.minZ },
+          { x: fBox.maxX, z: fBox.maxZ },
+          { x: fBox.minX, z: fBox.maxZ },
+        ];
+        if (!corners.every((pt) => pointInPoly2D(pt.x, pt.z, r.polygon))) continue;
+        if (doorZones.some((dz) => boxesOverlap2D(fBox, dz, 0.02))) continue;
+        if (stairZones.some((sz) => boxesOverlap2D(fBox, sz, 0.04))) continue;
+        if (placedBoxes.some((pb) => boxesOverlap2D(fBox, pb, 0.08))) continue;
+
+        placedBoxes.push(fBox);
+        generated.push({
+          id: `furn-${r.id}-${seq++}`,
+          level: r.level,
+          roomId: r.id,
+          kind,
+          label,
+          xM,
+          yM: 0,
+          zM,
+          wM,
+          hM,
+          dM,
+          rotationDeg: cand.rot,
+          color,
+        });
+        return;
+      }
     };
 
     switch (r.fungsi) {
       case 'kamar_utama':
-        pushItem('kasur_queen', 'Tempat Tidur Queen', Math.min(1.65, bb.w * 0.6), 0.55, Math.min(2.0, bb.d * 0.62), 0, -bb.d * 0.08, 0, '#EDE9E0');
-        pushItem('lemari_pakaian', 'Lemari Pakaian', Math.min(1.4, bb.w * 0.45), 2.1, 0.55, bb.w * 0.25, bb.d * 0.28, 0, '#B58E63');
+        tryPlaceItem('kasur_queen', 'Tempat Tidur Queen', Math.min(1.6, usableW * 0.58), 0.55, Math.min(1.95, usableD * 0.62), [{ ax: 0.5, az: 0.15 }, { ax: 0.2, az: 0.5, rot: 90 }], '#EDE9E0');
+        tryPlaceItem('lemari_pakaian', 'Lemari Pakaian', Math.min(1.3, usableW * 0.42), 2.05, 0.52, [{ ax: 0.9, az: 0.88 }, { ax: 0.1, az: 0.88 }], '#B58E63');
         break;
       case 'kamar_tidur':
-        pushItem('kasur_single', 'Tempat Tidur', Math.min(1.1, bb.w * 0.52), 0.52, Math.min(1.9, bb.d * 0.62), -bb.w * 0.15, 0, 0, '#EDE9E0');
-        if (bb.w >= 2.5) pushItem('meja_kerja', 'Meja Belajar', 0.9, 0.75, 0.55, bb.w * 0.24, -bb.d * 0.22, 0, '#9B7B58');
+        tryPlaceItem('kasur_single', 'Tempat Tidur', Math.min(1.05, usableW * 0.52), 0.52, Math.min(1.85, usableD * 0.62), [{ ax: 0.15, az: 0.2 }, { ax: 0.85, az: 0.2 }], '#EDE9E0');
+        if (usableW >= 2.0) {
+          tryPlaceItem('meja_kerja', 'Meja Belajar', 0.85, 0.75, 0.5, [{ ax: 0.88, az: 0.18 }, { ax: 0.88, az: 0.82 }], '#9B7B58');
+        }
         break;
       case 'ruang_tamu':
       case 'ruang_keluarga':
-        pushItem('sofa_3', 'Sofa 3 Dudukan', Math.min(2.0, bb.w * 0.65), 0.82, 0.85, 0, -bb.d * 0.18, 0, '#62736D');
-        pushItem('meja_tamu', 'Meja Tamu', Math.min(1.0, bb.w * 0.4), 0.42, 0.55, 0, bb.d * 0.18, 0, '#8D6E4E');
+        tryPlaceItem('sofa_3', 'Sofa 3 Dudukan', Math.min(1.85, usableW * 0.6), 0.82, 0.8, [{ ax: 0.5, az: 0.2 }, { ax: 0.18, az: 0.5, rot: 90 }], '#62736D');
+        tryPlaceItem('meja_tamu', 'Meja Tamu', Math.min(0.95, usableW * 0.36), 0.42, 0.5, [{ ax: 0.5, az: 0.58 }, { ax: 0.52, az: 0.5 }], '#8D6E4E');
         break;
       case 'ruang_makan':
-        pushItem('meja_makan_4', 'Meja Makan', Math.min(1.35, bb.w * 0.65), 0.76, Math.min(0.85, bb.d * 0.55), 0, 0, 0, '#9B7451');
+        tryPlaceItem('meja_makan_4', 'Meja Makan', Math.min(1.3, usableW * 0.6), 0.76, Math.min(0.8, usableD * 0.52), [{ ax: 0.5, az: 0.5 }], '#9B7451');
         break;
       case 'dapur':
-        pushItem('kitchen_set_l', 'Kitchen Set', Math.min(2.1, bb.w * 0.72), 0.85, 0.62, 0, -bb.d * 0.22, 0, '#DDD4C6');
+        tryPlaceItem('kitchen_set_i', 'Kitchen Set', Math.min(1.8, usableW * 0.68), 0.85, 0.56, [{ ax: 0.5, az: 0.1 }, { ax: 0.5, az: 0.9 }], '#DDD4C6');
+        if (usableW >= 2.1) {
+          tryPlaceItem('kulkas_2p', 'Kulkas 2 Pintu', 0.65, 1.72, 0.62, [{ ax: 0.92, az: 0.12 }, { ax: 0.08, az: 0.12 }], '#475569');
+        }
         break;
       case 'kamar_mandi':
-        pushItem('kloset', 'Kloset Duduk', 0.42, 0.75, 0.68, -bb.w * 0.22, 0, 0, '#FFFFFF');
-        if (bb.w >= 1.5 && bb.d >= 1.5) pushItem('wastafel_km', 'Wastafel', 0.48, 0.85, 0.42, bb.w * 0.22, -bb.d * 0.18, 0, '#FFFFFF');
-        if (bb.w >= 1.7 && bb.d >= 1.9) pushItem('shower_screen', 'Area Shower', 0.85, 2.0, 0.85, bb.w * 0.2, bb.d * 0.22, 0, '#D8F3FF');
+        tryPlaceItem('kloset', 'Kloset Duduk', 0.4, 0.75, 0.62, [{ ax: 0.15, az: 0.85 }, { ax: 0.85, az: 0.85 }], '#FFFFFF');
+        if (usableW >= 1.15 && usableD >= 1.25) {
+          tryPlaceItem('wastafel_km', 'Wastafel', 0.44, 0.85, 0.38, [{ ax: 0.85, az: 0.18 }, { ax: 0.15, az: 0.18 }], '#FFFFFF');
+        }
         break;
       case 'carport':
-        pushItem('mobil_mpv', 'Mobil MPV', 1.75, 1.55, Math.min(4.1, bb.d * 0.78), 0, 0, 0, '#64748B');
+        tryPlaceItem('mobil_mpv', 'Mobil MPV', Math.min(1.72, usableW * 0.76), 1.55, Math.min(3.9, usableD * 0.82), [{ ax: 0.5, az: 0.5 }], '#64748B');
         break;
       case 'kerja':
-        pushItem('meja_kerja', 'Meja Kerja', Math.min(1.4, bb.w * 0.62), 0.75, 0.65, 0, 0, 0, '#9B7B58');
+        tryPlaceItem('meja_kerja', 'Meja Kerja', Math.min(1.3, usableW * 0.58), 0.75, 0.6, [{ ax: 0.5, az: 0.25 }, { ax: 0.5, az: 0.5 }], '#9B7B58');
         break;
       default:
         break;

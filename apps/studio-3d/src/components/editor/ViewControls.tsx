@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Crosshair, Focus, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Check, ChevronDown, Crosshair, EyeOff, Focus, Footprints, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useStore } from '../../store';
 import type { TopSubMode, ViewMode } from '../../types';
 import { sceneRef, liveBus } from './Viewport';
@@ -7,8 +7,17 @@ import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { timeAgo } from '../../lib/utils';
 import { useIsMobile } from '../ui';
 
-const VIEWS: { id: ViewMode; label: string }[] = [
+const VIEWS_INTERIOR: { id: ViewMode; label: string }[] = [
   { id: 'perspective', label: 'Perspective (3D)' }, { id: 'top', label: 'Top (2D plan)' }, { id: 'front', label: 'Front' }, { id: 'back', label: 'Back' }, { id: 'left', label: 'Left' }, { id: 'right', label: 'Right' }, { id: 'iso', label: 'Isometric' },
+];
+const VIEWS_ARCH: { id: ViewMode; label: string }[] = [
+  { id: 'perspective', label: 'Orbit (3D)' },
+  { id: 'top', label: 'Tampak Atas (Denah)' },
+  { id: 'front', label: 'Tampak Depan' },
+  { id: 'back', label: 'Tampak Belakang' },
+  { id: 'left', label: 'Tampak Samping Kiri' },
+  { id: 'right', label: 'Tampak Samping Kanan' },
+  { id: 'iso', label: 'Isometrik' },
 ];
 const SUBS: { id: TopSubMode; label: string; hint: string }[] = [
   { id: 'all', label: 'Semua (overlay)', hint: 'Kabinet atas opacity 40%' }, { id: 'base', label: 'Base Only', hint: 'Hanya kabinet bawah' }, { id: 'wall', label: 'Wall Only', hint: 'Hanya kabinet atas' }, { id: 'split', label: 'Split Stacked', hint: 'Wall plan atas, base plan bawah' },
@@ -21,10 +30,12 @@ export function ViewControls() {
   const [zoom, setZoom] = useState(100);
   useEffect(() => { const t = setInterval(() => { const z = sceneRef.current?.zoomPercent(); if (z !== undefined) setZoom(z); }, 400); return () => clearInterval(t); }, []);
   if (isMobile && s.designDomain === 'architecture') return null;
-  const simple = s.uiMode === 'simple';
+  const isArch = s.designDomain === 'architecture';
+  const views = isArch ? VIEWS_ARCH : VIEWS_INTERIOR;
+  const simple = s.uiMode === 'simple' && !isArch;
   const shell = isSimpleShellActive(s.uiMode);
-  const cur = VIEWS.find((v) => v.id === s.viewMode)!;
-  const focusDisabled = s.designDomain === 'architecture' ? !s.selectedArchIds.length : !s.selectedIds.length;
+  const cur = views.find((v) => v.id === s.viewMode) ?? views[0];
+  const focusDisabled = isArch ? !s.selectedArchIds.length : !s.selectedIds.length;
   return (
     <div className="absolute right-4 flex items-center gap-2 z-20" style={{ bottom: 12 }}>
       {open && <div className="fixed inset-0 z-10" onMouseDown={() => setOpen(null)} />}
@@ -34,10 +45,51 @@ export function ViewControls() {
         ) : (
           <div className="relative">
             <button type="button" className="btn btn-ghost btn-sm" data-tour="view-btn" onClick={() => setOpen(open === 'view' ? null : 'view')}>{cur.label}<ChevronDown size={14} /></button>
-            {open === 'view' && <div className="menu" style={{ top: 'auto', bottom: 'calc(100% + 6px)', minWidth: 200 }}>{VIEWS.map((v) => <button key={v.id} className="menu-item" onClick={() => { s.setViewMode(v.id); setOpen(null); }}><span style={{ width: 14 }}>{v.id === s.viewMode && <Check size={14} />}</span>{v.label}<span className="kbd">{v.id === 'perspective' ? '1' : v.id === 'top' ? '2' : v.id === 'front' ? '3' : v.id === 'right' ? '4' : v.id === 'iso' ? '5' : ''}</span></button>)}</div>}
+            {open === 'view' && (
+              <div className="menu" style={{ top: 'auto', bottom: 'calc(100% + 6px)', minWidth: 215 }}>
+                {views.map((v) => (
+                  <button
+                    key={v.id}
+                    className="menu-item"
+                    onClick={() => {
+                      if (s.walkthroughMode) s.ui({ walkthroughMode: false });
+                      s.setViewMode(v.id);
+                      setOpen(null);
+                    }}
+                  >
+                    <span style={{ width: 14 }}>{v.id === s.viewMode && !s.walkthroughMode && <Check size={14} />}</span>
+                    {v.label}
+                    <span className="kbd">{v.id === 'perspective' ? '1' : v.id === 'top' ? '2' : v.id === 'front' ? '3' : v.id === 'right' ? '4' : v.id === 'iso' ? '5' : ''}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
-        {s.viewMode === 'top' && !shell && (
+        {isArch && s.houseScene && (
+          <>
+            <button
+              type="button"
+              className={`btn btn-sm ${s.walkthroughMode ? 'btn-primary' : 'btn-ghost'}`}
+              style={{ height: 28, padding: '0 8px', fontSize: 11 }}
+              title="Walkthrough sudut pandang mata manusia (WASD / panah)"
+              onClick={() => s.ui({ walkthroughMode: !s.walkthroughMode })}
+            >
+              <Footprints size={13} /> Walkthrough
+            </button>
+            <button
+              type="button"
+              className={`icon-btn ${s.roofMode === 'hidden' ? 'active' : ''}`}
+              style={{ width: 28, height: 28 }}
+              data-tip={s.roofMode === 'hidden' ? 'Tampilkan Atap' : 'Sembunyikan Atap'}
+              data-tip-side="top"
+              onClick={() => s.ui({ roofMode: s.roofMode === 'hidden' ? 'solid' : 'hidden' })}
+            >
+              <EyeOff size={14} />
+            </button>
+          </>
+        )}
+        {s.viewMode === 'top' && !shell && !isArch && (
           <div className="relative">
             <button type="button" className="btn btn-ghost btn-sm" data-tour="sub-btn" onClick={() => setOpen(open === 'sub' ? null : 'sub')} style={{ color: 'var(--brand-primary)' }}>{SUBS.find((x) => x.id === s.topSubMode)!.label}<ChevronDown size={14} /></button>
             {open === 'sub' && <div className="menu" style={{ top: 'auto', bottom: 'calc(100% + 6px)', minWidth: 230 }}>{SUBS.map((v) => <button key={v.id} className="menu-item" onClick={() => { s.setTopSubMode(v.id); setOpen(null); }}><span style={{ width: 14 }}>{v.id === s.topSubMode && <Check size={14} />}</span><span className="flex flex-col"><span>{v.label}</span><span className="text-[10.5px]" style={{ color: 'var(--text-tertiary)' }}>{v.hint}</span></span></button>)}</div>}
@@ -48,7 +100,7 @@ export function ViewControls() {
         <span className="mono text-[11px] w-11 text-center" style={{ color: 'var(--text-secondary)' }}>{zoom}%</span>
         <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Zoom in" data-tip-side="top" onClick={() => s.ui({ zoomRequest: { dir: 1, n: s.zoomRequest.n + 1 } })}><Plus size={14} /></button>
         <div className="divider-v" />
-        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Reset View" data-tip-side="top" onClick={() => s.ui({ resetViewRequest: s.resetViewRequest + 1 })}><RotateCcw size={14} /></button>
+        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Reset View" data-tip-side="top" onClick={() => { if (s.walkthroughMode) s.ui({ walkthroughMode: false }); s.ui({ resetViewRequest: s.resetViewRequest + 1 }); }}><RotateCcw size={14} /></button>
         <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Focus Selected (F)" data-tip-side="top" onClick={() => s.ui({ focusRequest: s.focusRequest + 1 })} disabled={focusDisabled}><Focus size={14} /></button>
       </div>
     </div>

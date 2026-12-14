@@ -118,6 +118,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<Wand2 size={15} />} label="Wizard Rumah 3D Arsitek…" disabled={readOnly} onClick={() => { close(); s.ui({ showHouseWizard: true }); }} />
           <MI icon={<FolderOpen size={15} />} label="Buka proyek…" kbd="Ctrl+O" disabled={readOnly} onClick={() => { close(); fileActions.browse(); }} />
           <MI icon={<Upload size={15} />} label="Buka file .froyek3d.json…" disabled={readOnly} onClick={() => { close(); archFileRef.current?.click(); }} />
+          <MI icon={<FileCode2 size={15} />} label="Impor JSON (AI / MCP Cadangan)…" disabled={readOnly} onClick={() => { close(); s.ui({ showImportJson: true }); }} />
           <MI icon={<Save size={15} />} label={froyekMode ? 'Simpan di perangkat' : 'Simpan ke akun & perangkat'} kbd="Ctrl+S" disabled={readOnly} onClick={() => { close(); fileActions.save(); }} />
           <MI icon={<Save size={15} />} label="Simpan sebagai…" kbd="Ctrl+Shift+S" disabled={readOnly} onClick={() => { close(); fileActions.save(true); }} />
           {(s.designDomain !== 'architecture' || !froyekMode) && (
@@ -126,8 +127,9 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           {s.houseScene && <MI icon={<FileCode2 size={15} />} label="Unduh file .froyek3d.json" onClick={() => { close(); if (s.houseScene) { downloadFroyek3dFile(s.houseScene); toast('File .froyek3d.json diunduh', 'success'); } }} />}
           <MI icon={<Share2 size={15} />} label="Bagikan tautan" onClick={() => { close(); setShareOpen(true); }} />
           <div className="menu-sep" />
-          <MI icon={<ImageIcon size={15} />} label="Export PNG" onClick={() => { close(); fileActions.export('png'); }} />
-          <MI icon={<ImageIcon size={15} />} label="Export JPG" onClick={() => { close(); fileActions.export('jpg'); }} />
+          <MI icon={<ImageIcon size={15} />} label="Export PNG Resolusi Tinggi (HD)" onClick={() => { close(); void fileActions.export('png_hd'); }} />
+          <MI icon={<ImageIcon size={15} />} label="Export PNG" onClick={() => { close(); void fileActions.export('png'); }} />
+          <MI icon={<ImageIcon size={15} />} label="Export JPG" onClick={() => { close(); void fileActions.export('jpg'); }} />
           <MI icon={<Box size={15} />} label="Export glTF (.glb)" onClick={() => { close(); void fileActions.export('glb'); }} />
           <MI icon={<Download size={15} />} label="Export OBJ" onClick={() => { close(); fileActions.export('obj'); }} />
           <MI icon={<Download size={15} />} label="Export ke SketchUp (OBJ)" onClick={() => { close(); fileActions.export('skp'); }} />

@@ -152,6 +152,22 @@ export function ArchStudioBar() {
                   <option value="x">Sumbu X</option>
                   <option value="z">Sumbu Z</option>
                 </select>
+                {s.sectionCut.axis === 'y' &&
+                  scene.levels.map((lv) => {
+                    const cutH = Number((lv.elevationM + 1.4).toFixed(1));
+                    return (
+                      <button
+                        key={`cut-${lv.index}`}
+                        type="button"
+                        className={`btn btn-sm ${Math.abs(s.sectionCut.offsetM - cutH) < 0.25 ? 'btn-primary' : 'btn-ghost'}`}
+                        style={{ height: 24, padding: '0 5px', fontSize: 10 }}
+                        title={`Potong melintang Lantai ${lv.index + 1} (${cutH} m)`}
+                        onClick={() => s.ui({ sectionCut: { enabled: true, axis: 'y', offsetM: cutH } })}
+                      >
+                        P.Lt{lv.index + 1}
+                      </button>
+                    );
+                  })}
                 <input
                   type="range"
                   min={s.sectionCut.axis === 'y' ? 0.5 : -6}

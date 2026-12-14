@@ -7,7 +7,7 @@ import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import type { DimensionLine, Item, ProjectSettings, RowKind, ToolId, TopSubMode, V3, ViewMode, Wall } from '../types';
 import type { HouseSceneV1 } from '../architecture/contract';
 import { buildHouseArchitectureGroup, type BuiltArchScene } from '../architecture/meshes';
-import { computeSectionPlane, exportSceneGlb } from '../architecture/sectionAndExport';
+import { computeSectionPlane, exportSceneGlb, prepareSceneForGlbExport } from '../architecture/sectionAndExport';
 import { applyPresetLights, getLightingPreset, type LightingPresetId } from './lightingPresets';
 import { MatCache, makeLabel, makeDimLabel, setGroupOpacity } from '../generators/common';
 import { buildItem, buildRoom, type GenCtx } from '../generators';
@@ -96,6 +96,15 @@ export class SceneController {
   private lightingPreset: LightingPresetId = 'siang';
   private exposureVal = 0.92;
   private archActive = false;
+  private archRoadDir: 0 | 90 | 180 | 270 = 0;
+  private walkthroughActive = false;
+  private walkYaw = 0;
+  private walkPitch = -0.04;
+  private walkKeys = new Set<string>();
+  private maxDpr = 2;
+  private currentDpr = 1.5;
+  private slowFrameStreak = 0;
+  private fastFrameStreak = 0;
   private archLastSectionCut?: { enabled: boolean; axis: 'y' | 'x' | 'z'; offsetM: number };
   private items: Item[] = []; private walls: Wall[] = []; private settings: ProjectSettings | null = null;
   private roomKey = '';
@@ -130,7 +139,9 @@ export class SceneController {
     this.isLanding = !!opts.landing;
     this.isMobile = window.innerWidth < 768;
     this.renderer = createRenderer(canvas);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isMobile ? 1.5 : 2));
+    this.maxDpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
+    this.currentDpr = this.maxDpr;
+    this.renderer.setPixelRatio(this.currentDpr);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -221,6 +232,16 @@ export class SceneController {
 
   private onKey = (e: KeyboardEvent) => {
     const down = e.type === 'keydown';
+    if (this.walkthroughActive && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement)) {
+      const k = e.key.toLowerCase();
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+        if (down) this.walkKeys.add(k);
+        else this.walkKeys.delete(k);
+        this.invalidate(4);
+        e.preventDefault();
+        return;
+      }
+    }
     if (e.key === 'Shift') { this.shiftDown = down; this.transform.setTranslationSnap(down ? 1 : 10); this.transform.setRotationSnap(degToRad(down ? 5 : 15)); }
     if (e.code === 'Space' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
       if (this.spaceDown !== down) { this.spaceDown = down; this.applyMouseButtons(); }
@@ -287,9 +308,19 @@ export class SceneController {
       }
     }
 
+    if (this.walkthroughActive && this.walkKeys.size > 0) {
+      let fwd = 0;
+      let str = 0;
+      if (this.walkKeys.has('w') || this.walkKeys.has('arrowup')) fwd += 0.065;
+      if (this.walkKeys.has('s') || this.walkKeys.has('arrowdown')) fwd -= 0.065;
+      if (this.walkKeys.has('d') || this.walkKeys.has('arrowright')) str += 0.055;
+      if (this.walkKeys.has('a') || this.walkKeys.has('arrowleft')) str -= 0.055;
+      if (fwd !== 0 || str !== 0) this.moveWalkthrough(fwd, str);
+    }
+
     const animatePeople = this.peopleGroup.visible && !this.archActive && this.personUpdates.length > 0;
-    const alwaysActive = this.controls.autoRotate || this.idleRotating || this.transform.dragging || animatePeople;
-    if (!this.manualCamera && (this.dirtyFrames > 0 || alwaysActive)) {
+    const alwaysActive = this.controls.autoRotate || this.idleRotating || this.transform.dragging || animatePeople || (this.walkthroughActive && this.walkKeys.size > 0);
+    if (!this.manualCamera && !this.walkthroughActive && (this.dirtyFrames > 0 || alwaysActive)) {
       this.controls.update();
       const posMoved = this.camera.position.distanceToSquared(this.prevCamPos) > 1e-10;
       const rotMoved = 1 - Math.abs(this.camera.quaternion.dot(this.prevCamQuat)) > 1e-8;
@@ -329,9 +360,27 @@ export class SceneController {
       const nowFrame = performance.now();
       if (this.lastRenderTick > 0) {
         const dt = nowFrame - this.lastRenderTick;
-        if (dt > 4 && dt < 90) {
+        if (dt > 4 && dt < 120) {
           const instFps = Math.min(60, 1000 / Math.max(16, dt));
           this.smoothedFps = this.smoothedFps * 0.72 + instFps * 0.28;
+          // Adaptive Quality Governor (menjaga >=30 FPS di HP menengah & 60 FPS di desktop)
+          if (dt > 32) {
+            this.slowFrameStreak++;
+            this.fastFrameStreak = 0;
+            if (this.slowFrameStreak >= 10 && this.currentDpr > 1.0) {
+              this.currentDpr = Math.max(1.0, Number((this.currentDpr - 0.25).toFixed(2)));
+              this.renderer.setPixelRatio(this.currentDpr);
+              this.slowFrameStreak = 0;
+            }
+          } else if (dt < 17.5) {
+            this.fastFrameStreak++;
+            this.slowFrameStreak = 0;
+            if (this.fastFrameStreak >= 45 && this.currentDpr < this.maxDpr) {
+              this.currentDpr = Math.min(this.maxDpr, Number((this.currentDpr + 0.25).toFixed(2)));
+              this.renderer.setPixelRatio(this.currentDpr);
+              this.fastFrameStreak = 0;
+            }
+          }
         }
       }
       this.lastRenderTick = nowFrame;
@@ -738,15 +787,21 @@ export class SceneController {
         this.camO.up.set(0, 0, useArch ? 1 : -1);
         this.controls.target.set(cx, 0, cz);
         break;
-      case 'front':
-        // Fasad depan rumah berada pada sisi -Z (roadDirection = 0)
-        this.camO.position.set(cx, eyeY, useArch ? cz - dist : cz + dist);
+      case 'front': {
+        // Menghormati orientasi jalan (roadDirection: 0 = -Z, 90 = +X, 180 = +Z, 270 = -X)
+        const dirRad = useArch ? (this.archRoadDir * Math.PI) / 180 : Math.PI;
+        const fx = -Math.sin(dirRad) * dist;
+        const fz = -Math.cos(dirRad) * dist;
+        this.camO.position.set(cx + fx, eyeY, cz + fz);
         this.controls.target.set(cx, eyeY, cz);
         break;
-      case 'back':
-        this.camO.position.set(cx, eyeY, useArch ? cz + dist : cz - dist);
+      }
+      case 'back': {
+        const dirRad = useArch ? (this.archRoadDir * Math.PI) / 180 : Math.PI;
+        this.camO.position.set(cx + Math.sin(dirRad) * dist, eyeY, cz + Math.cos(dirRad) * dist);
         this.controls.target.set(cx, eyeY, cz);
         break;
+      }
       case 'left': this.camO.position.set(cx - dist, eyeY, cz); this.controls.target.set(cx, eyeY, cz); break;
       case 'right': this.camO.position.set(cx + dist, eyeY, cz); this.controls.target.set(cx, eyeY, cz); break;
       case 'iso':
@@ -761,8 +816,22 @@ export class SceneController {
       default:
         if (prev !== 'perspective') {
           if (useArch) {
-            this.camP.position.set(cx - archD * 0.72, archD * 0.6, cz - archD * 1.02);
-            this.controls.target.set(cx, 1.4, cz);
+            gsap.to(this.camP.position, {
+              x: cx - archD * 0.72,
+              y: archD * 0.6,
+              z: cz - archD * 1.02,
+              duration: 0.45,
+              ease: 'power2.inOut',
+              onUpdate: () => this.invalidate(3),
+            });
+            gsap.to(this.controls.target, {
+              x: cx,
+              y: 1.4,
+              z: cz,
+              duration: 0.45,
+              ease: 'power2.inOut',
+              onUpdate: () => this.invalidate(3),
+            });
           } else {
             this.camP.position.set(cx + 3.2, 2.4, cz + 4.2);
             this.controls.target.set(cx, 0.9, cz);
@@ -1168,9 +1237,11 @@ export class SceneController {
     }
 
     this.archActive = true;
+    this.archRoadDir = sceneData.site.roadDirection ?? 0;
     this.setInteriorRoomVisible(false);
     if (opts.lightingPreset) this.lightingPreset = opts.lightingPreset;
     this.archLastSectionCut = opts.sectionCut;
+    const hideCeilings = this.viewMode === 'top' || opts.roofMode === 'hidden' || Boolean(opts.soloActiveLevel);
 
     const key = JSON.stringify([
       sceneData.meta.revision,
@@ -1188,6 +1259,7 @@ export class SceneController {
       opts.openIds,
       opts.selectedIds,
       opts.soloActiveLevel,
+      hideCeilings,
       this.lightingPreset,
     ]);
     if (key === this.archKey) {
@@ -1226,6 +1298,7 @@ export class SceneController {
       openIds: opts.openIds ?? [],
       selectedIds: opts.selectedIds ?? [],
       soloActiveLevel: opts.soloActiveLevel,
+      hideCeilings,
       clippingPlanes: planes,
       showFurniture: true,
       lightingPreset: this.lightingPreset,
@@ -1248,16 +1321,25 @@ export class SceneController {
     this.requestShadowUpdate();
   }
 
-  fitArchitectureCamera() {
+  fitArchitectureCamera(animate = false) {
+    this.walkthroughActive = false;
+    this.walkKeys.clear();
+    this.controls.enabled = true;
     gsap.killTweensOf(this.camP.position);
     gsap.killTweensOf(this.controls.target);
     const cx = this.archCenterM.x;
     const cz = this.archCenterM.z;
     const d = Math.max(12.2, this.archRadiusM * 1.82);
-    // Menghadap sisi depan rumah (-Z) dari sudut 3/4 kiri depan agar fasad, teras, carport & jalan terbaca
-    this.camP.position.set(cx - d * 0.72, d * 0.56, cz - d * 1.05);
-    this.controls.target.set(cx, 1.5, cz);
-    this.controls.update();
+    const destPos = { x: cx - d * 0.72, y: d * 0.56, z: cz - d * 1.05 };
+    const destTgt = { x: cx, y: 1.5, z: cz };
+    if (animate && this.viewMode === 'perspective') {
+      gsap.to(this.camP.position, { ...destPos, duration: 0.52, ease: 'power2.inOut', onUpdate: () => this.invalidate(3) });
+      gsap.to(this.controls.target, { ...destTgt, duration: 0.52, ease: 'power2.inOut', onUpdate: () => this.invalidate(3) });
+    } else {
+      this.camP.position.set(destPos.x, destPos.y, destPos.z);
+      this.controls.target.set(destTgt.x, destTgt.y, destTgt.z);
+      this.controls.update();
+    }
     if (this.viewMode !== 'perspective') {
       this.orthoHalf = Math.max(5.5, this.archRadiusM * 0.95);
       this.setOrthoAspect(this.aspect);
@@ -1266,6 +1348,89 @@ export class SceneController {
       this.controls.update();
     }
     this.invalidate(6);
+  }
+
+  /** Mode Walkthrough Sudut Pandang Manusia (tinggi mata 1,62 m) dengan transisi halus */
+  setWalkthroughMode(enabled: boolean, levelElevationM = 0) {
+    this.walkthroughActive = enabled;
+    this.walkKeys.clear();
+    gsap.killTweensOf(this.camP.position);
+    gsap.killTweensOf(this.controls.target);
+    if (!enabled) {
+      this.camP.fov = 45;
+      this.camP.updateProjectionMatrix();
+      this.controls.enabled = true;
+      this.fitArchitectureCamera(true);
+      return;
+    }
+    this.viewMode = 'perspective';
+    this.camera = this.camP;
+    this.camP.fov = 62;
+    this.camP.updateProjectionMatrix();
+    this.controls.enabled = false;
+    const eyeY = levelElevationM + 1.62;
+    const startX = this.archCenterM.x - Math.min(1.4, this.archRadiusM * 0.16);
+    const startZ = this.archCenterM.z - Math.min(2.6, this.archRadiusM * 0.32);
+    this.walkYaw = 0; // menghadap +Z (masuk ke dalam ruang utama)
+    this.walkPitch = -0.03;
+    const lookX = startX + Math.sin(this.walkYaw) * Math.cos(this.walkPitch) * 3;
+    const lookY = eyeY + Math.sin(this.walkPitch) * 3;
+    const lookZ = startZ + Math.cos(this.walkYaw) * Math.cos(this.walkPitch) * 3;
+    gsap.to(this.camP.position, {
+      x: startX,
+      y: eyeY,
+      z: startZ,
+      duration: 0.55,
+      ease: 'power2.inOut',
+      onUpdate: () => {
+        this.camP.lookAt(lookX, lookY, lookZ);
+        this.invalidate(4);
+      },
+      onComplete: () => {
+        this.camP.lookAt(lookX, lookY, lookZ);
+        this.invalidate(4);
+      },
+    });
+  }
+
+  isWalkthroughActive(): boolean {
+    return this.walkthroughActive;
+  }
+
+  lookWalkthrough(deltaYawRad: number, deltaPitchRad: number) {
+    if (!this.walkthroughActive) return;
+    this.walkYaw -= deltaYawRad;
+    this.walkPitch = Math.max(-1.05, Math.min(1.05, this.walkPitch - deltaPitchRad));
+    const p = this.camP.position;
+    this.camP.lookAt(
+      p.x + Math.sin(this.walkYaw) * Math.cos(this.walkPitch) * 3,
+      p.y + Math.sin(this.walkPitch) * 3,
+      p.z + Math.cos(this.walkYaw) * Math.cos(this.walkPitch) * 3,
+    );
+    this.invalidate(4);
+  }
+
+  moveWalkthrough(forwardM: number, strafeM: number, elevationOverrideM?: number) {
+    if (!this.walkthroughActive) return;
+    const fx = Math.sin(this.walkYaw);
+    const fz = Math.cos(this.walkYaw);
+    const rx = -fz;
+    const rz = fx;
+    this.camP.position.x += fx * forwardM + rx * strafeM;
+    this.camP.position.z += fz * forwardM + rz * strafeM;
+    if (elevationOverrideM !== undefined) {
+      this.camP.position.y = elevationOverrideM + 1.62;
+    }
+    this.lookWalkthrough(0, 0);
+  }
+
+  getCameraAzimuthDeg(): number {
+    if (this.walkthroughActive) {
+      return Math.round(((this.walkYaw * 180) / Math.PI) % 360);
+    }
+    const dx = this.camera.position.x - this.controls.target.x;
+    const dz = this.camera.position.z - this.controls.target.z;
+    return Math.round((Math.atan2(dx, -dz) * 180) / Math.PI);
   }
 
   raycastArch(clientX: number, clientY: number): { id: string; kind: string; label: string; pointM: { x: number; y: number; z: number } } | null {
@@ -1301,20 +1466,36 @@ export class SceneController {
     this.renderer.render(this.scene, this.camera);
     return type === 'png' ? this.renderer.domElement.toDataURL('image/png') : this.renderer.domElement.toDataURL('image/jpeg', 0.92);
   }
-  exportGLB(): Promise<ArrayBuffer> {
-    const tmp = new THREE.Group();
-    if (this.archGroup.children.length) {
-      const archClone = this.archGroup.clone(true);
-      const edgesToStrip: THREE.Object3D[] = [];
-      archClone.traverse((o) => {
-        if (o.userData?.isCreaseEdge) edgesToStrip.push(o);
-      });
-      for (const e of edgesToStrip) e.parent?.remove(e);
-      tmp.add(archClone);
-    } else {
-      for (const e of this.built.values()) tmp.add(e.group.clone(true));
-      tmp.add(this.ctGroup.clone(true));
+
+  /** Ekspor PNG Resolusi Tinggi (2x / hingga 3840px) bersih tanpa HUD */
+  screenshotHD(scale = 2): string {
+    const prevSize = this.renderer.getSize(new THREE.Vector2());
+    const prevDpr = this.renderer.getPixelRatio();
+    const prevGrid = this.grid.visible;
+    const targetW = Math.min(3840, Math.max(1920, Math.round(prevSize.x * scale)));
+    const targetH = Math.max(1080, Math.round((targetW / Math.max(0.4, this.aspect))));
+    try {
+      this.grid.visible = false;
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(targetW, targetH, false);
+      this.renderer.shadowMap.needsUpdate = true;
+      this.renderer.render(this.scene, this.camera);
+      return this.renderer.domElement.toDataURL('image/png');
+    } finally {
+      this.grid.visible = prevGrid;
+      this.renderer.setPixelRatio(prevDpr);
+      this.renderer.setSize(prevSize.x, prevSize.y, false);
+      this.renderer.render(this.scene, this.camera);
     }
+  }
+  exportGLB(): Promise<ArrayBuffer> {
+    if (this.archGroup.children.length) {
+      const prepared = prepareSceneForGlbExport(this.archGroup, S);
+      return exportSceneGlb(prepared);
+    }
+    const tmp = new THREE.Group();
+    for (const e of this.built.values()) tmp.add(e.group.clone(true));
+    tmp.add(this.ctGroup.clone(true));
     tmp.scale.setScalar(S);
     tmp.updateMatrixWorld(true);
     return exportSceneGlb(tmp);
