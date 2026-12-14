@@ -3,13 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   Users, Building2, Settings, LayoutDashboard, Loader2, RefreshCw,
   Plus, Trash2, Save, ArrowLeft, Search, Activity, AlertTriangle, Archive, RotateCcw,
-  CreditCard, ShieldCheck, ShieldAlert, Download, Compass, Database,
+  CreditCard, ShieldCheck, ShieldAlert, Download, Compass, Database, Coins,
 } from 'lucide-react';
 import PricingPlansAdmin from '../components/admin/PricingPlansAdmin';
 import AdminRefundsPanel from '../components/admin/AdminRefundsPanel';
 import AdminHelicopterReadinessTab from '../components/admin/AdminHelicopterReadinessTab';
 import BackupAuditSettingsPanel from '../components/admin/BackupAuditSettingsPanel';
 import SuperAdminAiIncidentPanel from '../components/admin/SuperAdminAiIncidentPanel';
+import SuperAdminAiUsagePanel from '../components/admin/SuperAdminAiUsagePanel';
 import TimeMachineBanner from '../components/time-machine/TimeMachineBanner';
 import TimeMachineDiffModal from '../components/time-machine/TimeMachineDiffModal';
 import {
@@ -27,7 +28,7 @@ import {
 import { showToast } from '../store/uiStore';
 import { fetchRuntimeTraces, type RuntimeTraceRow } from '../services/runtimeTracer';
 
-type Tab = 'overview' | 'helicopter' | 'kesalahan-ai' | 'cadangan-uji' | 'users' | 'organizations' | 'company-types' | 'platform' | 'monitoring' | 'archives' | 'pricing' | 'refunds';
+type Tab = 'overview' | 'helicopter' | 'kesalahan-ai' | 'pemakaian-ai' | 'cadangan-uji' | 'users' | 'organizations' | 'company-types' | 'platform' | 'monitoring' | 'archives' | 'pricing' | 'refunds';
 
 export default function SuperAdmin() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -35,7 +36,8 @@ export default function SuperAdmin() {
   const [tab, setTab] = useState<Tab>(
     initialTabParam === 'cadangan-uji' ||
       initialTabParam === 'helicopter' ||
-      initialTabParam === 'kesalahan-ai'
+      initialTabParam === 'kesalahan-ai' ||
+      initialTabParam === 'pemakaian-ai'
       ? initialTabParam
       : 'overview',
   );
@@ -182,7 +184,7 @@ export default function SuperAdmin() {
     if (tab === 'company-types') loadTypes();
     if (tab === 'monitoring') loadMonitoring();
     if (tab === 'archives') loadArchives();
-    if (tab === 'organizations' || tab === 'cadangan-uji' || tab === 'kesalahan-ai') loadOrganizations();
+    if (tab === 'organizations' || tab === 'cadangan-uji' || tab === 'kesalahan-ai' || tab === 'pemakaian-ai') loadOrganizations();
     if (tab === 'platform') loadApkRelease();
   }, [tab, loadOverview, loadUsers, loadTypes, loadMonitoring, loadArchives, loadOrganizations, loadApkRelease]);
 
@@ -243,6 +245,7 @@ export default function SuperAdmin() {
     { id: 'pricing', label: 'Paket Harga', icon: CreditCard },
     { id: 'refunds', label: 'Refund', icon: ShieldCheck },
     { id: 'monitoring', label: 'Monitoring', icon: Activity },
+    { id: 'pemakaian-ai', label: 'Pemakaian & Biaya AI', icon: Coins },
     { id: 'kesalahan-ai', label: 'Laporan Kesalahan AI', icon: ShieldAlert },
     { id: 'cadangan-uji', label: 'Cadangan & Uji', icon: Database },
     { id: 'archives', label: 'Arsip Proyek', icon: Archive },
@@ -309,6 +312,12 @@ export default function SuperAdmin() {
               setTab('cadangan-uji');
               setSearchParams({ tab: 'cadangan-uji' });
             }}
+          />
+        )}
+
+        {tab === 'pemakaian-ai' && (
+          <SuperAdminAiUsagePanel
+            organizations={organizations.map((o) => ({ id: o.id, name: o.name, slug: o.slug }))}
           />
         )}
 

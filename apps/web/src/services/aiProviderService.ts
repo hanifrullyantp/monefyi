@@ -449,6 +449,8 @@ export interface CallOptions {
   /** Minta output JSON (didukung penuh oleh OpenAI-compatible; lainnya via prompt). */
   json?: boolean;
   signal?: AbortSignal;
+  /** Opsional org_id agar pencatatan biaya di planner-ai-proxy akurat per organisasi. */
+  orgId?: string;
 }
 
 async function readError(res: Response): Promise<string> {
@@ -622,6 +624,7 @@ async function callViaProxy(
     body: {
       action: 'chat',
       provider,
+      ...(opts.orgId ? { org_id: opts.orgId } : {}),
       model,
       messages,
       temperature: opts.temperature ?? 0.35,

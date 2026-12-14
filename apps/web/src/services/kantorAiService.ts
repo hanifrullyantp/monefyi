@@ -48,9 +48,19 @@ export type ChatMessageItem = {
   createdAt: string;
 };
 
+export type OpenRouterKeySource =
+  | 'platform_super_admin'
+  | 'platform_env'
+  | 'user'
+  | 'org_owner'
+  | 'none';
+
 export type OpenRouterStatus = {
   configured: boolean;
   hint: string | null;
+  keySource?: OpenRouterKeySource;
+  platformOpenRouterConfigured?: boolean;
+  isSuperAdmin?: boolean;
   error?: string;
 };
 
@@ -105,6 +115,7 @@ export function normalizeClientApiKey(raw: string): string {
 export function isSuspiciousOpenRouterHint(hint: string | null | undefined): boolean {
   const clean = String(hint ?? '').trim();
   if (!clean) return false;
+  if (/^pusat\s*\(/i.test(clean)) return false;
   return !clean.toLowerCase().startsWith('sk-');
 }
 
@@ -266,6 +277,9 @@ export async function getOpenRouterKeyStatus(
       configuredProviders?: string[];
       hints?: Record<string, string | null>;
       keyHints?: Record<string, string | null>;
+      keySource?: Record<string, string | undefined>;
+      platformOpenRouterConfigured?: boolean;
+      isSuperAdmin?: boolean;
     };
     const configured = Array.isArray(payload.providers)
       ? payload.providers.includes('openrouter')
@@ -273,9 +287,23 @@ export async function getOpenRouterKeyStatus(
         ? payload.configuredProviders.includes('openrouter')
         : Boolean((payload.providers as Record<string, boolean> | undefined)?.openrouter);
     const hint = payload.hints?.openrouter ?? payload.keyHints?.openrouter ?? null;
+    const rawSource = payload.keySource?.openrouter;
+    const keySource: OpenRouterKeySource | undefined =
+      rawSource === 'platform_super_admin' ||
+      rawSource === 'platform_env' ||
+      rawSource === 'user' ||
+      rawSource === 'org_owner' ||
+      rawSource === 'none'
+        ? rawSource
+        : undefined;
     return {
       configured,
       hint,
+      ...(keySource ? { keySource } : {}),
+      ...(typeof payload.platformOpenRouterConfigured === 'boolean'
+        ? { platformOpenRouterConfigured: payload.platformOpenRouterConfigured }
+        : {}),
+      ...(typeof payload.isSuperAdmin === 'boolean' ? { isSuperAdmin: payload.isSuperAdmin } : {}),
     };
   } catch (err) {
     return {

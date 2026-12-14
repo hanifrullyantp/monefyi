@@ -7,12 +7,16 @@ const VALID_PROVIDERS = ["openrouter", "gemini", "groq", "anthropic", "openai"] 
 type AIProviderId = (typeof VALID_PROVIDERS)[number];
 
 const DEFAULT_MODELS: Record<AIProviderId, string> = {
-  openrouter: "google/gemini-2.5-flash",
+  openrouter: "particle-ai/particle-1:free",
   gemini: "gemini-2.5-flash",
   groq: "llama-3.3-70b-versatile",
   anthropic: "claude-3-5-haiku-latest",
   openai: "gpt-4o-mini",
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const USD_TO_IDR_RATE = 16_500;
+const FALLBACK_SUPER_ADMIN_EMAIL = "hanif.rullyant@gmail.com";
 
 const GEMINI_MODEL_FALLBACKS = ["gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-pro"];
 const PROVIDER_TIMEOUT_MS = 45_000;
@@ -122,6 +126,252 @@ function resolveEncryptionKey(): string {
   return (Deno.env.get("AI_SECRET_KEY") ?? Deno.env.get("CHANNEL_SECRET_KEY") ?? "").trim();
 }
 
+type KeySourceKind =
+  | "platform_super_admin"
+  | "platform_env"
+  | "user"
+  | "org_owner"
+  | "none";
+
+interface ResolvedOpenRouterKey {
+  source: KeySourceKind;
+  apiKey: string | null;
+  keyHint: string | null;
+  ownerUserId: string | null;
+  decryptError?: string;
+}
+
+// deno-lint-ignore no-explicit-any
+async function fetchSuperAdminEmailSet(admin: any): Promise<Set<string>> {
+  const emails = new Set<string>([FALLBACK_SUPER_ADMIN_EMAIL]);
+  try {
+    const { data } = await admin
+      .from("app_super_admins")
+      .select("email, email_verified")
+      .eq("email_verified", true);
+    for (const row of data ?? []) {
+      const email = String((row as { email?: unknown }).email ?? "").trim().toLowerCase();
+      if (email) emails.add(email);
+    }
+  } catch {
+    // Fallback email tetap aktif jika tabel belum terbaca
+  }
+  return emails;
+}
+
+// deno-lint-ignore no-explicit-any
+async function isCallerSuperAdmin(userClient: any, admin: any, user: { email?: string | null; email_confirmed_at?: string | null }): Promise<boolean> {
+  try {
+    const { data, error } = await userClient.rpc("is_super_admin");
+    if (!error && typeof data === "boolean") return data;
+  } catch {
+    // Fallback check di bawah
+  }
+  const email = String(user?.email ?? "").trim().toLowerCase();
+  if (!email || !user?.email_confirmed_at) return false;
+  const set = await fetchSuperAdminEmailSet(admin);
+  return set.has(email);
+}
+
+// deno-lint-ignore no-explicit-any
+async function resolveOpenRouterKey(
+  // deno-lint-ignore no-explicit-any
+  admin: any,
+  opts: { userId: string; orgId: string | null; secretKey: string; secrets: string[] },
+): Promise<ResolvedOpenRouterKey> {
+  const { data: rows, error: selErr } = await admin
+    .from("planner_user_ai_secrets")
+    .select("user_id, ciphertext, key_hint, updated_at")
+    .eq("provider", "openrouter")
+    .order("updated_at", { ascending: false })
+    .limit(30);
+
+  if (selErr) {
+    throw new Error(sanitizeError(selErr.message, opts.secrets));
+  }
+
+  const allRows = (rows ?? []) as Array<{
+    user_id?: string | null;
+    ciphertext?: string | null;
+    key_hint?: string | null;
+  }>;
+
+  const tryDecryptRow = async (
+    row: { user_id?: string | null; ciphertext?: string | null; key_hint?: string | null },
+    source: KeySourceKind,
+  ): Promise<ResolvedOpenRouterKey> => {
+    if (!row?.ciphertext) {
+      return { source: "none", apiKey: null, keyHint: null, ownerUserId: null };
+    }
+    if (!opts.secretKey) {
+      return {
+        source,
+        apiKey: null,
+        keyHint: typeof row.key_hint === "string" ? row.key_hint : null,
+        ownerUserId: row.user_id ? String(row.user_id) : null,
+        decryptError: "Server encryption key is not configured",
+      };
+    }
+    try {
+      const apiKey = normalizeApiKey(await openSecret(String(row.ciphertext), opts.secretKey));
+      if (!apiKey) {
+        return {
+          source,
+          apiKey: null,
+          keyHint: typeof row.key_hint === "string" ? row.key_hint : null,
+          ownerUserId: row.user_id ? String(row.user_id) : null,
+          decryptError: "Stored AI key is empty",
+        };
+      }
+      opts.secrets.push(apiKey);
+      return {
+        source,
+        apiKey,
+        keyHint: maskKeyHint(apiKey),
+        ownerUserId: row.user_id ? String(row.user_id) : null,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return {
+        source,
+        apiKey: null,
+        keyHint: typeof row.key_hint === "string" ? row.key_hint : null,
+        ownerUserId: row.user_id ? String(row.user_id) : null,
+        decryptError: `Failed to decrypt stored AI key (${sanitizeError(msg, opts.secrets)})`,
+      };
+    }
+  };
+
+  // Prioritas 1: Kunci OpenRouter terpusat milik Super Admin
+  const superAdminEmails = await fetchSuperAdminEmailSet(admin);
+  for (const row of allRows) {
+    const uid = String(row.user_id ?? "").trim();
+    if (!uid || !row.ciphertext) continue;
+    try {
+      const { data: userRes } = await admin.auth.admin.getUserById(uid);
+      const email = String(userRes?.user?.email ?? "").trim().toLowerCase();
+      if (email && superAdminEmails.has(email) && userRes?.user?.email_confirmed_at) {
+        return await tryDecryptRow(row, "platform_super_admin");
+      }
+    } catch {
+      // Lanjutkan ke baris berikutnya
+    }
+  }
+
+  // Prioritas 2: Environment secret OPENROUTER_API_KEY
+  const envKey = normalizeApiKey(Deno.env.get("OPENROUTER_API_KEY") ?? "");
+  if (envKey) {
+    opts.secrets.push(envKey);
+    return {
+      source: "platform_env",
+      apiKey: envKey,
+      keyHint: maskKeyHint(envKey),
+      ownerUserId: null,
+    };
+  }
+
+  // Prioritas 3: Kunci pribadi milik pemanggil
+  const selfRow = allRows.find((r) => String(r.user_id ?? "") === opts.userId);
+  if (selfRow?.ciphertext) {
+    return await tryDecryptRow(selfRow, "user");
+  }
+
+  // Prioritas 4: Fallback kunci owner organisasi bila diminta org_id
+  if (opts.orgId && UUID_RE.test(opts.orgId)) {
+    const { data: callerMember } = await admin
+      .from("planner_org_members")
+      .select("role")
+      .eq("org_id", opts.orgId)
+      .eq("user_id", opts.userId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (callerMember) {
+      const { data: owners } = await admin
+        .from("planner_org_members")
+        .select("user_id")
+        .eq("org_id", opts.orgId)
+        .eq("role", "owner")
+        .eq("status", "active");
+      const ownerIds = new Set((owners ?? []).map((o: { user_id?: unknown }) => String(o.user_id ?? "")).filter(Boolean));
+      const ownerRow = allRows.find((r) => ownerIds.has(String(r.user_id ?? "")) && r.ciphertext);
+      if (ownerRow) {
+        return await tryDecryptRow(ownerRow, "org_owner");
+      }
+    }
+  }
+
+  return { source: "none", apiKey: null, keyHint: null, ownerUserId: null };
+}
+
+// deno-lint-ignore no-explicit-any
+async function inferTenantId(admin: any, userId: string, requestedOrgId: string | null): Promise<string | null> {
+  if (requestedOrgId && UUID_RE.test(requestedOrgId)) return requestedOrgId;
+  try {
+    const { data } = await admin
+      .from("planner_org_members")
+      .select("org_id")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const orgId = data?.org_id ? String(data.org_id) : null;
+    return orgId && UUID_RE.test(orgId) ? orgId : null;
+  } catch {
+    return null;
+  }
+}
+
+async function recordAiUsageLog(
+  // deno-lint-ignore no-explicit-any
+  admin: any,
+  params: {
+    userId: string;
+    tenantId: string | null;
+    commandSessionId?: string | null;
+    provider: string;
+    model: string;
+    success: boolean;
+    responseTimeMs: number;
+    promptTokens?: number;
+    completionTokens?: number;
+    costUsd?: number;
+    errorMessage?: string | null;
+    secrets: string[];
+  },
+): Promise<void> {
+  try {
+    const resolvedTenantId = await inferTenantId(admin, params.userId, params.tenantId);
+    const cleanErr = params.errorMessage
+      ? sanitizeError(params.errorMessage, params.secrets).slice(0, 500)
+      : null;
+    await admin.from("ai_usage_logs").insert({
+      user_id: params.userId,
+      tenant_id: resolvedTenantId,
+      command_session_id: params.commandSessionId && UUID_RE.test(params.commandSessionId)
+        ? params.commandSessionId
+        : null,
+      provider: params.provider,
+      model: params.model,
+      success: params.success,
+      response_time_ms: Math.max(0, Math.round(params.responseTimeMs)),
+      prompt_tokens: Math.max(0, Math.trunc(params.promptTokens ?? 0)),
+      completion_tokens: Math.max(0, Math.trunc(params.completionTokens ?? 0)),
+      cost_usd: Number(Math.max(0, params.costUsd ?? 0).toFixed(6)),
+      error_message: cleanErr,
+    });
+  } catch {
+    // Best-effort logging: jangan menggagalkan respons utama
+  }
+}
+
+function toWibDateKey(isoStr: string): string {
+  const ms = Date.parse(isoStr);
+  if (!Number.isFinite(ms)) return isoStr.slice(0, 10);
+  const wib = new Date(ms + 7 * 60 * 60 * 1000);
+  return wib.toISOString().slice(0, 10);
+}
+
 async function readProviderError(res: Response): Promise<string> {
   const text = await res.text().catch(() => "");
   try {
@@ -176,6 +426,7 @@ async function callOpenAICompatible(opts: {
       completion_tokens?: unknown;
       total_tokens?: unknown;
       cost?: unknown;
+      total_cost?: unknown;
     };
   };
   const rawContent = data?.choices?.[0]?.message?.content;
@@ -190,7 +441,7 @@ async function callOpenAICompatible(opts: {
   const promptTokens = Math.max(0, Number(data?.usage?.prompt_tokens ?? 0) || 0);
   const completionTokens = Math.max(0, Number(data?.usage?.completion_tokens ?? 0) || 0);
   const totalTokens = Math.max(promptTokens + completionTokens, Number(data?.usage?.total_tokens ?? 0) || 0);
-  const costUsd = Math.max(0, Number(data?.usage?.cost ?? 0) || 0);
+  const costUsd = Math.max(0, Number(data?.usage?.cost ?? data?.usage?.total_cost ?? 0) || 0);
   return {
     text,
     model: typeof data?.model === "string" && data.model.trim() ? data.model.trim() : opts.model,
@@ -453,6 +704,13 @@ serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false },
     });
+    const requestedOrgId = typeof payload.org_id === "string" && payload.org_id.trim()
+      ? payload.org_id.trim()
+      : null;
+    const commandSessionId = typeof payload.command_session_id === "string" && payload.command_session_id.trim()
+      ? payload.command_session_id.trim()
+      : null;
+    const isSuperAdmin = await isCallerSuperAdmin(userClient, admin, user);
 
     if (action === "status") {
       const { data: rows, error: selErr } = await admin
@@ -473,12 +731,35 @@ serve(async (req) => {
         providers.push(provider);
         hints[provider] = String((row as { key_hint?: unknown }).key_hint ?? "");
       }
+
+      const resolvedOr = await resolveOpenRouterKey(admin, {
+        userId: user.id,
+        orgId: requestedOrgId,
+        secretKey: resolveEncryptionKey(),
+        secrets,
+      });
+      const platformOpenRouterConfigured =
+        resolvedOr.source === "platform_super_admin" || resolvedOr.source === "platform_env";
+      if (resolvedOr.source !== "none") {
+        if (!providers.includes("openrouter")) {
+          providers.push("openrouter");
+        }
+        if (platformOpenRouterConfigured && !isSuperAdmin) {
+          hints.openrouter = "Pusat (Super Admin)";
+        } else if (!hints.openrouter && resolvedOr.keyHint) {
+          hints.openrouter = resolvedOr.keyHint;
+        }
+      }
+
       return jsonResponse(req, {
         ok: true,
         providers,
         hints,
         configuredProviders: providers,
         keyHints: hints,
+        keySource: { openrouter: resolvedOr.source },
+        platformOpenRouterConfigured,
+        isSuperAdmin,
       });
     }
 
@@ -590,83 +871,108 @@ serve(async (req) => {
       const maxTokens = Math.min(16384, Math.max(1, rawMaxTokens));
       const jsonMode = Boolean(payload.json);
 
-      // Keputusan A7 (Fase H): cari kunci milik user dulu; bila kosong dan org_id dikirim,
-      // verifikasi pemanggil adalah anggota aktif org lalu pakai kunci milik owner aktif org tsb (di server saja).
-      let { data: secretRow, error: selErr } = await admin
-        .from("planner_user_ai_secrets")
-        .select("ciphertext")
-        .eq("user_id", user.id)
-        .eq("provider", provider)
-        .maybeSingle();
+      let apiKey = "";
+      let keySource: KeySourceKind = "user";
 
-      if (selErr) {
-        console.error("planner-ai-proxy lookup error:", sanitizeError(selErr.message, secrets));
-        return jsonResponse(req, { error: "Failed to load AI key" }, 500);
-      }
+      if (provider === "openrouter") {
+        const resolvedOr = await resolveOpenRouterKey(admin, {
+          userId: user.id,
+          orgId: requestedOrgId,
+          secretKey,
+          secrets,
+        });
+        if (resolvedOr.decryptError) {
+          console.error("planner-ai-proxy decrypt error:", resolvedOr.decryptError);
+          return jsonResponse(req, { error: "Failed to decrypt stored AI key" }, 500);
+        }
+        if (!resolvedOr.apiKey || resolvedOr.source === "none") {
+          return jsonResponse(req, { error: "API key for this provider is not configured" }, 404);
+        }
+        apiKey = resolvedOr.apiKey;
+        keySource = resolvedOr.source;
 
-      let usingOwnerFallback = false;
-      const requestedOrgId = typeof payload.org_id === "string" && payload.org_id.trim() ? payload.org_id.trim() : null;
-      if (!secretRow?.ciphertext && requestedOrgId) {
-        const { data: callerMember } = await admin
-          .from("planner_org_members")
-          .select("role")
-          .eq("org_id", requestedOrgId)
-          .eq("user_id", user.id)
-          .eq("status", "active")
-          .maybeSingle();
-        if (callerMember) {
-          const { data: owners } = await admin
-            .from("planner_org_members")
-            .select("user_id")
-            .eq("org_id", requestedOrgId)
-            .eq("role", "owner")
-            .eq("status", "active");
-          const ownerIds = (owners ?? []).map((o) => String(o.user_id)).filter(Boolean);
-          if (ownerIds.length > 0) {
-            const { data: ownerSecret, error: ownerErr } = await admin
-              .from("planner_user_ai_secrets")
-              .select("ciphertext")
-              .in("user_id", ownerIds)
-              .eq("provider", provider)
-              .limit(1)
-              .maybeSingle();
-            if (!ownerErr && ownerSecret?.ciphertext) {
-              secretRow = ownerSecret;
-              usingOwnerFallback = true;
-            }
+        const isSharedPlatform = keySource === "platform_super_admin" || keySource === "platform_env";
+        if ((keySource === "org_owner" || (isSharedPlatform && !isSuperAdmin)) && !model.endsWith(":free")) {
+          if (!rawModel) {
+            model = "particle-ai/particle-1:free";
+          } else {
+            return jsonResponse(
+              req,
+              {
+                error: keySource === "org_owner"
+                  ? "Hanya model gratis yang boleh dipakai dengan kunci organisasi"
+                  : "Akun OpenRouter pusat saat ini hanya mengizinkan model gratis (:free).",
+              },
+              403,
+            );
           }
         }
-      }
 
-      if (!secretRow?.ciphertext) {
-        return jsonResponse(req, { error: "API key for this provider is not configured" }, 404);
-      }
-
-      if (usingOwnerFallback && !model.endsWith(":free")) {
-        if (!rawModel) {
-          model = "nvidia/nemotron-3.5-lightning:free";
-        } else {
-          return jsonResponse(req, { error: "Hanya model gratis yang boleh dipakai dengan kunci organisasi" }, 403);
-        }
-      }
-
-      let apiKey: string;
-      try {
-        apiKey = normalizeApiKey(await openSecret(String(secretRow.ciphertext), secretKey));
-      } catch (decryptErr) {
-        const msg = decryptErr instanceof Error ? decryptErr.message : String(decryptErr);
-        console.error("planner-ai-proxy decrypt error:", sanitizeError(msg, secrets));
-        return jsonResponse(req, { error: "Failed to decrypt stored AI key" }, 500);
-      }
-      if (!apiKey) {
-        return jsonResponse(req, { error: "Stored AI key is empty" }, 500);
-      }
-      secrets.push(apiKey);
-      if (provider === "openrouter") {
         const formatErr = validateOpenRouterKeyFormat(apiKey);
         if (formatErr) {
           return jsonResponse(req, { error: formatErr }, 400);
         }
+      } else {
+        // Non-OpenRouter providers: user's own key, or active org owner fallback.
+        let { data: secretRow, error: selErr } = await admin
+          .from("planner_user_ai_secrets")
+          .select("ciphertext")
+          .eq("user_id", user.id)
+          .eq("provider", provider)
+          .maybeSingle();
+
+        if (selErr) {
+          console.error("planner-ai-proxy lookup error:", sanitizeError(selErr.message, secrets));
+          return jsonResponse(req, { error: "Failed to load AI key" }, 500);
+        }
+
+        if (!secretRow?.ciphertext && requestedOrgId && UUID_RE.test(requestedOrgId)) {
+          const { data: callerMember } = await admin
+            .from("planner_org_members")
+            .select("role")
+            .eq("org_id", requestedOrgId)
+            .eq("user_id", user.id)
+            .eq("status", "active")
+            .maybeSingle();
+          if (callerMember) {
+            const { data: owners } = await admin
+              .from("planner_org_members")
+              .select("user_id")
+              .eq("org_id", requestedOrgId)
+              .eq("role", "owner")
+              .eq("status", "active");
+            const ownerIds = (owners ?? []).map((o: { user_id?: unknown }) => String(o.user_id ?? "")).filter(Boolean);
+            if (ownerIds.length > 0) {
+              const { data: ownerSecret, error: ownerErr } = await admin
+                .from("planner_user_ai_secrets")
+                .select("ciphertext")
+                .in("user_id", ownerIds)
+                .eq("provider", provider)
+                .limit(1)
+                .maybeSingle();
+              if (!ownerErr && ownerSecret?.ciphertext) {
+                secretRow = ownerSecret;
+                keySource = "org_owner";
+              }
+            }
+          }
+        }
+
+        if (!secretRow?.ciphertext) {
+          return jsonResponse(req, { error: "API key for this provider is not configured" }, 404);
+        }
+
+        try {
+          apiKey = normalizeApiKey(await openSecret(String(secretRow.ciphertext), secretKey));
+        } catch (decryptErr) {
+          const msg = decryptErr instanceof Error ? decryptErr.message : String(decryptErr);
+          console.error("planner-ai-proxy decrypt error:", sanitizeError(msg, secrets));
+          return jsonResponse(req, { error: "Failed to decrypt stored AI key" }, 500);
+        }
+        if (!apiKey) {
+          return jsonResponse(req, { error: "Stored AI key is empty" }, 500);
+        }
+        secrets.push(apiKey);
       }
 
       const ctrl = new AbortController();
@@ -725,7 +1031,46 @@ serve(async (req) => {
         }
 
         const latencyMs = Math.max(0, Date.now() - startedAt);
-        return jsonResponse(req, { ok: true, text, provider, model: usedModel, usage, latency_ms: latencyMs });
+        await recordAiUsageLog(admin, {
+          userId: user.id,
+          tenantId: requestedOrgId,
+          commandSessionId,
+          provider,
+          model: usedModel,
+          success: true,
+          responseTimeMs: latencyMs,
+          promptTokens: usage.prompt_tokens,
+          completionTokens: usage.completion_tokens,
+          costUsd: usage.cost_usd,
+          secrets,
+        });
+
+        return jsonResponse(req, {
+          ok: true,
+          text,
+          provider,
+          model: usedModel,
+          usage,
+          latency_ms: latencyMs,
+          key_source: keySource,
+        });
+      } catch (chatErr) {
+        const latencyMs = Math.max(0, Date.now() - startedAt);
+        await recordAiUsageLog(admin, {
+          userId: user.id,
+          tenantId: requestedOrgId,
+          commandSessionId,
+          provider,
+          model,
+          success: false,
+          responseTimeMs: latencyMs,
+          promptTokens: 0,
+          completionTokens: 0,
+          costUsd: 0,
+          errorMessage: chatErr instanceof Error ? chatErr.message : String(chatErr),
+          secrets,
+        });
+        throw chatErr;
       } finally {
         clearTimeout(timerId);
       }
@@ -738,26 +1083,21 @@ serve(async (req) => {
       }
 
       const secretKey = resolveEncryptionKey();
-      if (!secretKey) {
-        return jsonResponse(req, { error: "Server encryption key is not configured" }, 503);
-      }
-      secrets.push(secretKey);
+      const resolvedOr = await resolveOpenRouterKey(admin, {
+        userId: user.id,
+        orgId: requestedOrgId,
+        secretKey,
+        secrets,
+      });
 
-      const { data: secretRow, error: selErr } = await admin
-        .from("planner_user_ai_secrets")
-        .select("ciphertext, key_hint")
-        .eq("user_id", user.id)
-        .eq("provider", "openrouter")
-        .maybeSingle();
-
-      if (selErr) {
-        console.error("planner-ai-proxy quota lookup error:", sanitizeError(selErr.message, secrets));
-        return jsonResponse(req, { error: "Failed to load AI key" }, 500);
-      }
-      if (!secretRow?.ciphertext) {
+      if (resolvedOr.source === "none" || !resolvedOr.apiKey) {
+        if (resolvedOr.decryptError) {
+          return jsonResponse(req, { error: resolvedOr.decryptError }, 500);
+        }
         return jsonResponse(req, {
           ok: true,
           configured: false,
+          key_source: "none",
           provider: "openrouter",
           daily_free_limit: 1000,
           per_minute_limit: 20,
@@ -768,18 +1108,10 @@ serve(async (req) => {
         });
       }
 
-      let apiKey: string;
-      try {
-        apiKey = normalizeApiKey(await openSecret(String(secretRow.ciphertext), secretKey));
-      } catch (decryptErr) {
-        const msg = decryptErr instanceof Error ? decryptErr.message : String(decryptErr);
-        console.error("planner-ai-proxy quota decrypt error:", sanitizeError(msg, secrets));
-        return jsonResponse(req, { error: "Failed to decrypt stored AI key" }, 500);
-      }
-      if (!apiKey) {
-        return jsonResponse(req, { ok: false, configured: false, error: "Stored AI key is empty" }, 400);
-      }
-      secrets.push(apiKey);
+      const apiKey = resolvedOr.apiKey;
+      const isPlatformShared =
+        resolvedOr.source === "platform_super_admin" || resolvedOr.source === "platform_env";
+      const safeHint = isPlatformShared && !isSuperAdmin ? "Pusat (Super Admin)" : maskKeyHint(apiKey);
 
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 12_000);
@@ -809,8 +1141,9 @@ serve(async (req) => {
           return jsonResponse(req, {
             ok: false,
             configured: true,
+            key_source: resolvedOr.source,
             provider: "openrouter",
-            hint: maskKeyHint(apiKey),
+            hint: safeHint,
             upstream_status: keyRes.status,
             error: `Gagal membaca kuota OpenRouter (${safeErr})`,
             fetched_at: new Date().toISOString(),
@@ -831,9 +1164,10 @@ serve(async (req) => {
         return jsonResponse(req, {
           ok: true,
           configured: true,
+          key_source: resolvedOr.source,
           provider: "openrouter",
-          hint: maskKeyHint(apiKey),
-          label: typeof d.label === "string" ? d.label : null,
+          hint: safeHint,
+          label: isPlatformShared && !isSuperAdmin ? "OpenRouter Pusat" : typeof d.label === "string" ? d.label : null,
           is_free_tier: typeof d.is_free_tier === "boolean" ? d.is_free_tier : null,
           limit: typeof limitRaw === "number" ? limitRaw : null,
           usage: typeof d.usage === "number" ? d.usage : null,
@@ -870,26 +1204,32 @@ serve(async (req) => {
         : "";
       let apiKey = normalizeApiKey(inlineRaw);
       let hint = apiKey ? maskKeyHint(apiKey) : null;
+      let resolvedSource: KeySourceKind | "inline" = apiKey ? "inline" : "none";
 
       if (!apiKey) {
         const secretKey = resolveEncryptionKey();
-        if (!secretKey) {
-          return jsonResponse(req, { error: "Server encryption key is not configured" }, 503);
+        const resolvedOr = await resolveOpenRouterKey(admin, {
+          userId: user.id,
+          orgId: requestedOrgId,
+          secretKey,
+          secrets,
+        });
+        resolvedSource = resolvedOr.source;
+        hint = resolvedOr.keyHint;
+        if (resolvedOr.decryptError) {
+          return jsonResponse(req, {
+            ok: false,
+            stage: "decrypt_failed",
+            keyValid: false,
+            chatOk: false,
+            provider,
+            model,
+            hint: resolvedOr.source === "platform_super_admin" && !isSuperAdmin ? "Pusat (Super Admin)" : hint,
+            latency_ms: 0,
+            error: "Gagal mendekripsi kunci tersimpan di server. Hapus lalu simpan ulang kunci Anda.",
+          });
         }
-        secrets.push(secretKey);
-
-        const { data: secretRow, error: selErr } = await admin
-          .from("planner_user_ai_secrets")
-          .select("ciphertext, key_hint")
-          .eq("user_id", user.id)
-          .eq("provider", provider)
-          .maybeSingle();
-
-        if (selErr) {
-          console.error("planner-ai-proxy test_connection lookup error:", sanitizeError(selErr.message, secrets));
-          return jsonResponse(req, { error: "Failed to load AI key" }, 500);
-        }
-        if (!secretRow?.ciphertext) {
+        if (!resolvedOr.apiKey || resolvedOr.source === "none") {
           return jsonResponse(req, {
             ok: false,
             stage: "no_key",
@@ -902,28 +1242,12 @@ serve(async (req) => {
             error: "Kunci OpenRouter belum disimpan di server.",
           });
         }
-        hint = typeof secretRow.key_hint === "string" ? secretRow.key_hint : null;
-        try {
-          apiKey = normalizeApiKey(await openSecret(String(secretRow.ciphertext), secretKey));
-          hint = maskKeyHint(apiKey);
-        } catch (decryptErr) {
-          const msg = decryptErr instanceof Error ? decryptErr.message : String(decryptErr);
-          console.error("planner-ai-proxy test_connection decrypt error:", sanitizeError(msg, secrets));
-          return jsonResponse(req, {
-            ok: false,
-            stage: "decrypt_failed",
-            keyValid: false,
-            chatOk: false,
-            provider,
-            model,
-            hint,
-            latency_ms: 0,
-            error: "Gagal mendekripsi kunci tersimpan di server. Hapus lalu simpan ulang kunci Anda.",
-          });
-        }
+        apiKey = resolvedOr.apiKey;
       }
 
       if (apiKey) secrets.push(apiKey);
+      const isPlatformShared = resolvedSource === "platform_super_admin" || resolvedSource === "platform_env";
+      const safeHint = isPlatformShared && !isSuperAdmin ? "Pusat (Super Admin)" : (hint ?? maskKeyHint(apiKey));
 
       const formatErr = validateOpenRouterKeyFormat(apiKey);
       if (formatErr) {
@@ -934,7 +1258,7 @@ serve(async (req) => {
           chatOk: false,
           provider,
           model,
-          hint: hint ?? maskKeyHint(apiKey),
+          hint: safeHint,
           key_length: apiKey.length,
           latency_ms: 0,
           error: `${formatErr} Hapus kunci lama lalu tempel ulang kunci penuh dan klik Simpan Kunci.`,
@@ -967,7 +1291,7 @@ serve(async (req) => {
             provider,
             model,
             upstream_status: keyRes.status,
-            hint: maskKeyHint(apiKey),
+            hint: safeHint,
             latency_ms: Math.max(0, Date.now() - startedAt),
             error: `Kunci ditolak OpenRouter (HTTP ${keyRes.status}: ${errMsg}). Pastikan kunci masih aktif di openrouter.ai/keys.`,
           });
@@ -976,7 +1300,7 @@ serve(async (req) => {
           data?: { label?: unknown; is_free_tier?: unknown };
         };
         if (typeof keyJson?.data?.label === "string" && keyJson.data.label.trim()) {
-          keyLabel = keyJson.data.label.trim();
+          keyLabel = isPlatformShared && !isSuperAdmin ? "OpenRouter Pusat" : keyJson.data.label.trim();
         }
         if (typeof keyJson?.data?.is_free_tier === "boolean") {
           isFreeTier = keyJson.data.is_free_tier;
@@ -990,7 +1314,7 @@ serve(async (req) => {
           chatOk: false,
           provider,
           model,
-          hint: maskKeyHint(apiKey),
+          hint: safeHint,
           latency_ms: Math.max(0, Date.now() - startedAt),
           error: sanitizeError(msg, secrets),
         });
@@ -1015,6 +1339,19 @@ serve(async (req) => {
           },
           signal: chatCtrl.signal,
         });
+        const latencyMs = Math.max(0, Date.now() - startedAt);
+        await recordAiUsageLog(admin, {
+          userId: user.id,
+          tenantId: requestedOrgId,
+          provider,
+          model: openRes.model || model,
+          success: true,
+          responseTimeMs: latencyMs,
+          promptTokens: openRes.usage.prompt_tokens,
+          completionTokens: openRes.usage.completion_tokens,
+          costUsd: openRes.usage.cost_usd,
+          secrets,
+        });
         return jsonResponse(req, {
           ok: true,
           stage: "connected",
@@ -1022,19 +1359,34 @@ serve(async (req) => {
           chatOk: true,
           provider,
           model: openRes.model || model,
-          hint: maskKeyHint(apiKey),
+          hint: safeHint,
           keyLabel,
           isFreeTier,
+          key_source: resolvedSource,
           replyPreview: openRes.text.slice(0, 60),
           usage: openRes.usage,
-          latency_ms: Math.max(0, Date.now() - startedAt),
+          latency_ms: latencyMs,
         });
       } catch (chatErr) {
+        const latencyMs = Math.max(0, Date.now() - startedAt);
         const upstreamStatus = chatErr instanceof UpstreamProviderError ? chatErr.upstreamStatus : 502;
         const safeErr = sanitizeError(
           chatErr instanceof Error ? chatErr.message : String(chatErr),
           secrets,
         );
+        await recordAiUsageLog(admin, {
+          userId: user.id,
+          tenantId: requestedOrgId,
+          provider,
+          model,
+          success: false,
+          responseTimeMs: latencyMs,
+          promptTokens: 0,
+          completionTokens: 0,
+          costUsd: 0,
+          errorMessage: safeErr,
+          secrets,
+        });
         return jsonResponse(req, {
           ok: false,
           stage: "model_error",
@@ -1043,15 +1395,382 @@ serve(async (req) => {
           provider,
           model,
           upstream_status: upstreamStatus,
-          hint: maskKeyHint(apiKey),
+          hint: safeHint,
           keyLabel,
           isFreeTier,
-          latency_ms: Math.max(0, Date.now() - startedAt),
+          latency_ms: latencyMs,
           error: `Kunci OpenRouter VALID, tetapi model ${model} belum merespons (${safeErr}). Coba pilih model gratis lain atau ulangi sebentar lagi.`,
         });
       } finally {
         clearTimeout(chatTimer);
       }
+    }
+
+    if (action === "usage_analytics") {
+      if (!isSuperAdmin) {
+        return jsonResponse(req, { error: "Akses analisa pemakaian AI khusus Super Admin." }, 403);
+      }
+
+      const rawDays = Number(payload.days ?? 30);
+      const days = Number.isFinite(rawDays) ? Math.max(0, Math.min(3650, Math.trunc(rawDays))) : 30;
+      const filterOrgId = typeof payload.org_id === "string" && UUID_RE.test(payload.org_id.trim())
+        ? payload.org_id.trim()
+        : null;
+      const includeOpenRouterBalance = payload.include_openrouter_balance !== false;
+
+      let logsQuery = admin
+        .from("ai_usage_logs")
+        .select(
+          "id, user_id, tenant_id, provider, model, success, response_time_ms, prompt_tokens, completion_tokens, cost_usd, error_message, created_at",
+        )
+        .order("created_at", { ascending: false })
+        .limit(10_000);
+
+      if (days > 0) {
+        const sinceIso = new Date(Date.now() - days * 86_400_000).toISOString();
+        logsQuery = logsQuery.gte("created_at", sinceIso);
+      }
+      if (filterOrgId) {
+        logsQuery = logsQuery.eq("tenant_id", filterOrgId);
+      }
+
+      const [{ data: logsData, error: logsErr }, { data: orgsData }] = await Promise.all([
+        logsQuery,
+        admin.from("planner_organizations").select("id, name, slug").order("name", { ascending: true }),
+      ]);
+
+      if (logsErr) {
+        console.error("planner-ai-proxy usage_analytics error:", sanitizeError(logsErr.message, secrets));
+        return jsonResponse(req, { error: "Gagal membaca log pemakaian AI" }, 500);
+      }
+
+      const orgMap = new Map<string, { name: string; slug: string | null }>();
+      for (const org of orgsData ?? []) {
+        const o = org as { id?: unknown; name?: unknown; slug?: unknown };
+        const oid = String(o.id ?? "");
+        if (oid) {
+          orgMap.set(oid, {
+            name: String(o.name ?? oid.slice(0, 8)),
+            slug: typeof o.slug === "string" ? o.slug : null,
+          });
+        }
+      }
+
+      type LogRow = {
+        id?: string;
+        user_id?: string | null;
+        tenant_id?: string | null;
+        provider?: string | null;
+        model?: string | null;
+        success?: boolean;
+        response_time_ms?: number | null;
+        prompt_tokens?: number | null;
+        completion_tokens?: number | null;
+        cost_usd?: number | string | null;
+        error_message?: string | null;
+        created_at?: string | null;
+      };
+
+      const rows = (logsData ?? []) as LogRow[];
+      let totalCalls = 0;
+      let successCalls = 0;
+      let failedCalls = 0;
+      let totalPromptTokens = 0;
+      let totalCompletionTokens = 0;
+      let totalCostUsd = 0;
+      let freeCalls = 0;
+      let paidCalls = 0;
+      const latencies: number[] = [];
+
+      const byOrgMap = new Map<string, {
+        orgId: string | null;
+        orgName: string;
+        calls: number;
+        successCalls: number;
+        failedCalls: number;
+        totalTokens: number;
+        costUsd: number;
+        freeCalls: number;
+        paidCalls: number;
+      }>();
+
+      const byModelMap = new Map<string, {
+        model: string;
+        provider: string;
+        isFree: boolean;
+        calls: number;
+        successCalls: number;
+        failedCalls: number;
+        promptTokens: number;
+        completionTokens: number;
+        totalTokens: number;
+        costUsd: number;
+        latencySum: number;
+      }>();
+
+      const byDayMap = new Map<string, {
+        date: string;
+        calls: number;
+        successCalls: number;
+        failedCalls: number;
+        totalTokens: number;
+        costUsd: number;
+      }>();
+
+      const recentLogs = [];
+
+      for (const r of rows) {
+        totalCalls += 1;
+        const ok = Boolean(r.success);
+        if (ok) successCalls += 1;
+        else failedCalls += 1;
+
+        const pTok = Math.max(0, Number(r.prompt_tokens ?? 0) || 0);
+        const cTok = Math.max(0, Number(r.completion_tokens ?? 0) || 0);
+        const tok = pTok + cTok;
+        const costUsd = Math.max(0, Number(r.cost_usd ?? 0) || 0);
+        const lat = Math.max(0, Number(r.response_time_ms ?? 0) || 0);
+        const providerName = String(r.provider ?? "unknown");
+        const modelName = String(r.model ?? "unknown");
+        const isFree = modelName.endsWith(":free") && costUsd === 0;
+
+        totalPromptTokens += pTok;
+        totalCompletionTokens += cTok;
+        totalCostUsd += costUsd;
+        if (isFree) freeCalls += 1;
+        else paidCalls += 1;
+        if (lat > 0) latencies.push(lat);
+
+        const orgId = r.tenant_id ? String(r.tenant_id) : null;
+        const orgKey = orgId ?? "__unassigned__";
+        const orgMeta = orgId ? orgMap.get(orgId) : undefined;
+        const orgName = orgMeta?.name ?? (orgId ? `Org ${orgId.slice(0, 8)}` : "Tanpa Organisasi");
+        const orgBucket = byOrgMap.get(orgKey) ?? {
+          orgId,
+          orgName,
+          calls: 0,
+          successCalls: 0,
+          failedCalls: 0,
+          totalTokens: 0,
+          costUsd: 0,
+          freeCalls: 0,
+          paidCalls: 0,
+        };
+        orgBucket.calls += 1;
+        if (ok) orgBucket.successCalls += 1;
+        else orgBucket.failedCalls += 1;
+        orgBucket.totalTokens += tok;
+        orgBucket.costUsd += costUsd;
+        if (isFree) orgBucket.freeCalls += 1;
+        else orgBucket.paidCalls += 1;
+        byOrgMap.set(orgKey, orgBucket);
+
+        const modelKey = `${providerName}::${modelName}`;
+        const modelBucket = byModelMap.get(modelKey) ?? {
+          model: modelName,
+          provider: providerName,
+          isFree,
+          calls: 0,
+          successCalls: 0,
+          failedCalls: 0,
+          promptTokens: 0,
+          completionTokens: 0,
+          totalTokens: 0,
+          costUsd: 0,
+          latencySum: 0,
+        };
+        modelBucket.calls += 1;
+        if (ok) modelBucket.successCalls += 1;
+        else modelBucket.failedCalls += 1;
+        modelBucket.promptTokens += pTok;
+        modelBucket.completionTokens += cTok;
+        modelBucket.totalTokens += tok;
+        modelBucket.costUsd += costUsd;
+        modelBucket.latencySum += lat;
+        if (!isFree) modelBucket.isFree = false;
+        byModelMap.set(modelKey, modelBucket);
+
+        const dayKey = toWibDateKey(String(r.created_at ?? ""));
+        const dayBucket = byDayMap.get(dayKey) ?? {
+          date: dayKey,
+          calls: 0,
+          successCalls: 0,
+          failedCalls: 0,
+          totalTokens: 0,
+          costUsd: 0,
+        };
+        dayBucket.calls += 1;
+        if (ok) dayBucket.successCalls += 1;
+        else dayBucket.failedCalls += 1;
+        dayBucket.totalTokens += tok;
+        dayBucket.costUsd += costUsd;
+        byDayMap.set(dayKey, dayBucket);
+
+        if (recentLogs.length < 50) {
+          recentLogs.push({
+            id: String(r.id ?? ""),
+            createdAt: String(r.created_at ?? ""),
+            orgId,
+            orgName,
+            userId: r.user_id ? String(r.user_id) : null,
+            provider: providerName,
+            model: modelName,
+            isFree,
+            success: ok,
+            promptTokens: pTok,
+            completionTokens: cTok,
+            totalTokens: tok,
+            costUsd: Number(costUsd.toFixed(6)),
+            costIdr: Math.round(costUsd * USD_TO_IDR_RATE),
+            latencyMs: lat,
+            errorMessage: r.error_message ? sanitizeError(String(r.error_message), secrets) : null,
+          });
+        }
+      }
+
+      latencies.sort((a, b) => a - b);
+      const avgLatencyMs = latencies.length > 0
+        ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
+        : 0;
+      const p95LatencyMs = latencies.length > 0
+        ? latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95))]
+        : 0;
+
+      let openrouterAccount: Record<string, unknown> = { configured: false };
+      if (includeOpenRouterBalance) {
+        const resolvedOr = await resolveOpenRouterKey(admin, {
+          userId: user.id,
+          orgId: null,
+          secretKey: resolveEncryptionKey(),
+          secrets,
+        });
+        if (resolvedOr.apiKey) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 10_000);
+          try {
+            let keyRes = await fetch("https://openrouter.ai/api/v1/key", {
+              method: "GET",
+              signal: ctrl.signal,
+              headers: {
+                Authorization: `Bearer ${resolvedOr.apiKey}`,
+                "HTTP-Referer": "https://froyek.com",
+                "X-Title": "Froyek",
+              },
+            });
+            if (!keyRes.ok && keyRes.status === 404) {
+              keyRes = await fetch("https://openrouter.ai/api/v1/auth/key", {
+                method: "GET",
+                signal: ctrl.signal,
+                headers: {
+                  Authorization: `Bearer ${resolvedOr.apiKey}`,
+                  "HTTP-Referer": "https://froyek.com",
+                  "X-Title": "Froyek",
+                },
+              });
+            }
+            if (keyRes.ok) {
+              const kj = (await keyRes.json().catch(() => ({}))) as { data?: Record<string, unknown> };
+              const d = kj?.data ?? {};
+              const rateLimit = (d.rate_limit ?? {}) as Record<string, unknown>;
+              openrouterAccount = {
+                configured: true,
+                source: resolvedOr.source,
+                keyHint: resolvedOr.keyHint,
+                label: typeof d.label === "string" ? d.label : null,
+                isFreeTier: typeof d.is_free_tier === "boolean" ? d.is_free_tier : null,
+                usageUsd: typeof d.usage === "number" ? d.usage : null,
+                usageDailyUsd: typeof d.usage_daily === "number" ? d.usage_daily : null,
+                limitUsd: typeof d.limit === "number" ? d.limit : null,
+                remainingUsd: typeof (d.limit_remaining ?? d.remaining) === "number"
+                  ? (d.limit_remaining ?? d.remaining)
+                  : null,
+                freeModelDailyRequests: typeof d.free_model_daily_requests === "number"
+                  ? d.free_model_daily_requests
+                  : null,
+                rateLimitRequests: typeof rateLimit.requests === "number" ? rateLimit.requests : 20,
+                rateLimitInterval: typeof rateLimit.interval === "string" ? rateLimit.interval : "1m",
+              };
+            } else {
+              openrouterAccount = {
+                configured: true,
+                source: resolvedOr.source,
+                keyHint: resolvedOr.keyHint,
+                error: `HTTP ${keyRes.status}`,
+              };
+            }
+          } catch (err) {
+            openrouterAccount = {
+              configured: true,
+              source: resolvedOr.source,
+              keyHint: resolvedOr.keyHint,
+              error: err instanceof Error ? err.message : "timeout",
+            };
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+      }
+
+      const byOrg = Array.from(byOrgMap.values())
+        .map((b) => ({
+          ...b,
+          costUsd: Number(b.costUsd.toFixed(6)),
+          costIdr: Math.round(b.costUsd * USD_TO_IDR_RATE),
+        }))
+        .sort((a, b) => b.calls - a.calls);
+
+      const byModel = Array.from(byModelMap.values())
+        .map((m) => ({
+          model: m.model,
+          provider: m.provider,
+          isFree: m.isFree,
+          calls: m.calls,
+          successCalls: m.successCalls,
+          failedCalls: m.failedCalls,
+          promptTokens: m.promptTokens,
+          completionTokens: m.completionTokens,
+          totalTokens: m.totalTokens,
+          costUsd: Number(m.costUsd.toFixed(6)),
+          costIdr: Math.round(m.costUsd * USD_TO_IDR_RATE),
+          avgLatencyMs: m.calls > 0 ? Math.round(m.latencySum / m.calls) : 0,
+        }))
+        .sort((a, b) => b.calls - a.calls);
+
+      const byDay = Array.from(byDayMap.values())
+        .map((d) => ({
+          ...d,
+          costUsd: Number(d.costUsd.toFixed(6)),
+          costIdr: Math.round(d.costUsd * USD_TO_IDR_RATE),
+        }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      return jsonResponse(req, {
+        ok: true,
+        days,
+        filterOrgId,
+        generatedAt: new Date().toISOString(),
+        summary: {
+          totalCalls,
+          successCalls,
+          failedCalls,
+          errorRatePct: totalCalls > 0 ? Math.round((failedCalls / totalCalls) * 1000) / 10 : 0,
+          totalPromptTokens,
+          totalCompletionTokens,
+          totalTokens: totalPromptTokens + totalCompletionTokens,
+          totalCostUsd: Number(totalCostUsd.toFixed(6)),
+          totalCostIdr: Math.round(totalCostUsd * USD_TO_IDR_RATE),
+          usdToIdrRate: USD_TO_IDR_RATE,
+          freeCalls,
+          paidCalls,
+          avgLatencyMs,
+          p95LatencyMs,
+        },
+        openrouterAccount,
+        byOrg,
+        byModel,
+        byDay,
+        recentLogs,
+      });
     }
 
     return jsonResponse(req, { error: "Unknown action" }, 400);

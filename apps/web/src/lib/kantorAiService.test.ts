@@ -454,4 +454,39 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
     expect(quota.usageDaily).toBe(60);
     expect(quota.rateLimit).toEqual({ requests: 20, interval: '1m' });
   });
+
+  it('recognizes platform_super_admin shared OpenRouter status and renders shared banner without input form for regular users', async () => {
+    const status = await getOpenRouterKeyStatus(async () => ({
+      data: {
+        ok: true,
+        providers: ['openrouter'],
+        hints: { openrouter: 'Pusat (Super Admin)' },
+        keySource: { openrouter: 'platform_super_admin' },
+        platformOpenRouterConfigured: true,
+        isSuperAdmin: false,
+      },
+      error: null,
+    }));
+    expect(status.configured).toBe(true);
+    expect(status.keySource).toBe('platform_super_admin');
+    expect(status.isSuperAdmin).toBe(false);
+
+    const html = renderToStaticMarkup(
+      createElement(OpenRouterSettingsPanel, {
+        openRouterStatus: status,
+        modelConfig: DEFAULT_ORG_MODEL_CONFIG,
+        canEdit: true,
+        demoActive: false,
+        savingKey: false,
+        savingConfig: false,
+        onSaveKey: async () => true,
+        onDeleteKey: async () => {},
+        onSaveConfig: async () => {},
+        onTestConnection: async () => {},
+      }),
+    );
+    expect(html).toContain('Aktif lewat Akun OpenRouter Pusat (Super Admin)');
+    expect(html).not.toContain('Masukkan Kunci OpenRouter');
+    expect(html).not.toContain('Kunci tersimpan terdeteksi tidak standar');
+  });
 });
