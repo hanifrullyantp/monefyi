@@ -6,6 +6,7 @@ import { generateLayout } from '../engine/layout-generator';
 import { repackAll } from '../engine/walls';
 import { DEFAULT_LED, DEFAULT_MATERIALS, DEFAULT_SETTINGS } from '../lib/constants';
 import { getStudioAppName, isFroyekStudioMode } from '../lib/froyekBrand';
+import { generateArchitecturalHouse } from '../architecture/geometry';
 import type { Item, WizardInput } from '../types';
 import { useStore, wallBottomOf, wallHeightOf } from '../store';
 import { getSession } from '../lib/account';
@@ -69,9 +70,24 @@ export function Landing() {
       const ready = ctl;
       requestAnimationFrame(() => {
         try {
-          ready.sync(repackAll(items, out.walls, settings), out.walls, settings);
-          ready.setOpenAll(false);
-          ready.camP.position.set(cx + 3.6, 2.3, cz + 4.6); ready.controls.target.set(cx, 0.95, cz); ready.controls.update();
+          if (isFroyekStudioMode()) {
+            const houseDemo = generateArchitecturalHouse({
+              projectName: 'Rumah Tropis Modern 70m²',
+              areaM2: 70,
+              floors: 2,
+              bedrooms: 3,
+              bathrooms: 2,
+              style: 'minimalis',
+              roofType: 'limasan',
+            });
+            ready.syncArchitecture(houseDemo, { lightingPreset: 'siang' });
+            ready.setLightingPreset('siang');
+            ready.fitArchitectureCamera();
+          } else {
+            ready.sync(repackAll(items, out.walls, settings), out.walls, settings);
+            ready.setOpenAll(false);
+            ready.camP.position.set(cx + 3.6, 2.3, cz + 4.6); ready.controls.target.set(cx, 0.95, cz); ready.controls.update();
+          }
           if (timer) clearInterval(timer);
           setProgress(100);
           reveal = setTimeout(() => setLoaded(true), 350);

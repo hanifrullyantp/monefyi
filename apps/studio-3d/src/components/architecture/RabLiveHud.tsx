@@ -42,7 +42,7 @@ export function RabLiveHud() {
 
   return (
     <div
-      className="fixed bottom-14 left-16 z-30 w-80 rounded-2xl shadow-xl backdrop-blur-md transition-all"
+      className="fixed bottom-10 left-16 z-30 w-72 max-w-[calc(100vw-280px)] rounded-2xl shadow-xl backdrop-blur-md transition-all"
       style={{
         background: 'var(--bg-panel)',
         border: '1px solid var(--border)',

@@ -303,14 +303,26 @@ export function TooltipHost() {
     const onScroll = () => hide();
     document.addEventListener('mouseover', show);
     document.addEventListener('mouseout', hide);
+    document.addEventListener('pointerdown', hide, true);
     document.addEventListener('click', hide, true);
+    window.addEventListener('keydown', hide, true);
     window.addEventListener('scroll', onScroll, true);
-    return () => { document.removeEventListener('mouseover', show); document.removeEventListener('mouseout', hide); document.removeEventListener('click', hide, true); window.removeEventListener('scroll', onScroll, true); };
+    return () => {
+      document.removeEventListener('mouseover', show);
+      document.removeEventListener('mouseout', hide);
+      document.removeEventListener('pointerdown', hide, true);
+      document.removeEventListener('click', hide, true);
+      window.removeEventListener('keydown', hide, true);
+      window.removeEventListener('scroll', onScroll, true);
+    };
   }, []);
   const tip = tipRef.current;
   if (!tip) return null;
   const side = (tipRef as unknown as { side?: string }).side ?? 'bottom';
-  const style: CSSProperties = { left: Math.max(8, Math.min(window.innerWidth - 8, tip.x)), top: Math.max(8, tip.y) };
+  const style: CSSProperties = {
+    left: Math.max(12, Math.min(window.innerWidth - 12, tip.x)),
+    top: Math.max(12, Math.min(window.innerHeight - 12, tip.y)),
+  };
   if (side === 'bottom') style.transform = 'translate(-50%, 0)';
   else if (side === 'top') style.transform = 'translate(-50%, -100%)';
   else if (side === 'right') style.transform = 'translate(0, -50%)';

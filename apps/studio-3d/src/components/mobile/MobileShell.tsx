@@ -9,6 +9,10 @@ import { ComponentLibrary } from '../editor/ComponentLibrary';
 import { LayersPanel } from '../editor/LayersPanel';
 import { DockToolPanel, type DockTool } from './MobileTools';
 import { ExtraPanel } from './MobileExtras';
+import { ArchInspectorPanel } from '../architecture/ArchInspectorPanel';
+import { executeLocalArchAiCommand } from '../../architecture/aiArchitect';
+import { addUpperLevel } from '../../architecture/geometry';
+import { LIGHTING_PRESETS_LIST, getLightingPreset } from '../../three/lightingPresets';
 import { toast } from '../ui';
 import { scopedStudioStorageKey } from '../../lib/froyekBrand';
 
@@ -73,7 +77,10 @@ export function MobileV2TopBar() {
   const s = useStore();
   const [exportOpen, setExportOpen] = useState(false);
   const readOnly = s.shareMode === 'view';
-  const runExport = (kind: 'png' | 'obj') => {
+  const isArch = s.designDomain === 'architecture';
+  const hasUndo = canUndo(s) || (isArch && s.archPast.length > 0);
+  const hasRedo = canRedo(s) || (isArch && s.archFuture.length > 0);
+  const runExport = (kind: 'png' | 'obj' | 'glb') => {
     setExportOpen(false);
     fileActions.export(kind);
   };
@@ -81,27 +88,69 @@ export function MobileV2TopBar() {
     <header className="mv2-top" data-mv2="top">
       <div className="mv2-top-row">
         <button type="button" className="mv2-hit" aria-label="Menu" onClick={() => s.ui({ mobileDrawer: 'left' })}><Menu size={22} /></button>
-        <div className="mv2-seg" role="group" aria-label="Mode kerja">
-          <button type="button" className={s.appMode === 'design' ? 'on' : ''} onClick={() => s.setAppMode('design')}>Desain</button>
-          <button type="button" className={s.appMode === 'production' ? 'on' : ''} onClick={() => s.setAppMode('production')}>Produksi</button>
-        </div>
+        {isArch ? (
+          <button
+            type="button"
+            className="mv2-mode"
+            onClick={() => s.ui({ showHouseWizard: true })}
+            aria-label="Wizard Rumah 3D"
+          >
+            Rumah 3D
+          </button>
+        ) : (
+          <div className="mv2-seg" role="group" aria-label="Mode kerja">
+            <button type="button" className={s.appMode === 'design' ? 'on' : ''} onClick={() => s.setAppMode('design')}>Desain</button>
+            <button type="button" className={s.appMode === 'production' ? 'on' : ''} onClick={() => s.setAppMode('production')}>Produksi</button>
+          </div>
+        )}
         <button type="button" className="mv2-mode" onClick={() => s.setUiMode(s.uiMode === 'simple' ? 'advanced' : 'simple')} aria-label={s.uiMode === 'simple' ? 'Mode ringkas' : 'Mode lengkap'}>
-          {s.uiMode === 'simple' ? 'Ringkas' : 'Lengkap'}
+          {isArch ? (s.uiMode === 'simple' ? 'Mudah' : 'Pro') : (s.uiMode === 'simple' ? 'Ringkas' : 'Lengkap')}
         </button>
         <span className="mv2-spacer" />
-        <button type="button" className="mv2-hit" aria-label="Urungkan" disabled={readOnly || !canUndo(s)} onClick={() => s.undo()}><Undo2 size={20} /></button>
-        <button type="button" className="mv2-hit" aria-label="Ulangi" disabled={readOnly || !canRedo(s)} onClick={() => s.redo()}><Redo2 size={20} /></button>
+        <button type="button" className="mv2-hit" aria-label="Urungkan" disabled={readOnly || !hasUndo} onClick={() => s.undo()}><Undo2 size={20} /></button>
+        <button type="button" className="mv2-hit" aria-label="Ulangi" disabled={readOnly || !hasRedo} onClick={() => s.redo()}><Redo2 size={20} /></button>
         <div className="mv2-pop-anchor">
           <button type="button" className="mv2-export" aria-expanded={exportOpen} onClick={() => setExportOpen((v) => !v)}>Ekspor</button>
           {exportOpen && (<>
             <button type="button" className="mv2-back" aria-label="Tutup ekspor" onClick={() => setExportOpen(false)} />
             <div className="mv2-pop" role="menu">
-              <button type="button" role="menuitem" onClick={() => runExport('png')}>Gambar</button>
-              <button type="button" role="menuitem" onClick={() => runExport('obj')}>Ekspor OBJ (bisa dibuka di SketchUp)</button>
+              <button type="button" role="menuitem" onClick={() => runExport('png')}>Gambar PNG</button>
+              <button type="button" role="menuitem" onClick={() => runExport('glb')}>Model 3D (.glb)</button>
+              <button type="button" role="menuitem" onClick={() => runExport('obj')}>Ekspor OBJ (SketchUp)</button>
             </div>
           </>)}
         </div>
       </div>
+      {isArch && s.houseScene && (
+        <div className="m-row2" aria-label="Kontrol cepat arsitektur mobile">
+          {s.houseScene.levels.map((lv) => (
+            <button key={lv.index} type="button" className={`m-pill ${s.activeLevel === lv.index ? 'active' : ''}`} onClick={() => s.ui({ activeLevel: lv.index })}>
+              Lt {lv.index + 1}
+            </button>
+          ))}
+          {s.houseScene.levels.length < 3 && (
+            <button type="button" className="m-pill" onClick={() => { s.updateHouseScene((prev) => addUpperLevel(prev)); toast('Lantai ditambah', 'success'); }}>
+              +Lantai
+            </button>
+          )}
+          <button
+            type="button"
+            className={`m-pill ${s.lightingPreset !== 'siang' ? 'active' : ''}`}
+            onClick={() => {
+              const idx = LIGHTING_PRESETS_LIST.findIndex((p) => p.id === s.lightingPreset);
+              const next = LIGHTING_PRESETS_LIST[(idx + 1) % LIGHTING_PRESETS_LIST.length];
+              s.setLightingPreset(next.id);
+            }}
+          >
+            Cahaya: {getLightingPreset(s.lightingPreset).label}
+          </button>
+          <button type="button" className={`m-pill ${s.roofMode !== 'solid' ? 'active' : ''}`} onClick={() => s.ui({ roofMode: s.roofMode === 'solid' ? 'xray' : s.roofMode === 'xray' ? 'hidden' : 'solid' })}>
+            Atap: {s.roofMode === 'solid' ? 'Penuh' : s.roofMode === 'xray' ? 'X-Ray' : 'Buka'}
+          </button>
+          <button type="button" className="m-pill" onClick={() => s.ui({ showBlueprint2D: true })}>Denah 2D</button>
+          <button type="button" className={`m-pill ${s.mobileSheet === 'props' ? 'active' : ''}`} onClick={() => s.ui({ mobileSheet: s.mobileSheet === 'props' ? null : 'props' })}>Ruang &amp; Fasad</button>
+        </div>
+      )}
     </header>
   );
 }
@@ -110,8 +159,9 @@ export function MobileV2CanvasHud() {
   const s = useStore();
   const [open, setOpen] = useState(false);
   const current = PRESETS.find((v) => v.id === s.viewMode)?.label ?? '3D';
+  const hasAnySelected = s.designDomain === 'architecture' ? s.selectedArchIds.length > 0 : s.selectedIds.length > 0;
   const focus = () => {
-    if (s.selectedIds.length) s.ui({ focusRequest: s.focusRequest + 1 });
+    if (hasAnySelected) s.ui({ focusRequest: s.focusRequest + 1 });
     else s.ui({ resetViewRequest: s.resetViewRequest + 1 });
   };
   return (
@@ -131,7 +181,7 @@ export function MobileV2CanvasHud() {
           </div>
         </>)}
       </div>
-      <button type="button" className="mv2-float" aria-label={s.selectedIds.length ? 'Fokus ke objek' : 'Reset tampilan'} onClick={focus}><Focus size={20} /></button>
+      <button type="button" className="mv2-float" aria-label={hasAnySelected ? 'Fokus ke objek' : 'Reset tampilan'} onClick={focus}><Focus size={20} /></button>
     </div>
     <GestureHint />
     </>
@@ -208,7 +258,7 @@ export function MobileV2Bottom() {
     try { rec.start(); } catch { toast('Mikrofon tidak dapat dipakai.', 'info'); }
   };
 
-  const sheet = s.mobileSheet === 'parts' || s.mobileSheet === 'layers' ? s.mobileSheet : null;
+  const sheet = s.mobileSheet === 'parts' || s.mobileSheet === 'layers' || s.mobileSheet === 'props' ? s.mobileSheet : null;
   const [snap, setSnap] = useState<'peek' | 'half' | 'full'>('half');
   const framed = useRef<string | null>(null);
   useEffect(() => {
@@ -234,7 +284,19 @@ export function MobileV2Bottom() {
   const send = () => {
     const text = prompt.trim();
     if (!text) return;
-    toast('Perintah belum dijalankan. Pratinjau AI menyusul.', 'info');
+    if (s.designDomain === 'architecture' && s.houseScene) {
+      const res = executeLocalArchAiCommand(text, s.houseScene, s.selectedArchIds);
+      if (res.commands.length) {
+        s.applyArchCommandsToStore(res.commands);
+        setPrompt('');
+        toast(res.reply, 'success');
+      } else {
+        toast(res.reply || 'Coba perintah seperti: atap pelana, tambah lantai 2, ubah dapur', 'info');
+      }
+      return;
+    }
+    toast('Gunakan AI Edit untuk memodifikasi desain.', 'info');
+    s.ui({ showAiChat: true });
   };
 
   return (
@@ -270,7 +332,7 @@ export function MobileV2Bottom() {
 
 const SNAPS = [{ id: 'peek', label: 'Sepetak' }, { id: 'half', label: 'Setengah' }, { id: 'full', label: 'Penuh' }] as const;
 
-function MobileSheet({ kind, snap, setSnap, onClose }: { kind: 'parts' | 'layers'; snap: 'peek' | 'half' | 'full'; setSnap: (s: 'peek' | 'half' | 'full') => void; onClose: () => void }) {
+function MobileSheet({ kind, snap, setSnap, onClose }: { kind: 'parts' | 'layers' | 'props'; snap: 'peek' | 'half' | 'full'; setSnap: (s: 'peek' | 'half' | 'full') => void; onClose: () => void }) {
   const drag = (e: React.PointerEvent) => {
     const startY = e.clientY;
     const start = snap;
@@ -286,10 +348,10 @@ function MobileSheet({ kind, snap, setSnap, onClose }: { kind: 'parts' | 'layers
     window.addEventListener('pointerup', up);
   };
   return (
-    <section className="mv2-sheet" data-mv2="sheet" aria-label={kind === 'parts' ? 'Komponen' : 'Lapisan'}>
+    <section className="mv2-sheet" data-mv2="sheet" aria-label={kind === 'parts' ? 'Komponen' : kind === 'props' ? 'Ruang & Fasad' : 'Lapisan'}>
       <div className="mv2-sheet-head">
         <button type="button" className="mv2-handle" aria-label="Geser tinggi panel" onPointerDown={drag} />
-        <b>{kind === 'parts' ? 'Komponen' : 'Lapisan'}</b>
+        <b>{kind === 'parts' ? 'Komponen' : kind === 'props' ? 'Ruang & Fasad' : 'Lapisan'}</b>
         <div className="mv2-snaps" role="group" aria-label="Tinggi panel">
           {SNAPS.map((item) => (
             <button type="button" key={item.id} className={snap === item.id ? 'on' : ''} aria-label={item.label} aria-pressed={snap === item.id} onClick={() => setSnap(item.id)} />
@@ -298,7 +360,7 @@ function MobileSheet({ kind, snap, setSnap, onClose }: { kind: 'parts' | 'layers
         <button type="button" className="mv2-hit" aria-label="Tutup" onClick={onClose}><X size={20} /></button>
       </div>
       <div className="mv2-sheet-body">
-        {kind === 'parts' ? <ComponentLibrary embedded /> : <LayersPanel embedded sheet />}
+        {kind === 'parts' ? <ComponentLibrary embedded /> : kind === 'props' ? <ArchInspectorPanel /> : <LayersPanel embedded sheet />}
       </div>
     </section>
   );

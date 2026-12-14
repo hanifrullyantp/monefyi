@@ -5,13 +5,17 @@ import {
   RotateCw, Ruler, Save, Scaling, Settings, Settings2, Share2, Smartphone, Sun, Trash2, Undo2, UsersRound, Wand2, Wrench, X, Camera, Factory, Hammer, Tag, ZoomIn,
 } from 'lucide-react';
 import { canRedo, canUndo } from '../../projectdoc/session';
-import { useStore } from '../../store';
+import { useStore, type ArchToolId } from '../../store';
 import type { ToolId, TopSubMode, ViewMode } from '../../types';
 import { fileActions } from '../editor/TopToolbar';
 import { clearSession, getSession } from '../../lib/account';
 import { ComponentLibrary } from '../editor/ComponentLibrary';
 import { PropertiesPanel } from '../editor/PropertiesPanel';
 import { LayersPanel } from '../editor/LayersPanel';
+import { ArchInspectorPanel } from '../architecture/ArchInspectorPanel';
+import { addUpperLevel, computeHouseAreas } from '../../architecture/geometry';
+import { downloadFroyek3dFile } from '../../architecture/bridgeRuntime';
+import { LIGHTING_PRESETS_LIST, getLightingPreset } from '../../three/lightingPresets';
 import { launchVR } from '../xr/launch';
 import { useXRCaps } from '../../xr/xr-manager';
 import { DragNumber, Field, Toggle, toast } from '../ui';
@@ -65,7 +69,30 @@ export function MobileTopbar() {
           </>)}
         </div>
       </header>
-      {s.selectedIds.length > 0 && s.appMode === 'design' && !isSimpleShellActive(s.uiMode) && (
+      {s.designDomain === 'architecture' && s.houseScene && (
+        <div className="m-row2" aria-label="Kontrol cepat rumah 3D">
+          {s.houseScene.levels.map((lv) =>
+            pill(<Layers size={13} />, `Lt ${lv.index + 1}`, () => s.ui({ activeLevel: lv.index }), s.activeLevel === lv.index),
+          )}
+          {s.houseScene.levels.length < 3 && pill(<Box size={13} />, '+Lantai', () => {
+            s.updateHouseScene((prev) => addUpperLevel(prev));
+            toast('Lantai atas ditambahkan', 'success');
+          })}
+          {pill(<Sun size={13} />, getLightingPreset(s.lightingPreset).label, () => {
+            const idx = LIGHTING_PRESETS_LIST.findIndex((p) => p.id === s.lightingPreset);
+            const next = LIGHTING_PRESETS_LIST[(idx + 1) % LIGHTING_PRESETS_LIST.length];
+            s.setLightingPreset(next.id);
+          }, s.lightingPreset !== 'siang')}
+          {pill(<Wand2 size={13} />, 'Wizard', () => s.ui({ showHouseWizard: true }))}
+          {pill(<PencilRuler size={13} />, 'Denah 2D', () => s.ui({ showBlueprint2D: true }))}
+          {pill(<Eye size={13} />, `Atap: ${s.roofMode === 'solid' ? 'Penuh' : s.roofMode === 'xray' ? 'X-Ray' : 'Buka'}`, () => {
+            const next = s.roofMode === 'solid' ? 'xray' : s.roofMode === 'xray' ? 'hidden' : 'solid';
+            s.ui({ roofMode: next });
+          }, s.roofMode !== 'solid')}
+          {pill(<Ruler size={13} />, `${computeHouseAreas(s.houseScene).buildingAreaM2.toFixed(0)}m²`, () => s.ui({ mobileSheet: 'props' }))}
+        </div>
+      )}
+      {s.designDomain !== 'architecture' && s.selectedIds.length > 0 && s.appMode === 'design' && !isSimpleShellActive(s.uiMode) && (
         <div className="m-row2">
           {pill(<DoorOpen size={14} />, s.openIds.length ? 'Tutup' : 'Open', openToggle, s.openIds.length > 0)}
           {pill(s.lightsOn ? <Lightbulb size={14} /> : <LightbulbOff size={14} />, 'Lampu', () => s.toggleLights(), s.lightsOn)}
@@ -80,9 +107,15 @@ export function MobileTopbar() {
 }
 
 function Drawer({ side, open, onClose, title, header, children }: { side: 'left' | 'right'; open: boolean; onClose: () => void; title: string; header?: ReactNode; children: ReactNode }) {
+  const asideRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open && asideRef.current && document.activeElement instanceof HTMLElement && asideRef.current.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+  }, [open]);
   return (<>
     <div className={`m-backdrop ${open ? 'open' : ''}`} onClick={onClose} />
-    <aside className={`m-drawer ${side} ${open ? 'open' : ''}`} aria-hidden={!open}>
+    <aside ref={asideRef} className={`m-drawer ${side} ${open ? 'open' : ''}`} aria-hidden={!open}>
       {header ?? <div className="flex items-center gap-2 px-4 shrink-0" style={{ height: 56, borderBottom: '1px solid var(--border)' }}><span className="font-bold text-[15px] flex-1" style={{ fontFamily: 'var(--font-heading)' }}>{title}</span><button className="icon-btn" onClick={onClose} aria-label="Tutup"><X size={18} /></button></div>}
       <div className="flex-1 overflow-y-auto py-2">{children}</div>
     </aside>
@@ -96,7 +129,13 @@ function DItem({ icon, label, onClick, danger, disabled, right }: { icon: ReactN
 function Drawers({ legacyActions = true }: { legacyActions?: boolean }) {
   const s = useStore(); const caps = useXRCaps();
   const readOnly = s.shareMode === 'view';
-  const close = () => s.ui({ mobileDrawer: null });
+  const isArch = s.designDomain === 'architecture';
+  const hasUndo = canUndo(s) || (isArch && s.archPast.length > 0);
+  const hasRedo = canRedo(s) || (isArch && s.archFuture.length > 0);
+  const close = () => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    s.ui({ mobileDrawer: null });
+  };
   const go = (fn: () => void) => () => { close(); fn(); };
   return (<>
     {!legacyActions ? (
@@ -104,18 +143,19 @@ function Drawers({ legacyActions = true }: { legacyActions?: boolean }) {
         <MobileMenuBody onClose={close} />
       </Drawer>
     ) : (
-    <Drawer side="left" open={s.mobileDrawer === 'left'} onClose={close} title={APP_NAME}>
+    <Drawer side="left" open={s.mobileDrawer === 'left'} onClose={close} title={getStudioAppName()}>
       <Sec>File</Sec>
-      <DItem icon={<FilePlus2 size={17} />} label="Baru (Magic Generator)" disabled={readOnly} onClick={go(() => fileActions.newProject())} />
+      <DItem icon={<Wand2 size={17} />} label="Wizard Rumah 3D…" disabled={readOnly} onClick={go(() => s.ui({ showHouseWizard: true }))} />
+      <DItem icon={<FilePlus2 size={17} />} label="Baru (Dapur Magic)" disabled={readOnly} onClick={go(() => fileActions.newProject())} />
       <DItem icon={<FolderOpen size={17} />} label="Buka proyek…" disabled={readOnly} onClick={go(() => fileActions.browse())} />
-      <DItem icon={<Save size={17} />} label="Simpan ke akun & perangkat" disabled={readOnly} onClick={go(() => fileActions.save())} />
-      <DItem icon={<Save size={17} />} label="Simpan sebagai…" disabled={readOnly} onClick={go(() => fileActions.save(true))} />
-      <DItem icon={<Download size={17} />} label="Unduh file .intero" onClick={go(() => fileActions.download())} />
+      <DItem icon={<Save size={17} />} label="Simpan di perangkat" disabled={readOnly} onClick={go(() => fileActions.save())} />
+      {s.houseScene && <DItem icon={<Download size={17} />} label="Unduh .froyek3d.json" onClick={go(() => { if (s.houseScene) { downloadFroyek3dFile(s.houseScene); toast('File .froyek3d.json diunduh', 'success'); } })} />}
+      {!isArch && <DItem icon={<Download size={17} />} label="Unduh file .intero" onClick={go(() => fileActions.download())} />}
       <DItem icon={<ImageIcon size={17} />} label="Export PNG / JPG" onClick={go(() => fileActions.export('png'))} />
-      <DItem icon={<Download size={17} />} label="Export OBJ / SketchUp" onClick={go(() => fileActions.export('obj'))} />
+      <DItem icon={<Download size={17} />} label="Export OBJ / GLB" onClick={go(() => fileActions.export('glb'))} />
       <Sec>Edit</Sec>
-      <DItem icon={<Undo2 size={17} />} label="Undo" disabled={readOnly || !canUndo(s)} onClick={() => s.undo()} />
-      <DItem icon={<Redo2 size={17} />} label="Redo" disabled={readOnly || !canRedo(s)} onClick={() => s.redo()} />
+      <DItem icon={<Undo2 size={17} />} label="Undo" disabled={readOnly || !hasUndo} onClick={() => s.undo()} />
+      <DItem icon={<Redo2 size={17} />} label="Redo" disabled={readOnly || !hasRedo} onClick={() => s.redo()} />
       <DItem icon={<Settings size={17} />} label="Preferences" onClick={go(() => s.ui({ showPrefs: true }))} />
       <Sec>Lihat</Sec>
       <DItem icon={<Box size={17} />} label="Mode 3D (Perspective)" onClick={go(() => s.setViewMode('perspective'))} right={s.viewMode === 'perspective' ? <Check size={15} /> : undefined} />
@@ -175,9 +215,34 @@ const TOOL_TILES: { id: ToolId; icon: ReactNode; label: string; edit?: boolean }
   { id: 'paint', icon: <PaintBucket size={20} />, label: 'Paint', edit: true }, { id: 'eyedropper', icon: <Pipette size={20} />, label: 'Eyedropper', edit: true },
 ];
 
+const ARCH_TOOLS: { id: ArchToolId; icon: ReactNode; label: string }[] = [
+  { id: 'select', icon: <MousePointer2 size={20} />, label: 'Pilih' },
+  { id: 'draw_wall', icon: <PencilRuler size={20} />, label: 'Dinding' },
+  { id: 'draw_room', icon: <LayoutGrid size={20} />, label: 'Ruang' },
+  { id: 'place_door', icon: <DoorOpen size={20} />, label: 'Pintu' },
+  { id: 'place_window', icon: <Grid2X2 size={20} />, label: 'Jendela' },
+  { id: 'move', icon: <Move size={20} />, label: 'Geser' },
+  { id: 'tape', icon: <Ruler size={20} />, label: 'Ukur' },
+  { id: 'paint', icon: <PaintBucket size={20} />, label: 'Material' },
+];
+
 function ToolsGrid() {
   const s = useStore(); const readOnly = s.shareMode === 'view'; const has = s.selectedIds.length > 0;
   const tile = (key: string, icon: ReactNode, label: string, onClick: () => void, active = false, disabled = false) => <button key={key} className={`m-tile ${active ? 'active' : ''}`} disabled={disabled} onClick={onClick}>{icon}<span>{label}</span></button>;
+  if (s.designDomain === 'architecture') {
+    return (
+      <div className="p-3 flex flex-col gap-3 overflow-y-auto h-full">
+        <div className="panel-title">Alat Arsitektur 3D</div>
+        <div className="m-tools-grid">
+          {ARCH_TOOLS.map((t) => tile(t.id, t.icon, t.label, () => { s.ui({ archTool: t.id, mobileSheet: null }); }, s.archTool === t.id, readOnly && t.id !== 'select' && t.id !== 'tape'))}
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn btn-secondary flex-1" onClick={() => { s.ui({ showHouseWizard: true, mobileSheet: null }); }}><Wand2 size={14} /> Wizard Rumah</button>
+          <button type="button" className="btn btn-secondary flex-1" onClick={() => { s.ui({ showBlueprint2D: true, mobileSheet: null }); }}><Ruler size={14} /> Denah 2D</button>
+        </div>
+      </div>
+    );
+  }
   const adv = (fn: () => void) => () => { if (s.uiMode === 'simple') { toast('Fitur ini tersedia di Mode Advanced.', 'info', { label: 'Beralih', onClick: () => s.setUiMode('advanced') }); return; } fn(); };
   return (
     <div className="p-3 flex flex-col gap-3 overflow-y-auto h-full">
@@ -225,13 +290,15 @@ function Sheets() {
     };
     window.addEventListener('pointerup', up);
   };
-  const title = { parts: 'Komponen', props: 'Properties', layers: 'Layers', tools: 'Tools', view: 'Tampilan' }[sheet];
+  const title = s.designDomain === 'architecture'
+    ? { parts: 'Komponen', props: 'Ruang & Fasad', layers: 'Layers', tools: 'Alat 3D', view: 'Tampilan & Cahaya' }[sheet]
+    : { parts: 'Komponen', props: 'Properties', layers: 'Layers', tools: 'Tools', view: 'Tampilan' }[sheet];
   return (<>
     <div className="fixed inset-0 z-[390]" style={{ background: 'rgba(0,0,0,0.28)', backdropFilter: 'blur(2px)' }} onClick={close} />
     <div className="m-sheet" style={{ height: `${snap}vh` }}>
       <div onPointerDown={onHandle} style={{ touchAction: 'none' }}><div className="sheet-handle" /></div>
       <div className="px-4 pb-1 text-[12px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>{title}</div>
-      <div className="flex-1 min-h-0">{sheet === 'parts' ? <ComponentLibrary embedded /> : sheet === 'props' ? <PropertiesPanel embedded /> : sheet === 'layers' ? <LayersPanel embedded /> : sheet === 'tools' ? <ToolsGrid /> : <ViewSheet />}</div>
+      <div className="flex-1 min-h-0 overflow-y-auto">{sheet === 'parts' ? <ComponentLibrary embedded /> : sheet === 'props' ? (s.designDomain === 'architecture' ? <ArchInspectorPanel /> : <PropertiesPanel embedded />) : sheet === 'layers' ? <LayersPanel embedded /> : sheet === 'tools' ? <ToolsGrid /> : <ViewSheet />}</div>
     </div>
   </>);
 }
@@ -272,12 +339,30 @@ function useThreeFingerCycle() {
 export function MobileChrome() {
   const s = useStore();
   useThreeFingerCycle();
+  const isArch = s.designDomain === 'architecture';
+  const hasUndo = canUndo(s) || (isArch && s.archPast.length > 0);
+  const hasRedo = canRedo(s) || (isArch && s.archFuture.length > 0);
   const shell = isSimpleShellActive(s.uiMode);
+  if (isArch && s.houseScene) {
+    const sheet = s.mobileSheet;
+    return (<>
+      <Sheets />
+      <Fab />
+      <nav className="m-bnav" aria-label="Navigasi Arsitek Rumah 3D">
+        <button type="button" className={`m-tab ${sheet === 'props' ? 'active' : ''}`} onClick={() => s.ui({ mobileSheet: sheet === 'props' ? null : 'props' })}><Settings2 size={21} /><span>Ruang &amp; Fasad</span></button>
+        <button type="button" className={`m-tab ${sheet === 'tools' ? 'active' : ''}`} onClick={() => s.ui({ mobileSheet: sheet === 'tools' ? null : 'tools' })}><Wrench size={21} /><span>Alat 3D</span></button>
+        <button type="button" className="m-open" style={{ background: 'var(--brand-primary)' }} onClick={() => s.ui({ showHouseWizard: true })} aria-label="Wizard Rumah"><Wand2 size={25} /></button>
+        <button type="button" className={`m-tab ${s.showAiChat ? 'active' : ''}`} onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Box size={21} /><span>AI Arsitek</span></button>
+        <button type="button" className={`m-tab ${sheet === 'view' ? 'active' : ''}`} onClick={() => s.ui({ mobileSheet: sheet === 'view' ? null : 'view' })}><Eye size={21} /><span>Tampilan</span></button>
+      </nav>
+      <Drawers />
+    </>);
+  }
   if (shell && s.appMode !== 'production') {
     return (
       <nav className="m-bnav" aria-label="Mode ringkas">
-        <button type="button" className="m-tab" onClick={() => s.undo()} disabled={!canUndo(s)} aria-label="Undo"><Undo2 size={21} /><span>Undo</span></button>
-        <button type="button" className="m-tab" onClick={() => s.redo()} disabled={!canRedo(s)} aria-label="Redo"><Redo2 size={21} /><span>Redo</span></button>
+        <button type="button" className="m-tab" onClick={() => s.undo()} disabled={!hasUndo} aria-label="Undo"><Undo2 size={21} /><span>Undo</span></button>
+        <button type="button" className="m-tab" onClick={() => s.redo()} disabled={!hasRedo} aria-label="Redo"><Redo2 size={21} /><span>Redo</span></button>
         <button type="button" className="m-tab" onClick={() => s.ui({ showAiChat: !s.showAiChat })} aria-label="AI Edit"><Wand2 size={21} /><span>AI</span></button>
         <button type="button" className="m-tab" onClick={() => s.setAppMode('production')} aria-label="Produksi"><Factory size={21} /><span>Produksi</span></button>
         <button type="button" className="m-tab" onClick={() => s.setUiMode('advanced')} aria-label="Mode Advanced"><Wrench size={21} /><span>Advanced</span></button>

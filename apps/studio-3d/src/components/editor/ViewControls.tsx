@@ -21,8 +21,9 @@ export function ViewControls() {
   const simple = s.uiMode === 'simple';
   const shell = isSimpleShellActive(s.uiMode);
   const cur = VIEWS.find((v) => v.id === s.viewMode)!;
+  const focusDisabled = s.designDomain === 'architecture' ? !s.selectedArchIds.length : !s.selectedIds.length;
   return (
-    <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2 z-20" style={{ bottom: 12 }}>
+    <div className="absolute right-4 flex items-center gap-2 z-20" style={{ bottom: 12 }}>
       {open && <div className="fixed inset-0 z-10" onMouseDown={() => setOpen(null)} />}
       <div className="panel rounded-xl flex items-center gap-1 p-1 relative z-20">
         {simple ? (
@@ -45,7 +46,7 @@ export function ViewControls() {
         <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Zoom in" data-tip-side="top" onClick={() => s.ui({ zoomRequest: { dir: 1, n: s.zoomRequest.n + 1 } })}><Plus size={14} /></button>
         <div className="divider-v" />
         <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Reset View" data-tip-side="top" onClick={() => s.ui({ resetViewRequest: s.resetViewRequest + 1 })}><RotateCcw size={14} /></button>
-        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Focus Selected (F)" data-tip-side="top" onClick={() => s.ui({ focusRequest: s.focusRequest + 1 })} disabled={!s.selectedIds.length}><Focus size={14} /></button>
+        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Focus Selected (F)" data-tip-side="top" onClick={() => s.ui({ focusRequest: s.focusRequest + 1 })} disabled={focusDisabled}><Focus size={14} /></button>
       </div>
     </div>
   );

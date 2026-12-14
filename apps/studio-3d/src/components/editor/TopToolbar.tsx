@@ -15,7 +15,7 @@ import { TeamCollaborationDialog } from './TeamCollaborationDialog';
 import { useXRCaps } from '../../xr/xr-manager';
 import { launchVR } from '../xr/launch';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
-import { downloadFroyek3dFile, triggerFroyekSave } from '../../architecture/bridgeRuntime';
+import { downloadFroyek3dFile, encodeHouseSceneToHash, triggerFroyekSave } from '../../architecture/bridgeRuntime';
 import { parseHouseSceneV1 } from '../../architecture/contract';
 
 function Menu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
@@ -75,7 +75,8 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
     toast('Anda telah keluar', 'info'); onBackToLanding();
   };
   const fullscreen = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); };
-  const hasSel = s.selectedIds.length > 0;
+  const isArch = s.designDomain === 'architecture';
+  const hasSel = isArch ? s.selectedArchIds.length > 0 : s.selectedIds.length > 0;
   const shell = isSimpleShellActive(s.uiMode);
   const caps = useXRCaps();
   const archFileRef = useRef<HTMLInputElement>(null);
@@ -106,12 +107,12 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
 
   return (
     <>
-    {!headless && <header className="flex items-center gap-1 px-2 shrink-0 theme-transition" style={{ height: 'var(--toolbar-h)', background: 'var(--bg-panel)', borderBottom: '1px solid var(--border)' }}>
-      <button type="button" className="flex items-center gap-2 px-2 h-9 rounded-lg hover:bg-[var(--bg-hover)]" onClick={() => s.ui({ dialog: { kind: 'confirm', title: 'Kembali ke halaman utama?', message: 'Draft terakhir tetap tersimpan di browser perangkat ini.', onConfirm: onBackToLanding } })} title="Kembali ke landing">
-        <span className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={16} /></span>
-        <span className="font-bold text-[14px] hidden sm:inline" style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>
+    {!headless && <header className="flex items-center gap-1 px-2 shrink-0 theme-transition overflow-hidden" style={{ height: 'var(--toolbar-h)', background: 'var(--bg-panel)', borderBottom: '1px solid var(--border)' }}>
+      <button type="button" className="flex items-center gap-2 px-2 h-9 rounded-lg hover:bg-[var(--bg-hover)] shrink-0 whitespace-nowrap" onClick={() => s.ui({ dialog: { kind: 'confirm', title: 'Kembali ke halaman utama?', message: 'Draft terakhir tetap tersimpan di browser perangkat ini.', onConfirm: onBackToLanding } })} data-tip="Kembali ke halaman utama" data-tip-side="bottom">
+        <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={16} /></span>
+        <span className="font-bold text-[14px] hidden md:inline whitespace-nowrap" style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>
       </button>
-      {!shell && <div className="hidden md:flex items-center">
+      {!shell && <div className="hidden md:flex items-center shrink-0">
         <Menu label="File">{(close) => (<>
           <MI icon={<FilePlus2 size={15} />} label="Baru (Magic Generator)" kbd="Ctrl+N" disabled={readOnly} onClick={() => { close(); fileActions.newProject(); }} />
           <MI icon={<Wand2 size={15} />} label="Wizard Rumah 3D Arsitek…" disabled={readOnly} onClick={() => { close(); s.ui({ showHouseWizard: true }); }} />
@@ -171,19 +172,19 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<Info size={15} />} label={`Tentang ${brandTitle}`} onClick={() => { close(); s.ui({ showAbout: true }); }} />
         </>)}</Menu>
       </div>}
-      <div className="flex-1" />
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex-1 min-w-2" />
+      <div className="flex items-center gap-1 min-w-0">
         {editingName ? (
-          <input autoFocus className="input" style={{ width: 220, height: 32 }} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} onBlur={() => { s.setProjectName(nameDraft.trim() || 'Proyek'); setEditingName(false); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditingName(false); }} />
+          <input autoFocus className="input" style={{ width: 200, height: 32 }} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} onBlur={() => { s.setProjectName(nameDraft.trim() || 'Proyek'); setEditingName(false); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditingName(false); }} />
         ) : (
-          <button type="button" className="px-3 h-8 rounded-lg text-[13px] font-semibold truncate max-w-[220px] hover:bg-[var(--bg-hover)]" onClick={() => { setNameDraft(s.projectName); setEditingName(true); }} title="Klik untuk ganti nama proyek">{s.projectName}{s.dirty ? ' •' : ''}</button>
+          <button type="button" className="px-2.5 h-8 rounded-lg text-[12.5px] font-semibold truncate max-w-[140px] lg:max-w-[200px] hover:bg-[var(--bg-hover)]" onClick={() => { setNameDraft(s.projectName); setEditingName(true); }} data-tip="Klik untuk ganti nama proyek" data-tip-side="bottom">{s.projectName}{s.dirty ? ' •' : ''}</button>
         )}
       </div>
-      <div className="flex-1" />
-      <div className="flex items-center gap-1">
-        <button type="button" className="icon-btn" data-tip="Undo (Ctrl+Z)" onClick={s.undo} disabled={!canUndo(s) && !(s.designDomain === 'architecture' && s.archPast.length > 0)}><Undo2 size={17} /></button>
-        <button type="button" className="icon-btn" data-tip="Redo (Ctrl+Y)" onClick={s.redo} disabled={!canRedo(s) && !(s.designDomain === 'architecture' && s.archFuture.length > 0)}><Redo2 size={17} /></button>
-        {s.froyekSession.connected && s.designDomain === 'architecture' && !s.froyekSession.readOnly && (
+      <div className="flex-1 min-w-2" />
+      <div className="flex items-center gap-1 shrink-0">
+        <button type="button" className="icon-btn" data-tip="Undo (Ctrl+Z)" onClick={s.undo} disabled={!canUndo(s) && !(isArch && s.archPast.length > 0)}><Undo2 size={17} /></button>
+        <button type="button" className="icon-btn" data-tip="Redo (Ctrl+Y)" onClick={s.redo} disabled={!canRedo(s) && !(isArch && s.archFuture.length > 0)}><Redo2 size={17} /></button>
+        {s.froyekSession.connected && isArch && !s.froyekSession.readOnly && (
           <button
             type="button"
             className="btn btn-sm btn-primary hidden sm:inline-flex"
@@ -196,19 +197,19 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           </button>
         )}
         <div className="divider-v" />
-        {!shell && <button type="button" className={`btn btn-sm ${s.openIds.length ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} data-tour="open-btn" onClick={openToggle} data-tip={s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris'}><DoorOpen size={15} />{s.openIds.length ? 'Tutup' : 'Open'}</button>}
-        {!shell && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</button>}
-        <div className={`seg ${shell ? 'inline-flex' : 'hidden xl:inline-flex'}`} title="Mode kerja (Ctrl+Shift+P)"><button type="button" className={s.appMode === 'design' ? 'active' : ''} onClick={() => s.setAppMode('design')}>Desain</button><button type="button" className={s.appMode === 'production' ? 'active' : ''} onClick={() => s.setAppMode('production')}>Produksi</button></div>
-        <button type="button" className={`btn btn-sm ${s.showAiChat ? 'btn-primary' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className="hidden md:inline">AI Edit</span></button>
-        <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'btn-primary' : 'btn-secondary'}`} data-tip="Render realistis dari geometri dapur" onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className="hidden md:inline">Render AI</span></button>
-        {!shell && <button type="button" className={`icon-btn ${s.showDimensions ? 'active' : ''}`} data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /></button>}
+        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.openIds.length ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} data-tour="open-btn" onClick={openToggle} data-tip={s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris'}><DoorOpen size={15} />{s.openIds.length ? 'Tutup' : 'Open'}</button>}
+        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</button>}
+        {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'hidden xl:inline-flex'}`} title="Mode kerja (Ctrl+Shift+P)"><button type="button" className={s.appMode === 'design' ? 'active' : ''} onClick={() => s.setAppMode('design')}>Desain</button><button type="button" className={s.appMode === 'production' ? 'active' : ''} onClick={() => s.setAppMode('production')}>Produksi</button></div>}
+        <button type="button" className={`btn btn-sm ${s.showAiChat ? 'btn-primary' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className="hidden lg:inline">AI Edit</span></button>
+        <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'btn-primary' : 'btn-secondary'}`} data-tip={isArch ? 'Pratinjau Render Arsitektur 3D' : 'Render realistis dari geometri dapur'} onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className="hidden lg:inline">Render AI</span></button>
+        {!shell && !isArch && <button type="button" className={`icon-btn ${s.showDimensions ? 'active' : ''}`} data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /></button>}
         {!shell && <button type="button" className="icon-btn" data-tip="Cari fitur (/)" onClick={() => s.ui({ showSearch: true })}><Search size={17} /></button>}
-        {!shell && <button type="button" className="icon-btn" data-tour="share-btn" data-tip="Bagikan tautan (lihat saja / bisa edit)" onClick={() => setShareOpen(true)}><Share2 size={17} /></button>}
-        {!shell && <button type="button" className="icon-btn hidden sm:inline-flex" data-tip="Kolaborasi tim langsung" onClick={() => setTeamOpen(true)}><UsersRound size={17} /></button>}
-        <div className={`seg ${shell ? 'inline-flex' : 'hidden lg:inline-flex'}`} title="Mode UI (Ctrl+Shift+U)">
+        {!shell && <button type="button" className="icon-btn" data-tour="share-btn" data-tip="Bagikan tautan desain 3D" onClick={() => setShareOpen(true)}><Share2 size={17} /></button>}
+        {!shell && !isArch && <button type="button" className="icon-btn hidden xl:inline-flex" data-tip="Kolaborasi tim langsung" onClick={() => setTeamOpen(true)}><UsersRound size={17} /></button>}
+        {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'hidden lg:inline-flex'}`} title="Mode UI (Ctrl+Shift+U)">
           <button type="button" className={s.uiMode === 'simple' ? 'active' : ''} onClick={() => s.setUiMode('simple')}>Simple</button>
           <button type="button" className={s.uiMode === 'advanced' ? 'active' : ''} onClick={() => s.setUiMode('advanced')}>Advanced</button>
-        </div>
+        </div>}
         <button type="button" className="icon-btn" data-tip={s.theme === 'light' ? 'Dark theme (Ctrl+Shift+T)' : 'Light theme (Ctrl+Shift+T)'} onClick={() => s.setTheme(s.theme === 'light' ? 'dark' : 'light')}>{s.theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}</button>
         <div className="relative">
           <button type="button" className="flex items-center gap-1 h-9 pl-1 pr-2 rounded-full hover:bg-[var(--bg-hover)]" onClick={() => setUserMenu(!userMenu)}>
@@ -334,8 +335,16 @@ function ShareDialog({ onClose, onTeam }: { onClose: () => void; onTeam: () => v
   const docId = useRef<string | null>(null);
   useEffect(() => {
     let cancel = false;
+    const st = useStore.getState();
     setBusy(true); setErr(''); setLink(''); setCopied(false);
-    createProjectShare(useStore.getState().toProjectData(), mode, docId.current)
+    if (st.designDomain === 'architecture' && st.houseScene) {
+      const hash = encodeHouseSceneToHash(st.houseScene);
+      const url = `${window.location.origin}/?${mode === 'view' ? 'mode=view&' : ''}#arch=${hash}`;
+      setLink(url);
+      setBusy(false);
+      return;
+    }
+    createProjectShare(st.toProjectData(), mode, docId.current)
       .then((created) => { if (!cancel) { docId.current = created.docId; setLink(created.url); } })
       .catch((e: Error) => { if (!cancel) setErr(e.message || 'Gagal membuat tautan'); })
       .finally(() => { if (!cancel) setBusy(false); });

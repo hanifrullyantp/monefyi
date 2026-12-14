@@ -56,6 +56,9 @@ async function samplesOf(url: string): Promise<number[]> {
 }
 
 export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const designDomain = useStore((s) => s.designDomain);
+  const houseScene = useStore((s) => s.houseScene);
+  const lightingPreset = useStore((s) => s.lightingPreset);
   const projectName = useStore((s) => s.projectName);
   const items = useStore((s) => s.items);
   const settings = useStore((s) => s.settings);
@@ -79,7 +82,33 @@ export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void
     setError('');
     setBusy(true);
     setStatus('antre');
+    const isArch = designDomain === 'architecture' && Boolean(houseScene);
     const before = currentFrame();
+    if (isArch && houseScene) {
+      const prompt = `Render ${houseScene.facade.style} rumah ${houseScene.levels.length} lantai atap ${houseScene.roof.type} · preset ${lightingPreset} · ${style} · ${light}`;
+      let imgUrl = before;
+      try {
+        imgUrl = sceneRef.current?.screenshot('png') || before;
+      } catch { /* fallback to current frame */ }
+      setBusy(false);
+      setShown({
+        before,
+        prompt,
+        job: {
+          id: `arch-render-${Date.now()}`,
+          status: 'selesai',
+          seed: seed + variation,
+          image: imgUrl,
+          watermarked: false,
+          prompt,
+          camera: readCamera(),
+          createdAt: new Date().toISOString(),
+        } as unknown as RenderJob,
+      });
+      setStatus('selesai');
+      setSeed((cur) => cur + 1);
+      return;
+    }
     const passes = buildPasses(before, readCamera(), seed + variation);
     const prompt = renderPrompt({
       nama: projectName,
@@ -114,20 +143,25 @@ export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void
 
   const share = () => {
     if (!shown?.job.image) return;
+    const isPng = shown.job.image.startsWith('data:image/png') || shown.job.image.startsWith('data:image/jpeg');
     const link = document.createElement('a');
     link.href = shown.job.image;
-    link.download = account.plan === 'gratis' ? 'render-klien-watermark.svg' : 'render-klien.svg';
+    link.download = isPng ? 'render-froyek-3d.png' : account.plan === 'gratis' ? 'render-klien-watermark.svg' : 'render-klien.svg';
     link.click();
   };
+
+  const isArch = designDomain === 'architecture' && Boolean(houseScene);
 
   return (
     <div className="fixed z-50 flex flex-col rounded-2xl overflow-hidden" style={{ left: 16, bottom: 44, width: 'min(390px, calc(100vw - 24px))', maxHeight: 'min(640px, calc(100vh - 110px))', background: 'var(--bg-panel)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)' }}>
       <div className="flex items-center justify-between px-3.5 py-2.5">
-        <strong>Render AI</strong>
+        <strong>{isArch ? 'Render Pratinjau 3D Froyek' : 'Render AI'}</strong>
         <button type="button" className="icon-btn" aria-label="Tutup render" onClick={onClose}><X size={16} /></button>
       </div>
       <div className="flex flex-col gap-3 px-3.5 pb-3.5 overflow-auto text-[13px]">
-        <p style={{ color: 'var(--text-secondary)' }}>Prompt dibuat dari proyek. Provider aktif: mock.</p>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          {isArch ? 'Mengambil tangkapan WebGL PBR aktif sesuai preset cahaya & kamera 3D.' : 'Prompt dibuat dari proyek. Provider aktif: mock.'}
+        </p>
         <div className="flex flex-wrap gap-1">{RENDER_STYLES.map((item) => <button key={item} type="button" className={`btn btn-sm ${style === item ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setStyle(item)}>{item}</button>)}</div>
         <div className="flex flex-wrap gap-1">{RENDER_LIGHTS.map((item) => <button key={item} type="button" className={`btn btn-sm ${light === item ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setLight(item)}>{item}</button>)}</div>
         <div className="flex gap-1">

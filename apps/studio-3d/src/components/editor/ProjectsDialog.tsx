@@ -3,7 +3,16 @@ import { Cloud, FolderOpen, HardDrive, Trash2 } from 'lucide-react';
 import { cloudIdForLocal, getActiveProject, getSession, setActiveProject } from '../../lib/account';
 import { isFroyekStudioMode } from '../../lib/froyekBrand';
 import { deleteCloudProject, fetchCloudProject, listCloudProjects, type CloudProjectMeta } from '../../lib/cloud-projects';
-import { deleteLocalProject, listLocalProjects, saveLocalProject, type LocalProjectRecord } from '../../lib/persistence';
+import {
+  deleteHouseScene,
+  deleteLocalProject,
+  listHouseScenes,
+  listLocalProjects,
+  saveLocalProject,
+  type HouseSceneRecord,
+  type LocalProjectRecord,
+} from '../../lib/persistence';
+import { useStore } from '../../store';
 import { timeAgo } from '../../lib/utils';
 import { Modal, toast } from '../ui';
 import { applyOpenedProject, fileActions } from './file-actions';
@@ -14,6 +23,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<'cloud' | 'local'>(!froyekMode && session ? 'cloud' : 'local');
   const [cloud, setCloud] = useState<CloudProjectMeta[] | null>(null);
   const [local, setLocal] = useState<LocalProjectRecord[] | null>(null);
+  const [houses, setHouses] = useState<HouseSceneRecord[] | null>(null);
   const [err, setErr] = useState('');
   const active = getActiveProject();
 
@@ -22,6 +32,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
     if (getSession()) listCloudProjects().then(setCloud).catch((e: Error) => { setCloud([]); setErr(e.message); });
     else setCloud([]);
     listLocalProjects().then(setLocal).catch(() => setLocal([]));
+    listHouseScenes().then(setHouses).catch(() => setHouses([]));
   };
   useEffect(() => { refresh(); }, []);
 
@@ -76,8 +87,44 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
           <div className="flex flex-col gap-2">
             <button type="button" className="btn btn-secondary self-start" onClick={() => { onClose(); void fileActions.openFile(); }}><FolderOpen size={14} />Pilih file .froyek3d.json / .intero</button>
             <div className="flex flex-col gap-1.5 max-h-[320px] overflow-y-auto">
-              {local === null && <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>Memuat…</p>}
-              {local?.length === 0 && <p className="text-[12.5px]" style={{ color: 'var(--text-secondary)' }}>Belum ada simpanan di browser ini.</p>}
+              {houses && houses.length > 0 && (
+                <>
+                  <div className="text-[11px] font-bold uppercase tracking-wide pt-1" style={{ color: 'var(--text-tertiary)' }}>Desain Rumah 3D</div>
+                  {houses.map((h) => (
+                    <div key={h.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5" style={{ border: '1px solid var(--border)', background: 'var(--bg-secondary)' }}>
+                      <button
+                        type="button"
+                        className="flex-1 text-left min-w-0"
+                        onClick={() => {
+                          useStore.getState().loadHouseScene(h.scene);
+                          toast(`"${h.name}" dibuka`, 'success');
+                          onClose();
+                        }}
+                      >
+                        <div className="text-[13px] font-semibold truncate">{h.name}</div>
+                        <div className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{timeAgo(h.savedAt)} · {h.scene.levels.length} Lt · {h.scene.rooms.length} ruang</div>
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label="Hapus desain rumah"
+                        onClick={async () => {
+                          if (!window.confirm(`Hapus desain rumah "${h.name}"?`)) return;
+                          await deleteHouseScene(h.id);
+                          refresh();
+                        }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </>
+              )}
+              {local === null && houses === null && <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>Memuat…</p>}
+              {local?.length === 0 && (!houses || houses.length === 0) && <p className="text-[12.5px]" style={{ color: 'var(--text-secondary)' }}>Belum ada simpanan di browser ini.</p>}
+              {local && local.length > 0 && (
+                <div className="text-[11px] font-bold uppercase tracking-wide pt-1" style={{ color: 'var(--text-tertiary)' }}>Proyek Interior / Kabinet</div>
+              )}
               {local?.map((row) => (
                 <div key={row.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5" style={{ border: '1px solid var(--border)', background: active.localId === row.id ? 'var(--bg-selected)' : 'var(--bg-secondary)' }}>
                   <button type="button" className="flex-1 text-left min-w-0" onClick={() => loadLocal(row)}>

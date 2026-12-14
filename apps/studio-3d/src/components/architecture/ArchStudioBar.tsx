@@ -1,12 +1,26 @@
-import { Box, Eye, EyeOff, FileCode2, Layers, Plus, Scissors, Sparkles, Wand2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Box, ChevronDown, Eye, EyeOff, FileCode2, Layers, Plus, RotateCcw, Scissors, Sparkles, Sun, Wand2 } from 'lucide-react';
 import { useStore } from '../../store';
 import { addUpperLevel, generateArchitecturalHouse } from '../../architecture/geometry';
+import { LIGHTING_PRESETS_LIST, getLightingPreset } from '../../three/lightingPresets';
 import { toast } from '../ui';
 
 export function ArchStudioBar() {
   const s = useStore();
   const scene = s.houseScene;
   const isArch = s.designDomain === 'architecture';
+  const [lightOpen, setLightOpen] = useState(false);
+  const lightRef = useRef<HTMLDivElement>(null);
+  const activePreset = getLightingPreset(s.lightingPreset);
+
+  useEffect(() => {
+    if (!lightOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!lightRef.current?.contains(e.target as Node)) setLightOpen(false);
+    };
+    window.addEventListener('mousedown', onDown);
+    return () => window.removeEventListener('mousedown', onDown);
+  }, [lightOpen]);
 
   const enterArch = () => {
     if (!scene) {
@@ -55,13 +69,13 @@ export function ArchStudioBar() {
 
           {/* Multi-Lantai */}
           <div className="flex items-center gap-1 shrink-0">
-            <span className="text-[10.5px] font-semibold mr-0.5" style={{ color: 'var(--text-tertiary)' }}>Lantai:</span>
+            <span className="text-[10.5px] font-semibold mr-0.5 hidden xl:inline" style={{ color: 'var(--text-tertiary)' }}>Lantai:</span>
             {scene.levels.map((lv) => (
               <button
                 key={lv.index}
                 type="button"
                 className={`btn btn-sm ${s.activeLevel === lv.index ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ height: 26, padding: '0 8px', fontSize: 11 }}
+                style={{ height: 26, padding: '0 7px', fontSize: 11 }}
                 onClick={() => s.ui({ activeLevel: lv.index })}
               >
                 Lt {lv.index + 1}
@@ -148,13 +162,84 @@ export function ArchStudioBar() {
             )}
           </div>
 
+          {/* Pencahayaan 4 Preset & Slider Exposure */}
+          <div ref={lightRef} className="relative shrink-0">
+            <button
+              type="button"
+              className={`btn btn-sm ${lightOpen ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ height: 26, padding: '0 8px', fontSize: 11 }}
+              aria-label="Preset Pencahayaan dan Exposure"
+              aria-expanded={lightOpen}
+              onClick={() => setLightOpen((v) => !v)}
+            >
+              <Sun size={12} /> {activePreset.label} <ChevronDown size={11} />
+            </button>
+            {lightOpen && (
+              <div
+                className="fixed z-[280] rounded-xl p-3 shadow-xl space-y-2.5 w-64"
+                style={{
+                  top: 84,
+                  left: Math.max(12, Math.min(window.innerWidth - 270, (lightRef.current?.getBoundingClientRect().left ?? 360))),
+                  background: 'var(--bg-panel)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-tertiary)' }}>
+                  Preset Pencahayaan
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {LIGHTING_PRESETS_LIST.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-preset={preset.id}
+                      className={`btn btn-sm justify-start ${s.lightingPreset === preset.id ? 'btn-primary' : 'btn-secondary'}`}
+                      style={{ height: 28, fontSize: 11 }}
+                      onClick={() => s.setLightingPreset(preset.id)}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="pt-1 space-y-1" style={{ borderTop: '1px solid var(--border)' }}>
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold">Exposure</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="mono font-bold">{s.exposure.toFixed(2)}×</span>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        style={{ width: 20, height: 20 }}
+                        title="Reset exposure preset"
+                        onClick={() => s.setExposure(activePreset.defaultExposure)}
+                      >
+                        <RotateCcw size={11} />
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Slider Exposure"
+                    min={0.5}
+                    max={1.6}
+                    step={0.02}
+                    value={s.exposure}
+                    onChange={(e) => s.setExposure(parseFloat(e.target.value))}
+                    className="w-full accent-emerald-600"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="divider-v" />
 
           {/* Gambar Kerja 2D + Wizard Rumah + AI */}
           <button
             type="button"
             className="btn btn-sm btn-secondary shrink-0"
-            style={{ height: 26, padding: '0 9px', fontSize: 11 }}
+            style={{ height: 26, padding: '0 8px', fontSize: 11 }}
             onClick={() => s.ui({ showBlueprint2D: true })}
           >
             <FileCode2 size={12} /> Gambar Kerja 2D
@@ -162,7 +247,7 @@ export function ArchStudioBar() {
           <button
             type="button"
             className="btn btn-sm btn-secondary shrink-0"
-            style={{ height: 26, padding: '0 9px', fontSize: 11 }}
+            style={{ height: 26, padding: '0 8px', fontSize: 11 }}
             onClick={() => s.ui({ showHouseWizard: true })}
           >
             <Wand2 size={12} /> Wizard Rumah
@@ -170,7 +255,7 @@ export function ArchStudioBar() {
           <button
             type="button"
             className={`btn btn-sm shrink-0 ${s.showAiChat ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ height: 26, padding: '0 9px', fontSize: 11 }}
+            style={{ height: 26, padding: '0 8px', fontSize: 11 }}
             onClick={() => s.ui({ showAiChat: !s.showAiChat })}
           >
             <Sparkles size={12} /> AI Arsitek
