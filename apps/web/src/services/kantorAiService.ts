@@ -2,10 +2,12 @@ import {
   DEFAULT_MODEL_FALLBACK_CHAIN,
   DEFAULT_VISION_MODEL,
   FREE_OPENROUTER_MODELS,
+  isDeprecatedFreeModel,
   type OpenRouterFreeModelSpec,
 } from '@agent-core/llmEngine';
 import type { AgentId } from '@agent-core/agentSpec';
 import { supabase } from '../lib/supabase';
+import { extractInvokeErrorMessage } from '../lib/supabaseErrors';
 
 export type ChatAttachment = {
   name: string;
@@ -119,31 +121,6 @@ export function isSuspiciousOpenRouterHint(hint: string | null | undefined): boo
   return !clean.toLowerCase().startsWith('sk-');
 }
 
-async function extractInvokeErrorMessage(error: unknown, fallback: string): Promise<string> {
-  if (!error || typeof error !== 'object') return fallback;
-  const errObj = error as { message?: unknown; context?: unknown };
-  const ctx = errObj.context as { clone?: () => { json?: () => Promise<unknown> }; json?: () => Promise<unknown> } | undefined;
-  if (ctx) {
-    try {
-      const target = typeof ctx.clone === 'function' ? ctx.clone() : ctx;
-      if (typeof target.json === 'function') {
-        const parsed = (await target.json()) as Record<string, unknown> | null;
-        if (parsed) {
-          const msg =
-            (typeof parsed.error === 'string' && parsed.error) ||
-            (typeof parsed.fix_hint === 'string' && parsed.fix_hint) ||
-            (typeof parsed.penjelasan === 'string' && parsed.penjelasan) ||
-            (typeof parsed.message === 'string' && parsed.message);
-          if (msg) return msg;
-        }
-      }
-    } catch {
-      // Abaikan jika body bukan JSON
-    }
-  }
-  return typeof errObj.message === 'string' && errObj.message.trim() ? errObj.message : fallback;
-}
-
 export type OrgModelConfig = {
   primaryModel: string;
   fallbackModels: string[];
@@ -193,13 +170,14 @@ export const DEFAULT_ORG_MODEL_CONFIG: OrgModelConfig = {
 const KNOWN_MODEL_IDS = new Set(FREE_OPENROUTER_MODELS.map((m) => m.id));
 
 export function normalizeOrgModelConfig(raw?: Partial<OrgModelConfig> | null): OrgModelConfig {
+  const rawPrimary = typeof raw?.primaryModel === 'string' ? raw.primaryModel.trim() : '';
   const primaryCandidate =
-    typeof raw?.primaryModel === 'string' && raw.primaryModel.trim().length > 0
-      ? raw.primaryModel.trim()
+    rawPrimary.length > 0 && !isDeprecatedFreeModel(rawPrimary)
+      ? rawPrimary
       : DEFAULT_ORG_MODEL_CONFIG.primaryModel;
 
   const fallbackRaw = Array.isArray(raw?.fallbackModels)
-    ? raw.fallbackModels.map((m) => String(m || '').trim()).filter(Boolean)
+    ? raw.fallbackModels.map((m) => String(m || '').trim()).filter((m) => Boolean(m) && !isDeprecatedFreeModel(m))
     : [];
   const dedupedFallback = Array.from(
     new Set([
@@ -209,9 +187,10 @@ export function normalizeOrgModelConfig(raw?: Partial<OrgModelConfig> | null): O
     ]),
   ).slice(0, 6);
 
+  const rawVision = typeof raw?.visionModel === 'string' ? raw.visionModel.trim() : '';
   const visionCandidate =
-    typeof raw?.visionModel === 'string' && raw.visionModel.trim().length > 0
-      ? raw.visionModel.trim()
+    rawVision.length > 0 && !isDeprecatedFreeModel(rawVision)
+      ? rawVision
       : DEFAULT_VISION_MODEL;
 
   const rawRetries = Number(raw?.maxRetries ?? DEFAULT_ORG_MODEL_CONFIG.maxRetries);

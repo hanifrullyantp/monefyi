@@ -15,7 +15,9 @@ import {
   fetchSuperAdminAiUsageAnalytics,
   formatIdr,
   formatUsd,
+  runSuperAdminModelHealthCheck,
   type AiUsageAnalyticsReport,
+  type ModelHealthCheckReport,
 } from '../../services/aiUsageAnalyticsService';
 
 export interface SuperAdminAiUsagePanelProps {
@@ -37,6 +39,22 @@ export default function SuperAdminAiUsagePanel({
   const [report, setReport] = useState<AiUsageAnalyticsReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [healthReport, setHealthReport] = useState<ModelHealthCheckReport | null>(null);
+  const [healthLoading, setHealthLoading] = useState(false);
+  const [healthError, setHealthError] = useState<string | null>(null);
+
+  const handleRunHealthCheck = useCallback(async () => {
+    setHealthLoading(true);
+    setHealthError(null);
+    try {
+      const res = await runSuperAdminModelHealthCheck();
+      setHealthReport(res);
+    } catch (err) {
+      setHealthError(err instanceof Error ? err.message : 'Gagal memeriksa kesehatan model AI.');
+    } finally {
+      setHealthLoading(false);
+    }
+  }, []);
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
@@ -120,6 +138,16 @@ export default function SuperAdminAiUsagePanel({
 
           <button
             type="button"
+            onClick={() => void handleRunHealthCheck()}
+            disabled={healthLoading}
+            className="h-9 px-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Activity className={`w-3.5 h-3.5 ${healthLoading ? 'animate-pulse' : ''}`} />
+            {healthLoading ? 'Menguji Model :free...' : 'Cek Kesehatan Model :free'}
+          </button>
+
+          <button
+            type="button"
             onClick={() => void loadAnalytics()}
             disabled={loading}
             className="h-9 px-3 rounded-xl border border-[#E5EAE8] bg-white hover:bg-slate-50 text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5 disabled:opacity-50"
@@ -144,6 +172,76 @@ export default function SuperAdminAiUsagePanel({
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 font-semibold flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {((summary && summary.totalCalls >= 5 && summary.successCalls === 0) ||
+        healthReport?.allModelsFailed) && (
+        <div className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-xs text-rose-900 font-semibold flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-700" />
+          <div>
+            <div className="font-black">Peringatan Kritis: Semua Model :free Gagal Merespons</div>
+            <p className="mt-0.5 font-normal text-rose-800">
+              {healthReport?.allModelsFailed
+                ? `Cek kesehatan live pada ${healthReport.totalChecked} model fallback mengembalikan 0 model sehat.`
+                : `${summary?.failedCalls ?? 0} dari ${summary?.totalCalls ?? 0} panggilan tercatat gagal (0 sukses).`}{' '}
+              Periksa kunci OpenRouter pusat atau aktifkan cadangan model berbayar murah.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {healthError && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 font-semibold">
+          Gagal memeriksa kesehatan model: {healthError}
+        </div>
+      )}
+
+      {healthReport && (
+        <div className="bg-white rounded-2xl border border-[#E5EAE8] p-4 sm:p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 className="text-sm font-black text-[#0F172A] flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-[#059669]" />
+              Hasil Cek Kesehatan Model :free ({healthReport.healthyCount}/{healthReport.totalChecked} sehat)
+            </h3>
+            <span className="text-[11px] text-[#5B6B7A] font-mono">
+              {new Date(healthReport.checkedAt).toLocaleString('id-ID')}
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-[#5B6B7A] border-b border-[#E5EAE8]">
+                  <th className="pb-2">Model</th>
+                  <th className="pb-2">Status</th>
+                  <th className="pb-2">JSON</th>
+                  <th className="pb-2 text-right">Latensi</th>
+                  <th className="pb-2">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F1F5F9]">
+                {healthReport.results.map((r) => (
+                  <tr key={r.model}>
+                    <td className="py-2 pr-2 font-mono font-bold text-[11px]">{r.model}</td>
+                    <td className="py-2 pr-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          r.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                        }`}
+                      >
+                        {r.ok ? 'Sehat' : `Gagal (${r.status || 'err'})`}
+                      </span>
+                    </td>
+                    <td className="py-2 pr-2 font-mono">{r.validJson ? 'Valid' : '-'}</td>
+                    <td className="py-2 pr-2 text-right font-mono">{r.latencyMs} ms</td>
+                    <td className="py-2 text-[11px] text-[#5B6B7A] max-w-[260px] truncate" title={r.error ?? ''}>
+                      {r.error ?? 'OK'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

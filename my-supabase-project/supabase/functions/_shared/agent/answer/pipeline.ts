@@ -182,7 +182,7 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
   trace.routerTier = 'pola';
   if (route.confidence < 0.6 && route.kelas !== 'sensitif' && canCallModel()) {
     const cp = classifierPrompt(message);
-    const res = await callLlm('klasifikasi', cp.system, cp.user, 8);
+    const res = await callLlm('klasifikasi', cp.system, cp.user, 1024);
     const label = parseClassifierLabel(res?.text);
     if (label) {
       trace.routerTier = 'klasifier';
@@ -372,7 +372,7 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
     hits = deps.searchKnowledge(message, filter).filter((h) => h.score >= KNOWLEDGE_MIN_SCORE);
     if (!hits.length && canCallModel()) {
       // Tangga (a): reformulasi sekali.
-      const ref = await callLlm('reformulasi', 'Tulis ulang pertanyaan pengguna aplikasi Froyek menjadi 3–6 kata kunci bahasa Indonesia baku tentang fitur aplikasi. Jawab hanya kata kunci.', message, 24);
+      const ref = await callLlm('reformulasi', 'Tulis ulang pertanyaan pengguna aplikasi Froyek menjadi 3–6 kata kunci bahasa Indonesia baku tentang fitur aplikasi. Jawab hanya kata kunci.', message, 1024);
       if (ref?.text) {
         hits = deps.searchKnowledge(ref.text, filter).filter((h) => h.score >= KNOWLEDGE_MIN_SCORE);
         if (hits.length) trace.fallbackStage = 'a_reformulasi';
@@ -462,7 +462,7 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
     'susun',
     ANSWER_SYSTEM,
     `PERTANYAAN: ${quoteUntrusted(message, 400)}\n${req.page?.entityLabel ? `HALAMAN: ${quoteUntrusted(req.page.entityLabel, 60)}\n` : ''}BUKTI:\n${evidenceLines.join('\n\n').slice(0, 6000)}${exemplarSection}`,
-    450,
+    2048,
   );
   if (composed?.text) text = composed.text.trim();
   else if (deps.llm) trace.fallbackStage = trace.fallbackStage === 'none' ? 'galat_model' : trace.fallbackStage;

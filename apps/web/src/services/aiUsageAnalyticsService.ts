@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { extractInvokeErrorMessage } from '../lib/supabaseErrors';
 
 export type AiUsageSummary = {
   totalCalls: number;
@@ -239,11 +240,71 @@ export async function fetchSuperAdminAiUsageAnalytics(
   });
 
   if (error) {
-    throw new Error(error.message || 'Gagal memuat analisa pemakaian AI.');
+    throw new Error(await extractInvokeErrorMessage(error, 'Gagal memuat analisa pemakaian AI.'));
   }
   const obj = (data ?? {}) as Record<string, unknown>;
   if (obj.error) {
     throw new Error(String(obj.error));
   }
   return normalizeAiUsageAnalyticsReport(obj);
+}
+
+export type ModelHealthCheckEntry = {
+  model: string;
+  ok: boolean;
+  validJson: boolean;
+  latencyMs: number;
+  status: number;
+  error: string | null;
+};
+
+export type ModelHealthCheckReport = {
+  ok: boolean;
+  allModelsFailed: boolean;
+  healthyCount: number;
+  totalChecked: number;
+  checkedAt: string;
+  results: ModelHealthCheckEntry[];
+};
+
+export async function runSuperAdminModelHealthCheck(
+  invokeFn?: (
+    fnName: string,
+    opts: { body: Record<string, unknown> },
+  ) => Promise<{ data: unknown; error: { message?: string } | null }>,
+): Promise<ModelHealthCheckReport> {
+  const invoker =
+    invokeFn ??
+    ((fnName: string, opts: { body: Record<string, unknown> }) =>
+      supabase.functions.invoke(fnName, opts));
+
+  const { data, error } = await invoker('planner-ai-proxy', {
+    body: { action: 'health_check', provider: 'openrouter' },
+  });
+  if (error) {
+    throw new Error(await extractInvokeErrorMessage(error, 'Gagal menjalankan cek kesehatan model AI.'));
+  }
+  const p = (data ?? {}) as Record<string, unknown>;
+  if (p.error) {
+    throw new Error(String(p.error));
+  }
+  const rawResults = Array.isArray(p.results) ? p.results : [];
+  return {
+    ok: Boolean(p.ok),
+    allModelsFailed: Boolean(p.all_models_failed),
+    healthyCount: Math.max(0, Number(p.healthy_count ?? 0) || 0),
+    totalChecked: Math.max(0, Number(p.total_checked ?? rawResults.length) || 0),
+    checkedAt: typeof p.checked_at === 'string' ? p.checked_at : new Date().toISOString(),
+    results: rawResults.map((row) => {
+      const r = (row ?? {}) as Record<string, unknown>;
+      return {
+        model: String(r.model ?? ''),
+        ok: Boolean(r.ok),
+        validJson: Boolean(r.valid_json),
+        latencyMs: Math.max(0, Number(r.latency_ms ?? 0) || 0),
+        status: Math.max(0, Number(r.status ?? 0) || 0),
+        error: typeof r.error === 'string' && r.error ? r.error : null,
+      };
+    }),
+  };
 }

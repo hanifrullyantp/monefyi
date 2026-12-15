@@ -7,15 +7,14 @@ import { searchKnowledge } from "../_shared/agent/answer/knowledgeSearch.ts";
 import { redactPii, redactSecrets } from "../_shared/agent/answer/permissions.ts";
 import { answerQuestion, type LlmCall } from "../_shared/agent/answer/pipeline.ts";
 import type { AnswerClass, AnswerResult, AnswerRole, KnowledgeModule, PageContext, StatusEvent, StructuredRef } from "../_shared/agent/answer/types.ts";
+import {
+  DEFAULT_FAST_FREE_MODELS,
+  DEFAULT_MODEL_FALLBACK_CHAIN,
+  isDeprecatedFreeModel,
+} from "../_shared/agent/llmEngine.ts";
 import { logAuditEventServer } from "../_shared/agent/backup/auditLogger.ts";
 
-const VALID_FREE_MODELS = [
-  "nvidia/nemotron-3.5-lightning:free",
-  "particle-ai/particle-1:free",
-  "google/gemma-4-31b-it:free",
-  "nvidia/nemotron-3.5-super-vl:free",
-  "nvidia/nemotron-3-ultra-550b-a55b:free",
-] as const;
+const VALID_MODEL_SLUG_RE = /^[a-z0-9][a-z0-9._:/-]{2,120}$/i;
 
 const MODULE_COUNTS = KNOWLEDGE_INDEX.reduce<Partial<Record<KnowledgeModule, number>>>((acc, c) => {
   acc[c.modul] = (acc[c.modul] ?? 0) + 1;
@@ -200,10 +199,11 @@ serve(async (req) => {
     ]);
 
     const configuredPrimary = typeof modelCfg?.primary_model === "string" ? modelCfg.primary_model.trim() : "";
-    const susunPrimary = (VALID_FREE_MODELS as readonly string[]).includes(configuredPrimary)
-      ? configuredPrimary
-      : "particle-ai/particle-1:free";
-    const susunFallback = VALID_FREE_MODELS.find((m) => m !== susunPrimary) ?? "nvidia/nemotron-3.5-lightning:free";
+    const susunPrimary =
+      configuredPrimary && VALID_MODEL_SLUG_RE.test(configuredPrimary) && !isDeprecatedFreeModel(configuredPrimary)
+        ? configuredPrimary
+        : DEFAULT_MODEL_FALLBACK_CHAIN[0];
+    const susunChain = Array.from(new Set([susunPrimary, ...DEFAULT_MODEL_FALLBACK_CHAIN])).slice(0, 5);
 
     const page = (body.page && typeof body.page === "object" ? body.page : null) as PageContext | null;
     const refs = Array.isArray(body.refs) ? (body.refs as StructuredRef[]) : [];
@@ -219,8 +219,8 @@ serve(async (req) => {
     const llm: LlmCall = async (llmReq) => {
       const modelsToTry =
         llmReq.purpose === "klasifikasi" || llmReq.purpose === "reformulasi"
-          ? ["nvidia/nemotron-3.5-lightning:free", "particle-ai/particle-1:free"]
-          : [susunPrimary, susunFallback];
+          ? Array.from(new Set([...DEFAULT_FAST_FREE_MODELS, ...susunChain])).slice(0, 4)
+          : susunChain;
 
       let lastErr = "Model gagal merespons";
       let lastModel: string | null = null;

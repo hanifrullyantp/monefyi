@@ -1,5 +1,10 @@
 import { findMatchingProjectWithMeta, stripHonorific } from '@agent-core/realization';
 import {
+  DEFAULT_MODEL_FALLBACK_CHAIN,
+  DEFAULT_VISION_MODEL,
+  isDeprecatedFreeModel,
+} from '@agent-core/llmEngine';
+import {
   extractPromptWorkspaceView,
   readWorkspacePath,
   type WorkspacePatchOpInput,
@@ -30,6 +35,7 @@ import {
   normalizeEstimationItem,
 } from '../lib/estimatorCalc';
 import { supabase } from '../lib/supabase';
+import { extractInvokeErrorMessage, sanitizeEdgeInvokeError } from '../lib/supabaseErrors';
 import type { Project } from '../store/appStore';
 import { useWorkspaceJsonTwinStore } from '../store/workspaceJsonTwinStore';
 import type { Estimation, EstimationItemDraft } from '../types/estimator';
@@ -75,15 +81,11 @@ export interface CopilotRunParams {
 }
 
 const VALID_VISION_MODELS = [
-  'nvidia/nemotron-3.5-super-vl:free',
-  'google/gemma-4-31b-it:free',
+  DEFAULT_VISION_MODEL,
+  ...DEFAULT_MODEL_FALLBACK_CHAIN.filter((m) => m !== DEFAULT_VISION_MODEL),
 ] as const;
 
-const VALID_TEXT_FALLBACKS = [
-  'google/gemma-4-31b-it:free',
-  'nvidia/nemotron-3.5-lightning:free',
-  'particle-ai/particle-1:free',
-] as const;
+const VALID_TEXT_FALLBACKS = DEFAULT_MODEL_FALLBACK_CHAIN;
 
 function fmtIdr(amount: number): string {
   const rounded = Math.round(Number(amount) || 0);
@@ -2090,7 +2092,11 @@ function buildLocalIntelligentFallback(params: {
     `Ringkasan data terverifikasi saat ini: **${activeCount} proyek aktif**, **${estCount} Estimator**, **${openRecCount} piutang terbuka**, dengan kas bersih **${fmtIdr(netCash)}**.`,
   );
   if (params.reasonHint) {
-    contextLines.push(`_(Info sambungan model percakapan bebas: ${params.reasonHint})_`);
+    const safeHint = sanitizeEdgeInvokeError(
+      params.reasonHint,
+      'Model percakapan sedang sibuk atau belum siap merespons',
+    );
+    contextLines.push(`_(Info sambungan model percakapan bebas: ${safeHint})_`);
   }
 
   return {
@@ -2131,9 +2137,86 @@ interface LlmProposedPayload {
       sellingPrice?: number;
       notes?: string;
     }>;
-    amount?: number;
-    progressPct?: number;
+  amount?: number;
+  progressPct?: number;
   } | null;
+}
+
+const UNBACKED_WRITE_CLAIM_RE =
+  /\b(?:telah|sudah|berhasil)\s+(?:di)?(?:tambahkan|catat|simpan|buat|hapus|ubah|perbarui|kirim)\b/i;
+
+function extractBalancedJsonObject(raw: string): string | null {
+  const start = raw.indexOf('{');
+  if (start === -1) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\' && inString) {
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (inString) continue;
+    if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return raw.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
+/** Strict JSON parser untuk output Layer 2: menolak JSON terpotong agar teks JSON mentah tidak bocor ke user (FND-011). */
+export function parseStrictCopilotJson(rawText: string): LlmProposedPayload | null {
+  const trimmed = String(rawText ?? '').trim();
+  if (!trimmed) return null;
+  const cleaned = trimmed
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  const candidates = [cleaned];
+  const balanced = extractBalancedJsonObject(cleaned);
+  if (balanced && balanced !== cleaned) candidates.push(balanced);
+
+  for (const candidate of candidates) {
+    try {
+      const obj = JSON.parse(candidate) as unknown;
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) continue;
+      const p = obj as LlmProposedPayload;
+      if (typeof p.reply === 'string' && p.reply.trim().length > 0) {
+        return p;
+      }
+    } catch {
+      // Abaikan kandidat tidak valid
+    }
+  }
+  return null;
+}
+
+/** Blokir klaim "sudah ditambahkan/dicatat" apabila tidak ada mutasi DB maupun kartu konfirmasi tulis (FND-011). */
+export function guardUnbackedDbWriteClaim(
+  reply: string,
+  hasCommittedOrPreparedAction: boolean,
+): { text: string; blocked: boolean } {
+  const clean = String(reply ?? '').trim();
+  if (hasCommittedOrPreparedAction || !UNBACKED_WRITE_CLAIM_RE.test(clean)) {
+    return { text: clean, blocked: false };
+  }
+  return {
+    text: 'Belum ada perubahan data yang disimpan ke database karena asisten belum menyiapkan kartu tindakan atau konfirmasi tulis. Silakan ulangi dengan detail lengkap atau gunakan menu terkait.',
+    blocked: true,
+  };
 }
 
 /**
@@ -2275,12 +2358,12 @@ export async function runMultimodalLlmCopilot(
 
   const messagesPayload = [...historyTurns, { role: 'user', content: userContent }];
 
-  let primaryModel = 'google/gemma-4-31b-it:free';
+  let primaryModel: string = DEFAULT_MODEL_FALLBACK_CHAIN[0];
   let visionModel: string = VALID_VISION_MODELS[0];
   try {
     const cfg = await loadOrgModelConfig(params.orgId);
-    if (cfg.primaryModel) primaryModel = cfg.primaryModel;
-    if (cfg.visionModel) visionModel = cfg.visionModel;
+    if (cfg.primaryModel && !isDeprecatedFreeModel(cfg.primaryModel)) primaryModel = cfg.primaryModel;
+    if (cfg.visionModel && !isDeprecatedFreeModel(cfg.visionModel)) visionModel = cfg.visionModel;
   } catch {
     // pakai default
   }
@@ -2289,11 +2372,11 @@ export async function runMultimodalLlmCopilot(
     ? Array.from(new Set([visionModel, ...VALID_VISION_MODELS]))
     : Array.from(new Set([primaryModel, ...VALID_TEXT_FALLBACKS]));
 
-  let rawResponseText = '';
+  let parsed: LlmProposedPayload | null = null;
   let usedModel = candidateModels[0];
   let lastErrorMsg = '';
 
-  for (const model of candidateModels.slice(0, 3)) {
+  for (const model of candidateModels.slice(0, 5)) {
     try {
       const { data, error } = await supabase.functions.invoke('planner-ai-proxy', {
         body: {
@@ -2302,7 +2385,7 @@ export async function runMultimodalLlmCopilot(
           org_id: params.orgId,
           model,
           temperature: 0.25,
-          maxTokens: 1400,
+          maxTokens: 3000,
           json: true,
           systemPrompt,
           messages: messagesPayload,
@@ -2310,17 +2393,27 @@ export async function runMultimodalLlmCopilot(
       });
       const payload = (data ?? {}) as { ok?: boolean; text?: string; model?: string; error?: string };
       if (!error && payload.ok && payload.text) {
-        rawResponseText = payload.text;
-        usedModel = payload.model || model;
-        break;
+        const candidateParsed = parseStrictCopilotJson(payload.text);
+        if (candidateParsed) {
+          parsed = candidateParsed;
+          usedModel = payload.model || model;
+          break;
+        }
+        lastErrorMsg = `Respon model ${model} terpotong atau bukan JSON valid`;
+        continue;
       }
-      lastErrorMsg = payload.error || error?.message || 'Model tidak merespons';
+      lastErrorMsg = error
+        ? await extractInvokeErrorMessage(error, 'Model percakapan sedang sibuk')
+        : sanitizeEdgeInvokeError(payload.error, 'Model tidak merespons');
     } catch (err) {
-      lastErrorMsg = err instanceof Error ? err.message : 'Koneksi AI terputus';
+      lastErrorMsg = sanitizeEdgeInvokeError(
+        err instanceof Error ? err.message : 'Koneksi AI terputus',
+        'Koneksi AI terputus',
+      );
     }
   }
 
-  if (!rawResponseText) {
+  if (!parsed) {
     if (lastErrorMsg) {
       reportAiIncident({
         orgId: params.orgId,
@@ -2328,7 +2421,7 @@ export async function runMultimodalLlmCopilot(
         kind: 'gagal_eksekusi',
         severity: 'warning',
         errorCode: 'LLM_PROXY_FALLBACK',
-        title: 'Model percakapan eksternal tidak merespons (beralih ke Kopilot Lokal)',
+        title: 'Model percakapan eksternal tidak merespons atau JSON tidak valid (beralih ke Kopilot Lokal)',
         detail: lastErrorMsg,
         userPrompt: params.text,
         recoveryStatus: 'aman_dicegah',
@@ -2341,23 +2434,11 @@ export async function runMultimodalLlmCopilot(
       rawData: params.rawData,
       focus,
       hasAttachments: hasImages,
-      reasonHint: lastErrorMsg || 'Kunci OpenRouter belum tersambung',
+      reasonHint: lastErrorMsg || 'Model percakapan sedang sibuk atau belum siap merespons',
     });
   }
 
-  let parsed: LlmProposedPayload | null = null;
-  try {
-    const cleanedJson = rawResponseText
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/\s*```$/i, '')
-      .trim();
-    parsed = JSON.parse(cleanedJson) as LlmProposedPayload;
-  } catch {
-    parsed = { reply: rawResponseText.trim() };
-  }
-
-  const replyText = cleanText(parsed?.reply || rawResponseText, 2400) || 'Baik, ini hasilnya:';
+  const replyText = cleanText(parsed.reply, 2400) || 'Baik, ini hasilnya:';
   const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: replyText }];
   const toolSteps: string[] = [`Kopilot AI (${usedModel})`];
   const appControlActions: AppControlAction[] = [];
@@ -2569,8 +2650,16 @@ export async function runMultimodalLlmCopilot(
     }
   }
 
+  const hasPreparedCard = blocks.some((b) => b.type === 'kartu_tindakan');
+  const claimGuard = guardUnbackedDbWriteClaim(replyText, hasPreparedCard);
+  const finalReplyText = claimGuard.text || replyText;
+  if (claimGuard.blocked && blocks[0]?.type === 'teks') {
+    blocks[0] = { ...blocks[0], content: finalReplyText };
+    toolSteps.push('Guard anti-halusinasi: memblokir klaim tulis DB tanpa kartu persetujuan');
+  }
+
   return {
-    content: replyText,
+    content: finalReplyText,
     blocks,
     toolSteps,
     modelUsed: usedModel,

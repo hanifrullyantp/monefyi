@@ -1069,7 +1069,7 @@ export default function AdminAgentAiPanel({
           <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
             <div className="font-bold text-[#0F172A]">Kecukupan Model &amp; Status Live</div>
             <div className="text-[#334155]">
-              Primer: <span className="font-mono font-bold">particle-ai/particle-1:free</span>
+              Primer: <span className="font-mono font-bold">{FREE_OPENROUTER_MODELS[0]?.id ?? 'meta/muse-ember-1.1:free'}</span>
             </div>
             <div className="text-[11px] text-[#5B6B7A]">
               Status uji live OpenRouter: <span className="font-mono font-bold">MENUNGGU_SESI_PEMILIK</span> (handler angka berjalan deterministik lokal).

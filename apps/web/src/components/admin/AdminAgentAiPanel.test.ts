@@ -71,10 +71,10 @@ describe('AdminAgentAiPanel (B4)', () => {
     expect(html).toContain('SIAP_TERBATAS');
     expect(html).toContain('MENUNGGU_KUNCI_OPENROUTER');
     expect(html).not.toContain('baidu/ernie-5.5-flash-preview:free');
-    expect(html).toContain('particle-ai/particle-1:free');
+    expect(html).toContain('meta/muse-ember-1.1:free');
     expect(html).toContain('nvidia/nemotron-3-ultra-550b-a55b:free');
-    expect(html).toContain('nvidia/nemotron-3.5-lightning:free');
     expect(html).toContain('nvidia/nemotron-3.5-super-vl:free');
+    expect(html).toContain('liquid/lfm-3-1.7b:free');
     expect(html).toContain('Mesin Jawab (Fase H)');
     expect(html).toContain('23/23 skenario lulus');
     expect(html).toContain('Peta Cakupan Kemampuan per Modul');
@@ -100,7 +100,7 @@ describe('AdminAgentAiPanel (B4)', () => {
     const md = buildAgentReportMarkdown(SAMPLE_MOD_08, EMPTY_LIVE);
 
     expect(jsonPayload.score).toBe(77);
-    expect(jsonPayload.openrouter_models).toHaveLength(4);
+    expect(jsonPayload.openrouter_models).toHaveLength(6);
     expect(md).toContain('Skor Jujur:** 77/100 (SIAP_TERBATAS)');
     expect(md).toContain('08-R6');
     expect(md).not.toMatch(/sk-or-|service_role/i);

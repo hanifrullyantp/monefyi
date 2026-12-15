@@ -2,12 +2,16 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { openSecret, redactSecrets, sealSecret } from "../_shared/channel/channelGate.ts";
 import { handleCorsPreflightRequest, jsonResponse } from "../_shared/cors.ts";
+import {
+  DEFAULT_MODEL_FALLBACK_CHAIN,
+  isReasoningFreeModel,
+} from "../_shared/agent/llmEngine.ts";
 
 const VALID_PROVIDERS = ["openrouter", "gemini", "groq", "anthropic", "openai"] as const;
 type AIProviderId = (typeof VALID_PROVIDERS)[number];
 
 const DEFAULT_MODELS: Record<AIProviderId, string> = {
-  openrouter: "particle-ai/particle-1:free",
+  openrouter: DEFAULT_MODEL_FALLBACK_CHAIN[0],
   gemini: "gemini-2.5-flash",
   groq: "llama-3.3-70b-versatile",
   anthropic: "claude-3-5-haiku-latest",
@@ -393,7 +397,12 @@ async function callOpenAICompatible(opts: {
   extraHeaders?: Record<string, string>;
   signal: AbortSignal;
 }): Promise<{ text: string; usage: UsageMetrics; model?: string }> {
-  const sendReq = (useJsonFormat: boolean) =>
+  const isOpenRouterFreeReasoning = opts.url.includes("openrouter.ai") && isReasoningFreeModel(opts.model);
+  const safeMaxTokens = isOpenRouterFreeReasoning
+    ? Math.max(opts.maxTokens, opts.jsonMode ? 2500 : 1024)
+    : opts.maxTokens;
+
+  const sendReq = (useJsonFormat: boolean, useMinimalReasoning: boolean) =>
     fetch(opts.url, {
       method: "POST",
       signal: opts.signal,
@@ -406,14 +415,20 @@ async function callOpenAICompatible(opts: {
         model: opts.model,
         messages: opts.messages,
         temperature: opts.temperature,
-        max_tokens: opts.maxTokens,
+        max_tokens: safeMaxTokens,
+        ...(useMinimalReasoning ? { reasoning: { effort: "minimal" } } : {}),
         ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
       }),
     });
 
-  let res = await sendReq(opts.jsonMode);
+  let useMinimalReasoning = isOpenRouterFreeReasoning;
+  let res = await sendReq(opts.jsonMode, useMinimalReasoning);
+  if (!res.ok && useMinimalReasoning && (res.status === 400 || res.status === 422)) {
+    useMinimalReasoning = false;
+    res = await sendReq(opts.jsonMode, false);
+  }
   if (!res.ok && opts.jsonMode && (res.status === 400 || res.status === 422)) {
-    res = await sendReq(false);
+    res = await sendReq(false, useMinimalReasoning);
   }
   if (!res.ok) {
     throw new UpstreamProviderError(res.status, `${res.status}: ${await readProviderError(res)}`);
@@ -1195,7 +1210,7 @@ serve(async (req) => {
       if (rawModel && (rawModel.length > 200 || /[\s?#]/.test(rawModel))) {
         return jsonResponse(req, { error: "Invalid model identifier" }, 400);
       }
-      const model = rawModel || "nvidia/nemotron-3-ultra-550b-a55b:free";
+      const model = rawModel || DEFAULT_MODEL_FALLBACK_CHAIN[0];
 
       const inlineRaw = typeof payload.apiKey === "string"
         ? payload.apiKey
@@ -1331,7 +1346,7 @@ serve(async (req) => {
           model,
           messages: [{ role: "user", content: "Balas tepat satu kata: OK" }],
           temperature: 0,
-          maxTokens: 16,
+          maxTokens: 1024,
           jsonMode: false,
           extraHeaders: {
             "HTTP-Referer": "https://froyek.com",
@@ -1770,6 +1785,134 @@ serve(async (req) => {
         byModel,
         byDay,
         recentLogs,
+      });
+    }
+
+    if (action === "health_check") {
+      if (!isSuperAdmin) {
+        return jsonResponse(req, { error: "Cek kesehatan model AI khusus Super Admin." }, 403);
+      }
+      const secretKey = resolveEncryptionKey();
+      const resolvedOr = await resolveOpenRouterKey(admin, {
+        userId: user.id,
+        orgId: requestedOrgId,
+        secretKey,
+        secrets,
+      });
+      if (!resolvedOr.apiKey) {
+        return jsonResponse(req, {
+          ok: false,
+          all_models_failed: true,
+          healthy_count: 0,
+          total_checked: 0,
+          checked_at: new Date().toISOString(),
+          results: [],
+          error: resolvedOr.decryptError || "Kunci OpenRouter belum tersimpan.",
+        });
+      }
+      secrets.push(resolvedOr.apiKey);
+
+      const candidateChain = Array.isArray(payload.models) && payload.models.length > 0
+        ? payload.models.map((m) => String(m ?? "").trim()).filter(Boolean).slice(0, 8)
+        : [...DEFAULT_MODEL_FALLBACK_CHAIN];
+
+      const results: Array<{
+        model: string;
+        ok: boolean;
+        valid_json: boolean;
+        latency_ms: number;
+        status: number;
+        error: string | null;
+      }> = [];
+
+      for (const model of candidateChain) {
+        const t0 = Date.now();
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 18_000);
+        try {
+          const res = await callOpenAICompatible({
+            url: "https://openrouter.ai/api/v1/chat/completions",
+            apiKey: resolvedOr.apiKey,
+            model,
+            messages: [{ role: "user", content: 'Balas HANYA JSON: {"ok":true}' }],
+            temperature: 0,
+            maxTokens: 2500,
+            jsonMode: true,
+            extraHeaders: {
+              "HTTP-Referer": "https://froyek.com",
+              "X-Title": "Froyek",
+            },
+            signal: ctrl.signal,
+          });
+          const latencyMs = Math.max(0, Date.now() - t0);
+          let validJson = false;
+          try {
+            const clean = res.text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
+            const parsed = JSON.parse(clean) as { ok?: unknown };
+            validJson = Boolean(parsed && typeof parsed === "object");
+          } catch {
+            validJson = false;
+          }
+          await recordAiUsageLog(admin, {
+            userId: user.id,
+            tenantId: requestedOrgId,
+            provider: "openrouter",
+            model: res.model || model,
+            success: true,
+            responseTimeMs: latencyMs,
+            promptTokens: res.usage.prompt_tokens,
+            completionTokens: res.usage.completion_tokens,
+            costUsd: res.usage.cost_usd,
+            secrets,
+          });
+          results.push({ model, ok: true, valid_json: validJson, latency_ms: latencyMs, status: 200, error: null });
+        } catch (err) {
+          const latencyMs = Math.max(0, Date.now() - t0);
+          const status = err instanceof UpstreamProviderError ? err.upstreamStatus : 502;
+          const safeErr = sanitizeError(err instanceof Error ? err.message : String(err), secrets);
+          await recordAiUsageLog(admin, {
+            userId: user.id,
+            tenantId: requestedOrgId,
+            provider: "openrouter",
+            model,
+            success: false,
+            responseTimeMs: latencyMs,
+            promptTokens: 0,
+            completionTokens: 0,
+            costUsd: 0,
+            errorMessage: safeErr,
+            secrets,
+          });
+          results.push({ model, ok: false, valid_json: false, latency_ms: latencyMs, status, error: safeErr });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      const healthyCount = results.filter((r) => r.ok && r.valid_json).length;
+      const allFailed = healthyCount === 0;
+      if (allFailed && requestedOrgId) {
+        try {
+          await admin.from("planner_notifications").insert({
+            org_id: requestedOrgId,
+            user_id: user.id,
+            title: "Peringatan Kritis: Semua Model :free OpenRouter Gagal",
+            message: `Health check memeriksa ${results.length} model dan tidak ada yang merespons JSON valid. Periksa kuota OpenRouter pusat atau siapkan fallback berbayar murah.`,
+            type: "ai_health_critical",
+            is_read: false,
+          });
+        } catch {
+          // Non-fatal jika skema notifikasi berbeda
+        }
+      }
+
+      return jsonResponse(req, {
+        ok: !allFailed,
+        all_models_failed: allFailed,
+        healthy_count: healthyCount,
+        total_checked: results.length,
+        checked_at: new Date().toISOString(),
+        results,
       });
     }
 

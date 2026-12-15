@@ -236,16 +236,17 @@ export function evaluateFaseDModelMatrix(input?: {
   tasks: readonly FaseDBenchmarkTask[];
 } {
   const passedSet = new Set(input?.livePassedModels ?? []);
-  const liveMap = new Map(LIVE_CATALOG_VERIFIED_FREE.map((item) => [item.id, item]));
+  const historicalSpecs = LIVE_CATALOG_VERIFIED_FREE.filter((item) => item.stillFreeInLiveCatalog);
 
-  const freeModelVerdicts: ModelAdequacyVerdict[] = FREE_OPENROUTER_MODELS.map((spec) => {
-    const live = liveMap.get(spec.id);
-    const stillFree = live ? live.stillFreeInLiveCatalog : true;
-    const hasStruct = live ? live.supportsStructuredOutputs : spec.supportsStructuredOutputs;
-    const hasVision = live ? live.supportsVision : spec.supportsVision;
-    const hasTools = live ? live.supportsTools : spec.supportsTools;
+  const freeModelVerdicts: ModelAdequacyVerdict[] = historicalSpecs.map((live) => {
+    const spec = FREE_OPENROUTER_MODELS.find((m) => m.id === live.id);
+    const stillFree = live.stillFreeInLiveCatalog;
+    const hasStruct = live.supportsStructuredOutputs;
+    const hasVision = live.supportsVision;
+    const hasTools = live.supportsTools;
+    const contextLength = spec?.contextLength ?? live.contextLength;
 
-    const tier1Base = (hasTools ? 45 : 15) + (hasStruct ? 35 : 15) + (stillFree ? 10 : 0) + (spec.contextLength >= 1_000_000 ? 10 : 5);
+    const tier1Base = (hasTools ? 45 : 15) + (hasStruct ? 35 : 15) + (stillFree ? 10 : 0) + (contextLength >= 1_000_000 ? 10 : 5);
     const tier2Base = (hasTools ? 35 : 10) + (hasStruct ? 35 : 15) + (hasVision ? 10 : 0) + (stillFree ? 10 : 0) + 5;
 
     const gaps: string[] = [];
@@ -260,8 +261,8 @@ export function evaluateFaseDModelMatrix(input?: {
         : 'Cadangan teks Tier 1 saat antrean :free utama 429';
 
     return {
-      modelId: spec.id,
-      name: spec.name,
+      modelId: live.id,
+      name: spec?.name ?? live.id,
       stillFreeInLiveCatalog: stillFree,
       tier0Score: 100,
       tier1AdequacyPct: Math.min(100, tier1Base),
@@ -269,7 +270,7 @@ export function evaluateFaseDModelMatrix(input?: {
       visionReady: hasVision,
       recommendedRole,
       gapReason: gaps.length > 0 ? gaps.join('; ') : null,
-      liveBenchmarkStatus: passedSet.has(spec.id) ? 'lulus' : 'menunggu_sesi_pemilik',
+      liveBenchmarkStatus: passedSet.has(live.id) ? 'lulus' : 'menunggu_sesi_pemilik',
     };
   });
 

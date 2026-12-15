@@ -4,6 +4,11 @@
  * terenkripsi (jika VITE_AI_PROXY_ENABLED=true) — tidak pernah disimpan mentah di localStorage.
  */
 
+import {
+  DEPRECATED_FREE_MODELS,
+  FREE_OPENROUTER_MODELS,
+} from '@agent-core/llmEngine';
+
 export type AIProviderId = 'openrouter' | 'gemini' | 'groq' | 'anthropic' | 'openai';
 
 export interface AIProviderMeta {
@@ -21,7 +26,12 @@ export const AI_PROVIDERS: AIProviderMeta[] = [
     keyHint: 'sk-or-...',
     keyUrl: 'https://openrouter.ai/keys',
     models: [
-      { id: 'google/gemini-2.5-flash', label: 'Gemini 2.5 Flash (murah)', cheap: true },
+      ...FREE_OPENROUTER_MODELS.map((m) => ({
+        id: m.id,
+        label: `${m.name.replace(/\s*\(free\)$/i, '')} (gratis)`,
+        cheap: true,
+      })),
+      { id: 'google/gemini-2.5-flash', label: 'Gemini 2.5 Flash (berbayar murah)', cheap: true },
       { id: 'meta-llama/llama-3.3-70b-instruct', label: 'Llama 3.3 70B', cheap: true },
       { id: 'deepseek/deepseek-chat', label: 'DeepSeek Chat', cheap: true },
       { id: 'qwen/qwen-2.5-72b-instruct', label: 'Qwen 2.5 72B', cheap: true },
@@ -100,6 +110,7 @@ const DEPRECATED_MODEL_ALIASES: Record<string, string> = {
   'gemini-2.0-flash': 'gemini-2.5-flash',
   'google/gemini-2.0-flash-lite-001': 'google/gemini-2.5-flash',
   'google/gemini-2.0-flash-lite': 'google/gemini-2.5-flash',
+  ...Object.fromEntries(DEPRECATED_FREE_MODELS.map((id) => [id, FREE_OPENROUTER_MODELS[0].id])),
 };
 
 function migrateModelId(modelId: string): string {
@@ -632,8 +643,14 @@ async function callViaProxy(
       json: Boolean(opts.json),
     },
   });
-  if (error) throw new Error(error.message || 'Gagal menghubungi proxy AI');
-  if (data?.error) throw new Error(String(data.error));
+  if (error) {
+    const { extractInvokeErrorMessage } = await import('../lib/supabaseErrors');
+    throw new Error(await extractInvokeErrorMessage(error, 'Gagal menghubungi proxy AI'));
+  }
+  if (data?.error) {
+    const { sanitizeEdgeInvokeError } = await import('../lib/supabaseErrors');
+    throw new Error(sanitizeEdgeInvokeError(String(data.error), 'Gagal menghubungi proxy AI'));
+  }
   const text = data?.text ?? data?.reply ?? data?.content;
   if (typeof text !== 'string' || !text) {
     throw new Error('Respons AI proxy kosong');
