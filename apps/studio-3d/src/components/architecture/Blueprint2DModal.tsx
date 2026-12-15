@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Download, Printer, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useStore } from '../../store';
 import { exportBlueprintSvg } from '../../architecture/sectionAndExport';
-import { toast } from '../ui';
+import { toast, useEscapeToClose } from '../ui';
 
 export function escapeHtml(raw: string): string {
   return String(raw)
@@ -27,6 +27,8 @@ export function Blueprint2DModal() {
     if (!s.showBlueprint2D || !s.houseScene) return '';
     return exportBlueprintSvg(s.houseScene, levelIdx);
   }, [s.showBlueprint2D, s.houseScene, levelIdx]);
+
+  useEscapeToClose(s.showBlueprint2D, () => useStore.getState().ui({ showBlueprint2D: false }));
 
   if (!s.showBlueprint2D || !s.houseScene) return null;
 

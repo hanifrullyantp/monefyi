@@ -33,7 +33,7 @@ import {
 } from '../../architecture/floorPlanSolver';
 import { renderConceptCardPlanSvg } from '../../architecture/sectionAndExport';
 import { scopedStudioStorageKey } from '../../lib/froyekBrand';
-import { toast } from '../ui';
+import { toast, useEscapeToClose } from '../ui';
 
 const LOT_PRESETS: { label: string; w: number; d: number; shape: LotShape }[] = [
   { label: '6 × 12 m', w: 6, d: 12, shape: 'persegi_panjang' },
@@ -233,6 +233,8 @@ export function HouseWizardModal() {
     gsbBackM,
     notes,
   ]);
+
+  useEscapeToClose(s.showHouseWizard, () => useStore.getState().ui({ showHouseWizard: false }));
 
   if (!s.showHouseWizard) return null;
 

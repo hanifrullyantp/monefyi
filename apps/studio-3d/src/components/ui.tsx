@@ -70,7 +70,9 @@ export function Section({ title, children, defaultOpen = true, right }: { title:
   );
 }
 export function Modal({ children, onClose, width = 520, className, style, tour }: { children: ReactNode; onClose?: () => void; width?: number; className?: string; style?: CSSProperties; tour?: string }) {
-  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose?.(); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [onClose]);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current?.(); }; window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true); }, []);
   return (
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
       <div className={`modal glass ${className ?? ''}`} data-tour={tour} style={{ width: '100%', maxWidth: width, ...style }}>{children}</div>
@@ -78,6 +80,18 @@ export function Modal({ children, onClose, width = 520, className, style, tour }
   );
 }
 export function Kbd({ children }: { children: ReactNode }) { return <span className="kbd">{children}</span>; }
+/** Menutup overlay kustom (non-<Modal>) dengan tombol Escape. */
+export function useEscapeToClose(active: boolean, onClose: () => void) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!active) return;
+    // Fase capture + ref stabil: handler global Editor (bubble) memicu re-render sinkron yang melepas listener bubble sebelum sempat jalan.
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
+    window.addEventListener('keydown', h, true);
+    return () => window.removeEventListener('keydown', h, true);
+  }, [active]);
+}
 
 // ─── DragNumber (After Effects style) ───
 interface DragNumberProps { value: number; onChange: (v: number, commit: boolean) => void; onDragStart?: () => void; min?: number; max?: number; step?: number; unit?: string; disabled?: boolean; precision?: number; snapOptions?: number[] }

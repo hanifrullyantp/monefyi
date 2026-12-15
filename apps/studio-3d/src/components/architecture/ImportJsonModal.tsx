@@ -13,7 +13,7 @@ import {
 import { useStore } from '../../store';
 import { buildAiPromptInstructionText, MCP_EXAMPLE_DESIGNS } from '../../mcp/designSchema';
 import { validateDesignPayload, type ValidateDesignOutput } from '../../mcp/designValidator';
-import { toast } from '../ui';
+import { toast, useEscapeToClose } from '../ui';
 
 export function ImportJsonModal() {
   const s = useStore();
@@ -24,6 +24,8 @@ export function ImportJsonModal() {
   const [validation, setValidation] = useState<ValidateDesignOutput | null>(null);
 
   const promptText = useMemo(() => buildAiPromptInstructionText(), []);
+
+  useEscapeToClose(s.showImportJson, () => useStore.getState().ui({ showImportJson: false }));
 
   if (!s.showImportJson) return null;
 
