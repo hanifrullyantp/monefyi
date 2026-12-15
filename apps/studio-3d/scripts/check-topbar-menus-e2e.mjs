@@ -66,6 +66,28 @@ try {
       return { found: true, proRight: Math.round(pro.getBoundingClientRect().right), vw: innerWidth };
     });
     if (!bar.found || bar.proRight > bar.vw) failures.push({ viewport: w, check: 'ArchStudioBar Arsitek Pro di luar layar', ...bar });
+
+    // Escape harus menutup modal kustom (Wizard Rumah)
+    await page.locator('button[title="Wizard Rumah"], button:has-text("Wizard Rumah")').first().click();
+    await page.waitForSelector('text=Wizard Arsitek Rumah', { timeout: 4000 });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    if ((await page.locator('text=Wizard Arsitek Rumah').count()) > 0) failures.push({ viewport: w, check: 'Escape tidak menutup Wizard Rumah' });
+
+    // Mode Interior & Kabinet: semua kontrol header (termasuk tema & avatar) harus di dalam layar
+    await page.locator('button', { hasText: /^Interior & Kabinet$/ }).first().click();
+    await page.waitForTimeout(800);
+    const hdr = await page.evaluate(() => {
+      const header = document.querySelector('header');
+      const vw = innerWidth;
+      const out = [...header.querySelectorAll('button')].filter((b) => {
+        const r = b.getBoundingClientRect(); const cs = getComputedStyle(b);
+        return cs.display !== 'none' && r.width > 4 && r.right > vw + 1;
+      }).map((b) => (b.textContent || b.getAttribute('data-tip') || '').trim().slice(0, 20));
+      const avatar = header.querySelector('button:has(span.rounded-full)');
+      return { out, avatarVisible: !!avatar && avatar.getBoundingClientRect().right <= vw + 1 };
+    });
+    if (hdr.out.length || !hdr.avatarVisible) failures.push({ viewport: w, check: 'Header mode Interior melewati tepi kanan', ...hdr });
     await ctx.close();
   }
   console.log(JSON.stringify({ ok: failures.length === 0, failures }, null, 2));
