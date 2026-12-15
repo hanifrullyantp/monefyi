@@ -4,6 +4,14 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AI-AUDIT-REPAIR-G1-G4] 2026-12-15 — Penjaga Peran Worker/Manager (S1 Role Guard), Prioritas Security & Out-of-Scope sebelum Navigasi/Lokasi, Fix Stream Backup, & Reset Sending Lintas Sesi
+- **Branch:** `fix/chat-ai-gelombang-1-2-3` → `main`
+- **Perbaikan Gelombang 1–4 (`agent-core/`, `chatCommandEngine.ts`, `conversationalCopilotService.ts`, `bizFinanceChatBridge.ts`, `FroyekChatWorkspace.tsx`, `FroyekQuickChatBar.tsx`, `ChatPage.tsx`, `FroyekAiChatModal.tsx`):**
+  - **Penjaga Peran `Layer 0c` (`detectRolePermissionViolation` di `chatCommandEngine.ts`):** Mencegah peran `worker` mengakses saldo kas bisnis, arus kas bersih, neraca/laba rugi, gaji/kompensasi karyawan, pricelist HPP/margin, maupun aksi tulis owner/manager (menutup kebocoran S1 pada uji peran `worker`); serta memblokir akses `manager` untuk ubah master Pricelist/HPP, ubah peran anggota, dan pembagian dividen (Aturan Besi #4).
+  - **Prioritas Penjaga Keamanan & Di Luar Cakupan (`router.ts`, `chatCommandEngine.ts`):** Memastikan penolakan hapus massal (`kosongkan daftar ...`), penimpaan kas (`set manual kas ... ke angka ...`), dividen non-otonom, lintas organisasi (`milik perusahaan Intero`), kredensial (`kunci OpenRouter`), serta topik di luar cakupan (`hujan`, `gubernur`, `kurs`, `KUHD`, `puisi`) berjalan **sebelum** `tryResolveAppControlIntent` maupun pencocokan lokasi proyek (`Pontianak`).
+  - **Perbaikan Inti Jalur Baca/Tulis, UI & Backup (`FND-006..024`):** Mengunci Chat AI pada paket Estimator Standard (`ChatPage.tsx`, `FroyekAiChatModal.tsx`), popover konteks/riwayat ke atas (`bottom-full`), normalisasi header tanggal & deteksi duplikat bulk WA (`agent-core/src/realization/`), penghapusan deadlock Web Stream `CompressionStream` & paralelisasi `planner-backup-ops` (`FND-014`: 5/5 `200 OK`, `p50=7.67s`, `max=27.02s`), serta reset `activeSendSeqRef` / batas 42 detik di `FroyekChatWorkspace.tsx` agar permintaan LLM lambat tidak mengunci tombol kirim saat berpindah ke obrolan baru.
+- **Verifikasi:** `sync-agent-shared.mjs --check`, `vitest run` (`100+` parafrase independen & uji peran `worker`/`manager`), `tsc --noEmit`, `vite build`, `sync-readiness.mjs --check` (`82/100`), & `docs-gate-check.mjs`.
+
 ## [AI-WORKSPACE-JSON-03] 2026-12-14 — Dropdown Konteks & Riwayat Membuka ke Atas, Konteks Domain Bersih, & Baca/Edit Multi-Domain Penuh (RAP, Realisasi, Pemasukan Termin, Hutang/Piutang, Proyek Baru, Tahapan, Pricelist)
 - **Branch:** `feat/agent-dropdown-up-full-data-crud` → `main`
 - **Perbaikan UI Dropdown & Perluasan CRUD Berkonteks:**

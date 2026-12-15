@@ -170,6 +170,7 @@ export function FroyekChatWorkspace({
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const lastRestoredSessionRef = useRef<string | null>(null);
+  const activeSendSeqRef = useRef(0);
 
   useEffect(() => {
     void hydrateWorkspace(orgId, userId, demoActive);
@@ -493,6 +494,7 @@ export function FroyekChatWorkspace({
       const effectiveText =
         clean || `Lampirkan ${attList.length} foto (${attList.map((a) => a.name).join(', ')})`;
 
+      const sendSeq = ++activeSendSeqRef.current;
       setSending(true);
       appendUserMessage({
         sessionId: sid,
@@ -540,35 +542,40 @@ export function FroyekChatWorkspace({
           .slice(-8)
           .map((m) => ({ role: m.role, content: m.content }));
 
-        const res = await runChatCommand({
-          sessionId: sid,
-          text: effectiveText,
-          refs: activeRefs,
-          attachments: attList,
-          pageContext: effectiveContext,
-          rawData,
-          orgId,
-          demoActive,
-          viewerRole,
-          isVoiceTranscript: opts?.fromVoice,
-          allowEstimatorInfo: Boolean(estimatorLicensed) || demoActive,
-          rollingSummary: currentSess?.rollingSummary,
-          recentMessages: recentHistory,
-          onStatus: (label) => {
-            updateMessage(sid, assistantPlaceholder.id, {
-              content: label,
-              blocks: [
-                {
-                  v: 1,
-                  type: 'progres',
-                  title: label,
-                  running: true,
-                  steps: [{ label, state: 'berjalan' }],
-                },
-              ],
-            });
-          },
-        });
+        const res = await Promise.race([
+          runChatCommand({
+            sessionId: sid,
+            text: effectiveText,
+            refs: activeRefs,
+            attachments: attList,
+            pageContext: effectiveContext,
+            rawData,
+            orgId,
+            demoActive,
+            viewerRole,
+            isVoiceTranscript: opts?.fromVoice,
+            allowEstimatorInfo: Boolean(estimatorLicensed) || demoActive,
+            rollingSummary: currentSess?.rollingSummary,
+            recentMessages: recentHistory,
+            onStatus: (label) => {
+              updateMessage(sid, assistantPlaceholder.id, {
+                content: label,
+                blocks: [
+                  {
+                    v: 1,
+                    type: 'progres',
+                    title: label,
+                    running: true,
+                    steps: [{ label, state: 'berjalan' }],
+                  },
+                ],
+              });
+            },
+          }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('Permintaan AI melebihi batas waktu 42 detik. Silakan coba lagi.')), 42000)
+          ),
+        ]);
 
         updateMessage(sid, assistantPlaceholder.id, {
           content: res.content,
@@ -604,7 +611,9 @@ export function FroyekChatWorkspace({
           errorMessage: msg,
         });
       } finally {
-        setSending(false);
+        if (activeSendSeqRef.current === sendSeq) {
+          setSending(false);
+        }
         scrollToBottom();
       }
     },
@@ -869,6 +878,8 @@ export function FroyekChatWorkspace({
     } else if (cmd === '/scan') {
       void executeHealthScan();
     } else if (cmd === '/baru') {
+      activeSendSeqRef.current += 1;
+      setSending(false);
       const created = createSession({
         initialContext: {
           routeKey: pageContext.routeKey,
@@ -893,6 +904,8 @@ export function FroyekChatWorkspace({
   };
 
   const handleNewChat = () => {
+    activeSendSeqRef.current += 1;
+    setSending(false);
     lastRestoredSessionRef.current = null;
     const created = createSession({
       initialContext: {

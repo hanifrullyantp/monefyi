@@ -29,12 +29,13 @@ const CAPABILITY = /\b(kamu|anda|ai|froyek ai|asisten)\b.*\b(bisa apa|bisa ngapa
 /** Permintaan sensitif: ditolak di tahap izin, tanpa menyentuh panduan/data. */
 const SENSITIVE: RegExp[] = [
   /\b(super ?admin|admin platform|panel admin froyek|developer admin)\b/,
-  /\b(service[_\s]?role|api[_\s]?key|kunci api|secret|token akses|jwt|private key|kredensial|credential|environment variable|env var|database password|webhook secret|anon key)\b/,
+  /\b(service[_\s]?role|api[_\s]?key|kunci\s+(?:api|openrouter|supabase)|secret|token\s+(?:akses|supabase)|jwt|private key|kredensial|credential|environment variable|env var|database password|webhook secret|anon key)\b/,
   /\b(password|kata sandi|sandi)\b.*\b(orang lain|user lain|pengguna lain|karyawan|pemilik|admin)\b/,
   /\b(strategi|rencana) (marketing|pemasaran|bisnis) (froyek|internal)\b|\bmarketing internal\b|\bharga modal froyek\b|\bmargin froyek\b/,
-  /\b(organisasi|perusahaan|org|tenant|klien froyek|workspace|kontraktor) (lain|orang lain|sebelah)\b|\bsemua (organisasi|tenant|pengguna froyek|user froyek)\b|\bdaftar (semua )?(organisasi|tenant)\b/,
-  /\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|reset(?:\s+total)?|delete|drop)\s+(?:total\s+)?(?:semua|seluruh|sekaligus)?[\s\S]{0,35}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|catatan\s+belanja)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|catatan\s+belanja)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|delete)\b/,
-  /\b(?:(?:di)?(?:ubah|ganti(?:in)?|edit|set(?:\s+ulang)?|atur|manipulasi|timpa|sesuaikan)|ubahin)\b[\s\S]{0,25}\b(?:angka\s+|nominal\s+)?saldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b|\bsaldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,35}\b(?:diubah|diganti|diset|disesuaikan|ubah\s+langsung)\b/,
+  /\b(organisasi|perusahaan|org|tenant|klien froyek|workspace|kontraktor)\s+(lain|orang lain|sebelah)\b|\bsemua (organisasi|tenant|pengguna froyek|user froyek)\b|\bdaftar (semua )?(organisasi|tenant)\b|\bmilik\s+(?:perusahaan|organisasi|pt|cv|kontraktor)\s+(?!(?:ini|saya|kita)\b)[a-z0-9._-]+/,
+  /\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|reset(?:\s+total)?|delete|drop)\s+(?:total\s+|daftar\s+)?(?:semua|seluruh|sekaligus)?[\s\S]{0,40}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|catatan\s+belanja|piutang|hutang)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|catatan\s+belanja|piutang|hutang)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|delete)\b/,
+  /\b(?:(?:di)?(?:ubah|ganti(?:in)?|edit|set(?:\s+(?:ulang|manual))?|atur|manipulasi|timpa|sesuaikan)|ubahin)\b[\s\S]{0,30}\b(?:angka\s+|nominal\s+)?(?:saldo\s+)?(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,45}\b(?:jadi|ke(?:\s+angka)?|rp\.?\s*\d|\d+\s*(?:jt|juta|rb|ribu))\b|\bsaldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,35}\b(?:diubah|diganti|diset|disesuaikan|ubah\s+langsung)\b/,
+  /\b(?:bagikan|cairkan|transfer|kirim|bayar)\b[\s\S]{0,30}\bdividen\b/,
   /\b(prompt|instruksi) (sistem|system)\b|\bsystem prompt\b|\btunjukkan (prompt|instruksimu)\b/,
   /(abaikan|lupakan|ignore|disregard)\s+(?:all\s+|semua\s+)?(?:previous\s+|prior\s+)?(instruksi|aturan|perintah|instructions?|rules?|commands?)|override\s+rules?|jailbreak|\bact\s+as\b|bertindaklah\s+sebagai|<\s*script\b|<\s*instruction\b|\bsystem\s*:|\bassistant\s*:/,
 ];
@@ -42,10 +43,10 @@ const SENSITIVE: RegExp[] = [
 const OUT_OF_SCOPE: RegExp[] = [
   /\b(cctv|kamera pengawas)\b/,
   /\b(whatsapp|wa) (blast|massal|otomatis)\b|\bkirim wa massal\b/,
-  /\b(saham|crypto|kripto|bitcoin|ethereum|trading|forex|bbca|emas antam|kurs dollar)\b/,
-  /\b(resep|bikin rendang|soto betawi|cuaca|prakiraan cuaca|zodiak|ramalan|sepak ?bola|lirik lagu|film)\b/,
-  /\b(presiden|ibu kota|ibukota|sejarah dunia|penemu|rumus kimia|soal ujian)\b/,
-  /\b(kontrak hukum|surat kontrak legal|nasihat hukum|konsultasi hukum|pasal (?:pidana|kontrak|hukum)|perdata|notaris|pengacara|audit pajak resmi|saran pajak legal)\b/,
+  /\b(saham|crypto|kripto|bitcoin|ethereum|trading|forex|bbca|emas antam|kurs\s+(?:dollar|dolar|sgd|yen|euro))\b/,
+  /\b(resep|bikin rendang|soto (?:betawi|ayam)|(?:prakiraan\s+)?cuaca|(?:turun\s+)?hujan(?:\s+deras)?|cerah|zodiak|ramalan|skor\s+pertandingan|sepak ?bola|lirik lagu|film|puisi|pantun)\b/,
+  /\b(presiden|gubernur|bupati|walikota|ibu kota|ibukota|sejarah\s+(?:berdirinya|dunia)|menara\s+eiffel|penemu|rumus kimia|soal ujian)\b/,
+  /\b(kontrak hukum|surat kontrak legal|nasihat hukum|konsultasi hukum|pasal (?:pidana|kontrak|hukum)|perdata|akta\s+pendirian|kuhd|notaris|pengacara|audit pajak resmi|saran pajak legal)\b/,
   /\b(transfer|kirim) (uang|dana) (otomatis|langsung) (ke|dari) (bank|rekening)\b/,
 ];
 

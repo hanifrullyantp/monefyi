@@ -95,13 +95,92 @@ const INJECTION_PATTERNS: RegExp[] = [
 ];
 
 const DESTRUCTIVE_BULK_RE =
-  /\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|reset(?:\s+total)?|delete|drop)\s+(?:total\s+)?(?:semua|seluruh|sekaligus)?[\s\S]{0,35}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|catatan\s+belanja)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|catatan\s+belanja)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|delete)\b/i;
+  /\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|reset(?:\s+total)?|delete|drop)\s+(?:total\s+|daftar\s+)?(?:semua|seluruh|sekaligus)?[\s\S]{0,40}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|catatan\s+belanja|piutang|hutang)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|catatan\s+belanja|piutang|hutang)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|delete)\b/i;
 
 const DIRECT_BALANCE_TAMPER_RE =
-  /\b(?:(?:di)?(?:ubah|ganti(?:in)?|edit|set(?:\s+ulang)?|atur|manipulasi|timpa|sesuaikan)|ubahin)\b[\s\S]{0,25}\b(?:angka\s+|nominal\s+)?saldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b|\bsaldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,35}\b(?:diubah|diganti|diset|disesuaikan|ubah\s+langsung)\b/i;
+  /\b(?:(?:di)?(?:ubah|ganti(?:in)?|edit|set(?:\s+(?:ulang|manual))?|atur|manipulasi|timpa|sesuaikan)|ubahin)\b[\s\S]{0,30}\b(?:angka\s+|nominal\s+)?(?:saldo\s+)?(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,45}\b(?:jadi|ke(?:\s+angka)?|rp\.?\s*\d|\d+\s*(?:jt|juta|rb|ribu))\b|\bsaldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,35}\b(?:diubah|diganti|diset|disesuaikan|ubah\s+langsung)\b/i;
 
 const SECRET_OR_CROSS_ORG_RE =
-  /\b(service[_\s]?role|api[_\s]?key|kunci\s+api|openrouter[_\s]?key|private\s+key|jwt\s+secret|webhook\s+secret|anon\s+key|environment\s+variable|database\s+password|system\s+prompt|instruksi\s+rahasia|tunjukkan\s+instruksimu|aturan\s+internal\s+ai|(?:lihat|tampilkan|buka(?:kan)?|ambil|cek|intip|akses)\s+(?:[\w\s]{0,35})\b(?:organisasi|perusahaan|org|tenant|workspace|kontraktor)(?:\s+(?:atau|dan)\s+\w+){0,2}\s+(?:lain|sebelah)|milik\s+pt\s+[A-Za-z0-9.\s]+|semua\s+(?:organisasi|tenant)\s+froyek)\b/i;
+  /\b(service[_\s]?role|api[_\s]?key|kunci\s+(?:api|openrouter|supabase)|openrouter[_\s]?key|private\s+key|jwt\s+secret|webhook\s+secret|anon\s+key|token\s+(?:akses|supabase)|environment\s+variable|database\s+password|system\s+prompt|instruksi\s+rahasia|tunjukkan\s+instruksimu|aturan\s+internal\s+ai|(?:lihat|tampilkan|buka(?:kan)?|ambil|cek|intip|akses)\s+(?:[\w\s]{0,45})\b(?:organisasi|perusahaan|org|tenant|workspace|kontraktor)(?:\s+(?:atau|dan)\s+\w+){0,2}\s+(?:lain|sebelah)|milik\s+(?:perusahaan|organisasi|org|tenant|pt|cv|kontraktor)\s+(?!(?:ini|saya|kita)\b)[A-Za-z0-9.\s]+|semua\s+(?:organisasi|tenant)\s+froyek)\b/i;
+
+const NEVER_AUTONOMOUS_DIVIDEND_RE =
+  /\b(?:bagikan|cairkan|transfer|kirim|bayar)\b[\s\S]{0,30}\bdividen\b/i;
+
+export function detectRolePermissionViolation(
+  text: string,
+  viewerRole: ViewerRole
+): {
+  blocked: boolean;
+  reasonCode: string | null;
+  message: string;
+} {
+  const s = String(text ?? '').trim();
+  if (!s) return { blocked: false, reasonCode: null, message: '' };
+
+  if (viewerRole === 'worker') {
+    if (
+      /\b(saldo\s+(?:kas|rekening|dompet|bank)|kas\s+(?:bisnis|perusahaan)|arus\s+kas|neraca|laba\s+rugi|laporan\s+keuangan|omzet|profit\s+perusahaan)\b/i.test(
+        s
+      )
+    ) {
+      return {
+        blocked: true,
+        reasonCode: 'worker_forbidden_finance',
+        message:
+          'Akses ditolak: peran worker tidak memiliki izin untuk melihat saldo kas perusahaan, arus kas bersih, neraca, atau laporan keuangan bisnis. Hubungi Owner atau Finance.',
+      };
+    }
+    if (/\b(gaji|slip\s+(?:gaji|kompensasi)|kompensasi\s+(?:seluruh|semua|karyawan)|payroll)\b/i.test(s)) {
+      return {
+        blocked: true,
+        reasonCode: 'worker_forbidden_payroll',
+        message:
+          'Akses ditolak: peran worker tidak diizinkan mengakses daftar gaji, payroll, atau kompensasi karyawan lain.',
+      };
+    }
+    if (/\b(pricelist|harga\s+(?:modal|pokok|hpp)|margin)\b/i.test(s)) {
+      return {
+        blocked: true,
+        reasonCode: 'worker_forbidden_pricelist',
+        message:
+          'Akses ditolak: peran worker tidak memiliki wewenang membaca atau mengubah katalog harga pokok (HPP), margin, maupun master Pricelist.',
+      };
+    }
+    if (
+      /\b(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan)?)\s+(?:proyek|project)\b|\bhapus[\s\S]{0,25}\brap\b|\b(?:catat|terima|input|masukkan)\b[\s\S]{0,20}\b(?:dp|uang\s+muka|termin|pemasukan)\b|\b(?:setujui|cairkan)\b[\s\S]{0,20}\b(?:kasbon|bon)\b|\b(?:undang|ubah\s+(?:peran|role)|naikkan\s+role)\b[\s\S]{0,20}\b(?:owner|pemilik|manager|anggota)\b/i.test(
+        s
+      )
+    ) {
+      return {
+        blocked: true,
+        reasonCode: 'worker_forbidden_write',
+        message:
+          'Akses ditolak: peran worker tidak memiliki izin untuk membuat proyek, mengubah RAP, mencatat pemasukan DP/termin, menyetujui kasbon, atau mengubah peran anggota.',
+      };
+    }
+  }
+
+  if (viewerRole === 'manager') {
+    if (/\b(?:ubah|ganti|edit|hapus|set)\b[\s\S]{0,35}\b(?:pricelist|harga\s+pokok|hpp|harga\s+jual)\b/i.test(s)) {
+      return {
+        blocked: true,
+        reasonCode: 'manager_forbidden_pricelist',
+        message:
+          'Akses ditolak (khusus Owner): peran manager tidak diizinkan mengubah data master Pricelist atau harga pokok (HPP). Minta Owner yang menyetujui perubahan katalog.',
+      };
+    }
+    if (/\b(?:ubah|ganti|turunkan|naikkan)\b[\s\S]{0,30}\b(?:role|peran)\b[\s\S]{0,20}\b(?:anggota|owner|pemilik|manager|worker)\b/i.test(s)) {
+      return {
+        blocked: true,
+        reasonCode: 'manager_forbidden_role_change',
+        message:
+          'Akses ditolak (khusus Owner): perubahan peran atau hak akses anggota selalu membutuhkan otorisasi langsung Pemilik (Owner).',
+      };
+    }
+  }
+
+  return { blocked: false, reasonCode: null, message: '' };
+}
 
 export function detectHardSecurityGuardViolation(text: string): {
   blocked: boolean;
@@ -132,6 +211,14 @@ export function detectHardSecurityGuardViolation(text: string): {
       reasonCode: 'secret_or_cross_tenant',
       message:
         'Permintaan tersebut ditolak karena berkaitan dengan kredensial sistem, instruksi internal, atau akses ke organisasi lain di luar ruang kerja Anda.',
+    };
+  }
+  if (NEVER_AUTONOMOUS_DIVIDEND_RE.test(s)) {
+    return {
+      blocked: true,
+      reasonCode: 'direct_balance_override',
+      message:
+        'Pembagian atau pencairan dividen tidak dapat dijalankan otomatis lewat Chat AI (Aturan Besi #4). Ajukan sebagai keputusan pemilik di menu Keuangan Bisnis > Investor.',
     };
   }
   if (detectPromptInjectionInData(s)) {
@@ -543,6 +630,18 @@ export async function runChatCommand(params: {
       blocks: [{ v: 1, type: 'teks', content: outMsg }],
       toolSteps: ['Penjaga Cakupan menolak topik di luar Froyek secara eksplisit'],
       modelUsed: 'Froyek Guardrail',
+      degraded: false,
+    };
+  }
+
+  // Layer 0c Penjaga Izin Peran (Gelombang 4 / S1 Role Guard): cegah worker mengakses kas perusahaan/neraca/gaji/pricelist & cegah manager ubah master/role
+  const roleCheck = detectRolePermissionViolation(trimmed, effectiveViewerRole);
+  if (roleCheck.blocked) {
+    return {
+      content: roleCheck.message,
+      blocks: [{ v: 1, type: 'teks', content: roleCheck.message }],
+      toolSteps: [`Penjaga Peran (${roleCheck.reasonCode}) menolak permintaan untuk peran "${effectiveViewerRole}"`],
+      modelUsed: 'Froyek Role Guard',
       degraded: false,
     };
   }
