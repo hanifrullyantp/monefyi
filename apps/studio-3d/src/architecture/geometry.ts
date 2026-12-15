@@ -1302,7 +1302,7 @@ export function generateArchitecturalHouse(brief: HouseGeneratorBrief): HouseSce
       landWidthM: round2(landW),
       landDepthM: round2(landD),
       roadDirection: brief.roadDirection ?? 0,
-      setbackFrontM: 2.5,
+      setbackFrontM: 3, // sama dengan default standar (DEFAULT_SITE_SETBACK_FRONT_M) agar rumah awal tidak memicu peringatan non-default
       kdbLimit: 0.6,
     },
     levels,

@@ -107,7 +107,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
 
   return (
     <>
-    {!headless && <header className="flex items-center gap-1 px-2 shrink-0 theme-transition overflow-hidden" style={{ height: 'var(--toolbar-h)', background: 'var(--bg-panel)', borderBottom: '1px solid var(--border)' }}>
+    {!headless && <header className="relative z-[60] flex items-center gap-1 px-2 shrink-0 theme-transition overflow-x-clip overflow-y-visible" style={{ height: 'var(--toolbar-h)', background: 'var(--bg-panel)', borderBottom: '1px solid var(--border)' }}>
       <button type="button" className="flex items-center gap-2 px-2 h-9 rounded-lg hover:bg-[var(--bg-hover)] shrink-0 whitespace-nowrap" onClick={() => s.ui({ dialog: { kind: 'confirm', title: 'Kembali ke halaman utama?', message: 'Draft terakhir tetap tersimpan di browser perangkat ini.', onConfirm: onBackToLanding } })} data-tip="Kembali ke halaman utama" data-tip-side="bottom">
         <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={16} /></span>
         <span className="font-bold text-[14px] hidden lg:inline whitespace-nowrap" style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>

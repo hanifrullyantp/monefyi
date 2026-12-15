@@ -214,6 +214,12 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     const iv = setInterval(() => { if (useStore.getState().dirty) save(); }, 10000);
     return () => { unsub(); clearInterval(iv); if (t) clearTimeout(t); };
   }, []);
+  // Layar sempit (tablet < 1024px): panel inspektor arsitektur dilipat otomatis agar model 3D tidak tertutup (bisa dibuka lewat tombol chevron)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      useStore.getState().ui({ archInspectorCollapsed: true });
+    }
+  }, []);
   // Theme
   useEffect(() => { document.documentElement.setAttribute('data-theme', s.theme); }, [s.theme]);
   // Keyboard shortcuts
