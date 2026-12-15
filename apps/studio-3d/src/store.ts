@@ -160,6 +160,7 @@ export interface EditorStore extends Snapshot, UIState {
   applyArchCommandsToStore: (commands: ArchCommand[]) => { lines: string[]; violations: string[] };
   setArchSelection: (ids: string[]) => void;
   toggleArchDoor: (id: string) => void;
+  toggleAllArchDoors: () => void;
   receiveRabSnapshot: (snap: RabSnapshot) => void;
 }
 
@@ -841,6 +842,13 @@ export const useStore = create<EditorStore>()((set, get) => ({
   toggleArchDoor: (id) => set((s) => ({
     openArchIds: s.openArchIds.includes(id) ? s.openArchIds.filter((x) => x !== id) : [...s.openArchIds, id],
   })),
+  toggleAllArchDoors: () => set((s) => {
+    // Buka/tutup semua daun pintu (pintu, pintu ganda, pintu geser) sekaligus; berlaku juga di mode lihat-saja (share view).
+    const doorIds = (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id);
+    if (!doorIds.length) return {};
+    const allOpen = doorIds.every((id) => s.openArchIds.includes(id));
+    return { openArchIds: allOpen ? s.openArchIds.filter((id) => !doorIds.includes(id)) : [...new Set([...s.openArchIds, ...doorIds])] };
+  }),
   receiveRabSnapshot: (snap) => set((s) => ({
     houseScene: s.houseScene ? { ...s.houseScene, rabSnapshot: snap } : null,
     froyekSession: { ...s.froyekSession, rabLoading: false, lastSyncedAt: Date.now() },

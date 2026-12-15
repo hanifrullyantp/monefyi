@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Crosshair, EyeOff, Focus, Footprints, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Check, ChevronDown, Crosshair, DoorOpen, EyeOff, Focus, Footprints, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useStore } from '../../store';
 import type { TopSubMode, ViewMode } from '../../types';
 import { sceneRef, liveBus } from './Viewport';
@@ -36,6 +36,8 @@ export function ViewControls() {
   const shell = isSimpleShellActive(s.uiMode);
   const cur = views.find((v) => v.id === s.viewMode) ?? views[0];
   const focusDisabled = isArch ? !s.selectedArchIds.length : !s.selectedIds.length;
+  const archDoorIds = isArch ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
+  const allArchDoorsOpen = archDoorIds.length > 0 && archDoorIds.every((id) => s.openArchIds.includes(id));
   return (
     <div className="absolute right-4 flex items-center gap-2 z-20" style={{ bottom: 12 }}>
       {open && <div className="fixed inset-0 z-10" onMouseDown={() => setOpen(null)} />}
@@ -76,6 +78,17 @@ export function ViewControls() {
               onClick={() => s.ui({ walkthroughMode: !s.walkthroughMode })}
             >
               <Footprints size={13} /> Walkthrough
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${allArchDoorsOpen ? 'btn-primary' : 'btn-ghost'}`}
+              style={{ height: 28, padding: '0 8px', fontSize: 11 }}
+              title="Buka / tutup semua daun pintu"
+              data-testid="toggle-all-doors"
+              disabled={archDoorIds.length === 0}
+              onClick={() => s.toggleAllArchDoors()}
+            >
+              <DoorOpen size={13} /> {allArchDoorsOpen ? 'Tutup Pintu' : 'Buka Pintu'}
             </button>
             <button
               type="button"

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, Download, FileUp, Glasses, Moon, Ruler, Smartphone, Sun } from 'lucide-react';
+import { Box, DoorOpen, Download, FileUp, Glasses, Moon, Ruler, Smartphone, Sun } from 'lucide-react';
 import { useStore } from '../../store';
 import { Viewport } from '../editor/Viewport';
 import { ViewControls } from '../editor/ViewControls';
@@ -33,6 +33,19 @@ export function Viewer({ onBack }: { onBack: () => void }) {
     } catch (e) { toast(`File .intero tidak valid: ${(e as Error).message}`, 'error'); }
   };
   const empty = !s.items.length;
+  // Sama seperti tombol "Open" di editor: ada seleksi -> buka/tutup yang dipilih saja; tanpa seleksi -> semua.
+  const openToggle = () => {
+    const st = useStore.getState();
+    if (st.selectedIds.length) {
+      const allOpen = st.selectedIds.every((id) => st.openIds.includes(id));
+      st.toggleOpenMode();
+      toast(allOpen ? `Menutup ${st.selectedIds.length} kabinet terpilih` : `Membuka ${st.selectedIds.length} kabinet terpilih`, 'info');
+    } else {
+      const willOpen = !st.openIds.length;
+      st.toggleOpenMode();
+      toast(willOpen ? `Membuka semua (${st.items.length} komponen)` : 'Menutup semua', 'info');
+    }
+  };
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--bg-main)', color: 'var(--text-primary)' }}
       onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); void loadFile(e.dataTransfer.files?.[0]); }}>
@@ -40,6 +53,7 @@ export function Viewer({ onBack }: { onBack: () => void }) {
         <button className="flex items-center gap-2 min-w-0" onClick={onBack} title="Kembali"><span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={17} /></span><span className="font-bold text-[14px] hidden sm:inline" style={{ fontFamily: 'var(--font-heading)' }}>{APP_NAME}</span></button>
         <div className="flex-1 min-w-0 text-center"><div className="text-[13px] font-semibold truncate">{s.projectName}</div><div className="text-[10.5px]" style={{ color: 'var(--text-tertiary)' }}>Mode lihat saja</div></div>
         <button className="icon-btn" data-tip="Dimensi" onClick={() => { s.setDim({ showDimensions: true }); s.ui({ showDimPanel: !s.showDimPanel }); }}><Ruler size={17} /></button>
+        <button className="btn btn-sm" data-testid="viewer-open-btn" disabled={empty} onClick={openToggle} data-tip={s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris'} style={s.openIds.length ? { background: 'var(--brand-primary)', color: '#fff' } : { background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}><DoorOpen size={14} /><span className="hidden sm:inline">{s.openIds.length ? 'Tutup' : 'Open'}</span></button>
         <button className="btn btn-primary btn-sm" onClick={() => s.ui({ showAr: true })}><Smartphone size={14} /><span className="hidden sm:inline">AR Preview</span></button>
         {caps.vr && <button className="btn btn-secondary btn-sm" onClick={() => launchVR()}><Glasses size={14} /><span className="hidden sm:inline">VR</span></button>}
         <button className="btn btn-secondary btn-sm" disabled={empty} onClick={() => saveInteroFile(s.toProjectData())}><Download size={14} /><span className="hidden md:inline">Download .intero</span></button>
