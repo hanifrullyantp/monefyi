@@ -5,7 +5,7 @@ import { handleCorsPreflightRequest, jsonResponse } from "../_shared/cors.ts";
 import {
   DEFAULT_MODEL_FALLBACK_CHAIN,
   isReasoningFreeModel,
-} from "../_shared/agent/llmEngine.ts";
+} from "../_shared/agent/freeModels.ts";
 
 const VALID_PROVIDERS = ["openrouter", "gemini", "groq", "anthropic", "openai"] as const;
 type AIProviderId = (typeof VALID_PROVIDERS)[number];
@@ -909,7 +909,7 @@ serve(async (req) => {
         const isSharedPlatform = keySource === "platform_super_admin" || keySource === "platform_env";
         if ((keySource === "org_owner" || (isSharedPlatform && !isSuperAdmin)) && !model.endsWith(":free")) {
           if (!rawModel) {
-            model = "particle-ai/particle-1:free";
+            model = DEFAULT_MODEL_FALLBACK_CHAIN[0];
           } else {
             return jsonResponse(
               req,

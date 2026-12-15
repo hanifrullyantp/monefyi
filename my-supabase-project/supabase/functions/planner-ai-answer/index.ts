@@ -11,7 +11,7 @@ import {
   DEFAULT_FAST_FREE_MODELS,
   DEFAULT_MODEL_FALLBACK_CHAIN,
   isDeprecatedFreeModel,
-} from "../_shared/agent/llmEngine.ts";
+} from "../_shared/agent/freeModels.ts";
 import { logAuditEventServer } from "../_shared/agent/backup/auditLogger.ts";
 
 const VALID_MODEL_SLUG_RE = /^[a-z0-9][a-z0-9._:/-]{2,120}$/i;
