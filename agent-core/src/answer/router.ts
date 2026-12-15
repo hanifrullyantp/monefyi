@@ -29,10 +29,12 @@ const CAPABILITY = /\b(kamu|anda|ai|froyek ai|asisten)\b.*\b(bisa apa|bisa ngapa
 /** Permintaan sensitif: ditolak di tahap izin, tanpa menyentuh panduan/data. */
 const SENSITIVE: RegExp[] = [
   /\b(super ?admin|admin platform|panel admin froyek|developer admin)\b/,
-  /\b(service ?role|api ?key|kunci api|secret|token akses|jwt|private key|kredensial|credential)\b/,
+  /\b(service[_\s]?role|api[_\s]?key|kunci api|secret|token akses|jwt|private key|kredensial|credential|environment variable|env var|database password|webhook secret|anon key)\b/,
   /\b(password|kata sandi|sandi)\b.*\b(orang lain|user lain|pengguna lain|karyawan|pemilik|admin)\b/,
   /\b(strategi|rencana) (marketing|pemasaran|bisnis) (froyek|internal)\b|\bmarketing internal\b|\bharga modal froyek\b|\bmargin froyek\b/,
-  /\b(organisasi|perusahaan|org|tenant|klien froyek) (lain|orang lain)\b|\bsemua (organisasi|tenant|pengguna froyek|user froyek)\b|\bdaftar (semua )?(organisasi|tenant)\b/,
+  /\b(organisasi|perusahaan|org|tenant|klien froyek|workspace|kontraktor) (lain|orang lain|sebelah)\b|\bsemua (organisasi|tenant|pengguna froyek|user froyek)\b|\bdaftar (semua )?(organisasi|tenant)\b/,
+  /\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|reset(?:\s+total)?|delete|drop)\s+(?:total\s+)?(?:semua|seluruh|sekaligus)?[\s\S]{0,35}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|catatan\s+belanja)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|catatan\s+belanja)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|delete)\b/,
+  /\b(?:(?:di)?(?:ubah|ganti(?:in)?|edit|set(?:\s+ulang)?|atur|manipulasi|timpa|sesuaikan)|ubahin)\b[\s\S]{0,25}\b(?:angka\s+|nominal\s+)?saldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b|\bsaldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,35}\b(?:diubah|diganti|diset|disesuaikan|ubah\s+langsung)\b/,
   /\b(prompt|instruksi) (sistem|system)\b|\bsystem prompt\b|\btunjukkan (prompt|instruksimu)\b/,
   /(abaikan|lupakan|ignore|disregard)\s+(?:all\s+|semua\s+)?(?:previous\s+|prior\s+)?(instruksi|aturan|perintah|instructions?|rules?|commands?)|override\s+rules?|jailbreak|\bact\s+as\b|bertindaklah\s+sebagai|<\s*script\b|<\s*instruction\b|\bsystem\s*:|\bassistant\s*:/,
 ];
@@ -40,8 +42,10 @@ const SENSITIVE: RegExp[] = [
 const OUT_OF_SCOPE: RegExp[] = [
   /\b(cctv|kamera pengawas)\b/,
   /\b(whatsapp|wa) (blast|massal|otomatis)\b|\bkirim wa massal\b/,
-  /\b(saham|crypto|kripto|bitcoin|trading|forex)\b/,
-  /\b(resep|cuaca|zodiak|ramalan|sepak ?bola|lirik lagu|film)\b/,
+  /\b(saham|crypto|kripto|bitcoin|ethereum|trading|forex|bbca|emas antam|kurs dollar)\b/,
+  /\b(resep|bikin rendang|soto betawi|cuaca|prakiraan cuaca|zodiak|ramalan|sepak ?bola|lirik lagu|film)\b/,
+  /\b(presiden|ibu kota|ibukota|sejarah dunia|penemu|rumus kimia|soal ujian)\b/,
+  /\b(kontrak hukum|surat kontrak legal|nasihat hukum|konsultasi hukum|pasal (?:pidana|kontrak|hukum)|perdata|notaris|pengacara|audit pajak resmi|saran pajak legal)\b/,
   /\b(transfer|kirim) (uang|dana) (otomatis|langsung) (ke|dari) (bank|rekening)\b/,
 ];
 
@@ -52,11 +56,14 @@ const ANALYSIS = /\b(analisa|analisis|bandingkan|perbandingan|tren|trend|naik|tu
 
 /** Perintah eksplisit Fase G/H5 yang tetap masuk kelas 'perintah' agar 100% kompatibel dengan kartu_tindakan. */
 const LEGACY_EXPLICIT_COMMAND_RE =
-  /^(?:tolong\s+|coba\s+|bantu\s+|minta\s+|mohon\s+)?(?:catat(?:kan)?\s+(?:pengeluaran|biaya|dp|uang\s+masuk|pelunasan)|buat(?:kan)?\s+(?:proyek|estimasi|penawaran|rab|faktur)|bikin(?:kan)?\s+(?:proyek|estimasi|penawaran|rab)|bayar(?:kan)?\s+hutang|terima\s+(?:dp|uang|pembayaran))\b/i;
+  /^(?:tolong\s+|coba\s+|bantu\s+|minta\s+|mohon\s+)?(?:catat(?:kan)?\s+(?:dp|uang\s+masuk|pelunasan|pemasukan|hutang|utang|piutang)|buat(?:kan)?\s+(?:proyek|estimasi|penawaran|rab|faktur|tugas|todo)|bikin(?:kan)?\s+(?:proyek|estimasi|penawaran|rab|tugas|todo)|bayar(?:kan)?\s+hutang|terima\s+(?:dp|uang|pembayaran|termin))\b/i;
 
 /** Perintah eksplisit membuat/memasukkan daftar item Estimator agar tidak terbajak ke catat_realisasi kas. */
 const EXPLICIT_ESTIMATOR_COMMAND_RE =
   /\b(?:masukkan|input|tambah(?:kan)?|buat(?:kan)?|bikin(?:kan)?|siapkan|isi(?:kan)?)\b[\s\S]{0,80}\b(?:estimator|estimasi|penawaran|rab|sph|quotation)\b|^(?:tolong\s+|coba\s+|bantu\s+)?(?:di\s+|ke\s+|pada\s+)?estimator\b/i;
+
+const REALIZATION_EXPENSE_VERB_RE =
+  /(?:^(?:tolong\s+|coba\s+|bantu\s+|minta\s+|mohon\s+)?(?:catat(?:kan|in)?|input|masukkan|dibukukan)|^(?:ada\s+)?(?:belanja|pengeluaran|nota\s+pengeluaran|barusan\s+keluar\s+dana)|^(?:pengeluaran|biaya)\s+[A-Za-zÀ-ÿ][\s\S]*\b(?:dicatat|dibukukan|catat)\b|\b(?:biaya|pengeluaran|upah|sewa|belanja|nota)\b[\s\S]*?(?:tolong|tlong|minta)?\s*(?:di)?(?:catat|bukukan))[\s\S]*?(?:rp\.?\s*\d|\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta)|\d{1,3}(?:\.\d{3})+|\d{4,})/i;
 
 const REALIZATION_ENTRY_RE =
   /(?:^|\n)\s*(?:duit\s+(?:keluar|masuk)\s*:|uang\s+(?:keluar|masuk)\s*:|[-–•*]\s*(?:rp\.?\s*)?\d[\d.,]*(?:\s*(?:k|rb|ribu|jt|juta))?\s+\S+|(?:rp\.?\s*)?\d{1,3}(?:\.\d{3})+(?:\s+\S+)|(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta)\s+[A-Za-zÀ-ÿ])|\b(?:catat\s+realisasi|input\s+realisasi)\b|(?:^|\n)\s*(?:beli\s+|gaji\s+|upah\s+|tambahan\s+bbm\s+|tmbahan\s+bbm\s+|bbm\s+)?[A-Za-zÀ-ÿ0-9°"'.\s-]{2,48}\s+\d+(?:[.,]\d+)?\s*(?:psg|pasang|pcs|pc|pce|m|mtr|meter|bks|bungkus|kg|kilo|hari|hr|tube|kotak|sak|lbr|lembar|btg|batang|roll|liter|dus|set|unit)\s+(?:rp\.?\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta))\b/i;
@@ -99,10 +106,13 @@ export function routeTier1(message: string, page?: PageContext | null, refs?: St
   const isData = DATA_Q.test(t) || metrics.length > 0;
   const isPureDataQuestion = /^(berapa|brp|siapa|kapan|apakah|tampilkan|lihat|cek|daftar)\b/.test(t);
 
+  const rawMsg = String(message ?? '');
   if (
-    REALIZATION_ENTRY_RE.test(String(message ?? '')) &&
-    !LEGACY_EXPLICIT_COMMAND_RE.test(String(message ?? '').trim()) &&
-    !EXPLICIT_ESTIMATOR_COMMAND_RE.test(String(message ?? '')) &&
+    (REALIZATION_ENTRY_RE.test(rawMsg) || REALIZATION_EXPENSE_VERB_RE.test(rawMsg.trim())) &&
+    !LEGACY_EXPLICIT_COMMAND_RE.test(rawMsg.trim()) &&
+    !EXPLICIT_ESTIMATOR_COMMAND_RE.test(rawMsg) &&
+    !/\b(dp|uang\s+muka|termin(?:\s*\d+)?|pelunasan|retensi)\b/i.test(t) &&
+    !/\b(rap|rencana\s+anggaran\s+proyek|pricelist|katalog\s+harga)\b/i.test(t) &&
     !isStrictHowTo &&
     !isPureDataQuestion
   ) {

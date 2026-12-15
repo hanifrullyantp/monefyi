@@ -452,8 +452,39 @@ export function FroyekChatWorkspace({
       const attList = customAttachments ?? [];
       if (!clean && attList.length === 0) return;
 
-      if (clean === '__START_BACKGROUND_FIX__' || /^perbaiki(\s+sekarang)?$/i.test(clean)) {
-        await executeBackgroundFix();
+      const lowerCmd = clean.toLowerCase();
+      if (lowerCmd === '/baru') {
+        lastRestoredSessionRef.current = null;
+        const created = createSession({
+          initialContext: {
+            routeKey: pageContext.routeKey,
+            label: pageContext.label,
+            domain: pageContext.domain,
+            entityType: pageContext.entityType,
+            entityId: pageContext.entityId,
+            entityName: pageContext.entityName,
+          },
+        });
+        setMobileDrawerOpen(false);
+        if (mode === 'page') {
+          navigate(`/app/chat/${created.id}`);
+        }
+        return;
+      }
+      if (lowerCmd === '/catat') {
+        setQuickFormOpen(true);
+        return;
+      }
+      if (lowerCmd === '/foto') {
+        showToast('Klik tombol (+) lalu pilih "Upload gambar / foto" untuk mengunggah foto.', 'info');
+        return;
+      }
+      if (lowerCmd === '/scan' || clean === '__START_BACKGROUND_FIX__' || /^perbaiki(\s+sekarang)?$/i.test(clean)) {
+        if (lowerCmd === '/scan') {
+          await executeHealthScan();
+        } else {
+          await executeBackgroundFix();
+        }
         return;
       }
 

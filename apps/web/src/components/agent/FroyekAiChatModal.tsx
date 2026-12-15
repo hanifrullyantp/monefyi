@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useEntitlement } from '../../hooks/useEntitlement';
+import { isAdminFullAccess, isEstimatorOnlyPlan } from '../../lib/entitlement';
 import { useAppStore } from '../../store/appStore';
 import { useUiStore } from '../../store/uiStore';
 import { showWorkerShell } from '../../utils/platformUi';
@@ -10,6 +12,9 @@ import { FroyekQuickChatBar } from '../chat/FroyekQuickChatBar';
 export default function FroyekAiChatModal() {
   const { user, platformRole, uiViewMode, setCommandModalOpen } = useAppStore();
   const { clearAiChatDraft } = useUiStore();
+  const entitlement = useEntitlement();
+  const adminFullAccess = isAdminFullAccess(platformRole, user?.email);
+  const estimatorOnly = !adminFullAccess && isEstimatorOnlyPlan(entitlement);
   const isWorker = showWorkerShell(user?.role, platformRole, user?.email, uiViewMode);
 
   const [quickMode, setQuickMode] = useState(false);
@@ -23,6 +28,12 @@ export default function FroyekAiChatModal() {
   }, [clearAiChatDraft, setCommandModalOpen]);
 
   useEffect(() => {
+    if (estimatorOnly) {
+      handleClose();
+    }
+  }, [estimatorOnly, handleClose]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -32,6 +43,10 @@ export default function FroyekAiChatModal() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleClose]);
+
+  if (estimatorOnly) {
+    return null;
+  }
 
   if (quickMode) {
     return (

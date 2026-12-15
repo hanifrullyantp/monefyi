@@ -136,6 +136,13 @@ export function isEstimatorCreationPrompt(
   if (!clean) return false;
   if (READ_QUESTION_RE.test(clean) && !/\n/.test(clean)) return false;
   if (ESTIMATOR_ITEM_EDIT_OR_REMOVE_RE.test(clean)) return false;
+  if (
+    /\b(?:todo(?:\s+list)?|tugas|task|pengingat|reminder|follow\s*up)\b/i.test(clean) &&
+    !/\b(?:item|pekerjaan)\s*:/i.test(clean) &&
+    !/\n/.test(clean)
+  ) {
+    return false;
+  }
   if (EXPLICIT_ESTIMATOR_CMD_RE.test(clean)) return true;
 
   if (pageContext?.domain === 'estimator' && !NON_ESTIMATOR_DOMAIN_CMD_RE.test(clean)) {

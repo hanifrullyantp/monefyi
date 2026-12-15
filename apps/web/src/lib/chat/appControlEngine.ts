@@ -228,15 +228,35 @@ export function captureLiveAppSnapshot(selectedProjectName?: string | null): Liv
 export function splitFlexibleMultiStepPrompt(raw: string): string[] {
   const trimmed = String(raw ?? '').trim();
   if (!trimmed || trimmed.includes('\n')) return [trimmed];
-  // Jangan pecah kalimat yang tidak punya kata hubung langkah eksplisit
-  if (!/\b(?:lalu|kemudian|habis\s+itu|setelah\s+itu)\b/i.test(trimmed)) {
+
+  // Jangan memecah daftar item RAP/Estimator yang memiliki titik dua diikuti daftar berharga
+  if (/\b(?:rap|estimator|estimasi|penawaran)\b/i.test(trimmed) && /:/.test(trimmed)) {
     return [trimmed];
   }
-  const parts = trimmed
-    .split(/\s*(?:,?\s*\b(?:lalu|kemudian|habis\s+itu|setelah\s+itu)\b\s*)\s*/i)
-    .map((p) => p.trim())
-    .filter((p) => p.length >= 3);
-  return parts.length >= 2 ? parts.slice(0, 4) : [trimmed];
+
+  // 1. Pemisah langkah eksplisit ("lalu", "kemudian", "habis itu", "setelah itu")
+  if (/\b(?:lalu|kemudian|habis\s+itu|setelah\s+itu)\b/i.test(trimmed)) {
+    const parts = trimmed
+      .split(/\s*(?:,?\s*\b(?:lalu|kemudian|habis\s+itu|setelah\s+itu)\b\s*)\s*/i)
+      .map((p) => p.trim())
+      .filter((p) => p.length >= 3);
+    if (parts.length >= 2) return parts.slice(0, 4);
+  }
+
+  // 2. Kalimat majemuk dengan ";", ", dan ", " dan ", " serta ", " plus " — hanya pecah bila SETIAP klausa membawa kata kerja aksi/tanya terpisah
+  const COMPOUND_VERB_RE =
+    /\b(?:cek|lihat|tampilkan|berapa|brp|hitung|analisa|analisis|daftar|cari|buka|buat(?:kan)?|bikin(?:kan)?|tambah(?:kan)?|catat(?:kan)?|input|masukkan|bayar(?:kan)?|terima|scan|periksa|ubah|ganti|update|hapus|ingatkan)\b/i;
+  if (/;|\s+(?:dan|serta|plus)\s+|,\s+/i.test(trimmed)) {
+    const parts = trimmed
+      .split(/\s*(?:;\s*|\s+(?:serta|plus)\s+|,?\s+\bdan\b\s+|,\s+(?=(?:cek|lihat|tampilkan|berapa|brp|hitung|analisa|buka|buat|bikin|tambah|catat|input|bayar|terima|scan|periksa|ubah|ganti|update|hapus|ingatkan)\b))/i)
+      .map((p) => p.trim())
+      .filter((p) => p.length >= 4);
+    if (parts.length >= 2 && parts.every((p) => COMPOUND_VERB_RE.test(p))) {
+      return parts.slice(0, 4);
+    }
+  }
+
+  return [trimmed];
 }
 
 /**
@@ -253,6 +273,11 @@ export function tryResolveAppControlIntent(
 
   // Jangan intersep pertanyaan cara pakai ("bagaimana cara buka...", "di mana menu...")
   if (/\b(bagaimana|gimana|cara|langkah|apa\s+itu|kenapa|mengapa)\b/i.test(clean)) {
+    return null;
+  }
+
+  // Jangan intersep perintah transaksi/pencatatan bernominal ("Masukin data pemasukan DP ... 7,5jt")
+  if (/(?:rp\.?\s*\d|\b\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\bnominal\b|\b(?:masukin|masuk(?:kan)?|input|catat|terima)\b[\s\S]*\b(?:dp|uang\s+muka|termin|pelunasan|pemasukan|pengeluaran|realisasi|hutang|piutang)\b)/i.test(clean)) {
     return null;
   }
 
@@ -398,15 +423,21 @@ export function tryResolveAppControlIntent(
     }
   }
 
-  // 2. Cek katalog rute halaman aplikasi
-  for (const entry of APP_ROUTE_CATALOG) {
-    if (entry.patterns.some((re) => re.test(targetPhrase) || re.test(rawAfterVerb))) {
-      return {
-        kind: 'navigate',
-        route: entry.route,
-        targetLabel: entry.label,
-        summary: `Mengarahkan layar aplikasi langsung ke **${entry.label}**.`,
-      };
+  // 2. Cek katalog rute halaman aplikasi (jangan bajak pertanyaan status/biaya proyek tertentu)
+  const cleanForProjMatch = targetPhrase.replace(/\b(ringkasan|biaya|status|pengerjaan|progres|anggaran|detail|data|laporan|dan)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  const mentionsSpecificProject =
+    cleanForProjMatch.length >= 3 &&
+    Boolean(findMatchingProjectWithMeta(cleanForProjMatch, projectRefs).project);
+  if (!mentionsSpecificProject) {
+    for (const entry of APP_ROUTE_CATALOG) {
+      if (entry.patterns.some((re) => re.test(targetPhrase) || re.test(rawAfterVerb))) {
+        return {
+          kind: 'navigate',
+          route: entry.route,
+          targetLabel: entry.label,
+          summary: `Mengarahkan layar aplikasi langsung ke **${entry.label}**.`,
+        };
+      }
     }
   }
 

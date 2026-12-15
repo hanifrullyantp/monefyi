@@ -288,11 +288,19 @@ export async function tryRunBizFinanceChatQuery(params: {
     };
   }
 
-  // 4. Daftar Hutang / Kewajiban
-  if (/\b(daftar hutang|hutang aktif|hutang jatuh tempo|hutang supplier|hutang pajak|kewajiban aktif)\b/i.test(lower)) {
+  // 4. Daftar Hutang / Kewajiban (mencakup status open, partial, overdue + filter nama pihak)
+  if (
+    /\b(daftar hutang|hutang aktif|hutang jatuh tempo|hutang supplier|hutang vendor|hutang pajak|kewajiban aktif|sisa hutang|cek hutang|cek utang|hutang ke|utang ke|hutang|utang)\b/i.test(lower) &&
+    !/\b(catat|tambah|input|bayar|lunasi|hapus|ubah)\b/i.test(lower)
+  ) {
     const biz = await tryLoadLiveBizFinance(orgId, projects, demoActive);
+    const partyQueryMatch = lower.match(/\b(?:hutang|utang)\s+(?:ke|kepada|pada|di)\s+([a-z0-9.\s&-]{2,40})/i);
+    const partyFilter = partyQueryMatch?.[1]
+      ?.replace(/\b(sekarang|berapa|brp|apa|saja|yang|belum|lunas)\b/gi, '')
+      .trim() ?? '';
+
     if (!biz) {
-      const msg = 'Rincian hutang supplier, hutang pajak, dan pinjaman tersedia di menu Keuangan Bisnis > Piutang & Hutang.';
+      const msg = 'Rincian hutang supplier (open, partial, overdue), hutang pajak, dan pinjaman tersedia di menu Keuangan Bisnis > Piutang & Hutang.';
       return {
         content: msg,
         blocks: [{ v: 1, type: 'teks', content: msg }, linkToFinance('Buka Piutang & Hutang', '/app/finance-v2/bisnis/piutang-hutang', 'Pantau jatuh tempo dan catat pembayaran hutang.')],
@@ -301,25 +309,45 @@ export async function tryRunBizFinanceChatQuery(params: {
         degraded: false,
       };
     }
-    const rows = [
-      ...biz.hutangDagang.filter(h => h.status !== 'lunas').map(h => ({ kreditur: sanitizeUntrustedData(h.nama_kreditur, 55), jenis: 'Dagang', tempo: h.jatuh_tempo || '-', sisa: h.jumlah })),
-      ...biz.hutangPajak.filter(h => h.status !== 'sudah_bayar').map(h => ({ kreditur: sanitizeUntrustedData(h.jenis_pajak, 55), jenis: 'Pajak', tempo: h.periode, sisa: h.jumlah })),
-      ...biz.hutangLainnya.filter(h => h.status === 'aktif').map(h => ({ kreditur: sanitizeUntrustedData(h.nama_pemberi_pinjaman, 55), jenis: 'Pinjaman/Lain', tempo: h.jatuh_tempo || '-', sisa: h.sisa_hutang })),
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const allRows = [
+      ...biz.hutangDagang
+        .filter(h => h.status !== 'lunas' && Number(h.jumlah) > 0)
+        .map(h => {
+          const isOverdue = Boolean(h.jatuh_tempo && h.jatuh_tempo < todayIso);
+          const isPartial = (Number(h.dibayar) || 0) > 0;
+          return {
+            kreditur: sanitizeUntrustedData(h.nama_kreditur, 55),
+            jenis: isOverdue ? 'Dagang (Overdue)' : isPartial ? 'Dagang (Partial)' : 'Dagang (Open)',
+            tempo: h.jatuh_tempo || '-',
+            sisa: Math.round(Number(h.jumlah) || 0),
+          };
+        }),
+      ...biz.hutangPajak
+        .filter(h => h.status !== 'sudah_bayar' && Number(h.jumlah) > 0)
+        .map(h => ({ kreditur: sanitizeUntrustedData(h.jenis_pajak, 55), jenis: 'Pajak', tempo: h.periode, sisa: Math.round(Number(h.jumlah) || 0) })),
+      ...biz.hutangLainnya
+        .filter(h => h.status !== 'lunas' && Number(h.sisa_hutang) > 0)
+        .map(h => ({ kreditur: sanitizeUntrustedData(h.nama_pemberi_pinjaman, 55), jenis: 'Pinjaman/Lain', tempo: h.jatuh_tempo || '-', sisa: Math.round(Number(h.sisa_hutang) || 0) })),
     ];
+    const rows = partyFilter.length >= 2
+      ? allRows.filter(r => r.kreditur.toLowerCase().includes(partyFilter))
+      : allRows;
     const total = rows.reduce((s, r) => s + r.sisa, 0);
+    const detailPreview = rows.slice(0, 5).map(r => `${r.kreditur} (${formatIdr(r.sisa)}, ${r.jenis}, tempo ${r.tempo})`).join('; ');
     const msg = rows.length === 0
-      ? 'Tidak ada hutang aktif yang belum lunas saat ini.'
-      : `Terdapat ${rows.length} kewajiban hutang aktif dengan total ${formatIdr(total)} (Dagang ${formatIdr(biz.ledger.totalHutangDagang)}, Pajak ${formatIdr(biz.ledger.totalHutangPajak)}, Lain/Uang Muka ${formatIdr(biz.ledger.totalHutangLainnya)}).`;
+      ? `Tidak ada hutang aktif${partyFilter ? ` kepada "${partyFilter}"` : ''} yang belum lunas saat ini.`
+      : `Terdapat **${rows.length} hutang belum lunas** (mencakup open, partial, & overdue)${partyFilter ? ` untuk "${partyFilter}"` : ''} dengan total sisa **${formatIdr(total)}**: ${detailPreview}.`;
     const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: msg }];
     if (rows.length > 0) {
       blocks.push({
         v: 1,
         type: 'tabel',
-        title: 'Daftar Hutang Aktif',
+        title: partyFilter ? `Daftar Hutang Aktif · ${partyFilter}` : 'Daftar Hutang Aktif (Open / Partial / Overdue)',
         exportFileName: 'hutang-aktif.csv',
         columns: [
-          { key: 'kreditur', label: 'Kreditur / Jenis' },
-          { key: 'jenis', label: 'Kategori' },
+          { key: 'kreditur', label: 'Kreditur / Pihak' },
+          { key: 'jenis', label: 'Status / Kategori' },
           { key: 'tempo', label: 'Jatuh Tempo' },
           { key: 'sisa', label: 'Sisa (Rp)', align: 'right', numeric: true },
         ],
@@ -330,7 +358,7 @@ export async function tryRunBizFinanceChatQuery(params: {
     return {
       content: msg,
       blocks,
-      toolSteps: [`Baca ${rows.length} kewajiban hutang aktif`],
+      toolSteps: [`Baca ${rows.length} kewajiban hutang belum lunas (open/partial/overdue)`],
       modelUsed: 'Froyek Finance Data',
       degraded: false,
       quickReplies: ['Tampilkan tabel piutang jatuh tempo', 'Tampilkan posisi neraca'],
@@ -378,8 +406,11 @@ export async function tryRunBizFinanceChatQuery(params: {
     };
   }
 
-  // 6. Stok, Aset Tetap & Pra-Bayar
-  if (/\b(cek stok|stok rendah|stok bahan|aset tetap|penyusutan aset|pra bayar|prabayar)\b/i.test(lower)) {
+  // 6. Stok, Aset Tetap & Pra-Bayar (sebutkan nama item & jumlah stok secara rinci)
+  if (
+    /\b(cek stok|stok rendah|stok bahan|stok material|stok gudang|daftar stok|sisa stok|inventori|aset tetap|penyusutan aset|pra bayar|prabayar)\b/i.test(lower) ||
+    (/\bstok\b/i.test(lower) && /\b(apa|berapa|brp|lihat|cek|daftar|tampilkan|sisa|gudang)\b/i.test(lower))
+  ) {
     const biz = await tryLoadLiveBizFinance(orgId, projects, demoActive);
     if (!biz) {
       const msg = 'Data stok material, aset tetap (penyusutan garis lurus), dan biaya pra-bayar tersedia di menu Keuangan Bisnis > Aset.';
@@ -392,14 +423,42 @@ export async function tryRunBizFinanceChatQuery(params: {
       };
     }
     const lowStock = biz.stok.filter(s => s.stok_minimum > 0 && s.jumlah <= s.stok_minimum);
-    const msg = `Ringkasan aset: Stok ${biz.stok.length} item (${formatIdr(biz.ledger.totalStok)}${lowStock.length ? `, ${lowStock.length} di bawah minimum` : ''}), Aset Tetap ${biz.properti.length} unit (${formatIdr(biz.ledger.totalProperti)}), Pra-Bayar ${biz.praBayar.length} item (${formatIdr(biz.ledger.totalPraBayar)}).`;
+    const itemSummaryList = biz.stok
+      .slice(0, 8)
+      .map(s => `${sanitizeUntrustedData(s.nama_bahan, 40)}: ${s.jumlah} ${s.satuan}`)
+      .join(', ');
+    const msg = biz.stok.length > 0
+      ? `Tercatat **${biz.stok.length} item stok gudang** (${formatIdr(biz.ledger.totalStok)}${lowStock.length ? `, **${lowStock.length} menipis**` : ''}): ${itemSummaryList}. Aset Tetap: ${biz.properti.length} unit (${formatIdr(biz.ledger.totalProperti)}).`
+      : `Belum ada item stok tercatat (0 item). Aset Tetap ${biz.properti.length} unit (${formatIdr(biz.ledger.totalProperti)}), Pra-Bayar ${biz.praBayar.length} item (${formatIdr(biz.ledger.totalPraBayar)}).`;
+    const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: msg }];
+    if (biz.stok.length > 0) {
+      blocks.push({
+        v: 1,
+        type: 'tabel',
+        title: 'Daftar Stok Material & Bahan',
+        exportFileName: 'stok-material.csv',
+        columns: [
+          { key: 'nama', label: 'Nama Material' },
+          { key: 'jumlah', label: 'Jumlah' },
+          { key: 'nilai', label: 'Nilai (Rp)', align: 'right', numeric: true },
+          { key: 'status', label: 'Status' },
+        ],
+        rows: biz.stok.slice(0, 25).map(s => {
+          const isLow = s.stok_minimum > 0 && s.jumlah <= s.stok_minimum;
+          return {
+            nama: sanitizeUntrustedData(s.nama_bahan, 55),
+            jumlah: `${s.jumlah} ${s.satuan}`,
+            nilai: Math.round(Number(s.total_nilai) || (Number(s.jumlah) || 0) * (Number(s.harga_satuan) || 0)),
+            status: isLow ? `Menipis (min ${s.stok_minimum})` : 'Aman',
+          };
+        }),
+      });
+    }
+    blocks.push(linkToFinance('Buka Aset & Inventori', '/app/finance-v2/bisnis/aset', 'Catat pemakaian stok, tambah aset tetap, atau kelola pra-bayar.'));
     return {
       content: msg,
-      blocks: [
-        { v: 1, type: 'teks', content: msg },
-        linkToFinance('Buka Aset & Inventori', '/app/finance-v2/bisnis/aset', 'Catat pemakaian stok, tambah aset tetap, atau kelola pra-bayar.'),
-      ],
-      toolSteps: [`Baca ${biz.stok.length} stok, ${biz.properti.length} aset tetap, ${biz.praBayar.length} pra-bayar`],
+      blocks,
+      toolSteps: [`Baca rincian ${biz.stok.length} item stok, ${biz.properti.length} aset tetap, ${biz.praBayar.length} pra-bayar`],
       modelUsed: 'Froyek Finance Data',
       degraded: false,
     };

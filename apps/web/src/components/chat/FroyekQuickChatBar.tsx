@@ -649,6 +649,23 @@ export function FroyekQuickChatBarView({
       }
       setVoiceListening(false);
     }
+    const cleanCmd = value.trim().toLowerCase();
+    setSlashQuery(null);
+    setMentionQuery(null);
+    setPlusMenuOpen(false);
+    setContextMenuOpen(false);
+    setHistoryMenuOpen(false);
+    const matchedSlash = SLASH_COMMANDS.find((c) => c.command === cleanCmd);
+    if (matchedSlash) {
+      if (matchedSlash.command === '/foto') {
+        onChange('');
+        fileInputRef.current?.click();
+        return;
+      }
+      onChange('');
+      onSlashCommand(matchedSlash.command);
+      return;
+    }
     const wasVoice = voiceDraftReady;
     setVoiceDraftReady(false);
     onSubmit({ fromVoice: wasVoice });
@@ -1104,125 +1121,125 @@ export function FroyekQuickChatBarView({
             </button>
           )}
         </div>
+      </div>
 
-        {/* Popover Riwayat Percakapan — Membuka KE ATAS agar tidak tertutup batas layar/navbar */}
-        {historyMenuOpen && onSelectHistorySession && (
-          <div
-            data-testid="froyek-quick-history-menu"
-            className="absolute right-2 bottom-full z-40 mb-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"
-          >
-            <div className="mb-1.5 flex items-center justify-between px-2 py-1">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                Riwayat Percakapan
-              </span>
-              {activeSessionId && onNewSession && (
+      {/* Popover Riwayat Percakapan — Membuka KE ATAS di luar kotak bar agar tidak menutupi area ketik */}
+      {historyMenuOpen && onSelectHistorySession && (
+        <div
+          data-testid="froyek-quick-history-menu"
+          className="absolute right-2 bottom-full z-40 mb-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"
+        >
+          <div className="mb-1.5 flex items-center justify-between px-2 py-1">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+              Riwayat Percakapan
+            </span>
+            {activeSessionId && onNewSession && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHistoryMenuOpen(false);
+                  onNewSession();
+                }}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50"
+              >
+                <Plus className="h-3 w-3" />
+                Chat baru
+              </button>
+            )}
+          </div>
+          <div className="max-h-[min(16rem,calc(100dvh-11rem))] space-y-0.5 overflow-y-auto">
+            {visibleHistorySessions.map((s) => {
+              const isSelected = s.id === activeSessionId;
+              return (
                 <button
+                  key={s.id}
                   type="button"
                   onClick={() => {
                     setHistoryMenuOpen(false);
-                    onNewSession();
+                    onSelectHistorySession(s.id);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50"
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
+                    isSelected
+                      ? 'bg-emerald-50 text-emerald-900'
+                      : 'text-slate-800 hover:bg-slate-50',
+                  )}
                 >
-                  <Plus className="h-3 w-3" />
-                  Chat baru
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{s.title || 'Percakapan'}</div>
+                    <div className="truncate text-[10px] text-slate-500">
+                      {s.lastContext?.label ? `${s.lastContext.label} · ` : ''}
+                      {s.messageCount} pesan
+                    </div>
+                  </div>
+                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
                 </button>
-              )}
-            </div>
-            <div className="max-h-[min(16rem,calc(100dvh-11rem))] space-y-0.5 overflow-y-auto">
-              {visibleHistorySessions.map((s) => {
-                const isSelected = s.id === activeSessionId;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => {
-                      setHistoryMenuOpen(false);
-                      onSelectHistorySession(s.id);
-                    }}
-                    className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
-                      isSelected
-                        ? 'bg-emerald-50 text-emerald-900'
-                        : 'text-slate-800 hover:bg-slate-50',
-                    )}
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate font-semibold">{s.title || 'Percakapan'}</div>
-                      <div className="truncate text-[10px] text-slate-500">
-                        {s.lastContext?.label ? `${s.lastContext.label} · ` : ''}
-                        {s.messageCount} pesan
-                      </div>
-                    </div>
-                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
-                  </button>
-                );
-              })}
-              {visibleHistorySessions.length === 0 && (
-                <div className="px-2.5 py-3 text-center text-xs text-slate-500">
-                  Belum ada riwayat percakapan tersimpan.
-                </div>
-              )}
-            </div>
+              );
+            })}
+            {visibleHistorySessions.length === 0 && (
+              <div className="px-2.5 py-3 text-center text-xs text-slate-500">
+                Belum ada riwayat percakapan tersimpan.
+              </div>
+            )}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Popover Pilihan Konteks Domain — Membuka KE ATAS & hanya berisi ranah konteks relevan */}
-        {contextMenuOpen && (
-          <div
-            data-testid="froyek-context-menu"
-            className="absolute left-2 bottom-full z-40 mb-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"
-          >
-            <div className="mb-1 flex items-center justify-between px-2.5 py-1">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                <Briefcase className="h-3 w-3 text-emerald-600" />
-                Konteks Kerja AI
-              </span>
-              <span className="text-[10px] text-slate-500">Gunakan @ untuk tag nama</span>
-            </div>
-            <div className="max-h-[min(19rem,calc(100dvh-11rem))] space-y-0.5 overflow-y-auto">
-              {contextOptions.map((opt) => {
-                const isSelected = getCleanContextDomainLabel(opt.descriptor.domain) === activeBadgeLabel;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectContext(opt.descriptor);
-                      setContextMenuOpen(false);
-                    }}
-                    className={cn(
-                      'flex w-full items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
-                      isSelected
-                        ? 'bg-emerald-50 text-emerald-900'
-                        : 'hover:bg-slate-50 text-slate-800',
-                    )}
-                  >
-                    <div className="flex min-w-0 items-start gap-2">
-                      <span className="mt-0.5">
-                        {renderContextIcon(
-                          opt.icon,
-                          cn(
-                            'h-3.5 w-3.5 shrink-0',
-                            isSelected ? 'text-emerald-700' : 'text-slate-600',
-                          ),
-                        )}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="truncate font-semibold">{opt.label}</div>
-                        {opt.subtitle && (
-                          <div className="truncate text-[10px] text-slate-600">{opt.subtitle}</div>
-                        )}
-                      </div>
-                    </div>
-                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
-                  </button>
-                );
-              })}
-            </div>
+      {/* Popover Pilihan Konteks Domain — Membuka KE ATAS di luar kotak bar agar tidak menutupi area ketik */}
+      {contextMenuOpen && (
+        <div
+          data-testid="froyek-context-menu"
+          className="absolute left-2 bottom-full z-40 mb-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"
+        >
+          <div className="mb-1 flex items-center justify-between px-2.5 py-1">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+              <Briefcase className="h-3 w-3 text-emerald-600" />
+              Konteks Kerja AI
+            </span>
+            <span className="text-[10px] text-slate-500">Gunakan @ untuk tag nama</span>
           </div>
-        )}
-      </div>
+          <div className="max-h-[min(19rem,calc(100dvh-11rem))] space-y-0.5 overflow-y-auto">
+            {contextOptions.map((opt) => {
+              const isSelected = getCleanContextDomainLabel(opt.descriptor.domain) === activeBadgeLabel;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectContext(opt.descriptor);
+                    setContextMenuOpen(false);
+                  }}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
+                    isSelected
+                      ? 'bg-emerald-50 text-emerald-900'
+                      : 'hover:bg-slate-50 text-slate-800',
+                  )}
+                >
+                  <div className="flex min-w-0 items-start gap-2">
+                    <span className="mt-0.5">
+                      {renderContextIcon(
+                        opt.icon,
+                        cn(
+                          'h-3.5 w-3.5 shrink-0',
+                          isSelected ? 'text-emerald-700' : 'text-slate-600',
+                        ),
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold">{opt.label}</div>
+                      {opt.subtitle && (
+                        <div className="truncate text-[10px] text-slate-600">{opt.subtitle}</div>
+                      )}
+                    </div>
+                  </div>
+                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

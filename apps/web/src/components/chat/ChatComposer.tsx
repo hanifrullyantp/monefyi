@@ -711,6 +711,8 @@ export function ChatComposer({
           data-testid="chat-composer-send"
           disabled={sending || (!value.trim() && attachments.length === 0)}
           onClick={() => {
+            setSlashQuery(null);
+            setMentionQuery(null);
             if (voiceListening) {
               try {
                 speechRef.current?.stop();
@@ -718,6 +720,13 @@ export function ChatComposer({
                 // ignore
               }
               setVoiceListening(false);
+            }
+            const cleanCmd = value.trim().toLowerCase();
+            const matchedSlash = SLASH_COMMANDS.find((c) => c.command === cleanCmd);
+            if (matchedSlash) {
+              onChange('');
+              onSlashCommand(matchedSlash.command);
+              return;
             }
             const wasVoice = voiceDraftReady;
             setVoiceDraftReady(false);

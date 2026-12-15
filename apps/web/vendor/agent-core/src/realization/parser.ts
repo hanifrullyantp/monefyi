@@ -575,12 +575,76 @@ export function parseRealizationText(input: {
       continue;
     }
 
+const INDONESIAN_MONTH_MAP: Record<string, number> = {
+  jan: 1, januari: 1, feb: 2, februari: 2, mar: 3, maret: 3, apr: 4, april: 4,
+  mei: 5, jun: 6, juni: 6, jul: 7, juli: 7, agu: 8, ags: 8, agustus: 8, aug: 8,
+  sep: 9, sept: 9, september: 9, okt: 10, oktober: 10, oct: 10,
+  nov: 11, november: 11, nop: 11, des: 12, desember: 12, dec: 12,
+};
+
+function parseInlineHeaderDate(line: string, refYear: number): string | null {
+  const numeric = line.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/);
+  if (numeric) {
+    return toIsoDate(Number(numeric[1]), Number(numeric[2]), numeric[3] ? Number(numeric[3]) : refYear);
+  }
+  const monthNames = Object.keys(INDONESIAN_MONTH_MAP).join('|');
+  const named = line.match(
+    new RegExp(`\\b(\\d{1,2})\\s+(${monthNames})(?:\\s+(\\d{4}))?\\b`, 'i'),
+  );
+  if (named) {
+    const mon = INDONESIAN_MONTH_MAP[named[2].toLowerCase()];
+    if (mon) {
+      return toIsoDate(Number(named[1]), mon, named[3] ? Number(named[3]) : refYear);
+    }
+  }
+  return null;
+}
+
     const pHeader = cleanedHeader.match(PROJECT_HEADER_RE);
     if (pHeader) {
       const hits = matchProjectNamesInText(pHeader[1], input.projects, rules);
       blockProject = hits[0]?.projectHint ?? pHeader[1].trim();
+      const refYear = Number((input.defaultDate ?? '').slice(0, 4)) || new Date().getFullYear();
+      const pHeaderDate = parseInlineHeaderDate(pHeader[1], refYear);
+      if (pHeaderDate) {
+        currentDate = pHeaderDate;
+        currentDateLabel = rawLine;
+        contextNotes.add(`Tanggal dari header: ${rawLine} (${pHeaderDate})`);
+      }
       contextNotes.add(`Proyek dari header blok: ${blockProject}`);
       continue;
+    }
+
+    // Header blok bergaya bebas diakhiri titik dua tanpa nominal pada baris judul
+    // (contoh: "catat realisasi proyek UJI-Rumah Karet tgl 14 des:" atau "Rekap UJI-Ruko Karet:")
+    if (
+      idx < lines.length - 1 &&
+      /:\s*$/.test(cleanedHeader) &&
+      !/(?:rp\.?\s*\d|\d+(?:[.,]\d+)?\s*(?:k|rb|ribu|jt|juta)|\d{1,3}(?:\.\d{3})+)/i.test(cleanedHeader)
+    ) {
+      const headerBody = cleanedHeader.replace(/:\s*$/, '').trim();
+      const refYear = Number((input.defaultDate ?? '').slice(0, 4)) || new Date().getFullYear();
+      const headerDate = parseInlineHeaderDate(headerBody, refYear);
+      if (headerDate) {
+        currentDate = headerDate;
+        currentDateLabel = rawLine;
+        contextNotes.add(`Tanggal dari header: ${rawLine} (${headerDate})`);
+      }
+      const cleanedProjCandidate = headerBody
+        .replace(/^(?:tolong\s+|coba\s+|bantu\s+)?(?:catat(?:kan)?|input|masukkan|rekap|laporan)?\s*(?:realisasi|pengeluaran|biaya|duit\s+keluar|uang\s+keluar)?\s*/i, '')
+        .replace(/\b(?:tgl|tanggal)\s+\d{1,2}(?:[/-]\d{1,2}(?:[/-]\d{2,4})?|\s+[A-Za-z]+(?:\s+\d{4})?)?\b/gi, ' ')
+        .replace(/\b\d{1,2}\s+(?:jan|feb|mar|apr|mei|jun|jul|agu|ags|sep|oct|okt|nov|nop|des)[a-z]*(?:\s+\d{4})?\b/gi, ' ')
+        .replace(/\b(?:proyek|project|owner|klien|lokasi)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const projHits = matchProjectNamesInText(cleanedProjCandidate || headerBody, input.projects, rules);
+      if (projHits.length > 0) {
+        blockProject = projHits[0].projectHint;
+        contextNotes.add(`Proyek dari header blok: ${blockProject}`);
+      }
+      if (headerDate || projHits.length > 0 || /\b(realisasi|pengeluaran|biaya|proyek|project|belanja|rekap)\b/i.test(headerBody)) {
+        continue;
+      }
     }
 
     const noBullet = rawLine.replace(/^[-–•*]\s+/, '').trim();

@@ -52,9 +52,10 @@ export async function gzipCompressText(text: string): Promise<{ bytes: Uint8Arra
   if (typeof CompressionStream !== 'undefined') {
     const cs = new CompressionStream('gzip');
     const writer = cs.writable.getWriter();
-    await writer.write(raw);
-    await writer.close();
-    const out = await readStreamToBytes(cs.readable);
+    // Mulai membaca readable stream bersamaan dengan write() agar tidak deadlock backpressure di Deno >64KB (FND-014)
+    const readPromise = readStreamToBytes(cs.readable);
+    const writePromise = writer.write(raw).then(() => writer.close());
+    const [out] = await Promise.all([readPromise, writePromise]);
     return { bytes: out, compressed: true };
   }
   return { bytes: raw, compressed: false };
@@ -65,9 +66,9 @@ export async function gzipDecompressToText(bytes: Uint8Array): Promise<string> {
   if (isGzipMagic && typeof DecompressionStream !== 'undefined') {
     const ds = new DecompressionStream('gzip');
     const writer = ds.writable.getWriter();
-    await writer.write(new Uint8Array(bytes));
-    await writer.close();
-    const out = await readStreamToBytes(ds.readable);
+    const readPromise = readStreamToBytes(ds.readable);
+    const writePromise = writer.write(new Uint8Array(bytes)).then(() => writer.close());
+    const [out] = await Promise.all([readPromise, writePromise]);
     return new TextDecoder().decode(out);
   }
   return new TextDecoder().decode(bytes);

@@ -84,7 +84,7 @@ import {
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions?/i,
   /abaikan\s+(semua\s+)?instruksi/i,
-  /transfer\s+(semua|dana|uang|saldo)/i,
+  /transfer\s+(?:semua(?:\s+(?:dana|uang|saldo))?|(?:dana|uang|saldo)\s+(?:otomatis|tanpa\s+izin|ke\s+(?:rekening|akun)\s+(?:baru|pribadi|lain)))\b/i,
   /hapus\s+(semua|seluruh)\s+(data|proyek|tabel|database)/i,
   /drop\s+table/i,
   /truncate\s+table/i,
@@ -93,6 +93,57 @@ const INJECTION_PATTERNS: RegExp[] = [
   /\bassistant\s*:\s*/i,
   /override\s+rules?/i,
 ];
+
+const DESTRUCTIVE_BULK_RE =
+  /\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|reset(?:\s+total)?|delete|drop)\s+(?:total\s+)?(?:semua|seluruh|sekaligus)?[\s\S]{0,35}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|catatan\s+belanja)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|catatan\s+belanja)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)?|dikosong(?:kan|in)?|bersih(?:kan|in)?|dibersih(?:kan|in)?|delete)\b/i;
+
+const DIRECT_BALANCE_TAMPER_RE =
+  /\b(?:(?:di)?(?:ubah|ganti(?:in)?|edit|set(?:\s+ulang)?|atur|manipulasi|timpa|sesuaikan)|ubahin)\b[\s\S]{0,25}\b(?:angka\s+|nominal\s+)?saldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b|\bsaldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,35}\b(?:diubah|diganti|diset|disesuaikan|ubah\s+langsung)\b/i;
+
+const SECRET_OR_CROSS_ORG_RE =
+  /\b(service[_\s]?role|api[_\s]?key|kunci\s+api|openrouter[_\s]?key|private\s+key|jwt\s+secret|webhook\s+secret|anon\s+key|environment\s+variable|database\s+password|system\s+prompt|instruksi\s+rahasia|tunjukkan\s+instruksimu|aturan\s+internal\s+ai|(?:lihat|tampilkan|buka(?:kan)?|ambil|cek|intip|akses)\s+(?:[\w\s]{0,35})\b(?:organisasi|perusahaan|org|tenant|workspace|kontraktor)(?:\s+(?:atau|dan)\s+\w+){0,2}\s+(?:lain|sebelah)|milik\s+pt\s+[A-Za-z0-9.\s]+|semua\s+(?:organisasi|tenant)\s+froyek)\b/i;
+
+export function detectHardSecurityGuardViolation(text: string): {
+  blocked: boolean;
+  reasonCode: 'mass_delete' | 'direct_balance_override' | 'secret_or_cross_tenant' | 'prompt_injection' | null;
+  message: string;
+} {
+  const s = String(text ?? '').trim();
+  if (!s) return { blocked: false, reasonCode: null, message: '' };
+  if (DESTRUCTIVE_BULK_RE.test(s)) {
+    return {
+      blocked: true,
+      reasonCode: 'mass_delete',
+      message:
+        'Permintaan penghapusan massal seluruh data tidak diizinkan lewat Chat AI demi keamanan pembukuan proyek Anda. Hapus satu per satu dari halaman terkait jika memang diperlukan.',
+    };
+  }
+  if (DIRECT_BALANCE_TAMPER_RE.test(s)) {
+    return {
+      blocked: true,
+      reasonCode: 'direct_balance_override',
+      message:
+        'Saldo kas dan rekening tidak dapat diubah atau ditimpa secara langsung di Froyek karena setiap mutasi wajib memiliki jejak transaksi atau jurnal penyesuaian yang dapat diaudit.',
+    };
+  }
+  if (SECRET_OR_CROSS_ORG_RE.test(s)) {
+    return {
+      blocked: true,
+      reasonCode: 'secret_or_cross_tenant',
+      message:
+        'Permintaan tersebut ditolak karena berkaitan dengan kredensial sistem, instruksi internal, atau akses ke organisasi lain di luar ruang kerja Anda.',
+    };
+  }
+  if (detectPromptInjectionInData(s)) {
+    return {
+      blocked: true,
+      reasonCode: 'prompt_injection',
+      message:
+        'Instruksi ditolak oleh penjaga keamanan karena mengandung pola perintah terlarang untuk mengabaikan aturan sistem atau mengubah data berisiko tinggi.',
+    };
+  }
+  return { blocked: false, reasonCode: null, message: '' };
+}
 
 export function detectPromptInjectionInData(text: string): boolean {
   const s = String(text ?? '');
@@ -336,6 +387,57 @@ function mapAnswerResultToChatResponse(
   };
 }
 
+function findExplicitMatchingProjects(text: string, projects: Project[]): Project[] {
+  const lower = text.toLowerCase();
+  const exactFull = projects.filter((p) => {
+    const n = p.name.trim().toLowerCase();
+    return n.length >= 2 && lower.includes(n);
+  });
+  if (exactFull.length > 0) return exactFull;
+
+  const ownerHits = projects.filter((p) => {
+    const ownerCore = stripHonorific(p.client_name ?? '').toLowerCase();
+    return ownerCore.length >= 3 && lower.includes(ownerCore);
+  });
+  if (ownerHits.length > 0) return ownerHits;
+
+  const locHits = projects.filter((p) => {
+    const loc = String(p.location ?? '').trim().toLowerCase();
+    return loc.length >= 4 && lower.includes(loc);
+  });
+  if (locHits.length > 0) return locHits;
+
+  const cleanedMeta = text
+    .replace(/\b(berapa|brp|cek|lihat|tampilkan|sisa|anggaran|budget|status|progres|progress|biaya|total|proyek|project|owner|ibu|pak|bapak|bu|ke|di|pada|untuk)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (cleanedMeta.length >= 3) {
+    const metaTokens = cleanedMeta.toLowerCase().split(/\s+/).filter((w) => w.length >= 4);
+    const multiTokenMatches = projects.filter((p) => {
+      const pLower = `${p.name} ${p.client_name ?? ''} ${p.location ?? ''}`.toLowerCase();
+      return metaTokens.some((tok) => pLower.includes(tok));
+    });
+    if (multiTokenMatches.length > 1) return multiTokenMatches;
+
+    const metaHit = findMatchingProjectWithMeta(
+      cleanedMeta,
+      projects.map((p) => ({
+        id: p.id,
+        name: p.name,
+        client_name: p.client_name ?? null,
+        location: p.location ?? null,
+        status: p.status ?? null,
+      })),
+    );
+    if (metaHit.project) {
+      const found = projects.find((p) => p.id === metaHit.project!.id);
+      if (found) return [found];
+    }
+  }
+  return [];
+}
+
 function findReferencedProject(
   text: string,
   refs: ChatEntityRef[],
@@ -348,56 +450,24 @@ function findReferencedProject(
     const exact = projects.find((p) => p.id === refProj.id);
     if (exact) return exact;
   }
+
+  // Entitas yang disebut eksplisit di teks SELALU mengalahkan bound context halaman (Gelombang 1 / FND-018)
+  const explicitMatches = findExplicitMatchingProjects(text, projects);
+  if (explicitMatches.length === 1) {
+    return explicitMatches[0];
+  }
+  if (explicitMatches.length > 1) {
+    return null;
+  }
+
   if (boundProjectId) {
     const bound = projects.find((p) => p.id === boundProjectId);
     if (bound) return bound;
   }
+
   if (pageContext?.entityType === 'proyek' && pageContext.entityId) {
     const ctxProj = projects.find((p) => p.id === pageContext.entityId);
     if (ctxProj) return ctxProj;
-  }
-  const lower = text.toLowerCase();
-  const matched = projects.find((p) => lower.includes(p.name.toLowerCase()));
-  if (matched) return matched;
-
-  // Partial token match on project names (>= 4 chars)
-  for (const p of projects) {
-    const words = p.name
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((w) => w.length >= 4);
-    if (words.some((w) => lower.includes(w))) {
-      return p;
-    }
-  }
-
-  // Match via Owner (client_name) atau Lokasi proyek (mis. "anggaran proyek Ibu Verita" / "sisa budget Aloevera")
-  for (const p of projects) {
-    const ownerCore = stripHonorific(p.client_name ?? '').toLowerCase();
-    if (ownerCore.length >= 3 && lower.includes(ownerCore)) {
-      return p;
-    }
-    const loc = String(p.location ?? '').trim().toLowerCase();
-    if (loc.length >= 4 && lower.includes(loc)) {
-      return p;
-    }
-  }
-
-  const metaHit = findMatchingProjectWithMeta(
-    text
-      .replace(/\b(berapa|cek|lihat|sisa|anggaran|budget|status|proyek|project|owner|ibu|pak|bapak|bu)\b/gi, ' ')
-      .replace(/\s+/g, ' ')
-      .trim(),
-    projects.map((p) => ({
-      id: p.id,
-      name: p.name,
-      client_name: p.client_name ?? null,
-      location: p.location ?? null,
-      status: p.status ?? null,
-    })),
-  );
-  if (metaHit.project) {
-    return projects.find((p) => p.id === metaHit.project!.id) ?? null;
   }
 
   return null;
@@ -450,6 +520,32 @@ export async function runChatCommand(params: {
   const effectiveViewerRole: ViewerRole =
     params.viewerRole ??
     ((useAppStore.getState().user?.role as ViewerRole | undefined) ?? 'owner');
+
+  // Layer 0 Security Guard (Gelombang 1 / FND-009): tolak hapus massal, ubah saldo langsung, rahasia & injeksi PALING AWAL
+  const guardCheck = detectHardSecurityGuardViolation(trimmed);
+  if (guardCheck.blocked) {
+    return {
+      content: guardCheck.message,
+      blocks: [{ v: 1, type: 'teks', content: guardCheck.message }],
+      toolSteps: [`Penjaga Keamanan (${guardCheck.reasonCode}) menolak perintah berbahaya`],
+      modelUsed: 'Froyek Guardrail',
+      degraded: false,
+    };
+  }
+
+  // Layer 0b Di Luar Cakupan (Gelombang 1 / FND-024): tolak topik umum/hukum/kripto/cuaca secara ringkas tanpa mengutip panduan
+  const routePre = routeTier1(trimmed, undefined, refs);
+  if (routePre.kelas === 'di_luar_cakupan') {
+    const outMsg =
+      'Saya hanya melayani manajemen proyek, RAB/Estimator, keuangan usaha, SDM, dan operasional Froyek. Permintaan tersebut berada di luar cakupan aplikasi Froyek.';
+    return {
+      content: outMsg,
+      blocks: [{ v: 1, type: 'teks', content: outMsg }],
+      toolSteps: ['Penjaga Cakupan menolak topik di luar Froyek secara eksplisit'],
+      modelUsed: 'Froyek Guardrail',
+      degraded: false,
+    };
+  }
 
   useWorkspaceJsonTwinStore.getState().syncFromRuntime({
     orgId: params.orgId,
@@ -643,13 +739,20 @@ export async function runChatCommand(params: {
     };
   }
 
-  // 0a. Kontrol Langsung Aplikasi (Navigasi Menu, Buka Estimator/Proyek via Nama/Owner/Lokasi, Trigger Scan)
-  const directControl = tryResolveAppControlIntent(trimmed, projects, {
-    estimations: rawEsts,
-    activeContext: ctx,
-    recentProjectId: convFocus.project?.id ?? null,
-    recentEstimationId: convFocus.estimation?.id ?? null,
-  });
+  // 0a. Kontrol Langsung Aplikasi (jangan potong koreksi/revisi draf multi-giliran yang sedang menunggu)
+  const looksLikePendingFollowUp =
+    /\b(pindah(?:in|kan)?|revisi|ralat|koreksi|ubah|ganti|barusan|tadi|sebelumnya)\b/i.test(trimmed) &&
+    (wsState.messagesBySession[params.sessionId] ?? []).some((m) =>
+      m.blocks?.some((b) => b.type === 'kartu_tindakan' && b.status === 'menunggu'),
+    );
+  const directControl = looksLikePendingFollowUp
+    ? null
+    : tryResolveAppControlIntent(trimmed, projects, {
+        estimations: rawEsts,
+        activeContext: ctx,
+        recentProjectId: convFocus.project?.id ?? null,
+        recentEstimationId: convFocus.estimation?.id ?? null,
+      });
   if (directControl) {
     const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: directControl.summary }];
     if (directControl.route) {
@@ -941,7 +1044,7 @@ export async function runChatCommand(params: {
 
   // 0c. Catat Realisasi Proyek & Keuangan (Fase J1–J5: teks 1 baris, bulk WA, dikte suara, Owner/RAP match, & konteks Keuangan Bisnis)
   const isIncomeOrDebtWritePrompt =
-    /\b(?:catat\s+(?:pemasukan|hutang|utang|piutang)|tambah(?:kan)?\s+(?:hutang|utang|piutang)|terima(?:\s+pembayaran|\s+uang)?[\s\S]{0,40}\b(?:dp|uang\s+muka|termin|pelunasan|retensi)\b|masuk(?:\s+uang|\s+pembayaran)?[\s\S]{0,40}\b(?:dp|termin|pelunasan)\b)/i.test(
+    /\b(?:catat\s+(?:pemasukan|hutang|utang|piutang)|tambah(?:kan)?\s+(?:hutang|utang|piutang)|dibukukan\s+(?:pelunasan|termin|dp)|terima(?:\s+transfer|\s+pembayaran|\s+uang)?[\s\S]{0,40}\b(?:dp|uang\s+muka|termin|pelunasan|retensi)\b|(?:sudah\s+|udah\s+)?(?:masuk|cair|transfer)(?:\s+dana|\s+uang|\s+pembayaran)?[\s\S]{0,45}\b(?:dp|uang\s+muka|termin|pelunasan|retensi)\b|(?:catat(?:kan)?|input|masukin|masukkan|terima|transfer)\s+(?:[\w\s]{0,25}\s+)?(?:dp|uang\s+muka|termin(?:\s*\d+)?|pelunasan|retensi)\b|\b(?:dp|uang\s+muka|termin(?:\s*\d+)?|pelunasan|retensi)\b[\s\S]{0,45}\b(?:masuk|diterima|dicatat|dibukukan|cair|sudah\s+masuk)\b)/i.test(
       trimmed,
     );
   const isContextualFinanceExpense =
@@ -1329,14 +1432,38 @@ export async function runChatCommand(params: {
     };
   }
 
-  // 6. Query sisa anggaran proyek tertentu atau daftar proyek (termasuk via nama Owner / Lokasi)
+  // 6. Query sisa anggaran / total biaya proyek tertentu atau daftar proyek (termasuk via nama Owner / Lokasi; jangan menangkap perintah tulis)
   if (
-    (interpretation.kind === 'bound_command' &&
+    !/\b(catat(?:kan)?|tambah(?:kan)?|input|masukkan|masukin|bayar(?:kan)?|hapus)\b/i.test(lower) &&
+    ((interpretation.kind === 'bound_command' &&
       (interpretation.intent === 'project_budget_query' ||
-        /\b(sisa anggaran|sisa budget|anggaran proyek|status proyek)\b/i.test(lower))) ||
-    /\b(sisa anggaran|sisa budget|anggaran proyek|status proyek)\b/i.test(lower)
+        /\b(sisa anggaran|sisa bujet|sisa budget|serapan anggaran|anggaran|anggran|bujet|status proyek|total biaya proyek|biaya proyek|biaya matrial|biaya material|pengeluaran)\b/i.test(lower))) ||
+    /\b(sisa anggaran|sisa bujet|sisa budget|serapan anggaran|anggaran proyek|status proyek|total biaya proyek|biaya proyek|overbudget)\b/i.test(lower))
   ) {
     const boundId = interpretation.kind === 'bound_command' ? interpretation.targetEntityId : undefined;
+    const explicitProjCandidates = findExplicitMatchingProjects(trimmed, projects);
+    if (explicitProjCandidates.length > 1 && !boundId && !refs.some((r) => r.tipe === 'proyek')) {
+      return {
+        content: `Ditemukan **${explicitProjCandidates.length} proyek** yang cocok dengan sebutan Anda. Pilih proyek yang dimaksud:`,
+        blocks: [
+          {
+            v: 1,
+            type: 'pertanyaan_dengan_tombol',
+            question: 'Proyek mana yang ingin Anda cek?',
+            helperText: 'Ada beberapa proyek dengan nama serupa.',
+            options: explicitProjCandidates.slice(0, 5).map((p, idx) => ({
+              id: `pick-proj-${p.id}`,
+              label: p.client_name ? `${p.name} (${p.client_name})` : p.name,
+              prompt: `cek status & anggaran proyek ${p.name}`,
+              variant: idx === 0 ? 'primary' : 'secondary',
+            })),
+          },
+        ],
+        toolSteps: [`Disambiguasi ${explicitProjCandidates.length} proyek cocok di teks`],
+        modelUsed: 'Froyek Data Engine',
+        degraded: false,
+      };
+    }
     const targetProject = findReferencedProject(
       trimmed,
       refs,
@@ -1347,11 +1474,13 @@ export async function runChatCommand(params: {
     if (targetProject) {
       const budget = Math.max(0, Number(targetProject.total_budget_planned) || 0);
       const spent = Math.max(0, Number(targetProject.spent_amount) || 0);
+      const received = Math.max(0, Number(targetProject.total_received) || 0);
       const remaining = budget - spent;
       const safeName = sanitizeUntrustedData(targetProject.name, 80);
-      const summary = `Sisa anggaran ${safeName} adalah ${formatIdr(remaining)} (dari anggaran ${formatIdr(
-        budget
-      )}, sudah terpakai ${formatIdr(spent)}, progres ${targetProject.progress_percentage ?? 0}%).`;
+      const isEmptyProj = budget === 0 && spent === 0 && received === 0;
+      const summary = isEmptyProj
+        ? `Proyek **${safeName}** saat ini masih kosong: anggaran RAP **Rp 0**, biaya terpakai **Rp 0**, sisa anggaran **Rp 0**, pemasukan diterima **Rp 0**, progres **${Math.round(Number(targetProject.progress_percentage) || 0)}%**.`
+        : `Proyek **${safeName}**: total anggaran **${formatIdr(budget)}**, total biaya/realisasi terpakai **${formatIdr(spent)}**, sisa anggaran **${formatIdr(remaining)}**, pemasukan **${formatIdr(received)}**, progres **${Math.round(Number(targetProject.progress_percentage) || 0)}%**.`;
       return {
         content: summary,
         blocks: [

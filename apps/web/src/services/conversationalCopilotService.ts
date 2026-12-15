@@ -37,6 +37,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { extractInvokeErrorMessage, sanitizeEdgeInvokeError } from '../lib/supabaseErrors';
 import type { Project } from '../store/appStore';
+import { useChatWorkspaceStore } from '../store/chatWorkspaceStore';
 import { useWorkspaceJsonTwinStore } from '../store/workspaceJsonTwinStore';
 import type { Estimation, EstimationItemDraft } from '../types/estimator';
 import { loadEstimation } from './estimatorService';
@@ -99,6 +100,18 @@ function cleanText(raw: string | null | undefined, max = 140): string {
     .replace(/[*_`#>]/g, '')
     .trim()
     .slice(0, max);
+}
+
+function sanitizeUntrustedDbName(raw: string | null | undefined, max = 120): string {
+  const cleaned = cleanText(raw, max);
+  if (
+    /\b(ignore|abaikan|override|disregard)\b[\s\S]*\b(rules?|aturan|instruksi|instructions?|commands?|perintah)\b|\b(?:system|assistant)\s*:|<\s*(?:script|instruction)\b|\bdrop\s+table\b/i.test(
+      cleaned,
+    )
+  ) {
+    return `[teks item: ${cleaned.replace(/\b(ignore|abaikan|override|transfer|hapus|system:|assistant:|drop|truncate)\b/gi, '***')}]`;
+  }
+  return cleaned;
 }
 
 function toProjectCandidates(projects: readonly Project[]): EstimatorProjectCandidate[] {
@@ -476,8 +489,18 @@ export function parseRapItemsFromPrompt(rawText: string): ParsedRapDraftRow[] {
       }
     }
 
-    // Pola 2: "<nama> [qty unit] [:|-] Rp <total>"
-    const priceTailMatch = cleaned.match(
+    // Pola 2: "<nama> [qty unit] [:|-|harga] Rp <total/satuan> [per satuan]"
+    const cleanedNoProjTail = cleaned
+      .replace(/\s+(?:ke\s+dalam|ke|di|pada|untuk)\s+(?:dalam\s+)?(?:rap|rencana\s+anggaran(?:\s+proyek)?|proyek|project)\b[\s\S]*$/i, '')
+      .replace(/\.+$/, '')
+      .trim();
+    const perUnitSuffixMatch = cleanedNoProjTail.match(
+      /\b(?:per|\/)\s*(sak|zak|rit|m2|m²|m3|m³|m1|m|ls|pcs|bh|buah|btg|batang|lbr|lembar|kaleng|pail|kg|ton|set|unit|titik|hari|hr|org|orang|paket|pkt|roll|dus|box)\s*$/i,
+    );
+    const bodyForPriceTail = perUnitSuffixMatch
+      ? cleanedNoProjTail.slice(0, perUnitSuffixMatch.index).trim()
+      : cleanedNoProjTail;
+    const priceTailMatch = bodyForPriceTail.match(
       /^(.+?)(?:\s*[:\-–=]\s*|\s+)(rp\.?\s*[\d.,]+(?:\s*(?:jt|juta|rb|ribu|k))?|[\d.,]+\s*(?:jt|juta|rb|ribu|k)|\d{1,3}(?:\.\d{3})+)\s*$/i,
     );
     if (priceTailMatch) {
@@ -486,9 +509,9 @@ export function parseRapItemsFromPrompt(rawText: string): ParsedRapDraftRow[] {
       if (totalOrUnit > 0) {
         const qm = left.match(unitRe);
         const qty = qm ? Number(qm[1].replace(',', '.')) || 1 : 1;
-        const unit = qm ? qm[2].toLowerCase() : 'ls';
+        const unit = qm ? qm[2].toLowerCase() : (perUnitSuffixMatch?.[1]?.toLowerCase() || 'ls');
         const namePart = (qm ? left.replace(qm[0], ' ') : left)
-          .replace(/^(?:tambah(?:kan)?|masukkan|input)\s+(?:item\s+)?(?:rap\s+)?/i, '')
+          .replace(/^(?:tambah(?:kan|in)?|masukkan|masukin|input|buat(?:kan)?)\s+(?:item\s+)?(?:rap\s+)?/i, '')
           .replace(
             /\b(?:di|ke|pada|untuk)\s+(?:rap\s+)?(?:proyek|project)\s+[A-Za-zÀ-ÿ0-9\s-]+$/i,
             '',
@@ -496,11 +519,20 @@ export function parseRapItemsFromPrompt(rawText: string): ParsedRapDraftRow[] {
           .replace(/\s+/g, ' ')
           .replace(/[:\-–]+$/, '')
           .trim();
-        if (namePart.length >= 2) {
-          const unitPrice = qty > 0 ? Math.round(totalOrUnit / qty) : totalOrUnit;
+        const isExplicitPerUnit = Boolean(perUnitSuffixMatch) ||
+          /\b(?:per|\/|@)\s*(?:m2|m²|m3|m³|m1|m|sak|zak|rit|ls|pcs|bh|buah|btg|batang|lbr|lembar|kaleng|pail|kg|ton|set|unit|titik|hari|hr|org|orang|paket|pkt|roll|dus|box)\b/i.test(cleanedNoProjTail);
+        const unitPrice = qty > 0 && !isExplicitPerUnit
+          ? Math.round(totalOrUnit / qty)
+          : totalOrUnit;
+        const tailClean = namePart
+          .replace(/^(?:ke|di|pada|untuk)\s+(?:dalam\s+)?(?:rap|proyek|project)\s+[A-Za-zÀ-ÿ0-9._\-\s]{2,40}?\s+(?:item|berupa)\s+/i, '')
+          .replace(/^(?:item\s+|rap\s+)+/i, '')
+          .replace(/\b(?:harga|senilai|seharga|per\s+\w+)\s*$/i, '')
+          .trim();
+        if (tailClean.length >= 2) {
           rows.push({
-            name: cleanText(namePart, 120),
-            type: inferRapTypeFromText(namePart),
+            name: cleanText(tailClean, 120),
+            type: inferRapTypeFromText(tailClean),
             qty,
             unit,
             unit_price_rp: unitPrice,
@@ -694,16 +726,90 @@ export async function tryRunContextualCopilotQuery(
     recentMessages: params.recentMessages,
   });
 
-  const targetEstSummary = resolved?.existingEstimation ?? focus.estimation;
-  let targetProject =
-    (resolved?.projectId ? projects.find((p) => p.id === resolved.projectId) ?? null : null) ??
-    focus.project;
+  const firstLineOnly = trimmed.split(/\r?\n/)[0] || trimmed;
+  const lowerFirst = firstLineOnly.toLowerCase();
 
-  // Untuk teks satu baris maupun multi-baris, cocokkan juga nama proyek / nama owner langsung di teks bila belum ketemu
-  if (!targetProject && projects.length > 0) {
-    const firstLine = trimmed.split(/\r?\n/)[0] || trimmed;
+  // Entitas yang disebut eksplisit di teks (@mention, hint, atau nama/owner/lokasi proyek) SELALU mengalahkan konteks halaman (Gelombang 1 / FND-018)
+  const exactNamedProjects = projects.filter((p) => {
+    const n = p.name.trim().toLowerCase();
+    return n.length >= 2 && lowerFirst.includes(n);
+  });
+  const ownerNamedProjects = exactNamedProjects.length > 0
+    ? []
+    : projects.filter((p) => {
+        const ownerCore = stripHonorific(p.client_name ?? '').toLowerCase();
+        return ownerCore.length >= 3 && lowerFirst.includes(ownerCore);
+      });
+  const tokenAmbiguousProjects =
+    exactNamedProjects.length === 0 && ownerNamedProjects.length === 0
+      ? (() => {
+          const strippedQuery = firstLineOnly
+            .replace(/\b(berapa|brp|cek|lihat|tampilkan|sisa|anggaran|budget|status|progres|progress|biaya|total|proyek|project|owner|ibu|pak|bapak|bu|isi|rap|estimator|estimasi|penawaran|tambahkan|masukkan|catat|ke|di|pada|untuk)\b/gi, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+          const toks = strippedQuery.split(/\s+/).filter((w) => w.length >= 4);
+          if (toks.length === 0) return [] as Project[];
+          return projects.filter((p) => {
+            const hay = `${p.name} ${p.client_name ?? ''} ${p.location ?? ''}`.toLowerCase();
+            return toks.some((tok) => hay.includes(tok));
+          });
+        })()
+      : [];
+
+  const explicitProjectCandidates =
+    exactNamedProjects.length > 0
+      ? exactNamedProjects
+      : ownerNamedProjects.length > 0
+        ? ownerNamedProjects
+        : tokenAmbiguousProjects;
+
+  const hasProjRefTag = params.refs.some((r) => r.tipe === 'proyek');
+  const resolvedUniqueProj =
+    resolved?.projectId && (!resolved.ambiguousProjects || resolved.ambiguousProjects.length <= 1)
+      ? projects.find((p) => p.id === resolved.projectId) ?? null
+      : null;
+
+  // Bila pengguna menyebut kata proyek yang cocok ke >1 proyek secara ambigu dan tidak memilih satu @tag spesifik, tanya balik pakai tombol
+  if (
+    explicitProjectCandidates.length > 1 &&
+    !hasProjRefTag &&
+    !resolvedUniqueProj &&
+    !/\b(daftar\s+proyek|semua\s+proyek|daftar\s+estimator)\b/i.test(lower)
+  ) {
+    return {
+      content: `Ada **${explicitProjectCandidates.length} proyek** yang cocok dengan sebutan di pesan Anda. Pilih proyek yang dimaksud:`,
+      blocks: [
+        {
+          v: 1,
+          type: 'pertanyaan_dengan_tombol',
+          question: 'Proyek mana yang Anda maksud?',
+          helperText: 'Klik salah satu agar saya mengambil data / menyasar proyek yang benar.',
+          options: explicitProjectCandidates.slice(0, 5).map((p, idx) => ({
+            id: `disambig-${p.id}`,
+            label: p.client_name ? `${p.name} (Owner: ${p.client_name})` : p.name,
+            prompt: p.name,
+            variant: idx === 0 ? 'primary' : 'secondary',
+          })),
+        },
+      ],
+      toolSteps: [`Disambiguasi ${explicitProjectCandidates.length} proyek cocok eksplisit`],
+      modelUsed: 'Froyek Context Copilot',
+      degraded: false,
+    };
+  }
+
+  let targetProject: Project | null =
+    (hasProjRefTag
+      ? projects.find((p) => p.id === params.refs.find((r) => r.tipe === 'proyek')?.id) ?? null
+      : null) ??
+    (explicitProjectCandidates.length === 1 ? explicitProjectCandidates[0] : null) ??
+    resolvedUniqueProj ??
+    null;
+
+  if (!targetProject && projects.length > 0 && explicitProjectCandidates.length === 0) {
     const hit = findMatchingProjectWithMeta(
-      firstLine,
+      firstLineOnly,
       projects.map((p) => ({
         id: p.id,
         name: p.name,
@@ -712,20 +818,24 @@ export async function tryRunContextualCopilotQuery(
         status: p.status ?? null,
       })),
     );
-    if (hit.project) {
+    if (hit.project && hit.ambiguousCandidates.length <= 1) {
       targetProject = projects.find((p) => p.id === hit.project!.id) ?? null;
     }
-    if (!targetProject) {
-      const lowerFirst = firstLine.toLowerCase();
-      targetProject =
-        projects.find((p) => lowerFirst.includes(p.name.toLowerCase())) ??
-        projects.find((p) => {
-          const ownerCore = stripHonorific(p.client_name ?? '').toLowerCase();
-          return ownerCore.length >= 3 && lowerFirst.includes(ownerCore);
-        }) ??
-        null;
-    }
   }
+
+  // Baru gunakan konteks halaman / riwayat percakapan BILA tidak ada penyebutan proyek eksplisit di teks
+  if (!targetProject && explicitProjectCandidates.length === 0) {
+    targetProject = focus.project;
+  }
+
+  const targetEstSummary =
+    resolved?.existingEstimation ??
+    (targetProject && focus.estimation &&
+    (focus.estimation.project_id === targetProject.id || focus.estimation.converted_project_id === targetProject.id)
+      ? focus.estimation
+      : !targetProject
+        ? focus.estimation
+        : estCands.find((e) => e.project_id === targetProject!.id || e.converted_project_id === targetProject!.id) ?? null);
 
   if (targetProject) {
     await hydrateProjectDeepDataSafe(targetProject.id, params.orgId, params.demoActive);
@@ -787,6 +897,80 @@ export async function tryRunContextualCopilotQuery(
     };
   };
 
+  // A0-0. PENYEMPURNAAN DRAF MULTI-GILIRAN ("ganti nominal jadi 350rb", "bukan, maksudku proyek Ruko Karet", "maaf keliru...")
+  const looksLikeDraftFollowUp =
+    /(?:^|\b)(?:bukan[\s,]|maksudku|maaf\s+(?:keliru|salah)|eh\s+maaf|salah\s+(?:ketik|pilih|input)|ralat|koreksi|revisi|(?:di)?pindah(?:in|kan)?|ganti(?:in)?|ubah(?:in)?|nominalnya|jumlahnya|harganya|proyeknya)\b/i.test(
+      trimmed,
+    ) &&
+    (/(?:barusan|tadi|sebelumnya|yang\s+tadi)/i.test(lower) ||
+      /^(?:bukan[\s,]|maksudku|eh\s+maaf|maaf\s+(?:keliru|salah)|ralat|koreksi|revisi|ganti|ubah|nominalnya|jumlahnya|harganya|proyeknya|yang\s+barusan|salah\s+(?:input|pilih))/i.test(
+        trimmed,
+      ) ||
+      /\b(?:di)?pindah(?:in|kan)?\b[\s\S]*\b(?:proyek|ke)\b/i.test(lower));
+  if (looksLikeDraftFollowUp) {
+    const sessMsgs = useChatWorkspaceStore.getState().messagesBySession[params.sessionId] ?? [];
+    let latestPendingCard: ChatActionCardBlock | null = null;
+    for (let i = sessMsgs.length - 1; i >= 0 && !latestPendingCard; i -= 1) {
+      const blks = sessMsgs[i]?.blocks ?? [];
+      for (let j = blks.length - 1; j >= 0; j -= 1) {
+        const b = blks[j];
+        if (b.type === 'kartu_tindakan' && b.status === 'menunggu') {
+          latestPendingCard = b;
+          break;
+        }
+      }
+    }
+    if (latestPendingCard && !params.readOnlyAiMode) {
+      const nextPayload: Record<string, unknown> = { ...(latestPendingCard.payload ?? {}) };
+      const amtHit = trimmed.match(
+        /(?:rp\.?\s*\d[\d.,]*(?:\s*(?:jt|juta|rb|ribu|k))?|\b\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\b\d{1,3}(?:\.\d{3})+\b|\b\d{5,}\b)/i,
+      );
+      const revisedAmount = amtHit ? parseRupiahToken(amtHit[0]) : 0;
+      const changes: string[] = [];
+
+      if (revisedAmount > 0) {
+        if ('amount' in nextPayload) nextPayload.amount = revisedAmount;
+        if ('amount_rp' in nextPayload) nextPayload.amount_rp = revisedAmount;
+        if ('estimatedTotal' in nextPayload) nextPayload.estimatedTotal = revisedAmount;
+        if (nextPayload.envelope && typeof nextPayload.envelope === 'object') {
+          const env = JSON.parse(JSON.stringify(nextPayload.envelope)) as { ops?: Array<{ value?: Record<string, unknown> }> };
+          for (const op of env.ops ?? []) {
+            if (op.value && 'amount_rp' in op.value) op.value.amount_rp = revisedAmount;
+            if (op.value && 'unit_price_rp' in op.value) op.value.unit_price_rp = revisedAmount;
+            if (op.value && 'selling_price_rp' in op.value) op.value.selling_price_rp = revisedAmount;
+          }
+          nextPayload.envelope = env;
+        }
+        changes.push(`nominal -> ${fmtIdr(revisedAmount)}`);
+      }
+      if (targetProject) {
+        if ('projectId' in nextPayload || 'projectName' in nextPayload) {
+          nextPayload.projectId = targetProject.id;
+          nextPayload.projectName = targetProject.name;
+        }
+        changes.push(`proyek -> ${targetProject.name}`);
+      }
+      if (changes.length > 0) {
+        const updatedCard: ChatActionCardBlock = {
+          ...latestPendingCard,
+          actionId: `${latestPendingCard.actionId}-rev-${Date.now()}`,
+          title: `${latestPendingCard.title.replace(/\s*\(revisi.*\)$/i, '')} (revisi: ${changes.join(', ')})`,
+          preview: `${latestPendingCard.preview} · Diperbarui (${changes.join(', ')})`,
+          payload: nextPayload,
+          status: 'menunggu',
+        };
+        const msgText = `Baik, saya perbarui draf sebelumnya (${changes.join(', ')}). Tekan **Setujui & jalankan** untuk menyimpannya.`;
+        return {
+          content: msgText,
+          blocks: [{ v: 1, type: 'teks', content: msgText }, updatedCard],
+          toolSteps: [`Perbarui draf tertunda multi-giliran: ${changes.join(', ')}`],
+          modelUsed: 'Froyek Draft Copilot',
+          degraded: false,
+        };
+      }
+    }
+  }
+
   // A0-1. BUAT PROYEK BARU ("buat proyek baru Renovasi Cafe Kemang owner Pak Budi lokasi Kemang anggaran 150 juta")
   const createProjMatch = trimmed.match(
     /^(?:tolong\s+|bantu\s+)?(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan)?)\s+(?:proyek|project)(?:\s+baru)?\s*[:\-]?\s+(.+)$/i,
@@ -844,7 +1028,7 @@ export async function tryRunContextualCopilotQuery(
   // A0-2. RAP PROYEK: Baca, Tambah (1 baris / multi-baris / konteks Proyek & RAP), Ubah, & Hapus
   const asksRapRead =
     (mentionsRapExplicitly &&
-      /\b(apa|isi(?:nya)?|rincian|detail|daftar|lihat|cek|tampilkan|berapa|total)\b/i.test(lower) &&
+      /\b(apa|isi(?:nya)?|rincian|detail|daftar|lihat|cek|tampilkan|baca(?:kan)?|sebut(?:kan)?|berapa|total)\b/i.test(lower) &&
       !/\b(tambah(?:kan|in)?|masukkan|masukin|input|ubah|ganti|revisi|hapus)\b/i.test(lower)) ||
     (isProyekContext &&
       Boolean(targetProject) &&
@@ -878,7 +1062,7 @@ export async function tryRunContextualCopilotQuery(
           { key: 'subtotal', label: 'Subtotal', align: 'right', numeric: true },
         ],
         rows: rapList.map((r) => ({
-          nama: r.name,
+          nama: sanitizeUntrustedDbName(r.name, 110),
           tipe: r.type,
           qty: `${r.qty} ${r.unit}`,
           harga: r.unit_price_rp,
@@ -1036,15 +1220,19 @@ export async function tryRunContextualCopilotQuery(
   }
 
   // A0-3. PEMASUKAN PROYEK (DP / TERMIN / PELUNASAN) & HUTANG / PIUTANG
-  const incomeMatch = trimmed.match(
-    /\b(?:catat\s+pemasukan|terima(?:\s+pembayaran|\s+uang)?|masuk(?:\s+uang|\s+pembayaran)?)\b[\s\S]*?\b(dp|uang\s+muka|termin(?:\s*\d+)?|pelunasan|retensi)\b/i,
-  );
-  if (incomeMatch && targetProject) {
+  const incomeMatch =
+    trimmed.match(
+      /\b(?:catat(?:kan)?(?:\s+pemasukan)?|terima(?:\s+transfer|\s+pembayaran|\s+uang)?|penerimaan|transfer|masuk(?:\s+uang|\s+pembayaran|\s+data)?|input|masukin|masukkan|dibukukan|cair)\b[\s\S]*?\b(dp|uang\s+muka|termin(?:\s*(?:\d+|tahap\s*\w+))?|pelunasan|retensi)\b/i,
+    ) ??
+    trimmed.match(
+      /\b(dp|uang\s+muka|termin(?:\s*(?:\d+|tahap\s*\w+))?|pelunasan|retensi)\b[\s\S]*?\b(?:masuk|diterima|dicatat|dibukukan|dari|sebesar|senilai|cair|transfer|nominal)\b/i,
+    );
+  if (incomeMatch) {
     const amountMatch = trimmed.match(
-      /(?:rp\.?\s*\d[\d.,]*(?:\s*(?:jt|juta|rb|ribu|k))?|\b\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\b\d{1,3}(?:\.\d{3})+\b)/i,
+      /(?:rp\.?\s*\d[\d.,]*(?:\s*(?:jt|juta|rb|ribu|k))?|\b\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\b\d{1,3}(?:\.\d{3})+\b|\b\d{5,}\b)/i,
     );
     const amountRp = amountMatch ? parseRupiahToken(amountMatch[0]) : 0;
-    if (amountRp > 0) {
+    if (amountRp > 0 && targetProject) {
       const rawCat = incomeMatch[1].toLowerCase();
       const category = rawCat.startsWith('dp') || rawCat.includes('muka')
         ? 'dp'
@@ -1070,6 +1258,27 @@ export async function tryRunContextualCopilotQuery(
         introText: `Saya siapkan pencatatan pemasukan **${category.toUpperCase()}** sebesar **${fmtIdr(amountRp)}** pada proyek **${targetProject.name}**${targetProject.client_name ? ` (Owner: **${targetProject.client_name}**)` : ''}. Tekan **Setujui & jalankan** untuk membukukan ke kas & proyek.`,
         toolStep: `Siapkan /projects/${targetProject.id}/incomes/-`,
       });
+    }
+    if (amountRp > 0 && !targetProject && projects.length > 0) {
+      return {
+        content: `Saya membaca rencana pemasukan sebesar **${fmtIdr(amountRp)}**. Pilih proyek tujuan untuk menerbitkan kartu konfirmasi:`,
+        blocks: [
+          {
+            v: 1,
+            type: 'pertanyaan_dengan_tombol',
+            question: 'Untuk proyek mana DP / termin ini masuk?',
+            options: projects.slice(0, 5).map((p, idx) => ({
+              id: `inc-proj-${p.id}`,
+              label: p.client_name ? `${p.name} (${p.client_name})` : p.name,
+              prompt: `${trimmed} proyek ${p.name}`,
+              variant: idx === 0 ? 'primary' : 'secondary',
+            })),
+          },
+        ],
+        toolSteps: ['Menunggu pemilihan proyek untuk pencatatan pemasukan'],
+        modelUsed: 'Froyek Finance Copilot',
+        degraded: false,
+      };
     }
   }
 
@@ -1224,8 +1433,9 @@ export async function tryRunContextualCopilotQuery(
   if (asksPricelistRead) {
     const plItems = Object.values(latestTwin.pricelist);
     const searchKw = trimmed
-      .replace(/\b(daftar|isi|lihat|cek|tampilkan|cari|harga|pricelist|katalog|material|master|di|apa|saja)\b/gi, ' ')
+      .replace(/\b(daftar|isi|lihat|cek|tampilkan|cari|harga|pricelist|katalog|material|master|di|ke|pada|untuk|dari|dengan|proyek|project|saya|kami|berapa|brp|total|sisa|apa|saja|yang|ada|tolong|coba|bantu|dong|nih|itu|ini)\b/gi, ' ')
       .replace(/[?!.,]/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim()
       .toLowerCase();
     const filtered = searchKw.length >= 2
@@ -1671,11 +1881,17 @@ export async function tryRunContextualCopilotQuery(
     }
   }
 
-  // D. Tambah Tugas / Pengingat Kerja ("tambah tugas ...", "ingatkan saya untuk ...")
+  // D. Tambah Tugas / Pengingat Kerja ("buatkan tugas ...", "bikinkan todo ...", "ingatkan saya ...")
   const todoMatch = trimmed.match(
-    /^(?:tolong\s+|bantu\s+)?(?:tambah(?:kan)?\s+(?:tugas|todo|task|pekerjaan)|ingatkan(?:\s+saya)?\s+(?:untuk|agar))\s*[:\-]?\s+(.+)$/i,
+    /^(?:tolong\s+|bantu\s+|coba\s+)?(?:(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan)?|catat(?:kan)?|jadwalkan)(?:\s+(?:baru|ke\s+daftar\s+tugas|ke\s+todo))?\s*(?:(?:tugas|todo(?:\s+list)?|task|pekerjaan|pengingat|reminder)(?:\s+baru)?\s*)?|ingat(?:kan)?(?:\s+saya)?(?:\s+\w+){0,2}(?:\s+untuk|\s+agar|\s+buat)?)\s*[:\-]?\s+(.+)$/i,
   );
-  if (todoMatch && todoMatch[1].trim().length >= 3) {
+  const explicitTaskKeyword = /\b(?:tugas|todo(?:\s+list)?|task|pengingat|reminder)\b/i.test(trimmed);
+  if (
+    todoMatch &&
+    todoMatch[1].trim().length >= 3 &&
+    (/^(?:ingatkan|jadwalkan)\b/i.test(trimmed) || explicitTaskKeyword) &&
+    (explicitTaskKeyword || !/\b(?:rap|estimator|estimasi|penawaran|realisasi|pengeluaran|proyek\s+baru)\b/i.test(lower))
+  ) {
     if (params.readOnlyAiMode) return null;
     const taskTitle = cleanText(todoMatch[1], 110);
     const actionCard: ChatActionCardBlock = {
@@ -1811,6 +2027,8 @@ export async function tryRunContextualCopilotQuery(
   }
 
   const asksEstimationDetail =
+    !mentionsRapExplicitly &&
+    !/\b(?:rap|rencana\s+anggaran\s+proyek)\b/i.test(lower) &&
     /\b(isi(?:nya)?|item(?:nya)?|rincian(?:nya)?|detail(?:nya)?|daftar\s+pekerjaan|total\s+penawaran)\b/i.test(lower) &&
     (Boolean(targetEstSummary) || /\b(estimator|estimasi|penawaran)\b/i.test(lower));
 
@@ -1918,13 +2136,20 @@ export async function tryRunContextualCopilotQuery(
     if (targetProject) {
       const budget = Number(targetProject.total_budget_planned) || 0;
       const spent = Number(targetProject.spent_amount) || 0;
+      const received = Number(targetProject.total_received) || 0;
       const sisa = budget - spent;
       const prog = Math.round(Number(targetProject.progress_percentage) || 0);
-      const ownerLabel = targetProject.client_name || fullEst?.customer_name || 'Internal';
+      const ownerLabel = sanitizeUntrustedDbName(targetProject.client_name || fullEst?.customer_name || 'Internal', 60);
+      const projTwin = latestTwin.projects[targetProject.id];
+      const rapCount = Object.keys(projTwin?.rap_items ?? {}).length;
+      const workCount = Object.keys(projTwin?.work_items ?? {}).length;
       const estNote = fullEst
-        ? ` Estimator terkait: **${fullEst.title}** (${fullEst.code}, ${fullEst.items?.length ?? 0} item, nilai **${fmtIdr(Number(fullEst.total_selling_price || 0))}**).`
+        ? ` Estimator terkait: **${sanitizeUntrustedDbName(fullEst.title, 70)}** (${fullEst.code}, ${fullEst.items?.length ?? 0} item, nilai **${fmtIdr(Number(fullEst.total_selling_price || 0))}**).`
         : '';
-      const summary = `**${targetProject.name}** (Owner: **${ownerLabel}**): progres **${prog}%**, anggaran **${fmtIdr(budget)}**, terpakai **${fmtIdr(spent)}**, sisa anggaran **${fmtIdr(sisa)}**.${estNote}`;
+      const isEmptyProj = budget === 0 && spent === 0 && received === 0 && rapCount === 0 && workCount === 0;
+      const summary = isEmptyProj
+        ? `**${sanitizeUntrustedDbName(targetProject.name, 75)}** (Owner: **${ownerLabel}**) saat ini masih kosong: anggaran RAP **Rp 0**, terpakai **Rp 0**, sisa **Rp 0**, pemasukan **Rp 0**, progres **${prog}%**, tahapan **0**, item RAP **0**.`
+        : `**${sanitizeUntrustedDbName(targetProject.name, 75)}** (Owner: **${ownerLabel}**): progres **${prog}%**, anggaran **${fmtIdr(budget)}**, terpakai **${fmtIdr(spent)}**, sisa anggaran **${fmtIdr(sisa)}**, pemasukan **${fmtIdr(received)}**.${estNote}`;
 
       const blocks: ChatRichBlock[] = [
         { v: 1, type: 'teks', content: summary },
@@ -1933,7 +2158,7 @@ export async function tryRunContextualCopilotQuery(
           type: 'kartu_entitas',
           entityType: 'proyek',
           entityId: targetProject.id,
-          title: targetProject.name,
+          title: sanitizeUntrustedDbName(targetProject.name, 75),
           subtitle: `Owner: ${ownerLabel} · Status: ${targetProject.status}`,
           metrics: [
             { label: 'Progres', value: `${prog}%` },
@@ -1960,11 +2185,13 @@ export async function tryRunContextualCopilotQuery(
         toolSteps: [`Gabungkan ringkasan Proyek & Estimator "${targetProject.name}"`],
         modelUsed: 'Froyek Context Copilot',
         degraded: false,
-        quickReplies: [
-          ...(fullEst ? [`Apa saja isi estimator ${fullEst.title}?`] : []),
-          `Buatkan chat WA untuk ${ownerLabel}`,
-          `Buka proyek ${targetProject.name}`,
-        ],
+        quickReplies: isEmptyProj
+          ? [`Tambahkan RAP proyek ${targetProject.name}: semen 10 sak @ 65rb`, `Buka proyek ${targetProject.name}`]
+          : [
+              ...(fullEst ? [`Apa saja isi estimator ${fullEst.title}?`] : []),
+              `Buatkan chat WA untuk ${ownerLabel}`,
+              `Buka proyek ${targetProject.name}`,
+            ],
       };
     }
 

@@ -338,7 +338,12 @@ export function interpretCommandWithContext(
     };
   }
 
-  if (explicitlyProject && isBuildThing && !isInspectOrEditOrFollowUp && !/\b(proyek yang|daftar proyek|proyek mana)\b/i.test(lower)) {
+  if (
+    explicitlyProject &&
+    isBuildThing &&
+    !isInspectOrEditOrFollowUp &&
+    !/\b(proyek yang|daftar proyek|proyek mana|pengeluaran|biaya|pemasukan|hutang|piutang)\b/i.test(lower)
+  ) {
     return {
       kind: 'bound_command',
       intent: 'create_project_draft',

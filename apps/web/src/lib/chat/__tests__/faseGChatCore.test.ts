@@ -506,7 +506,7 @@ describe('Fase G — Chat AI Pusat Core Invariants', () => {
     });
     const expReply = await runChatCommand({
       sessionId: sess.id,
-      text: 'catat pengeluaran beli besi 2jt',
+      text: 'tambah pengeluaran proyek 2jt',
       pageContext: projCtx,
       rawData,
       orgId: 'demo',

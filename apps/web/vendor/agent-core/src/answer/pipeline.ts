@@ -365,8 +365,9 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
 
   // ---------------- 3 Panduan
   let hits: KnowledgeHit[] = [];
-  const pureData = (route.kelas === 'data' || route.kelas === 'analisa') && allowedMetrics.length > 0;
-  if (!pureData) {
+  // Pertanyaan kelas data atau analisa TIDAK PERNAH jatuh ke artikel panduan (Gelombang 1 / FND-004, 007, 017).
+  const isDataOrAnalysisClass = route.kelas === 'data' || route.kelas === 'analisa';
+  if (!isDataOrAnalysisClass) {
     emit(3, 'Memeriksa panduan Froyek…');
     const filter: KnowledgeFilter = { role: req.role, modul: route.domain, excludeKinds: ['contoh_pertanyaan'] };
     hits = deps.searchKnowledge(message, filter).filter((h) => h.score >= KNOWLEDGE_MIN_SCORE);
@@ -451,7 +452,9 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
 
   const deterministicText = results.length
     ? deterministicParts.join(' ')
-    : `${hits[0].chunk.bagian}:\n${hits[0].chunk.teks.slice(0, 700)}`;
+    : hits[0]
+      ? `${hits[0].chunk.bagian}:\n${trimAtSentenceBoundary(hits[0].chunk.teks, 700)}`
+      : 'Saya belum dapat mengambil rincian data tersebut secara otomatis saat ini.';
 
   let text = deterministicText;
   const exemplars = deps.exemplars ? await deps.exemplars(route.kelas).catch(() => []) : [];
@@ -488,6 +491,19 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
     await deps.cacheSet(cacheKey, out).catch(() => undefined);
   }
   return out;
+}
+
+function trimAtSentenceBoundary(text: string, maxLen: number): string {
+  const clean = String(text ?? '').trim();
+  if (clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, maxLen);
+  const lastPeriod = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('.\n'), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
+  if (lastPeriod >= Math.floor(maxLen * 0.55)) {
+    return slice.slice(0, lastPeriod + 1).trim();
+  }
+  const lastSpace = slice.lastIndexOf(' ');
+  const bounded = lastSpace > Math.floor(maxLen * 0.5) ? slice.slice(0, lastSpace) : slice;
+  return `${bounded.trim()}…`;
 }
 
 function domainRoute(domain: string | null): string {

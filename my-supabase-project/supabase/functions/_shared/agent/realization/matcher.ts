@@ -516,6 +516,16 @@ export function parseAndMatchRealizationInput(input: {
           )
         : undefined;
 
+      const intraBatchDup = rows.find(
+        (prev) =>
+          (projectId ? prev.projectId === projectId : (prev.projectHint ?? '') === (alloc.projectHint ?? '')) &&
+          prev.date === effectiveDate &&
+          Math.round(prev.nominal) === Math.round(alloc.nominal) &&
+          (tokenSimilarity(prev.item, src.normalizedItem) >= 0.65 ||
+            prev.item.toLowerCase().trim() === src.item.toLowerCase().trim()),
+      );
+      const hasDuplicateRisk = Boolean(dupMatch || intraBatchDup);
+
       const salaryRestricted = src.isSalarySensitive && !salaryAllowed;
       const needsCheckReasons: string[] = [];
       if (salaryRestricted) {
@@ -543,6 +553,8 @@ export function parseAndMatchRealizationInput(input: {
         }
         if (dupMatch) {
           needsCheckReasons.push('Mungkin sudah tercatat (nominal, tanggal, proyek & barang mirip)');
+        } else if (intraBatchDup) {
+          needsCheckReasons.push(`Duplikat baris dalam daftar ini (mirip baris "${intraBatchDup.item}")`);
         }
         if (matchStatus === 'tanpa_rap') {
           needsCheckReasons.push('Belum ada item RAP yang cocok');
@@ -601,10 +613,12 @@ export function parseAndMatchRealizationInput(input: {
         rapPlannedTotal: salaryRestricted ? null : rapPlannedTotal,
         rapDiff: salaryRestricted ? null : rapDiff,
         matchStatus,
-        possibleDuplicate: Boolean(dupMatch),
+        possibleDuplicate: hasDuplicateRisk,
         duplicateReason: dupMatch
           ? (salaryRestricted ? 'Catatan gaji terlindungi SDM' : `Mirip catatan ${dupMatch.date}: "${dupMatch.description}"`)
-          : null,
+          : intraBatchDup
+            ? `Baris duplikat dalam daftar yang sama ("${intraBatchDup.item}" · Rp ${Math.round(alloc.nominal).toLocaleString('id-ID')})`
+            : null,
         needsCheck: needsCheckReasons.length > 0,
         needsCheckReasons,
         readyToApprove,

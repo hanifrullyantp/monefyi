@@ -161,10 +161,44 @@ async function assertRowsBelongToOrg(
   return { ok: true, sanitizedRows };
 }
 
+interface ParentIdsCache {
+  projectIds: string[];
+  journalIds: string[];
+  estimationIds: string[];
+  investorIds: string[];
+}
+
+async function prefetchParentIdsCache(
+  admin: SupabaseClient,
+  orgId: string,
+): Promise<ParentIdsCache> {
+  const [projs, journals, ests, invs] = await Promise.all([
+    fetchAllPaged((from, to) =>
+      admin.from("planner_projects").select("id").eq("org_id", orgId).range(from, to),
+    ),
+    fetchAllPaged((from, to) =>
+      admin.from("planner_journal_entries").select("id").eq("org_id", orgId).range(from, to),
+    ),
+    fetchAllPaged((from, to) =>
+      admin.from("planner_estimations").select("id").eq("org_id", orgId).range(from, to),
+    ),
+    fetchAllPaged((from, to) =>
+      admin.from("planner_investors").select("id").eq("org_id", orgId).range(from, to),
+    ),
+  ]);
+  return {
+    projectIds: projs.map((p) => String(p.id)),
+    journalIds: journals.map((j) => String(j.id)),
+    estimationIds: ests.map((e) => String(e.id)),
+    investorIds: invs.map((v) => String(v.id)),
+  };
+}
+
 async function loadTableRowsForOrg(
   admin: SupabaseClient,
   orgId: string,
   spec: BackupTableSpec,
+  parentCache?: ParentIdsCache,
 ): Promise<Array<Record<string, unknown>>> {
   if (spec.lockedExcluded) return [];
 
@@ -181,51 +215,31 @@ async function loadTableRowsForOrg(
   }
 
   if (spec.scopeKind === "project_id") {
-    const projs = await fetchAllPaged((from, to) =>
+    const ids = parentCache?.projectIds ?? (await fetchAllPaged((from, to) =>
       admin.from("planner_projects").select("id").eq("org_id", orgId).range(from, to),
-    );
-    return fetchByParentIdsPaged(
-      admin,
-      spec.tableName,
-      "project_id",
-      projs.map((p) => String(p.id)),
-    );
+    )).map((p) => String(p.id));
+    return fetchByParentIdsPaged(admin, spec.tableName, "project_id", ids);
   }
 
   if (spec.scopeKind === "journal_id") {
-    const journals = await fetchAllPaged((from, to) =>
+    const ids = parentCache?.journalIds ?? (await fetchAllPaged((from, to) =>
       admin.from("planner_journal_entries").select("id").eq("org_id", orgId).range(from, to),
-    );
-    return fetchByParentIdsPaged(
-      admin,
-      spec.tableName,
-      "journal_id",
-      journals.map((j) => String(j.id)),
-    );
+    )).map((j) => String(j.id));
+    return fetchByParentIdsPaged(admin, spec.tableName, "journal_id", ids);
   }
 
   if (spec.scopeKind === "estimation_id") {
-    const ests = await fetchAllPaged((from, to) =>
+    const ids = parentCache?.estimationIds ?? (await fetchAllPaged((from, to) =>
       admin.from("planner_estimations").select("id").eq("org_id", orgId).range(from, to),
-    );
-    return fetchByParentIdsPaged(
-      admin,
-      spec.tableName,
-      "estimation_id",
-      ests.map((e) => String(e.id)),
-    );
+    )).map((e) => String(e.id));
+    return fetchByParentIdsPaged(admin, spec.tableName, "estimation_id", ids);
   }
 
   if (spec.scopeKind === "investor_id") {
-    const invs = await fetchAllPaged((from, to) =>
+    const ids = parentCache?.investorIds ?? (await fetchAllPaged((from, to) =>
       admin.from("planner_investors").select("id").eq("org_id", orgId).range(from, to),
-    );
-    return fetchByParentIdsPaged(
-      admin,
-      spec.tableName,
-      "investor_id",
-      invs.map((v) => String(v.id)),
-    );
+    )).map((v) => String(v.id));
+    return fetchByParentIdsPaged(admin, spec.tableName, "investor_id", ids);
   }
 
   return [];
@@ -243,10 +257,21 @@ async function loadAllTablesForOrg(
   const tableData: Record<string, Array<Record<string, unknown>>> = {};
   const sourceRowCounts: Record<string, number> = {};
 
-  for (const spec of scope) {
-    const rows = await loadTableRowsForOrg(admin, orgId, spec);
-    tableData[spec.tableName] = rows;
-    sourceRowCounts[spec.tableName] = rows.length;
+  // Prefetch ID induk sekali saja sebelum membaca seluruh tabel anak secara paralel terkendali
+  const parentCache = await prefetchParentIdsCache(admin, orgId);
+  const CONCURRENCY = 6;
+  for (let i = 0; i < scope.length; i += CONCURRENCY) {
+    const batch = scope.slice(i, i + CONCURRENCY);
+    const settled = await Promise.all(
+      batch.map(async (spec) => ({
+        tableName: spec.tableName,
+        rows: await loadTableRowsForOrg(admin, orgId, spec, parentCache),
+      })),
+    );
+    for (const item of settled) {
+      tableData[item.tableName] = item.rows;
+      sourceRowCounts[item.tableName] = item.rows.length;
+    }
   }
   return { tableData, sourceRowCounts };
 }
