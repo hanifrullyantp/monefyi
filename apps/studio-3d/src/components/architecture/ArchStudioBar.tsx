@@ -261,25 +261,28 @@ export function ArchStudioBar() {
             type="button"
             className="btn btn-sm btn-secondary shrink-0"
             style={{ height: 25, padding: '0 7px', fontSize: 10.5 }}
+            title="Gambar Kerja 2D"
             onClick={() => s.ui({ showBlueprint2D: true })}
           >
-            <FileCode2 size={11} /> Gambar Kerja 2D
+            <FileCode2 size={11} /> <span className="hidden xl:inline">Gambar Kerja 2D</span>
           </button>
           <button
             type="button"
             className="btn btn-sm btn-secondary shrink-0"
             style={{ height: 25, padding: '0 7px', fontSize: 10.5 }}
+            title="Wizard Rumah"
             onClick={() => s.ui({ showHouseWizard: true })}
           >
-            <Wand2 size={11} /> Wizard Rumah
+            <Wand2 size={11} /> <span className="hidden xl:inline">Wizard Rumah</span>
           </button>
           <button
             type="button"
             className={`btn btn-sm shrink-0 ${s.showAiChat ? 'btn-primary' : 'btn-secondary'}`}
             style={{ height: 25, padding: '0 7px', fontSize: 10.5 }}
+            title="AI Arsitek"
             onClick={() => s.ui({ showAiChat: !s.showAiChat })}
           >
-            <Sparkles size={11} /> AI Arsitek
+            <Sparkles size={11} /> <span className="hidden xl:inline">AI Arsitek</span>
           </button>
 
           <div className="flex-1 min-w-1" />
