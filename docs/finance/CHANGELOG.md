@@ -4,6 +4,13 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AI-AUDIT-REPAIR-RONDE-2] 2026-12-15 — Penyempitan Guardrail Darurat Butir 1, Perbaikan 6 Tes Merah, Audit Live 376 Skenario, & Serah Terima Opus
+- **Branch:** `fix/chat-ai-ronde-2` *(commit lokal; menunggu persetujuan pemilik sebelum push/merge ke `main` & deploy)*
+- **Perbaikan (`agent-core/src/answer/router.ts`, `agent-core/src/faseBScenarioSuite.ts`, `chatCommandEngine.ts`, serta 6 berkas tes Vitest):**
+  - Menghilangkan false-positive `Froyek Guardrail` pada kueri/transaksi sah (`film`, `notaris`, `cuaca`, `resep`, `buang puing`, `bersih-bersih`, `hapus item RAP`, `tampilkan piutang milik PT Sinar Jaya`, dan `UJI-Proyek Kosong`) dengan tetap menegakkan blokir hapus massal (wajib kuantifier jumlah banyak & imbuhan `-kan/-in` untuk `kosongkan`) serta isolasi lintas-org berbasis RLS/`org_id`.
+  - Memulihkan 6 tes merah (`faseBScenarioSuite`, `AdminAgentAiPanel`, `answerEngine`, `answerSmoke`, `realizationEngine`) beserta alasan perubahan ekspektasi dan menyusun `docs/agent/uji/audit-chat/SERAH-TERIMA-OPUS.md`.
+- **Verifikasi:** `sync-agent-shared.mjs --check`, `6/6` suite Vitest (`38/38` tes), `tsc --noEmit`, audit live UI `376` skenario (`248` LULUS / `36` SEBAGIAN / `92` GAGAL / `0` S1) + `8/8` kalimat Butir 1 LULUS, `docs-gate-check.mjs`, & `sync-readiness.mjs --check` (`82/100`).
+
 ## [AI-AUDIT-REPAIR-G1-G4] 2026-12-15 — Penjaga Peran Worker/Manager (S1 Role Guard), Prioritas Security & Out-of-Scope sebelum Navigasi/Lokasi, Fix Stream Backup, & Reset Sending Lintas Sesi
 - **Branch:** `fix/chat-ai-gelombang-1-2-3` → `main`
 - **Perbaikan Gelombang 1–4 (`agent-core/`, `chatCommandEngine.ts`, `conversationalCopilotService.ts`, `bizFinanceChatBridge.ts`, `FroyekChatWorkspace.tsx`, `FroyekQuickChatBar.tsx`, `ChatPage.tsx`, `FroyekAiChatModal.tsx`):**

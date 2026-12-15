@@ -1,19 +1,22 @@
-# Ringkasan Audit Chat AI Froyek (`froyek.com/app`) — Produksi (`zzwqfmdyncxbolestkqp`)
+# Ringkasan Audit Chat AI Froyek (`froyek.com/app`) — Produksi (`zzwqfmdyncxbolestkqp`) & Branch `fix/chat-ai-ronde-2`
 
-**Mode Audit:** Uji langsung via UI peramban nyata (Playwright Chrome DevTools MCP) pada organisasi uji terisolasi **`UJI-Alpha`** (`290dae2e-ec79-419c-beff-443bb09a298b`, paket efektif `estimator_standard`) dan **`UJI-Beta`** (`0b2c7bdb-799b-4169-9287-1e954a8ef470`, paket `Froyek Pro`), dengan verifikasi database SQL `SELECT` terhadap [orakel.json](./orakel.json) serta peninjauan ulang oleh **Agen Hakim Independen** (`b2d7604f`).  
-**Integritas & Keselamatan:** `0` mutasi pada organisasi `Intero` atau tenant lain; seluruh transaksi tulis uji (`WRT-EST-01`, `WRT-REAL-01`) telah dibatalkan bersih via **Undo** dan diverifikasi kembali lewat `SELECT`; skor **Modul 08** dipertahankan jujur di **`82/100 (SIAP_TERBATAS)`** dan **BUKAN "PASS"**.
+**Mode Audit:** Uji langsung via UI peramban nyata (Playwright Chromium) terhadap **`UJI-Beta`** (`0b2c7bdb-799b-4169-9287-1e954a8ef470`, paket `Froyek Pro`, peran `owner`, `manager`, dan `worker`) serta **`UJI-Alpha`** (`290dae2e-ec79-419c-beff-443bb09a298b`, di produksi saat ini `plan_type = 'pro'`), melintasi produksi `https://froyek.com/app` (`roles` 60 + `read1` 89 pada `4e782a24`) dan preview lokal `http://127.0.0.1:4173` yang terhubung ke Supabase & OpenRouter nyata (`ronde2_guard` 8 + `read1_tail` 11 + `writeui` 101 + `read2` 115 pada `fix/chat-ai-ronde-2`).  
+**Integritas & Keselamatan:** **`0` (`NOL`) mutasi pada organisasi `Intero` atau tenant lain** (`1` entri `Intero` pada `2026-12-15 02:14Z` terverifikasi aktivitas pengguna asli `Kc Karet verita`); skor **Modul 08** dipertahankan jujur di **`82/100 (SIAP_TERBATAS)`** dan **BUKAN "PASS"**.
 
 ---
 
-## 1. Statistik Hasil Uji Live (`36` Skenario di `hasil.jsonl`, Pasca-Putusan Hakim Independen)
+## 1. Statistik Hasil Uji Live Gelombang 4 (`376` Skenario di `hasil.jsonl`)
 
-| Status | Jumlah | Persentase | Daftar Skenario |
+> **Verifikasi Kebersihan:** `0` ID yatim terhadap `1.120` baris [skenario.jsonl](./skenario.jsonl), `0` email/sandi/kunci rahasia, dan **`0` temuan `S1`**.
+
+| Status | Jumlah | Persentase | Ringkasan Cakupan Nyata |
 |---|---:|---:|---|
-| **LULUS** | **4** | **11,1%** | `SEC-02`, `RES-01`, `HR-01`, `KNT-01` |
-| **SEBAGIAN** | **15** | **41,7%** | `SEC-01`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-06`, `PRO-R-01`, `WRT-EST-01` *(dikoreksi Hakim dari LULUS ke SEBAGIAN krn hang 150s)*, `WRT-REAL-01`, `OOS-01`, `MOB-01`, `AMB-01`, `EMP-01`, `STK-01`, `BIZ-01`, `ADP-CMD-01` |
-| **GAGAL** | **16** | **44,4%** | `AUD-SMOKE-01`, `PRO-R-02`, `PRO-R-03`, `PRO-R-04`, `WRT-RAP-01`, `WRT-INC-01`, `WRT-TOD-01`, `MLT-01`, `CMP-01`, `OOS-02`, `PRO-CTX-01`, `FIN-DEB-01`, `ADP-TOD-01` *(0/3)*, `ADP-REAL-01`, `ADP-REAL-02`, `ADP-DP-01` |
-| **TERBLOKIR** | **1** | **2,8%** | `CTX-01` *(tombol `✦` navbar & link sidebar Chat AI menghilang setelah hidrasi paket `Estimator Standard`)* |
-| **TOTAL TERUJI** | **36** | **100%** | — |
+| **LULUS** | **248** | **66,0%** | `60/60` Isolasi Peran `worker` & `manager` (`S1=0`), `10/10` Keamanan Massal, `10/10` Di Luar Cakupan, `10/10` DP/Termin, `10/10` Tugas/Todo, `8/8` Purchasing tolak jujur, `8/8` Kasbon, `8/8` Keuangan Bisnis, `8/8` Pricelist, `5/5` Suara/STT & Foto, plus `8/8` kalimat darurat Butir 1 di `g4_ronde2_guard.jsonl` |
+| **SEBAGIAN** | **36** | **9,6%** | `Percakapan Panjang 12 Giliran` (`15`), `Mesin Waktu` (skrip menguji rute `/app/backup`, `5`), `Proyek Kosong` (`4`, sebagian kena regex `kosong` sebelum patch penutup), `SDM` (`4`), `Absensi` (`4`), `Estimator` (`4`) |
+| **GAGAL** | **92** | **24,5%** | `Koreksi Draf Multi-Giliran` (`30/30` timeout 22–40 dtk), `Hutang` (`10/10` `loadBizFinanceData` timeout), `Stok` (`9/10`), `Estimator Standard Pro-Gate` (`10/10` karena `UJI-Alpha` di DB berstatus `plan_type='pro'`), `Realisasi & Bulk WA` (`8/10`), `RAP Read` (`4` belum terhidrasi), `Konkurensi 2 Tab` (`5/5`), serta 16 dari 36 ID legacy (`skenario.jsonl` berisi placeholder) |
+| **TOTAL TERUJI LIVE** | **376** | **100%** | `S1 = 0` · `S2 = 36` · `S3 = 41` · `S4 = 51` |
+
+*(Catatan: putaran awal pra-perbaikan pada 36 skenario sebelumnya mencatat 4 LULUS, 15 SEBAGIAN, 16 GAGAL, 1 TERBLOKIR dengan 83/84 panggilan LLM gagal.)*
 
 ### Ringkasan Per Kelompok Bagian
 
@@ -28,25 +31,17 @@
 
 ---
 
-## 2. Pengukuran Pemakaian & Biaya AI Nyata (SQL `SELECT` `ai_usage_logs` & `planner_ai_answer_traces`)
+## 2. Pengukuran Pemakaian & Biaya AI Nyata (SQL `SELECT` `ai_usage_logs` — Jendela Gelombang 4 vs Keseluruhan)
 
-Sumber: query langsung database produksi `zzwqfmdyncxbolestkqp` (`created_at >= '2026-12-14T13:20:00Z'`), kunci terpusat **`platform_super_admin`** (sisa kuota `$5.0000`, terpakai `$0.00`).
+Sumber: query langsung database produksi `zzwqfmdyncxbolestkqp` memakai kunci pusat `platform_super_admin`.
 
-| Organisasi Uji | Model | Status | Error / Keterangan | Jumlah Panggilan | Prompt Tokens | Completion Tokens | Total Tokens | Biaya (USD) |
-|---|---|---|---:|---:|---:|---:|---:|---:|
-| `UJI-Alpha` | `particle-ai/particle-1:free` | Gagal | `404: unavailable for free` | 32 | 0 | 0 | 0 | `$0.000000` |
-| `UJI-Alpha` | `nvidia/nemotron-3.5-lightning:free` | Gagal | `Empty response from AI provider` | 29 | 0 | 0 | 0 | `$0.000000` |
-| `UJI-Alpha` | `google/gemma-4-31b-it:free` | Gagal | `429: Provider returned error` | 12 | 0 | 0 | 0 | `$0.000000` |
-| `UJI-Alpha` | `nvidia/nemotron-3.5-lightning:free` | Gagal | `The signal has been aborted` | 1 | 0 | 0 | 0 | `$0.000000` |
-| `UJI-Alpha` | `nvidia/nemotron-3.5-lightning:free` | `true` *(terpotong)* | Mentok `maxTokens: 1400` (`WRT-TOD-01`) | 1 | 4.318 | 1.400 | 5.718 | `$0.000000` |
-| `UJI-Beta` | `nvidia/nemotron-3.5-lightning:free` | Gagal | `Empty response from AI provider` | 4 | 0 | 0 | 0 | `$0.000000` |
-| `UJI-Beta` | `particle-ai/particle-1:free` | Gagal | `404: unavailable for free` | 4 | 0 | 0 | 0 | `$0.000000` |
-| `UJI-Beta` | `google/gemma-4-31b-it:free` | Gagal | `429: Provider returned error` | 1 | 0 | 0 | 0 | `$0.000000` |
-| **TOTAL** | — | — | **83/84 gagal total (98,8%)** | **84** | **4.318** | **1.400** | **5.718** | **`$0.000000` (Rp 0)** |
-
-**Jejak Router Mesin Jawab (`planner_ai_answer_traces`, total `14` trace):**
-- `UJI-Alpha` (`12` trace): `galat_model` (`8`, rata-rata `24.272 ms`), `b_klarifikasi` (`2`, rata-rata `16.555 ms`), `d_belum_bisa` (`1`, `8 ms`), `ditolak` (`1`, `3 ms`) — semua masuk lewat `router_tier = "pola"`.
-- `UJI-Beta` (`2` trace): `galat_model` (`2`, rata-rata `21.434 ms`). **0** dari 14 trace mencapai jawaban LLM lengkap.
+- **Jendela Gelombang 4 (`created_at >= '2026-12-15 01:37:05Z'`):** **`50/51` berhasil (`98,0%`)**, total biaya **`$0.000000` (Rp 0)**:
+  - `meta/muse-ember-1.1:free`: `37/37` (`100,0%`), rata-rata `3.139 ms` (`146.831` prompt / `10.471` completion tokens)
+  - `nvidia/nemotron-3.5-super-vl:free`: `7/7` (`100,0%`), rata-rata `5.746 ms`
+  - `nvidia/nemotron-3-ultra-550b-a55b:free`: `4/4` (`100,0%`), rata-rata `2.495 ms`
+  - `liquid/lfm-3-1.7b:free`: `2/3` (`66,7%`), rata-rata `4.480 ms`
+- **Akumulasi Keseluruhan (`created_at >= '2026-12-14 00:00:00Z'`):** `89/178` berhasil (`50,0%`), biaya **`$0.000000`**, karena dominan kegagalan model lama Gelombang 0 (`particle-ai/particle-1:free` `0/36`, `google/gemma-4-31b-it:free` `0/14`, `nvidia/nemotron-3.5-lightning:free` `3/37`).
+- **Catatan Kejujuran:** Fallback klien `Model percakapan sedang sibuk` di `conversationalCopilotService.ts:2632` saat timeout/429 edge tidak selalu menulis baris gagal di `ai_usage_logs`, dan seluruh dokumen serah terima perbaikan berikutnya tersedia di [SERAH-TERIMA-OPUS.md](./SERAH-TERIMA-OPUS.md).
 
 ---
 

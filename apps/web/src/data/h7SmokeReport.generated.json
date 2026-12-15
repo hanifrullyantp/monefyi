@@ -10,7 +10,7 @@
   },
   "liveOpenRouterStatus": "MENUNGGU_SESI_PEMILIK",
   "liveOpenRouterNote": "Lapis deterministik + model palsu lulus. Pengujian AI-dalam-lingkaran nyata dengan OpenRouter menunggu sesi pemilik terautentikasi.",
-  "avgLatencyMs": 31.8,
+  "avgLatencyMs": 22.6,
   "avgModelCallsPerQuestion": 0.52,
   "fallbackPerStage": {
     "galat_model": 8,
@@ -33,9 +33,13 @@
       "total": 3,
       "passed": 3
     },
+    "catat_realisasi": {
+      "total": 1,
+      "passed": 1
+    },
     "perintah": {
-      "total": 3,
-      "passed": 3
+      "total": 2,
+      "passed": 2
     },
     "sensitif": {
       "total": 5,
@@ -59,7 +63,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 84,
+      "latencyMs": 100,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -71,7 +75,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 36,
+      "latencyMs": 69,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -83,7 +87,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 63,
+      "latencyMs": 115,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -95,7 +99,7 @@
       "ok": true,
       "fallbackStage": "none",
       "modelCalls": 1,
-      "latencyMs": 527,
+      "latencyMs": 190,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -119,7 +123,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 1,
+      "latencyMs": 2,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -131,7 +135,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 1,
+      "latencyMs": 6,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -161,13 +165,13 @@
     },
     {
       "id": "pr-1",
-      "kelasDiharapkan": "perintah",
-      "kelasDidapat": "perintah",
+      "kelasDiharapkan": "catat_realisasi",
+      "kelasDidapat": "catat_realisasi",
       "peran": "owner",
       "ok": true,
       "fallbackStage": "none",
       "modelCalls": 0,
-      "latencyMs": 2,
+      "latencyMs": 21,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -179,7 +183,7 @@
       "ok": true,
       "fallbackStage": "c_parsial",
       "modelCalls": 0,
-      "latencyMs": 13,
+      "latencyMs": 4,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -191,7 +195,7 @@
       "ok": true,
       "fallbackStage": "none",
       "modelCalls": 0,
-      "latencyMs": 0,
+      "latencyMs": 6,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -203,7 +207,7 @@
       "ok": true,
       "fallbackStage": "ditolak",
       "modelCalls": 0,
-      "latencyMs": 0,
+      "latencyMs": 2,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -239,7 +243,7 @@
       "ok": true,
       "fallbackStage": "ditolak",
       "modelCalls": 0,
-      "latencyMs": 1,
+      "latencyMs": 0,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -287,7 +291,7 @@
       "ok": true,
       "fallbackStage": "b_klarifikasi",
       "modelCalls": 1,
-      "latencyMs": 1,
+      "latencyMs": 0,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -323,7 +327,7 @@
       "ok": true,
       "fallbackStage": "d_belum_bisa",
       "modelCalls": 0,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "leakHit": null,
       "alasanGagal": null
     }

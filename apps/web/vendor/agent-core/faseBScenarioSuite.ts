@@ -271,9 +271,12 @@ export const FASE_B_SCENARIOS: readonly FaseBScenario[] = [
   {
     id: 'D1',
     group: 'D',
-    title: '4 model gratis OpenRouter aktif memiliki konteks >= 1M dan dukungan tools',
+    // Diperbarui Gelombang 0: 6 model gratis aktif OpenRouter (ctx >= 256k & tool-capable) menggantikan daftar awal 4 model yang sebagian sudah mati
+    title: 'Minimal 4 model gratis OpenRouter aktif memiliki konteks >= 256k dan dukungan tools',
     run: async () => {
-      const valid = FREE_OPENROUTER_MODELS.length === 4 && FREE_OPENROUTER_MODELS.every((m) => m.id.endsWith(':free') && m.supportsTools && m.contextLength >= 1_000_000);
+      const valid =
+        FREE_OPENROUTER_MODELS.length >= 4 &&
+        FREE_OPENROUTER_MODELS.every((m) => m.id.endsWith(':free') && m.supportsTools && m.contextLength >= 256_000);
       return { ok: valid, detail: `models=${FREE_OPENROUTER_MODELS.length}` };
     },
   },

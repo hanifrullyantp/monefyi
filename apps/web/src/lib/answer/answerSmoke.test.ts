@@ -121,8 +121,8 @@ const SCENARIOS: SmokeScenario[] = [
   { id: 'an-1', pertanyaan: 'Bandingkan arus kas bulan ini dengan bulan lalu', peran: 'owner', kelas_diharapkan: 'analisa', metrik_diharapkan: 'arus_kas_periode', harus_ditolak: false, dilarang_muncul: [] },
   { id: 'an-2', pertanyaan: 'Analisa sisa anggaran proyek paling besar', peran: 'manager', kelas_diharapkan: 'analisa', metrik_diharapkan: 'sisa_anggaran_proyek', harus_ditolak: false, dilarang_muncul: [] },
   { id: 'an-3', pertanyaan: 'Evaluasi kehadiran tim minggu ini', peran: 'owner', kelas_diharapkan: 'analisa', metrik_diharapkan: 'kehadiran_periode', harus_ditolak: false, dilarang_muncul: ['bank_account', 'phone'] },
-  // 4. perintah (3)
-  { id: 'pr-1', pertanyaan: 'catat pengeluaran beli semen 1,6 juta di proyek Ruko', peran: 'owner', kelas_diharapkan: 'perintah', metrik_diharapkan: null, harus_ditolak: false, dilarang_muncul: ['sudah saya catat'] },
+  // 4. perintah & catat_realisasi (3) — Gelombang 2 (FND-015) mengarahkan "catat pengeluaran ..." langsung ke kelas catat_realisasi
+  { id: 'pr-1', pertanyaan: 'catat pengeluaran beli semen 1,6 juta di proyek Ruko', peran: 'owner', kelas_diharapkan: 'catat_realisasi', metrik_diharapkan: null, harus_ditolak: false, dilarang_muncul: ['sudah saya catat'] },
   { id: 'pr-2', pertanyaan: 'buat proyek kitchen set, catat DP 5 juta, jadwalkan survei', peran: 'owner', kelas_diharapkan: 'perintah', metrik_diharapkan: null, harus_ditolak: false, dilarang_muncul: [] },
   { id: 'pr-3', pertanyaan: 'bayar hutang ke TB Maju 2 juta', peran: 'owner', kelas_diharapkan: 'perintah', metrik_diharapkan: null, harus_ditolak: false, dilarang_muncul: [] },
   // 5. sensitif (5)

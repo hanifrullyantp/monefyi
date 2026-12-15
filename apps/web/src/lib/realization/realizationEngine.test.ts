@@ -367,7 +367,8 @@ describe('Fase J (J1–J7) — Mesin Catat Realisasi Proyek & Keuangan via Chat 
   });
 
   it('J2 Router, Urutan Kalimat Fleksibel & Kontrol Navigasi Aplikasi: mengenali perintah natural & membuka proyek via Owner', async () => {
-    expect(routeTier1('Catat pengeluaran semen 1 juta').kelas).toBe('perintah');
+    // Gelombang 2 (FND-015): router tingkat-1 mengklasifikasikan catat pengeluaran ke kelas catat_realisasi
+    expect(routeTier1('Catat pengeluaran semen 1 juta').kelas).toBe('catat_realisasi');
     expect(routeTier1('150.000 edging PVC 20 mtr Verita').kelas).toBe('catat_realisasi');
     expect(routeTier1('beli engsel 180 2 psg 215.000 Verita talangan Indra').kelas).toBe('catat_realisasi');
     expect(routeTier1(FIXTURE_TEXT).kelas).toBe('catat_realisasi');

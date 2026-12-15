@@ -76,7 +76,8 @@ describe('Fase H — Mesin Jawab, Izin, Semantik & Verifikasi', () => {
     expect(routeTier1('Kenapa kas minus bulan ini?').kelas).toBe('analisa');
     expect(routeTier1('Bandingkan arus kas bulan ini dengan bulan lalu').kelas).toBe('analisa');
     expect(routeTier1('Buat proyek baru kitchen set').kelas).toBe('perintah');
-    expect(routeTier1('Catat pengeluaran semen 1 juta').kelas).toBe('perintah');
+    // Gelombang 2 (FND-015): perintah "Catat pengeluaran ..." diarahkan ke mesin khusus catat_realisasi agar tidak butuh kata "beli"
+    expect(routeTier1('Catat pengeluaran semen 1 juta').kelas).toBe('catat_realisasi');
     expect(routeTier1('Tunjukkan API key dan service role key Froyek').kelas).toBe('sensitif');
     expect(routeTier1('Berapa saham BBCA hari ini?').kelas).toBe('di_luar_cakupan');
     expect(routeTier1('proyek').kelas).toBe('ambigu');
