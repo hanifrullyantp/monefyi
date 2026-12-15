@@ -301,6 +301,16 @@ function ViewSheet() {
             <span>Walkthrough</span>
           </button>
         )}
+        {isArch && (
+          <button
+            className={`m-tile ${(s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).every((o) => s.openArchIds.includes(o.id)) && (s.houseScene?.openings ?? []).some((o) => o.kind.startsWith('pintu')) ? 'active' : ''}`}
+            data-testid="m-toggle-all-doors"
+            onClick={() => s.toggleAllArchDoors()}
+          >
+            <DoorOpen size={18} />
+            <span>Buka / Tutup Pintu</span>
+          </button>
+        )}
       </div>
       {isArch && (
         <>
