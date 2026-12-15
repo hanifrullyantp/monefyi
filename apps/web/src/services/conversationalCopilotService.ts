@@ -318,7 +318,7 @@ async function hydrateProjectDeepDataSafe(
   if (!projectId || demoActive || !orgId || orgId === 'demo') return;
   const store = useWorkspaceJsonTwinStore.getState();
   const existing = store.hydratedProjectDeepById[projectId];
-  if (existing?.rapItems && existing?.workItems && existing?.projectIncomes) {
+  if (existing?.rapItems && existing.rapItems.length > 0 && existing?.workItems && existing?.projectIncomes) {
     return;
   }
   try {
@@ -326,14 +326,11 @@ async function hydrateProjectDeepDataSafe(
       loadRapItems(projectId).catch(() => []),
       loadWorkItems(projectId).catch(() => []),
       loadProjectIncomes(projectId).catch(() => []),
-      store.hydratedPayables && store.hydratedPayables.length > 0
-        ? Promise.resolve(null)
-        : loadPayables(orgId).catch(() => null),
     ]);
-    const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1400));
+    const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000));
     const settled = await Promise.race([queryPromise, timeoutPromise]);
     if (settled) {
-      const [rapItems, workItems, incomes, payables] = settled;
+      const [rapItems, workItems, incomes] = settled;
       useWorkspaceJsonTwinStore.getState().registerHydratedProjectDeep(projectId, {
         rapItems: rapItems.map((r) => ({
           id: r.id,
@@ -366,24 +363,67 @@ async function hydrateProjectDeepDataSafe(
           status: inc.status,
         })),
       });
-      if (Array.isArray(payables)) {
-        useWorkspaceJsonTwinStore.getState().registerHydratedPayables(
-          payables.map((p) => ({
-            id: p.id,
-            creditor_name: p.creditor_name,
-            creditor_project_id: p.creditor_project_id,
-            category: p.category ?? 'dagang',
-            amount: p.amount,
-            paid_amount: p.paid_amount,
-            due_date: p.due_date,
-            status: p.status,
-          })),
-        );
-      }
     }
   } catch {
-    // Abaikan bila offline; gunakan data twin yang sudah ada
+    // Tetap gunakan data store bila jaringan lambat/offline
   }
+}
+
+async function ensureRapItemsHydrated(
+  projectId: string,
+  demoActive: boolean,
+): Promise<Record<string, { id: string; name: string; type: string; unit: string; qty: number; unit_price_rp: number; subtotal_rp: number }>> {
+  const currentMap = useWorkspaceJsonTwinStore.getState().twin?.projects[projectId]?.rap_items ?? {};
+  if (Object.keys(currentMap).length > 0 || demoActive || !projectId) {
+    return currentMap;
+  }
+  try {
+    const fetched = await Promise.race([
+      loadRapItems(projectId).catch(() => []),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000)),
+    ]);
+    if (Array.isArray(fetched) && fetched.length > 0) {
+      const existing = useWorkspaceJsonTwinStore.getState().hydratedProjectDeepById[projectId];
+      useWorkspaceJsonTwinStore.getState().registerHydratedProjectDeep(projectId, {
+        rapItems: fetched.map((r) => ({
+          id: r.id,
+          project_id: r.project_id,
+          type: r.type,
+          name: r.name,
+          unit: r.unit,
+          quantity: r.quantity,
+          unit_price: r.unit_price,
+          supplier: r.supplier ?? null,
+          notes: r.notes ?? null,
+        })),
+        workItems: existing?.workItems ?? [],
+        projectIncomes: existing?.projectIncomes ?? [],
+      });
+      const refreshed = useWorkspaceJsonTwinStore.getState().twin?.projects[projectId]?.rap_items ?? {};
+      if (Object.keys(refreshed).length > 0) return refreshed;
+      return Object.fromEntries(
+        fetched.map((r) => [
+          r.id,
+          {
+            id: r.id,
+            name: r.name,
+            type: r.type,
+            unit: r.unit,
+            qty: Number(r.quantity) || 0,
+            unit_price_rp: Number(r.unit_price) || 0,
+            subtotal_rp: Math.round((Number(r.quantity) || 0) * (Number(r.unit_price) || 0)),
+          },
+        ]),
+      );
+    }
+  } catch {
+    // Fallback aman ke map saat ini
+  }
+  return currentMap;
+}
+
+function escapeRegExpLiteral(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 export interface ParsedRapDraftRow {
@@ -730,10 +770,22 @@ export async function tryRunContextualCopilotQuery(
   const lowerFirst = firstLineOnly.toLowerCase();
 
   // Entitas yang disebut eksplisit di teks (@mention, hint, atau nama/owner/lokasi proyek) SELALU mengalahkan konteks halaman (Gelombang 1 / FND-018)
-  const exactNamedProjects = projects.filter((p) => {
+  const rawExactNamedProjects = projects.filter((p) => {
     const n = p.name.trim().toLowerCase();
     return n.length >= 2 && lowerFirst.includes(n);
   });
+  const exactNamedProjects =
+    rawExactNamedProjects.length > 1
+      ? rawExactNamedProjects.filter(
+          (p) =>
+            !rawExactNamedProjects.some(
+              (other) =>
+                other.id !== p.id &&
+                other.name.trim().length > p.name.trim().length &&
+                other.name.trim().toLowerCase().includes(p.name.trim().toLowerCase()),
+            ),
+        )
+      : rawExactNamedProjects;
   const ownerNamedProjects = exactNamedProjects.length > 0
     ? []
     : projects.filter((p) => {
@@ -846,7 +898,7 @@ export async function tryRunContextualCopilotQuery(
     params.pageContext.domain === 'proyek' || params.pageContext.domain === 'proyek_detail';
   const isMaterialContext = params.pageContext.domain === 'master';
   const isKeuanganContext = params.pageContext.domain === 'keuangan';
-  const mentionsRapExplicitly = /\b(?:rap|rencana\s+anggaran\s+proyek)\b/i.test(lower);
+  const mentionsRapExplicitly = /\b(?:rap|rencana\s+anggaran\s+proyek|anggaran\s+pelaksanaan)\b/i.test(lower);
   const mentionsEstimatorExplicitly = /\b(?:estimator|estimasi|penawaran|sph|quotation)\b/i.test(lower);
   const mentionsPricelistExplicitly = /\b(?:pricelist|katalog\s+harga|harga\s+satuan\s+master)\b/i.test(lower);
 
@@ -1028,16 +1080,17 @@ export async function tryRunContextualCopilotQuery(
   // A0-2. RAP PROYEK: Baca, Tambah (1 baris / multi-baris / konteks Proyek & RAP), Ubah, & Hapus
   const asksRapRead =
     (mentionsRapExplicitly &&
-      /\b(apa|isi(?:nya)?|rincian|detail|daftar|lihat|cek|tampilkan|baca(?:kan)?|sebut(?:kan)?|berapa|total)\b/i.test(lower) &&
-      !/\b(tambah(?:kan|in)?|masukkan|masukin|input|ubah|ganti|revisi|hapus)\b/i.test(lower)) ||
+      /\b(apa|isi(?:nya)?|rincian|detail|daftar|lihat|cek|tampilkan|baca(?:kan)?|sebut(?:kan)?|perlihatkan|absen(?:in|kan)?|komponen|pos\s+kebutuhan|berapa|total)\b/i.test(lower) &&
+      !/\b(tambah(?:kan|in)?|masukkan|masukin|input|ubah|ganti|revisi|hapus(?:kan)?|keluarkan|buang|hilangkan)\b/i.test(lower)) ||
     (isProyekContext &&
       Boolean(targetProject) &&
       !mentionsEstimatorExplicitly &&
       /^(?:isi\s+rap|rincian\s+anggaran|daftar\s+rap|apa\s+isi\s+anggarannya)\??$/i.test(trimmed));
 
   if (asksRapRead && targetProject) {
-    const projTwin = latestTwin.projects[targetProject.id];
-    const rapList = Object.values(projTwin?.rap_items ?? {});
+    const hydratedRapMap = await ensureRapItemsHydrated(targetProject.id, params.demoActive);
+    const projTwin = useWorkspaceJsonTwinStore.getState().twin?.projects[targetProject.id] ?? latestTwin.projects[targetProject.id];
+    const rapList = Object.values(hydratedRapMap);
     const totalRap =
       rapList.length > 0
         ? rapList.reduce((s, r) => s + r.subtotal_rp, 0)
@@ -1088,23 +1141,33 @@ export async function tryRunContextualCopilotQuery(
   }
 
   // Hapus / Ubah item RAP (ketika menyebut "rap" ATAU konteks dropdown = Proyek & RAP dan item ditemukan di rap_items)
-  const removeRapMatch = trimmed.match(
-    /^(?:tolong\s+|coba\s+)?hapus(?:kan)?\s+(?:item\s+|baris\s+)?(.+?)(?:\s+(?:di|dari|pada)\s+rap\b.*)?$/i,
-  );
+  const removeRapMatch =
+    trimmed.match(
+      /^(?:tolong\s+|coba\s+|bisa\s+)?(?:hapus(?:kan)?|keluarkan|buang|hilangkan)\s+(?:item\s+|baris\s+|pos\s+)?(.+?)(?:\s+(?:di|dari|pada)\s+(?:daftar\s+)?(?:rap|anggaran\s+pelaksanaan)\b.*)?$/i,
+    ) ??
+    (mentionsRapExplicitly && /\b(buang|hapus(?:kan)?|keluarkan|hilangkan)\b/i.test(lower)
+      ? trimmed.match(/^(.+?)\s+(?:di|dari|pada)\s+(?:daftar\s+)?(?:rap|anggaran\s+pelaksanaan)\b/i)
+      : null);
   if (
     removeRapMatch &&
     targetProject &&
     (mentionsRapExplicitly || (isProyekContext && !mentionsEstimatorExplicitly)) &&
-    !/\b(semua|proyek|estimator|database)\b/i.test(removeRapMatch[1])
+    !/\b(semua|seluruh|database)\b/i.test(lower)
   ) {
+    const projEsc = escapeRegExpLiteral(targetProject.name.trim());
     const kw = removeRapMatch[1]
-      .replace(/\b(?:di|dari|pada|untuk)\s+(?:rap|anggaran|proyek|project)\b.*$/i, '')
-      .replace(/\b(?:item|baris|rap)\b/gi, ' ')
+      .replace(new RegExp(`\\b(?:di|dari|pada|untuk)\\s+(?:daftar\\s+)?(?:(?:rap|anggaran(?:\\s+pelaksanaan)?)\\s+)?(?:proyek\\s+|project\\s+)?${projEsc}\\b.*$`, 'i'), '')
+      .replace(new RegExp(`\\b${projEsc}\\b`, 'gi'), ' ')
+      .replace(/\b(?:di|dari|pada|untuk)\s+(?:daftar\s+)?(?:rap|anggaran(?:\s+pelaksanaan)?|proyek|project)\b.*$/i, '')
+      .replace(/\b(?:item|baris|pos|rap)\b/gi, ' ')
+      .replace(/[?.!,]+$/g, '')
       .replace(/\s+/g, ' ')
       .trim()
       .toLowerCase();
-    const rapItemsMap = latestTwin.projects[targetProject.id]?.rap_items ?? {};
-    const matchedRap = Object.values(rapItemsMap).find((r) => r.name.toLowerCase().includes(kw));
+    const rapItemsMap = await ensureRapItemsHydrated(targetProject.id, params.demoActive);
+    const matchedRap = kw.length >= 2
+      ? Object.values(rapItemsMap).find((r) => r.name.toLowerCase().includes(kw) || kw.includes(r.name.toLowerCase()))
+      : undefined;
     if (matchedRap) {
       return buildPatchReply({
         ops: [
@@ -1883,9 +1946,9 @@ export async function tryRunContextualCopilotQuery(
 
   // D. Tambah Tugas / Pengingat Kerja ("buatkan tugas ...", "bikinkan todo ...", "ingatkan saya ...")
   const todoMatch = trimmed.match(
-    /^(?:tolong\s+|bantu\s+|coba\s+)?(?:(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan)?|catat(?:kan)?|jadwalkan)(?:\s+(?:baru|ke\s+daftar\s+tugas|ke\s+todo))?\s*(?:(?:tugas|todo(?:\s+list)?|task|pekerjaan|pengingat|reminder)(?:\s+baru)?\s*)?|ingat(?:kan)?(?:\s+saya)?(?:\s+\w+){0,2}(?:\s+untuk|\s+agar|\s+buat)?)\s*[:\-]?\s+(.+)$/i,
+    /^(?:tolong\s+|bantu\s+|coba\s+)?(?:(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan)?|catat(?:kan)?|jadwalkan)(?:\s+(?:baru|ke\s+daftar\s+tugas|ke\s+todo))?\s*(?:(?:tugas|todo(?:\s+list)?|task|agenda(?:\s+kerja)?|pekerjaan|pengingat|reminder)(?:\s+baru)?(?:\s+(?:untuk|buat))?\s*)?|ingat(?:kan)?(?:\s+saya)?(?:\s+\w+){0,2}(?:\s+untuk|\s+agar|\s+buat)?)\s*[:\-]?\s+(.+)$/i,
   );
-  const explicitTaskKeyword = /\b(?:tugas|todo(?:\s+list)?|task|pengingat|reminder)\b/i.test(trimmed);
+  const explicitTaskKeyword = /\b(?:tugas|todo(?:\s+list)?|task|agenda(?:\s+kerja)?|pekerjaan|pengingat|reminder)\b/i.test(trimmed);
   if (
     todoMatch &&
     todoMatch[1].trim().length >= 3 &&
@@ -1893,7 +1956,17 @@ export async function tryRunContextualCopilotQuery(
     (explicitTaskKeyword || !/\b(?:rap|estimator|estimasi|penawaran|realisasi|pengeluaran|proyek\s+baru)\b/i.test(lower))
   ) {
     if (params.readOnlyAiMode) return null;
-    const taskTitle = cleanText(todoMatch[1], 110);
+    let rawTaskTitle = todoMatch[1].trim();
+    if (targetProject?.name) {
+      const projEsc = escapeRegExpLiteral(targetProject.name.trim());
+      rawTaskTitle = rawTaskTitle
+        .replace(new RegExp(`\\s*(?:di|pada|untuk|buat)\\s+(?:proyek\\s+|project\\s+)?${projEsc}\\b`, 'gi'), '')
+        .replace(new RegExp(`\\s*${projEsc}\\b`, 'gi'), '')
+        .replace(/\s+(?:dong|ya|deh|nih)\s*[.!?]*$/i, '')
+        .replace(/[.\s]+$/g, '')
+        .trim();
+    }
+    const taskTitle = cleanText(rawTaskTitle || todoMatch[1], 110);
     const actionCard: ChatActionCardBlock = {
       v: 1,
       type: 'kartu_tindakan',
@@ -1982,11 +2055,33 @@ export async function tryRunContextualCopilotQuery(
     };
   }
 
-  // F. Inspeksi Isi Estimator ("apa saja isi estimator verita?", "daftar estimator", "isinya apa?")
-  const asksEstimatorList = /\b(daftar|semua|list)\s+(estimator|estimasi|penawaran)\b/i.test(lower);
+  // F. Inspeksi Isi Estimator ("apa saja isi estimator verita?", "daftar estimator", "ada estimasi apa aja + profitnya?")
+  const directEstHit =
+    targetEstSummary ??
+    estimations.find((e) => {
+      const t = String(e.title || '').trim().toLowerCase();
+      const c = String(e.code || '').trim().toLowerCase();
+      return (t.length >= 4 && lower.includes(t)) || (c.length >= 4 && lower.includes(c));
+    }) ??
+    null;
+
+  const asksEstimatorList =
+    !directEstHit &&
+    (/\b(daftar|semua|list)\s+(?:perhitungan\s+)?(estimator|estimasi|penawaran)\b/i.test(lower) ||
+      /\b(?:ada|punya|cek|lihat|tampilkan)\s+(?:perhitungan\s+)?(?:estimator|estimasi|penawaran)(?:\s+proyek)?\s+apa\s*(?:saja|aja)\b/i.test(lower) ||
+      (/\b(?:estimator|estimasi|penawaran)\b/i.test(lower) &&
+        /\b(apa\s*(?:saja|aja)|daftar|list|semua)\b/i.test(lower) &&
+        !/\b(buat(?:kan)?|bikin(?:kan)?|tambah(?:kan)?|masukkan|hapus|ubah|revisi)\b/i.test(lower)));
   if (asksEstimatorList && estimations.length > 0) {
     const activeEsts = estimations.filter((e) => e.status !== 'rejected').slice(0, 10);
-    const summary = `Tercatat **${activeEsts.length} daftar Estimator** aktif di organisasi ini.`;
+    const totalSellingAll = activeEsts.reduce((s, e) => s + Math.round(Number(e.total_selling_price || 0)), 0);
+    const totalProfitAll = activeEsts.reduce((s, e) => {
+      const sell = Number(e.total_selling_price || 0);
+      const hpp = Number(e.subtotal_hpp || 0);
+      const prof = e.total_profit != null ? Number(e.total_profit) : Math.max(0, sell - hpp);
+      return s + Math.round(prof);
+    }, 0);
+    const summary = `Tercatat **${activeEsts.length} daftar Estimator** aktif dengan total nilai penawaran **${fmtIdr(totalSellingAll)}** dan total estimasi profit **${fmtIdr(totalProfitAll)}**.`;
     return {
       content: summary,
       blocks: [
@@ -1995,22 +2090,30 @@ export async function tryRunContextualCopilotQuery(
           v: 1,
           type: 'tabel',
           title: 'Daftar Estimator Penawaran',
+          subtitle: `Total Penawaran: ${fmtIdr(totalSellingAll)} · Total Profit: ${fmtIdr(totalProfitAll)}`,
           exportFileName: 'daftar-estimator.csv',
           columns: [
             { key: 'kode', label: 'Kode' },
             { key: 'judul', label: 'Judul & Owner' },
             { key: 'status', label: 'Status' },
             { key: 'total', label: 'Nilai Penawaran', align: 'right', numeric: true },
+            { key: 'profit', label: 'Estimasi Profit', align: 'right', numeric: true },
           ],
-          rows: activeEsts.map((e) => ({
-            kode: e.code || '-',
-            judul: cleanText(
-              e.customer_name ? `${e.title} (${e.customer_name})` : e.title,
-              70,
-            ),
-            status: String(e.status || 'wa'),
-            total: Math.round(Number(e.total_selling_price || 0)),
-          })),
+          rows: activeEsts.map((e) => {
+            const sell = Math.round(Number(e.total_selling_price || 0));
+            const hpp = Math.round(Number(e.subtotal_hpp || 0));
+            const profit = e.total_profit != null ? Math.round(Number(e.total_profit)) : Math.max(0, sell - hpp);
+            return {
+              kode: e.code || '-',
+              judul: cleanText(
+                e.customer_name ? `${e.title} (${e.customer_name})` : e.title,
+                70,
+              ),
+              status: String(e.status || 'wa'),
+              total: sell,
+              profit,
+            };
+          }),
         },
         {
           v: 1,
@@ -2020,21 +2123,22 @@ export async function tryRunContextualCopilotQuery(
           description: 'Lihat & kelola seluruh penawaran.',
         },
       ],
-      toolSteps: [`Baca ${activeEsts.length} daftar Estimator`],
+      toolSteps: [`Baca ${activeEsts.length} daftar Estimator (total jual ${fmtIdr(totalSellingAll)}, profit ${fmtIdr(totalProfitAll)})`],
       modelUsed: 'Froyek Estimator Copilot',
       degraded: false,
     };
   }
 
+  const effectiveEstTarget = directEstHit ?? targetEstSummary;
   const asksEstimationDetail =
     !mentionsRapExplicitly &&
     !/\b(?:rap|rencana\s+anggaran\s+proyek)\b/i.test(lower) &&
-    /\b(isi(?:nya)?|item(?:nya)?|rincian(?:nya)?|detail(?:nya)?|daftar\s+pekerjaan|total\s+penawaran)\b/i.test(lower) &&
-    (Boolean(targetEstSummary) || /\b(estimator|estimasi|penawaran)\b/i.test(lower));
+    /\b(isi(?:nya)?|item(?:-item|nya)?|rincian(?:nya)?|detail(?:nya)?|daftar\s+pekerjaan|total\s+(?:penawaran|harga)|nilai\s+jual|akumulasi\s+harga)\b/i.test(lower) &&
+    (Boolean(effectiveEstTarget) || /\b(estimator|estimasi|penawaran)\b/i.test(lower));
 
-  if (asksEstimationDetail && targetEstSummary) {
+  if (asksEstimationDetail && effectiveEstTarget) {
     const fullEst = await fetchEstimationDetailsSafe(
-      targetEstSummary.id,
+      effectiveEstTarget.id,
       estimations,
       params.demoActive,
     );

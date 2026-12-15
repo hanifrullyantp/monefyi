@@ -221,6 +221,45 @@ export async function loadBizFinanceData(orgId: string, projects: DbProject[]): 
   };
 }
 
+/** Muat ringan khusus kewajiban/hutang (1 query `planner_payables`, tanpa 17-query fan-out). */
+export async function loadBizPayablesOnly(orgId: string): Promise<{
+  hutangDagang: HutangDagang[];
+  hutangPajak: HutangPajak[];
+  hutangLainnya: HutangLainnya[];
+}> {
+  const payables = await loadPayables(orgId);
+  return mapPayables(payables);
+}
+
+/** Muat ringan khusus stok material (1 query `planner_inventory_items`, opsional aset/prabayar bila diminta). */
+export async function loadBizStockOnly(
+  orgId: string,
+  opts?: { includeFixedAssets?: boolean; includePrepaid?: boolean },
+): Promise<{
+  stok: StokBahan[];
+  properti: Properti[];
+  praBayar: PraBayar[];
+  totalStok: number;
+  totalProperti: number;
+  totalPraBayar: number;
+}> {
+  const [inventory, assets, prepaid] = await Promise.all([
+    loadInventoryItems(orgId),
+    opts?.includeFixedAssets ? loadFixedAssets(orgId).catch(() => []) : Promise.resolve([]),
+    opts?.includePrepaid ? loadPrepaidItems(orgId).catch(() => []) : Promise.resolve([]),
+  ]);
+  const stok = mapInventory(inventory);
+  const properti = mapFixedAssets(assets);
+  const praBayar = mapPrepaid(prepaid);
+  const totalStok = stok.reduce(
+    (s, x) => s + Math.round(Number(x.total_nilai) || (Number(x.jumlah) || 0) * (Number(x.harga_satuan) || 0)),
+    0,
+  );
+  const totalProperti = properti.reduce((s, p) => s + Math.round(Number(p.nilai_sekarang ?? p.nilai_beli) || 0), 0);
+  const totalPraBayar = praBayar.reduce((s, p) => s + Math.round(Number(p.total_bayar) || 0), 0);
+  return { stok, properti, praBayar, totalStok, totalProperti, totalPraBayar };
+}
+
 // ───────────────────────── AKSI TULIS ─────────────────────────
 
 export { resolveOwnerReviewItem, createExternalCounterparty };

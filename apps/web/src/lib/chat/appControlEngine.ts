@@ -175,7 +175,7 @@ export const APP_ROUTE_CATALOG: readonly AppRouteEntry[] = [
 ];
 
 const NAV_VERB_RE =
-  /^(?:tolong\s+|coba\s+|bantu\s+|mohon\s+|ayo\s+|yuk\s+)?(?:buka(?:kan|in)?|masuk(?:\s+ke)?|pindah(?:\s+ke)?|arahkan(?:\s+saya)?(?:\s+ke)?|bawa(?:\s+ke)?|pergi\s+ke|ke\s+(?=menu|halaman|proyek|estimator|keuangan|piutang|hutang|sdm|hr|database|pengaturan|rab)|tampil(?:kan|in)\s+halaman|lihat(?:kan)?\s+halaman|navigasi\s+ke|menuju(?:\s+ke)?)\s*(.+)$/i;
+  /^(?:tolong\s+|coba\s+|bantu\s+|mohon\s+|ayo\s+|yuk\s+)?(?:buka(?:kan|in)?|masuk\b(?:\s+ke)?|pindah(?:\s+ke)?|arahkan(?:\s+saya)?(?:\s+ke)?|bawa(?:\s+ke)?|pergi\s+ke|ke\s+(?=menu|halaman|proyek|estimator|keuangan|piutang|hutang|sdm|hr|database|pengaturan|rab)|tampil(?:kan|in)\s+halaman|lihat(?:kan)?\s+halaman|navigasi\s+ke|menuju(?:\s+ke)?)\s*(.+)$/i;
 
 export function captureLiveAppSnapshot(selectedProjectName?: string | null): LiveAppScreenSnapshot {
   if (typeof window === 'undefined') {
@@ -277,7 +277,7 @@ export function tryResolveAppControlIntent(
   }
 
   // Jangan intersep perintah transaksi/pencatatan bernominal ("Masukin data pemasukan DP ... 7,5jt")
-  if (/(?:rp\.?\s*\d|\b\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\bnominal\b|\b(?:masukin|masuk(?:kan)?|input|catat|terima)\b[\s\S]*\b(?:dp|uang\s+muka|termin|pelunasan|pemasukan|pengeluaran|realisasi|hutang|piutang)\b)/i.test(clean)) {
+  if (/(?:rp\.?\s*\d|\b\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\b(?:ratus|ribu|juta)\s+rupiah\b|\bnominal\b|\b(?:masukin|masukkan|input|catat|terima)\b[\s\S]*\b(?:dp|uang\s+muka|termin|pelunasan|pemasukan|pengeluaran|realisasi|ongkos|upah|biaya|hutang|piutang)\b)/i.test(clean)) {
     return null;
   }
 

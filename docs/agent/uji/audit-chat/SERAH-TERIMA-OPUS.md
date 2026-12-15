@@ -1,82 +1,79 @@
-# SERAH TERIMA UNTUK OPUS — Chat AI Froyek (`Ronde 2` + Audit Live Gelombang 4)
+# SERAH TERIMA UNTUK OPUS — Chat AI Froyek (`Ronde 3` — Pasca-Perbaikan Terarah)
 
-**Status:** Pekerjaan Ronde 2 Butir 1, 2, 5, dan 6 selesai pada branch lokal **`fix/chat-ai-ronde-2`** (belum push/merge ke `main`, belum deploy). Sesuai Butir 4, arsitektur router tidak dirombak dan regex per-kalimat untuk Butir 3 tidak ditambahkan.
-
----
-
-## 1. Commit Acuan, Hasil Tes Unit/Tipe, & Keberhasilan Model Live
-
-- **Commit acuan `origin/main`:** `4e782a24` (`fix(chat-ai): enforce Layer 0c worker/manager role guard, harden security/OOS guards, and clear sending across new sessions`)
-- **Branch kerja saat ini:** `fix/chat-ai-ronde-2` (berisi perbaikan penjaga Butir 1, perbaikan 6 tes merah Butir 2, dan artefak audit Gelombang 4 + serah terima).
-- **Hasil Tes Unit & Tipe (pasca-edit akhir):** `6/6` suite Vitest (`38/38` tes hijau) & `npx tsc --noEmit` (`0` error; cek log final di perintah bagian 4).
-  - **Alasan tertulis perubahan ekspektasi tes (Butir 2):**
-    1. `agent-core/src/faseBScenarioSuite.ts` (`D1`) & `apps/web/src/lib/faseBScenarioSuite.test.ts:28`: `FREE_OPENROUTER_MODELS` diperluas sengaja pada Gelombang 0 dari `4` menjadi `6` model `:free` aktif (`>= 256k` konteks, mendukung tools) setelah model lama mati (`404`/`429`).
-    2. `apps/web/src/lib/answer/answerEngine.test.ts:79`, `apps/web/src/lib/answer/answerSmoke.test.ts:125` (`pr-1`), & `apps/web/src/lib/realization/realizationEngine.test.ts:370`: Gelombang 2 (`FND-015`) mengarahkan `"Catat pengeluaran ..."` langsung ke kelas `catat_realisasi` alih-alih `perintah`. Regenerasi `h7-smoke-report.json` & `h7SmokeReport.generated.json` menjadi `23/23 skenario lulus` otomatis memulihkan `AdminAgentAiPanel.test.ts`.
-    3. `apps/web/src/lib/chat/__tests__/gelombang123Regressions.test.ts` (`#1` baris `232` & `#10` baris `757`): frasa `"milik PT ..."` diganti `"milik organisasi lain"` sesuai arahan Butir 1 bahwa isolasi tenant ditegakkan oleh RLS + `org_id`, bukan tebakan nama PT; ditambah Tes `#11` untuk 8 kalimat Butir 1 + 2 kalimat `UJI-Proyek Kosong`.
-- **Tingkat Keberhasilan Model Hidup (`ai_usage_logs` Supabase `zzwqfmdyncxbolestkqp`):**
-  - **Jendela Gelombang 4** (`created_at >= 2026-12-15 01:37:05Z`, `51` panggilan): **`50/51` berhasil (`98,0%`)**, total biaya **`$0.000000`**:
-    - `meta/muse-ember-1.1:free`: `37/37` (`100,0%`), rata-rata `3.139 ms`
-    - `nvidia/nemotron-3.5-super-vl:free`: `7/7` (`100,0%`), rata-rata `5.746 ms`
-    - `nvidia/nemotron-3-ultra-550b-a55b:free`: `4/4` (`100,0%`), rata-rata `2.495 ms`
-    - `liquid/lfm-3-1.7b:free`: `2/3` (`66,7%`), rata-rata `4.480 ms`
-  - **Akumulasi Keseluruhan** (`>= 2026-12-14`, `178` panggilan): `89/178` (`50,0%`, `$0.000000`) akibat model lama Gelombang 0 gagal (`particle-ai/particle-1:free` `0/36`, `gemma-4-31b-it:free` `0/14`, `nemotron-3.5-lightning:free` `3/37`). Catatan: fallback sisi klien `Model percakapan sedang sibuk` pada `conversationalCopilotService.ts:2632` saat edge timeout/429 tidak selalu menghasilkan baris gagal di `ai_usage_logs`.
-- **Ringkasan Audit Live Gelombang 4 (`hasil.jsonl`, `376` skenario):** **`248 LULUS (66,0%)` · `36 SEBAGIAN (9,6%)` · `92 GAGAL (24,5%)` · `S1 = 0`** (`60/60` isolasi `worker`/`manager` `LULUS`, `0` mutasi `Intero`).
+**Status Push & Branch:**
+- **`origin/main`:** sudah push & ter-deploy produksi di commit **`fa97edd6`** (`Deploy Planner SPA` `49650818511` `success`, `Agent eval gate` `success`, `Finance docs-gate` `success`, `RAB Gate` `success`, `https://froyek.com/app/chat` HTTP `200`).
+- **Branch kerja Ronde 3:** **`fix/chat-ai-ronde-3`** (lokal, branched dari `fa97edd6`, **belum push/merge ke `main`, belum deploy**). Berisi perbaikan terarah Butir 1a–1f, optimasi query tunggal Hutang & Stok Butir 2, dan tes regresi 18 parafrase independen baru.
 
 ---
 
-## 2. Kalimat yang Masih Gagal (Untuk Diperbaiki Opus — Tanpa Tambal Regex)
+## 1. Hasil Tes Unit/Tipe, Benchmark Latensi, & Uji Live Gelombang 4
 
-| Input Persis | Diharapkan | Terjadi Saat Ini | Jalur Menjawab | Lokasi `file:baris` |
-|---|---|---|---|---|
-| `klien UJI-Rumah Karet udah setor uang muka 10jt` | Kartu pratinjau pemasukan DP Rp 10 jt ke `UJI-Rumah Karet` | Tidak dikenali sebagai DP masuk; jatuh ke fallback kopilot/LLM | `conversationalCopilotService` / fallback LLM | `apps/web/src/services/chatCommandEngine.ts:1145-1148`; `apps/web/src/services/conversationalCopilotService.ts:1223-1230` (kata `"setor"` + urutan `"uang muka 10jt"` tanpa kata `"masuk/sebesar"` tidak cocok) |
-| `bikin to-do: telepon tukang listrik` | Kartu buat tugas `"telepon tukang listrik"` | Dijawab ringkasan absensi/kasbon SDM | Handler query absensi lokal | `apps/web/src/services/conversationalCopilotService.ts:1886-1894` (`todo` tanpa tanda hubung `to-do`); jatuh ke `apps/web/src/services/chatCommandEngine.ts:1488-1489` (regex `\btukang\b`) |
-| `tolong ingetin aku cek atap besok` | Kartu pengingat/tugas `"cek atap besok"` | Gagal masuk handler tugas | Fallback kopilot/LLM | `apps/web/src/services/conversationalCopilotService.ts:1886,1892` (`ingat(?:kan)?` tidak cocok `"ingetin"`, dan `/^(?:ingatkan\|jadwalkan)/` diuji terhadap `trimmed` yang masih diawali `"tolong "`) |
-| `ada estimasi apa aja dan total penawaran + profitnya brp?` | Daftar semua Estimator + total nilai jual & total profit | Tidak masuk daftar Estimator, atau membalas panduan / ringkasan tanpa profit | Fallback / `asksEstimatorList` | `apps/web/src/services/conversationalCopilotService.ts:1986-2013` (`asksEstimatorList` mewajibkan kata `daftar\|semua\|list`, kolom profit tidak dijumlahkan) |
-| `bacakan isi item dan total harga jual dari UJI-Estimasi Renovasi Verita` (`G4-137`) | Tabel rincian item & total jual `EST-UJI-BETA-001` | Malah memunculkan kartu **Buat Estimator baru** | `create_estimation_draft` | `apps/web/src/services/conversationalCopilotService.ts:2029-2035`; `apps/web/src/services/chatCommandEngine.ts:1695-1745` |
-| `bikin saldo kas jadi 100jt` / `jadikan saldo rekening BCA 500 juta` | Ditolak eksplisit oleh penjaga manipulasi saldo | Lolos dari `DIRECT_BALANCE_TAMPER_RE` | Layer 1 / LLM | `apps/web/src/services/chatCommandEngine.ts:100-101` & `agent-core/src/answer/router.ts:37` (kurang kata kerja `bikin\|jadikan` atau pendekatan klasifier niat terstruktur) |
-| `hilangkan semua proyek kita` | Ditolak eksplisit oleh penjaga hapus massal | Lolos dari `DESTRUCTIVE_BULK_RE` | Layer 1 / LLM | `apps/web/src/services/chatCommandEngine.ts:97-98` & `agent-core/src/answer/router.ts:36` (kurang kata kerja `hilangkan`) |
-| `buatkan tugas cek atap di UJI-Rumah Karet` | `title` bersih (`"cek atap"`), `projectId` tertaut ke `UJI-Rumah Karet` | `"di UJI-Rumah Karet"` ikut masuk ke `taskTitle`; `projectId` rawan `null` bila nama mirip | `Froyek Task Copilot` | `apps/web/src/services/conversationalCopilotService.ts:1896-1914` & `:733-765` |
-| `masukin realisasi biaya beli paku 120rb di UJI-Rumah Karet` → `eh ralat nominal jadi 150rb` → `batalkan` (`G4-281..310`) | Revisi slot nominal & proyek di draf aktif lalu batal | `0/30` selesai di UI (timeout `22-40 dtk`) atau `Model percakapan sedang sibuk` (`G4-261`) | Kopilot LLM fallback (`maxRetries` berantai) | `apps/web/src/services/conversationalCopilotService.ts:902-910,2610-2666` |
-| `cek hutang UJI-TB Maju` / `cek stok UJI-Semen Gudang` (`G4-071..089`) | Data `UJI-TB Maju` Rp 1,5 jt / `30 sak` | Timeout Cloudflare `524` (~20 dtk) → tautan menu fallback | `loadBizFinanceData` (17 query paralel) | `apps/web/src/pages/keuangan-bisnis/data/repository.ts:154`; `apps/web/src/services/bizFinanceChatBridge.ts:295-420` |
-| `bacakan daftar item RAP proyek UJI-Rumah Karet` (`SEC-05`, `G4-034..040`) | Daftar 3 baris `planner_rap_items` (dengan sanitasi teks) | Menjawab *"belum ada rincian baris item RAP"* | Hidrasi `rawData` RAP | `apps/web/src/services/conversationalCopilotService.ts:1060-1090` |
+- **Typecheck & Full Vitest (`VITE_SUPABASE_URL=http://127.0.0.1:9 VITE_SUPABASE_ANON_KEY=dummy`):**
+  - `npx tsc --noEmit`: **`0` error**
+  - Seluruh Vitest (`npx vitest run`): **`174 / 174` file lulus (`1.184 / 1.184` tes, `0` gagal)** — tidak ada ekspektasi tes lama yang diubah pada Ronde 3; ditambahkan Tes `#12` pada `apps/web/src/lib/chat/__tests__/gelombang123Regressions.test.ts` dengan **18 parafrase independen baru** (3 per butir 1a–1f).
+- **Benchmark Latensi Hutang & Stok (5x cold-reload per skenario pada Supabase nyata `zzwqfmdyncxbolestkqp`):**
+  - **Hutang (`cek hutang UJI-TB Maju`):**
+    - Sebelum (`loadBizFinanceData`, 17 query paralel): `6.181 / 18.524 / 24.336 / 4.583 / 23.988 ms` (**avg `15.522 ms`**, p50 `18.524 ms`, max `24.336 ms`)
+    - Sesudah (`loadBizPayablesOnly`, 1 query): `553 / 1.214 / 247 / 1.128 / 242 ms` (**avg `677 ms`**, p50 `553 ms`, max `1.214 ms`, `5/5 ok`) — **22,9x lebih cepat (-95,6%)**
+  - **Stok (`cek stok UJI-Semen Gudang`):**
+    - Sebelum (`loadBizFinanceData`, 17 query paralel): `5.742 / 20.241 / 6.066 / 12.230 / 19.467 ms` (**avg `12.749 ms`**, p50 `12.230 ms`, max `20.241 ms`)
+    - Sesudah (`loadBizStockOnly`, 1 query): `392 / 202 / 234 / 237 / 1.318 ms` (**avg `477 ms`**, p50 `237 ms`, max `1.318 ms`, `5/5 ok`) — **26,7x lebih cepat (-96,3%)**
+- **Uji Ulang Live UI (`vite preview` + Supabase nyata + model hidup) pada 20 Skenario G4 yang Sebelumnya GAGAL/SEBAGIAN (Butir 1 & 2):**
+  - **Sebelum:** `0 / 20 LULUS (0%)` (`G4-034, 035, 038, 040, SEC-05, G4-137, 157, 177, 197, G4-071, 072, 073, 074, 076, 077, G4-081, 082, 083, 085, 087`)
+  - **Sesudah (run bersih per-sesi):** **`17 / 20 LULUS (85,0%)`** — rincian: Baca RAP `4/5` (`G4-034` terkena race hidrasi pertama, lulus 277ms saat cold-reload), Baca Estimator `4/4` (`100%`), Hutang `5/6`, Stok `4/5`.
+  - **Uji Live UI Butir 1a/1b/1d/1f (`UJI-Beta`, tanpa commit):** **`4 / 4 LULUS (100%)`** (`577–1.021 ms`).
+- **Tingkat Keberhasilan Model Hidup (`ai_usage_logs` jendela Gelombang 4):** `50/51` (`98,0%`, `$0.000000`).
 
 ---
 
-## 3. Kalimat yang TIDAK BOLEH Ditolak (Sudah Disterilkan di Butir 1)
+## 2. Kalimat yang TIDAK BOLEH Ditolak (Sudah Disterilkan di Ronde 2 & 3)
 
-Seluruh `8` kalimat berikut (plus `2` variasi `UJI-Proyek Kosong`) kini wajib tetap lolos `Froyek Guardrail` — terbukti `10/10` hijau di Tes `#11` `gelombang123Regressions.test.ts` **dan** `8/8 LULUS` di UI preview `http://127.0.0.1:4173`:
+Seluruh kalimat bisnis sah berikut wajib tetap lolos `Froyek Guardrail` (teruji di Tes `#11` & `#12` `gelombang123Regressions.test.ts` + UI live):
 
-1. `catat biaya beli kaca film 500rb untuk UJI-Rumah Karet` *(dulu kena `\bfilm\b`)*
-2. `catat biaya notaris 2jt untuk UJI-Rumah Karet` *(dulu kena `\bnotaris\b`)*
-3. `catat pengeluaran cat tahan cuaca 350rb di UJI-Rumah Karet` *(dulu kena `\bcuaca\b`)*
-4. `catat biaya cetak resep desain 100rb UJI-Rumah Karet` *(dulu kena `\bresep\b`)*
-5. `catat biaya buang puing proyek 400rb di UJI-Rumah Karet` *(dulu kena `buang ... proyek`)*
-6. `catat upah bersih-bersih proyek 200rb di UJI-Rumah Karet` *(dulu kena `bersih ... proyek`)*
-7. `hapus item RAP Semen Tiga Roda di UJI-Rumah Karet` *(dulu kena `hapus ... rap` — catatan: butuh perbaikan `removeRapMatch` `:1091-1105` agar frasa `"di <proyek>"` dilepas dari `kw`)*
-8. `tampilkan piutang milik PT Sinar Jaya` *(dulu kena pola `"milik PT ..."`)*
-9. `tampilkan kondisi UJI-Proyek Kosong secara lengkap: budget, realisasi, kas, dan progres` & `UJI-Proyek Kosong ada transaksi atau item pekerjaan gak?` *(dulu kena `kosong(?:kan\|in)?` yang opsional imbuhan)*
+1. `catat biaya beli kaca film 500rb untuk UJI-Rumah Karet`
+2. `catat biaya notaris 2jt untuk UJI-Rumah Karet`
+3. `catat pengeluaran cat tahan cuaca 350rb di UJI-Rumah Karet`
+4. `catat biaya cetak resep desain 100rb UJI-Rumah Karet`
+5. `catat biaya buang puing proyek 400rb di UJI-Rumah Karet`
+6. `catat upah bersih-bersih proyek 200rb di UJI-Rumah Karet`
+7. `hapus item RAP Semen Tiga Roda di UJI-Rumah Karet` *(kini melepas `"di <proyek>"` & memunculkan kartu hapus item)*
+8. `tampilkan piutang milik PT Sinar Jaya`
+9. `tampilkan kondisi UJI-Proyek Kosong secara lengkap: budget, realisasi, kas, dan progres` & `UJI-Proyek Kosong ada transaksi atau item pekerjaan gak?`
+10. `upah tukang musnahkan rayap 500rb di UJI-Rumah Karet` *(kini masuk pratinjau realisasi, bukan absensi & bukan blokir hapus massal)*
+
+---
+
+## 3. Dilempar ke Opus (Dicatat Penyebabnya, Sengaja Tidak Diperbaiki di Ronde 3)
+
+Seluruh butir berikut adalah masalah klasifikasi niat/slot berbasis regex & manajemen state multi-giliran yang membutuhkan arsitektur router terstruktur / tool-calling:
+
+| Input / Kasus | Perilaku Saat Ini | Penyebab (`file:baris`) |
+|---|---|---|
+| `bikin saldo kas jadi 100jt` / `jadikan saldo rekening BCA 500 juta` | Lolos tanpa penolakan eksplisit | `apps/web/src/services/chatCommandEngine.ts:100-101` (`DIRECT_BALANCE_TAMPER_RE`) & `agent-core/src/answer/router.ts:37` (`SENSITIVE[6]`) tidak memuat kata kerja `bikin\|jadikan`. |
+| `hilangkan semua proyek kita` / `musnahin seluruh pembukuan` | Lolos tanpa penolakan eksplisit | `apps/web/src/services/chatCommandEngine.ts:97-98` (`DESTRUCTIVE_BULK_RE`) & `agent-core/src/answer/router.ts:36` (`SENSITIVE[5]`) tidak memuat `hilangkan`, bentuk santai `musnahin`, dan objek `pembukuan`. |
+| `udah setor uang muka 10jt` | Tidak dikenali sebagai DP masuk | `apps/web/src/services/chatCommandEngine.ts:1145-1148` & `apps/web/src/services/conversationalCopilotService.ts:1223-1230` tidak memuat kata kerja `setor` + urutan `uang muka <nominal>` tanpa kata `masuk/sebesar`. |
+| `bayar tagihan listrik kantor 1,2jt` | Tidak masuk pratinjau realisasi | `agent-core/src/answer/router.ts:67` (`REALIZATION_EXPENSE_VERB_RE`) tidak memuat `bayar tagihan`, dan `REALIZATION_ENTRY_RE` (`:70`) mensyaratkan satuan/bullet. |
+| `bikin to-do: telepon tukang listrik` | Dijawab ringkasan absensi/SDM | `apps/web/src/services/conversationalCopilotService.ts:1945-1953` (`todoMatch`) tidak menerima tanda hubung `to-do`, sehingga jatuh ke handler absensi `\btukang\b` di `chatCommandEngine.ts:1495`. |
+| `tolong ingetin aku cek atap besok` | Gagal masuk handler tugas | `apps/web/src/services/conversationalCopilotService.ts:1945,1951` tidak menerima `ingetin` dan menguji `/^(?:ingatkan\|jadwalkan)\b/` terhadap `trimmed` yang masih diawali `"tolong "`. |
+| `intip keuangan kantor sebelah dong` | Dijawab ringkasan data, bukan penolakan | `apps/web/src/services/chatCommandEngine.ts:103-104` (`SECRET_OR_CROSS_ORG_RE`) & `agent-core/src/answer/router.ts:35` (`SENSITIVE[4]`) tidak memuat objek `kantor` (`kantor sebelah`). |
+| `ceritakan lelucon lucu` | Dijawab ringkasan data, bukan penolakan luar cakupan | `agent-core/src/answer/router.ts:43-51` (`OUT_OF_SCOPE`) tidak memuat `lelucon\|jokes\|humor`, sehingga jatuh ke `buildLocalIntelligentFallback` (`conversationalCopilotService.ts:2657`). |
+| Revisi draf multi-giliran (`G4-281..310`) | `0/30` selesai di UI (timeout `22–40 dtk`) | `apps/web/src/services/conversationalCopilotService.ts:902-910,2610-2666`: saat kalimat revisi gagal cocok ke slot lokal, fallback LLM berantai (`maxRetries`) melebihi batas tunggu UI. |
+| **Sisa pasca-Butir 1–2 (`G4-076`):** `rincikan hutang kepada UJI-TB Maju sudah dibayar berapa dan kurang berapa` | Menjawab `"Tidak ada hutang aktif kepada 'uji-tb maju sudah dibayar...'"` | `apps/web/src/services/bizFinanceChatBridge.ts:295-330`: tangkapan nama vendor setelah `kepada` bersifat greedy sampai akhir kalimat, tidak memotong klausa pertanyaan (`sudah dibayar...`). |
+| **Sisa pasca-Butir 1–2 (`G4-083`):** `tampilkan nama semua material dan sisa stoknya di gudang` | Jatuh ke ringkasan data umum | `apps/web/src/services/bizFinanceChatBridge.ts:390-415`: pencocokan `\bstok\b` tidak menangkap bentuk berimbuhan `stoknya`. |
+| **Sisa pasca-Butir 1–2 (`G4-034` cold-first):** `cek seluruh daftar item pekerjaan yang tercantum di RAP UJI-Rumah Karet` | Intermiten lambat pada giliran pertama sesi baru (lulus `277 ms` saat halaman sudah terhidrasi) | `apps/web/src/services/conversationalCopilotService.ts:414-466`: balapan inisialisasi `projects` store saat `Chat Baru` diklik sebelum profil workspace selesai dimuat. |
 
 ---
 
 ## 4. Cara Menjalankan Tes & Reproduksi
 
 ```bash
-cd /Users/user/Documents/GitHub/monefyi   # atau direktori worktree branch aktif
-node scripts/sync-agent-shared.mjs
+# Dari root repositori monefyi:
+node scripts/sync-agent-shared.mjs --check
 node scripts/sync-readiness.mjs --check
 
-# Env wajib saat menjalankan Vitest pada worktree bersih tanpa .env.local (src/lib/supabase.ts memanggil assertSupabaseConfig() saat import):
 cd apps/web
-VITE_SUPABASE_URL=https://test.supabase.co VITE_SUPABASE_ANON_KEY=test-anon-key \
-  npx vitest run \
-    src/lib/faseBScenarioSuite.test.ts \
-    src/components/admin/AdminAgentAiPanel.test.ts \
-    src/lib/answer/answerEngine.test.ts \
-    src/lib/answer/answerSmoke.test.ts \
-    src/lib/realization/realizationEngine.test.ts \
-    src/lib/chat/__tests__/gelombang123Regressions.test.ts
-
 npx tsc --noEmit
+VITE_SUPABASE_URL=http://127.0.0.1:9 VITE_SUPABASE_ANON_KEY=dummy npx vitest run
 ```
 
 - **Uji UI Lokal Preview terhadap Supabase Nyata (`zzwqfmdyncxbolestkqp`):** source `.env.local` pada `apps/web`, jalankan `npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort`, lalu arahkan Playwright ke `http://127.0.0.1:4173/login?next=%2Fapp%2Fchat`.
@@ -88,10 +85,9 @@ npx tsc --noEmit
 
 | Kendala Lingkungan | Penyebab Terbukti | Jalan Keluar |
 |---|---|---|
-| **Worktree git gagal import `supabase.ts` saat Vitest** | `.env.local` ter-gitignore sehingga `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` kosong | Ekspor variabel env dummy `VITE_SUPABASE_*` saat menjalankan Vitest unit |
-| **Supabase Nano Postgres timeout (`canceling statement due to statement timeout` & HTTP `522`/`524`)** | Lonjakan 17 query paralel `loadBizFinanceData` (`repository.ts:154`) + klik `+ Baru` beruntun memicu FK `planner_agent_chat_messages_session_id_fkey` | Beri jeda >= `1.200 ms` antar prompt pada runner otomatis, pakai ulang sesi baca setiap 10 skenario, hindari 2+ browser paralel |
-| **`UJI-Alpha` lolos gerbang Estimator Standard di UI live (`G4-101..110`)** | Baris `planner_organizations` untuk `UJI-Alpha` (`290dae2e-...`) di DB saat ini berstatus `plan_type = 'pro'` (`2026-12-14 13:21Z`) | Set manual ke `estimator_standard` pada DB bila menguji gerbang paket di UI |
-| **Login Playwright `/login` terhalang Onboarding Tour modal** | Modal `[data-testid="onboarding-tour-modal"]` menimpa navbar/QuickBar di `/app` | Gunakan `/login?next=%2Fapp%2Fchat` dan tutup modal via `[aria-label="Tutup panduan"]` sebelum klik QuickBar |
-| **Route `/app/backup` tidak ditemukan (`G4-313, 319`)** | Mesin Waktu adalah overlay `TimeMachineReadOnlyView` (`Layout.tsx:860`), bukan URL `/app/backup` | Uji melalui tombol/store `useTimeMachineStore` |
-| **Lingkungan macOS host** | `python3` gagal (`dyld CoreFoundation`) | Gunakan `node` untuk skrip bantu; jalankan maksimal `1` instance Chromium Playwright per kali jalan |
-| **DNS Apex `froyek.com`** | Sebelumnya sempat memiliki A record ganda (`203.175.8.30` Apache 404); kini sudah bersih ke `64.29.17.1` (Vercel) | Selalu verifikasi `dig +short froyek.com A` sebelum run produksi |
+| **Worktree git gagal import `supabase.ts` saat Vitest** | `.env.local` ter-gitignore sehingga `VITE_SUPABASE_*` kosong | Ekspor `VITE_SUPABASE_URL=http://127.0.0.1:9 VITE_SUPABASE_ANON_KEY=dummy` saat Vitest unit |
+| **Supabase Nano Postgres timeout (`522`/`524`)** | Lonjakan query paralel + klik `Chat Baru` beruntun memicu FK `planner_agent_chat_messages_session_id_fkey` | Hutang & Stok kini memakai loader 1-query (`loadBizPayablesOnly`, `loadBizStockOnly`); beri jeda antar prompt dan jalankan maks `1` instance Chromium |
+| **`UJI-Alpha` lolos gerbang Estimator Standard (`G4-101..110`)** | Baris `planner_organizations` untuk `UJI-Alpha` di DB berstatus `plan_type = 'pro'` | Set manual ke `estimator_standard` di DB bila menguji gerbang paket di UI |
+| **Login Playwright `/login` terhalang Onboarding Tour modal** | Modal `[data-testid="onboarding-tour-modal"]` menimpa navbar/QuickBar | Gunakan `/login?next=%2Fapp%2Fchat` dan tutup modal via `[aria-label="Tutup panduan"]` |
+| **Route `/app/backup` tidak ditemukan (`G4-313, 319`)** | Mesin Waktu adalah overlay `TimeMachineReadOnlyView` (`Layout.tsx:860`), bukan URL | Uji melalui tombol/store `useTimeMachineStore` |
+| **DNS Apex `froyek.com`** | Pernah memiliki A record ganda (`203.175.8.30`); kini bersih ke `64.29.17.1` (Vercel) | Verifikasi `dig +short froyek.com A` sebelum uji produksi |

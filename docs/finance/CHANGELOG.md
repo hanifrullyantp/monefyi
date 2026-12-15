@@ -4,6 +4,14 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AI-AUDIT-REPAIR-RONDE-3] 2026-12-16 — Perbaikan Terarah Butir 1a–1f, Optimasi 1-Query Hutang & Stok (Butir 2), & Pembaruan Serah Terima Opus
+- **Branch:** `fix/chat-ai-ronde-3` *(commit lokal, branched dari `fa97edd6`; belum push/merge ke `main` & belum deploy)*
+- **Perbaikan (`agent-core/src/answer/router.ts`, `chatCommandEngine.ts`, `appControlEngine.ts`, `estimatorChatParser.ts`, `conversationalCopilotService.ts`, `pages/keuangan-bisnis/data/repository.ts`, `bizFinanceChatBridge.ts`, `gelombang123Regressions.test.ts`):**
+  - **Butir 1a–1f:** Melepas frasa `"di <proyek>"` dari pencarian hapus item RAP (`1a`) dan judul tugas (`1b`) dengan penautan `projectId` akurat; mencegah pertanyaan baca Estimator memicu kartu `"Buat Estimator baru"` (`1c`); menampilkan daftar Estimator beserta total penawaran & total estimasi profit (`1d`); menambah hidrasi fallback `loadRapItems` + timeout aman agar baca RAP selalu menampilkan baris `planner_rap_items` ter-sanitasi (`1e`); dan meloloskan `"upah tukang musnahkan rayap 500rb ..."` ke pratinjau realisasi tanpa melemahkan blokir hapus massal (`1f`).
+  - **Butir 2 (Timeout Hutang & Stok):** Menambahkan loader tunggal `loadBizPayablesOnly` & `loadBizStockOnly` (menggantikan 17 query paralel `loadBizFinanceData`) — menurunkan rata-rata latensi cold-reload Hutang dari `15.522 ms` → `677 ms` (`-95,6%`) dan Stok dari `12.749 ms` → `477 ms` (`-96,3%`).
+  - **Butir 3–5:** Menambahkan Tes `#12` (`18` parafrase independen baru), menguji ulang 20 skenario G4 yang sebelumnya gagal (`0/20` → `17/20` = `85%`) + `4/4` live UI Butir 1a/1b/1d/1f, serta memperbarui `docs/agent/uji/audit-chat/SERAH-TERIMA-OPUS.md` tanpa path pribadi dan dengan daftar lengkap `"Dilempar ke Opus"`.
+- **Verifikasi:** `npx tsc --noEmit` (`0` error), seluruh Vitest `174/174` file (`1.184/1.184` tes, `0` gagal), `sync-agent-shared.mjs --check`, `docs-gate-check.mjs`, & `sync-readiness.mjs --check` (`82/100`).
+
 ## [AI-AUDIT-REPAIR-RONDE-2] 2026-12-15 — Penyempitan Guardrail Darurat Butir 1, Perbaikan 6 Tes Merah, Audit Live 376 Skenario, & Serah Terima Opus
 - **Branch:** `fix/chat-ai-ronde-2` *(commit lokal; menunggu persetujuan pemilik sebelum push/merge ke `main` & deploy)*
 - **Perbaikan (`agent-core/src/answer/router.ts`, `agent-core/src/faseBScenarioSuite.ts`, `chatCommandEngine.ts`, serta 6 berkas tes Vitest):**

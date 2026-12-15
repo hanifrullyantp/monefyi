@@ -6,7 +6,12 @@
  * - Membaca data langsung dari Supabase via `loadBizFinanceData` (cache 20 detik per orgId)
  *   dan fallback aman ke `rawData` bila dalam mode demo/offline/unit-test.
  */
-import { loadBizFinanceData, type BizFinanceData } from '../pages/keuangan-bisnis/data/repository';
+import {
+  loadBizFinanceData,
+  loadBizPayablesOnly,
+  loadBizStockOnly,
+  type BizFinanceData,
+} from '../pages/keuangan-bisnis/data/repository';
 import { formatIdr, sanitizeUntrustedData, type ChatEngineResponse } from './chatCommandEngine';
 import type { ExtendedAgentOfficeRawData } from './hqAgentOfficeService';
 import type { ChatRichBlock } from '../lib/chat/chatBlocks';
@@ -14,9 +19,66 @@ import type { Project as StoreProject } from '../store/appStore';
 
 const CACHE_TTL_MS = 20_000;
 const cache = new Map<string, { at: number; data: BizFinanceData }>();
+const payablesCache = new Map<string, { at: number; data: Awaited<ReturnType<typeof loadBizPayablesOnly>> }>();
+const stockCache = new Map<string, { at: number; data: Awaited<ReturnType<typeof loadBizStockOnly>> }>();
 
 export function clearBizFinanceChatCache(): void {
   cache.clear();
+  payablesCache.clear();
+  stockCache.clear();
+}
+
+async function tryLoadPayablesOnly(
+  orgId: string,
+  demoActive: boolean,
+): Promise<Awaited<ReturnType<typeof loadBizPayablesOnly>> | null> {
+  if (demoActive || !orgId || orgId === 'demo') return null;
+  const fullCached = cache.get(orgId);
+  if (fullCached && Date.now() - fullCached.at < CACHE_TTL_MS) {
+    return {
+      hutangDagang: fullCached.data.hutangDagang,
+      hutangPajak: fullCached.data.hutangPajak,
+      hutangLainnya: fullCached.data.hutangLainnya,
+    };
+  }
+  const cached = payablesCache.get(orgId);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.data;
+  try {
+    const loaded = await loadBizPayablesOnly(orgId);
+    payablesCache.set(orgId, { at: Date.now(), data: loaded });
+    return loaded;
+  } catch {
+    return null;
+  }
+}
+
+async function tryLoadStockOnly(
+  orgId: string,
+  demoActive: boolean,
+  opts?: { includeFixedAssets?: boolean; includePrepaid?: boolean },
+): Promise<Awaited<ReturnType<typeof loadBizStockOnly>> | null> {
+  if (demoActive || !orgId || orgId === 'demo') return null;
+  const fullCached = cache.get(orgId);
+  if (fullCached && Date.now() - fullCached.at < CACHE_TTL_MS) {
+    return {
+      stok: fullCached.data.stok,
+      properti: fullCached.data.properti,
+      praBayar: fullCached.data.praBayar,
+      totalStok: fullCached.data.ledger.totalStok,
+      totalProperti: fullCached.data.ledger.totalProperti,
+      totalPraBayar: fullCached.data.ledger.totalPraBayar,
+    };
+  }
+  const key = `${orgId}:${opts?.includeFixedAssets ? 1 : 0}:${opts?.includePrepaid ? 1 : 0}`;
+  const cached = stockCache.get(key);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.data;
+  try {
+    const loaded = await loadBizStockOnly(orgId, opts);
+    stockCache.set(key, { at: Date.now(), data: loaded });
+    return loaded;
+  } catch {
+    return null;
+  }
 }
 
 async function tryLoadLiveBizFinance(
@@ -288,12 +350,12 @@ export async function tryRunBizFinanceChatQuery(params: {
     };
   }
 
-  // 4. Daftar Hutang / Kewajiban (mencakup status open, partial, overdue + filter nama pihak)
+  // 4. Daftar Hutang / Kewajiban (muat ringan 1 query `planner_payables`, tanpa 17-query fan-out)
   if (
     /\b(daftar hutang|hutang aktif|hutang jatuh tempo|hutang supplier|hutang vendor|hutang pajak|kewajiban aktif|sisa hutang|cek hutang|cek utang|hutang ke|utang ke|hutang|utang)\b/i.test(lower) &&
     !/\b(catat|tambah|input|bayar|lunasi|hapus|ubah)\b/i.test(lower)
   ) {
-    const biz = await tryLoadLiveBizFinance(orgId, projects, demoActive);
+    const biz = await tryLoadPayablesOnly(orgId, demoActive);
     const partyQueryMatch = lower.match(/\b(?:hutang|utang)\s+(?:ke|kepada|pada|di)\s+([a-z0-9.\s&-]{2,40})/i);
     const partyFilter = partyQueryMatch?.[1]
       ?.replace(/\b(sekarang|berapa|brp|apa|saja|yang|belum|lunas)\b/gi, '')
@@ -406,12 +468,17 @@ export async function tryRunBizFinanceChatQuery(params: {
     };
   }
 
-  // 6. Stok, Aset Tetap & Pra-Bayar (sebutkan nama item & jumlah stok secara rinci)
+  // 6. Stok, Aset Tetap & Pra-Bayar (muat ringan 1 query `planner_inventory_items`, opsional aset/prabayar)
   if (
     /\b(cek stok|stok rendah|stok bahan|stok material|stok gudang|daftar stok|sisa stok|inventori|aset tetap|penyusutan aset|pra bayar|prabayar)\b/i.test(lower) ||
     (/\bstok\b/i.test(lower) && /\b(apa|berapa|brp|lihat|cek|daftar|tampilkan|sisa|gudang)\b/i.test(lower))
   ) {
-    const biz = await tryLoadLiveBizFinance(orgId, projects, demoActive);
+    const wantsAssets = /\b(aset tetap|penyusutan|properti)\b/i.test(lower);
+    const wantsPrepaid = /\b(pra ?bayar)\b/i.test(lower);
+    const biz = await tryLoadStockOnly(orgId, demoActive, {
+      includeFixedAssets: wantsAssets,
+      includePrepaid: wantsPrepaid,
+    });
     if (!biz) {
       const msg = 'Data stok material, aset tetap (penyusutan garis lurus), dan biaya pra-bayar tersedia di menu Keuangan Bisnis > Aset.';
       return {
@@ -427,9 +494,11 @@ export async function tryRunBizFinanceChatQuery(params: {
       .slice(0, 8)
       .map(s => `${sanitizeUntrustedData(s.nama_bahan, 40)}: ${s.jumlah} ${s.satuan}`)
       .join(', ');
+    const assetTail = wantsAssets ? ` Aset Tetap: ${biz.properti.length} unit (${formatIdr(biz.totalProperti)}).` : '';
+    const prepaidTail = wantsPrepaid ? ` Pra-Bayar: ${biz.praBayar.length} item (${formatIdr(biz.totalPraBayar)}).` : '';
     const msg = biz.stok.length > 0
-      ? `Tercatat **${biz.stok.length} item stok gudang** (${formatIdr(biz.ledger.totalStok)}${lowStock.length ? `, **${lowStock.length} menipis**` : ''}): ${itemSummaryList}. Aset Tetap: ${biz.properti.length} unit (${formatIdr(biz.ledger.totalProperti)}).`
-      : `Belum ada item stok tercatat (0 item). Aset Tetap ${biz.properti.length} unit (${formatIdr(biz.ledger.totalProperti)}), Pra-Bayar ${biz.praBayar.length} item (${formatIdr(biz.ledger.totalPraBayar)}).`;
+      ? `Tercatat **${biz.stok.length} item stok gudang** (${formatIdr(biz.totalStok)}${lowStock.length ? `, **${lowStock.length} menipis**` : ''}): ${itemSummaryList}.${assetTail}${prepaidTail}`
+      : `Belum ada item stok tercatat (0 item).${assetTail}${prepaidTail}`;
     const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content: msg }];
     if (biz.stok.length > 0) {
       blocks.push({

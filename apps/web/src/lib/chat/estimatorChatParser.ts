@@ -79,10 +79,10 @@ export const EXPLICIT_NEW_ESTIMATION_DOC_RE =
   /\b(?:buat(?:kan)?|bikin(?:kan)?|siapkan)\s+(?:dokumen\s+|file\s+)?(?:estimator|estimasi|penawaran|rab|sph|quotation)\s+baru\b|\bdaftar\s+estimator\s+baru\b/i;
 
 const EXPLICIT_ESTIMATOR_CMD_RE =
-  /\b(?:masukkan|masukin|input|tambah(?:kan|in)?|buat(?:kan)?|bikin(?:kan)?|siapkan|isi(?:kan)?)\b[\s\S]{0,90}\b(?:estimator|estimasi|penawaran|rab|sph|quotation)\b|^(?:tolong\s+|coba\s+|bantu\s+|mohon\s+)?(?:di\s+|ke\s+|pada\s+)?estimator\b/i;
+  /\b(?:masukkan|masukin|input|tambah(?:kan|in)?|buat(?:kan)?|bikin(?:kan)?|siapkan|isi(?:kan)?(?!\s*(?:nya|item|pekerjaan|dari|daftar)\b))\b[\s\S]{0,90}\b(?:estimator|estimasi|penawaran|rab|sph|quotation)\b|^(?:tolong\s+|coba\s+|bantu\s+|mohon\s+)?(?:di\s+|ke\s+|pada\s+)?estimator\b/i;
 
 const READ_QUESTION_RE =
-  /^(?:berapa|brp|siapa|kapan|apakah|bagaimana|gimana|cara|apa|kenapa|cek|lihat|tampilkan|daftar)\b/i;
+  /^(?:(?:tolong|coba|bantu|mohon)\s+)?(?:berapa|brp|siapa|kapan|apakah|bagaimana|gimana|cara|apa|kenapa|cek|lihat|tampilkan|daftar|baca(?:kan)?|sebut(?:kan)?|perlihatkan|tunjukkan|absen(?:in|kan)?|untuk\s+)\b/i;
 
 export function parseRupiahToken(raw: string): number {
   const s = String(raw ?? '').trim().toLowerCase();

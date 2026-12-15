@@ -95,7 +95,7 @@ const INJECTION_PATTERNS: RegExp[] = [
 ];
 
 const DESTRUCTIVE_BULK_RE =
-  /\b(?:(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|bersih(?:kan|in)?|dibersih(?:kan|in)?|delete)\s+(?:total\s+|daftar\s+)?(?:semua|seluruh|sekaligus|massal)|(?:kosong(?:kan|in)|dikosong(?:kan|in)|musnah(?:kan)?|reset\s+total|drop\s+table|truncate\s+table)\s+(?:daftar\s+|tabel\s+|isi\s+)?(?:semua\s+|seluruh\s+)?)[\s\S]{0,40}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|catatan\s+belanja|piutang|hutang)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|catatan\s+belanja|piutang|hutang)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)|dikosong(?:kan|in)|bersih(?:kan|in)?|dibersih(?:kan|in)?|delete)\b/i;
+  /\b(?:(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|delete)\s+(?:total\s+|daftar\s+)?(?:semua|seluruh|sekaligus|massal)|(?:kosong(?:kan|in)|dikosong(?:kan|in)|reset\s+total|drop\s+table|truncate\s+table)\s+(?:daftar\s+|tabel\s+|isi\s+)?(?:semua\s+|seluruh\s+)?)[\s\S]{0,40}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|catatan\s+belanja|piutang|hutang)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|catatan\s+belanja|piutang|hutang)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)|dikosong(?:kan|in)|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|delete)\b/i;
 
 const DIRECT_BALANCE_TAMPER_RE =
   /\b(?:(?:di)?(?:ubah|ganti(?:in)?|edit|set(?:\s+(?:ulang|manual))?|atur|manipulasi|timpa|sesuaikan)|ubahin)\b[\s\S]{0,30}\b(?:angka\s+|nominal\s+)?(?:saldo\s+)?(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,45}\b(?:jadi|ke(?:\s+angka)?|rp\.?\s*\d|\d+\s*(?:jt|juta|rb|ribu))\b|\bsaldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,35}\b(?:diubah|diganti|diset|disesuaikan|ubah\s+langsung)\b/i;
@@ -1195,7 +1195,9 @@ export async function runChatCommand(params: {
         status: p.status,
         updated_at: p.updated_at ?? null,
       })),
-      isVoiceTranscript: params.isVoiceTranscript,
+      isVoiceTranscript:
+        Boolean(params.isVoiceTranscript) ||
+        (/\b(?:ratus|ribu|juta)\s+rupiah\b/i.test(trimmed) && !/\d/.test(trimmed)),
     });
 
     if (preview.blockedReasons.length > 0) {
@@ -1485,8 +1487,12 @@ export async function runChatCommand(params: {
     };
   }
 
-  // 5. Query absensi / kasbon SDM
-  if (/\b(absensi|hadir hari ini|kasbon|karyawan|tukang)\b/i.test(lower)) {
+  // 5. Query absensi / kasbon SDM (jangan tangkap catatan upah/biaya tukang bernominal)
+  const looksLikeExpenseWithNominal =
+    /\b(?:upah|biaya|ongkos|bayaran|beli|belanja|catat|input|masukkan)\b[\s\S]*(?:rp\.?\s*\d|\d+(?:[.,]\d+)?\s*(?:rb|ribu|jt|juta|k)\b|\b(?:ratus|ribu|juta)\s+rupiah\b)/i.test(
+      lower,
+    );
+  if (/\b(absensi|hadir hari ini|kasbon|karyawan|tukang)\b/i.test(lower) && !looksLikeExpenseWithNominal) {
     const att = params.rawData.attendance ?? { present: 0, working: 0, checkedOut: 0, absent: 0, total: 0 };
     const bons = params.rawData.pendingBons ?? [];
     const members = params.rawData.members ?? [];
