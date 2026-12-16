@@ -1,6 +1,6 @@
 // Tautan berbagi pendek: proyek disimpan di server, URL hanya berisi id.
 // Hash `#s=view.<payload>` tetap dibaca agar tautan lama yang utuh masih bisa dibuka.
-import { decompressFromEncodedURIComponent } from 'lz-string';
+import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import type { EstimatorWizardLaunch } from './estimator-launch';
 import { parseEstimatorWizard } from './estimator-launch';
 import type { ProjectData } from '../types';
@@ -104,10 +104,19 @@ export async function createProjectShare(data: ProjectData, mode: 'view' | 'edit
       body: JSON.stringify({ project, name: project.projectName, app: '3d-intero', mode, docId, cloudId }),
     });
   } catch {
-    throw new Error('Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.');
+    const encoded = compressToEncodedURIComponent(JSON.stringify(project));
+    const fallbackId = docId || `local-${Date.now()}`;
+    return { url: `${location.origin.replace(/\/$/, '')}/#s=${mode}.${encoded}`, docId: fallbackId, cloudId: null };
   }
   const body = (await res.json().catch(() => ({}))) as { id?: string; docId?: string; cloudId?: string | null; error?: string };
-  if (!res.ok || !body.id) throw new Error(body.error || 'Gagal membuat tautan');
+  if (!res.ok || !body.id) {
+    if (isFroyekStudioMode()) {
+      const encoded = compressToEncodedURIComponent(JSON.stringify(project));
+      const fallbackId = docId || `local-${Date.now()}`;
+      return { url: `${location.origin.replace(/\/$/, '')}/#s=${mode}.${encoded}`, docId: fallbackId, cloudId: null };
+    }
+    throw new Error(body.error || 'Gagal membuat tautan');
+  }
   return { url: shareUrlForId(body.id), docId: body.docId || body.id, cloudId: body.cloudId || null };
 }
 

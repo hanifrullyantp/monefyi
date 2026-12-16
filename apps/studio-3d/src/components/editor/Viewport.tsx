@@ -360,6 +360,14 @@ export function Viewport() {
       const hitArch = ctl.raycastArch(e.clientX, e.clientY);
       if (s.archTool === 'select' || s.archTool === 'move') {
         s.setArchSelection(hitArch ? [hitArch.id] : []);
+        if (readOnlyArch && hitArch?.kind === 'opening') {
+          const op = s.houseScene.openings.find((o) => o.id === hitArch.id);
+          if (op && op.kind.startsWith('pintu')) {
+            const wasOpen = s.openArchIds.includes(op.id);
+            s.toggleArchDoor(op.id);
+            toast(wasOpen ? 'Pintu ditutup' : 'Pintu dibuka', 'info');
+          }
+        }
         return;
       }
       if (s.archTool === 'tape') {

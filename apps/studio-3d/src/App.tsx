@@ -25,7 +25,6 @@ function shouldShowOpeningShare(loc: Location): boolean {
   );
   if (launch.shouldEnterEditorImmediately) return false;
   if (loc.hash.startsWith('#s=') && loc.hash.includes('.')) return true;
-  if (isFroyekStudioMode()) return false;
   return Boolean(extractShareId(loc));
 }
 
@@ -108,12 +107,14 @@ export default function App() {
       if (launch.shouldEnterEditorImmediately) {
         clearActiveProject();
         setOpenShare(null);
+        const qsMode = new URLSearchParams(window.location.search).get('mode');
+        if (qsMode === 'view') useStore.getState().ui({ shareMode: 'view' });
         useStore.getState().setDesignDomain('architecture');
         setView('editor');
         return;
       }
       if (window.location.hash === '#viewer') { useStore.getState().ui({ shareMode: 'view' }); setView('viewer'); return; }
-      if (!isFroyekStudioMode()) {
+      {
         const id = extractShareId(window.location);
         if (id) {
           try {

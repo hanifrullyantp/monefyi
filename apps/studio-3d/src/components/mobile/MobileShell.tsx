@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CopyPlus, Eye, Focus, Layers, Menu, Mic, MoreHorizontal, Move, Package, Palette, Redo2, RotateCw, Ruler, Scaling, Send, Settings2, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import { CopyPlus, DoorOpen, Eye, Focus, Layers, Menu, Mic, MoreHorizontal, Move, Package, Palette, Redo2, RotateCw, Ruler, Scaling, Send, Settings2, Sparkles, Trash2, Undo2, X } from 'lucide-react';
 import { canRedo, canUndo } from '../../projectdoc/session';
 import { useStore } from '../../store';
 import type { TopSubMode, ViewMode } from '../../types';
@@ -148,6 +148,14 @@ export function MobileV2TopBar() {
             Atap: {s.roofMode === 'solid' ? 'Penuh' : s.roofMode === 'xray' ? 'X-Ray' : 'Buka'}
           </button>
           <button type="button" className="m-pill" onClick={() => s.ui({ showBlueprint2D: true })}>Denah 2D</button>
+          <button
+            type="button"
+            data-testid="mv2-row-open-doors-btn"
+            className={`m-pill ${(s.houseScene.openings ?? []).filter((o) => o.kind.startsWith('pintu')).every((o) => s.openArchIds.includes(o.id)) && (s.houseScene.openings ?? []).some((o) => o.kind.startsWith('pintu')) ? 'active' : ''}`}
+            onClick={() => s.toggleAllArchDoors()}
+          >
+            {(s.houseScene.openings ?? []).filter((o) => o.kind.startsWith('pintu')).every((o) => s.openArchIds.includes(o.id)) && (s.houseScene.openings ?? []).some((o) => o.kind.startsWith('pintu')) ? 'Tutup Pintu' : 'Buka Pintu'}
+          </button>
           <button type="button" className={`m-pill ${s.mobileSheet === 'props' ? 'active' : ''}`} onClick={() => s.ui({ mobileSheet: s.mobileSheet === 'props' ? null : 'props' })}>Ruang &amp; Fasad</button>
         </div>
       )}
@@ -182,6 +190,34 @@ export function MobileV2CanvasHud() {
         </>)}
       </div>
       <button type="button" className="mv2-float" aria-label={hasAnySelected ? 'Fokus ke objek' : 'Reset tampilan'} onClick={focus}><Focus size={20} /></button>
+      <button
+        type="button"
+        data-testid="mv2-open-doors-btn"
+        className="mv2-float"
+        style={{ gap: 4, padding: '0 10px', width: 'auto', fontSize: 12, fontWeight: 600 }}
+        aria-label="Buka atau tutup pintu"
+        onClick={() => {
+          if (s.designDomain === 'architecture') {
+            const doors = (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu'));
+            const allOpen = doors.length > 0 && doors.every((o) => s.openArchIds.includes(o.id));
+            s.toggleAllArchDoors();
+            toast(allOpen ? 'Menutup semua pintu' : 'Membuka semua pintu', 'info');
+          } else {
+            const willOpen = !s.openIds.length;
+            s.toggleOpenMode();
+            toast(willOpen ? 'Membuka pintu & laci' : 'Menutup pintu & laci', 'info');
+          }
+        }}
+      >
+        <DoorOpen size={17} />
+        <span>
+          {(s.designDomain === 'architecture'
+            ? ((s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).every((o) => s.openArchIds.includes(o.id)) && (s.houseScene?.openings ?? []).some((o) => o.kind.startsWith('pintu')))
+            : s.openIds.length > 0)
+            ? 'Tutup'
+            : 'Buka Pintu'}
+        </span>
+      </button>
     </div>
     <GestureHint />
     </>

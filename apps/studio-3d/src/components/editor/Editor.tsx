@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, Link2, MoveDiagonal2, Palette, Settings2, GripHorizontal, Layers as LayersIcon, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, DoorOpen, Eye, Link2, MoveDiagonal2, Palette, Settings2, GripHorizontal, Layers as LayersIcon, X } from 'lucide-react';
 import { useStore } from '../../store';
 import { TopToolbar, fileActions } from './TopToolbar';
 import { LeftToolbar } from './LeftToolbar';
@@ -444,12 +444,39 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
 }
 
 function ShareBanner({ mode }: { mode: 'view' | 'edit' }) {
+  const s = useStore();
+  const isArch = s.designDomain === 'architecture';
+  const archDoorIds = isArch ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
+  const doorsOpen = isArch
+    ? (archDoorIds.length > 0 && archDoorIds.every((id) => s.openArchIds.includes(id)))
+    : s.openIds.length > 0;
+  const noDoors = isArch ? archDoorIds.length === 0 : s.items.length === 0;
+  const toggleDoors = () => {
+    const st = useStore.getState();
+    if (st.designDomain === 'architecture') {
+      st.toggleAllArchDoors();
+      toast(doorsOpen ? 'Menutup semua pintu' : 'Membuka semua pintu', 'info');
+    } else {
+      st.toggleOpenMode();
+      toast(doorsOpen ? 'Menutup semua pintu/laci' : 'Membuka semua pintu/laci', 'info');
+    }
+  };
   const close = () => { forgetShareUrl(); useStore.getState().ui({ shareMode: null }); toast('Tautan ditutup — proyek menjadi lokal & autosave aktif', 'info'); };
   return (
-    <div className="share-banner shrink-0" style={{ minHeight: 34, background: mode === 'view' ? 'var(--brand-primary-soft)' : '#FFF7E6', color: mode === 'view' ? 'var(--brand-primary)' : '#92600A', borderBottom: '1px solid var(--border)' }}>
+    <div className="share-banner shrink-0" style={{ minHeight: 36, background: mode === 'view' ? 'var(--brand-primary-soft)' : '#FFF7E6', color: mode === 'view' ? 'var(--brand-primary)' : '#92600A', borderBottom: '1px solid var(--border)' }}>
       {mode === 'view' ? <Eye size={14} /> : <Link2 size={14} />}
-      <span className="flex-1 truncate">{mode === 'view' ? 'Mode Lihat Saja — tautan ini menampilkan simpanan cloud terbaru.' : 'Bisa edit. Perubahan tersimpan ke tautan dan ke akun pemilik, jadi perangkat lain melihat versi yang sama.'}</span>
-      <button className="btn btn-sm btn-secondary" style={{ height: 24, fontSize: 11 }} onClick={() => fileActions.download()}>Unduh .intero</button>
+      <span className="flex-1 truncate">{mode === 'view' ? 'Mode Lihat Saja — Anda dapat memutar kamera & membuka pintu.' : 'Bisa edit. Perubahan tersimpan ke tautan dan ke akun pemilik, jadi perangkat lain melihat versi yang sama.'}</span>
+      <button
+        type="button"
+        data-testid="share-banner-open-doors-btn"
+        disabled={noDoors}
+        className={`btn btn-sm ${doorsOpen ? 'btn-primary' : 'btn-secondary'}`}
+        style={{ height: 26, fontSize: 11.5, fontWeight: 600 }}
+        onClick={toggleDoors}
+      >
+        <DoorOpen size={13} /> {doorsOpen ? 'Tutup Pintu' : 'Buka Pintu'}
+      </button>
+      <button className="btn btn-sm btn-secondary hidden sm:inline-flex" style={{ height: 26, fontSize: 11 }} onClick={() => fileActions.download()}>Unduh .intero</button>
       <button className="icon-btn" style={{ width: 24, height: 24 }} onClick={close} data-tip="Tutup tautan"><X size={13} /></button>
     </div>
   );
