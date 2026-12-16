@@ -47,6 +47,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/froyek-home.html",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+        ],
+      },
+      {
         source: "/brand/:path*",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
@@ -143,6 +149,18 @@ const nextConfig: NextConfig = {
       { source: "/terms", destination: `${plannerAppOrigin}/terms` },
       { source: "/contact", destination: `${plannerAppOrigin}/contact` },
     ];
+    const froyekHomeRewrites = isEstimatorStandalone
+      ? []
+      : [
+          {
+            source: "/",
+            missing: [
+              { type: "host" as const, value: "estimator\\..*" },
+              { type: "query" as const, key: "login", value: "1" },
+            ],
+            destination: "/froyek-home.html",
+          },
+        ];
     if (isEstimatorStandalone) {
       return {
         beforeFiles: bonusMiniRewrites,
@@ -151,7 +169,7 @@ const nextConfig: NextConfig = {
       };
     }
     return {
-      beforeFiles: bonusMiniRewrites,
+      beforeFiles: [...froyekHomeRewrites, ...bonusMiniRewrites],
       afterFiles: [
         { source: lp, destination: `${plannerLandingOrigin}${lp}` },
         { source: `${lp}/:path*`, destination: `${plannerLandingOrigin}${lp}/:path*` },
