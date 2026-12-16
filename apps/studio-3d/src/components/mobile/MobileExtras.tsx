@@ -97,8 +97,19 @@ function More({ onClose }: { onClose: () => void }) {
     fn();
     onClose();
   };
+  const isArch = s.designDomain === 'architecture';
+  const archDoors = isArch ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')) : [];
+  const doorsOpen = isArch
+    ? (archDoors.length > 0 && archDoors.every((o) => s.openArchIds.includes(o.id)))
+    : s.openIds.length > 0;
+  const canToggleDoors = isArch ? archDoors.length > 0 : s.items.length > 0;
   return (<>
-    <Row title={s.openIds.length ? 'Tutup pintu' : 'Buka pintu'} disabled={!has} hint={has ? undefined : 'Pilih objek dulu'} onClick={need(has && !readOnly, 'Pilih objek dulu.', () => s.toggleOpenMode())} />
+    <Row
+      title={doorsOpen ? 'Tutup pintu' : 'Buka pintu'}
+      disabled={!canToggleDoors}
+      hint={canToggleDoors ? (has && !isArch ? 'Kabinet terpilih' : 'Semua pintu') : 'Belum ada pintu'}
+      onClick={need(canToggleDoors, 'Belum ada pintu.', () => (isArch ? s.toggleAllArchDoors() : s.toggleOpenMode()))}
+    />
     <Row title="Salin" disabled={!has || readOnly} hint={has ? undefined : 'Pilih objek dulu'} onClick={need(has && !readOnly, 'Pilih objek dulu.', () => s.copy())} />
     <Row title="Tempel" disabled={readOnly || !s.clipboard.length} hint={s.clipboard.length ? undefined : 'Belum ada salinan'} onClick={need(!readOnly && s.clipboard.length > 0, 'Belum ada salinan.', () => s.paste())} />
     <Row title="Cermin" disabled={!has || readOnly} hint={has ? undefined : 'Pilih objek dulu'} onClick={need(has && !readOnly, 'Pilih objek dulu.', () => s.ui({ dialog: { kind: 'mirror' } }))} />

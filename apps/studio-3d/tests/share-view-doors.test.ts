@@ -36,12 +36,22 @@ describe('Share view (lihat saja) — buka/tutup semua pintu', () => {
     expect(useStore.getState().openArchIds).toEqual([]);
   });
 
-  it('Viewer (tautan lihat saja untuk kabinet) memiliki tombol Open yang memakai toggleOpenMode seperti editor', async () => {
+  it('Viewer, TopToolbar, ShareBanner, dan MobileShell semuanya menyediakan tombol Buka Pintu di mode lihat saja', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const src = fs.readFileSync(path.resolve(__dirname, '../src/components/viewer/Viewer.tsx'), 'utf8');
-    expect(src).toContain('data-testid="viewer-open-btn"');
-    expect(src).toContain('toggleOpenMode()');
+    const viewerSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/viewer/Viewer.tsx'), 'utf8');
+    expect(viewerSrc).toContain('data-testid="viewer-open-btn"');
+    expect(viewerSrc).toContain('Buka Pintu');
+    expect(viewerSrc).toContain('toggleOpenMode()');
+
+    const topbarSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/editor/TopToolbar.tsx'), 'utf8');
+    expect(topbarSrc).toContain('data-testid="topbar-open-doors-btn"');
+
+    const editorSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/editor/Editor.tsx'), 'utf8');
+    expect(editorSrc).toContain('data-testid="share-banner-open-doors-btn"');
+
+    const mobileShellSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/mobile/MobileShell.tsx'), 'utf8');
+    expect(mobileShellSrc).toContain('data-testid="mv2-open-doors-btn"');
   });
 });
 

@@ -102,6 +102,19 @@ export function ViewControls() {
             </button>
           </>
         )}
+        {!isArch && s.shareMode === 'view' && (
+          <button
+            type="button"
+            className={`btn btn-sm ${s.openIds.length ? 'btn-primary' : 'btn-ghost'}`}
+            style={{ height: 28, padding: '0 8px', fontSize: 11 }}
+            title="Buka / tutup semua pintu, laci & aksesoris"
+            data-testid="toggle-all-doors"
+            disabled={s.items.length === 0}
+            onClick={() => s.toggleOpenMode()}
+          >
+            <DoorOpen size={13} /> {s.openIds.length ? 'Tutup Pintu' : 'Buka Pintu'}
+          </button>
+        )}
         {s.viewMode === 'top' && !shell && !isArch && (
           <div className="relative">
             <button type="button" className="btn btn-ghost btn-sm" data-tour="sub-btn" onClick={() => setOpen(open === 'sub' ? null : 'sub')} style={{ color: 'var(--brand-primary)' }}>{SUBS.find((x) => x.id === s.topSubMode)!.label}<ChevronDown size={14} /></button>

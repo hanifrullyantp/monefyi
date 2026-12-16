@@ -1,7 +1,7 @@
 /* 3D Intero — Service Worker offline-first.
  * Strategi: cache-first untuk aset same-origin & font, network-first untuk navigasi.
  * Tidak ada request ke server bisnis: hanya CDN font/library yang di-cache. */
-const CACHE = 'froyek-3d-v4';
+const CACHE = 'froyek-3d-v5';
 const PRECACHE = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', (event) => {

@@ -41,6 +41,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/instant3d/:path*",
+      "destination": "https://3d.intero.id/api/instant3d/:path*"
+    },
+    {
       "source": "/mcp",
       "destination": "/api/mcp"
     },
