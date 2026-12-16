@@ -1,7 +1,8 @@
 /**
  * Fase H3 tahap 1 — Pahami: router bertingkat.
- * Tingkat 1 (pola, tanpa model) menangani sebagian besar pertanyaan. Bila kepercayaan < 0.6,
- * pipeline boleh memanggil klasifier model kecil (tingkat 2) lalu model besar (tingkat 3).
+ * Catatan Ronde 4: Pola regex di berkas ini hanya bertindak sebagai SINYAL (bukan penentu akhir);
+ * keputusan akhir menggunakan IntentFrame + rekonsiliasi di `agent-core/src/intent/reconcile.ts`.
+ * Bila kepercayaan < 0.6, pipeline memanggil klasifier IntentFrame tingkat 2.
  */
 import type { AnswerClass, KnowledgeModule, PageContext, StructuredRef } from './types.ts';
 import { matchMetricsForText } from './semanticMetrics.ts';
@@ -92,6 +93,10 @@ const DOMAIN_WORDS: Array<[KnowledgeModule, RegExp]> = [
   ['proyek', /\b(proyek|project|progres|progress|pekerjaan|gantt|jadwal|lapangan|foto|telat|terlambat|deadline|tenggat|serah terima)\b/],
   ['cs', /\b(login|masuk|password|lupa sandi|langganan|paket|akun|daftar akun|bantuan|cs|klien portal|portal klien)\b/],
 ];
+
+export function matchesRealizationEntryPattern(message: string): boolean {
+  return REALIZATION_ENTRY_RE.test(String(message ?? ''));
+}
 
 export function detectDomain(text: string, page?: PageContext | null): KnowledgeModule | null {
   const t = norm(text);

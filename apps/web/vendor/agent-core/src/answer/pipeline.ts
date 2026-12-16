@@ -9,6 +9,8 @@ import { capabilitySummary, type CoverageRow } from './capabilities.ts';
 import { chunkForPrompt, KNOWLEDGE_MIN_SCORE, type KnowledgeFilter, type KnowledgeHit } from './knowledgeSearch.ts';
 import { applyOutputDlp, looksLikeInjection, NEUTRAL_REFUSAL, quoteUntrusted, ROLE_LIMITED_REFUSAL, roleAtLeast } from './permissions.ts';
 import { classifierPrompt, parseClassifierLabel, routeTier1, type RouteResult } from './router.ts';
+import { buildIntentClassifierPrompt } from '../intent/classifierPrompt.ts';
+import { extractJsonObjectFromText, intentToAnswerClass, validateIntentFrame } from '../intent/schema.ts';
 import {
   comparisonPeriodKey,
   detectPeriodKey,
@@ -179,14 +181,40 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
   // ---------------- 1 Pahami
   emit(1, 'Memahami pertanyaan Anda…');
   let route: RouteResult = routeTier1(message, req.page, req.refs);
+  let clarificationPromptFromFrame: string | undefined;
   trace.routerTier = 'pola';
   if (route.confidence < 0.6 && route.kelas !== 'sensitif' && canCallModel()) {
-    const cp = classifierPrompt(message);
-    const res = await callLlm('klasifikasi', cp.system, cp.user, 1024);
-    const label = parseClassifierLabel(res?.text);
-    if (label) {
+    const ip = buildIntentClassifierPrompt({
+      message,
+      pageLabel: req.page?.entityLabel ?? null,
+      pageDomain: req.page?.domain ?? null,
+    });
+    const fallbackPrompt = classifierPrompt(message);
+    const res = await callLlm(
+      'klasifikasi',
+      ip.system || fallbackPrompt.system,
+      ip.user || fallbackPrompt.user,
+      1024,
+    );
+    const rawObj = res?.text ? extractJsonObjectFromText(res.text) : null;
+    const validated = rawObj ? validateIntentFrame(rawObj, message) : null;
+    if (validated?.ok && validated.frame) {
       trace.routerTier = 'klasifier';
-      route = { ...route, kelas: label, confidence: Math.max(route.confidence, 0.65), reason: `klasifier:${label}` };
+      const primaryStep = validated.frame.steps[0];
+      const mappedKelas = intentToAnswerClass(primaryStep);
+      clarificationPromptFromFrame = validated.frame.pertanyaan_balik;
+      route = {
+        ...route,
+        kelas: validated.frame.confidence < 0.6 ? 'ambigu' : mappedKelas,
+        confidence: Math.max(route.confidence, validated.frame.confidence),
+        reason: `klasifier_frame:${primaryStep?.intent ?? 'ambigu'}`,
+      };
+    } else if (rawObj === null) {
+      const label = parseClassifierLabel(res?.text);
+      if (label) {
+        trace.routerTier = 'klasifier';
+        route = { ...route, kelas: label, confidence: Math.max(route.confidence, 0.65), reason: `klasifier:${label}` };
+      }
     }
   }
   trace.kelas = route.kelas;
@@ -217,14 +245,15 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
   }
   if (route.kelas === 'ambigu') {
     if (!req.clarificationAnswered) {
+      const clarifyText = clarificationPromptFromFrame || 'Boleh diperjelas sedikit? Pilih yang paling dekat:';
       return finish({
-        text: 'Boleh diperjelas sedikit? Pilih yang paling dekat:',
+        text: clarifyText,
         stage: 'b_klarifikasi',
         blocks: [
           {
             v: 1,
             type: 'pertanyaan_dengan_tombol',
-            question: 'Maksud Anda yang mana?',
+            question: clarificationPromptFromFrame || 'Maksud Anda yang mana?',
             options: [
               { id: 'data', label: 'Lihat datanya', prompt: `Tampilkan data ${message}`, variant: 'primary' },
               { id: 'cara', label: 'Cara memakai fiturnya', prompt: `Bagaimana cara ${message} di Froyek?` },

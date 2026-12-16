@@ -27,6 +27,16 @@ const DEPRECATED_FREE_SET = new Set<string>(DEPRECATED_FREE_MODELS);
  */
 export const FREE_OPENROUTER_MODELS: readonly OpenRouterFreeModelSpec[] = [
   {
+    id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    name: 'NVIDIA: Nemotron 3 Ultra (free)',
+    contextLength: 1_000_000,
+    supportsTools: true,
+    supportsStructuredOutputs: false,
+    supportsVision: false,
+    pricingPromptUsd: 0,
+    pricingCompletionUsd: 0,
+  },
+  {
     id: 'meta/muse-ember-1.1:free',
     name: 'Meta: Muse Ember 1.1 (free)',
     contextLength: 1_048_576,
@@ -43,16 +53,6 @@ export const FREE_OPENROUTER_MODELS: readonly OpenRouterFreeModelSpec[] = [
     supportsTools: true,
     supportsStructuredOutputs: true,
     supportsVision: true,
-    pricingPromptUsd: 0,
-    pricingCompletionUsd: 0,
-  },
-  {
-    id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-    name: 'NVIDIA: Nemotron 3 Ultra (free)',
-    contextLength: 1_000_000,
-    supportsTools: true,
-    supportsStructuredOutputs: false,
-    supportsVision: false,
     pricingPromptUsd: 0,
     pricingCompletionUsd: 0,
   },
@@ -93,9 +93,9 @@ export const DEFAULT_VISION_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 export const DEFAULT_MODEL_FALLBACK_CHAIN: readonly string[] = FREE_OPENROUTER_MODELS.map((m) => m.id);
 
 export const DEFAULT_FAST_FREE_MODELS: readonly string[] = [
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
   'meta/muse-ember-1.1:free',
   'liquid/lfm-3-1.7b:free',
-  'nvidia/nemotron-3-ultra-550b-a55b:free',
   'nvidia/nemotron-3.5-super-vl:free',
 ] as const;
 

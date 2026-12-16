@@ -24,6 +24,40 @@ const COVERAGE_MATRIX = buildCoverageMatrix(MODULE_COUNTS);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+let cachedPlatformFreeChain: { at: number; models: string[] } | null = null;
+async function loadPlatformFreeChainFromDb(
+  client: ReturnType<typeof createClient>,
+): Promise<string[]> {
+  if (cachedPlatformFreeChain && Date.now() - cachedPlatformFreeChain.at < 60_000) {
+    return [...cachedPlatformFreeChain.models];
+  }
+  const fallback = [...DEFAULT_MODEL_FALLBACK_CHAIN];
+  try {
+    const { data, error } = await client
+      .from("planner_platform_ai_config")
+      .select("free_model_chain")
+      .eq("id", "global")
+      .maybeSingle();
+    if (!error && Array.isArray((data as { free_model_chain?: unknown })?.free_model_chain)) {
+      const cleaned = Array.from(
+        new Set(
+          ((data as { free_model_chain: unknown[] }).free_model_chain)
+            .map((m) => String(m ?? "").trim())
+            .filter((m) => m.endsWith(":free") && !/[\s?#]/.test(m)),
+        ),
+      );
+      if (cleaned.length > 0) {
+        cachedPlatformFreeChain = { at: Date.now(), models: cleaned };
+        return [...cleaned];
+      }
+    }
+  } catch {
+    // Gunakan default kode bila tabel belum dimigrasikan
+  }
+  cachedPlatformFreeChain = { at: Date.now(), models: fallback };
+  return [...fallback];
+}
+
 function pickErrorResult(message: string): AnswerResult & { code: string; trace_id: null } {
   return {
     code: "galat_model",
@@ -186,7 +220,7 @@ serve(async (req) => {
       : null;
 
     // Konfigurasi model & versi data org (parallel, lewat userClient)
-    const [{ data: modelCfg }, { data: latestProj }] = await Promise.all([
+    const [{ data: modelCfg }, { data: latestProj }, platformFreeChain] = await Promise.all([
       userClient.from("planner_agent_model_configs").select("primary_model").eq("org_id", orgId).maybeSingle(),
       userClient
         .from("planner_projects")
@@ -196,14 +230,18 @@ serve(async (req) => {
         .order("updated_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      loadPlatformFreeChainFromDb(adminClient ?? userClient),
     ]);
 
     const configuredPrimary = typeof modelCfg?.primary_model === "string" ? modelCfg.primary_model.trim() : "";
     const susunPrimary =
-      configuredPrimary && VALID_MODEL_SLUG_RE.test(configuredPrimary) && !isDeprecatedFreeModel(configuredPrimary)
+      configuredPrimary &&
+      configuredPrimary.endsWith(":free") &&
+      VALID_MODEL_SLUG_RE.test(configuredPrimary) &&
+      !isDeprecatedFreeModel(configuredPrimary)
         ? configuredPrimary
-        : DEFAULT_MODEL_FALLBACK_CHAIN[0];
-    const susunChain = Array.from(new Set([susunPrimary, ...DEFAULT_MODEL_FALLBACK_CHAIN])).slice(0, 5);
+        : platformFreeChain[0];
+    const susunChain = Array.from(new Set([susunPrimary, ...platformFreeChain])).slice(0, 5);
 
     const page = (body.page && typeof body.page === "object" ? body.page : null) as PageContext | null;
     const refs = Array.isArray(body.refs) ? (body.refs as StructuredRef[]) : [];

@@ -123,5 +123,7 @@ describe('aiUsageAnalyticsService', () => {
     expect(html).toContain('Mesin Pencatat');
     expect(html).toContain('UJI-Alpha');
     expect(html).toContain('Ekspor CSV');
+    expect(html).toContain('Rantai Model Gratis Platform (:free)');
+    expect(html).not.toContain('bg-slate-900');
   });
 });

@@ -2,14 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   Building2,
   Coins,
   Cpu,
   Download,
   Gauge,
   KeyRound,
+  Plus,
   RefreshCw,
+  Trash2,
 } from 'lucide-react';
+import { DEFAULT_MODEL_FALLBACK_CHAIN } from '@agent-core/llmEngine';
 import {
   buildAiUsageCsv,
   fetchSuperAdminAiUsageAnalytics,
@@ -19,6 +24,11 @@ import {
   type AiUsageAnalyticsReport,
   type ModelHealthCheckReport,
 } from '../../services/aiUsageAnalyticsService';
+import {
+  loadPlatformFreeModelConfigMeta,
+  savePlatformFreeModelChain,
+} from '../../services/kantorAiService';
+import { useAppStore } from '../../store/appStore';
 
 export interface SuperAdminAiUsagePanelProps {
   organizations: Array<{ id: string; name: string; slug: string | null }>;
@@ -42,6 +52,13 @@ export default function SuperAdminAiUsagePanel({
   const [healthReport, setHealthReport] = useState<ModelHealthCheckReport | null>(null);
   const [healthLoading, setHealthLoading] = useState(false);
   const [healthError, setHealthError] = useState<string | null>(null);
+  const [chainModels, setChainModels] = useState<string[]>(() => [...DEFAULT_MODEL_FALLBACK_CHAIN]);
+  const [chainInput, setChainInput] = useState('');
+  const [chainMissingTable, setChainMissingTable] = useState(false);
+  const [chainSource, setChainSource] = useState<'db' | 'default'>('default');
+  const [chainSaving, setChainSaving] = useState(false);
+  const [chainFeedback, setChainFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const currentUserId = useAppStore((s) => s.user?.id ?? null);
 
   const handleRunHealthCheck = useCallback(async () => {
     setHealthLoading(true);
@@ -76,6 +93,73 @@ export default function SuperAdminAiUsagePanel({
   useEffect(() => {
     void loadAnalytics();
   }, [loadAnalytics]);
+
+  useEffect(() => {
+    let active = true;
+    loadPlatformFreeModelConfigMeta({ forceRefresh: true })
+      .then((meta) => {
+        if (!active) return;
+        setChainModels(meta.models);
+        setChainMissingTable(meta.missingTable);
+        setChainSource(meta.source);
+      })
+      .catch(() => {
+        // fallback ke default kode
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function handleAddFreeModel() {
+    const slug = chainInput.trim();
+    if (!slug) return;
+    if (!slug.endsWith(':free') || /[\s?#]/.test(slug)) {
+      setChainFeedback({
+        ok: false,
+        text: 'Model ditolak: hanya model gratis berakhiran ":free" tanpa spasi yang diizinkan.',
+      });
+      return;
+    }
+    if (chainModels.includes(slug)) {
+      setChainFeedback({ ok: false, text: 'Model tersebut sudah ada di daftar.' });
+      return;
+    }
+    setChainModels((prev) => [...prev, slug]);
+    setChainInput('');
+    setChainFeedback(null);
+  }
+
+  function handleMoveFreeModel(idx: number, dir: -1 | 1) {
+    setChainModels((prev) => {
+      const next = [...prev];
+      const target = idx + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next;
+    });
+    setChainFeedback(null);
+  }
+
+  function handleRemoveFreeModel(idx: number) {
+    setChainModels((prev) => prev.filter((_, i) => i !== idx));
+    setChainFeedback(null);
+  }
+
+  async function handleSaveFreeModelChain() {
+    if (chainMissingTable) return;
+    setChainSaving(true);
+    setChainFeedback(null);
+    const res = await savePlatformFreeModelChain(chainModels, currentUserId);
+    setChainSaving(false);
+    if (res.ok) {
+      setChainModels(res.models);
+      setChainSource('db');
+      setChainFeedback({ ok: true, text: 'Rantai model gratis platform berhasil disimpan.' });
+    } else {
+      setChainFeedback({ ok: false, text: res.error || 'Gagal menyimpan rantai model.' });
+    }
+  }
 
   function handleExportCsv() {
     if (!report) return;
@@ -493,6 +577,116 @@ export default function SuperAdminAiUsagePanel({
           </div>
         </div>
       )}
+
+      {/* Rantai Model Gratis Platform (:free) */}
+      <div className="bg-white rounded-2xl border border-[#E5EAE8] p-4 sm:p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 className="text-sm font-black text-[#0F172A]">
+              Rantai Model Gratis Platform (:free)
+            </h3>
+            <p className="text-xs text-[#5B6B7A] mt-0.5">
+              Urutan prioritas model gratis OpenRouter untuk klasifikasi &amp; jawaban AI (default kode dipakai bila kosong).
+            </p>
+          </div>
+          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-slate-50 text-[#334155] border-[#DCE3E1]">
+            Sumber: {chainSource === 'db' ? 'Pengaturan DB' : 'Default Kode'}
+          </span>
+        </div>
+
+        {chainMissingTable && (
+          <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+            Belum aktif — menunggu migrasi disetujui pemilik (`20261216090000_platform_ai_config.sql`).
+          </div>
+        )}
+
+        <div className="space-y-1.5 mb-3">
+          {chainModels.map((slug, idx) => (
+            <div
+              key={slug}
+              className="flex items-center justify-between gap-2 rounded-xl border border-[#E5EAE8] bg-[#F8FAFC] px-3 py-2 text-xs"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-mono text-[11px] text-[#5B6B7A] w-5">#{idx + 1}</span>
+                <span className="font-mono font-semibold text-[#0F172A] truncate">{slug}</span>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleMoveFreeModel(idx, -1)}
+                  disabled={idx === 0}
+                  aria-label="Naikkan model"
+                  className="p-1 rounded-lg border border-[#DCE3E1] bg-white text-[#334155] hover:bg-slate-100 disabled:opacity-40"
+                >
+                  <ArrowUp className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleMoveFreeModel(idx, 1)}
+                  disabled={idx === chainModels.length - 1}
+                  aria-label="Turunkan model"
+                  className="p-1 rounded-lg border border-[#DCE3E1] bg-white text-[#334155] hover:bg-slate-100 disabled:opacity-40"
+                >
+                  <ArrowDown className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveFreeModel(idx)}
+                  aria-label="Hapus model"
+                  className="p-1 rounded-lg border border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={chainInput}
+            onChange={(e) => setChainInput(e.target.value)}
+            placeholder="Tambah slug model :free (mis. vendor/nama-model:free)"
+            className="flex-1 min-w-[220px] px-3 py-2 rounded-xl border border-[#DCE3E1] bg-white text-xs text-[#0F172A] font-mono"
+          />
+          <button
+            type="button"
+            onClick={handleAddFreeModel}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[#DCE3E1] bg-white hover:bg-[#F8FAFC] text-xs font-bold text-[#0F172A]"
+          >
+            <Plus className="w-3.5 h-3.5" /> Tambah
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setChainModels([...DEFAULT_MODEL_FALLBACK_CHAIN]);
+              setChainFeedback(null);
+            }}
+            className="px-3 py-2 rounded-xl border border-[#DCE3E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#334155]"
+          >
+            Reset Default
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSaveFreeModelChain()}
+            disabled={chainMissingTable || chainSaving || chainModels.length === 0}
+            className="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold disabled:opacity-50"
+          >
+            {chainSaving ? 'Menyimpan...' : 'Simpan Rantai Model'}
+          </button>
+        </div>
+
+        {chainFeedback && (
+          <p
+            className={`mt-2 text-xs font-semibold ${
+              chainFeedback.ok ? 'text-emerald-700' : 'text-rose-700'
+            }`}
+          >
+            {chainFeedback.text}
+          </p>
+        )}
+      </div>
 
       {/* 50 Log Terbaru */}
       {report && (

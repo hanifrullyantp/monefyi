@@ -14,10 +14,11 @@ import { decideActionStatus, NEVER_AUTONOMOUS_ACTIONS } from '@agent-core/runtim
 describe('Fase B2 — Mesin LLM Nyata, Auto-Repair, Fallback 429 & Guard Keselamatan', () => {
   it('menyimpan 6 model gratis OpenRouter terverifikasi live tanpa particle-1/ernie yang sudah hilang', () => {
     const ids = FREE_OPENROUTER_MODELS.map((m) => m.id);
+    // owner-approved behavior change R4: pemilik meminta nemotron-3-ultra di urutan pertama (muse-ember sering error).
     expect(ids).toEqual([
+      'nvidia/nemotron-3-ultra-550b-a55b:free',
       'meta/muse-ember-1.1:free',
       'nvidia/nemotron-3.5-super-vl:free',
-      'nvidia/nemotron-3-ultra-550b-a55b:free',
       'liquid/lfm-3-1.7b:free',
       'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
       'recursive/flint-v1.1:free',

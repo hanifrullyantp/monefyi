@@ -596,6 +596,155 @@ export async function saveOrgModelConfig(
   return { ok: true, config: { ...normalized, updatedAt: nowIso } };
 }
 
+const PLATFORM_FREE_CHAIN_CACHE_TTL_MS = 60_000;
+let platformFreeChainCache: {
+  at: number;
+  models: string[];
+  source: 'db' | 'default';
+  missingTable: boolean;
+  updatedAt?: string;
+} | null = null;
+
+export function clearPlatformFreeModelChainCache(): void {
+  platformFreeChainCache = null;
+}
+
+export function sanitizeFreeModelList(models: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of models) {
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed || !trimmed.endsWith(':free') || /[\s?#]/.test(trimmed)) continue;
+    if (seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+export async function loadPlatformFreeModelConfigMeta(opts?: {
+  forceRefresh?: boolean;
+}): Promise<{
+  models: string[];
+  source: 'db' | 'default';
+  missingTable: boolean;
+  updatedAt?: string;
+}> {
+  if (
+    !opts?.forceRefresh &&
+    platformFreeChainCache &&
+    Date.now() - platformFreeChainCache.at < PLATFORM_FREE_CHAIN_CACHE_TTL_MS
+  ) {
+    return {
+      models: [...platformFreeChainCache.models],
+      source: platformFreeChainCache.source,
+      missingTable: platformFreeChainCache.missingTable,
+      updatedAt: platformFreeChainCache.updatedAt,
+    };
+  }
+
+  const fallback = sanitizeFreeModelList(DEFAULT_MODEL_FALLBACK_CHAIN);
+  try {
+    const { data, error } = await supabase
+      .from('planner_platform_ai_config')
+      .select('free_model_chain, updated_at')
+      .eq('id', 'global')
+      .maybeSingle();
+
+    if (error) {
+      const code = String((error as { code?: string }).code ?? '');
+      const msg = String(error.message ?? '').toLowerCase();
+      const missingTable =
+        code === '42P01' ||
+        code === 'PGRST205' ||
+        msg.includes('planner_platform_ai_config') ||
+        msg.includes('does not exist') ||
+        msg.includes('schema cache');
+      const result = {
+        models: fallback,
+        source: 'default' as const,
+        missingTable,
+      };
+      platformFreeChainCache = { at: Date.now(), ...result };
+      return { ...result, models: [...result.models] };
+    }
+
+    const row = data as { free_model_chain?: unknown; updated_at?: string } | null;
+    const rawList = Array.isArray(row?.free_model_chain)
+      ? row.free_model_chain.map((m) => String(m ?? ''))
+      : [];
+    const cleaned = sanitizeFreeModelList(rawList);
+    if (cleaned.length > 0) {
+      const result = {
+        models: cleaned,
+        source: 'db' as const,
+        missingTable: false,
+        updatedAt: row?.updated_at,
+      };
+      platformFreeChainCache = { at: Date.now(), ...result };
+      return { ...result, models: [...result.models] };
+    }
+
+    const result = {
+      models: fallback,
+      source: 'default' as const,
+      missingTable: false,
+      updatedAt: row?.updated_at,
+    };
+    platformFreeChainCache = { at: Date.now(), ...result };
+    return { ...result, models: [...result.models] };
+  } catch {
+    return { models: fallback, source: 'default', missingTable: false };
+  }
+}
+
+export async function loadPlatformFreeModelChain(opts?: {
+  forceRefresh?: boolean;
+}): Promise<string[]> {
+  const meta = await loadPlatformFreeModelConfigMeta(opts);
+  return meta.models;
+}
+
+export async function savePlatformFreeModelChain(
+  models: readonly string[],
+  userId?: string | null,
+): Promise<{ ok: boolean; models: string[]; error?: string }> {
+  const trimmedInputs = models.map((m) => String(m ?? '').trim()).filter(Boolean);
+  const invalid = trimmedInputs.filter((m) => !m.endsWith(':free') || /[\s?#]/.test(m));
+  if (invalid.length > 0) {
+    return {
+      ok: false,
+      models: sanitizeFreeModelList(trimmedInputs),
+      error: `Hanya model berakhiran ":free" yang diizinkan (tidak valid: ${invalid[0]}).`,
+    };
+  }
+  const clean = sanitizeFreeModelList(trimmedInputs);
+  const nowIso = new Date().toISOString();
+  const { error } = await supabase
+    .from('planner_platform_ai_config')
+    .upsert(
+      {
+        id: 'global',
+        free_model_chain: clean,
+        updated_by: userId ?? null,
+        updated_at: nowIso,
+      },
+      { onConflict: 'id' },
+    );
+  if (error) {
+    return {
+      ok: false,
+      models: clean,
+      error: error.message || 'Gagal menyimpan rantai model gratis platform.',
+    };
+  }
+  clearPlatformFreeModelChainCache();
+  return {
+    ok: true,
+    models: clean.length > 0 ? clean : sanitizeFreeModelList(DEFAULT_MODEL_FALLBACK_CHAIN),
+  };
+}
+
 const ROLE_ORDER: Record<ChatMessageItem['role'], number> = {
   user: 0,
   assistant: 1,

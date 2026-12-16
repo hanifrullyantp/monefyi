@@ -16,7 +16,8 @@ import { normalizeOrgModelConfig } from '../services/kantorAiService';
 
 describe('Gelombang 0 — Model Hidup, Strict JSON, Anti-Halusinasi & Sanitasi Error', () => {
   it('memakai satu sumber konfigurasi model :free aktif tanpa particle-ai/particle-1:free', () => {
-    expect(DEFAULT_MODEL_FALLBACK_CHAIN[0]).toBe('meta/muse-ember-1.1:free');
+    // owner-approved behavior change R4: pemilik meminta nemotron-3-ultra di urutan pertama (muse-ember sering error).
+    expect(DEFAULT_MODEL_FALLBACK_CHAIN[0]).toBe('nvidia/nemotron-3-ultra-550b-a55b:free');
     for (const dead of DEPRECATED_FREE_MODELS) {
       expect(DEFAULT_MODEL_FALLBACK_CHAIN).not.toContain(dead);
       expect(isDeprecatedFreeModel(dead)).toBe(true);
@@ -29,8 +30,8 @@ describe('Gelombang 0 — Model Hidup, Strict JSON, Anti-Halusinasi & Sanitasi E
   it('model default BYOK OpenRouter memakai model gratis, bukan model berbayar (FND-002)', () => {
     const def = getActiveModel(loadAIConfig(), 'openrouter');
     expect(def.endsWith(':free')).toBe(true);
-    expect(def).toBe('meta/muse-ember-1.1:free');
-    expect(getProviderMeta('openrouter').models[0].id).toBe('meta/muse-ember-1.1:free');
+    expect(def).toBe('nvidia/nemotron-3-ultra-550b-a55b:free');
+    expect(getProviderMeta('openrouter').models[0].id).toBe('nvidia/nemotron-3-ultra-550b-a55b:free');
   });
 
   it('menolak JSON terpotong/rusak agar JSON mentah seperti WRT-TOD-01 tidak bocor ke user (FND-011)', () => {
@@ -84,7 +85,7 @@ describe('Gelombang 0 — Model Hidup, Strict JSON, Anti-Halusinasi & Sanitasi E
       primaryModel: 'particle-ai/particle-1:free',
       fallbackModels: ['particle-ai/particle-1:free', 'nvidia/nemotron-3.5-super-vl:free'],
     });
-    expect(cfg.primaryModel).toBe('meta/muse-ember-1.1:free');
+    expect(cfg.primaryModel).toBe('nvidia/nemotron-3-ultra-550b-a55b:free');
     expect(cfg.fallbackModels).not.toContain('particle-ai/particle-1:free');
   });
 });

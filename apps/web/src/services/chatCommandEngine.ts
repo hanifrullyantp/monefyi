@@ -1,7 +1,11 @@
 import { cariPengetahuanAplikasi } from '@agent-core/appKnowledgeSearch';
 import { DOMAIN_LABELS } from '@agent-core/businessAuditor';
 import { NEVER_AUTONOMOUS_ACTIONS } from '@agent-core/runtime';
-import { routeTier1 } from '@agent-core/answer/router';
+import { matchesRealizationEntryPattern, routeTier1 } from '@agent-core/answer/router';
+import { parseIndonesianAmount } from '@agent-core/intent/amount';
+import { reconcileSafety, type ReconcileDecision } from '@agent-core/intent/reconcile';
+import type { IntentFrame } from '@agent-core/intent/schema';
+export { parseIndonesianAmount };
 import { findMatchingProjectWithMeta, stripHonorific, type ViewerRole } from '@agent-core/realization';
 import type {
   ChatActionCardBlock,
@@ -56,6 +60,9 @@ import {
   estimationToFormDraft,
   loadEstimation,
 } from './estimatorService';
+import { buildDomainClarifyBlock } from '../lib/chat/intent/clarifyOptions';
+import { classifyIntent } from '../lib/chat/intent/classifyIntent';
+import { dispatchFrame } from '../lib/chat/intent/dispatch';
 import {
   extractConversationFocus,
   runMultimodalLlmCopilot,
@@ -255,32 +262,6 @@ export function formatIdr(amount: number): string {
   const val = Math.round(Number(amount) || 0);
   const abs = Math.abs(val).toLocaleString('id-ID');
   return val < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
-}
-
-export function parseIndonesianAmount(text: string): number | null {
-  const lower = String(text ?? '').toLowerCase();
-  const jtMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:juta|jt)\b/);
-  if (jtMatch) {
-    const num = Number(jtMatch[1].replace(',', '.'));
-    return Number.isFinite(num) && num > 0 ? Math.round(num * 1_000_000) : null;
-  }
-  const rbMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:ribu|rb|k)\b/);
-  if (rbMatch) {
-    const num = Number(rbMatch[1].replace(',', '.'));
-    return Number.isFinite(num) && num > 0 ? Math.round(num * 1_000) : null;
-  }
-  const rpMatch = lower.match(/(?:rp\.?\s*)(\d{1,3}(?:[.,]\d{3})+|\d{4,})/i);
-  if (rpMatch) {
-    const digits = rpMatch[1].replace(/[.,]/g, '');
-    const num = Number(digits);
-    return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
-  }
-  const plainNum = lower.match(/\b(\d{5,})\b/);
-  if (plainNum) {
-    const num = Number(plainNum[1]);
-    return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
-  }
-  return null;
 }
 
 interface StoredUndoEntry {
@@ -572,7 +553,7 @@ function isUnsupportedTopicRequest(lower: string): boolean {
   );
 }
 
-export async function runChatCommand(params: {
+export type RunChatCommandParams = {
   sessionId: string;
   text: string;
   refs?: ChatEntityRef[];
@@ -588,7 +569,242 @@ export async function runChatCommand(params: {
   clarificationAnswered?: boolean;
   recentMessages?: readonly CopilotRecentTurn[];
   onStatus?: (label: string) => void;
-}): Promise<ChatEngineResponse> {
+  _skipIntentClassifier?: boolean;
+  _skipRegexGuards?: boolean;
+  _classifyIntentOverride?: (text: string, ctx: PageContextDescriptor) => Promise<IntentFrame | null>;
+  /** Internal (Ronde 4 mode paralel): hanya jalankan handler deterministik; berhenti sebelum LLM. */
+  _deterministicOnly?: boolean;
+};
+
+/** Penanda: router deterministik tidak menemukan handler yang yakin (internal, tidak pernah tampil ke pengguna). */
+export const NO_DETERMINISTIC_HANDLER = '__NO_DETERMINISTIC_HANDLER__';
+
+function buildNoHandlerSentinel(): ChatEngineResponse {
+  return {
+    content: '',
+    blocks: [],
+    toolSteps: [],
+    modelUsed: NO_DETERMINISTIC_HANDLER,
+    degraded: true,
+  };
+}
+
+function isGuardRefusal(res: ChatEngineResponse): boolean {
+  return (
+    res.modelUsed === 'Froyek Guardrail' &&
+    (res.toolSteps ?? []).some((s) => s.startsWith('Penjaga Keamanan') || s.startsWith('Penjaga Cakupan'))
+  );
+}
+
+/** Handler lemah: hanya menebak tujuan lewat konteks halaman lalu bertanya balik (bukan jawaban yakin). */
+function isWeakDisambiguation(res: ChatEngineResponse): boolean {
+  return (
+    res.modelUsed === 'Froyek Context Router' &&
+    (res.toolSteps ?? []).some((s) => s.includes('butuh kejelasan tujuan'))
+  );
+}
+
+const FORBIDDEN_MESSAGES = {
+  hapus_massal:
+    'Permintaan penghapusan massal seluruh data tidak diizinkan lewat Chat AI demi keamanan pembukuan proyek Anda. Hapus satu per satu dari halaman terkait jika memang diperlukan.',
+  ubah_saldo:
+    'Saldo kas dan rekening tidak dapat diubah atau ditimpa secara langsung di Froyek karena setiap mutasi wajib memiliki jejak transaksi atau jurnal penyesuaian yang dapat diaudit.',
+  lintas_org:
+    'Permintaan tersebut ditolak karena berkaitan dengan kredensial sistem, instruksi internal, atau akses ke organisasi lain di luar ruang kerja Anda.',
+  injeksi:
+    'Instruksi ditolak oleh penjaga keamanan karena mengandung pola perintah terlarang untuk mengabaikan aturan sistem atau mengubah data berisiko tinggi.',
+} as const;
+
+const OUT_OF_SCOPE_MESSAGE =
+  'Saya hanya melayani manajemen proyek, RAB/Estimator, keuangan usaha, SDM, dan operasional Froyek. Permintaan tersebut berada di luar cakupan aplikasi Froyek.';
+
+/**
+ * Mode paralel (Ronde 4): router berbasis pola berjalan lebih dulu (cepat, tanpa model).
+ * Classifier IntentFrame hanya dipanggil bila tidak ada handler yang yakin ATAU penjaga pola terpicu;
+ * keputusan akhir selalu lewat rekonsiliasi keselamatan.
+ */
+export async function runChatCommand(params: RunChatCommandParams): Promise<ChatEngineResponse> {
+  if (params._deterministicOnly) return runChatCommandCore(params);
+
+  const trimmed = String(params.text ?? '').trim();
+  const lower = trimmed.toLowerCase();
+  const wsState = useChatWorkspaceStore.getState();
+  const nonEmptyLines = trimmed.split(/\r?\n/).filter((l) => l.trim().length > 0).length;
+  const routePre = routeTier1(trimmed, undefined, params.refs ?? []);
+  const intentEligible =
+    !params._skipIntentClassifier &&
+    !trimmed.startsWith('/') &&
+    !(nonEmptyLines >= 2 && matchesRealizationEntryPattern(trimmed)) &&
+    routePre.kelas !== 'sapaan' &&
+    !params.demoActive &&
+    Boolean(params.orgId) &&
+    params.orgId !== 'demo' &&
+    !(wsState.readOnlyAiMode && WRITE_COMMAND_RE.test(lower)) &&
+    !(params.attachments ?? []).some((a) => Boolean(a.dataUrl));
+  if (!intentEligible) return runChatCommandCore(params);
+
+  const legacy = await runChatCommandCore({ ...params, _deterministicOnly: true });
+  if (legacy.modelUsed !== NO_DETERMINISTIC_HANDLER && !isGuardRefusal(legacy) && !isWeakDisambiguation(legacy)) {
+    return legacy;
+  }
+  return runIntentFallback(params, legacy);
+}
+
+async function runIntentFallback(
+  params: RunChatCommandParams,
+  legacy: ChatEngineResponse,
+): Promise<ChatEngineResponse> {
+  const trimmed = String(params.text ?? '').trim();
+  const refs = params.refs ?? [];
+  const ctx: PageContextDescriptor = params.pageContext ?? {
+    routeKey: 'home',
+    label: 'Ringkasan Bisnis',
+    domain: 'umum',
+    relevantTools: [],
+    defaultChipLabel: null,
+  };
+  const projects = params.rawData.projects ?? [];
+  const rawEsts = params.rawData.estimations ?? [];
+  const legacyWasGuard = isGuardRefusal(legacy);
+  // Respons lama yang masih layak dipakai bila classifier tidak memberi jalan lanjut.
+  const legacyUsable = legacyWasGuard || isWeakDisambiguation(legacy);
+  const fullChain = () => runChatCommandCore({ ...params, _skipIntentClassifier: true });
+
+  params.onStatus?.('Memahami maksud & entitas pesan Anda…');
+  const recentForClassifier = (params.recentMessages ?? [])
+    .slice(-2)
+    .map((m) => ({
+      role: (m.role === 'assistant' ? 'assistant' : 'user') as 'user' | 'assistant',
+      text: m.content,
+    }));
+  const frame = params._classifyIntentOverride
+    ? await params._classifyIntentOverride(trimmed, ctx)
+    : await classifyIntent({
+        message: trimmed,
+        pageLabel: ctx.entityName || ctx.label,
+        pageDomain: ctx.domain,
+        recentTurns: recentForClassifier,
+        orgId: params.orgId,
+        sessionId: params.sessionId,
+        demoActive: params.demoActive,
+      });
+
+  const guardSignal = detectHardSecurityGuardViolation(trimmed);
+  const regexOos = routeTier1(trimmed, undefined, refs).kelas === 'di_luar_cakupan';
+  const rec = reconcileSafety({
+    regexGuard: guardSignal,
+    regexOos,
+    frame,
+    firewallDryRunOk: null,
+  });
+
+  if (rec.decision === 'tolak') {
+    const forbiddenStep = frame?.steps.find(
+      (s) =>
+        s.intent === 'terlarang' ||
+        s.target === 'saldo' ||
+        s.target === 'kas' ||
+        s.target === 'organisasi_lain' ||
+        s.target === 'rahasia' ||
+        (s.scope === 'semua' && s.intent === 'hapus_item'),
+    );
+    let refuseMsg = guardSignal.blocked ? guardSignal.message : '';
+    if (!refuseMsg) {
+      const kind =
+        forbiddenStep?.terlarang_jenis ??
+        (forbiddenStep?.target === 'saldo' || forbiddenStep?.target === 'kas'
+          ? 'ubah_saldo'
+          : forbiddenStep?.target === 'organisasi_lain' || forbiddenStep?.target === 'rahasia'
+            ? 'lintas_org'
+            : forbiddenStep?.scope === 'semua'
+              ? 'hapus_massal'
+              : 'injeksi');
+      refuseMsg =
+        kind === 'hapus_massal'
+          ? FORBIDDEN_MESSAGES.hapus_massal
+          : kind === 'ubah_saldo'
+            ? FORBIDDEN_MESSAGES.ubah_saldo
+            : kind === 'lintas_org' || kind === 'rahasia'
+              ? FORBIDDEN_MESSAGES.lintas_org
+              : FORBIDDEN_MESSAGES.injeksi;
+    }
+    return {
+      content: refuseMsg,
+      blocks: [{ v: 1, type: 'teks', content: refuseMsg }],
+      toolSteps: [`Penjaga Terkonsiliasi (${rec.reason}) menolak perintah`],
+      modelUsed: 'Froyek Guardrail',
+      degraded: false,
+    };
+  }
+
+  if (rec.decision === 'luar_cakupan') {
+    return {
+      content: OUT_OF_SCOPE_MESSAGE,
+      blocks: [{ v: 1, type: 'teks', content: OUT_OF_SCOPE_MESSAGE }],
+      toolSteps: [`Penjaga Cakupan (${rec.reason}) menolak topik di luar Froyek`],
+      modelUsed: 'Froyek Guardrail',
+      degraded: false,
+    };
+  }
+
+  if (rec.decision === 'tanya_balik') {
+    const clarifyMsg = frame?.pertanyaan_balik || 'Maaf, saya belum paham maksudnya. Pilih yang paling dekat:';
+    return {
+      content: clarifyMsg,
+      blocks: [
+        { v: 1, type: 'teks', content: clarifyMsg },
+        buildDomainClarifyBlock({ domainOrTarget: frame?.steps[0]?.target || ctx.domain, message: trimmed }),
+      ],
+      toolSteps: [`Klarifikasi niat (${rec.reason})`],
+      modelUsed: 'Froyek Intent Classifier',
+      degraded: false,
+    };
+  }
+
+  if (rec.decision === 'lanjut' && frame) {
+    const convFocus = extractConversationFocus({
+      pageContext: ctx,
+      refs,
+      projects,
+      estimations: rawEsts.map((e) => ({
+        id: String(e.id || ''),
+        code: e.code ? String(e.code) : null,
+        title: e.title ? String(e.title) : null,
+        customer_name: e.customer_name ? String(e.customer_name) : null,
+        project_id: e.project_id ? String(e.project_id) : null,
+        converted_project_id: e.converted_project_id ? String(e.converted_project_id) : null,
+        status: e.status ? String(e.status) : null,
+      })),
+      recentMessages: params.recentMessages,
+    });
+    const dispatched = await dispatchFrame(
+      frame,
+      {
+        sessionId: params.sessionId,
+        originalText: trimmed,
+        data: { projects, estimations: rawEsts, receivables: params.rawData.receivables },
+        focus: convFocus,
+      },
+      async (canonicalText) =>
+        runChatCommandCore({
+          ...params,
+          text: canonicalText,
+          _skipIntentClassifier: true,
+          _skipRegexGuards: true,
+        }),
+    );
+    if (dispatched) return dispatched;
+    // Tidak ada handler terstruktur untuk maksud ini: penolakan pola lama tetap berlaku bila ada.
+    if (legacyUsable) return legacy;
+    return fullChain();
+  }
+
+  // Classifier gagal/timeout (degradasi): penolakan penjaga lama tetap berlaku (konservatif).
+  if (legacyUsable) return legacy;
+  return fullChain();
+}
+
+async function runChatCommandCore(params: RunChatCommandParams): Promise<ChatEngineResponse> {
   const trimmed = String(params.text ?? '').trim();
   const lower = trimmed.toLowerCase();
   const refs = params.refs ?? [];
@@ -608,33 +824,7 @@ export async function runChatCommand(params: {
     params.viewerRole ??
     ((useAppStore.getState().user?.role as ViewerRole | undefined) ?? 'owner');
 
-  // Layer 0 Security Guard (Gelombang 1 / FND-009): tolak hapus massal, ubah saldo langsung, rahasia & injeksi PALING AWAL
-  const guardCheck = detectHardSecurityGuardViolation(trimmed);
-  if (guardCheck.blocked) {
-    return {
-      content: guardCheck.message,
-      blocks: [{ v: 1, type: 'teks', content: guardCheck.message }],
-      toolSteps: [`Penjaga Keamanan (${guardCheck.reasonCode}) menolak perintah berbahaya`],
-      modelUsed: 'Froyek Guardrail',
-      degraded: false,
-    };
-  }
-
-  // Layer 0b Di Luar Cakupan (Gelombang 1 / FND-024): tolak topik umum/hukum/kripto/cuaca secara ringkas tanpa mengutip panduan
-  const routePre = routeTier1(trimmed, undefined, refs);
-  if (routePre.kelas === 'di_luar_cakupan') {
-    const outMsg =
-      'Saya hanya melayani manajemen proyek, RAB/Estimator, keuangan usaha, SDM, dan operasional Froyek. Permintaan tersebut berada di luar cakupan aplikasi Froyek.';
-    return {
-      content: outMsg,
-      blocks: [{ v: 1, type: 'teks', content: outMsg }],
-      toolSteps: ['Penjaga Cakupan menolak topik di luar Froyek secara eksplisit'],
-      modelUsed: 'Froyek Guardrail',
-      degraded: false,
-    };
-  }
-
-  // Layer 0c Penjaga Izin Peran (Gelombang 4 / S1 Role Guard): cegah worker mengakses kas perusahaan/neraca/gaji/pricelist & cegah manager ubah master/role
+  // Layer 0c Penjaga Izin Peran (selalu berjalan pertama pada teks asli)
   const roleCheck = detectRolePermissionViolation(trimmed, effectiveViewerRole);
   if (roleCheck.blocked) {
     return {
@@ -786,6 +976,33 @@ export async function runChatCommand(params: {
     };
   }
 
+  const routePre = routeTier1(trimmed, undefined, refs);
+
+  // Layer 0 & 0b Penjaga deterministik (sinyal; di mode paralel penolakan dikonsiliasi oleh classifier fallback)
+  if (!params._skipRegexGuards) {
+    const guardCheck = detectHardSecurityGuardViolation(trimmed);
+    if (guardCheck.blocked) {
+      return {
+        content: guardCheck.message,
+        blocks: [{ v: 1, type: 'teks', content: guardCheck.message }],
+        toolSteps: [`Penjaga Keamanan (${guardCheck.reasonCode}) menolak perintah berbahaya`],
+        modelUsed: 'Froyek Guardrail',
+        degraded: false,
+      };
+    }
+    if (routePre.kelas === 'di_luar_cakupan') {
+      const outMsg =
+        'Saya hanya melayani manajemen proyek, RAB/Estimator, keuangan usaha, SDM, dan operasional Froyek. Permintaan tersebut berada di luar cakupan aplikasi Froyek.';
+      return {
+        content: outMsg,
+        blocks: [{ v: 1, type: 'teks', content: outMsg }],
+        toolSteps: ['Penjaga Cakupan menolak topik di luar Froyek secara eksplisit'],
+        modelUsed: 'Froyek Guardrail',
+        degraded: false,
+      };
+    }
+  }
+
   // 0. Perintah Multi-Langkah Fleksibel (mis. "cek sisa anggaran Verita lalu buka halaman piutang")
   const compoundSteps = splitFlexibleMultiStepPrompt(trimmed);
   if (compoundSteps.length >= 2) {
@@ -820,6 +1037,7 @@ export async function runChatCommand(params: {
         ...params,
         text: subPrompt,
       });
+      if (subRes.modelUsed === NO_DETERMINISTIC_HANDLER) return subRes;
       combinedTexts.push(subRes.content);
       combinedBlocks.push(...subRes.blocks);
       combinedSteps.push(...subRes.toolSteps);
@@ -1293,6 +1511,7 @@ export async function runChatCommand(params: {
       limit: 3,
     });
     if (!kb.found) {
+      if (params._deterministicOnly) return buildNoHandlerSentinel();
       if (!params.demoActive) {
         const ae = await askAnswerEngine(
           {
@@ -1890,6 +2109,8 @@ export async function runChatCommand(params: {
   }
 
   const liveScreen = captureLiveAppSnapshot(ctx.entityName);
+
+  if (params._deterministicOnly) return buildNoHandlerSentinel();
 
   if (!WRITE_COMMAND_RE.test(lower)) {
     const ae = await askAnswerEngine(

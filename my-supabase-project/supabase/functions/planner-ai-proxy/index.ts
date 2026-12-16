@@ -10,6 +10,40 @@ import {
 const VALID_PROVIDERS = ["openrouter", "gemini", "groq", "anthropic", "openai"] as const;
 type AIProviderId = (typeof VALID_PROVIDERS)[number];
 
+let cachedPlatformFreeChain: { at: number; models: string[] } | null = null;
+async function loadPlatformFreeChainFromDb(
+  admin: ReturnType<typeof createClient>,
+): Promise<string[]> {
+  if (cachedPlatformFreeChain && Date.now() - cachedPlatformFreeChain.at < 60_000) {
+    return [...cachedPlatformFreeChain.models];
+  }
+  const fallback = [...DEFAULT_MODEL_FALLBACK_CHAIN];
+  try {
+    const { data, error } = await admin
+      .from("planner_platform_ai_config")
+      .select("free_model_chain")
+      .eq("id", "global")
+      .maybeSingle();
+    if (!error && Array.isArray((data as { free_model_chain?: unknown })?.free_model_chain)) {
+      const cleaned = Array.from(
+        new Set(
+          ((data as { free_model_chain: unknown[] }).free_model_chain)
+            .map((m) => String(m ?? "").trim())
+            .filter((m) => m.endsWith(":free") && !/[\s?#]/.test(m)),
+        ),
+      );
+      if (cleaned.length > 0) {
+        cachedPlatformFreeChain = { at: Date.now(), models: cleaned };
+        return [...cleaned];
+      }
+    }
+  } catch {
+    // Gunakan default kode bila tabel belum dimigrasikan
+  }
+  cachedPlatformFreeChain = { at: Date.now(), models: fallback };
+  return [...fallback];
+}
+
 const DEFAULT_MODELS: Record<AIProviderId, string> = {
   openrouter: DEFAULT_MODEL_FALLBACK_CHAIN[0],
   gemini: "gemini-2.5-flash",
@@ -873,7 +907,10 @@ serve(async (req) => {
       if (rawModel && (rawModel.length > 200 || /[\s?#]/.test(rawModel))) {
         return jsonResponse(req, { error: "Invalid model identifier" }, 400);
       }
-      let model = rawModel || DEFAULT_MODELS[provider];
+      const platformFreeChain = provider === "openrouter"
+        ? await loadPlatformFreeChainFromDb(admin)
+        : [...DEFAULT_MODEL_FALLBACK_CHAIN];
+      let model = rawModel || (provider === "openrouter" ? platformFreeChain[0] : DEFAULT_MODELS[provider]);
 
       const rawTemp = typeof payload.temperature === "number" && Number.isFinite(payload.temperature)
         ? payload.temperature
@@ -909,7 +946,7 @@ serve(async (req) => {
         const isSharedPlatform = keySource === "platform_super_admin" || keySource === "platform_env";
         if ((keySource === "org_owner" || (isSharedPlatform && !isSuperAdmin)) && !model.endsWith(":free")) {
           if (!rawModel) {
-            model = DEFAULT_MODEL_FALLBACK_CHAIN[0];
+            model = platformFreeChain[0];
           } else {
             return jsonResponse(
               req,
@@ -1210,7 +1247,8 @@ serve(async (req) => {
       if (rawModel && (rawModel.length > 200 || /[\s?#]/.test(rawModel))) {
         return jsonResponse(req, { error: "Invalid model identifier" }, 400);
       }
-      const model = rawModel || DEFAULT_MODEL_FALLBACK_CHAIN[0];
+      const platformFreeChain = await loadPlatformFreeChainFromDb(admin);
+      const model = rawModel || platformFreeChain[0];
 
       const inlineRaw = typeof payload.apiKey === "string"
         ? payload.apiKey
@@ -1812,9 +1850,10 @@ serve(async (req) => {
       }
       secrets.push(resolvedOr.apiKey);
 
+      const platformFreeChain = await loadPlatformFreeChainFromDb(admin);
       const candidateChain = Array.isArray(payload.models) && payload.models.length > 0
-        ? payload.models.map((m) => String(m ?? "").trim()).filter(Boolean).slice(0, 8)
-        : [...DEFAULT_MODEL_FALLBACK_CHAIN];
+        ? payload.models.map((m) => String(m ?? "").trim()).filter((m) => m.endsWith(":free")).slice(0, 8)
+        : platformFreeChain;
 
       const results: Array<{
         model: string;

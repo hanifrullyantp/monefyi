@@ -165,6 +165,24 @@ const syncPairs = [
       transform: (s) => s,
     },
   ]),
+  // Ronde 4 Intent Classification & Safety Reconciliation: disinkronkan ke Edge shared & web vendor
+  ...['amount.ts', 'schema.ts', 'classifierPrompt.ts', 'reconcile.ts'].flatMap((file) => [
+    {
+      src: `agent-core/src/intent/${file}`,
+      dest: `my-supabase-project/supabase/functions/_shared/agent/intent/${file}`,
+      transform: transformForSupabaseShared,
+    },
+    {
+      src: `agent-core/src/intent/${file}`,
+      dest: `apps/web/vendor/agent-core/src/intent/${file}`,
+      transform: (s) => s,
+    },
+    {
+      src: `agent-core/src/intent/${file}`,
+      dest: `apps/web/vendor/agent-core/intent/${file}`,
+      transform: (s) => s,
+    },
+  ]),
 ];
 
 const drifted = [];

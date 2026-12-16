@@ -27,6 +27,7 @@ import {
   type EstimatorProjectCandidate,
 } from '../lib/chat/estimatorChatParser';
 import type { PageContextDescriptor } from '../lib/chat/pageContextRegistry';
+import { buildDomainClarifyBlock } from '../lib/chat/intent/clarifyOptions';
 import {
   calcItemRow,
   emptyItem,
@@ -2391,6 +2392,43 @@ function buildCompactWorkspaceContext(params: {
   });
 }
 
+const COPILOT_LLM_BUDGET_MS = 15_000;
+
+export function buildNotUnderstoodResponse(params: {
+  domain?: string | null;
+  message?: string;
+  hasAttachments?: boolean;
+  reasonHint?: string | null;
+}): CopilotResponsePayload {
+  const lines: string[] = [
+    params.hasAttachments
+      ? 'Foto Anda sudah diterima, namun model visi AI sedang tidak tersedia sehingga isi gambar belum dapat diuraikan otomatis.'
+      : 'Maaf, saya belum paham maksudnya. Pilih yang paling dekat:',
+  ];
+  if (params.reasonHint) {
+    const safeHint = sanitizeEdgeInvokeError(
+      params.reasonHint,
+      'Model percakapan sedang sibuk atau belum siap merespons',
+    );
+    lines.push(`_(Info sambungan model: ${safeHint})_`);
+  }
+  const clarifyBlock = buildDomainClarifyBlock({
+    domainOrTarget: params.domain ?? 'umum',
+    message: params.message,
+  });
+  return {
+    content: lines.join('\n\n'),
+    blocks: [
+      { v: 1, type: 'teks', content: lines.join('\n\n') },
+      clarifyBlock,
+    ],
+    toolSteps: [`Fallback "belum paham" (domain=${params.domain || 'umum'})`],
+    modelUsed: 'Froyek Kopilot Lokal',
+    degraded: true,
+    quickReplies: clarifyBlock.options.map((o) => o.prompt).slice(0, 3),
+  };
+}
+
 function buildLocalIntelligentFallback(params: {
   text: string;
   projects: readonly Project[];
@@ -2574,25 +2612,19 @@ export async function runMultimodalLlmCopilot(
 
   const hasImages = params.attachments.some((a) => Boolean(a.dataUrl));
 
-  // Bila Mode Demo aktif atau tanpa org nyata, jawab cerdas secara deterministik tanpa error jaringan
+  // Bila Mode Demo aktif atau tanpa org nyata, jawab terstruktur tanpa memanggil API eksternal
   if (params.demoActive || !params.orgId || params.orgId === 'demo') {
     if (hasImages) {
-      return buildLocalIntelligentFallback({
-        text: params.text,
-        projects,
-        estimations,
-        rawData: params.rawData,
-        focus,
+      return buildNotUnderstoodResponse({
+        domain: params.pageContext.domain,
+        message: params.text,
         hasAttachments: true,
         reasonHint: 'Mode Demo tidak memanggil API visi eksternal',
       });
     }
-    return buildLocalIntelligentFallback({
-      text: params.text,
-      projects,
-      estimations,
-      rawData: params.rawData,
-      focus,
+    return buildNotUnderstoodResponse({
+      domain: params.pageContext.domain,
+      message: params.text,
       hasAttachments: false,
     });
   }
@@ -2706,10 +2738,18 @@ export async function runMultimodalLlmCopilot(
   let parsed: LlmProposedPayload | null = null;
   let usedModel = candidateModels[0];
   let lastErrorMsg = '';
+  const copilotDeadlineAt = Date.now() + COPILOT_LLM_BUDGET_MS;
 
   for (const model of candidateModels.slice(0, 5)) {
+    const remainingMs = copilotDeadlineAt - Date.now();
+    if (remainingMs <= 1200) {
+      if (!lastErrorMsg) {
+        lastErrorMsg = 'Batas waktu pemanggilan AI percakapan (15 detik) tercapai';
+      }
+      break;
+    }
     try {
-      const { data, error } = await supabase.functions.invoke('planner-ai-proxy', {
+      const invokePromise = supabase.functions.invoke('planner-ai-proxy', {
         body: {
           action: 'chat',
           provider: 'openrouter',
@@ -2722,6 +2762,10 @@ export async function runMultimodalLlmCopilot(
           messages: messagesPayload,
         },
       });
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error('Batas waktu tunggu model percakapan habis')), remainingMs);
+      });
+      const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
       const payload = (data ?? {}) as { ok?: boolean; text?: string; model?: string; error?: string };
       if (!error && payload.ok && payload.text) {
         const candidateParsed = parseStrictCopilotJson(payload.text);
@@ -2752,18 +2796,15 @@ export async function runMultimodalLlmCopilot(
         kind: 'gagal_eksekusi',
         severity: 'warning',
         errorCode: 'LLM_PROXY_FALLBACK',
-        title: 'Model percakapan eksternal tidak merespons atau JSON tidak valid (beralih ke Kopilot Lokal)',
+        title: 'Model percakapan eksternal tidak merespons atau JSON tidak valid',
         detail: lastErrorMsg,
         userPrompt: params.text,
         recoveryStatus: 'aman_dicegah',
       });
     }
-    return buildLocalIntelligentFallback({
-      text: params.text,
-      projects,
-      estimations,
-      rawData: params.rawData,
-      focus,
+    return buildNotUnderstoodResponse({
+      domain: params.pageContext.domain,
+      message: params.text,
       hasAttachments: hasImages,
       reasonHint: lastErrorMsg || 'Model percakapan sedang sibuk atau belum siap merespons',
     });
