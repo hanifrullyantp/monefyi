@@ -1,8 +1,6 @@
 import type { checkSuperadminLogin as CheckLoginFn } from '../../../src/admin/superadmin';
-import { signAdminToken } from '../../../src/admin/adminToken';
 // @ts-ignore Dibundel ke ESM oleh scripts/build-mcp-api.mjs saat build
-import { checkSuperadminLogin } from '../../_bundles/server.mjs';
-import { adminTokenSecret } from '../../_lib/adminStore';
+import { adminTokenSecret, checkSuperadminLogin, signAdminToken } from '../../_bundles/server.mjs';
 
 export const config = { maxDuration: 15 };
 

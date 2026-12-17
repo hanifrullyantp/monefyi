@@ -1,8 +1,6 @@
 import type { handleAdminHttp as HandleAdminFn, roleFromClaims as RoleFromClaimsFn } from '../../../src/admin/superadmin';
-import { verifyAdminToken } from '../../../src/admin/adminToken';
 // @ts-ignore Dibundel ke ESM oleh scripts/build-mcp-api.mjs saat build
-import { handleAdminHttp, roleFromClaims } from '../../_bundles/server.mjs';
-import { adminTokenSecret, readStoredAdmin, writeStoredAdmin } from '../../_lib/adminStore';
+import { adminTokenSecret, handleAdminHttp, readStoredAdmin, roleFromClaims, verifyAdminToken, writeStoredAdmin } from '../../_bundles/server.mjs';
 
 export const config = { maxDuration: 15 };
 

@@ -1,8 +1,6 @@
 import type { handleAiBody as HandleAiBodyFn, modelsFromEnv as ModelsFromEnvFn } from '../../src/ai/gateway';
-import { resolveGateway } from '../../src/admin/superadmin';
 // @ts-ignore Dibundel ke ESM oleh scripts/build-mcp-api.mjs saat build
-import { handleAiBody, modelsFromEnv } from '../_bundles/server.mjs';
-import { adminTokenSecret, readStoredAdmin } from '../_lib/adminStore';
+import { adminTokenSecret, handleAiBody, modelsFromEnv, readStoredAdmin, resolveGateway } from '../_bundles/server.mjs';
 
 export const config = { maxDuration: 30 };
 

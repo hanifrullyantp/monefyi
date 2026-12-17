@@ -1,4 +1,4 @@
-import { emptyStoredAdmin, parseStoredAdmin, type StoredAdmin } from '../../src/admin/superadmin';
+import { emptyStoredAdmin, parseStoredAdmin, type StoredAdmin } from './superadmin';
 
 const TABLE = 'studio_admin_settings';
 const ROW_KEY = 'global';
