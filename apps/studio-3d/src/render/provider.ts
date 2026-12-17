@@ -1,3 +1,4 @@
+import { getStudioAppName } from '../lib/froyekBrand';
 import { refundCredit, spendCredit } from './queue';
 import type { CreditAccount, RenderJob, RenderOptions, RenderPasses, RenderPrompt, RenderProvider } from './types';
 
@@ -6,7 +7,7 @@ function escapeXml(value: string): string {
 }
 
 export function mockResultImage(label: string, watermark: boolean): string {
-  const mark = watermark ? '<text x="12" y="164" font-size="12" fill="#111827">3D Intero</text>' : '';
+  const mark = watermark ? `<text x="12" y="164" font-size="12" fill="#111827">${escapeXml(getStudioAppName())}</text>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#E7D3B0"/><text x="16" y="36" font-size="16" fill="#1F2937">${escapeXml(label)}</text>${mark}</svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

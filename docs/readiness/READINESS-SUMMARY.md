@@ -2,17 +2,17 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-14T10:00:00+07:00 (Upward Clean-Context Dropdowns & Full Multi-Domain Workspace JSON CRUD (RAP, Realisasi, Termin, Hutang/Piutang, Proyek, Pricelist))
+- **Pembaruan Terakhir:** 2026-12-17T09:00:00+07:00 (ML AI Code — Remediasi API Studio 3D)
 - **Skor Keseluruhan Jujur:** **82 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 9 modul · 19 relasi · 75 selesai · 19 belum selesai (**2 blocker KRITIS**)
+- **Statistik:** 9 modul · 19 relasi · 76 selesai · 19 belum selesai (**2 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
 | Kode | Bagian | Bobot | Skor Jujur | Status | Progres Item | Dokumen Detail |
 |---|---|---:|---:|---|---|---|
 | 01 | **Akuisisi & Onboarding** | 12% | **77/100** (raw 77) | `SIAP_TERBATAS` | 3 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/01-akuisisi-onboarding.md) |
-| 02 | **Studio 3D & AI** | 15% | **92/100** (raw 92) | `SIAP_PAKAI` | 7 ✅ / 0 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
+| 02 | **Studio 3D & AI** | 15% | **92/100** (raw 92) | `SIAP_PAKAI` | 8 ✅ / 0 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
 | 03 | **Engine RAB & AHSP** | 20% | **64/100** (raw 64) | `SIAP_TERBATAS` | 9 ✅ / 3 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
 | 04 | **Estimator & Sales** | 16% | **92/100** (raw 92) | `SIAP_PAKAI` | 5 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
 | 05 | **Proyek & SDM Lapangan** | 15% | **80/100** (raw 80) | `SIAP_PAKAI` | 3 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |

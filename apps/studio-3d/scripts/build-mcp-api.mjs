@@ -15,6 +15,8 @@ await esbuild.build({
       `export { handleMcpHttpRequest } from './src/mcp/mcpServer.ts';`,
       `export { authenticateBearerRequest, handleOAuthHttpRequest, resolveBaseUrl } from './src/mcp/oauth21.ts';`,
       `export { getDefaultDesignStore } from './src/mcp/designStore.ts';`,
+      `export { handleAiBody, modelsFromEnv } from './src/ai/gateway.ts';`,
+      `export { checkSuperadminLogin, handleAdminHttp, roleFromClaims, resolveGateway } from './src/admin/superadmin.ts';`,
     ].join('\n'),
     resolveDir: STUDIO_DIR,
     loader: 'ts',

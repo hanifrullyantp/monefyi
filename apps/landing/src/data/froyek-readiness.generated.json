@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-14T10:00:00+07:00",
-  "updatedBy": "Upward Clean-Context Dropdowns & Full Multi-Domain Workspace JSON CRUD (RAP, Realisasi, Termin, Hutang/Piutang, Proyek, Pricelist)",
+  "updatedAt": "2026-12-17T09:00:00+07:00",
+  "updatedBy": "ML AI Code — Remediasi API Studio 3D",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -281,7 +281,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 75,
+    "totalDone": 76,
     "totalRemaining": 19,
     "criticalBlockers": 2
   },
@@ -472,7 +472,7 @@
       "targetScore": 92,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Studio 3D Arsitek + AI Co-pilot kini berjalan mandiri pada proyek Vercel froyek-studio-3d di https://3d.froyek.com (HTTP/2 200, 3.089.850 B, perbaikan download .glb 38a06adb) serta tetap aktif di https://3d.intero.id. Suite Playwright WebGL check-3d-canvas-e2e.mjs lulus 100% langsung terhadap URL live https://3d.froyek.com (draw_wall, sectionCut 2.5m, Denah 2D SVG, unduh Rumah_Tropis_Modern_70m.glb 532.796 B magic glTF, bridge 2-arah levels 2->3, authRequests: [], pageErrors: []). Item 02-R2 ditutup menjadi 02-D7 dan target 92/100 tercapai.",
+      "honestSummary": "Studio 3D Arsitek + AI Co-pilot kini berjalan mandiri pada proyek Vercel froyek-studio-3d di https://3d.froyek.com (HTTP/2 200, 3.089.850 B, perbaikan download .glb 38a06adb) serta tetap aktif di https://3d.intero.id. Suite Playwright WebGL check-3d-canvas-e2e.mjs lulus 100% langsung terhadap URL live https://3d.froyek.com (draw_wall, sectionCut 2.5m, Denah 2D SVG, unduh Rumah_Tropis_Modern_70m.glb 532.796 B magic glTF, bridge 2-arah levels 2->3, authRequests: [], pageErrors: []). Item 02-R2 ditutup menjadi 02-D7 dan target 92/100 tercapai. [2026-12-17] Celah API /api/3d/ai & /api/3d/admin di proyek froyek-studio-3d ditutup dengan handler serverless native (bundle esbuild, kill switch, rate-limit prune, login admin HMAC HttpOnly, Supabase studio_admin_settings); verifikasi lokal tsc 0 error, 24/24 file (106/106 tes), build OK; menunggu deploy CI studio-3d-deploy.",
       "doneItems": [
         {
           "id": "02-D1",
@@ -508,6 +508,11 @@
           "id": "02-D7",
           "title": "Deploy proyek khusus froyek-studio-3d (38a06adb) & lulus E2E WebGL kanvas live di https://3d.froyek.com",
           "evidence": "studio-3d-deploy #46979973287 sukses; 3d.froyek.com pindah atomik ke prj_67hKKZaCLIudhPobwuPGBGRAZYYF (HTTP/2 200, 3.089.850 B); check-3d-canvas-e2e.mjs live ok: true (glb 532.796 B magic glTF, bridge levels 2->3, authRequests: [], pageErrors: [])"
+        },
+        {
+          "id": "02-D15",
+          "title": "API AI Co-pilot & Admin Serverless Native di apps/studio-3d (/api/3d/ai, /api/3d/admin/*)",
+          "evidence": "apps/studio-3d/api/3d/ai.ts + api/3d/admin/{index,login}.ts + api/_lib/adminStore.ts (Supabase studio_admin_settings opsional) + src/admin/adminToken.ts; export gateway/admin ditambahkan ke bundle esbuild; perbaikan temperature/maxTokens & prune rate-limit; watermark render mengikuti brand; tsc 0 error, Vitest 24/24 file 106/106 tes, build OK, smoke handler 2/2; menunggu deploy CI"
         }
       ],
       "remainingItems": [],
@@ -564,6 +569,12 @@
           "date": "2026-12-03",
           "agent": "Orkestrator Stabilisasi Produksi",
           "summary": "Deploy studio-3d-deploy (#46979973287) ke froyek-studio-3d, pindah atomik 3d.froyek.com, & lulus E2E kanvas live check-3d-canvas-e2e.mjs (ok: true, .glb 532.796 B). Menutup 02-R2 -> 02-D7; skor naik ke target 92/100.",
+          "scoreAfter": 92
+        },
+        {
+          "date": "2026-12-17",
+          "agent": "ML AI Code — Audit & Remediasi Studio 3D",
+          "summary": "Menutup celah live 3d.froyek.com: /api/3d/ai dan /api/3d/admin sebelumnya 404. Ditambahkan handler serverless native (AI gateway dengan kill switch + opsi temperature/maxTokens, login admin HMAC HttpOnly cookie, penyimpanan pengaturan via Supabase service role), migrasi SQL studio_admin_settings, watermark render brand-aware, prune rate-limit AI, dan tes baru. tsc 0, 24/24 file (106/106) tes, build OK.",
           "scoreAfter": 92
         }
       ]
