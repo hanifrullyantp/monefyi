@@ -47,6 +47,19 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(self), payment=(self)" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "frame-ancestors 'self' https://froyek.com https://*.froyek.com https://monefyi.com https://*.monefyi.com https://*.vercel.app http://localhost:* http://127.0.0.1:*",
+          },
+        ],
+      },
+      {
         source: "/froyek-home.html",
         headers: [
           { key: "Cache-Control", value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" },
@@ -133,6 +146,7 @@ const nextConfig: NextConfig = {
       },
     ];
     const spaRewrites = [
+      { source: "/assets/:path*", destination: `${plannerAppOrigin}/assets/:path*` },
       { source: "/icons/:path*", destination: `${plannerAppOrigin}/icons/:path*` },
       {
         source: "/manifest.webmanifest",

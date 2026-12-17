@@ -8,6 +8,7 @@ import {
   type Rect,
 } from "../geometry/polygon";
 import { ARCHITECTURAL_STANDARDS, PRACTICAL_RULE_SOURCE } from "./standards";
+import { computeDoorSwingPolygon } from "./wallsAndOpenings";
 
 export interface FurnitureSpec {
   kind: string;
@@ -208,6 +209,10 @@ export function hasDoorClearanceViolation(
     if (!door.wallSegment) continue;
     const dist = distanceSegmentToRect(door.wallSegment, itemRect);
     if (dist + 1e-3 < minClearanceM) return true;
+    const swingPoly = computeDoorSwingPolygon(door, [room]);
+    if (swingPoly && overlapAreaConcave(rectToPolygon(itemRect), swingPoly) > 0.01) {
+      return true;
+    }
   }
   return false;
 }
@@ -312,6 +317,11 @@ function tryPlaceInRoom(
           const d = distanceSegmentToRect(door.wallSegment, rect);
           if (d < minDoorDist) minDoorDist = d;
           if (d + 1e-3 < DOOR_CLEARANCE_STANDARDS.furnitureDoorClearanceM) {
+            violatesHard = true;
+            break;
+          }
+          const swingPoly = computeDoorSwingPolygon(door, [room]);
+          if (swingPoly && overlapAreaConcave(rectToPolygon(rect), swingPoly) > 0.01) {
             violatesHard = true;
             break;
           }

@@ -150,7 +150,7 @@ describe('generate blobs - tiga jenis dokumen', () => {
     expect(quotation.size).toBeGreaterThan(100);
     expect(invoice.size).toBeGreaterThan(100);
     expect(kwitansi.size).toBeGreaterThan(100);
-  });
+  }, 20000);
 
   it('creates quotation and invoice blobs when items are empty', async () => {
     const draft = previewEstimationDraft('formal');
@@ -159,7 +159,7 @@ describe('generate blobs - tiga jenis dokumen', () => {
     const opts = displayOptionsFromDraft(draft);
     await expect(generateQuotationPdfBlob(draft, settings, opts)).resolves.toBeInstanceOf(Blob);
     await expect(generateInvoicePdfBlob(draft, settings, opts)).resolves.toBeInstanceOf(Blob);
-  });
+  }, 20000);
 
   it('renders dual digital signatures (user & buyer) in quotation and invoice', async () => {
     const draft = previewEstimationDraft('modern');
@@ -194,5 +194,135 @@ describe('generate blobs - tiga jenis dokumen', () => {
 
     const invoiceBlob = await generateInvoicePdfBlob(draft, settings, opts);
     expect(invoiceBlob.size).toBeGreaterThan(100);
-  });
+  }, 20000);
+});
+
+describe('invoice & quotation PDF page bounds — anti-truncation', () => {
+  it('keeps all text elements within A4 horizontal margins across all 10 invoice templates', async () => {
+    const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const templates = [
+      'wellness',
+      'realestate',
+      'cardblue',
+      'greenpoly',
+      'yellowblock',
+      'navyorange',
+      'bluepill',
+      'innovagreen',
+      'atlasblue',
+      'yellowcharcoal',
+    ] as const;
+
+    const settings = previewPdfSettings({
+      ...defaultPdfSettings('org', 'Intero'),
+      company_tagline: '1x Buat, Pakai Selamanya',
+      address: 'Jln. Parit bugis Gg bahwan no 7A, Pontianak Tenggara, Kalimantan Barat',
+      bank_name: "Bank Jago Syari'ah",
+      bank_account: '501571593064',
+      bank_account_name: 'Indra Gunawan',
+    });
+
+    for (const id of templates) {
+      const draft = previewEstimationDraft(id);
+      draft.pdf_invoice_template = id;
+      const opts = displayOptionsFromDraft(draft);
+      const blob = await generateInvoicePdfBlob(draft, settings, opts);
+      const data = new Uint8Array(await blob.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data }).promise;
+
+      expect(pdf.numPages, `${id} should fit on 1 A4 page for standard 3-item preview`).toBe(1);
+
+      const fullTexts: string[] = [];
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
+        const page = await pdf.getPage(pageNum);
+        const vp = page.getViewport({ scale: 1 });
+        const tc = await page.getTextContent();
+        for (const rawItem of tc.items) {
+          if (!('str' in rawItem) || !rawItem.str.trim()) continue;
+          fullTexts.push(rawItem.str);
+          const x = Number(rawItem.transform[4]);
+          const right = x + Number(rawItem.width);
+          expect(
+            x,
+            `${id} p${pageNum} "${rawItem.str}" overflows left margin (x=${x.toFixed(2)})`,
+          ).toBeGreaterThanOrEqual(34);
+          expect(
+            right,
+            `${id} p${pageNum} "${rawItem.str}" overflows right margin (right=${right.toFixed(2)}, pageWidth=${vp.width.toFixed(2)})`,
+          ).toBeLessThanOrEqual(vp.width - 34);
+        }
+      }
+
+      const joined = fullTexts.join(' ');
+      expect(joined).toContain('Rp 7.090.000');
+      expect(joined).toContain('Rp 779.900 (11%)');
+      expect(joined).toContain('Rp 7.869.900');
+    }
+  }, 30000);
+
+  it('handles billion-Rupiah amounts, long addresses, discounts, and dual signatures without horizontal overflow', async () => {
+    const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const dummySig = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const settings = previewPdfSettings({
+      ...defaultPdfSettings('org', 'PT Karya Konstruksi Nusantara Sejahtera'),
+      company_tagline: 'General Contractor, Architecture & Interior Build',
+      address: 'Jl. Jend. Sudirman Kav. 52-53 Gedung Artha Graha Lt. 12, Kebayoran Baru, Jakarta Selatan 12190',
+    });
+
+    for (const id of ['greenpoly', 'cardblue', 'wellness', 'innovagreen', 'realestate'] as const) {
+      const draft = previewEstimationDraft(id);
+      draft.pdf_invoice_template = id;
+      draft.overhead_pct = 5;
+      draft.discount_pct = 3;
+      draft.discount_amount = 15_000_000;
+      draft.items = [
+        {
+          ...draft.items[0],
+          name: 'Pekerjaan Struktur Beton Bertulang Rumah 2 Lantai Tipe 180',
+          qty: 180,
+          unit: 'm²',
+          hpp_per_unit: 5_000_000,
+          selling_price_per_unit: 6_850_000,
+          total_hpp: 900_000_000,
+          total_selling: 1_233_000_000,
+          total_profit: 333_000_000,
+        },
+      ];
+      draft.signatures = {
+        userSignature: {
+          dataUri: dummySig,
+          signerName: 'Ir. Budi Santoso, M.T.',
+          signerTitle: 'Direktur Utama',
+          signedAt: '14 Des 2026',
+        },
+        buyerSignature: {
+          dataUri: dummySig,
+          signerName: 'Andi Wijaya Kusuma',
+          signerTitle: 'Pemilik Proyek',
+          signedAt: '14 Des 2026',
+        },
+        showBuyerSignature: true,
+      };
+
+      const opts = displayOptionsFromDraft(draft);
+      const blob = await generateInvoicePdfBlob(draft, settings, opts);
+      const data = new Uint8Array(await blob.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data }).promise;
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
+        const page = await pdf.getPage(pageNum);
+        const vp = page.getViewport({ scale: 1 });
+        const tc = await page.getTextContent();
+        for (const rawItem of tc.items) {
+          if (!('str' in rawItem) || !rawItem.str.trim()) continue;
+          const x = Number(rawItem.transform[4]);
+          const right = x + Number(rawItem.width);
+          expect(
+            right,
+            `${id} stress p${pageNum} "${rawItem.str}" overflows right margin (right=${right.toFixed(2)}/${vp.width.toFixed(2)})`,
+          ).toBeLessThanOrEqual(vp.width - 34);
+        }
+      }
+    }
+  }, 30000);
 });

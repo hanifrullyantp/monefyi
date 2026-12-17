@@ -4,6 +4,19 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [UNMERGED-DENAH-V2-FINANCE] 2026-12-17 — Posting Jurnal Transfer Antar-Proyek, Reversal Hapus Transfer, Guard COA Manager & Tata Letak PDF Invoice
+- **Branch:** `feat/unmerged-denah-v2-finance` *(dari `main` `b33d0b4c`; memindahkan kerja unik commit `j` di `feat/froyek-3d-studio-upgrade`)*
+- **Perubahan & Alasan (`projectTransferService.ts`, `financeV2/interprojectLoanService.ts`, `financeV2/accountService.ts`):**
+  - `createProjectTransfer` kini memposting jurnal untuk setiap transfer: pinjaman/pelunasan antar-proyek lewat `postInterprojectLoan`/`postInterprojectLoanRepayment` (dengan `referenceId` = id transfer), dan pinjaman/pelunasan eksternal lewat jurnal `hutang_lain` ↔ kas proyek. Bila posting gagal, baris transfer dikompensasi (dihapus). ID jurnal disimpan di `journal_entry_id` bila kolom tersedia.
+  - Hapus transfer (`deleteProjectTransfer`) membalik jurnal terkait; `referenceId` diteruskan ke RPC `planner_post_interproject_loan`.
+  - `ensureChartOfAccounts` memeriksa akun sistem inti lebih dulu sehingga role manager tidak memicu RPC khusus owner; error izin ditangani dengan pesan yang jelas.
+  - Template PDF invoice diperbarui (opsi sembunyikan bank `showBank`, badge status rata kanan, kolom angsuran lebih lebar, `invoiceInstallmentsSection`) beserta tes `pdfTemplates.test.ts`.
+- **Akun / Template Jurnal Tersentuh:** Akun sistem `hutang_lain`, `kas` proyek; transfer antar-proyek (`planner_post_interproject_loan`).
+- **Migrasi SQL:** Tidak ada (kolom `planner_project_transfers.journal_entry_id` opsional bila sudah ada di remote).
+- **Tes Ditambah:** `apps/web/src/lib/pdf/pdfTemplates.test.ts` (diperluas 136 baris).
+- **Dampak ke Tool Agent:** Tidak ada.
+- **Cara Rollback:** `git revert` commit ini.
+
 ## [AI-AUDIT-REPAIR-RONDE-3] 2026-12-16 — Perbaikan Terarah Butir 1a–1f, Optimasi 1-Query Hutang & Stok (Butir 2), & Pembaruan Serah Terima Opus
 - **Branch:** `fix/chat-ai-ronde-3` *(commit lokal, branched dari `fa97edd6`; belum push/merge ke `main` & belum deploy)*
 - **Perbaikan (`agent-core/src/answer/router.ts`, `chatCommandEngine.ts`, `appControlEngine.ts`, `estimatorChatParser.ts`, `conversationalCopilotService.ts`, `pages/keuangan-bisnis/data/repository.ts`, `bizFinanceChatBridge.ts`, `gelombang123Regressions.test.ts`):**

@@ -3,14 +3,13 @@ import type { InvoicePdfContext } from '../../invoicePdfContext';
 import {
   baseDoc,
   footerBlock,
-  notesBlock,
   paletteFor,
 } from '../shared';
 import {
+  invoiceBottomNotesAndSignature,
   invoiceBreakdownTable,
-  invoiceInstallmentsTable,
+  invoiceInstallmentsSection,
   invoicePaymentInfoBox,
-  invoiceSignatureBlock,
   invoiceStatusBadge,
 } from './helpers';
 
@@ -29,7 +28,7 @@ export function buildInvoiceRealEstate(ctx: InvoicePdfContext): TDocumentDefinit
     // Top multi-color decorative band
     {
       table: {
-        widths: [130, 70, 200, 115],
+        widths: [130, 70, 200, '*'],
         body: [
           [
             { text: '', fillColor: teal, margin: [0, 4, 0, 4] as [number, number, number, number] },
@@ -54,7 +53,7 @@ export function buildInvoiceRealEstate(ctx: InvoicePdfContext): TDocumentDefinit
           ],
         },
         {
-          width: 'auto',
+          width: 220,
           stack: [
             ...(ctx.logoDataUri
               ? [{ image: ctx.logoDataUri, width: 44, alignment: 'right' as const, margin: [0, 0, 0, 2] as [number, number, number, number] }]
@@ -63,10 +62,11 @@ export function buildInvoiceRealEstate(ctx: InvoicePdfContext): TDocumentDefinit
             ...(ctx.companyTagline
               ? [{ text: ctx.companyTagline, fontSize: 8, color: '#64748b', alignment: 'right' as const }]
               : []),
-            invoiceStatusBadge(ctx, navy),
+            invoiceStatusBadge(ctx, navy, '#ffffff', 'right'),
           ],
         },
       ],
+      columnGap: 16,
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
@@ -104,7 +104,7 @@ export function buildInvoiceRealEstate(ctx: InvoicePdfContext): TDocumentDefinit
     {
       table: {
         headerRows: 1,
-        widths: [22, '*', 32, 40, 70, 75],
+        widths: [20, '*', 32, 38, 78, 82],
         body: [
           [
             { text: 'SL.', bold: true, color: '#ffffff', fillColor: navy, fontSize: 8 },
@@ -116,17 +116,17 @@ export function buildInvoiceRealEstate(ctx: InvoicePdfContext): TDocumentDefinit
           ],
           ...(ctx.items.length
             ? ctx.items.map((row) => [
-                { text: String(row.no), fontSize: 8 },
-                { text: row.name, fontSize: 8 },
-                { text: row.qty, alignment: 'center' as const, fontSize: 8 },
-                { text: row.unit, fontSize: 8 },
-                { text: row.unitPrice, alignment: 'right' as const, fontSize: 8 },
-                { text: row.total, alignment: 'right' as const, bold: true, fontSize: 8 },
-              ])
+              { text: String(row.no), fontSize: 8 },
+              { text: row.name, fontSize: 8 },
+              { text: row.qty, alignment: 'center' as const, fontSize: 8 },
+              { text: row.unit, fontSize: 8 },
+              { text: row.unitPrice, alignment: 'right' as const, fontSize: 8 },
+              { text: row.total, alignment: 'right' as const, bold: true, fontSize: 8 },
+            ])
             : [[
-                { text: 'Tidak ada item', italics: true, color: '#94a3b8', colSpan: 6, alignment: 'center' as const, fontSize: 8 } as Content,
-                { text: '' }, { text: '' }, { text: '' }, { text: '' }, { text: '' },
-              ]]),
+              { text: 'Tidak ada item', italics: true, color: '#94a3b8', colSpan: 6, alignment: 'center' as const, fontSize: 8 } as Content,
+              { text: '' }, { text: '' }, { text: '' }, { text: '' }, { text: '' },
+            ]]),
         ],
       },
       layout: {
@@ -141,21 +141,17 @@ export function buildInvoiceRealEstate(ctx: InvoicePdfContext): TDocumentDefinit
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
-    // Bagian Bawah: Info & Termin di kiri, Subtotal & TOTAL Box di kanan
+    // Bagian Ringkasan: Info Pembayaran di kiri, Subtotal & TOTAL Box di kanan
     {
       columns: [
         {
           width: '*',
           stack: [
             invoicePaymentInfoBox(ctx, '#F8FAFC', '#E2E8F0', navy),
-            { text: 'Jadwal Termin Tagihan', fontSize: 9, bold: true, color: navy, margin: [0, 2, 0, 2] as [number, number, number, number] },
-            invoiceInstallmentsTable(ctx, navy, '#F1F5F9'),
-            ...notesBlock(ctx),
           ],
         },
-        { width: 20, text: '' },
         {
-          width: 180,
+          width: 215,
           stack: [
             invoiceBreakdownTable(ctx, navy),
             // TOTAL Box Navy Solid
@@ -168,9 +164,10 @@ export function buildInvoiceRealEstate(ctx: InvoicePdfContext): TDocumentDefinit
                       stack: [
                         {
                           columns: [
-                            { text: 'TOTAL', fontSize: 9, bold: true, color: '#ffffff' },
-                            { text: ctx.grandTotal, fontSize: 12, bold: true, color: '#ffffff', alignment: 'right' as const },
+                            { width: 'auto', text: 'TOTAL', fontSize: 9, bold: true, color: '#ffffff', margin: [0, 2, 0, 0] as [number, number, number, number] },
+                            { width: '*', text: ctx.grandTotal, fontSize: 12.5, bold: true, color: '#ffffff', alignment: 'right' as const },
                           ],
+                          columnGap: 6,
                         },
                       ],
                       fillColor: navy,
@@ -180,13 +177,19 @@ export function buildInvoiceRealEstate(ctx: InvoicePdfContext): TDocumentDefinit
                 ],
               },
               layout: 'noBorders',
-              margin: [0, 0, 0, 10] as [number, number, number, number],
+              margin: [0, 0, 0, 6] as [number, number, number, number],
             },
-            invoiceSignatureBlock(ctx, 'Authorised Sign', amber),
           ],
         },
       ],
+      columnGap: 16,
     },
+
+    // Jadwal Termin Tagihan (lebar penuh)
+    ...invoiceInstallmentsSection(ctx, 'Jadwal Termin Tagihan', navy, navy, '#F1F5F9'),
+
+    // Catatan & Tanda Tangan
+    ...invoiceBottomNotesAndSignature(ctx, 'Authorised Sign', amber),
 
     // Footer
     ...footerBlock(ctx, navy),
@@ -194,7 +197,7 @@ export function buildInvoiceRealEstate(ctx: InvoicePdfContext): TDocumentDefinit
     // Bottom decorative bar
     {
       table: {
-        widths: [140, 90, 180, 105],
+        widths: [140, 90, 180, '*'],
         body: [
           [
             { text: '', fillColor: teal, margin: [0, 3, 0, 3] as [number, number, number, number] },
