@@ -142,18 +142,30 @@ jobs:
           staging_url=$(node -e '
             const raw = process.env.STAGING_DB_URL || "";
             const ref = process.env.STAGING_REF || "";
-            try {
-              const u = new URL(raw);
-              const isPooler = u.hostname.includes("pooler.supabase.com");
-              if (isPooler) u.username = `postgres.${ref}`;
-              process.stderr.write(`DB URL host=${u.hostname} port=${u.port} user=${u.username} pooler=${isPooler} password=${u.password ? "set" : "empty"}\n`);
-              process.stdout.write(u.toString());
-            } catch (e) {
-              process.stderr.write(`DB URL tidak bisa diparse: ${e.message}\n`);
+            let host = "";
+            try { host = new URL(raw).hostname; } catch {}
+            const isPooler = host.includes("pooler.supabase.com");
+            if (isPooler) {
+              const m = raw.match(/^(postgres(?:ql)?:\/\/)[^@\/]*@/);
+              process.stdout.write(m ? m[1] + "postgres." + ref + "@" + raw.slice(m[0].length) : raw);
+            } else {
               process.stdout.write(raw);
             }
           ')
           echo "::add-mask::$staging_url"
+          diag=$(node -e '
+            const raw = process.env.STAGING_DB_URL || "";
+            const ref = process.env.STAGING_REF || "";
+            let host = "", user = "", pass = "", port = "", db = "";
+            try {
+              const u = new URL(raw);
+              host = u.hostname; user = u.username; pass = u.password; port = u.port; db = u.pathname.replace(/^\//, "");
+            } catch (e) { host = "parse-error:" + e.message; }
+            const placeholder = /YOUR-PASSWORD|\[|\]|<|>|xxx|changeme/i.test(pass) || pass.length < 8;
+            const refMatch = user.includes(".") ? user.endsWith("." + ref) : "no-suffix";
+            process.stdout.write(`host=${host} port=${port} db=${db} pooler=${host.includes("pooler.supabase.com")} user_ref_match=${refMatch} pass_len=${pass.length} pass_placeholder=${placeholder} pass_has_percent=${/%/.test(raw.split("@")[0] || "")}`);
+          ')
+          echo "DB URL diagnosa: $diag"
           region=$(curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             "https://api.supabase.com/v1/projects/$STAGING_REF" | jq -r '.region // "unknown"' 2>/dev/null || echo "unknown")
           echo "Region project staging: $region"
@@ -165,13 +177,14 @@ jobs:
             echo "$out"
             [ "$rc" -eq 0 ] && break
             case "$out" in
-              *"not found (SQLSTATE XX000)"*|*"failed to connect"*) sleep 15 ;;
+              *"password authentication failed"*) break ;;
+              *"not found (SQLSTATE XX000)"*) sleep 15 ;;
               *) break ;;
             esac
           done
           if [ "$rc" -ne 0 ]; then
-            msg=$(printf '%s' "$out" | sed -e "s|$STAGING_DB_URL|<staging-db-url>|g" -e "s|$staging_url|<staging-db-url>|g" | tail -c 500 | tr '\n' ' ')
-            echo "::error title=db push STAGING gagal::exit $rc: $msg"
+            msg=$(printf '%s' "$out" | sed -e "s|$STAGING_DB_URL|<staging-db-url>|g" -e "s|$staging_url|<staging-db-url>|g" | tail -c 400 | tr '\n' ' ')
+            echo "::error title=db push STAGING gagal::exit $rc: $msg || diagnosa: $diag region=$region"
             exit "$rc"
           fi
       - name: Deploy agent edge functions to STAGING
