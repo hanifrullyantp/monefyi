@@ -87,7 +87,7 @@ jobs:
           fi
           echo "::add-mask::$anon"
           echo "STAGING_ANON_KEY=$anon" >> "$GITHUB_ENV"
-      - name: Check STAGING project access and token format
+      - name: Ensure STAGING project is active
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
@@ -105,11 +105,28 @@ jobs:
           echo "GET /v1/projects/$STAGING_REF -> HTTP $code"
           if [ "$code" != "200" ]; then
             echo "::error title=Akses project STAGING gagal::GET /v1/projects/$STAGING_REF mengembalikan HTTP $code (token family=$token_family, format CLI=$cli_format). Pastikan SUPABASE_ACCESS_TOKEN valid dan punya izin project_admin_read untuk project ini."
-          else
-            status=$(jq -r '.status // "unknown"' /tmp/project.json 2>/dev/null)
-            echo "Status project staging: $status"
-            if [ "$status" = "INACTIVE" ]; then
-              echo "::error title=Project STAGING di-pause::Status project $STAGING_REF adalah INACTIVE. Unpause project di dashboard Supabase agar deploy bisa berjalan."
+            exit 1
+          fi
+          status=$(jq -r '.status // "unknown"' /tmp/project.json 2>/dev/null || echo "unknown")
+          echo "Status project staging: $status"
+          if [ "$status" = "INACTIVE" ]; then
+            echo "Project $STAGING_REF sedang di-pause; mencoba restore via Management API..."
+            rc_code=$(curl -s -o /tmp/restore.json -w "%{http_code}" -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              "https://api.supabase.com/v1/projects/$STAGING_REF/restore" || echo "000")
+            echo "POST /v1/projects/$STAGING_REF/restore -> HTTP $rc_code: $(head -c 300 /tmp/restore.json 2>/dev/null | tr '\n' ' ')"
+            if [ "$rc_code" != "200" ] && [ "$rc_code" != "201" ]; then
+              echo "::error title=Project STAGING di-pause dan restore gagal::Status INACTIVE; POST restore mengembalikan HTTP $rc_code. Unpause manual di dashboard Supabase atau pastikan SUPABASE_ACCESS_TOKEN punya izin project_admin_write."
+              exit 1
+            fi
+            for i in $(seq 1 36); do
+              sleep 10
+              status=$(curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+                "https://api.supabase.com/v1/projects/$STAGING_REF" | jq -r '.status // "unknown"' 2>/dev/null || echo "unknown")
+              echo "Restore poll $i: status=$status"
+              [ "$status" = "ACTIVE_HEALTHY" ] && break
+            done
+            if [ "$status" != "ACTIVE_HEALTHY" ]; then
+              echo "::error title=Project STAGING belum aktif::Status setelah restore: $status. Cek dashboard Supabase project $STAGING_REF lalu jalankan ulang workflow."
               exit 1
             fi
           fi
