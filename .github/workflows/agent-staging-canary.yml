@@ -76,8 +76,8 @@ jobs:
           anon="$STAGING_ANON_SECRET"
           if [ -z "$anon" ]; then
             anon=$(curl -sf -H "Authorization: Bearer $ACCESS_TOKEN" \
-              "https://api.supabase.com/v1/projects/$STAGING_REF/api-keys" \
-              | jq -r '([.[] | select(.name == "anon")][0].api_key) // ((.[] | select(.type == "legacy") | .api_key) // empty)' 2>/dev/null | head -1 || true)
+              "https://api.supabase.com/v1/projects/$STAGING_REF/api-keys?reveal=true" \
+              | jq -r '([.[] | select(.name == "anon" and (.api_key // "") != "")][0].api_key) // ([.[] | select(.type == "legacy" and (.api_key // "") != "")][0].api_key) // ([.[] | select(.type == "publishable" and (.api_key // "") != "")][0].api_key) // empty' 2>/dev/null | head -1 || true)
           fi
           if [ -z "$anon" ] || [ "$anon" = "null" ]; then
             echo "::error::Anon key staging tidak tersedia: set secret SUPABASE_STAGING_ANON_KEY atau pastikan SUPABASE_ACCESS_TOKEN punya akses ke project $STAGING_REF."
