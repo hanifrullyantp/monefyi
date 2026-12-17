@@ -1,10 +1,12 @@
 import type { Content, TableCell } from 'pdfmake/interfaces';
 import type { InvoicePdfContext } from '../../invoicePdfContext';
+import { notesBlock } from '../shared';
 
 export function invoiceStatusBadge(
   ctx: InvoicePdfContext,
   fill?: string,
   textColor = '#ffffff',
+  align: 'left' | 'right' = 'left',
 ): Content {
   const defaultFill =
     ctx.paymentStatus === 'paid'
@@ -14,7 +16,7 @@ export function invoiceStatusBadge(
         : '#475569';
   const bg = fill || defaultFill;
 
-  return {
+  const badgeTable: Content = {
     table: {
       widths: ['auto'],
       body: [
@@ -32,6 +34,18 @@ export function invoiceStatusBadge(
       ],
     },
     layout: 'noBorders',
+  };
+
+  if (align === 'right') {
+    return {
+      columns: [{ width: '*', text: '' }, { width: 'auto', ...badgeTable }],
+      columnGap: 0,
+      margin: [0, 2, 0, 4] as [number, number, number, number],
+    };
+  }
+
+  return {
+    ...badgeTable,
     margin: [0, 2, 0, 4] as [number, number, number, number],
   };
 }
@@ -76,20 +90,35 @@ export function invoiceInstallmentsTable(
   return {
     table: {
       headerRows: 1,
-      widths: ['*', 70, 70, 70, 65],
+      widths: ['*', 86, 86, 86, 78],
       body,
     },
     layout: {
       hLineWidth: () => 0.4,
       vLineWidth: () => 0,
       hLineColor: () => '#e2e8f0',
-      paddingLeft: () => 5,
-      paddingRight: () => 5,
-      paddingTop: () => 3.5,
-      paddingBottom: () => 3.5,
+      paddingLeft: () => 6,
+      paddingRight: () => 6,
+      paddingTop: () => 4,
+      paddingBottom: () => 4,
     },
     margin: [0, 4, 0, 8] as [number, number, number, number],
   };
+}
+
+export function invoiceInstallmentsSection(
+  ctx: InvoicePdfContext,
+  title: string,
+  titleColor: string,
+  headerFill: string,
+  altFill?: string,
+  headerText = '#ffffff',
+): Content[] {
+  if (!ctx.installments || !ctx.installments.length) return [];
+  return [
+    { text: title, fontSize: 9, bold: true, color: titleColor, margin: [0, 4, 0, 2] as [number, number, number, number] },
+    invoiceInstallmentsTable(ctx, headerFill, altFill, headerText),
+  ];
 }
 
 export function invoicePaymentInfoBox(
@@ -98,11 +127,14 @@ export function invoicePaymentInfoBox(
   borderColor = '#e2e8f0',
   textColor = '#0f172a',
 ): Content {
+  const showBank = ctx.options.showBank !== false;
   const bankLines: string[] = [];
-  if (ctx.bankName) bankLines.push(`Bank: ${ctx.bankName}`);
-  if (ctx.bankAccount) bankLines.push(`No. Rekening: ${ctx.bankAccount}`);
-  if (ctx.bankAccountName) bankLines.push(`Atas Nama: ${ctx.bankAccountName}`);
-  if (!bankLines.length) bankLines.push('Informasi rekening belum diatur');
+  if (showBank) {
+    if (ctx.bankName) bankLines.push(`Bank: ${ctx.bankName}`);
+    if (ctx.bankAccount) bankLines.push(`No. Rekening: ${ctx.bankAccount}`);
+    if (ctx.bankAccountName) bankLines.push(`Atas Nama: ${ctx.bankAccountName}`);
+    if (!bankLines.length) bankLines.push('Informasi rekening belum diatur');
+  }
 
   return {
     table: {
@@ -111,8 +143,16 @@ export function invoicePaymentInfoBox(
         [
           {
             stack: [
-              { text: 'INFORMASI PEMBAYARAN & BANK', fontSize: 8, bold: true, color: '#64748b', margin: [0, 0, 0, 2] as [number, number, number, number] },
-              { text: bankLines.join('\n'), fontSize: 8.5, color: textColor, lineHeight: 1.25 },
+              {
+                text: showBank ? 'INFORMASI PEMBAYARAN & BANK' : 'RINGKASAN PEMBAYARAN',
+                fontSize: 8,
+                bold: true,
+                color: '#64748b',
+                margin: [0, 0, 0, 2] as [number, number, number, number],
+              },
+              ...(bankLines.length
+                ? [{ text: bankLines.join('\n'), fontSize: 8.5, color: textColor, lineHeight: 1.25 }]
+                : []),
               {
                 text: [
                   { text: 'Dibayar: ', fontSize: 8, color: '#64748b' },
@@ -120,7 +160,7 @@ export function invoicePaymentInfoBox(
                   { text: 'Sisa Tagihan: ', fontSize: 8, color: '#64748b' },
                   { text: ctx.amountRemaining, fontSize: 8, bold: true, color: '#e11d48' },
                 ],
-                margin: [0, 3, 0, 0] as [number, number, number, number],
+                margin: [0, bankLines.length ? 3 : 1, 0, 0] as [number, number, number, number],
               },
             ],
             fillColor: bg,
@@ -287,6 +327,40 @@ export function invoiceSignatureBlock(
   };
 }
 
+export function invoiceBottomNotesAndSignature(
+  ctx: InvoicePdfContext,
+  signLabel = 'Authorised Sign',
+  accentColor = '#64748b',
+): Content[] {
+  const hasBuyerSig = Boolean(ctx.buyerSignatureDataUri || ctx.showBuyerSignature);
+  const hasStamp = Boolean(ctx.options.showStamp && ctx.stampDataUri);
+  const showAnySig = Boolean(ctx.options.showSignature || hasStamp || hasBuyerSig);
+  const notes = notesBlock(ctx);
+
+  if (!showAnySig) return notes;
+
+  if (hasBuyerSig) {
+    return [
+      ...notes,
+      {
+        stack: [invoiceSignatureBlock(ctx, signLabel, accentColor)],
+        margin: [0, 8, 0, 0] as [number, number, number, number],
+      },
+    ];
+  }
+
+  return [
+    {
+      columns: [
+        { width: '*', stack: notes.length ? notes : [{ text: '' }] },
+        { width: 185, stack: [invoiceSignatureBlock(ctx, signLabel, accentColor)] },
+      ],
+      columnGap: 16,
+      margin: [0, 4, 0, 0] as [number, number, number, number],
+    },
+  ];
+}
+
 export function invoiceMetaTable(ctx: InvoicePdfContext, textColor = '#111827'): Content {
   const body: TableCell[][] = [
     [{ text: 'Invoice No:', fontSize: 8, bold: true, color: textColor }, { text: ctx.invoiceNumber, fontSize: 8, bold: true, alignment: 'right' as const }],
@@ -297,26 +371,49 @@ export function invoiceMetaTable(ctx: InvoicePdfContext, textColor = '#111827'):
   }
   return {
     table: { widths: [70, '*'], body },
-    layout: 'noBorders',
+    layout: {
+      hLineWidth: () => 0,
+      vLineWidth: () => 0,
+      paddingLeft: () => 0,
+      paddingRight: () => 0,
+      paddingTop: () => 2,
+      paddingBottom: () => 2,
+    },
   };
 }
 
 export function invoiceBreakdownTable(ctx: InvoicePdfContext, textColor = '#111827'): Content {
   const body: TableCell[][] = [
-    [{ text: 'SUB TOTAL:', fontSize: 8, bold: true, color: textColor }, { text: ctx.subtotalLabel, fontSize: 8, alignment: 'right' as const }],
+    [{ text: 'SUB TOTAL:', fontSize: 8, bold: true, color: textColor }, { text: ctx.subtotalLabel, fontSize: 8, alignment: 'right' as const, color: textColor }],
   ];
+  if (ctx.overheadLabel) {
+    body.push([{ text: 'OVERHEAD:', fontSize: 8, bold: true, color: textColor }, { text: ctx.overheadLabel, fontSize: 8, alignment: 'right' as const, color: textColor }]);
+  }
   if (ctx.discountLabel) {
     body.push([{ text: 'DISKON:', fontSize: 8, bold: true, color: '#e11d48' }, { text: ctx.discountLabel, fontSize: 8, alignment: 'right' as const, color: '#e11d48' }]);
   }
+  if (ctx.discountFixedLabel) {
+    body.push([{ text: 'DISKON NOMINAL:', fontSize: 8, bold: true, color: '#e11d48' }, { text: ctx.discountFixedLabel, fontSize: 8, alignment: 'right' as const, color: '#e11d48' }]);
+  }
+  for (const adj of ctx.adjustmentLabels || []) {
+    body.push([{ text: `${adj.label.toUpperCase()}:`, fontSize: 8, bold: true, color: '#e11d48' }, { text: adj.value, fontSize: 8, alignment: 'right' as const, color: '#e11d48' }]);
+  }
   if (ctx.taxLabel) {
-    body.push([{ text: 'TAX / PPN:', fontSize: 8, bold: true, color: textColor }, { text: ctx.taxLabel, fontSize: 8, alignment: 'right' as const }]);
+    body.push([{ text: 'TAX / PPN:', fontSize: 8, bold: true, color: textColor }, { text: ctx.taxLabel, fontSize: 8, alignment: 'right' as const, color: textColor }]);
   }
   if (ctx.billingDiscountLabel) {
     body.push([{ text: 'POTONGAN:', fontSize: 8, bold: true, color: '#e11d48' }, { text: ctx.billingDiscountLabel, fontSize: 8, alignment: 'right' as const, color: '#e11d48' }]);
   }
   return {
     table: { widths: ['*', 'auto'], body },
-    layout: 'noBorders',
+    layout: {
+      hLineWidth: () => 0,
+      vLineWidth: () => 0,
+      paddingLeft: (i) => (i === 0 ? 0 : 6),
+      paddingRight: () => 0,
+      paddingTop: () => 2.5,
+      paddingBottom: () => 2.5,
+    },
     margin: [0, 0, 0, 4] as [number, number, number, number],
   };
 }

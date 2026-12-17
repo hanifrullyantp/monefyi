@@ -10,7 +10,7 @@ import {
 } from '../shared';
 import {
   invoiceBreakdownTable,
-  invoiceInstallmentsTable,
+  invoiceInstallmentsSection,
   invoicePaymentInfoBox,
   invoiceSignatureBlock,
   invoiceStatusBadge,
@@ -50,7 +50,7 @@ export function buildInvoiceWellness(ctx: InvoicePdfContext): TDocumentDefinitio
           ],
         },
         {
-          width: 'auto',
+          width: 220,
           stack: [
             { text: 'INVOICE', fontSize: 26, bold: true, color: darkInk, characterSpacing: 1.5, alignment: 'right' },
             {
@@ -63,10 +63,11 @@ export function buildInvoiceWellness(ctx: InvoicePdfContext): TDocumentDefinitio
               alignment: 'right',
               margin: [0, 3, 0, 4] as [number, number, number, number],
             },
-            invoiceStatusBadge(ctx, teal),
+            invoiceStatusBadge(ctx, teal, '#FFFFFF', 'right'),
           ],
         },
       ],
+      columnGap: 16,
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
@@ -132,35 +133,56 @@ export function buildInvoiceWellness(ctx: InvoicePdfContext): TDocumentDefinitio
         {
           width: '*',
           stack: [
-            { text: 'Rincian Termin Pembayaran', fontSize: 9.5, bold: true, color: darkInk, margin: [0, 2, 0, 2] as [number, number, number, number] },
-            invoiceInstallmentsTable(ctx, teal, '#F7F7F5'),
             ...notesBlock(ctx),
           ],
         },
-        { width: 18, text: '' },
         {
-          width: 190,
+          width: 215,
           stack: [
             invoiceBreakdownTable(ctx),
-            { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 190, y2: 0, lineWidth: 0.8, lineColor: '#CFCFCB' }], margin: [0, 2, 0, 4] as [number, number, number, number] },
+            { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 215, y2: 0, lineWidth: 0.8, lineColor: '#CFCFCB' }], margin: [0, 2, 0, 4] as [number, number, number, number] },
             {
               table: {
-                widths: ['*', 'auto'],
+                widths: ['auto', '*'],
                 body: [
                   [
-                    { text: 'TOTAL HARGA', fontSize: 9, bold: true, color: darkInk },
+                    { text: 'TOTAL HARGA', fontSize: 9, bold: true, color: darkInk, margin: [0, 2, 0, 0] as [number, number, number, number] },
                     { text: ctx.grandTotal, fontSize: 13, bold: true, color: teal, alignment: 'right' as const },
                   ],
                 ],
               },
-              layout: 'noBorders',
-              margin: [0, 2, 0, 10] as [number, number, number, number],
+              layout: {
+                hLineWidth: () => 0,
+                vLineWidth: () => 0,
+                paddingLeft: (i) => (i === 0 ? 0 : 6),
+                paddingRight: () => 0,
+                paddingTop: () => 2,
+                paddingBottom: () => 2,
+              },
+              margin: [0, 2, 0, 6] as [number, number, number, number],
             },
-            invoiceSignatureBlock(ctx, 'Hormat Kami', teal),
           ],
         },
       ],
+      columnGap: 16,
     },
+
+    // Rincian Termin Pembayaran (lebar penuh)
+    ...invoiceInstallmentsSection(ctx, 'Rincian Termin Pembayaran', darkInk, teal, '#F7F7F5'),
+
+    // Tanda Tangan
+    ...(Boolean(ctx.buyerSignatureDataUri || ctx.showBuyerSignature)
+      ? [{ stack: [invoiceSignatureBlock(ctx, 'Hormat Kami', teal)], margin: [0, 8, 0, 0] as [number, number, number, number] }]
+      : (ctx.options.showSignature || (ctx.options.showStamp && ctx.stampDataUri))
+        ? [{
+          columns: [
+            { width: '*', text: '' },
+            { width: 185, stack: [invoiceSignatureBlock(ctx, 'Hormat Kami', teal)] },
+          ],
+          columnGap: 16,
+          margin: [0, 4, 0, 0] as [number, number, number, number],
+        }]
+        : []),
 
     // Footer
     ...footerBlock(ctx, teal),

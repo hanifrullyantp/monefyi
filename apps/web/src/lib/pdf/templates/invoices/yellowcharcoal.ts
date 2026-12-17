@@ -2,16 +2,14 @@ import type { TDocumentDefinitions, Content } from 'pdfmake/interfaces';
 import type { InvoicePdfContext } from '../../invoicePdfContext';
 import {
   baseDoc,
-  combineBackground,
   footerBlock,
-  notesBlock,
   paletteFor,
 } from '../shared';
 import {
+  invoiceBottomNotesAndSignature,
   invoiceBreakdownTable,
-  invoiceInstallmentsTable,
+  invoiceInstallmentsSection,
   invoicePaymentInfoBox,
-  invoiceSignatureBlock,
   invoiceStatusBadge,
 } from './helpers';
 
@@ -71,7 +69,7 @@ export function buildInvoiceYellowCharcoal(ctx: InvoicePdfContext): TDocumentDef
           ],
         },
         {
-          width: 'auto',
+          width: 220,
           stack: [
             { text: 'INVOICE', fontSize: 24, bold: true, color: charcoal, characterSpacing: 2, alignment: 'right' },
             {
@@ -84,10 +82,11 @@ export function buildInvoiceYellowCharcoal(ctx: InvoicePdfContext): TDocumentDef
               alignment: 'right',
               margin: [0, 3, 0, 4] as [number, number, number, number],
             },
-            invoiceStatusBadge(ctx, goldYellow, charcoal),
+            invoiceStatusBadge(ctx, goldYellow, charcoal, 'right'),
           ],
         },
       ],
+      columnGap: 16,
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
@@ -146,21 +145,17 @@ export function buildInvoiceYellowCharcoal(ctx: InvoicePdfContext): TDocumentDef
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
-    // Bagian Bawah: Payment Info di kiri, Box Total Kuning di kanan
+    // Bagian Ringkasan: Payment Info di kiri, Box Total Kuning di kanan
     {
       columns: [
         {
           width: '*',
           stack: [
             invoicePaymentInfoBox(ctx, '#F9FAFB', tableBorder, charcoal),
-            { text: 'Rincian Termin Pembayaran', fontSize: 9, bold: true, color: charcoal, margin: [0, 6, 0, 2] as [number, number, number, number] },
-            invoiceInstallmentsTable(ctx, charcoal, zebraBg),
-            ...notesBlock(ctx),
           ],
         },
-        { width: 18, text: '' },
         {
-          width: 195,
+          width: 215,
           stack: [
             invoiceBreakdownTable(ctx),
             // Total Box Kuning Emas
@@ -173,9 +168,10 @@ export function buildInvoiceYellowCharcoal(ctx: InvoicePdfContext): TDocumentDef
                       stack: [
                         {
                           columns: [
-                            { text: 'Total:', fontSize: 9, bold: true, color: charcoal },
-                            { text: ctx.grandTotal, fontSize: 13, bold: true, color: charcoal, alignment: 'right' as const },
+                            { width: 'auto', text: 'Total:', fontSize: 9, bold: true, color: charcoal, margin: [0, 2, 0, 0] as [number, number, number, number] },
+                            { width: '*', text: ctx.grandTotal, fontSize: 13, bold: true, color: charcoal, alignment: 'right' as const },
                           ],
+                          columnGap: 6,
                         },
                       ],
                       fillColor: goldYellow,
@@ -185,13 +181,19 @@ export function buildInvoiceYellowCharcoal(ctx: InvoicePdfContext): TDocumentDef
                 ],
               },
               layout: 'noBorders',
-              margin: [0, 2, 0, 10] as [number, number, number, number],
+              margin: [0, 2, 0, 6] as [number, number, number, number],
             },
-            invoiceSignatureBlock(ctx, 'Authorised Sign', charcoal),
           ],
         },
       ],
+      columnGap: 16,
     },
+
+    // Rincian Termin Pembayaran (lebar penuh)
+    ...invoiceInstallmentsSection(ctx, 'Rincian Termin Pembayaran', charcoal, charcoal, zebraBg),
+
+    // Catatan & Tanda Tangan
+    ...invoiceBottomNotesAndSignature(ctx, 'Authorised Sign', charcoal),
 
     // Footer
     ...footerBlock(ctx, charcoal),

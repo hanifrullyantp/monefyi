@@ -2,16 +2,14 @@ import type { TDocumentDefinitions, Content } from 'pdfmake/interfaces';
 import type { InvoicePdfContext } from '../../invoicePdfContext';
 import {
   baseDoc,
-  combineBackground,
   footerBlock,
-  notesBlock,
   paletteFor,
 } from '../shared';
 import {
+  invoiceBottomNotesAndSignature,
   invoiceBreakdownTable,
-  invoiceInstallmentsTable,
+  invoiceInstallmentsSection,
   invoicePaymentInfoBox,
-  invoiceSignatureBlock,
   invoiceStatusBadge,
 } from './helpers';
 
@@ -111,7 +109,7 @@ export function buildInvoiceNavyOrange(ctx: InvoicePdfContext): TDocumentDefinit
           ],
         },
         {
-          width: 180,
+          width: 185,
           stack: [
             {
               table: {
@@ -122,12 +120,20 @@ export function buildInvoiceNavyOrange(ctx: InvoicePdfContext): TDocumentDefinit
                   [{ text: 'Total Due:', fontSize: 8, bold: true, color: navy }, { text: ctx.grandTotal, fontSize: 8, bold: true, color: orange, alignment: 'right' }],
                 ],
               },
-              layout: 'noBorders',
+              layout: {
+                hLineWidth: () => 0,
+                vLineWidth: () => 0,
+                paddingLeft: () => 0,
+                paddingRight: () => 0,
+                paddingTop: () => 2,
+                paddingBottom: () => 2,
+              },
             },
-            invoiceStatusBadge(ctx, orange, '#FFFFFF'),
+            invoiceStatusBadge(ctx, orange, '#FFFFFF', 'right'),
           ],
         },
       ],
+      columnGap: 16,
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
@@ -159,21 +165,17 @@ export function buildInvoiceNavyOrange(ctx: InvoicePdfContext): TDocumentDefinit
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
-    // Bagian Bawah: Payment Info di kiri, Subtotal & Pill Total Oranye di kanan
+    // Bagian Ringkasan: Payment Info di kiri, Subtotal & Pill Total Oranye di kanan
     {
       columns: [
         {
           width: '*',
           stack: [
             invoicePaymentInfoBox(ctx, '#F9FAFB', gridBorder, navy),
-            { text: 'Rincian Termin Pembayaran', fontSize: 9, bold: true, color: navy, margin: [0, 6, 0, 2] as [number, number, number, number] },
-            invoiceInstallmentsTable(ctx, navy, '#F3F4F6'),
-            ...notesBlock(ctx),
           ],
         },
-        { width: 18, text: '' },
         {
-          width: 195,
+          width: 215,
           stack: [
             invoiceBreakdownTable(ctx, navy),
             // Pill Total Oranye
@@ -186,9 +188,10 @@ export function buildInvoiceNavyOrange(ctx: InvoicePdfContext): TDocumentDefinit
                       stack: [
                         {
                           columns: [
-                            { text: 'TOTAL', fontSize: 9, bold: true, color: '#FFFFFF' },
-                            { text: ctx.grandTotal, fontSize: 13, bold: true, color: '#FFFFFF', alignment: 'right' as const },
+                            { width: 'auto', text: 'TOTAL', fontSize: 9, bold: true, color: '#FFFFFF', margin: [0, 2, 0, 0] as [number, number, number, number] },
+                            { width: '*', text: ctx.grandTotal, fontSize: 13, bold: true, color: '#FFFFFF', alignment: 'right' as const },
                           ],
+                          columnGap: 6,
                         },
                       ],
                       fillColor: orange,
@@ -198,13 +201,19 @@ export function buildInvoiceNavyOrange(ctx: InvoicePdfContext): TDocumentDefinit
                 ],
               },
               layout: 'noBorders',
-              margin: [0, 2, 0, 10] as [number, number, number, number],
+              margin: [0, 2, 0, 6] as [number, number, number, number],
             },
-            invoiceSignatureBlock(ctx, 'Your Sincerely', navy),
           ],
         },
       ],
+      columnGap: 16,
     },
+
+    // Rincian Termin Pembayaran (lebar penuh)
+    ...invoiceInstallmentsSection(ctx, 'Rincian Termin Pembayaran', navy, navy, '#F3F4F6'),
+
+    // Catatan & Tanda Tangan
+    ...invoiceBottomNotesAndSignature(ctx, 'Your Sincerely', navy),
 
     // Footer
     ...footerBlock(ctx, navy),

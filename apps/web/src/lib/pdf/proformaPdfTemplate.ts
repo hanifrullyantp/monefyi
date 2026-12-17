@@ -95,7 +95,7 @@ function itemsTable(ctx: ProformaPdfContext): Content {
   ];
 
   return {
-    table: { headerRows: 1, widths: [28, '*', 72, 32, 72], body },
+    table: { headerRows: 1, widths: [26, '*', 82, 34, 86], body },
     layout: {
       hLineWidth: () => 0,
       vLineWidth: () => 0,

@@ -2,16 +2,14 @@ import type { TDocumentDefinitions, Content } from 'pdfmake/interfaces';
 import type { InvoicePdfContext } from '../../invoicePdfContext';
 import {
   baseDoc,
-  combineBackground,
   footerBlock,
-  notesBlock,
   paletteFor,
 } from '../shared';
 import {
+  invoiceBottomNotesAndSignature,
   invoiceBreakdownTable,
-  invoiceInstallmentsTable,
+  invoiceInstallmentsSection,
   invoicePaymentInfoBox,
-  invoiceSignatureBlock,
   invoiceStatusBadge,
 } from './helpers';
 
@@ -71,13 +69,14 @@ export function buildInvoiceBluePill(ctx: InvoicePdfContext): TDocumentDefinitio
                   ],
                 },
                 {
-                  width: 'auto',
+                  width: 175,
                   stack: [
                     { text: 'INVOICE', fontSize: 24, bold: true, color: '#FFFFFF', characterSpacing: 2, alignment: 'right' },
-                    invoiceStatusBadge(ctx, '#FFFFFF', blueDeep),
+                    invoiceStatusBadge(ctx, '#FFFFFF', blueDeep, 'right'),
                   ],
                 },
               ],
+              columnGap: 16,
               fillColor: blueDeep,
               margin: [14, 12, 14, 12] as [number, number, number, number],
             },
@@ -142,21 +141,17 @@ export function buildInvoiceBluePill(ctx: InvoicePdfContext): TDocumentDefinitio
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
-    // Bagian Bawah: Payment Info & Syarat di kiri, Total Pill di kanan
+    // Bagian Ringkasan: Payment Info di kiri, Total Pill di kanan
     {
       columns: [
         {
           width: '*',
           stack: [
             invoicePaymentInfoBox(ctx, pillBg, '#CBD5E1', darkInk),
-            { text: 'Rincian Termin Pembayaran', fontSize: 9, bold: true, color: blueDeep, margin: [0, 6, 0, 2] as [number, number, number, number] },
-            invoiceInstallmentsTable(ctx, blueDeep, pillBg),
-            ...notesBlock(ctx),
           ],
         },
-        { width: 18, text: '' },
         {
-          width: 195,
+          width: 215,
           stack: [
             invoiceBreakdownTable(ctx),
             // Rounded Pill Total Blue
@@ -167,9 +162,10 @@ export function buildInvoiceBluePill(ctx: InvoicePdfContext): TDocumentDefinitio
                   [
                     {
                       columns: [
-                        { text: 'Total:', fontSize: 9, bold: true, color: '#FFFFFF' },
-                        { text: ctx.grandTotal, fontSize: 13, bold: true, color: '#FFFFFF', alignment: 'right' },
+                        { width: 'auto', text: 'Total:', fontSize: 9, bold: true, color: '#FFFFFF', margin: [0, 2, 0, 0] as [number, number, number, number] },
+                        { width: '*', text: ctx.grandTotal, fontSize: 13, bold: true, color: '#FFFFFF', alignment: 'right' },
                       ],
+                      columnGap: 6,
                       fillColor: blueTotal,
                       margin: [10, 6, 10, 6] as [number, number, number, number],
                     },
@@ -177,13 +173,19 @@ export function buildInvoiceBluePill(ctx: InvoicePdfContext): TDocumentDefinitio
                 ],
               },
               layout: 'noBorders',
-              margin: [0, 2, 0, 10] as [number, number, number, number],
+              margin: [0, 2, 0, 6] as [number, number, number, number],
             },
-            invoiceSignatureBlock(ctx, 'Authorised Signature', blueDeep),
           ],
         },
       ],
+      columnGap: 16,
     },
+
+    // Rincian Termin Pembayaran (lebar penuh)
+    ...invoiceInstallmentsSection(ctx, 'Rincian Termin Pembayaran', blueDeep, blueDeep, pillBg),
+
+    // Catatan & Tanda Tangan
+    ...invoiceBottomNotesAndSignature(ctx, 'Authorised Signature', blueDeep),
 
     // Footer
     ...footerBlock(ctx, blueDeep),
