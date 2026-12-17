@@ -1,21 +1,33 @@
 import type { BuildingModel } from "../data/types";
 import { generateLayout } from "./layout";
 import { boundingBox, centroid, polygonArea, type Polygon } from "./polygon";
-
+import { computeRoomLabelLayouts } from "../viz3d/labelLayout";
 
 const roomColors = ["#DDF2E8", "#E5EEF9", "#F7EAD7", "#EDE9FE", "#FCE7F3", "#E0F2FE"];
 
 export function floorPlanSvg(model: BuildingModel, level = 0, width = 640): string {
   const fp: Polygon = model.levels[level]?.footprint.points ?? [{ x: 0, y: 0 }, { x: 8, y: 6 }];
   const box = boundingBox(fp);
-  const pad = 26;
+  const pad = 38;
   const scale = (width - pad * 2) / Math.max(1, box.w);
   const height = Math.round(box.h * scale + pad * 2);
   const rooms = generateLayout(model).filter((room) => room.level === level);
+  const openings = (model.openings ?? []).filter((o) => (o.level ?? 0) === level);
+  const furniture = (model.furniture ?? []).filter((f) => (f.level ?? 0) === level);
+  const labels = computeRoomLabelLayouts(rooms, fp, furniture, openings);
+  const labelMap = new Map(labels.map((l) => [l.roomId, l]));
   const tx = (p: { x: number; y: number }) => `${(pad + (p.x - box.x) * scale).toFixed(1)},${(pad + (p.y - box.y) * scale).toFixed(1)}`;
   const roomSvg = rooms.map((room, i) => {
-    const c = centroid(room.polygon);
-    return `<g><polygon points="${room.polygon.map(tx).join(" ")}" fill="${room.wet ? "#DBEAFE" : roomColors[i % roomColors.length]}" stroke="#0F172A" stroke-width="2"/><text x="${(pad + (c.x - box.x) * scale).toFixed(1)}" y="${(pad + (c.y - box.y) * scale).toFixed(1)}" text-anchor="middle" font-family="Arial" font-size="11" font-weight="700" fill="#334155">${escapeXml(room.name)}</text></g>`;
+    const lbl = labelMap.get(room.id);
+    const lx = pad + ((lbl?.x ?? centroid(room.polygon).x) - box.x) * scale;
+    const ly = pad + ((lbl?.y ?? centroid(room.polygon).y) - box.y) * scale;
+    const titleSize = Math.max(7.5, 11 * (lbl?.fontScale ?? 1));
+    const title = lbl ? lbl.lines.join(" ") : room.name;
+    const leader =
+      lbl?.mode === "callout" && lbl.anchor
+        ? `<line x1="${(pad + (lbl.anchor.x - box.x) * scale).toFixed(1)}" y1="${(pad + (lbl.anchor.y - box.y) * scale).toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#157F5F" stroke-width="1" stroke-dasharray="3 2"/>`
+        : "";
+    return `<g><polygon points="${room.polygon.map(tx).join(" ")}" fill="${room.wet ? "#DBEAFE" : roomColors[i % roomColors.length]}" stroke="#0F172A" stroke-width="2"/>${leader}<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-family="Arial" font-size="${titleSize.toFixed(1)}" font-weight="700" fill="#334155" stroke="#FFFFFF" stroke-width="2" paint-order="stroke">${escapeXml(title)}</text></g>`;
   }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Denah lantai ${level + 1}"><rect width="${width}" height="${height}" fill="#F8FAF9"/><polygon points="${fp.map(tx).join(" ")}" fill="none" stroke="#157F5F" stroke-width="6"/>${roomSvg}<text x="${pad}" y="${height - 8}" font-family="Arial" font-size="11" fill="#5B6B7A">Lantai ${level + 1} · ${box.w.toFixed(1)} × ${box.h.toFixed(1)} m</text></svg>`;
 }

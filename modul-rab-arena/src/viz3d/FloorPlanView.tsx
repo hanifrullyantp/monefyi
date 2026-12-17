@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import type { BuildingModel, LayoutIssue, Room } from "../data/types";
 import { generateLayout } from "../geometry/layout";
-import { boundingBox, centroid, polygonArea, type Polygon } from "../geometry/polygon";
+import { boundingBox, polygonArea, type Polygon } from "../geometry/polygon";
 import { buildArchitecturalOpenings } from "../architecture/search";
 import { generateFurnitureForLayout } from "../architecture/furniture";
+import { computeAxisDimensions, computeRoomLabelLayouts } from "./labelLayout";
 import { PlanSymbolsLayer } from "./planSymbols";
 import { cn } from "../utils/cn";
 
@@ -20,7 +21,12 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
   const [showSymbols, setShowSymbols] = useState(true);
   const [showFurniture, setShowFurniture] = useState(true);
   const fp: Polygon = model.levels[level]?.footprint.points ?? model.levels[0]?.footprint.points ?? [];
-  const box = boundingBox(fp.length ? fp : [{ x: 0, y: 0 }, { x: 8, y: 8 }]);
+  const outdoor = useMemo(
+    () => (level === 0 ? (model.outdoorFeatures ?? []).filter((o) => o.level === 0) : []),
+    [model.outdoorFeatures, level],
+  );
+  const boxPts = useMemo(() => [...fp, ...outdoor.flatMap((o) => o.polygon)], [fp, outdoor]);
+  const box = boundingBox(boxPts.length ? boxPts : [{ x: 0, y: 0 }, { x: 8, y: 8 }]);
   const allRooms = useMemo(() => generateLayout(model), [model]);
   const rooms = useMemo(() => allRooms.filter((room) => room.level === level), [allRooms, level]);
   const openings = useMemo(
@@ -32,7 +38,13 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
     [model.furniture, allRooms, openings],
   );
   const roadBearing = model.roadDirection ?? 0;
-  const pad = 34;
+  const labelLayouts = useMemo(
+    () => computeRoomLabelLayouts(rooms, fp, furniture, openings),
+    [rooms, fp, furniture, openings],
+  );
+  const axisDims = useMemo(() => computeAxisDimensions(rooms, fp), [rooms, fp]);
+  const hasCallouts = labelLayouts.some((l) => l.mode === "callout");
+  const pad = hasCallouts ? 68 : 42;
   const scale = Math.min(72, 520 / Math.max(1, box.w));
   const width = box.w * scale + pad * 2;
   const height = box.h * scale + pad * 2;
@@ -64,6 +76,26 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
         <rect width={width} height={height} fill="#F7FAF8" />
         <rect width={width} height={height} fill="url(#plan-grid)" />
         <g transform={`translate(${pad},${pad})`}>
+          {outdoor.map((feat) => {
+            const fb = boundingBox(feat.polygon);
+            const cx = ((fb.x + fb.w / 2 - box.x) * scale).toFixed(1);
+            const cy = ((fb.y + fb.h / 2 - box.y) * scale).toFixed(1);
+            const isPool = feat.kind === "kolam_renang";
+            return (
+              <g key={feat.id}>
+                <polygon
+                  points={feat.polygon.map(tx).join(" ")}
+                  fill={isPool ? "#CFEAF7" : "#E5F2E9"}
+                  stroke={isPool ? "#38BDF8" : "#86EFAC"}
+                  strokeWidth="1.5"
+                  strokeDasharray={isPool ? undefined : "4 2"}
+                />
+                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="8" fontWeight="700" fill={isPool ? "#0369A1" : "#166534"}>
+                  {feat.label}
+                </text>
+              </g>
+            );
+          })}
           {fp.length >= 3 && <polygon points={fp.map(tx).join(" ")} fill="#ffffff" stroke="#157F5F" strokeWidth="5" strokeLinejoin="round" />}
           {rooms.map((room, index) => {
             const isSelected = selectedId === room.id;
@@ -106,18 +138,119 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
               offsetY={box.y}
             />
           )}
-          {rooms.map((room) => {
-            const c = centroid(room.polygon);
-            const area = polygonArea(room.polygon);
+          {labelLayouts.map((lbl) => {
+            const titlePx = Math.max(6.8, 10.5 * lbl.fontScale);
+            const areaPx = Math.max(6.0, 8.2 * lbl.fontScale);
+            const lineH = titlePx * 1.16;
+            const lx = (lbl.x - box.x) * scale;
+            const ly = (lbl.y - box.y) * scale;
+            const topOffset = -((lbl.lines.length - 1) * lineH + areaPx) / 2;
             return (
-              <g key={`lbl-${room.id}`} style={{ pointerEvents: "none" }}>
-                <text x={(c.x - box.x) * scale} y={(c.y - box.y) * scale - 2} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#22382F" stroke="#FFFFFF" strokeWidth="2.4" paintOrder="stroke">{room.name}</text>
-                <text x={(c.x - box.x) * scale} y={(c.y - box.y) * scale + 11} textAnchor="middle" fontSize="8.5" fill="#475569" stroke="#FFFFFF" strokeWidth="2" paintOrder="stroke">{area.toFixed(1)} m²</text>
+              <g key={`lbl-${lbl.roomId}`} style={{ pointerEvents: "none" }}>
+                {lbl.mode === "callout" && lbl.anchor && (
+                  <>
+                    <circle
+                      cx={(lbl.anchor.x - box.x) * scale}
+                      cy={(lbl.anchor.y - box.y) * scale}
+                      r="2.4"
+                      fill="#157F5F"
+                    />
+                    <line
+                      x1={(lbl.anchor.x - box.x) * scale}
+                      y1={(lbl.anchor.y - box.y) * scale}
+                      x2={lx}
+                      y2={ly}
+                      stroke="#157F5F"
+                      strokeWidth="1"
+                      strokeDasharray="3 2"
+                    />
+                    <rect
+                      x={lx - (lbl.box.w * scale) / 2}
+                      y={ly - (lbl.box.h * scale) / 2}
+                      width={lbl.box.w * scale}
+                      height={lbl.box.h * scale}
+                      rx="4"
+                      fill="#FFFFFF"
+                      fillOpacity="0.96"
+                      stroke="#CBD5E1"
+                      strokeWidth="1"
+                    />
+                  </>
+                )}
+                {lbl.lines.map((line, li) => (
+                  <text
+                    key={li}
+                    x={lx}
+                    y={ly + topOffset + li * lineH}
+                    textAnchor="middle"
+                    fontSize={titlePx.toFixed(1)}
+                    fontWeight="700"
+                    fill="#1E332A"
+                    stroke="#FFFFFF"
+                    strokeWidth="2.4"
+                    paintOrder="stroke"
+                  >
+                    {line}
+                  </text>
+                ))}
+                <text
+                  x={lx}
+                  y={ly + topOffset + lbl.lines.length * lineH + 1}
+                  textAnchor="middle"
+                  fontSize={areaPx.toFixed(1)}
+                  fill="#475569"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                  paintOrder="stroke"
+                >
+                  {lbl.areaText}
+                </text>
               </g>
             );
           })}
-          <text x={(box.w * scale) / 2} y={showSymbols ? box.h * scale + 16 : -14} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A">{box.w.toFixed(1)} m</text>
-          <text x={-14} y={(box.h * scale) / 2} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A" transform={`rotate(-90 ${-14} ${(box.h * scale) / 2})`}>{box.h.toFixed(1)} m</text>
+          {/* Dimensi As Grid Horizontal & Vertikal */}
+          {axisDims.xSpans.length > 1 &&
+            axisDims.xSpans.map((sp, si) => {
+              const x0 = (sp.start - box.x) * scale;
+              const x1 = (sp.end - box.x) * scale;
+              const yDim = box.h * scale + (showSymbols ? 26 : 12);
+              return (
+                <g key={`xdim-${si}`} style={{ pointerEvents: "none" }}>
+                  <line x1={x0} y1={yDim - 3} x2={x0} y2={yDim + 3} stroke="#64748B" strokeWidth="1" />
+                  <line x1={x1} y1={yDim - 3} x2={x1} y2={yDim + 3} stroke="#64748B" strokeWidth="1" />
+                  <line x1={x0} y1={yDim} x2={x1} y2={yDim} stroke="#94A3B8" strokeWidth="0.9" />
+                  <text x={(x0 + x1) / 2} y={yDim - 3} textAnchor="middle" fontSize="7.5" fontWeight="600" fill="#475569">
+                    {sp.label}
+                  </text>
+                </g>
+              );
+            })}
+          {axisDims.ySpans.length > 1 &&
+            axisDims.ySpans.map((sp, si) => {
+              const y0 = (sp.start - box.y) * scale;
+              const y1 = (sp.end - box.y) * scale;
+              const xDim = -14;
+              return (
+                <g key={`ydim-${si}`} style={{ pointerEvents: "none" }}>
+                  <line x1={xDim - 3} y1={y0} x2={xDim + 3} y2={y0} stroke="#64748B" strokeWidth="1" />
+                  <line x1={xDim - 3} y1={y1} x2={xDim + 3} y2={y1} stroke="#64748B" strokeWidth="1" />
+                  <line x1={xDim} y1={y0} x2={xDim} y2={y1} stroke="#94A3B8" strokeWidth="0.9" />
+                  <text
+                    x={xDim - 4}
+                    y={(y0 + y1) / 2}
+                    textAnchor="middle"
+                    fontSize="7.5"
+                    fontWeight="600"
+                    fill="#475569"
+                    transform={`rotate(-90 ${xDim - 4} ${(y0 + y1) / 2})`}
+                  >
+                    {sp.label}
+                  </text>
+                </g>
+              );
+            })}
+          <text x={(box.w * scale) / 2} y={showSymbols ? box.h * scale + 15 : -14} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A">{box.w.toFixed(1)} m</text>
+          <text x={-28} y={(box.h * scale) / 2} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B6B7A" transform={`rotate(-90 ${-28} ${(box.h * scale) / 2})`}>{box.h.toFixed(1)} m</text>
         </g>
         <g transform={`translate(${width - 46}, 22)`} aria-hidden>
           <circle r="15" cx="0" cy="0" fill="#fff" stroke="#D7E1DC" />

@@ -6,11 +6,11 @@ import type {
   LayoutTypology,
   Level,
   Opening,
-  OpeningType,
   Pt,
   Room,
   RoomFunction,
   RoomRequirement,
+  WallSegment,
 } from "../data/types";
 import { mulberry32 } from "../engine/prng";
 import {
@@ -21,8 +21,6 @@ import {
   polygonArea,
   rectToPolygon,
   round2,
-  sharedEdgeLength,
-  sharedEdges,
   simplifyPolygon,
   type Polygon,
   type Rect,
@@ -36,7 +34,9 @@ import { assessFeasibility, type FeasibilityReport } from "./feasibility";
 import { generateFurnitureForLayout } from "./furniture";
 import { buildSiteEnvelope, normalizeRoadBearing } from "./site";
 import { EVALUATE_THRESHOLDS } from "./standards";
+import { placeArchitecturalOpenings } from "./wallsAndOpenings";
 import { evaluateZoningScore } from "./zoning";
+import { solveFloorPlanV2 } from "./solverV2";
 
 const TYPOLOGY_ORDER: LayoutTypology[] = ["linear", "L", "split", "courtyard"];
 
@@ -58,6 +58,7 @@ interface CandidatePlan {
   seed: number;
   rooms: Room[];
   levels: Level[];
+  walls: WallSegment[];
   openings: Opening[];
   evalResult: EvaluationResult;
   zoningScore: number;
@@ -72,16 +73,6 @@ interface CandidatePlan {
 
 function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
-}
-
-function isHubFunction(fn: RoomFunction): boolean {
-  return (
-    fn === "ruang_tamu" ||
-    fn === "ruang_keluarga" ||
-    fn === "koridor" ||
-    fn === "ruang_makan" ||
-    fn === "tangga"
-  );
 }
 
 function isBedroomFunction(fn: RoomFunction): boolean {
@@ -210,21 +201,21 @@ function buildFootprintGeometry(
 
     const pts: Pt[] = mirror
       ? [
-          { x: 0, y: 0 },
-          { x: w, y: 0 },
-          { x: w, y: totalH },
-          { x: round2(w - wBack), y: totalH },
-          { x: round2(w - wBack), y: hFront },
-          { x: 0, y: hFront },
-        ]
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: totalH },
+        { x: round2(w - wBack), y: totalH },
+        { x: round2(w - wBack), y: hFront },
+        { x: 0, y: hFront },
+      ]
       : [
-          { x: 0, y: 0 },
-          { x: w, y: 0 },
-          { x: w, y: hFront },
-          { x: wBack, y: hFront },
-          { x: wBack, y: totalH },
-          { x: 0, y: totalH },
-        ];
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: hFront },
+        { x: wBack, y: hFront },
+        { x: wBack, y: totalH },
+        { x: 0, y: totalH },
+      ];
 
     return {
       polygon: ensureCCW(simplifyPolygon(pts)),
@@ -251,25 +242,25 @@ function buildFootprintGeometry(
 
     const pts: Pt[] = mirror
       ? [
-          { x: 0, y: 0 },
-          { x: w, y: 0 },
-          { x: w, y: totalH },
-          { x: 0, y: totalH },
-          { x: 0, y: round2(h1 + h2) },
-          { x: notchW, y: round2(h1 + h2) },
-          { x: notchW, y: h1 },
-          { x: 0, y: h1 },
-        ]
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: totalH },
+        { x: 0, y: totalH },
+        { x: 0, y: round2(h1 + h2) },
+        { x: notchW, y: round2(h1 + h2) },
+        { x: notchW, y: h1 },
+        { x: 0, y: h1 },
+      ]
       : [
-          { x: 0, y: 0 },
-          { x: w, y: 0 },
-          { x: w, y: h1 },
-          { x: wMid, y: h1 },
-          { x: wMid, y: round2(h1 + h2) },
-          { x: w, y: round2(h1 + h2) },
-          { x: w, y: totalH },
-          { x: 0, y: totalH },
-        ];
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: h1 },
+        { x: wMid, y: h1 },
+        { x: wMid, y: round2(h1 + h2) },
+        { x: w, y: round2(h1 + h2) },
+        { x: w, y: totalH },
+        { x: 0, y: totalH },
+      ];
 
     return {
       polygon: ensureCCW(simplifyPolygon(pts)),
@@ -647,10 +638,10 @@ function layoutGroundRectangle(
       const botH =
         botSpine.length > 0
           ? clamp(
-              round2(botMinTotal + (botSpine.length > 1 ? 0.06 : 0)),
-              botSpine[0].fungsi === "dapur" ? 1.85 : 2.05,
-              Math.max(2.05, round2(D - Math.max(1.2, topMinH) - neededSrvH)),
-            )
+            round2(botMinTotal + (botSpine.length > 1 ? 0.06 : 0)),
+            botSpine[0].fungsi === "dapur" ? 1.85 : 2.05,
+            Math.max(2.05, round2(D - Math.max(1.2, topMinH) - neededSrvH)),
+          )
           : 0;
       const topH =
         botSpine.length === 0
@@ -1252,272 +1243,15 @@ function layoutUpperFloor(
   return placed;
 }
 
-function subSegmentOnEdge(
-  edge: { a: Pt; b: Pt; length: number },
-  targetWidth: number,
-  anchor: "center" | "corner" = "center",
-): { x1: number; y1: number; x2: number; y2: number; width: number } {
-  const len = Math.max(0.1, edge.length);
-  const clamped = Math.min(targetWidth, Math.max(0.4, len - 0.08));
-  const actualW = round2(clamped > len ? len * 0.85 : clamped);
-  let t0: number;
-  let t1: number;
-  if (anchor === "corner" && len >= actualW + 0.35) {
-    const off = 0.15;
-    t0 = off / len;
-    t1 = (off + actualW) / len;
-  } else {
-    t0 = Math.max(0, (len - actualW) / (2 * len));
-    t1 = Math.min(1, (len + actualW) / (2 * len));
-  }
-  return {
-    x1: round2(edge.a.x + (edge.b.x - edge.a.x) * t0),
-    y1: round2(edge.a.y + (edge.b.y - edge.a.y) * t0),
-    x2: round2(edge.a.x + (edge.b.x - edge.a.x) * t1),
-    y2: round2(edge.a.y + (edge.b.y - edge.a.y) * t1),
-    width: actualW,
-  };
-}
-
 /**
- * Bangkitkan `openings` (pintu, pintu geser, jendela, bouvenlight) berbasis graf terhubung tanpa passthrough kamar tidur.
+ * Bangkitkan `openings` (pintu, pintu geser, jendela, bouvenlight) terikat dinding (`WallSegment`)
+ * bebas tabrakan ayunan pintu 90° & jarak sudut ≥ 0,15 m.
  */
 export function buildArchitecturalOpenings(
   rooms: readonly Room[],
   levels: readonly Level[],
 ): Opening[] {
-  const openings: Opening[] = [];
-  let opCounter = 0;
-
-  for (const lv of levels) {
-    const lvRooms = rooms.filter((r) => (r.level ?? 0) === lv.index);
-    const fp = lv.footprint.points;
-    const fpBox = boundingBox(fp);
-
-    // 1. Pintu masuk utama pada L0 (teras / ruang_tamu menempel sisi depan)
-    let entryIds: string[] = [];
-    if (lv.index === 0) {
-      const teras = lvRooms.find((r) => r.fungsi === "teras");
-      const tamu = lvRooms.find((r) => r.fungsi === "ruang_tamu");
-      const entryRoom = teras ?? tamu ?? lvRooms[0];
-      if (entryRoom) {
-        entryIds = [entryRoom.id];
-        const extEdges = fp.length >= 3 ? sharedEdges(entryRoom.polygon, fp) : [];
-        const frontEdges = extEdges.filter(
-          (e) => Math.abs(e.a.y - fpBox.y) < 0.08 && Math.abs(e.b.y - fpBox.y) < 0.08,
-        );
-        const bestEntryEdge =
-          frontEdges.sort((a, b) => b.length - a.length)[0] ??
-          extEdges.sort((a, b) => b.length - a.length)[0];
-        const eb = boundingBox(entryRoom.polygon);
-        const seg = bestEntryEdge
-          ? subSegmentOnEdge(bestEntryEdge, 0.9, "center")
-          : subSegmentOnEdge(
-              { a: { x: eb.x, y: eb.y }, b: { x: eb.x + eb.w, y: eb.y }, length: eb.w },
-              0.9,
-              "center",
-            );
-        opCounter++;
-        openings.push({
-          id: `op-${lv.index}-${opCounter}`,
-          type: "pintu",
-          kind: "pintu",
-          level: lv.index,
-          roomIds: [entryRoom.id],
-          wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
-          width: seg.width,
-          height: 2.0,
-          swing: "in",
-          toExterior: true,
-          isEntry: true,
-        });
-      }
-    } else {
-      const stairs = lvRooms.filter((r) => r.fungsi === "tangga");
-      entryIds = stairs.map((s) => s.id);
-    }
-
-    // 2. Bangun spanning tree konektivitas dari entryIds tanpa melewati kamar tidur/KM/gudang
-    const roomById = new Map(lvRooms.map((r) => [r.id, r]));
-    const connected = new Set<string>(entryIds);
-    const linkedPairs = new Set<string>();
-
-    const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-    const canTransit = (r: Room) =>
-      r.fungsi === "teras" || isHubFunction(r.fungsi) || r.fungsi === "dapur";
-
-    const addDoor = (a: Room, b: Room) => {
-      const k = pairKey(a.id, b.id);
-      if (linkedPairs.has(k)) return;
-      linkedPairs.add(k);
-      const edges = sharedEdges(a.polygon, b.polygon).sort((x, y) => y.length - x.length);
-      const edge = edges[0];
-      const targetWidth =
-        a.fungsi === "kamar_mandi" || b.fungsi === "kamar_mandi"
-          ? 0.7
-          : (a.fungsi === "teras" && b.fungsi === "ruang_tamu") || (b.fungsi === "teras" && a.fungsi === "ruang_tamu")
-            ? 0.9
-            : 0.85;
-      const ab = boundingBox(a.polygon);
-      const seg = edge
-        ? subSegmentOnEdge(edge, targetWidth, "corner")
-        : subSegmentOnEdge(
-            { a: { x: ab.x, y: ab.y }, b: { x: ab.x + Math.min(ab.w, 1), y: ab.y }, length: Math.min(ab.w, 1) },
-            targetWidth,
-            "center",
-          );
-      const isCompactWet =
-        (a.fungsi === "kamar_mandi" || b.fungsi === "kamar_mandi" || a.fungsi === "cuci" || b.fungsi === "cuci") &&
-        (edge?.length ?? 1) < 1.1;
-      const doorType: OpeningType = isCompactWet ? "pintu_geser" : "pintu";
-      opCounter++;
-      openings.push({
-        id: `op-${lv.index}-${opCounter}`,
-        type: doorType,
-        kind: "pintu",
-        level: lv.index,
-        roomIds: [a.id, b.id],
-        wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
-        width: seg.width,
-        height: 2.0,
-        swing: doorType === "pintu_geser" ? "none" : "in",
-      });
-      connected.add(a.id);
-      connected.add(b.id);
-    };
-
-    // Iterasi perluas graf dari ruang transit yang sudah terhubung
-    let progressed = true;
-    while (progressed) {
-      progressed = false;
-
-      // Prioritaskan menghubungkan sesama ruang transit dulu (teras->tamu->makan->keluarga->tangga->koridor)
-      const candidates: { from: Room; to: Room; priority: number }[] = [];
-      for (const aId of connected) {
-        const a = roomById.get(aId)!;
-        if (!canTransit(a)) continue;
-
-        for (const b of lvRooms) {
-          if (connected.has(b.id)) continue;
-          if (b.fungsi === "carport" && lv.index === 0) continue; // carport diakses dari luar/teras
-          const shared = sharedEdgeLength(a.polygon, b.polygon);
-          if (shared < 0.35) continue;
-
-          // Skor prioritas pintu: hub > dapur > KM > kamar tidur
-          let prio = shared;
-          if (isHubFunction(b.fungsi)) prio += 100;
-          else if (b.fungsi === "dapur") prio += 60;
-          else if (b.fungsi === "kamar_mandi") {
-            // Hindari KM langsung ke ruang tamu jika masih bisa ke ruang keluarga/makan/koridor
-            prio += a.fungsi === "ruang_tamu" ? 10 : 45;
-          } else if (isBedroomFunction(b.fungsi)) prio += 30;
-          else prio += 20;
-
-          if (a.fungsi === "teras" && b.fungsi === "ruang_tamu") prio += 200;
-          if (a.fungsi === "tangga" && b.fungsi === "ruang_keluarga") prio += 200;
-
-          candidates.push({ from: a, to: b, priority: prio });
-        }
-      }
-
-      if (candidates.length > 0) {
-        candidates.sort((x, y) => y.priority - x.priority);
-        const best = candidates[0];
-        addDoor(best.from, best.to);
-        progressed = true;
-      }
-    }
-
-    // Jika masih ada ruang belum terhubung (misal KM kedua di dalam kamar_utama, atau ruang sudut di denah sangat padat)
-    for (const r of lvRooms) {
-      if (connected.has(r.id)) continue;
-      if (r.fungsi === "carport") continue;
-
-      // Cari tetangga terdekat yang sudah terhubung (utamakan non-bedroom jika ada, kecuali KM dalam kamar_utama)
-      const neighbors = lvRooms
-        .filter((o) => o.id !== r.id && connected.has(o.id) && sharedEdgeLength(r.polygon, o.polygon) >= 0.25)
-        .sort((a, b) => {
-          const aPen = isBedroomFunction(a.fungsi) ? -50 : 0;
-          const bPen = isBedroomFunction(b.fungsi) ? -50 : 0;
-          return (
-            bPen + sharedEdgeLength(r.polygon, b.polygon) - (aPen + sharedEdgeLength(r.polygon, a.polygon))
-          );
-        });
-      if (neighbors.length > 0) {
-        addDoor(neighbors[0], r);
-      }
-    }
-
-    // Tambah pintu tambahan antar ruang semi-privat bersebelahan (mis. makan <-> dapur, keluarga <-> makan)
-    for (let i = 0; i < lvRooms.length; i++) {
-      for (let j = i + 1; j < lvRooms.length; j++) {
-        const a = lvRooms[i];
-        const b = lvRooms[j];
-        const isNaturalPair =
-          (a.fungsi === "ruang_makan" && b.fungsi === "dapur") ||
-          (b.fungsi === "ruang_makan" && a.fungsi === "dapur") ||
-          (a.fungsi === "ruang_keluarga" && b.fungsi === "ruang_makan") ||
-          (b.fungsi === "ruang_keluarga" && a.fungsi === "ruang_makan") ||
-          (a.fungsi === "dapur" && b.fungsi === "cuci") ||
-          (b.fungsi === "dapur" && a.fungsi === "cuci");
-        if (isNaturalPair && sharedEdgeLength(a.polygon, b.polygon) >= 0.7) {
-          addDoor(a, b);
-        }
-      }
-    }
-
-    // 3. Jendela eksterior pada ruang huni & bouvenlight untuk KM yang menyentuh tepi footprint
-    for (const r of lvRooms) {
-      if (r.fungsi === "carport" || r.fungsi === "teras" || r.fungsi === "tangga" || r.fungsi === "koridor") continue;
-      const extEdges = fp.length >= 3 ? sharedEdges(r.polygon, fp).sort((a, b) => b.length - a.length) : [];
-      const extLen = extEdges.reduce((s, e) => s + e.length, 0);
-      const bestEdge = extEdges[0];
-      if (!bestEdge) continue;
-
-      if (r.fungsi === "kamar_mandi") {
-        if (bestEdge.length >= 0.55) {
-          const targetW = Math.min(0.6, Math.max(0.45, round2(bestEdge.length * 0.45)));
-          const seg = subSegmentOnEdge(bestEdge, targetW, "center");
-          opCounter++;
-          openings.push({
-            id: `op-bvn-${lv.index}-${opCounter}`,
-            type: "bouvenlight",
-            kind: "jendela",
-            level: lv.index,
-            roomIds: [r.id],
-            wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
-            width: seg.width,
-            height: 0.5,
-            swing: "none",
-            toExterior: true,
-          });
-        }
-        continue;
-      }
-
-      if (extLen >= EVALUATE_THRESHOLDS.minExteriorWallLengthM && bestEdge.length >= 0.6) {
-        const targetW = Math.min(1.5, Math.max(0.8, round2(bestEdge.length * 0.45)));
-        const seg = subSegmentOnEdge(bestEdge, targetW, "center");
-        opCounter++;
-        openings.push({
-          id: `op-win-${lv.index}-${opCounter}`,
-          type: "jendela",
-          kind: "jendela",
-          level: lv.index,
-          roomIds: [r.id],
-          wallSegment: { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 },
-          width: seg.width,
-          height: 1.2,
-          swing: "none",
-          toExterior: true,
-          a: { x: seg.x1, y: seg.y1 },
-          b: { x: seg.x2, y: seg.y2 },
-        });
-      }
-    }
-  }
-
-  return openings;
+  return placeArchitecturalOpenings(rooms, levels).openings;
 }
 
 /**
@@ -1659,7 +1393,7 @@ function buildAndScoreCandidate(
     fixedLevels,
   );
 
-  const openings = buildArchitecturalOpenings(rooms, levels);
+  const { walls, openings } = placeArchitecturalOpenings(rooms, levels);
   const totalRoomArea = round2(rooms.reduce((s, r) => s + polygonArea(r.polygon), 0));
 
   const tempAlt: LayoutAlternative = {
@@ -1742,6 +1476,7 @@ function buildAndScoreCandidate(
     seed,
     rooms,
     levels,
+    walls,
     openings,
     evalResult,
     zoningScore,
@@ -1836,6 +1571,24 @@ export function searchArchitecturalLayouts(
   const roadBearing = normalizeRoadBearing(brief.roadDirection);
   const hasFixedLevels = Boolean(fixedLevels && fixedLevels.length > 0);
   const fastFixedMode = hasFixedLevels && count <= 1;
+  if (
+    !hasFixedLevels &&
+    !options?.roomsOnly &&
+    (brief.strictV2 ||
+      brief.carportCars !== undefined ||
+      brief.setbacks !== undefined ||
+      brief.isHook ||
+      brief.hasPool ||
+      brief.desiredShape)
+  ) {
+    const v2 = solveFloorPlanV2(brief, count);
+    if (!v2.feasible) {
+      return [];
+    }
+    return v2.candidates.map((cand) =>
+      options?.includeFurniture === false ? { ...cand, furniture: undefined } : cand,
+    );
+  }
   if (fastFixedMode && options?.roomsOnly) {
     const typology = brief.typologyHint ?? "linear";
     const candSeed = brief.seed + 97;
@@ -1983,6 +1736,7 @@ export function searchArchitecturalLayouts(
       feasible: feasibility.feasible,
       feasibilityReasons: feasibility.reasons,
       roadBearing,
+      walls: cand.walls,
       openings: cand.openings,
       ...(furniture ? { furniture } : {}),
     };

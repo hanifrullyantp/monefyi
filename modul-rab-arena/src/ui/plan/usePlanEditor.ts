@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
+  CompromiseOption,
   FurnitureItem,
   LayoutAlternative,
   LayoutIssue,
@@ -7,6 +8,7 @@ import type {
   Level,
   Opening,
   OpeningType,
+  OutdoorFeature,
   Project,
   RabResult,
   Room,
@@ -15,6 +17,7 @@ import type {
 } from "../../data/types";
 import type { EngineClient } from "../../integration/engineClient";
 import { buildArchitecturalOpenings } from "../../architecture/search";
+import { buildProgramRuang } from "../../architecture/programRuang";
 import { generateFurnitureForLayout } from "../../architecture/furniture";
 import {
   boundingBox,
@@ -61,6 +64,7 @@ export interface PlanDraft {
   typology?: LayoutAlternative["typology"];
   openings?: Opening[];
   furniture?: FurnitureItem[];
+  outdoorFeatures?: OutdoorFeature[];
 }
 
 export interface MaterialDelta {
@@ -100,6 +104,7 @@ export const cloneDraft = (d: PlanDraft): PlanDraft => ({
     ...(o.wallSegment ? { wallSegment: { ...o.wallSegment } } : {}),
   })),
   furniture: d.furniture?.map((f) => ({ ...f })),
+  outdoorFeatures: d.outdoorFeatures?.map((o) => ({ ...o, polygon: o.polygon.map((p) => ({ ...p })) })),
 });
 
 export function buildBaselineDraft(project: Project): PlanDraft {
@@ -118,6 +123,7 @@ export function buildBaselineDraft(project: Project): PlanDraft {
       ...(o.wallSegment ? { wallSegment: { ...o.wallSegment } } : {}),
     })),
     furniture: project.model.furniture?.map((f) => ({ ...f })),
+    outdoorFeatures: project.model.outdoorFeatures?.map((o) => ({ ...o, polygon: o.polygon.map((p) => ({ ...p })) })),
   };
 }
 
@@ -275,6 +281,8 @@ export function usePlanEditor({
   const [pan, setPan] = useState({ x: 0, y: 0 });
 
   const [alternatives, setAlternatives] = useState<LayoutAlternative[]>([]);
+  const [infeasibleReasons, setInfeasibleReasons] = useState<string[]>([]);
+  const [compromiseOptions, setCompromiseOptions] = useState<CompromiseOption[]>([]);
   const [activeAlt, setActiveAlt] = useState<LayoutAlternative | null>(null);
   const [showArchNotes, setShowArchNotes] = useState(false);
   const [genLoading, setGenLoading] = useState(false);
@@ -621,10 +629,29 @@ export function usePlanEditor({
             roadDirection: project.model.roadDirection ?? 0,
             typologyHint: null,
             seed,
+            carportCars: project.model.carportCars,
           },
           3,
         );
         setAlternatives(alts);
+        if (alts.length === 0) {
+          const prog = buildProgramRuang({
+            area: project.model.area,
+            floors: project.model.floors,
+            bedrooms: project.model.bedrooms,
+            bathrooms: project.model.bathrooms,
+            roadDirection: project.model.roadDirection ?? 0,
+            typologyHint: null,
+            seed,
+            carportCars: project.model.carportCars,
+            strictV2: true,
+          });
+          setInfeasibleReasons(prog.infeasibleReasons);
+          setCompromiseOptions(prog.compromiseOptions);
+        } else {
+          setInfeasibleReasons([]);
+          setCompromiseOptions([]);
+        }
       } catch (e) {
         toast?.("Generator gagal", e instanceof Error ? e.message : "Coba lagi.", "danger");
       } finally {
@@ -1008,6 +1035,7 @@ export function usePlanEditor({
         typology: alt.typology,
         openings: alt.openings,
         furniture: alt.furniture,
+        outdoorFeatures: alt.outdoorFeatures,
       });
       setActiveAlt(alt);
       if (autoOpenArchNotes) {
@@ -1117,6 +1145,8 @@ export function usePlanEditor({
     setPan,
     zoomToFit,
     alternatives,
+    infeasibleReasons,
+    compromiseOptions,
     activeAlt,
     shownAlt,
     showArchNotes,

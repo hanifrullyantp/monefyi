@@ -19,9 +19,49 @@ function mapAccount(row: Record<string, unknown>): FinanceAccount {
   };
 }
 
+const CORE_SYSTEM_ACCOUNT_TYPES: readonly AccountType[] = [
+  'kas',
+  'piutang',
+  'hutang_dagang',
+  'pendapatan_proyek',
+  'hpp_uncategorized',
+  'laba',
+];
+
 export async function ensureChartOfAccounts(orgId: string): Promise<void> {
+  // Periksa akun sistem terlebih dahulu agar role manager tidak memicu RPC seed_default_chart_of_accounts (khusus owner).
+  const { data: existing, error: selErr } = await supabase
+    .from('planner_finance_accounts')
+    .select('type')
+    .eq('org_id', orgId)
+    .eq('is_system', true)
+    .is('project_id', null);
+
+  const existingTypes = new Set(
+    ((existing || []) as Array<{ type?: string }>).map(row => String(row.type || '')),
+  );
+
+  if (!selErr && CORE_SYSTEM_ACCOUNT_TYPES.every(t => existingTypes.has(t))) {
+    return;
+  }
+
   const { error } = await supabase.rpc('seed_default_chart_of_accounts', { p_org_id: orgId });
-  if (error) throw new Error(error.message);
+  if (!error) return;
+
+  const isPermissionError =
+    error.code === '42501'
+    || /di_luar_wewenang|permission denied|akses_ditolak/i.test(error.message || '');
+
+  if (isPermissionError) {
+    if (existingTypes.has('kas') && existingTypes.has('laba')) {
+      return;
+    }
+    throw new Error(
+      'Akun keuangan (COA) organisasi belum diinisialisasi oleh pemilik (owner). Minta owner membuka modul Keuangan sekali terlebih dahulu.',
+    );
+  }
+
+  throw new Error(error.message);
 }
 
 export async function loadAccountsByType(

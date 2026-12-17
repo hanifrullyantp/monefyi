@@ -196,21 +196,21 @@ export function itemsTable(
     ],
     ...(ctx.items.length
       ? ctx.items.map((row, i) => [
-          { text: String(row.no), fillColor: altFill && i % 2 ? altFill : undefined, color: undefined } as Content,
-          { text: row.name, fillColor: altFill && i % 2 ? altFill : undefined } as Content,
-          { text: row.qty, alignment: 'center', fillColor: altFill && i % 2 ? altFill : undefined } as Content,
-          { text: row.unit, fillColor: altFill && i % 2 ? altFill : undefined } as Content,
-          { text: row.unitPrice, alignment: 'right', fillColor: altFill && i % 2 ? altFill : undefined } as Content,
-          { text: row.total, alignment: 'right', bold: true, fillColor: altFill && i % 2 ? altFill : undefined } as Content,
-        ])
+        { text: String(row.no), fontSize: 9, fillColor: altFill && i % 2 ? altFill : undefined, color: undefined } as Content,
+        { text: row.name, fontSize: 9, fillColor: altFill && i % 2 ? altFill : undefined } as Content,
+        { text: row.qty, fontSize: 9, alignment: 'center', fillColor: altFill && i % 2 ? altFill : undefined } as Content,
+        { text: row.unit, fontSize: 9, fillColor: altFill && i % 2 ? altFill : undefined } as Content,
+        { text: row.unitPrice, fontSize: 9, alignment: 'right', fillColor: altFill && i % 2 ? altFill : undefined } as Content,
+        { text: row.total, fontSize: 9, alignment: 'right', bold: true, fillColor: altFill && i % 2 ? altFill : undefined } as Content,
+      ])
       : [[
-          { text: 'Tidak ada item', italics: true, color: '#94a3b8', colSpan: 6, alignment: 'center' } as Content,
-          { text: '' }, { text: '' }, { text: '' }, { text: '' }, { text: '' },
-        ]]),
+        { text: 'Tidak ada item', fontSize: 9, italics: true, color: '#94a3b8', colSpan: 6, alignment: 'center' } as Content,
+        { text: '' }, { text: '' }, { text: '' }, { text: '' }, { text: '' },
+      ]]),
   ];
 
   return {
-    table: { headerRows: 1, widths: [22, '*', 32, 40, 70, 75], body },
+    table: { headerRows: 1, widths: [20, '*', 32, 38, 82, 88], body },
     layout: {
       hLineWidth: () => (bordered ? 0.6 : 0.4),
       vLineWidth: () => (bordered ? 0.4 : 0),

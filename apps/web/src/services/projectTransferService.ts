@@ -16,6 +16,7 @@ export interface ProjectTransfer {
   date: string;
   description?: string | null;
   recorded_by: string;
+  journal_entry_id?: string | null;
   created_at?: string;
 }
 
@@ -336,6 +337,103 @@ export async function createProjectTransfer(params: {
     .single();
   if (error) throw new Error(error.message);
 
+  let postedJournalId: string | null = null;
+  try {
+    if (sourceType === 'project') {
+      const { postInterprojectLoan, postInterprojectLoanRepayment } = await import(
+        './financeV2/interprojectLoanService'
+      );
+      if (params.type === 'loan') {
+        const res = await postInterprojectLoan({
+          orgId: params.org_id,
+          fromProjectId: params.from_project_id!,
+          toProjectId: params.to_project_id!,
+          amount,
+          entryDate: insertRow.date,
+          description: params.description || undefined,
+          createdBy: params.recorded_by,
+          referenceId: data.id as string,
+        });
+        postedJournalId = res.journalId;
+      } else {
+        // Pada repayment, from_project_id = peminjam (pembayar) dan to_project_id = pemberi pinjaman (penerima).
+        const res = await postInterprojectLoanRepayment({
+          orgId: params.org_id,
+          fromProjectId: params.to_project_id!,
+          toProjectId: params.from_project_id!,
+          amount,
+          entryDate: insertRow.date,
+          description: params.description || undefined,
+          createdBy: params.recorded_by,
+          referenceId: data.id as string,
+        });
+        postedJournalId = res.journalId;
+      }
+    } else {
+      const targetProjectId = params.type === 'loan'
+        ? params.to_project_id!
+        : params.from_project_id!;
+      const counterpartyLabel = params.counterparty_name?.trim() || 'Eksternal';
+      const [{ ensureChartOfAccounts, findSystemAccount }, { getOrCreateProjectKasAccount }, { createJournalEntry }] =
+        await Promise.all([
+          import('./financeV2/accountService'),
+          import('./financeV2/kasService'),
+          import('./financeV2/journalService'),
+        ]);
+
+      await ensureChartOfAccounts(params.org_id);
+      const [projectKas, hutangLain] = await Promise.all([
+        getOrCreateProjectKasAccount(params.org_id, targetProjectId, `Proyek ${targetProjectId.slice(0, 8)}`),
+        findSystemAccount(params.org_id, 'hutang_lain'),
+      ]);
+      if (!hutangLain) {
+        throw new Error('Akun sistem hutang_lain tidak ditemukan.');
+      }
+
+      const lines = params.type === 'loan'
+        ? [
+            { accountId: projectKas.id, debit: amount, credit: 0, projectId: targetProjectId },
+            { accountId: hutangLain.id, debit: 0, credit: amount, projectId: targetProjectId },
+          ]
+        : [
+            { accountId: hutangLain.id, debit: amount, credit: 0, projectId: targetProjectId },
+            { accountId: projectKas.id, debit: 0, credit: amount, projectId: targetProjectId },
+          ];
+
+      const desc = params.description?.trim()
+        || (params.type === 'loan'
+          ? `Pinjaman eksternal (${counterpartyLabel})`
+          : `Pelunasan pinjaman eksternal (${counterpartyLabel})`);
+
+      const entry = await createJournalEntry({
+        orgId: params.org_id,
+        entryDate: insertRow.date,
+        description: desc,
+        referenceType: 'transfer',
+        referenceId: data.id as string,
+        createdBy: params.recorded_by,
+        lines,
+      });
+      postedJournalId = entry.id;
+    }
+  } catch (journalErr) {
+    // Kompensasi atomik: batalkan baris transfer bila posting jurnal gagal.
+    await supabase.from('planner_project_transfers').delete().eq('id', data.id);
+    throw journalErr instanceof Error ? journalErr : new Error(String(journalErr));
+  }
+
+  let savedTransferRow: Record<string, unknown> = data as Record<string, unknown>;
+  if (postedJournalId) {
+    const { error: linkErr } = await supabase
+      .from('planner_project_transfers')
+      .update({ journal_entry_id: postedJournalId })
+      .eq('id', data.id);
+    if (!linkErr) {
+      savedTransferRow = { ...savedTransferRow, journal_entry_id: postedJournalId };
+    }
+    // Abaikan bila kolom journal_entry_id belum tersedia di schema remote (42703 / PGRST204).
+  }
+
   let undoActionId: string | undefined;
   if (params.undoContext) {
     const { recordReversibleAction } = await import('./undoService');
@@ -344,24 +442,62 @@ export async function createProjectTransfer(params: {
       actorId: params.undoContext.actorId,
       actionType: 'project_transfer_create',
       entityType: 'planner_project_transfers',
-      entityId: data.id,
+      entityId: savedTransferRow.id as string,
       beforeState: null,
-      afterState: data as Record<string, unknown>,
+      afterState: savedTransferRow,
     });
     undoActionId = action.id;
   }
 
   return {
     transfer: {
-      ...data,
-      source_type: (data.source_type || 'project') as TransferSourceType,
-      amount: Number(data.amount) || 0,
+      ...savedTransferRow,
+      source_type: (savedTransferRow.source_type || 'project') as TransferSourceType,
+      amount: Number(savedTransferRow.amount) || 0,
     } as ProjectTransfer,
     undoActionId,
   };
 }
 
 export async function deleteProjectTransfer(id: string) {
+  const { data: existing } = await supabase
+    .from('planner_project_transfers')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  let journalIdToReverse = (existing as { journal_entry_id?: string | null } | null)?.journal_entry_id ?? null;
+
+  if (!journalIdToReverse) {
+    const { data: candidates } = await supabase
+      .from('planner_journal_entries')
+      .select('id, org_id')
+      .eq('reference_id', id)
+      .in('reference_type', ['interproject_loan', 'interproject_loan_repayment', 'transfer']);
+
+    for (const c of (candidates || []) as Array<{ id: string; org_id?: string }>) {
+      const { data: revs } = await supabase
+        .from('planner_journal_entries')
+        .select('id')
+        .eq('reference_type', 'reversal')
+        .eq('reference_id', c.id)
+        .limit(1);
+      if (!revs || revs.length === 0) {
+        journalIdToReverse = c.id;
+        break;
+      }
+    }
+  }
+
+  if (journalIdToReverse) {
+    const { reverseProjectJournal } = await import('./financeV2/projectJournalBridge');
+    const desc = (existing as { description?: string | null } | null)?.description || '';
+    await reverseProjectJournal(
+      journalIdToReverse,
+      `Hapus transfer proyek: ${desc || id}`.trim(),
+    );
+  }
+
   const { error } = await supabase.from('planner_project_transfers').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }

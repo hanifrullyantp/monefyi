@@ -2,16 +2,14 @@ import type { TDocumentDefinitions, Content } from 'pdfmake/interfaces';
 import type { InvoicePdfContext } from '../../invoicePdfContext';
 import {
   baseDoc,
-  combineBackground,
-  notesBlock,
   paletteFor,
 } from '../shared';
 import {
+  invoiceBottomNotesAndSignature,
   invoiceBreakdownTable,
-  invoiceInstallmentsTable,
+  invoiceInstallmentsSection,
   invoiceMetaTable,
   invoicePaymentInfoBox,
-  invoiceSignatureBlock,
   invoiceStatusBadge,
 } from './helpers';
 
@@ -101,13 +99,14 @@ export function buildInvoiceAtlasBlue(ctx: InvoicePdfContext): TDocumentDefiniti
           ],
         },
         {
-          width: 180,
+          width: 185,
           stack: [
             invoiceMetaTable(ctx, darkInk),
-            invoiceStatusBadge(ctx, blueSky),
+            invoiceStatusBadge(ctx, blueSky, '#FFFFFF', 'right'),
           ],
         },
       ],
+      columnGap: 16,
       margin: [0, 0, 0, 10] as [number, number, number, number],
     },
 
@@ -134,21 +133,17 @@ export function buildInvoiceAtlasBlue(ctx: InvoicePdfContext): TDocumentDefiniti
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
-    // Bagian Bawah: Payment Info & Syarat di kiri, Total Box & Sign di kanan
+    // Bagian Ringkasan: Payment Info di kiri, Total Box di kanan
     {
       columns: [
         {
           width: '*',
           stack: [
             invoicePaymentInfoBox(ctx, '#F9FAFB', '#D1D5DB', darkInk),
-            { text: 'Rincian Termin Pembayaran', fontSize: 9, bold: true, color: darkInk, margin: [0, 6, 0, 2] as [number, number, number, number] },
-            invoiceInstallmentsTable(ctx, blueSky, '#E7ECF1'),
-            ...notesBlock(ctx),
           ],
         },
-        { width: 18, text: '' },
         {
-          width: 195,
+          width: 215,
           stack: [
             invoiceBreakdownTable(ctx, darkInk),
             // Total Box Soft Blue #E3EAF1
@@ -159,9 +154,10 @@ export function buildInvoiceAtlasBlue(ctx: InvoicePdfContext): TDocumentDefiniti
                   [
                     {
                       columns: [
-                        { text: 'TOTAL:', fontSize: 9, bold: true, color: darkInk },
-                        { text: ctx.grandTotal, fontSize: 13, bold: true, color: blueDark, alignment: 'right' },
+                        { width: 'auto', text: 'TOTAL:', fontSize: 9, bold: true, color: darkInk, margin: [0, 2, 0, 0] as [number, number, number, number] },
+                        { width: '*', text: ctx.grandTotal, fontSize: 13, bold: true, color: blueDark, alignment: 'right' },
                       ],
+                      columnGap: 6,
                       fillColor: totalBoxBg,
                       margin: [8, 6, 8, 6] as [number, number, number, number],
                     },
@@ -169,14 +165,20 @@ export function buildInvoiceAtlasBlue(ctx: InvoicePdfContext): TDocumentDefiniti
                 ],
               },
               layout: 'noBorders',
-              margin: [0, 2, 0, 10] as [number, number, number, number],
+              margin: [0, 2, 0, 6] as [number, number, number, number],
             },
-            invoiceSignatureBlock(ctx, 'Hormat Kami', blueSky),
           ],
         },
       ],
-      margin: [0, 0, 0, 12] as [number, number, number, number],
+      columnGap: 16,
     },
+
+    // Rincian Termin Pembayaran (lebar penuh)
+    ...invoiceInstallmentsSection(ctx, 'Rincian Termin Pembayaran', darkInk, blueSky, '#E7ECF1'),
+
+    // Catatan & Tanda Tangan
+    ...invoiceBottomNotesAndSignature(ctx, 'Hormat Kami', blueSky),
+
     // Bottom solid sky blue bar #2C9AD3 with footer contact text
     {
       table: {
@@ -190,7 +192,7 @@ export function buildInvoiceAtlasBlue(ctx: InvoicePdfContext): TDocumentDefiniti
                 { text: 'www.froyek.com', fontSize: 7.5, color: '#FFFFFF', alignment: 'right' },
               ],
               fillColor: blueSky,
-              margin: [10, 6, 10, 6] as [number, number, number, number],
+              margin: [36, 6, 36, 6] as [number, number, number, number],
             },
           ],
         ],
