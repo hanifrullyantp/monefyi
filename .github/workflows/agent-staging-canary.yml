@@ -139,20 +139,33 @@ jobs:
           STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
           STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
         run: |
-          staging_url=$(node -e '
+          mapfile -t db_urls < <(node -e '
             const raw = process.env.STAGING_DB_URL || "";
             const ref = process.env.STAGING_REF || "";
             let host = "";
             try { host = new URL(raw).hostname; } catch {}
-            const isPooler = host.includes("pooler.supabase.com");
-            if (isPooler) {
-              const m = raw.match(/^(postgres(?:ql)?:\/\/)[^@\/]*@/);
-              process.stdout.write(m ? m[1] + "postgres." + ref + "@" + raw.slice(m[0].length) : raw);
-            } else {
-              process.stdout.write(raw);
+            if (!host.includes("pooler.supabase.com")) { console.log(raw); console.log(raw); process.exit(0); }
+            const schemeIdx = raw.indexOf("://");
+            let swapped = raw;
+            if (schemeIdx !== -1) {
+              const rest = raw.slice(schemeIdx + 3);
+              const colon = rest.indexOf(":");
+              const at = rest.indexOf("@");
+              let sep = -1;
+              if (colon !== -1 && (at === -1 || colon < at)) sep = colon;
+              else if (at !== -1) sep = at;
+              if (sep !== -1) swapped = raw.slice(0, schemeIdx + 3) + "postgres." + ref + rest.slice(sep);
             }
+            let norm = swapped;
+            try {
+              const u = new URL(swapped);
+              u.username = "postgres." + ref;
+              norm = u.toString();
+            } catch {}
+            console.log(swapped);
+            console.log(norm);
           ')
-          echo "::add-mask::$staging_url"
+          for u in "${db_urls[@]}"; do echo "::add-mask::$u"; done
           diag=$(node -e '
             const raw = process.env.STAGING_DB_URL || "";
             const ref = process.env.STAGING_REF || "";
@@ -163,7 +176,7 @@ jobs:
             } catch (e) { host = "parse-error:" + e.message; }
             const placeholder = /YOUR-PASSWORD|\[|\]|<|>|xxx|changeme/i.test(pass) || pass.length < 8;
             const refMatch = user.includes(".") ? user.endsWith("." + ref) : "no-suffix";
-            process.stdout.write(`host=${host} port=${port} db=${db} pooler=${host.includes("pooler.supabase.com")} user_ref_match=${refMatch} pass_len=${pass.length} pass_placeholder=${placeholder} pass_has_percent=${/%/.test(raw.split("@")[0] || "")}`);
+            process.stdout.write(`host=${host} port=${port} db=${db} pooler=${host.includes("pooler.supabase.com")} user_ref_match=${refMatch} pass_len=${pass.length} pass_placeholder=${placeholder} pass_has_at=${(raw.split("://")[1] || "").split("/")[0].split("@").length - 1}`);
           ')
           echo "DB URL diagnosa: $diag"
           region=$(curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
@@ -171,19 +184,26 @@ jobs:
           echo "Region project staging: $region"
           out=""
           rc=1
-          for attempt in 1 2 3; do
-            out=$(supabase db push --remote="$staging_url" --yes --include-all 2>&1) && rc=0 || rc=$?
-            echo "db push attempt $attempt exit=$rc"
-            echo "$out"
+          for idx in "${!db_urls[@]}"; do
+            url="${db_urls[$idx]}"
+            for attempt in 1 2; do
+              out=$(supabase db push --remote="$url" --yes --include-all 2>&1) && rc=0 || rc=$?
+              echo "db push variant $idx attempt $attempt exit=$rc"
+              echo "$out"
+              [ "$rc" -eq 0 ] && break
+              case "$out" in
+                *"not found (SQLSTATE XX000)"*) sleep 15 ;;
+                *) break ;;
+              esac
+            done
             [ "$rc" -eq 0 ] && break
             case "$out" in
-              *"password authentication failed"*) break ;;
-              *"not found (SQLSTATE XX000)"*) sleep 15 ;;
+              *"password authentication failed"*) continue ;;
               *) break ;;
             esac
           done
           if [ "$rc" -ne 0 ]; then
-            msg=$(printf '%s' "$out" | sed -e "s|$STAGING_DB_URL|<staging-db-url>|g" -e "s|$staging_url|<staging-db-url>|g" | tail -c 400 | tr '\n' ' ')
+            msg=$(printf '%s' "$out" | sed -e "s|$STAGING_DB_URL|<staging-db-url>|g" | sed -e "s|${db_urls[0]}|<staging-db-url>|g" -e "s|${db_urls[1]}|<staging-db-url>|g" | tail -c 400 | tr '\n' ' ')
             echo "::error title=db push STAGING gagal::exit $rc: $msg || diagnosa: $diag region=$region"
             exit "$rc"
           fi
