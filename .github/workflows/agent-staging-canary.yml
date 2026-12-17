@@ -86,9 +86,21 @@ jobs:
           echo "::add-mask::$anon"
           echo "STAGING_ANON_KEY=$anon" >> "$GITHUB_ENV"
       - name: Link Supabase STAGING project
-        run: supabase link --project-ref ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+          STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+        run: |
+          status=$(curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$STAGING_REF" | jq -r '.status // "unknown"' 2>/dev/null || echo "unknown")
+          echo "Status project staging: $status"
+          DB_PASS=$(node -e "try{const u=new URL(process.env.STAGING_DB_URL||'');process.stdout.write(decodeURIComponent(u.password||''))}catch{}")
+          if [ -n "$DB_PASS" ]; then
+            echo "::add-mask::$DB_PASS"
+            supabase link --project-ref "$STAGING_REF" --password "$DB_PASS"
+          else
+            supabase link --project-ref "$STAGING_REF"
+          fi
       - name: Push agent migrations to STAGING
         run: supabase db push --remote --yes --include-all
         env:
