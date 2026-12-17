@@ -23,6 +23,7 @@
 </style>
 </head>
 <body class="bg-[#092119] text-white antialiased selection:bg-[#F2C438] selection:text-[#092119]">
+  <a id="skip-to-content" href="#konten" style="position:absolute;left:-9999px;top:0;z-index:100;padding:12px 16px;background:#F2C438;color:#092119;border-radius:0 0 8px 0;font-weight:700;font-size:14px" onfocus="this.style.left='0'" onblur="this.style.left='-9999px'">Lewati ke konten utama</a>
 <!-- ===================================================================== -->
   <!-- 1. FLOATING PILL NAVBAR                                               -->
   <!-- ===================================================================== -->
@@ -65,6 +66,7 @@
       </div>
     </div>
   </header>
+<main id="konten">
 <!-- ================= 5-STAGE 3D SCROLLYTELLING HERO (920vh) ================= -->
   <section id="hero" class="relative h-[920vh] w-full">
     <div id="heroStickyStage" class="sticky top-0 h-screen w-full overflow-hidden hero-stage-bg" style="height: 100svh;">
@@ -271,6 +273,7 @@
     </div>
   </section>
 <div id="froyekBelowFold" style="min-height:7200px"></div>
+</main>
   <script>(function(){var u=!1,a=!1,f=!1;function s(t,n){var e=document.createElement("script");e.src=t,e.async=!0,n&&(e.onload=n),document.body.appendChild(e)}function p(){u||(u=!0,s("/vendor/froyek-hero-3d.js"))}function w(){a||(a=!0,s("/vendor/froyek-landing-app.js"))}function v(){f||(f=!0,(function(t,n,e,d,o,r,l){t.fbq||(o=t.fbq=function(){o.callMethod?o.callMethod.apply(o,arguments):o.queue.push(arguments)},t._fbq||(t._fbq=o),o.push=o,o.loaded=!0,o.version="2.0",o.queue=[],r=n.createElement(e),r.async=!0,r.src=d,l=n.getElementsByTagName(e)[0],l.parentNode.insertBefore(r,l))})(window,document,"script","https://connect.facebook.net/en_US/fbevents.js"),window.fbq("init","1530674178146899"),window.fbq("init","1037107426097758"),window.fbq("track","PageView"))}function i(){p(),w(),setTimeout(v,1200)}["scroll","wheel","touchstart","touchmove","pointerdown","pointermove","keydown"].forEach(function(t){window.addEventListener(t,i,{once:!0,passive:!0})}),document.querySelectorAll('a[href^="#"]').forEach(function(t){t.addEventListener("click",function(n){var e=t.getAttribute("href");e&&e.length>1&&!document.querySelector(e)&&(n.preventDefault(),window.__froyekPendingHash=e,history.replaceState(null,"",e)),i()})});var c=document.getElementById("hero");document.querySelectorAll("[data-hero-step]").forEach(function(t){t.addEventListener("click",function(){if(i(),!!c){var n=[.03,.36,.56,.76,.97],e=Math.max(0,Math.min(4,parseInt(t.getAttribute("data-hero-step")||"0",10))),d=Math.max(1,c.offsetHeight-window.innerHeight);window.scrollTo({top:(c.offsetTop||0)+d*n[e],behavior:"smooth"})}})});var h=document.getElementById("mobileMenuBtn"),m=document.getElementById("mobileMenuPanel");h&&m&&h.addEventListener("click",function(){a||(m.classList.toggle("hidden"),i())}),window.addEventListener("load",function(){((window.pageYOffset||0)>10||location.hash)&&(location.hash&&location.hash.length>1&&(window.__froyekPendingHash=location.hash),i())})})();
 </script>
 </body>
