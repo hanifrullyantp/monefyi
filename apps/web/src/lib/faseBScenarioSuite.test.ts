@@ -25,8 +25,8 @@ describe('Fase B 32-Scenario Suite & 5-Model OpenRouter Harness (B7/B8)', () => 
     const bench = buildBenchmarkSummary();
     expect(bench.live_status).toBe('MENUNGGU_KUNCI_OPENROUTER');
     expect(bench.total_spend_idr).toBe(0);
-    // Gelombang 0 memperluas fallback model :free OpenRouter dari 4 menjadi 6 model aktif terverifikasi
-    expect(bench.models).toHaveLength(6);
+    // Gelombang 0/R5: 5 model aktif terverifikasi (muse-ember-1.1 mati 404, dikeluarkan).
+    expect(bench.models).toHaveLength(5);
     expect(bench.models.every((m) => m.model_id.endsWith(':free') && m.live_eval_status === 'MENUNGGU_KUNCI_OPENROUTER')).toBe(true);
   });
 });

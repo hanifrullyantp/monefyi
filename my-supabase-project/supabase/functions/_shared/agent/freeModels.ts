@@ -12,18 +12,23 @@ export type OpenRouterFreeModelSpec = {
 /**
  * Daftar model gratis yang sudah dicabut/mati atau tidak dapat dipakai langsung di OpenRouter :free.
  * Dikeluarkan otomatis dari konfigurasi org lama agar tidak memicu HTTP 404/Empty.
+ * - particle-ai/particle-1:free & baidu/ernie-5.5-flash-preview:free: model dicabut (HTTP 404).
+ * - meta/muse-ember-1.1:free: model mati permanen di OpenRouter (HTTP 404 terverifikasi live 16 Des 2026),
+ *   dihapus dari rantai utama agar tidak memicu 404/Empty dan fallback kosong.
  */
 export const DEPRECATED_FREE_MODELS: readonly string[] = [
   'particle-ai/particle-1:free',
   'baidu/ernie-5.5-flash-preview:free',
+  'meta/muse-ember-1.1:free',
 ] as const;
 
 const DEPRECATED_FREE_SET = new Set<string>(DEPRECATED_FREE_MODELS);
 
 /**
- * Daftar 6 model gratis OpenRouter aktif terverifikasi live via planner-ai-proxy
+ * Daftar 5 model gratis OpenRouter aktif terverifikasi live via planner-ai-proxy
  * (pengujian langsung 15 Des 2026: semua mendukung chat JSON & tools dengan reasoning=true;
- *  particle-ai/particle-1:free 404 dihapus, google/gemma-4 & z-ai/glm-5.3 429 dipindahkan keluar utama).
+ *  particle-ai/particle-1:free & meta/muse-ember-1.1:free 404 dihapus,
+ *  google/gemma-4 & z-ai/glm-5.3 429 dipindahkan keluar utama).
  */
 export const FREE_OPENROUTER_MODELS: readonly OpenRouterFreeModelSpec[] = [
   {
@@ -32,16 +37,6 @@ export const FREE_OPENROUTER_MODELS: readonly OpenRouterFreeModelSpec[] = [
     contextLength: 1_000_000,
     supportsTools: true,
     supportsStructuredOutputs: false,
-    supportsVision: false,
-    pricingPromptUsd: 0,
-    pricingCompletionUsd: 0,
-  },
-  {
-    id: 'meta/muse-ember-1.1:free',
-    name: 'Meta: Muse Ember 1.1 (free)',
-    contextLength: 1_048_576,
-    supportsTools: true,
-    supportsStructuredOutputs: true,
     supportsVision: false,
     pricingPromptUsd: 0,
     pricingCompletionUsd: 0,
@@ -94,9 +89,8 @@ export const DEFAULT_MODEL_FALLBACK_CHAIN: readonly string[] = FREE_OPENROUTER_M
 
 export const DEFAULT_FAST_FREE_MODELS: readonly string[] = [
   'nvidia/nemotron-3-ultra-550b-a55b:free',
-  'meta/muse-ember-1.1:free',
-  'liquid/lfm-3-1.7b:free',
   'nvidia/nemotron-3.5-super-vl:free',
+  'liquid/lfm-3-1.7b:free',
 ] as const;
 
 export function getFreeModelSpec(modelId: string): OpenRouterFreeModelSpec | null {

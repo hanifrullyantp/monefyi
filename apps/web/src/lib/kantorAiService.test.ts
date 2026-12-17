@@ -179,7 +179,7 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
     expect(html).toContain('MENUNGGU_KUNCI_OPENROUTER');
     expect(html).not.toContain('baidu/ernie-5.5-flash-preview:free');
     expect(html).not.toContain('particle-ai/particle-1:free');
-    expect(html).toContain('meta/muse-ember-1.1:free');
+    expect(html).not.toContain('meta/muse-ember-1.1:free');
     expect(html).toContain('nvidia/nemotron-3-ultra-550b-a55b:free');
     expect(html).toContain('nvidia/nemotron-3.5-super-vl:free');
     expect(html).toContain('liquid/lfm-3-1.7b:free');

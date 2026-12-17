@@ -22,8 +22,8 @@ describe('Gelombang 0 — Model Hidup, Strict JSON, Anti-Halusinasi & Sanitasi E
       expect(DEFAULT_MODEL_FALLBACK_CHAIN).not.toContain(dead);
       expect(isDeprecatedFreeModel(dead)).toBe(true);
     }
-    expect(FREE_OPENROUTER_MODELS.length).toBe(6);
-    expect(isReasoningFreeModel('meta/muse-ember-1.1:free')).toBe(true);
+    expect(FREE_OPENROUTER_MODELS.length).toBe(5);
+    expect(isReasoningFreeModel('nvidia/nemotron-3-ultra-550b-a55b:free')).toBe(true);
     expect(isReasoningFreeModel('scaledown/toolcall:free')).toBe(false);
   });
 
