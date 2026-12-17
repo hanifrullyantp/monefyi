@@ -25,6 +25,12 @@ function resolveSupabaseFromProcess(env: Record<string, string>) {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
+  // Unit test tidak menyentuh Supabase, tapi assertSupabaseConfig butuh env terisi.
+  // Sumber: docs/agent/uji/audit-chat/SERAH-TERIMA-OPUS.md (tanpa ini, Vitest polos gagal di config.ts:51).
+  if (mode === 'test' && !env.VITE_SUPABASE_URL) {
+    env.VITE_SUPABASE_URL = 'http://127.0.0.1:9';
+    env.VITE_SUPABASE_ANON_KEY = 'dummy';
+  }
   const { url, anonKey } = resolveSupabaseFromProcess(env);
 
   return {
