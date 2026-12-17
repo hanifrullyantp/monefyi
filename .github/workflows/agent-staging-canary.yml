@@ -137,11 +137,40 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+          STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
         run: |
-          out=$(supabase db push --remote="$STAGING_DB_URL" --yes --include-all 2>&1) && rc=0 || rc=$?
-          echo "$out"
+          staging_url=$(node -e '
+            const raw = process.env.STAGING_DB_URL || "";
+            const ref = process.env.STAGING_REF || "";
+            try {
+              const u = new URL(raw);
+              const isPooler = u.hostname.includes("pooler.supabase.com");
+              if (isPooler) u.username = `postgres.${ref}`;
+              process.stderr.write(`DB URL host=${u.hostname} port=${u.port} user=${u.username} pooler=${isPooler} password=${u.password ? "set" : "empty"}\n`);
+              process.stdout.write(u.toString());
+            } catch (e) {
+              process.stderr.write(`DB URL tidak bisa diparse: ${e.message}\n`);
+              process.stdout.write(raw);
+            }
+          ')
+          echo "::add-mask::$staging_url"
+          region=$(curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$STAGING_REF" | jq -r '.region // "unknown"' 2>/dev/null || echo "unknown")
+          echo "Region project staging: $region"
+          out=""
+          rc=1
+          for attempt in 1 2 3; do
+            out=$(supabase db push --remote="$staging_url" --yes --include-all 2>&1) && rc=0 || rc=$?
+            echo "db push attempt $attempt exit=$rc"
+            echo "$out"
+            [ "$rc" -eq 0 ] && break
+            case "$out" in
+              *"not found (SQLSTATE XX000)"*|*"failed to connect"*) sleep 15 ;;
+              *) break ;;
+            esac
+          done
           if [ "$rc" -ne 0 ]; then
-            msg=$(printf '%s' "$out" | sed -e "s|$STAGING_DB_URL|<staging-db-url>|g" | tail -c 500 | tr '\n' ' ')
+            msg=$(printf '%s' "$out" | sed -e "s|$STAGING_DB_URL|<staging-db-url>|g" -e "s|$staging_url|<staging-db-url>|g" | tail -c 500 | tr '\n' ' ')
             echo "::error title=db push STAGING gagal::exit $rc: $msg"
             exit "$rc"
           fi
