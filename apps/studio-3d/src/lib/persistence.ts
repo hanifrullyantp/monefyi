@@ -4,8 +4,10 @@ import {
   ensureHouseSceneV1,
   isHouseSceneCandidate,
   parseHouseSceneV1,
+  parseJsonLoose,
   type HouseSceneV1,
 } from '../architecture/contract';
+import { validateDesignPayload } from '../mcp/designValidator';
 import { toProjectData } from '../projectdoc/adapter';
 import { commandLogSchema, type HistoryEntry } from '../projectdoc/history';
 import { projectDocSchema, type ProjectDoc } from '../projectdoc/schema';
@@ -319,11 +321,8 @@ export type OpenedInteroDocument =
 export function parseStudioDocument(raw: unknown, filename?: string): OpenedInteroDocument | null {
   let parsed = raw;
   if (typeof parsed === 'string') {
-    try {
-      parsed = JSON.parse(parsed);
-    } catch {
-      return null;
-    }
+    parsed = parseJsonLoose(parsed);
+    if (parsed === undefined) return null;
   }
   if (!parsed || typeof parsed !== 'object') return null;
 
@@ -333,9 +332,14 @@ export function parseStudioDocument(raw: unknown, filename?: string): OpenedInte
 
   if (isHouseSceneCandidate(unwrappedScene) || looksFroyek3dName) {
     const house = parseHouseSceneV1(unwrappedScene);
-    if (!house) return null;
-    return { kind: 'house_scene', scene: house };
+    if (house) return { kind: 'house_scene', scene: house };
   }
+
+  const design = validateDesignPayload(rec);
+  if (design.valid && design.compiledScene) {
+    return { kind: 'house_scene', scene: design.compiledScene };
+  }
+  if (looksFroyek3dName || isHouseSceneCandidate(unwrappedScene)) return null;
 
   if (rec.kind === 'wizard') {
     const launch = parseEstimatorWizard(parsed);

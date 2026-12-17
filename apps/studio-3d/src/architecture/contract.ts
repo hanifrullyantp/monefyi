@@ -606,21 +606,49 @@ export type FroyekBridgeMessage = z.infer<typeof froyekBridgeMessageSchema>;
 export function isHouseSceneCandidate(input: unknown): boolean {
   if (!input || typeof input !== 'object') return false;
   const rec = input as Record<string, unknown>;
+  if (rec.kind !== 'house_scene') return false;
+  const meta = rec.meta as Record<string, unknown> | undefined;
   return (
-    rec.schemaVersion === HOUSE_SCENE_SCHEMA_VERSION ||
-    rec.kind === 'house_scene' ||
-    rec.app === 'froyek-3d'
+    Array.isArray(rec.archWalls) &&
+    Array.isArray(rec.openings) &&
+    Array.isArray(rec.furniture) &&
+    Array.isArray(rec.columns) &&
+    !!meta &&
+    typeof meta === 'object' &&
+    typeof meta.projectId === 'string' &&
+    meta.projectId.length > 0
   );
+}
+
+export function stripJsonText(raw: string): string {
+  let text = raw.replace(/^\uFEFF/, '').trim();
+  const fence = /^```[a-zA-Z0-9_-]*\s*\n?([\s\S]*?)\n?```\s*$/.exec(text);
+  if (fence) text = fence[1].trim();
+  return text;
+}
+
+export function parseJsonLoose(raw: string): unknown {
+  const text = stripJsonText(raw);
+  try {
+    return JSON.parse(text);
+  } catch {
+    const start = text.search(/[{[]/);
+    const end = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(text.slice(start, end + 1));
+      } catch {
+        return undefined;
+      }
+    }
+    return undefined;
+  }
 }
 
 export function parseHouseSceneV1(input: unknown): HouseSceneV1 | null {
   let target = input;
   if (typeof target === 'string') {
-    try {
-      target = JSON.parse(target);
-    } catch {
-      return null;
-    }
+    target = parseJsonLoose(target);
   }
   if (!target || typeof target !== 'object') return null;
   const parsed = houseSceneV1Schema.safeParse(target);

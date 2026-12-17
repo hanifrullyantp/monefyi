@@ -472,7 +472,7 @@
       "targetScore": 92,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Studio 3D Arsitek + AI Co-pilot kini berjalan mandiri pada proyek Vercel froyek-studio-3d di https://3d.froyek.com (HTTP/2 200, 3.089.850 B, perbaikan download .glb 38a06adb) serta tetap aktif di https://3d.intero.id. Suite Playwright WebGL check-3d-canvas-e2e.mjs lulus 100% langsung terhadap URL live https://3d.froyek.com (draw_wall, sectionCut 2.5m, Denah 2D SVG, unduh Rumah_Tropis_Modern_70m.glb 532.796 B magic glTF, bridge 2-arah levels 2->3, authRequests: [], pageErrors: []). Item 02-R2 ditutup menjadi 02-D7 dan target 92/100 tercapai. [2026-12-17] Celah API /api/3d/ai & /api/3d/admin di proyek froyek-studio-3d ditutup dengan handler serverless native (bundle esbuild, kill switch, rate-limit prune, login admin HMAC HttpOnly, Supabase studio_admin_settings); verifikasi lokal tsc 0 error, 24/24 file (106/106 tes), build OK; menunggu deploy CI studio-3d-deploy.",
+      "honestSummary": "Studio 3D Arsitek + AI Co-pilot kini berjalan mandiri pada proyek Vercel froyek-studio-3d di https://3d.froyek.com (HTTP/2 200, 3.089.850 B, perbaikan download .glb 38a06adb) serta tetap aktif di https://3d.intero.id. Suite Playwright WebGL check-3d-canvas-e2e.mjs lulus 100% langsung terhadap URL live https://3d.froyek.com (draw_wall, sectionCut 2.5m, Denah 2D SVG, unduh Rumah_Tropis_Modern_70m.glb 532.796 B magic glTF, bridge 2-arah levels 2->3, authRequests: [], pageErrors: []). Item 02-R2 ditutup menjadi 02-D7 dan target 92/100 tercapai. [2026-12-17] Celah API /api/3d/ai & /api/3d/admin di proyek froyek-studio-3d ditutup dengan handler serverless native (bundle esbuild, kill switch, rate-limit prune, login admin HMAC HttpOnly, Supabase studio_admin_settings); verifikasi lokal tsc 0 error, 24/24 file (106/106 tes), build OK; menunggu deploy CI studio-3d-deploy. [2026-12-17] Perbaikan buka file via JSON di Studio 3D: isHouseSceneCandidate dipersempit agar JSON desain AI (schemaVersion/kind sama) tidak salah dianggap HouseSceneV1 terkompilasi, parser kini toleran BOM UTF-8 dan pagar markdown ```json, dan semua jalur (Impor JSON, Buka file .froyek3d.json, openInteroDocument) jatuh ke kompilasi validateDesignPayload. Verifikasi lokal: tsc 0 error, 25/25 file (111/111 tes), build OK.",
       "doneItems": [
         {
           "id": "02-D1",
@@ -575,6 +575,12 @@
           "date": "2026-12-17",
           "agent": "ML AI Code — Audit & Remediasi Studio 3D",
           "summary": "Menutup celah live 3d.froyek.com: /api/3d/ai dan /api/3d/admin sebelumnya 404. Ditambahkan handler serverless native (AI gateway dengan kill switch + opsi temperature/maxTokens, login admin HMAC HttpOnly cookie, penyimpanan pengaturan via Supabase service role), migrasi SQL studio_admin_settings, watermark render brand-aware, prune rate-limit AI, dan tes baru. tsc 0, 24/24 file (106/106) tes, build OK.",
+          "scoreAfter": 92
+        },
+        {
+          "date": "2026-12-17",
+          "agent": "ML AI Code — Perbaikan Buka File via JSON",
+          "summary": "Audit bug \"open file via JSON\": JSON desain AI memakai schemaVersion HouseSceneV1 + kind house_scene sehingga isHouseSceneCandidate menganggapnya HouseSceneV1 terkompilasi lalu ditolak parseHouseSceneV1. Perbaikan: kandidat house scene wajib punya archWalls/openings/furniture/columns + meta.projectId, stripJsonText/parseJsonLoose menerima BOM dan pagar markdown, validateDesignPayload membersihkan teks sebelum parsing, parseStudioDocument fallback ke validateDesignPayload untuk kompilasi desain AI, TopToolbar memakai fileActions.openJsonText. Tambah tests/json-open.test.ts (5 tes). tsc 0, 25/25 file (111/111 tes), build OK.",
           "scoreAfter": 92
         }
       ]

@@ -16,7 +16,6 @@ import { useXRCaps } from '../../xr/xr-manager';
 import { launchVR } from '../xr/launch';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { downloadFroyek3dFile, encodeHouseSceneToHash, triggerFroyekSave } from '../../architecture/bridgeRuntime';
-import { parseHouseSceneV1 } from '../../architecture/contract';
 
 function Menu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -97,15 +96,9 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = parseHouseSceneV1(JSON.parse(text));
-      if (!parsed) {
-        toast('File .froyek3d.json tidak valid', 'error');
-        return;
-      }
-      s.loadHouseScene(parsed, { pushHistory: true, resetCamera: true });
-      toast(`Memuat "${parsed.meta.projectName}"`, 'success');
-    } catch {
-      toast('Gagal membaca file .froyek3d', 'error');
+      await fileActions.openJsonText(text, file.name, { pushHistory: true });
+    } catch (e) {
+      toast((e as Error).message || 'Gagal membaca file JSON', 'error');
     }
   };
 
