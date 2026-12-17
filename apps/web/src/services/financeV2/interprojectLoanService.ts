@@ -24,6 +24,7 @@ export interface PostInterprojectLoanInput {
   toProjectName?: string;
   createdBy?: string;
   partyId?: string;
+  referenceId?: string;
 }
 
 export interface PostInterprojectLoanResult {
@@ -132,7 +133,7 @@ async function executeInterprojectLoan(
     : `Pinjaman antar proyek: ${input.fromProjectName || input.fromProjectId} -> ${input.toProjectName || input.toProjectId}`;
   const description = input.description?.trim() || defaultDesc;
 
-  const { data: rpcJournalId, error: rpcErr } = await supabase.rpc('planner_post_interproject_loan', {
+  const rpcParams: Record<string, unknown> = {
     p_org_id: input.orgId,
     p_from_project_id: input.fromProjectId,
     p_to_project_id: input.toProjectId,
@@ -141,7 +142,15 @@ async function executeInterprojectLoan(
     p_description: description,
     p_is_repayment: isRepayment,
     p_actor: input.createdBy || null,
-  });
+  };
+  if (input.referenceId) {
+    rpcParams.p_reference_id = input.referenceId;
+  }
+
+  const { data: rpcJournalId, error: rpcErr } = await supabase.rpc(
+    'planner_post_interproject_loan',
+    rpcParams,
+  );
 
   if (!rpcErr && rpcJournalId) {
     return {
@@ -196,6 +205,7 @@ async function executeInterprojectLoan(
     entryDate,
     description,
     referenceType,
+    ...(input.referenceId ? { referenceId: input.referenceId } : {}),
     createdBy: input.createdBy,
     lines: journalLines,
   });

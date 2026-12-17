@@ -46,18 +46,8 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
   const readOnly = s.shareMode === 'view';
-  const archDoorIds = s.designDomain === 'architecture' ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
-  const allArchDoorsOpen = archDoorIds.length > 0 && archDoorIds.every((id) => s.openArchIds.includes(id));
   const openToggle = () => {
     const st = useStore.getState();
-    if (st.designDomain === 'architecture') {
-      const doors = (st.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu'));
-      if (!doors.length) { toast('Belum ada pintu pada desain ini', 'info'); return; }
-      const allOpen = doors.every((o) => st.openArchIds.includes(o.id));
-      st.toggleAllArchDoors();
-      toast(allOpen ? 'Menutup semua pintu' : `Membuka semua pintu (${doors.length})`, 'info');
-      return;
-    }
     if (st.selectedIds.length) {
       const allOpen = st.selectedIds.every((id) => st.openIds.includes(id));
       st.toggleOpenMode();
@@ -120,6 +110,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
     {!headless && <header className="relative z-[60] flex items-center gap-1 px-2 shrink-0 theme-transition overflow-x-clip overflow-y-visible" style={{ height: 'var(--toolbar-h)', background: 'var(--bg-panel)', borderBottom: '1px solid var(--border)' }}>
       <button type="button" className="flex items-center gap-2 px-2 h-9 rounded-lg hover:bg-[var(--bg-hover)] shrink-0 whitespace-nowrap" onClick={() => s.ui({ dialog: { kind: 'confirm', title: 'Kembali ke halaman utama?', message: 'Draft terakhir tetap tersimpan di browser perangkat ini.', onConfirm: onBackToLanding } })} data-tip="Kembali ke halaman utama" data-tip-side="bottom">
         <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={16} /></span>
+        <span className="font-bold text-[14px] hidden lg:inline whitespace-nowrap" style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>
         <span className={`font-bold text-[14px] ${isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'} whitespace-nowrap`} style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>
       </button>
       {!shell && <div className="hidden md:flex items-center shrink-0">
@@ -185,6 +176,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
         </>)}</Menu>
       </div>}
       <div className="flex-1 min-w-2" />
+      <div className="hidden lg:flex items-center gap-1 min-w-0">
       <div className={`${isArch ? 'hidden lg:flex' : 'hidden 2xl:flex'} items-center gap-1 min-w-0`}>
         {editingName ? (
           <input autoFocus className="input" style={{ width: 200, height: 32 }} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} onBlur={() => { s.setProjectName(nameDraft.trim() || 'Proyek'); setEditingName(false); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditingName(false); }} />
@@ -209,28 +201,21 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           </button>
         )}
         <div className="divider-v" />
-        <button
-          type="button"
-          className={`btn btn-sm ${(isArch ? allArchDoorsOpen : s.openIds.length > 0) ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`}
-          data-tour="open-btn"
-          data-testid="topbar-open-doors-btn"
-          disabled={isArch ? archDoorIds.length === 0 : s.items.length === 0}
-          onClick={openToggle}
-          data-tip={isArch ? 'Buka / tutup semua pintu rumah' : (s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris')}
-        >
-          <DoorOpen size={15} />
-          <span className={isArch ? 'hidden lg:inline' : (shell || readOnly ? 'hidden sm:inline' : 'hidden 2xl:inline')}>
-            {(isArch ? allArchDoorsOpen : s.openIds.length > 0) ? 'Tutup Pintu' : 'Buka Pintu'}
-          </span>
-        </button>
+        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.openIds.length ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} data-tour="open-btn" onClick={openToggle} data-tip={s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris'}><DoorOpen size={15} />{s.openIds.length ? 'Tutup' : 'Open'}</button>}
+        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</button>}
+        {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'hidden xl:inline-flex'}`} title="Mode kerja (Ctrl+Shift+P)"><button type="button" className={s.appMode === 'design' ? 'active' : ''} onClick={() => s.setAppMode('design')}>Desain</button><button type="button" className={s.appMode === 'production' ? 'active' : ''} onClick={() => s.setAppMode('production')}>Produksi</button></div>}
+        <button type="button" className={`btn btn-sm ${s.showAiChat ? 'btn-primary' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className="hidden lg:inline">AI Edit</span></button>
+        <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'btn-primary' : 'btn-secondary'}`} data-tip={isArch ? 'Pratinjau Render Arsitektur 3D' : 'Render realistis dari geometri dapur'} onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className="hidden lg:inline">Render AI</span></button>
+        {!shell && !isArch && <button type="button" className={`icon-btn ${s.showDimensions ? 'active' : ''}`} data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /></button>}
+        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.openIds.length ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} data-tour="open-btn" onClick={openToggle} data-tip={s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris'}><DoorOpen size={15} /><span className="hidden 2xl:inline">{s.openIds.length ? 'Tutup' : 'Open'}</span></button>}
         {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}<span className="hidden 2xl:inline">{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</span></button>}
-        {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'max-2xl:hidden!'}`} title="Mode kerja (Ctrl+Shift+P)"><button type="button" className={s.appMode === 'design' ? 'active' : ''} onClick={() => s.setAppMode('design')}>Desain</button><button type="button" className={s.appMode === 'production' ? 'active' : ''} onClick={() => s.setAppMode('production')}>Produksi</button></div>}
+        {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'hidden 2xl:inline-flex'}`} title="Mode kerja (Ctrl+Shift+P)"><button type="button" className={s.appMode === 'design' ? 'active' : ''} onClick={() => s.setAppMode('design')}>Desain</button><button type="button" className={s.appMode === 'production' ? 'active' : ''} onClick={() => s.setAppMode('production')}>Produksi</button></div>}
         <button type="button" className={`btn btn-sm ${s.showAiChat ? 'btn-primary' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className={isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'}>AI Edit</span></button>
         <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'btn-primary' : 'btn-secondary'}`} data-tip={isArch ? 'Pratinjau Render Arsitektur 3D' : 'Render realistis dari geometri dapur'} onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className={isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'}>Render AI</span></button>
-        {!shell && !isArch && <button type="button" className={`icon-btn max-xl:hidden! ${s.showDimensions ? 'active' : ''}`} data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /></button>}
+        {!shell && !isArch && <button type="button" className={`icon-btn hidden xl:inline-flex ${s.showDimensions ? 'active' : ''}`} data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /></button>}
         {!shell && <button type="button" className="icon-btn" data-tip="Cari fitur (/)" onClick={() => s.ui({ showSearch: true })}><Search size={17} /></button>}
         {!shell && <button type="button" className="icon-btn" data-tour="share-btn" data-tip="Bagikan tautan desain 3D" onClick={() => setShareOpen(true)}><Share2 size={17} /></button>}
-        {!shell && !isArch && <button type="button" className="icon-btn max-xl:hidden!" data-tip="Kolaborasi tim langsung" onClick={() => setTeamOpen(true)}><UsersRound size={17} /></button>}
+        {!shell && !isArch && <button type="button" className="icon-btn hidden xl:inline-flex" data-tip="Kolaborasi tim langsung" onClick={() => setTeamOpen(true)}><UsersRound size={17} /></button>}
         {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'hidden lg:inline-flex'}`} title="Mode UI (Ctrl+Shift+U)">
           <button type="button" className={s.uiMode === 'simple' ? 'active' : ''} onClick={() => s.setUiMode('simple')}>Simple</button>
           <button type="button" className={s.uiMode === 'advanced' ? 'active' : ''} onClick={() => s.setUiMode('advanced')}>Advanced</button>

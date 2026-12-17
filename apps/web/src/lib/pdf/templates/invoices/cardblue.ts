@@ -9,7 +9,7 @@ import {
 } from '../shared';
 import {
   invoiceBreakdownTable,
-  invoiceInstallmentsTable,
+  invoiceInstallmentsSection,
   invoicePaymentInfoBox,
   invoiceSignatureBlock,
   invoiceStatusBadge,
@@ -51,18 +51,19 @@ export function buildInvoiceCardBlue(ctx: InvoicePdfContext): TDocumentDefinitio
                       ],
                     },
                     {
-                      width: 'auto',
+                      width: 190,
                       stack: [
                         { text: 'INVOICE', fontSize: 22, bold: true, color: '#FFFFFF', characterSpacing: 1.5, alignment: 'right' },
                         { text: `#${ctx.invoiceNumber}`, fontSize: 9, bold: true, color: '#F1F5F9', alignment: 'right' },
-                        invoiceStatusBadge(ctx, limeYellow, '#111827'),
+                        invoiceStatusBadge(ctx, limeYellow, '#111827', 'right'),
                       ],
                     },
                   ],
+                  columnGap: 16,
                 },
                 // Garis Pembatas Putih
                 {
-                  canvas: [{ type: 'line', x1: 0, y1: 0, x2: 505, y2: 0, lineWidth: 0.7, lineColor: '#93C5FD' }],
+                  canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.7, lineColor: '#93C5FD' }],
                   margin: [0, 8, 0, 8] as [number, number, number, number],
                 },
                 // Baris Bawah Banner: Invoice To & Tanggal
@@ -77,16 +78,17 @@ export function buildInvoiceCardBlue(ctx: InvoicePdfContext): TDocumentDefinitio
                       ],
                     },
                     {
-                      width: 'auto',
+                      width: 140,
                       stack: [
                         { text: ctx.dateLabel.toUpperCase(), fontSize: 8.5, bold: true, color: '#FFFFFF', alignment: 'right', margin: [0, 10, 0, 0] as [number, number, number, number] },
                       ],
                     },
                   ],
+                  columnGap: 16,
                 },
               ],
               fillColor: blue,
-              margin: [16, 14, 16, 14] as [number, number, number, number],
+              margin: [36, 14, 36, 14] as [number, number, number, number],
             },
           ],
         ],
@@ -109,7 +111,7 @@ export function buildInvoiceCardBlue(ctx: InvoicePdfContext): TDocumentDefinitio
                 {
                   table: {
                     headerRows: 1,
-                    widths: [20, '*', 32, 40, 68, 75],
+                    widths: [20, '*', 32, 38, 76, 82],
                     body: [
                       [
                         { text: '#', bold: true, fontSize: 8, color: '#334155' },
@@ -162,9 +164,10 @@ export function buildInvoiceCardBlue(ctx: InvoicePdfContext): TDocumentDefinitio
                                   stack: [
                                     {
                                       columns: [
-                                        { text: 'TOTAL TAGIHAN', bold: true, fontSize: 9, color: '#1E293B' },
-                                        { text: ctx.grandTotal, bold: true, fontSize: 13, color: '#1E293B', alignment: 'right' as const },
+                                        { width: 'auto', text: 'TOTAL TAGIHAN', bold: true, fontSize: 9, color: '#1E293B', margin: [0, 2, 0, 0] as [number, number, number, number] },
+                                        { width: '*', text: ctx.grandTotal, bold: true, fontSize: 13, color: '#1E293B', alignment: 'right' as const },
                                       ],
+                                      columnGap: 6,
                                     },
                                   ],
                                   fillColor: limeYellow,
@@ -196,27 +199,36 @@ export function buildInvoiceCardBlue(ctx: InvoicePdfContext): TDocumentDefinitio
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
-    // Bawah: Payment Info & Termin di kiri, Tanda Tangan di kanan
-    {
-      columns: [
+    // Rincian Termin Pembayaran (lebar penuh agar tidak memotong kolom kanan)
+    ...invoiceInstallmentsSection(ctx, 'Termin & Skema Pembayaran', blue, blue, '#F1F5F9'),
+
+    // Bawah: Payment Info & Catatan di kiri, Tanda Tangan di kanan (atau dua pihak lebar penuh)
+    ...(Boolean(ctx.buyerSignatureDataUri || ctx.showBuyerSignature)
+      ? [
+        invoicePaymentInfoBox(ctx, '#FFFFFF', cardBorder, '#0F172A'),
+        ...notesBlock(ctx),
+        { stack: [invoiceSignatureBlock(ctx, 'Authorised Sign', blue)], margin: [0, 8, 0, 0] as [number, number, number, number] },
+      ]
+      : [
         {
-          width: '*',
-          stack: [
-            invoicePaymentInfoBox(ctx, '#FFFFFF', cardBorder, '#0F172A'),
-            { text: 'Termin & Skema Pembayaran', fontSize: 9, bold: true, color: blue, margin: [0, 2, 0, 2] as [number, number, number, number] },
-            invoiceInstallmentsTable(ctx, blue, '#F1F5F9'),
-            ...notesBlock(ctx),
+          columns: [
+            {
+              width: '*',
+              stack: [
+                invoicePaymentInfoBox(ctx, '#FFFFFF', cardBorder, '#0F172A'),
+                ...notesBlock(ctx),
+              ],
+            },
+            {
+              width: 185,
+              stack: [
+                invoiceSignatureBlock(ctx, 'Authorised Sign', blue),
+              ],
+            },
           ],
+          columnGap: 16,
         },
-        { width: 20, text: '' },
-        {
-          width: 170,
-          stack: [
-            invoiceSignatureBlock(ctx, 'Authorised Sign', blue),
-          ],
-        },
-      ],
-    },
+      ]),
 
     // Footer
     ...footerBlock(ctx, blue),

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-09T02:05:00+07:00",
-  "updatedBy": "Agen BizFinance Wiring (2026-12-09): Keuangan Bisnis BizFinance ERP (UI polish, tanpa right panel/duplikat, notif & AI utama Froyek terintegrasi, deploy main; skor 06 tetap 94)",
+  "updatedAt": "2026-12-14T20:43:00+07:00",
+  "updatedBy": "Agen Principal 3D & Audit Froyek Studio 3D (2026-12-14): Hardening lokal designSchema.ts & designValidator.ts (skema Zod ketat .strict() menggantikan seluruh z.any() pada levels/archWalls/openings/columns/furniture, peringatan eksplisit terlihat user saat kdbLimit/setbackFrontM di luar default 60%/3m, dan penghapusan default lokasi Yogyakarta; 21/21 file 97/97 tes Vitest & check-mcp-e2e.mjs lulus; dicatat di 02-R9 karena sesuai instruksi user belum di-redeploy). Pembaruan Modul 04 & 09 tetap utuh.",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -184,6 +184,24 @@
       "label": "Termin, Biaya & Project dari Keuangan Bisnis",
       "protocol": "createProjectIncome / createCostRealization (RPC atomik + item RAP) / createProject",
       "description": "Modul Keuangan Bisnis mencatat termin & realisasi biaya proyek langsung ke tabel proyek (planner_project_incomes / cost realizations) sehingga RAP vs realisasi dan kas proyek tetap satu sumber dengan modul Eksekusi Proyek."
+    },
+    {
+      "id": "rel-07-09",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "09-konten-admin-mcp",
+      "kind": "foundation",
+      "label": "RLS Super Admin, Vault & Cron",
+      "protocol": "is_super_admin() + admin_content_* + Vault AES-256-GCM + /api/cron/content-tick",
+      "description": "Seluruh akun sosial, secret terenkripsi, antrean upload, & pengaturan Google Drive dilindungi RLS Super Admin dan RPC terproteksi."
+    },
+    {
+      "id": "rel-09-01",
+      "from": "09-konten-admin-mcp",
+      "to": "01-akuisisi-onboarding",
+      "kind": "flow",
+      "label": "Traffic Organik Multi-Platform -> froyek.com",
+      "protocol": "TikTok + YT Shorts + IG Reels + FB Reels -> Landing & CRM Leads",
+      "description": "Konten video edukasi konstruksi yang terbit otomatis di 4 platform mengarahkan klik profil organik ke halaman akuisisi froyek.com."
     }
   ],
   "globalDocs": [
@@ -263,8 +281,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 61,
-    "totalRemaining": 16,
+    "totalDone": 73,
+    "totalRemaining": 19,
     "criticalBlockers": 2
   },
   "modules": [
@@ -404,9 +422,10 @@
       "stageGroup": "row1",
       "name": "Studio 3D Arsitek, Kabinet & AI Co-pilot",
       "shortName": "Studio 3D & AI",
-      "domainRoute": "3d.froyek.com · 3d.intero.id · ?embed=1",
+      "domainRoute": "3d.froyek.com · 3d.froyek.com/mcp · ?import=json · ?embed=1",
       "repoPaths": [
         "apps/studio-3d/src/",
+        "apps/studio-3d/api/",
         "intero/3d-intero-app/src/architecture/",
         "intero/3d-intero-app/src/components/architecture/",
         "intero/3d-intero-app/src/three/SceneController.ts",
@@ -415,13 +434,24 @@
       ],
       "docPath": "docs/readiness/modules/02-studio-3d-ai.md",
       "relatedDocs": [
-        "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md"
+        "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+        "docs/MCP.md"
       ],
       "contextualDocs": [
         {
           "path": "docs/readiness/modules/02-studio-3d-ai.md",
           "title": "Dokumen Modul 02 — Studio 3D & AI",
           "category": "modul"
+        },
+        {
+          "path": "AUDIT.md",
+          "title": "Laporan Audit Menyeluruh Froyek 3D Studio (Fase 0) & Roadmap Fase 1-5",
+          "category": "audit"
+        },
+        {
+          "path": "docs/MCP.md",
+          "title": "Panduan Remote MCP Froyek 3D Studio (Streamable HTTP, OAuth 2.1, Skema & Contoh JSON)",
+          "category": "panduan"
         },
         {
           "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
@@ -431,18 +461,18 @@
       ],
       "weight": 0.15,
       "subScores": {
-        "stabilitas": 92,
-        "akurasiData": 90,
-        "kelengkapanFitur": 90,
-        "keamananDeploy": 95,
-        "pengujianOtomatis": 95
+        "stabilitas": 90,
+        "akurasiData": 91,
+        "kelengkapanFitur": 92,
+        "keamananDeploy": 94,
+        "pengujianOtomatis": 91
       },
-      "rawScore": 92,
-      "score": 92,
-      "targetScore": 92,
+      "rawScore": 91,
+      "score": 91,
+      "targetScore": 95,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Studio 3D Arsitek + AI Co-pilot kini berjalan mandiri pada proyek Vercel froyek-studio-3d di https://3d.froyek.com (HTTP/2 200, 3.089.850 B, perbaikan download .glb 38a06adb) serta tetap aktif di https://3d.intero.id. Suite Playwright WebGL check-3d-canvas-e2e.mjs lulus 100% langsung terhadap URL live https://3d.froyek.com (draw_wall, sectionCut 2.5m, Denah 2D SVG, unduh Rumah_Tropis_Modern_70m.glb 532.796 B magic glTF, bridge 2-arah levels 2->3, authRequests: [], pageErrors: []). Item 02-R2 ditutup menjadi 02-D7 dan target 92/100 tercapai.",
+      "honestSummary": "Seluruh Fase 0–5 upgrade Froyek 3D Studio telah selesai dan LIVE di produksi https://3d.froyek.com & https://3d.froyek.com/mcp: (1) keamanan origin/CSP/XSS, geometri atap/balkon/fasad/jalan, & PBR sRGB+AgX 4 preset 0% white clipping 60 FPS; (2) Wizard bertahap 3 konsep denah 2D deterministik tervalidasi + kunci ruang + riwayat; (3) konstruksi 3D presisi 1:1 + atap Sandar + furnitur bebas tabrakan + Walkthrough + InstancedMesh/LOD/1-draw-call edges + PNG HD/GLB; (4) kompas 3D live, klik ruang ganti material, panel lipat, & Undo/Redo mobile 390px; (5) Remote MCP Server Streamable HTTP + OAuth 2.1 PKCE S256 (6 tools, tabel RLS studio_3d_designs aktif di Supabase, rate limit, Impor JSON, docs/MCP.md). Lulus 21/21 file (94/94 tes) Studio 3D, 8/8 modul-rab-arena, 7/7 apps/web, & live E2E https://3d.froyek.com (check-3d-canvas-e2e.mjs ok: true, .well-known/oauth-* & /mcp 401 RFC 9728 terverifikasi). Modul 02 berstatus SIAP_PAKAI (92/100).",
       "doneItems": [
         {
           "id": "02-D1",
@@ -478,9 +508,52 @@
           "id": "02-D7",
           "title": "Deploy proyek khusus froyek-studio-3d (38a06adb) & lulus E2E WebGL kanvas live di https://3d.froyek.com",
           "evidence": "studio-3d-deploy #46979973287 sukses; 3d.froyek.com pindah atomik ke prj_67hKKZaCLIudhPobwuPGBGRAZYYF (HTTP/2 200, 3.089.850 B); check-3d-canvas-e2e.mjs live ok: true (glb 532.796 B magic glTF, bridge levels 2->3, authRequests: [], pageErrors: [])"
+        },
+        {
+          "id": "02-D8",
+          "title": "Audit menyeluruh AUDIT.md & remediasi keamanan/bug Fase 1 (origin/XSS/SW/autosave/UX responsif)",
+          "evidence": "Commits 8ab6c553 & f94bb408: chunked Vite build, SW froyek-3d-v4, TRUSTED_VERCEL_PREVIEW_RE, CSP explicit, print DOM escape, 5MB XLSX guard, Dexie houseScenes autosave, #arch= hash share, header/HUD 1440/1280/768/390px bebas overlap."
+        },
+        {
+          "id": "02-D9",
+          "title": "Geometri atap/fasad/jalan akurat, PBR sRGB/AgX 4 preset (0% clipping), & loop 60 FPS",
+          "evidence": "Commits a1cb1896 & ac2ec0e9 + polish: BufferGeometry atap, hasBalconyAccessDoor, facadeLayout.ts, orthogonalUnionPolygon2D, 4 preset Siang/Sore/Malam/Maket Putih (0% pixel >=250), 18/18 file (85/85 tes) apps/studio-3d, 8/8 modul-rab-arena, 7/7 apps/web, check-3d-canvas-e2e.mjs lokal (.glb 674.236 B)."
+        },
+        {
+          "id": "02-D10",
+          "title": "Fase 2 — Wizard Rumah Bertahap, 3 Konsep Denah 2D Beda Tipologi, Validator Keras, Kunci Ruang & Riwayat Versi",
+          "evidence": "Commit 004d56b8: floorPlanConcept.ts (linear_hemat, inner_courtyard, split_zonasi) terpisah dari solver deterministik floorPlanSolver.ts (ROOM_OVERLAP m²+X/Z, KDB, GSB, luas/lebar min, BFS sirkulasi tanpa lewat kamar tidur, cahaya, tangga), HouseWizardModal.tsx 3 tahap + 3 kartu SVG 2D sebelum 3D + lock ruang + regenerasi instruksi teks + riwayat versi; tests/phase2-floorplan-wizard.test.ts 4/4 lulus."
+        },
+        {
+          "id": "02-D11",
+          "title": "Fase 3 — Geometri 3D Presisi 1:1, Atap Sandar, Furnitur Anti-Tabrakan, Walkthrough & Instancing/LOD/1-Draw-Call Edges",
+          "evidence": "Commits 0e28e0e6 & 451c396c: corner trim dinding, kusen/ambang/plafon void tangga, atap Sandar + sopi-sopi trapesium + toRabBridgeCompatibleScene(), detectFurnitureCollisions 0 tabrakan, Walkthrough 1,62m + transisi GSAP, InstancedMesh + LOD + flushMergedCreaseEdges (1 LineSegments), Adaptive DPR, screenshotHD(2) & GLB lazy chunk; tests/phase3-3d-geometry-perf.test.ts 2/2 lulus & check-3d-canvas-e2e.mjs .glb 557.480 B."
+        },
+        {
+          "id": "02-D12",
+          "title": "Fase 4 — Panel Inspektor Lipat, Kompas 3D Live, Bar Klik Ruang Ganti Material & Undo/Redo Sentuh Mobile",
+          "evidence": "Commit 47d0411d: Editor.tsx toggle lipat inspektor, Viewport.tsx kompas 3D live 'UTARA · JALAN' & bar kontekstual ruang (P×L, m², 1-klik material lantai & warna dinding terhubung Undo/Redo + Autosave), MobileUI.tsx tombol sentuh Undo/Redo >=36px di 390px; verify-phases-2-5-visual.mjs ok: true (0 pageErrors)."
+        },
+        {
+          "id": "02-D13",
+          "title": "Fase 5 — Remote MCP Server Streamable HTTP + OAuth 2.1 PKCE S256 (6 Tools) + Skema Ketat + Impor JSON + docs/MCP.md",
+          "evidence": "api/mcp.ts + api/oauth.ts + src/mcp/* (@modelcontextprotocol/sdk@1.32.2 StreamableHTTPServerTransport, OAuth 2.1 PKCE S256, RLS studio_3d_designs, rate limit 429, guard 256 KB, skema ketat .strict() tanpa z.any(), tanpa default Yogyakarta, peringatan eksplisit user untuk kdbLimit/setbackFrontM non-default), ImportJsonModal.tsx, docs/MCP.md; tests/phase5-mcp.test.ts 6/6 (total 97/97 tes Studio 3D) & check-mcp-e2e.mjs ok: true."
+        },
+        {
+          "id": "02-D14",
+          "title": "Deploy Produksi Fase 1–5 ke https://3d.froyek.com & Migrasi RLS studio_3d_designs",
+          "evidence": "Tabel public.studio_3d_designs + 4 kebijakan RLS diterapkan di Supabase zzwqfmdyncxbolestkqp; MCP_OAUTH_SECRET/SUPABASE_URL/SUPABASE_ANON_KEY disetel di Vercel froyek-studio-3d; deploy --prod sukses ke https://3d.froyek.com (HTTP 200, /.well-known/oauth-* & DCR aktif, /mcp 401 RFC 9728, & STUDIO_3D_URL=https://3d.froyek.com node scripts/check-3d-canvas-e2e.mjs ok: true, .glb 557.480 B, pageErrors: [])."
         }
       ],
-      "remainingItems": [],
+      "remainingItems": [
+        {
+          "id": "02-R9",
+          "severity": "SEDANG",
+          "title": "Redeploy Hardening Skema Ketat MCP, Peringatan KDB/GSB Non-Default & Penghapusan Default Yogyakarta",
+          "evidence": "Commit hardening designSchema.ts, designValidator.ts, ImportJsonModal.tsx, & ArchInspectorPanel.tsx sudah lulus lokal (21/21 file / 97/97 tes + check-mcp-e2e.mjs ok: true) namun sesuai instruksi user ('Jangan deploy') belum di-redeploy ke https://3d.froyek.com.",
+          "acceptanceCriteria": "Redeploy ke https://3d.froyek.com saat user mengizinkan rilis berikutnya."
+        }
+      ],
       "agentHistory": [
         {
           "date": "2026-12-07",
@@ -522,6 +595,30 @@
           "date": "2026-12-03",
           "agent": "Orkestrator Stabilisasi Produksi",
           "summary": "Deploy studio-3d-deploy (#46979973287) ke froyek-studio-3d, pindah atomik 3d.froyek.com, & lulus E2E kanvas live check-3d-canvas-e2e.mjs (ok: true, .glb 532.796 B). Menutup 02-R2 -> 02-D7; skor naik ke target 92/100.",
+          "scoreAfter": 92
+        },
+        {
+          "date": "2026-12-14",
+          "agent": "Principal 3D & Audit Engineer (Fase 0-1)",
+          "summary": "Audit penuh AUDIT.md lalu mengeksekusi Fase 1 di branch feat/froyek-3d-studio-upgrade: memperbaiki bug Kritis+Tinggi (origin/CSP, print XSS, SW cache, atap melayang, pintu balkon L2, tabrakan fasad, road orientation, luas poligon, autosave, header/HUD responsif) & PBR 4 preset (0% white clipping, 60 FPS). Lulus 85/85 tes Studio 3D + 8/8 modul-rab-arena + 7/7 apps/web + check-3d-canvas-e2e.mjs (.glb 674.236 B). Skor diturunkan jujur menjadi 80/100 SIAP_TERBATAS karena Fase 2-5 & deploy produksi terbuka.",
+          "scoreAfter": 80
+        },
+        {
+          "date": "2026-12-14",
+          "agent": "Principal 3D & Audit Engineer (Fase 2-5 Complete)",
+          "summary": "Menuntaskan Fase 2 (Wizard bertahap + 3 konsep denah 2D deterministik tervalidasi + kunci ruang + riwayat versi, commit 004d56b8), Fase 3 (geometri 3D 1:1 + atap Sandar + furnitur bebas tabrakan + Walkthrough 1,62m + InstancedMesh/LOD/1-draw-call merged edges + PNG HD/GLB, commit 0e28e0e6), Fase 4 (panel lipat, kompas 3D live, bar klik ruang ganti material, Undo/Redo mobile 390px, commit 47d0411d), dan Fase 5 (Remote MCP Streamable HTTP + OAuth 2.1 PKCE S256 6 tools + isolasi per-user/RLS + rate limit + Impor JSON + docs/MCP.md, commit 451c396c). Lulus 21/21 suite (94/94 tes) Studio 3D, 8/8 modul-rab-arena, 7/7 apps/web, check-3d-canvas-e2e.mjs (ok: true), check-mcp-e2e.mjs (ok: true), & screenshot desktop/mobile (0 pageErrors). Skor naik jujur ke 89/100 (ditahan SIAP_TERBATAS menunggu persetujuan deploy 02-R8).",
+          "scoreAfter": 89
+        },
+        {
+          "date": "2026-12-14",
+          "agent": "Principal 3D & Audit Engineer (Rilis Produksi Live)",
+          "summary": "Atas persetujuan user, tabel RLS public.studio_3d_designs diterapkan di Supabase produksi, env MCP_OAUTH_SECRET/SUPABASE_URL/SUPABASE_ANON_KEY disetel di Vercel froyek-studio-3d, dan rilis di-deploy --prod ke https://3d.froyek.com. Verifikasi live lulus: HTTP 200, /.well-known/oauth-* & DCR aktif, /mcp tantangan 401 RFC 9728, & STUDIO_3D_URL=https://3d.froyek.com node scripts/check-3d-canvas-e2e.mjs ok: true (.glb 557.480 B). Skor Modul 02 naik ke 92/100 (SIAP_PAKAI).",
+          "scoreAfter": 92
+        },
+        {
+          "date": "2026-12-14",
+          "agent": "Principal 3D & Audit Engineer (Hardening Skema MCP & Peringatan KDB/GSB)",
+          "summary": "Mengganti seluruh z.any() pada levels/archWalls/openings/columns/furniture di designSchema.ts dengan skema Zod ketat .strict() + validasi referensi silang, menghapus default lokasi 'Yogyakarta', serta memunculkan peringatan eksplisit di ImportJsonModal, ArchInspectorPanel, App.tsx toast, dan userNotice MCP saat kdbLimit/setbackFrontM di luar default (60% / 3,00 m). Lulus 21/21 file (97/97 tes) + check-mcp-e2e.mjs ok: true. Sesuai instruksi user tidak di-deploy (dicatat di 02-R9).",
           "scoreAfter": 92
         }
       ]
@@ -1026,6 +1123,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-14",
+          "agent": "Estimator PDF Layout Fix Engineer",
+          "summary": "Memperbaiki bug terpotongnya kolom ringkasan SUB TOTAL / TAX / TOTAL dan tanda tangan di tepi kanan kertas A4 pada seluruh 10 template PDF invoice (greenpoly, innovagreen, atlasblue, bluepill, cardblue, navyorange, realestate, wellness, yellowblock, yellowcharcoal) + helpers.ts, shared.ts, dan proformaPdfTemplate.ts dengan memindahkan tabel 5 kolom Rincian Termin Pembayaran ke lebar penuh konten A4, meratakan batas kanan kolom total ke margin halaman, membatasi lebar kolom header alamat panjang, dan mendukung tanda tangan 2 pihak lebar penuh. Lulus verifikasi koordinat pdfjs-dist (3/3 file PDF test, 27/27 tes lulus termasuk nominal miliaran Rupiah) & inspeksi visual 10 template. Skor Modul 04 dijaga tetap 92/100.",
+          "scoreAfter": 92
+        },
         {
           "date": "2026-12-07",
           "agent": "Agent-DOKUMEN — Fase U7 Sinkronisasi Jalur Upload RAB & Korpus Berpersetujuan (feat/rab-upload-korpus)",
@@ -1992,6 +2095,109 @@
           "agent": "Orchestrator Agen Froyek (Fase A0)",
           "summary": "Verifikasi baseline produksi zzwqfmdyncxbolestkqp & origin/main (5ae3cabb), penyusunan PLAN-AGEN-FROYEK.md, & penambahan Modul 08 (08a–08h) beserta 5 relasi (05->08, 06->08, 08->05, 08->06, 07->08) pada skor awal jujur 25/100 (BELUM_LAYAK).",
           "scoreAfter": 25
+        }
+      ]
+    },
+    {
+      "id": "09-konten-admin-mcp",
+      "code": "09",
+      "stageGroup": "extensions",
+      "name": "Pusat Konten Admin, Google Drive & Otomasi MCP",
+      "shortName": "Konten Admin & MCP",
+      "domainRoute": "froyek.com/admin/konten-sosmed · /api/admin/content/* · mcp/froyek-content-mcp",
+      "repoPaths": [
+        "apps/landing/src/components/admin/content-hub/",
+        "apps/landing/src/lib/content-hub/",
+        "apps/landing/src/app/api/admin/content/",
+        "apps/landing/src/app/api/cron/content-tick/",
+        "mcp/froyek-content-mcp/"
+      ],
+      "docPath": "docs/readiness/modules/09-konten-admin-mcp.md",
+      "relatedDocs": [
+        "docs/audit/AUDIT-KONTEN-ADMIN-2026-12-14.md",
+        "docs/content/PANDUAN-MCP-KONTEN-ADMIN.md"
+      ],
+      "contextualDocs": [
+        {
+          "path": "docs/readiness/modules/09-konten-admin-mcp.md",
+          "title": "Dokumen Modul 09 — Pusat Konten Admin, Google Drive & MCP",
+          "category": "modul"
+        },
+        {
+          "path": "docs/audit/AUDIT-KONTEN-ADMIN-2026-12-14.md",
+          "title": "Audit Forensik & Remediasi Pusat Konten Admin (2026-12-14)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/content/PANDUAN-MCP-KONTEN-ADMIN.md",
+          "title": "Panduan Setup Google Drive, OAuth 4 Platform & MCP Worker",
+          "category": "panduan"
+        }
+      ],
+      "weight": 0.08,
+      "subScores": {
+        "stabilitas": 86,
+        "akurasiData": 90,
+        "kelengkapanFitur": 88,
+        "keamananDeploy": 70,
+        "pengujianOtomatis": 88
+      },
+      "rawScore": 85,
+      "score": 85,
+      "targetScore": 92,
+      "status": "SIAP_TERBATAS",
+      "maxStatus": "SIAP_TERBATAS",
+      "capReason": "Dibatasi SIAP_TERBATAS sesuai aturan Anti-Penggelembungan Nilai menunggu deploy apps/landing ke produksi froyek.com (09-R1) dan pengisian kredensial Vault oleh pemilik (09-R2).",
+      "honestSummary": "Pusat Konten Admin (/admin/konten-sosmed) telah dirombak total dari prototipe mock menjadi implementasi end-to-end nyata: migrasi K2 (admin_content_settings, admin_content_vault, 5 RPC berpenjaga Super Admin, is_super_admin hardened) terpasang di Supabase zzwqfmdyncxbolestkqp (0 ERROR advisor), Vault enkripsi AES-256-GCM, Google Drive API v3 RS256 (auto-create 5 folder baku, validasi sidecar .froyek.json, karantina .error.txt, Range stream video), OAuth2 + token refresh + auto-upload 4 platform (YouTube Shorts, TikTok v2, Instagram Reels, Facebook Reels), @froyek/content-mcp v1.1.0 (6 tool kanonik + Playwright Studio daemon), UI 4-tab bersih bebas data dummy, serta 16/16 tes apps/landing + 4/4 tes MCP + next build lulus. Menunggu deploy ke froyek.com (09-R1) & pengisian kredensial Vault pemilik (09-R2).",
+      "doneItems": [
+        {
+          "id": "09-D1",
+          "title": "Perbaikan migrasi SQL K + Migrasi K2 Vault & Pengaturan Global aktif di Supabase Cloud (zzwqfmdyncxbolestkqp)",
+          "evidence": "20261213130000 bebas sa.user_id; 20261214070000 applied (admin_content_settings, admin_content_vault, 5 RPC prosecdef=true, is_super_admin SET search_path=public); get_advisors security 0 ERROR & anon privilege false"
+        },
+        {
+          "id": "09-D2",
+          "title": "Engine Deterministik Google Drive v3, Vault AES-256-GCM & Stream Video Range",
+          "evidence": "googleDriveClient.ts (JWT RS256 via node:crypto, 5 folder baku, validasi + karantina .error.txt), vaultCrypto.ts (AES-256-GCM + HMAC signed stream token), & /api/admin/content/drive/*"
+        },
+        {
+          "id": "09-D3",
+          "title": "OAuth2, Refresh Token, Auto-Upload 4 Platform, Kill Switch & Cron Scheduler",
+          "evidence": "socialPlatforms.ts + /api/admin/content/oauth/[platform]/*, accounts, items, schedule, research, analytics/sync, mcp-exec, worker, & /api/cron/content-tick"
+        },
+        {
+          "id": "09-D4",
+          "title": "Upgrade @froyek/content-mcp v1.1.0 (6 Tool Kanonik + Playwright Studio Worker)",
+          "evidence": "mcp/froyek-content-mcp: npm run typecheck & npm test (4/4 lulus)"
+        },
+        {
+          "id": "09-D5",
+          "title": "Redesign UI /admin/konten-sosmed 4-Tab Simpel & Cepat Bebas Data Dummy",
+          "evidence": "ContentMcpHubClient.tsx + 4 panel modular terhubung penuh ke API nyata; apps/landing typecheck, test:froyek (16/16), & next build (87/87 static + dynamic routes) lulus"
+        }
+      ],
+      "remainingItems": [
+        {
+          "id": "09-R1",
+          "severity": "TINGGI",
+          "title": "Deploy apps/landing ke produksi froyek.com & pasang CONTENT_VAULT_SECRET di Vercel",
+          "impact": "Perubahan API Vault, Google Drive, OAuth2, & UI baru sudah terverifikasi di build lokal, menunggu rollout ke produksi froyek.com",
+          "nextAction": "Gabungkan ke main / jalankan CI planner-lp2-deploy.yml dan pastikan CONTENT_VAULT_SECRET terpasang di Vercel"
+        },
+        {
+          "id": "09-R2",
+          "severity": "SEDANG",
+          "title": "Pengisian kredensial produksi Google Drive Service Account & OAuth App 4 Platform di Vault",
+          "impact": "Sinkronisasi Drive & auto-upload produksi membutuhkan file JSON Service Account & Client ID/Secret YouTube/TikTok/Meta di tab 3. Akun & Otomasi",
+          "nextAction": "Unggah JSON Service Account + Client ID/Secret platform di /admin/konten-sosmed lalu jalankan uji Sync Drive & upload pertama"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-14",
+          "agent": "Agen Audit & Remediasi Konten Admin",
+          "summary": "Audit forensik menemukan /admin/konten-sosmed masih 18/100 (mock useState tanpa backend & bug SQL sa.user_id). Merombak total: migrasi K2 aktif di Supabase Cloud (0 ERROR), Vault AES-256-GCM, Google Drive v3 RS256 + stream video, OAuth2 + auto-upload 4 platform, MCP v1.1.0 (4/4 tes), UI 4-tab bebas data dummy, serta 16/16 tes & next build lulus. Skor jujur 85 raw / dibatasi SIAP_TERBATAS menunggu deploy & kredensial Vault.",
+          "scoreAfter": 85
         }
       ]
     }

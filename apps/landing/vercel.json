@@ -10,6 +10,10 @@
     {
       "path": "/api/cron/mayar-health",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/content-tick",
+      "schedule": "30 0 * * *"
     }
   ]
 }

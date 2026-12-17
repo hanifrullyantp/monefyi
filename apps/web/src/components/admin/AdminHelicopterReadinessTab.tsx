@@ -29,12 +29,14 @@ import docsBundleRaw from '@froyek-docs-bundle';
 import { ALUR_KERJA_SVG_DATA_URI } from './workflowDiagramUri';
 import ReadinessDocViewerModal, { type BundledDocItem } from './ReadinessDocViewerModal';
 import AdminAgentAiPanel from './AdminAgentAiPanel';
+import AdminIntegrationMapPanel from './AdminIntegrationMapPanel';
+import { INTEGRATION_ARROWS } from '../../data/integrationMapData';
 import { showToast } from '../../store/uiStore';
 
 type ModuleStatus = 'SIAP_PAKAI' | 'SIAP_TERBATAS' | 'INDIKATIF_BETA' | 'BELUM_LAYAK';
 type Severity = 'KRITIS' | 'TINGGI' | 'SEDANG' | 'RENDAH';
 type RelationKind = 'flow' | 'sync_2way' | 'feedback' | 'foundation';
-type AdminTab = 'overview' | 'modules' | 'blockers' | 'architecture' | 'docs' | 'agent_ai';
+type AdminTab = 'overview' | 'modules' | 'blockers' | 'architecture' | 'integration_map' | 'docs' | 'agent_ai';
 
 export interface ReadinessStageGroup {
   id: string;
@@ -341,6 +343,7 @@ export default function AdminHelicopterReadinessTab() {
     { id: 'agent_ai', label: 'Agen AI', count: moduleLookup['08-agen-manajer-otonom']?.score },
     { id: 'blockers', label: 'Blocker & Roadmap >90', count: allBlockers.length },
     { id: 'architecture', label: 'Arsitektur & Relasi', count: (DATA.relations || []).length },
+    { id: 'integration_map', label: 'Peta Integrasi', count: INTEGRATION_ARROWS.length },
     { id: 'docs', label: 'Pusat Dokumen', count: allDocs.length },
   ];
 
@@ -1271,6 +1274,9 @@ export default function AdminHelicopterReadinessTab() {
           onOpenDoc={openDocument}
         />
       )}
+
+      {/* TAB 7: PETA INTEGRASI (SERVER SUPER ADMIN CHECK) */}
+      {activeTab === 'integration_map' && <AdminIntegrationMapPanel />}
 
       {/* In-App Contextual Markdown Document Reader Modal */}
       <ReadinessDocViewerModal

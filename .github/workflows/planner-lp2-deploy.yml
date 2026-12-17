@@ -35,7 +35,7 @@ jobs:
         run: npm run typecheck
 
       - name: Unit tests
-        run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/lib/services/midtransHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts
+        run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/lib/services/midtransHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts src/lib/content-hub/__tests__/contentHub.test.ts
 
       - name: Build
         run: npm run build

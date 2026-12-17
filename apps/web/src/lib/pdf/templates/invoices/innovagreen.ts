@@ -2,16 +2,14 @@ import type { TDocumentDefinitions, Content } from 'pdfmake/interfaces';
 import type { InvoicePdfContext } from '../../invoicePdfContext';
 import {
   baseDoc,
-  combineBackground,
   footerBlock,
-  notesBlock,
   paletteFor,
 } from '../shared';
 import {
+  invoiceBottomNotesAndSignature,
   invoiceBreakdownTable,
-  invoiceInstallmentsTable,
+  invoiceInstallmentsSection,
   invoicePaymentInfoBox,
-  invoiceSignatureBlock,
   invoiceStatusBadge,
 } from './helpers';
 
@@ -83,7 +81,7 @@ export function buildInvoiceInnovaGreen(ctx: InvoicePdfContext): TDocumentDefini
           ],
         },
         {
-          width: 'auto',
+          width: 195,
           stack: [
             { text: 'INVOICE', fontSize: 20, bold: true, color: darkInk, characterSpacing: 1.5, alignment: 'right' },
             {
@@ -106,10 +104,11 @@ export function buildInvoiceInnovaGreen(ctx: InvoicePdfContext): TDocumentDefini
               layout: 'noBorders',
               margin: [0, 2, 0, 4] as [number, number, number, number],
             },
-            invoiceStatusBadge(ctx, greenDark),
+            invoiceStatusBadge(ctx, greenDark, '#FFFFFF', 'right'),
           ],
         },
       ],
+      columnGap: 16,
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
@@ -165,21 +164,17 @@ export function buildInvoiceInnovaGreen(ctx: InvoicePdfContext): TDocumentDefini
       margin: [0, 0, 0, 12] as [number, number, number, number],
     },
 
-    // Bagian Bawah: Payment Info & Grand Total
+    // Bagian Ringkasan: Payment Info di kiri & Grand Total di kanan
     {
       columns: [
         {
           width: '*',
           stack: [
             invoicePaymentInfoBox(ctx, '#F9FAFB', '#E5E7EB', darkInk),
-            { text: 'Rincian Termin Pembayaran', fontSize: 9, bold: true, color: darkInk, margin: [0, 6, 0, 2] as [number, number, number, number] },
-            invoiceInstallmentsTable(ctx, greenBrand, zebraBg),
-            ...notesBlock(ctx),
           ],
         },
-        { width: 18, text: '' },
         {
-          width: 195,
+          width: 215,
           stack: [
             invoiceBreakdownTable(ctx),
             // Grand Total Bar Hijau
@@ -192,9 +187,10 @@ export function buildInvoiceInnovaGreen(ctx: InvoicePdfContext): TDocumentDefini
                       stack: [
                         {
                           columns: [
-                            { text: 'Grand total', fontSize: 8.5, bold: true, color: '#FFFFFF' },
-                            { text: ctx.grandTotal, fontSize: 12.5, bold: true, color: '#FFFFFF', alignment: 'right' as const },
+                            { width: 'auto', text: 'Grand total', fontSize: 8.5, bold: true, color: '#FFFFFF', margin: [0, 2, 0, 0] as [number, number, number, number] },
+                            { width: '*', text: ctx.grandTotal, fontSize: 12.5, bold: true, color: '#FFFFFF', alignment: 'right' as const },
                           ],
+                          columnGap: 6,
                         },
                       ],
                       fillColor: greenBrand,
@@ -204,13 +200,19 @@ export function buildInvoiceInnovaGreen(ctx: InvoicePdfContext): TDocumentDefini
                 ],
               },
               layout: 'noBorders',
-              margin: [0, 2, 0, 10] as [number, number, number, number],
+              margin: [0, 2, 0, 6] as [number, number, number, number],
             },
-            invoiceSignatureBlock(ctx, 'Hormat Kami', greenBrand),
           ],
         },
       ],
+      columnGap: 16,
     },
+
+    // Rincian Termin Pembayaran (lebar penuh)
+    ...invoiceInstallmentsSection(ctx, 'Rincian Termin Pembayaran', darkInk, greenBrand, zebraBg),
+
+    // Catatan & Tanda Tangan
+    ...invoiceBottomNotesAndSignature(ctx, 'Hormat Kami', greenBrand),
 
     // Footer
     ...footerBlock(ctx, greenBrand),

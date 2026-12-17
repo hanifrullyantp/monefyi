@@ -141,7 +141,7 @@ BEGIN
       SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = tbl AND policyname = tbl || '_super_admin_all'
     ) THEN
       EXECUTE format(
-        'CREATE POLICY %I ON public.%I FOR ALL TO authenticated USING (EXISTS (SELECT 1 FROM public.app_super_admins sa WHERE sa.user_id = (select auth.uid()))) WITH CHECK (EXISTS (SELECT 1 FROM public.app_super_admins sa WHERE sa.user_id = (select auth.uid())))',
+        'CREATE POLICY %I ON public.%I FOR ALL TO authenticated USING ((SELECT public.is_super_admin())) WITH CHECK ((SELECT public.is_super_admin()))',
         tbl || '_super_admin_all',
         tbl
       );
