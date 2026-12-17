@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [SYNC-READINESS-2026-12-17] 2026-12-17 — Sinkronisasi artefak generated setelah readiness 2026-12-17
+- **Branch:** `main` langsung (perbaikan CI)
+- **Perubahan & Alasan:** regenerasi `agent-core/src/appKnowledgeBase.generated.ts` (updatedAt 2026-12-17 dari `froyek-readiness.json`), salinan `_shared/agent` & `apps/web/vendor/agent-core`, `knowledgeIndex.generated.ts`, ringkasan `aiKnowledgeSummary`/`aiCoverageMatrix`, `docs/agent/H-MATRIKS-CAKUPAN.md`, dan bundle readiness agar `build-ai-knowledge --check`, `sync-app-knowledge --check`, `sync-agent-shared --check`, dan `sync-readiness --check` lulus di CI.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** Tidak ada.
+- **Tes Ditambah:** Tidak ada.
+- **Dampak ke Tool Agent:** Basis pengetahuan aplikasi agent disegarkan ke tanggal readiness terbaru.
+- **Cara Rollback:** `git revert` commit ini lalu jalankan ulang generator.
+
 ## [UNMERGED-DENAH-V2-FINANCE] 2026-12-17 — Posting Jurnal Transfer Antar-Proyek, Reversal Hapus Transfer, Guard COA Manager & Tata Letak PDF Invoice
 - **Branch:** `feat/unmerged-denah-v2-finance` *(dari `main` `b33d0b4c`; memindahkan kerja unik commit `j` di `feat/froyek-3d-studio-upgrade`)*
 - **Perubahan & Alasan (`projectTransferService.ts`, `financeV2/interprojectLoanService.ts`, `financeV2/accountService.ts`):**
