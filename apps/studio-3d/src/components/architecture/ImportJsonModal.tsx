@@ -21,6 +21,18 @@ import { validateDesignPayload } from '../../mcp/designValidator';
 import { parseStudioDocument, type OpenedInteroDocument } from '../../lib/persistence';
 import { detectStudioJsonKind, parseLooseJsonText, type StudioJsonKind } from '../../lib/autoImport';
 
+/** True bila JSON mentah berformat FroyekFurnitureV1/V2 atau membawa array `furniture` eksplisit. */
+export function shouldRevealFurnitureForImport(text: string, opened: OpenedInteroDocument | undefined): boolean {
+  if (!opened) return false;
+  const loose = parseLooseJsonText(text);
+  if (detectStudioJsonKind(loose) === 'froyek_furniture') return true;
+  if (loose && typeof loose === 'object' && !Array.isArray(loose)) {
+    const furn = (loose as { furniture?: unknown }).furniture;
+    if (Array.isArray(furn) && furn.length > 0) return true;
+  }
+  return opened.kind === 'house_scene' && (opened.scene.furniture?.length ?? 0) > 0;
+}
+
 const KITCHEN_SET_EXAMPLE = {
   schemaVersion: 'FroyekFurnitureV1',
   projectName: 'Kitchen Set Fluted Glass 3,0 x 2,5 m',
@@ -70,7 +82,7 @@ const MODE_STYLE: Record<ImportMode, { bg: string; color: string }> = {
   unknown: { bg: 'var(--bg-secondary)', color: 'var(--text-tertiary)' },
 };
 
-function inspectImportJson(text: string): ImportInspection | null {
+export function inspectImportJson(text: string): ImportInspection | null {
   if (!text.trim()) return null;
   const kind = detectStudioJsonKind(text);
   const loose = parseLooseJsonText(text);
@@ -249,7 +261,8 @@ export function ImportJsonModal() {
       useStore.getState().setImportedSessionLock(true);
       s.ui({ showImportJson: false, showHouseWizard: false });
       const st = useStore.getState();
-      st.ui({ resetViewRequest: st.resetViewRequest + 1 });
+      const revealFurniture = shouldRevealFurnitureForImport(jsonText, res.opened);
+      st.ui({ resetViewRequest: st.resetViewRequest + 1, ...(revealFurniture ? { roofMode: 'hidden' as const } : {}) });
       if (res.opened.kind === 'house_scene') {
         toast(`Desain "${res.opened.scene.meta.projectName}" dibangun ke Studio 3D & RAB`, 'success');
       } else if (res.opened.kind === 'project') {
@@ -384,7 +397,7 @@ export function ImportJsonModal() {
               </button>
               <button type="button" className="btn btn-sm btn-secondary flex items-center gap-1.5" onClick={() => void handlePasteReplace()}>
                 <ClipboardPaste size={13} />
-                <span>Tempel &amp; Ganti</span>
+                <span>Tempel &amp; Ganti dari Clipboard</span>
               </button>
               <button type="button" className="btn btn-sm btn-secondary flex items-center gap-1.5" onClick={handleClear}>
                 <Eraser size={13} />
@@ -497,6 +510,7 @@ export function ImportJsonModal() {
               type="button"
               className="btn btn-primary flex items-center gap-1.5"
               data-testid="import-json-apply"
+              disabled={jsonText.trim() === ''}
               onClick={() => void handleApplyToStudio()}
             >
               <Play size={14} />

@@ -84,7 +84,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       if (useStore.getState().importedSessionLock) return;
       const savedHouse = await loadHouseSceneDraft('draft');
       const cur = useStore.getState();
-      if (cur.importedSessionLock || cur.houseScene || cur.items.length) return;
+      if (cur.importedSessionLock || cur.houseScene || cur.showImportJson || cur.items.length) return;
       if (savedHouse) {
         cur.loadHouseScene(savedHouse.scene);
         cur.markSaved();

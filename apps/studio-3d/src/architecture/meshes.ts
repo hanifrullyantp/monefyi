@@ -1261,8 +1261,15 @@ const PANEL_TRACK_MM = 9;
 function defaultCabinetSpec(item: ArchFurniture): ArchCabinetSpec {
   return {
     tiers: [{ hM: item.hM, door: 'sliding', doorCount: 2, shelves: 1 }],
+    bays: 1,
+    boardM: 0.018,
+    plinthM: 0.08,
+    crownMolding: false,
+    handleless: true,
+    grainDirection: 'vertical',
     interiorColor: '#FFFFFF',
-    accentBand: { enabled: true, color: '#C7CCD1' },
+    accentBand: { enabled: true, color: '#C7CCD1', heightM: 0.065, wrapSides: true, metalness: 0.96, roughness: 0.06 },
+    shelfSupport: 'l_bracket_white',
   };
 }
 
@@ -1304,7 +1311,10 @@ function buildCabinetDetail(
         const track = pIdx % 2 === 0 ? PANEL_TRACK_MM : -PANEL_TRACK_MM;
         const closedX = -w / 2 + DOOR_REVEAL_MM + panelW / 2 + pIdx * (panelW + DOOR_REVEAL_MM);
         const openShift = isOpen ? panelW * (tier.doorCount - pIdx - 0.5) : 0;
-        add(g, pool, panelW, th - DOOR_REVEAL_MM * 2, DOOR_THICK_MM, mainMat, closedX + openShift, yMm + th / 2, doorZ + track);
+        const minDoorX = -w / 2 + DOOR_REVEAL_MM + panelW / 2;
+        const maxDoorX = w / 2 - DOOR_REVEAL_MM - panelW / 2;
+        const doorX = isOpen ? Math.min(maxDoorX, Math.max(minDoorX, closedX + openShift)) : closedX;
+        add(g, pool, panelW, th - DOOR_REVEAL_MM * 2, DOOR_THICK_MM, mainMat, doorX, yMm + th / 2, doorZ + track);
       }
     } else if (tier.door === 'swing') {
       add(g, pool, w - DOOR_REVEAL_MM * 2, th - DOOR_REVEAL_MM * 2, DOOR_THICK_MM, mainMat, 0, yMm + th / 2, isOpen ? doorZ + w / 2 : doorZ);

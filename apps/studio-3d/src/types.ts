@@ -153,7 +153,7 @@ export interface ItemConfig {
   shelfSupport?: 'standard' | 'l_bracket_white';
   accentBand?: { enabled: boolean; color: string; yBottomMm?: number; heightMm: number; wrapSides: boolean };
   slidingDoors?: boolean;
-  doorsStyle?: 'swing' | 'sliding' | 'open';
+  doorsStyle?: 'swing' | 'sliding' | 'open' | 'flap_down';
   sinkFinish?: 'steel' | 'matte_black';
   faceStyle?: 'flat' | 'shaker' | 'beadboard' | 'wood_slat';
   glassStyle?: 'clear' | 'fluted' | 'smoked';

@@ -45,6 +45,43 @@ function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   throw last;
 }
 
+export function buildArchitectureSyncKey(
+  sceneData: HouseSceneV1,
+  opts: {
+    activeLevel?: number;
+    roofMode?: string;
+    openIds?: string[];
+    openFurnitureIds?: string[];
+    selectedIds?: string[];
+    soloActiveLevel?: boolean;
+  },
+  hideCeilings: boolean,
+  lightingPreset: LightingPresetId,
+): string {
+  return JSON.stringify([
+    sceneData.meta.projectId,
+    sceneData.meta.geometryHash,
+    sceneData.meta.revision,
+    sceneData.rooms,
+    sceneData.archWalls,
+    sceneData.openings,
+    sceneData.stairs,
+    sceneData.roof,
+    sceneData.facade,
+    sceneData.materials,
+    sceneData.site,
+    sceneData.furniture,
+    opts.activeLevel,
+    opts.roofMode,
+    opts.openIds,
+    opts.openFurnitureIds,
+    opts.selectedIds,
+    opts.soloActiveLevel,
+    hideCeilings,
+    lightingPreset,
+  ]);
+}
+
 export class SceneController {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -1244,25 +1281,7 @@ export class SceneController {
     this.archLastSectionCut = opts.sectionCut;
     const hideCeilings = this.viewMode === 'top' || opts.roofMode === 'hidden' || Boolean(opts.soloActiveLevel);
 
-    const key = JSON.stringify([
-      sceneData.meta.revision,
-      sceneData.rooms,
-      sceneData.archWalls,
-      sceneData.openings,
-      sceneData.stairs,
-      sceneData.roof,
-      sceneData.facade,
-      sceneData.materials,
-      sceneData.site,
-      sceneData.furniture,
-      opts.activeLevel,
-      opts.roofMode,
-      opts.openIds,
-      opts.selectedIds,
-      opts.soloActiveLevel,
-      hideCeilings,
-      this.lightingPreset,
-    ]);
+    const key = buildArchitectureSyncKey(sceneData, opts, hideCeilings, this.lightingPreset);
     if (key === this.archKey) {
       this.updateArchitectureSectionCut(opts.sectionCut);
       return;

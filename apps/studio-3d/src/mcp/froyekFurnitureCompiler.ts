@@ -454,10 +454,7 @@ function buildTiers(unit: FroyekFurnitureUnit, heightMm: number, widthMm: number
     });
   }
   const doorFromEnum = typeof unit.doors === 'string' ? unit.doors : null;
-  const sliding =
-    doorFromEnum === 'sliding' ||
-    unit.kind === 'lemari' ||
-    (unit.kind === 'kitchen_base' && doorFromEnum === 'sliding');
+  const sliding = doorFromEnum === 'sliding' || unit.kind === 'lemari';
   const door = doorFromEnum === 'open' ? 'open' : sliding ? 'sliding' : unit.doorType === 'flap_down' ? 'flap_down' : 'swing';
   const doorCount =
     unit.doorCount ??
@@ -469,7 +466,6 @@ function buildTiers(unit: FroyekFurnitureUnit, heightMm: number, widthMm: number
 function mapItemTypeAndConfig(unit: FroyekFurnitureUnit): { type: ItemType; config: ItemConfig; name: string } {
   const widthMm = mm(unit.lengthM);
   const heightMm = mm(unit.heightM);
-  const depthMm = mm(unit.depthM);
   const tiers = buildTiers(unit, heightMm, widthMm);
   const doorCount = Math.min(6, unit.doorCount ?? (typeof unit.doors === 'number' ? unit.doors : (tiers[0]?.doorCount ?? 2))) as 0 | 1 | 2;
   const drawerCount = unit.drawerCount ?? unit.drawers ?? 0;
@@ -647,7 +643,7 @@ function mapItemTypeAndConfig(unit: FroyekFurnitureUnit): { type: ItemType; conf
         config: {
           ...baseConfig,
           handleless: unit.handleless ?? true,
-          slidingDoors: unit.slidingDoors ?? tiers.some((t) => t.door === 'sliding') || true,
+          slidingDoors: true,
           crownMolding: unit.crownMolding,
           kindLabel: unit.kind,
         },
@@ -799,6 +795,7 @@ export function compileFroyekFurnitureToProjectData(raw: unknown): ProjectData {
     }
   })();
 
+  const now = new Date().toISOString();
   const items: Item[] = prep.units.map((unit, index) => {
     const { type, config, name } = mapItemTypeAndConfig(unit);
     const x = mm(unit.xM ?? unit.x ?? 0);
@@ -824,11 +821,11 @@ export function compileFroyekFurnitureToProjectData(raw: unknown): ProjectData {
       visible: true,
       locked: false,
       colorLabel: unit.color ?? null,
+      createdAt: now,
     };
   });
 
   const walls = buildWalls(prep, items);
-  const now = new Date().toISOString();
   const project: ProjectData = {
     formatVersion: '1.0',
     appVersion: '3d-studio-3.3',

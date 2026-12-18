@@ -193,7 +193,6 @@ export function Viewport() {
       if (s.showShadows !== p.showShadows) ctl.setShadows(s.showShadows);
       if (s.dimensions !== p.dimensions) ctl.syncDimensions(s.dimensions);
       if (s.focusRequest !== p.focusRequest) ctl.focus(s.designDomain === 'architecture' ? s.selectedArchIds : s.selectedIds);
-      if (s.resetViewRequest !== p.resetViewRequest) ctl.resetView();
       if (s.zoomRequest !== p.zoomRequest && s.zoomRequest.dir) ctl.zoom(s.zoomRequest.dir > 0 ? 1.25 : 0.8);
       if (s.items !== p.items || s.walls !== p.walls || s.settings !== p.settings || s.selectedIds !== p.selectedIds || s.showDimensions !== p.showDimensions || s.dimLayers !== p.dimLayers || s.dimUnit !== p.dimUnit || s.dimDecimals !== p.dimDecimals || s.theme !== p.theme) refreshDims();
       if (s.arPins !== p.arPins) ctl.setPinMarkers(s.arPins.a, s.arPins.b);
@@ -220,6 +219,7 @@ export function Viewport() {
         s.roofMode !== p.roofMode ||
         s.soloLevel !== p.soloLevel ||
         s.openArchIds !== p.openArchIds ||
+        s.openCabinetIds !== p.openCabinetIds ||
         s.selectedArchIds !== p.selectedArchIds ||
         s.lightingPreset !== p.lightingPreset;
       if (archGeomChanged) {
@@ -239,6 +239,7 @@ export function Viewport() {
       } else if (s.sectionCut !== p.sectionCut && s.designDomain === 'architecture') {
         ctl.updateArchitectureSectionCut(s.sectionCut);
       }
+      if (s.resetViewRequest !== p.resetViewRequest) ctl.resetView();
     });
     const ro = new ResizeObserver(() => ctl.resize());
     if (hostRef.current) ro.observe(hostRef.current);

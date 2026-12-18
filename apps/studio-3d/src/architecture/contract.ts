@@ -295,7 +295,7 @@ export const cabinetDetailSpecSchema = z.object({
   bodyColor: z.string().optional(),
   grainDirection: z.enum(['vertical', 'horizontal', 'none']).default('vertical'),
   interiorColor: z.string().default('#F5F5F3'),
-  accentBand: archCabinetAccentBandSchema.default({ enabled: true, color: '#C7CCD1' }),
+  accentBand: archCabinetAccentBandSchema.default({ enabled: true, color: '#C7CCD1', heightM: 0.065, wrapSides: true, metalness: 0.96, roughness: 0.06 }),
   shelfSupport: z.enum(['standard', 'l_bracket_white']).default('l_bracket_white'),
 });
 export const archCabinetSpecSchema = cabinetDetailSpecSchema;
