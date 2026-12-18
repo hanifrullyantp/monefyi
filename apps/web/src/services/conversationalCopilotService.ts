@@ -27,6 +27,7 @@ import {
   type EstimatorProjectCandidate,
 } from '../lib/chat/estimatorChatParser';
 import type { PageContextDescriptor } from '../lib/chat/pageContextRegistry';
+import { buildAiLessonsPromptBlock } from '../lib/chat/aiLessons';
 import {
   calcItemRow,
   emptyItem,
@@ -78,6 +79,7 @@ export interface CopilotRunParams {
   readOnlyAiMode: boolean;
   viewerRole?: string | null;
   recentMessages?: readonly CopilotRecentTurn[];
+  lessons?: { kind: string; topic: string; rule: string }[];
   onStatus?: (label: string) => void;
 }
 
@@ -2665,6 +2667,7 @@ export async function runMultimodalLlmCopilot(
     '{"reply":"string jawaban natural","navigateRoute":"/app/... atau null","navigateLabel":"string label tombol atau null","patchOps":[],"proposedAction":{"intent":"none|append_estimation_items|create_estimation_draft|update_project_progress|create_todo","targetEstimationId":"id estimasi yg sudah ada atau null","targetProjectId":"id proyek atau null","title":"judul","items":[{"name":"nama item","qty":1,"unit":"ls","sellingPrice":700000,"notes":"rincian komponen"}],"progressPct":0},"quickReplies":["saran lanjutan 1","saran lanjutan 2"]}',
     '5. Jika user minta "masukkan di estimator <nama/owner>", PRIORITASKAN Estimator yang SUDAH ADA di `aliases` / `estimations` kecuali user eksplisit minta dokumen baru.',
     `6. Mode readOnlyAiMode saat ini: ${params.readOnlyAiMode ? 'AKTIF (set patchOps = [] dan proposedAction.intent = "none")' : 'nonaktif'}.`,
+    buildAiLessonsPromptBlock(params.lessons ?? []),
     '',
     `WORKSPACE_JSON:\n${workspaceJson}`,
   ].join('\n');

@@ -46,6 +46,30 @@ export type CompactPromptInput = {
   hasAttachments?: boolean;
 };
 
+export function buildLessonsPromptBlock(rawLessons: unknown): string {
+  if (!Array.isArray(rawLessons) || rawLessons.length === 0) return '';
+  const lines = rawLessons
+    .slice(0, 8)
+    .map((l) => {
+      const rec = (l ?? {}) as Record<string, unknown>;
+      const rule = String(rec.rule ?? '')
+        .replace(/[\u0000-\u001F\u007F]/g, ' ')
+        .replace(/[<>]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 200);
+      if (!rule) return null;
+      const kind = String(rec.kind ?? 'koreksi').slice(0, 20) || 'koreksi';
+      return `- [${kind}] ${rule}`;
+    })
+    .filter((s): s is string => !!s);
+  if (lines.length === 0) return '';
+  return [
+    'PELAJARAN DARI KOREKSI PENGGUNA SEBELUMNYA (WAJIB dipatuhi; jangan ulangi kesalahan yang sama):',
+    ...lines,
+  ].join('\n');
+}
+
 export function buildCompactSopPrompt(input: CompactPromptInput): {
   systemPrompt: string;
   userPrompt: string;
@@ -57,6 +81,7 @@ export function buildCompactSopPrompt(input: CompactPromptInput): {
     args: t.args.map((a) => `${a.name}:${a.type}${a.required ? '*' : ''}`),
   }));
   const fewShot = (input.sopId && SOP_FEW_SHOT[input.sopId]) || SOP_FEW_SHOT.default;
+  const aiLessonsBlock = buildLessonsPromptBlock(input.contextSummary.ai_lessons);
 
   const systemPrompt = [
     `Anda agen Froyek (${input.agentId}, SOP=${input.sopId || 'umum'}) berbahasa Indonesia singkat & jujur.`,
@@ -65,6 +90,7 @@ export function buildCompactSopPrompt(input: CompactPromptInput): {
     '{"thought":string,"tool_name":string|null,"tool_args":object,"answer":string,"needs_clarification":boolean,"question":string,"evidence_refs":string[]}',
     `Tools (maks 1 tool per giliran): ${JSON.stringify(toolsSchema)}`,
     fewShot,
+    aiLessonsBlock,
     input.hasAttachments
       ? 'Ada lampiran foto: ekstrak detail faktual dari gambar (progres/nota) dan sertakan evidence_refs.'
       : '',

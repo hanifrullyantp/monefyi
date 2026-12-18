@@ -28,9 +28,13 @@
     <g transform="translate(1985, 16)">
       <rect width="328" height="86" rx="16" fill="#0F172A" />
       <text x="20" y="28" font-size="11" font-weight="700" fill="#94A3B8">SKOR KESELURUHAN JUJUR</text>
-      <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">81<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
+      <text x="20" y="64" font-size="34" font-weight="900" fill="#FCD34D">82<tspan font-size="16" fill="#94A3B8">/100</tspan></text>
       <text x="150" y="42" font-size="12" font-weight="700" fill="#FDA4AF">2 Blocker KRITIS</text>
+<<<<<<< HEAD
       <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">73 Selesai / 21 Sisa</text>
+=======
+      <text x="150" y="62" font-size="12" font-weight="600" fill="#6EE7B7">76 Selesai / 19 Sisa</text>
+>>>>>>> origin/main
     </g>
   </g>
   <text x="60" y="174" font-size="13" font-weight="800" fill="#334155" letter-spacing="0.6">TAHAP HULU: AKUISISI KLIEN, DESAIN 3D AI &amp; KALKULASI RAB</text>
@@ -78,7 +82,11 @@
     <rect x="510" y="98" width="136" height="26" rx="13" fill="#D1FAE5" stroke="#6EE7B7" />
     <text x="578" y="115" font-size="10.5" font-weight="800" fill="#065F46" text-anchor="middle">SIAP_PAKAI</text>
 
+<<<<<<< HEAD
     <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (14)</text>
+=======
+    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (8)</text>
+>>>>>>> origin/main
     <text x="20" y="186" font-size="12" fill="#1E293B">✓ Kontrak kanonik HouseSceneV1 &amp; sinkronisasi 2 arah real-time ke Engine RAB</text>
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Toolset penuh arsitek mudah + pro, Denah 2D SVG, &amp; ekspor glTF (.glb)/OBJ</text>
     <text x="20" y="230" font-size="12" fill="#1E293B">✓ AI Co-pilot Arsitek (teks + suara id-ID + chip klik 3D + pratinjau diff + undo)</text>
@@ -239,21 +247,29 @@
     <rect x="910" y="98" width="136" height="26" rx="13" fill="#E0F2FE" stroke="#7DD3FC" />
     <text x="978" y="115" font-size="10.5" font-weight="800" fill="#0369A1" text-anchor="middle">SIAP_TERBATAS</text>
 
-    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (24)</text>
+    <text x="20" y="164" font-size="11.5" font-weight="800" fill="#065F46">SUDAH SELESAI (32)</text>
     <text x="20" y="186" font-size="12" fill="#1E293B">✓ Audit Baseline A0 terverifikasi terhadap produksi Supabase (34 org, 23 proyek, 73 Edge Functions aktif) &amp; rencana induk A0–A12</text>
     <text x="20" y="208" font-size="12" fill="#1E293B">✓ Skema DB agen (22 tabel) + 12 tool registry awal + 10 SOP proyek/keuangan + adapter Telegram dasar tersedia di repo</text>
     <text x="20" y="230" font-size="12" fill="#1E293B">✓ Fase A1 Selesai Terverifikasi Penuh: 4 bug planner-agent-run (v19 ACTIVE), runtime.ts tunggal, decideActionStatus plafon/13 aksi l…</text>
     <line x1="18" y1="252" x2="1062" y2="252" stroke="#E2E8F0" />
+<<<<<<< HEAD
     <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (4 · 0 KRITIS)</text>
+=======
+    <text x="20" y="274" font-size="11.5" font-weight="800" fill="#92400E">BELUM SELESAI / BLOCKER (5 · 0 KRITIS)</text>
+>>>>>>> origin/main
     <rect x="20" y="288" width="54" height="18" rx="9" fill="#D97706" />
     <text x="47" y="300" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">TINGGI</text>
     <text x="82" y="301" font-size="12" fill="#334155">Uji Inferensi Live 5 Model OpenRouter :free &amp; Eksekusi Rencana Sesi Pemilik Terautentikasi di Intero</text>
     <rect x="20" y="318" width="54" height="18" rx="9" fill="#64748B" />
     <text x="47" y="330" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
-    <text x="82" y="331" font-size="12" fill="#334155">Eksekusi Pilot Hidup 2–4 Minggu pada Intero / Org Ramah (L1/L2 Reversible)</text>
+    <text x="82" y="331" font-size="12" fill="#334155">Uji AI-dalam-lingkaran Mesin Jawab dengan sesi pemilik + konfigurasi model Intero masih memuat model hilang (perlu pemilik ubah di Peng…</text>
     <rect x="20" y="348" width="54" height="18" rx="9" fill="#64748B" />
     <text x="47" y="360" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">SEDANG</text>
+<<<<<<< HEAD
     <text x="82" y="361" font-size="12" fill="#334155">Verifikasi Browser Live Sesi Pemilik Terautentikasi untuk Dashboard Kantor AI</text>
+=======
+    <text x="82" y="361" font-size="12" fill="#334155">Eksekusi Pilot Hidup 2–4 Minggu pada Intero / Org Ramah (L1/L2 Reversible)</text>
+>>>>>>> origin/main
     <rect x="18" y="392" width="1044" height="32" rx="10" fill="#F8FAFC" stroke="#E2E8F0" />
     <text x="540" y="413" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Dibatasi SIAP_TERBATAS sesuai aturan Anti-Penggelembungan…</text>
   </g>
@@ -300,7 +316,7 @@
         <text x="2064" y="28" font-size="10.5" font-weight="800" fill="#0369A1" text-anchor="middle">SIAP_TERBATAS</text>
         <text x="2204" y="33" font-size="22" font-weight="900" fill="#FCD34D" text-anchor="end">74/100</text>
         <text x="18" y="64" font-size="12" fill="#CBD5E1">Migrasi hardening RLS Fase 6, penguncian RLS 9 tabel public (get_advisors security 0 ERROR), pencabutan RPC SECURITY DEFINER sensitif dari anon,…</text>
-        <text x="18" y="96" font-size="11.5" font-weight="700" fill="#6EE7B7">✓ Selesai: 5 item (Rotasi &amp; sinkronisasi secret key Supabase baru ke GitHub Secrets &amp; Ve…)</text>
+        <text x="18" y="96" font-size="11.5" font-weight="700" fill="#6EE7B7">✓ Selesai: 6 item (Rotasi &amp; sinkronisasi secret key Supabase baru ke GitHub Secrets &amp; Ve…)</text>
         <text x="18" y="122" font-size="11.5" font-weight="700" fill="#FDA4AF">⚠ Blocker: 1 item (Nonaktifkan legacy JWT anon &amp; service_role keys setelah audit log kli…)</text>
       </g>
   </g>

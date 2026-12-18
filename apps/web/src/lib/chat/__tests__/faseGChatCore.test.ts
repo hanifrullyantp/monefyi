@@ -86,6 +86,13 @@ import {
   setUiFeatureFlag,
 } from '../uiFeatureFlags';
 import { parseWaShorthand, parseWaShorthandDraft } from '../../../lib/waLedgerChat';
+import {
+  buildAiLessonsPromptBlock,
+  detectLessonFromUserMessage,
+  loadAiLessons,
+  recordAiLesson,
+  selectRelevantAiLessons,
+} from '../aiLessons';
 import type { ChatActionCardBlock, ChatScanDecisionBlock } from '../chatBlocks';
 
 function makeFixtureRawData() {
@@ -768,5 +775,47 @@ Duit keluar :
 
     // Pertanyaan tetap tidak dipakai jadi draf
     expect(parseWaShorthandDraft('gimana kabar proyek Kemang?', projects)).toBeNull();
+  });
+
+  it('Fase-I memori pelajaran: koreksi eksplisit disimpan, diakui, dan dipilih ulang', async () => {
+    // 1) Deteksi pola koreksi
+    expect(detectLessonFromUserMessage('koreksi: Dewi itu proyek Kc Karet Verita')?.kind).toBe('koreksi');
+    expect(detectLessonFromUserMessage('salah, seharusnya total memakai harga setelah PPN')?.kind).toBe(
+      'koreksi',
+    );
+    expect(detectLessonFromUserMessage('buat proyek Kemang')).toBeNull();
+
+    // 2) Perintah koreksi lewat runChatCommand: disimpan & diakui tanpa dikirim ke agen
+    const rawData = makeFixtureRawData();
+    const sess = useChatWorkspaceStore.getState().createSession({ activate: true });
+    useChatWorkspaceStore.getState().setReadOnlyAiMode(false);
+    const ack = await runChatCommand({
+      sessionId: sess.id,
+      text: 'koreksi: Dewi itu proyek Kc Karet Verita, jangan proyek Lisa',
+      pageContext: null,
+      rawData,
+      orgId: 'org-demo-les',
+      demoActive: true,
+    });
+    expect(ack.content).toContain('catat pelajaran');
+    const stored = loadAiLessons('org-demo-les');
+    expect(stored.some((l) => l.rule.toLowerCase().includes('dewi itu proyek'))).toBe(true);
+
+    // 3) Pelajaran relevan terpilih untuk pesan berikutnya & blok prompt terbentuk
+    const picked = selectRelevantAiLessons(stored, 'belanja untuk Dewi hari ini', 3);
+    expect(picked[0]?.rule.toLowerCase()).toContain('dewi');
+    expect(buildAiLessonsPromptBlock(picked.map((l) => ({ kind: l.kind, topic: l.topic, rule: l.rule })))).toContain(
+      'PELAJARAN DARI KOREKSI PENGGUNA',
+    );
+
+    // 4) Record ganda memperkuat bobot, bukan menduplikasi
+    recordAiLesson({
+      orgId: 'org-demo-les',
+      kind: 'koreksi',
+      rule: 'dewi itu proyek kc karet verita, jangan proyek lisa',
+      source: 'feedback_turun',
+    });
+    expect(loadAiLessons('org-demo-les').filter((l) => l.rule.toLowerCase().includes('dewi'))).toHaveLength(1);
+    expect(loadAiLessons('org-demo-les')[0].weight).toBe(2);
   });
 });

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-17T00:00:00+07:00",
-  "updatedBy": "Agen Principal 3D & Audit Froyek Studio 3D (2026-12-14): Hardening lokal designSchema.ts & designValidator.ts (skema Zod ketat .strict() menggantikan seluruh z.any() pada levels/archWalls/openings/columns/furniture, peringatan eksplisit terlihat user saat kdbLimit/setbackFrontM di luar default 60%/3m, dan penghapusan default lokasi Yogyakarta; 21/21 file 97/97 tes Vitest & check-mcp-e2e.mjs lulus; dicatat di 02-R9 karena sesuai instruksi user belum di-redeploy). Pembaruan Modul 04 & 09 tetap utuh.",
+  "updatedAt": "2026-12-18T20:10:00+07:00",
+  "updatedBy": "Agent Chat AI — Memori Pelajaran Koreksi",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1439,6 +1439,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-18",
+          "agent": "Agent Chat AI — Memori Pelajaran Koreksi",
+          "summary": "Menambah memori pelajaran AI per organisasi dari koreksi pengguna (aiLessons.ts), deteksi koreksi eksplisit di chatCommandEngine.ts, input koreksi pada feedback turun di FroyekChatWorkspace.tsx, injeksi ai_lessons ke planner-agent-run & llmEngine, serta migrasi planner_ai_lessons ber-RLS. Terverifikasi faseGChatCore.test.ts 12/12 lulus; migrasi & Edge Function belum dideploy ke Supabase produksi sehingga skor tetap 93.",
+          "scoreAfter": 93
+        },
         {
           "date": "2026-12-18",
           "agent": "Konteks Multi-Giliran Chat AI",

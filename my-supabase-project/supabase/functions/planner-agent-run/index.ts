@@ -640,6 +640,22 @@ serve(async (req) => {
           .filter((m): m is { role: "user" | "assistant"; content: string } => m !== null)
       : [];
 
+    const aiLessons = Array.isArray(body.ai_lessons)
+      ? (body.ai_lessons as unknown[])
+          .slice(0, 8)
+          .map((l) => {
+            const rec = (l ?? {}) as Record<string, unknown>;
+            const rule = String(rec.rule ?? "").trim().slice(0, 280);
+            if (!rule) return null;
+            return {
+              kind: String(rec.kind ?? "koreksi").slice(0, 24),
+              topic: String(rec.topic ?? "").slice(0, 120),
+              rule,
+            };
+          })
+          .filter((l): l is { kind: string; topic: string; rule: string } => l !== null)
+      : [];
+
     const llmOutcome = await executeWithFallbackAndRepair(
       {
         sopId: route.sopId,
@@ -649,6 +665,7 @@ serve(async (req) => {
         contextSummary: {
           ...orgCtx.summary,
           ...(recentHistory.length > 0 ? { recent_history: recentHistory } : {}),
+          ...(aiLessons.length > 0 ? { ai_lessons: aiLessons } : {}),
         },
         allowedTools,
         modelChain,

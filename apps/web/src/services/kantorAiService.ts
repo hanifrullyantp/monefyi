@@ -674,6 +674,7 @@ export async function sendAgentChatMessage(params: {
   scopeLabel?: string | null;
   rollingSummary?: string | null;
   recentHistory?: { role: 'user' | 'assistant'; content: string }[];
+  lessons?: { kind: string; topic: string; rule: string }[];
   invokeFn?: (
     functionName: string,
     options: { body: Record<string, unknown> },
@@ -725,6 +726,15 @@ export async function sendAgentChatMessage(params: {
         ...(params.scopeId ? { scope_id: params.scopeId } : {}),
         ...(params.scopeLabel ? { scope_label: params.scopeLabel } : {}),
         ...(params.rollingSummary ? { rolling_summary: params.rollingSummary } : {}),
+        ...(params.lessons && params.lessons.length > 0
+          ? {
+              ai_lessons: params.lessons.slice(0, 8).map((l) => ({
+                kind: String(l.kind ?? 'koreksi').slice(0, 24),
+                topic: String(l.topic ?? '').slice(0, 120),
+                rule: String(l.rule ?? '').slice(0, 280),
+              })),
+            }
+          : {}),
         ...(params.recentHistory && params.recentHistory.length > 0
           ? {
               recent_history: params.recentHistory

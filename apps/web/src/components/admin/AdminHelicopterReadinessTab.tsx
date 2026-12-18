@@ -31,6 +31,7 @@ import ReadinessDocViewerModal, { type BundledDocItem } from './ReadinessDocView
 import AdminAgentAiPanel from './AdminAgentAiPanel';
 import AdminIntegrationMapPanel from './AdminIntegrationMapPanel';
 import { INTEGRATION_ARROWS } from '../../data/integrationMapData';
+import DeveloperBackupAuditWidget from './DeveloperBackupAuditWidget';
 import { showToast } from '../../store/uiStore';
 
 type ModuleStatus = 'SIAP_PAKAI' | 'SIAP_TERBATAS' | 'INDIKATIF_BETA' | 'BELUM_LAYAK';
@@ -188,7 +189,13 @@ function scoreColor(score: number): string {
   return 'text-rose-700';
 }
 
-export default function AdminHelicopterReadinessTab() {
+export default function AdminHelicopterReadinessTab({
+  onOpenBackupSettings,
+  onOpenAiIncidents,
+}: {
+  onOpenBackupSettings?: () => void;
+  onOpenAiIncidents?: () => void;
+} = {}) {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({
     '03-engine-rab-ahsp': true,
@@ -538,6 +545,12 @@ export default function AdminHelicopterReadinessTab() {
               </div>
             </div>
           </section>
+
+          {/* Fase I: Recovery Source, Latest Snapshot, Audit Trail, Tests & Reports */}
+          <DeveloperBackupAuditWidget
+        onOpenBackupSettings={onOpenBackupSettings}
+        onOpenAiIncidents={onOpenAiIncidents}
+      />
 
           {/* Ready Now vs Not Ready */}
           <div className="grid md:grid-cols-2 gap-4 text-xs">

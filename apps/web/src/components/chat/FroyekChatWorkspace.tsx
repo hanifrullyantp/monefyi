@@ -22,6 +22,7 @@ import type {
   PersistentChatMessage,
 } from '../../lib/chat/chatBlocks';
 import { resolvePageContext } from '../../lib/chat/pageContextRegistry';
+import { recordAiLesson } from '../../lib/chat/aiLessons';
 import { useAppStore } from '../../store/appStore';
 import { useShellStore } from '../../store/shellStore';
 import { showToast } from '../../store/uiStore';
@@ -164,6 +165,8 @@ export function FroyekChatWorkspace({
   const [sending, setSending] = useState(false);
   const [realizationBusy, setRealizationBusy] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [lessonDraftFor, setLessonDraftFor] = useState<string | null>(null);
+  const [lessonDraftText, setLessonDraftText] = useState('');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [quickFormOpen, setQuickFormOpen] = useState(false);
   const [sidebarSearch, setSidebarSearch] = useState('');
@@ -1404,6 +1407,74 @@ export function FroyekChatWorkspace({
                                 <ThumbsDown className="h-3.5 w-3.5" />
                               </button>
                             </div>
+                            {msg.feedback === 'down' && (
+                              <div className="mt-1.5 rounded-lg border border-rose-200 bg-rose-50/60 p-2 space-y-1.5">
+                                {lessonDraftFor === msg.id ? (
+                                  <>
+                                    <textarea
+                                      value={lessonDraftText}
+                                      onChange={(e) => setLessonDraftText(e.target.value)}
+                                      rows={2}
+                                      maxLength={280}
+                                      placeholder="Apa yang seharusnya? Contoh: 'Dewi itu proyek Kc Karet Verita' atau 'selalu sebut harga setelah PPN'"
+                                      className="w-full rounded border border-rose-200 bg-white p-1.5 text-xs text-slate-800 outline-none focus:border-rose-400"
+                                    />
+                                    <div className="flex gap-1.5">
+                                      <button
+                                        type="button"
+                                        disabled={lessonDraftText.trim().length < 4}
+                                        onClick={() => {
+                                          if (!activeSession) return;
+                                          const rule = lessonDraftText.trim();
+                                          if (rule.length < 4) return;
+                                          const prevUser = activeMessages
+                                            .slice(0, mIdx)
+                                            .reverse()
+                                            .find((m) => m.role === 'user');
+                                          recordAiLesson({
+                                            orgId,
+                                            kind: /^(selalu|jangan|utamakan|pakai)\b/i.test(rule)
+                                              ? 'preferensi'
+                                              : 'koreksi',
+                                            rule,
+                                            topic: prevUser?.content ?? null,
+                                            wrongExample: msg.content,
+                                            source: 'feedback_turun',
+                                          });
+                                          setLessonDraftFor(null);
+                                          setLessonDraftText('');
+                                          showToast('Pelajaran disimpan — AI akan mengingatnya.', 'success');
+                                        }}
+                                        className="rounded bg-rose-700 px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
+                                      >
+                                        Simpan pelajaran
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setLessonDraftFor(null);
+                                          setLessonDraftText('');
+                                        }}
+                                        className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-600"
+                                      >
+                                        Batal
+                                      </button>
+                                    </div>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setLessonDraftFor(msg.id);
+                                      setLessonDraftText('');
+                                    }}
+                                    className="text-[11px] font-semibold text-rose-800 hover:underline"
+                                  >
+                                    Ajari AI: apa yang seharusnya? →
+                                  </button>
+                                )}
+                              </div>
+                            )}
                             {msg.sourceCitation && (
                               <span className="truncate text-[10px]">{msg.sourceCitation}</span>
                             )}
