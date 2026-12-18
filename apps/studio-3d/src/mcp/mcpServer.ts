@@ -10,6 +10,7 @@ import {
   type McpAuthUser,
 } from './designStore';
 import { validateDesignPayload } from './designValidator';
+import { getStudioCapabilities } from './capabilities';
 import {
   authenticateBearerRequest,
   buildWwwAuthenticateHeader,
@@ -382,6 +383,20 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         })),
       });
     },
+  );
+
+  // 7. get_capabilities
+  server.registerTool(
+    'get_capabilities',
+    {
+      title: 'Registry Kapabilitas Studio 3D',
+      description: 'Mengembalikan registry kapabilitas resmi Studio 3D (ID, status supported/partial/missing, deskripsi) secara deterministik.',
+      inputSchema: {},
+      annotations: {
+        readOnlyHint: true,
+      },
+    },
+    async () => jsonToolResponse({ ok: true, ...getStudioCapabilities() }),
   );
 
   return server;

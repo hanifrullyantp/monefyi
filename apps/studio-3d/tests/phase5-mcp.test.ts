@@ -202,6 +202,7 @@ describe('Phase 5 — Remote MCP Server, OAuth 2.1, Validator & Docs', () => {
     const toolNames = toolsList.tools.map((t) => t.name).sort();
     expect(toolNames).toEqual([
       'create_design',
+      'get_capabilities',
       'get_design',
       'get_design_schema',
       'list_designs',

@@ -8,6 +8,7 @@ import {
   type HouseSceneV1,
 } from '../architecture/contract';
 import { validateDesignPayload } from '../mcp/designValidator';
+import { compileFroyekFurnitureToProjectData, isFroyekFurnitureCandidate } from '../mcp/froyekFurnitureCompiler';
 import { toProjectData } from '../projectdoc/adapter';
 import { commandLogSchema, type HistoryEntry } from '../projectdoc/history';
 import { projectDocSchema, type ProjectDoc } from '../projectdoc/schema';
@@ -327,6 +328,13 @@ export function parseStudioDocument(raw: unknown, filename?: string): OpenedInte
   if (!parsed || typeof parsed !== 'object') return null;
 
   const rec = parsed as Record<string, unknown>;
+  if (isFroyekFurnitureCandidate(rec)) {
+    try {
+      return { kind: 'project', project: compileFroyekFurnitureToProjectData(rec) };
+    } catch {
+      return null;
+    }
+  }
   const unwrappedScene = rec.scene && typeof rec.scene === 'object' && isHouseSceneCandidate(rec.scene) ? rec.scene : parsed;
   const looksFroyek3dName = typeof filename === 'string' && filename.toLowerCase().endsWith('.froyek3d.json');
 

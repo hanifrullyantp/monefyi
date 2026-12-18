@@ -193,7 +193,6 @@ export function Viewport() {
       if (s.showShadows !== p.showShadows) ctl.setShadows(s.showShadows);
       if (s.dimensions !== p.dimensions) ctl.syncDimensions(s.dimensions);
       if (s.focusRequest !== p.focusRequest) ctl.focus(s.designDomain === 'architecture' ? s.selectedArchIds : s.selectedIds);
-      if (s.resetViewRequest !== p.resetViewRequest) ctl.resetView();
       if (s.zoomRequest !== p.zoomRequest && s.zoomRequest.dir) ctl.zoom(s.zoomRequest.dir > 0 ? 1.25 : 0.8);
       if (s.items !== p.items || s.walls !== p.walls || s.settings !== p.settings || s.selectedIds !== p.selectedIds || s.showDimensions !== p.showDimensions || s.dimLayers !== p.dimLayers || s.dimUnit !== p.dimUnit || s.dimDecimals !== p.dimDecimals || s.theme !== p.theme) refreshDims();
       if (s.arPins !== p.arPins) ctl.setPinMarkers(s.arPins.a, s.arPins.b);
@@ -220,6 +219,7 @@ export function Viewport() {
         s.roofMode !== p.roofMode ||
         s.soloLevel !== p.soloLevel ||
         s.openArchIds !== p.openArchIds ||
+        s.openCabinetIds !== p.openCabinetIds ||
         s.selectedArchIds !== p.selectedArchIds ||
         s.lightingPreset !== p.lightingPreset;
       if (archGeomChanged) {
@@ -239,6 +239,7 @@ export function Viewport() {
       } else if (s.sectionCut !== p.sectionCut && s.designDomain === 'architecture') {
         ctl.updateArchitectureSectionCut(s.sectionCut);
       }
+      if (s.resetViewRequest !== p.resetViewRequest) ctl.resetView();
     });
     const ro = new ResizeObserver(() => ctl.resize());
     if (hostRef.current) ro.observe(hostRef.current);
@@ -541,6 +542,9 @@ export function Viewport() {
 
   const split = useStore((s) => s.viewMode === 'top' && s.topSubMode === 'split');
   const tool = useStore((s) => s.tool);
+  const froyekNotices = useStore((s) => s.froyekNotices);
+  const [noticesDismissed, setNoticesDismissed] = useState(false);
+  useEffect(() => { setNoticesDismissed(false); }, [froyekNotices]);
   const archActive = useStore((s) => s.designDomain === 'architecture' && Boolean(s.houseScene));
   const archTool = useStore((s) => s.archTool);
   const archScene = useStore((s) => s.houseScene);
@@ -606,6 +610,42 @@ export function Viewport() {
   return (
     <div ref={hostRef} className={`absolute inset-0 overflow-hidden tool-${tool}`} style={{ background: 'var(--bg-canvas)', touchAction: 'none' }}>
       <canvas ref={canvasRef} className="block w-full h-full outline-none" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { down.current = null; setBox(null); }} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu} />
+
+      {/* Banner transparansi batas JSON: alternatif geometris yang diterapkan mesin */}
+      {froyekNotices.length > 0 && !noticesDismissed && (
+        <div
+          data-testid="froyek-notices-banner"
+          className="absolute top-14 left-1/2 -translate-x-1/2 z-40 w-[min(92vw,560px)] rounded-2xl shadow-xl backdrop-blur-md px-3.5 py-2.5 text-[11px]"
+          style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 space-y-1">
+              <div className="font-extrabold text-[11.5px] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                Catatan Mesin 3D · {froyekNotices.length} penyesuaian
+              </div>
+              {froyekNotices.map((n, i) => (
+                <div key={i} className="leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="font-bold uppercase text-[9.5px] mr-1" style={{ color: n.severity === 'limitation' ? '#f59e0b' : n.severity === 'warning' ? '#ef4444' : '#10b981' }}>
+                    {n.severity}
+                  </span>
+                  {n.element ? <span className="font-semibold">{n.element}: </span> : null}
+                  {n.userMessage}
+                  {n.appliedAlternative ? <span className="block text-[10px]" style={{ color: 'var(--text-tertiary)' }}>Alternatif: {n.appliedAlternative}</span> : null}
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-label="Tutup catatan"
+              onClick={() => setNoticesDismissed(true)}
+              className="shrink-0 p-1 rounded-lg hover:bg-black/10"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Kompas Orientasi Mata Angin & Arah Jalan Depan (Fase 4) */}
       {archActive && !walkthroughMode && archScene && (

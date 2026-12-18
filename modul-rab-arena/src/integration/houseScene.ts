@@ -237,7 +237,44 @@ export const archFurnitureSchema = z.object({
   dM: z.number().positive(),
   rotationDeg: z.number().finite().default(0),
   color: z.string().default("#C9A97A"),
-  cabinetSpec: z.unknown().optional(),
+  cabinetSpec: z
+    .object({
+      tiers: z
+        .array(
+          z.object({
+            hM: z.number().positive(),
+            door: z.enum(["sliding", "swing", "open", "flap_down"]).default("sliding"),
+            doorCount: z.number().int().min(0).max(6).default(2),
+            shelves: z.number().int().min(0).max(8).default(1),
+            label: z.string().max(60).optional(),
+          }),
+        )
+        .min(1)
+        .max(8),
+      bays: z.number().int().min(1).max(6).default(1),
+      boardM: z.number().positive().max(0.2).default(0.018),
+      plinthM: z.number().nonnegative().max(0.5).default(0.08),
+      crownMolding: z.boolean().default(false),
+      handleless: z.boolean().default(true),
+      handleType: z.enum(["push", "bar", "knob", "j", "gola"]).optional(),
+      doorColor: z.string().optional(),
+      bodyColor: z.string().optional(),
+      grainDirection: z.enum(["vertical", "horizontal", "none"]).default("vertical"),
+      interiorColor: z.string().default("#F5F5F3"),
+      accentBand: z
+        .object({
+          enabled: z.boolean().default(true),
+          color: z.string().default("#C7CCD1"),
+          yBottomM: z.number().nonnegative().optional(),
+          heightM: z.number().positive().max(0.5).default(0.065),
+          wrapSides: z.boolean().default(true),
+          metalness: z.number().min(0).max(1).default(0.96),
+          roughness: z.number().min(0).max(1).default(0.06),
+        })
+        .default({ enabled: true, color: "#C7CCD1", heightM: 0.065, wrapSides: true, metalness: 0.96, roughness: 0.06 }),
+      shelfSupport: z.enum(["standard", "l_bracket_white"]).default("l_bracket_white"),
+    })
+    .optional(),
 });
 export type ArchFurniture = z.infer<typeof archFurnitureSchema>;
 

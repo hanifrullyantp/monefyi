@@ -22,8 +22,8 @@ export function GlobalCabinetSection() {
   const mixedHint = (f: (i: Item) => boolean) => (n > 0 && scoped.some(f) && !scoped.every(f) ? 'Campuran — aktifkan untuk menyamakan semua' : undefined);
   const first = scoped[0];
   const ap = (patch: ItemPatch) => applyScope(scope, patch);
-  const doorType: 'swing' | 'liftup' = first?.config.doorType ? first.config.doorType : first?.config.liftUp ? 'liftup' : 'swing';
-  const setDoorType = (v: 'swing' | 'liftup') => ap({ config: { doorType: v, liftUp: v === 'liftup' } });
+  const doorType: 'swing' | 'liftup' | 'flap_down' = first?.config.doorType ? first.config.doorType : first?.config.liftUp ? 'liftup' : 'swing';
+  const setDoorType = (v: 'swing' | 'liftup' | 'flap_down') => ap({ config: { doorType: v, liftUp: v === 'liftup' } });
 
   return (
     <Section title="Properti Global Kabinet">
@@ -41,7 +41,7 @@ export function GlobalCabinetSection() {
       {scope === 'wall' && (
         <>
           <Field label="Jenis pintu" inline>
-            <Select value={doorType} onChange={(v) => setDoorType(v as 'swing' | 'liftup')} options={[{ value: 'swing', label: 'Swing (buka samping)' }, { value: 'liftup', label: 'Pull-up (buka ke atas)' }]} />
+            <Select value={doorType} onChange={(v) => setDoorType(v as 'swing' | 'liftup' | 'flap_down')} options={[{ value: 'swing', label: 'Swing (buka samping)' }, { value: 'liftup', label: 'Pull-up (buka ke atas)' }, { value: 'flap_down', label: 'Flap-down (rebah bawah)' }]} />
           </Field>
           <Toggle label="Cornice / Topi" hint={mixedHint((i) => !!i.config.cornice)} checked={every((i) => !!i.config.cornice)} onChange={(v) => ap({ config: { cornice: v } })} />
           <Field label="Tinggi topi" inline>

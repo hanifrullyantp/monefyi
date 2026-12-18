@@ -258,30 +258,47 @@ const archMaterialsInputSchema = z
   })
   .catchall(z.unknown());
 
-export const CABINET_DOOR_TYPES = ['sliding', 'swing', 'open'] as const;
+export const CABINET_DOOR_TYPES = ['sliding', 'swing', 'open', 'flap_down'] as const;
 export type CabinetDoorType = (typeof CABINET_DOOR_TYPES)[number];
 
 export const archCabinetAccentBandSchema = z.object({
   enabled: z.boolean().default(true),
   color: z.string().default('#C7CCD1'),
+  yBottomM: z.number().nonnegative().optional(),
+  heightM: z.number().positive().max(0.5).default(0.065),
+  wrapSides: z.boolean().default(true),
+  metalness: z.number().min(0).max(1).default(0.96),
+  roughness: z.number().min(0).max(1).default(0.06),
 });
 export type ArchCabinetAccentBand = z.infer<typeof archCabinetAccentBandSchema>;
 
-// FroyekFurnitureV1 — detail kabinet multitier: setiap tier punya tinggi, tipe daun pintu
-// (geser handleless / ayun / terbuka), jumlah daun, dan jumlah ambalan interior putih.
+// FroyekFurnitureV1/V2 — detail kabinet multitier: setiap tier punya tinggi, tipe daun pintu
+// (geser handleless / ayun / terbuka / rebah), jumlah daun, dan jumlah ambalan interior putih.
 export const archCabinetTierSchema = z.object({
   hM: z.number().positive(),
   door: z.enum(CABINET_DOOR_TYPES).default('sliding'),
-  doorCount: z.number().int().min(0).max(4).default(2),
-  shelves: z.number().int().min(0).max(6).default(1),
+  doorCount: z.number().int().min(0).max(6).default(2),
+  shelves: z.number().int().min(0).max(8).default(1),
+  label: z.string().max(60).optional(),
 });
 export type ArchCabinetTier = z.infer<typeof archCabinetTierSchema>;
 
-export const archCabinetSpecSchema = z.object({
+export const cabinetDetailSpecSchema = z.object({
   tiers: z.array(archCabinetTierSchema).min(1).max(8),
-  interiorColor: z.string().default('#FFFFFF'),
-  accentBand: archCabinetAccentBandSchema.default({ enabled: true, color: '#C7CCD1' }),
+  bays: z.number().int().min(1).max(6).default(1),
+  boardM: z.number().positive().max(0.2).default(0.018),
+  plinthM: z.number().nonnegative().max(0.5).default(0.08),
+  crownMolding: z.boolean().default(false),
+  handleless: z.boolean().default(true),
+  handleType: z.enum(['push', 'bar', 'knob', 'j', 'gola']).optional(),
+  doorColor: z.string().optional(),
+  bodyColor: z.string().optional(),
+  grainDirection: z.enum(['vertical', 'horizontal', 'none']).default('vertical'),
+  interiorColor: z.string().default('#F5F5F3'),
+  accentBand: archCabinetAccentBandSchema.default({ enabled: true, color: '#C7CCD1', heightM: 0.065, wrapSides: true, metalness: 0.96, roughness: 0.06 }),
+  shelfSupport: z.enum(['standard', 'l_bracket_white']).default('l_bracket_white'),
 });
+export const archCabinetSpecSchema = cabinetDetailSpecSchema;
 export type ArchCabinetSpec = z.infer<typeof archCabinetSpecSchema>;
 
 export const archFurnitureSchema = z.object({

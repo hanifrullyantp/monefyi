@@ -124,6 +124,7 @@ export interface FroyekLaunchParams {
   bridge: boolean;
   syncFroyek: boolean;
   importJson: boolean;
+  importAuto: boolean;
   designId: string | null;
   nonce: string | null;
   hostOrigin: string | null;
@@ -163,6 +164,7 @@ export function parseFroyekLaunchParams(
   const syncFroyek = syncParam === 'froyek' || syncParam === '1' || bridge;
   const importParam = (qs.get('import') ?? '').trim().toLowerCase();
   const importJson = importParam === 'json' || importParam === '1';
+  const importAuto = importParam === 'auto';
   const rawDesignId = (qs.get('design') ?? '').trim();
   const designId = rawDesignId ? rawDesignId : null;
   const rawNonce = (qs.get('nonce') ?? qs.get('sessionNonce') ?? '').trim();
@@ -179,13 +181,14 @@ export function parseFroyekLaunchParams(
   });
 
   const archScene = parseArchFromHash(hash);
-  const shouldEnterEditorImmediately = embed || bridge || syncFroyek || importJson || Boolean(designId) || Boolean(archScene);
+  const shouldEnterEditorImmediately = embed || bridge || syncFroyek || importJson || importAuto || Boolean(designId) || Boolean(archScene);
 
   return {
     embed,
     bridge,
     syncFroyek,
     importJson,
+    importAuto,
     designId,
     nonce,
     hostOrigin: validHostOrigin,

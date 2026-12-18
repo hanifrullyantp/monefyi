@@ -167,23 +167,67 @@ export const aiFurnitureInputSchema = z
               .object({
                 hM: z.number().finite().gt(0).max(3),
                 door: z.enum(CABINET_DOOR_TYPES).optional(),
-                doorCount: z.number().int().min(0).max(4).optional(),
-                shelves: z.number().int().min(0).max(6).optional(),
+                doorCount: z.number().int().min(0).max(6).optional(),
+                shelves: z.number().int().min(0).max(8).optional(),
+                label: z.string().max(60).optional(),
               })
               .strict(),
           )
           .min(1)
           .max(8),
+        bays: z.number().int().min(1).max(6).optional(),
+        boardM: z.number().positive().max(0.2).optional(),
+        plinthM: z.number().nonnegative().max(0.5).optional(),
+        crownMolding: z.boolean().optional(),
+        handleless: z.boolean().optional(),
+        handleType: z.enum(['bar', 'knob', 'j', 'gola', 'push']).optional(),
+        doorColor: z.string().min(1).max(32).optional(),
+        bodyColor: z.string().min(1).max(32).optional(),
+        grainDirection: z.enum(['vertical', 'horizontal', 'none']).optional(),
         interiorColor: z.string().min(1).max(32).optional(),
+        shelfSupport: z.enum(['standard', 'l_bracket_white']).optional(),
         accentBand: z
           .object({
             enabled: z.boolean().optional(),
             color: z.string().min(1).max(32).optional(),
+            yBottomM: z.number().nonnegative().optional(),
+            heightM: z.number().positive().max(0.5).optional(),
+            wrapSides: z.boolean().optional(),
+            metalness: z.number().min(0).max(1).optional(),
+            roughness: z.number().min(0).max(1).optional(),
           })
           .strict()
           .optional(),
       })
       .strict()
+      .optional(),
+    // Ekstensi kapabilitas & catatan mesin: jangan gagal Zod .strict(); datanya diekstrak di kompilator.
+    ext: z
+      .array(
+        z
+          .object({
+            capability: z.string().min(1).max(80),
+            target: z.string().min(1).max(120),
+            data: z.record(z.string(), z.unknown()).default({}),
+            fallback: z.record(z.string(), z.unknown()).optional(),
+          })
+          .strict(),
+      )
+      .max(24)
+      .optional(),
+    notices: z
+      .array(
+        z
+          .object({
+            severity: z.enum(['info', 'warning', 'limitation']).default('info'),
+            element: z.string().max(120).optional(),
+            requested: z.string().max(160).optional(),
+            appliedAlternative: z.string().max(240).optional(),
+            userMessage: z.string().min(1).max(400),
+          })
+          .strict(),
+      )
+      .max(24)
       .optional(),
   })
   .strict();
@@ -315,6 +359,35 @@ export const aiDesignInputSchema = z
         ceilingHeightM: 3.2,
       }),
     rabSnapshot: rabSnapshotSchema.optional(),
+    // Ekstensi kapabilitas & catatan mesin dari skill AI (JSON A) — diekstrak ke properti native.
+    ext: z
+      .array(
+        z
+          .object({
+            capability: z.string().min(1).max(80),
+            target: z.string().min(1).max(120),
+            data: z.record(z.string(), z.unknown()).default({}),
+            fallback: z.record(z.string(), z.unknown()).optional(),
+          })
+          .strict(),
+      )
+      .max(24)
+      .optional(),
+    notices: z
+      .array(
+        z
+          .object({
+            severity: z.enum(['info', 'warning', 'limitation']).default('info'),
+            element: z.string().max(120).optional(),
+            requested: z.string().max(160).optional(),
+            appliedAlternative: z.string().max(240).optional(),
+            userMessage: z.string().min(1).max(400),
+          })
+          .strict(),
+      )
+      .max(24)
+      .optional(),
+    autoFurnish: z.boolean().optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
@@ -578,24 +651,60 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
             ];
           });
 
+  const topLevelExts = parsed.ext ?? [];
+  const extTargetsFurniture = (target: string, id: string): boolean => {
+    const t = target.trim();
+    if (t === id) return true;
+    const bracket = t.match(/^furniture\[(?:id=)?([^\]]+)\]$/i);
+    if (bracket) return bracket[1].trim() === id;
+    const dot = t.match(/^furniture\.([^\s]+)$/i);
+    if (dot) return dot[1].trim() === id;
+    const call = t.match(/^furniture\((?:id=)?([^)]+)\)$/i);
+    if (call) return call[1].trim() === id;
+    return false;
+  };
+  const FURNITURE_NATIVE_KEYS = new Set(['id', 'level', 'roomId', 'kind', 'label', 'xM', 'yM', 'zM', 'wM', 'hM', 'dM', 'rotationDeg', 'color', 'cabinetSpec']);
   const furniture: ArchFurniture[] =
     parsed.furniture && parsed.furniture.length > 0
-      ? parsed.furniture.map((f) => ({
-          id: f.id,
-          level: f.level,
-          roomId: f.roomId,
-          kind: f.kind,
-          label: f.label,
-          xM: round2(f.xM),
-          yM: round2(f.yM),
-          zM: round2(f.zM),
-          wM: round2(f.wM),
-          hM: round2(f.hM),
-          dM: round2(f.dM),
-          rotationDeg: f.rotationDeg,
-          color: f.color,
-          ...(f.cabinetSpec ? { cabinetSpec: archCabinetSpecSchema.parse(f.cabinetSpec) } : {}),
-        }))
+      ? parsed.furniture.map((f) => {
+          const exts = [...(f.ext ?? []), ...topLevelExts.filter((e) => extTargetsFurniture(e.target, f.id))];
+          let merged: Record<string, unknown> = { ...f };
+          for (const e of exts) {
+            const data = e.data ?? {};
+            const native: Record<string, unknown> = {};
+            const specPatch: Record<string, unknown> = {};
+            for (const [k, v] of Object.entries(data)) {
+              if (FURNITURE_NATIVE_KEYS.has(k)) native[k] = v;
+              else specPatch[k] = v;
+            }
+            merged = { ...merged, ...native };
+            if (Object.keys(specPatch).length > 0) {
+              const prevSpec = (merged.cabinetSpec as Record<string, unknown> | undefined) ?? {};
+              merged.cabinetSpec = { ...prevSpec, ...specPatch };
+            }
+            if (e.fallback && Object.keys(data).length === 0) {
+              const prevSpec = (merged.cabinetSpec as Record<string, unknown> | undefined) ?? {};
+              merged.cabinetSpec = { ...prevSpec, ...e.fallback };
+            }
+          }
+          const m = merged as typeof f;
+          return {
+            id: m.id,
+            level: m.level,
+            roomId: m.roomId,
+            kind: m.kind,
+            label: m.label,
+            xM: round2(m.xM),
+            yM: round2(m.yM),
+            zM: round2(m.zM),
+            wM: round2(m.wM),
+            hM: round2(m.hM),
+            dM: round2(m.dM),
+            rotationDeg: m.rotationDeg,
+            color: m.color,
+            ...(m.cabinetSpec ? { cabinetSpec: archCabinetSpecSchema.parse(m.cabinetSpec) } : {}),
+          };
+        })
       : [];
 
   const pitchDeg =
@@ -684,7 +793,14 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
   });
 
   const withDoors = ensureBalconyAccessDoor(scene);
-  return furniture.length > 0 ? withDoors : autoFurnishScene(withDoors);
+  // furniture.partial-override: furnitur eksplisit hanya menggantikan auto-furnish di ruang yang disebut;
+  // ruang lain tetap mendapat furnitur otomatis (kecuali autoFurnish: false).
+  if (parsed.autoFurnish === false) return withDoors;
+  if (furniture.length === 0) return autoFurnishScene(withDoors);
+  const explicitRoomIds = new Set(furniture.map((f) => f.roomId).filter((id): id is string => Boolean(id)));
+  const autoScene = autoFurnishScene(withDoors);
+  const extraAuto = (autoScene.furniture ?? []).filter((a) => Boolean(a.roomId) && !explicitRoomIds.has(a.roomId as string));
+  return extraAuto.length > 0 ? { ...withDoors, furniture: [...furniture, ...extraAuto] } : withDoors;
 }
 
 /** 3 Contoh JSON Valid untuk Dokumentasi MCP & Prompt AI */

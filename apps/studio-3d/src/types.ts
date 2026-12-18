@@ -25,7 +25,7 @@ export type Slot2 = 'oven' | 'microwave' | 'coffee' | 'shelf' | 'door';
 export type FridgeType = 'single' | 'french' | 'sbs';
 export type CountertopType =
   | 'granit_hitam' | 'granit_putih' | 'granit_grey' | 'marble_putih' | 'marble_hitam' | 'carrara' | 'calacatta'
-  | 'quartz_white' | 'quartz_grey' | 'quartz_black' | 'solid_surface' | 'butcher_block' | 'hpl';
+  | 'quartz_white' | 'quartz_grey' | 'quartz_black' | 'solid_surface' | 'butcher_block' | 'hpl' | 'marble_grey';
 export type ToolId = 'select' | 'hand' | 'orbit' | 'zoom' | 'move' | 'rotate' | 'scale' | 'tape' | 'dimension' | 'protractor' | 'paint' | 'eyedropper';
 export type ViewMode = 'perspective' | 'top' | 'front' | 'back' | 'left' | 'right' | 'iso';
 export type TopSubMode = 'all' | 'base' | 'wall' | 'split';
@@ -83,6 +83,22 @@ export interface CustomComponent {
   thumbnail?: string;
 }
 
+export interface CabinetTierSpec {
+  hMm: number;
+  door: 'sliding' | 'swing' | 'open' | 'flap_down';
+  doorCount: number;
+  shelves: number;
+  label?: string;
+}
+
+export interface FurnitureWindowZone {
+  wall: string;
+  xMm: number;
+  widthMm: number;
+  sillMm: number;
+  heightMm: number;
+}
+
 export interface ItemConfig {
   doorCount?: 0 | 1 | 2;
   hingeSide?: 'left' | 'right';
@@ -103,10 +119,10 @@ export interface ItemConfig {
   corniceHeight?: number;
   corniceWidth?: number;   // overhang topi (mm)
   corniceLight?: boolean;  // lampu di bawah topi
-  doorType?: 'swing' | 'liftup'; // swing = buka samping, liftup = pull-up buka ke atas
+  doorType?: 'swing' | 'liftup' | 'flap_down'; // swing = buka samping, liftup = pull-up, flap_down = rebah bawah
   doubleStack?: boolean;
   upperTierHeight?: number;
-  cornerDoorStyle?: 'bifold' | 'two' | 'one';
+  cornerDoorStyle?: 'bifold' | 'two' | 'one' | 'diagonal' | 'open_corner';
   lazySusan?: boolean;
   cornerOrientation?: 'auto' | 'left' | 'right';
   fridgeType?: FridgeType;
@@ -124,6 +140,47 @@ export interface ItemConfig {
   parentId?: string;
   customShapes?: CustomShape[];
   customName?: string;
+
+  // Universal engine — detail kabinet & kitchen set (FroyekFurnitureV1/V2)
+  cabinetTiers?: CabinetTierSpec[];
+  bays?: number;
+  boardMm?: number;
+  plinthMm?: number;
+  crownMolding?: boolean;
+  handleless?: boolean;
+  grainDirection?: 'vertical' | 'horizontal' | 'none';
+  interiorColor?: string;
+  shelfSupport?: 'standard' | 'l_bracket_white';
+  accentBand?: { enabled: boolean; color: string; yBottomMm?: number; heightMm: number; wrapSides: boolean };
+  slidingDoors?: boolean;
+  doorsStyle?: 'swing' | 'sliding' | 'open' | 'flap_down';
+  sinkFinish?: 'steel' | 'matte_black';
+  faceStyle?: 'flat' | 'shaker' | 'beadboard' | 'wood_slat';
+  glassStyle?: 'clear' | 'fluted' | 'smoked';
+  frameColor?: string;
+  drawerRatios?: number[];
+  underModule?: 'none' | 'open_cubby' | 'slim_hood_black';
+  underModuleHeight?: number;
+  slot1Style?: 'standard' | 'framed_pocket';
+  slot1BottomY?: number;
+  slot1PocketW?: number;
+  overheadCanopy?: 'none' | 'wood_slat_pergola' | 'hanging_iron_rack';
+  utensilRail?: boolean;
+  baseSupport?: 'plinth' | 'open_legs_wood' | 'open_legs_metal' | 'wall_hung';
+  waterfall?: 'none' | 'left' | 'right' | 'both';
+  endShape?: 'rect' | 'chamfer_left' | 'chamfer_right' | 'quarter_round_left' | 'quarter_round_right';
+  floatingShelf?: boolean;
+  plankThickness?: number;
+  kneeSpace?: boolean;
+  customElevation?: boolean;
+  applianceGap?: boolean;
+  hangingRack?: boolean;
+  benchSeat?: boolean;
+  tvBackdrop?: boolean;
+  mirrorLed?: boolean;
+  backdropStyle?: 'wood_slat' | 'marble' | 'panel';
+  windowGlassBacking?: boolean;
+  kindLabel?: string;
 }
 
 export interface Item {
@@ -187,6 +244,14 @@ export interface DimensionLine {
   label?: string;
 }
 
+export interface FroyekNotice {
+  severity: 'info' | 'warning' | 'limitation';
+  element?: string;
+  requested?: string;
+  appliedAlternative?: string;
+  userMessage: string;
+}
+
 export interface ProjectData {
   formatVersion: string;
   appVersion: string;
@@ -198,6 +263,9 @@ export interface ProjectData {
   cabinets: Item[];
   dimensions: DimensionLine[];
   customComponents: CustomComponent[];
+  notices?: FroyekNotice[];
+  froyekSourceIdeal?: { notices?: FroyekNotice[] };
+  windowZones?: FurnitureWindowZone[];
 }
 
 export interface LibraryEntry {

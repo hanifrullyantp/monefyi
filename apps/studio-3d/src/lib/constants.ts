@@ -46,6 +46,7 @@ export const COUNTERTOP_TYPES: Record<CountertopType, { name: string; base: stri
   solid_surface: { name: 'Solid Surface', base: '#EFEDE8', vein: null, roughness: 0.4, metalness: 0.0 },
   butcher_block: { name: 'Butcher Block', base: '#B98B5A', vein: null, roughness: 0.6, metalness: 0.0, wood: true },
   hpl: { name: 'HPL', base: '#D9D5CE', vein: null, roughness: 0.5, metalness: 0.0 },
+  marble_grey: { name: 'Marble Grey Hangat', base: '#9E9A95', vein: '#C9C4BD', roughness: 0.2, metalness: 0.05 },
 };
 
 /** Warna yang tampil di top table: pilihan user, atau warna bawaan jenis. */
