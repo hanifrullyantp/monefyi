@@ -124,6 +124,23 @@ export const FASE_F_BROWSER_CHECKS = [
   'Playwright Demo 11 screenshot (0 overflow, 0 error) & verifikasi Penguji Awam Putaran 3: PUAS',
 ] as const;
 
+export const FASE_H_TIMELINE = [
+  { id: 'H1', title: 'Konteks Multi-Giliran: niat pencatatan belum lengkap ditahan per sesi (TTL 30 menit, batal dengan "batal")', status: 'done' },
+  { id: 'H2', title: 'Parser Realisasi WhatsApp: multi-baris "Duit keluar/masuk", sumber dana "(Fina)", alokasi "(Lisa 180 & Dewi 540)"', status: 'done' },
+  { id: 'H3', title: 'Shorthand tanpa nominal: "belanja engsel untuk project lisa dari project verita" & "catat 150rb"', status: 'done' },
+  { id: 'H4', title: 'Riwayat 10 pesan terakhir diteruskan ke agen (recent_history → planner-agent-run → llmEngine)', status: 'done' },
+  { id: 'H5', title: 'Merge & deploy web ke main serta deploy Edge Function planner-agent-run ke Supabase produksi', status: 'pending' },
+] as const;
+
+export const FASE_H_CHAT_READINESS = [
+  { label: 'Konteks antar-giliran', value: 'AKTIF (per sesi, TTL 30 menit; hilang saat reload)' },
+  { label: 'Parser ledger WhatsApp', value: 'AKTIF (baris ambigu ditandai perlu tinjau)' },
+  { label: 'Kartu persetujuan & batal', value: 'AKTIF (wajib konfirmasi pemilik)' },
+  { label: 'Riwayat percakapan ke agen', value: 'AKTIF di kode (10 pesan terakhir)' },
+  { label: 'Web produksi (main)', value: 'PERLU MERGE & DEPLOY (masih di branch fitur)' },
+  { label: 'Edge Function konteks di Supabase', value: 'MENUNGGU_DEPLOY' },
+] as const;
+
 export const SCENARIO_GROUP_BREAKDOWN = [
   { code: 'A', label: 'Keuangan & RAB (wajib draft)', target: 6 },
   { code: 'B', label: 'Progres Lapangan & Foto Bukti', target: 4 },
@@ -991,6 +1008,51 @@ export default function AdminAgentAiPanel({
               );
             })}
           </div>
+        </div>
+      </section>
+
+      {/* Kesiapan Chat AI Terkini (Fase H) */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-[#0F172A]">
+              Kesiapan Chat AI Terkini (Fase H — Konteks Multi-Giliran &amp; Parser WhatsApp)
+            </h4>
+            <p className="text-xs text-[#5B6B7A]">
+              Chat AI kini memahami lanjutan percakapan, pola pencatatan WhatsApp, dan membawa riwayat percakapan ke agen. Status di bawah jujur sesuai yang sudah terverifikasi.
+            </p>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]">
+            Siap Pakai Terbatas · Menunggu Deploy
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-1.5">
+          {FASE_H_TIMELINE.map((step) => (
+            <div
+              key={step.id}
+              className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
+            >
+              <div className="min-w-0">
+                <span className="font-mono font-bold text-[#0F172A] mr-1.5">{step.id}</span>
+                <span className="text-[#5B6B7A]">{step.title}</span>
+              </div>
+              {step.status === 'done' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+          {FASE_H_CHAT_READINESS.map((row) => (
+            <div key={row.label} className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5">
+              <div className="font-bold text-[#0F172A]">{row.label}</div>
+              <div className="text-[11px] text-[#5B6B7A] mt-0.5">{row.value}</div>
+            </div>
+          ))}
         </div>
       </section>
     </div>

@@ -96,9 +96,15 @@ function buildCaptureScript(setName, frameCount) {
   const SET = ${JSON.stringify(setName)};
   const N = ${frameCount};
   const post = (u, body) => fetch(u, { method: 'POST', body });
+  window.addEventListener('error', e => post('/log', 'JS error: ' + e.message + ' @' + e.lineno + ':' + e.colno));
+  window.addEventListener('unhandledrejection', e => post('/log', 'Rejection: ' + e.reason));
   try {
     const t0 = Date.now();
-    while (!window.__heroReady) await new Promise(r => setTimeout(r, 50));
+    post('/log', 'page loaded ' + SET + ' hasThree=' + (typeof THREE));
+    while (!window.__heroReady) {
+      if (Date.now() - t0 > 20000) throw new Error('__heroReady tidak muncul dalam 20s');
+      await new Promise(r => setTimeout(r, 50));
+    }
     await new Promise(r => setTimeout(r, 2500));
     post('/log', 'ready ' + SET + ' in ' + (Date.now() - t0) + 'ms');
     for (let i = 0; i < N; i++) {
@@ -174,6 +180,9 @@ async function renderSet(setName, renderHtml, framesDir) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hero-chrome-'));
   const chrome = spawn(CHROME, [
     '--headless=new',
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--disable-dev-shm-usage',
     `--window-size=${cfg.width},${cfg.height}`,
     `--force-device-scale-factor=${cfg.dpr}`,
     '--hide-scrollbars',
@@ -188,12 +197,15 @@ async function renderSet(setName, renderHtml, framesDir) {
     `http://127.0.0.1:${port}/render.html`,
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   let chromeErr = '';
+  let chromeExited = null;
   chrome.stderr.on('data', (d) => { chromeErr += d.toString(); });
-  const timeoutMs = 15 * 60 * 1000;
+  chrome.on('exit', (code, signal) => { chromeExited = 'chrome exit ' + code + ' ' + signal; });
+  const timeoutMs = Number(process.env.HERO_TIMEOUT_MS || 15 * 60 * 1000);
   const startedAt = Date.now();
   console.log(`Render ${setName}: ${cfg.frames} frame @ ${cfg.width}x${cfg.height} dpr ${cfg.dpr}`);
   while (!state.done && !state.error) {
     if (Date.now() - startedAt > timeoutMs) { state.error = 'timeout ' + timeoutMs + 'ms'; break; }
+    if (chromeExited) { state.error = chromeExited; break; }
     await new Promise((r) => setTimeout(r, 500));
   }
   chrome.kill('SIGKILL');

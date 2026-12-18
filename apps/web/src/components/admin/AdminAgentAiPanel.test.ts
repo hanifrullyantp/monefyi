@@ -89,6 +89,9 @@ describe('AdminAgentAiPanel (B4)', () => {
     expect(html).toContain('Studi Kecukupan Model Fase D8');
     expect(html).toContain('google/gemini-2.5-flash-lite');
     expect(html).toContain('Playwright C5');
+    expect(html).toContain('Kesiapan Chat AI Terkini');
+    expect(html).toContain('Konteks antar-giliran');
+    expect(html).toContain('MENUNGGU_DEPLOY');
   });
 
   it('builds sanitized JSON and Markdown export reports without secrets', () => {
