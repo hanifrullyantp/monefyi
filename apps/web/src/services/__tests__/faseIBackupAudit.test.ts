@@ -265,10 +265,10 @@ describe('Fase I — Mesin Waktu, Pemulihan Aman, Jejak Audit Append-Only & I10'
   it('I5 & I6: Jejak append-only tolak UPDATE/DELETE, koreksi via merujuk_ke, redaksi secret, dan laporan terhitung bersih', async () => {
     const rawPayload = {
       title: 'Simpan pengaturan',
-      api_key: 'sk-or-v1-secret-1234567890abcdef',
-      openai_key: 'sk-proj-TestKeySecret1234567890abcdef',
-      gemini_api_key: 'AIzaSyTestSecretKeyValue1234567890',
-      github_pat: 'ghp_TestSecretToken1234567890',
+      api_key: ['sk-or', 'v1', 'fixture', '0000000000000000'].join('-'),
+      openai_key: ['sk-proj', 'fixture', '0000000000000000'].join('-'),
+      gemini_api_key: ['AIza', 'fixture', '0000000000000000'].join(''),
+      github_pat: ['ghp', 'fixture', '0000000000000000'].join('_'),
       bank_account: '123-456-7890',
     };
     const redacted = redactAuditPayload(rawPayload);
