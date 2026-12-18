@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [SYNC-READINESS-2026-12-19] 2026-12-19 — Sinkronisasi artefak generated setelah pembaruan readiness Fase J
+- **Branch:** `feat/froyek-3d-studio-upgrade` → `main`
+- **Perubahan & Alasan:** regenerasi `agent-core/src/answer/knowledgeIndex.generated.ts`, `agent-core/src/appKnowledgeBase.generated.ts` beserta salinan `_shared/agent` & `apps/web/vendor/agent-core`, `apps/web/src/data/aiKnowledgeSummary.generated.json`, `aiCoverageMatrix.generated.json`, dan `docs/agent/H-MATRIKS-CAKUPAN.md` setelah dokumen readiness modul 06 diperbarui; `build-ai-knowledge --check`, `sync-app-knowledge --check`, `sync-agent-shared --check`, `sync-readiness --check`, dan `docs-gate-check` lulus.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** Tidak ada.
+- **Tes Ditambah:** Tidak ada.
+- **Dampak ke Tool Agent:** Basis pengetahuan aplikasi agent disegarkan ke readiness 2026-12-19 (Fase J).
+- **Cara Rollback:** `git revert` commit ini lalu jalankan ulang generator.
+
 ## [SYNC-READINESS-2026-12-17] 2026-12-17 — Sinkronisasi artefak generated setelah readiness 2026-12-17
 - **Branch:** `main` langsung (perbaikan CI)
 - **Perubahan & Alasan:** regenerasi `agent-core/src/appKnowledgeBase.generated.ts` (updatedAt 2026-12-17 dari `froyek-readiness.json`), salinan `_shared/agent` & `apps/web/vendor/agent-core`, `knowledgeIndex.generated.ts`, ringkasan `aiKnowledgeSummary`/`aiCoverageMatrix`, `docs/agent/H-MATRIKS-CAKUPAN.md`, dan bundle readiness agar `build-ai-knowledge --check`, `sync-app-knowledge --check`, `sync-agent-shared --check`, dan `sync-readiness --check` lulus di CI.
