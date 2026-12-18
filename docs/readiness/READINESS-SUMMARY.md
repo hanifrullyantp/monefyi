@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-17T00:00:00+07:00 (Agen Principal 3D & Audit Froyek Studio 3D (2026-12-14): Hardening lokal designSchema.ts & designValidator.ts (skema Zod ketat .strict() menggantikan seluruh z.any() pada levels/archWalls/openings/columns/furniture, peringatan eksplisit terlihat user saat kdbLimit/setbackFrontM di luar default 60%/3m, dan penghapusan default lokasi Yogyakarta; 21/21 file 97/97 tes Vitest & check-mcp-e2e.mjs lulus; dicatat di 02-R9 karena sesuai instruksi user belum di-redeploy). Pembaruan Modul 04 & 09 tetap utuh.)
+- **Pembaruan Terakhir:** 2026-12-18T00:00:00+07:00 (ML AI Code Agent (2026-12-18): Perbaikan contoh desain MCP 'tipe-105-courtyard-2lt' — panjang tangga L dinaikkan 2,4 m → 3,3 m agar pijakan memenuhi standar ergonomis (≥ 25 cm), memulihkan 7 tes yang gagal di tests/phase5-mcp.test.ts & tests/share-view-doors.test.ts. Suite penuh 25/25 file (114/114 tes), typecheck & build lulus. Belum di-deploy (tetap di remainingItems).)
 - **Skor Keseluruhan Jujur:** **81 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 9 modul · 19 relasi · 73 selesai · 21 belum selesai (**2 blocker KRITIS**)

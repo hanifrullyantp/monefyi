@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
   ARCH_FURNITURE_KINDS,
+  archCabinetSpecSchema,
+  CABINET_DOOR_TYPES,
   ensureHouseSceneV1,
   FLOOR_MATERIALS,
   GEOMETRY_HASH_REGEX,
@@ -155,6 +157,34 @@ export const aiFurnitureInputSchema = z
     dM: z.number().finite().gt(0).max(15),
     rotationDeg: z.number().finite().min(-360).max(360).default(0),
     color: z.string().min(1).max(32).default('#C9A97A'),
+    // FroyekFurnitureV1: detail kabinet multitier (parsial boleh — field opsional
+    // dilengkapi default di kontrak archCabinetSpecSchema saat transform).
+    cabinetSpec: z
+      .object({
+        tiers: z
+          .array(
+            z
+              .object({
+                hM: z.number().finite().gt(0).max(3),
+                door: z.enum(CABINET_DOOR_TYPES).optional(),
+                doorCount: z.number().int().min(0).max(4).optional(),
+                shelves: z.number().int().min(0).max(6).optional(),
+              })
+              .strict(),
+          )
+          .min(1)
+          .max(8),
+        interiorColor: z.string().min(1).max(32).optional(),
+        accentBand: z
+          .object({
+            enabled: z.boolean().optional(),
+            color: z.string().min(1).max(32).optional(),
+          })
+          .strict()
+          .optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -564,6 +594,7 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
           dM: round2(f.dM),
           rotationDeg: f.rotationDeg,
           color: f.color,
+          ...(f.cabinetSpec ? { cabinetSpec: archCabinetSpecSchema.parse(f.cabinetSpec) } : {}),
         }))
       : [];
 
@@ -730,7 +761,7 @@ export const MCP_EXAMPLE_DESIGNS: { id: string; title: string; description: stri
         { id: 'r1-kt2', name: 'Kamar Tidur Anak', fungsi: 'kamar_tidur', level: 1, polygon: [{ x: 1.8, z: 5.8 }, { x: 4.6, z: 5.8 }, { x: 4.6, z: 8.6 }, { x: 1.8, z: 8.6 }] },
       ],
       stairs: [
-        { id: 'stair-1', fromLevel: 0, toLevel: 1, shape: 'L', xM: 1.2, zM: 4.6, widthM: 0.95, lengthM: 2.4, rotationDeg: 0 },
+        { id: 'stair-1', fromLevel: 0, toLevel: 1, shape: 'L', xM: 1.2, zM: 4.6, widthM: 0.95, lengthM: 3.3, rotationDeg: 0 },
       ],
       roof: { type: 'limasan', pitchDeg: 28, overhangM: 0.65 },
       facade: { style: 'tropis', palette: 'krem-terakota', canopy: true, balcony: true, secondarySkin: true, fence: true, carport: 'terbuka' },

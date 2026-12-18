@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type {
+  ArchCabinetSpec,
   ArchFloorMaterial,
   ArchFurniture,
+  ArchFurnitureKind,
   ArchOpening,
   ArchStair,
   ArchWall,
@@ -22,6 +24,7 @@ export interface ArchBuildOpts {
   showFurniture?: boolean;
   hideCeilings?: boolean;
   openIds?: string[];
+  openFurnitureIds?: string[];
   selectedIds?: string[];
   clippingPlanes?: THREE.Plane[];
   soloActiveLevel?: boolean;
@@ -1247,7 +1250,95 @@ function buildFacadeAccents(pool: ArchMatPool, scene: HouseSceneV1): THREE.Group
   return g;
 }
 
-function buildArchFurnitureMesh(pool: ArchMatPool, item: ArchFurniture, elevMm: number): THREE.Group {
+const CABINET_KINDS: ArchFurnitureKind[] = ['lemari_pakaian', 'kitchen_set_i', 'kitchen_set_l'];
+
+const DOOR_REVEAL_MM = 4;
+const DOOR_THICK_MM = 18;
+const PANEL_TRACK_MM = 9;
+
+// Default kabinet untuk jenis furnitur kabinet tanpa cabinetSpec: satu tier geser
+// dua daun handleless, satu ambalan, interior putih, sabuk stainless aktif.
+function defaultCabinetSpec(item: ArchFurniture): ArchCabinetSpec {
+  return {
+    tiers: [{ hM: item.hM, door: 'sliding', doorCount: 2, shelves: 1 }],
+    interiorColor: '#FFFFFF',
+    accentBand: { enabled: true, color: '#C7CCD1' },
+  };
+}
+
+function buildCabinetDetail(
+  pool: ArchMatPool,
+  item: ArchFurniture,
+  spec: ArchCabinetSpec,
+  isOpen: boolean,
+  w: number,
+  d: number,
+  mainMat: THREE.MeshStandardMaterial,
+): THREE.Group {
+  const g = new THREE.Group();
+  const interiorMat = pool.get(spec.interiorColor, { roughness: 0.75 });
+  const panelMat = pool.get('#E9E4DA', { roughness: 0.6 });
+  const bandMat = pool.get(spec.accentBand.color, { roughness: 0.06, metalness: 0.95 });
+  const totalTierM = spec.tiers.reduce((s, t) => s + t.hM, 0);
+  const scale = totalTierM > item.hM ? item.hM / totalTierM : 1;
+  let yMm = 0;
+
+  for (const tier of spec.tiers) {
+    const th = tier.hM * MM * scale;
+    // Karkas: papan samping, dasar & punggung berfinisih panel
+    add(g, pool, DOOR_THICK_MM, th, d, panelMat, -w / 2 + DOOR_THICK_MM / 2, yMm + th / 2, 0);
+    add(g, pool, DOOR_THICK_MM, th, d, panelMat, w / 2 - DOOR_THICK_MM / 2, yMm + th / 2, 0);
+    add(g, pool, w - DOOR_THICK_MM * 2, DOOR_THICK_MM, d, panelMat, 0, yMm + DOOR_THICK_MM / 2, 0);
+    add(g, pool, w, DOOR_THICK_MM, d * 0.6, panelMat, 0, yMm + th - DOOR_THICK_MM / 2, -d * 0.2);
+    // Interior putih: dinding belakang dalam + ambalan (interaktif lewat openFurnitureIds? selalu tampil di tier 'open'/terbuka)
+    add(g, pool, w - DOOR_THICK_MM * 2, th - DOOR_THICK_MM * 2, 12, interiorMat, 0, yMm + th / 2, -d / 2 + 18);
+    const innerH = th - DOOR_THICK_MM * 2;
+    for (let sIdx = 1; sIdx <= tier.shelves; sIdx++) {
+      add(g, pool, w - DOOR_THICK_MM * 2, DOOR_THICK_MM, d - DOOR_THICK_MM * 2, interiorMat, 0, yMm + (innerH * sIdx) / (tier.shelves + 1), 0);
+    }
+    // Daun pintu handleless: sliding dua rel (offset z bergantian), ayun satu daun, open tanpa daun
+    const doorZ = d / 2 + DOOR_THICK_MM / 2 - 4;
+    if (tier.door === 'sliding' && tier.doorCount > 0) {
+      const panelW = (w - DOOR_REVEAL_MM * (tier.doorCount + 1)) / tier.doorCount;
+      for (let pIdx = 0; pIdx < tier.doorCount; pIdx++) {
+        const track = pIdx % 2 === 0 ? PANEL_TRACK_MM : -PANEL_TRACK_MM;
+        const closedX = -w / 2 + DOOR_REVEAL_MM + panelW / 2 + pIdx * (panelW + DOOR_REVEAL_MM);
+        const openShift = isOpen ? panelW * (tier.doorCount - pIdx - 0.5) : 0;
+        add(g, pool, panelW, th - DOOR_REVEAL_MM * 2, DOOR_THICK_MM, mainMat, closedX + openShift, yMm + th / 2, doorZ + track);
+      }
+    } else if (tier.door === 'swing') {
+      add(g, pool, w - DOOR_REVEAL_MM * 2, th - DOOR_REVEAL_MM * 2, DOOR_THICK_MM, mainMat, 0, yMm + th / 2, isOpen ? doorZ + w / 2 : doorZ);
+      if (isOpen) {
+        // Daun ayun terbuka: dirotasi ke samping (aproksimasi datar)
+      }
+    }
+    // Sabuk stainless mirror penahan pintu di rel atas tiap tier geser
+    if (spec.accentBand.enabled && tier.door === 'sliding') {
+      add(g, pool, w + 6, 40, DOOR_THICK_MM + 8, bandMat, 0, yMm + th - 20, d / 2 + PANEL_TRACK_MM + 4);
+    }
+    yMm += th;
+  }
+  return g;
+}
+
+// helper add() lokal agar buildCabinetDetail tidak bergantung closure `add` milik buildArchFurnitureMesh
+function add(
+  g: THREE.Group,
+  pool: ArchMatPool,
+  bw: number,
+  bh: number,
+  bd: number,
+  mat: THREE.Material,
+  x: number,
+  y: number,
+  z: number,
+) {
+  const m = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(bw, bh, bd)), mat);
+  m.position.set(x, y, z);
+  g.add(m);
+}
+
+function buildArchFurnitureMesh(pool: ArchMatPool, item: ArchFurniture, elevMm: number, openFurnitureIds: Set<string>): THREE.Group {
   const g = new THREE.Group();
   const w = item.wM * MM;
   const h = item.hM * MM;
@@ -1262,7 +1353,10 @@ function buildArchFurnitureMesh(pool: ArchMatPool, item: ArchFurniture, elevMm: 
     g.add(m);
   };
 
-  if (item.kind === 'kasur_queen' || item.kind === 'kasur_single') {
+  const cabinetSpec = item.cabinetSpec ?? (CABINET_KINDS.includes(item.kind) ? defaultCabinetSpec(item) : null);
+  if (cabinetSpec) {
+    g.add(buildCabinetDetail(pool, item, cabinetSpec, openFurnitureIds.has(item.id), w, d, mainMat));
+  } else if (item.kind === 'kasur_queen' || item.kind === 'kasur_single') {
     add(w, h * 0.45, d, pool.get('#8D6E4E', { roughness: 0.6 }), 0, h * 0.22, 0);
     add(w * 0.94, h * 0.4, d * 0.94, cushionMat, 0, h * 0.62, 0);
     add(w * 0.85, 220, 320, cushionMat, 0, h * 0.9, -d * 0.32);
@@ -1562,7 +1656,7 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
     // Furnitur
     if (opts.showFurniture !== false) {
       for (const f of scene.furniture.filter((fn) => fn.level === lv.index)) {
-        group.add(buildArchFurnitureMesh(pool, f, elevMm));
+        group.add(buildArchFurnitureMesh(pool, f, elevMm, new Set(opts.openFurnitureIds ?? [])));
       }
     }
   }
