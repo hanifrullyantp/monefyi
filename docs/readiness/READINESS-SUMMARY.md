@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-18T20:10:00+07:00 (Agent Chat AI — Memori Pelajaran Koreksi)
+- **Pembaruan Terakhir:** 2026-12-19T01:40:00+07:00 (Agent Froyek Agent — 7 Hukum & Draf Persisten)
 - **Skor Keseluruhan Jujur:** **81 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 9 modul · 19 relasi · 73 selesai · 21 belum selesai (**2 blocker KRITIS**)

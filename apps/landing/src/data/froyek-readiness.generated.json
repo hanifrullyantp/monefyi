@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-18T20:10:00+07:00",
-  "updatedBy": "Agent Chat AI — Memori Pelajaran Koreksi",
+  "updatedAt": "2026-12-19T01:40:00+07:00",
+  "updatedBy": "Agent Froyek Agent — 7 Hukum & Draf Persisten",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1451,6 +1451,12 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-19",
+          "agent": "Agent Froyek Agent — 7 Hukum & Draf Persisten",
+          "summary": "Prompt kopilot memakai identitas Froyek Agent + 7 Hukum (gravitasi konteks aktif, bahasa tukang, kerja tuntas, percakapan tak mati, klarifikasi 2-3 opsi, koreksi tanpa data ganda, belajar mandiri); draf tertunda tersimpan di localStorage (pulih setelah reload, TTL 30 menit) dan koreksi nominal/proyek/batal di tengah klarifikasi menimpa draf tanpa transaksi ganda; varian batal longgar, alias proyek organisasi & gravitasi proyek aktif dipakai di parser; kedua urutan klausa 'dari ... untuk ...' dicoba; AdminAgentAiPanel menambah linimasa J1-J4. Terverifikasi faseGChatCore 13/13, costParser 9/9, AdminAgentAiPanel 2/2, sync-agent-shared --check & docs-gate-check. Perubahan Edge Function belum dideploy sehingga skor modul tetap.",
+          "scoreAfter": 93
+        },
         {
           "date": "2026-12-18",
           "agent": "Agent Chat AI — Memori Pelajaran Koreksi",

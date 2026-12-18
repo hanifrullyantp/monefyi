@@ -299,43 +299,77 @@ export function parseWaShorthandDraft(
   if (/\b(?:duit|uang)\s+(?:keluar|masuk)\b/i.test(clean)) return null;
   if (clean.includes('\n')) return null;
 
-  const paren = clean.match(/\(([^()]+)\)\s*$/);
-  let fundRaw = paren ? paren[1].trim() : undefined;
-  let body = paren ? clean.slice(0, paren.index).trim() : clean;
-
-  // "dari project B" / "dari B" (B cocok nama proyek) → sumber dana proyek B
-  if (!fundRaw) {
-    const dariExplicit = body.match(/^(.*?)\s+\bdari\s+(?:project|proyek|proj\.?)\s+(.+?)\s*$/i);
-    if (dariExplicit) {
-      fundRaw = dariExplicit[2].trim();
-      body = dariExplicit[1].trim();
-    } else {
-      const dariPlain = body.match(/^(.*?)\s+\bdari\s+(.+?)\s*$/i);
+  // Klausa "dari X" (sumber dana) dan "untuk Y" (proyek tujuan) bisa muncul dalam urutan apa pun
+  // ("engsel untuk project lisa dari project verita" maupun "engsel dari dana verita untuk project lisa").
+  // Coba kedua urutan dan pakai hasil yang paling banyak mengenai proyek yang valid.
+  const tryOrder = (
+    dariFirst: boolean
+  ): { fundRaw?: string; body: string; explicitTarget: NamedProject | null } => {
+    let work = clean;
+    let fund: string | undefined;
+    let target: NamedProject | null = null;
+    const parseDari = () => {
+      const dariExplicit = work.match(/^(.*?)\s+\bdari\s+(?:project|proyek|proj\.?)\s+(.+?)\s*$/i);
+      if (dariExplicit) {
+        fund = dariExplicit[2].trim();
+        work = dariExplicit[1].trim();
+        return;
+      }
+      const dariPlain = work.match(/^(.*?)\s+\bdari\s+(.+?)\s*$/i);
       if (dariPlain && matchProjectByName(dariPlain[2], projects)) {
-        fundRaw = dariPlain[2].trim();
-        body = dariPlain[1].trim();
+        fund = dariPlain[2].trim();
+        work = dariPlain[1].trim();
       }
+    };
+    const parseUntuk = () => {
+      const untukExplicit = work.match(/^(.*?)\s+\b(?:untuk|utk)\s+(?:project|proyek|proj\.?)\s+(.+?)\s*$/i);
+      if (untukExplicit) {
+        const matched = matchProjectByName(untukExplicit[2], projects);
+        if (matched) {
+          target = matched;
+          work = untukExplicit[1].trim();
+          return;
+        }
+      }
+      const untukPlain = work.match(/^(.*?)\s+\b(?:untuk|utk)\s+(.+?)\s*$/i);
+      if (untukPlain) {
+        const matched = matchProjectByName(untukPlain[2], projects);
+        if (matched) {
+          target = matched;
+          work = untukPlain[1].trim();
+        }
+      }
+    };
+    if (dariFirst) {
+      parseDari();
+      parseUntuk();
+    } else {
+      parseUntuk();
+      parseDari();
     }
-  }
+    return { fundRaw: fund, body: work, explicitTarget: target };
+  };
 
-  // "untuk project A" / "untuk A" → proyek tujuan eksplisit
-  let explicitTarget: NamedProject | null = null;
-  const untukExplicit = body.match(/^(.*?)\s+\b(?:untuk|utk)\s+(?:project|proyek|proj\.?)\s+(.+?)\s*$/i);
-  if (untukExplicit) {
-    const matched = matchProjectByName(untukExplicit[2], projects);
-    if (matched) {
-      explicitTarget = matched;
-      body = untukExplicit[1].trim();
-    }
+  const paren = clean.match(/\(([^()]+)\)\s*$/);
+  const parenFund = paren ? paren[1].trim() : undefined;
+  const scoreOf = (r: { fundRaw?: string; explicitTarget: NamedProject | null }): number =>
+    (r.explicitTarget ? 1 : 0) + (r.fundRaw && matchProjectByName(r.fundRaw, projects) ? 1 : 0);
+  let fundRaw: string | undefined;
+  let body: string;
+  let explicitTarget: NamedProject | null;
+  if (parenFund) {
+    // "(Fina)" di akhir selalu sumber dana — klausa dalam teks boleh tetap diparse.
+    const inner = tryOrder(true);
+    fundRaw = parenFund;
+    body = inner.body;
+    explicitTarget = inner.explicitTarget;
   } else {
-    const untukPlain = body.match(/^(.*?)\s+\b(?:untuk|utk)\s+(.+?)\s*$/i);
-    if (untukPlain) {
-      const matched = matchProjectByName(untukPlain[2], projects);
-      if (matched) {
-        explicitTarget = matched;
-        body = untukPlain[1].trim();
-      }
-    }
+    const orderA = tryOrder(true);
+    const orderB = tryOrder(false);
+    const chosen = scoreOf(orderB) > scoreOf(orderA) ? orderB : orderA;
+    fundRaw = chosen.fundRaw;
+    body = chosen.body;
+    explicitTarget = chosen.explicitTarget;
   }
 
   const amount = parseShorthandAmount(body);

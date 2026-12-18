@@ -160,10 +160,14 @@ export const FASE_H_TIMELINE = [
   { id: 'H3', title: 'Shorthand tanpa nominal: "belanja engsel untuk project lisa dari project verita" & "catat 150rb"', status: 'done' },
   { id: 'H4', title: 'Riwayat 10 pesan terakhir diteruskan ke agen (recent_history → planner-agent-run → llmEngine)', status: 'done' },
   { id: 'H5', title: 'Merge & deploy web ke main serta deploy Edge Function planner-agent-run ke Supabase produksi', status: 'pending' },
+  { id: 'J1', title: 'Identitas Froyek Agent + 7 Hukum (gravitasi konteks, bahasa tukang, kerja tuntas, percakapan tak mati, koreksi tanpa data ganda, belajar mandiri) di prompt kopilot', status: 'done' },
+  { id: 'J2', title: 'Draf tertunda disimpan permanen di localStorage — reload/tab baru tidak menghilangkan konteks; koreksi nominal/proyek/batal di tengah klarifikasi', status: 'done' },
+  { id: 'J3', title: 'Alias proyek organisasi & gravitasi proyek aktif (layar/giliran sebelumnya/satu proyek) ikut dipakai di parser & klarifikasi', status: 'done' },
+  { id: 'J4', title: 'Jebakan urutan klausa "dari … untuk …" diperbaiki (kedua urutan dicoba) & koreksi pengguna dicatat ke memori pelajaran', status: 'done' },
 ] as const;
 
 export const FASE_H_CHAT_READINESS = [
-  { label: 'Konteks antar-giliran', value: 'AKTIF (per sesi, TTL 30 menit; hilang saat reload)' },
+  { label: 'Konteks antar-giliran', value: 'AKTIF (memori + localStorage, TTL 30 menit; pulih setelah reload)' },
   { label: 'Parser ledger WhatsApp', value: 'AKTIF (baris ambigu ditandai perlu tinjau)' },
   { label: 'Kartu persetujuan & batal', value: 'AKTIF (wajib konfirmasi pemilik)' },
   { label: 'Riwayat percakapan ke agen', value: 'AKTIF di kode (10 pesan terakhir)' },

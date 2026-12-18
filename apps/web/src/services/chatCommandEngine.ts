@@ -57,7 +57,10 @@ import {
   parseWhatsAppLedger,
   type WaShorthandResult,
   type WaLedgerSummary,
+  type NamedProject,
 } from '../lib/waLedgerChat';
+import { loadAliases, upsertAlias } from './commandAliasService';
+import { recordCorrection } from './commandMemoryService';
 import { askAnswerEngine } from './answerEngineService';
 import type { AnswerResult } from '@agent-core/answer/types';
 import { tryHandleTimeMachineChat } from './timeMachineChatHelper';
@@ -289,12 +292,57 @@ export interface PendingLedgerIntent {
 const pendingLedgerIntents = new Map<string, PendingLedgerIntent>();
 
 const PENDING_INTENT_TTL_MS = 30 * 60 * 1000;
+const PENDING_INTENT_STORAGE_KEY = 'froyek:pending_ledger_intents';
+
+function readPersistedPendingIntents(): Record<string, PendingLedgerIntent> {
+  try {
+    const raw = window.localStorage.getItem(PENDING_INTENT_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, PendingLedgerIntent>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function persistPendingIntents(map: Map<string, PendingLedgerIntent>): void {
+  try {
+    const payload: Record<string, PendingLedgerIntent> = {};
+    const now = Date.now();
+    map.forEach((intent, sid) => {
+      if (now - intent.createdAt <= PENDING_INTENT_TTL_MS) payload[sid] = intent;
+    });
+    if (Object.keys(payload).length > 0) {
+      window.localStorage.setItem(PENDING_INTENT_STORAGE_KEY, JSON.stringify(payload));
+    } else {
+      window.localStorage.removeItem(PENDING_INTENT_STORAGE_KEY);
+    }
+  } catch {
+    // penyimpanan tidak tersedia — pending intent tetap hidup di memori proses
+  }
+}
+
+// Pulihkan draf yang tertahan dari sesi sebelumnya (reload/tab baru tidak boleh menghilangkan konteks user).
+(function restorePendingIntents(): void {
+  try {
+    const stored = readPersistedPendingIntents();
+    const now = Date.now();
+    Object.entries(stored).forEach(([sid, intent]) => {
+      if (intent && now - intent.createdAt <= PENDING_INTENT_TTL_MS) {
+        pendingLedgerIntents.set(sid, intent);
+      }
+    });
+  } catch {
+    // abaikan
+  }
+})();
 
 export function getPendingLedgerIntent(sessionId: string): PendingLedgerIntent | null {
   const pending = pendingLedgerIntents.get(sessionId);
   if (!pending) return null;
   if (Date.now() - pending.createdAt > PENDING_INTENT_TTL_MS) {
     pendingLedgerIntents.delete(sessionId);
+    persistPendingIntents(pendingLedgerIntents);
     return null;
   }
   return pending;
@@ -303,6 +351,7 @@ export function getPendingLedgerIntent(sessionId: string): PendingLedgerIntent |
 export function setPendingLedgerIntent(sessionId: string, intent: PendingLedgerIntent | null): void {
   if (!intent) pendingLedgerIntents.delete(sessionId);
   else pendingLedgerIntents.set(sessionId, intent);
+  persistPendingIntents(pendingLedgerIntents);
 }
 
 function pendingFromDraft(sessionId: string, draft: NonNullable<ReturnType<typeof parseWaShorthandDraft>>): PendingLedgerIntent {
@@ -326,7 +375,7 @@ function pendingMissingSlots(p: PendingLedgerIntent): ('amount' | 'target')[] {
   return missing;
 }
 
-function pendingQuestion(p: PendingLedgerIntent): string {
+function pendingQuestion(p: PendingLedgerIntent, assumedProject?: string | null): string {
   const missing = pendingMissingSlots(p);
   const targetLabel = p.targetProjectName ? `proyek ${p.targetProjectName}` : 'proyek';
   const fundLabel = p.fundSourceProjectName
@@ -334,20 +383,24 @@ function pendingQuestion(p: PendingLedgerIntent): string {
     : p.fundSource
       ? ` dengan dana dari ${p.fundSource}`
       : '';
+  const assumedNote = assumedProject
+    ? ` (saya pakai proyek aktif ${assumedProject} — bilang kalau mau proyek lain)`
+    : '';
   if (missing.includes('amount') && missing.includes('target')) {
     return `Siap mencatat "${p.description}"${fundLabel}. Berapa nominalnya dan untuk proyek mana?`;
   }
   if (missing.includes('amount')) {
-    return `Siap mencatat "${p.description}" untuk ${targetLabel}${fundLabel}. Berapa nominalnya?`;
+    return `Siap mencatat "${p.description}" untuk ${targetLabel}${fundLabel}${assumedNote}. Berapa nominalnya?`;
   }
   return `Siap mencatat "${p.description}" sebesar ${formatIdr(p.amount ?? 0)}${fundLabel}. Untuk proyek mana? Sebutkan nama proyeknya.`;
 }
 
-function buildPendingContinueResponse(pending: PendingLedgerIntent): ChatEngineResponse {
+function buildPendingContinueResponse(pending: PendingLedgerIntent, assumedProject?: string | null): ChatEngineResponse {
+  const question = pendingQuestion(pending, assumedProject);
   return {
-    content: pendingQuestion(pending),
+    content: question,
     blocks: [
-      { v: 1, type: 'teks', content: pendingQuestion(pending) },
+      { v: 1, type: 'teks', content: question },
     ],
     toolSteps: ['Lanjutkan draf pencatatan tertunda dari giliran sebelumnya'],
     modelUsed: 'Froyek Deterministik',
@@ -356,7 +409,25 @@ function buildPendingContinueResponse(pending: PendingLedgerIntent): ChatEngineR
   };
 }
 
-const CANCEL_PENDING_RE = /^\s*(batal|batalin|cancel|undo|batalkan|skip|gak jadi|tidak jadi)\s*\.?$/i;
+const CANCEL_PENDING_RE = /^\s*(batal(?:in|kan)?|cancel|undo|skip|(?:gak|ga|nggak|tidak)\s*jadi)(?:\s+(?:deng|deh|dah|aja|ajah))?\s*\.?$/i;
+
+function recordPendingLearning(
+  orgId: string,
+  rawInput: string,
+  intent: string,
+  payload: Record<string, unknown>
+): void {
+  const userId = useAppStore.getState().user?.id;
+  if (!orgId || !userId) return;
+  void recordCorrection({
+    orgId,
+    userId,
+    rawInput,
+    intent,
+    params: payload,
+    source: 'user',
+  }).catch(() => undefined);
+}
 
 export function parseIndonesianAmount(text: string): number | null {
   const lower = String(text ?? '').toLowerCase();
@@ -675,6 +746,29 @@ function isUnsupportedTopicRequest(lower: string): boolean {
   );
 }
 
+export async function loadProjectMatcherList(
+  orgId: string,
+  projects: Project[]
+): Promise<NamedProject[]> {
+  const base: NamedProject[] = projects.map((p) => ({ id: p.id, name: p.name }));
+  if (!orgId || projects.length === 0) return base;
+  try {
+    const aliases = await loadAliases(orgId);
+    const extra: NamedProject[] = [];
+    for (const a of aliases) {
+      if (a.type !== 'project' || !a.id) continue;
+      if (!projects.some((p) => p.id === a.id)) continue;
+      const aliasName = a.alias || a.name;
+      if (!aliasName) continue;
+      if (base.concat(extra).some((p) => p.name.toLowerCase() === aliasName.toLowerCase())) continue;
+      extra.push({ id: a.id, name: aliasName });
+    }
+    return [...base, ...extra];
+  } catch {
+    return base;
+  }
+}
+
 export async function runChatCommand(params: {
   sessionId: string;
   text: string;
@@ -706,6 +800,9 @@ export async function runChatCommand(params: {
   };
 
   const projects = params.rawData.projects ?? [];
+  // Alias organisasi (planner_command_aliases) dipakai juga saat mencocokkan nama proyek,
+  // jadi panggilan seperti "Dewi" atau "Verita" mengenai proyek yang sama dengan nama panjangnya.
+  const projectMatcherList = await loadProjectMatcherList(params.orgId, projects);
   const rawEsts = params.rawData.estimations ?? [];
   const effectiveViewerRole: ViewerRole =
     params.viewerRole ??
@@ -1520,7 +1617,7 @@ export async function runChatCommand(params: {
 
   // 1b. Pola pencatatan WhatsApp multi-baris ("Duit keluar / Duit masuk") — realisasi & sumber dana
   if (looksLikeWhatsAppLedger(trimmed)) {
-    const ledger = parseWhatsAppLedger(trimmed, projects);
+    const ledger = parseWhatsAppLedger(trimmed, projectMatcherList);
     if (ledger && ledger.entries.length > 0) {
       return buildWaLedgerResponse({
         ledger,
@@ -1535,6 +1632,11 @@ export async function runChatCommand(params: {
   if (pendingBefore) {
     if (CANCEL_PENDING_RE.test(trimmed)) {
       setPendingLedgerIntent(params.sessionId, null);
+      recordPendingLearning(params.orgId, `batal: ${pendingBefore.description}`, 'ledger_cancel', {
+        description: pendingBefore.description,
+        amount: pendingBefore.amount,
+        project: pendingBefore.targetProjectName,
+      });
       return {
         content: 'Oke, pencatatan tadi dibatalkan.',
         blocks: [{ v: 1, type: 'teks', content: 'Oke, pencatatan tadi dibatalkan.' }],
@@ -1544,23 +1646,42 @@ export async function runChatCommand(params: {
       };
     }
     const pending = { ...pendingBefore };
-    const missingBefore = pendingMissingSlots(pending);
-    if (missingBefore.includes('amount')) {
-      const amt = parseIndonesianAmount(trimmed);
-      if (amt) pending.amount = amt;
+    // Koreksi boleh menimpa slot yang sudah terisi ("eh salah, 150rb aja" / "bukan, pindah ke ruko").
+    const amt = parseIndonesianAmount(trimmed);
+    const matchedProject = matchProjectByName(trimmed, projectMatcherList);
+    const amountCorrected = amt !== null && pending.amount !== null && amt !== pending.amount;
+    const targetCorrected = !!matchedProject && !!pending.targetProjectId && matchedProject.id !== pending.targetProjectId;
+    if (amt) pending.amount = amt;
+    if (matchedProject) {
+      pending.targetProjectId = matchedProject.id;
+      pending.targetProjectName = matchedProject.name;
     }
-    if (missingBefore.includes('target')) {
-      const matchedProject = matchProjectByName(trimmed, projects);
-      if (matchedProject) {
-        pending.targetProjectId = matchedProject.id;
-        pending.targetProjectName = matchedProject.name;
+    // Gravitasi konteks: rujukan proyek dari halaman aktif, giliran sebelumnya, atau satu-satunya proyek.
+    let targetFromContext: string | null = null;
+    if (!pending.targetProjectId) {
+      const refProj = (params.refs ?? []).find((r) => r.tipe === 'proyek');
+      const ctxProj =
+        findReferencedProject('', params.refs ?? [], params.pageContext, projects) ??
+        (refProj ? projects.find((p) => p.id === refProj.id) ?? null : null) ??
+        (projects.length === 1 ? projects[0] : null);
+      if (ctxProj) {
+        pending.targetProjectId = ctxProj.id;
+        pending.targetProjectName = ctxProj.name;
+        targetFromContext = ctxProj.name;
       }
+    }
+    if (amountCorrected || targetCorrected) {
+      recordPendingLearning(params.orgId, trimmed, 'record_expense', {
+        description: pending.description,
+        amount: pending.amount,
+        project: pending.targetProjectName,
+      });
     }
     const missingAfter = pendingMissingSlots(pending);
     if (missingAfter.length > 0) {
       pending.createdAt = Date.now();
       setPendingLedgerIntent(params.sessionId, pending);
-      return buildPendingContinueResponse(pending);
+      return buildPendingContinueResponse(pending, targetFromContext);
     }
     setPendingLedgerIntent(params.sessionId, null);
     const targetProj = (params.rawData?.projects ?? []).find((p) => p.id === pending.targetProjectId);
@@ -1588,8 +1709,15 @@ export async function runChatCommand(params: {
 
   // 1c. Pola singkat WA satu baris: "Dewi beli semen 500rb (fina)"
   //     Tanpa nominal: "belanja engsel untuk project lisa dari project verita" → tanya nominal, tahan niatnya.
-  const shorthandDraft = parseWaShorthandDraft(trimmed, projects);
+  const shorthandDraft = parseWaShorthandDraft(trimmed, projectMatcherList);
   if (shorthandDraft && shorthandDraft.hasExpenseVerb && !shorthandDraft.amount) {
+    // Gravitasi konteks: "belanja engsel 200rb" tanpa proyek → pakai proyek aktif di layar / satu-satunya proyek.
+    if (!shorthandDraft.targetProject && !shorthandDraft.fundSourceProject) {
+      const ctxProj =
+        findReferencedProject('', params.refs ?? [], params.pageContext, projects) ??
+        (projects.length === 1 ? projects[0] : null);
+      if (ctxProj) shorthandDraft.targetProject = { id: ctxProj.id, name: ctxProj.name };
+    }
     if (!shorthandDraft.targetProject && !shorthandDraft.fundSourceProject) {
       // bukan niat pencatatan proyek — biarkan jatuh ke alur biasa di bawah
     } else {
@@ -1611,6 +1739,15 @@ export async function runChatCommand(params: {
       };
     }
   }
+  if (shorthandDraft && shorthandDraft.hasExpenseVerb && shorthandDraft.amount && !shorthandDraft.targetProject) {
+    const ctxProj =
+      findReferencedProject('', params.refs ?? [], params.pageContext, projects) ??
+      (projects.length === 1 ? projects[0] : null);
+    if (ctxProj) {
+      shorthandDraft.targetProject = { id: ctxProj.id, name: ctxProj.name };
+      shorthandDraft.needsReview = true;
+    }
+  }
   if (shorthandDraft && shorthandDraft.targetProject && shorthandDraft.amount && shorthandDraft.hasExpenseVerb) {
     const shorthand: WaShorthandResult = {
       amount: shorthandDraft.amount,
@@ -1629,7 +1766,7 @@ export async function runChatCommand(params: {
       readOnly: wsState.readOnlyAiMode,
     });
   }
-  const shorthand = parseWaShorthand(trimmed, projects);
+  const shorthand = parseWaShorthand(trimmed, projectMatcherList);
   if (shorthand && shorthand.targetProject) {
     return buildWaShorthandResponse({
       shorthand,

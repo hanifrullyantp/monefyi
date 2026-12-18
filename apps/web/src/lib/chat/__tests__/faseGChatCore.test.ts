@@ -777,6 +777,38 @@ Duit keluar :
     expect(parseWaShorthandDraft('gimana kabar proyek Kemang?', projects)).toBeNull();
   });
 
+  it('G5e Froyek Agent: klausa dari/untuk urutan bebas, draf tersimpan permanen, koreksi nominal menimpa', async () => {
+    const rawData = makeFixtureRawData();
+    const projects = rawData.projects.map((p) => ({ id: p.id, name: p.name }));
+    const parsed = parseWaShorthandDraft('beli engsel dari project BSD untuk project Kemang', projects);
+    expect(parsed?.targetProject?.name).toContain('Kemang');
+    expect(parsed?.fundSourceProject?.name).toContain('BSD');
+
+    const sess = useChatWorkspaceStore.getState().createSession({ activate: true });
+    useChatWorkspaceStore.getState().setReadOnlyAiMode(false);
+    const ask = await runChatCommand({
+      sessionId: sess.id,
+      text: 'belanja cat untuk project Kemang',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(ask.content).toContain('Berapa nominalnya');
+    expect(window.localStorage.getItem('froyek:pending_ledger_intents') ?? '').toContain(sess.id);
+
+    const corrected = await runChatCommand({
+      sessionId: sess.id,
+      text: 'maksudnya 175rb',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const card = corrected.blocks.find((b): b is ChatActionCardBlock => b.type === 'kartu_tindakan');
+    expect((card?.payload as { amount?: number })?.amount).toBe(175_000);
+  });
+
   it('Fase-I memori pelajaran: koreksi eksplisit disimpan, diakui, dan dipilih ulang', async () => {
     // 1) Deteksi pola koreksi
     expect(detectLessonFromUserMessage('koreksi: Dewi itu proyek Kc Karet Verita')?.kind).toBe('koreksi');
