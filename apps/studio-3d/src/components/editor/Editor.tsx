@@ -459,19 +459,15 @@ function ShareBanner({ mode }: { mode: 'view' | 'edit' }) {
   const s = useStore();
   const isArch = s.designDomain === 'architecture';
   const archDoorIds = isArch ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
+  const archCabinetIds = isArch ? (s.houseScene?.furniture ?? []).filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l').map((f) => f.id) : [];
   const doorsOpen = isArch
-    ? (archDoorIds.length > 0 && archDoorIds.every((id) => s.openArchIds.includes(id)))
+    ? (archDoorIds.some((id) => s.openArchIds.includes(id)) || archCabinetIds.some((id) => s.openCabinetIds.includes(id)))
     : s.openIds.length > 0;
-  const noDoors = isArch ? archDoorIds.length === 0 : s.items.length === 0;
+  const noDoors = isArch ? archDoorIds.length === 0 && archCabinetIds.length === 0 : s.items.length === 0;
   const toggleDoors = () => {
     const st = useStore.getState();
-    if (st.designDomain === 'architecture') {
-      st.toggleAllArchDoors();
-      toast(doorsOpen ? 'Menutup semua pintu' : 'Membuka semua pintu', 'info');
-    } else {
-      st.toggleOpenMode();
-      toast(doorsOpen ? 'Menutup semua pintu/laci' : 'Membuka semua pintu/laci', 'info');
-    }
+    st.toggleAllDoors();
+    toast(doorsOpen ? 'Menutup semua pintu/laci' : 'Membuka semua pintu/laci', 'info');
   };
   const close = () => { forgetShareUrl(); useStore.getState().ui({ shareMode: null }); toast('Tautan ditutup — proyek menjadi lokal & autosave aktif', 'info'); };
   return (

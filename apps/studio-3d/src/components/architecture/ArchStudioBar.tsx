@@ -48,7 +48,7 @@ export function ArchStudioBar() {
       className="flex items-center gap-1 px-2 py-1 overflow-x-auto shrink-0 text-[11px]"
       style={{ background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)', scrollbarWidth: 'none' }}
     >
-      {/* Switch Domain */}
+      {/* Indikator domain: badge mode (klik tetap mengalihkan domain, tapi bukan gerbang aksi) */}
       <div className="seg shrink-0">
         <button
           type="button"
@@ -65,6 +65,40 @@ export function ArchStudioBar() {
           onClick={() => s.setDesignDomain('interior')}
         >
           Interior &amp; Kabinet
+        </button>
+      </div>
+
+      {/* Aksi terpadu: grup Rumah dan grup Kabinet selalu terjangkau tanpa pindah tab */}
+      <div className="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          className="btn btn-sm btn-secondary"
+          style={{ height: 25, padding: '0 6px', fontSize: 10.5 }}
+          title="Wizard Rumah baru / gambar ruang (wall tool)"
+          onClick={() => {
+            if (!scene) { enterArch(); s.ui({ showHouseWizard: true }); }
+            else { s.setDesignDomain('architecture'); s.ui({ archTool: 'draw_room' }); }
+          }}
+        >
+          <Plus size={11} /> <span className="hidden xl:inline">Ruang / Rumah</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-secondary"
+          style={{ height: 25, padding: '0 6px', fontSize: 10.5 }}
+          title="Buka Library Kabinet di mode Interior"
+          onClick={() => { s.setDesignDomain('interior'); s.ui({ showLibrary: true }); }}
+        >
+          <Layers size={11} /> <span className="hidden xl:inline">Library Kabinet</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-secondary"
+          style={{ height: 25, padding: '0 6px', fontSize: 10.5 }}
+          title="Magic Layout Wizard dapur & kabinet"
+          onClick={() => { s.setDesignDomain('interior'); s.ui({ showWizard: true }); }}
+        >
+          <Sparkles size={11} /> <span className="hidden xl:inline">Magic Kitchen</span>
         </button>
       </div>
 

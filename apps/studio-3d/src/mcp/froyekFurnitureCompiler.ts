@@ -63,14 +63,26 @@ const noticeSchema = z.object({
   userMessage: z.string().min(1),
 });
 
+const skillTierDoorsSchema = z
+  .object({
+    type: z.string().max(40).optional(),
+    panels: z.number().int().min(0).max(6).optional(),
+    tracks: z.number().int().min(1).max(4).optional(),
+    overlapM: z.number().nonnegative().optional(),
+    drawers: z.number().int().min(0).max(6).optional(),
+  })
+  .passthrough();
+
 const tierInputSchema = z
   .object({
     hM: z.number().positive().optional(),
     hMm: z.number().positive().optional(),
+    heightM: z.number().positive().optional(),
     door: z.enum(DOOR_ENUM).optional(),
     doorCount: z.number().int().min(0).max(6).optional(),
     shelves: z.number().int().min(0).max(8).optional(),
     label: z.string().max(60).optional(),
+    doors: skillTierDoorsSchema.optional(),
   })
   .passthrough();
 
@@ -438,16 +450,36 @@ function hasExplicitElevation(unit: FroyekFurnitureUnit): boolean {
   return unit.yM !== undefined || unit.y !== undefined;
 }
 
+function tierDoorFromSkillType(type: string | undefined, hasDrawers: boolean, hasPanels: boolean): CabinetTierSpec['door'] | undefined {
+  if (!type) return undefined;
+  const t = type.toLowerCase();
+  if (t === 'geser' || t === 'kaca_fluted' || t === 'lapping') return 'sliding';
+  if (t === 'engsel') return 'swing';
+  if (t === 'laci') return 'sliding';
+  if (t === 'terbuka' || t === 'ceruk_berbingkai' || t === 'ceruk_terbuka' || t === 'open' || t === 'niche') return 'open';
+  if (t === 'flap' || t === 'lift' || t === 'flap_down') return 'flap_down';
+  if (hasDrawers && !hasPanels) return 'sliding';
+  return undefined;
+}
+
 function buildTiers(unit: FroyekFurnitureUnit, heightMm: number, widthMm: number): CabinetTierSpec[] {
   if (unit.tiers && unit.tiers.length > 0) {
-    const sum = unit.tiers.reduce((acc, t) => acc + (t.hMm ?? (t.hM ? t.hM * 1000 : 0)), 0);
+    const tierHeight = (t: NonNullable<FroyekFurnitureUnit['tiers']>[number]) =>
+      t.hMm ?? (t.hM ? t.hM * 1000 : t.heightM ? t.heightM * 1000 : 0);
+    const sum = unit.tiers.reduce((acc, t) => acc + tierHeight(t), 0);
     const scale = sum > 0 && Math.abs(sum - heightMm) > 1 ? heightMm / sum : 1;
     return unit.tiers.map((t, i) => {
-      const rawH = t.hMm ?? (t.hM ? t.hM * 1000 : heightMm / unit.tiers!.length);
+      const rawH = tierHeight(t) || heightMm / unit.tiers!.length;
+      const skillDoors = t.doors;
+      const door =
+        t.door ??
+        tierDoorFromSkillType(skillDoors?.type, (skillDoors?.drawers ?? 0) > 0, (skillDoors?.panels ?? 0) > 0) ??
+        (i === 0 ? 'swing' : 'sliding');
+      const panels = t.doorCount ?? skillDoors?.panels ?? skillDoors?.drawers;
       return {
         hMm: round(rawH * scale),
-        door: t.door ?? (i === 0 ? 'swing' : 'sliding'),
-        doorCount: t.doorCount ?? (widthMm >= 2400 ? 4 : widthMm >= 900 ? 2 : 1),
+        door,
+        doorCount: panels ?? (widthMm >= 2400 ? 4 : widthMm >= 900 ? 2 : 1),
         shelves: t.shelves ?? 1,
         label: t.label,
       };
@@ -759,15 +791,20 @@ function buildWalls(prep: PreparedInput, items: Item[]): Wall[] {
   if (items.length === 0) return [];
   let minX = Infinity;
   let maxX = -Infinity;
+  let minZ = Infinity;
   let maxZ = -Infinity;
   for (const it of items) {
     minX = Math.min(minX, it.position.x - it.dims.w / 2);
     maxX = Math.max(maxX, it.position.x + it.dims.w / 2);
+    minZ = Math.min(minZ, it.position.z - it.dims.d / 2);
     maxZ = Math.max(maxZ, it.position.z + it.dims.d / 2);
   }
   if (!Number.isFinite(minX) || maxZ === -Infinity) return [];
   const pad = 100;
-  return [{ id: 'w-back', name: 'Dinding Belakang', start: { x: minX - pad, z: maxZ }, end: { x: maxX + pad, z: maxZ } }];
+  // Kabinet menghadap +Z (kamera di +Z): dinding belakang WAJIB di belakang punggung kabinet (-Z),
+  // bukan di maxZ yang menutupi muka kabinet.
+  void maxZ;
+  return [{ id: 'w-back', name: 'Dinding Belakang', start: { x: minX - pad, z: minZ - 10 }, end: { x: maxX + pad, z: minZ - 10 } }];
 }
 
 export function compileFroyekFurnitureToProjectData(raw: unknown): ProjectData {

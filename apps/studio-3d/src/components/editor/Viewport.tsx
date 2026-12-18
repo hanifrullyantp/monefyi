@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Compass, Copy, Settings2, Trash2, X } from 'lucide-react';
+import { Compass, Copy, DoorOpen, Settings2, Trash2, X } from 'lucide-react';
 import { sceneSource, captureDoc, commitDockCommand } from '../../projectdoc/session';
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
@@ -526,12 +526,28 @@ export function Viewport() {
         st.setArchSelection([hitArch.id]);
         if (hitArch.kind === 'opening') {
           st.toggleArchDoor(hitArch.id);
+        } else if (hitArch.kind === 'furniture' || st.houseScene.furniture.some((f) => f.id === hitArch.id)) {
+          // Klik ganda kabinet arsitektur: toggle daun pintunya (openCabinetIds)
+          useStore.setState({
+            openCabinetIds: st.openCabinetIds.includes(hitArch.id)
+              ? st.openCabinetIds.filter((x) => x !== hitArch.id)
+              : [...st.openCabinetIds, hitArch.id],
+          });
         }
       }
       return;
     }
     const hit = ctl.raycastItem(e.clientX, e.clientY);
-    if (hit) { useStore.getState().setSelection([hit.id]); ctl.focus([hit.id]); }
+    if (hit) {
+      useStore.getState().setSelection([hit.id]);
+      ctl.focus([hit.id]);
+      // Klik ganda item interior: toggle pintu/laci item (openIds)
+      useStore.setState({
+        openIds: st.openIds.includes(hit.id)
+          ? st.openIds.filter((x) => x !== hit.id)
+          : [...st.openIds, hit.id],
+      });
+    }
   };
   const onContextMenu = (e: React.MouseEvent) => {
     const ctl = sceneRef.current; if (!ctl) return;
@@ -554,6 +570,33 @@ export function Viewport() {
   const selectedArchRoom = archActive && archScene
     ? archScene.rooms.find((r) => selectedArchIds.includes(r.id)) ?? null
     : null;
+  const selectedIds = useStore((s) => s.selectedIds);
+  const items = useStore((s) => s.items);
+  const openCabinetIds = useStore((s) => s.openCabinetIds);
+  const openItemIds = useStore((s) => s.openIds);
+  // HUD pintu: id kabinet/furnitur arsitektur atau item interior yang sedang terpilih
+  const hudDoorIds = archActive && archScene
+    ? archScene.furniture.filter((f) => selectedArchIds.includes(f.id)).map((f) => f.id)
+    : selectedIds.filter((id) => items.some((i) => i.id === id));
+  const hudAllOpen = hudDoorIds.length > 0 && (archActive
+    ? hudDoorIds.every((id) => openCabinetIds.includes(id))
+    : hudDoorIds.every((id) => openItemIds.includes(id)));
+  const toggleHudDoors = () => {
+    const st = useStore.getState();
+    if (archActive) {
+      useStore.setState({
+        openCabinetIds: hudAllOpen
+          ? st.openCabinetIds.filter((x) => !hudDoorIds.includes(x))
+          : [...new Set([...st.openCabinetIds, ...hudDoorIds])],
+      });
+    } else {
+      useStore.setState({
+        openIds: hudAllOpen
+          ? st.openIds.filter((x) => !hudDoorIds.includes(x))
+          : [...new Set([...st.openIds, ...hudDoorIds])],
+      });
+    }
+  };
 
   useEffect(() => {
     if (!archActive) return;
@@ -677,6 +720,28 @@ export function Viewport() {
             </span>
           </span>
         </button>
+      )}
+
+      {/* HUD pintu kabinet/furnitur terpilih: toggle cepat tanpa ganti tool */}
+      {!walkthroughMode && hudDoorIds.length > 0 && useStore.getState().shareMode !== 'view' && (
+        <div
+          className="absolute top-3 left-3 z-30 flex items-center gap-2 px-3 py-2 rounded-2xl shadow-xl text-[11px] backdrop-blur-md"
+          style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+        >
+          <div className="flex items-center gap-1.5 font-extrabold text-[12px]">
+            <span className="w-2 h-2 rounded-full bg-amber-500" />
+            {hudDoorIds.length} terpilih
+          </div>
+          <div className="divider-v" />
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            data-testid="hud-toggle-cabinet-door"
+            onClick={toggleHudDoors}
+          >
+            <DoorOpen size={13} /> Buka / Tutup Pintu
+          </button>
+        </div>
       )}
 
       {/* Kartu Kontekstual Klik Ruang: Ukuran Nyata & Ganti Material 1-Klik (Fase 4) */}

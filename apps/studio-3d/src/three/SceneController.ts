@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { DimensionLine, Item, ProjectSettings, RowKind, ToolId, TopSubMode, V3, ViewMode, Wall } from '../types';
 import type { HouseSceneV1 } from '../architecture/contract';
 import { buildHouseArchitectureGroup, type BuiltArchScene } from '../architecture/meshes';
@@ -132,6 +133,9 @@ export class SceneController {
   private fpsReportedIdle = false;
   private lightingPreset: LightingPresetId = 'siang';
   private exposureVal = 0.92;
+  private envRT: THREE.WebGLRenderTarget | null = null;
+  private archBaseKey = '';
+  environmentReady = false;
   private archActive = false;
   private archRoadDir: 0 | 90 | 180 | 270 = 0;
   private walkthroughActive = false;
@@ -188,6 +192,7 @@ export class SceneController {
       THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = this.exposureVal;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.initEnvironment();
     this.scene.background = new THREE.Color('#DCE5F0');
     this.root.scale.setScalar(S);
     this.scene.add(this.root);
@@ -455,6 +460,31 @@ export class SceneController {
     this.camO.updateProjectionMatrix();
   }
 
+  /** PBR environment (RoomEnvironment via PMREM) so mirror metals reflect the room, not black. */
+  private initEnvironment() {
+    if (this.envRT) return;
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      pmrem.compileEquirectangularShader();
+      const envScene = new RoomEnvironment();
+      this.envRT = pmrem.fromScene(envScene, 0.04);
+      this.scene.environment = this.envRT.texture;
+      envScene.dispose?.();
+      pmrem.dispose();
+      this.environmentReady = true;
+    } catch {
+      // Headless test / no WebGL: leave environment off, lights still work.
+      this.environmentReady = false;
+    }
+  }
+
+  private currentEnvIntensity(): number {
+    const preset = getLightingPreset(this.lightingPreset);
+    if (preset.maketMode) return 0.5;
+    if (preset.nightGlow) return 0.35;
+    return 0.85;
+  }
+
   private applyArchLighting() {
     const preset = getLightingPreset(this.lightingPreset);
     applyPresetLights(preset, this.exposureVal, {
@@ -488,6 +518,15 @@ export class SceneController {
     }
     this.gridMajorMat?.color.setHex(preset.gridMajorHex);
     this.gridMinorMat?.color.setHex(preset.gridMinorHex);
+    if (this.envRT) {
+      const ei = this.currentEnvIntensity();
+      this.archGroup.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (m && (m as unknown as { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial) {
+          m.envMapIntensity = ei * (m.userData?.envBoost ?? 1);
+        }
+      });
+    }
     this.requestShadowUpdate();
   }
 
@@ -914,6 +953,29 @@ export class SceneController {
   }
   resetView() {
     if (this.builtArch) { this.fitArchitectureCamera(); return; }
+    // Kabinet/furnitur berdiri sendiri di panggung studio: bingkai Box3 aktual seluruh unit.
+    if (this.built.size > 0 && this.walls.length === 0) {
+      this.root.updateMatrixWorld(true);
+      const bb = new THREE.Box3();
+      this.built.forEach((e) => bb.expandByObject(e.group));
+      if (!bb.isEmpty()) {
+        const center = bb.getCenter(new THREE.Vector3());
+        const size = bb.getSize(new THREE.Vector3());
+        const radius = Math.max(0.5, size.length() * 0.5);
+        const fov = (this.camP.fov * Math.PI) / 180;
+        const aspect = Math.max(0.4, this.aspect || 1.6);
+        const dist = Math.max(radius / Math.tan(fov / 2), radius / Math.tan(fov / 2) / aspect) * 1.2;
+        const dir = new THREE.Vector3(0.32, 0.24, 1).normalize();
+        const pos = center.clone().add(dir.multiplyScalar(dist));
+        if (this.viewMode === 'perspective') {
+          gsap.killTweensOf(this.camP.position);
+          gsap.killTweensOf(this.controls.target);
+          gsap.to(this.camP.position, { x: pos.x, y: pos.y, z: pos.z, duration: 0.7, ease: 'power3.inOut', onUpdate: () => this.invalidate(3) });
+          gsap.to(this.controls.target, { x: center.x, y: center.y, z: center.z, duration: 0.7, ease: 'power3.inOut', onUpdate: () => this.invalidate(3) });
+        } else this.setViewMode(this.viewMode, this.topSub);
+        return;
+      }
+    }
     const c = roomCenter(this.walls);
     if (this.viewMode === 'perspective') {
       gsap.killTweensOf(this.camP.position);
@@ -1286,6 +1348,14 @@ export class SceneController {
       this.updateArchitectureSectionCut(opts.sectionCut);
       return;
     }
+    const baseKey = buildArchitectureSyncKey(sceneData, { ...opts, openFurnitureIds: [] }, hideCeilings, this.lightingPreset);
+    if (this.builtArch && baseKey === this.archBaseKey) {
+      // Hanya status buka/tutup kabinet berubah → animasikan daun pintu (GSAP), tanpa rebuild.
+      this.archKey = key;
+      this.animateCabinetDoors(opts.openFurnitureIds ?? [], 0.38);
+      this.updateArchitectureSectionCut(opts.sectionCut);
+      return;
+    }
     const isFirst = !this.builtArch;
     this.archKey = key;
 
@@ -1325,12 +1395,41 @@ export class SceneController {
       lightingPreset: this.lightingPreset,
     });
     this.builtArch = built;
+    this.archBaseKey = baseKey;
     this.archCenterM = { x: built.centerMm.x * S, z: built.centerMm.z * S };
     this.archRadiusM = built.radiusMm * S;
     this.archGroup.add(built.group);
+    this.animateCabinetDoors(opts.openFurnitureIds ?? [], 0);
     this.applyArchLighting();
     if (isFirst) this.fitArchitectureCamera();
     this.requestShadowUpdate();
+  }
+
+  /** GSAP: geser daun pintu sliding ke posisi terbuka/tertutup, putar daun ayun. Satuan mm lokal. */
+  private animateCabinetDoors(openIds: string[], duration: number) {
+    const openSet = new Set(openIds);
+    this.archGroup.traverse((o) => {
+      const ud = o.userData as Record<string, unknown> | undefined;
+      if (!ud) return;
+      if (ud.tag === 'door-sliding') {
+        const targetX = openSet.has(ud.furnitureId as string) ? (ud.openX as number) : (ud.closedX as number);
+        if (duration <= 0) {
+          o.position.x = targetX;
+        } else {
+          gsap.killTweensOf(o.position);
+          gsap.to(o.position, { x: targetX, duration: 0.38, ease: 'power2.out', onUpdate: () => this.invalidate(3) });
+        }
+      } else if (ud.tag === 'door-swing' && o.parent) {
+        const target = openSet.has(ud.furnitureId as string) ? (ud.openAngle as number) : 0;
+        const pivot = o.parent;
+        if (duration <= 0) {
+          pivot.rotation.y = target;
+        } else {
+          gsap.killTweensOf(pivot.rotation);
+          gsap.to(pivot.rotation, { y: target, duration: 0.38, ease: 'power2.out', onUpdate: () => this.invalidate(3) });
+        }
+      }
+    });
   }
 
   updateArchitectureSectionCut(sectionCut?: { enabled: boolean; axis: 'y' | 'x' | 'z'; offsetM: number }) {
@@ -1539,6 +1638,7 @@ export class SceneController {
     try { window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKey); } catch { /* abaikan */ }
     try { for (const [id, e] of this.built) this.disposeEntry(id, e); } catch { /* abaikan */ }
     try { this.builtArch?.dispose(); } catch { /* abaikan */ }
+    try { this.envRT?.dispose(); this.envRT = null; this.scene.environment = null; } catch { /* abaikan */ }
     try {
       if (this.roomGroup) this.disposeObject(this.roomGroup);
       this.disposeObject(this.ctGroup);

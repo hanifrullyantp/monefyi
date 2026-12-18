@@ -46,26 +46,12 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
   const [teamOpen, setTeamOpen] = useState(false);
   const readOnly = s.shareMode === 'view';
   const archDoorIds = s.designDomain === 'architecture' ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
-  const allArchDoorsOpen = archDoorIds.length > 0 && archDoorIds.every((id) => s.openArchIds.includes(id));
+  const archCabinetIds = s.designDomain === 'architecture' ? (s.houseScene?.furniture ?? []).filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l').map((f) => f.id) : [];
+  const anyDoorOpen = archDoorIds.some((id) => s.openArchIds.includes(id)) || archCabinetIds.some((id) => s.openCabinetIds.includes(id)) || (s.designDomain !== 'architecture' && s.openIds.length > 0);
   const openToggle = () => {
     const st = useStore.getState();
-    if (st.designDomain === 'architecture') {
-      const doors = (st.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu'));
-      if (!doors.length) { toast('Belum ada pintu pada desain ini', 'info'); return; }
-      const allOpen = doors.every((o) => st.openArchIds.includes(o.id));
-      st.toggleAllArchDoors();
-      toast(allOpen ? 'Menutup semua pintu' : `Membuka semua pintu (${doors.length})`, 'info');
-      return;
-    }
-    if (st.selectedIds.length) {
-      const allOpen = st.selectedIds.every((id) => st.openIds.includes(id));
-      st.toggleOpenMode();
-      toast(allOpen ? `Menutup ${st.selectedIds.length} kabinet terpilih` : `Membuka ${st.selectedIds.length} kabinet terpilih`, 'info');
-    } else {
-      const willOpen = !st.openIds.length;
-      st.toggleOpenMode();
-      toast(willOpen ? `Membuka semua (${st.items.length} komponen)` : 'Menutup semua', 'info');
-    }
+    st.toggleAllDoors();
+    toast(anyDoorOpen ? 'Menutup semua pintu' : 'Membuka semua pintu', 'info');
   };
   const froyekMode = isFroyekStudioMode();
   const brandTitle = getStudioAppName();
@@ -204,16 +190,16 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
         <div className="divider-v" />
         <button
           type="button"
-          className={`btn btn-sm ${(isArch ? allArchDoorsOpen : s.openIds.length > 0) ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`}
+          className={`btn btn-sm ${anyDoorOpen ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`}
           data-tour="open-btn"
           data-testid="topbar-open-doors-btn"
-          disabled={isArch ? archDoorIds.length === 0 : s.items.length === 0}
+          disabled={isArch ? archDoorIds.length === 0 && archCabinetIds.length === 0 : s.items.length === 0}
           onClick={openToggle}
           data-tip={isArch ? 'Buka / tutup semua pintu rumah' : (s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris')}
         >
           <DoorOpen size={15} />
           <span className={isArch ? 'hidden lg:inline' : (shell || readOnly ? 'hidden sm:inline' : 'hidden 2xl:inline')}>
-            {(isArch ? allArchDoorsOpen : s.openIds.length > 0) ? 'Tutup Pintu' : 'Buka Pintu'}
+            {anyDoorOpen ? 'Tutup Pintu' : 'Buka Pintu'}
           </span>
         </button>
         {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}<span className="hidden 2xl:inline">{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</span></button>}
