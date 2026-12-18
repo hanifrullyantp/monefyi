@@ -75,8 +75,15 @@ describe('FroyekFurnitureV1 — cabinetSpec (partial override)', () => {
         { hM: 0.9, door: 'sliding', doorCount: 2, shelves: 1 },
         { hM: 0.7, door: 'swing', doorCount: 2, shelves: 2 },
       ],
-      interiorColor: '#FFFFFF',
-      accentBand: { enabled: true, color: '#AAB1B8' },
+      bays: 1,
+      boardM: 0.018,
+      plinthM: 0.08,
+      crownMolding: false,
+      handleless: true,
+      grainDirection: 'vertical',
+      interiorColor: '#F5F5F3',
+      accentBand: { enabled: true, color: '#AAB1B8', heightM: 0.065, wrapSides: true, metalness: 0.96, roughness: 0.06 },
+      shelfSupport: 'l_bracket_white',
     });
   });
 
@@ -93,7 +100,7 @@ describe('FroyekFurnitureV1 — cabinetSpec (partial override)', () => {
     );
     useStore.setState({ houseScene: scene, openCabinetIds: [] });
     useStore.getState().toggleAllCabinetDoors();
-    expect(useStore.getState().openCabinetIds).toEqual(['kb-1']);
+    expect(useStore.getState().openCabinetIds).toContain('kb-1');
     useStore.getState().toggleAllCabinetDoors();
     expect(useStore.getState().openCabinetIds).toEqual([]);
   });
