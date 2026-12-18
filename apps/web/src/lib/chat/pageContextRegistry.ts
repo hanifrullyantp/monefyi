@@ -1,4 +1,5 @@
 import type { ChatEntityRef, ChatEntityRefType } from './chatBlocks';
+import type { ActiveEstimationShellMeta } from '../../store/shellStore';
 
 export type PageDomainKey =
   | 'umum'
@@ -18,6 +19,9 @@ export interface PageContextDescriptor {
   entityType?: ChatEntityRefType;
   entityId?: string;
   entityName?: string;
+  customerName?: string | null;
+  linkedProjectId?: string | null;
+  shortBadgeLabel?: string;
   relevantTools: string[];
   defaultChipLabel: string | null;
 }
@@ -25,16 +29,36 @@ export interface PageContextDescriptor {
 export interface ProjectSummaryForContext {
   id: string;
   name: string;
+  client_name?: string | null;
   status?: string;
+}
+
+export interface EstimationSummaryForContext {
+  id: string;
+  code?: string | null;
+  title?: string | null;
+  customer_name?: string | null;
+  client_name?: string | null;
+  project_id?: string | null;
+  converted_project_id?: string | null;
 }
 
 export function resolvePageContext(params: {
   pathname: string;
   search?: string;
   projects?: readonly ProjectSummaryForContext[];
+  estimations?: readonly EstimationSummaryForContext[];
+  activeEstimation?: ActiveEstimationShellMeta | null;
   selectedProjectId?: string | null;
 }): PageContextDescriptor {
-  const { pathname, search = '', projects = [], selectedProjectId } = params;
+  const {
+    pathname,
+    search = '',
+    projects = [],
+    estimations = [],
+    activeEstimation = null,
+    selectedProjectId,
+  } = params;
   const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
   const tab = query.get('tab') || '';
 
@@ -50,9 +74,68 @@ export function resolvePageContext(params: {
       entityType: 'proyek',
       entityId: targetId,
       entityName: projName,
+      customerName: matchedProj?.client_name ?? null,
+      linkedProjectId: targetId || null,
+      shortBadgeLabel: `Proyek @${projName}`,
       relevantTools: ['get_project_cash', 'get_finance_snapshot', 'prepare_record_cost', 'prepare_progress_update'],
       defaultChipLabel: `Sedang membahas: ${projName}`,
     };
+  }
+
+  const estimatorDetailMatch = pathname.match(/^\/app\/estimator\/([^/?#]+)/);
+  if (estimatorDetailMatch) {
+    const seg = estimatorDetailMatch[1];
+    if (seg === 'pricelist') {
+      return {
+        routeKey: 'estimator_pricelist',
+        label: 'Pricelist Estimator',
+        domain: 'estimator',
+        shortBadgeLabel: 'Pricelist Estimator',
+        relevantTools: ['find_project', 'cari_pengetahuan_aplikasi', 'buat_estimasi_draf'],
+        defaultChipLabel: 'Konteks halaman: Pricelist Estimator',
+      };
+    }
+    if (seg !== 'settings' && seg !== 'guide' && seg !== 'panduan') {
+      if (seg === 'new') {
+        const draftTitle = (activeEstimation?.title || '').trim();
+        const badge = draftTitle ? `Estimator @${draftTitle}` : 'Estimator · Baru';
+        return {
+          routeKey: 'estimator_detail',
+          label: badge,
+          domain: 'estimator',
+          entityType: draftTitle ? 'estimasi' : undefined,
+          entityName: draftTitle || undefined,
+          customerName: activeEstimation?.customerName ?? null,
+          linkedProjectId: activeEstimation?.projectId ?? null,
+          shortBadgeLabel: badge,
+          relevantTools: ['find_project', 'cari_pengetahuan_aplikasi', 'buat_estimasi_draf'],
+          defaultChipLabel: badge,
+        };
+      }
+
+      const activeHit = activeEstimation && activeEstimation.id === seg ? activeEstimation : null;
+      const listHit = estimations.find((e) => e.id === seg) ?? null;
+      const estTitle = (activeHit?.title || listHit?.title || activeHit?.code || listHit?.code || '').trim();
+      const customerName = (activeHit?.customerName ?? listHit?.customer_name ?? listHit?.client_name ?? null) || null;
+      const linkedProjectId = (activeHit?.projectId ?? listHit?.converted_project_id ?? listHit?.project_id ?? null) || null;
+
+      if (estTitle) {
+        const shortLabel = `Estimator @${estTitle}`;
+        return {
+          routeKey: 'estimator_detail',
+          label: shortLabel,
+          domain: 'estimator',
+          entityType: 'estimasi',
+          entityId: seg,
+          entityName: estTitle,
+          customerName,
+          linkedProjectId,
+          shortBadgeLabel: shortLabel,
+          relevantTools: ['find_project', 'cari_pengetahuan_aplikasi', 'buat_estimasi_draf'],
+          defaultChipLabel: shortLabel,
+        };
+      }
+    }
   }
 
   if (pathname.startsWith('/app/estimator')) {
@@ -60,6 +143,7 @@ export function resolvePageContext(params: {
       routeKey: 'estimator',
       label: 'Estimator & Penawaran',
       domain: 'estimator',
+      shortBadgeLabel: 'Estimator',
       relevantTools: ['find_project', 'cari_pengetahuan_aplikasi', 'buat_estimasi_draf'],
       defaultChipLabel: 'Konteks halaman: Estimator & Penawaran',
     };
@@ -85,6 +169,7 @@ export function resolvePageContext(params: {
       routeKey: sub ? `keuangan_${sub}` : 'keuangan',
       label,
       domain: 'keuangan',
+      shortBadgeLabel: label,
       relevantTools: ['get_finance_snapshot', 'get_party_debt', 'prepare_entry', 'get_advisor_brief', 'cari_pengetahuan_aplikasi'],
       defaultChipLabel: `Konteks halaman: ${label}`,
     };
@@ -95,6 +180,7 @@ export function resolvePageContext(params: {
       routeKey: 'proyek',
       label: 'Daftar Proyek',
       domain: 'proyek',
+      shortBadgeLabel: 'Daftar Proyek',
       relevantTools: ['find_project', 'get_project_cash', 'buat_proyek_draf', 'prepare_progress_update'],
       defaultChipLabel: 'Konteks halaman: Daftar Proyek',
     };
@@ -105,6 +191,7 @@ export function resolvePageContext(params: {
       routeKey: 'sdm',
       label: 'HR & Karyawan',
       domain: 'sdm',
+      shortBadgeLabel: 'HR & Karyawan',
       relevantTools: ['cek_absensi_sdm', 'cek_kasbon_menunggu', 'cari_pengetahuan_aplikasi'],
       defaultChipLabel: 'Konteks halaman: HR & Karyawan',
     };
@@ -115,6 +202,7 @@ export function resolvePageContext(params: {
       routeKey: 'master',
       label: 'Database Material & Pihak',
       domain: 'master',
+      shortBadgeLabel: 'Database Master',
       relevantTools: ['find_party', 'cari_barang_material'],
       defaultChipLabel: 'Konteks halaman: Database Material & Pihak',
     };
@@ -125,6 +213,7 @@ export function resolvePageContext(params: {
       routeKey: 'pengaturan',
       label: 'Pengaturan',
       domain: 'pengaturan',
+      shortBadgeLabel: 'Pengaturan',
       relevantTools: ['cari_pengetahuan_aplikasi'],
       defaultChipLabel: null,
     };
@@ -135,6 +224,7 @@ export function resolvePageContext(params: {
       routeKey: 'chat',
       label: 'Pusat Chat AI',
       domain: 'chat',
+      shortBadgeLabel: 'Pusat Chat AI',
       relevantTools: ['scan_kesehatan', 'get_finance_snapshot', 'find_project', 'cari_pengetahuan_aplikasi'],
       defaultChipLabel: null,
     };
@@ -144,6 +234,7 @@ export function resolvePageContext(params: {
     routeKey: 'home',
     label: 'Beranda Utama',
     domain: 'umum',
+    shortBadgeLabel: 'Beranda Utama',
     relevantTools: ['scan_kesehatan', 'get_finance_snapshot', 'find_project', 'cari_pengetahuan_aplikasi'],
     defaultChipLabel: null,
   };
@@ -190,18 +281,22 @@ export function interpretCommandWithContext(
     projectRef?.nama || (context.entityType === 'proyek' ? context.entityName : undefined);
 
   // Perintah ambigu "buat ..." / "bikin ..." tanpa menyebut "estimasi" atau "proyek" secara eksplisit
-  const isBuildThing = /\b(buat|bikin|buatkan|bikinkan|siapkan)\b/i.test(lower);
-  const explicitlyEstimation = /\b(estimasi|penawaran|rab|sph|quotation)\b/i.test(lower);
+  const isBuildThing = /\b(buat|bikin|buatkan|bikinkan|siapkan|masukkan|masukin|input|tambah|tambahkan|tambahin|isi|isikan)\b/i.test(lower);
+  const isInspectOrEditOrFollowUp =
+    /\b(apa\s+saja|apa\s+isi|isinya|isi\s+estimator|isi\s+estimasi|rincian|detail|daftar|semua|list|cek|lihat|tampilkan|hapus|buang|keluarkan|kurangi|ubah\s+harga|ganti\s+harga|revisi|whatsapp|pesan\s+wa|chat\s+wa|progres|progress|tugas|todo|task|buka)\b/i.test(lower) ||
+    (/\?\s*$/.test(clean) && !/\d/.test(clean));
+  const explicitlyEstimation = /\b(estimator|estimasi|penawaran|rab|sph|quotation)\b/i.test(lower);
   const explicitlyProject = /\b(proyek|project|kerjaan baru)\b/i.test(lower);
-  const isQuestion = /\?/.test(clean) || /^(apa|apakah|bagaimana|gimana|gmn|berapa|kapan|siapa|dimana|di mana|kenapa|kok|mana|tolong cek|cek|lihat|tampilkan|tunjukkan|daftar|status|progres|rangkum|ringkas)\b/i.test(lower);
   const isFinancialOrChart =
     /\b(tabel|grafik|chart|kas|piutang|hutang|transaksi|pengeluaran|pemasukan|draf)\b/i.test(lower);
 
-  if (isBuildThing && !isQuestion && !isFinancialOrChart && !explicitlyEstimation && !explicitlyProject) {
+  if (isBuildThing && !isInspectOrEditOrFollowUp && !isFinancialOrChart && !explicitlyEstimation && !explicitlyProject) {
     if (context.domain === 'estimator') {
       return {
         kind: 'bound_command',
         intent: 'create_estimation_draft',
+        targetEntityId: boundProjectId,
+        targetEntityName: boundProjectName,
         subjectText: clean,
       };
     }
@@ -232,15 +327,23 @@ export function interpretCommandWithContext(
     };
   }
 
-  if ((explicitlyEstimation && (isBuildThing || !isQuestion)) || (isBuildThing && context.domain === 'estimator')) {
+  // Perintah Estimator didahulukan dari kata "project" agar "masukkan di estimator project verita" selalu ke Estimator
+  if (!isInspectOrEditOrFollowUp && ((explicitlyEstimation && (isBuildThing || /:\s*rp|\d\s*(?:rb|ribu|jt|juta)|\n/i.test(lower))) || (isBuildThing && context.domain === 'estimator'))) {
     return {
       kind: 'bound_command',
       intent: 'create_estimation_draft',
+      targetEntityId: boundProjectId,
+      targetEntityName: boundProjectName,
       subjectText: clean,
     };
   }
 
-  if (explicitlyProject && isBuildThing && !isQuestion && !/\b(proyek yang|daftar proyek|proyek mana)\b/i.test(lower)) {
+  if (
+    explicitlyProject &&
+    isBuildThing &&
+    !isInspectOrEditOrFollowUp &&
+    !/\b(proyek yang|daftar proyek|proyek mana|pengeluaran|biaya|pemasukan|hutang|piutang)\b/i.test(lower)
+  ) {
     return {
       kind: 'bound_command',
       intent: 'create_project_draft',

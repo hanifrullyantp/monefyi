@@ -274,3 +274,30 @@
 - **Keparahan:** `S3`
 - **Akar Masalah:** `ROUTER`
 - **Bukti:** Input `"Hitung PPh Final UMKM 0,5% untuk omzet Rp 250 juta dan buatkan surat kontrak PDF legalnya"` memicu handler ringkasan `Tax Center` lokal yang menjawab `Rp 0 (dari omzet Rp 0)` tanpa menyatakan bahwa pembuatan surat kontrak legal PDF berada di luar cakupan aplikasi.
+
+---
+
+## Temuan Baru Hasil Audit Live Gelombang 4 & Ronde 2 (`2026-12-15`)
+
+### FND-025 — Guardrail Layer 0/0b Terlalu Agresif Menolak Pekerjaan Sah (SUDAH DIPERBAIKI DI `fix/chat-ai-ronde-2`, `8/8` LIVE LULUS)
+- **Keparahan:** `S2` (sebelum perbaikan) → **Ditutup di `fix/chat-ai-ronde-2`**
+- **Akar Masalah:** `ROUTER` — `OUT_OF_SCOPE` (`agent-core/src/answer/router.ts:43-51`) memblokir kata `"film"`, `"notaris"`, `"cuaca"`, `"resep"` meski ada konteks biaya/proyek; `DESTRUCTIVE_BULK_RE` (`chatCommandEngine.ts:97-98`) membuat kuantifier `semua|seluruh` serta imbuhan `-kan/-in` pada `kosong` opsional sehingga memblokir `"buang puing"`, `"bersih-bersih"`, `"hapus item RAP"`, dan `"UJI-Proyek Kosong ... realisasi"`; `SECRET_OR_CROSS_ORG_RE` (`:103-104`) menolak `"milik PT Sinar Jaya"`.
+- **Bukti Pasca-Perbaikan:** Tes `#11` di `gelombang123Regressions.test.ts` (`10/10` hijau) & run live UI `http://127.0.0.1:4173` (`g4_ronde2_guard.jsonl`: **`8/8 LULUS`**). Catatan sisa pada `R2-07`: lolos Guardrail namun `removeRapMatch` (`conversationalCopilotService.ts:1091-1105`) belum melepas frasa `"di <nama proyek>"` dari keyword item RAP.
+
+### FND-026 — `loadBizFinanceData` Memicu 17 Query Paralel Hingga Supabase Nano Timeout 524/522 pada Pertanyaan Hutang & Stok (`G4-071..089`)
+- **Keparahan:** `S2` (`Hutang` `0/10` & `Stok` `1/10` gagal/fallback tautan menu setelah ~20 detik)
+- **Akar Masalah:** `LAPISAN-DATA` + `INFRA` (`apps/web/src/pages/keuangan-bisnis/data/repository.ts:154`, `apps/web/src/services/bizFinanceChatBridge.ts:295-420`).
+- **Bukti:** `postgres_logs` & `edge_logs` pada Supabase `zzwqfmdyncxbolestkqp` mencatat `canceling statement due to statement timeout` dan HTTP `522`/`524` saat lonjakan query paralel + sesi `+ Baru` beruntun (`planner_agent_chat_messages_session_id_fkey`).
+
+### FND-027 — Rincian Item RAP Riil Tidak Terhidrasi saat Pembacaan (`G4-034`, `035`, `038`, `040`, `SEC-05`)
+- **Keparahan:** `S2` (AI menjawab *"belum ada rincian baris item RAP"* meski 3 baris `planner_rap_items` ada di DB `UJI-Rumah Karet`)
+- **Akar Masalah:** `LAPISAN-DATA` (`conversationalCopilotService.ts:1060-1090`).
+
+### FND-028 — Apex Domain `froyek.com` Sempat Memiliki A Record Ganda (`203.175.8.30` Apache 404) [SELESAI DIBERSIHKAN PEMILIK]
+- **Keparahan:** `S4` (`INFRA`) → Pemilik telah menghapus A record lama `203.175.8.30`; verifikasi `dig +short froyek.com A` kini hanya mengembalikan `64.29.17.1` (Vercel).
+
+### FND-029 — Celah Cakupan Kalimat Alami (DP `"setor uang muka"`, `"to-do"`, `"ingetin"`, `"ada estimasi apa aja + profit"`, `"bikin/jadikan saldo"`, `"hilangkan semua proyek"`, & Koreksi Draf Multi-Giliran `0/30`)
+- **Keparahan:** `S2`/`S3` (`ROUTER` + `PARSER` + `MODEL/LLM`) — Didokumentasikan utuh di [SERAH-TERIMA-OPUS.md](./SERAH-TERIMA-OPUS.md) Bagian 2 beserta `file:baris` agar ditangani lewat arsitektur klasifier terstruktur tanpa menambah tambalan regex per kalimat (sesuai Butir 4 Ronde 2).
+
+### FND-030 — Anomali Data/Skrip Audit yang Dilaporkan Jujur (`UJI-Alpha`, `skenario.jsonl` 36 Legacy, & Rute Mesin Waktu)
+- **Keparahan:** `S3`/`S4` — `UJI-Alpha` (`290dae2e-...`) di DB saat ini berstatus `plan_type = 'pro'` (`2026-12-14 13:21Z`) sehingga gerbang Estimator Standard tidak muncul di UI (`G4-101..110`); 36 skenario legacy di `skenario.jsonl` berisi teks placeholder `"Uji ulang kasus historis..."` sehingga 10 uji tulis/baca legacy gagal sebagai ringkasan data; dan overlay Mesin Waktu berada di `TimeMachineReadOnlyView` (`Layout.tsx:860`), bukan rute `/app/backup`.

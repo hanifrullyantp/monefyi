@@ -11,12 +11,14 @@ export type InvariantCheckCode =
   | 'opening_equals_prior_closing'
   | 'balance_sheet_balanced'
   | 'current_balance_matches_replay'
-  | 'no_missing_account_lines';
+  | 'no_missing_account_lines'
+  | 'no_negative_cash';
 
 export type InvariantCheckResult = {
   code: InvariantCheckCode;
   label: string;
   passed: boolean;
+  severity?: 'error' | 'warning';
   expectedRupiah: number;
   actualRupiah: number;
   diffRupiah: number;
@@ -43,8 +45,10 @@ export type EvaluateReportInvariantsInput = {
   openingCash?: number;
   priorClosingCash?: number | null;
   /** Pembanding current_balance live vs replay penuh buku besar sampai hari ini (opsional) */
-  accountsLive?: Array<{ id: string; name: string; current_balance: number }>;
+  accountsLive?: Array<{ id: string; name: string; type?: string; is_active?: boolean; current_balance: number }>;
   allLinesReplay?: LedgerReportLine[];
+  /** Akun kas aktif untuk validasi kas tidak minus (`no_negative_cash`) */
+  kasAccounts?: Array<{ id: string; name: string; current_balance: number; is_active?: boolean }>;
   /** Peringatan integritas dari loader (mis. baris tanpa akun / query terpotong / laba legacy) */
   loaderWarnings?: LedgerIntegrityWarning[];
 };
@@ -206,6 +210,31 @@ export function evaluateReportInvariants(
       ? 'Tidak ada baris jurnal yatim (missing account), pemotongan query, atau akun legacy tak tereklasifikasi.'
       : errorWarnings.map((w) => w.message).join(' '),
   });
+
+  // (g) Kas tidak boleh minus (severity: warning; mencegah false-pass "Invarian K1 Lulus" saat kas negatif)
+  const kasList =
+    input.kasAccounts ??
+    (input.accountsLive
+      ? input.accountsLive.filter((a) => a.type === 'kas' && a.is_active !== false)
+      : undefined);
+  if (kasList && kasList.length > 0) {
+    const activeKas = kasList.filter((k) => k.is_active !== false);
+    const totalKas = toRupiah(activeKas.reduce((s, k) => s + toRupiah(k.current_balance), 0));
+    const negativeKas = activeKas.filter((k) => toRupiah(k.current_balance) < 0);
+    const kasOk = totalKas >= 0 && negativeKas.length === 0;
+    checks.push({
+      code: 'no_negative_cash',
+      label: 'Saldo Kas Tidak Negatif',
+      passed: kasOk,
+      severity: 'warning',
+      expectedRupiah: 0,
+      actualRupiah: totalKas,
+      diffRupiah: totalKas < 0 ? totalKas : 0,
+      detail: kasOk
+        ? `Seluruh ${activeKas.length} akun kas bersaldo positif/nol (Total Kas Rp ${totalKas.toLocaleString('id-ID')}).`
+        : `Kas negatif — data belum lengkap (${negativeKas.length} akun minus, total kas Rp ${totalKas.toLocaleString('id-ID')}). Lengkapi pemasukan/saldo awal/pendanaan.`,
+    });
+  }
 
   const failedChecks = checks.filter((c) => !c.passed);
   const ok = failedChecks.length === 0;

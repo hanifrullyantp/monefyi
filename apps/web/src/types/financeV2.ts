@@ -45,8 +45,11 @@ export type JournalReferenceType =
   | 'payroll_accrual'
   | 'period_close'
   | 'reversal'
+  | 'payable_accrual'
   | 'payable_payment'
+  | 'receivable_accrual'
   | 'receivable_receipt'
+  | 'backfill_duplicate_line_fix'
   | 'dividend'
   | 'f1_migration'
   | 'revenue_recognition'
@@ -200,6 +203,19 @@ export interface Payable {
   due_date: string | null;
   status: PayableStatus;
   notes: string | null;
+  created_at: string;
+}
+
+export interface DebtPaymentRecord {
+  id: string;
+  org_id: string;
+  debt_id: string;
+  payment_date: string;
+  amount: number;
+  kas_account_id: string | null;
+  journal_entry_id: string | null;
+  notes: string | null;
+  created_by: string | null;
   created_at: string;
 }
 

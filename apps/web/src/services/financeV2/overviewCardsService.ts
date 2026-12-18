@@ -32,7 +32,7 @@ function currentMonthRange(now = new Date()): {
 
 export async function loadOverviewThreeCards(
   orgId: string,
-  projects: { id: string; name: string }[],
+  projects: { id: string; name: string; status?: string | null; deleted_at?: string | null }[],
 ): Promise<FinanceOverviewThreeCardsData> {
   const range = currentMonthRange();
   const projectIds = projects.map((p) => p.id).filter(Boolean);
@@ -94,8 +94,10 @@ export async function loadOverviewThreeCards(
     todayIso: range.todayIso,
     monthLabel: range.monthLabel,
     accounts,
+    projects,
     monthLines,
     allProjectLines,
+    allLinesReplay: allProjectLines,
     projectNames,
     opexCategoryNames,
     receivableProjectMap,

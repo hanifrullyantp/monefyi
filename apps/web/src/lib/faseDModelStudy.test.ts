@@ -14,13 +14,13 @@ describe('faseDModelStudy (D8)', () => {
 
     expect(report.tasks).toHaveLength(6);
     expect(FASE_D_BENCHMARK_TASKS.filter((t) => t.tier === 'tier0_deterministik')).toHaveLength(2);
-    expect(report.freeModelVerdicts).toHaveLength(5);
+    expect(report.freeModelVerdicts).toHaveLength(4);
 
     const particle = report.freeModelVerdicts.find((m) => m.modelId === 'particle-ai/particle-1:free');
     const ernie = report.freeModelVerdicts.find((m) => m.modelId === 'baidu/ernie-5.5-flash-preview:free');
     expect(particle?.stillFreeInLiveCatalog).toBe(true);
     expect(particle?.visionReady).toBe(true);
-    expect(ernie?.stillFreeInLiveCatalog).toBe(false);
+    expect(ernie).toBeUndefined();
 
     expect(report.ownerKeyStatus.secretPresentInDb).toBe(true);
     expect(report.ownerKeyStatus.liveAuthenticatedEvalStatus).toBe('menunggu_sesi_pemilik');

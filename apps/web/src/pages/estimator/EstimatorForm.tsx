@@ -52,6 +52,7 @@ import { downloadQuotationPdf } from '../../lib/pdf/generateQuotationPdf';
 import { loadPdfSettings, updatePdfSettings } from '../../services/pdfSettingsService';
 import { displayOptionsFromDraft, type PdfSettings } from '../../types/pdfSettings';
 import {
+  ESTIMATION_UPDATED_EVENT,
   createEstimation,
   countEstimationsInLast30Days,
   countLifetimeEstimations,
@@ -264,9 +265,29 @@ export default function EstimatorForm() {
     setShellMeta({
       estimatorCode: draft?.code || null,
       onEstimatorBack: goBackToList,
+      activeEstimation: draft
+        ? {
+            id: isNew ? 'new' : (id || 'new'),
+            code: draft.code || null,
+            title: (draft.title || '').trim(),
+            customerName: (draft.customer_name || '').trim() || null,
+            projectId: draft.project_id || convertedProjectId || null,
+          }
+        : null,
     });
-    return () => setShellMeta({ estimatorCode: null, onEstimatorBack: null });
-  }, [draft?.code, goBackToList, setShellMeta]);
+    return () => setShellMeta({ estimatorCode: null, onEstimatorBack: null, activeEstimation: null });
+  }, [
+    draft?.code,
+    draft?.title,
+    draft?.customer_name,
+    draft?.project_id,
+    convertedProjectId,
+    id,
+    isNew,
+    draft,
+    goBackToList,
+    setShellMeta,
+  ]);
 
   useEffect(() => {
     if (!draft || isNew || isReadOnly || loading) return;
@@ -407,6 +428,38 @@ export default function EstimatorForm() {
       discardAutoSave();
     };
   }, [tenant?.id, user?.id, id, isNew, navigate, showToast, discardAutoSave, draftStorageKey]);
+
+  useEffect(() => {
+    if (isNew || !id) return;
+    const onExternalUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ estimationId?: string }>).detail;
+      if (!detail?.estimationId || detail.estimationId !== id) return;
+      discardAutoSave();
+      if (draftStorageKey) clearEstimationDraft(draftStorageKey);
+      void loadEstimation(id).then(async (fresh) => {
+        if (!fresh) return;
+        const freshDraft = await estimationToFormDraft(fresh);
+        setDraft((prev) =>
+          prev
+            ? {
+                ...freshDraft,
+                pdf_primary_color: prev.pdf_primary_color,
+                pdf_secondary_color: prev.pdf_secondary_color,
+                pdf_template: fresh.pdf_template || prev.pdf_template,
+                pdf_invoice_template: fresh.pdf_invoice_template || prev.pdf_invoice_template,
+              }
+            : freshDraft,
+        );
+        setUpdatedAt(fresh.updated_at ?? null);
+        draftHistory.resetHistory();
+        draftHistory.setSavedSnapshot(freshDraft);
+      }).catch(() => {
+        // non-blocking live reload
+      });
+    };
+    window.addEventListener(ESTIMATION_UPDATED_EVENT, onExternalUpdate);
+    return () => window.removeEventListener(ESTIMATION_UPDATED_EVENT, onExternalUpdate);
+  }, [id, isNew, discardAutoSave, draftStorageKey, draftHistory]);
 
   const estimationProjectName = useMemo(() => {
     if (!draft) return '';

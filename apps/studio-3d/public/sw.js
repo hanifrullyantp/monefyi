@@ -1,4 +1,4 @@
-/* 3D Intero — Service Worker offline-first.
+/* Froyek 3D Studio — Service Worker offline-first.
  * Strategi: cache-first untuk aset same-origin & font, network-first untuk navigasi.
  * Tidak ada request ke server bisnis: hanya CDN font/library yang di-cache. */
 const CACHE = 'froyek-3d-v5';

@@ -54,36 +54,206 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
-      - name: Link Supabase STAGING project
-        run: supabase link --project-ref ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+          version: 3.6.0
+      - name: Validate STAGING secrets
+        env:
+          STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+          STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+          ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          missing=""
+          [ -z "$STAGING_REF" ] && missing="$missing SUPABASE_STAGING_PROJECT_REF"
+          [ -z "$STAGING_DB_URL" ] && missing="$missing SUPABASE_STAGING_DB_URL"
+          [ -z "$ACCESS_TOKEN" ] && missing="$missing SUPABASE_ACCESS_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::Secret staging belum diset di GitHub Secrets:$missing"
+            exit 1
+          fi
+      - name: Resolve STAGING anon key
+        env:
+          STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+          ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          STAGING_ANON_SECRET: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
+        run: |
+          anon="$STAGING_ANON_SECRET"
+          if [ -z "$anon" ]; then
+            anon=$(curl -sf -H "Authorization: Bearer $ACCESS_TOKEN" \
+              "https://api.supabase.com/v1/projects/$STAGING_REF/api-keys?reveal=true" \
+              | jq -r '([.[] | select(.name == "anon" and (.api_key // "") != "")][0].api_key) // ([.[] | select(.type == "legacy" and (.api_key // "") != "")][0].api_key) // ([.[] | select(.type == "publishable" and (.api_key // "") != "")][0].api_key) // empty' 2>/dev/null | head -1 || true)
+          fi
+          if [ -z "$anon" ] || [ "$anon" = "null" ]; then
+            echo "::error::Anon key staging tidak tersedia: set secret SUPABASE_STAGING_ANON_KEY atau pastikan SUPABASE_ACCESS_TOKEN punya akses ke project $STAGING_REF."
+            exit 1
+          fi
+          echo "::add-mask::$anon"
+          echo "STAGING_ANON_KEY=$anon" >> "$GITHUB_ENV"
+      - name: Ensure STAGING project is active
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+        run: |
+          case "$SUPABASE_ACCESS_TOKEN" in
+            sbp_oauth_*) token_family="oauth" ;;
+            sbp_v0_*) token_family="v0" ;;
+            sbp_*) token_family="classic-or-scoped" ;;
+            *) token_family="unknown" ;;
+          esac
+          if [[ "$SUPABASE_ACCESS_TOKEN" =~ ^sbp_(oauth_|v0_)?[a-f0-9]{40}$ ]]; then cli_format="accepted"; else cli_format="rejected"; fi
+          echo "Token: family=$token_family length=${#SUPABASE_ACCESS_TOKEN} cli_format=$cli_format"
+          code=$(curl -s -o /tmp/project.json -w "%{http_code}" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$STAGING_REF" || echo "000")
+          echo "GET /v1/projects/$STAGING_REF -> HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "::error title=Akses project STAGING gagal::GET /v1/projects/$STAGING_REF mengembalikan HTTP $code (token family=$token_family, format CLI=$cli_format). Pastikan SUPABASE_ACCESS_TOKEN valid dan punya izin project_admin_read untuk project ini."
+            exit 1
+          fi
+          status=$(jq -r '.status // "unknown"' /tmp/project.json 2>/dev/null || echo "unknown")
+          echo "Status project staging: $status"
+          if [ "$status" = "INACTIVE" ]; then
+            echo "Project $STAGING_REF sedang di-pause; mencoba restore via Management API..."
+            rc_code=$(curl -s -o /tmp/restore.json -w "%{http_code}" -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              "https://api.supabase.com/v1/projects/$STAGING_REF/restore" || echo "000")
+            echo "POST /v1/projects/$STAGING_REF/restore -> HTTP $rc_code: $(head -c 300 /tmp/restore.json 2>/dev/null | tr '\n' ' ')"
+            if [ "$rc_code" != "200" ] && [ "$rc_code" != "201" ]; then
+              echo "::error title=Project STAGING di-pause dan restore gagal::Status INACTIVE; POST restore mengembalikan HTTP $rc_code. Unpause manual di dashboard Supabase atau pastikan SUPABASE_ACCESS_TOKEN punya izin project_admin_write."
+              exit 1
+            fi
+            for i in $(seq 1 36); do
+              sleep 10
+              status=$(curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+                "https://api.supabase.com/v1/projects/$STAGING_REF" | jq -r '.status // "unknown"' 2>/dev/null || echo "unknown")
+              echo "Restore poll $i: status=$status"
+              [ "$status" = "ACTIVE_HEALTHY" ] && break
+            done
+            if [ "$status" != "ACTIVE_HEALTHY" ]; then
+              echo "::error title=Project STAGING belum aktif::Status setelah restore: $status. Cek dashboard Supabase project $STAGING_REF lalu jalankan ulang workflow."
+              exit 1
+            fi
+          fi
+          if [ "$cli_format" = "rejected" ]; then
+            echo "::warning title=Format SUPABASE_ACCESS_TOKEN ditolak CLI Supabase::CLI 3.x menolak token ini (butuh sbp_/sbp_oauth_/sbp_v0_ + 40 hex). Langkah functions deploy akan gagal; buat personal access token legacy atau perbarui CLI."
+          fi
       - name: Push agent migrations to STAGING
-        run: supabase db push --remote --yes --include-all
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+          STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+        run: |
+          mapfile -t db_urls < <(node -e '
+            const raw = process.env.STAGING_DB_URL || "";
+            const ref = process.env.STAGING_REF || "";
+            let host = "";
+            try { host = new URL(raw).hostname; } catch {}
+            if (!host.includes("pooler.supabase.com")) { console.log(raw); console.log(raw); process.exit(0); }
+            const schemeIdx = raw.indexOf("://");
+            let swapped = raw;
+            if (schemeIdx !== -1) {
+              const rest = raw.slice(schemeIdx + 3);
+              const colon = rest.indexOf(":");
+              const at = rest.indexOf("@");
+              let sep = -1;
+              if (colon !== -1 && (at === -1 || colon < at)) sep = colon;
+              else if (at !== -1) sep = at;
+              if (sep !== -1) swapped = raw.slice(0, schemeIdx + 3) + "postgres." + ref + rest.slice(sep);
+            }
+            let norm = swapped;
+            try {
+              const u = new URL(swapped);
+              u.username = "postgres." + ref;
+              norm = u.toString();
+            } catch {}
+            console.log(swapped);
+            console.log(norm);
+          ')
+          for u in "${db_urls[@]}"; do echo "::add-mask::$u"; done
+          diag=$(node -e '
+            const raw = process.env.STAGING_DB_URL || "";
+            const ref = process.env.STAGING_REF || "";
+            let host = "", user = "", pass = "", port = "", db = "";
+            try {
+              const u = new URL(raw);
+              host = u.hostname; user = u.username; pass = u.password; port = u.port; db = u.pathname.replace(/^\//, "");
+            } catch (e) { host = "parse-error:" + e.message; }
+            const placeholder = /YOUR-PASSWORD|\[|\]|<|>|xxx|changeme/i.test(pass) || pass.length < 8;
+            const refMatch = user.includes(".") ? user.endsWith("." + ref) : "no-suffix";
+            process.stdout.write(`host=${host} port=${port} db=${db} pooler=${host.includes("pooler.supabase.com")} user_ref_match=${refMatch} pass_len=${pass.length} pass_placeholder=${placeholder} pass_has_at=${(raw.split("://")[1] || "").split("/")[0].split("@").length - 1}`);
+          ')
+          echo "DB URL diagnosa: $diag"
+          region=$(curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$STAGING_REF" | jq -r '.region // "unknown"' 2>/dev/null || echo "unknown")
+          echo "Region project staging: $region"
+          out=""
+          rc=1
+          for idx in "${!db_urls[@]}"; do
+            url="${db_urls[$idx]}"
+            for attempt in 1 2; do
+              out=$(supabase db push --remote="$url" --yes --include-all 2>&1) && rc=0 || rc=$?
+              echo "db push variant $idx attempt $attempt exit=$rc"
+              echo "$out"
+              [ "$rc" -eq 0 ] && break
+              case "$out" in
+                *"not found (SQLSTATE XX000)"*) sleep 15 ;;
+                *) break ;;
+              esac
+            done
+            [ "$rc" -eq 0 ] && break
+            case "$out" in
+              *"password authentication failed"*) continue ;;
+              *) break ;;
+            esac
+          done
+          if [ "$rc" -ne 0 ]; then
+            msg=$(printf '%s' "$out" | sed -e "s|$STAGING_DB_URL|<staging-db-url>|g" | sed -e "s|${db_urls[0]}|<staging-db-url>|g" -e "s|${db_urls[1]}|<staging-db-url>|g" | tail -c 400 | tr '\n' ' ')
+            echo "::error title=db push STAGING gagal::exit $rc: $msg || diagnosa: $diag region=$region"
+            exit "$rc"
+          fi
       - name: Deploy agent edge functions to STAGING
-        run: |
-          supabase functions deploy planner-agent-run
-          supabase functions deploy planner-agent-health
-          supabase functions deploy planner-agent-monitoring
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+        run: |
+          for fn in planner-agent-run planner-agent-health planner-agent-monitoring; do
+            echo "Deploying $fn to STAGING..."
+            out=$(supabase functions deploy "$fn" --remote="$STAGING_REF" --use-api --yes 2>&1) && rc=0 || rc=$?
+            echo "$out"
+            if [ "$rc" -ne 0 ]; then
+              msg=$(printf '%s' "$out" | tail -c 500 | tr '\n' ' ')
+              echo "::error title=Deploy $fn ke STAGING gagal::exit $rc: $msg"
+              exit "$rc"
+            fi
+          done
       - name: Run health check against STAGING
-        run: |
-          curl -sf https://api.supabase.co/functions/v1/planner-agent-health \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_STAGING_ANON_KEY }}" \
-            | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const j=JSON.parse(d);process.exit(j.status==='healthy'||j.status==='degraded'?0:1)})"
         env:
-          SUPABASE_STAGING_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
+          STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+        run: |
+          code=$(curl -s -o /tmp/health.json -w "%{http_code}" "https://$STAGING_REF.supabase.co/functions/v1/planner-agent-health" \
+            -H "Authorization: Bearer $STAGING_ANON_KEY" || echo "000")
+          body=$(head -c 400 /tmp/health.json 2>/dev/null | tr '\n' ' ')
+          echo "HTTP $code: $body"
+          if [ "$code" != "200" ]; then
+            echo "::error title=Health check STAGING gagal::HTTP $code: $body"
+            exit 1
+          fi
+          node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/health.json','utf8'));process.exit(j.status==='healthy'||j.status==='degraded'?0:1)" || {
+            echo "::error title=Health check STAGING tidak sehat::status=$(jq -r '.status // "unknown"' /tmp/health.json 2>/dev/null): $body"
+            exit 1
+          }
       - name: Run monitoring smoke test against STAGING
-        run: |
-          curl -sf https://api.supabase.co/functions/v1/planner-agent-monitoring \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_STAGING_ANON_KEY }}" \
-            | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const j=JSON.parse(d);process.exit(j.status===200?0:1)})"
         env:
-          SUPABASE_STAGING_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
+          STAGING_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+        run: |
+          code=$(curl -s -o /tmp/monitoring.json -w "%{http_code}" "https://$STAGING_REF.supabase.co/functions/v1/planner-agent-monitoring" \
+            -H "Authorization: Bearer $STAGING_ANON_KEY" || echo "000")
+          body=$(head -c 400 /tmp/monitoring.json 2>/dev/null | tr '\n' ' ')
+          echo "HTTP $code: $body"
+          if [ "$code" != "200" ]; then
+            echo "::error title=Monitoring smoke test STAGING gagal::HTTP $code: $body"
+            exit 1
+          fi
+          node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/monitoring.json','utf8'));process.exit(j.status===200?0:1)" || {
+            echo "::error title=Monitoring smoke test STAGING gagal::status=$(jq -r '.status // "unknown"' /tmp/monitoring.json 2>/dev/null): $body"
+            exit 1
+          }
 
   production-promote:
     needs: staging-deploy
@@ -96,26 +266,58 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
       - name: Link Supabase PRODUCTION project
-        run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROD_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          out=$(supabase link --project-ref "$PROD_REF" 2>&1) && rc=0 || rc=$?
+          echo "$out"
+          if [ "$rc" -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -c 500 | tr '\n' ' ')
+            echo "::error title=Link project PRODUCTION gagal::exit $rc: $msg"
+            exit "$rc"
+          fi
       - name: Push agent migrations to PRODUCTION
-        run: supabase db push --remote --yes --include-all
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          out=$(supabase db push --remote --yes --include-all 2>&1) && rc=0 || rc=$?
+          echo "$out"
+          if [ "$rc" -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -c 500 | tr '\n' ' ')
+            echo "::error title=db push PRODUCTION gagal::exit $rc: $msg"
+            exit "$rc"
+          fi
       - name: Deploy agent edge functions to PRODUCTION
-        run: |
-          supabase functions deploy planner-agent-run
-          supabase functions deploy planner-agent-health
-          supabase functions deploy planner-agent-monitoring
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      - name: Run health check against PRODUCTION
         run: |
-          curl -sf https://api.supabase.co/functions/v1/planner-agent-health \
-            -H "Authorization: Bearer ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" \
-            | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const j=JSON.parse(d);process.exit(j.status==='healthy'||j.status==='degraded'?0:1)})"
+          for fn in planner-agent-run planner-agent-health planner-agent-monitoring; do
+            echo "Deploying $fn to PRODUCTION..."
+            out=$(supabase functions deploy "$fn" --use-api --yes 2>&1) && rc=0 || rc=$?
+            echo "$out"
+            if [ "$rc" -ne 0 ]; then
+              msg=$(printf '%s' "$out" | tail -c 500 | tr '\n' ' ')
+              echo "::error title=Deploy $fn ke PRODUCTION gagal::exit $rc: $msg"
+              exit "$rc"
+            fi
+          done
+      - name: Run health check against PRODUCTION
         env:
+          PROD_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          code=$(curl -s -o /tmp/health-prod.json -w "%{http_code}" "https://$PROD_REF.supabase.co/functions/v1/planner-agent-health" \
+            -H "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_ANON_KEY" || echo "000")
+          body=$(head -c 400 /tmp/health-prod.json 2>/dev/null | tr '\n' ' ')
+          echo "HTTP $code: $body"
+          if [ "$code" != "200" ]; then
+            echo "::error title=Health check PRODUCTION gagal::HTTP $code: $body"
+            exit 1
+          fi
+          node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/health-prod.json','utf8'));process.exit(j.status==='healthy'||j.status==='degraded'?0:1)" || {
+            echo "::error title=Health check PRODUCTION tidak sehat::status=$(jq -r '.status // "unknown"' /tmp/health-prod.json 2>/dev/null): $body"
+            exit 1
+          }

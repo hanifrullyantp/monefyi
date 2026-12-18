@@ -56,6 +56,11 @@ export function takeAiSlot(key: string, now = Date.now(), limit = 20, windowMs =
   }
   prev.push(now);
   hits.set(key, prev);
+  if (hits.size > 5000) {
+    for (const [k, stamps] of hits) {
+      if (!stamps.some((stamp) => now - stamp < windowMs)) hits.delete(k);
+    }
+  }
   return true;
 }
 
@@ -331,6 +336,9 @@ export async function handleAiBody(body: unknown, ctx: AiGatewayEnv & { ip: stri
     apiKey: ctx.apiKey,
     models: ctx.models,
     fetchImpl: ctx.fetchImpl,
+    killed: ctx.killed,
+    temperature: ctx.temperature,
+    maxTokens: ctx.maxTokens,
   });
   return {
     status: 200,

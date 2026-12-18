@@ -7,6 +7,8 @@ import {
   deleteReceivable,
 } from '../../services/financeV2/receivableService';
 import { loadKasAccounts } from '../../services/financeV2/kasService';
+import { loadCounterparties, type CounterpartyOption } from '../../services/financeV2/counterpartyService';
+import CounterpartySelect from '../finance-v2/CounterpartySelect';
 import { formatRupiah, parseMoneyInput } from '../../utils/projectUi';
 import { showToast } from '../../store/uiStore';
 import type { DebtorType, Receivable } from '../../types/financeV2';
@@ -44,7 +46,8 @@ export default function ProjectReceivablePanel({
   const [payAmount, setPayAmount] = useState('');
   const [payKasId, setPayKasId] = useState('');
 
-  const [debtorName, setDebtorName] = useState('');
+  const [counterparties, setCounterparties] = useState<CounterpartyOption[]>([]);
+  const [selectedParty, setSelectedParty] = useState<CounterpartyOption | null>(null);
   const [debtorType, setDebtorType] = useState<DebtorType>('company');
   const [amount, setAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -54,12 +57,14 @@ export default function ProjectReceivablePanel({
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const [recs, kas] = await Promise.all([
+      const [recs, kas, parties] = await Promise.all([
         loadReceivablesByProject(orgId, projectId),
         loadKasAccounts(orgId),
+        loadCounterparties(orgId).catch(() => []),
       ]);
       setRows(recs);
       setKasAccounts(kas.map(k => ({ id: k.id, name: k.name })));
+      setCounterparties(parties);
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Gagal memuat piutang', 'error');
     } finally {
@@ -76,23 +81,25 @@ export default function ProjectReceivablePanel({
 
   const handleCreate = async () => {
     const num = parseMoneyInput(amount);
-    if (!debtorName.trim() || !Number.isFinite(num) || num <= 0) {
-      showToast('Isi nama debitur dan nominal (contoh: 6.680.000)', 'error');
+    if (!selectedParty || !Number.isFinite(num) || num <= 0) {
+      showToast('Pilih subjek debitur dari dropdown dan isi nominal piutang', 'error');
       return;
     }
     try {
       await createReceivable({
         orgId,
         debtorType,
-        debtorName: debtorName.trim(),
+        debtorName: selectedParty.displayName,
         debtorProjectId: projectId,
+        partyId: selectedParty.id,
+        partyKind: selectedParty.kind,
         amount: num,
         dueDate: dueDate || undefined,
         createdBy: userId,
       });
       showToast('Piutang proyek dicatat', 'success');
       setFormOpen(false);
-      setDebtorName('');
+      setSelectedParty(null);
       setAmount('');
       setDueDate('');
       await notifyUpdated();
@@ -168,13 +175,15 @@ export default function ProjectReceivablePanel({
       {formOpen && canManage && (
         <div className="bg-white border rounded-xl p-4 space-y-3">
           <h4 className="font-bold text-sm text-slate-800">Piutang Baru</h4>
+          <CounterpartySelect
+            orgId={orgId}
+            options={counterparties}
+            value={selectedParty?.id || ''}
+            onChange={setSelectedParty}
+            onExternalCreated={(created) => setCounterparties(prev => [...prev, created])}
+            label="Subjek Debitur"
+          />
           <div className="grid sm:grid-cols-2 gap-2">
-            <input
-              value={debtorName}
-              onChange={e => setDebtorName(e.target.value)}
-              placeholder="Nama debitur *"
-              className="border rounded-lg px-3 py-2 text-sm"
-            />
             <select
               value={debtorType}
               onChange={e => setDebtorType(e.target.value as DebtorType)}

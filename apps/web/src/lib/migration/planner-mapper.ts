@@ -266,6 +266,8 @@ export function mapPlannerProject(input: {
   payables?: PlannerPayableRow[];
   /** When set (even empty), piutang comes from planner_receivables instead of sisa kontrak. */
   receivables?: PlannerReceivableRow[];
+  /** Saldo kas langsung dari view/RPC ledger tunggal (`v_project_cash_ledger`). */
+  ledgerCashSaldo?: number | null;
 }): MappedProjectView {
   const p = input.project;
   const settings = (p.settings || {}) as Record<string, string | number>;
@@ -350,7 +352,10 @@ export function mapPlannerProject(input: {
     ? sumOutstanding(input.payables)
     : Math.max(0, spent - received);
   const extraPiutang = extraPiutangBeyondContract(piutang, contractValue, received);
-  const saldo = received - spent - extraPiutang;
+  // Single source of truth: bila saldo ledger dari v_project_cash_ledger tersedia, pakai langsung tanpa rumus ad-hoc terpisah.
+  const saldo = input.ledgerCashSaldo !== undefined && input.ledgerCashSaldo !== null
+    ? Math.round(input.ledgerCashSaldo)
+    : received - spent - extraPiutang;
 
   const derivedList = (!useLedgerHutang || !useLedgerPiutang)
     ? buildHutangPiutangList({

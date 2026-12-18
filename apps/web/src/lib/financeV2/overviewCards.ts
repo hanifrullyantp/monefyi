@@ -1,5 +1,11 @@
 import { toRupiah } from '@domain/journal';
 import {
+  getBusinessCashPosition,
+  isProjectActiveStatus,
+  type ProjectStatusLike,
+  type WalletCashItem,
+} from '@domain/cashPosition';
+import {
   evaluateReportInvariants,
   type ReportInvariantsSummary,
 } from '@domain/reportInvariants';
@@ -16,7 +22,12 @@ export type WalletSummaryCardItem = {
 
 export type OverviewCashAndDebtCard = {
   totalCash: number;
+  activeTotalCash: number;
+  archivedTotalCash: number;
   wallets: WalletSummaryCardItem[];
+  activeWallets: WalletCashItem[];
+  archivedWallets: WalletCashItem[];
+  hasNegativeCash: boolean;
   totalReceivable: number;
   overdueReceivable: number;
   retentionReceivable: number;
@@ -28,6 +39,7 @@ export type OverviewCashAndDebtCard = {
 export type ProjectProfitOverviewRow = {
   projectId: string;
   projectName: string;
+  isActiveProject: boolean;
   revenue: number;
   hpp: number;
   profit: number;
@@ -72,9 +84,17 @@ function pct(part: number, total: number): number {
 export function buildOverviewThreeCards(input: {
   todayIso: string;
   monthLabel: string;
-  accounts: Pick<FinanceAccount, 'id' | 'name' | 'type' | 'current_balance'>[];
+  accounts: Pick<FinanceAccount, 'id' | 'name' | 'type' | 'current_balance'> & {
+    category?: string;
+    is_active?: boolean;
+    project_id?: string | null;
+  } extends infer A
+  ? A[]
+  : never;
+  projects?: ProjectStatusLike[];
   monthLines: JournalLineEnriched[];
   allProjectLines: JournalLineEnriched[];
+  allLinesReplay?: JournalLineEnriched[];
   projectNames: Record<string, string>;
   opexCategoryNames: Record<string, string>;
   receivableProjectMap?: Record<string, string | null>;
@@ -84,16 +104,19 @@ export function buildOverviewThreeCards(input: {
   payables: Pick<Payable, 'amount' | 'paid_amount' | 'due_date' | 'status'>[];
   monthlyOpexPlanned: number;
 }): FinanceOverviewThreeCardsData {
-  const wallets = input.accounts
-    .filter((a) => a.type === 'kas')
-    .map((a) => ({
-      accountId: a.id,
-      name: a.name,
-      balance: toRupiah(a.current_balance),
-    }))
-    .sort((a, b) => b.balance - a.balance);
-
-  const totalCash = toRupiah(wallets.reduce((s, w) => s + w.balance, 0));
+  const cashPos = getBusinessCashPosition({
+    accounts: input.accounts,
+    projects: input.projects,
+  });
+  const wallets: WalletSummaryCardItem[] = cashPos.all.wallets.map((w) => ({
+    accountId: w.accountId,
+    name: w.name,
+    balance: w.balance,
+  }));
+  const totalCash = cashPos.all.totalKas;
+  const projectStatusMap = new Map<string, ProjectStatusLike>(
+    (input.projects ?? []).map((p) => [p.id, p]),
+  );
 
   let totalReceivable = 0;
   let overdueReceivable = 0;
@@ -134,6 +157,10 @@ export function buildOverviewThreeCards(input: {
   const card2Projects: ProjectProfitOverviewRow[] = Array.from(allProjectIds)
     .map((projectId) => {
       const rep = projectMap.get(projectId);
+      const projMeta = projectStatusMap.get(projectId);
+      const isActiveProject = projMeta
+        ? isProjectActiveStatus(projMeta.status, projMeta.deleted_at)
+        : true;
       const revenue = toRupiah(rep?.revenue || 0);
       const hpp = toRupiah(rep?.expense || 0);
       const profit = toRupiah(revenue - hpp);
@@ -142,6 +169,7 @@ export function buildOverviewThreeCards(input: {
       return {
         projectId,
         projectName: input.projectNames[projectId] || rep?.projectName || projectId,
+        isActiveProject,
         revenue,
         hpp,
         profit,
@@ -166,18 +194,57 @@ export function buildOverviewThreeCards(input: {
   );
   const opexPlanned = toRupiah(input.monthlyOpexPlanned);
 
+  // Hitung Aktiva & Pasiva nyata dari buku besar untuk invarian K1
+  let totalAktiva = 0;
+  let totalPasivaBase = 0;
+  let totalPendapatan = 0;
+  let totalBeban = 0;
+  let legacyLaba = 0;
+  for (const acc of input.accounts) {
+    const bal = toRupiah(acc.current_balance);
+    const cat = acc.category;
+    if (cat === 'aktiva') {
+      totalAktiva = toRupiah(totalAktiva + bal);
+    } else if (cat === 'pasiva') {
+      if (acc.type === 'laba') legacyLaba = toRupiah(legacyLaba + bal);
+      else totalPasivaBase = toRupiah(totalPasivaBase + bal);
+    } else if (cat === 'pendapatan') {
+      totalPendapatan = toRupiah(totalPendapatan + bal);
+    } else if (cat === 'beban') {
+      totalBeban = toRupiah(totalBeban + bal);
+    }
+  }
+  const hasCategories = input.accounts.some((a) => Boolean(a.category));
+  const totalPasiva = hasCategories
+    ? toRupiah(totalPasivaBase + legacyLaba + totalPendapatan - totalBeban)
+    : totalAktiva;
+
   const invariants = evaluateReportInvariants({
     periodLines: input.monthLines,
     reportedNetProfit: monthPl.netProfit,
-    totalAktiva: 0,
-    totalPasiva: 0,
+    totalAktiva,
+    totalPasiva,
+    allLinesReplay: input.allLinesReplay,
+    kasAccounts: input.accounts
+      .filter((a) => a.type === 'kas')
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        current_balance: a.current_balance,
+        is_active: a.is_active,
+      })),
     loaderWarnings: monthPl.integrityWarnings,
   });
 
   return {
     card1CashDebt: {
       totalCash,
+      activeTotalCash: cashPos.active.totalKas,
+      archivedTotalCash: cashPos.archived.totalKas,
       wallets,
+      activeWallets: cashPos.active.wallets,
+      archivedWallets: cashPos.archived.wallets,
+      hasNegativeCash: cashPos.hasNegativeAnyCash,
       totalReceivable,
       overdueReceivable,
       retentionReceivable,

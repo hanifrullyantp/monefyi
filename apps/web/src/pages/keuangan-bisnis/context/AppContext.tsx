@@ -20,7 +20,7 @@ import {
   notifikasiData, dividenData, initialTransactions, grafikOmzetData,
 } from '../data/mockData';
 import { BIZ_CATEGORIES, categoryIdFromLabel } from '../data/categories';
-import { buildNotifications, type GroupedFinanceNotif, type LedgerTotals, type MonthlyTrendPoint } from '../data/dbAdapter';
+import { buildNotifications, type GroupedFinanceNotif, type LedgerTotals, type MonthlyTrendPoint, type RawJournalEntry } from '../data/dbAdapter';
 import {
   BIZFIN_NOTIF_READ_EVENT,
   BIZFIN_READ_KEY,
@@ -29,6 +29,20 @@ import {
   syncFinanceNotificationsToAppStore,
 } from '../data/financeNotificationBridge';
 import * as repo from '../data/repository';
+import type { FinanceReviewQueueItem } from '../../../services/financeV2/projectCashLedgerService';
+import type { CounterpartyOption } from '../../../services/financeV2/counterpartyService';
+import type { PartyDebtSummaryRow } from '../../../services/financeV2/partyLedgerService';
+import type { DebtPaymentRecord } from '../../../types/financeV2';
+import {
+  getBusinessCashPosition,
+  type BusinessCashPositionResult,
+} from '@domain/cashPosition';
+import {
+  evaluateReportInvariants,
+  type ReportInvariantsSummary,
+} from '@domain/reportInvariants';
+import type { LedgerReportLine } from '@domain/ledgerReportEngine';
+import type { FinanceAccount } from '../../../types/financeV2';
 import type { Project as DbProject } from '../../../store/appStore';
 import { createProject, updateProject } from '../../../services/projectService';
 
@@ -52,8 +66,20 @@ export interface NewCashInput {
   rap_item_id?: string;
 }
 
+export interface PageFocus {
+  page: string;
+  subTab?: string;
+  itemId?: string;
+}
+
 interface AppContextType {
   // Data
+  accounts: FinanceAccount[];
+  journals: RawJournalEntry[];
+  cashPosition: BusinessCashPositionResult;
+  invariants: ReportInvariantsSummary | null;
+  orgId: string | null | undefined;
+  userId: string | null | undefined;
   kasAkun: KasAkun[];
   kasTransaksi: KasTransaksi[];
   piutang: Piutang[];
@@ -71,6 +97,12 @@ interface AppContextType {
   dividen: Dividen[];
   transactions: Transaction[];
   categories: TransactionCategory[];
+  reviewQueue: FinanceReviewQueueItem[];
+  resolveReviewItem: (itemId: string, status: 'resolved' | 'dismissed') => Promise<boolean>;
+  counterparties: CounterpartyOption[];
+  partyDebtSummary: PartyDebtSummaryRow[];
+  payablePayments: DebtPaymentRecord[];
+  receivablePayments: DebtPaymentRecord[];
 
   // Sumber data & status
   dataSource: BizDataSource;
@@ -88,6 +120,9 @@ interface AppContextType {
   // UI State
   activePage: string;
   setActivePage: (page: string) => void;
+  pageFocus: PageFocus | null;
+  navigateTo: (page: string, focus?: { subTab?: string; itemId?: string }) => void;
+  clearPageFocus: () => void;
   toasts: Toast[];
   addToast: (tipe: Toast['tipe'], pesan: string) => void;
   removeToast: (id: string) => void;
@@ -106,11 +141,12 @@ interface AppContextType {
   reverseTransaction: (t: Transaction) => Promise<boolean>;
 
   // Piutang & Hutang
-  addPiutang: (p: Omit<Piutang, 'id'>) => Promise<boolean>;
-  lunaskanPiutang: (id: string, kasId: string) => Promise<boolean>;
-  addHutangDagang: (h: Omit<HutangDagang, 'id'>, kategori?: 'dagang' | 'pajak' | 'lain') => Promise<boolean>;
-  bayarHutangDagang: (id: string, kasId: string) => Promise<boolean>;
+  addPiutang: (p: Omit<Piutang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'pendapatan_proyek' | 'kas'; kas_id?: string }) => Promise<boolean>;
+  lunaskanPiutang: (id: string, kasId: string, jumlah?: number) => Promise<boolean>;
+  addHutangDagang: (h: Omit<HutangDagang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'kas' | 'beban_opex' | 'hpp_uncategorized'; kas_id?: string }, kategori?: 'dagang' | 'pajak' | 'lain') => Promise<boolean>;
+  bayarHutangDagang: (id: string, kasId: string, jumlah?: number) => Promise<boolean>;
   bayarHutangLain: (id: string, kasId: string, jumlah?: number) => Promise<boolean>;
+  createExternalParty: (displayName: string) => Promise<CounterpartyOption | null>;
 
   // Aset
   addStok: (s: Omit<StokBahan, 'id'>) => Promise<boolean>;
@@ -169,12 +205,13 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 const DEMO_DATA: repo.BizFinanceData = {
   accounts: [],
+  journals: [],
   ledger: null as unknown as LedgerTotals,
   kasAkun: kasAkunData, kasTransaksi: kasTransaksiData, transactions: initialTransactions,
   piutang: piutangData, stok: stokData, properti: propertiData, praBayar: praBayarData,
   hutangDagang: hutangDagangData, hutangPajak: hutangPajakData, hutangLainnya: hutangLainnyaData,
   investor: investorData, labaDitahan: labaDitahanData, posBiaya: posBiayaData,
-  project: projectData, dividen: dividenData, journalCount: 0, loadedAt: '',
+  project: projectData, dividen: dividenData, reviewQueue: [], counterparties: [], partyDebtSummary: [], payablePayments: [], receivablePayments: [], journalCount: 0, loadedAt: '',
   journalTruncated: false,
   trend: (() => {
     const now = new Date();
@@ -202,6 +239,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [localPage, setLocalPage] = useState('dashboard');
+  const [pageFocus, setPageFocus] = useState<PageFocus | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [navMode, setNavMode] = useState<'sidebar' | 'tabs'>('tabs');
   const [density, setDensityState] = useState<'compact' | 'comfortable' | 'large'>(
@@ -213,8 +251,16 @@ export const AppProvider: React.FC<AppProviderProps> = ({
 
   const activePage = controlledPage ?? localPage;
   const setActivePage = useCallback((page: string) => {
+    setPageFocus(null);
     if (onNavigate) onNavigate(page); else setLocalPage(page);
   }, [onNavigate]);
+
+  const navigateTo = useCallback((page: string, focus?: { subTab?: string; itemId?: string }) => {
+    setPageFocus(focus ? { page, ...focus } : null);
+    if (onNavigate) onNavigate(page); else setLocalPage(page);
+  }, [onNavigate]);
+
+  const clearPageFocus = useCallback(() => setPageFocus(null), []);
 
   const setDensity = (next: 'compact' | 'comfortable' | 'large') => {
     setDensityState(next);
@@ -286,7 +332,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   // ============ KAS ============
   const addKasAkun = useCallback((nama: string, saldoAwal: number) =>
     run(`Akun kas "${nama}" berhasil dibuat`, async () => { await repo.createKasWithOpening(ctx, { nama, saldoAwal }); }),
-  [run, ctx]);
+    [run, ctx]);
 
   const addKasTransaksi = useCallback((t: NewCashInput) =>
     run(`${t.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran'} tercatat di buku besar`, () => repo.postCashTransaction(ctx, {
@@ -299,11 +345,11 @@ export const AppProvider: React.FC<AppProviderProps> = ({
       projectId: t.project_id,
       rapItemId: t.rap_item_id,
     })),
-  [run, ctx]);
+    [run, ctx]);
 
   const transferKas = useCallback((fromId: string, toId: string, jumlah: number, deskripsi: string, tanggal: string) =>
     run('Transfer antar kas tercatat', () => repo.postTransfer(ctx, { fromId, toId, amount: jumlah, description: deskripsi, date: tanggal })),
-  [run, ctx]);
+    [run, ctx]);
 
   const postTransaction = useCallback((t: Transaction) => {
     const jenis: 'masuk' | 'keluar' = (t.jumlah_masuk || 0) > 0 ? 'masuk' : 'keluar';
@@ -325,22 +371,38 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   }, [run]);
 
   // ============ PIUTANG & HUTANG ============
-  const addPiutang = useCallback((p: Omit<Piutang, 'id'>) =>
+  const createExternalParty = useCallback(async (displayName: string) => {
+    if (dataSource === 'demo' || !orgId) {
+      addToast('info', 'Mode demo: counterparty baru hanya tersedia saat terhubung organisasi.');
+      return null;
+    }
+    try {
+      const created = await repo.createExternalCounterparty(orgId, displayName);
+      await refresh();
+      return created;
+    } catch (e) {
+      addToast('error', e instanceof Error ? e.message : 'Gagal menambah pihak luar');
+      return null;
+    }
+  }, [dataSource, orgId, addToast, refresh]);
+
+  const addPiutang = useCallback((p: Omit<Piutang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'pendapatan_proyek' | 'kas'; kas_id?: string }) =>
     run(`Piutang ${p.nama_peminjam} tercatat`, () => repo.addReceivable(ctx, p)), [run, ctx]);
 
-  const lunaskanPiutang = useCallback((id: string, kasId: string) => {
+  const lunaskanPiutang = useCallback((id: string, kasId: string, jumlah?: number) => {
     const p = d.piutang.find(x => x.id === id);
     if (!p) return Promise.resolve(false);
-    return run(`Piutang dari ${p.nama_peminjam} telah dilunasi`, () => repo.settleReceivable(ctx, p, kasId));
+    return run(`Pembayaran piutang dari ${p.nama_peminjam} tercatat`, () => repo.settleReceivable(ctx, p, kasId, jumlah));
   }, [run, ctx, d.piutang]);
 
-  const addHutangDagang = useCallback((h: Omit<HutangDagang, 'id'>, kategori: 'dagang' | 'pajak' | 'lain' = 'dagang') =>
+  const addHutangDagang = useCallback((h: Omit<HutangDagang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'kas' | 'beban_opex' | 'hpp_uncategorized'; kas_id?: string }, kategori: 'dagang' | 'pajak' | 'lain' = 'dagang') =>
     run(`Hutang ke ${h.nama_kreditur} tercatat`, () => repo.addPayable(ctx, h, kategori)), [run, ctx]);
 
-  const bayarHutangDagang = useCallback((id: string, kasId: string) => {
+  const bayarHutangDagang = useCallback((id: string, kasId: string, jumlah?: number) => {
     const h = d.hutangDagang.find(x => x.id === id);
     if (!h) return Promise.resolve(false);
-    return run(`Hutang ke ${h.nama_kreditur} telah dibayar`, () => repo.settlePayable(ctx, id, h.jumlah, kasId, h.nama_kreditur));
+    const payAmt = jumlah && jumlah > 0 ? jumlah : h.jumlah;
+    return run(`Pembayaran hutang ke ${h.nama_kreditur} tercatat`, () => repo.settlePayable(ctx, id, payAmt, kasId, h.nama_kreditur));
   }, [run, ctx, d.hutangDagang]);
 
   const bayarHutangLain = useCallback((id: string, kasId: string, jumlah?: number) => {
@@ -373,10 +435,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   // ============ BUDGET OPERASIONAL ============
   const addPosBiaya = useCallback((p: Omit<PosBiaya, 'id' | 'pembayaran'>) =>
     run(`Pos biaya ${p.nama} berhasil disimpan`, () => repo.addBudgetPos(ctx, { nama: p.nama, anggaran: p.anggaran, bulan: p.bulan })),
-  [run, ctx]);
+    [run, ctx]);
   const realisasiPosBiaya = useCallback((posId: string, jumlah: number, kasId: string, tanggal: string, catatan: string) =>
     run('Realisasi biaya berhasil dicatat', () => repo.realizeBudgetPos(ctx, posId, jumlah, kasId, tanggal, catatan)),
-  [run, ctx]);
+    [run, ctx]);
 
   // ============ PROJECT ============
   const addProject = useCallback((p: Omit<Project, 'id'>) =>
@@ -391,7 +453,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
       if (p.nilai_kontrak > 0) await updateProject(created.id, { contract_value: p.nilai_kontrak });
       await repo.ensureProjectKas(ctx, created.id, created.name);
     }, { reloadProjects: true }),
-  [run, ctx, userId]);
+    [run, ctx, userId]);
 
   const selesaikanProject = useCallback((id: string, _transferKasId: string) => {
     const proj = d.project.find(p => p.id === id);
@@ -400,6 +462,13 @@ export const AppProvider: React.FC<AppProviderProps> = ({
 
   const loadRapItems = useCallback((projectId: string) =>
     dataSource === 'database' ? repo.loadRapItemsForProject(projectId) : Promise.resolve([]), [dataSource]);
+
+  const resolveReviewItem = useCallback((itemId: string, status: 'resolved' | 'dismissed') =>
+    run(
+      status === 'resolved' ? 'Item ditandai selesai ditinjau' : 'Item diarsipkan dari daftar tinjau',
+      async () => { await repo.resolveOwnerReviewItem(ctx.orgId, itemId, status, ctx.userId); },
+    ),
+    [run, ctx.orgId, ctx.userId]);
 
   // ============ NOTIFIKASI ============
   useEffect(() => {
@@ -471,18 +540,92 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     ? ledger.labaBerjalan
     : (demoTotals.totalKasBisnis + demoTotals.totalKasProject + demoTotals.totalPiutang + demoTotals.totalStok
       + demoTotals.totalProperti + demoTotals.totalPraBayar)
-      - (demoTotals.totalHutangDagang + demoTotals.totalHutangPajak + demoTotals.totalHutangLainnya
+    - (demoTotals.totalHutangDagang + demoTotals.totalHutangPajak + demoTotals.totalHutangLainnya
       + demoTotals.totalModalInvestor + demoTotals.totalLabaDitahan);
 
+  const cashPosition = useMemo<BusinessCashPositionResult>(() => {
+    const accountsForCash =
+      dataSource === 'database' && d.accounts.length > 0
+        ? d.accounts
+        : d.kasAkun.map(k => ({
+          id: k.id,
+          name: k.nama_akun,
+          type: 'kas',
+          current_balance: k.saldo,
+          is_active: k.is_active,
+          project_id: k.jenis === 'project' ? (k.project_id ?? k.id) : null,
+        }));
+    const projMeta = d.project.map(p => ({
+      id: p.id,
+      name: p.nama,
+      status: p.status === 'selesai' ? 'completed' : 'active',
+    }));
+    return getBusinessCashPosition({ accounts: accountsForCash, projects: projMeta });
+  }, [dataSource, d.accounts, d.kasAkun, d.project]);
+
+  const invariants = useMemo<ReportInvariantsSummary | null>(() => {
+    if (dataSource !== 'database' || !ledger) return null;
+    const accMap = new Map(d.accounts.map(a => [a.id, a]));
+    const allLines: LedgerReportLine[] = [];
+    for (const j of d.journals ?? []) {
+      for (const l of j.lines || []) {
+        const acc = accMap.get(l.account_id);
+        allLines.push({
+          journalId: j.id,
+          entryDate: j.entry_date,
+          description: j.description ?? null,
+          referenceType: j.reference_type ?? null,
+          referenceId: j.reference_id ?? null,
+          accountId: l.account_id,
+          accountName: acc?.name ?? 'Akun Tidak Dikenal',
+          accountType: acc?.type ?? 'unknown',
+          accountCategory: acc?.category ?? 'aktiva',
+          projectId: l.project_id ?? acc?.project_id ?? null,
+          debit: Number(l.debit) || 0,
+          credit: Number(l.credit) || 0,
+        });
+      }
+    }
+    return evaluateReportInvariants({
+      periodLines: allLines,
+      reportedNetProfit: ledger.labaBerjalan,
+      totalAktiva: ledger.totalAktiva,
+      totalPasiva: ledger.totalPasiva,
+      accountsLive: d.accounts.map(a => ({
+        id: a.id,
+        name: a.name,
+        type: a.type,
+        is_active: a.is_active,
+        current_balance: a.current_balance,
+      })),
+      allLinesReplay: allLines,
+      kasAccounts: d.accounts
+        .filter(a => a.type === 'kas')
+        .map(a => ({ id: a.id, name: a.name, current_balance: a.current_balance, is_active: a.is_active })),
+    });
+  }, [dataSource, ledger, d.accounts, d.journals]);
+
   const value: AppContextType = {
+    accounts: d.accounts ?? [],
+    journals: d.journals ?? [],
+    cashPosition,
+    invariants,
+    orgId,
+    userId,
     kasAkun: d.kasAkun, kasTransaksi: d.kasTransaksi, piutang: d.piutang, stok: d.stok,
     properti: d.properti, praBayar: d.praBayar, hutangDagang: d.hutangDagang, hutangPajak: d.hutangPajak,
     hutangLainnya: d.hutangLainnya, investor: d.investor, labaDitahan: d.labaDitahan, posBiaya: d.posBiaya,
     project: d.project, notifikasi, dividen: d.dividen, transactions: d.transactions, categories: BIZ_CATEGORIES,
+    reviewQueue: d.reviewQueue ?? [], resolveReviewItem,
+    counterparties: d.counterparties ?? [],
+    partyDebtSummary: d.partyDebtSummary ?? [],
+    payablePayments: d.payablePayments ?? [],
+    receivablePayments: d.receivablePayments ?? [],
+    createExternalParty,
     dataSource, loading, busy, error, loadedAt: data?.loadedAt || null, journalCount: data?.journalCount || 0,
     journalTruncated: data?.journalTruncated || false, trend: d.trend,
     ledger, businessName, refresh,
-    activePage, setActivePage, toasts, addToast, removeToast,
+    activePage, setActivePage, pageFocus, navigateTo, clearPageFocus, toasts, addToast, removeToast,
     darkMode, toggleDarkMode, navMode, setNavMode, density, setDensity,
     addKasAkun, addKasTransaksi, transferKas, postTransaction, reverseTransaction,
     addPiutang, lunaskanPiutang, addHutangDagang, bayarHutangDagang, bayarHutangLain,

@@ -2,10 +2,12 @@ import {
   DEFAULT_MODEL_FALLBACK_CHAIN,
   DEFAULT_VISION_MODEL,
   FREE_OPENROUTER_MODELS,
+  isDeprecatedFreeModel,
   type OpenRouterFreeModelSpec,
 } from '@agent-core/llmEngine';
 import type { AgentId } from '@agent-core/agentSpec';
 import { supabase } from '../lib/supabase';
+import { extractInvokeErrorMessage } from '../lib/supabaseErrors';
 
 export type ChatAttachment = {
   name: string;
@@ -48,9 +50,19 @@ export type ChatMessageItem = {
   createdAt: string;
 };
 
+export type OpenRouterKeySource =
+  | 'platform_super_admin'
+  | 'platform_env'
+  | 'user'
+  | 'org_owner'
+  | 'none';
+
 export type OpenRouterStatus = {
   configured: boolean;
   hint: string | null;
+  keySource?: OpenRouterKeySource;
+  platformOpenRouterConfigured?: boolean;
+  isSuperAdmin?: boolean;
   error?: string;
 };
 
@@ -105,32 +117,8 @@ export function normalizeClientApiKey(raw: string): string {
 export function isSuspiciousOpenRouterHint(hint: string | null | undefined): boolean {
   const clean = String(hint ?? '').trim();
   if (!clean) return false;
+  if (/^pusat\s*\(/i.test(clean)) return false;
   return !clean.toLowerCase().startsWith('sk-');
-}
-
-async function extractInvokeErrorMessage(error: unknown, fallback: string): Promise<string> {
-  if (!error || typeof error !== 'object') return fallback;
-  const errObj = error as { message?: unknown; context?: unknown };
-  const ctx = errObj.context as { clone?: () => { json?: () => Promise<unknown> }; json?: () => Promise<unknown> } | undefined;
-  if (ctx) {
-    try {
-      const target = typeof ctx.clone === 'function' ? ctx.clone() : ctx;
-      if (typeof target.json === 'function') {
-        const parsed = (await target.json()) as Record<string, unknown> | null;
-        if (parsed) {
-          const msg =
-            (typeof parsed.error === 'string' && parsed.error) ||
-            (typeof parsed.fix_hint === 'string' && parsed.fix_hint) ||
-            (typeof parsed.penjelasan === 'string' && parsed.penjelasan) ||
-            (typeof parsed.message === 'string' && parsed.message);
-          if (msg) return msg;
-        }
-      }
-    } catch {
-      // Abaikan jika body bukan JSON
-    }
-  }
-  return typeof errObj.message === 'string' && errObj.message.trim() ? errObj.message : fallback;
 }
 
 export type OrgModelConfig = {
@@ -182,13 +170,14 @@ export const DEFAULT_ORG_MODEL_CONFIG: OrgModelConfig = {
 const KNOWN_MODEL_IDS = new Set(FREE_OPENROUTER_MODELS.map((m) => m.id));
 
 export function normalizeOrgModelConfig(raw?: Partial<OrgModelConfig> | null): OrgModelConfig {
+  const rawPrimary = typeof raw?.primaryModel === 'string' ? raw.primaryModel.trim() : '';
   const primaryCandidate =
-    typeof raw?.primaryModel === 'string' && raw.primaryModel.trim().length > 0
-      ? raw.primaryModel.trim()
+    rawPrimary.length > 0 && !isDeprecatedFreeModel(rawPrimary)
+      ? rawPrimary
       : DEFAULT_ORG_MODEL_CONFIG.primaryModel;
 
   const fallbackRaw = Array.isArray(raw?.fallbackModels)
-    ? raw.fallbackModels.map((m) => String(m || '').trim()).filter(Boolean)
+    ? raw.fallbackModels.map((m) => String(m || '').trim()).filter((m) => Boolean(m) && !isDeprecatedFreeModel(m))
     : [];
   const dedupedFallback = Array.from(
     new Set([
@@ -198,9 +187,10 @@ export function normalizeOrgModelConfig(raw?: Partial<OrgModelConfig> | null): O
     ]),
   ).slice(0, 6);
 
+  const rawVision = typeof raw?.visionModel === 'string' ? raw.visionModel.trim() : '';
   const visionCandidate =
-    typeof raw?.visionModel === 'string' && raw.visionModel.trim().length > 0
-      ? raw.visionModel.trim()
+    rawVision.length > 0 && !isDeprecatedFreeModel(rawVision)
+      ? rawVision
       : DEFAULT_VISION_MODEL;
 
   const rawRetries = Number(raw?.maxRetries ?? DEFAULT_ORG_MODEL_CONFIG.maxRetries);
@@ -266,6 +256,9 @@ export async function getOpenRouterKeyStatus(
       configuredProviders?: string[];
       hints?: Record<string, string | null>;
       keyHints?: Record<string, string | null>;
+      keySource?: Record<string, string | undefined>;
+      platformOpenRouterConfigured?: boolean;
+      isSuperAdmin?: boolean;
     };
     const configured = Array.isArray(payload.providers)
       ? payload.providers.includes('openrouter')
@@ -273,9 +266,23 @@ export async function getOpenRouterKeyStatus(
         ? payload.configuredProviders.includes('openrouter')
         : Boolean((payload.providers as Record<string, boolean> | undefined)?.openrouter);
     const hint = payload.hints?.openrouter ?? payload.keyHints?.openrouter ?? null;
+    const rawSource = payload.keySource?.openrouter;
+    const keySource: OpenRouterKeySource | undefined =
+      rawSource === 'platform_super_admin' ||
+      rawSource === 'platform_env' ||
+      rawSource === 'user' ||
+      rawSource === 'org_owner' ||
+      rawSource === 'none'
+        ? rawSource
+        : undefined;
     return {
       configured,
       hint,
+      ...(keySource ? { keySource } : {}),
+      ...(typeof payload.platformOpenRouterConfigured === 'boolean'
+        ? { platformOpenRouterConfigured: payload.platformOpenRouterConfigured }
+        : {}),
+      ...(typeof payload.isSuperAdmin === 'boolean' ? { isSuperAdmin: payload.isSuperAdmin } : {}),
     };
   } catch (err) {
     return {

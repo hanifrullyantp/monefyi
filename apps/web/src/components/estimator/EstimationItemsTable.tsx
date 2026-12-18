@@ -464,6 +464,11 @@ export default function EstimationItemsTable({
                   </label>
                   <div className="flex-1 min-w-0 py-2 pr-1">
                     <p className="font-semibold text-sm text-slate-900 leading-snug break-words">{itemName}</p>
+                    {item.notes?.trim() && (
+                      <p className="mt-0.5 text-[11px] text-emerald-700/90 break-words">
+                        {item.notes.trim()}
+                      </p>
+                    )}
                     <p className="mt-0.5 text-[11px] text-slate-500 break-words">
                       {item.qty} {item.unit} × {formatRupiahFull(item.selling_price_per_unit)}
                     </p>
@@ -603,6 +608,15 @@ export default function EstimationItemsTable({
                             ))}
                           </select>
                         </label>
+                        <label className="text-[10px] text-slate-500 col-span-2">
+                          Catatan / Rincian Komponen
+                          <input
+                            value={item.notes || ''}
+                            onChange={e => updateItem(idx, { notes: e.target.value })}
+                            placeholder="Mis. Barang: Rp 450.000 + Upah: Rp 250.000"
+                            className="mt-0.5 w-full min-h-11 px-2.5 text-sm border border-[#E5EAE8] rounded-xl bg-white"
+                          />
+                        </label>
                       </div>
 
                       {!readOnly && (
@@ -721,6 +735,11 @@ export default function EstimationItemsTable({
                                 placeholder="Nama item"
                                 title={productLabel ? `Kelompok: ${productLabel}` : undefined}
                               />
+                              {item.notes?.trim() && (
+                                <span className="block px-2 text-[11px] text-emerald-700/90 mt-0.5 truncate" title={item.notes.trim()}>
+                                  {item.notes.trim()}
+                                </span>
+                              )}
                               {rowMuted && (
                                 <span className="block text-[10px] text-slate-500 font-medium mt-0.5">Tidak masuk total</span>
                               )}

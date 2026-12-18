@@ -57,6 +57,7 @@ import {
 } from '../../lib/estimatorListDashboard';
 import { ESTIMATOR_LIST_PAGE_SIZE } from '../../lib/estimatorListThresholds';
 import {
+  ESTIMATION_UPDATED_EVENT,
   countLifetimeEstimations,
   deleteEstimation,
   duplicateEstimation,
@@ -246,6 +247,14 @@ export default function EstimatorListPage() {
   }, [tenant?.id, demoActive, showToast]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    const onExternalUpdate = () => {
+      void load();
+    };
+    window.addEventListener(ESTIMATION_UPDATED_EVENT, onExternalUpdate);
+    return () => window.removeEventListener(ESTIMATION_UPDATED_EVENT, onExternalUpdate);
+  }, [load]);
 
   useEffect(() => {
     if (!tenant?.id || demoActive) return;

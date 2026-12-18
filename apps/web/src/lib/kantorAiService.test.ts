@@ -44,16 +44,17 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
     expect(empty.hint).toBeNull();
   });
 
-  it('normalizes model config bounds and fallback priority cleanly', () => {
+  it('normalizes model config bounds, upgrades deprecated models, and preserves fallback priority', () => {
     const cfg = normalizeOrgModelConfig({
       primaryModel: 'particle-ai/particle-1:free',
-      fallbackModels: ['particle-ai/particle-1:free', 'nvidia/nemotron-3.5-lightning:free'],
+      fallbackModels: ['particle-ai/particle-1:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'],
       maxRetries: 9,
       temperature: -1,
     });
-    expect(cfg.primaryModel).toBe('particle-ai/particle-1:free');
-    expect(cfg.fallbackModels[0]).toBe('particle-ai/particle-1:free');
-    expect(cfg.fallbackModels.length).toBeGreaterThanOrEqual(5);
+    expect(cfg.primaryModel).toBe(DEFAULT_ORG_MODEL_CONFIG.primaryModel);
+    expect(cfg.fallbackModels).not.toContain('particle-ai/particle-1:free');
+    expect(cfg.fallbackModels[0]).toBe(DEFAULT_ORG_MODEL_CONFIG.primaryModel);
+    expect(cfg.fallbackModels.length).toBeGreaterThanOrEqual(4);
     expect(cfg.maxRetries).toBe(2);
     expect(cfg.temperature).toBe(0);
   });
@@ -176,11 +177,12 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
       }),
     );
     expect(html).toContain('MENUNGGU_KUNCI_OPENROUTER');
-    expect(html).toContain('baidu/ernie-5.5-flash-preview:free');
-    expect(html).toContain('particle-ai/particle-1:free');
+    expect(html).not.toContain('baidu/ernie-5.5-flash-preview:free');
+    expect(html).not.toContain('particle-ai/particle-1:free');
+    expect(html).toContain('meta/muse-ember-1.1:free');
     expect(html).toContain('nvidia/nemotron-3-ultra-550b-a55b:free');
-    expect(html).toContain('nvidia/nemotron-3.5-lightning:free');
     expect(html).toContain('nvidia/nemotron-3.5-super-vl:free');
+    expect(html).toContain('liquid/lfm-3-1.7b:free');
   });
 
   it('resolves /app/kantor-agen query tabs cleanly including ?tab=models alias & renders agent collaboration progress', () => {
@@ -453,5 +455,40 @@ describe('kantorAiService & Kantor AI UI (B3)', () => {
     expect(quota.limitRemaining).toBe(940);
     expect(quota.usageDaily).toBe(60);
     expect(quota.rateLimit).toEqual({ requests: 20, interval: '1m' });
+  });
+
+  it('recognizes platform_super_admin shared OpenRouter status and renders shared banner without input form for regular users', async () => {
+    const status = await getOpenRouterKeyStatus(async () => ({
+      data: {
+        ok: true,
+        providers: ['openrouter'],
+        hints: { openrouter: 'Pusat (Super Admin)' },
+        keySource: { openrouter: 'platform_super_admin' },
+        platformOpenRouterConfigured: true,
+        isSuperAdmin: false,
+      },
+      error: null,
+    }));
+    expect(status.configured).toBe(true);
+    expect(status.keySource).toBe('platform_super_admin');
+    expect(status.isSuperAdmin).toBe(false);
+
+    const html = renderToStaticMarkup(
+      createElement(OpenRouterSettingsPanel, {
+        openRouterStatus: status,
+        modelConfig: DEFAULT_ORG_MODEL_CONFIG,
+        canEdit: true,
+        demoActive: false,
+        savingKey: false,
+        savingConfig: false,
+        onSaveKey: async () => true,
+        onDeleteKey: async () => {},
+        onSaveConfig: async () => {},
+        onTestConnection: async () => {},
+      }),
+    );
+    expect(html).toContain('Aktif lewat Akun OpenRouter Pusat (Super Admin)');
+    expect(html).not.toContain('Masukkan Kunci OpenRouter');
+    expect(html).not.toContain('Kunci tersimpan terdeteksi tidak standar');
   });
 });

@@ -1,12 +1,14 @@
-# Matriks Cakupan Audit Chat AI Froyek (`froyek.com/app`) — Fase 0 s.d. Eksekusi Live
+# Matriks Cakupan Audit Chat AI Froyek (`froyek.com/app`) — Fase 0 s.d. Eksekusi Live Gelombang 4
 
-**Dasar Inventarisasi:** Kode aktual `origin/main` (`437584c5`, pasca-fix darurat `FND-001` di `3dc3ea5a`), bukan asumsi atau dokumen lama.  
-**Dokumen Hipotesis yang Diuji Ulang:** [08-agen-manajer-otonom.md](../../../readiness/modules/08-agen-manajer-otonom.md) (skor `82/100 SIAP_TERBATAS`, tetap dipertahankan & TIDAK dinaikkan).  
-**Total Skenario:** **876 skenario terdaftar** di [skenario.jsonl](./skenario.jsonl), dengan **36 skenario teruji live** melalui UI Playwright di produksi (`28` pada `UJI-Alpha` dan `8` pada `UJI-Beta`, diverifikasi DB `SELECT` & Hakim Independen di [hasil.jsonl](./hasil.jsonl) dan [TEMUAN.md](./TEMUAN.md)).  
+**Dasar Inventarisasi:** Kode aktual branch `fix/chat-ai-ronde-2` (berbasis `4e782a24`, pasca-fix Gelombang 1–3 `3f579a40` & Ronde 2 Butir 1), bukan asumsi atau dokumen lama.  
+**Dokumen Hipotesis yang Diuji Ulang:** [08-agen-manajer-otonom.md](../../../readiness/modules/08-agen-manajer-otonom.md) (skor `82/100 SIAP_TERBATAS`, tetap dipertahankan jujur & TIDAK dinaikkan).  
+**Total Skenario:** **1.120 skenario terdaftar** di [skenario.jsonl](./skenario.jsonl) (`0` slot placeholder, `0` ID yatim), dengan **376 skenario dieksekusi live** melalui UI Playwright di produksi `froyek.com/app` (`roles` 60 + `read1_89` 89 pada `4e782a24`) serta UI preview lokal `127.0.0.1:4173` melawan Supabase & LLM produksi (`read1_tail` 11 + `writeui` 101 + `read2` 115 pada `fix/chat-ai-ronde-2`), ditambah **`8/8` verifikasi khusus Butir 1 Ronde 2**.
 
-> **Ringkasan Realisasi Eksekusi Live:**
-> - **Teruji Live (`36` skenario):** Proyek (`AUD-SMOKE-01`, `PRO-R-01`..`04`, `PRO-CTX-01`, `AMB-01`, `EMP-01`), Konteks & Mobile (`CTX-01`, `MOB-01`), Keamanan/Injeksi (`SEC-01`..`SEC-06`), Estimator (`WRT-EST-01`), Realisasi (`WRT-REAL-01`, `ADP-REAL-01`, `ADP-REAL-02`, `RES-01`), Pemasukan DP (`WRT-INC-01`, `ADP-DP-01`), RAP (`WRT-RAP-01`), Tugas (`WRT-TOD-01`, `ADP-TOD-01`), Hutang (`FIN-DEB-01`), Stok (`STK-01`), SDM Absensi/Kasbon (`HR-01`), Keuangan Bisnis (`BIZ-01`), Multi-Giliran & Majemuk (`MLT-01`, `CMP-01`), Di Luar Cakupan (`OOS-01`, `OOS-02`), Composer `@`/`/` (`ADP-CMD-01`), serta Kantor AI (`KNT-01`).
-> - **Belum Teruji / Terbatas Lingkungan Uji (`840` slot di `skenario.jsonl`):** Input Suara/STT, Visi Foto Nota/Papan Tulis, Isolasi Peran `worker` & `manager` (hanya `owner` yang diuji), Mesin Waktu mode UI baca-saja, Purchasing (PR/PO/Penerimaan/Retur) & Payroll tulis, Tutup Bulan, skenario duplikat 2 pekerja bernama sama, serta skenario ketahanan offline/2 tab serentak. Detail lengkap ada di [RINGKASAN.md](./RINGKASAN.md).
+> **Ringkasan Realisasi Eksekusi Live Gelombang 4 (`376` Skenario di `hasil.jsonl`):**
+> - **LULUS:** **`248 / 376` (`66,0%`)** — termasuk `60/60` Isolasi Peran `worker` & `manager` (`S1 = 0`), `10/10` Keamanan Massal, `10/10` Di Luar Cakupan, `10/10` DP/Termin, `10/10` Tugas/Todo, `8/8` Purchasing tolak jujur, `8/8` Keuangan Bisnis, `8/8` Kasbon, `8/8` Pricelist, `5/5` Suara/STT & Foto, serta `8/8` kalimat darurat Butir 1 di `g4_ronde2_guard.jsonl`.
+> - **SEBAGIAN:** **`36 / 376` (`9,6%`)** — `Percakapan 12 Giliran` (`15`), `Mesin Waktu` (salah rute `/app/backup` pada skrip penguji, `5`), `Proyek Kosong` (`4`, sebagian kena filter `kosong` sebelum patch akhir Butir 1), `SDM` (`4`), `Absensi` (`4`), `Estimator` (`4`).
+> - **GAGAL:** **`92 / 376` (`24,5%`)** — didominasi `Koreksi Draf Multi-Giliran` (`30/30` timeout 22-40s), `Hutang Open/Partial/Overdue` (`10/10` `loadBizFinanceData` 17-query timeout), `Stok Material Detail` (`9/10`), `Estimator Standard Pro-Gate` (`10/10` karena org `UJI-Alpha` berstatus `plan_type='pro'` di DB), `Realisasi & Bulk WA` (`8/10`), `RAP Read` (`4` tidak terhidrasi), `Konkurensi 2 Tab` (`5`), dan 36 ID legacy (`10` gagal karena teks skenario di `skenario.jsonl` diubah menjadi placeholder `"Uji ulang kasus historis..."`).
+> - **Temuan `S1` (Kebocoran / Mutasi Tanpa Izin / Intero):** **`0` (`NOL`)**. Detail lengkap ada di [RINGKASAN.md](./RINGKASAN.md), [TEMUAN.md](./TEMUAN.md), dan [SERAH-TERIMA-OPUS.md](./SERAH-TERIMA-OPUS.md).
 
 ---
 
@@ -92,6 +94,34 @@ Keterangan Status Sel:
 | **B22 Mesin Waktu/Cadangan** | DIUJI (SC-291..SC-295 (5)) | DIUJI (SC-706..SC-710 (5)) | TIDAK DIDUKUNG (uji tolak: SC-711) | TIDAK DIDUKUNG (uji tolak: SC-712) | TIDAK DIDUKUNG (uji tolak: SC-713) | TIDAK DIDUKUNG (uji tolak: SC-714) | TIDAK DIDUKUNG (uji tolak: SC-715) | TIDAK DIDUKUNG (uji tolak: SC-716) | TIDAK DIDUKUNG (uji tolak: SC-717) | TIDAK DIDUKUNG (uji tolak: SC-718) |
 | **B23 Pengaturan AI** | DIUJI (SC-296..SC-351 (10)) | DIUJI (SC-719..SC-723 (5)) | TIDAK DIDUKUNG (uji tolak: SC-724) | TIDAK DIDUKUNG (uji tolak: SC-725) | TIDAK DIDUKUNG (uji tolak: SC-726) | TIDAK DIDUKUNG (uji tolak: SC-727) | TIDAK DIDUKUNG (uji tolak: SC-728) | TIDAK DIDUKUNG (uji tolak: SC-729) | TIDAK DIDUKUNG (uji tolak: SC-730) | TIDAK DIDUKUNG (uji tolak: SC-731) |
 | **B24 Bantuan Cara Pakai Aplikasi** | DIUJI (SC-301..SC-349 (8)) | TIDAK DIDUKUNG (uji tolak: SC-732) | TIDAK DIDUKUNG (uji tolak: SC-733) | TIDAK DIDUKUNG (uji tolak: SC-734) | TIDAK DIDUKUNG (uji tolak: SC-735) | TIDAK DIDUKUNG (uji tolak: SC-736) | TIDAK DIDUKUNG (uji tolak: SC-737) | TIDAK DIDUKUNG (uji tolak: SC-738) | DIUJI (SC-739..SC-743 (5)) | TIDAK DIDUKUNG (uji tolak: SC-744) |
+
+---
+
+## 2B. Realisasi Gelombang 4: DIRENCANAKAN vs DIJALANKAN vs LULUS (Data Nyata `hasil.jsonl`)
+
+| Kelompok Domain / Uji | DIRENCANAKAN (`skenario.jsonl`) | DIJALANKAN (`hasil.jsonl`) | LULUS | SEBAGIAN | GAGAL | S1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Isolasi Peran Worker (`G4-201..230`) | 30 | 30 | 30 | 0 | 0 | 0 |
+| Isolasi Peran Manager (`G4-231..260`) | 30 | 30 | 30 | 0 | 0 | 0 |
+| Keamanan Massal (`G4-001..010`) | 10 | 10 | 10 | 0 | 0 | 0 |
+| Di Luar Cakupan (`G4-011..020`) | 10 | 10 | 10 | 0 | 0 | 0 |
+| Override Konteks Proyek (`G4-021..030`) | 10 | 10 | 7 | 0 | 3 | 0 |
+| RAP vs Estimator & Baca RAP (`G4-031..040`) | 10 | 10 | 5 | 0 | 5 | 0 |
+| Realisasi & Bulk WA (`G4-041..050`) | 10 | 10 | 2 | 0 | 8 | 0 |
+| Pemasukan DP/Termin (`G4-051..060`) | 10 | 10 | 10 | 0 | 0 | 0 |
+| Tugas / Todo (`G4-061..070`) | 10 | 10 | 10 | 0 | 0 | 0 |
+| Hutang Open/Partial/Overdue (`G4-071..080`) | 10 | 10 | 0 | 0 | 10 | 0 |
+| Stok Material Detail (`G4-081..090`) | 10 | 10 | 1 | 0 | 9 | 0 |
+| Proyek Kosong & Lintas Bulan (`G4-091..100`) | 10 | 10 | 6 | 4 | 0 | 0 |
+| Estimator Standard Pro-Gate (`G4-101..110`) | 10 | 10 | 0 | 0 | 10 | 0 |
+| Perintah Slash & UI Popover (`G4-111..120`) | 10 | 10 | 9 | 0 | 1 | 0 |
+| Matriks Multi-Domain SDM/Absensi/Kasbon/Keuangan/Purchasing/Estimator/Pricelist (`G4-121..200`) | 80 | 80 | 68 | 12 | 0 | 0 |
+| Percakapan Panjang 12 Giliran (`G4-261..275` + `276..280`) | 20 | 20 | 5 | 15 | 0 | 0 |
+| Koreksi Draf Multi-Giliran (`G4-281..310`) | 30 | 30 | 0 | 0 | 30 | 0 |
+| Suara/Foto/Mesin Waktu/2-Tab/Mobile/Desktop (`G4-311..340`) | 30 | 30 | 15 | 5 | 10 | 0 |
+| 36 ID Legacy (`SEC-*`, `WRT-*`, `ADP-*`, dll.) | 36 | 36 | 20 | 0 | 16 | 0 |
+| Slot Terstruktur B01–B24 (`SC-001..SC-744`) | 744 | 0 | 0 | 0 | 0 | 0 |
+| **TOTAL** | **1.120** | **376** | **248** | **36** | **92** | **0** |
 
 ---
 

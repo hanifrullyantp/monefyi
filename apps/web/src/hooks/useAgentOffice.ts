@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentId as CoreAgentId } from '@agent-core/agentSpec';
 import {
   buildAgentOfficeViewModel,
@@ -183,9 +183,43 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
   const [busyInboxId, setBusyInboxId] = useState<string | null>(null);
   const [busyUndoId, setBusyUndoId] = useState<string | null>(null);
 
+  const loadInFlightRef = useRef(false);
+  const latestInputRef = useRef({
+    orgDisplayName,
+    projects,
+    transactions,
+    todos,
+    activeSessionId,
+    chatMessages,
+    onNotify,
+    onNavigate,
+  });
+  latestInputRef.current = {
+    orgDisplayName,
+    projects,
+    transactions,
+    todos,
+    activeSessionId,
+    chatMessages,
+    onNotify,
+    onNavigate,
+  };
+
   const loadData = useCallback(
     async (silent = false) => {
+      if (loadInFlightRef.current) return;
+      loadInFlightRef.current = true;
       setRefreshing(true);
+      const {
+        orgDisplayName: snapOrgName,
+        projects: snapProjects,
+        transactions: snapTransactions,
+        todos: snapTodos,
+        activeSessionId: snapActiveSessionId,
+        chatMessages: snapChatMessages,
+        onNotify: snapNotify,
+      } = latestInputRef.current;
+
       const cached = !demoActive ? readCachedOfficeRawData(orgId) : null;
       if (!silent && !demoActive && orgId && orgId !== 'demo' && !cached) {
         setDecisionsLoading(true);
@@ -194,17 +228,17 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
       }
 
       try {
-        const activeProj = projects.find((p) => p.status === 'active') ?? projects[0];
+        const activeProj = snapProjects.find((p) => p.status === 'active') ?? snapProjects[0];
 
         // Jalur cepat: muat data kartu Dashboard & Persetujuan segera tanpa tertahan Edge Function / riwayat chat
         const coreDashboardPromise = Promise.all([
           fetchAgentOfficeRawData({
             orgId,
-            orgName: orgDisplayName,
+            orgName: snapOrgName,
             demoActive,
-            projects,
-            transactions,
-            todos: todos.map((t) => ({
+            projects: snapProjects,
+            transactions: snapTransactions,
+            todos: snapTodos.map((t) => ({
               id: t.id,
               title: t.title,
               status: t.status,
@@ -234,12 +268,12 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
           loadOrgModelConfig(orgId),
         ]).then(async ([sessionList, orStatus, cfg]) => {
           const chosenSession =
-            (activeSessionId ? sessionList.find((s) => s.id === activeSessionId) : null) ??
+            (snapActiveSessionId ? sessionList.find((s) => s.id === snapActiveSessionId) : null) ??
             sessionList.find((s) => !s.archived) ??
             sessionList[0] ??
             null;
           const resolvedSessionId = chosenSession?.id ?? null;
-          if (resolvedSessionId && resolvedSessionId !== activeSessionId) {
+          if (resolvedSessionId && resolvedSessionId !== snapActiveSessionId) {
             setActiveSessionId(resolvedSessionId);
           }
 
@@ -249,7 +283,7 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
               : await loadChatHistory(orgId, 60, resolvedSessionId);
 
           setChatSessions(sessionList);
-          if (!demoActive || chatMessages.length === 0) {
+          if (!demoActive || snapChatMessages.length === 0) {
             setChatMessages(history);
           }
           setOpenRouterStatus(orStatus);
@@ -258,18 +292,19 @@ export function useAgentOffice(params: UseAgentOfficeParams) {
 
         await Promise.all([coreDashboardPromise, chatAndConfigPromise]);
       } catch (err) {
-        onNotify(
+        snapNotify(
           'Gagal memuat data Kantor AI',
           err instanceof Error ? err.message : 'Menggunakan state terakhir.',
           'warn',
         );
       } finally {
+        loadInFlightRef.current = false;
         setDecisionsLoading(false);
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [demoActive, onNotify, orgDisplayName, orgId, projects, todos, transactions],
+    [demoActive, orgId],
   );
 
   useEffect(() => {

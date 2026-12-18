@@ -73,7 +73,8 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   return (
     <aside
       aria-label="Daftar percakapan AI"
-      className="flex h-full w-64 shrink-0 flex-col border-r border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950"
+      style={{ colorScheme: 'light' }}
+      className="flex h-full w-64 shrink-0 flex-col border-r border-slate-200 bg-slate-50 text-slate-900"
     >
       <div className="flex items-center justify-between gap-2 p-3">
         <button
@@ -82,7 +83,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
             onNewChat();
             onCloseMobile?.();
           }}
-          className="flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-sm hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+          className="flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-xs hover:bg-slate-100"
         >
           <Plus className="h-4 w-4" />
           <span>Chat baru</span>
@@ -92,7 +93,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
             type="button"
             onClick={onCloseMobile}
             aria-label="Tutup daftar chat"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 lg:hidden"
           >
             <X className="h-4 w-4" />
           </button>
@@ -100,28 +101,28 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
       </div>
 
       <div className="px-3 pb-2">
-        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-900">
-          <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+          <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Cari percakapan…"
             aria-label="Cari percakapan"
-            className="w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
+            className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none"
           />
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-2 py-1">
         {groups.length === 0 ? (
-          <div className="px-2 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+          <div className="px-2 py-6 text-center text-xs text-slate-600">
             {showTrash ? 'Belum ada chat di arsip atau tempat sampah.' : 'Belum ada percakapan tersimpan.'}
           </div>
         ) : (
           groups.map((grp) => (
             <div key={grp.label} className="mb-3">
-              <div className="px-2 py-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <div className="px-2 py-1 text-[11px] font-semibold text-slate-600">
                 {grp.label}
               </div>
               <ul className="space-y-0.5">
@@ -147,15 +148,15 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                               if (renameDraft.trim()) onRenameSession(sess.id, renameDraft.trim());
                               setRenamingId(null);
                             }}
-                            className="w-full rounded border border-blue-400 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white"
+                            className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none"
                           />
                         </form>
                       ) : (
                         <div
                           className={`flex items-center rounded-lg px-2 py-1.5 text-xs transition ${
                             isActive
-                              ? 'bg-blue-50 font-semibold text-blue-900 dark:bg-blue-950/60 dark:text-blue-100'
-                              : 'text-slate-700 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                              ? 'bg-emerald-50 font-semibold text-emerald-950 border border-emerald-200'
+                              : 'text-slate-800 hover:bg-slate-200/70'
                           }`}
                         >
                           <button
@@ -166,7 +167,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                             }}
                             className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-inherit"
                           >
-                            {sess.pinned && <Pin className="h-3 w-3 shrink-0 text-blue-600" />}
+                            {sess.pinned && <Pin className="h-3 w-3 shrink-0 text-emerald-700" />}
                             <span className="truncate">{sess.title || 'Chat baru'}</span>
                           </button>
 
@@ -175,7 +176,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                               type="button"
                               onClick={() => onRestoreSession(sess.id)}
                               title="Pulihkan percakapan"
-                              className="ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-100 dark:text-blue-300"
+                              className="ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100"
                             >
                               <RotateCcw className="h-3 w-3" />
                               Pulihkan
@@ -188,7 +189,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                                 e.stopPropagation();
                                 setMenuSessionId(menuSessionId === sess.id ? null : sess.id);
                               }}
-                              className="ml-1 rounded p-1 text-slate-400 opacity-80 hover:bg-slate-200 hover:text-slate-700 group-hover:opacity-100 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                              className="ml-1 rounded p-1 text-slate-500 opacity-85 hover:bg-slate-200 hover:text-slate-900 group-hover:opacity-100"
                             >
                               <MoreHorizontal className="h-3.5 w-3.5" />
                             </button>
@@ -197,7 +198,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                       )}
 
                       {menuSessionId === sess.id && !showTrash && (
-                        <div className="absolute right-1 top-8 z-30 w-40 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                        <div className="absolute right-1 top-8 z-30 w-40 rounded-lg border border-slate-200 bg-white p-1 text-slate-800 shadow-lg">
                           <button
                             type="button"
                             onClick={() => {
@@ -205,7 +206,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                               setRenamingId(sess.id);
                               setRenameDraft(sess.title);
                             }}
-                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-slate-800 hover:bg-slate-100"
                           >
                             <Pencil className="h-3.5 w-3.5" /> Ganti nama
                           </button>
@@ -215,7 +216,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                               setMenuSessionId(null);
                               onTogglePin(sess.id);
                             }}
-                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-slate-800 hover:bg-slate-100"
                           >
                             <Pin className="h-3.5 w-3.5" /> {sess.pinned ? 'Lepas sematan' : 'Sematkan'}
                           </button>
@@ -225,7 +226,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                               setMenuSessionId(null);
                               onArchiveSession(sess.id, !sess.archived);
                             }}
-                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-slate-800 hover:bg-slate-100"
                           >
                             <Archive className="h-3.5 w-3.5" /> Arsipkan
                           </button>
@@ -235,7 +236,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                               setMenuSessionId(null);
                               onSoftDeleteSession(sess.id);
                             }}
-                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-rose-700 hover:bg-rose-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" /> Hapus (30 hari)
                           </button>
@@ -250,15 +251,15 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
         )}
       </div>
 
-      <div className="space-y-1 border-t border-slate-200 p-2.5 dark:border-slate-800">
+      <div className="space-y-1 border-t border-slate-200 p-2.5">
         {trashCount > 0 && (
           <button
             type="button"
             onClick={() => setShowTrash(!showTrash)}
-            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-slate-800"
+            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-200/70"
           >
             <span>{showTrash ? 'Kembali ke chat aktif' : 'Arsip & terhapus'}</span>
-            <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-slate-800">
+            <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-800">
               {trashCount}
             </span>
           </button>
@@ -266,9 +267,9 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200/70 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-200/70"
         >
-          <Settings className="h-4 w-4 text-slate-500" />
+          <Settings className="h-4 w-4 text-slate-600" />
           <span>Pengaturan AI</span>
         </button>
       </div>

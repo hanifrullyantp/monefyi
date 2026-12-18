@@ -8,6 +8,15 @@ import {
 } from '../lib/estimationBillingConfig';
 import { calcEstimationSummary, countedEstimationItems, normalizeEstimationItem, summaryOptsFromDraft } from '../lib/estimatorCalc';
 import { nextEstimationCode } from '../lib/estimatorFormat';
+
+export const ESTIMATION_UPDATED_EVENT = 'froyek:estimation-updated';
+
+function emitEstimationUpdated(estimationId: string): void {
+  if (typeof window === 'undefined' || !estimationId) return;
+  window.dispatchEvent(
+    new CustomEvent(ESTIMATION_UPDATED_EVENT, { detail: { estimationId } }),
+  );
+}
 import { emptyImageDrafts, hydrateImageDrafts, imagesToDbFields } from './estimationImageService';
 import { normalizePdfTemplate } from '../types/estimator';
 import type {
@@ -287,7 +296,9 @@ export async function createEstimation(
     if (itemsErr) throw new Error(itemsErr.message);
   }
 
-  return (await loadEstimation(estimationId)) as Estimation;
+  const created = (await loadEstimation(estimationId)) as Estimation;
+  emitEstimationUpdated(estimationId);
+  return created;
 }
 
 const updateLocks = new Map<string, Promise<Estimation>>();
@@ -431,7 +442,56 @@ async function performUpdateEstimation(
     console.error('Gagal sinkronisasi harga estimasi ke project:', syncErr);
   }
 
-  return (await loadEstimation(id)) as Estimation;
+  const updated = (await loadEstimation(id)) as Estimation;
+  emitEstimationUpdated(id);
+  return updated;
+}
+
+export async function appendItemsToEstimation(
+  estimationId: string,
+  newItems: EstimationItemDraft[],
+): Promise<{
+  updated: Estimation;
+  previousItems: EstimationItemDraft[];
+  addedCount: number;
+}> {
+  const existing = await loadEstimation(estimationId);
+  if (!existing) throw new Error('Estimasi tujuan tidak ditemukan.');
+
+  const formDraft = await estimationToFormDraft(existing);
+  const previousItems = formDraft.items.map((it) => ({ ...it }));
+  const validNew = newItems.filter((i) => i.name.trim());
+  const appended = validNew.map((it, idx) =>
+    normalizeEstimationItem({
+      ...it,
+      id: undefined,
+      sort_order: previousItems.length + idx,
+    }),
+  );
+
+  const updated = await updateEstimation(estimationId, {
+    ...formDraft,
+    items: [...previousItems, ...appended],
+  });
+  return { updated, previousItems, addedCount: appended.length };
+}
+
+export async function restoreEstimationItemsSnapshot(
+  estimationId: string,
+  previousItems: EstimationItemDraft[],
+): Promise<Estimation> {
+  const existing = await loadEstimation(estimationId);
+  if (!existing) throw new Error('Estimasi tujuan tidak ditemukan.');
+  const formDraft = await estimationToFormDraft(existing);
+  return updateEstimation(estimationId, {
+    ...formDraft,
+    items: previousItems.map((it, idx) =>
+      normalizeEstimationItem({
+        ...it,
+        sort_order: idx,
+      }),
+    ),
+  });
 }
 
 export async function deleteEstimation(id: string, userId?: string): Promise<void> {
@@ -463,10 +523,12 @@ export async function deleteEstimation(id: string, userId?: string): Promise<voi
         .update({ status: 'rejected', updated_at: now.toISOString() })
         .eq('id', id);
       if (fallbackErr) throw new Error(fallbackErr.message);
+      emitEstimationUpdated(id);
       return;
     }
     throw new Error(error.message);
   }
+  emitEstimationUpdated(id);
 }
 
 /** Hard delete langsung (misal saat purge permanen setelah 30 hari atau pembersihan) */

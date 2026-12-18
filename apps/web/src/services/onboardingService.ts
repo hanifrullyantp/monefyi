@@ -1,11 +1,12 @@
 import { supabase } from '../lib/supabase';
 import { config } from '../lib/config';
-import { assertNoDbError } from '../lib/supabaseErrors';
+import { assertNoDbError, extractInvokeErrorMessage, sanitizeEdgeInvokeError } from '../lib/supabaseErrors';
 
 async function invokeFn<T>(name: string, body?: Record<string, unknown>): Promise<T> {
+  const fallback = 'Permintaan ke server gagal diproses. Coba muat ulang atau periksa sesi akun Anda.';
   const { data, error } = await supabase.functions.invoke(name, { body: body || {} });
-  if (error) throw new Error(error.message);
-  if (data?.error) throw new Error(String(data.error));
+  if (error) throw new Error(await extractInvokeErrorMessage(error, fallback));
+  if (data?.error) throw new Error(sanitizeEdgeInvokeError(String(data.error), fallback));
   return data as T;
 }
 

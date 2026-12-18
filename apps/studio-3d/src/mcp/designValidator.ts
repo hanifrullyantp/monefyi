@@ -4,7 +4,7 @@ import {
   type DesignViolation,
   type ValidationRuleOverrides,
 } from '../architecture/floorPlanSolver';
-import type { HouseSceneV1 } from '../architecture/contract';
+import { parseJsonLoose, stripJsonText, type HouseSceneV1 } from '../architecture/contract';
 import {
   aiDesignInputSchema,
   compileDesignJsonToHouseScene,
@@ -118,7 +118,7 @@ export function validateDesignPayload(
   let parsedObj: unknown = rawInput;
 
   if (typeof rawInput === 'string') {
-    rawStr = rawInput;
+    rawStr = stripJsonText(rawInput);
     if (new TextEncoder().encode(rawStr).byteLength > MAX_DESIGN_PAYLOAD_BYTES) {
       return {
         valid: false,
@@ -133,9 +133,8 @@ export function validateDesignPayload(
         warnings: [],
       };
     }
-    try {
-      parsedObj = JSON.parse(rawStr);
-    } catch (err) {
+    const loose = parseJsonLoose(rawStr);
+    if (loose === undefined) {
       return {
         valid: false,
         errors: [
@@ -143,12 +142,13 @@ export function validateDesignPayload(
             code: 'INVALID_JSON',
             path: '$',
             severity: 'error',
-            message: `Format teks bukan JSON yang valid: ${(err as Error).message}`,
+            message: 'Format teks bukan JSON yang valid. Pastikan hanya objek JSON (boleh berpagar ```json).',
           },
         ],
         warnings: [],
       };
     }
+    parsedObj = loose;
   } else {
     try {
       rawStr = JSON.stringify(rawInput ?? '');

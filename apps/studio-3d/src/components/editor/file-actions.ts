@@ -9,6 +9,8 @@ import {
   exportSketchUpFallback,
   normalizeProjectData,
   openInteroDocument,
+  parseStudioDocument,
+  type OpenedInteroDocument,
   saveFroyek3dFile,
   saveHouseSceneDraft,
   saveInteroFile,
@@ -111,23 +113,33 @@ export const fileActions = {
     try {
       const opened = await openInteroDocument();
       if (!opened) return;
-      if (opened.kind === 'house_scene') {
-        clearActiveProject();
-        forgetShareUrl();
-        await saveHouseSceneDraft(opened.scene, 'draft');
-        const st = useStore.getState();
-        st.loadHouseScene(opened.scene, { pushHistory: false, resetCamera: true });
-        st.ui({ shareMode: null });
-        window.dispatchEvent(new Event('intero:projectLoaded'));
-        toast(`"${opened.scene.meta.projectName}" dibuka (.froyek3d.json)`, 'success');
-        return;
-      }
-      if (opened.kind === 'wizard') applyEstimatorWizard(opened.launch);
-      const data = opened.kind === 'wizard' ? useStore.getState().toProjectData() : opened.project;
-      const localId = await saveLocalProject(null, data);
-      applyOpenedProject(data, { cloudId: null, localId });
-      toast(`"${data.projectName}" dibuka dari file (${data.cabinets.length} komponen)`, 'success');
+      await fileActions.applyOpenedDocument(opened);
     } catch (e) { toast((e as Error).message, 'error'); }
+  },
+  async openJsonText(text: string, filename: string, opts?: { pushHistory?: boolean }) {
+    const opened = parseStudioDocument(text, filename);
+    if (!opened) {
+      throw new Error(`File "${filename}" tidak valid sebagai .froyek3d.json, desain AI JSON, maupun .intero`);
+    }
+    await fileActions.applyOpenedDocument(opened, opts);
+  },
+  async applyOpenedDocument(opened: OpenedInteroDocument, opts?: { pushHistory?: boolean }) {
+    if (opened.kind === 'house_scene') {
+      clearActiveProject();
+      forgetShareUrl();
+      await saveHouseSceneDraft(opened.scene, 'draft');
+      const st = useStore.getState();
+      st.loadHouseScene(opened.scene, { pushHistory: opts?.pushHistory ?? false, resetCamera: true });
+      st.ui({ shareMode: null });
+      window.dispatchEvent(new Event('intero:projectLoaded'));
+      toast(`"${opened.scene.meta.projectName}" dibuka`, 'success');
+      return;
+    }
+    if (opened.kind === 'wizard') applyEstimatorWizard(opened.launch);
+    const data = opened.kind === 'wizard' ? useStore.getState().toProjectData() : opened.project;
+    const localId = await saveLocalProject(null, data);
+    applyOpenedProject(data, { cloudId: null, localId });
+    toast(`"${data.projectName}" dibuka dari file (${data.cabinets.length} komponen)`, 'success');
   },
   browse() { window.dispatchEvent(new Event('intero:openProjects')); },
   open() { this.browse(); },

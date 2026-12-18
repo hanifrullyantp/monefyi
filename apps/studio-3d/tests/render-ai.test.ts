@@ -3,6 +3,7 @@ import { driftScore } from '../src/render/drift';
 import { renderPrompt } from '../src/render/prompt';
 import { createMockRenderProvider, providerFromAdmin, runRenderJob } from '../src/render/provider';
 import { buildPasses } from '../src/render/passes';
+import { getStudioAppName } from '../src/lib/froyekBrand';
 import type { CreditAccount, RenderOptions, RenderPrompt } from '../src/render/types';
 
 const account = (): CreditAccount => ({ plan: 'gratis', balance: 12, usedToday: 0, day: '2026-11-07', dailyLimit: 3 });
@@ -29,7 +30,7 @@ describe('render AI', () => {
     if (!('job' in result)) return;
     expect(result.job.status).toBe('selesai');
     expect(result.job.image?.startsWith('data:image/svg+xml')).toBe(true);
-    expect(result.job.image).toContain('3D%20Intero');
+    expect(result.job.image).toContain(encodeURIComponent(getStudioAppName()));
     expect(result.account.balance).toBe(11);
     expect(result.account.usedToday).toBe(1);
   });

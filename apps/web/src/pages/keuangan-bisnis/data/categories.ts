@@ -106,7 +106,12 @@ export function categoryForJournal(
   if (referenceType === 'transfer' || counterTypes.length === 0) return 'cat-9';
   if (referenceType === 'opening') return 'cat-10';
   if (referenceType && PAYROLL_REFS.includes(referenceType)) return 'cat-5';
-  if (referenceType === 'receivable_receipt' || referenceType === 'payable_payment') return 'cat-12';
+  if (
+    referenceType === 'receivable_receipt'
+    || referenceType === 'payable_payment'
+    || referenceType === 'payable_accrual'
+    || referenceType === 'receivable_accrual'
+  ) return 'cat-12';
   if (referenceType === 'dividend') return 'cat-14';
   if (referenceType === 'opex') return 'cat-7';
 

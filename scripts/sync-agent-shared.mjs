@@ -24,7 +24,7 @@ function transformForSupabaseShared(source) {
 
 const syncPairs = [
   // Supabase Edge Function shared modules (_shared/agent)
-  ...['runtime.ts', 'registry.ts', 'agentSpec.ts', 'officialAgents.ts', 'appKnowledgeBase.generated.ts', 'appKnowledgeSearch.ts', 'loop.ts', 'llmEngine.ts', 'profileCore.ts', 'profileWizard.ts', 'profileBootstrap.ts', 'businessAuditor.ts', 'planOrchestrator.ts', 'faseDModelStudy.ts'].map((file) => ({
+  ...['runtime.ts', 'registry.ts', 'agentSpec.ts', 'officialAgents.ts', 'appKnowledgeBase.generated.ts', 'appKnowledgeSearch.ts', 'loop.ts', 'freeModels.ts', 'llmEngine.ts', 'profileCore.ts', 'profileWizard.ts', 'profileBootstrap.ts', 'businessAuditor.ts', 'planOrchestrator.ts', 'faseDModelStudy.ts'].map((file) => ({
     src: `agent-core/src/${file}`,
     dest: `my-supabase-project/supabase/functions/_shared/agent/${file}`,
     transform: transformForSupabaseShared,
@@ -61,6 +61,7 @@ const syncPairs = [
     'managerAgent.ts',
     'autonomyEvalEngine.ts',
     'pilotMeasurement.ts',
+    'freeModels.ts',
     'llmEngine.ts',
     'faseBScenarioSuite.ts',
     'businessAuditor.ts',
@@ -75,6 +76,92 @@ const syncPairs = [
     {
       src: `agent-core/src/${file}`,
       dest: `apps/web/vendor/agent-core/${file}`,
+      transform: (s) => s,
+    },
+  ]),
+  // Fase H Mesin Jawab: SEMUA berkas ke Supabase Edge shared (termasuk indeks S0–S3)
+  ...[
+    'types.ts',
+    'permissions.ts',
+    'semanticMetrics.ts',
+    'router.ts',
+    'knowledgeSearch.ts',
+    'capabilities.ts',
+    'verify.ts',
+    'pipeline.ts',
+    'knowledgeIndex.generated.ts',
+  ].map((file) => ({
+    src: `agent-core/src/answer/${file}`,
+    dest: `my-supabase-project/supabase/functions/_shared/agent/answer/${file}`,
+    transform: transformForSupabaseShared,
+  })),
+  // Untuk bundle web, kecualikan knowledgeIndex.generated.ts (S2–S3 tidak boleh masuk browser)
+  ...[
+    'types.ts',
+    'permissions.ts',
+    'semanticMetrics.ts',
+    'router.ts',
+    'knowledgeSearch.ts',
+    'capabilities.ts',
+    'verify.ts',
+    'pipeline.ts',
+  ].map((file) => ({
+    src: `agent-core/src/answer/${file}`,
+    dest: `apps/web/vendor/agent-core/src/answer/${file}`,
+    transform: (s) => s,
+  })),
+  // Fase I Backup, Mesin Waktu & Audit Append-Only
+  ...['catalog.ts', 'redaction.ts', 'checksum.ts', 'snapshotEngine.ts', 'diffEngine.ts', 'reportBuilder.ts', 'auditLogger.ts'].flatMap((file) => [
+    {
+      src: `agent-core/src/backup/${file}`,
+      dest: `my-supabase-project/supabase/functions/_shared/agent/backup/${file}`,
+      transform: transformForSupabaseShared,
+    },
+    {
+      src: `agent-core/src/backup/${file}`,
+      dest: `apps/web/vendor/agent-core/src/backup/${file}`,
+      transform: (s) => s,
+    },
+    {
+      src: `agent-core/src/backup/${file}`,
+      dest: `apps/web/vendor/agent-core/backup/${file}`,
+      transform: (s) => s,
+    },
+  ]),
+  // Domain shared modules mirrored to apps/web/vendor/packages/domain/src (Vite alias @domain)
+  ...['cashPosition.ts', 'reportInvariants.ts'].map((file) => ({
+    src: `packages/domain/src/${file}`,
+    dest: `apps/web/vendor/packages/domain/src/${file}`,
+    transform: (s) => s,
+  })),
+  // Fase J Catat Realisasi: engine murni disinkronkan ke Edge shared & web vendor
+  ...['types.ts', 'dictionary.ts', 'parser.ts', 'matcher.ts', 'index.ts'].flatMap((file) => [
+    {
+      src: `agent-core/src/realization/${file}`,
+      dest: `my-supabase-project/supabase/functions/_shared/agent/realization/${file}`,
+      transform: transformForSupabaseShared,
+    },
+    {
+      src: `agent-core/src/realization/${file}`,
+      dest: `apps/web/vendor/agent-core/src/realization/${file}`,
+      transform: (s) => s,
+    },
+  ]),
+  // Workspace JSON Twin & 8-Gate Write Firewall: disinkronkan ke Edge shared & web vendor
+  ...['schema.ts', 'addressResolver.ts', 'patchFirewall.ts', 'index.ts'].flatMap((file) => [
+    {
+      src: `agent-core/src/workspaceJson/${file}`,
+      dest: `my-supabase-project/supabase/functions/_shared/agent/workspaceJson/${file}`,
+      transform: transformForSupabaseShared,
+    },
+    {
+      src: `agent-core/src/workspaceJson/${file}`,
+      dest: `apps/web/vendor/agent-core/src/workspaceJson/${file}`,
+      transform: (s) => s,
+    },
+    {
+      src: `agent-core/src/workspaceJson/${file}`,
+      dest: `apps/web/vendor/agent-core/workspaceJson/${file}`,
       transform: (s) => s,
     },
   ]),

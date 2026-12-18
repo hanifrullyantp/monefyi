@@ -64,8 +64,15 @@ export default function OpenRouterSettingsPanel({
     });
   }, [modelConfig]);
 
+  const isSharedPlatformKey =
+    openRouterStatus.configured &&
+    (openRouterStatus.keySource === 'platform_super_admin' || openRouterStatus.keySource === 'platform_env') &&
+    !openRouterStatus.isSuperAdmin;
+
   const suspiciousStoredHint =
-    openRouterStatus.configured && isSuspiciousOpenRouterHint(openRouterStatus.hint);
+    openRouterStatus.configured &&
+    !isSharedPlatformKey &&
+    isSuspiciousOpenRouterHint(openRouterStatus.hint);
 
   async function handleSaveKeySubmit(e: FormEvent) {
     e.preventDefault();
@@ -108,10 +115,18 @@ export default function OpenRouterSettingsPanel({
           <div className="space-y-1">
             <h2 className="text-base font-black text-[#0F172A] flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-emerald-700" />
-              Kunci API OpenRouter Pemilik
+              {openRouterStatus.isSuperAdmin
+                ? 'Kunci OpenRouter Pusat (Super Admin)'
+                : isSharedPlatformKey
+                  ? 'Koneksi OpenRouter Pusat'
+                  : 'Kunci API OpenRouter Pemilik'}
             </h2>
             <p className="text-xs text-[#5B6B7A]">
-              Disimpan terenkripsi di server (<code className="font-mono">planner_user_ai_secrets</code>) lewat <code className="font-mono">planner-ai-proxy</code>. Tidak pernah disimpan di browser atau log.
+              {openRouterStatus.isSuperAdmin
+                ? 'Kunci ini dipakai terpusat oleh seluruh pengguna dan organisasi Froyek (terenkripsi di server via planner-ai-proxy).'
+                : isSharedPlatformKey
+                  ? 'Aktif lewat akun OpenRouter pusat (Super Admin) — semua pengguna langsung terhubung ke model gratis tanpa perlu memasukkan kunci sendiri.'
+                  : 'Disimpan terenkripsi di server (planner_user_ai_secrets) lewat planner-ai-proxy. Tidak pernah disimpan di browser atau log.'}
             </p>
           </div>
           <span
@@ -126,12 +141,14 @@ export default function OpenRouterSettingsPanel({
         </div>
 
         <div className="rounded-xl bg-[#F8FAF9] border border-[#E5EAE8] p-3 text-xs space-y-1">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[#5B6B7A]">Status kunci server:</span>
             {openRouterStatus.configured ? (
               <span className="font-mono font-bold text-emerald-800 inline-flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                {openRouterStatus.hint || 'sk-or-... (tersimpan)'}
+                {isSharedPlatformKey
+                  ? 'Aktif lewat Akun OpenRouter Pusat (Super Admin)'
+                  : openRouterStatus.hint || 'sk-or-... (tersimpan)'}
               </span>
             ) : (
               <span className="font-mono font-bold text-amber-800">
@@ -161,6 +178,30 @@ export default function OpenRouterSettingsPanel({
           </div>
         )}
 
+        {isSharedPlatformKey && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Semua pengguna otomatis memakai kunci OpenRouter pusat dari Super Admin. Anda tidak perlu mengisi API key sendiri.
+            </span>
+            {onTestConnection && (
+              <button
+                type="button"
+                disabled={demoActive || testingConnection}
+                onClick={() =>
+                  void onTestConnection({
+                    model: draftConfig.primaryModel,
+                  })
+                }
+                className="h-9 px-3.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100 text-emerald-900 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45"
+              >
+                <PlugZap className={`w-3.5 h-3.5 ${testingConnection ? 'animate-pulse' : ''}`} />
+                {testingConnection ? 'Menguji Koneksi...' : 'Tes Koneksi'}
+              </button>
+            )}
+          </div>
+        )}
+
+        {!isSharedPlatformKey && (
         <form onSubmit={handleSaveKeySubmit} autoComplete="off" className="space-y-2.5">
           <label className="block text-xs font-bold text-[#0F172A]">
             {openRouterStatus.configured ? 'Perbarui Kunci OpenRouter' : 'Masukkan Kunci OpenRouter'}
@@ -236,6 +277,7 @@ export default function OpenRouterSettingsPanel({
             )}
           </div>
         </form>
+        )}
 
         {connectionTestResult && (
           <div

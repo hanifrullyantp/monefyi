@@ -183,6 +183,8 @@ async function renderSet(setName, renderHtml, framesDir) {
     '--no-sandbox',
     '--disable-setuid-sandbox',
     '--disable-dev-shm-usage',
+    '--use-mock-keychain',
+    '--password-store=basic',
     `--window-size=${cfg.width},${cfg.height}`,
     `--force-device-scale-factor=${cfg.dpr}`,
     '--hide-scrollbars',

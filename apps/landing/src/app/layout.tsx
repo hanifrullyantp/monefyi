@@ -64,6 +64,14 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description:
       "Fokus Jualan, Sisanya Froyek. Agen AI membantu RAB, keuangan proyek, absensi, gaji, dan laporan untuk kontraktor, vendor interior, dan bengkel las.",
+    icons: {
+      icon: [
+        { url: "/favicon.svg", type: "image/svg+xml" },
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/brand/png/froyek-icon-1024.png", type: "image/png" },
+      ],
+      apple: "/apple-touch-icon.png",
+    },
     openGraph: {
       title: "Froyek — Fokus Jualan, Sisanya Froyek",
       description:

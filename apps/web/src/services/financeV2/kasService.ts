@@ -7,6 +7,7 @@ import {
 } from './accountService';
 import { createJournalEntry } from './journalService';
 import { buildProjectClosePreview } from './projectCloseService';
+import { closeProjectCashAtomic } from './projectCashLedgerService';
 import type { FinanceAccount } from '../../types/financeV2';
 
 export async function loadKasAccounts(orgId: string): Promise<FinanceAccount[]> {
@@ -100,6 +101,25 @@ export async function closeProjectFinance(input: {
     input.projectId,
     preview.projectName,
   );
+
+  // Gunakan RPC buku besar atomik & idempoten (`planner_close_project_cash`) bila tersedia.
+  try {
+    const rpcRes = await closeProjectCashAtomic({
+      orgId: input.orgId,
+      projectId: input.projectId,
+      createdBy: input.createdBy,
+    });
+    return {
+      transferred: rpcRes.transferredRupiah,
+      finalProfit: Math.round(preview.finalProfit),
+      projectKasId: projectKas.id,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!/does not exist|not found|unknown rpc|PGRST202|42883|schema cache/i.test(msg)) {
+      throw err instanceof Error ? err : new Error(msg);
+    }
+  }
 
   const kasAccounts = await loadKasAccounts(input.orgId);
   const businessKas = kasAccounts.find(a => !a.project_id && a.is_system)

@@ -43,6 +43,10 @@ import CustomerSupportWidget from './common/CustomerSupportWidget';
 import { getOpenRouterKeyStatus } from '../services/kantorAiService';
 import { openChat } from '../lib/chat/openChat';
 import { resolvePageContext } from '../lib/chat/pageContextRegistry';
+import { useTimeMachineStore } from '../store/timeMachineStore';
+import TimeMachineBanner from './time-machine/TimeMachineBanner';
+import TimeMachineDiffModal from './time-machine/TimeMachineDiffModal';
+import TimeMachineReadOnlyView from './time-machine/TimeMachineReadOnlyView';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -105,6 +109,11 @@ export default function Layout({ children }: LayoutProps) {
   const hasEstimatorAccess = hasEstimatorLicenseAccess(entitlement, adminFullAccess);
   const showEstimatorBrand =
     !adminFullAccess && shouldShowEstimatorProductBrand(entitlement);
+
+  const { active: timeMachineActive } = useTimeMachineStore();
+  const isChatOrSettingsRoute =
+    location.pathname.startsWith('/app/chat') ||
+    (activeTab === 'settings' && location.search.includes('st=cadangan_uji'));
 
   const [openRouterConfigured, setOpenRouterConfigured] = useState(true);
   useEffect(() => {
@@ -314,10 +323,12 @@ export default function Layout({ children }: LayoutProps) {
     }
     setSidebarOpen(false);
     const { projects, selectedProjectId } = useAppStore.getState();
+    const { activeEstimation } = useShellStore.getState();
     const ctx = resolvePageContext({
       pathname: location.pathname,
       search: location.search,
       projects,
+      activeEstimation,
       selectedProjectId,
     });
     openChat({
@@ -657,6 +668,18 @@ export default function Layout({ children }: LayoutProps) {
               )}
             </div>
             <div className="flex items-center gap-1.5">
+              {!estimatorOnly && (
+                <button
+                  type="button"
+                  onClick={openCommandModal}
+                  aria-label="Tanya Froyek AI"
+                  title="Tanya Froyek AI"
+                  className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Froyek</span>
+                </button>
+              )}
               {isSuperAdmin && (
                 <button
                   type="button"
@@ -713,6 +736,19 @@ export default function Layout({ children }: LayoutProps) {
                 <span className="hidden lg:inline text-[#5B6B7A] font-normal">· {lastSyncText}</span>
                 {isOnline ? <Wifi className="w-3.5 h-3.5 text-[#047857]" /> : <WifiOff className="w-3.5 h-3.5 text-slate-500" />}
               </div>
+            )}
+
+            {!estimatorOnly && (
+              <button
+                type="button"
+                onClick={openCommandModal}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors"
+                aria-label="Tanya Froyek AI"
+                title="Tanya Froyek AI"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Froyek AI</span>
+              </button>
             )}
 
             {showRightPanel && (
@@ -813,10 +849,18 @@ export default function Layout({ children }: LayoutProps) {
           </ErrorBoundary>
         </div>
 
+        {/* Time Machine Read-Only Banner (I2) */}
+        <TimeMachineBanner />
+        <TimeMachineDiffModal />
+
         {/* Page Content + Right Panel */}
         <div className="flex-1 flex overflow-hidden min-h-0">
           <main className="flex-1 overflow-y-auto min-w-0">
-            {children}
+            {timeMachineActive && !isChatOrSettingsRoute ? (
+              <TimeMachineReadOnlyView activeTab={activeTab} pathname={location.pathname} />
+            ) : (
+              children
+            )}
           </main>
           {showRightPanel && !hideRightPanel && !rightPanelHidden && (
             <RightPanel

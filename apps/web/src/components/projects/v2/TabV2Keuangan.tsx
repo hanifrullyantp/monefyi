@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
 import {
-  Wallet, CreditCard, TrendingUp, Receipt, FileCheck, Info, Lock,
+  Wallet, CreditCard, TrendingUp, Receipt, FileCheck, Info, Lock, Unlock,
   Plus, ArrowLeftRight, FileText,
 } from 'lucide-react';
+import type { ProjectCashMutationRow } from '../../../services/financeV2/projectCashLedgerService';
+import { reopenProjectCashAtomic } from '../../../services/financeV2/projectCashLedgerService';
 import type { NormalizedProjectView } from '../../../lib/migration/project-normalize';
 import type { BalanceCheckResult } from '../../../lib/migration/balance-sheet';
 import type { Project } from '../../../store/appStore';
@@ -31,12 +33,13 @@ type Props = {
   orgId: string;
   userId: string;
   canManage: boolean;
+  ledgerMutations?: ProjectCashMutationRow[];
   onRefresh: () => void | Promise<void>;
   onEditProject?: () => void;
 };
 
 export default function TabV2Keuangan({
-  normalized, balanceCheck, onOpenDiagnosis, project, orgId, userId, canManage, onRefresh, onEditProject,
+  normalized, balanceCheck, onOpenDiagnosis, project, orgId, userId, canManage, ledgerMutations = [], onRefresh, onEditProject,
 }: Props) {
   const tenant = useAppStore(s => s.tenant);
   const [modal, setModal] = useState<ModalKind>(null);
@@ -46,6 +49,21 @@ export default function TabV2Keuangan({
   const [partyName, setPartyName] = useState<string | null>(null);
   const [pdfSettings, setPdfSettings] = useState<PdfSettings | null>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [reopening, setReopening] = useState(false);
+
+  const handleReopenFinance = async () => {
+    if (!orgId || reopening) return;
+    setReopening(true);
+    try {
+      await reopenProjectCashAtomic({ orgId, projectId: project.id, createdBy: userId });
+      showToast('Keuangan proyek dibuka kembali lewat jurnal pembalik.', 'success');
+      await onRefresh();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Gagal membuka kembali keuangan proyek', 'error');
+    } finally {
+      setReopening(false);
+    }
+  };
 
   const openProforma = useCallback(async () => {
     if (!tenant?.id) {
@@ -145,13 +163,26 @@ export default function TabV2Keuangan({
       )}
 
       {project.finance_status === 'finance_closed' && (
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-600 flex items-center gap-2">
-          <Lock className="w-4 h-4" />
-          Keuangan proyek sudah ditutup.
-          {project.final_profit != null && (
-            <span className={`font-bold ${project.final_profit < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-              Laba: {formatRupiah(project.final_profit)}
-            </span>
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4" />
+            <span>Keuangan proyek sudah ditutup (kas sisa Rp 0; dipindah ke Kas Bisnis).</span>
+            {project.final_profit != null && (
+              <span className={`font-bold ${project.final_profit < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                Laba: {formatRupiah(project.final_profit)}
+              </span>
+            )}
+          </div>
+          {canManage && (
+            <button
+              type="button"
+              disabled={reopening}
+              onClick={handleReopenFinance}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            >
+              <Unlock className="w-3.5 h-3.5" />
+              {reopening ? 'Membalik...' : 'Buka Kembali (Jurnal Pembalik)'}
+            </button>
           )}
         </div>
       )}
@@ -193,7 +224,7 @@ export default function TabV2Keuangan({
           onClick={() => setPopup('pembayaran')}
           barPct={Math.max(0, realisasiVsPemasukan)}
           barLabel={normalized.totalRealisasi > 0 ? formatRupiah(normalized.totalRealisasi) : undefined}
-          subLabel={`Sisa ${formatRupiah(normalized.totalPemasukan - normalized.totalRealisasi)}`}
+          subLabel={`Kas Ledger ${formatRupiah(p.saldo)}`}
         />
         <StatCard
           label="Est. Laba"
@@ -263,6 +294,30 @@ export default function TabV2Keuangan({
         onAdd={canManage ? () => setModal('income') : undefined}
         onAddExpense={canManage ? () => setModal('cost') : undefined}
       />
+
+      {ledgerMutations.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Mutasi Buku Besar Kas Proyek (Sumber Tunggal)</h3>
+              <p className="text-xs text-slate-500">Daftar jurnal resmi pembentuk Saldo Kas {formatRupiah(p.saldo)} ({ledgerMutations.length} baris).</p>
+            </div>
+          </div>
+          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+            {ledgerMutations.map(m => (
+              <div key={m.journalLineId} className="py-2 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-800 truncate">{m.description || m.notes || m.referenceType || 'Mutasi jurnal'}</p>
+                  <p className="text-[11px] text-slate-500">{m.entryDate} · {m.referenceType || 'jurnal'}</p>
+                </div>
+                <span className={`font-bold tabular-nums shrink-0 ${m.signedAmount >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  {m.signedAmount >= 0 ? '+' : '-'}{formatRupiah(Math.abs(m.signedAmount))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <BottomActionBar
         actions={[
