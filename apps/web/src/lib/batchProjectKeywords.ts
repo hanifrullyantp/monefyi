@@ -70,7 +70,7 @@ function normalizeKeyword(raw: string): string {
 function isAmbiguousToken(keyword: string): boolean {
   const k = normalizeKeyword(keyword);
   if (AMBIGUOUS_OPERATIONAL_TOKENS.has(k)) return true;
-  for (const token of AMBIGUOUS_OPERATIONAL_TOKENS) {
+  for (const token of Array.from(AMBIGUOUS_OPERATIONAL_TOKENS)) {
     if (k.includes(token)) return true;
   }
   return false;
@@ -129,7 +129,7 @@ export function pickPrimaryProjectKeyword(text: string): ProjectKeywordHit | nul
   const hits = extractProjectKeywords(text);
   if (!hits.length) {
     const lower = text.toLowerCase();
-    for (const token of AMBIGUOUS_OPERATIONAL_TOKENS) {
+    for (const token of Array.from(AMBIGUOUS_OPERATIONAL_TOKENS)) {
       if (lower.includes(token)) {
         return {
           keyword: token,

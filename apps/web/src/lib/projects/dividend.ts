@@ -81,11 +81,14 @@ export function dividendPool(input: {
   ownerPiutang: number;
   contractValue: number;
   alreadyPaidCash?: number;
+  /** Kewajiban proyek yang belum dibayar (hutang material/jasa) yang harus dicadangkan sebelum dividen. */
+  reservedLiabilities?: number;
 }): number {
   const extra = extraPiutangBeyondContract(input.totalPiutang, input.contractValue, input.received);
   const ownerExtra = Math.min(extra, Math.max(0, input.ownerPiutang));
   const cash = (input.received || 0) - (input.spent || 0) - extra + ownerExtra;
-  return Math.max(0, cash - (input.alreadyPaidCash || 0));
+  const afterLiabilities = cash - Math.max(0, input.reservedLiabilities || 0);
+  return Math.max(0, afterLiabilities - (input.alreadyPaidCash || 0));
 }
 
 export function previewDividend(input: {

@@ -666,6 +666,7 @@ export async function sendAgentChatMessage(params: {
   scopeId?: string | null;
   scopeLabel?: string | null;
   rollingSummary?: string | null;
+  recentHistory?: { role: 'user' | 'assistant'; content: string }[];
   invokeFn?: (
     functionName: string,
     options: { body: Record<string, unknown> },
@@ -717,6 +718,16 @@ export async function sendAgentChatMessage(params: {
         ...(params.scopeId ? { scope_id: params.scopeId } : {}),
         ...(params.scopeLabel ? { scope_label: params.scopeLabel } : {}),
         ...(params.rollingSummary ? { rolling_summary: params.rollingSummary } : {}),
+        ...(params.recentHistory && params.recentHistory.length > 0
+          ? {
+              recent_history: params.recentHistory
+                .slice(-10)
+                .map((m) => ({
+                  role: m.role === 'assistant' ? 'assistant' : 'user',
+                  content: String(m.content ?? '').slice(0, 500),
+                })),
+            }
+          : {}),
       },
     });
 

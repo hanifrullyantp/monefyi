@@ -85,7 +85,7 @@ export const BalanceSheetV2: React.FC = () => {
 
   const totalAset = ledger ? ledger.totalAktiva : totalKasBisnis + totalKasProject + totalPiutang + totalStok + totalProperti + totalPraBayar;
   const totalKewajiban = totalHutangDagang + totalHutangPajak + totalHutangLainnya;
-  const labaPlug = ledger ? labaBerjalan : totalAset - (totalModalInvestor + totalLabaDitahan + totalKewajiban);
+  const labaPlug = labaBerjalan;
   const totalPasiva = ledger ? ledger.totalPasiva : totalKewajiban + totalModalInvestor + totalLabaDitahan + labaPlug;
   const isBalanced = ledger ? ledger.isBalanced : Math.abs(totalAset - totalPasiva) < 1000;
 

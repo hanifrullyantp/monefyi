@@ -132,7 +132,14 @@ export function buildCompactSopPrompt(input: CompactPromptInput): {
     .join('\n');
 
   const trimmedContext = JSON.stringify(input.contextSummary).slice(0, 3000);
-  const userPrompt = `Permintaan: ${input.userText}\nKonteks ringkas org: ${trimmedContext}`;
+  const recentHistory = Array.isArray(input.contextSummary.recent_history)
+    ? (input.contextSummary.recent_history as { role: string; content: string }[])
+        .slice(-10)
+        .map((m) => `${m.role === 'assistant' ? 'AI' : 'Pengguna'}: ${String(m.content ?? '').slice(0, 300)}`)
+        .join('\n')
+    : '';
+  const historyBlock = recentHistory ? `\nRiwayat percakapan (terbaru di bawah):\n${recentHistory}` : '';
+  const userPrompt = `Permintaan: ${input.userText}${historyBlock}\nKonteks ringkas org: ${trimmedContext}`;
 
   return { systemPrompt, userPrompt };
 }

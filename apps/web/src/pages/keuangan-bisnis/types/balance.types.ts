@@ -73,7 +73,7 @@ export interface BalanceWarning {
   affectedEntries: { key: string; before: number; after: number; delta: number }[]
   suggestions: string[]
   canAutoFix: boolean
-  autoFixComponent: BalanceKey
+  autoFixComponent: BalanceKey | 'none'
   autoFixAmount: number
 }
 

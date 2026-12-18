@@ -85,6 +85,7 @@ import {
   resetUiFeatureFlags,
   setUiFeatureFlag,
 } from '../uiFeatureFlags';
+import { parseWaShorthand, parseWaShorthandDraft } from '../../../lib/waLedgerChat';
 import type { ChatActionCardBlock, ChatScanDecisionBlock } from '../chatBlocks';
 
 function makeFixtureRawData() {
@@ -382,6 +383,61 @@ describe('Fase G — Chat AI Pusat Core Invariants', () => {
     expect(blockedLiveWrite.content.toLowerCase()).toContain('jangan mengubah data');
   });
 
+  it('G5b pola WhatsApp: nama di keterangan = proyek realisasi, isi kurung = sumber dana', async () => {
+    const rawData = makeFixtureRawData();
+    const sess = useChatWorkspaceStore.getState().createSession({ activate: true });
+    useChatWorkspaceStore.getState().setReadOnlyAiMode(false);
+
+    const ledgerText = `Kamis, 3/9/2026
+Duit keluar :
+202.750 listrik workshop (Kemang)
+38.000 mata gerinda periode kerjaan BSD (Kemang)
+720.000 gaji Gustam 1 hari Dewi, 3 hari BSD (BSD 180 & Kemang 540)`;
+
+    const reply = await runChatCommand({
+      sessionId: sess.id,
+      text: ledgerText,
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(reply.blocks.some((b) => b.type === 'tabel')).toBe(true);
+    const totalOut = 202750 + 38000 + 720000;
+    expect(reply.content).toContain((totalOut).toLocaleString('id-ID'));
+    expect(reply.content).toContain('Renovasi Rumah Kemang');
+    expect(reply.content).toContain('Kitchen Set BSD');
+
+    const card = reply.blocks.find(
+      (b): b is ChatActionCardBlock => b.type === 'kartu_tindakan'
+    );
+    expect(card?.intentKey).toBe('record_expense_batch');
+    const items = (card?.payload as { items?: Array<Record<string, unknown>> })?.items ?? [];
+    // baris alokasi (BSD 180 & Kemang 540) dipecah ke proyek masing-masing
+    expect(items.some((i) => i.projectId === 'proj-a' && i.amount === 540000)).toBe(true);
+    expect(items.some((i) => i.projectId === 'proj-b' && i.amount === 180000)).toBe(true);
+    expect(items.some((i) => i.fundSource === 'Kemang')).toBe(true);
+
+    const single = await runChatCommand({
+      sessionId: sess.id,
+      text: 'Kemang beli semen 500rb (BSD)',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    const singleCard = single.blocks.find(
+      (b): b is ChatActionCardBlock => b.type === 'kartu_tindakan'
+    );
+    expect(singleCard?.intentKey).toBe('record_expense');
+    expect(singleCard?.payload).toMatchObject({
+      projectId: 'proj-a',
+      amount: 500000,
+      fundSource: 'BSD',
+      direction: 'out',
+    });
+  });
+
   it('G6 Selalu setuju dilarang untuk transaksi uang, aksi irreversibel & semua 29 NEVER+EXTRA locked actions', () => {
     const allLocked = [...NEVER_AUTONOMOUS_ACTIONS, ...EXTRA_HIGH_RISK_LOCKED_ACTIONS];
     expect(allLocked.length).toBe(29);
@@ -540,6 +596,26 @@ describe('Fase G — Chat AI Pusat Core Invariants', () => {
     expect(useAppStore.getState().projects.find((p) => p.id === 'proj-a')?.spent_amount).toBe(35_000_000);
   });
 
+  it('Pertanyaan tentang proyek tidak diklasifikasikan sebagai draf proyek & KB impor AHSP tepat sasaran', () => {
+    const projects = [{ id: 'proj-a', name: 'Renovasi Rumah Kemang' }];
+    const homeCtx = resolvePageContext({ pathname: '/app', search: '?tab=home', projects });
+    const projListCtx = resolvePageContext({ pathname: '/app', search: '?tab=projects', projects });
+    for (const ctx of [homeCtx, projListCtx]) {
+      const q1 = interpretCommandWithContext('gimana kabar proyek rumah karet?', ctx);
+      expect(q1.kind === 'bound_command' && q1.intent === 'create_project_draft').toBe(false);
+      const q2 = interpretCommandWithContext('apa isi rap proyek Renovasi Rumah Kemang?', ctx);
+      expect(q2.kind === 'bound_command' && q2.intent === 'create_project_draft').toBe(false);
+    }
+    const draft = interpretCommandWithContext('buat proyek baru renovasi dapur', projListCtx);
+    expect(draft.kind).toBe('bound_command');
+    if (draft.kind === 'bound_command') expect(draft.intent).toBe('create_project_draft');
+
+    const kb = cariPengetahuanAplikasi('bagaimana cara import AHSP dari Excel?', { allowEstimatorInfo: false });
+    expect(kb.found).toBe(true);
+    expect(kb.matches[0]?.entry.id).toBe('kb-ahsp-import');
+    expect(kb.answer).toMatch(/JSON atau CSV/i);
+  });
+
   it('G4 & G8 Tolok ukur 20 pertanyaan Pengetahuan Aplikasi (akurasi >= 90% & 0 halusinasi fitur tak ada)', () => {
     const validQueries = [
       'cara install froyek di hp',
@@ -587,5 +663,110 @@ describe('Fase G — Chat AI Pusat Core Invariants', () => {
       allowEstimatorInfo: false,
     });
     expect(estHidden.suggestedRoutes.some((r) => r.route.includes('/app/estimator'))).toBe(false);
+  });
+
+  it('G5c multi-giliran: draf tanpa nominal ditahan, jawaban berikutnya melengkapi, batal menghentikan', async () => {
+    const rawData = makeFixtureRawData();
+    const sess = useChatWorkspaceStore.getState().createSession({ activate: true });
+    useChatWorkspaceStore.getState().setReadOnlyAiMode(false);
+
+    // Giliran 1: niat catat dengan proyek tujuan + sumber dana proyek lain, tanpa nominal
+    const ask = await runChatCommand({
+      sessionId: sess.id,
+      text: 'belanja engsel untuk project Kemang dari project BSD',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(ask.content).toContain('Berapa nominalnya');
+    expect(ask.content).toContain('Renovasi Rumah Kemang');
+    expect(ask.content).toContain('Kitchen Set BSD');
+
+    // Giliran 2: jawaban nominal saja langsung selesai, tanpa tanya ulang proyek
+    const done = await runChatCommand({
+      sessionId: sess.id,
+      text: '200rb',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(done.content).toContain('Renovasi Rumah Kemang');
+    expect(done.content).toContain('Kitchen Set BSD');
+    const card = done.blocks.find((b): b is ChatActionCardBlock => b.type === 'kartu_tindakan');
+    expect(card).toBeTruthy();
+    const payload = card?.payload as { amount?: number; fundSource?: string };
+    expect(payload.amount).toBe(200_000);
+    expect(payload.fundSource).toContain('BSD');
+
+    // Sesi lain tidak terpengaruh niat tertunda
+    const other = useChatWorkspaceStore.getState().createSession({ activate: false });
+    const otherReply = await runChatCommand({
+      sessionId: other.id,
+      text: '200rb',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(otherReply.blocks.some((b) => b.type === 'kartu_tindakan')).toBe(false);
+
+    // Alur batal
+    const ask2 = await runChatCommand({
+      sessionId: sess.id,
+      text: 'bayar kaca untuk project BSD dari project Kemang',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(ask2.content).toContain('Berapa nominalnya');
+    const cancelled = await runChatCommand({
+      sessionId: sess.id,
+      text: 'batal',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(cancelled.content.toLowerCase()).toContain('batal');
+    const afterCancel = await runChatCommand({
+      sessionId: sess.id,
+      text: '300rb',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(afterCancel.blocks.some((b) => b.type === 'kartu_tindakan')).toBe(false);
+  });
+
+  it('G5d shorthand "dari project B" setara kurung, dan parseWaShorthand tetap menuntut nominal', async () => {
+    const rawData = makeFixtureRawData();
+    const projects = rawData.projects.map((p) => ({ id: p.id, name: p.name }));
+    const sess = useChatWorkspaceStore.getState().createSession({ activate: true });
+    useChatWorkspaceStore.getState().setReadOnlyAiMode(false);
+
+    const withAmount = await runChatCommand({
+      sessionId: sess.id,
+      text: 'beli semen 500rb untuk project Kemang dari project BSD',
+      pageContext: null,
+      rawData,
+      orgId: 'demo',
+      demoActive: true,
+    });
+    expect(withAmount.content).toContain('Renovasi Rumah Kemang');
+    expect(withAmount.content).toContain('Kitchen Set BSD');
+    const card = withAmount.blocks.find((b): b is ChatActionCardBlock => b.type === 'kartu_tindakan');
+    expect((card?.payload as { amount?: number })?.amount).toBe(500_000);
+
+    // Nama terpanjang menang & kurung tetap bekerja (regresi lama)
+    const sh = parseWaShorthand('Dewi beli semen 500rb (BSD)', projects);
+    expect(sh?.targetProject?.name).toBe('Kitchen Set BSD');
+    expect(sh?.fundSourceProject?.name).toBe('Kitchen Set BSD');
+
+    // Pertanyaan tetap tidak dipakai jadi draf
+    expect(parseWaShorthandDraft('gimana kabar proyek Kemang?', projects)).toBeNull();
   });
 });

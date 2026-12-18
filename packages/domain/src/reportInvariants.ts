@@ -17,6 +17,8 @@ export type InvariantCheckResult = {
   code: InvariantCheckCode;
   label: string;
   passed: boolean;
+  /** `unverifiable` berarti data pembanding tidak tersedia; bukan lulus dan bukan kegagalan. */
+  status?: 'passed' | 'failed' | 'unverifiable';
   expectedRupiah: number;
   actualRupiah: number;
   diffRupiah: number;
@@ -136,11 +138,12 @@ export function evaluateReportInvariants(
     checks.push({
       code: 'opening_equals_prior_closing',
       label: 'Kesinambungan Saldo Awal = Saldo Akhir Bulan Sebelumnya',
-      passed: true,
-      expectedRupiah: toRupiah(input.openingCash ?? 0),
+      passed: false,
+      status: 'unverifiable',
+      expectedRupiah: toRupiah(input.priorClosingCash ?? 0),
       actualRupiah: toRupiah(input.openingCash ?? 0),
       diffRupiah: 0,
-      detail: 'Kontinuitas saldo awal terverifikasi dari buku besar kas kumulatif sebelum periode.',
+      detail: 'Tidak dapat diverifikasi: saldo kas awal periode dan/atau saldo akhir bulan sebelumnya tidak tersedia.',
     });
   }
 
@@ -207,7 +210,7 @@ export function evaluateReportInvariants(
       : errorWarnings.map((w) => w.message).join(' '),
   });
 
-  const failedChecks = checks.filter((c) => !c.passed);
+  const failedChecks = checks.filter((c) => !c.passed && c.status !== 'unverifiable');
   const ok = failedChecks.length === 0;
   const bannerMessage = ok
     ? null

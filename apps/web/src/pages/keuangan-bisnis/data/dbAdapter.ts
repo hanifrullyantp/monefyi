@@ -81,13 +81,15 @@ export function computeLedgerTotals(accounts: FinanceAccount[]): LedgerTotals {
       if (a.type === 'kas') {
         if (a.project_id) t.totalKasProject += bal; else t.totalKasBisnis += bal;
       } else {
-        const key = AKTIVA_BUCKET[a.type] ?? 'totalProperti';
+        const key = AKTIVA_BUCKET[a.type];
+        if (!key) throw new Error(`Tipe akun aktiva tidak dikenal: ${a.type} (${a.name || a.id})`);
         (t[key] as number) += bal;
       }
     } else if (a.category === 'pasiva') {
       if (a.type === 'laba') { legacyLaba += bal; continue; }
       t.totalPasiva += bal;
-      const key = PASIVA_BUCKET[a.type] ?? 'totalHutangLainnya';
+      const key = PASIVA_BUCKET[a.type];
+      if (!key) throw new Error(`Tipe akun pasiva tidak dikenal: ${a.type} (${a.name || a.id})`);
       (t[key] as number) += bal;
     } else if (a.category === 'pendapatan') {
       t.totalPendapatan += bal;
@@ -422,18 +424,39 @@ export function mapDividends(
       status: 'dibayar' as const,
       tanggal_bayar: t.trans_date,
     }));
-  const sudahDibayar = new Set(realisasi.filter(d => d.periode === periode).map(d => d.investor_id));
+  const paidPeriode = new Map<string, number>();
+  const paidTahunIni = new Map<string, number>();
+  for (const d of realisasi) {
+    if (!d.periode) continue;
+    paidTahunIni.set(d.investor_id, (paidTahunIni.get(d.investor_id) || 0) + d.jumlah_realisasi);
+    if (d.periode === periode) {
+      paidPeriode.set(d.investor_id, (paidPeriode.get(d.investor_id) || 0) + d.jumlah_realisasi);
+    }
+  }
   const estimasi: Dividen[] = labaBerjalan > 0
     ? investors
-      .filter(i => i.status_aktif && i.persentase_bagi_hasil > 0 && !sudahDibayar.has(i.id))
-      .map(i => ({
-        id: `est-${i.id}-${periode}`,
-        investor_id: i.id,
-        periode,
-        jumlah_estimasi: toRp((labaBerjalan * i.persentase_bagi_hasil) / 100),
-        jumlah_realisasi: 0,
-        status: 'menunggu' as const,
-      }))
+      .filter(i =>
+        i.status_aktif
+        && i.persentase_bagi_hasil > 0
+        // per_project/return_tetap punya basis distribusi sendiri; yang sudah dibayar periode ini tidak diestimasi ulang.
+        && i.jenis_investasi !== 'per_project'
+        && i.jenis_investasi !== 'return_tetap'
+        && !paidPeriode.has(i.id),
+      )
+      .map(i => {
+        // Estimasi = laba periode berjalan × %, dikurangi dividen yang sudah dibayar tahun berjalan.
+        const paid = Math.max(0, paidTahunIni.get(i.id) || 0);
+        const estimasiBersih = Math.max(0, toRp((labaBerjalan * i.persentase_bagi_hasil) / 100) - paid);
+        return {
+          id: `est-${i.id}-${periode}`,
+          investor_id: i.id,
+          periode,
+          jumlah_estimasi: estimasiBersih,
+          jumlah_realisasi: 0,
+          status: 'menunggu' as const,
+        };
+      })
+      .filter(d => d.jumlah_estimasi > 0)
     : [];
   return [...estimasi, ...realisasi];
 }

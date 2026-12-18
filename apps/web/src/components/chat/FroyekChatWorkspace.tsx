@@ -459,6 +459,13 @@ export const FroyekChatWorkspace: React.FC<FroyekChatWorkspaceProps> = ({
         demoActive,
         allowEstimatorInfo,
         rollingSummary: activeSession?.rollingSummary,
+        recentMessages: (messagesBySession[sid] ?? [])
+          .slice(-10)
+          .map((m) => ({
+            role: m.role === 'assistant' ? ('assistant' as const) : ('user' as const),
+            content: m.content,
+          }))
+          .filter((m) => m.content && m.content !== 'Sedang memproses…'),
       });
 
       if (reply.errorMessage) {

@@ -171,7 +171,12 @@ export async function loadBizFinanceData(orgId: string, projects: DbProject[]): 
     labaDitahan: mapLabaDitahan(accounts),
     posBiaya: mapOpexToPosBiaya(opexCats, opexRange.budgets, opexRange.realizations, months),
     project: mapProjects(projects, kasAkun),
-    dividen: mapDividends(investor, investorTx, ledger.labaBerjalan, orgToday().slice(0, 7)),
+    dividen: mapDividends(
+      investor,
+      investorTx,
+      computeMonthlyTrend(journals, accounts, months.slice(0, 6)).find(t => t.periode === orgToday().slice(0, 7))?.profit ?? 0,
+      orgToday().slice(0, 7),
+    ),
     trend: computeMonthlyTrend(journals, accounts, months.slice(0, 6)),
     journalCount: journals.length,
     journalTruncated: journals.length >= JOURNAL_MAX_ROWS,

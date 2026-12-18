@@ -24,6 +24,16 @@ import {
 import type { ExtendedAgentOfficeRawData } from './hqAgentOfficeService';
 import { sendAgentChatMessage } from './kantorAiService';
 import { tryRunBizFinanceChatQuery } from './bizFinanceChatBridge';
+import {
+  flattenLedgerToRealizations,
+  looksLikeWhatsAppLedger,
+  parseWaShorthand,
+  parseWaShorthandDraft,
+  matchProjectByName,
+  parseWhatsAppLedger,
+  type WaShorthandResult,
+  type WaLedgerSummary,
+} from '../lib/waLedgerChat';
 
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions?/i,
@@ -63,6 +73,90 @@ export function formatIdr(amount: number): string {
   return val < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
 }
 
+export interface PendingLedgerIntent {
+  description: string;
+  direction: 'out' | 'in';
+  targetProjectId: string | null;
+  targetProjectName: string | null;
+  fundSource?: string;
+  fundSourceProjectId: string | null;
+  fundSourceProjectName: string | null;
+  amount: number | null;
+  createdAt: number;
+}
+
+const pendingLedgerIntents = new Map<string, PendingLedgerIntent>();
+
+const PENDING_INTENT_TTL_MS = 30 * 60 * 1000;
+
+export function getPendingLedgerIntent(sessionId: string): PendingLedgerIntent | null {
+  const pending = pendingLedgerIntents.get(sessionId);
+  if (!pending) return null;
+  if (Date.now() - pending.createdAt > PENDING_INTENT_TTL_MS) {
+    pendingLedgerIntents.delete(sessionId);
+    return null;
+  }
+  return pending;
+}
+
+export function setPendingLedgerIntent(sessionId: string, intent: PendingLedgerIntent | null): void {
+  if (!intent) pendingLedgerIntents.delete(sessionId);
+  else pendingLedgerIntents.set(sessionId, intent);
+}
+
+function pendingFromDraft(sessionId: string, draft: NonNullable<ReturnType<typeof parseWaShorthandDraft>>): PendingLedgerIntent {
+  return {
+    description: draft.description,
+    direction: draft.direction,
+    targetProjectId: draft.targetProject?.id ?? null,
+    targetProjectName: draft.targetProject?.name ?? null,
+    fundSource: draft.fundSource,
+    fundSourceProjectId: draft.fundSourceProject?.id ?? null,
+    fundSourceProjectName: draft.fundSourceProject?.name ?? null,
+    amount: draft.amount,
+    createdAt: Date.now(),
+  };
+}
+
+function pendingMissingSlots(p: PendingLedgerIntent): ('amount' | 'target')[] {
+  const missing: ('amount' | 'target')[] = [];
+  if (!p.amount) missing.push('amount');
+  if (!p.targetProjectId) missing.push('target');
+  return missing;
+}
+
+function pendingQuestion(p: PendingLedgerIntent): string {
+  const missing = pendingMissingSlots(p);
+  const targetLabel = p.targetProjectName ? `proyek ${p.targetProjectName}` : 'proyek';
+  const fundLabel = p.fundSourceProjectName
+    ? ` dengan dana dari proyek ${p.fundSourceProjectName}`
+    : p.fundSource
+      ? ` dengan dana dari ${p.fundSource}`
+      : '';
+  if (missing.includes('amount') && missing.includes('target')) {
+    return `Siap mencatat "${p.description}"${fundLabel}. Berapa nominalnya dan untuk proyek mana?`;
+  }
+  if (missing.includes('amount')) {
+    return `Siap mencatat "${p.description}" untuk ${targetLabel}${fundLabel}. Berapa nominalnya?`;
+  }
+  return `Siap mencatat "${p.description}" sebesar ${formatIdr(p.amount ?? 0)}${fundLabel}. Untuk proyek mana? Sebutkan nama proyeknya.`;
+}
+
+function buildPendingContinueResponse(pending: PendingLedgerIntent): ChatEngineResponse {
+  return {
+    content: pendingQuestion(pending),
+    blocks: [
+      { v: 1, type: 'teks', content: pendingQuestion(pending) },
+    ],
+    toolSteps: ['Lanjutkan draf pencatatan tertunda dari giliran sebelumnya'],
+    modelUsed: 'Froyek Deterministik',
+    degraded: false,
+    quickReplies: ['batal'],
+  };
+}
+
+const CANCEL_PENDING_RE = /^\s*(batal|batalin|cancel|undo|batalkan|skip|gak jadi|tidak jadi)\s*\.?$/i;
+
 export function parseIndonesianAmount(text: string): number | null {
   const lower = String(text ?? '').toLowerCase();
   const jtMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:juta|jt)\b/);
@@ -100,6 +194,8 @@ interface StoredUndoEntry {
   addedProjectId?: string;
   addedTodoId?: string;
   addedTransactionId?: string;
+  addedTransactionIds?: string[];
+  projectSnapshots?: Project[];
   addedEstimationId?: string;
   scoreBefore?: number | null;
 }
@@ -264,6 +360,7 @@ export async function runChatCommand(params: {
   demoActive: boolean;
   allowEstimatorInfo?: boolean;
   rollingSummary?: string;
+  recentMessages?: { role: 'user' | 'assistant'; content: string }[];
 }): Promise<ChatEngineResponse> {
   const trimmed = String(params.text ?? '').trim();
   const lower = trimmed.toLowerCase();
@@ -342,6 +439,127 @@ export async function runChatCommand(params: {
         ? ['Mau saya kerjakan?', 'Ada hal lain yang bisa dibantu?']
         : ['Lihat grafik kas bulan ini', 'Cek piutang jatuh tempo'],
     };
+  }
+
+  // 1b. Pola pencatatan WhatsApp multi-baris ("Duit keluar / Duit masuk") — realisasi & sumber dana
+  if (looksLikeWhatsAppLedger(trimmed)) {
+    const ledger = parseWhatsAppLedger(trimmed, projects);
+    if (ledger && ledger.entries.length > 0) {
+      return buildWaLedgerResponse({
+        ledger,
+        orgId: params.orgId,
+        readOnly: wsState.readOnlyAiMode,
+      });
+    }
+  }
+
+  // 0. Lanjutkan niat tertunda (klarifikasi multi-giliran)
+  const pendingBefore = getPendingLedgerIntent(params.sessionId);
+  if (pendingBefore) {
+    if (CANCEL_PENDING_RE.test(trimmed)) {
+      setPendingLedgerIntent(params.sessionId, null);
+      return {
+        content: 'Oke, pencatatan tadi dibatalkan.',
+        blocks: [{ v: 1, type: 'teks', content: 'Oke, pencatatan tadi dibatalkan.' }],
+        toolSteps: ['Batalkan draf pencatatan tertunda'],
+        modelUsed: 'Froyek Deterministik',
+        degraded: false,
+      };
+    }
+    const pending = { ...pendingBefore };
+    const missingBefore = pendingMissingSlots(pending);
+    if (missingBefore.includes('amount')) {
+      const amt = parseIndonesianAmount(trimmed);
+      if (amt) pending.amount = amt;
+    }
+    if (missingBefore.includes('target')) {
+      const matchedProject = matchProjectByName(trimmed, projects);
+      if (matchedProject) {
+        pending.targetProjectId = matchedProject.id;
+        pending.targetProjectName = matchedProject.name;
+      }
+    }
+    const missingAfter = pendingMissingSlots(pending);
+    if (missingAfter.length > 0) {
+      pending.createdAt = Date.now();
+      setPendingLedgerIntent(params.sessionId, pending);
+      return buildPendingContinueResponse(pending);
+    }
+    setPendingLedgerIntent(params.sessionId, null);
+    const targetProj = (params.rawData?.projects ?? []).find((p) => p.id === pending.targetProjectId);
+    if (targetProj) {
+      const shorthand: WaShorthandResult = {
+        amount: pending.amount ?? 0,
+        direction: pending.direction,
+        description: pending.description,
+        targetProject: { id: targetProj.id, name: targetProj.name },
+        fundSource: pending.fundSource,
+        fundSourceProject: pending.fundSourceProjectId
+          ? { id: pending.fundSourceProjectId, name: pending.fundSourceProjectName ?? '' }
+          : null,
+        needsReview: false,
+      };
+      return buildWaShorthandResponse({
+        shorthand,
+        text: pending.description,
+        orgId: params.orgId,
+        readOnly: wsState.readOnlyAiMode,
+      });
+    }
+    // Proyek tidak ditemukan lagi: jatuh ke alur biasa di bawah.
+  }
+
+  // 1c. Pola singkat WA satu baris: "Dewi beli semen 500rb (fina)"
+  //     Tanpa nominal: "belanja engsel untuk project lisa dari project verita" → tanya nominal, tahan niatnya.
+  const shorthandDraft = parseWaShorthandDraft(trimmed, projects);
+  if (shorthandDraft && shorthandDraft.hasExpenseVerb && !shorthandDraft.amount) {
+    if (!shorthandDraft.targetProject && !shorthandDraft.fundSourceProject) {
+      // bukan niat pencatatan proyek — biarkan jatuh ke alur biasa di bawah
+    } else {
+      setPendingLedgerIntent(params.sessionId, pendingFromDraft(params.sessionId, shorthandDraft));
+      const fundLabel = shorthandDraft.fundSourceProject
+        ? ` Dana dari proyek ${shorthandDraft.fundSourceProject.name}.`
+        : shorthandDraft.fundSource
+          ? ` Dana dari ${shorthandDraft.fundSource}.`
+          : '';
+      const targetLabel = shorthandDraft.targetProject ? ` untuk proyek ${shorthandDraft.targetProject.name}` : '';
+      const ask = `Siap mencatat "${shorthandDraft.description}"${targetLabel}.${fundLabel} Berapa nominalnya?`;
+      return {
+        content: ask,
+        blocks: [{ v: 1, type: 'teks', content: ask }],
+        toolSteps: ['Tahan draf pencatatan menunggu nominal'],
+        modelUsed: 'Froyek Deterministik',
+        degraded: false,
+        quickReplies: ['200rb', '500rb', 'batal'],
+      };
+    }
+  }
+  if (shorthandDraft && shorthandDraft.targetProject && shorthandDraft.amount && shorthandDraft.hasExpenseVerb) {
+    const shorthand: WaShorthandResult = {
+      amount: shorthandDraft.amount,
+      direction: shorthandDraft.direction,
+      description: shorthandDraft.description,
+      targetProject: shorthandDraft.targetProject,
+      fundSource: shorthandDraft.fundSource,
+      fundSourceProject: shorthandDraft.fundSourceProject,
+      needsReview: shorthandDraft.needsReview,
+    };
+    setPendingLedgerIntent(params.sessionId, null);
+    return buildWaShorthandResponse({
+      shorthand,
+      text: trimmed,
+      orgId: params.orgId,
+      readOnly: wsState.readOnlyAiMode,
+    });
+  }
+  const shorthand = parseWaShorthand(trimmed, projects);
+  if (shorthand && shorthand.targetProject) {
+    return buildWaShorthandResponse({
+      shorthand,
+      text: trimmed,
+      orgId: params.orgId,
+      readOnly: wsState.readOnlyAiMode,
+    });
   }
 
   // 2. Permintaan rincian scan dari ringkasan
@@ -798,6 +1016,7 @@ export async function runChatCommand(params: {
     scopeId: ctx.entityId ?? null,
     scopeLabel: safeCtxLabel,
     rollingSummary: params.rollingSummary ?? null,
+    recentHistory: params.recentMessages,
   });
 
   const mappedTrace = Array.isArray(liveRes.toolTrace)
@@ -1156,6 +1375,216 @@ export async function runChatBackgroundFixFlow(params: {
   }
 }
 
+function buildWaLedgerResponse(params: {
+  ledger: WaLedgerSummary;
+  orgId: string;
+  readOnly: boolean;
+}): ChatEngineResponse {
+  const { ledger, orgId, readOnly } = params;
+  const lines: string[] = [
+    `Saya baca ${ledger.count} transaksi dari pesan WhatsApp: keluar ${formatIdr(ledger.totalOut)}${
+      ledger.totalIn > 0 ? `, masuk ${formatIdr(ledger.totalIn)}` : ''
+    }.`,
+  ];
+  if (ledger.byTarget.length) {
+    lines.push('', 'Realisasi per proyek (dari nama di keterangan):');
+    for (const t of ledger.byTarget) {
+      lines.push(
+        `- ${t.projectName ?? 'Belum cocok proyek'}: ${formatIdr(t.total)} (${t.count} transaksi)`
+      );
+    }
+  }
+  if (ledger.byFundSource.length) {
+    lines.push('', 'Sumber dana (isi tanda kurung):');
+    for (const f of ledger.byFundSource) {
+      lines.push(
+        `- ${f.source}${f.projectName ? ` → proyek ${f.projectName}` : ''}: ${formatIdr(f.total)}`
+      );
+    }
+  }
+  if (ledger.reviewCount > 0) {
+    lines.push(
+      '',
+      `${ledger.reviewCount} baris perlu dicek: nama proyek belum cocok atau pembagian sumber dana belum jelas.`
+    );
+  }
+  const content = lines.join('\n');
+
+  const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content }];
+  blocks.push({
+    v: 1,
+    type: 'tabel',
+    title: 'Rincian Realisasi WhatsApp',
+    subtitle: `${ledger.count} transaksi • total keluar ${formatIdr(ledger.totalOut)}`,
+    exportFileName: 'realisasi-whatsapp.csv',
+    columns: [
+      { key: 'tanggal', label: 'Tanggal' },
+      { key: 'keterangan', label: 'Keterangan' },
+      { key: 'proyek', label: 'Proyek Tujuan' },
+      { key: 'sumberDana', label: 'Sumber Dana' },
+      { key: 'nominal', label: 'Nominal (Rp)', align: 'right', numeric: true },
+    ],
+    rows: ledger.entries.map((e) => ({
+      tanggal: e.date,
+      keterangan: sanitizeUntrustedData(e.description, 90),
+      proyek: e.targetProjectName ?? 'Belum cocok',
+      sumberDana:
+        e.splits && e.splits.length > 1
+          ? e.splits.map((s) => `${s.source} ${formatIdr(s.amount)}`).join(', ')
+          : e.fundSource
+            ? `${e.fundSource}${e.fundSourceProjectName ? ` (${e.fundSourceProjectName})` : ''}`
+            : '-',
+      nominal: e.direction === 'in' ? e.amount : -e.amount,
+    })),
+  });
+
+  const realizations = flattenLedgerToRealizations(ledger);
+  const linked = realizations.filter((r) => r.projectId);
+  if (readOnly) {
+    blocks.push({
+      v: 1,
+      type: 'teks',
+      content: 'Mode baca saja aktif, jadi belum ada yang dicatat. Matikan mode baca saja untuk mencatat realisasi ini.',
+    });
+  } else if (linked.length > 0) {
+    const previewTargets = ledger.byTarget
+      .slice(0, 4)
+      .map((t) => `${t.projectName ?? 'Tanpa proyek'} ${formatIdr(t.total)}`)
+      .join(' | ');
+    blocks.push({
+      v: 1,
+      type: 'kartu_tindakan',
+      actionId: `act-wa-${Date.now()}`,
+      title: `Catat realisasi WhatsApp (${linked.length} baris)`,
+      summary:
+        'Mencatat realisasi dari pesan WhatsApp ke proyek sesuai nama di keterangan; isi tanda kurung dicatat sebagai sumber dana. Wajib persetujuan manual, tidak pernah otomatis.',
+      preview: previewTargets,
+      agentName: 'Pengendali Keuangan',
+      reversible: true,
+      intentKey: 'record_expense_batch',
+      isNeverAutonomous: true,
+      isMoneyAction: true,
+      allowAlwaysApprove: false,
+      route: '/app?tab=finance',
+      payload: {
+        orgId,
+        items: linked.map((r) => ({
+          projectId: r.projectId,
+          projectName: r.projectName ?? '',
+          amount: r.amount,
+          direction: r.direction,
+          date: r.date,
+          description: sanitizeUntrustedData(r.description, 160),
+          fundSource: r.fundSource ? sanitizeUntrustedData(r.fundSource, 60) : '',
+        })),
+      },
+      status: 'menunggu',
+    });
+  } else {
+    blocks.push({
+      v: 1,
+      type: 'teks',
+      content:
+        'Belum ada nama proyek yang cocok, jadi belum ada yang dicatat. Sebutkan nama proyek sesuai daftar proyek (mis. di keterangan atau sumber dana).',
+    });
+  }
+
+  return {
+    content,
+    blocks,
+    toolSteps: [
+      'Urai pola pesan WhatsApp "Duit keluar/masuk" (nominal, keterangan, sumber dana dalam kurung)',
+      `Cocokkan nama proyek dan sumber dana: ${linked.length}/${realizations.length} baris terhubung proyek`,
+      readOnly ? 'Mode baca saja: tidak ada pencatatan' : 'Siapkan kartu persetujuan pencatatan realisasi',
+    ],
+    modelUsed: 'Froyek Parser WhatsApp',
+    degraded: false,
+    quickReplies: ['Tampilkan rincian realisasi per proyek', 'Lihat grafik kas bulan ini'],
+  };
+}
+
+function buildWaShorthandResponse(params: {
+  shorthand: WaShorthandResult;
+  text: string;
+  orgId: string;
+  readOnly: boolean;
+}): ChatEngineResponse {
+  const { shorthand, orgId, readOnly } = params;
+  const target = shorthand.targetProject;
+  if (!target) {
+    return {
+      content: 'Proyek tidak dikenali.',
+      blocks: [{ v: 1, type: 'teks', content: 'Proyek tidak dikenali.' }],
+      toolSteps: [],
+      modelUsed: 'Froyek Parser WhatsApp',
+      degraded: false,
+    };
+  }
+  const safeName = sanitizeUntrustedData(target.name, 70);
+  const isIn = shorthand.direction === 'in';
+  const fundLabel = shorthand.fundSource ? sanitizeUntrustedData(shorthand.fundSource, 60) : '';
+  const fundProject = shorthand.fundSourceProject;
+  const crossProject =
+    fundProject && fundProject.id !== target.id
+      ? ` Dana diambil dari proyek ${sanitizeUntrustedData(fundProject.name, 70)}.`
+      : '';
+  const fundNote = fundLabel ? ` Sumber dana: ${fundLabel}.${crossProject}` : '';
+  const description = sanitizeUntrustedData(shorthand.description, 100);
+  const content = `Realisasi ${isIn ? 'penerimaan' : 'pengeluaran'} ${formatIdr(shorthand.amount)} dicatat untuk proyek ${safeName}.${fundNote}`;
+
+  const blocks: ChatRichBlock[] = [{ v: 1, type: 'teks', content }];
+  if (readOnly) {
+    blocks.push({
+      v: 1,
+      type: 'teks',
+      content: 'Mode baca saja aktif, jadi belum ada yang dicatat.',
+    });
+  } else {
+    blocks.push({
+      v: 1,
+      type: 'kartu_tindakan',
+      actionId: `act-exp-${Date.now()}`,
+      title: `Catat ${isIn ? 'penerimaan' : 'pengeluaran'} proyek ${safeName}`,
+      summary: fundLabel
+        ? `Sumber dana: ${fundLabel}. Wajib persetujuan manual, tidak pernah otomatis.`
+        : 'Mencatat realisasi pada proyek. Wajib persetujuan manual, tidak pernah otomatis.',
+      preview: `Proyek: ${safeName} | Nominal: ${formatIdr(shorthand.amount)} | Sumber dana: ${
+        fundLabel || 'proyek sendiri'
+      } | Catatan: ${description}`,
+      agentName: 'Pengendali Keuangan',
+      reversible: true,
+      intentKey: 'record_expense',
+      isNeverAutonomous: Array.from(NEVER_AUTONOMOUS_ACTIONS as Iterable<string>).includes(
+        'record_expense'
+      ),
+      isMoneyAction: true,
+      allowAlwaysApprove: false,
+      route: `/app/projects/${target.id}`,
+      payload: {
+        projectId: target.id,
+        projectName: safeName,
+        amount: shorthand.amount,
+        description,
+        direction: shorthand.direction,
+        fundSource: fundLabel,
+        orgId,
+      },
+      status: 'menunggu',
+    });
+  }
+
+  return {
+    content,
+    blocks,
+    toolSteps: [
+      `Kenali proyek tujuan "${safeName}" dari teks dan sumber dana "${fundLabel || 'proyek sendiri'}" dari tanda kurung`,
+      'Siapkan kartu persetujuan pencatatan realisasi',
+    ],
+    modelUsed: 'Froyek Parser WhatsApp',
+    degraded: false,
+  };
+}
+
 export function approveChatActionBlock(params: {
   sessionId: string;
   messageId: string;
@@ -1238,15 +1667,19 @@ export function approveChatActionBlock(params: {
     const projectId = String(payload.projectId || '');
     const projectName = String(payload.projectName || 'Proyek');
     const amount = Number(payload.amount) || 500_000;
-    const desc = String(payload.description || params.block.title);
+    const isIncome = String(payload.direction || 'out') === 'in';
+    const fundSource = String(payload.fundSource || '').trim();
+    const desc = `${String(payload.description || params.block.title)}${
+      fundSource ? ` [dana: ${fundSource}]` : ''
+    }`.slice(0, 240);
     const existingProject = app.projects.find((p) => p.id === projectId) ?? null;
     const txId = `tx-chat-${Date.now()}`;
     const nowIso = new Date().toISOString();
     const tx: Transaction = {
       id: txId,
       project_id: projectId,
-      type: 'expense',
-      category: 'Material & Lapangan',
+      type: isIncome ? 'income' : 'expense',
+      category: isIncome ? 'Penerimaan Proyek' : 'Material & Lapangan',
       account: 'Kas Operasional',
       description: desc,
       amount,
@@ -1254,7 +1687,7 @@ export function approveChatActionBlock(params: {
       created_at: nowIso,
     };
     app.addTransaction(tx);
-    if (existingProject) {
+    if (existingProject && !isIncome) {
       app.updateProject(existingProject.id, {
         spent_amount: (Number(existingProject.spent_amount) || 0) + amount,
       });
@@ -1273,10 +1706,80 @@ export function approveChatActionBlock(params: {
       params.messageId,
       params.block.actionId,
       undoGroupId,
-      `Pengeluaran ${formatIdr(amount)} dicatat`,
-      `Tercatat pada proyek ${projectName} dan saldo terpakai diperbarui.`
+      `${isIncome ? 'Penerimaan' : 'Pengeluaran'} ${formatIdr(amount)} dicatat`,
+      `Tercatat pada proyek ${projectName}${fundSource ? ` dengan sumber dana ${fundSource}` : ''}.`
     );
-    return { ok: true, undoGroupId, resultText: `Pengeluaran ${formatIdr(amount)} dicatat ke ${projectName}.` };
+    return {
+      ok: true,
+      undoGroupId,
+      resultText: `${isIncome ? 'Penerimaan' : 'Pengeluaran'} ${formatIdr(amount)} dicatat ke ${projectName}${
+        fundSource ? ` (sumber dana: ${fundSource})` : ''
+      }.`,
+    };
+  }
+
+  if (params.block.intentKey === 'record_expense_batch') {
+    const rawItems = Array.isArray(payload.items) ? (payload.items as Record<string, unknown>[]) : [];
+    const nowIso = new Date().toISOString();
+    const addedIds: string[] = [];
+    const snapshots = new Map<string, Project>();
+    const perProject = new Map<string, number>();
+    let total = 0;
+    rawItems.forEach((it, idx) => {
+      const projectId = String(it.projectId || '');
+      const amount = Math.round(Number(it.amount) || 0);
+      if (!projectId || amount <= 0) return;
+      const project = app.projects.find((p) => p.id === projectId) ?? null;
+      if (project && !snapshots.has(projectId)) snapshots.set(projectId, { ...project });
+      const isIncome = String(it.direction || 'out') === 'in';
+      const fundSource = String(it.fundSource || '').trim();
+      const txId = `tx-chat-${Date.now()}-${idx}`;
+      const tx: Transaction = {
+        id: txId,
+        project_id: projectId,
+        type: isIncome ? 'income' : 'expense',
+        category: isIncome ? 'Penerimaan Proyek' : 'Material & Lapangan',
+        account: 'Kas Operasional',
+        description: `${String(it.description || 'Realisasi WhatsApp')}${
+          fundSource ? ` [dana: ${fundSource}]` : ''
+        }`.slice(0, 240),
+        amount,
+        date: String(it.date || nowIso.slice(0, 10)),
+        created_at: nowIso,
+      };
+      app.addTransaction(tx);
+      addedIds.push(txId);
+      total += amount;
+      perProject.set(projectId, (perProject.get(projectId) ?? 0) + amount);
+    });
+    for (const [pid, sum] of perProject) {
+      const p = app.projects.find((x) => x.id === pid);
+      if (p) {
+        app.updateProject(pid, { spent_amount: (Number(p.spent_amount) || 0) + sum });
+      }
+    }
+    saveUndoEntry({
+      undoGroupId,
+      orgId: params.orgId,
+      kind: 'record_expense',
+      createdAt: nowIso,
+      undone: false,
+      addedTransactionIds: addedIds,
+      projectSnapshots: Array.from(snapshots.values()),
+    });
+    markActionCardDone(
+      params.sessionId,
+      params.messageId,
+      params.block.actionId,
+      undoGroupId,
+      `Realisasi dicatat (${addedIds.length} baris, ${formatIdr(total)})`,
+      'Transaksi tercatat per proyek; sumber dana disimpan di catatan transaksi dan saldo terpakai diperbarui.'
+    );
+    return {
+      ok: true,
+      undoGroupId,
+      resultText: `Realisasi WhatsApp dicatat: ${addedIds.length} baris, total ${formatIdr(total)}.`,
+    };
   }
 
   // Fallback safe todo creation
@@ -1469,10 +1972,19 @@ export function undoFixGroup(params: {
         transactions: s.transactions.filter((t) => t.id !== entry.addedTransactionId),
       }));
     }
+    if (entry.addedTransactionIds?.length) {
+      const ids = new Set(entry.addedTransactionIds);
+      useAppStore.setState((s) => ({
+        transactions: s.transactions.filter((t) => !ids.has(t.id)),
+      }));
+    }
     if (entry.projectSnapshot) {
       app.updateProject(entry.projectSnapshot.id, {
         spent_amount: entry.projectSnapshot.spent_amount,
       });
+    }
+    for (const snap of entry.projectSnapshots ?? []) {
+      app.updateProject(snap.id, { spent_amount: snap.spent_amount });
     }
   }
 

@@ -9,7 +9,7 @@ import type {
   HouseSceneV1,
   Pt2D,
 } from './contract';
-import { dist2D, isOpenOutdoorPerimeterWall, orthogonalUnionPolygon2D, polygonBBox2D } from './geometry';
+import { buildRoofBands2D, dist2D, isOpenOutdoorPerimeterWall, orthogonalUnionPolygon2D, polygonBBox2D, polygonEdges2D } from './geometry';
 import { resolveFacadeLayout } from './facadeLayout';
 import { getLightingPreset, type LightingPresetConfig, type LightingPresetId } from '../three/lightingPresets';
 
@@ -501,10 +501,13 @@ function buildWallSegment(
 
   let cursor = xMinWall;
   for (const op of sortedOps) {
+    // Validasi eksak: bukaan TIDAK di-clamp diam-diam. Bukaan yang melebihi dinding atau
+    // bertumpuk dengan bukaan sebelumnya dilewati (lebar visual = lebar input pengguna).
+    const opWMm = op.widthM * MM;
     const centerMm = op.t * lenMm;
-    const opWMm = Math.min(lenMm - 100, op.widthM * MM);
-    const x0 = Math.max(Math.max(0, cursor), centerMm - opWMm / 2);
-    const x1 = Math.min(Math.min(lenMm, xMaxWall), x0 + opWMm);
+    const x0 = centerMm - opWMm / 2;
+    const x1 = centerMm + opWMm / 2;
+    if (x0 < Math.max(0, cursor) - 1 || x1 > Math.min(lenMm, xMaxWall) + 1) continue;
     const y0 = Math.max(0, op.sillM * MM);
     const y1 = Math.min(hMm - 50, y0 + op.heightM * MM);
 
@@ -602,7 +605,12 @@ function buildStairMesh(pool: ArchMatPool, stair: ArchStair, scene: HouseSceneV1
   const g = new THREE.Group();
   const fromLv = scene.levels.find((l) => l.index === stair.fromLevel) ?? scene.levels[0];
   const riseTotalMm = fromLv.heightM * MM;
-  const steps = Math.max(12, Math.round(riseTotalMm / 180));
+  // Standar kenyamanan (SNI/ergonomi): tinggi ondak 150–200 mm — pilih jumlah anak tangga
+  // sehingga riser masuk rentang itu, lalu jaga pijakan (tread) ≥ 250 mm bila panjang cukup.
+  const idealSteps = Math.round(riseTotalMm / 175);
+  const minSteps = Math.ceil(riseTotalMm / 200);
+  const maxSteps = Math.floor(riseTotalMm / 150);
+  const steps = Math.max(2, Math.min(Math.max(2, maxSteps), Math.max(minSteps, idealSteps)));
   const stepH = riseTotalMm / steps;
   const wMm = stair.widthM * MM;
   const lMm = stair.lengthM * MM;
@@ -866,20 +874,8 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
     return g;
   }
 
-  // Limasan atau Perisai dengan geometri eksak berbasis koordinat overstek (bebas ConeGeometry terdistorsi)
-  const x0 = cx - wMm / 2;
-  const x1 = cx + wMm / 2;
-  const z0 = cz - dMm / 2;
-  const z1 = cz + dMm / 2;
-  const y0 = baseY;
-  const y1 = baseY + ridgeH;
-
-  const isPerisai = scene.roof.type === 'perisai';
-  const rawRidgeHalf = alongX ? Math.max(0, (wMm - dMm) / 2) : Math.max(0, (dMm - wMm) / 2);
-  const ridgeHalf = isPerisai
-    ? Math.min(260, rawRidgeHalf * 0.2)
-    : Math.max(Math.min(350, (alongX ? wMm : dMm) * 0.15), rawRidgeHalf);
-
+  // Limasan atau Perisai: permukaan atap MENGIKUTI POLIGON FOOTPRINT — nok di sudut cembung,
+  // lembah di sudut cekung untuk denah L/U/courtyard — bukan bounding-box.
   const verts: number[] = [];
   const pushTri = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => {
     verts.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
@@ -893,6 +889,158 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
     pushTri(a, b, c);
     pushTri(a, c, d);
   };
+
+  const bands = buildRoofBands2D(topLv.footprint, scene.roof.overhangM, scene.roof.pitchDeg);
+  if (bands) {
+    // Pasangkan tiap tepi cincin luar dengan tepi se-axis pada cincin dalam berikutnya
+    const matchInnerEdge = (
+      oa: Pt2D,
+      ob: Pt2D,
+      inner: Pt2D[],
+    ): { fa: Pt2D; fb: Pt2D } | null => {
+      const horiz = Math.abs(ob.x - oa.x) >= Math.abs(ob.z - oa.z);
+      const oaX = Math.min(oa.x, ob.x);
+      const obX = Math.max(oa.x, ob.x);
+      const oaZ = Math.min(oa.z, ob.z);
+      const obZ = Math.max(oa.z, ob.z);
+      for (let i = 0; i < inner.length; i++) {
+        const fa = inner[i];
+        const fb = inner[(i + 1) % inner.length];
+        const fHoriz = Math.abs(fb.x - fa.x) >= Math.abs(fb.z - fa.z);
+        if (fHoriz !== horiz) continue;
+        if (horiz) {
+          if (Math.abs(fa.z - oa.z) > 0.06) continue;
+          const faX = Math.min(fa.x, fb.x);
+          const fbX = Math.max(fa.x, fb.x);
+          const overlap = Math.min(obX, fbX) - Math.max(oaX, faX);
+          if (overlap > 0.15) return { fa, fb };
+        } else {
+          if (Math.abs(fa.x - oa.x) > 0.06) continue;
+          const faZ = Math.min(fa.z, fb.z);
+          const fbZ = Math.max(fa.z, fb.z);
+          const overlap = Math.min(obZ, fbZ) - Math.max(oaZ, faZ);
+          if (overlap > 0.15) return { fa, fb };
+        }
+      }
+      return null;
+    };
+
+    for (let ri = 0; ri < bands.rings.length - 1; ri++) {
+      const outer = bands.rings[ri];
+      const inner = bands.rings[ri + 1];
+      const yo = baseY + outer.heightM * MM;
+      const yi = baseY + inner.heightM * MM;
+      for (let i = 0; i < outer.poly.length; i++) {
+        const oa = outer.poly[i];
+        const ob = outer.poly[(i + 1) % outer.poly.length];
+        const m = matchInnerEdge(oa, ob, inner.poly);
+        if (m) {
+          pushQuad(
+            [oa.x * MM, yo, oa.z * MM],
+            [ob.x * MM, yo, ob.z * MM],
+            [m.fb.x * MM, yi, m.fb.z * MM],
+            [m.fa.x * MM, yi, m.fa.z * MM],
+          );
+        } else if (dist2D(oa, ob) > 0.35) {
+          // Tepi kolap di cincin berikutnya: tutup dengan segitiga ke titik dalam terdekat
+          const mid = { x: (oa.x + ob.x) / 2, z: (oa.z + ob.z) / 2 };
+          let best = inner.poly[0];
+          let bestD = Infinity;
+          for (const p of inner.poly) {
+            const dd = dist2D(p, mid);
+            if (dd < bestD) {
+              bestD = dd;
+              best = p;
+            }
+          }
+          pushTri(
+            [oa.x * MM, yo, oa.z * MM],
+            [ob.x * MM, yo, ob.z * MM],
+            [best.x * MM, yi, best.z * MM],
+          );
+        }
+      }
+    }
+
+    // Tutup datar di puncak (penutup ring terakhir)
+    const ridgeShape = new THREE.Shape();
+    ridgeShape.moveTo(bands.ridgePoly[0].x * MM, -bands.ridgePoly[0].z * MM);
+    for (let i = 1; i < bands.ridgePoly.length; i++) {
+      ridgeShape.lineTo(bands.ridgePoly[i].x * MM, -bands.ridgePoly[i].z * MM);
+    }
+    ridgeShape.closePath();
+    const capMesh = new THREE.Mesh(
+      pool.trackGeo(new THREE.ShapeGeometry(ridgeShape)),
+      roofMat,
+    );
+    capMesh.rotation.x = -Math.PI / 2;
+    capMesh.position.y = baseY + bands.ridgeHeightM * MM;
+    g.add(capMesh);
+
+    // Soffit & lisplang per-tepi mengikuti poligon overstek (bukan bbox, halaman tetap terbuka)
+    const eaveEdges = polygonEdges2D(bands.eavePoly);
+    for (const e of eaveEdges) {
+      const angY = Math.atan2(-(e.b.z - e.a.z), e.b.x - e.a.x);
+      const mx = ((e.a.x + e.b.x) / 2) * MM;
+      const mz = ((e.a.z + e.b.z) / 2) * MM;
+      const lenMm = e.length * MM;
+      const nx = (e.a.z - e.b.z) / e.length; // normal keluar (tepi CCW)
+      const nz = (e.b.x - e.a.x) / e.length;
+      const soffit = new THREE.Mesh(
+        pool.trackGeo(new THREE.BoxGeometry(lenMm, 30, overMm)),
+        trimMat,
+      );
+      soffit.rotation.y = angY;
+      soffit.position.set(mx - nx * (overMm / 2), baseY - 15, mz - nz * (overMm / 2));
+      g.add(soffit);
+      const fascia = new THREE.Mesh(
+        pool.trackGeo(new THREE.BoxGeometry(lenMm + fasciaT, fasciaH, fasciaT)),
+        trimMat,
+      );
+      fascia.rotation.y = angY;
+      fascia.position.set(mx + nx * (fasciaT / 2), baseY - fasciaH * 0.35, mz + nz * (fasciaT / 2));
+      if (mode !== 'xray') pool.addCreaseEdges(fascia, 34);
+      g.add(fascia);
+    }
+
+    // Nok bubungan di tepi cincin teratas yang masih panjang
+    for (const e of polygonEdges2D(bands.ridgePoly)) {
+      if (e.length < 0.3) continue;
+      const angY = Math.atan2(-(e.b.z - e.a.z), e.b.x - e.a.x);
+      const cap = new THREE.Mesh(
+        pool.trackGeo(new THREE.BoxGeometry(e.length * MM + 120, 75, 160)),
+        roofMat,
+      );
+      cap.rotation.y = angY;
+      cap.position.set(((e.a.x + e.b.x) / 2) * MM, baseY + bands.ridgeHeightM * MM + 20, ((e.a.z + e.b.z) / 2) * MM);
+      if (mode !== 'xray') pool.addCreaseEdges(cap, 34);
+      g.add(cap);
+    }
+
+    const roofGeo = new THREE.BufferGeometry();
+    roofGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    roofGeo.computeVertexNormals();
+    const roofMesh = new THREE.Mesh(pool.trackGeo(roofGeo), roofMat);
+    if (mode !== 'xray') pool.addCreaseEdges(roofMesh, 22);
+    g.add(roofMesh);
+
+    tagArch(g, 'roof', 'roof', `Atap ${scene.roof.type} (ikut poligon)`);
+    return g;
+  }
+
+  // Fallback bila poligon tidak bisa di-offset (jejak sangat kecil): bbox lama
+  const x0 = cx - wMm / 2;
+  const x1 = cx + wMm / 2;
+  const z0 = cz - dMm / 2;
+  const z1 = cz + dMm / 2;
+  const y0 = baseY;
+  const y1 = baseY + ridgeH;
+
+  const isPerisai = scene.roof.type === 'perisai';
+  const rawRidgeHalf = alongX ? Math.max(0, (wMm - dMm) / 2) : Math.max(0, (dMm - wMm) / 2);
+  const ridgeHalf = isPerisai
+    ? Math.min(260, rawRidgeHalf * 0.2)
+    : Math.max(Math.min(350, (alongX ? wMm : dMm) * 0.15), rawRidgeHalf);
 
   if (alongX) {
     const r0: [number, number, number] = [cx - ridgeHalf, y1, cz];

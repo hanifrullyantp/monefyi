@@ -116,5 +116,120 @@ describe('Architecture geometry, 3D PBR builder & SVG blueprint', () => {
 
     built.dispose();
   });
+
+  it('atap limasan/perisai mengikuti poligon footprint L (bukan bounding-box): cincin inset & lembah tanpa menutup cekungan', async () => {
+    const { buildRoofBands2D, insetPolygon2D, pointInPoly2D } = await import('../src/architecture/geometry');
+    // Denah L (CCW): sayap 8×4 m + 4×4 m, cekungan di kuadran x>4, z>4
+    const lPoly = [
+      { x: 0, z: 0 },
+      { x: 8, z: 0 },
+      { x: 8, z: 4 },
+      { x: 4, z: 4 },
+      { x: 4, z: 8 },
+      { x: 0, z: 8 },
+    ];
+    const inset = insetPolygon2D(lPoly, 0.5);
+    expect(inset).not.toBeNull();
+    expect(inset!.length).toBe(6);
+    expect(inset!.every((p) => !(p.x > 4.4 && p.z > 4.4))).toBe(true);
+
+    const bands = buildRoofBands2D(lPoly, 0.65, 28, 0.5);
+    expect(bands).not.toBeNull();
+    expect(bands!.rings.length).toBeGreaterThan(2);
+    // Cincin pertama (overstek 0,65 m) tetap berbentuk L (6 titik) — cekungan tidak terisi
+    expect(bands!.eavePoly.length).toBe(6);
+    // Tidak satu pun cincin atap menutup area cekungan (titik jauh di dalam halaman L tetap di luar atap)
+    for (const ring of bands!.rings) {
+      expect(pointInPoly2D(5.5, 5.5, ring.poly)).toBe(false);
+    }
+    const areas = bands!.rings.map((r) => polygonArea2D(r.poly));
+    for (let i = 1; i < areas.length; i++) expect(areas[i]).toBeLessThan(areas[i - 1]);
+    expect(bands!.ridgeHeightM).toBeGreaterThan(0.5);
+    // Tinggi naik sesuai pitch (tan 28° × inset+overstek)
+    const topRing = bands!.rings[bands!.rings.length - 1];
+    expect(topRing.heightM).toBeCloseTo((topRing.insetM + 0.65) * Math.tan((28 * Math.PI) / 180), 1);
+  });
+
+  it('bukaan tervalidasi eksak (tanpa clamp diam-diam), tangga memenuhi standar riser 15–20 cm & tread ≥ 25 cm, jendela sadar-ruang', async () => {
+    const { validateArchitecturalDesign } = await import('../src/architecture/floorPlanSolver');
+    const { dist2D } = await import('../src/architecture/geometry');
+    const scene = generateArchitecturalHouse({
+      areaM2: 90,
+      floors: 2,
+      bedrooms: 3,
+      bathrooms: 2,
+      style: 'tropis',
+      roofType: 'limasan',
+    });
+
+    // 1) Semua bukaan muat di dindingnya dan tidak bertumpuk
+    for (const op of scene.openings) {
+      const wall = scene.archWalls.find((w) => w.id === op.wallId);
+      expect(wall).toBeDefined();
+      const len = dist2D(wall!.start, wall!.end);
+      const c = op.t * len;
+      expect(c - op.widthM / 2).toBeGreaterThanOrEqual(-0.01);
+      expect(c + op.widthM / 2).toBeLessThanOrEqual(len + 0.01);
+    }
+    const check = validateArchitecturalDesign(scene);
+    expect((check.warnings ?? []).some((w) => w.code === 'OPENING_OVERFLOW' || w.code === 'OPENING_OVERLAP')).toBe(false);
+    expect((check.hardViolations ?? []).some((v) => v.code === 'INVALID_STAIR')).toBe(false);
+
+    // 2) Tangga memenuhi riser 150–200 mm & pijakan ≥ 250 mm
+    const stair = scene.stairs[0];
+    const lvH = scene.levels[0].heightM;
+    const steps = Math.max(10, Math.round((lvH * 1000) / 185));
+    const riser = lvH / steps;
+    const tread = (stair.shape === 'lurus' ? stair.lengthM : stair.lengthM * 1.35) / steps;
+    expect(riser).toBeGreaterThanOrEqual(0.15);
+    expect(riser).toBeLessThanOrEqual(0.2);
+    expect(tread).toBeGreaterThanOrEqual(0.25);
+
+    // 3) Jendela kamar mandi memakai bouvenlight kecil-tinggi (sill 1,4 m)
+    const kmWallIds = new Set(
+      scene.rooms
+        .filter((r) => r.fungsi === 'kamar_mandi')
+        .flatMap((r) => {
+          const ids: string[] = [];
+          for (const w of scene.archWalls) {
+            if (w.interior || w.level !== r.level) continue;
+            const a = r.polygon.some((p) => dist2D(p, w.start) < 0.06);
+            const b = r.polygon.some((p) => dist2D(p, w.end) < 0.06);
+            if (a && b) ids.push(w.id);
+          }
+          return ids;
+        }),
+    );
+    const kmOpenings = scene.openings.filter((o) => kmWallIds.has(o.wallId));
+    for (const op of kmOpenings) {
+      if (op.kind === 'pintu' || op.kind === 'pintu_geser' || op.kind === 'pintu_ganda') continue;
+      expect(op.kind).toBe('bouvenlight');
+      expect(op.sillM).toBe(1.4);
+      expect(op.heightM).toBe(0.8);
+    }
+    // Setiap bouvenlight yang dihasilkan wajib ukuran kecil-tinggi (0,6×0,8 m, sill 1,4 m)
+    for (const op of scene.openings.filter((o) => o.kind === 'bouvenlight')) {
+      expect(op.widthM).toBeLessThanOrEqual(0.6);
+      expect(op.sillM).toBe(1.4);
+      expect(op.heightM).toBe(0.8);
+    }
+  });
+
+  it('placeOpeningOnNearestWall menolak bukaan yang menembus ujung dinding (lebar eksak, bukan di-clamp)', async () => {
+    const { dist2D } = await import('../src/architecture/geometry');
+    let scene = generateArchitecturalHouse({ areaM2: 45, floors: 1, bedrooms: 2, bathrooms: 1 });
+    const wall = [...scene.archWalls]
+      .filter((w) => w.level === 0 && !w.interior)
+      .sort((a, b) => dist2D(b.start, b.end) - dist2D(a.start, a.end))[0];
+    const len = dist2D(wall.start, wall.end);
+    const before = scene.openings.length;
+    // Lebar besar di dekat ujung dinding → harus ditolak utuh, bukan diperkecil diam-diam
+    scene = placeOpeningOnNearestWall(scene, 0, { x: wall.start.x + (wall.end.x - wall.start.x) * 0.05, z: wall.start.z + (wall.end.z - wall.start.z) * 0.05 }, 'jendela_panjang', len - 0.5);
+    expect(scene.openings.length).toBe(before);
+    // Lebar melebihi panjang dinding juga ditolak
+    const before2 = scene.openings.length;
+    scene = placeOpeningOnNearestWall(scene, 0, { x: wall.start.x + (wall.end.x - wall.start.x) * 0.5, z: wall.start.z + (wall.end.z - wall.start.z) * 0.5 }, 'jendela', len + 1, { wallId: wall.id, t: 0.5 });
+    expect(scene.openings.length).toBe(before2);
+  });
 });
 

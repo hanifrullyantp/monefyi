@@ -418,6 +418,23 @@ export function buildKnowledgeEntries() {
       updatedAt: updatedDate,
       canAutomate: false,
     },
+    {
+      id: 'kb-ahsp-import',
+      title: 'Cara Impor & Verifikasi Katalog AHSP (JSON/CSV)',
+      domain: 'Estimator & RAB',
+      route: '/app/rab/ahsp-import',
+      keywords: ['ahsp', 'impor ahsp', 'import ahsp', 'unggah ahsp', 'upload ahsp', 'katalog ahsp', 'se 47', 'verifikasi ahsp'],
+      summary: 'Katalog AHSP diimpor dan diverifikasi di halaman Katalog AHSP SE 47/2026 (menu RAB > Katalog AHSP). Fitur impor menerima file JSON atau CSV, bukan Excel langsung — simpan lembar Excel sebagai CSV terlebih dahulu.',
+      steps: [
+        'Buka RAB lalu pilih Katalog AHSP SE 47/2026 (atau buka /app/rab/ahsp-import).',
+        'Klik "Unggah JSON / CSV" dan pilih file berisi baris analisis; jika sumbernya Excel, ekspor dulu lembar kerjanya ke CSV.',
+        'Periksa pratinjau dan status verifikasi, lalu klik "Terapkan di RAB" agar harga AHSP terpakai pada estimator.',
+      ],
+      sourceLabel: 'Halaman Impor Katalog AHSP',
+      sourcePath: 'apps/web/src/pages/rab/AhspImport.tsx',
+      updatedAt: updatedDate,
+      canAutomate: false,
+    },
   ];
 }
 

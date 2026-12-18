@@ -60,6 +60,9 @@ export type ValidationViolationCode =
   | 'DAYLIGHT_VENTILATION'
   | 'BATHROOM_PLACEMENT'
   | 'INVALID_STAIR'
+  | 'STAIR_HEADROOM'
+  | 'OPENING_OVERFLOW'
+  | 'OPENING_OVERLAP'
   | 'EMPTY_DESIGN';
 
 export interface DesignViolation {
@@ -691,16 +694,66 @@ export function validateArchitecturalDesign(
       const riserM = lvH / stepCount;
       const effectiveRunM = stair.shape === 'lurus' ? stair.lengthM : stair.lengthM * 1.35;
       const treadM = effectiveRunM / stepCount;
-      if (stair.widthM < 0.8 || stair.lengthM < 2.1 || riserM > 0.22 || treadM < 0.18) {
+      if (stair.widthM < 0.8 || stair.lengthM < 2.1 || riserM > 0.2 || riserM < 0.15 || treadM < 0.25) {
         hardViolations.push({
           code: 'INVALID_STAIR',
           severity: 'hard',
           path: `stairs[${scene.stairs.indexOf(stair)}]`,
-          message: `Geometri tangga "${stair.id}" tidak ergonomis (lebar=${fmtIdNum(stair.widthM)} m, panjang=${fmtIdNum(stair.lengthM)} m, tinggi injakan=${fmtIdNum(riserM * 100, 1)} cm). Minimal lebar 0,80 m & panjang 2,10 m.`,
+          message: `Geometri tangga "${stair.id}" tidak ergonomis (lebar=${fmtIdNum(stair.widthM)} m, panjang=${fmtIdNum(stair.lengthM)} m, tinggi injakan=${fmtIdNum(riserM * 100, 1)} cm, pijakan=${fmtIdNum(treadM * 100, 1)} cm). Standar: lebar ≥ 0,80 m, tinggi injakan 15–20 cm, pijakan ≥ 25 cm.`,
+        });
+      }
+      if (stair.shape === 'L' || stair.shape === 'U') {
+        const landingH = riserM * Math.floor(stepCount / 2);
+        if (landingH < 2.0) {
+          warnings.push({
+            code: 'STAIR_HEADROOM',
+            severity: 'warning',
+            path: `stairs[${scene.stairs.indexOf(stair)}]`,
+            message: `Bordes tengah tangga "${stair.id}" hanya setinggi ${fmtIdNum(landingH * 100, 1)} cm (< 2,0 m); ruang di bawah bordes tidak memenuhi headroom untuk dilalui.`,
+          });
+        }
+      } else {
+        warnings.push({
+          code: 'STAIR_HEADROOM',
+          severity: 'warning',
+          path: `stairs[${scene.stairs.indexOf(stair)}]`,
+          message: `Tangga lurus "${stair.id}": pastikan bukaan pelat lantai atas mencakup zona dengan headroom ≥ 2,0 m di atas seluruh pijakan.`,
         });
       }
     }
   }
+
+  // 7b. Validasi Bukaan (pintu/jendela): lebar eksak harus muat di dinding dan tidak bertumpuk
+  const openingWallMap = new Map(scene.archWalls.map((w) => [w.id, w]));
+  const opsByWall = new Map<string, ArchOpening[]>();
+  scene.openings.forEach((op, idx) => {
+    const wall = openingWallMap.get(op.wallId);
+    if (!wall) return;
+    const wallLen = dist2D(wall.start, wall.end);
+    const center = op.t * wallLen;
+    const half = op.widthM / 2 + 0.05;
+    if (center - half < 0.02 || center + half > wallLen - 0.02 || op.widthM > wallLen - 0.1) {
+      warnings.push({
+        code: 'OPENING_OVERFLOW',
+        severity: 'warning',
+        path: `openings[${idx}]`,
+        message: `Bukaan "${op.kind}" (lebar ${fmtIdNum(op.widthM)} m) melebihi atau menembus ujung dinding "${wall.id}" (panjang ${fmtIdNum(wallLen)} m).`,
+      });
+      return;
+    }
+    const siblings = opsByWall.get(op.wallId) ?? [];
+    const clash = siblings.find((other) => Math.abs(other.t - op.t) * wallLen < other.widthM / 2 + op.widthM / 2 + 0.05);
+    if (clash) {
+      warnings.push({
+        code: 'OPENING_OVERLAP',
+        severity: 'warning',
+        path: `openings[${idx}]`,
+        message: `Bukaan "${op.kind}" bertumpuk dengan bukaan "${clash.kind}" pada dinding "${wall.id}".`,
+      });
+    }
+    siblings.push(op);
+    opsByWall.set(op.wallId, siblings);
+  });
 
   // 8. Skor Kualitas Desain (0 - 100)
   const circArea = scene.rooms
@@ -1478,7 +1531,8 @@ function buildCandidateSceneForConcept(
         xM: round2(Math.min(buildW - 0.7, Math.max(0.7, lbb.minX + Math.min(1.2, lbb.w * 0.45)))),
         zM: round2((lbb.minZ + lbb.maxZ) / 2),
         widthM: 0.95,
-        lengthM: 2.4,
+        // Panjang tangga L agar pijakan ≥ 25 cm untuk jumlah anak tangga standar (riser ≤ 20 cm)
+        lengthM: round2(Math.max(2.4, (Math.max(10, Math.round(3200 / 185)) * 0.27) / 1.35)),
         rotationDeg: 0,
       });
     }

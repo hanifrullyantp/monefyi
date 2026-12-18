@@ -67,7 +67,7 @@ export async function buildProjectDividendPreview(input: {
     loadReceivablesByProject(input.orgId, input.projectId),
     loadPayablesByProject(input.orgId, input.projectId),
   ]);
-  void pays;
+  const reservedLiabilities = pays.reduce((s, p) => s + Math.max(0, p.amount - p.paid_amount), 0);
   const totalPiutang = recs.reduce((s, r) => s + Math.max(0, r.amount - r.paid_amount), 0);
   const ownerKeys = new Set(
     config.parties.filter(p => p.isOwner).map(p => normalizePartyKey(p.name)),
@@ -90,6 +90,7 @@ export async function buildProjectDividendPreview(input: {
     ownerPiutang,
     contractValue: input.contractValue,
     alreadyPaidCash,
+    reservedLiabilities,
   });
   const preview = previewDividend({
     pool: pool + alreadyPaidCash,

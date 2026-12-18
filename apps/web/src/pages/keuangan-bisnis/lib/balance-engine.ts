@@ -11,7 +11,7 @@ import type {
 // ─────────────────────────────────────────
 export const ENGINE_CONFIG: EngineConfig = {
   toleranceRp: 1,
-  autoFixComponent: 'laba',
+  autoFixComponent: 'none',
   maxAutoFixRp: 5000,
   blockOnMajor: true,
   majorThresholdRp: 1_000_000,
@@ -196,15 +196,15 @@ export const DOUBLE_ENTRY_MAP: Record<
     credit: { key: 'simpanan', side: 'pasiva', amount: n,  reason: 'Laba ditahan bertambah' },
     description: 'Tutup buku: pindah laba ke simpanan', category: 'retained_earnings', isBalanced: true,
   }),
-  transfer: (_n) => ({
-    debit:  { key: 'kasUtama', side: 'aktiva', amount: 0, reason: 'Transfer antar kas' },
-    credit: { key: 'kasUtama', side: 'aktiva', amount: 0, reason: 'Transfer antar kas' },
-    description: 'Transfer antar akun kas', category: 'transfer', isBalanced: true,
+  transfer: (n) => ({
+    debit:  { key: 'kasProyek', side: 'aktiva', amount: n,  reason: 'Transfer kas bisnis ke kas proyek' },
+    credit: { key: 'kasUtama',  side: 'aktiva', amount: -n, reason: 'Kas bisnis berkurang untuk transfer' },
+    description: 'Transfer antar akun kas (bisnis → proyek)', category: 'transfer', isBalanced: true,
   }),
   adjustment: (n) => ({
-    debit:  { key: 'laba',     side: 'pasiva', amount: n, reason: 'Penyesuaian manual' },
-    credit: { key: 'kasUtama', side: 'aktiva', amount: n, reason: 'Penyesuaian manual' },
-    description: 'Penyesuaian manual', category: 'adjustment', isBalanced: true,
+    debit:  { key: 'laba',     side: 'pasiva', amount: n,  reason: 'Penyesuaian manual laba' },
+    credit: { key: 'simpanan', side: 'pasiva', amount: -n, reason: 'Penyeimbang dalam ekuitas' },
+    description: 'Penyesuaian manual (tidak mengubah kas)', category: 'adjustment', isBalanced: true,
   }),
 };
 
@@ -251,7 +251,7 @@ export function validateEntry(current: BalanceData, entry: DoubleEntry, cfg: Eng
       affectedEntries: changes.map(c => ({ key: c.key, before: 0, after: 0, delta: c.delta })),
       suggestions: ['Periksa kategori transaksi'],
       canAutoFix: false,
-      autoFixComponent: 'laba',
+      autoFixComponent: 'none',
       autoFixAmount: 0
     }] : [],
     canAutoFix: false,
@@ -272,7 +272,9 @@ export function recalculate(data: BalanceData, cfg = ENGINE_CONFIG): BalanceData
 
 export function autoCorrect(data: BalanceData, cfg = ENGINE_CONFIG): { corrected: boolean; result: BalanceData; correction?: AutoCorrection } {
   const { ok, selisih } = checkBalance(data, cfg);
-  if (ok || Math.abs(selisih) > cfg.maxAutoFixRp) return { corrected: false, result: data };
+  if (cfg.autoFixComponent === 'none' || ok || Math.abs(selisih) > cfg.maxAutoFixRp) {
+    return { corrected: false, result: data };
+  }
 
   const next = JSON.parse(JSON.stringify(data));
   (next.pasiva as any)[cfg.autoFixComponent] += selisih;

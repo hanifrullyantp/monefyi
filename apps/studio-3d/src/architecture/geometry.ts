@@ -232,7 +232,7 @@ export function deriveWallsFromRooms(
   return { walls, openings };
 }
 
-function pointInPoly2D(x: number, z: number, poly: Pt2D[]): boolean {
+export function pointInPoly2D(x: number, z: number, poly: Pt2D[]): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const xi = poly[i].x;
@@ -243,6 +243,120 @@ function pointInPoly2D(x: number, z: number, poly: Pt2D[]): boolean {
     if (intersect) inside = !inside;
   }
   return inside;
+}
+
+/**
+ * Offset poligon ortogonal ke dalam (distM > 0) atau ke luar (distM < 0) dengan join miter.
+ * Tepi yang kolaps karena offset dihapus bertahap; mengembalikan null bila poligon habis
+ * atau tidak valid (mis. bagian cekung L/courtyard saling bertemu).
+ */
+export function insetPolygon2D(poly: Pt2D[], distM: number, tol = 0.02): Pt2D[] | null {
+  if (poly.length < 3 || Math.abs(distM) < 1e-9) return null;
+  let area2 = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    area2 += a.x * b.z - b.x * a.z;
+  }
+  let pts: Pt2D[] = (area2 < 0 ? [...poly].reverse() : poly).map((p) => ({ x: p.x, z: p.z }));
+
+  for (let guard = 0; guard < 128; guard++) {
+    const n = pts.length;
+    if (n < 3) return null;
+    const lines: { p: Pt2D; u: Pt2D }[] = [];
+    for (let i = 0; i < n; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % n];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const len = Math.hypot(dx, dz);
+      if (len < 1e-9) return null;
+      const ux = dx / len;
+      const uz = dz / len;
+      // Normal ke dalam poligon CCW = kiri arah edge = (-uz, ux); distM negatif membalik arah
+      lines.push({ p: { x: a.x - uz * distM, z: a.z + ux * distM }, u: { x: ux, z: uz } });
+    }
+    const vert: Pt2D[] = [];
+    for (let i = 0; i < n; i++) {
+      const L1 = lines[(i - 1 + n) % n];
+      const L2 = lines[i];
+      const den = L1.u.x * L2.u.z - L1.u.z * L2.u.x;
+      if (Math.abs(den) < 1e-9) {
+        vert.push({ x: L2.p.x, z: L2.p.z }); // paralel (sambungan kolinear)
+      } else {
+        const dxp = L2.p.x - L1.p.x;
+        const dzp = L2.p.z - L1.p.z;
+        const tPar = (dxp * L2.u.z - dzp * L2.u.x) / den;
+        vert.push({ x: L1.p.x + L1.u.x * tPar, z: L1.p.z + L1.u.z * tPar });
+      }
+    }
+    // Panjang segmen offset hasil join miter; hapus tepi yang kolap (segmen terbalik/nol)
+    let worst = -1;
+    let worstLen = tol;
+    for (let i = 0; i < n; i++) {
+      const s0 = (vert[i].x - lines[i].p.x) * lines[i].u.x + (vert[i].z - lines[i].p.z) * lines[i].u.z;
+      const s1 = (vert[(i + 1) % n].x - lines[i].p.x) * lines[i].u.x + (vert[(i + 1) % n].z - lines[i].p.z) * lines[i].u.z;
+      if (s1 - s0 < worstLen) {
+        worstLen = s1 - s0;
+        worst = i;
+      }
+    }
+    if (worst >= 0 && worstLen < tol) {
+      pts = pts.filter((_, idx) => idx !== (worst + 1) % n);
+      continue;
+    }
+    const out = vert.map((v) => ({ x: round2(v.x), z: round2(v.z) }));
+    if (polygonArea2D(out) < tol) return null;
+    return out;
+  }
+  return null;
+}
+
+export interface RoofBandRing {
+  poly: Pt2D[];
+  insetM: number; // jarak inset dari footprint (negatif = di luar overstek)
+  heightM: number; // tinggi permukaan atap relatif elevasi atap dasar
+}
+
+export interface RoofBandSet {
+  rings: RoofBandRing[];
+  eavePoly: Pt2D[];
+  ridgePoly: Pt2D[];
+  ridgeHeightM: number;
+}
+
+/**
+ * Membangun cincin permukaan atap pelana/limasan yang MENGIKUTI POLIGON FOOTPRINT
+ * (nok di sudut cembung, lembah di sudut cekung untuk denah L/U/courtyard),
+ * bukan bounding-box. Setiap cincin di-inset bertahap; tinggi = inset × tan(pitch).
+ */
+export function buildRoofBands2D(footprint: Pt2D[], overhangM: number, pitchDeg: number, stepM = 0.3): RoofBandSet | null {
+  if (footprint.length < 3) return null;
+  const eave = insetPolygon2D(footprint, -Math.max(0, overhangM));
+  if (!eave) return null;
+  const tanP = Math.tan((Math.max(2, Math.min(55, pitchDeg)) * Math.PI) / 180);
+  const rings: RoofBandRing[] = [{ poly: eave, insetM: -overhangM, heightM: 0 }];
+  let cur = footprint;
+  let inset = 0;
+  let curArea = polygonArea2D(footprint);
+  for (let i = 0; i < 80; i++) {
+    const next = insetPolygon2D(cur, stepM);
+    if (!next) break;
+    const nextArea = polygonArea2D(next);
+    if (nextArea >= curArea - 1e-6) break; // cekungan saling bertemu (self-intersection)
+    inset += stepM;
+    rings.push({ poly: next, insetM: round2(inset), heightM: round2((inset + overhangM) * tanP) });
+    cur = next;
+    curArea = nextArea;
+    if (nextArea < 0.4) break;
+  }
+  const last = rings[rings.length - 1];
+  return {
+    rings,
+    eavePoly: eave,
+    ridgePoly: last.poly,
+    ridgeHeightM: last.heightM,
+  };
 }
 
 /**
@@ -661,37 +775,49 @@ export function placeOpeningOnNearestWall(
   worldPt: Pt2D,
   kind: ArchOpeningKind = 'pintu',
   widthM?: number,
+  placement?: { wallId?: string; t?: number; heightM?: number; sillM?: number },
 ): HouseSceneV1 {
   const candidates = scene.archWalls.filter((w) => w.level === level);
   if (!candidates.length) return scene;
   const wDefault = kind === 'pintu_ganda' ? 1.4 : kind === 'pintu_geser' ? 1.8 : kind === 'jendela_panjang' ? 1.5 : kind === 'jendela' ? 1.2 : kind === 'bouvenlight' ? 0.6 : 0.9;
   const width = widthM ?? wDefault;
   const isDoor = kind === 'pintu' || kind === 'pintu_ganda' || kind === 'pintu_geser';
-  const heightM = isDoor ? 2.15 : kind === 'jendela_panjang' ? 1.8 : kind === 'bouvenlight' ? 0.45 : 1.3;
-  const sillM = isDoor ? 0 : kind === 'jendela_panjang' ? 0.35 : kind === 'bouvenlight' ? 1.95 : 0.85;
+  const heightM = placement?.heightM ?? (isDoor ? 2.15 : kind === 'jendela_panjang' ? 1.8 : kind === 'bouvenlight' ? 0.45 : 1.3);
+  const sillM = placement?.sillM ?? (isDoor ? 0 : kind === 'jendela_panjang' ? 0.35 : kind === 'bouvenlight' ? 1.95 : 0.85);
 
   let best: { wall: ArchWall; t: number; dist: number } | null = null;
-  for (const w of candidates) {
-    const len = dist2D(w.start, w.end);
-    if (len < width + 0.12) continue;
-    const cp = closestPointOnWall(w, worldPt);
-    if (!best || cp.dist < best.dist) best = { wall: w, t: cp.t, dist: cp.dist };
+  if (placement?.wallId) {
+    const chosen = candidates.find((w) => w.id === placement.wallId);
+    if (!chosen || dist2D(chosen.start, chosen.end) < width + 0.12) return scene;
+    best = { wall: chosen, t: placement.t ?? 0.5, dist: 0 };
+  } else {
+    for (const w of candidates) {
+      const len = dist2D(w.start, w.end);
+      if (len < width + 0.12) continue;
+      const cp = closestPointOnWall(w, worldPt);
+      if (!best || cp.dist < best.dist) best = { wall: w, t: cp.t, dist: cp.dist };
+    }
   }
   if (!best) return scene;
 
-  // Pastikan bukaan tidak bertindih di segmen dinding yang sama
+  // Pastikan bukaan tidak bertindih di segmen dinding yang sama; lebar eksak tidak pernah di-clamp
   const wallLen = dist2D(best.wall.start, best.wall.end);
   const existingOnWall = scene.openings.filter((o) => o.wallId === best!.wall.id);
   let targetT = best.t;
-  for (const ex of existingOnWall) {
-    const minDeltaT = (ex.widthM / 2 + width / 2 + 0.15) / wallLen;
-    if (Math.abs(targetT - ex.t) < minDeltaT) {
-      targetT = targetT >= ex.t ? Math.min(0.92, ex.t + minDeltaT) : Math.max(0.08, ex.t - minDeltaT);
+  if (!placement?.wallId) {
+    for (const ex of existingOnWall) {
+      const minDeltaT = (ex.widthM / 2 + width / 2 + 0.15) / wallLen;
+      if (Math.abs(targetT - ex.t) < minDeltaT) {
+        targetT = targetT >= ex.t ? Math.min(0.92, ex.t + minDeltaT) : Math.max(0.08, ex.t - minDeltaT);
+      }
     }
   }
   if (existingOnWall.some((ex) => Math.abs(targetT - ex.t) < (ex.widthM / 2 + width / 2 + 0.05) / wallLen)) {
     return scene;
   }
+  // Tolak (bukan geser paksa) bila ujung bukaan menembus ujung dinding
+  const halfT = (width / 2 + 0.05) / wallLen;
+  if (targetT - halfT < 0 || targetT + halfT > 1) return scene;
 
   const opening: ArchOpening = {
     id: `op-${Date.now().toString(36)}-${scene.openings.length + 1}`,
@@ -785,7 +911,7 @@ export function addUpperLevel(scene: HouseSceneV1): HouseSceneV1 {
           xM: round2(bb.minX + Math.max(1.2, bb.w * 0.72)),
           zM: round2(bb.minZ + Math.max(1.5, bb.d * 0.5)),
           widthM: 1.0,
-          lengthM: 2.8,
+          lengthM: 3.5, // tangga L: (2×3,5 m)×1,35/17 anak tangga → pijakan ≥ 25 cm
           rotationDeg: 0,
         },
       ];
@@ -1237,7 +1363,7 @@ export function generateArchitecturalHouse(brief: HouseGeneratorBrief): HouseSce
           xM: round2(w - 1.4),
           zM: round2(d * 0.58),
           widthM: 1.0,
-          lengthM: 2.8,
+          lengthM: 3.5, // tangga L: (2×3,5 m)×1,35/17 anak tangga → pijakan ≥ 25 cm
           rotationDeg: 0,
         });
       }
@@ -1339,8 +1465,55 @@ export function generateArchitecturalHouse(brief: HouseGeneratorBrief): HouseSce
     const mid = { x: (wItem.start.x + wItem.end.x) / 2, z: (wItem.start.z + wItem.end.z) / 2 };
     if (wItem.interior && len >= 1.2) {
       withWalls = placeOpeningOnNearestWall(withWalls, wItem.level, mid, 'pintu', 0.9);
-    } else if (!wItem.interior && wItem.id !== extFrontWall?.id && len >= 1.8) {
-      withWalls = placeOpeningOnNearestWall(withWalls, wItem.level, mid, 'jendela', 1.2);
+    }
+  }
+
+  // Jendela sadar-ruang: ukuran & ketinggian mengikuti fungsi ruangan yang berbatasan dengan
+  // dinding luar (kamar mandi/kerja → bouvenlight kecil-tinggi; ruang tamu/keluarga → jendela lebar).
+  const skipFungsi = new Set<RoomFunction>(['teras', 'carport', 'koridor', 'tangga']);
+  const placedKeys = new Set<string>();
+  for (const room of withWalls.rooms) {
+    if (skipFungsi.has(room.fungsi)) continue;
+    for (const e of polygonEdges2D(room.polygon)) {
+      const wall = withWalls.archWalls.find(
+        (w) =>
+          !w.interior &&
+          w.level === room.level &&
+          ((dist2D(w.start, e.a) < 0.06 && dist2D(w.end, e.b) < 0.06) ||
+            (dist2D(w.start, e.b) < 0.06 && dist2D(w.end, e.a) < 0.06)),
+      );
+      if (!wall) continue;
+      const key = `${wall.id}:${room.id}`;
+      if (placedKeys.has(key)) continue;
+      placedKeys.add(key);
+      const len = dist2D(wall.start, wall.end);
+      if (len < 1.1 || wall.id === extFrontWall?.id) continue;
+      let kind: ArchOpeningKind;
+      let widthM: number;
+      let heightM: number | undefined;
+      let sillM: number | undefined;
+      if (room.fungsi === 'kamar_mandi' || room.fungsi === 'kerja') {
+        kind = 'bouvenlight';
+        widthM = Math.min(0.6, len - 0.3);
+        heightM = 0.8;
+        sillM = 1.4;
+      } else if (room.fungsi === 'ruang_tamu' || room.fungsi === 'ruang_keluarga') {
+        kind = len >= 2.4 ? 'jendela_panjang' : 'jendela';
+        widthM = Math.min(len >= 2.4 ? 1.8 : 1.2, len - 0.35);
+      } else if (room.fungsi === 'dapur' || room.fungsi === 'cuci') {
+        kind = 'jendela';
+        widthM = Math.min(0.9, len - 0.3);
+      } else {
+        kind = 'jendela';
+        widthM = Math.min(1.2, len - 0.35);
+      }
+      if (widthM < 0.4) continue;
+      withWalls = placeOpeningOnNearestWall(withWalls, room.level, { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }, kind, widthM, {
+        wallId: wall.id,
+        t: 0.5,
+        heightM,
+        sillM,
+      });
     }
   }
 

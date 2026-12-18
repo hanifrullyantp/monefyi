@@ -176,10 +176,19 @@ const DEMO_DATA: repo.BizFinanceData = {
   investor: investorData, labaDitahan: labaDitahanData, posBiaya: posBiayaData,
   project: projectData, dividen: dividenData, journalCount: 0, loadedAt: '',
   journalTruncated: false,
-  trend: grafikOmzetData.map((g, i) => ({
-    periode: `2024-${String(6 + i).padStart(2, '0')}`, bulan: g.bulan, omzet: g.omzet, hpp: g.hpp,
-    opex: 0, profit: g.profit, kasMasuk: g.omzet, kasKeluar: g.hpp,
-  })),
+  trend: (() => {
+    const now = new Date();
+    const bulanSingkat = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return grafikOmzetData.map((g, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (grafikOmzetData.length - 1 - i), 1);
+      return {
+        periode: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+        bulan: bulanSingkat[d.getMonth()],
+        omzet: g.omzet, hpp: g.hpp,
+        opex: 0, profit: g.profit, kasMasuk: g.omzet, kasKeluar: g.hpp,
+      };
+    });
+  })(),
 };
 
 export const AppProvider: React.FC<AppProviderProps> = ({

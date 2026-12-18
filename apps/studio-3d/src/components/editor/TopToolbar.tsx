@@ -176,7 +176,6 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
         </>)}</Menu>
       </div>}
       <div className="flex-1 min-w-2" />
-      <div className="hidden lg:flex items-center gap-1 min-w-0">
       <div className={`${isArch ? 'hidden lg:flex' : 'hidden 2xl:flex'} items-center gap-1 min-w-0`}>
         {editingName ? (
           <input autoFocus className="input" style={{ width: 200, height: 32 }} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} onBlur={() => { s.setProjectName(nameDraft.trim() || 'Proyek'); setEditingName(false); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditingName(false); }} />

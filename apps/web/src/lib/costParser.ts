@@ -6,6 +6,11 @@ import {
   pickPrimaryProjectKeyword,
 } from './batchProjectKeywords';
 
+export interface FundSourceSplit {
+  source: string;
+  amount: number;
+}
+
 export interface ParsedCostLine {
   id: string;
   date: string;
@@ -22,6 +27,13 @@ export interface ParsedCostLine {
   mentionedProject?: string;
   projectHintConfidence?: number;
   isMultiProject?: boolean;
+  direction?: 'out' | 'in';
+  /** Sumber dana dari tanda kurung, mis. "(Fina)" berarti pakai uang proyek Fina. */
+  fundSource?: string;
+  /** Pembagian nominal ke beberapa sumber dana, mis. "(Dewi 225 & kanopi aloevera 150)". */
+  fundSourceSplits?: FundSourceSplit[];
+  /** True bila pembagian sumber dana perlu dikonfirmasi pengguna. */
+  needsReview?: boolean;
 }
 
 let lineIdCounter = 0;
@@ -34,7 +46,7 @@ function nextLineId(): string {
 const WA_META_RE = /^\[[\d:,/\s]+\]/;
 const DATE_HEADER_RE = /^(?:[A-Za-zÀ-ÿ'''`´]+,?\s+)?(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*$/i;
 const COST_LINE_ALT_RE = /^([\d][\d.,]*)\s+(.+)$/;
-const SECTION_SKIP_RE = /^(duit\s+(keluar|masuk)|uang\s+(keluar|masuk))\s*:?\s*$/i;
+const SECTION_HEADER_RE = /^(?:duit|uang)\s+(keluar|masuk)\s*:?\s*$/i;
 const COST_LINE_RE = /^[-–]\s*([\d][\d.,]*)\s+(.+)$/;
 
 function parseDottedAmount(raw: string): number {
@@ -58,6 +70,84 @@ function extractSupplier(text: string): { item: string; supplier?: string } {
     item: text.slice(0, m.index).trim(),
     supplier: m[1].trim(),
   };
+}
+
+const FUND_SPLIT_RE = /\s*(?:&|\/|,|\bdan\b)\s*/i;
+const FUND_AMOUNT_RE = /^(.*?)[\s:]+(\d[\d.,]*)\s*(rb|k|ribu)?$/i;
+
+function isPowerOfTen(n: number): boolean {
+  return n > 1 && /^10+$/.test(String(n));
+}
+
+/**
+ * Interpretasi isi tanda kurung sebagai sumber dana.
+ * - "(Fina)" → satu sumber dana tanpa pembagian.
+ * - "(Dewi 225 & kanopi aloevera 150)" → alokasi nominal (angka WA biasanya ribuan,
+ *   divalidasi dengan total baris: 225+150=375 cocok dengan total 375.000).
+ * - "(Lisa/MIu)" → beberapa sumber tanpa nominal → dibagi rata + needsReview.
+ */
+export function parseFundSourceSpec(
+  raw: string,
+  total: number
+): { fundSource?: string; splits?: FundSourceSplit[]; needsReview?: boolean } {
+  const clean = String(raw ?? '').trim();
+  if (!clean) return {};
+  const parts = clean
+    .split(FUND_SPLIT_RE)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return {};
+
+  const withAmounts = parts.map((p) => {
+    const m = p.match(FUND_AMOUNT_RE);
+    if (!m) return { name: p, amount: null as number | null };
+    const amount = parseDottedAmount(m[2]);
+    return { name: m[1].trim() || p, amount: amount > 0 ? amount : null };
+  });
+
+  if (withAmounts.length === 1 && withAmounts[0].amount === null) {
+    return { fundSource: withAmounts[0].name };
+  }
+
+  if (withAmounts.every((p) => p.amount !== null)) {
+    const sum = withAmounts.reduce((acc, p) => acc + (p.amount ?? 0), 0);
+    // Singkatan WA menulis alokasi tanpa satuan (mis. "180 & 540" utk 720.000):
+    // unit disimpulkan dari rasio total terhadap jumlah alokasi bila rasio itu
+    // kelipatan 10 bulat (10, 100, 1.000, 1.000.000, ...).
+    let scale = 1;
+    let needsReview = false;
+    if (total > 0 && sum > 0) {
+      if (sum !== total) {
+        const ratio = total / sum;
+        if (Number.isInteger(ratio) && isPowerOfTen(ratio)) {
+          scale = ratio;
+        } else {
+          needsReview = true;
+        }
+      }
+    } else if (total <= 0) {
+      needsReview = true;
+    }
+    const splits = withAmounts.map((p) => ({
+      source: p.name,
+      amount: (p.amount ?? 0) * scale,
+    }));
+    const single = splits.length === 1 ? splits[0] : null;
+    return {
+      fundSource: single ? single.source : clean,
+      splits: splits.length > 1 ? splits : undefined,
+      needsReview,
+    };
+  }
+
+  // Beberapa sumber tanpa nominal → bagi rata.
+  const totalNum = total > 0 ? total : 0;
+  const even = Math.floor(totalNum / parts.length);
+  const splits = parts.map((source, idx) => ({
+    source,
+    amount: idx === 0 ? totalNum - even * (parts.length - 1) : even,
+  }));
+  return { fundSource: clean, splits: parts.length > 1 ? splits : undefined, needsReview: true };
 }
 
 function parseKSegments(text: string): Array<{ amount: number; desc: string }> {
@@ -148,6 +238,7 @@ function normalizeCostInput(text: string): string {
 export function parseCostText(text: string): ParsedCostLine[] {
   const lines = normalizeCostInput(text).split(/\n/);
   let currentDate = new Date().toISOString().slice(0, 10);
+  let currentDirection: 'out' | 'in' = 'out';
   const results: ParsedCostLine[] = [];
 
   for (const rawLine of lines) {
@@ -165,7 +256,11 @@ export function parseCostText(text: string): ParsedCostLine[] {
       continue;
     }
 
-    if (SECTION_SKIP_RE.test(line)) continue;
+    const sectionMatch = line.match(SECTION_HEADER_RE);
+    if (sectionMatch) {
+      currentDirection = sectionMatch[1].toLowerCase() === 'masuk' ? 'in' : 'out';
+      continue;
+    }
 
     const costMatch = line.match(COST_LINE_RE) || line.match(COST_LINE_ALT_RE);
     if (!costMatch) continue;
@@ -180,14 +275,15 @@ export function parseCostText(text: string): ParsedCostLine[] {
       if (parsed[0].quantity && parsed[0].quantity > 0) {
         parsed[0].unitPrice = Math.round(amount / parsed[0].quantity);
       }
-    } else if (parsed.length > 1) {
-      for (const p of parsed) {
-        results.push(p);
-      }
-      continue;
     }
-
-    results.push(parsed[0]);
+    for (const p of parsed) {
+      p.direction = currentDirection;
+      const spec = parseFundSourceSpec(p.supplier ?? '', p.total);
+      p.fundSource = spec.fundSource;
+      p.fundSourceSplits = spec.splits;
+      p.needsReview = spec.needsReview || p.needsReview;
+      results.push(p);
+    }
   }
 
   return results;

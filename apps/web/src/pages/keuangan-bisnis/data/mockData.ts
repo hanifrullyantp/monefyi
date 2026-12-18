@@ -48,38 +48,38 @@ export const stokData: StokBahan[] = [
 
 // ===================== PROPERTI =====================
 export const propertiData: Properti[] = [
-  { id: 'pr-1', nama_aset: 'Mesin Las Listrik', kategori: 'Peralatan', nilai_beli: 5000000, nilai_sekarang: 4200000, tanggal_beli: '2024-01-01', umur_pakai_bulan: 60, penyusutan_per_bulan: 83333, kondisi: 'Baik', catatan: 'Mesin las ESAB' },
-  { id: 'pr-2', nama_aset: 'Mobil Pick Up', kategori: 'Kendaraan', nilai_beli: 150000000, nilai_sekarang: 132000000, tanggal_beli: '2023-06-01', umur_pakai_bulan: 60, penyusutan_per_bulan: 2500000, kondisi: 'Baik', catatan: 'Mitsubishi L300' },
-  { id: 'pr-3', nama_aset: 'Laptop Dell', kategori: 'Elektronik', nilai_beli: 12000000, nilai_sekarang: 9000000, tanggal_beli: '2023-01-01', umur_pakai_bulan: 48, penyusutan_per_bulan: 250000, kondisi: 'Baik', catatan: 'Untuk admin' },
-  { id: 'pr-4', nama_aset: 'Scaffolding Set', kategori: 'Peralatan', nilai_beli: 8000000, nilai_sekarang: 6400000, tanggal_beli: '2023-08-01', umur_pakai_bulan: 60, penyusutan_per_bulan: 133333, kondisi: 'Perlu Servis', catatan: 'Perlu cek kondisi' },
+  // Nilai sekarang konsisten dengan penyusutan garis lurus per 30 Nov 2024.
+  { id: 'pr-1', nama_aset: 'Mesin Las Listrik', kategori: 'Peralatan', nilai_beli: 5000000, nilai_sekarang: 4083334, tanggal_beli: '2024-01-01', umur_pakai_bulan: 60, penyusutan_per_bulan: 83333, kondisi: 'Baik', catatan: 'Mesin las ESAB; 11 bulan tersusut' },
+  { id: 'pr-2', nama_aset: 'Mobil Pick Up', kategori: 'Kendaraan', nilai_beli: 150000000, nilai_sekarang: 105000000, tanggal_beli: '2023-06-01', umur_pakai_bulan: 60, penyusutan_per_bulan: 2500000, kondisi: 'Baik', catatan: 'Mitsubishi L300; 18 bulan tersusut' },
+  { id: 'pr-3', nama_aset: 'Laptop Dell', kategori: 'Elektronik', nilai_beli: 12000000, nilai_sekarang: 6250000, tanggal_beli: '2023-01-01', umur_pakai_bulan: 48, penyusutan_per_bulan: 250000, kondisi: 'Baik', catatan: 'Untuk admin; 23 bulan tersusut' },
+  { id: 'pr-4', nama_aset: 'Scaffolding Set', kategori: 'Peralatan', nilai_beli: 8000000, nilai_sekarang: 5866672, tanggal_beli: '2023-08-01', umur_pakai_bulan: 60, penyusutan_per_bulan: 133333, kondisi: 'Perlu Servis', catatan: '16 bulan tersusut; perlu cek kondisi' },
 ];
 
 // ===================== PRA BAYAR =====================
 export const praBayarData: PraBayar[] = [
-  { id: 'pb-1', nama_item: 'Voucher Listrik', total_bayar: 500000, tanggal_mulai: '2024-11-01', tanggal_selesai: '2024-11-30', total_hari: 30, nilai_per_hari: 16667, catatan: 'PLN Token November' },
-  { id: 'pb-2', nama_item: 'Sewa Gudang', total_bayar: 6000000, tanggal_mulai: '2024-10-01', tanggal_selesai: '2025-03-31', total_hari: 182, nilai_per_hari: 32967, catatan: 'Sewa 6 bulan' },
-  { id: 'pb-3', nama_item: 'Asuransi Kendaraan', total_bayar: 3600000, tanggal_mulai: '2024-01-01', tanggal_selesai: '2024-12-31', total_hari: 366, nilai_per_hari: 9836, catatan: 'Asuransi Jasindo' },
+  // Voucher listrik Nov 2024 dan asuransi 2024 sudah kedaluwarsa, tidak dihitung sebagai aset aktif.
+  { id: 'pb-2', nama_item: 'Sewa Gudang', total_bayar: 6000000, tanggal_mulai: '2026-10-01', tanggal_selesai: '2027-03-31', total_hari: 182, nilai_per_hari: 32967, catatan: 'Sewa 6 bulan (contoh aktif)' },
 ];
 
 // ===================== HUTANG DAGANG =====================
 export const hutangDagangData: HutangDagang[] = [
-  { id: 'hd-1', nama_kreditur: 'Toko Besi Maju Jaya', jumlah: 8500000, tanggal_hutang: '2024-11-01', jatuh_tempo: '2024-11-30', status: 'belum_lunas', catatan: 'Pembelian material besi' },
-  { id: 'hd-2', nama_kreditur: 'CV. Sumber Material', jumlah: 5000000, tanggal_hutang: '2024-10-20', jatuh_tempo: '2024-11-20', status: 'belum_lunas', catatan: 'Semen & pasir' },
-  { id: 'hd-3', nama_kreditur: 'Toko Cat Indah', jumlah: 2500000, tanggal_hutang: '2024-11-05', jatuh_tempo: '2024-12-05', status: 'belum_lunas', catatan: 'Cat & finishing' },
-  { id: 'hd-4', nama_kreditur: 'PT. Keramik Nusantara', jumlah: 7200000, tanggal_hutang: '2024-09-01', jatuh_tempo: '2024-10-01', status: 'lunas', catatan: 'Sudah lunas' },
+  { id: 'hd-1', nama_kreditur: 'Toko Besi Maju Jaya', jumlah: 8500000, tanggal_hutang: '2026-11-01', jatuh_tempo: '2026-12-30', status: 'belum_lunas', catatan: 'Pembelian material besi' },
+  { id: 'hd-2', nama_kreditur: 'CV. Sumber Material', jumlah: 5000000, tanggal_hutang: '2026-10-20', jatuh_tempo: '2026-11-20', status: 'belum_lunas', catatan: 'Semen & pasir (jatuh tempo lewat)' },
+  { id: 'hd-3', nama_kreditur: 'Toko Cat Indah', jumlah: 2500000, tanggal_hutang: '2026-12-05', jatuh_tempo: '2027-01-04', status: 'belum_lunas', catatan: 'Cat & finishing' },
+  { id: 'hd-4', nama_kreditur: 'PT. Keramik Nusantara', jumlah: 7200000, tanggal_hutang: '2026-09-01', jatuh_tempo: '2026-10-01', status: 'lunas', catatan: 'Sudah lunas' },
 ];
 
 // ===================== HUTANG PAJAK =====================
 export const hutangPajakData: HutangPajak[] = [
-  { id: 'hp-1', jenis_pajak: 'PPN', periode: 'Oktober 2024', jumlah: 2500000, status: 'belum_bayar' },
-  { id: 'hp-2', jenis_pajak: 'PPh 21', periode: 'Oktober 2024', jumlah: 1200000, status: 'belum_bayar' },
-  { id: 'hp-3', jenis_pajak: 'PPh 4(2)', periode: 'Q3 2024', jumlah: 850000, status: 'sudah_bayar', tanggal_setor: '2024-10-10' },
+  { id: 'hp-1', jenis_pajak: 'PPN', periode: 'November 2026', jumlah: 2500000, status: 'belum_bayar' },
+  { id: 'hp-2', jenis_pajak: 'PPh 21', periode: 'November 2026', jumlah: 1200000, status: 'belum_bayar' },
+  { id: 'hp-3', jenis_pajak: 'PPh 4(2)', periode: 'Q3 2026', jumlah: 850000, status: 'sudah_bayar', tanggal_setor: '2026-10-10' },
 ];
 
 // ===================== HUTANG LAINNYA =====================
 export const hutangLainnyaData: HutangLainnya[] = [
-  { id: 'hl-1', nama_pemberi_pinjaman: 'Bank BRI KUR', jumlah: 50000000, bunga: 6, cicilan_per_bulan: 1500000, sisa_hutang: 38500000, tanggal_pinjam: '2023-01-01', jatuh_tempo: '2025-12-31', status: 'aktif' },
-  { id: 'hl-2', nama_pemberi_pinjaman: 'Pak Darmawan (Investor)', jumlah: 20000000, bunga: 0, cicilan_per_bulan: 0, sisa_hutang: 20000000, tanggal_pinjam: '2024-08-01', jatuh_tempo: '2025-08-01', status: 'aktif' },
+  { id: 'hl-1', nama_pemberi_pinjaman: 'Bank BRI KUR', jumlah: 50000000, bunga: 6, cicilan_per_bulan: 1500000, sisa_hutang: 38500000, tanggal_pinjam: '2024-01-01', jatuh_tempo: '2027-12-31', status: 'aktif' },
+  { id: 'hl-2', nama_pemberi_pinjaman: 'Pak Darmawan (Investor)', jumlah: 20000000, bunga: 0, cicilan_per_bulan: 0, sisa_hutang: 20000000, tanggal_pinjam: '2026-08-01', jatuh_tempo: '2027-08-01', status: 'aktif' },
 ];
 
 // ===================== INVESTOR =====================

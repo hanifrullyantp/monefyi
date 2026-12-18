@@ -1,0 +1,382 @@
+import { parseCostText, parseFundSourceSpec } from './costParser';
+
+export interface NamedProject {
+  id: string;
+  name: string;
+}
+
+export interface WaLedgerSplit {
+  source: string;
+  amount: number;
+  projectId?: string;
+  projectName?: string;
+}
+
+export interface WaLedgerEntry {
+  date: string;
+  direction: 'out' | 'in';
+  amount: number;
+  description: string;
+  fundSource?: string;
+  fundSourceProjectId?: string;
+  fundSourceProjectName?: string;
+  splits?: WaLedgerSplit[];
+  targetProjectId?: string;
+  targetProjectName?: string;
+  needsReview: boolean;
+}
+
+export interface WaLedgerSummary {
+  entries: WaLedgerEntry[];
+  totalOut: number;
+  totalIn: number;
+  count: number;
+  reviewCount: number;
+  byTarget: Array<{ projectId?: string; projectName?: string; total: number; count: number }>;
+  byFundSource: Array<{ source: string; projectId?: string; projectName?: string; total: number }>;
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function normalizeName(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function containsPhrase(haystack: string, phrase: string): boolean {
+  const p = normalizeName(phrase);
+  if (!p) return false;
+  return new RegExp(`(?:^|\\s)${escapeRegex(p)}(?:\\s|$)`).test(haystack);
+}
+
+/**
+ * Cocokkan nama proyek (nama penuh atau kata kunci bermakna) di dalam teks.
+ * "periode kerjaan Dewi" → proyek "Dewi"; "Rita Grand Paris" → proyek itu.
+ */
+export function matchProjectByName(
+  text: string,
+  projects: readonly NamedProject[]
+): NamedProject | null {
+  const haystack = normalizeName(text);
+  if (!haystack || projects.length === 0) return null;
+
+  let best: NamedProject | null = null;
+  let bestLen = 0;
+
+  for (const project of projects) {
+    const full = normalizeName(project.name);
+    if (!full) continue;
+    if (containsPhrase(haystack, full) && full.length > bestLen) {
+      best = project;
+      bestLen = full.length;
+      continue;
+    }
+    const tokens = full.split(' ').filter((t) => t.length >= 3);
+    for (const token of tokens) {
+      if (containsPhrase(haystack, token) && token.length > bestLen) {
+        best = project;
+        bestLen = token.length;
+      }
+    }
+  }
+  return best;
+}
+
+export function looksLikeWhatsAppLedger(text: string): boolean {
+  const raw = String(text ?? '');
+  if (!/\b(?:duit|uang)\s+(?:keluar|masuk)\b/i.test(raw)) return false;
+  if (!raw.includes('\n')) return false;
+  return parseCostText(raw).length > 0;
+}
+
+/**
+ * Baca pesan WhatsApp "Duit keluar / Duit masuk" menjadi daftar realisasi:
+ * - proyek tujuan = nama proyek yang disebut di keterangan (mis. "kerjaan Dewi"),
+ *   bila tidak ada, pakai proyek sumber dana di tanda kurung;
+ * - sumber dana = isi tanda kurung "(Fina)" → uang proyek Fina;
+ * - tanda kurung berisi nominal "(Dewi 225 & kanopi aloevera 150)" → alokasi per sumber.
+ */
+export function parseWhatsAppLedger(
+  text: string,
+  projects: readonly NamedProject[]
+): WaLedgerSummary | null {
+  const lines = parseCostText(text);
+  if (lines.length === 0) return null;
+
+  const entries: WaLedgerEntry[] = lines.map((line) => {
+    const description = line.item.trim();
+    const target = matchProjectByName(description, projects);
+    const fundProject = line.fundSource ? matchProjectByName(line.fundSource, projects) : null;
+    const targetProject = target ?? fundProject;
+
+    const splits = line.fundSourceSplits?.map((s) => {
+      const p = matchProjectByName(s.source, projects);
+      return {
+        source: s.source,
+        amount: s.amount,
+        projectId: p?.id,
+        projectName: p?.name,
+      };
+    });
+
+    const fundSourceName = splits && splits.length > 1 ? undefined : line.fundSource;
+    return {
+      date: line.date,
+      direction: line.direction ?? 'out',
+      amount: line.total,
+      description,
+      fundSource: fundSourceName,
+      fundSourceProjectId: splits && splits.length > 1 ? undefined : fundProject?.id,
+      fundSourceProjectName: splits && splits.length > 1 ? undefined : fundProject?.name,
+      splits,
+      targetProjectId: targetProject?.id,
+      targetProjectName: targetProject?.name,
+      needsReview: Boolean(line.needsReview) || !targetProject,
+    };
+  });
+
+  let totalOut = 0;
+  let totalIn = 0;
+  const targetMap = new Map<string, { projectId?: string; projectName?: string; total: number; count: number }>();
+  const fundMap = new Map<string, { source: string; projectId?: string; projectName?: string; total: number }>();
+
+  const addTarget = (projectId: string | undefined, projectName: string | undefined, amount: number) => {
+    const key = projectId ?? `tanpa-proyek:${projectName ?? ''}`;
+    const cur = targetMap.get(key) ?? { projectId, projectName, total: 0, count: 0 };
+    cur.total += amount;
+    cur.count += 1;
+    targetMap.set(key, cur);
+  };
+  const addFund = (source: string, projectId: string | undefined, projectName: string | undefined, amount: number) => {
+    const key = normalizeName(source || projectName || '');
+    if (!key) return;
+    const cur = fundMap.get(key) ?? { source, projectId, projectName, total: 0 };
+    cur.total += amount;
+    fundMap.set(key, cur);
+  };
+
+  for (const e of entries) {
+    if (e.direction === 'in') {
+      totalIn += e.amount;
+    } else {
+      totalOut += e.amount;
+    }
+    if (e.direction === 'out') {
+      if (e.splits && e.splits.length > 1) {
+        for (const s of e.splits) {
+          addFund(s.source, s.projectId, s.projectName, s.amount);
+          addTarget(
+            s.projectId ?? e.targetProjectId,
+            s.projectName ?? e.targetProjectName,
+            s.amount
+          );
+        }
+      } else {
+        addTarget(e.targetProjectId, e.targetProjectName, e.amount);
+        if (e.fundSource) {
+          addFund(e.fundSource, e.fundSourceProjectId, e.fundSourceProjectName, e.amount);
+        }
+      }
+    }
+  }
+
+  return {
+    entries,
+    totalOut,
+    totalIn,
+    count: entries.length,
+    reviewCount: entries.filter((e) => e.needsReview).length,
+    byTarget: Array.from(targetMap.values()).sort((a, b) => b.total - a.total),
+    byFundSource: Array.from(fundMap.values()).sort((a, b) => b.total - a.total),
+  };
+}
+
+export interface WaLedgerRealization {
+  date: string;
+  direction: 'out' | 'in';
+  amount: number;
+  description: string;
+  projectId?: string;
+  projectName?: string;
+  fundSource?: string;
+}
+
+/** Pecah entri ledger menjadi baris realisasi per proyek (alokasi tanda kurung ikut dipecah). */
+export function flattenLedgerToRealizations(ledger: WaLedgerSummary): WaLedgerRealization[] {
+  const out: WaLedgerRealization[] = [];
+  for (const e of ledger.entries) {
+    if (e.splits && e.splits.length > 1) {
+      for (const s of e.splits) {
+        out.push({
+          date: e.date,
+          direction: e.direction,
+          amount: s.amount,
+          description: `${e.description} (dana ${s.source})`,
+          projectId: s.projectId ?? e.targetProjectId,
+          projectName: s.projectName ?? e.targetProjectName,
+          fundSource: s.source,
+        });
+      }
+    } else {
+      out.push({
+        date: e.date,
+        direction: e.direction,
+        amount: e.amount,
+        description: e.description,
+        projectId: e.targetProjectId,
+        projectName: e.targetProjectName,
+        fundSource: e.fundSource,
+      });
+    }
+  }
+  return out;
+}
+
+export interface WaShorthandResult {
+  amount: number;
+  direction: 'out' | 'in';
+  description: string;
+  targetProject: NamedProject | null;
+  fundSource?: string;
+  fundSourceProject: NamedProject | null;
+  needsReview: boolean;
+}
+
+function parseShorthandAmount(text: string): number | null {
+  const lower = text.toLowerCase();
+  const jt = lower.match(/(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(?:juta|jt)\b/);
+  if (jt) {
+    const n = Number(jt[1].replace(',', '.'));
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 1_000_000) : null;
+  }
+  const rb = lower.match(/(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(?:ribu|rb|k)\b/);
+  if (rb) {
+    const n = Number(rb[1].replace(',', '.'));
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 1_000) : null;
+  }
+  const rp = lower.match(/rp\.?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,})/);
+  if (rp) {
+    const n = Number(rp[1].replace(/[.,]/g, ''));
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+  }
+  const plain = lower.match(/\b(\d{4,})\b/);
+  if (plain) {
+    const n = Number(plain[1]);
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+  }
+  return null;
+}
+
+export interface WaShorthandDraft {
+  amount: number | null;
+  direction: 'out' | 'in';
+  description: string;
+  targetProject: NamedProject | null;
+  fundSource?: string;
+  fundSourceProject: NamedProject | null;
+  needsReview: boolean;
+  hasExpenseVerb: boolean;
+}
+
+const EXPENSE_VERB_RE =
+  /\b(beli|belanja|bayar|catat|pesan|order|transfer|tf|keluar|keluarkan|spend|pakai|ambil|service|servis|perbaiki|pasang|upah|gaji|sewa|isi|tambah|reimburse|ganti)\b/i;
+
+/**
+ * Pola singkat satu baris ala WhatsApp, toleran nominal kosong:
+ * "Dewi beli semen 500rb (fina)" → proyek Dewi, dana Fina.
+ * "belanja engsel untuk project lisa dari project verita" → proyek Lisa, dana Verita, nominal belum ada.
+ */
+export function parseWaShorthandDraft(
+  text: string,
+  projects: readonly NamedProject[]
+): WaShorthandDraft | null {
+  const clean = String(text ?? '').trim();
+  if (!clean || /[?]$/.test(clean)) return null;
+  if (/^(apa|apakah|bagaimana|gimana|berapa|kapan|siapa|dimana|di mana|kenapa|cara)\b/i.test(clean)) {
+    return null;
+  }
+  if (/\b(?:duit|uang)\s+(?:keluar|masuk)\b/i.test(clean)) return null;
+  if (clean.includes('\n')) return null;
+
+  const paren = clean.match(/\(([^()]+)\)\s*$/);
+  let fundRaw = paren ? paren[1].trim() : undefined;
+  let body = paren ? clean.slice(0, paren.index).trim() : clean;
+
+  // "dari project B" / "dari B" (B cocok nama proyek) → sumber dana proyek B
+  if (!fundRaw) {
+    const dariExplicit = body.match(/^(.*?)\s+\bdari\s+(?:project|proyek|proj\.?)\s+(.+?)\s*$/i);
+    if (dariExplicit) {
+      fundRaw = dariExplicit[2].trim();
+      body = dariExplicit[1].trim();
+    } else {
+      const dariPlain = body.match(/^(.*?)\s+\bdari\s+(.+?)\s*$/i);
+      if (dariPlain && matchProjectByName(dariPlain[2], projects)) {
+        fundRaw = dariPlain[2].trim();
+        body = dariPlain[1].trim();
+      }
+    }
+  }
+
+  // "untuk project A" / "untuk A" → proyek tujuan eksplisit
+  let explicitTarget: NamedProject | null = null;
+  const untukExplicit = body.match(/^(.*?)\s+\b(?:untuk|utk)\s+(?:project|proyek|proj\.?)\s+(.+?)\s*$/i);
+  if (untukExplicit) {
+    const matched = matchProjectByName(untukExplicit[2], projects);
+    if (matched) {
+      explicitTarget = matched;
+      body = untukExplicit[1].trim();
+    }
+  } else {
+    const untukPlain = body.match(/^(.*?)\s+\b(?:untuk|utk)\s+(.+?)\s*$/i);
+    if (untukPlain) {
+      const matched = matchProjectByName(untukPlain[2], projects);
+      if (matched) {
+        explicitTarget = matched;
+        body = untukPlain[1].trim();
+      }
+    }
+  }
+
+  const amount = parseShorthandAmount(body);
+  const targetProject = explicitTarget ?? matchProjectByName(body, projects);
+  const fundSourceProject = fundRaw ? matchProjectByName(fundRaw, projects) : null;
+  if (!targetProject && !fundSourceProject && !EXPENSE_VERB_RE.test(clean)) return null;
+
+  const spec = fundRaw && amount ? parseFundSourceSpec(fundRaw, amount) : {};
+  const direction: 'out' | 'in' = /\b(terima|masuk|diterima|pendapatan|pemasukan|dp)\b/i.test(body)
+    ? 'in'
+    : 'out';
+
+  return {
+    amount,
+    direction,
+    description: body,
+    targetProject: targetProject ?? fundSourceProject,
+    fundSource: fundRaw,
+    fundSourceProject,
+    needsReview: Boolean(spec.needsReview),
+    hasExpenseVerb: EXPENSE_VERB_RE.test(clean),
+  };
+}
+
+/**
+ * Pola singkat satu baris ala WhatsApp:
+ * "Dewi beli semen 500rb (fina)" → realisasi proyek Dewi, sumber dana proyek Fina.
+ */
+export function parseWaShorthand(
+  text: string,
+  projects: readonly NamedProject[]
+): WaShorthandResult | null {
+  const draft = parseWaShorthandDraft(text, projects);
+  if (!draft || !draft.amount) return null;
+  return {
+    amount: draft.amount,
+    direction: draft.direction,
+    description: draft.description,
+    targetProject: draft.targetProject,
+    fundSource: draft.fundSource,
+    fundSourceProject: draft.fundSourceProject,
+    needsReview: draft.needsReview,
+  };
+}

@@ -25,14 +25,15 @@ const Laporan: React.FC = () => {
 
   // Kalkulasi Laba Rugi
   // Mode database: laba rugi akrual dari buku besar per periode. Mode demo: perilaku asli paket.
-  const totalOmzet = isDb ? (point?.omzet ?? 0) : project.filter(p => p.status !== 'hold').reduce((s, p) => s + p.nilai_kontrak, 0);
-  const totalHPP = isDb ? (point?.hpp ?? 0) : project.reduce((s, p) => s + p.hpp_realisasi, 0);
+  const totalOmzet = point ? point.omzet : project.filter(p => p.status !== 'hold').reduce((s, p) => s + p.nilai_kontrak, 0);
+  const totalHPP = point ? point.hpp : project.reduce((s, p) => s + p.hpp_realisasi, 0);
   const profitKotor = totalOmzet - totalHPP;
   const profitBersih = profitKotor - totalOpsBulanIni;
-  const pajakEstimasi = profitBersih * 0.11;
+  // Estimasi PPh Final UMKM 0,5% dari omzet (bukan tarif 11% atas laba). Mode DB memakai beban pajak di buku besar.
+  const pajakEstimasi = isDb ? 0 : Math.round(totalOmzet * 0.005);
   const profitSetelahPajak = profitBersih - pajakEstimasi;
-  const totalDividenInvestor = dividen.filter(d => d.status === 'dibayar').reduce((s, d) => s + d.jumlah_realisasi, 0);
-  const labaBersihPerusahaan = profitSetelahPajak - totalDividenInvestor;
+  // Dividen adalah distribusi ekuitas, bukan beban; laba bersih perusahaan tidak dikurangi dividen.
+  const labaBersihPerusahaan = profitSetelahPajak;
   const marginKotor = totalOmzet > 0 ? (profitKotor / totalOmzet) * 100 : 0;
   const marginBersih = totalOmzet > 0 ? (profitBersih / totalOmzet) * 100 : 0;
 
@@ -160,12 +161,6 @@ const Laporan: React.FC = () => {
               <div className="flex items-center justify-between py-3 bg-emerald-50 rounded-xl px-4">
                 <span className="font-bold text-emerald-800">✨ PROFIT SETELAH PAJAK</span>
                 <span className="font-black text-emerald-800 text-lg">{formatRupiah(profitSetelahPajak)}</span>
-              </div>
-
-              {/* Distribusi Investor */}
-              <div className="flex justify-between py-2 pl-4 text-sm">
-                <span className="text-gray-500">💼 Distribusi Investor</span>
-                <span className="text-red-500 font-medium">({formatRupiah(totalDividenInvestor)})</span>
               </div>
 
               {/* Laba Bersih */}

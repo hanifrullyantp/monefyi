@@ -601,13 +601,28 @@ serve(async (req) => {
       }
     };
 
+    const recentHistory = Array.isArray(body.recent_history)
+      ? (body.recent_history as unknown[])
+          .slice(-10)
+          .map((m) => {
+            const rec = (m ?? {}) as Record<string, unknown>;
+            const role = rec.role === "assistant" ? "assistant" : "user";
+            const content = String(rec.content ?? "").slice(0, 500);
+            return content ? { role: role as "user" | "assistant", content } : null;
+          })
+          .filter((m): m is { role: "user" | "assistant"; content: string } => m !== null)
+      : [];
+
     const llmOutcome = await executeWithFallbackAndRepair(
       {
         sopId: route.sopId,
         agentId: agentSpec.id,
         tier: route.tier,
         userText: text,
-        contextSummary: orgCtx.summary,
+        contextSummary: {
+          ...orgCtx.summary,
+          ...(recentHistory.length > 0 ? { recent_history: recentHistory } : {}),
+        },
         allowedTools,
         modelChain,
         visionModel: String(modelConfig?.vision_model || DEFAULT_VISION_MODEL),

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-14T20:43:00+07:00",
+  "updatedAt": "2026-12-17T00:00:00+07:00",
   "updatedBy": "Agen Principal 3D & Audit Froyek Studio 3D (2026-12-14): Hardening lokal designSchema.ts & designValidator.ts (skema Zod ketat .strict() menggantikan seluruh z.any() pada levels/archWalls/openings/columns/furniture, peringatan eksplisit terlihat user saat kdbLimit/setbackFrontM di luar default 60%/3m, dan penghapusan default lokasi Yogyakarta; 21/21 file 97/97 tes Vitest & check-mcp-e2e.mjs lulus; dicatat di 02-R9 karena sesuai instruksi user belum di-redeploy). Pembaruan Modul 04 & 09 tetap utuh.",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -282,7 +282,7 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 73,
-    "totalRemaining": 19,
+    "totalRemaining": 21,
     "criticalBlockers": 2
   },
   "modules": [
@@ -552,9 +552,22 @@
           "title": "Redeploy Hardening Skema Ketat MCP, Peringatan KDB/GSB Non-Default & Penghapusan Default Yogyakarta",
           "evidence": "Commit hardening designSchema.ts, designValidator.ts, ImportJsonModal.tsx, & ArchInspectorPanel.tsx sudah lulus lokal (21/21 file / 97/97 tes + check-mcp-e2e.mjs ok: true) namun sesuai instruksi user ('Jangan deploy') belum di-redeploy ke https://3d.froyek.com.",
           "acceptanceCriteria": "Redeploy ke https://3d.froyek.com saat user mengizinkan rilis berikutnya."
+        },
+        {
+          "id": "02-R10",
+          "severity": "SEDANG",
+          "title": "Akurasi 3D Rumah: Atap Ikut Poligon (L/U/Courtyard), Validasi Bukaan Eksak, Tangga Standar 15–20/25 cm, Jendela Sadar-Ruang",
+          "evidence": "Perubahan lokal di apps/studio-3d/src/architecture/{geometry.ts,meshes.ts,floorPlanSolver.ts}: insetPolygon2D + buildRoofBands2D (atap limasan/perisai mengikuti footprint, bukan bbox), bukaan tanpa clamp diam-diam + peringatan OPENING_OVERFLOW/OPENING_OVERLAP, riser 150–200 mm & tread ≥ 25 cm + STAIR_HEADROOM, jendela kamar mandi/kerja bouvenlight (sill 1,4 m) & ruang tamu/keluarga jendela lebar. Vitest 2026-12-17: tests/architecture-geometry-meshes.test.ts + architecture-contract.test.ts 8/8 lulus; tsc --noEmit lulus (0 error, setelah perbaikan div tak tertutup di TopToolbar.tsx) dan vite build sukses 2026-12-17; E2E belum jalan; belum dideploy ke https://3d.froyek.com.",
+          "acceptanceCriteria": "npx tsc --noEmit, vitest apps/studio-3d, vite build, check-3d-canvas-e2e.mjs lulus lalu redeploy ke https://3d.froyek.com; baru pindahkan ke doneItems."
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-17",
+          "agent": "ML AI Code (akurasi 3D)",
+          "summary": "Implementasi lokal peningkatan akurasi 3D rumah: atap limasan/perisai mengikuti poligon footprint via insetPolygon2D + buildRoofBands2D (denah L/U/courtyard tidak lagi tertutup bbox), validasi bukaan eksak tanpa clamp diam-diam (kode OPENING_OVERFLOW/OPENING_OVERLAP), tangga wajib riser 15–20 cm & pijakan ≥ 25 cm (+ peringatan STAIR_HEADROOM), jendela sadar-ruang (kamar mandi/kerja bouvenlight sill 1,4 m; ruang tamu/keluarga jendela lebar) + 3 tes baru di tests/architecture-geometry-meshes.test.ts. Skor tidak dinaikkan (02-R10). Vitest arsitektur 8/8 lulus; vite build & tsc terblokir error pra-existing src/components/editor/TopToolbar.tsx (committed, tidak terkait); E2E & deploy belum.",
+          "scoreAfter": 91
+        },
         {
           "date": "2026-12-07",
           "agent": "Orchestrator Fase B13",
@@ -1364,17 +1377,17 @@
       "weight": 0.12,
       "subScores": {
         "stabilitas": 94,
-        "akurasiData": 95,
+        "akurasiData": 88,
         "kelengkapanFitur": 94,
         "keamananDeploy": 92,
         "pengujianOtomatis": 96
       },
-      "rawScore": 94,
-      "score": 94,
+      "rawScore": 93,
+      "score": 93,
       "targetScore": 90,
       "status": "SIAP_PAKAI",
       "capReason": null,
-      "honestSummary": "Program K0–K3 'Akurasi Nyata' aktif di Supabase produksi (zzwqfmdyncxbolestkqp). 2026-12-09: halaman utama /app/finance-v2 diganti modul Keuangan Bisnis (BizFinance ERP) terhubung buku besar F1 tanpa angka penyeimbang, UI dirapikan proporsional tanpa sidebar kanan/widget duplikat, notifikasi terkelompok disinkronkan ke NotificationPanel utama, dan pengetahuan/analisa keuangan diadaptasi ke Chat AI utama Froyek (21 KB entries + handler deterministik); suite klasik K0–K3 tetap di /app/finance-v2/klasik. Sisa SEDANG: 06-R3 (bersihkan data historis) & 06-R4 (uji tulis E2E tenant pilot pasca-deploy).",
+      "honestSummary": "Program K0–K3 'Akurasi Nyata' aktif di Supabase produksi (zzwqfmdyncxbolestkqp). 2026-12-09: halaman utama /app/finance-v2 diganti modul Keuangan Bisnis (BizFinance ERP) terhubung buku besar F1 tanpa angka penyeimbang, UI dirapikan proporsional tanpa sidebar kanan/widget duplikat, notifikasi terkelompok disinkronkan ke NotificationPanel utama, dan pengetahuan/analisa keuangan diadaptasi ke Chat AI utama Froyek (21 KB entries + handler deterministik); suite klasik K0–K3 tetap di /app/finance-v2/klasik. 2026-12-17: audit akurasi menemukan pengakuan pendapatan dibatasi DP, invarian kontinuitas lulus palsu, plug laba neraca, pajak/demo hardcode, dan estimasi dividen kumulatif; perbaikan kode sudah lokal dan 43 suite keuangan (331 tes) hijau, akurasiData diturunkan ke 88 dan 06-R5 dicatat sampai deploy + verifikasi UI/E2E selesai. Sisa: 06-R3 (data historis), 06-R4 (E2E tenant pilot), 06-R5 (verifikasi pasca-deploy perbaikan audit akurasi).",
       "doneItems": [
         {
           "id": "06-D1",
@@ -1416,9 +1429,34 @@
           "title": "Uji tulis E2E Keuangan Bisnis (BizFinance ERP) pada tenant pilot pasca-rilis ke main",
           "impact": "Modul baru apps/web/src/pages/keuangan-bisnis/ sudah ter-wiring ke buku besar F1 (tanpa angka plug), dirapikan proporsi UI-nya (tanpa sidebar kanan, tanpa bell/AI duplikat), disinkronkan ke NotificationPanel & Chat AI utama Froyek, lulus typecheck/test/build, dan didorong ke main untuk deploy produksi. Tersisa uji tulis end-to-end pada tenant pilot (posting draft, transfer, bayar hutang, realisasi budget, tutup project).",
           "nextAction": "Setelah deploy Vercel dari main aktif, jalankan uji tulis E2E di tenant pilot lalu pindahkan item ini ke doneItems"
+        },
+        {
+          "id": "06-R5",
+          "severity": "TINGGI",
+          "title": "Audit akurasi keuangan: verifikasi pasca-deploy & E2E UI perbaikan pengakuan pendapatan, neraca, pajak, dividen, dan data demo",
+          "impact": "Perbaikan kode sudah diterapkan di working tree: pengakuan pendapatan akrual (PSAK 72) dengan opsi cash_limited, invarian kontinuitas tidak lagi lulus palsu, neraca tanpa plug laba, transfer kas nyata, pajak demo tanpa hardcode, PPh 21 progresif, dividen berbasis laba periode, cadangan hutang proyek, dan data demo konsisten. 43 suite keuangan (331 tes) lulus lokal; skor akurasiData diturunkan 95→88.",
+          "nextAction": "Deploy ke produksi, verifikasi UI di lebar ponsel/desktop, lalu uji alur nyata pengakuan pendapatan akrual (DP + piutang) dan ekspor laporan sebelum memindahkan item ini ke doneItems"
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-18",
+          "agent": "Konteks Multi-Giliran Chat AI",
+          "summary": "Chat AI kini menjaga konteks klarifikasi antar-giliran: niat pencatatan yang belum lengkap ditahan per sesi (TTL 30 menit, diperbarui tiap jawaban belum lengkap, dibatalkan dengan 'batal'), parser shorthand menerima 'belanja X untuk project A dari project B' tanpa nominal maupun 'catat 150rb' tanpa proyek, dan riwayat 10 pesan terakhir ikut dikirim ke agen (planner-agent-run + llmEngine). Tes costParser.test.ts + faseGChatCore.test.ts lulus; salinan _shared/agent disinkronkan; perubahan Edge Function belum di-deploy ke Supabase produksi sehingga skor modul tetap.",
+          "scoreAfter": 93
+        },
+        {
+          "date": "2026-12-18",
+          "agent": "Parser Realisasi WhatsApp Chat AI",
+          "summary": "Menambahkan pemahaman pola pencatatan WhatsApp di Chat AI: pesan multi-baris 'Duit keluar/masuk' (nominal, keterangan, sumber dana dalam kurung) diurai via costParser (arah out/in, fundSource, alokasi '(Proyek A 225 & Proyek B 150)' dengan skala ribuan tervalidasi total, needsReview bila ambigu) dan waLedgerChat (nama proyek di keterangan = proyek tujuan realisasi, isi kurung = sumber dana; bila tidak ada nama lain proyek sumber dana jadi tujuan). Chat menampilkan ringkasan per proyek & sumber dana, tabel rincian, dan kartu persetujuan 'record_expense_batch' (wajib manual, bisa di-undo) plus pola singkat 'Dewi beli semen 500rb (fina)'. Tes costParser.test.ts 9/9 & faseGChatCore.test.ts 9/9 lulus; skor modul tetap (fitur chat, belum uji pada tenant pilot).",
+          "scoreAfter": 93
+        },
+        {
+          "date": "2026-12-17",
+          "agent": "Audit Akurasi Keuangan Froyek",
+          "summary": "Memperbaiki pengakuan pendapatan akrual (nilai kontrak × progres, DP + piutang) dengan flag cash_limited, invarian kontinuitas unverifiable, neraca tanpa plug laba, transfer kas nyata, mapping akun fail-loud, estimasi dividen laba periode, cadangan hutang pool dividen proyek, pembersihan hardcode pajak/demo dan data mock. 43 suite keuangan (331 tes) lulus; skor 94→93 dan akurasiData 95→88; 06-R5 dicatat untuk verifikasi pasca-deploy.",
+          "scoreAfter": 93
+        },
         {
           "date": "2026-12-09",
           "agent": "Agen BizFinance Wiring & UI Polish",

@@ -193,10 +193,11 @@ export function interpretCommandWithContext(
   const isBuildThing = /\b(buat|bikin|buatkan|bikinkan|siapkan)\b/i.test(lower);
   const explicitlyEstimation = /\b(estimasi|penawaran|rab|sph|quotation)\b/i.test(lower);
   const explicitlyProject = /\b(proyek|project|kerjaan baru)\b/i.test(lower);
+  const isQuestion = /\?/.test(clean) || /^(apa|apakah|bagaimana|gimana|gmn|berapa|kapan|siapa|dimana|di mana|kenapa|kok|mana|tolong cek|cek|lihat|tampilkan|tunjukkan|daftar|status|progres|rangkum|ringkas)\b/i.test(lower);
   const isFinancialOrChart =
     /\b(tabel|grafik|chart|kas|piutang|hutang|transaksi|pengeluaran|pemasukan|draf)\b/i.test(lower);
 
-  if (isBuildThing && !isFinancialOrChart && !explicitlyEstimation && !explicitlyProject) {
+  if (isBuildThing && !isQuestion && !isFinancialOrChart && !explicitlyEstimation && !explicitlyProject) {
     if (context.domain === 'estimator') {
       return {
         kind: 'bound_command',
@@ -231,7 +232,7 @@ export function interpretCommandWithContext(
     };
   }
 
-  if (explicitlyEstimation || (isBuildThing && context.domain === 'estimator')) {
+  if ((explicitlyEstimation && (isBuildThing || !isQuestion)) || (isBuildThing && context.domain === 'estimator')) {
     return {
       kind: 'bound_command',
       intent: 'create_estimation_draft',
@@ -239,7 +240,7 @@ export function interpretCommandWithContext(
     };
   }
 
-  if (explicitlyProject && !/\b(proyek yang|daftar proyek|proyek mana)\b/i.test(lower)) {
+  if (explicitlyProject && isBuildThing && !isQuestion && !/\b(proyek yang|daftar proyek|proyek mana)\b/i.test(lower)) {
     return {
       kind: 'bound_command',
       intent: 'create_project_draft',

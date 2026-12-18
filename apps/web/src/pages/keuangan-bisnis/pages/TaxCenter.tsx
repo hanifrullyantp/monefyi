@@ -16,7 +16,13 @@ import Badge from '../components/ui/Badge';
 
 const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const tglPendek = (iso: string) => { const d = new Date(`${iso}T00:00:00`); return `${d.getDate()} ${BULAN_ID[d.getMonth()]}`; };
-const hariLagi = (iso: string) => Math.ceil((Date.parse(`${iso}T00:00:00`) - Date.now()) / 86_400_000);
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const hariLagi = (iso: string): number | null => {
+  if (!ISO_DATE.test(iso)) return null;
+  const ms = Date.parse(`${iso}T00:00:00`);
+  return Number.isNaN(ms) ? null : Math.ceil((ms - Date.now()) / 86_400_000);
+};
+interface TaxDeadline { label: string; amount: number; days: number | null; color: string; period?: string; type?: string }
 
 /**
  * Estimasi pajak dari data nyata:
@@ -41,50 +47,30 @@ function useTaxEstimates() {
   const omzetYtd = trend.reduce((s, t) => s + t.omzet, 0);
 
   const summary: TaxSummaryItem[] = isDb ? [
-    { label: 'PPh FINAL 0.5%', desc: `Estimasi omzet ${cur ? cur.bulan : ''}`, amount: pphFinal, status: 'belum', deadline: tglPendek(nextMonth15) },
+    { label: 'PPh FINAL 0.5%', desc: `Estimasi omzet ${cur ? cur.bulan : ''}`, amount: pphFinal, status: 'belum', deadline: nextMonth15 },
     ...openTax.slice(0, 3).map(h => ({ label: h.jenis_pajak, desc: `Periode ${h.periode}`, amount: h.jumlah, status: 'belum', deadline: h.periode })),
     ...paidTax.slice(0, Math.max(0, 3 - openTax.length)).map(h => ({ label: h.jenis_pajak, desc: `Periode ${h.periode}`, amount: h.jumlah, status: 'lunas', date: h.tanggal_setor || h.periode })),
   ] : [
-    { label: 'PPh FINAL 0.5%', desc: 'Pajak Omzet', amount: 425000, status: 'belum', deadline: '15 Des' },
-    { label: 'PPh 21', desc: 'Pajak Gaji', amount: 1250000, status: 'lunas', date: '5 Nov' },
-    { label: 'PPh 23', desc: 'Jasa/Sewa', amount: 350000, status: 'belum', deadline: '10 Des' },
-    { label: 'PPh 4(2)', desc: 'Konstruksi', amount: 850000, status: 'belum', deadline: '13 Des' },
+    { label: 'PPh FINAL 0.5% (CONTOH)', desc: 'Estimasi dari omzet contoh', amount: pphFinal, status: 'belum', deadline: nextMonth15 },
+    ...openTax.map(h => ({ label: `${h.jenis_pajak} (CONTOH)`, desc: `Periode ${h.periode}`, amount: h.jumlah, status: 'belum', deadline: h.periode })),
+    ...paidTax.map(h => ({ label: `${h.jenis_pajak} (CONTOH)`, desc: `Periode ${h.periode}`, amount: h.jumlah, status: 'lunas', date: h.tanggal_setor || h.periode })),
   ];
 
-  const chart = isDb
-    ? trend.map(t => ({ name: t.bulan, pph: Math.round(t.omzet * 0.005), pph21: 0, pph23: 0 }))
-    : [
-      { name: 'Jun', pph: 300000, pph21: 950000, pph23: 350000 },
-      { name: 'Jul', pph: 310000, pph21: 1250000, pph23: 300000 },
-      { name: 'Agu', pph: 280000, pph21: 1250000, pph23: 300000 },
-      { name: 'Sep', pph: 345000, pph21: 1250000, pph23: 450000 },
-      { name: 'Okt', pph: 360000, pph21: 1250000, pph23: 300000 },
-      { name: 'Nov', pph: 425000, pph21: 1250000, pph23: 350000 },
-    ];
+  const chart = trend.map(t => ({ name: t.bulan, pph: Math.round(t.omzet * 0.005), pph21: 0, pph23: 0 }));
 
-  const deadlines = isDb ? [
+  const deadlines: TaxDeadline[] = [
     { label: 'PPh Final 0.5%', amount: pphFinal, days: hariLagi(nextMonth15), color: 'text-orange-600 bg-orange-50' },
-    ...openTax.slice(0, 3).map(h => ({ label: h.jenis_pajak, amount: h.jumlah, days: hariLagi(`${h.periode}-28`), color: 'text-red-600 bg-red-50' })),
+    ...openTax.slice(0, 3).map(h => ({ label: h.jenis_pajak, amount: h.jumlah, days: hariLagi(`${h.periode}-28`), period: h.periode, color: 'text-red-600 bg-red-50' })),
     { label: 'SPT Masa 21', amount: 0, days: hariLagi(nextMonth15.slice(0, 8) + '20'), color: 'text-blue-600 bg-blue-50', type: 'Lapor' },
-  ] : [
-    { label: 'PPh 23', amount: 350000, days: 5, color: 'text-red-600 bg-red-50' },
-    { label: 'PPh 4(2)', amount: 850000, days: 8, color: 'text-orange-600 bg-orange-50' },
-    { label: 'PPh Final 0.5%', amount: 425000, days: 10, color: 'text-orange-600 bg-orange-50' },
-    { label: 'SPT Masa 21', amount: 0, days: 15, color: 'text-blue-600 bg-blue-50', type: 'Lapor' },
   ];
 
-  const reports = isDb ? [
+  const reports = [
     { type: 'PPh Final 0.5% (estimasi)', amount: pphFinal, status: '⏳ Belum', color: 'orange' },
-    ...hutangPajak.map(h => ({ type: `${h.jenis_pajak} · ${h.periode}`, amount: h.jumlah, status: h.status === 'sudah_bayar' ? '✅ Lunas' : '⏳ Belum', color: h.status === 'sudah_bayar' ? 'green' : 'orange' })),
-  ] : [
-    { type: 'PPh Final 0.5%', amount: 425000, status: '⏳ Belum', color: 'orange' },
-    { type: 'PPh 21 Karyawan', amount: 1250000, status: '✅ Lunas', color: 'green' },
-    { type: 'PPh 23 (Dipotong)', amount: 900000, status: '✅ Lunas', color: 'green' },
-    { type: 'PPh 4(2) Konstruksi', amount: 850000, status: '⏳ Belum', color: 'orange' },
+    ...hutangPajak.map(h => ({ type: `${h.jenis_pajak} · ${h.periode}${isDb ? '' : ' (CONTOH)'}`, amount: h.jumlah, status: h.status === 'sudah_bayar' ? '✅ Lunas' : '⏳ Belum', color: h.status === 'sudah_bayar' ? 'green' : 'orange' })),
   ];
 
-  const periodeLabel = cur ? new Date(`${cur.periode}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : 'November 2024';
-  return { summary, chart, deadlines, reports, omzetYtd: isDb ? omzetYtd : 512000000, periodeLabel, isDb };
+  const periodeLabel = cur ? new Date(`${cur.periode}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : '-';
+  return { summary, chart, deadlines, reports, omzetYtd, periodeLabel, isDb };
 }
 
 const COLORS = ['#1E3A5F', '#FFD700', '#FFA500', '#28A745', '#DC3545'];
@@ -122,7 +108,7 @@ const BerandaPajak: React.FC = () => {
                 <p className="text-sm font-bold text-gray-700">PPh Final 0.5%</p>
              </div>
              <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{tax.isDb ? "Omzet 6 Bulan" : "Omzet YTD"}</p>
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Omzet 6 Bulan</p>
                 <p className="text-sm font-bold text-gray-700">{formatRupiahShort(tax.omzetYtd)}</p>
              </div>
              <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100">
@@ -137,7 +123,7 @@ const BerandaPajak: React.FC = () => {
               <span className="text-xs font-black uppercase tracking-tighter">Tax Health Alert</span>
            </div>
            <p className="text-xs text-orange-800 font-medium leading-relaxed">
-             Omzet {tax.isDb ? '6 bulan terakhir' : 'YTD'} {formatRupiahShort(tax.omzetYtd)} = {Math.round((tax.omzetYtd / 4_800_000_000) * 100)}% dari batas UMKM Rp 4,8 M. Jika lewat, tarif pajak bisa berubah.
+             Omzet 6 bulan terakhir {formatRupiahShort(tax.omzetYtd)} = {Math.round((tax.omzetYtd / 4_800_000_000) * 100)}% dari batas UMKM Rp 4,8 M. Jika lewat, tarif pajak bisa berubah.
            </p>
            <button className="w-full py-2 bg-orange-500 text-white text-[10px] font-black uppercase rounded-xl hover:bg-orange-600 transition-colors">
               Lihat Rekomendasi
@@ -159,7 +145,7 @@ const BerandaPajak: React.FC = () => {
             <p className="text-lg font-black text-gray-800 mb-1">{formatRupiah(t.amount)}</p>
             <div className="flex justify-between items-center mt-4">
                <span className={`text-[10px] font-black px-2 py-1 rounded-lg ${t.status === 'lunas' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
-                  {t.status === 'lunas' ? `DIBAYAR: ${t.date}` : `DEADLINE: ${t.deadline}`}
+                  {t.status === 'lunas' ? `DIBAYAR: ${t.date}` : `${ISO_DATE.test(t.deadline ?? '') ? 'DEADLINE' : 'PERIODE'}: ${t.deadline}`}
                </span>
                {t.status === 'belum' && (
                  <button className="text-blue-600 hover:text-blue-800"><ArrowRight size={16} /></button>
@@ -174,7 +160,7 @@ const BerandaPajak: React.FC = () => {
          <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 md:p-5">
             <div className="flex items-center justify-between mb-4">
                <h3 className="text-lg font-black text-gray-900 flex items-center gap-2">
-                  <BarChart3 className="text-blue-600" /> {tax.isDb ? 'Estimasi PPh Final 6 Bulan' : 'Pajak Dibayar (YTD 2024)'}
+                  <BarChart3 className="text-blue-600" /> Estimasi PPh Final 6 Bulan
                </h3>
                <div className="flex items-center gap-4 text-[10px] font-bold text-gray-400">
                   <div className="flex items-center gap-1"><div className="w-2 h-2 bg-[#1E3A5F] rounded-full" /> PPh Final</div>
@@ -209,11 +195,14 @@ const BerandaPajak: React.FC = () => {
                {tax.deadlines.map((d, i) => (
                  <div key={i} className="flex items-center gap-4 p-4 border border-gray-50 rounded-2xl hover:bg-gray-50 transition-colors cursor-pointer">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs ${d.color}`}>
-                       {d.days}h
+                       {d.days === null ? (d.period ?? '—') : d.days >= 0 ? `${d.days}h` : `${d.days}h`}
                     </div>
                     <div className="flex-1 min-w-0">
                        <p className="text-sm font-black text-gray-800">{d.label}</p>
-                       <p className="text-xs text-gray-400 font-bold">{d.amount > 0 ? formatRupiah(d.amount) : d.type}</p>
+                       <p className="text-xs text-gray-400 font-bold">
+                          {d.amount > 0 ? formatRupiah(d.amount) : (d.type ?? 'Pajak')}
+                          {d.days !== null && (d.days >= 0 ? ` · ${d.days} hari lagi` : ` · lewat ${Math.abs(d.days)} hari`)}
+                       </p>
                     </div>
                     <button className="p-2 text-gray-300 hover:text-blue-600 transition-colors">
                        <BellRing size={16} />
@@ -234,13 +223,15 @@ const BerandaPajak: React.FC = () => {
 // SUB-COMPONENT: ANALISA PAJAK
 // ─────────────────────────────────────────────────────────
 const AnalisaPajak: React.FC = () => {
-  const etr = 26.3; // Effective Tax Rate
+  const tax = useTaxEstimates();
+  const omzet = Math.max(0, tax.omzetYtd);
+  const totalPphFinal = tax.chart.reduce((s, c) => s + c.pph, 0);
+  // Dihitung dari basis yang sama: PPh Final (0,5% omzet) terhadap omzet, bukan terhadap laba.
+  const etr = omzet > 0 ? Number(((totalPphFinal / omzet) * 100).toFixed(2)) : 0;
   const pieData = [
-    { name: 'PPh Final', value: 15600000 },
-    { name: 'PPh 21', value: 8250000 },
-    { name: 'PPh 23', value: 3150000 },
-    { name: 'PPh 4(2)', value: 1450000 },
-  ];
+    { name: 'PPh Final', value: totalPphFinal },
+    ...tax.reports.filter(r => r.amount > 0 && !r.type.startsWith('PPh Final')).map(r => ({ name: r.type.split(' · ')[0], value: r.amount })),
+  ].filter(d => d.value > 0);
 
   return (
     <div className="space-y-4">
@@ -261,11 +252,11 @@ const AnalisaPajak: React.FC = () => {
                    </div>
                 </div>
                 <div className="flex-1 space-y-3">
-                   <div className="bg-red-50 text-red-700 px-4 py-3 rounded-2xl text-xs font-bold leading-relaxed border border-red-100">
-                      <strong>🔴 Di Atas Benchmark:</strong> Industri kamu rata-rata 18-22%. Kamu membayar Rp 26.3 pajak dari setiap Rp 100 profit.
+                   <div className="bg-blue-50 text-blue-800 px-4 py-3 rounded-2xl text-xs font-bold leading-relaxed border border-blue-100">
+                      <strong>Basis yang sama:</strong> {etr}% dari omzet (PPh Final {formatRupiah(totalPphFinal)} terhadap omzet {formatRupiah(omzet)}). Tidak dibandingkan dengan tarif pajak atas laba.
                    </div>
-                   <div className="flex items-center gap-2 text-xs font-black text-green-600">
-                      <TrendingDown size={16} /> Potensi Penghematan Legal: Rp 8.5jt/thn
+                   <div className="flex items-center gap-2 text-xs font-black text-gray-500">
+                      <TrendingDown size={16} /> Angka mengikuti data {tax.isDb ? 'buku besar' : 'contoh (mode demo)'}.
                    </div>
                 </div>
              </div>
@@ -329,7 +320,7 @@ const TaxPlanning: React.FC = () => {
       title: 'Pisahkan Reimbursement Material dari Omzet', 
       saving: 6000000, 
       diff: 'Sedang', 
-      desc: 'Gunakan invoice terpisah untuk material agar tidak terhitung sebagai omzet jasa yang kena PPh Final 0.5%.',
+      desc: 'Material yang bukan bagian jasa harus didukung kontrak dan bukti yang jelas; jangan memecah invoice untuk menghindari pajak.',
       law: 'SE-02/PJ/2015',
       priority: 'tinggi'
     },
@@ -590,7 +581,20 @@ const EdukasiPajak: React.FC = () => {
   const calculateTax = () => {
     const val = Number(calc.input);
     if (calc.type === 'pph-final') setCalc(c => ({ ...c, result: val * 0.005 }));
-    if (calc.type === 'pph21') setCalc(c => ({ ...c, result: val > 5000000 ? (val - 5000000) * 0.05 : 0 })); // Simplified
+    if (calc.type === 'pph21') {
+      // Estimasi PPh 21 tahunan (PTKP TK/0 Rp 54jt, tarif progresif Pasal 17) dibagi 12 bulan.
+      const pkp = Math.max(0, val * 12 - 54000000);
+      const brackets: Array<[number, number]> = [[60000000, 0.05], [190000000, 0.15], [250000000, 0.25], [4500000000, 0.30], [Infinity, 0.35]];
+      let remaining = pkp, lower = 0, annualTax = 0;
+      for (const [upper, rate] of brackets) {
+        const taxable = Math.min(remaining, upper - lower);
+        if (taxable > 0) annualTax += taxable * rate;
+        remaining -= taxable;
+        lower = upper;
+        if (remaining <= 0) break;
+      }
+      setCalc(c => ({ ...c, result: Math.round(annualTax / 12) }));
+    }
     if (calc.type === 'denda') setCalc(c => ({ ...c, result: val * 0.02 }));
   };
 
