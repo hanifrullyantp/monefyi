@@ -633,6 +633,18 @@
           "agent": "Principal 3D & Audit Engineer (Hardening Skema MCP & Peringatan KDB/GSB)",
           "summary": "Mengganti seluruh z.any() pada levels/archWalls/openings/columns/furniture di designSchema.ts dengan skema Zod ketat .strict() + validasi referensi silang, menghapus default lokasi 'Yogyakarta', serta memunculkan peringatan eksplisit di ImportJsonModal, ArchInspectorPanel, App.tsx toast, dan userNotice MCP saat kdbLimit/setbackFrontM di luar default (60% / 3,00 m). Lulus 21/21 file (97/97 tes) + check-mcp-e2e.mjs ok: true. Sesuai instruksi user tidak di-deploy (dicatat di 02-R9).",
           "scoreAfter": 92
+        },
+        {
+          "date": "2026-12-18",
+          "agent": "ML AI Code Agent (Perbaikan Contoh MCP: Geometri Tangga Ergonomis)",
+          "summary": "Contoh desain MCP 'tipe-105-courtyard-2lt' ditolak validator (INVALID_STAIR: tangga L lengthM 2,4 m menghasilkan pijakan 19,1 cm < 25 cm), membuat 7 tes gagal (phase5-mcp: contoh docs/MCP.md & MCP_EXAMPLE_DESIGNS, Poin 1-3, alur OAuth create_design; share-view-doors: compiledScene undefined). Panjang tangga dinaikkan menjadi 3,3 m (pijakan 26,2 cm) di designSchema.ts dan docs/MCP.md. Hasil: seluruh suite lulus 25/25 file (114/114 tes), typecheck & build ok. Perbaikan belum di-deploy (tetap di remainingItems).",
+          "scoreAfter": 92
+        },
+        {
+          "date": "2026-12-18",
+          "agent": "ML AI Code Agent (FroyekFurnitureV1: Kabinet Berdetail, Pintu Geser Multi-Tier, Sabuk Stainless, Interior Putih)",
+          "summary": "Menambahkan cabinetSpec opsional (partial override) pada furnitur: schema archCabinetSpecSchema di contract.ts dan aiFurnitureInputSchema, normalisasi default di compileDesignJsonToHouseScene, geometri kabinet tier + ambalan interior putih + pintu geser handleless dua rel + daun ayun + sabuk stainless mirror di meshes.ts, state openCabinetIds + toggleAllCabinetDoors + tombol Buka/Tutup Kabinet di ViewControls, serta passthrough cabinetSpec di jembatan RAB modul-rab-arena/src/integration/houseScene.ts. Verifikasi: tsc --noEmit lulus, Vitest 25/25 file (114/114 tes), build sukses, pemeriksaan skema & geometri manual lulus. Berkas tes otomatis tests/cabinet-spec.test.ts ditambahkan (3 tes, seluruh suite 26/26 file 117/117 tes lulus); di-push ke main (b5674f7b), workflow Deploy Froyek Studio 3D (run 50297843019) sukses, bundle live 3d.froyek.com (index-BEyaem5P.js) memuat tombol Buka Kabinet (HTTP 200).",
+          "scoreAfter": 92
         }
       ]
     },
@@ -1442,7 +1454,7 @@
         {
           "date": "2026-12-18",
           "agent": "Agent Chat AI — Memori Pelajaran Koreksi",
-          "summary": "Menambah memori pelajaran AI per organisasi dari koreksi pengguna (aiLessons.ts), deteksi koreksi eksplisit di chatCommandEngine.ts, input koreksi pada feedback turun di FroyekChatWorkspace.tsx, injeksi ai_lessons ke planner-agent-run & llmEngine, serta migrasi planner_ai_lessons ber-RLS. Terverifikasi faseGChatCore.test.ts 12/12 lulus; migrasi & Edge Function belum dideploy ke Supabase produksi sehingga skor tetap 93.",
+          "summary": "Menambah memori pelajaran AI per organisasi dari koreksi pengguna (aiLessons.ts), deteksi koreksi eksplisit di chatCommandEngine.ts, input koreksi pada feedback turun di FroyekChatWorkspace.tsx, injeksi ai_lessons ke planner-agent-run & llmEngine, plus migrasi tabel planner_ai_lessons (RLS anggota org/super admin). Migrasi dan Edge Function belum dideploy ke Supabase produksi.",
           "scoreAfter": 93
         },
         {

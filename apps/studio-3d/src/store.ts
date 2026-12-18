@@ -88,6 +88,7 @@ interface UIState {
   archTool: ArchToolId;
   selectedArchIds: string[];
   openArchIds: string[];
+  openCabinetIds: string[];
   lightingPreset: LightingPresetId;
   exposure: number;
   walkthroughMode: boolean;
@@ -161,6 +162,7 @@ export interface EditorStore extends Snapshot, UIState {
   setArchSelection: (ids: string[]) => void;
   toggleArchDoor: (id: string) => void;
   toggleAllArchDoors: () => void;
+  toggleAllCabinetDoors: () => void;
   receiveRabSnapshot: (snap: RabSnapshot) => void;
 }
 
@@ -244,6 +246,7 @@ const initialUI: UIState = {
   archTool: 'select',
   selectedArchIds: [],
   openArchIds: [],
+  openCabinetIds: [],
   lightingPreset: storage.get<LightingPresetId>('froyek_lightingPreset', 'siang'),
   exposure: storage.get<number>('froyek_exposure', getLightingPreset('siang').defaultExposure),
   walkthroughMode: false,
@@ -848,6 +851,15 @@ export const useStore = create<EditorStore>()((set, get) => ({
     if (!doorIds.length) return {};
     const allOpen = doorIds.every((id) => s.openArchIds.includes(id));
     return { openArchIds: allOpen ? s.openArchIds.filter((id) => !doorIds.includes(id)) : [...new Set([...s.openArchIds, ...doorIds])] };
+  }),
+  toggleAllCabinetDoors: () => set((s) => {
+    // Buka/tutup semua daun pintu geser kabinet FroyekFurnitureV1 (furnitur dengan cabinetSpec atau jenis kabinet).
+    const cabinetIds = (s.houseScene?.furniture ?? [])
+      .filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l')
+      .map((f) => f.id);
+    if (!cabinetIds.length) return {};
+    const allOpen = cabinetIds.every((id) => s.openCabinetIds.includes(id));
+    return { openCabinetIds: allOpen ? s.openCabinetIds.filter((id) => !cabinetIds.includes(id)) : [...new Set([...s.openCabinetIds, ...cabinetIds])] };
   }),
   receiveRabSnapshot: (snap) => set((s) => ({
     houseScene: s.houseScene ? { ...s.houseScene, rabSnapshot: snap } : null,

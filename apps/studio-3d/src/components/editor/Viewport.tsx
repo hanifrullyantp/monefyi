@@ -89,6 +89,7 @@ export function Viewport() {
         soloActiveLevel: s0.soloLevel,
         sectionCut: s0.sectionCut,
         openIds: s0.openArchIds,
+        openFurnitureIds: s0.openCabinetIds,
         selectedIds: s0.selectedArchIds,
         lightingPreset: s0.lightingPreset,
       });
@@ -158,6 +159,7 @@ export function Viewport() {
             soloActiveLevel: s.soloLevel,
             sectionCut: s.sectionCut,
             openIds: s.openArchIds,
+            openFurnitureIds: s.openCabinetIds,
             selectedIds: s.selectedArchIds,
             lightingPreset: s.lightingPreset,
           });
@@ -227,6 +229,7 @@ export function Viewport() {
           soloActiveLevel: s.soloLevel,
           sectionCut: s.sectionCut,
           openIds: s.openArchIds,
+          openFurnitureIds: s.openCabinetIds,
           selectedIds: s.selectedArchIds,
           lightingPreset: s.lightingPreset,
         });

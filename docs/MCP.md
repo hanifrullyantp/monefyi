@@ -184,7 +184,7 @@ AI diarahkan mengikuti alur deterministik 4 langkah:
     { "id": "r1-kt2", "name": "Kamar Tidur Anak", "fungsi": "kamar_tidur", "level": 1, "polygon": [{ "x": 1.8, "z": 5.8 }, { "x": 4.6, "z": 5.8 }, { "x": 4.6, "z": 8.6 }, { "x": 1.8, "z": 8.6 }] }
   ],
   "stairs": [
-    { "id": "stair-1", "fromLevel": 0, "toLevel": 1, "shape": "L", "xM": 1.2, "zM": 4.6, "widthM": 0.95, "lengthM": 2.4, "rotationDeg": 0 }
+    { "id": "stair-1", "fromLevel": 0, "toLevel": 1, "shape": "L", "xM": 1.2, "zM": 4.6, "widthM": 0.95, "lengthM": 3.3, "rotationDeg": 0 }
   ],
   "roof": { "type": "limasan", "pitchDeg": 28, "overhangM": 0.65 },
   "facade": { "style": "tropis", "palette": "krem-terakota", "canopy": true, "balcony": true, "secondarySkin": true, "fence": true, "carport": "terbuka" },

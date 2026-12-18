@@ -258,6 +258,32 @@ const archMaterialsInputSchema = z
   })
   .catchall(z.unknown());
 
+export const CABINET_DOOR_TYPES = ['sliding', 'swing', 'open'] as const;
+export type CabinetDoorType = (typeof CABINET_DOOR_TYPES)[number];
+
+export const archCabinetAccentBandSchema = z.object({
+  enabled: z.boolean().default(true),
+  color: z.string().default('#C7CCD1'),
+});
+export type ArchCabinetAccentBand = z.infer<typeof archCabinetAccentBandSchema>;
+
+// FroyekFurnitureV1 — detail kabinet multitier: setiap tier punya tinggi, tipe daun pintu
+// (geser handleless / ayun / terbuka), jumlah daun, dan jumlah ambalan interior putih.
+export const archCabinetTierSchema = z.object({
+  hM: z.number().positive(),
+  door: z.enum(CABINET_DOOR_TYPES).default('sliding'),
+  doorCount: z.number().int().min(0).max(4).default(2),
+  shelves: z.number().int().min(0).max(6).default(1),
+});
+export type ArchCabinetTier = z.infer<typeof archCabinetTierSchema>;
+
+export const archCabinetSpecSchema = z.object({
+  tiers: z.array(archCabinetTierSchema).min(1).max(8),
+  interiorColor: z.string().default('#FFFFFF'),
+  accentBand: archCabinetAccentBandSchema.default({ enabled: true, color: '#C7CCD1' }),
+});
+export type ArchCabinetSpec = z.infer<typeof archCabinetSpecSchema>;
+
 export const archFurnitureSchema = z.object({
   id: z.string().min(1),
   level: z.number().int().min(0).max(5),
@@ -272,6 +298,7 @@ export const archFurnitureSchema = z.object({
   dM: z.number().positive(),
   rotationDeg: z.number().finite().default(0),
   color: z.string().default('#C9A97A'),
+  cabinetSpec: archCabinetSpecSchema.optional(),
 });
 export type ArchFurniture = z.infer<typeof archFurnitureSchema>;
 

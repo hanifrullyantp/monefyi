@@ -237,6 +237,7 @@ export const archFurnitureSchema = z.object({
   dM: z.number().positive(),
   rotationDeg: z.number().finite().default(0),
   color: z.string().default("#C9A97A"),
+  cabinetSpec: z.unknown().optional(),
 });
 export type ArchFurniture = z.infer<typeof archFurnitureSchema>;
 

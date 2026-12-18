@@ -1216,6 +1216,7 @@ export class SceneController {
       activeLevel?: number;
       roofMode?: 'solid' | 'xray' | 'hidden';
       openIds?: string[];
+      openFurnitureIds?: string[];
       selectedIds?: string[];
       soloActiveLevel?: boolean;
       sectionCut?: { enabled: boolean; axis: 'y' | 'x' | 'z'; offsetM: number };
@@ -1296,6 +1297,7 @@ export class SceneController {
       activeLevel: opts.activeLevel,
       roofMode: opts.roofMode ?? 'solid',
       openIds: opts.openIds ?? [],
+      openFurnitureIds: opts.openFurnitureIds ?? [],
       selectedIds: opts.selectedIds ?? [],
       soloActiveLevel: opts.soloActiveLevel,
       hideCeilings,

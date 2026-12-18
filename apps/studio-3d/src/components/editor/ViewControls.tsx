@@ -38,6 +38,8 @@ export function ViewControls() {
   const focusDisabled = isArch ? !s.selectedArchIds.length : !s.selectedIds.length;
   const archDoorIds = isArch ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
   const allArchDoorsOpen = archDoorIds.length > 0 && archDoorIds.every((id) => s.openArchIds.includes(id));
+  const cabinetDoorIds = isArch ? (s.houseScene?.furniture ?? []).filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l').map((f) => f.id) : [];
+  const allCabinetDoorsOpen = cabinetDoorIds.length > 0 && cabinetDoorIds.every((id) => s.openCabinetIds.includes(id));
   return (
     <div className="absolute right-4 flex items-center gap-2 z-20" style={{ bottom: 12 }}>
       {open && <div className="fixed inset-0 z-10" onMouseDown={() => setOpen(null)} />}
@@ -89,6 +91,17 @@ export function ViewControls() {
               onClick={() => s.toggleAllArchDoors()}
             >
               <DoorOpen size={13} /> {allArchDoorsOpen ? 'Tutup Pintu' : 'Buka Pintu'}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${allCabinetDoorsOpen ? 'btn-primary' : 'btn-ghost'}`}
+              style={{ height: 28, padding: '0 8px', fontSize: 11 }}
+              title="Buka / tutup semua pintu geser kabinet (FroyekFurnitureV1)"
+              data-testid="toggle-all-cabinet-doors"
+              disabled={cabinetDoorIds.length === 0}
+              onClick={() => s.toggleAllCabinetDoors()}
+            >
+              <DoorOpen size={13} /> {allCabinetDoorsOpen ? 'Tutup Kabinet' : 'Buka Kabinet'}
             </button>
             <button
               type="button"
