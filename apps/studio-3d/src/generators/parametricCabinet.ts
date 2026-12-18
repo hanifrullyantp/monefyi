@@ -73,6 +73,8 @@ export interface CabinetExtras {
 export interface ParametricCabinetInput {
   wMm: number;
   dMm: number;
+  /** Tinggi total unit (mm). Jika diberikan, tinggi tier di-scale agar plinth + body + crown tepat sama. */
+  hMm?: number;
   baseColor: string;
   spec: ParametricCabinetSpec;
   isOpen?: boolean;
@@ -164,6 +166,7 @@ export function parametricCabinetKey(input: ParametricCabinetInput, open: boolea
     s.accentBand.yBottomM ?? '',
     s.shelfSupport,
     s.grainDirection,
+    input.hMm ?? '',
   ].join('|');
 }
 
@@ -193,9 +196,13 @@ export function buildParametricCabinet(
   const board = Math.max(6, spec.boardM * 1000);
   const plinthH = spec.plinthM * 1000;
   const totalTierMmRaw = tiersOf(spec).reduce((s, t) => s + t.hM * 1000, 0);
-  const bodyH = totalTierMmRaw;
+  const hasCrown = Boolean(spec.crownMolding || (input.hMm ?? plinthH + totalTierMmRaw) >= 2400);
+  const crownH = hasCrown ? CROWN_MOLDING_HEIGHT_MM : 0;
+  const scale = input.hMm != null && totalTierMmRaw > 0
+    ? Math.max(120, input.hMm - plinthH - crownH) / totalTierMmRaw
+    : 1;
+  const bodyH = totalTierMmRaw * scale;
   const totalH = plinthH + bodyH;
-  const scale = totalH > 0 && plinthH + bodyH > 0 ? 1 : 1;
 
   // — Plint kaki: mundur 28 mm di depan, serat kayu eksterior —
   if (plinthH > 0) {
@@ -273,11 +280,11 @@ export function buildParametricCabinet(
         const panelW = (bayInnerW + (panelsPerBay - 1) * SLIDING_OVERLAP_MM) / panelsPerBay;
         for (let p = 0; p < panelsPerBay; p++) {
           const isOuterTrack = p % 2 === 1;
-          const closedX = bayLeft + panelW / 2 - SLIDING_OVERLAP_MM / 2 + p * (panelW - SLIDING_OVERLAP_MM);
-          const dir = p < (panelsPerBay - 1) / 2 ? 1 : -1;
-          const minX = bayLeft + panelW / 2 - SLIDING_OVERLAP_MM / 2;
-          const maxX = bayRight - panelW / 2 + SLIDING_OVERLAP_MM / 2;
-          const openX = Math.min(maxX, Math.max(minX, closedX + dir * (panelW - SLIDING_OVERLAP_MM)));
+          // Tertutup: rata tepi dalam bay (p=0 menempel bayLeft, p=terakhir menempel bayRight)
+          const closedX = bayLeft + panelW / 2 + p * (panelW - SLIDING_OVERLAP_MM);
+          // Terbuka: SELURUH panel bay menumpuk di satu sisi yang sama (tidak bertukar tempat)
+          const stackRight = bays === 1 || b === 0;
+          const openX = stackRight ? bayRight - panelW / 2 : bayLeft + panelW / 2;
           const mat = extras.glassStyle === 'fluted' && p === panelsPerBay - 1
             ? mats.glass('#DDE7EE', 0.55, 0.15)
             : woodMat;
@@ -347,8 +354,8 @@ export function buildParametricCabinet(
     }
 
     // List plafon (crown molding) di puncak kabinet teratas
-    if (isLastTier && (spec.crownMolding || totalH >= 2400)) {
-      box(g, geoCache, w, CROWN_MOLDING_HEIGHT_MM, board, crownMat, 0, totalH + CROWN_MOLDING_HEIGHT_MM / 2, d / 2 - board / 2, 'crown-molding');
+    if (isLastTier && hasCrown) {
+      box(g, geoCache, w, CROWN_MOLDING_HEIGHT_MM, board, crownMat, 0, plinthH + bodyH + CROWN_MOLDING_HEIGHT_MM / 2, d / 2 - board / 2, 'crown-molding');
     }
 
     yMm += th;

@@ -520,12 +520,14 @@ export class SceneController {
     this.gridMinorMat?.color.setHex(preset.gridMinorHex);
     if (this.envRT) {
       const ei = this.currentEnvIntensity();
-      this.archGroup.traverse((o) => {
+      const applyEnv = (o: THREE.Object3D) => {
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
         if (m && (m as unknown as { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial) {
-          m.envMapIntensity = ei * (m.userData?.envBoost ?? 1);
+          m.envMapIntensity = ei * ((m.userData?.envBoost as number | undefined) ?? 1);
         }
-      });
+      };
+      this.archGroup.traverse(applyEnv);
+      for (const b of this.built.values()) b.group.traverse(applyEnv);
     }
     this.requestShadowUpdate();
   }
@@ -954,7 +956,7 @@ export class SceneController {
   resetView() {
     if (this.builtArch) { this.fitArchitectureCamera(); return; }
     // Kabinet/furnitur berdiri sendiri di panggung studio: bingkai Box3 aktual seluruh unit.
-    if (this.built.size > 0 && this.walls.length === 0) {
+    if (this.built.size > 0) {
       this.root.updateMatrixWorld(true);
       const bb = new THREE.Box3();
       this.built.forEach((e) => bb.expandByObject(e.group));
@@ -1306,7 +1308,6 @@ export class SceneController {
     this.roomVisible = visible;
     if (this.roomGroup) this.roomGroup.visible = visible;
     this.ctGroup.visible = visible;
-    for (const e of this.built.values()) e.group.visible = visible;
   }
 
   syncArchitecture(

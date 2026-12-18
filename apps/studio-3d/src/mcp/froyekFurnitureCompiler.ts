@@ -782,10 +782,10 @@ function buildLed(unit: FroyekFurnitureUnit): LedConfig {
 
 function buildWalls(prep: PreparedInput, items: Item[]): Wall[] {
   if (prep.room) {
-    const { widthMm: w, depthMm: d, walls } = prep.room;
-    const list: Wall[] = [{ id: 'w-back', name: 'Dinding Belakang', start: { x: 0, z: d }, end: { x: w, z: d } }];
-    if (walls === 'L' || walls === 'U') list.push({ id: 'w-left', name: 'Dinding Kiri', start: { x: 0, z: d }, end: { x: 0, z: 0 } });
-    if (walls === 'U') list.push({ id: 'w-right', name: 'Dinding Kanan', start: { x: w, z: d }, end: { x: w, z: 0 } });
+    const { widthMm: w, walls } = prep.room;
+    const list: Wall[] = [{ id: 'w-back', name: 'Dinding Belakang', start: { x: 0, z: -10 }, end: { x: w, z: -10 } }];
+    if (walls === 'L' || walls === 'U') list.push({ id: 'w-left', name: 'Dinding Kiri', start: { x: 0, z: -10 }, end: { x: 0, z: 0 } });
+    if (walls === 'U') list.push({ id: 'w-right', name: 'Dinding Kanan', start: { x: w, z: -10 }, end: { x: w, z: 0 } });
     return list;
   }
   if (items.length === 0) return [];

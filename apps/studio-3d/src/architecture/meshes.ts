@@ -1328,6 +1328,7 @@ function buildCabinetDetail(
 ): THREE.Group {
   const g = buildParametricCabinet(CABINET_MATERIAL_PROVIDERFactory(pool), {
     wMm: w,
+    hMm: item.hM * MM,
     dMm: d,
     baseColor: spec.bodyColor ?? item.color ?? DEFAULT_WOOD_BASE_COLOR,
     spec,

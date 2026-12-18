@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, ChevronDown, Eye, EyeOff, FileCode2, Layers, Plus, RotateCcw, Scissors, Sparkles, Sun, Wand2 } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, FileCode2, Layers, Plus, RotateCcw, Scissors, Sparkles, Sun, Wand2 } from 'lucide-react';
 import { useStore } from '../../store';
 import { addUpperLevel, generateArchitecturalHouse } from '../../architecture/geometry';
 import { LIGHTING_PRESETS_LIST, getLightingPreset } from '../../three/lightingPresets';
@@ -48,26 +48,6 @@ export function ArchStudioBar() {
       className="flex items-center gap-1 px-2 py-1 overflow-x-auto shrink-0 text-[11px]"
       style={{ background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)', scrollbarWidth: 'none' }}
     >
-      {/* Indikator domain: badge mode (klik tetap mengalihkan domain, tapi bukan gerbang aksi) */}
-      <div className="seg shrink-0">
-        <button
-          type="button"
-          className={isArch ? 'active' : ''}
-          style={{ padding: '0 7px', fontSize: 10.5 }}
-          onClick={enterArch}
-        >
-          <Box size={12} /> Rumah &amp; Arsitek 3D
-        </button>
-        <button
-          type="button"
-          className={!isArch ? 'active' : ''}
-          style={{ padding: '0 7px', fontSize: 10.5 }}
-          onClick={() => s.setDesignDomain('interior')}
-        >
-          Interior &amp; Kabinet
-        </button>
-      </div>
-
       {/* Aksi terpadu: grup Rumah dan grup Kabinet selalu terjangkau tanpa pindah tab */}
       <div className="flex items-center gap-1 shrink-0">
         <button
