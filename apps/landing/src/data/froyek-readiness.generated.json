@@ -639,6 +639,12 @@
           "agent": "ML AI Code Agent (Perbaikan Contoh MCP: Geometri Tangga Ergonomis)",
           "summary": "Contoh desain MCP 'tipe-105-courtyard-2lt' ditolak validator (INVALID_STAIR: tangga L lengthM 2,4 m menghasilkan pijakan 19,1 cm < 25 cm), membuat 7 tes gagal (phase5-mcp: contoh docs/MCP.md & MCP_EXAMPLE_DESIGNS, Poin 1-3, alur OAuth create_design; share-view-doors: compiledScene undefined). Panjang tangga dinaikkan menjadi 3,3 m (pijakan 26,2 cm) di designSchema.ts dan docs/MCP.md. Hasil: seluruh suite lulus 25/25 file (114/114 tes), typecheck & build ok. Perbaikan belum di-deploy (tetap di remainingItems).",
           "scoreAfter": 92
+        },
+        {
+          "date": "2026-12-18",
+          "agent": "ML AI Code Agent (FroyekFurnitureV1: Kabinet Berdetail, Pintu Geser Multi-Tier, Sabuk Stainless, Interior Putih)",
+          "summary": "Menambahkan cabinetSpec opsional (partial override) pada furnitur: schema archCabinetSpecSchema di contract.ts dan aiFurnitureInputSchema, normalisasi default di compileDesignJsonToHouseScene, geometri kabinet tier + ambalan interior putih + pintu geser handleless dua rel + daun ayun + sabuk stainless mirror di meshes.ts, state openCabinetIds + toggleAllCabinetDoors + tombol Buka/Tutup Kabinet di ViewControls, serta passthrough cabinetSpec di jembatan RAB modul-rab-arena/src/integration/houseScene.ts. Verifikasi: tsc --noEmit lulus, Vitest 25/25 file (114/114 tes), build sukses, pemeriksaan skema & geometri manual lulus. Belum di-deploy (tetap di remainingItems).",
+          "scoreAfter": 92
         }
       ]
     },
