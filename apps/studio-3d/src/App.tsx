@@ -15,6 +15,9 @@ import { getStudioDocumentTitle, isFroyekStudioMode } from './lib/froyekBrand';
 import { SuperAdmin } from './components/SuperAdmin';
 import { parseFroyekLaunchParams, useFroyekBridgeRuntime } from './architecture/bridgeRuntime';
 import { collectSiteRegulationWarnings } from './mcp/designValidator';
+import { clearAutoImportHashEverywhere, decodeAutoImportHash, isAutoImportLocation } from './lib/autoImport';
+import { parseStudioDocument } from './lib/persistence';
+import { fileActions } from './components/editor/file-actions';
 
 function shouldShowOpeningShare(loc: Location): boolean {
   const launch = parseFroyekLaunchParams(
@@ -58,6 +61,47 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0F1419' : '#F3F4F6');
   }, [theme]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const applyAutoImport = async (raw: unknown, opts?: { clearHash?: boolean; sourceLabel?: string }) => {
+      const opened = parseStudioDocument(raw, 'auto-import.json');
+      if (!opened) throw new Error('Payload auto-import bukan dokumen Froyek 3D yang valid');
+      clearActiveProject();
+      setOpenShare(null);
+      useStore.getState().setImportedSessionLock(true);
+      await fileActions.applyOpenedDocument(opened, { pushHistory: false });
+      useStore.getState().setImportedSessionLock(true);
+      if (opts?.clearHash) clearAutoImportHashEverywhere();
+      if (cancelled) return;
+      setView('editor');
+      const st = useStore.getState();
+      st.ui({ resetViewRequest: st.resetViewRequest + 1 });
+      toast(opts?.sourceLabel ?? 'Model diimpor otomatis ke Studio 3D', 'success');
+    };
+    if (isAutoImportLocation(window.location.search, window.location.hash)) {
+      const payload = decodeAutoImportHash(window.location.hash);
+      if (payload) {
+        void applyAutoImport(payload.json, { clearHash: true }).catch((e) => {
+          if (!cancelled) toast((e as Error).message || 'Auto-import gagal', 'error');
+        });
+      }
+    }
+    const onMessage = (ev: MessageEvent) => {
+      const data = ev.data as Record<string, unknown> | null;
+      if (!data || typeof data !== 'object' || data.type !== 'FROYEK_3D_AUTO_IMPORT') return;
+      const payload = data.project ?? data.ideal ?? data.payload;
+      if (payload === undefined) return;
+      void applyAutoImport(payload, { sourceLabel: 'Model diterima dari Canvas AI' }).catch((e) => {
+        toast((e as Error).message || 'Auto-import dari Canvas AI gagal', 'error');
+      });
+    };
+    window.addEventListener('message', onMessage);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('message', onMessage);
+    };
+  }, []);
 
   useEffect(() => {
     let cancel = false;

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type {
   CustomComponent, DimensionLine, DoorMaterial, Item, ItemConfig, ItemType, LedConfig, Materials, ProjectData,
   ProjectSettings, Theme, ToolId, TopSubMode, UiMode, V3, ViewMode, Wall, CountertopSettings, ItemScope, ScopeDefault,
-  AppMode, ProdView, PriceItem, DimLayers, DimUnit, ProductionSettings, ProdTab, CatalogItem,
+  AppMode, ProdView, PriceItem, DimLayers, DimUnit, ProductionSettings, ProdTab, CatalogItem, FroyekNotice,
 } from './types';
 import { APP_VERSION, DEFAULT_LED, DEFAULT_MATERIALS, DEFAULT_SETTINGS, FORMAT_VERSION, TYPE_LABELS } from './lib/constants';
 import { isMobileViewport, storage, uid } from './lib/utils';
@@ -97,6 +97,8 @@ interface UIState {
   showHouseWizard: boolean;
   showImportJson: boolean;
   embedMode: boolean;
+  importedSessionLock: boolean;
+  froyekNotices: FroyekNotice[];
   froyekSession: FroyekSessionState;
 }
 
@@ -156,6 +158,8 @@ export interface EditorStore extends Snapshot, UIState {
   addCustomComponent: (c: CustomComponent) => void; removeCustomComponent: (id: string) => void; setCustomComponents: (c: CustomComponent[]) => void;
 
   setDesignDomain: (domain: DesignDomain) => void;
+  setImportedSessionLock: (locked: boolean) => void;
+  setFroyekNotices: (notices: FroyekNotice[]) => void;
   loadHouseScene: (scene: HouseSceneV1, opts?: { pushHistory?: boolean; resetCamera?: boolean }) => void;
   updateHouseScene: (updater: (prev: HouseSceneV1) => HouseSceneV1, pushHistory?: boolean) => void;
   applyArchCommandsToStore: (commands: ArchCommand[]) => { lines: string[]; violations: string[] };
@@ -255,6 +259,8 @@ const initialUI: UIState = {
   showHouseWizard: false,
   showImportJson: false,
   embedMode: false,
+  importedSessionLock: false,
+  froyekNotices: [],
   froyekSession: { connected: false, sessionNonce: null, readOnly: false, rabLoading: false, lastSyncedAt: null },
 };
 
@@ -328,7 +334,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
     set({
       projectName: name, createdAt: new Date().toISOString(), settings: DEFAULT_SETTINGS, walls: [], items: [], dimensions: [],
       past: [], future: [], selectedIds: [], dirty: false, openIds: [],
-      projectDoc: null, docPast: [], docFuture: [], docPending: false,
+      projectDoc: null, docPast: [], docFuture: [], docPending: false, importedSessionLock: false, froyekNotices: [],
     });
     if (isProjectDocV1Enabled()) {
       const snapGizmoCm = Math.max(0.1, get().snapSize / 10);
@@ -387,7 +393,8 @@ export const useStore = create<EditorStore>()((set, get) => ({
     const customComponents = data.customComponents?.length ? data.customComponents : get().customComponents;
     const projectName = data.projectName || (data as { name?: string }).name || 'Proyek';
     const createdAt = data.createdAt || new Date().toISOString();
-    const cleared = { past: [] as Snapshot[], future: [] as Snapshot[], selectedIds: [] as string[], dirty: false, openIds: [] as string[], docPast: [] as HistoryEntry[], docFuture: [] as HistoryEntry[], docPending: false };
+    const notices: FroyekNotice[] = data.notices ?? data.froyekSourceIdeal?.notices ?? get().froyekNotices ?? [];
+    const cleared = { past: [] as Snapshot[], future: [] as Snapshot[], selectedIds: [] as string[], dirty: false, openIds: [] as string[], docPast: [] as HistoryEntry[], docFuture: [] as HistoryEntry[], docPending: false, importedSessionLock: true, froyekNotices: notices };
     if (!isProjectDocV1Enabled()) {
       set({ projectName, createdAt, settings, walls, items, dimensions, customComponents, projectDoc: null, ...cleared });
       return;
@@ -798,6 +805,8 @@ export const useStore = create<EditorStore>()((set, get) => ({
   setCustomComponents: (c) => set({ customComponents: c }),
 
   setDesignDomain: (designDomain) => set({ designDomain }),
+  setImportedSessionLock: (importedSessionLock) => set({ importedSessionLock }),
+  setFroyekNotices: (froyekNotices) => set({ froyekNotices }),
   loadHouseScene: (scene, opts) => set((s) => {
     const ensured = ensureHouseSceneV1(scene);
     return {
@@ -808,6 +817,8 @@ export const useStore = create<EditorStore>()((set, get) => ({
       archPast: opts?.pushHistory && s.houseScene ? [...s.archPast.slice(-39), s.houseScene] : [],
       archFuture: opts?.pushHistory ? [] : [],
       selectedArchIds: [],
+      importedSessionLock: true,
+      froyekNotices: (ensured as unknown as { notices?: FroyekNotice[] }).notices ?? s.froyekNotices,
       dirty: Boolean(opts?.pushHistory),
       ...(opts?.resetCamera !== false ? { resetViewRequest: s.resetViewRequest + 1 } : {}),
     };

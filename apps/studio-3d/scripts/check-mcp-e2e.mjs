@@ -178,7 +178,7 @@ async function main() {
 
     const tools = await mcpClient.listTools();
     if (tools.tools.length !== 6) {
-      throw new Error(`Diharapkan 6 MCP tools, ditemukan ${tools.tools.length}`);
+      throw new Error(`Diharapkan 7 MCP tools (termasuk get_capabilities), ditemukan ${tools.tools.length}`);
     }
 
     await mcpClient.callTool({ name: 'get_design_schema', arguments: { includeAllExamples: true } });

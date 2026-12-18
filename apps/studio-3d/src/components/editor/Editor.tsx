@@ -27,6 +27,7 @@ import type { DoorMaterial } from '../../types';
 import { timeAgo } from '../../lib/utils';
 import { isFroyekStudioMode, scopedStudioStorageKey } from '../../lib/froyekBrand';
 import { generateArchitecturalHouse } from '../../architecture/geometry';
+import { decodeAutoImportHash, isAutoImportLocation } from '../../lib/autoImport';
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
 import { MobileChrome, MobileDrawers, MobileTopbar } from '../mobile/MobileUI';
 import { MobileV2Bottom, MobileV2CanvasHud, MobileV2TopBar } from '../mobile/MobileShell';
@@ -80,9 +81,10 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       return false;
     };
     const ensureStarterHouse = async () => {
+      if (useStore.getState().importedSessionLock) return;
       const savedHouse = await loadHouseSceneDraft('draft');
       const cur = useStore.getState();
-      if (cur.houseScene || cur.items.length) return;
+      if (cur.importedSessionLock || cur.houseScene || cur.items.length) return;
       if (savedHouse) {
         cur.loadHouseScene(savedHouse.scene);
         cur.markSaved();
@@ -102,6 +104,16 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       cur.markSaved();
       cur.ui({ resetViewRequest: cur.resetViewRequest + 1 });
     };
+    if (typeof window !== 'undefined') {
+      const autoPayload = isAutoImportLocation(window.location.search, window.location.hash)
+        ? decodeAutoImportHash(window.location.hash)
+        : null;
+      if (autoPayload) {
+        // Scene diimpor dari URL: jangan biarkan draft Dexie / starter house menimpa.
+        useStore.getState().setImportedSessionLock(true);
+        return;
+      }
+    }
     if (isArchBridgeLaunch()) {
       const hasParentHost = typeof window !== 'undefined' && (Boolean(window.opener) || window.parent !== window);
       if (!hasParentHost && !useStore.getState().houseScene) {
@@ -110,7 +122,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       }
       const bridgeWait = window.setTimeout(() => {
         const cur = useStore.getState();
-        if (!cur.houseScene && !cur.froyekSession.connected) {
+        if (!cur.importedSessionLock && !cur.houseScene && !cur.froyekSession.connected) {
           void ensureStarterHouse();
         }
       }, 1500);
@@ -121,13 +133,13 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       return;
     }
     const offerLegacy = () => loadDraft().then((d) => {
-      if (isArchBridgeLaunch()) return;
+      if (isArchBridgeLaunch() || useStore.getState().importedSessionLock) return;
       if (d && d.data.cabinets.length) setDraft({ savedAt: d.savedAt, name: d.data.projectName, count: d.data.cabinets.length });
       else if (!useStore.getState().items.length) setStartChat(true);
     });
     if (isProjectDocV1Enabled()) {
       loadProjectDocDraft().then((bundle) => {
-        if (isArchBridgeLaunch()) return;
+        if (isArchBridgeLaunch() || useStore.getState().importedSessionLock) return;
         if (bundle && bundle.doc.items.length) setDraft({ savedAt: bundle.savedAt, name: bundle.doc.meta.nama, count: bundle.doc.items.length });
         else void offerLegacy();
       });

@@ -187,6 +187,14 @@ export interface DimensionLine {
   label?: string;
 }
 
+export interface FroyekNotice {
+  severity: 'info' | 'warning' | 'limitation';
+  element?: string;
+  requested?: string;
+  appliedAlternative?: string;
+  userMessage: string;
+}
+
 export interface ProjectData {
   formatVersion: string;
   appVersion: string;
@@ -198,6 +206,8 @@ export interface ProjectData {
   cabinets: Item[];
   dimensions: DimensionLine[];
   customComponents: CustomComponent[];
+  notices?: FroyekNotice[];
+  froyekSourceIdeal?: { notices?: FroyekNotice[] };
 }
 
 export interface LibraryEntry {
