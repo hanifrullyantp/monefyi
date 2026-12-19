@@ -54,7 +54,7 @@ export function ArchStudioControls() {
       {/* Grup Rumah & Kabinet selalu terjangkau tanpa pindah tab */}
       <button
         type="button"
-        className="btn btn-sm btn-secondary shrink-0"
+        className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"
         style={BTN}
         title="Wizard Rumah baru / gambar ruang (wall tool)"
         onClick={() => {
@@ -62,25 +62,25 @@ export function ArchStudioControls() {
           else { s.setDesignDomain('architecture'); s.ui({ archTool: 'draw_room' }); }
         }}
       >
-        <Plus size={11} /> <span className="hidden xl:inline">Ruang / Rumah</span>
+        <Plus size={11} /> <span className="hidden min-[1760px]:inline">Ruang / Rumah</span>
       </button>
       <button
         type="button"
-        className="btn btn-sm btn-secondary shrink-0"
+        className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"
         style={BTN}
         title="Buka Library Kabinet di mode Interior"
         onClick={() => { s.setDesignDomain('interior'); s.ui({ showLibrary: true }); }}
       >
-        <Layers size={11} /> <span className="hidden xl:inline">Library Kabinet</span>
+        <Layers size={11} /> <span className="hidden min-[1760px]:inline">Library Kabinet</span>
       </button>
       <button
         type="button"
-        className="btn btn-sm btn-secondary shrink-0"
+        className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"
         style={BTN}
         title="Magic Layout Wizard dapur & kabinet"
         onClick={() => { s.setDesignDomain('interior'); s.ui({ showWizard: true }); }}
       >
-        <Sparkles size={11} /> <span className="hidden xl:inline">Magic Kitchen</span>
+        <Sparkles size={11} /> <span className="hidden min-[1760px]:inline">Magic Kitchen</span>
       </button>
 
       {isArch && scene && (
@@ -132,7 +132,7 @@ export function ArchStudioControls() {
           {/* Atap / Dollhouse */}
           <button
             type="button"
-            className={`btn btn-sm shrink-0 ${s.roofMode !== 'solid' ? 'pill-active' : 'btn-secondary'}`}
+            className={`btn btn-sm shrink-0 whitespace-nowrap ${s.roofMode !== 'solid' ? 'pill-active' : 'btn-secondary'}`}
             style={BTN}
             title="Mode Dollhouse: buka atau transparankan atap"
             onClick={() => {
@@ -311,7 +311,7 @@ export function ArchStudioControls() {
           {/* Gambar Kerja 2D + Wizard Rumah */}
           <button
             type="button"
-            className="btn btn-sm btn-secondary shrink-0"
+            className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"
             style={BTN}
             title="Gambar Kerja 2D"
             onClick={() => s.ui({ showBlueprint2D: true })}
@@ -320,7 +320,7 @@ export function ArchStudioControls() {
           </button>
           <button
             type="button"
-            className="btn btn-sm btn-secondary shrink-0"
+            className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"
             style={BTN}
             title="Wizard Rumah"
             onClick={() => s.ui({ showHouseWizard: true })}

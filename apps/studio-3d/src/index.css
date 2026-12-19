@@ -18,8 +18,8 @@
   --bg-selected: #E8F5EF;
   --border: #E5E7EB;
   --text-primary: #111827;
-  --text-secondary: #6B7280;
-  --text-tertiary: #9CA3AF;
+  --text-secondary: #4B5563;
+  --text-tertiary: #5B6472;
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
   --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
   --shadow-lg: 0 12px 32px rgba(0,0,0,0.12);
@@ -47,7 +47,7 @@
 
   /* Active toggle pill (state) vs single primary CTA */
   --pill-active-bg: rgba(16, 185, 129, 0.14);
-  --pill-active-fg: #047857;
+  --pill-active-fg: #065F46;
   --pill-active-border: rgba(16, 185, 129, 0.35);
   --cta-bg: #0A3A2E;
   --cta-hover: #0E4D3D;
@@ -63,7 +63,7 @@
   --border: #30363D;
   --text-primary: #F0F6FC;
   --text-secondary: #8B949E;
-  --text-tertiary: #6E7681;
+  --text-tertiary: #9CA3AF;
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
   --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
   --shadow-lg: 0 12px 32px rgba(0,0,0,0.5);
