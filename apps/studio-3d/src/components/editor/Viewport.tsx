@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Compass, Copy, DoorOpen, Settings2, Trash2, X } from 'lucide-react';
+import { Compass, Copy, DoorOpen, Focus, Settings2, Trash2, X } from 'lucide-react';
 import { sceneSource, captureDoc, commitDockCommand } from '../../projectdoc/session';
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
@@ -570,6 +570,10 @@ export function Viewport() {
   const selectedArchRoom = archActive && archScene
     ? archScene.rooms.find((r) => selectedArchIds.includes(r.id)) ?? null
     : null;
+  const selectedArchFurniture = archActive && archScene
+    ? archScene.furniture.find((f) => selectedArchIds.includes(f.id)) ?? null
+    : null;
+  const noticesVisible = froyekNotices.length > 0 && !noticesDismissed;
   const selectedIds = useStore((s) => s.selectedIds);
   const items = useStore((s) => s.items);
   const openCabinetIds = useStore((s) => s.openCabinetIds);
@@ -696,6 +700,7 @@ export function Viewport() {
           type="button"
           title="Kompas & Arah Jalan Depan (Klik untuk reset kamera ke tampak depan)"
           aria-label="Kompas Orientasi 3D"
+          data-testid="compass-btn"
           onClick={() => {
             useStore.getState().setViewMode('perspective');
             sceneRef.current?.fitArchitectureCamera(true);
@@ -722,33 +727,74 @@ export function Viewport() {
         </button>
       )}
 
-      {/* HUD pintu kabinet/furnitur terpilih: toggle cepat tanpa ganti tool */}
-      {!walkthroughMode && hudDoorIds.length > 0 && useStore.getState().shareMode !== 'view' && (
+      {/* Contextual Selection Pill — kabinet/furnitur terpilih (termasuk pintu) */}
+      {!walkthroughMode && selectedArchFurniture && archScene && (
         <div
-          className="absolute top-3 left-3 z-30 flex items-center gap-2 px-3 py-2 rounded-2xl shadow-xl text-[11px] backdrop-blur-md"
-          style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+          data-testid="contextual-selection-pill"
+          className="absolute left-1/2 -translate-x-1/2 z-30 max-w-[92vw] flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-2xl shadow-xl text-[11px] backdrop-blur-md"
+          style={{ top: noticesVisible ? 172 : 12, background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+        >
+          <div className="flex items-center gap-1.5 font-extrabold text-[12px]">
+            <span className="w-2 h-2 rounded-full bg-amber-500" />
+            <span>{selectedArchFurniture.label}</span>
+            <span className="font-semibold text-[11px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+              · {selectedArchFurniture.wM.toFixed(2)} × {selectedArchFurniture.dM.toFixed(2)} × {selectedArchFurniture.hM.toFixed(2)} m
+            </span>
+          </div>
+          {useStore.getState().shareMode !== 'view' && (
+            <>
+              <div className="divider-v" />
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                data-testid="hud-toggle-cabinet-door"
+                onClick={toggleHudDoors}
+                style={{ height: 28, padding: '0 8px', fontSize: 11 }}
+              >
+                <DoorOpen size={13} /> {hudAllOpen ? 'Tutup Pintu' : 'Buka Pintu'}
+              </button>
+              <button type="button" className="icon-btn" style={{ width: 26, height: 26 }} title="Duplikat kabinet" onClick={() => {
+                const st = useStore.getState();
+                const src = selectedArchFurniture;
+                const copy = { ...src, id: `furn-${Date.now().toString(36)}`, xM: src.xM + 0.25, label: `${src.label} (salinan)` };
+                st.updateHouseScene((prev) => ({ ...prev, meta: { ...prev.meta, revision: prev.meta.revision + 1 }, furniture: [...prev.furniture, copy] }));
+                st.setArchSelection([copy.id]);
+              }}><Copy size={13} /></button>
+              <button type="button" className="icon-btn" style={{ width: 26, height: 26 }} title="Fokus kamera" onClick={() => sceneRef.current?.focus([selectedArchFurniture.id])}><Focus size={13} /></button>
+              <button type="button" className="icon-btn" style={{ width: 26, height: 26 }} title="Hapus kabinet" onClick={() => {
+                const st = useStore.getState();
+                st.updateHouseScene((prev) => ({ ...prev, meta: { ...prev.meta, revision: prev.meta.revision + 1 }, furniture: prev.furniture.filter((f) => f.id !== selectedArchFurniture.id) }));
+                st.setArchSelection([]);
+              }}><Trash2 size={13} /></button>
+            </>
+          )}
+          <button type="button" className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan kabinet" onClick={() => useStore.getState().setArchSelection([])}><X size={13} /></button>
+        </div>
+      )}
+      {!walkthroughMode && hudDoorIds.length > 0 && !selectedArchFurniture && useStore.getState().shareMode !== 'view' && (
+        <div
+          data-testid="contextual-selection-pill"
+          className="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-2xl shadow-xl text-[11px] backdrop-blur-md"
+          style={{ top: noticesVisible ? 172 : 12, background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
         >
           <div className="flex items-center gap-1.5 font-extrabold text-[12px]">
             <span className="w-2 h-2 rounded-full bg-amber-500" />
             {hudDoorIds.length} terpilih
           </div>
           <div className="divider-v" />
-          <button
-            type="button"
-            className="btn btn-sm btn-secondary"
-            data-testid="hud-toggle-cabinet-door"
-            onClick={toggleHudDoors}
-          >
-            <DoorOpen size={13} /> Buka / Tutup Pintu
+          <button type="button" className="btn btn-sm btn-secondary" data-testid="hud-toggle-cabinet-door" onClick={toggleHudDoors} style={{ height: 28, padding: '0 8px', fontSize: 11 }}>
+            <DoorOpen size={13} /> {hudAllOpen ? 'Tutup Pintu' : 'Buka Pintu'}
           </button>
+          <button type="button" className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan" onClick={() => useStore.getState().clearSelection()}><X size={13} /></button>
         </div>
       )}
 
-      {/* Kartu Kontekstual Klik Ruang: Ukuran Nyata & Ganti Material 1-Klik (Fase 4) */}
+      {/* Contextual Selection Pill — ruang terpilih: Ukuran Nyata & Ganti Material 1-Klik */}
       {archActive && !walkthroughMode && selectedArchRoom && archScene && (
         <div
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-[92vw] flex flex-wrap items-center gap-2 px-3 py-2 rounded-2xl shadow-xl text-[11px] backdrop-blur-md"
-          style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+          data-testid="contextual-selection-pill"
+          className="absolute left-1/2 -translate-x-1/2 z-30 max-w-[92vw] flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-2xl shadow-xl text-[11px] backdrop-blur-md"
+          style={{ top: noticesVisible ? 172 : 12, background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
         >
           <div className="pr-1">
             <div className="font-extrabold text-[12px] flex items-center gap-1.5">

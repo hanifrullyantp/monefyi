@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addArchitecturalCreaseLines } from '../three/creaseEdges';
 import type {
   ArchCabinetSpec,
   ArchFloorMaterial,
@@ -535,6 +536,10 @@ function buildWallSegment(
     boxPiece(cursor, xMaxWall, 0, hMm, wallMat);
   }
 
+  g.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh && !mesh.userData?.crease) addArchitecturalCreaseLines(mesh, { opacity: wall.interior ? 0.1 : 0.14 });
+  });
   tagArch(g, wall.id, 'wall', wall.interior ? 'Dinding Dalam' : 'Dinding Luar');
   return g;
 }

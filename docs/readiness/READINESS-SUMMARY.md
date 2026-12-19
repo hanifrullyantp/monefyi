@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-18T00:00:00+07:00 (ML AI Code Agent (2026-12-18): Perbaikan contoh desain MCP 'tipe-105-courtyard-2lt' — panjang tangga L dinaikkan 2,4 m → 3,3 m agar pijakan memenuhi standar ergonomis (≥ 25 cm), memulihkan 7 tes yang gagal di tests/phase5-mcp.test.ts & tests/share-view-doors.test.ts. Suite penuh 25/25 file (114/114 tes), typecheck & build lulus. Belum di-deploy (tetap di remainingItems).)
+- **Pembaruan Terakhir:** 2026-12-20T00:00:00+07:00 (ML AI Code Agent (2026-12-20): Overhaul UI/UX studio-3d di branch kerja (belum merge/deploy).)
 - **Skor Keseluruhan Jujur:** **81 / 100** (skor mentah tertimbang sebelum pembatasan blocker: 82/100)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 9 modul · 19 relasi · 73 selesai · 21 belum selesai (**2 blocker KRITIS**)

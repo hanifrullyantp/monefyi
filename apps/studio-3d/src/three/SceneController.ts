@@ -109,8 +109,8 @@ export class SceneController {
   private previewGroup = new THREE.Group();
   private selHelpers = new Map<string, THREE.BoxHelper>();
   private grid: THREE.Group;
-  private gridMajorMat!: THREE.LineBasicMaterial;
-  private gridMinorMat!: THREE.LineBasicMaterial;
+  private gridMajorMat!: THREE.ShaderMaterial;
+  private gridMinorMat!: THREE.ShaderMaterial;
   private dirLight: THREE.DirectionalLight;
   private ambient: THREE.AmbientLight; private hemi: THREE.HemisphereLight; private fill: THREE.DirectionalLight;
   private peopleGroup = new THREE.Group();
@@ -301,8 +301,20 @@ export class SceneController {
       target.push(-half, 0, v, half, 0, v);
       target.push(v, 0, -half, v, 0, half);
     }
-    this.gridMinorMat = new THREE.LineBasicMaterial({ color: 0xc2cbd6, transparent: true, opacity: 0.2, depthWrite: false });
-    this.gridMajorMat = new THREE.LineBasicMaterial({ color: 0x8d99a8, transparent: true, opacity: 0.36, depthWrite: false });
+    const fadeMat = (hex: number, opacity: number) => new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uColor: { value: new THREE.Color(hex) },
+        uOpacity: { value: opacity },
+        uInner: { value: spanM * 0.22 },
+        uOuter: { value: spanM * 0.5 },
+      },
+      vertexShader: `varying vec3 vWorld; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vWorld = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uOpacity; uniform float uInner; uniform float uOuter; varying vec3 vWorld; void main(){ float d = length(vWorld.xz); float a = uOpacity * (1.0 - smoothstep(uInner, uOuter, d)); if (a < 0.004) discard; gl_FragColor = vec4(uColor, a); }`,
+    });
+    this.gridMinorMat = fadeMat(0xc2cbd6, 0.2);
+    this.gridMajorMat = fadeMat(0x8d99a8, 0.36);
     const minorGeo = new THREE.BufferGeometry();
     minorGeo.setAttribute('position', new THREE.Float32BufferAttribute(minorPos, 3));
     const majorGeo = new THREE.BufferGeometry();
@@ -516,8 +528,8 @@ export class SceneController {
       if (!(this.scene.background instanceof THREE.Color)) this.scene.background = new THREE.Color();
       (this.scene.background as THREE.Color).set(bg);
     }
-    this.gridMajorMat?.color.setHex(preset.gridMajorHex);
-    this.gridMinorMat?.color.setHex(preset.gridMinorHex);
+    this.gridMajorMat?.uniforms.uColor.value.setHex(preset.gridMajorHex);
+    this.gridMinorMat?.uniforms.uColor.value.setHex(preset.gridMinorHex);
     if (this.envRT) {
       const ei = this.currentEnvIntensity();
       const applyEnv = (o: THREE.Object3D) => {
@@ -559,8 +571,8 @@ export class SceneController {
     const fallback = theme === 'dark' ? '#1C2128' : '#D9E1EB';
     if (this.transparentBg) this.scene.background = null;
     else { if (!(this.scene.background instanceof THREE.Color)) this.scene.background = new THREE.Color(); (this.scene.background as THREE.Color).set(canvasColor || fallback); }
-    this.gridMajorMat?.color.set(theme === 'dark' ? '#4B5563' : '#94A3B8');
-    this.gridMinorMat?.color.set(theme === 'dark' ? '#334155' : '#CBD5E1');
+    this.gridMajorMat?.uniforms.uColor.value.set(theme === 'dark' ? '#4B5563' : '#94A3B8');
+    this.gridMinorMat?.uniforms.uColor.value.set(theme === 'dark' ? '#334155' : '#CBD5E1');
     this.invalidate(4);
   }
   setGrid(v: boolean) { this.grid.visible = v; this.invalidate(3); }

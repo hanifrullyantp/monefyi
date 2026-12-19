@@ -45,64 +45,78 @@ export function RabLiveHud() {
         .slice(0, 4)
     : [];
 
+  const furnCount = scene.furniture.length;
+  const furnSpanM = scene.furniture.reduce((sum, f) => sum + f.wM, 0);
+  const hasBuilding = scene.rooms.length > 0 || fallbackFloorM2 > 0;
+  const capsuleText = hasBuilding
+    ? `${fallbackFloorM2.toFixed(1)} m² Bangunan${areas.carportM2 > 0 ? ` · +${areas.carportM2.toFixed(1)} m² Carport` : ''}${rab ? ` · ${fmtRp(rab.totalRp)}` : ''}`
+    : `${furnCount} Unit Kabinet · Bentang ${furnSpanM.toFixed(2)} m${rab ? ` · ${fmtRp(rab.totalRp)}` : ''}`;
+
   return (
     <div
-      className="fixed bottom-24 lg:bottom-10 left-16 z-30 w-64 max-w-[calc(100vw-300px)] rounded-2xl shadow-xl backdrop-blur-md transition-all"
+      data-testid="rab-live-hud"
+      className={`fixed bottom-3 left-3 z-30 max-w-[calc(100vw-24px)] rounded-2xl shadow-xl backdrop-blur-md transition-all ${collapsed ? 'h-[34px]' : 'w-64'}`}
       style={{
         background: 'var(--bg-panel)',
         border: '1px solid var(--border)',
         color: 'var(--text-primary)',
       }}
     >
-      {/* Header */}
+      {/* Header / capsule */}
       <div
-        className="flex items-center justify-between px-3.5 py-2.5 cursor-pointer"
+        className={`flex items-center justify-between cursor-pointer ${collapsed ? 'h-[34px] px-3 gap-2 whitespace-nowrap' : 'px-3.5 py-2.5'}`}
         style={{ borderBottom: collapsed ? 'none' : '1px solid var(--border)' }}
         onClick={() => setCollapsed((v) => !v)}
+        role="button"
+        aria-expanded={!collapsed}
+        aria-label="Buka atau lipat rincian RAB live"
       >
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span
-              className="inline-block w-2 h-2 rounded-full"
-              style={{ background: connected ? '#10b981' : '#f59e0b' }}
-            />
-            <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
-              {connected ? 'Live Froyek RAB' : 'Estimasi Volume 3D'}
-            </span>
-          </div>
-          {rab ? (
-            <div className="flex items-baseline gap-2 mt-0.5">
-              <span className="text-[15px] font-extrabold tracking-tight">{fmtRp(rab.totalRp)}</span>
-              <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-                {fmtRp(rab.perM2Rp)}/m²
-              </span>
+        {collapsed ? (
+          <>
+            <div className="flex items-center gap-1.5 min-w-0 text-[11px] tabular-nums">
+              <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: connected ? '#10b981' : '#f59e0b' }} />
+              <span className="font-bold whitespace-nowrap" data-testid="rab-capsule-text">{capsuleText}</span>
             </div>
-          ) : (
-            <div className="text-[12px] font-bold mt-0.5">
-              {fallbackFloorM2.toFixed(1)} m² bangunan{areas.carportM2 > 0 ? ` · +${areas.carportM2.toFixed(1)} m² carport` : ''} · {fallbackWallM2.toFixed(1)} m² dinding
-            </div>
-          )}
-        </div>
-        <div className="flex items-center gap-0.5 shrink-0">
-          {collapsed && (
-            <button
-              type="button"
-              className="btn btn-icon-sm btn-ghost"
-              title="Unduh file .froyek3d.json"
-              aria-label="Unduh file .froyek3d.json"
-              onClick={(e) => {
-                e.stopPropagation();
-                downloadFroyek3dFile(scene);
-                toast('File .froyek3d.json diunduh', 'success');
-              }}
-            >
-              <Download size={14} />
+            <button type="button" className="btn btn-icon-sm btn-ghost shrink-0" aria-label="Toggle RAB HUD">
+              <ChevronUp size={14} />
             </button>
-          )}
-          <button type="button" className="btn btn-icon-sm btn-ghost" aria-label="Toggle RAB HUD">
-            {collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          </button>
-        </div>
+          </>
+        ) : (
+          <>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: connected ? '#10b981' : '#f59e0b' }} />
+                <span className="text-[11px] font-bold uppercase tracking-wider whitespace-nowrap" style={{ color: 'var(--text-tertiary)' }}>
+                  {connected ? 'Live Froyek RAB' : 'Estimasi RAB 3D'}
+                </span>
+              </div>
+              {rab ? (
+                <div className="flex items-baseline gap-2 mt-0.5 tabular-nums">
+                  <span className="text-[15px] font-extrabold tracking-tight">{fmtRp(rab.totalRp)}</span>
+                  <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{fmtRp(rab.perM2Rp)}/m²</span>
+                </div>
+              ) : (
+                <div className="text-[12px] font-bold mt-0.5 tabular-nums">
+                  {fallbackFloorM2.toFixed(1)} m² bangunan{areas.carportM2 > 0 ? ` · +${areas.carportM2.toFixed(1)} m² carport` : ''} · {fallbackWallM2.toFixed(1)} m² dinding
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                className="btn btn-icon-sm btn-ghost"
+                title="Unduh file .froyek3d.json"
+                aria-label="Unduh file .froyek3d.json"
+                onClick={(e) => { e.stopPropagation(); downloadFroyek3dFile(scene); toast('File .froyek3d.json diunduh', 'success'); }}
+              >
+                <Download size={14} />
+              </button>
+              <button type="button" className="btn btn-icon-sm btn-ghost" aria-label="Toggle RAB HUD">
+                <ChevronDown size={15} />
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {!collapsed && (

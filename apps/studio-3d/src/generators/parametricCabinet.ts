@@ -3,6 +3,7 @@
 // Satuan kerja: milimeter. Origin: pusat lantai kabinet, depan menghadap +Z, kamera di +Z.
 import * as THREE from 'three';
 import type { CabinetDoorType } from '../architecture/contract';
+import { addArchitecturalCreaseLines } from '../three/creaseEdges';
 
 export const CABINET_BOARD_MM = 18;
 export const CABINET_PLINTH_RECESS_MM = 28;
@@ -110,6 +111,9 @@ function box(
   const m = new THREE.Mesh(geo, mat) as unknown as BuiltCabinetPart;
   m.position.set(x, y, z);
   m.userData = { tag, ...extra };
+  if (tag === 'door-sliding' || tag === 'door-frame' || tag === 'door-track') {
+    addArchitecturalCreaseLines(m, { opacity: tag === 'door-sliding' ? 0.18 : 0.1 });
+  }
   g.add(m);
   return m;
 }
@@ -316,6 +320,7 @@ export function buildParametricCabinet(
         const leaf = new THREE.Mesh(new THREE.BoxGeometry(bayInnerW, doorH, doorThick), woodMat) as unknown as BuiltCabinetPart;
         leaf.position.set(bayInnerW / 2, 0, 0);
         leaf.userData = { tag: 'door-swing', openAngle: tier.door === 'flap_down' ? -Math.PI / 2.2 : -Math.PI * 0.53, bayIndex: b };
+        addArchitecturalCreaseLines(leaf, { opacity: 0.18 });
         pivot.add(leaf);
         if (isOpen) pivot.rotation.y = leaf.userData.openAngle as number;
         g.add(pivot);

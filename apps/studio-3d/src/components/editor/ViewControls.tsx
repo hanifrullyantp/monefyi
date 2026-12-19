@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Crosshair, DoorOpen, EyeOff, Focus, Footprints, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useStore } from '../../store';
 import type { TopSubMode, ViewMode } from '../../types';
-import { sceneRef, liveBus } from './Viewport';
+import { liveBus } from './Viewport';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { timeAgo } from '../../lib/utils';
 import { useIsMobile } from '../ui';
+import { toast } from '../ui';
+import { formatVcbMeters, parseVcbDimensionInput } from '../../lib/vcb';
 
 const VIEWS_INTERIOR: { id: ViewMode; label: string }[] = [
   { id: 'perspective', label: 'Perspective (3D)' }, { id: 'top', label: 'Top (2D plan)' }, { id: 'front', label: 'Front' }, { id: 'back', label: 'Back' }, { id: 'left', label: 'Left' }, { id: 'right', label: 'Right' }, { id: 'iso', label: 'Isometric' },
@@ -27,10 +29,38 @@ export function ViewControls() {
   const s = useStore();
   const isMobile = useIsMobile();
   const [open, setOpen] = useState<null | 'view' | 'sub'>(null);
-  const [zoom, setZoom] = useState(100);
-  useEffect(() => { const t = setInterval(() => { const z = sceneRef.current?.zoomPercent(); if (z !== undefined) setZoom(z); }, 400); return () => clearInterval(t); }, []);
-  if (isMobile && s.designDomain === 'architecture') return null;
+  const [vcbText, setVcbText] = useState('');
+  const [vcbFocused, setVcbFocused] = useState(false);
   const isArch = s.designDomain === 'architecture';
+  const selItem = !isArch && s.selectedIds.length === 1 ? s.items.find((i) => i.id === s.selectedIds[0]) ?? null : null;
+  const selFurn = isArch && s.houseScene ? s.houseScene.furniture.find((f) => s.selectedArchIds.includes(f.id)) ?? null : null;
+  const selRoom = isArch && s.houseScene ? s.houseScene.rooms.find((r) => s.selectedArchIds.includes(r.id)) ?? null : null;
+  const roomDims = selRoom ? (() => {
+    const xs = selRoom.polygon.map((p) => p.x), zs = selRoom.polygon.map((p) => p.z);
+    const w = Math.max(...xs) - Math.min(...xs), d = Math.max(...zs) - Math.min(...zs);
+    return { w: w * 1000, h: (s.houseScene?.levels.find((l) => l.index === selRoom.level)?.heightM ?? 3.2) * 1000, d: d * 1000 };
+  })() : null;
+  const selDims = selItem ? { w: selItem.dims.w, h: selItem.dims.h, d: selItem.dims.d } : selFurn ? { w: selFurn.wM * 1000, h: selFurn.hM * 1000, d: selFurn.dM * 1000 } : roomDims;
+  const dimsKey = selDims ? `${Math.round(selDims.w)}-${Math.round(selDims.h)}-${Math.round(selDims.d)}` : '';
+  useEffect(() => {
+    if (!vcbFocused && selDims) setVcbText(formatVcbMeters(selDims.w, selDims.h, selDims.d));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dimsKey, vcbFocused]);
+  const applyVcb = () => {
+    const parsed = parseVcbDimensionInput(vcbText);
+    if (!parsed || !selDims) return;
+    const next = { w: parsed.wMm, h: parsed.hMm ?? selDims.h, d: parsed.dMm ?? selDims.d };
+    if (selItem) {
+      s.patchItem(selItem.id, { dims: next });
+      toast(`Ukuran ${selItem.name} diperbarui`, 'success');
+    } else if (selFurn) {
+      s.updateHouseScene((prev) => ({ ...prev, meta: { ...prev.meta, revision: prev.meta.revision + 1 }, furniture: prev.furniture.map((f) => f.id === selFurn.id ? { ...f, wM: next.w / 1000, hM: next.h / 1000, dM: next.d / 1000 } : f) }));
+      toast(`Ukuran ${selFurn.label} diperbarui`, 'success');
+    } else {
+      toast('Ukuran ruang diubah lewat gambar ulang ruang', 'info');
+    }
+  };
+  if (isMobile && s.designDomain === 'architecture') return null;
   const views = isArch ? VIEWS_ARCH : VIEWS_INTERIOR;
   const simple = s.uiMode === 'simple' && !isArch;
   const shell = isSimpleShellActive(s.uiMode);
@@ -42,9 +72,9 @@ export function ViewControls() {
   const anyDoorOpen = archDoorIds.some((id) => s.openArchIds.includes(id)) || cabinetDoorIds.some((id) => s.openCabinetIds.includes(id)) || (!isArch && s.openIds.length > 0);
   const doorTargetsEmpty = isArch ? archDoorIds.length === 0 && cabinetDoorIds.length === 0 : s.items.length === 0;
   return (
-    <div className="absolute right-4 flex items-center gap-2 z-20" style={{ bottom: 12 }}>
+    <div className="absolute right-4 flex items-center justify-end gap-2 z-20" style={{ bottom: 12, left: 320 }}>
       {open && <div className="fixed inset-0 z-10" onMouseDown={() => setOpen(null)} />}
-      <div className="panel rounded-xl flex items-center gap-1 p-1 relative z-20">
+      <div className="panel rounded-xl flex items-center gap-1 p-1 relative z-20 min-w-0 max-w-full overflow-x-auto" data-testid="view-controls-capsule">
         {simple ? (
           <div className="seg"><button className={s.viewMode !== 'top' ? 'active' : ''} onClick={() => s.setViewMode('perspective')}>3D</button><button className={s.viewMode === 'top' ? 'active' : ''} onClick={() => s.setViewMode('top')}>2D</button></div>
         ) : (
@@ -126,11 +156,29 @@ export function ViewControls() {
         )}
         <div className="divider-v" />
         <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Zoom out" data-tip-side="top" onClick={() => s.ui({ zoomRequest: { dir: -1, n: s.zoomRequest.n + 1 } })}><Minus size={14} /></button>
-        <span className="mono text-[11px] w-11 text-center" style={{ color: 'var(--text-secondary)' }}>{zoom}%</span>
         <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Zoom in" data-tip-side="top" onClick={() => s.ui({ zoomRequest: { dir: 1, n: s.zoomRequest.n + 1 } })}><Plus size={14} /></button>
         <div className="divider-v" />
-        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Reset View" data-tip-side="top" onClick={() => { if (s.walkthroughMode) s.ui({ walkthroughMode: false }); s.ui({ resetViewRequest: s.resetViewRequest + 1 }); }}><RotateCcw size={14} /></button>
+        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Fit / Reset Kamera" data-tip-side="top" data-testid="vcb-fit-btn" onClick={() => { if (s.walkthroughMode) s.ui({ walkthroughMode: false }); s.ui({ resetViewRequest: s.resetViewRequest + 1 }); }}><RotateCcw size={14} /></button>
         <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Focus Selected (F)" data-tip-side="top" onClick={() => s.ui({ focusRequest: s.focusRequest + 1 })} disabled={focusDisabled}><Focus size={14} /></button>
+        <div className="divider-v" />
+        <label className="flex items-center gap-1.5 pl-1" data-testid="vcb-box" title="SketchUp VCB — ketik ukuran (mis. 3.2, 0.6, 2.8 atau 3200x600x2800) lalu Enter">
+          <span className="text-[11px] font-semibold max-xl:hidden" style={{ color: 'var(--text-tertiary)' }}>Ukuran</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            aria-label="Ukuran objek (VCB)"
+            data-testid="vcb-input"
+            className="mono text-[11px] tabular-nums rounded-lg px-2 w-[132px] xl:w-[168px] shrink-0"
+            style={{ height: 28, background: 'var(--bg-secondary)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+            placeholder="P, L, T (m)"
+            value={vcbText}
+            disabled={!selDims}
+            onFocus={() => setVcbFocused(true)}
+            onBlur={() => setVcbFocused(false)}
+            onChange={(e) => setVcbText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyVcb(); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') { (e.target as HTMLInputElement).blur(); } }}
+          />
+        </label>
       </div>
     </div>
   );

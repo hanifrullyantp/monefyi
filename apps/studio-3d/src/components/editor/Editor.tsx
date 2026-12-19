@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, DoorOpen, Eye, Link2, MoveDiagonal2, Palette, Settings2, GripHorizontal, Layers as LayersIcon, X } from 'lucide-react';
 import { useStore } from '../../store';
 import { TopToolbar, fileActions } from './TopToolbar';
-import { LeftToolbar } from './LeftToolbar';
+import { UnifiedToolDock } from './UnifiedToolDock';
+import { StructureOutliner } from './StructureOutliner';
 import { Viewport, sceneRef } from './Viewport';
 import { ComponentLibrary } from './ComponentLibrary';
 import { PropertiesPanel } from './PropertiesPanel';
@@ -42,7 +43,6 @@ import { forgetShareUrl } from '../../lib/share-link';
 import { AiAssistant } from './AiAssistant';
 import { RenderAi } from './RenderAi';
 
-import { ArchLeftToolbar } from '../architecture/ArchLeftToolbar';
 import { ArchInspectorPanel } from '../architecture/ArchInspectorPanel';
 import { RabLiveHud } from '../architecture/RabLiveHud';
 import { HouseWizardModal } from '../architecture/HouseWizardModal';
@@ -327,10 +327,27 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
         }
         return;
       }
+      if (st.designDomain === 'architecture') {
+        switch (k) {
+          case 'v': st.ui({ archTool: 'select' }); return;
+          case 'r': if (!readOnly) st.ui({ archTool: 'draw_room' }); return;
+          case 'w': if (!readOnly) st.ui({ archTool: 'draw_wall' }); return;
+          case 'd': if (!readOnly) st.ui({ archTool: 'place_door' }); return;
+          case 'j': if (!readOnly) st.ui({ archTool: 'place_window' }); return;
+          case 'm': if (!readOnly) st.ui({ archTool: 'move' }); return;
+          case 'q': if (!readOnly) st.ui({ archTool: 'rotate' }); return;
+          case 't': st.ui({ archTool: 'tape' }); return;
+          case 'b': if (!readOnly) st.ui({ archTool: 'paint' }); return;
+          case 'c': st.ui({ showImportJson: true }); return;
+          case 'o': st.toggleAllDoors(); return;
+          case 'f': sceneRef.current?.fitArchitectureCamera(true); return;
+          case 'i': st.ui({ archInspectorCollapsed: !st.archInspectorCollapsed }); return;
+        }
+      }
       switch (k) {
         case 'v': st.setTool('select'); break; case 'h': st.setTool('hand'); break; case 'o': st.setTool('orbit'); break; case 'z': st.setTool('zoom'); break;
         case 'm': if (!readOnly) st.setTool('move'); break; case 'r': if (!readOnly) st.setTool('rotate'); break; case 's': if (!readOnly) st.setTool('scale'); break; case 't': st.setTool('tape'); break;
-        case 'd': if (!readOnly) st.setTool('dimension'); break; case 'b': if (!readOnly) st.setTool('paint'); break; case 'i': if (!readOnly) st.setTool('eyedropper'); break;
+        case 'd': if (!readOnly) st.setTool('dimension'); break; case 'b': if (!readOnly) st.setTool('paint'); break; case 'i': st.ui({ showProps: !st.showProps }); break; case 'q': if (!readOnly) st.setTool('rotate'); break; case 'c': if (!readOnly) st.ui({ showLibrary: !st.showLibrary }); break;
         case 'escape': st.clearSelection(); st.ui({ dialog: null }); sceneRef.current?.clearMeasures(); break;
         case 'delete': case 'backspace': if (!readOnly && st.selectedIds.length) { e.preventDefault(); st.removeItems(st.selectedIds); } break;
         case 'f': st.ui({ focusRequest: st.focusRequest + 1 }); break;
@@ -390,22 +407,23 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       <div className={`flex-1 flex min-h-0 relative${mobileV2 ? ' mv2-stage' : ''}`}>
         <div className="flex-1 relative min-w-0 min-h-0 h-full">
           <Viewport />
-          {!inProd && !shell && (s.designDomain === 'architecture' ? <ArchLeftToolbar /> : <LeftToolbar />)}
+          {!inProd && !shell && <UnifiedToolDock />}
           {s.showLibrary && !isMobile && !inProd && !shell && s.designDomain === 'interior' && <div className="float-panel" style={{ left: 68, top: 12, bottom: 12 }}><ComponentLibrary /></div>}
           {showLayersFloating && !shell && s.designDomain === 'interior' && <FloatingLayers />}
           {!mobileV2 && <ViewControls />}
           {!shell && <DimensionPanel />}
           {!inProd && !mobileV2 && <RabLiveHud />}
-          {!isMobile && !inProd && !shell && s.designDomain === 'architecture' && (
+          {!isMobile && !inProd && !shell && (
             <button
               type="button"
-              aria-label={s.archInspectorCollapsed ? 'Tampilkan panel inspektor' : 'Lipat panel inspektor'}
-              title={s.archInspectorCollapsed ? 'Tampilkan Panel Inspektor' : 'Sembunyikan Panel agar Kanvas Lega'}
-              onClick={() => s.ui({ archInspectorCollapsed: !s.archInspectorCollapsed })}
+              data-testid="tray-collapse-btn"
+              aria-label={((s.designDomain === 'architecture' ? s.archInspectorCollapsed : !s.showProps) || !showSidebar) ? 'Tampilkan panel inspektor' : 'Lipat panel inspektor'}
+              title={((s.designDomain === 'architecture' ? s.archInspectorCollapsed : !s.showProps) || !showSidebar) ? 'Tampilkan Panel Inspektor (I)' : 'Sembunyikan Panel agar Kanvas Lega (I)'}
+              onClick={() => s.designDomain === 'architecture' ? s.ui({ archInspectorCollapsed: !s.archInspectorCollapsed }) : s.ui({ showProps: !s.showProps })}
               className="absolute right-2 top-1/2 -translate-y-1/2 z-30 flex items-center gap-1 px-1.5 py-2.5 rounded-xl shadow-md text-[11px] font-semibold"
               style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
             >
-              {s.archInspectorCollapsed ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+              {(!showSidebar) ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
             </button>
           )}
           {mobileV2 && !inProd && <MobileV2CanvasHud />}
@@ -414,15 +432,24 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
           <aside className="relative flex flex-col shrink-0 theme-transition" style={{ width: sidebarW, background: 'var(--bg-panel)', borderLeft: '1px solid var(--border)' }}>
             <div className="sidebar-resizer" style={{ touchAction: 'none' }} onPointerDown={onSidebarResize} title="Resize panel" />
             {s.designDomain === 'architecture' ? (
-              <div className="flex-1 min-h-0 overflow-y-auto"><ArchInspectorPanel /></div>
+              <>
+                <div className="seg m-2" role="tablist" aria-label="Panel kanan studio">
+                  <button role="tab" aria-selected={sidebarTab === 'props'} className={`flex-1 ${sidebarTab === 'props' ? 'active' : ''}`} onClick={() => setSidebarTab('props')}><Settings2 size={13} />Inspektor</button>
+                  <button role="tab" aria-selected={sidebarTab === 'layers'} className={`flex-1 ${sidebarTab === 'layers' ? 'active' : ''}`} onClick={() => setSidebarTab('layers')}><LayersIcon size={13} />Struktur</button>
+                  <button role="tab" aria-selected={sidebarTab === 'material'} className={`flex-1 ${sidebarTab === 'material' ? 'active' : ''}`} onClick={() => setSidebarTab('material')}><Palette size={13} />Material</button>
+                </div>
+                <div className="flex-1 min-h-0 overflow-y-auto" data-testid="right-studio-tray">
+                  {sidebarTab === 'layers' ? <StructureOutliner /> : sidebarTab === 'material' ? <MaterialPanel /> : <ArchInspectorPanel />}
+                </div>
+              </>
             ) : (
               <>
-                <div className="seg m-2">
-                  <button className={`flex-1 ${sidebarTab === 'props' ? 'active' : ''}`} onClick={() => setSidebarTab('props')}><Settings2 size={13} />Props</button>
-                  <button className={`flex-1 ${sidebarTab === 'layers' ? 'active' : ''}`} onClick={() => { setSidebarTab('layers'); s.ui({ layersDocked: true, showLayers: true }); }}><LayersIcon size={13} />Layer</button>
+                <div className="seg m-2" role="tablist" aria-label="Panel kanan studio">
+                  <button role="tab" aria-selected={sidebarTab === 'props'} className={`flex-1 ${sidebarTab === 'props' ? 'active' : ''}`} onClick={() => setSidebarTab('props')}><Settings2 size={13} />Inspektor</button>
+                  <button role="tab" aria-selected={sidebarTab === 'layers'} className={`flex-1 ${sidebarTab === 'layers' ? 'active' : ''}`} onClick={() => { setSidebarTab('layers'); s.ui({ layersDocked: true, showLayers: true }); }}><LayersIcon size={13} />Struktur</button>
                   <button className={`flex-1 ${sidebarTab === 'material' ? 'active' : ''}`} onClick={() => setSidebarTab('material')}><Palette size={13} />Material</button>
                 </div>
-                <div className="flex-1 min-h-0">{sidebarTab === 'layers' ? <LayersPanel embedded /> : sidebarTab === 'material' ? <MaterialPanel /> : <PropertiesPanel embedded />}</div>
+                <div className="flex-1 min-h-0" data-testid="right-studio-tray">{sidebarTab === 'layers' ? (s.items.length ? <LayersPanel embedded /> : <StructureOutliner />) : sidebarTab === 'material' ? <MaterialPanel /> : <PropertiesPanel embedded />}</div>
               </>
             )}
           </aside>

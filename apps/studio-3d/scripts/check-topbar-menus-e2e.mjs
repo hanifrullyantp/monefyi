@@ -19,6 +19,36 @@ async function loadPlaywright() {
   }
 }
 
+async function waitForBoot(page, timeout = 15000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    try {
+      const ok = await page.evaluate(() => [...document.querySelectorAll('header')].some((h) => h.getBoundingClientRect().height > 10 && h.querySelector('button')));
+      if (ok) return;
+    } catch { /* navigation/context swap mid-poll */ }
+    await page.waitForTimeout(150);
+  }
+  throw new Error('Studio shell did not boot within ' + timeout + 'ms');
+}
+
+async function clickCenter(page, locator, timeout = 30000) {
+  const el = await locator.elementHandle({ timeout });
+  if (!el) throw new Error('element not found for click');
+  await page.evaluate((node) => node.click(), el);
+  await el.dispose();
+}
+
+async function settle(page, timeout = 60000) {
+  const start = Date.now();
+  let fast = 0;
+  while (Date.now() - start < timeout) {
+    const t = Date.now();
+    try { await page.evaluate(() => document.readyState); if (Date.now() - t < 200) fast++; else fast = 0; } catch { fast = 0; }
+    if (fast >= 2) return;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
 const server = spawn('./node_modules/.bin/vite', ['preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: STUDIO_DIR, stdio: 'ignore' });
 let browser;
 const failures = [];
@@ -35,11 +65,12 @@ try {
     const ctx = await browser.newContext({ viewport: { width: w, height: 800 } });
     const page = await ctx.newPage();
     await page.goto(`${BASE}/?sync=froyek`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('header button', { timeout: 15000 });
+    await waitForBoot(page);
+    await settle(page);
     await page.waitForTimeout(1200);
 
     for (const label of ['File', 'Edit', 'Lihat', 'Visual', 'Bantuan']) {
-      await page.locator('header button', { hasText: new RegExp(`^${label}$`) }).first().click();
+      await clickCenter(page, page.locator('header button:visible', { hasText: new RegExp(`^${label}$`) }).first());
       await page.waitForTimeout(200);
       const r = await page.evaluate(() => {
         const menu = document.querySelector('.menu');
@@ -68,26 +99,27 @@ try {
     if (!bar.found || bar.proRight > bar.vw) failures.push({ viewport: w, check: 'ArchStudioBar Arsitek Pro di luar layar', ...bar });
 
     // Escape harus menutup modal kustom (Wizard Rumah)
-    await page.locator('button[title="Wizard Rumah"], button:has-text("Wizard Rumah")').first().click();
+    await clickCenter(page, page.locator('header button:visible', { hasText: /^File$/ }).first());
+    await page.waitForTimeout(150);
+    await clickCenter(page, page.locator('.menu button:visible', { hasText: 'Wizard Rumah' }).first());
     await page.waitForSelector('text=Wizard Arsitek Rumah', { timeout: 4000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     if ((await page.locator('text=Wizard Arsitek Rumah').count()) > 0) failures.push({ viewport: w, check: 'Escape tidak menutup Wizard Rumah' });
 
-    // Mode Interior & Kabinet: semua kontrol header (termasuk tema & avatar) harus di dalam layar
-    await page.locator('button', { hasText: /^Interior & Kabinet$/ }).first().click();
-    await page.waitForTimeout(800);
+    // Header tunggal: semua kontrol header yang tampil harus berada di dalam layar
     const hdr = await page.evaluate(() => {
-      const header = document.querySelector('header');
+      const header = [...document.querySelectorAll('header')].find((h) => h.getBoundingClientRect().height > 10);
       const vw = innerWidth;
+      if (!header) return { out: ['<header tidak ditemukan>'], avatarVisible: false };
       const out = [...header.querySelectorAll('button')].filter((b) => {
         const r = b.getBoundingClientRect(); const cs = getComputedStyle(b);
-        return cs.display !== 'none' && r.width > 4 && r.right > vw + 1;
-      }).map((b) => (b.textContent || b.getAttribute('data-tip') || '').trim().slice(0, 20));
-      const avatar = header.querySelector('button:has(span.rounded-full)');
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 4 && r.right > vw + 1;
+      }).map((b) => (b.textContent || b.getAttribute('data-tip') || b.getAttribute('aria-label') || '').trim().slice(0, 20));
+      const avatar = [...header.querySelectorAll('button')].find((b) => /^F\d+$/.test((b.textContent || '').trim()));
       return { out, avatarVisible: !!avatar && avatar.getBoundingClientRect().right <= vw + 1 };
     });
-    if (hdr.out.length || !hdr.avatarVisible) failures.push({ viewport: w, check: 'Header mode Interior melewati tepi kanan', ...hdr });
+    if (hdr.out.length || !hdr.avatarVisible) failures.push({ viewport: w, check: 'Header melewati tepi kanan', ...hdr });
     await ctx.close();
   }
   console.log(JSON.stringify({ ok: failures.length === 0, failures }, null, 2));

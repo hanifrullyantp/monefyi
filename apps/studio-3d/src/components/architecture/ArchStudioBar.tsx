@@ -54,7 +54,7 @@ export function ArchStudioControls() {
       {/* Grup Rumah & Kabinet selalu terjangkau tanpa pindah tab */}
       <button
         type="button"
-        className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"
+        className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap max-[1599px]:hidden!"
         style={BTN}
         title="Wizard Rumah baru / gambar ruang (wall tool)"
         onClick={() => {
@@ -66,7 +66,7 @@ export function ArchStudioControls() {
       </button>
       <button
         type="button"
-        className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"
+        className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap max-[1599px]:hidden!"
         style={BTN}
         title="Buka Library Kabinet di mode Interior"
         onClick={() => { s.setDesignDomain('interior'); s.ui({ showLibrary: true }); }}
@@ -75,7 +75,7 @@ export function ArchStudioControls() {
       </button>
       <button
         type="button"
-        className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"
+        className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap max-[1599px]:hidden!"
         style={BTN}
         title="Magic Layout Wizard dapur & kabinet"
         onClick={() => { s.setDesignDomain('interior'); s.ui({ showWizard: true }); }}
@@ -141,7 +141,7 @@ export function ArchStudioControls() {
             }}
           >
             {s.roofMode === 'hidden' ? <EyeOff size={11} /> : <Eye size={11} />}
-            Atap: {s.roofMode === 'solid' ? 'Penuh' : s.roofMode === 'xray' ? 'X-Ray' : 'Dollhouse'}
+            <span className="max-[1599px]:hidden">Atap: {s.roofMode === 'solid' ? 'Penuh' : s.roofMode === 'xray' ? 'X-Ray' : 'Dollhouse'}</span>
           </button>
 
           {/* Section Cut — popover Potongan */}
@@ -155,7 +155,7 @@ export function ArchStudioControls() {
               data-testid="arch-section-cut-btn"
               onClick={() => setCutOpen((v) => !v)}
             >
-              <Scissors size={11} /> Potongan <ChevronDown size={10} />
+              <Scissors size={11} /> <span className="max-[1599px]:hidden">Potongan</span> <ChevronDown size={10} />
             </button>
             {cutOpen && (
               <div
@@ -245,7 +245,7 @@ export function ArchStudioControls() {
               aria-expanded={lightOpen}
               onClick={() => setLightOpen((v) => !v)}
             >
-              <Sun size={11} /> {activePreset.label} <ChevronDown size={10} />
+              <Sun size={11} /> <span className="max-[1599px]:hidden">{activePreset.label}</span> <ChevronDown size={10} />
             </button>
             {lightOpen && (
               <div
