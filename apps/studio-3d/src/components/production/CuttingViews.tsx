@@ -24,8 +24,8 @@ function PanelCard({ p }: { p: Panel }) {
         {p.grain === 'h' && <g stroke="#8B6B3E" strokeWidth={Math.max(w, h) * 0.004}><line x1={w / 2} y1={h * 0.3} x2={w / 2} y2={h * 0.7} /><polyline points={`${w / 2 - w * 0.04},${h * 0.36} ${w / 2},${h * 0.3} ${w / 2 + w * 0.04},${h * 0.36}`} fill="none" /></g>}
       </svg>
       <div className="text-[11px] font-bold truncate">{p.id}</div>
-      <div className="text-[10.5px]" style={{ color: 'var(--text-secondary)' }}>{p.label}</div>
-      <div className="mono text-[10.5px]">{cm(p.h)} × {cm(p.w)} cm · {p.t} mm</div>
+      <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>{p.label}</div>
+      <div className="mono text-[11px]">{cm(p.h)} × {cm(p.w)} cm · {p.t} mm</div>
     </div>
   );
 }

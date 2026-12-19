@@ -128,7 +128,7 @@ function Drawer({ side, open, onClose, title, header, children }: { side: 'left'
     </aside>
   </>);
 }
-const Sec = ({ children }: { children: ReactNode }) => <div className="px-4 pt-3 pb-1 text-[10.5px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>{children}</div>;
+const Sec = ({ children }: { children: ReactNode }) => <div className="px-4 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>{children}</div>;
 function DItem({ icon, label, onClick, danger, disabled, right }: { icon: ReactNode; label: string; onClick: () => void; danger?: boolean; disabled?: boolean; right?: ReactNode }) {
   return <button className="m-ditem" style={{ color: danger ? 'var(--danger)' : undefined, opacity: disabled ? 0.4 : 1 }} disabled={disabled} onClick={onClick}>{icon}<span className="flex-1 text-left">{label}</span>{right}</button>;
 }

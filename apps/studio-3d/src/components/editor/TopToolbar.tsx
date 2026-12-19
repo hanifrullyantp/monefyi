@@ -5,6 +5,7 @@ import { useStore, wallHeightOf, backsplashHeightOf } from '../../store';
 import { createProjectShare } from '../../lib/share-link';
 import { clearSession, getSession } from '../../lib/account';
 import { SearchPalette } from '../Spotlight';
+import { ArchStudioControls } from '../architecture/ArchStudioBar';
 import { fileActions } from './file-actions';
 import { ProjectsDialog } from './ProjectsDialog';
 import { toast, Modal, Field, DragNumber, Kbd, Select, Toggle, ColorPicker } from '../ui';
@@ -163,6 +164,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<Info size={15} />} label={`Tentang ${brandTitle}`} onClick={() => { close(); s.ui({ showAbout: true }); }} />
         </>)}</Menu>
       </div>}
+      {!shell && <div className="hidden min-[1360px]:flex items-center gap-1 min-w-0 pl-1 shrink" data-testid="arch-contextual-group"><ArchStudioControls /></div>}
       <div className="flex-1 min-w-2" />
       <div className={`${isArch ? 'hidden lg:flex' : 'hidden 2xl:flex'} items-center gap-1 min-w-0`}>
         {editingName ? (
@@ -188,9 +190,22 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           </button>
         )}
         <div className="divider-v" />
+        {!shell && (
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary hidden md:inline-flex gap-2 min-w-[120px] justify-between text-[12px] px-2.5"
+            style={{ height: 28 }}
+            data-testid="topbar-search-btn"
+            data-tip="Cari alat & aksi (Ctrl+K)"
+            onClick={() => s.ui({ showSearch: true })}
+          >
+            <span className="flex items-center gap-1.5 min-w-0"><Search size={13} className="shrink-0" /><span className="truncate hidden lg:inline" style={{ color: 'var(--text-tertiary)' }}>Cari alat…</span></span>
+            <kbd className="hidden lg:inline-flex items-center rounded px-1 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', color: 'var(--text-tertiary)' }}>Ctrl K</kbd>
+          </button>
+        )}
         <button
           type="button"
-          className={`btn btn-sm ${anyDoorOpen ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`}
+          className={`btn btn-sm ${anyDoorOpen ? 'pill-active' : 'btn-secondary'} hidden sm:inline-flex`}
           data-tour="open-btn"
           data-testid="topbar-open-doors-btn"
           disabled={isArch ? archDoorIds.length === 0 && archCabinetIds.length === 0 : s.items.length === 0}
@@ -202,18 +217,18 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
             {anyDoorOpen ? 'Tutup Pintu' : 'Buka Pintu'}
           </span>
         </button>
-        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}<span className="hidden 2xl:inline">{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</span></button>}
+        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'pill-active' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}<span className="hidden 2xl:inline">{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</span></button>}
         {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'max-2xl:hidden!'}`} title="Mode kerja (Ctrl+Shift+P)"><button type="button" className={s.appMode === 'design' ? 'active' : ''} onClick={() => s.setAppMode('design')}>Desain</button><button type="button" className={s.appMode === 'production' ? 'active' : ''} onClick={() => s.setAppMode('production')}>Produksi</button></div>}
-        <button type="button" className={`btn btn-sm ${s.showAiChat ? 'btn-primary' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className={isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'}>AI Edit</span></button>
-        <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'btn-primary' : 'btn-secondary'}`} data-tip={isArch ? 'Pratinjau Render Arsitektur 3D' : 'Render realistis dari geometri dapur'} onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className={isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'}>Render AI</span></button>
+        <button type="button" className={`btn btn-sm ${s.showAiChat ? 'pill-active' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className={isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'}>AI Edit</span></button>
+        <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'pill-active' : 'btn-secondary'}`} data-tip={isArch ? 'Pratinjau Render Arsitektur 3D' : 'Render realistis dari geometri dapur'} onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className={isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'}>Render AI</span></button>
         {!shell && !isArch && <button type="button" className={`icon-btn max-xl:hidden! ${s.showDimensions ? 'active' : ''}`} data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /></button>}
         {!shell && <button type="button" className="icon-btn" data-tip="Cari fitur (/)" onClick={() => s.ui({ showSearch: true })}><Search size={17} /></button>}
         {!shell && <button type="button" className="icon-btn" data-tour="share-btn" data-tip="Bagikan tautan desain 3D" onClick={() => setShareOpen(true)}><Share2 size={17} /></button>}
         {!shell && !isArch && <button type="button" className="icon-btn max-xl:hidden!" data-tip="Kolaborasi tim langsung" onClick={() => setTeamOpen(true)}><UsersRound size={17} /></button>}
-        {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'hidden lg:inline-flex'}`} title="Mode UI (Ctrl+Shift+U)">
-          <button type="button" className={s.uiMode === 'simple' ? 'active' : ''} onClick={() => s.setUiMode('simple')}>Simple</button>
-          <button type="button" className={s.uiMode === 'advanced' ? 'active' : ''} onClick={() => s.setUiMode('advanced')}>Advanced</button>
-        </div>}
+        <div className={`seg ${shell ? 'inline-flex' : 'hidden lg:inline-flex'}`} title="Mode UI (Ctrl+Shift+U)">
+          <button type="button" className={s.uiMode === 'simple' ? 'pill-active' : ''} onClick={() => s.setUiMode('simple')}>{isArch ? 'Mudah' : 'Simple'}</button>
+          <button type="button" className={s.uiMode === 'advanced' ? 'pill-active' : ''} onClick={() => s.setUiMode('advanced')}>{isArch ? 'Arsitek Pro' : 'Advanced'}</button>
+        </div>
         <button type="button" className="icon-btn" data-tip={s.theme === 'light' ? 'Dark theme (Ctrl+Shift+T)' : 'Light theme (Ctrl+Shift+T)'} onClick={() => s.setTheme(s.theme === 'light' ? 'dark' : 'light')}>{s.theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}</button>
         <div className="relative">
           <button type="button" className="flex items-center gap-1 h-9 pl-1 pr-2 rounded-full hover:bg-[var(--bg-hover)]" onClick={() => setUserMenu(!userMenu)}>

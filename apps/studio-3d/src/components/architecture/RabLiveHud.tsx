@@ -73,7 +73,7 @@ export function RabLiveHud() {
           {rab ? (
             <div className="flex items-baseline gap-2 mt-0.5">
               <span className="text-[15px] font-extrabold tracking-tight">{fmtRp(rab.totalRp)}</span>
-              <span className="text-[10.5px]" style={{ color: 'var(--text-tertiary)' }}>
+              <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
                 {fmtRp(rab.perM2Rp)}/m²
               </span>
             </div>
@@ -130,7 +130,7 @@ export function RabLiveHud() {
 
               {budget && budgetPct !== null && (
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[10.5px]" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="flex justify-between text-[11px]" style={{ color: 'var(--text-secondary)' }}>
                     <span>Target Anggaran</span>
                     <span className="font-bold" style={{ color: overBudget ? '#ef4444' : '#10b981' }}>
                       {fmtRp(budget)} ({Math.round((rab.totalRp / budget) * 100)}%)

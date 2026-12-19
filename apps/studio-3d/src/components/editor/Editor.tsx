@@ -41,7 +41,7 @@ import { teamSession } from '../../lib/team-session';
 import { forgetShareUrl } from '../../lib/share-link';
 import { AiAssistant } from './AiAssistant';
 import { RenderAi } from './RenderAi';
-import { ArchStudioBar } from '../architecture/ArchStudioBar';
+
 import { ArchLeftToolbar } from '../architecture/ArchLeftToolbar';
 import { ArchInspectorPanel } from '../architecture/ArchInspectorPanel';
 import { RabLiveHud } from '../architecture/RabLiveHud';
@@ -289,7 +289,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
         if (k === 'escape') { st.clearSelection(); st.ui({ dialog: null }); return; }
         return;
       }
-      if (k === '/' && !mod) { e.preventDefault(); st.ui({ showSearch: true }); return; }
+      if ((mod && k === 'k') || (k === '/' && !mod)) { e.preventDefault(); st.ui({ showSearch: !st.showSearch }); return; }
       if (readOnly && (k === 'delete' || k === 'backspace')) return;
       if (mod && e.shiftKey && k === 't') { e.preventDefault(); st.setTheme(st.theme === 'light' ? 'dark' : 'light'); return; }
       if (mod && e.shiftKey && k === 'p') { e.preventDefault(); st.setAppMode(st.appMode === 'design' ? 'production' : 'design'); return; }
@@ -386,7 +386,6 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       {mobileV2 ? <MobileV2TopBar /> : isMobile && <MobileTopbar />}
       <TopToolbar onBackToLanding={onBackToLanding} headless={isMobile} />
       {s.shareMode && <ShareBanner mode={s.shareMode} />}
-      {!inProd && !mobileV2 && !shell && <ArchStudioBar />}
       {!inProd && !mobileV2 && !shell && s.designDomain === 'interior' && <ContextBar />}
       <div className={`flex-1 flex min-h-0 relative${mobileV2 ? ' mv2-stage' : ''}`}>
         <div className="flex-1 relative min-w-0 min-h-0 h-full">
@@ -403,7 +402,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
               aria-label={s.archInspectorCollapsed ? 'Tampilkan panel inspektor' : 'Lipat panel inspektor'}
               title={s.archInspectorCollapsed ? 'Tampilkan Panel Inspektor' : 'Sembunyikan Panel agar Kanvas Lega'}
               onClick={() => s.ui({ archInspectorCollapsed: !s.archInspectorCollapsed })}
-              className="absolute right-2 top-1/2 -translate-y-1/2 z-30 flex items-center gap-1 px-1.5 py-2.5 rounded-xl shadow-md text-[10.5px] font-semibold"
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-30 flex items-center gap-1 px-1.5 py-2.5 rounded-xl shadow-md text-[11px] font-semibold"
               style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
             >
               {s.archInspectorCollapsed ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}

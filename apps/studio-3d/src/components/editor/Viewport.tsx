@@ -669,7 +669,7 @@ export function Viewport() {
               </div>
               {froyekNotices.map((n, i) => (
                 <div key={i} className="leading-snug" style={{ color: 'var(--text-secondary)' }}>
-                  <span className="font-bold uppercase text-[9.5px] mr-1" style={{ color: n.severity === 'limitation' ? '#f59e0b' : n.severity === 'warning' ? '#ef4444' : '#10b981' }}>
+                  <span className="font-bold uppercase text-[11px] mr-1" style={{ color: n.severity === 'limitation' ? '#f59e0b' : n.severity === 'warning' ? '#ef4444' : '#10b981' }}>
                     {n.severity}
                   </span>
                   {n.element ? <span className="font-semibold">{n.element}: </span> : null}
@@ -700,7 +700,7 @@ export function Viewport() {
             useStore.getState().setViewMode('perspective');
             sceneRef.current?.fitArchitectureCamera(true);
           }}
-          className="absolute top-3 right-3 z-20 flex items-center gap-2 px-2.5 py-1.5 rounded-2xl shadow-md text-[10.5px] font-bold backdrop-blur-md"
+          className="absolute top-3 right-3 z-20 flex items-center gap-2 px-2.5 py-1.5 rounded-2xl shadow-md text-[11px] font-bold backdrop-blur-md"
           style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
         >
           <span
@@ -715,7 +715,7 @@ export function Viewport() {
           </span>
           <span className="leading-tight text-left hidden sm:inline">
             <span className="block text-[10px] text-emerald-500 font-extrabold">UTARA · JALAN</span>
-            <span className="block text-[9.5px]" style={{ color: 'var(--text-tertiary)' }}>
+            <span className="block text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
               Lahan {archScene.site.landWidthM}×{archScene.site.landDepthM}m
             </span>
           </span>
@@ -758,7 +758,7 @@ export function Viewport() {
                 Lt {selectedArchRoom.level + 1}
               </span>
             </div>
-            <div className="text-[10.5px]" style={{ color: 'var(--text-secondary)' }}>
+            <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
               {polygonBBox2D(selectedArchRoom.polygon).w.toFixed(1)} × {polygonBBox2D(selectedArchRoom.polygon).d.toFixed(1)} m ·{' '}
               <b>{polygonArea2D(selectedArchRoom.polygon).toFixed(1)} m²</b> · Plafon{' '}
               {(archScene.levels.find((l) => l.index === selectedArchRoom.level)?.heightM ?? 3.2).toFixed(1)} m
@@ -790,7 +790,7 @@ export function Viewport() {
                         }));
                         toast(`Lantai ${selectedArchRoom.name}: ${shortLbl[fm]}`, 'success');
                       }}
-                      className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold transition-all ${
+                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-all ${
                         active ? 'bg-emerald-600 text-white' : ''
                       }`}
                       style={!active ? { background: 'var(--bg-secondary)' } : undefined}
