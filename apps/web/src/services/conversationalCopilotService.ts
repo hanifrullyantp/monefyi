@@ -842,7 +842,7 @@ export async function tryRunContextualCopilotQuery(
           options: explicitProjectCandidates.slice(0, 5).map((p, idx) => ({
             id: `disambig-${p.id}`,
             label: p.client_name ? `${p.name} (Owner: ${p.client_name})` : p.name,
-            prompt: p.name,
+            prompt: `${trimmed.replace(/\s+/g, ' ').trim().slice(0, 180)} (proyek: ${p.name})`,
             variant: idx === 0 ? 'primary' : 'secondary',
           })),
         },

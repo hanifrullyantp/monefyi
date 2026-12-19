@@ -209,6 +209,18 @@ serve(async (req) => {
     const refs = Array.isArray(body.refs) ? (body.refs as StructuredRef[]) : [];
     const sessionId = typeof body.session_id === "string" && UUID_RE.test(body.session_id.trim()) ? body.session_id.trim() : null;
     const historySummary = typeof body.history_summary === "string" ? body.history_summary.slice(0, 1500) : null;
+    const recentHistory = Array.isArray(body.recent_history)
+      ? (body.recent_history as Array<Record<string, unknown>>)
+          .filter((t) => t && (t.role === "user" || t.role === "assistant") && typeof t.content === "string")
+          .slice(-8)
+          .map((t) => ({ role: t.role as "user" | "assistant", content: String(t.content).slice(0, 400) }))
+      : [];
+    const aiLessons = Array.isArray(body.ai_lessons)
+      ? (body.ai_lessons as Array<Record<string, unknown>>)
+          .filter((l) => l && typeof l.rule === "string" && l.rule.trim())
+          .slice(0, 8)
+          .map((l) => ({ kind: String(l.kind || "umum"), rule: String(l.rule).slice(0, 220) }))
+      : [];
     const clarificationAnswered = Boolean(body.clarification_answered);
     const readOnlyAiMode = Boolean(body.read_only);
     const wantsStream = Boolean(body.stream);
@@ -287,6 +299,8 @@ serve(async (req) => {
           page,
           refs,
           historySummary,
+          recentHistory,
+          aiLessons,
           clarificationAnswered,
           readOnlyAiMode,
         },

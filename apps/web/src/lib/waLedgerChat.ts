@@ -1,4 +1,10 @@
 import { parseCostText, parseFundSourceSpec } from './costParser';
+import {
+  normalizeTukangUnits,
+  parseMultiplicationAmount,
+  parsePlainWaAmount,
+  parseSpokenMoney,
+} from '@agent-core/understanding/tukangNormalizer';
 
 export interface NamedProject {
   id: string;
@@ -241,10 +247,17 @@ export interface WaShorthandResult {
   fundSource?: string;
   fundSourceProject: NamedProject | null;
   needsReview: boolean;
+  paymentMethod?: string;
+  vendorDebtVendor?: string;
 }
 
 function parseShorthandAmount(text: string): number | null {
-  const lower = text.toLowerCase();
+  const lower = String(text ?? '').toLowerCase();
+  // AUD-007/011: pola perkalian "10 sak @66rb" / "6 hr x 150rb" / "10 sak satunya 65rb" → total, bukan harga satuan.
+  const mult = parseMultiplicationAmount(lower);
+  if (mult !== null) return mult;
+  // Uang lisan & slang lapangan (setengah juta, cepek lima puluh, gopek, lima puluh ribu).
+  const spoken = parseSpokenMoney(lower);
   const jt = lower.match(/(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(?:juta|jt)\b/);
   if (jt) {
     const n = Number(jt[1].replace(',', '.'));
@@ -260,12 +273,31 @@ function parseShorthandAmount(text: string): number | null {
     const n = Number(rp[1].replace(/[.,]/g, ''));
     return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
   }
-  const plain = lower.match(/\b(\d{4,})\b/);
-  if (plain) {
-    const n = Number(plain[1]);
-    return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
-  }
+  // Token 4+ digit yang merupakan bagian tanggal (19/12/2026) / dimensi (4000 mm) / kode (kode 1505) tidak dianggap nominal.
+  const plain = parsePlainWaAmount(lower);
+  if (plain !== null) return plain;
+  if (spoken !== null) return spoken;
   return null;
+}
+
+const PAY_METHOD_RE =
+  /^(?:tf|transfer|bayar\s+(?:pakai|via|lewat)|via|pakai|dari\s+(?:rek|akun))?\s*(bca|mandiri|bri|bni|cimb|niaga|permata|tunai|cash|qris|gopay|ovo|dana|shopeepay|e-wallet)\b/i;
+const VENDOR_DEBT_RE = /^(?:bon|tempo|utang|hutang)\s+(?:tb\.?|toko|ke)?\s*(.*)$/i;
+
+function parseParenKind(raw: string): {
+  kind: 'fund' | 'payment' | 'vendor_debt';
+  paymentMethod?: string;
+  vendorName?: string;
+} {
+  const clean = raw.trim();
+  if (VENDOR_DEBT_RE.test(clean)) {
+    const m = clean.match(VENDOR_DEBT_RE);
+    return { kind: 'vendor_debt', vendorName: (m?.[1] || clean).trim() || 'vendor' };
+  }
+  if (PAY_METHOD_RE.test(clean)) {
+    return { kind: 'payment', paymentMethod: clean };
+  }
+  return { kind: 'fund' };
 }
 
 export interface WaShorthandDraft {
@@ -277,6 +309,8 @@ export interface WaShorthandDraft {
   fundSourceProject: NamedProject | null;
   needsReview: boolean;
   hasExpenseVerb: boolean;
+  paymentMethod?: string;
+  vendorDebtVendor?: string;
 }
 
 const EXPENSE_VERB_RE =
@@ -287,11 +321,14 @@ const EXPENSE_VERB_RE =
  * "Dewi beli semen 500rb (fina)" → proyek Dewi, dana Fina.
  * "belanja engsel untuk project lisa dari project verita" → proyek Lisa, dana Verita, nominal belum ada.
  */
+const MATERIAL_QTY_RE =
+  /(?:^|\s)[a-z][a-z\s]{2,28}\b\d+(?:[.,]\d+)?\s*(?:sak|btg|batang|lbr|lembar|kg|m2|m3|m|rit|hari|hr|pj|lonjor|keping|kaleng|dus|pack|liter|lt|mm|cm|unit|buah|bh|set|roll)\b/i;
+
 export function parseWaShorthandDraft(
   text: string,
   projects: readonly NamedProject[]
 ): WaShorthandDraft | null {
-  const clean = String(text ?? '').trim();
+  const clean = normalizeTukangUnits(String(text ?? '').trim());
   if (!clean || /[?]$/.test(clean)) return null;
   if (/^(apa|apakah|bagaimana|gimana|berapa|kapan|siapa|dimana|di mana|kenapa|cara)\b/i.test(clean)) {
     return null;
@@ -322,7 +359,10 @@ export function parseWaShorthandDraft(
       }
     };
     const parseUntuk = () => {
-      const untukExplicit = work.match(/^(.*?)\s+\b(?:untuk|utk)\s+(?:project|proyek|proj\.?)\s+(.+?)\s*$/i);
+      // AUD-012: preposisi lapangan "untuk|utk|buat|bwt|di|ke|pada" + nama proyek.
+      const untukExplicit = work.match(
+        /^(.*?)\s+\b(?:untuk|utk|buat|bwt|di|ke|pada)\s+(?:project|proyek|proj\.?)\s+(.+?)\s*$/i,
+      );
       if (untukExplicit) {
         const matched = matchProjectByName(untukExplicit[2], projects);
         if (matched) {
@@ -331,7 +371,7 @@ export function parseWaShorthandDraft(
           return;
         }
       }
-      const untukPlain = work.match(/^(.*?)\s+\b(?:untuk|utk)\s+(.+?)\s*$/i);
+      const untukPlain = work.match(/^(.*?)\s+\b(?:untuk|utk|buat|bwt|di|ke|pada)\s+(.+?)\s*$/i);
       if (untukPlain) {
         const matched = matchProjectByName(untukPlain[2], projects);
         if (matched) {
@@ -351,14 +391,24 @@ export function parseWaShorthandDraft(
   };
 
   const paren = clean.match(/\(([^()]+)\)\s*$/);
-  const parenFund = paren ? paren[1].trim() : undefined;
+  const parenInner = paren ? paren[1].trim() : undefined;
+  // AUD-012: isi kurung bisa metode bayar (tf BCA / tunai) atau hutang vendor (bon TB ...) — bukan sumber dana talangan proyek.
+  const parenKind = parenInner ? parseParenKind(parenInner) : null;
+  let paymentMethod: string | undefined;
+  let vendorDebtVendor: string | undefined;
+  let parenFund: string | undefined;
+  if (parenKind) {
+    if (parenKind.kind === 'fund') parenFund = parenInner;
+    else if (parenKind.kind === 'payment') paymentMethod = parenKind.paymentMethod;
+    else vendorDebtVendor = parenKind.vendorName;
+  }
   const scoreOf = (r: { fundRaw?: string; explicitTarget: NamedProject | null }): number =>
     (r.explicitTarget ? 1 : 0) + (r.fundRaw && matchProjectByName(r.fundRaw, projects) ? 1 : 0);
   let fundRaw: string | undefined;
   let body: string;
   let explicitTarget: NamedProject | null;
-  if (parenFund) {
-    // "(Fina)" di akhir selalu sumber dana — klausa dalam teks boleh tetap diparse.
+  if (parenInner) {
+    // "(Fina)" di akhir sumber dana; kurung metode bayar/vendor debt tidak memotong klausa.
     const inner = tryOrder(true);
     fundRaw = parenFund;
     body = inner.body;
@@ -375,7 +425,11 @@ export function parseWaShorthandDraft(
   const amount = parseShorthandAmount(body);
   const targetProject = explicitTarget ?? matchProjectByName(body, projects);
   const fundSourceProject = fundRaw ? matchProjectByName(fundRaw, projects) : null;
-  if (!targetProject && !fundSourceProject && !EXPENSE_VERB_RE.test(clean)) return null;
+  const hasExpenseVerb = EXPENSE_VERB_RE.test(clean);
+  // AUD-012: material + qty + satuan tanpa kata kerja eksplisit ("semen 10 sak 650rb") tetap dikenali
+  // bila proyek aktif tersedia di konteks layar (pemanggil mengisi targetProject dari halaman aktif).
+  const hasMaterialQty = MATERIAL_QTY_RE.test(clean);
+  if (!targetProject && !fundSourceProject && !hasExpenseVerb && !hasMaterialQty) return null;
 
   const spec = fundRaw && amount ? parseFundSourceSpec(fundRaw, amount) : {};
   const direction: 'out' | 'in' = /\b(terima|masuk|diterima|pendapatan|pemasukan|dp)\b/i.test(body)
@@ -390,7 +444,9 @@ export function parseWaShorthandDraft(
     fundSource: fundRaw,
     fundSourceProject,
     needsReview: Boolean(spec.needsReview),
-    hasExpenseVerb: EXPENSE_VERB_RE.test(clean),
+    hasExpenseVerb,
+    paymentMethod,
+    vendorDebtVendor,
   };
 }
 
@@ -412,5 +468,7 @@ export function parseWaShorthand(
     fundSource: draft.fundSource,
     fundSourceProject: draft.fundSourceProject,
     needsReview: draft.needsReview,
+    paymentMethod: draft.paymentMethod,
+    vendorDebtVendor: draft.vendorDebtVendor,
   };
 }

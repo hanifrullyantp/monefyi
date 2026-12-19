@@ -154,6 +154,27 @@ export const FASE_F_BROWSER_CHECKS = [
   'Playwright Demo 11 screenshot (0 overflow, 0 error) & verifikasi Penguji Awam Putaran 3: PUAS',
 ] as const;
 
+export const AUDIT_HOLISTIC_2026_12_19: { id: string; title: string; status: 'lokal' | 'deploy' }[] = [
+  { id: 'AUD-001', title: 'Realisasi WA menulis ke DB nyata & memisahkan spent_amount / total_received', status: 'deploy' },
+  { id: 'AUD-002', title: 'Isolasi draf tertunda per org + user (bukan hanya sesi)', status: 'lokal' },
+  { id: 'AUD-003', title: 'Pelajaran AI tervalidasi role & hidrasi cloud + migrasi RLS', status: 'deploy' },
+  { id: 'AUD-004', title: 'Interupsi pertanyaan tidak mengonsumsi draf tertunda', status: 'lokal' },
+  { id: 'AUD-005', title: 'Koreksi draf diproses lebih dulu sebelum deteksi pelajaran', status: 'lokal' },
+  { id: 'AUD-006', title: 'Kartu pratinjau realisasi menerima revisi lanjutan', status: 'lokal' },
+  { id: 'AUD-007', title: 'Normalizer bahasa tukang (satuan, skala angka, istilah lapangan)', status: 'lokal' },
+  { id: 'AUD-008', title: 'Guardrail: hapus massal, ubah saldo langsung, rahasia, lelucon singkat', status: 'lokal' },
+  { id: 'AUD-009', title: 'Salah istilah menu diarahkan ke fitur yang benar', status: 'lokal' },
+  { id: 'AUD-010', title: 'Tombol disambiguasi proyek membawa perintah aslinya', status: 'lokal' },
+  { id: 'AUD-011', title: 'Bulk WhatsApp multi-baris & talangan antar proyek', status: 'lokal' },
+  { id: 'AUD-012', title: 'Preposisi sumber/tujuan dana & metode bayar (cash/bon/tempo)', status: 'lokal' },
+  { id: 'AUD-013', title: 'Pemasukan, setoran owner, dan biaya operasional kantor', status: 'lokal' },
+  { id: 'AUD-014', title: 'Pelindung negasi & pemecah perintah multi-langkah', status: 'lokal' },
+  { id: 'AUD-015', title: 'Anomali angka 4x, patokan harga RAP/pricelist, status completed', status: 'lokal' },
+  { id: 'AUD-016', title: 'Intent 3D/denah & diagnosa arus kas 30 hari', status: 'lokal' },
+  { id: 'AUD-017', title: 'Koreksi di kartu pratinjau disimpan & diperkuat saat disetujui', status: 'lokal' },
+  { id: 'AUD-018', title: 'Panel Developer Admin: audit holistik & penerusan riwayat/pelajaran', status: 'deploy' },
+];
+
 export const FASE_H_TIMELINE = [
   { id: 'H1', title: 'Konteks Multi-Giliran: niat pencatatan belum lengkap ditahan per sesi (TTL 30 menit, batal dengan "batal")', status: 'done' },
   { id: 'H2', title: 'Parser Realisasi WhatsApp: multi-baris "Duit keluar/masuk", sumber dana "(Fina)", alokasi "(Lisa 180 & Dewi 540)"', status: 'done' },
@@ -935,7 +956,7 @@ export default function AdminAgentAiPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-black text-[#0F172A]">
-              Matriks Benchmark 4 Model Gratis OpenRouter Aktif (<code className="font-mono">:free</code>)
+              Matriks Benchmark 4 Model Gratis OpenRouter Aktif (<code className="font-mono">:free</code>) — Dalam Pengujian
             </h4>
             <p className="text-xs text-[#5B6B7A]">
               Daftar terverifikasi langsung dari <code className="font-mono">https://openrouter.ai/api/v1/models</code> (<code className="font-mono">ernie</code> sudah dicabut OpenRouter). Pengujian live membutuhkan kunci OpenRouter pemilik.
@@ -1179,6 +1200,48 @@ export default function AdminAgentAiPanel({
               <div className="text-[11px] text-[#5B6B7A] mt-0.5">{row.value}</div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Audit Holistik Chat AI Froyek per 19 Desember 2026 (AUD-001..AUD-018) */}
+      <section className="bg-white rounded-3xl border border-[#E5EAE8] p-5 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-[#0F172A]">
+              Audit Holistik Chat AI Froyek per 19 Desember 2026
+            </h4>
+            <p className="text-xs text-[#5B6B7A]">
+              Ringkasan 18 temuan audit (AUD-001 s.d. AUD-018) beserta status jujurnya. Perubahan kode yang belum dideploy tetap ditandai belum aktif di produksi.
+            </p>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]">
+            Fase A–E · 18 Temuan · Perlu Deploy
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+          {AUDIT_HOLISTIC_2026_12_19.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] px-3 py-1.5 flex items-start justify-between gap-2 text-xs"
+            >
+              <div className="min-w-0">
+                <span className="font-mono font-bold text-[#0F172A] mr-1.5">{item.id}</span>
+                <span className="text-[#5B6B7A]">{item.title}</span>
+              </div>
+              <span
+                className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  item.status === 'lokal'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-900'
+                }`}
+              >
+                {item.status === 'lokal' ? 'Terverifikasi Lokal' : 'Perlu Deploy'}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 text-[11px] text-[#5B6B7A]">
+          Pelajaran AI (`aiLessons`) disimpan per organisasi di localStorage dan disinkronkan ke tabel Supabase `planner_ai_lessons` (RLS ketat + guardrail organisasi) setelah migrasi <code className="font-mono">20261219090000_l_ai_lessons_hardening.sql</code> dideploy. Riwayat percakapan terakhir (`recent_history`) dan pelajaran (`ai_lessons`) kini diteruskan ke mesin jawab.
         </div>
       </section>
 

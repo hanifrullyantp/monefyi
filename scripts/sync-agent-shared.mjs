@@ -165,6 +165,19 @@ const syncPairs = [
       transform: (s) => s,
     },
   ]),
+  // Bagian C — normalisasi bahasa tukang lapangan (AUD-007/011)
+  ...['tukangNormalizer.ts'].flatMap((file) => [
+    {
+      src: `agent-core/src/understanding/${file}`,
+      dest: `my-supabase-project/supabase/functions/_shared/agent/understanding/${file}`,
+      transform: transformForSupabaseShared,
+    },
+    {
+      src: `agent-core/src/understanding/${file}`,
+      dest: `apps/web/vendor/agent-core/src/understanding/${file}`,
+      transform: (s) => s,
+    },
+  ]),
 ];
 
 const drifted = [];

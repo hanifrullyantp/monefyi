@@ -15,6 +15,8 @@ export type AskAnswerInput = {
   } | null;
   refs?: Array<{ tipe: string; id: string; nama: string }>;
   historySummary?: string | null;
+  recentHistory?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  aiLessons?: Array<{ kind: string; rule: string }>;
   clarificationAnswered?: boolean;
   readOnly?: boolean;
 };
@@ -73,6 +75,8 @@ export async function askAnswerEngine(
         page: input.page || undefined,
         refs: input.refs || [],
         history_summary: input.historySummary || undefined,
+        recent_history: input.recentHistory?.length ? input.recentHistory.slice(-8) : undefined,
+        ai_lessons: input.aiLessons?.length ? input.aiLessons.slice(0, 8) : undefined,
         clarification_answered: Boolean(input.clarificationAnswered),
         read_only: Boolean(input.readOnly),
         stream: true,

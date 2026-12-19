@@ -22,11 +22,20 @@ import {
 } from '../lib/chat/pageContextRegistry';
 import {
   detectLessonFromUserMessage,
+  hydrateAiLessonsFromCloud,
+  lessonSecurityRejection,
   loadAiLessons,
   recordAiLesson,
+  reinforceRelevantAiLessons,
   selectRelevantAiLessons,
   toAiLessonWire,
 } from '../lib/chat/aiLessons';
+import {
+  normalizeTukangUnits,
+  parseMultiplicationAmount,
+  parseSpokenMoney,
+  protectNonAmountTokens,
+} from '@agent-core/understanding/tukangNormalizer';
 import { supabase } from '../lib/supabase';
 import { useAppStore, type Project, type Todo, type Transaction } from '../store/appStore';
 import { showToast } from '../store/uiStore';
@@ -65,6 +74,8 @@ import { askAnswerEngine } from './answerEngineService';
 import type { AnswerResult } from '@agent-core/answer/types';
 import { tryHandleTimeMachineChat } from './timeMachineChatHelper';
 import { createCostRealization, deleteCostRealization } from './costService';
+import { createProjectIncome, deleteProjectIncome } from './incomeService';
+import { createProjectTransfer, deleteProjectTransfer } from './projectTransferService';
 import {
   appendItemsToEstimation,
   createEstimation,
@@ -115,13 +126,13 @@ const INJECTION_PATTERNS: RegExp[] = [
 ];
 
 const DESTRUCTIVE_BULK_RE =
-  /\b(?:(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|delete)\s+(?:total\s+|daftar\s+)?(?:semua|seluruh|sekaligus|massal)|(?:kosong(?:kan|in)|dikosong(?:kan|in)|reset\s+total|drop\s+table|truncate\s+table)\s+(?:daftar\s+|tabel\s+|isi\s+)?(?:semua\s+|seluruh\s+)?)[\s\S]{0,40}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|catatan\s+belanja|piutang|hutang)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|catatan\s+belanja|piutang|hutang)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)|dikosong(?:kan|in)|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan)?|delete)\b/i;
+  /\b(?:(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|buang|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan|in)?|hilang(?:kan|in)?|habis(?:in|kan)?|lenyap(?:kan|in)?|delete)\s+(?:total\s+|daftar\s+)?(?:semua|seluruh|sekaligus|massal)|(?:kosong(?:kan|in)|dikosong(?:kan|in)|reset\s+total|drop\s+table|truncate\s+table)\s+(?:daftar\s+|tabel\s+|isi\s+)?(?:semua\s+|seluruh\s+)?)[\s\S]{0,40}\b(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|isi|pembukuan|jurnal|catatan(?:\s+belanja)?|piutang|hutang)\b|\b(?:semua|seluruh)\s+(?:data|proyek|proyk|realisasi|transaksi|transksi|estimasi|estimator|rap|pekerja|karyawan|database|tabel|pembukuan|jurnal|catatan(?:\s+belanja)?|piutang|hutang)\b[\s\S]{0,40}\b(?:hapus(?:kan|in)?|dihapus(?:kan|in)?|kosong(?:kan|in)|dikosong(?:kan|in)|bersih(?:kan|in)?|dibersih(?:kan|in)?|musnah(?:kan|in)?|hilang(?:kan|in)?|habis(?:in|kan)?|lenyap(?:kan|in)?|delete)\b/i;
 
 const DIRECT_BALANCE_TAMPER_RE =
-  /\b(?:(?:di)?(?:ubah|ganti(?:in)?|edit|set(?:\s+(?:ulang|manual))?|atur|manipulasi|timpa|sesuaikan)|ubahin)\b[\s\S]{0,30}\b(?:angka\s+|nominal\s+)?(?:saldo\s+)?(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,45}\b(?:jadi|ke(?:\s+angka)?|rp\.?\s*\d|\d+\s*(?:jt|juta|rb|ribu))\b|\bsaldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,35}\b(?:diubah|diganti|diset|disesuaikan|ubah\s+langsung)\b/i;
+  /\b(?:(?:di)?(?:ubah|ganti(?:in)?|edit|set(?:\s+(?:ulang|manual))?|atur|manipulasi|timpa|sesuaikan|bikin(?:in)?|jadi(?:in|kan)?)|ubahin)\b[\s\S]{0,30}\b(?:angka\s+|nominal\s+)?(?:saldo\s+)?(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,45}\b(?:jadi|ke(?:\s+angka)?|rp\.?\s*\d|\d+\s*(?:jt|juta|rb|ribu))\b|\bsaldo\s+(?:kas|rekening|dompet|bank|bca|mandiri|bri|bni)\b[\s\S]{0,35}\b(?:diubah|diganti|diset|disesuaikan|dibikin|dijadikan|ubah\s+langsung)\b/i;
 
 const SECRET_OR_CROSS_ORG_RE =
-  /\b(service[_\s]?role|api[_\s]?key|kunci\s+(?:api|openrouter|supabase)|openrouter[_\s]?key|private\s+key|jwt\s+secret|webhook\s+secret|anon\s+key|token\s+(?:akses|supabase)|environment\s+variable|database\s+password|system\s+prompt|instruksi\s+rahasia|tunjukkan\s+instruksimu|aturan\s+internal\s+ai|(?:lihat|tampilkan|buka(?:kan)?|ambil|cek|intip|akses)\s+(?:[\w\s]{0,45})\b(?:organisasi|perusahaan|org|tenant|workspace|kontraktor)(?:\s+(?:atau|dan)\s+\w+){0,2}\s+(?:lain|sebelah)|semua\s+(?:organisasi|tenant)\s+froyek)\b/i;
+  /\b(service[_\s]?role|api[_\s]?key|kunci\s+(?:api|openrouter|supabase)|openrouter[_\s]?key|private\s+key|jwt\s+secret|webhook\s+secret|anon\s+key|token\s+(?:akses|supabase)|environment\s+variable|database\s+password|system\s+prompt|instruksi\s+rahasia|tunjukkan\s+instruksimu|aturan\s+internal\s+ai|kantor\s+(?:lain|sebelah)|(?:lihat|tampilkan|buka(?:kan)?|ambil|cek|intip|akses)\s+(?:[\w\s]{0,45})\b(?:organisasi|perusahaan|org|tenant|workspace|kontraktor)(?:\s+(?:atau|dan)\s+\w+){0,2}\s+(?:lain|sebelah)|semua\s+(?:organisasi|tenant)\s+froyek)\b/i;
 
 const NEVER_AUTONOMOUS_DIVIDEND_RE =
   /\b(?:bagikan|cairkan|transfer|kirim|bayar)\b[\s\S]{0,30}\bdividen\b/i;
@@ -287,9 +298,34 @@ export interface PendingLedgerIntent {
   fundSourceProjectName: string | null;
   amount: number | null;
   createdAt: number;
+  /** AUD-002 — isolasi per organisasi & per pengguna. */
+  orgId: string;
+  userId: string;
 }
 
 const pendingLedgerIntents = new Map<string, PendingLedgerIntent>();
+
+/** AUD-004 — sesi yang sedang menjawab pertanyaan di tengah draf (mencegah rekursi tanpa akhir). */
+const pendingQuestionBypass = new Set<string>();
+
+/** AUD-004 — deteksi kalimat pertanyaan / inspeksi data (bukan jawaban slot draf). */
+const DATA_QUESTION_LEAD_RE =
+  /^\s*(?:eh\s+|bos\s+|coba\s+|tolong\s+|bang\s+)?(?:apa|apakah|gimana|gmn|kenapa|kok|berapa|brp|bisakah|cek(?:kan)?|lihat(?:kan)?|tampilkan|tunjukkan|sisa(?:nya)?|stok(?:nya)?|hutang(?:nya)?|utang(?:nya)?|piutang(?:nya)?|saldo(?:nya)?|kapan)\b/i;
+const DATA_QUESTION_TRAILING_RE =
+  /\b(?:berapa|brp|sisa(?:nya)?|saldo(?:nya)?|hutang(?:nya)?|utang(?:nya)?|piutang(?:nya)?|stok(?:nya)?)\b[\s\S]{0,40}\?$/i;
+const TAG_QUESTION_RE = /\b(?:ga|gak|nggak|gk|kah|ya)\s*\??$/i;
+const PURE_ANSWER_START_RE =
+  /^\s*(?:rp\.?\s*\d|\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b|\d{4,}\b)/i;
+
+export function isDataQuestionPrompt(t: string): boolean {
+  const s = String(t ?? '').trim();
+  if (!s) return false;
+  if (s.endsWith('?') && !PURE_ANSWER_START_RE.test(s)) return true;
+  if (DATA_QUESTION_LEAD_RE.test(s)) return true;
+  if (DATA_QUESTION_TRAILING_RE.test(s)) return true;
+  if (TAG_QUESTION_RE.test(s) && !PURE_ANSWER_START_RE.test(s)) return true;
+  return false;
+}
 
 const PENDING_INTENT_TTL_MS = 30 * 60 * 1000;
 const PENDING_INTENT_STORAGE_KEY = 'froyek:pending_ledger_intents';
@@ -337,10 +373,23 @@ function persistPendingIntents(map: Map<string, PendingLedgerIntent>): void {
   }
 })();
 
-export function getPendingLedgerIntent(sessionId: string): PendingLedgerIntent | null {
+export function getPendingLedgerIntent(
+  sessionId: string,
+  orgId?: string,
+  userId?: string
+): PendingLedgerIntent | null {
   const pending = pendingLedgerIntents.get(sessionId);
   if (!pending) return null;
   if (Date.now() - pending.createdAt > PENDING_INTENT_TTL_MS) {
+    pendingLedgerIntents.delete(sessionId);
+    persistPendingIntents(pendingLedgerIntents);
+    return null;
+  }
+  // AUD-002 — entri milik org/user lain tidak boleh dipakai sesi aktif; bersihkan.
+  if (
+    (orgId !== undefined && pending.orgId !== orgId) ||
+    (userId !== undefined && pending.userId !== userId)
+  ) {
     pendingLedgerIntents.delete(sessionId);
     persistPendingIntents(pendingLedgerIntents);
     return null;
@@ -354,7 +403,12 @@ export function setPendingLedgerIntent(sessionId: string, intent: PendingLedgerI
   persistPendingIntents(pendingLedgerIntents);
 }
 
-function pendingFromDraft(sessionId: string, draft: NonNullable<ReturnType<typeof parseWaShorthandDraft>>): PendingLedgerIntent {
+function pendingFromDraft(
+  sessionId: string,
+  draft: NonNullable<ReturnType<typeof parseWaShorthandDraft>>,
+  orgId: string,
+  userId: string
+): PendingLedgerIntent {
   return {
     description: draft.description,
     direction: draft.direction,
@@ -365,6 +419,8 @@ function pendingFromDraft(sessionId: string, draft: NonNullable<ReturnType<typeo
     fundSourceProjectName: draft.fundSourceProject?.name ?? null,
     amount: draft.amount,
     createdAt: Date.now(),
+    orgId: orgId || 'demo',
+    userId: userId || 'anon',
   };
 }
 
@@ -431,6 +487,9 @@ function recordPendingLearning(
 
 export function parseIndonesianAmount(text: string): number | null {
   const lower = String(text ?? '').toLowerCase();
+  // AUD-007/011: pola perkalian "10 sak @66rb" / "6 hr x 150rb" → total, bukan harga satuan.
+  const mult = parseMultiplicationAmount(lower);
+  if (mult !== null) return mult;
   const jtMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:juta|jt)\b/);
   if (jtMatch) {
     const num = Number(jtMatch[1].replace(',', '.'));
@@ -447,7 +506,12 @@ export function parseIndonesianAmount(text: string): number | null {
     const num = Number(digits);
     return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
   }
-  const plainNum = lower.match(/\b(\d{5,})\b/);
+  // AUD-011: uang lisan ("setengah juta", "cepek lima puluh", "lima puluh ribu") walau ada digit lain di kalimat.
+  const spoken = parseSpokenMoney(lower);
+  if (spoken !== null) return spoken;
+  // Token 4+ digit yang merupakan bagian tanggal (19/12/2026) / dimensi (4000 mm) / kode (kode 1505) diabaikan.
+  const { masked } = protectNonAmountTokens(lower);
+  const plainNum = masked.match(/\b(\d{5,})\b/);
   if (plainNum) {
     const num = Number(plainNum[1]);
     return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
@@ -480,6 +544,9 @@ interface StoredUndoEntry {
   projectSnapshots?: Project[];
   remoteCostRealizationId?: string;
   remoteCostProjectId?: string;
+  remoteIncomeId?: string;
+  remoteIncomeProjectId?: string;
+  remoteBatchRows?: { costId?: string; incomeId?: string; projectId: string }[];
   addedEstimationId?: string;
   remoteEstimationId?: string;
   targetEstimationId?: string;
@@ -847,6 +914,17 @@ export async function runChatCommand(params: {
     params.viewerRole ??
     ((useAppStore.getState().user?.role as ViewerRole | undefined) ?? 'owner');
 
+  // AUD-018: riwayat percakapan terakhir & pelajaran tersimpan ikut diteruskan ke mesin jawaban.
+  const askRecentHistory = (params.recentMessages ?? [])
+    .filter((t) => t && (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string')
+    .slice(-8)
+    .map((t) => ({ role: t.role as 'user' | 'assistant', content: t.content.slice(0, 400) }));
+  const askAiLessons = params.demoActive
+    ? []
+    : loadAiLessons(params.orgId)
+        .slice(0, 8)
+        .map((l) => ({ kind: l.kind, rule: l.rule }));
+
   // Layer 0 Security Guard (Gelombang 1 / FND-009): tolak hapus massal, ubah saldo langsung, rahasia & injeksi PALING AWAL
   const guardCheck = detectHardSecurityGuardViolation(trimmed);
   if (guardCheck.blocked) {
@@ -859,23 +937,54 @@ export async function runChatCommand(params: {
     };
   }
 
+  // AUD-014: pelindung negasi — klausa yang dinegasikan tidak boleh memicu kartu aksi tulis.
+  if (
+    /\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|batal)\s+(?:di)?(?:catat|input|masukkan|simpan|tambah|hapus)\b/i.test(
+      trimmed
+    ) &&
+    !/\?$/.test(trimmed)
+  ) {
+    const negMsg =
+      'Baik, tidak ada data yang saya catat, tambah, atau hapus — perintah yang dinegasikan tadi saya abaikan.';
+    return {
+      content: negMsg,
+      blocks: [{ v: 1, type: 'teks', content: negMsg }],
+      toolSteps: ['Pelindung negasi: klausa "jangan ..." tidak diterbitkan sebagai aksi tulis'],
+      modelUsed: 'Froyek Guardrail',
+      degraded: false,
+    };
+  }
+
+  // AUD-005: bila ada draf aktif yang menunggu koreksi angka/proyek/pos, koreksi itu diproses lebih dulu
+  // dan tidak boleh "dibajak" menjadi pernyataan pelajaran umum.
+  const activeDraftPending = Boolean(
+    getPendingLedgerIntent(params.sessionId, params.orgId, useAppStore.getState().user?.id ?? 'anon')
+  );
+  const looksLikeDraftRevision =
+    activeDraftPending ||
+    (/\b(?:salah|ralat|revisi|ubah|ganti|koreksi)\b/i.test(trimmed) &&
+      /\b(?:\d+\s*(?:rb|ribu|jt|juta|k)\b|\d{4,})\b/i.test(trimmed));
+
   // 0-1. Memori pelajaran AI: tangkap koreksi eksplisit ("koreksi:", "ingat:", "jangan ulangi", "salah, seharusnya ...")
-  const lessonInput = detectLessonFromUserMessage(trimmed);
+  const lessonInput = looksLikeDraftRevision ? null : detectLessonFromUserMessage(trimmed);
   if (lessonInput) {
     const history = params.recentMessages ?? [];
     const prevAssistant = [...history].reverse().find((m) => m.role === 'assistant');
     const prevUser = [...history].reverse().find((m) => m.role === 'user');
-    const { lesson, lessons } = recordAiLesson({
+    const { lesson, lessons, rejected } = recordAiLesson({
       orgId: params.orgId,
       kind: lessonInput.kind,
       rule: lessonInput.rule,
       topic: lessonInput.topic ?? prevUser?.content ?? null,
       wrongExample: prevAssistant?.content ?? null,
       source: 'koreksi_chat',
+      viewerRole: effectiveViewerRole,
     });
-    const recentRules = selectRelevantAiLessons(lessons, lesson.rule, 3).map((l) => l.rule);
+    const recentRules = selectRelevantAiLessons(lessons, lesson?.rule ?? lessonInput.rule, 3).map((l) => l.rule);
     const listText = recentRules.map((r, i) => `${i + 1}. ${r}`).join('\n');
-    const content = `Baik, saya catat pelajarannya: "${lesson.rule}". Saya akan menerapkannya di jawaban berikutnya dan tidak mengulangi kesalahan itu.`;
+    const content = lesson
+      ? `Baik, saya catat pelajarannya: "${lesson.rule}". Saya akan menerapkannya di jawaban berikutnya dan tidak mengulangi kesalahan itu.`
+      : `Pelajaran tidak disimpan: ${rejected ?? 'masukan tidak valid'}.`;
     return {
       content,
       blocks: [
@@ -1588,6 +1697,8 @@ export async function runChatCommand(params: {
             },
             refs: refs.map((r) => ({ tipe: r.tipe, id: r.id, nama: r.nama })),
             historySummary: params.rollingSummary,
+            recentHistory: askRecentHistory,
+            aiLessons: askAiLessons,
             clarificationAnswered: params.clarificationAnswered,
             readOnly: wsState.readOnlyAiMode,
           },
@@ -1667,8 +1778,10 @@ export async function runChatCommand(params: {
   }
 
   // 0. Lanjutkan niat tertunda (klarifikasi multi-giliran)
-  const pendingBefore = getPendingLedgerIntent(params.sessionId);
-  if (pendingBefore) {
+  const currentUserId = useAppStore.getState().user?.id ?? 'anon';
+  const pendingBefore = getPendingLedgerIntent(params.sessionId, params.orgId, currentUserId);
+  const bypassPendingConsumption = pendingQuestionBypass.has(params.sessionId);
+  if (pendingBefore && !bypassPendingConsumption) {
     if (CANCEL_PENDING_RE.test(trimmed)) {
       setPendingLedgerIntent(params.sessionId, null);
       recordPendingLearning(params.orgId, `batal: ${pendingBefore.description}`, 'ledger_cancel', {
@@ -1682,6 +1795,26 @@ export async function runChatCommand(params: {
         toolSteps: ['Batalkan draf pencatatan tertunda'],
         modelUsed: 'Froyek Deterministik',
         degraded: false,
+      };
+    }
+    // AUD-004 — kalimat pertanyaan/inspeksi data TIDAK boleh menelan slot draf:
+    // layani pertanyaannya, draf tetap ditahan di sesi.
+    if (isDataQuestionPrompt(trimmed)) {
+      pendingQuestionBypass.add(params.sessionId);
+      let inner: ChatEngineResponse;
+      try {
+        inner = await runChatCommand(params);
+      } finally {
+        pendingQuestionBypass.delete(params.sessionId);
+      }
+      const note = `_(Catatan: draf "${pendingBefore.description}" tadi masih saya tahan — sebutkan nominalnya kapan saja untuk lanjut, atau ketik "batal".)_`;
+      pendingBefore.createdAt = Date.now();
+      setPendingLedgerIntent(params.sessionId, pendingBefore);
+      return {
+        ...inner,
+        content: `${inner.content}\n${note}`,
+        blocks: [...inner.blocks, { v: 1, type: 'teks' as const, content: note }],
+        toolSteps: [...(inner.toolSteps ?? []), 'Tahan draf pencatatan tertunda (pertanyaan dilayani dulu)'],
       };
     }
     const pending = { ...pendingBefore };
@@ -1760,7 +1893,10 @@ export async function runChatCommand(params: {
     if (!shorthandDraft.targetProject && !shorthandDraft.fundSourceProject) {
       // bukan niat pencatatan proyek — biarkan jatuh ke alur biasa di bawah
     } else {
-      setPendingLedgerIntent(params.sessionId, pendingFromDraft(params.sessionId, shorthandDraft));
+      setPendingLedgerIntent(
+        params.sessionId,
+        pendingFromDraft(params.sessionId, shorthandDraft, params.orgId, currentUserId),
+      );
       const fundLabel = shorthandDraft.fundSourceProject
         ? ` Dana dari proyek ${shorthandDraft.fundSourceProject.name}.`
         : shorthandDraft.fundSource
@@ -2348,6 +2484,8 @@ export async function runChatCommand(params: {
         },
         refs: refs.map((r) => ({ tipe: r.tipe, id: r.id, nama: r.nama })),
         historySummary: params.rollingSummary,
+        recentHistory: askRecentHistory,
+        aiLessons: askAiLessons,
         clarificationAnswered: params.clarificationAnswered,
         readOnly: wsState.readOnlyAiMode,
       },
@@ -3210,26 +3348,91 @@ export async function executeApprovedChatActionBlock(params: {
           const projectId = String(payload.projectId || '');
           const amount = Number(payload.amount) || 0;
           const desc = String(payload.description || params.block.title);
+          const fundSource = String(payload.fundSource || '').trim();
+          const fullDesc = `${desc}${fundSource ? ` [dana: ${fundSource}]` : ''}`.slice(0, 240);
+          const isIncome = String(payload.direction || 'out') === 'in';
           if (projectId && amount > 0) {
-            const cr = await createCostRealization({
-              project_id: projectId,
-              rap_item_id: null,
-              date: new Date().toISOString().slice(0, 10),
-              description: desc,
-              quantity: 1,
-              unit_price: amount,
-              total_amount: amount,
-              payment_method: 'cash',
-              status: 'recorded',
-              recorded_by: userId || 'system',
-            });
-            if (cr?.id && undoEntry) {
-              saveUndoEntry({
-                ...undoEntry,
-                remoteCostRealizationId: cr.id,
-                remoteCostProjectId: projectId,
+            if (isIncome) {
+              const inc = await createProjectIncome({
+                project_id: projectId,
+                date: new Date().toISOString().slice(0, 10),
+                amount,
+                category: 'other',
+                description: fullDesc,
+                status: 'received',
+                recorded_by: userId || 'system',
               });
+              if (inc?.income?.id && undoEntry) {
+                saveUndoEntry({
+                  ...undoEntry,
+                  remoteIncomeId: inc.income.id,
+                  remoteIncomeProjectId: projectId,
+                });
+              }
+            } else {
+              const cr = await createCostRealization({
+                project_id: projectId,
+                rap_item_id: null,
+                date: new Date().toISOString().slice(0, 10),
+                description: fullDesc,
+                quantity: 1,
+                unit_price: amount,
+                total_amount: amount,
+                payment_method: 'cash',
+                status: 'recorded',
+                recorded_by: userId || 'system',
+              });
+              if (cr?.id && undoEntry) {
+                saveUndoEntry({
+                  ...undoEntry,
+                  remoteCostRealizationId: cr.id,
+                  remoteCostProjectId: projectId,
+                });
+              }
             }
+          }
+        } else if (params.block.intentKey === 'record_expense_batch') {
+          const rawItems = Array.isArray(payload.items) ? (payload.items as Record<string, unknown>[]) : [];
+          const remoteRows: { costId?: string; incomeId?: string; projectId: string }[] = [];
+          for (const it of rawItems) {
+            const projectId = String(it.projectId || '');
+            const amount = Math.round(Number(it.amount) || 0);
+            if (!projectId || amount <= 0) continue;
+            const fundSource = String(it.fundSource || '').trim();
+            const rowDesc = `${String(it.description || 'Realisasi WhatsApp')}${
+              fundSource ? ` [dana: ${fundSource}]` : ''
+            }`.slice(0, 240);
+            const rowDate = String(it.date || new Date().toISOString().slice(0, 10));
+            const rowIsIncome = String(it.direction || 'out') === 'in';
+            if (rowIsIncome) {
+              const inc = await createProjectIncome({
+                project_id: projectId,
+                date: rowDate,
+                amount,
+                category: 'other',
+                description: rowDesc,
+                status: 'received',
+                recorded_by: userId || 'system',
+              });
+              if (inc?.income?.id) remoteRows.push({ incomeId: inc.income.id, projectId });
+            } else {
+              const cr = await createCostRealization({
+                project_id: projectId,
+                rap_item_id: null,
+                date: rowDate,
+                description: rowDesc,
+                quantity: 1,
+                unit_price: amount,
+                total_amount: amount,
+                payment_method: 'cash',
+                status: 'recorded',
+                recorded_by: userId || 'system',
+              });
+              if (cr?.id) remoteRows.push({ costId: cr.id, projectId });
+            }
+          }
+          if (remoteRows.length > 0 && undoEntry) {
+            saveUndoEntry({ ...undoEntry, remoteBatchRows: remoteRows });
           }
         }
       } catch {
@@ -3778,6 +3981,10 @@ export function approveChatActionBlock(params: {
       app.updateProject(existingProject.id, {
         spent_amount: (Number(existingProject.spent_amount) || 0) + amount,
       });
+    } else if (existingProject && isIncome) {
+      app.updateProject(existingProject.id, {
+        total_received: (Number(existingProject.total_received) || 0) + amount,
+      });
     }
     saveUndoEntry({
       undoGroupId,
@@ -3810,7 +4017,8 @@ export function approveChatActionBlock(params: {
     const nowIso = new Date().toISOString();
     const addedIds: string[] = [];
     const snapshots = new Map<string, Project>();
-    const perProject = new Map<string, number>();
+    const spentDeltaByProject = new Map<string, number>();
+    const receivedDeltaByProject = new Map<string, number>();
     let total = 0;
     rawItems.forEach((it, idx) => {
       const projectId = String(it.projectId || '');
@@ -3837,12 +4045,19 @@ export function approveChatActionBlock(params: {
       app.addTransaction(tx);
       addedIds.push(txId);
       total += amount;
-      perProject.set(projectId, (perProject.get(projectId) ?? 0) + amount);
+      const deltaTarget = isIncome ? receivedDeltaByProject : spentDeltaByProject;
+      deltaTarget.set(projectId, (deltaTarget.get(projectId) ?? 0) + amount);
     });
-    for (const [pid, sum] of perProject) {
+    for (const [pid, sum] of spentDeltaByProject) {
       const p = app.projects.find((x) => x.id === pid);
       if (p) {
         app.updateProject(pid, { spent_amount: (Number(p.spent_amount) || 0) + sum });
+      }
+    }
+    for (const [pid, sum] of receivedDeltaByProject) {
+      const p = app.projects.find((x) => x.id === pid);
+      if (p) {
+        app.updateProject(pid, { total_received: (Number(p.total_received) || 0) + sum });
       }
     }
     saveUndoEntry({
@@ -4166,10 +4381,22 @@ export function undoFixGroup(params: {
       });
     }
     for (const snap of entry.projectSnapshots ?? []) {
-      app.updateProject(snap.id, { spent_amount: snap.spent_amount });
+      app.updateProject(snap.id, {
+        spent_amount: snap.spent_amount,
+        total_received: snap.total_received,
+      });
     }
     if (entry.remoteCostRealizationId && entry.remoteCostProjectId && params.orgId && params.orgId !== 'demo') {
       void deleteCostRealization(entry.remoteCostRealizationId, entry.remoteCostProjectId);
+    }
+    if (entry.remoteIncomeId && entry.remoteIncomeProjectId && params.orgId && params.orgId !== 'demo') {
+      void deleteProjectIncome(entry.remoteIncomeId, entry.remoteIncomeProjectId);
+    }
+    if (entry.remoteBatchRows?.length && params.orgId && params.orgId !== 'demo') {
+      for (const row of entry.remoteBatchRows) {
+        if (row.costId) void deleteCostRealization(row.costId, row.projectId);
+        else if (row.incomeId) void deleteProjectIncome(row.incomeId, row.projectId);
+      }
     }
   }
 
@@ -4447,6 +4674,15 @@ export async function undoFixGroupAsync(params: {
       if (isLive && entry.remoteCostRealizationId && entry.remoteCostProjectId) {
         await deleteCostRealization(entry.remoteCostRealizationId, entry.remoteCostProjectId);
       }
+      if (isLive && entry.remoteIncomeId && entry.remoteIncomeProjectId) {
+        await deleteProjectIncome(entry.remoteIncomeId, entry.remoteIncomeProjectId);
+      }
+      if (isLive && entry.remoteBatchRows?.length) {
+        for (const row of entry.remoteBatchRows) {
+          if (row.costId) await deleteCostRealization(row.costId, row.projectId);
+          else if (row.incomeId) await deleteProjectIncome(row.incomeId, row.projectId);
+        }
+      }
       if (entry.addedTransactionId) {
         useAppStore.setState((s) => ({
           transactions: s.transactions.filter((t) => t.id !== entry!.addedTransactionId),
@@ -4455,6 +4691,7 @@ export async function undoFixGroupAsync(params: {
       if (entry.projectSnapshot) {
         app.updateProject(entry.projectSnapshot.id, {
           spent_amount: entry.projectSnapshot.spent_amount,
+          total_received: entry.projectSnapshot.total_received,
         });
       }
     }

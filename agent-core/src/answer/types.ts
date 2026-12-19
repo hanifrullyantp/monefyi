@@ -105,6 +105,8 @@ export type AnswerRequest = {
   page?: PageContext | null;
   refs?: StructuredRef[];
   historySummary?: string | null;
+  recentHistory?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  aiLessons?: Array<{ kind: string; rule: string }>;
   /** Jawaban tombol klarifikasi sebelumnya (maks 1 klarifikasi per giliran). */
   clarificationAnswered?: boolean;
   readOnlyAiMode?: boolean;

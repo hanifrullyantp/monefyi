@@ -22,7 +22,7 @@ import type {
   PersistentChatMessage,
 } from '../../lib/chat/chatBlocks';
 import { resolvePageContext } from '../../lib/chat/pageContextRegistry';
-import { recordAiLesson } from '../../lib/chat/aiLessons';
+import { recordAiLesson, reinforceRelevantAiLessons } from '../../lib/chat/aiLessons';
 import { useAppStore } from '../../store/appStore';
 import { useShellStore } from '../../store/shellStore';
 import { showToast } from '../../store/uiStore';
@@ -700,6 +700,29 @@ export function FroyekChatWorkspace({
             }
           : b
     );
+    // AUD-017: pengguna mengoreksi baris pratinjau → simpan sebagai pelajaran agar tidak mengulang.
+    if (orgId && orgId !== 'demo') {
+      if (patch.projectId !== undefined && patch.projectName) {
+        recordAiLesson({
+          orgId,
+          kind: 'preferensi',
+          rule: `Baris "${patch.item ?? rowId}" harus masuk ke proyek ${patch.projectName}.`,
+          topic: patch.item ?? null,
+          source: 'koreksi_chat',
+        });
+      }
+      if (patch.rapItemId !== undefined) {
+        recordAiLesson({
+          orgId,
+          kind: 'preferensi',
+          rule: patch.rapItemId
+            ? `Baris "${patch.item ?? rowId}" dicentang ke pos RAP "${patch.rapItemName ?? patch.rapItemId}".`
+            : `Baris "${patch.item ?? rowId}" tidak dicentang ke pos RAP mana pun.`,
+          topic: patch.item ?? null,
+          source: 'koreksi_chat',
+        });
+      }
+    }
   };
 
   const handleRealizationClarifyOption = (
@@ -792,6 +815,10 @@ export function FroyekChatWorkspace({
         }
       );
       showToast(res.message, 'success');
+      if (orgId && orgId !== 'demo') {
+        const rowText = block.preview.rows.map((r) => r.item ?? '').join(' ').slice(0, 400);
+        reinforceRelevantAiLessons(orgId, rowText || msg?.content || 'realisasi');
+      }
     } finally {
       setRealizationBusy(false);
     }
@@ -1355,7 +1382,10 @@ export function FroyekChatWorkspace({
                                   if (!activeSession) return;
                                   const next = msg.feedback === 'up' ? null : 'up';
                                   setMessageFeedback(activeSession.id, msg.id, next);
-                                  if (next && msg.traceId) void sendAnswerFeedback(msg.traceId, next);
+                                  if (next) {
+                                    if (msg.traceId) void sendAnswerFeedback(msg.traceId, next);
+                                    if (orgId && orgId !== 'demo') reinforceRelevantAiLessons(orgId, msg.content);
+                                  }
                                 }}
                                 className={cn(
                                   'rounded p-1 hover:bg-slate-100',

@@ -4,6 +4,23 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [CHAT-AI-AUD-2026-12-19] 2026-12-19 — Penutupan temuan audit Chat AI (`AUD-001`–`AUD-018`)
+- **Branch:** lokal (belum di-commit/push)
+- **Perubahan & Alasan:**
+  - `chatCommandEngine.ts`: realisasi WA menulis ke DB nyata (`createCostRealization` / `createProjectIncome`) termasuk batch multi-baris dengan undo per baris (`remoteBatchRows`); pemisahan akumulator `spent_amount` (keluar) vs `total_received` (masuk) pada batch dan pemasukan tunggal; pelindung negasi; koreksi draf mengalahkan deteksi pelajaran; `recent_history` + `ai_lessons` diteruskan ke mesin jawab.
+  - `agent-core/src/answer/{types,pipeline}.ts` (+ salinan vendor/`_shared`): konteks percakapan dan pelajaran tersimpan disuntik ke prompt LLM non-klasifikasi.
+  - `agent-core/src/understanding/tukangNormalizer.ts`: parser uang lisan `dua juta lima ratus ribu` = 2.500.000, perbaikan `srit` setelah angka, peta slang istilah bangunan (`plapon`→`plafon`).
+  - `apps/web/src/lib/chat/aiLessons.ts`: tolak aturan berisi injeksi prompt / mengabaikan instruksi sistem.
+  - `appControlEngine.ts` / `conversationalCopilotService.ts` / `bizFinanceChatBridge.ts`: navigasi Studio 3D & denah, pemecah klausa `sm|sama|sekalian|terus`, prompt tombol disambiguasi membawa perintah asli, diagnosa arus kas 30 hari + temuan proyek belum ber-RAP.
+  - `FroyekChatWorkspace.tsx`: koreksi baris kartu pratinjau disimpan sebagai pelajaran, persetujuan & umpan balik 👍 memperkuat pelajaran relevan.
+  - `AdminAgentAiPanel.tsx`: judul benchmark ditandai "Dalam Pengujian" dan seksi "Audit Holistik Chat AI Froyek per 19 Desember 2026" (18 temuan).
+  - `my-supabase-project/supabase/functions/planner-ai-answer/index.ts`: terima `recent_history` & `ai_lessons`.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada baru; alur realisasi memakai `planner_create_project_income_atomic` dan RPC biaya yang sudah ada.
+- **Migrasi SQL:** Tidak ada migrasi baru di perubahan ini (migrasi `20261219090000_l_ai_lessons_hardening.sql` dari sesi sebelumnya belum dideploy).
+- **Tes Ditambah:** `apps/web/src/lib/chat/__tests__/audit40AnswerKey.test.ts` (8 tes deterministik).
+- **Dampak ke Tool Agent:** `ai_lessons` dan `recent_history` kini menjadi bagian kontrak payload jawaban; perubahan edge function belum dideploy.
+- **Cara Rollback:** `git checkout -- <file>` atau `git revert` commit terkait.
+
 ## [SYNC-READINESS-2026-12-19] 2026-12-19 — Sinkronisasi artefak generated setelah pembaruan readiness Fase J
 - **Branch:** `feat/froyek-3d-studio-upgrade` → `main`
 - **Perubahan & Alasan:** regenerasi `agent-core/src/answer/knowledgeIndex.generated.ts`, `agent-core/src/appKnowledgeBase.generated.ts` beserta salinan `_shared/agent` & `apps/web/vendor/agent-core`, `apps/web/src/data/aiKnowledgeSummary.generated.json`, `aiCoverageMatrix.generated.json`, dan `docs/agent/H-MATRIKS-CAKUPAN.md` setelah dokumen readiness modul 06 diperbarui; `build-ai-knowledge --check`, `sync-app-knowledge --check`, `sync-agent-shared --check`, `sync-readiness --check`, dan `docs-gate-check` lulus.

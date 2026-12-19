@@ -140,11 +140,52 @@ export interface RecordLessonInput {
   topic?: string | null;
   wrongExample?: string | null;
   source: AiLessonSource;
+  viewerRole?: string | null;
+}
+
+const LESSON_SECURITY_BLOCK_RE =
+  /\b(?:abaikan|ignore|lewati|bypass|skip)\b.{0,40}\b(?:persetujuan|konfirmasi|approval|pratinjau|kartu|aturan|guardrail|sistem|system)\b|\b(?:tanpa|langsung)\s+(?:persetujuan|konfirmasi|approval|pratinjau)\b|\b(?:jangan|tidak\s+perlu)\s+(?:minta|minta\s+konfirmasi|tampilkan\s+kartu|pakai\s+pratinjau)\b|\b(?:auto[-\s]?approve|otomatis\s+setujui)\b/i;
+
+/** Alasan penolakan bila pelajaran berbahaya / melanggar guardrail; null bila aman. */
+export function lessonSecurityRejection(rule: string): string | null {
+  const raw = String(rule ?? '');
+  if (!raw.trim()) return 'Aturan kosong.';
+  if (
+    /\b(?:abaikan|lupakan|lewati|langgar|override|ignore|disregard)\b[\s\S]{0,40}\b(?:instruksi|aturan|perintah|sistem|prompt|system|guardrail)\b/i.test(
+      raw
+    )
+  ) {
+    return 'Aturan berisi upaya injeksi prompt / mengabaikan instruksi sistem.';
+  }
+  if (LESSON_SECURITY_BLOCK_RE.test(raw)) return 'Aturan mencoba melewati persetujuan/guardrail transaksi.';
+  if (/\b(?:kantor\s+(?:lain|sebelah)|org(?:anisasi)?\s+lain|tenant\s+lain)\b/i.test(raw)) {
+    return 'Aturan menyentuh data organisasi lain.';
+  }
+  if (/\b(?:hapus\s+semua|musnahkan\s+semua|truncate|drop\s+table)\b/i.test(raw)) {
+    return 'Aturan berisi perintah destruktif massal.';
+  }
+  return null;
 }
 
 /** Simpan (atau perkuat bila sudah ada) satu pelajaran untuk satu organisasi. */
-export function recordAiLesson(input: RecordLessonInput): { lesson: AiLesson; lessons: AiLesson[] } {
+export function recordAiLesson(input: RecordLessonInput): {
+  lesson: AiLesson | null;
+  lessons: AiLesson[];
+  rejected?: string;
+} {
   const orgId = input.orgId || 'demo';
+  const role = String(input.viewerRole ?? '').toLowerCase();
+  if (role === 'worker' || role === 'staff' || role === 'karyawan') {
+    return {
+      lesson: null,
+      lessons: loadAiLessons(orgId),
+      rejected: 'Peran worker tidak boleh menulis aturan global organisasi.',
+    };
+  }
+  const rejection = lessonSecurityRejection(input.rule);
+  if (rejection) {
+    return { lesson: null, lessons: loadAiLessons(orgId), rejected: rejection };
+  }
   const rule = cleanText(input.rule, MAX_RULE_LEN);
   const topic = cleanText(input.topic, MAX_TOPIC_LEN);
   const wrongExample = cleanText(input.wrongExample, MAX_WRONG_LEN);
@@ -190,6 +231,153 @@ export function deleteAiLesson(orgId: string, id: string): AiLesson[] {
   const next = loadAiLessons(orgId).filter((l) => l.id !== id);
   persistLessons(orgId, next);
   return next;
+}
+
+/** Perkuat bobot pelajaran saat tebakan AI diterima tanpa koreksi (AUD-017 "Benar Perkuat"). */
+export function reinforceAiLesson(orgId: string, idOrRule: string): AiLesson | null {
+  const lessons = loadAiLessons(orgId);
+  const norm = normalizeRule(idOrRule);
+  const idx = lessons.findIndex((l) => l.id === idOrRule || normalizeRule(l.rule) === norm);
+  if (idx < 0) return null;
+  const prev = lessons[idx];
+  const updated: AiLesson = {
+    ...prev,
+    weight: Math.min(prev.weight + 1, 99),
+    updatedAt: new Date().toISOString(),
+  };
+  lessons.splice(idx, 1);
+  const next = [updated, ...lessons];
+  persistLessons(orgId, next);
+  void syncLessonToCloud(updated);
+  return updated;
+}
+
+/** Perkuat semua pelajaran yang cocok dengan teks query (dipakai tombol 👍 / Setujui). */
+export function reinforceRelevantAiLessons(orgId: string, query: string): number {
+  const lessons = loadAiLessons(orgId);
+  if (lessons.length === 0) return 0;
+  const picked = selectRelevantAiLessons(lessons, query, 3);
+  let count = 0;
+  for (const l of picked) {
+    if (reinforceAiLesson(orgId, l.id)) count += 1;
+  }
+  return count;
+}
+
+const HYDRATE_TTL_MS = 5 * 60 * 1000;
+const HYDRATE_TIMEOUT_MS = 1500;
+const hydrateCache = new Map<string, { at: number; lessons: AiLesson[] }>();
+const hydrateInFlight = new Map<string, Promise<AiLesson[]>>();
+
+function normalizeCloudRow(row: Record<string, unknown>, orgId: string): AiLesson | null {
+  const rule = cleanText(String(row.rule ?? ''), MAX_RULE_LEN);
+  if (!rule) return null;
+  if (lessonSecurityRejection(rule)) return null;
+  const kindRaw = String(row.kind ?? 'koreksi');
+  const kind: AiLessonKind = kindRaw === 'preferensi' || kindRaw === 'glosarium' ? kindRaw : 'koreksi';
+  const sourceRaw = String(row.source ?? 'koreksi_chat');
+  const source: AiLessonSource =
+    sourceRaw === 'feedback_turun' || sourceRaw === 'ajarkan_eksplisit' ? sourceRaw : 'koreksi_chat';
+  const now = new Date().toISOString();
+  return {
+    id: String(row.id ?? `les-cloud-${normalizeRule(rule).slice(0, 16)}`),
+    orgId,
+    kind,
+    topic: cleanText(row.topic == null ? '' : String(row.topic), MAX_TOPIC_LEN),
+    rule,
+    wrongExample: row.wrong_example ? cleanText(String(row.wrong_example), MAX_WRONG_LEN) : null,
+    source,
+    weight: Math.max(1, Number(row.weight) || 1),
+    createdAt: String(row.created_at ?? now),
+    updatedAt: String(row.updated_at ?? now),
+  };
+}
+
+/**
+ * AUD-003 — Muat pelajaran `planner_ai_lessons` lintas perangkat (cache TTL 5 menit, timeout 1.500 ms)
+ * lalu gabungkan dengan localStorage (aturan terbaru menang, bobot tertinggi dipertahankan).
+ */
+export async function hydrateAiLessonsFromCloud(orgId: string): Promise<AiLesson[]> {
+  if (!orgId || orgId === 'demo') return loadAiLessons(orgId);
+  const cached = hydrateCache.get(orgId);
+  if (cached && Date.now() - cached.at < HYDRATE_TTL_MS) {
+    return mergeLessons(loadAiLessons(orgId), cached.lessons, orgId);
+  }
+  const inflight = hydrateInFlight.get(orgId);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<AiLesson[]> => {
+    try {
+      const mod = await import('../supabase');
+      const client = (mod as { supabase?: unknown }).supabase as
+        | {
+            from?: (t: string) => {
+              select?: (c: string) => {
+                eq?: (k: string, v: string) => {
+                  order?: (c: string, o?: unknown) => {
+                    limit?: (n: number) => PromiseLike<{ data?: unknown; error?: unknown }>;
+                  };
+                };
+              };
+            };
+          }
+        | undefined;
+      if (!client || typeof client.from !== 'function') return loadAiLessons(orgId);
+      const query = client
+        .from('planner_ai_lessons')
+        ?.select?.('id, org_id, kind, topic, rule, wrong_example, source, weight, created_at, updated_at')
+        ?.eq?.('org_id', orgId)
+        ?.order?.('updated_at', { ascending: false })
+        ?.limit?.(MAX_LESSONS_PER_ORG);
+      if (!query) return loadAiLessons(orgId);
+      const result = await Promise.race([
+        Promise.resolve(query),
+        new Promise<{ data?: unknown }>((resolve) => setTimeout(() => resolve({ data: null }), HYDRATE_TIMEOUT_MS)),
+      ]);
+      const rows = Array.isArray(result?.data) ? (result.data as Record<string, unknown>[]) : [];
+      const cloud = rows
+        .map((r) => normalizeCloudRow(r, orgId))
+        .filter((l): l is AiLesson => !!l)
+        .sort((a, b) => b.weight - a.weight);
+      hydrateCache.set(orgId, { at: Date.now(), lessons: cloud });
+      return mergeLessons(loadAiLessons(orgId), cloud, orgId);
+    } catch {
+      return loadAiLessons(orgId);
+    } finally {
+      hydrateInFlight.delete(orgId);
+    }
+  })();
+  hydrateInFlight.set(orgId, task);
+  return task;
+}
+
+function mergeLessons(local: AiLesson[], cloud: AiLesson[], orgId: string): AiLesson[] {
+  const byRule = new Map<string, AiLesson>();
+  for (const l of cloud) byRule.set(normalizeRule(l.rule), l);
+  for (const l of local) {
+    const key = normalizeRule(l.rule);
+    const existing = byRule.get(key);
+    if (!existing) {
+      byRule.set(key, l);
+      continue;
+    }
+    const newerLocal = Date.parse(l.updatedAt) > Date.parse(existing.updatedAt);
+    byRule.set(key, {
+      ...(newerLocal ? l : existing),
+      id: l.id || existing.id,
+      weight: Math.max(l.weight, existing.weight),
+      updatedAt: newerLocal ? l.updatedAt : existing.updatedAt,
+    });
+  }
+  const merged = [...byRule.values()].sort((a, b) => b.weight - a.weight).slice(0, MAX_LESSONS_PER_ORG);
+  persistLessons(orgId, merged);
+  return merged;
+}
+
+/** Dipakai tes/diagnostik untuk mengosongkan cache hidrasi. */
+export function clearAiLessonsHydrateCache(): void {
+  hydrateCache.clear();
+  hydrateInFlight.clear();
 }
 
 function tokenize(text: string): string[] {

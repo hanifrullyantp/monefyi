@@ -162,8 +162,12 @@ export async function tryRunBizFinanceChatQuery(params: {
     };
   }
 
-  // 1. Analisa / Audit Kesehatan Keuangan Bisnis
-  if (/\b(analisa keuangan|analisis keuangan|audit keuangan|cek kesehatan keuangan)\b/i.test(lower)) {
+  // 1. Analisa / Audit Kesehatan Keuangan Bisnis (termasuk analisa arus kas & saran perapian)
+  if (
+    /\b(analisa keuangan|analisis keuangan|audit keuangan|cek kesehatan keuangan|analisa arus kas|analisis arus kas|cekk? arus kas|perbaiki arus kas|rapikan arus kas|saran perapian|perapian keuangan)\b/i.test(
+      lower
+    )
+  ) {
     const biz = await tryLoadLiveBizFinance(orgId, projects, demoActive);
     if (!biz) {
       const totals = rawData.financeTotals ?? { totalInflow: 0, totalOutflow: 0, netCash: 0 };
@@ -217,6 +221,16 @@ export async function tryRunBizFinanceChatQuery(params: {
     }
     if (opsBuffer !== null && opsBuffer < 2) {
       findings.push(`Buffer kas hanya menutup ${opsBuffer.toFixed(1)} bulan biaya operasional (target aman >= 2 bulan).`);
+    }
+    const noRapNames = projects
+      .filter((p) => rawData.projectCompletenessById?.[p.id]?.hasRap === false)
+      .map((p) => p.name);
+    if (noRapNames.length > 0) {
+      findings.push(
+        `${noRapNames.length} proyek belum punya RAP: ${noRapNames.slice(0, 3).join(', ')}${
+          noRapNames.length > 3 ? ` (+${noRapNames.length - 3} lagi)` : ''
+        }.`
+      );
     }
     if (findings.length === 0) findings.push('Neraca seimbang dan tidak ada tunggakan mendesak.');
 

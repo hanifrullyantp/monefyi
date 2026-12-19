@@ -71,6 +71,17 @@ export const APP_ROUTE_CATALOG: readonly AppRouteEntry[] = [
     patterns: [/\b(estimator|halaman\s+rab|menu\s+rab|penawaran(\s+harga)?|kalkulator\s+rab|sph)\b/i],
   },
   {
+    id: 'studio_3d',
+    label: 'Studio 3D & Denah Proyek',
+    route: '/app/rab',
+    patterns: [
+      /\b(?:bangun|rumah|tampilkan|lihat|buka|masuk|ke)\s+(?:studio\s+)?3d\b/i,
+      /\bstudio\s+3d\b/i,
+      /\b(?:buka|lihat|tampilkan)\s+denah\b/i,
+      /\bdenah\s*(?:2d|proyek|rumah)?\s*(?:nya)?\b.*\b(?:3d|rumah|studio)\b/i,
+    ],
+  },
+  {
     id: 'rab_arena',
     label: 'Studio Hitung RAB',
     route: '/app/rab',
@@ -241,6 +252,19 @@ export function splitFlexibleMultiStepPrompt(raw: string): string[] {
       .map((p) => p.trim())
       .filter((p) => p.length >= 3);
     if (parts.length >= 2) return parts.slice(0, 4);
+  }
+
+  // 1b. Kata hubung percakapan "sm|sama|sekalian|terus|trus" bila klausa kedua memuat kata benda domain yang jelas
+  const DOMAIN_CLAUSE_RE =
+    /\b(?:harga\b[\s\S]{0,40}\bpricelist\b|\bdaftar\s+(?:tugas|todo)\b|\bstok(?:nya)?\b|\bpersediaan\b|\bhutang\b|\bpiutang\b|\bprogres\b|\brab\b)/i;
+  if (/\s+(?:sm|sama|sekalian|terus|trus)\s+/i.test(trimmed)) {
+    const parts = trimmed
+      .split(/\s+(?:sm|sama|sekalian|terus|trus)\s+/i)
+      .map((p) => p.trim())
+      .filter((p) => p.length >= 4);
+    if (parts.length >= 2 && DOMAIN_CLAUSE_RE.test(parts[parts.length - 1])) {
+      return parts.slice(0, 4);
+    }
   }
 
   // 2. Kalimat majemuk dengan ";", ", dan ", " dan ", " serta ", " plus " — hanya pecah bila SETIAP klausa membawa kata kerja aksi/tanya terpisah

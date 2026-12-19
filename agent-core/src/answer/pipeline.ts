@@ -134,10 +134,31 @@ export async function answerQuestion(req: AnswerRequest, deps: AnswerDeps): Prom
   const emit = (stage: StatusEvent['stage'], label: string) => deps.emit({ stage, label, at: Date.now() - t0 });
   const timeLeft = () => budget.totalMs - (Date.now() - t0);
   const canCallModel = () => !!deps.llm && trace.modelCalls < budget.maxModelCalls && timeLeft() > 3_000;
+  const contextAddon: string[] = [];
+  if (req.historySummary) contextAddon.push(`Ringkasan percakapan sebelumnya:\n${String(req.historySummary).slice(0, 1500)}`);
+  if (req.recentHistory?.length) {
+    const turns = req.recentHistory
+      .filter((t) => t && (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string')
+      .slice(-8)
+      .map((t) => `${t.role === 'user' ? 'Pengguna' : 'AI'}: ${t.content.slice(0, 400)}`);
+    if (turns.length) contextAddon.push(`Percakapan terakhir (jaga keberlanjutan konteks):\n${turns.join('\n')}`);
+  }
+  if (req.aiLessons?.length) {
+    const rules = req.aiLessons
+      .filter((l) => l && typeof l.rule === 'string' && l.rule.trim())
+      .slice(0, 8)
+      .map((l) => `- [${String(l.kind || 'umum')}] ${l.rule.slice(0, 220)}`);
+    if (rules.length) contextAddon.push(`Pelajaran tersimpan — JANGAN ulangi kesalahan ini:\n${rules.join('\n')}`);
+  }
+  const withConversationContext = (system: string): string =>
+    contextAddon.length > 0
+      ? `${system}\n\n--- KONTEKS PERCAKAPAN ---\n${contextAddon.join('\n\n')}\n---`
+      : system;
   const callLlm = async (purpose: LlmPurpose, system: string, user: string, maxTokens: number) => {
     if (!deps.llm || !canCallModel()) return null;
     trace.modelCalls += 1;
-    const res = await deps.llm({ purpose, system, user, maxTokens, timeoutMs: Math.min(budget.perCallMs, timeLeft() - 1_000) });
+    const finalSystem = purpose === 'klasifikasi' ? system : withConversationContext(system);
+    const res = await deps.llm({ purpose, system: finalSystem, user, maxTokens, timeoutMs: Math.min(budget.perCallMs, timeLeft() - 1_000) });
     if (res.ok) {
       trace.model = res.model;
       trace.tokensIn += res.tokensIn;
