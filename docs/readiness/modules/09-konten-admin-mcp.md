@@ -2,7 +2,7 @@
 
 - **Route / Permukaan:** `froyek.com/admin/konten-sosmed` · `/api/admin/content/*` · `/api/cron/content-tick` · `mcp/froyek-content-mcp`
 - **Lokasi Kode:** `apps/landing/src/components/admin/content-hub/`, `apps/landing/src/lib/content-hub/`, `apps/landing/src/app/api/admin/content/`, `mcp/froyek-content-mcp/`
-- **Bobot Ekosistem:** `8%`
+- **Bobot Ekosistem:** `7%`
 - **Skor Terkini:** **85 / 100** (`SIAP_TERBATAS` sesuai aturan Anti-Penggelembungan Nilai menunggu deploy ke `froyek.com` & pengisian kredensial produksi di Vault) · Target: `92 / 100`
 - **Sumber Bukti:** `docs/audit/AUDIT-KONTEN-ADMIN-2026-12-14.md` · `docs/content/PANDUAN-MCP-KONTEN-ADMIN.md` · `apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts`
 

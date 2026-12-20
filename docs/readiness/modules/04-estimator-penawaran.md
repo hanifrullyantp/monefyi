@@ -2,7 +2,7 @@
 
 - **Route / Permukaan:** `/app/estimator`
 - **Lokasi Kode:** `apps/web/src/pages/estimator/`, `apps/web/src/components/estimator/`, `apps/web/src/services/estimatorService.ts`, `apps/web/src/services/rabService.ts`
-- **Bobot Ekosistem:** `16%`
+- **Bobot Ekosistem:** `13%`
 - **Skor Terkini:** **92 / 100** (`SIAP_PAKAI`) · Target: `95 / 100`
 - **Sumber Bukti:** `docs/audit/rab-upload/LAPORAN.md` · `docs/audit/rab-92/LAPORAN-AKHIR.md` · `docs/audit/rab-92/F7-PRODUKSI.md` · `docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md` · `FIX_FINAL_REPORT.md` · `docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md`
 

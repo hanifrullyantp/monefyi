@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -91,6 +92,14 @@ export function computeLedgerReadiness(ledger) {
   if (totalWeight <= 0) {
     throw new Error('Total bobot modul harus lebih besar dari 0');
   }
+  if (Math.abs(totalWeight - 1.0) > 1e-6) {
+    console.error(
+      `[sync-readiness] FATAL: Total bobot modul = ${totalWeight.toFixed(4)}, harus tepat 1.00 ` +
+        `(selisih ${Math.abs(totalWeight - 1.0).toFixed(4)} > 1e-6). Perbaiki field "weight" di ` +
+        `data/readiness/froyek-readiness.json agar jumlahnya 1.00. Pembagi tidak dinormalisasi diam-diam.`,
+    );
+    process.exit(1);
+  }
 
   const modules = ledger.modules.map((m) => computeModuleReadiness(m, weights));
   const moduleIds = new Set(modules.map((m) => m.id));
@@ -105,10 +114,7 @@ export function computeLedgerReadiness(ledger) {
   }
 
   const rawWeightedScore = Math.round(
-    modules.reduce((acc, m) => acc + m.rawScore * (Math.max(0, Number(m.weight) || 0) / totalWeight), 0),
-  );
-  const overallScore = Math.round(
-    modules.reduce((acc, m) => acc + m.score * (Math.max(0, Number(m.weight) || 0) / totalWeight), 0),
+    modules.reduce((acc, m) => acc + m.score * Math.max(0, Number(m.weight) || 0), 0),
   );
 
   const totalDone = modules.reduce((acc, m) => acc + (m.doneItems?.length || 0), 0);
@@ -117,6 +123,16 @@ export function computeLedgerReadiness(ledger) {
     (acc, m) => acc + (m.remainingItems || []).filter((r) => r.severity === 'KRITIS').length,
     0,
   );
+
+  let overallScore = rawWeightedScore;
+  let overallCapReason = null;
+  if (criticalBlockers >= 3) {
+    overallScore = Math.min(rawWeightedScore, 74);
+    overallCapReason = `Skor ekosistem dibatasi maks. 74/100 karena masih ada ${criticalBlockers} blocker KRITIS terbuka.`;
+  } else if (criticalBlockers >= 1) {
+    overallScore = Math.min(rawWeightedScore, 79);
+    overallCapReason = `Skor ekosistem dibatasi maks. 79/100 karena masih ada ${criticalBlockers} blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI).`;
+  }
 
   let verdictCode = 'BELUM_SIAP';
   let verdictLabel = 'BELUM SIAP — Risiko Tinggi Jika Dipakai Operasional';
@@ -146,6 +162,7 @@ export function computeLedgerReadiness(ledger) {
       ...ledger.overall,
       score: overallScore,
       rawWeightedScore,
+      capReason: overallCapReason,
       verdictCode,
       verdictLabel,
       totalDone,
@@ -194,7 +211,7 @@ function generateDynamicSvg(computed) {
   const totalHeight = rowTopStart + gridGroups.length * (cardH + rowGap) + bannerGroups.length * (bannerH + 54) + 40;
 
   const lines = [];
-  lines.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${totalHeight}" width="${width}" height="${totalHeight}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">`);
+  lines.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${totalHeight}" width="${width}" height="${totalHeight}" style="display:block;max-width:100%;height:auto" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">`);
   lines.push(`  <defs>
     <pattern id="dotGrid" width="32" height="32" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1.2" fill="#CBD5E1" opacity="0.5" />
@@ -456,7 +473,7 @@ function buildSummaryMarkdown(computed) {
 > **Dihasilkan otomatis oleh** [\`scripts/sync-readiness.mjs\`](../../scripts/sync-readiness.mjs) dari [\`data/readiness/froyek-readiness.json\`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
 - **Pembaruan Terakhir:** ${computed.updatedAt} (${computed.updatedBy})
-- **Skor Keseluruhan Jujur:** **${computed.overall.score} / 100** (skor mentah tertimbang sebelum pembatasan blocker: ${computed.overall.rawWeightedScore}/100)
+- **Skor Keseluruhan Jujur:** **${computed.overall.score} / 100** (skor sebelum cap global: ${computed.overall.rawWeightedScore}/100${computed.overall.capReason ? ` — ${computed.overall.capReason}` : ''})
 - **Verdict:** **${computed.overall.verdictLabel}**
 - **Statistik:** ${computed.modules.length} modul · ${(computed.relations || []).length} relasi · ${computed.overall.totalDone} selesai · ${computed.overall.totalRemaining} belum selesai (**${computed.overall.criticalBlockers} blocker KRITIS**)
 
@@ -533,6 +550,12 @@ function main() {
       process.exit(1);
     }
     console.log(`READINESS_SYNC_OK score=${computed.overall.score}/100 modules=${computed.modules.length} relations=${(computed.relations || []).length} docs=${docsBundle.availableCount}/${docsBundle.count} critical=${computed.overall.criticalBlockers}`);
+    if (process.env.READINESS_DRIFT_SKIP !== '1') {
+      const drift = spawnSync(process.execPath, [path.join(__dirname, 'readiness-drift-gate.mjs')], {
+        stdio: 'inherit',
+      });
+      if (drift.status !== 0) process.exit(drift.status ?? 1);
+    }
     return;
   }
 

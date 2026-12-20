@@ -2,7 +2,7 @@
 
 - **Route / Permukaan:** `/app/database` · `/app/rab/ahsp-import` · Supabase Cloud · GitHub Actions CI/CD
 - **Lokasi Kode:** `apps/web/src/pages/DatabaseMaster.tsx`, `apps/web/src/pages/rab/AhspImport.tsx`, `my-supabase-project/supabase/`, `.github/workflows/`
-- **Bobot Ekosistem:** `10%`
+- **Bobot Ekosistem:** `8%`
 - **Skor Terkini:** **74 / 100** (raw `82`, dibatasi `1` blocker KRITIS terbuka `07-R2`) · Target: `92 / 100`
 - **Status:** `SIAP_TERBATAS`
 - **Sumber Bukti:** `FIX_FINAL_REPORT.md` · `PLAN_AGENT_100.md` · `docs/migration/orch/FINAL.md` · CI `supabase-planner-deploy` `#46871481535`
