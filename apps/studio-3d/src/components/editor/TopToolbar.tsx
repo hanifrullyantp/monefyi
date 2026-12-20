@@ -232,7 +232,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
         <button type="button" className="icon-btn" data-tip={s.theme === 'light' ? 'Dark theme (Ctrl+Shift+T)' : 'Light theme (Ctrl+Shift+T)'} onClick={() => s.setTheme(s.theme === 'light' ? 'dark' : 'light')}>{s.theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}</button>
         <div className="relative">
           <button type="button" className="flex items-center gap-1 h-9 pl-1 pr-2 rounded-full hover:bg-[var(--bg-hover)]" onClick={() => setUserMenu(!userMenu)}>
-            <span className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold" style={{ background: 'var(--brand-primary)', color: '#fff' }}>{initials}</span><ChevronDown size={14} />
+            <span className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold" style={{ background: '#065F46', color: '#fff' }}>{initials}</span><ChevronDown size={14} />
           </button>
           {userMenu && (<>
             <div className="fixed inset-0 z-[290]" onMouseDown={() => setUserMenu(false)} />

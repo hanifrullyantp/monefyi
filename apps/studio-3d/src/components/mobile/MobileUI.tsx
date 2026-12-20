@@ -189,7 +189,7 @@ function Drawers({ legacyActions = true }: { legacyActions?: boolean }) {
     </Drawer>
     )}
     {legacyActions && <Drawer side="right" open={s.mobileDrawer === 'right'} onClose={close} title="Aksi cepat">
-      <div className="px-4 py-2 text-[12px] flex items-center gap-1.5" style={{ color: s.dirty ? 'var(--text-tertiary)' : 'var(--brand-primary)' }}>{!s.dirty && <Check size={13} />}{s.dirty ? 'Menyimpan…' : s.lastSavedAt ? `Tersimpan ${timeAgo(s.lastSavedAt)}` : 'Belum tersimpan'}</div>
+      <div className="px-4 py-2 text-[12px] flex items-center gap-1.5" style={{ color: s.dirty ? 'var(--text-tertiary)' : 'var(--pill-active-fg)' }}>{!s.dirty && <Check size={13} />}{s.dirty ? 'Menyimpan…' : s.lastSavedAt ? `Tersimpan ${timeAgo(s.lastSavedAt)}` : 'Belum tersimpan'}</div>
       <DItem icon={<Save size={17} />} label="Simpan ke akun & perangkat" disabled={readOnly} onClick={go(() => fileActions.save())} />
       <DItem icon={<Download size={17} />} label="Unduh file .intero" onClick={go(() => fileActions.download())} />
       <Sec>Export</Sec>

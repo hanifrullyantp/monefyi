@@ -200,7 +200,7 @@ export function StatusBar() {
       <span className="hidden sm:inline">Tool: {s.tool}</span>
       <span className="flex-1" />
       <span className="hidden md:inline">{fps} FPS</span>
-      <span className="flex items-center gap-1" style={{ color: s.dirty ? 'var(--text-secondary)' : 'var(--brand-primary)' }}>
+      <span className="flex items-center gap-1" style={{ color: s.dirty ? 'var(--text-secondary)' : 'var(--pill-active-fg)' }}>
         {!s.dirty && <Check size={12} />}{s.dirty ? 'Menyimpan…' : s.lastSavedAt ? `Tersimpan otomatis ${timeAgo(s.lastSavedAt)}` : 'Belum tersimpan'}
       </span>
     </footer>
