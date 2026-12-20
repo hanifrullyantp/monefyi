@@ -4,6 +4,8 @@ import crypto from "node:crypto";
 import {
   autoFixOverclaims,
   computePublishIdempotencyKey,
+  DRIVE_DIRECT_FOLDER_STAGE,
+  normalizeDriveFolderId,
   parseStrictFilename,
   validateSidecarJsonText,
 } from "../schema";
@@ -16,7 +18,9 @@ import {
 } from "../vaultCrypto";
 import {
   createServiceAccountJwtAssertion,
+  listDriveVideosRecursive,
   parseServiceAccountCredentials,
+  searchDriveFolders,
   syncDriveInbox,
 } from "../googleDriveClient";
 import {
@@ -389,4 +393,154 @@ test("socialPlatforms membuat OAuth URL, menjadwalkan 5 slot WIB, & menghormati 
   });
   assert.equal(tickPaused.paused, true);
   assert.equal(tickPaused.processed, 0);
+});
+
+test("normalizeDriveFolderId menerima ID mentah maupun URL folder Google Drive", () => {
+  assert.equal(normalizeDriveFolderId("1AbC_dEf-9"), "1AbC_dEf-9");
+  assert.equal(
+    normalizeDriveFolderId("https://drive.google.com/drive/folders/1AbC_dEf-9?usp=sharing"),
+    "1AbC_dEf-9",
+  );
+  assert.equal(normalizeDriveFolderId("https://drive.google.com/open?id=xyz987"), "xyz987");
+  assert.equal(normalizeDriveFolderId("  "), "");
+});
+
+test("searchDriveFolders & listDriveVideosRecursive menemukan folder dan video bersarang", async () => {
+  const seenUrls: string[] = [];
+  const mockFetch: typeof fetch = async (input) => {
+    const url = String(input);
+    seenUrls.push(url);
+    const q = new URL(url).searchParams.get("q") || "";
+    if (q.includes("name contains 'froyek - 150'")) {
+      return new Response(
+        JSON.stringify({
+          files: [
+            { id: "folder-150", name: "froyek - 150 Video Final V6.4 (@vitoraffy)", modifiedTime: "2026-12-19T10:00:00Z" },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (q.includes("'folder-150' in parents")) {
+      return new Response(
+        JSON.stringify({
+          files: [
+            { id: "vid-1", name: "video_001.mp4", mimeType: "video/mp4" },
+            { id: "sub-a", name: "Batch A", mimeType: "application/vnd.google-apps.folder" },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (q.includes("'sub-a' in parents")) {
+      return new Response(
+        JSON.stringify({
+          files: [
+            { id: "vid-2", name: "video_002.mp4", mimeType: "video/mp4" },
+            { id: "txt-1", name: "catatan.txt", mimeType: "text/plain" },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    return new Response("{}", { status: 200 });
+  };
+
+  const folders = await searchDriveFolders("drv-token", "froyek - 150", mockFetch);
+  assert.equal(folders.length, 1);
+  assert.equal(folders[0].id, "folder-150");
+  assert.equal(folders[0].name, "froyek - 150 Video Final V6.4 (@vitoraffy)");
+
+  const videos = await listDriveVideosRecursive("drv-token", "folder-150", mockFetch);
+  assert.deepEqual(videos.map((v) => v.id), ["vid-1", "vid-2"]);
+  assert.equal(videos[1].relativePath, "Batch A");
+  assert.ok(seenUrls.some((u) => u.includes("corpora=allDrives")));
+});
+
+test("syncDriveInbox mode direct mengimpor video folder Drive langsung sebagai siap upload", async () => {
+  const upserted: Array<Record<string, any>> = [];
+  const settingsUpdates: Array<Record<string, any>> = [];
+  const requestedUrls: string[] = [];
+  const mockSupabase: any = {
+    from(table: string) {
+      if (table === "admin_content_items") {
+        return {
+          select() {
+            return Promise.resolve({
+              data: [{ code_slug: "froyek_150_video_001.mp4", drive_file_id: "vid-old" }],
+              error: null,
+            });
+          },
+          upsert(payload: Record<string, any> | Record<string, any>[]) {
+            upserted.push(...(Array.isArray(payload) ? payload : [payload]));
+            return Promise.resolve({ data: null, error: null });
+          },
+        };
+      }
+      return {
+        update(patch: Record<string, any>) {
+          return {
+            eq() {
+              settingsUpdates.push(patch);
+              return Promise.resolve({ data: null, error: null });
+            },
+          };
+        },
+      };
+    },
+  };
+  const mockFetch: typeof fetch = async (input) => {
+    const url = String(input);
+    requestedUrls.push(url);
+    const q = new URL(url).searchParams.get("q") || "";
+    if (q.includes("'folder-150' in parents")) {
+      return new Response(
+        JSON.stringify({
+          files: [
+            { id: "vid-old", name: "froyek_150_video_001.mp4", mimeType: "video/mp4" },
+            { id: "vid-1", name: "froyek_150_video_002.mp4", mimeType: "video/mp4" },
+            { id: "sub-a", name: "Batch A", mimeType: "application/vnd.google-apps.folder" },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (q.includes("'sub-a' in parents")) {
+      return new Response(
+        JSON.stringify({
+          files: [{ id: "vid-2", name: "froyek_150_video_003.MP4", mimeType: "video/mp4" }],
+        }),
+        { status: 200 },
+      );
+    }
+    return new Response("{}", { status: 200 });
+  };
+
+  const summary = await syncDriveInbox({
+    supabase: mockSupabase,
+    driveToken: "drv-access-token",
+    rootFolderId: "folder-150",
+    fetchImpl: mockFetch,
+  });
+
+  assert.equal(summary.mode, "direct");
+  assert.equal(summary.videosFound, 3);
+  assert.equal(summary.imported, 2);
+  assert.equal(summary.skippedExisting, 1);
+  assert.equal(summary.quarantined, 0);
+  assert.equal(summary.subfolders, null);
+  assert.equal(upserted.length, 2);
+  assert.equal(new Set(upserted.map((i) => i.code_slug)).size, 2);
+  for (const item of upserted) {
+    assert.equal(item.status, "ready");
+    assert.equal(item.drive_folder_stage, DRIVE_DIRECT_FOLDER_STAGE);
+    assert.equal(item.validation_errors.length, 0);
+  }
+  assert.ok(upserted.some((i) => i.drive_file_id === "vid-1" && i.title === "froyek 150 video 002"));
+  assert.equal(settingsUpdates.length, 1);
+  assert.equal(settingsUpdates[0].drive_last_sync_summary.mode, "direct");
+  assert.equal(
+    requestedUrls.some((u) => u.includes("addParents") || u.includes("/upload/")),
+    false,
+  );
 });

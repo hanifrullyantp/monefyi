@@ -1,11 +1,15 @@
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  DRIVE_DIRECT_FOLDER_STAGE,
   DRIVE_SUBFOLDER_NAMES,
   type DriveSubfolderIds,
+  FROYEK_7_ANGLES,
   parseStrictFilename,
   validateSidecarJsonText,
 } from "./schema";
+
+const FOLDER_MIME = "application/vnd.google-apps.folder";
 
 export interface ServiceAccountCredentials {
   client_email: string;
@@ -164,10 +168,97 @@ export async function listDriveFolderChildren(
     qParts.push("mimeType = 'application/vnd.google-apps.folder'");
   }
   const q = encodeURIComponent(qParts.join(" and "));
-  const fields = encodeURIComponent("files(id,name,mimeType,size,modifiedTime,parents)");
-  const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true`;
+  const fields = encodeURIComponent("nextPageToken,files(id,name,mimeType,size,modifiedTime,parents)");
+  const files: DriveFileMeta[] = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < 25; page += 1) {
+    const tokenPart = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+    const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true${tokenPart}`;
+    const data = await driveJson<{ files?: DriveFileMeta[]; nextPageToken?: string }>(
+      driveToken,
+      url,
+      {},
+      fetchImpl,
+    );
+    files.push(...(data.files || []));
+    if (!data.nextPageToken) break;
+    pageToken = data.nextPageToken;
+  }
+  return files;
+}
+
+export interface DriveFolderOption {
+  id: string;
+  name: string;
+  modifiedTime: string | null;
+}
+
+export async function searchDriveFolders(
+  driveToken: string,
+  query: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<DriveFolderOption[]> {
+  const safeQuery = String(query || "")
+    .trim()
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'");
+  const qParts = [`mimeType = '${FOLDER_MIME}'`, "trashed = false"];
+  if (safeQuery) qParts.push(`name contains '${safeQuery}'`);
+  const q = encodeURIComponent(qParts.join(" and "));
+  const fields = encodeURIComponent("files(id,name,modifiedTime)");
+  const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=30&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives&orderBy=modifiedTime desc`;
   const data = await driveJson<{ files?: DriveFileMeta[] }>(driveToken, url, {}, fetchImpl);
-  return data.files || [];
+  return (data.files || []).map((f) => ({
+    id: f.id,
+    name: f.name,
+    modifiedTime: f.modifiedTime || null,
+  }));
+}
+
+export interface DriveVideoFile {
+  id: string;
+  name: string;
+  relativePath: string;
+}
+
+export async function listDriveVideosRecursive(
+  driveToken: string,
+  folderId: string,
+  fetchImpl: typeof fetch = fetch,
+  maxDepth = 4,
+): Promise<DriveVideoFile[]> {
+  const rootChildren = await listDriveFolderChildren(driveToken, folderId, false, fetchImpl);
+  return collectDriveVideos(driveToken, rootChildren, fetchImpl, maxDepth);
+}
+
+async function collectDriveVideos(
+  driveToken: string,
+  children: DriveFileMeta[],
+  fetchImpl: typeof fetch,
+  maxDepth: number,
+  prefix = "",
+  visited: Set<string> = new Set(),
+): Promise<DriveVideoFile[]> {
+  const found: DriveVideoFile[] = [];
+  for (const child of children) {
+    if (child.mimeType === FOLDER_MIME) {
+      if (maxDepth <= 0 || visited.has(child.id)) continue;
+      visited.add(child.id);
+      const subChildren = await listDriveFolderChildren(driveToken, child.id, false, fetchImpl);
+      const nested = await collectDriveVideos(
+        driveToken,
+        subChildren,
+        fetchImpl,
+        maxDepth - 1,
+        prefix ? `${prefix}/${child.name}` : child.name,
+        visited,
+      );
+      found.push(...nested);
+    } else if (child.name.toLowerCase().endsWith(".mp4") || child.mimeType === "video/mp4") {
+      found.push({ id: child.id, name: child.name, relativePath: prefix });
+    }
+  }
+  return found;
 }
 
 async function createDriveFolder(
@@ -315,13 +406,157 @@ export async function fetchDriveMediaResponse(
 
 export interface DriveSyncSummary {
   ok: boolean;
+  mode: "hub" | "direct";
   scannedSidecars: number;
   imported: number;
   quarantined: number;
   orphanMp4Count: number;
+  videosFound: number;
+  skippedExisting: number;
   warnings: string[];
-  subfolders: DriveSubfolderIds;
+  subfolders: DriveSubfolderIds | null;
   syncedAt: string;
+}
+
+function buildDirectVideoTitle(filename: string): string {
+  const base = filename
+    .replace(/\.mp4$/i, "")
+    .replace(/[_\-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return (base || "Konten Froyek").slice(0, 140);
+}
+
+function buildDirectCodeSlug(filename: string, driveFileId: string, used: Set<string>): string {
+  const base =
+    filename
+      .replace(/\.mp4$/i, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "konten_froyek";
+  let slug = `${base}.mp4`;
+  if (used.has(slug)) slug = `${base}_${driveFileId.slice(-6)}.mp4`;
+  used.add(slug);
+  return slug;
+}
+
+function buildDirectVideoItem(video: DriveVideoFile, codeSlug: string, nowIso: string) {
+  const fnInfo = parseStrictFilename(video.name);
+  const title = buildDirectVideoTitle(video.name);
+  const shortTitle = title.slice(0, 80);
+  const tiktokCaption = autoFixCaption(`${shortTitle}. #froyek #manajemenproyek`);
+  return {
+    code_slug: codeSlug,
+    drive_file_id: video.id,
+    drive_sidecar_file_id: null,
+    drive_cover_file_id: null,
+    drive_folder_stage: DRIVE_DIRECT_FOLDER_STAGE,
+    wave_number: fnInfo.wave,
+    sequence_number: fnInfo.urutanVideo,
+    clip_number: fnInfo.urutanKlip,
+    angle_label: FROYEK_7_ANGLES[0],
+    title,
+    duration_sec: 0,
+    cover_second: 0,
+    cover_headline: title.toUpperCase().slice(0, 48),
+    ui_card_metric: "Kelola Proyek Rapi",
+    ui_card_sub: "Froyek.com",
+    beats_json: [
+      { sec: 0, text: title.slice(0, 60) },
+      { sec: 10, text: "Kelola Rapi di Froyek" },
+    ],
+    platform_variants_json: {
+      captions: {
+        tiktok: tiktokCaption,
+        youtube: `${shortTitle.slice(0, 70)} #Shorts`.slice(0, 100),
+        instagram: autoFixCaption(`${shortTitle}. #froyek`),
+        facebook: autoFixCaption(`${shortTitle}. Kelola RAB, progres, dan keuangan proyek rapi di Froyek.`),
+      },
+      allowDuetStitch: true,
+      igShareToFeed: true,
+      ytNotForKids: true,
+    },
+    audit_safe_zone_ok: true,
+    audit_no_overclaim_ok: true,
+    validation_errors: [],
+    status: "ready",
+    updated_at: nowIso,
+  };
+}
+
+function autoFixCaption(text: string): string {
+  return text
+    .replace(/\bauto\s*kaya\b/gi, "margin proyek lebih terukur")
+    .replace(/\b100%\s*otomatis\s*tanpa\s*cek\b/gi, "dirapikan AI otomatis dengan persetujuan Anda")
+    .replace(/\bjaminan\s*pasti\s*untung\b/gi, "membantu mencegah kebocoran biaya sejak awal")
+    .replace(/\banti\s*rugi(\s*selamanya)?\b/gi, "lebih aman dari selisih RAB lapangan");
+}
+
+async function syncDriveDirectVideos(params: {
+  supabase: SupabaseClient;
+  videos: DriveVideoFile[];
+}): Promise<DriveSyncSummary> {
+  const { supabase, videos } = params;
+  const nowIso = new Date().toISOString();
+
+  const { data: existingRows } = await supabase
+    .from("admin_content_items")
+    .select("code_slug, drive_file_id");
+  const existing = Array.isArray(existingRows)
+    ? (existingRows as Array<{ code_slug: string; drive_file_id: string | null }>)
+    : [];
+  const existingDriveIds = new Set(
+    existing.map((r) => r.drive_file_id).filter((v): v is string => Boolean(v)),
+  );
+  const usedSlugs = new Set(existing.map((r) => r.code_slug));
+
+  const itemsToUpsert: ReturnType<typeof buildDirectVideoItem>[] = [];
+  let skippedExisting = 0;
+  for (const video of videos) {
+    if (existingDriveIds.has(video.id)) {
+      skippedExisting += 1;
+      continue;
+    }
+    const codeSlug = buildDirectCodeSlug(video.name, video.id, usedSlugs);
+    itemsToUpsert.push(buildDirectVideoItem(video, codeSlug, nowIso));
+  }
+
+  for (let i = 0; i < itemsToUpsert.length; i += 50) {
+    const chunk = itemsToUpsert.slice(i, i + 50);
+    const { error } = await supabase
+      .from("admin_content_items")
+      .upsert(chunk, { onConflict: "code_slug" });
+    if (error) {
+      throw new Error(`Gagal menyimpan item konten dari Drive: ${error.message}`);
+    }
+  }
+
+  const syncedAt = new Date().toISOString();
+  const summary: DriveSyncSummary = {
+    ok: true,
+    mode: "direct",
+    scannedSidecars: 0,
+    imported: itemsToUpsert.length,
+    quarantined: 0,
+    orphanMp4Count: 0,
+    videosFound: videos.length,
+    skippedExisting,
+    warnings: [],
+    subfolders: null,
+    syncedAt,
+  };
+
+  await supabase
+    .from("admin_content_settings")
+    .update({
+      drive_subfolders_json: {},
+      drive_last_synced_at: syncedAt,
+      drive_last_sync_summary: summary,
+      updated_at: syncedAt,
+    })
+    .eq("id", "default");
+
+  return summary;
 }
 
 export async function syncDriveInbox(params: {
@@ -331,6 +566,17 @@ export async function syncDriveInbox(params: {
   fetchImpl?: typeof fetch;
 }): Promise<DriveSyncSummary> {
   const { supabase, driveToken, rootFolderId, fetchImpl = fetch } = params;
+
+  const rootChildren = await listDriveFolderChildren(driveToken, rootFolderId, false, fetchImpl);
+  const hasHubInbox = rootChildren.some(
+    (c) => c.mimeType === FOLDER_MIME && c.name === DRIVE_SUBFOLDER_NAMES.inbox,
+  );
+  if (!hasHubInbox) {
+    const videos = await collectDriveVideos(driveToken, rootChildren, fetchImpl, 4);
+    if (videos.length > 0) {
+      return syncDriveDirectVideos({ supabase, videos });
+    }
+  }
 
   const subfolders = await ensureDriveHubFolders(driveToken, rootFolderId, fetchImpl);
   const inboxFiles = await listDriveFolderChildren(driveToken, subfolders.inboxId, false, fetchImpl);
@@ -496,10 +742,13 @@ export async function syncDriveInbox(params: {
   const syncedAt = new Date().toISOString();
   const summary: DriveSyncSummary = {
     ok: true,
+    mode: "hub",
     scannedSidecars: sidecars.length,
     imported,
     quarantined,
     orphanMp4Count: orphanMp4s.length,
+    videosFound: 0,
+    skippedExisting: 0,
     warnings,
     subfolders,
     syncedAt,

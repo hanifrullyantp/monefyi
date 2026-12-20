@@ -16,7 +16,7 @@ import { AccountsVaultPanel } from "./AccountsVaultPanel";
 import { AnalyticsResearchPanel } from "./AnalyticsResearchPanel";
 import { ScheduleQueuePanel } from "./ScheduleQueuePanel";
 import { StudioDrivePanel } from "./StudioDrivePanel";
-import type { HubTabId, PlatformKey } from "./types";
+import type { DriveFolderOption, HubTabId, PlatformKey } from "./types";
 import { useContentHub } from "./useContentHub";
 
 export function ContentMcpHubClient() {
@@ -316,6 +316,13 @@ export function ContentMcpHubClient() {
               "/api/admin/content/drive/sync",
               { method: "POST", body: "{}" },
               "Sinkronisasi Google Drive selesai!",
+            )
+          }
+          onSearchDriveFolders={(query) =>
+            callAction<{ folders: DriveFolderOption[] }>(
+              "drive_folders_search",
+              `/api/admin/content/drive/folders?q=${encodeURIComponent(query)}`,
+              { method: "GET" },
             )
           }
           onImportSidecar={async (sidecarJsonText) => {

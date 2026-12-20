@@ -5,6 +5,7 @@ import {
   parseServiceAccountCredentials,
   syncDriveInbox,
 } from "@/lib/content-hub/googleDriveClient";
+import { normalizeDriveFolderId } from "@/lib/content-hub/schema";
 import { readVaultPlaintext } from "@/lib/content-hub/vaultCrypto";
 import { runWithSupabaseFallback } from "@/lib/supabase/server";
 
@@ -25,11 +26,9 @@ export async function POST(req: NextRequest) {
       .eq("id", "default")
       .maybeSingle();
 
-    const rootFolderId =
-      body.rootFolderId?.trim() ||
-      settings?.drive_root_folder_id?.trim() ||
-      process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID?.trim() ||
-      "";
+    const rootFolderId = normalizeDriveFolderId(
+      body.rootFolderId || settings?.drive_root_folder_id || process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID || "",
+    );
 
     if (!rootFolderId) {
       return {

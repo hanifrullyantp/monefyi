@@ -2,10 +2,10 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-20T16:18:00+07:00 (ML AI Code Agent — OwnerWizard 01-R1 (form proyek pertama & undangan tim))
+- **Pembaruan Terakhir:** 2026-12-20T17:19:13+07:00 (ML AI Code Agent — Sync Folder Video Google Drive ke Pusat Konten Admin)
 - **Skor Keseluruhan Jujur:** **79 / 100** (skor sebelum cap global: 81/100 — Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI).)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 9 modul · 19 relasi · 77 selesai · 22 belum selesai (**2 blocker KRITIS**)
+- **Statistik:** 9 modul · 19 relasi · 78 selesai · 23 belum selesai (**2 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
@@ -19,7 +19,7 @@
 | 06 | **Finance V2 & CFO** | 10% | **93/100** (raw 93) | `SIAP_PAKAI` | 5 ✅ / 3 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 8% | **74/100** (raw 82) | `SIAP_TERBATAS` | 5 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
 | 08 | **Agen Manajer Otonom** | 10% | **82/100** (raw 82) | `SIAP_TERBATAS` | 24 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/08-agen-manajer-otonom.md) |
-| 09 | **Konten Admin & MCP** | 7% | **85/100** (raw 85) | `SIAP_TERBATAS` | 5 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/09-konten-admin-mcp.md) |
+| 09 | **Konten Admin & MCP** | 7% | **86/100** (raw 86) | `SIAP_TERBATAS` | 6 ✅ / 3 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/09-konten-admin-mcp.md) |
 
 ## Peta Hubungan Antar-Bagian (`relations[]`)
 

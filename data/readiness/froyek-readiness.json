@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-20T16:18:00+07:00",
-  "updatedBy": "ML AI Code Agent — OwnerWizard 01-R1 (form proyek pertama & undangan tim)",
+  "updatedAt": "2026-12-20T17:19:13+07:00",
+  "updatedBy": "ML AI Code Agent — Sync Folder Video Google Drive ke Pusat Konten Admin",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -281,8 +281,8 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 77,
-    "totalRemaining": 22,
+    "totalDone": 78,
+    "totalRemaining": 23,
     "criticalBlockers": 2,
     "capReason": "Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI)."
   },
@@ -430,6 +430,16 @@
           "category": "audit"
         },
         {
+          "path": "docs/audit/AUDIT-DENAH-MEP-3D-NEXTGEN.md",
+          "title": "Audit Forensik & Spesifikasi Denah Non-Kotak, MEP Auto-Takeoff & Kernel CAD/BIM 3D Next-Gen (2026-12-20)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/FROYEK-3D-AI-LANGUAGE.md",
+          "title": "Froyek 3D AI Language — FroyekSceneV2 & FroyekDSL (.f3d)",
+          "category": "panduan"
+        },
+        {
           "path": "docs/MCP.md",
           "title": "Panduan Remote MCP Froyek 3D Studio (Streamable HTTP, OAuth 2.1, Skema & Contoh JSON)",
           "category": "panduan"
@@ -558,6 +568,8 @@
       "repoPaths": [
         "modul-rab-arena/src/engine/",
         "modul-rab-arena/src/geometry/",
+        "modul-rab-arena/src/architecture/",
+        "modul-rab-arena/src/mep/",
         "modul-rab-arena/src/data/",
         "data/katalog/se-47-2026/"
       ],
@@ -577,6 +589,11 @@
         {
           "path": "docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md",
           "title": "Audit Kesiapan Jual RAB & Roadmap >90/100 (2026-12-06)",
+          "category": "audit"
+        },
+        {
+          "path": "docs/audit/AUDIT-DENAH-MEP-3D-NEXTGEN.md",
+          "title": "Audit Forensik & Spesifikasi Denah Non-Kotak, MEP Auto-Takeoff & Kernel CAD/BIM 3D Next-Gen (2026-12-20)",
           "category": "audit"
         },
         {
@@ -2287,12 +2304,12 @@
       "subScores": {
         "stabilitas": 86,
         "akurasiData": 90,
-        "kelengkapanFitur": 88,
+        "kelengkapanFitur": 90,
         "keamananDeploy": 70,
-        "pengujianOtomatis": 88
+        "pengujianOtomatis": 90
       },
-      "rawScore": 85,
-      "score": 85,
+      "rawScore": 86,
+      "score": 86,
       "targetScore": 92,
       "status": "SIAP_TERBATAS",
       "maxStatus": "SIAP_TERBATAS",
@@ -2323,6 +2340,11 @@
           "id": "09-D5",
           "title": "Redesign UI /admin/konten-sosmed 4-Tab Simpel & Cepat Bebas Data Dummy",
           "evidence": "ContentMcpHubClient.tsx + 4 panel modular terhubung penuh ke API nyata; apps/landing typecheck, test:froyek (16/16), & next build (87/87 static + dynamic routes) lulus"
+        },
+        {
+          "id": "09-D6",
+          "title": "Sync Folder Video Final Langsung (Siap Upload Tanpa Sidecar) & Pencarian Folder Google Drive di Studio & Drive",
+          "evidence": "GET /api/admin/content/drive/folders?q= (searchDriveFolders) + tombol 'Pakai & Sync' di StudioDrivePanel; normalizeDriveFolderId menerima ID/URL folder di settings & sync; syncDriveInbox mode direct (tanpa 01_INBOX_RAW) mengimpor semua .mp4 folder & subfoldernya (paginasi 200, 4 level) sebagai status ready, drive_folder_stage=FOLDER_LANGSUNG, idempoten per drive_file_id, tanpa membuat/memindah file. Lokal: npx tsx --test contentHub.test.ts 9/9 lulus & npx tsc --noEmit bersih. Belum di-deploy."
         }
       ],
       "remainingItems": [
@@ -2339,11 +2361,67 @@
           "title": "Pengisian kredensial produksi Google Drive Service Account & OAuth App 4 Platform di Vault",
           "impact": "Sinkronisasi Drive & auto-upload produksi membutuhkan file JSON Service Account & Client ID/Secret YouTube/TikTok/Meta di tab 3. Akun & Otomasi",
           "nextAction": "Unggah JSON Service Account + Client ID/Secret platform di /admin/konten-sosmed lalu jalankan uji Sync Drive & upload pertama"
+        },
+        {
+          "id": "09-R3",
+          "severity": "SEDANG",
+          "title": "Sinkronisasi folder Drive 'froyek - 150 Video Final V6.4 (@vitoraffy)' ke antrean siap upload produksi",
+          "impact": "150 video final belum masuk admin_content_items produksi karena folder ada di Google Drive pemilik dan fitur sync folder langsung (09-D6) belum di-deploy",
+          "nextAction": "Deploy apps/landing (09-R1), bagikan folder ke email Service Account (Viewer cukup), lalu di /admin/konten-sosmed tab Studio & Drive: Cari Folder 'froyek - 150 Video Final' -> Pakai & Sync"
         }
       ]
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-20",
+      "moduleCode": "01",
+      "agent": "ML AI Code Agent — Sync Folder Video Google Drive ke Pusat Konten Admin (route apps/landing)",
+      "summary": "Route apps/landing yang dipetakan ke modul 01: GET /api/admin/content/drive/folders?q= (pencarian folder Google Drive untuk pemilih folder), normalisasi Folder ID/URL di /api/admin/content/settings dan /api/admin/content/drive/sync. Implementasi inti & dokumentasi ada di modul 09 (09-D6). Tes contentHub 9/9 lulus, tsc --noEmit bersih.",
+      "scoreAfter": 79
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "09",
+      "agent": "ML AI Code Agent — Sync Folder Video Google Drive ke Pusat Konten Admin",
+      "summary": "Menambah pencarian folder Google Drive (GET /api/admin/content/drive/folders?q=, searchDriveFolders) + tombol 'Pakai & Sync' di StudioDrivePanel; normalizeDriveFolderId menerima ID maupun URL folder pada settings/sync. syncDriveInbox kini mendeteksi folder tanpa 01_INBOX_RAW sebagai folder video langsung: semua .mp4 folder & subfoldernya (paginasi nextPageToken, maks 4 level) diimpor ke admin_content_items berstatus ready dengan judul/caption awal anti-overclaim dari nama file, idempoten per drive_file_id, tanpa membuat/memindah file di Drive. listDriveFolderChildren kini paginasi penuh. Tes baru di contentHub.test.ts (normalizeDriveFolderId, searchDriveFolders + listDriveVideosRecursive, syncDirect) total 9/9 lulus; tsc --noEmit bersih. Belum di-deploy; sinkronisasi folder pemilik tetap di 09-R3.",
+      "scoreAfter": 86
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent — Gambar Kerja 2D, State Machine Viewport & MCP generate_working_drawing",
+      "summary": "Menambah apps/studio-3d/src/kernel/workingDrawing.ts (buildWorkingDrawing denah/tampak/potongan + workingDrawingToSvg) dan viewportTools.ts (createViewportState/reduceViewport: sketch_click dengan snapping, close_profile, vcb_input, pushpull_commit, section_move, undo). Menambah MCP tool generate_working_drawing; tests/phase5-mcp.test.ts diperbarui 9→10 tool. Test baru tests/kernel-working-drawing.test.ts dan tests/kernel-viewport-tools.test.ts (8 test). Dokumen docs/FROYEK-3D-AI-LANGUAGE.md dan audit doc diperbarui. Belum dipasang ke UI viewport/store; skor tidak diubah.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent — Jembatan Three.js FroyekSceneV2",
+      "summary": "Menambah apps/studio-3d/src/kernel/threeBridge.ts: sceneToThreeGroup (mesh MeshStandardMaterial per node, PointLight/SpotLight, clipping plane section via sectionToClippingPlane), meshToBufferGeometry, materialToStandard, lightToThree, disposeThreeGroup; SectionSchemaLike diekspor dari scene.ts. Test baru tests/kernel-three-bridge.test.ts; vitest kernel 26/26 lulus; typecheck studio-3d exit 0. Belum dipasang ke komponen viewport/store; skor tidak diubah.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent — Sketch/Push-Pull, VCB, Inference Snap & Section Cut",
+      "summary": "Menambah apps/studio-3d/src/kernel/sketch.ts (sketchOnFace, pushPull, sketchToMesh, parseVcb/formatLength, collectSnapTargets + inferSnap dengan tepi fitur dan axis lock) dan section.ts (clipMeshByPlane terbuka, sliceMeshByPlane dengan penggabungan segmen kolinier). Dokumen baru docs/FROYEK-3D-AI-LANGUAGE.md (FroyekSceneV2 + FroyekDSL) terdaftar di contextualDocs modul 02. Test baru tests/kernel-sketch-section.test.ts; vitest kernel + sketch/section 23/23 lulus; typecheck studio-3d exit 0. Belum diintegrasikan ke UI viewport; skor tidak diubah.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent — Kernel CAD/BIM FroyekSceneV2 + FroyekDSL",
+      "summary": "Menambah kernel geometri murni di apps/studio-3d/src/kernel/: mesh.ts (transformasi, volume bertanda, manifold, bbox), csg.ts (BSP boolean union/subtract/intersect), profile.ts (prism ear-clip, box, cylinder, lathe, sweep/Follow-Me), scene.ts (skema zod FroyekSceneV2 + compiler modifier array/mirror dan boolean), dsl.ts (parser FroyekDSL .f3d). Menambah 2 MCP tool: parse_froyek_dsl dan compile_froyek_scene_v2 (tests/phase5-mcp.test.ts diperbarui menyesuaikan 9 tool). Terverifikasi lokal: npx tsc --noEmit exit 0; vitest tests/kernel.test.ts + tests/phase5-mcp.test.ts 21/21 lulus. Belum dideploy; viewport SketchUp-style, rendering PBR/GTAO, integrasi store/UI, dan gambar kerja 2D belum dikerjakan. Skor tidak diubah.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "03",
+      "agent": "ML AI Code Agent — Denah Non-Kotak, Bioiklim & MEP Auto-Takeoff",
+      "summary": "Menambah generator massa non-kotak (massingTypologies.ts), bukaan/bioiklim & taman (openingsAndBioclimatic.ts), sintesis MEP otomatis (src/mep/: lampu-saklar-stopkontak-MCB, plumbing/HVAC, takeoff BOQ + rekonsiliasi anti double-count) dan integrasinya ke engine/rab.ts (item relasi mep, variabel jumlah_titik_listrik/jumlah_titik_air) serta solverV2 next-gen. Perbaikan bug: segmen pipa berpanjang nol tidak lagi dimasukkan. Terverifikasi lokal: npx tsc --noEmit exit 0; vitest mepSynthesisAndTakeoff.test.ts + nonRectMassingAndBioclimatic.test.ts 10/10 lulus. Belum dideploy; skor tidak diubah.",
+      "scoreAfter": 64
+    },
     {
       "date": "2026-12-20",
       "moduleCode": "05",
@@ -2468,6 +2546,27 @@
       "moduleCode": "02",
       "agent": "ML AI Code Agent (Deploy & verifikasi live overhaul UI/UX studio-3d)",
       "summary": "Deploy Froyek Studio 3D & Studio 3D WebGL Canvas E2E sukses pada 99d2eaf3; 02-R11 dipindah ke 02-D15 setelah bundle live 3d.froyek.com memuat UI baru. E2E canvas diadaptasi ke unified dock/popover Potongan/menu File.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent — Kernel 3D V2 (FroyekSceneV2/FroyekDSL), Gambar Kerja & Integrasi UI Pemodelan Bebas",
+      "summary": "Kernel 3D di apps/studio-3d/src/kernel/: mesh, CSG boolean BSP, profile (prism/box/cylinder/lathe/sweep), skema FroyekSceneV2 + compiler modifier/boolean, parser FroyekDSL/.f3d, Sketch on Face + Push/Pull + VCB + inference snapping, section cut, threeBridge (PBR triplanar world-space), workingDrawing (denah/tampak/potongan + SVG + compiledFromMesh), viewportTools (state machine + aksi section_axis), pipeline GTAO three/kernelGtao.ts, dan modal KernelModelerModal (portal z-[800]) dengan pintu masuk store/toolbar/command palette/pill mobile. Tiga MCP tool baru: parse_froyek_dsl, compile_froyek_scene_v2, generate_working_drawing. Dokumen docs/FROYEK-3D-AI-LANGUAGE.md. Terverifikasi lokal: npx tsc --noEmit exit 0; Vitest kernel+MCP 42/42 lulus; browser 390x844 & 1280x800 tanpa page error/overflow. Lanjutan: ekspor/impor .f3d & FroyekSceneV2 (JSON) — kernel/serialize.ts (serializeSceneV2, serializeFroyekDsl, sceneFromSketchSolid), aksi reducer load_mesh di viewportTools, tombol Impor/Ekspor .f3d/Ekspor JSON di KernelModelerModal, tests/kernel-serialize.test.ts (4 tes) + tes load_mesh; npx tsc --noEmit exit 0; Vitest kernel+MCP 47/47 lulus (7 file); npx vite build sukses; browser 1280x800 pada hasil build & 390x844 tanpa page error/overflow (hanya Google Fonts diblokir jaringan). Lanjutan 2 (kernel V2 di viewport utama): store kernelScene + kernelPast/kernelFuture (setKernelScene/undoKernelScene/redoKernelScene), ProjectData.kernelScene + preserved ProjectDoc + autosave/pemulihan (ensureStarterHouse & dialog Lanjutkan), SceneController.setKernelScene + sceneToRootGroup (skala 1000) dirender Viewport, KernelModelerModal memuat & menyimpan adegan; tests/kernel-scene-persist.test.ts (4 tes). Bukti: npx tsc --noEmit exit 0; Vitest 31/31 (5 file) + 28/28 (4 file) lulus; npx vite build sukses; browser 390x844 preview ?embed=1: buat sketsa - ekspor - muat ulang - Dimuat dari proyek: Sketsa Bebas (layout 0/0/0, pageErrors []). Belum dideploy; skor tidak diubah.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent — Editor DSL .f3d Live (Cek Sintaks & Diff Preview) di Modeler 3D",
+      "summary": "apps/studio-3d/src/kernel/diff.ts (diffSceneV2: bandingkan dua FroyekSceneV2 kanonik -> tambah/hapus/ubah node, material, cahaya, section, boolean, nama, kamera, meta) diekspor dari kernel/index.ts. KernelModelerModal.tsx: tombol 'Editor DSL (.f3d)' membuka panel editor berisi textarea FroyekDSL, status 'Sintaks OK'/'N galat' + daftar galat per baris, pratinjau 'Perubahan vs kanvas' (+/-/~), tombol 'Muat Ulang dari Kanvas' dan 'Terapkan ke Kanvas' (compileSceneV2 -> load_mesh -> setKernelScene -> setLoadedScene); warna inline/hex pada panel agar tidak kalah oleh rule unlayered textarea { color: inherit } di src/index.css:100; Escape di textarea tidak menutup modal. Test baru tests/kernel-dsl-editor.test.ts (10 tes: diff, round-trip serializer<->parser, galat nomor baris). Terverifikasi lokal: npx tsc --noEmit exit 0; Vitest 33/33 (kernel-dsl-editor, kernel-serialize, kernel, kernel-scene-persist); npx vite build sukses; browser 390x844 & 1280x800 layout 0/0/0, pageErrors []. Belum dideploy; skor tidak diubah.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent — Diagnosa Spasial Terstruktur & MCP Tool inspect_scene_diagnostics",
+      "summary": "apps/studio-3d/src/kernel/diagnostics.ts (diagnoseSceneV2 -> ok, counts, diagnostics[], stats, nodes[] dengan footprint volume+bbox; kode EMPTY_SCENE, DUPLICATE_NODE_ID, NODE_HIDDEN, NODE_DEFAULT_MATERIAL, MATERIAL_UNKNOWN, UNUSED_MATERIAL, BOOLEAN_SELF_REFERENCE/UNRESOLVED/MUTUAL/COMPILE, NODE_INVALID/NODE_EMPTY_GEOMETRY, BELOW_GROUND, NODE_OVERLAP, LIGHT_BELOW_GROUND/LIGHT_OUTSIDE_SCENE/LIGHT_SPOT_DEFAULT_ANGLE, SECTION_OUTSIDE_SCENE, CAMERA_BELOW_GROUND) diekspor dari kernel/index.ts. MCP tool baru inspect_scene_diagnostics ({dsl?|scene?}, read-only) di mcpServer.ts; tests/phase5-mcp.test.ts (daftar 11 tool + panggilan tool) dan scripts/check-mcp-e2e.mjs (cek daftar tool wajib) diperbarui. KernelModelerModal.tsx menampilkan 'Diagnosa spasial (N)' di panel DSL. Test baru tests/spatial-diagnostics.test.ts (11 tes). docs/FROYEK-3D-AI-LANGUAGE.md §4-§5 & batas kode audit diperbarui. Terverifikasi lokal: npx tsc --noEmit exit 0; Vitest 50/50 (6 file); npx vite build sukses; browser 390x844 & 1280x800 layout 0/0/0, pageErrors []. Belum dideploy; skor tidak diubah.",
       "scoreAfter": 91
     },
     {

@@ -24,6 +24,7 @@ import {
   OVERCLAIM_CLIENT_RULES,
   type ContentItem,
   type ContentSettings,
+  type DriveFolderOption,
   type PlatformKey,
   type VaultHintItem,
 } from "./types";
@@ -41,6 +42,7 @@ interface Props {
     drive_poll_interval_min: number;
   }) => Promise<unknown>;
   onSyncDrive: () => Promise<unknown>;
+  onSearchDriveFolders: (query: string) => Promise<{ folders: DriveFolderOption[] } | null>;
   onImportSidecar: (sidecarJsonText: string) => Promise<ContentItem | null>;
   onBatchIngest: (filenames: string[], angle: string) => Promise<unknown>;
   onUpdateItem: (patch: {
@@ -97,6 +99,7 @@ export function StudioDrivePanel({
   initialItemId,
   onSaveDriveConfig,
   onSyncDrive,
+  onSearchDriveFolders,
   onImportSidecar,
   onBatchIngest,
   onUpdateItem,
@@ -108,12 +111,36 @@ export function StudioDrivePanel({
   const [folderName, setFolderName] = useState(settings.drive_root_folder_name);
   const [folderId, setFolderId] = useState(settings.drive_root_folder_id);
   const [pollMin, setPollMin] = useState(settings.drive_poll_interval_min);
+  const [folderQuery, setFolderQuery] = useState("");
+  const [folderOptions, setFolderOptions] = useState<DriveFolderOption[] | null>(null);
+  const [folderSearching, setFolderSearching] = useState(false);
 
   useEffect(() => {
     setFolderName(settings.drive_root_folder_name);
     setFolderId(settings.drive_root_folder_id);
     setPollMin(settings.drive_poll_interval_min);
   }, [settings]);
+
+  const handleSearchFolders = async () => {
+    setFolderSearching(true);
+    try {
+      const res = await onSearchDriveFolders(folderQuery);
+      setFolderOptions(res?.folders || []);
+    } finally {
+      setFolderSearching(false);
+    }
+  };
+
+  const handlePickFolder = async (opt: DriveFolderOption) => {
+    setFolderName(opt.name);
+    setFolderId(opt.id);
+    await onSaveDriveConfig({
+      drive_root_folder_name: opt.name,
+      drive_root_folder_id: opt.id,
+      drive_poll_interval_min: pollMin,
+    });
+    await onSyncDrive();
+  };
 
   const [selectedId, setSelectedId] = useState<string | null>(initialItemId || items[0]?.id || null);
   useEffect(() => {
@@ -250,8 +277,8 @@ export function StudioDrivePanel({
               </div>
               <p className={`text-[11px] ${mutedCls}`}>
                 {settings.drive_last_synced_at
-                  ? `Sync terakhir: ${new Date(settings.drive_last_synced_at).toLocaleString("id-ID")} · Imported: ${settings.drive_last_sync_summary?.imported ?? 0}, Karantina: ${settings.drive_last_sync_summary?.quarantined ?? 0}`
-                  : "Folder 01_INBOX_RAW -> 02_READY_VALIDATED -> 04_PUBLISHED_ARCHIVE"}
+                  ? `Sync terakhir: ${new Date(settings.drive_last_synced_at).toLocaleString("id-ID")} · Imported: ${settings.drive_last_sync_summary?.imported ?? 0}, Karantina: ${settings.drive_last_sync_summary?.quarantined ?? 0}${settings.drive_last_sync_summary?.mode === "direct" ? ` · Folder video langsung (${settings.drive_last_sync_summary?.videosFound ?? 0} video, siap upload)` : ""}`
+                  : "Folder video .mp4 langsung (siap upload) atau folder hub 01_INBOX_RAW -> 02_READY_VALIDATED -> 04_PUBLISHED_ARCHIVE"}
               </p>
             </div>
           </div>
@@ -316,7 +343,7 @@ export function StudioDrivePanel({
               <input
                 value={folderId}
                 onChange={(e) => setFolderId(e.target.value)}
-                placeholder="Tempel ID folder dari URL Google Drive..."
+                placeholder="Tempel ID folder atau URL folder Google Drive..."
                 className={`w-full px-3 py-2 rounded-xl text-xs font-mono ${cardCls}`}
               />
             </div>
@@ -346,6 +373,59 @@ export function StudioDrivePanel({
               >
                 Simpan Folder
               </button>
+            </div>
+            <div className="md:col-span-12 pt-1 border-t border-dashed border-black/10">
+              <label className={`block text-[11px] font-semibold mb-1 ${mutedCls}`}>
+                Cari folder di Google Drive (folder yang sudah dibagikan ke Service Account)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  value={folderQuery}
+                  onChange={(e) => setFolderQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void handleSearchFolders();
+                  }}
+                  placeholder="mis. froyek - 150 Video Final"
+                  className={`flex-1 px-3 py-2 rounded-xl text-xs ${cardCls}`}
+                />
+                <button
+                  type="button"
+                  disabled={folderSearching}
+                  onClick={() => void handleSearchFolders()}
+                  className={`px-3 py-2 rounded-xl text-xs font-semibold disabled:opacity-50 cursor-pointer ${subCls}`}
+                >
+                  {folderSearching ? "Mencari..." : "Cari Folder"}
+                </button>
+              </div>
+              {folderOptions && (
+                <div className="mt-2 space-y-1">
+                  {folderOptions.length === 0 ? (
+                    <p className={`text-[11px] ${mutedCls}`}>
+                      Tidak ada folder yang cocok. Pastikan folder sudah dibagikan ke Service Account di bawah.
+                    </p>
+                  ) : (
+                    folderOptions.map((opt) => (
+                      <div
+                        key={opt.id}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl ${cardCls}`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold truncate">{opt.name}</p>
+                          <p className={`text-[10.5px] font-mono truncate ${mutedCls}`}>{opt.id}</p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busyKey !== null}
+                          onClick={() => void handlePickFolder(opt)}
+                          className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#059669] text-white disabled:opacity-50 cursor-pointer"
+                        >
+                          Pakai & Sync
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
             {settings.drive_service_account_email && (
               <div className="md:col-span-12 text-[11px] flex items-center gap-2">

@@ -19,14 +19,23 @@ export interface ContentSettings {
   drive_poll_interval_min: number;
   drive_last_synced_at: string | null;
   drive_last_sync_summary: {
+    mode?: "hub" | "direct";
     scannedSidecars?: number;
     imported?: number;
     quarantined?: number;
     orphanMp4Count?: number;
+    videosFound?: number;
+    skippedExisting?: number;
     warnings?: string[];
   };
   queue_paused: boolean;
   wib_slots: string[];
+}
+
+export interface DriveFolderOption {
+  id: string;
+  name: string;
+  modifiedTime: string | null;
 }
 
 export interface ContentAccount {

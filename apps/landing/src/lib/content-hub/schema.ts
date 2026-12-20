@@ -53,6 +53,18 @@ export const DRIVE_SUBFOLDER_NAMES = {
   needsFix: "05_NEEDS_FIX",
 } as const;
 
+export const DRIVE_DIRECT_FOLDER_STAGE = "FOLDER_LANGSUNG";
+
+export function normalizeDriveFolderId(input: string): string {
+  const raw = String(input || "").trim();
+  if (!raw) return "";
+  const folderMatch = raw.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+  if (folderMatch) return folderMatch[1];
+  const idParam = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (idParam) return idParam[1];
+  return raw.replace(/[?#].*$/, "").replace(/^\/+|\/+$/g, "");
+}
+
 export interface DriveSubfolderIds {
   inboxId: string;
   readyId: string;

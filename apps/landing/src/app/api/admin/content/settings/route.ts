@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireContentAdmin } from "@/lib/content-hub/contentAdminAuth";
 import { parseServiceAccountCredentials } from "@/lib/content-hub/googleDriveClient";
+import { normalizeDriveFolderId } from "@/lib/content-hub/schema";
 import {
   listVaultHintsWithEnv,
   VAULT_SECRET_KEYS,
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
           body.settings.drive_root_folder_name.trim() || "Froyek_Content_Hub_2026";
       }
       if (typeof body.settings.drive_root_folder_id === "string") {
-        updatePatch.drive_root_folder_id = body.settings.drive_root_folder_id.trim();
+        updatePatch.drive_root_folder_id = normalizeDriveFolderId(body.settings.drive_root_folder_id);
       }
       if (typeof body.settings.drive_poll_interval_min === "number") {
         updatePatch.drive_poll_interval_min = Math.max(
