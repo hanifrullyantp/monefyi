@@ -134,7 +134,7 @@ export function makeWoodGrainTexture(
     const x = Math.random() * canvas.width;
     const w = 0.6 + Math.random() * 2.2;
     const alpha = 0.05 + Math.random() * 0.13;
-    ctx.strokeStyle = i % 3 === 0 ? `rgba(60, 38, 20, ${alpha})` : `rgba(255, 236, 200, ${alpha * 0.8})`;
+    ctx.strokeStyle = Math.random() < 0.34 ? `rgba(60, 38, 20, ${alpha})` : `rgba(255, 236, 200, ${alpha * 0.8})`;
     ctx.lineWidth = w;
     ctx.beginPath();
     ctx.moveTo(x, 0);
