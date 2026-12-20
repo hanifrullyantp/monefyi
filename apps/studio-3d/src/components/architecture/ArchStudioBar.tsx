@@ -325,7 +325,7 @@ export function ArchStudioControls() {
             title="Wizard Rumah"
             onClick={() => s.ui({ showHouseWizard: true })}
           >
-            <Wand2 size={11} /> <span className="hidden 2xl:inline">Wizard Rumah</span>
+            <Wand2 size={11} /> <span className="hidden min-[1360px]:inline">Wizard Rumah</span>
           </button>
         </>
       )}
