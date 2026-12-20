@@ -13,7 +13,7 @@ function BarRow({ plan, index }: { plan: CutPlan; index: number }) {
   let x = 0;
   return (
     <div className="flex items-center gap-2">
-      <span className="mono text-[10.5px] w-6 text-right shrink-0" style={{ color: 'var(--text-tertiary)' }}>#{b.n}</span>
+      <span className="mono text-[11px] w-6 text-right shrink-0" style={{ color: 'var(--text-tertiary)' }}>#{b.n}</span>
       <svg viewBox={`0 0 ${plan.barLen} 120`} preserveAspectRatio="none" style={{ flex: 1, height: 28, minWidth: 180, background: 'repeating-linear-gradient(45deg, var(--bg-hover), var(--bg-hover) 6px, var(--bg-secondary) 6px, var(--bg-secondary) 12px)', border: '1px solid var(--border)', borderRadius: 4 }}>
         {b.pieces.map((p) => {
           const w = p.len + KERF; const px = x; x += w;
@@ -25,7 +25,7 @@ function BarRow({ plan, index }: { plan: CutPlan; index: number }) {
           );
         })}
       </svg>
-      <span className="mono text-[10.5px] w-[74px] shrink-0 text-right" style={{ color: b.free > 600 ? 'var(--brand-primary)' : 'var(--text-tertiary)' }}>sisa {cm(b.free)}</span>
+      <span className="mono text-[11px] w-[74px] shrink-0 text-right" style={{ color: b.free > 600 ? 'var(--brand-primary)' : 'var(--text-tertiary)' }}>sisa {cm(b.free)}</span>
     </div>
   );
 }

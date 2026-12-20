@@ -59,14 +59,14 @@ export function FramePanel({ result, compact }: { result: FrameResult; compact?:
         </div>
         {p.frameLabels && (
           <div className="flex flex-col gap-1.5 rounded-lg p-2" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
-            <div className="text-[10.5px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>Mode label</div>
+            <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>Mode label</div>
             <Select value={s.frameLabelMode} onChange={(v) => s.ui({ frameLabelMode: v as 'block' | 'doors' | 'detail' })} options={[{ value: 'block', label: 'Ukuran per blok (L×D×T)' }, { value: 'doors', label: 'Ukuran per pintu' }, { value: 'detail', label: 'Detail per batang' }]} />
             <label className="flex flex-col gap-1"><span className="label">Ukuran tulisan ×{s.frameLabelScale.toFixed(1)}</span><input type="range" className="slider" min={0.5} max={2} step={0.1} value={s.frameLabelScale} onChange={(e) => s.ui({ frameLabelScale: +e.target.value })} /></label>
           </div>
         )}
         {p.frameColorBy === 'profile' && !fm.alu && (
           <div className="rounded-lg p-2 flex flex-col gap-1" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
-            <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}><Palette size={11} />Legenda</div>
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}><Palette size={11} />Legenda</div>
             {ROLE_LEGEND.map((l) => <div key={l.label} className="flex items-center gap-2 text-[11.5px]"><span className="w-3 h-3 rounded-sm shrink-0" style={{ background: l.color }} />{l.label}</div>)}
           </div>
         )}
@@ -80,7 +80,7 @@ export function FramePanel({ result, compact }: { result: FrameResult; compact?:
           ))}
           {result.cornerBrackets > 0 && <div className="flex justify-between text-[11.5px]"><span style={{ color: 'var(--text-secondary)' }}>Bracket siku L</span><span className="mono">{result.cornerBrackets} pcs</span></div>}
           <div className="flex justify-between text-[12px] font-semibold pt-1" style={{ borderTop: '1px solid var(--border)' }}><span>{totalBuy(plans)} batang · {result.totalLengthM.toFixed(1)} m</span><span className="mono">{fmtRp(barTotal)}</span></div>
-          <p className="text-[10.5px]" style={{ color: 'var(--text-tertiary)' }}>Dihitung dari rencana potong optimal (kerf 3 mm) atau aturan +5% waste, mana yang lebih besar. Detail di tab Cutting List → Potong Rangka.</p>
+          <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Dihitung dari rencana potong optimal (kerf 3 mm) atau aturan +5% waste, mana yang lebih besar. Detail di tab Cutting List → Potong Rangka.</p>
         </div>
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>
@@ -97,7 +97,7 @@ export function FramePanel({ result, compact }: { result: FrameResult; compact?:
                 <div className="flex items-center gap-1.5 text-[12px] font-semibold"><Tag size={11} style={{ color: 'var(--brand-primary)' }} /><span className="flex-1 truncate">{b.label}</span>
                   <button className="icon-btn" style={{ width: 22, height: 22 }} onClick={toggleHide} data-tip={hidden ? 'Tampilkan blok' : 'Sembunyikan blok'} aria-label={hidden ? 'Tampilkan blok' : 'Sembunyikan blok'}>{hidden ? <EyeOff size={13} /> : <Eye size={13} />}</button>
                 </div>
-                <div className="text-[10.5px] mono" style={{ color: 'var(--text-tertiary)' }}>{cm(b.L)} × {cm(b.depth)} × {cm(b.y0 + b.height)} cm · {mems.length} batang · {(mems.reduce((a, m) => a + m.len, 0) / 1000).toFixed(1)} m{b.doors.length ? ` · ${b.doors.length} pintu` : ''}</div>
+                <div className="text-[11px] mono" style={{ color: 'var(--text-tertiary)' }}>{cm(b.L)} × {cm(b.depth)} × {cm(b.y0 + b.height)} cm · {mems.length} batang · {(mems.reduce((a, m) => a + m.len, 0) / 1000).toFixed(1)} m{b.doors.length ? ` · ${b.doors.length} pintu` : ''}</div>
                 {b.hood && <div className="text-[10px]" style={{ color: 'var(--info)' }}>Cooker hood — rangka reses (masuk)</div>}
                 {(b.trimmedStart > 0 || b.trimmedEnd > 0) && <div className="text-[10px]" style={{ color: 'var(--warning)' }}>L-shape: dipotong {cm(b.trimmedStart || b.trimmedEnd)} cm di sudut (anti double rangka)</div>}
                 {b.kind === 'standalone' && !b.hood && <div className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>Rangka mandiri 4 sisi</div>}
@@ -105,7 +105,7 @@ export function FramePanel({ result, compact }: { result: FrameResult; compact?:
             );
           })}
         </div>
-        <p className="text-[10.5px] flex items-start gap-1.5" style={{ color: 'var(--text-tertiary)' }}><Sparkles size={11} className="shrink-0 mt-0.5" />Klik kabinet di viewport atau blok di atas untuk menyorot rangkanya. Panel kabinet otomatis transparan; backsplash tidak punya rangka.</p>
+        <p className="text-[11px] flex items-start gap-1.5" style={{ color: 'var(--text-tertiary)' }}><Sparkles size={11} className="shrink-0 mt-0.5" />Klik kabinet di viewport atau blok di atas untuk menyorot rangkanya. Panel kabinet otomatis transparan; backsplash tidak punya rangka.</p>
       </>)}
     </div>
   );

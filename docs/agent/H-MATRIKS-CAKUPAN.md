@@ -1,7 +1,7 @@
 # H-MATRIKS-CAKUPAN — Katalog Kemampuan & Peta Cakupan Froyek AI
 
 **Dibangkitkan otomatis oleh:** `scripts/build-ai-knowledge.mjs` (jangan sunting manual)
-**Versi KB:** `2026-12-09-56234423b6e4` · **Diperbarui:** 2026-12-09 · **Dokumen:** 17 · **Potongan terindeks:** 77
+**Versi KB:** `2026-12-09-efa704775670` · **Diperbarui:** 2026-12-09 · **Dokumen:** 17 · **Potongan terindeks:** 77
 
 ## Peta Modul × 4 Kemampuan Utama
 

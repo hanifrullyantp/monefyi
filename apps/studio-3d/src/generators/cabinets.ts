@@ -6,8 +6,98 @@ import {
   box, boxMin, cyl, handleSpecFrom, makeCarcass, makeDoor, makeDrawer, makeLedStrip, makeLiftDoor, makeToeKick, matsFor, sphere, torus,
 } from './common';
 import { type AccBuilt, genCutleryDrawer, genDishRack, genGasRack, genSpiceRack, genTrashBin } from './accessories';
+import {
+  buildParametricCabinet, makeWoodGrainTexture,
+  type CabinetMaterialProvider, type ParametricCabinetInput,
+} from './parametricCabinet';
+import type { CabinetDoorType } from '../architecture/contract';
 
 export interface GenCtx { cache: MatCache; settings: ProjectSettings; items: Item[]; walls: Wall[] }
+
+/** Material provider interior-domain berbasis MatCache + serat kayu prosedural (metal mirror envBoost 1.35). */
+function parametricProviderFromCache(cache: MatCache): CabinetMaterialProvider {
+  return {
+    wood: (baseColor, grain) => {
+      const map = grain === 'none' ? null : makeWoodGrainTexture(baseColor);
+      return cache.get(baseColor, { roughness: 0.58, metalness: 0.04, map });
+    },
+    matte: (color, roughness) => cache.get(color, { roughness }),
+    metal: (color, metalness, roughness, envBoost) => {
+      const m = cache.get(color, { roughness, metalness });
+      m.userData.envBoost = envBoost;
+      m.envMapIntensity = 1.35;
+      return m;
+    },
+    emissive: (color, intensity, opacity) => cache.get(color, { roughness: 0.4, emissive: color, emissiveIntensity: intensity, opacity }),
+    glass: (color, opacity, metalness) => cache.get(color, { roughness: 0.08, metalness, opacity }),
+  };
+}
+
+/**
+ * Konversi Item interior (hasil compileFroyekFurnitureToProjectData, punya config.cabinetTiers)
+ * menjadi input buildParametricCabinet. Null bila item tidak ber-tiers (pakai generator lama).
+ */
+function parametricInputFromItem(item: Item): ParametricCabinetInput | null {
+  const c = item.config;
+  if (!c.cabinetTiers?.length) return null;
+  const tiers = c.cabinetTiers.map((t) => ({
+    hM: t.hMm / 1000,
+    door: (t.door === 'flap_down' ? 'swing' : t.door) as CabinetDoorType,
+    doorCount: t.doorCount,
+    shelves: t.shelves,
+    label: t.label,
+  }));
+  return {
+    wMm: item.dims.w,
+    hMm: item.dims.h,
+    dMm: item.dims.d,
+    baseColor: item.materials.doorColor || item.materials.bodyColor || '#A97B56',
+    spec: {
+      tiers,
+      bays: Math.max(1, c.bays ?? 1),
+      boardM: (c.boardMm ?? 18) / 1000,
+      plinthM: (c.plinthMm ?? 80) / 1000,
+      crownMolding: Boolean(c.crownMolding),
+      handleless: c.handleless ?? true,
+      grainDirection: c.grainDirection ?? 'vertical',
+      interiorColor: c.interiorColor ?? '#F5F5F3',
+      accentBand: {
+        enabled: Boolean(c.accentBand?.enabled),
+        color: c.accentBand?.color ?? '#C7CCD1',
+        yBottomM: c.accentBand?.yBottomMm !== undefined ? c.accentBand.yBottomMm / 1000 : undefined,
+        heightM: (c.accentBand?.heightMm ?? 65) / 1000,
+        wrapSides: c.accentBand?.wrapSides ?? true,
+        metalness: 0.92,
+        roughness: 0.12,
+      },
+      shelfSupport: c.shelfSupport ?? 'l_bracket_white',
+    },
+    isOpen: false,
+    extras: {
+      glassStyle: c.glassStyle === 'fluted' ? 'fluted' : c.glassStyle === 'smoked' ? 'clear' : c.glassDoor ? 'clear' : 'none',
+      sinkFinish: c.sinkFinish,
+      underModule: c.underModule,
+      slot1Style: c.slot1Style === 'framed_pocket' ? 'framed_pocket' : 'none',
+    },
+  };
+}
+
+/** Jalankan builder parametrik untuk item interior + daftarkan animasi pintu geser/ayun. */
+function buildParametricFromItem(item: Item, ctx: GenCtx): Built | null {
+  const input = parametricInputFromItem(item);
+  if (!input) return null;
+  const g = buildParametricCabinet(parametricProviderFromCache(ctx.cache), input);
+  const anims: Animatable[] = [];
+  g.traverse((o) => {
+    const ud = o.userData as { tag?: string; closedX?: number; openX?: number; openAngle?: number };
+    if (ud.tag === 'door-sliding' && o.parent) {
+      anims.push({ obj: o, prop: 'position', axis: 'x', closed: ud.closedX ?? o.position.x, open: ud.openX ?? o.position.x, duration: 0.5, delay: 0 });
+    } else if (o.name === 'door-swing-pivot' && o.children[0]) {
+      anims.push({ obj: o, prop: 'rotation', axis: 'y', closed: 0, open: (o.children[0].userData.openAngle as number) ?? -Math.PI * 0.53, duration: 0.6, delay: 0 });
+    }
+  });
+  return { group: g, animatables: anims };
+}
 
 /** Setelah group dipindah, sesuaikan nilai closed/open animasi posisi relatif terhadap posisi baru. */
 export function rebaseAnims(anims: Animatable[], g: THREE.Object3D) {
@@ -108,6 +198,8 @@ function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, 
 }
 
 export function genBase(item: Item, ctx: GenCtx): Built {
+  const par = buildParametricFromItem(item, ctx);
+  if (par) return par;
   const { w, h, d } = item.dims;
   const cfg = item.config;
   const m = matsFor(ctx.cache, item.materials);
@@ -175,6 +267,8 @@ export function genBase(item: Item, ctx: GenCtx): Built {
 }
 
 export function genWall(item: Item, ctx: GenCtx): Built {
+  const par = buildParametricFromItem(item, ctx);
+  if (par) return par;
   const { w, h, d } = item.dims;
   const cfg = item.config;
   const m = matsFor(ctx.cache, item.materials);
@@ -226,6 +320,8 @@ export function genWall(item: Item, ctx: GenCtx): Built {
 }
 
 export function genTall(item: Item, ctx: GenCtx): Built {
+  const par = buildParametricFromItem(item, ctx);
+  if (par) return par;
   const { w, h, d } = item.dims;
   const cfg = item.config;
   const m = matsFor(ctx.cache, item.materials);

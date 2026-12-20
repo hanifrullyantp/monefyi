@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-20T11:58:00+07:00",
-  "updatedBy": "ML AI Code Agent — Developer Engineering Workspace & Penyelarasan Landing",
+  "updatedAt": "2026-12-20T13:29:58+07:00",
+  "updatedBy": "ML AI Code Agent — Developer Workspace, Penyelarasan Landing & Studio 3D Live (merge ke main)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -281,7 +281,7 @@
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
-    "totalDone": 76,
+    "totalDone": 77,
     "totalRemaining": 22,
     "criticalBlockers": 2,
     "capReason": "Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI)."
@@ -524,6 +524,11 @@
           "id": "02-D14",
           "title": "Deploy Produksi Fase 1–5 ke https://3d.froyek.com & Migrasi RLS studio_3d_designs",
           "evidence": "Tabel public.studio_3d_designs + 4 kebijakan RLS diterapkan di Supabase zzwqfmdyncxbolestkqp; MCP_OAUTH_SECRET/SUPABASE_URL/SUPABASE_ANON_KEY disetel di Vercel froyek-studio-3d; deploy --prod sukses ke https://3d.froyek.com (HTTP 200, /.well-known/oauth-* & DCR aktif, /mcp 401 RFC 9728, & STUDIO_3D_URL=https://3d.froyek.com node scripts/check-3d-canvas-e2e.mjs ok: true, .glb 557.480 B, pageErrors: [])."
+        },
+        {
+          "id": "02-D15",
+          "title": "Overhaul UI/UX Kelas SketchUp (Unified Tool Dock, Inspektor/Struktur, VCB Measurements Box) — merge ke main, deploy & live terverifikasi",
+          "evidence": "Branch feat/unified-3d-studio-realistic-cabinets (5f9d5b01) di-merge ke main: unified tool dock, panel kanan Inspektor/Struktur (StructureOutliner), selection pill kontekstual, VCB Ukuran (src/lib/vcb.ts), grid radial-fade + crease edges (src/three/creaseEdges.ts), topbar tunggal dipadatkan di bawah 1600px/2xl, kapsul kontrol tampilan dibatasi left 320px, kontras avatar/seg aktif/status simpan dinaikkan. Verifikasi lokal: tsc --noEmit 0, Vitest 28/28 file (127/127 tes), vite build 0, check-topbar-menus-e2e.mjs ok (1440/1280/1024), check-sketchup-ux-e2e.mjs ok (1440/1280/1024/390), preview browser 1280 & 390 bersih kecuali chip Wizard terpotong di baris gulir horizontal (disengaja)."
         }
       ],
       "remainingItems": [
@@ -2450,6 +2455,20 @@
       "agent": "ML AI Code Agent — Developer Engineering Workspace & Honest Readiness Command Center",
       "summary": "SuperAdmin apps/web dirombak menjadi 6 zona Engineering Workspace (Workspace Cockpit, Peta Alur Interaktif, Matriks Gap & Kebenaran, Penjelajah Rubrik Modul, Backlog Developer, Agent Ops) di apps/web/src/components/admin/developer-workspace/; seluruh angka bersumber dari satu dataset kanonik data/readiness/froyek-workspace.json via apps/web/src/data/developerWorkspaceData.ts (integrationMapData.ts menjadi re-export); AdminHelicopterReadinessTab dan AdminIntegrationMapPanel dipangkas menjadi host tab. Perbaikan TS: ledger.changelog yang opsional dijaga di ModuleRubricExplorerTab (useMemo default []) sehingga typecheck scoped workspace exit 0. Verifikasi: tsc apps/web (tsconfig.tmp-workspace.json) exit 0, vitest readinessLedger 4/4, node scripts/sync-readiness.mjs --check OK (79/100, raw 81, 9 modul, 19 relasi). Build penuh dan pemeriksaan visual browser belum dijalankan untuk rombak ini; skor tetap 79/100 (raw 81).",
       "scoreAfter": 79
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent (Overhaul UI/UX SketchUp-style studio-3d)",
+      "summary": "Overhaul UI/UX studio-3d (unified tool dock, Inspektor/Struktur, selection pill, VCB Ukuran, crease edges, topbar responsif, kapsul kontrol tampilan bebas overlap HUD, kontras label) di-merge ke main dari feat/unified-3d-studio-realistic-cabinets. Verifikasi lokal: tsc 0, Vitest 28/28 (127/127), vite build 0, e2e audit topbar & sketchup-ux ok, preview browser 1280/390. Artefak AI knowledge/agent diregenerasi agar Agent eval gate lulus.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent (Deploy & verifikasi live overhaul UI/UX studio-3d)",
+      "summary": "Deploy Froyek Studio 3D & Studio 3D WebGL Canvas E2E sukses pada 99d2eaf3; 02-R11 dipindah ke 02-D15 setelah bundle live 3d.froyek.com memuat UI baru. E2E canvas diadaptasi ke unified dock/popover Potongan/menu File.",
+      "scoreAfter": 91
     }
   ]
 }

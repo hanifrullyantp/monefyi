@@ -96,7 +96,7 @@ export function HppPanel({ hpp, bundle, scenario, items, walls, prices }: Props)
                 <div className="px-3 pb-3 flex flex-col gap-1">
                   {sec.lines.map((l) => (
                     <div key={l.key} className="flex items-start gap-2 text-[12px]">
-                      <div className="flex-1 min-w-0"><div className="truncate">{l.name}</div><div className="text-[10.5px]" style={{ color: 'var(--text-tertiary)' }}>{l.qty} {l.unit} × {fmtRp(l.unitPrice)}{l.note ? ` · ${l.note}` : ''}</div></div>
+                      <div className="flex-1 min-w-0"><div className="truncate">{l.name}</div><div className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{l.qty} {l.unit} × {fmtRp(l.unitPrice)}{l.note ? ` · ${l.note}` : ''}</div></div>
                       <span className="mono shrink-0">{fmtRp(l.total)}</span>
                       {l.custom && <button className="icon-btn" style={{ width: 22, height: 22 }} onClick={() => s.setProduction({ customItems: prod.customItems.filter((c) => c.id !== l.customId) })}><Trash2 size={12} /></button>}
                     </div>

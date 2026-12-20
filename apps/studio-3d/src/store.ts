@@ -167,6 +167,8 @@ export interface EditorStore extends Snapshot, UIState {
   toggleArchDoor: (id: string) => void;
   toggleAllArchDoors: () => void;
   toggleAllCabinetDoors: () => void;
+  /** Satu tombol terpadu: buka/tutup semua pintu scene aktif (pintu rumah, kabinet arsitektur, item interior). */
+  toggleAllDoors: () => void;
   receiveRabSnapshot: (snap: RabSnapshot) => void;
 }
 
@@ -871,6 +873,32 @@ export const useStore = create<EditorStore>()((set, get) => ({
     if (!cabinetIds.length) return {};
     const allOpen = cabinetIds.every((id) => s.openCabinetIds.includes(id));
     return { openCabinetIds: allOpen ? s.openCabinetIds.filter((id) => !cabinetIds.includes(id)) : [...new Set([...s.openCabinetIds, ...cabinetIds])] };
+  }),
+  toggleAllDoors: () => set((s) => {
+    const archDoorIds = s.designDomain === 'architecture'
+      ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id)
+      : [];
+    const cabinetIds = (s.houseScene?.furniture ?? [])
+      .filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l')
+      .map((f) => f.id);
+    const itemIds = s.designDomain === 'architecture' ? [] : s.items.map((i) => i.id);
+    if (!archDoorIds.length && !cabinetIds.length && !itemIds.length) return {};
+    const archOpen = archDoorIds.every((id) => s.openArchIds.includes(id));
+    const cabOpen = cabinetIds.every((id) => s.openCabinetIds.includes(id));
+    const itemOpen = itemIds.every((id) => s.openIds.includes(id));
+    const allOpen =
+      (archDoorIds.length === 0 || archOpen) &&
+      (cabinetIds.length === 0 || cabOpen) &&
+      (itemIds.length === 0 || itemOpen);
+    return {
+      openArchIds: archDoorIds.length
+        ? (allOpen ? s.openArchIds.filter((id) => !archDoorIds.includes(id)) : [...new Set([...s.openArchIds, ...archDoorIds])])
+        : s.openArchIds,
+      openCabinetIds: cabinetIds.length
+        ? (allOpen ? s.openCabinetIds.filter((id) => !cabinetIds.includes(id)) : [...new Set([...s.openCabinetIds, ...cabinetIds])])
+        : s.openCabinetIds,
+      openIds: itemIds.length ? (allOpen ? [] : itemIds) : s.openIds,
+    };
   }),
   receiveRabSnapshot: (snap) => set((s) => ({
     houseScene: s.houseScene ? { ...s.houseScene, rabSnapshot: snap } : null,

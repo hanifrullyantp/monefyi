@@ -2,17 +2,17 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-20T11:58:00+07:00 (ML AI Code Agent — Developer Engineering Workspace & Penyelarasan Landing)
+- **Pembaruan Terakhir:** 2026-12-20T13:29:58+07:00 (ML AI Code Agent — Developer Workspace, Penyelarasan Landing & Studio 3D Live (merge ke main))
 - **Skor Keseluruhan Jujur:** **79 / 100** (skor sebelum cap global: 81/100 — Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI).)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 9 modul · 19 relasi · 76 selesai · 22 belum selesai (**2 blocker KRITIS**)
+- **Statistik:** 9 modul · 19 relasi · 77 selesai · 22 belum selesai (**2 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
 | Kode | Bagian | Bobot | Skor Jujur | Status | Progres Item | Dokumen Detail |
 |---|---|---:|---:|---|---|---|
 | 01 | **Akuisisi & Onboarding** | 10% | **77/100** (raw 77) | `SIAP_TERBATAS` | 4 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/01-akuisisi-onboarding.md) |
-| 02 | **Studio 3D & AI** | 13% | **91/100** (raw 91) | `SIAP_PAKAI` | 14 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
+| 02 | **Studio 3D & AI** | 13% | **91/100** (raw 91) | `SIAP_PAKAI` | 15 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
 | 03 | **Engine RAB & AHSP** | 17% | **64/100** (raw 64) | `SIAP_TERBATAS` | 9 ✅ / 3 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
 | 04 | **Estimator & Sales** | 13% | **92/100** (raw 92) | `SIAP_PAKAI` | 5 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
 | 05 | **Proyek & SDM Lapangan** | 12% | **80/100** (raw 80) | `SIAP_PAKAI` | 5 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |

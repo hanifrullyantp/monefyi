@@ -151,10 +151,10 @@ export function MobileV2TopBar() {
           <button
             type="button"
             data-testid="mv2-row-open-doors-btn"
-            className={`m-pill ${(s.houseScene.openings ?? []).filter((o) => o.kind.startsWith('pintu')).every((o) => s.openArchIds.includes(o.id)) && (s.houseScene.openings ?? []).some((o) => o.kind.startsWith('pintu')) ? 'active' : ''}`}
-            onClick={() => s.toggleAllArchDoors()}
+            className={`m-pill ${[(s.houseScene.openings ?? []).filter((o) => o.kind.startsWith('pintu')).some((o) => s.openArchIds.includes(o.id)), (s.houseScene.furniture ?? []).some((f) => s.openCabinetIds.includes(f.id))].some(Boolean) ? 'active' : ''}`}
+            onClick={() => s.toggleAllDoors()}
           >
-            {(s.houseScene.openings ?? []).filter((o) => o.kind.startsWith('pintu')).every((o) => s.openArchIds.includes(o.id)) && (s.houseScene.openings ?? []).some((o) => o.kind.startsWith('pintu')) ? 'Tutup Pintu' : 'Buka Pintu'}
+            {[(s.houseScene.openings ?? []).filter((o) => o.kind.startsWith('pintu')).some((o) => s.openArchIds.includes(o.id)), (s.houseScene.furniture ?? []).some((f) => s.openCabinetIds.includes(f.id))].some(Boolean) ? 'Tutup Pintu' : 'Buka Pintu'}
           </button>
           <button type="button" className={`m-pill ${s.mobileSheet === 'props' ? 'active' : ''}`} onClick={() => s.ui({ mobileSheet: s.mobileSheet === 'props' ? null : 'props' })}>Ruang &amp; Fasad</button>
         </div>
@@ -172,6 +172,9 @@ export function MobileV2CanvasHud() {
     if (hasAnySelected) s.ui({ focusRequest: s.focusRequest + 1 });
     else s.ui({ resetViewRequest: s.resetViewRequest + 1 });
   };
+  const anyDoorOpenMobile = s.designDomain === 'architecture'
+    ? ((s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).some((o) => s.openArchIds.includes(o.id)) || (s.houseScene?.furniture ?? []).some((f) => s.openCabinetIds.includes(f.id)))
+    : s.openIds.length > 0;
   return (
     <>
     <div className="mv2-hud" data-mv2="hud">
@@ -197,23 +200,13 @@ export function MobileV2CanvasHud() {
         style={{ gap: 4, padding: '0 10px', width: 'auto', fontSize: 12, fontWeight: 600 }}
         aria-label="Buka atau tutup pintu"
         onClick={() => {
-          if (s.designDomain === 'architecture') {
-            const doors = (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu'));
-            const allOpen = doors.length > 0 && doors.every((o) => s.openArchIds.includes(o.id));
-            s.toggleAllArchDoors();
-            toast(allOpen ? 'Menutup semua pintu' : 'Membuka semua pintu', 'info');
-          } else {
-            const willOpen = !s.openIds.length;
-            s.toggleOpenMode();
-            toast(willOpen ? 'Membuka pintu & laci' : 'Menutup pintu & laci', 'info');
-          }
+          s.toggleAllDoors();
+          toast(anyDoorOpenMobile ? 'Menutup semua pintu' : 'Membuka semua pintu', 'info');
         }}
       >
         <DoorOpen size={17} />
         <span>
-          {(s.designDomain === 'architecture'
-            ? ((s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).every((o) => s.openArchIds.includes(o.id)) && (s.houseScene?.openings ?? []).some((o) => o.kind.startsWith('pintu')))
-            : s.openIds.length > 0)
+          {anyDoorOpenMobile
             ? 'Tutup'
             : 'Buka Pintu'}
         </span>

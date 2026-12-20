@@ -224,7 +224,7 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
                   : { background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderBottomLeftRadius: 4 }
               }
             >
-              <div className="flex items-center gap-1.5 mb-1 text-[10.5px] font-bold opacity-75">
+              <div className="flex items-center gap-1.5 mb-1 text-[11px] font-bold opacity-75">
                 {m.role === 'assistant' ? <><Bot size={12} /> 3D Intero AI</> : 'Anda'}
               </div>
               <div>{m.text.replace(/\*\*(.*?)\*\*/g, '$1')}</div>
@@ -241,7 +241,7 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
               )}
               {!!(m.commands?.length || m.archCommands?.length) && (
                 <div className="mt-2 pt-2 flex flex-col gap-1.5" style={{ borderTop: '1px solid var(--border)' }}>
-                  <div className="text-[10.5px] font-bold" style={{ color: 'var(--text-secondary)' }}>Pratinjau {m.tier}</div>
+                  <div className="text-[11px] font-bold" style={{ color: 'var(--text-secondary)' }}>Pratinjau {m.tier}</div>
                   {m.lines?.map((line) => (
                     <div key={line} className="text-[11px]">{line}</div>
                   ))}

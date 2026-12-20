@@ -72,7 +72,7 @@ export function ArchInspectorPanel() {
         <div className="rounded-xl p-3 space-y-3" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-[10.5px] font-bold uppercase tracking-wide" style={{ color: 'var(--brand-primary)' }}>Ruang Terpilih</div>
+              <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--brand-primary)' }}>Ruang Terpilih</div>
               <div className="font-bold text-[14px]">{selRoom.name}</div>
               <div className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
                 Luas {polygonArea2D(selRoom.polygon).toFixed(1)} m² · Lantai {selRoom.level + 1}
@@ -198,7 +198,7 @@ export function ArchInspectorPanel() {
 
       {selWall && (
         <div className="rounded-xl p-3 space-y-2.5" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
-          <div className="text-[10.5px] font-bold uppercase tracking-wide" style={{ color: 'var(--brand-primary)' }}>
+          <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--brand-primary)' }}>
             {selWall.interior ? 'Dinding Dalam' : 'Dinding Luar'} · Lt {selWall.level + 1}
           </div>
           <div className="grid grid-cols-2 gap-2">

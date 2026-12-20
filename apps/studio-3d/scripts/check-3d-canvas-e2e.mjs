@@ -202,8 +202,7 @@ async function run() {
       throw new Error(`Modal backdrop StartChat muncul saat ?bridge=1 (${startChatBackdrops})`);
     }
 
-    // Aktifkan starter model arsitektur 2 lantai
-    await page.getByRole('button', { name: /Rumah & Arsitek 3D/i }).click();
+    // Shell tunggal: ?bridge=1 langsung membuka mode arsitek; pastikan topbar & segmen mode UI siap
     await page.getByRole('button', { name: /Arsitek Pro/i }).waitFor();
     await page.getByRole('button', { name: /Arsitek Pro/i }).click();
 
@@ -216,24 +215,22 @@ async function run() {
     await page.waitForTimeout(900);
 
     // 2. Uji interaksi pointer draw_wall
-    const drawWallBtn = page.locator('button[aria-label="Gambar Dinding (2 titik)"]');
-    await drawWallBtn.waitFor();
-    await drawWallBtn.click();
+    const dock = page.locator('[data-testid="unified-tool-dock"]');
+    await dock.locator('button[aria-label="Ruang & Dinding"]').click();
+    await page.getByRole('button', { name: /Sekat Dinding/i }).click();
     await page.mouse.click(bbox.x + bbox.width * 0.42, bbox.y + bbox.height * 0.52);
     await page.waitForTimeout(160);
     await page.mouse.click(bbox.x + bbox.width * 0.58, bbox.y + bbox.height * 0.56);
     await page.waitForFunction(() => /Dinding ditambahkan/i.test(document.body.innerText), null, { timeout: 10000 });
-    await page.locator('button[aria-label="Pilih & Klik Elemen"]').click();
+    await dock.locator('button[aria-label="Pilih"]').click();
 
     // 3. Uji interaksi sectionCut (Potongan)
     await page.getByRole('button', { name: /^Potongan$/i }).click();
-    const axisSelect = page.locator('select').filter({ has: page.locator('option[value="y"]') }).first();
-    await axisSelect.waitFor();
-    await axisSelect.selectOption('x');
+    await page.getByRole('button', { name: /^Sumbu X$/i }).click();
     await page.waitForTimeout(120);
-    await axisSelect.selectOption('y');
+    await page.getByRole('button', { name: /^Denah \/ Horizontal$/i }).click();
     await page.locator('input[title="Geser bidang potongan"]').fill('2.5');
-    await page.waitForFunction(() => /2\.5m/.test(document.body.innerText), null, { timeout: 8000 });
+    await page.waitForFunction(() => /2\.5\s*m/.test(document.body.innerText), null, { timeout: 8000 });
 
     // 4. Uji Gambar Kerja 2D SVG
     await page.getByRole('button', { name: /Gambar Kerja 2D/i }).click();
@@ -248,9 +245,10 @@ async function run() {
     await page.waitForTimeout(200);
 
     // 5. Unduh .froyek3d.json dari starter scene untuk host bridge E2E, lalu uji Export glTF (.glb)
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     const [jsonDl] = await Promise.all([
       page.waitForEvent('download', { timeout: 15000 }),
-      page.locator('button[title="Unduh file .froyek3d.json"]').first().click(),
+      page.getByRole('button', { name: /Unduh file \.froyek3d\.json/i }).click(),
     ]);
     const jsonPayload = await readDownloadBuffer(jsonDl, tmpDir);
     const initialScene = JSON.parse(jsonPayload.buffer.toString('utf8'));

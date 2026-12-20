@@ -352,7 +352,7 @@ export function ImportJsonModal() {
             </p>
             {showPromptPreview && (
               <div className="flex flex-col gap-1.5">
-                <pre className="text-[10.5px] p-2.5 rounded-lg overflow-auto max-h-36 whitespace-pre-wrap" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>
+                <pre className="text-[11px] p-2.5 rounded-lg overflow-auto max-h-36 whitespace-pre-wrap" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>
                   {aiPromptFull}
                 </pre>
                 <button type="button" className="btn btn-sm btn-secondary self-start" onClick={() => setShowPromptPreview(false)}>Tutup pratinjau</button>
