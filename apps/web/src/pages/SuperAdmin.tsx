@@ -251,7 +251,7 @@ export default function SuperAdmin() {
     { id: 'archives', label: 'Arsip Proyek', icon: Archive },
     { id: 'company-types', label: 'Jenis Perusahaan', icon: Building2 },
     { id: 'platform', label: 'Platform', icon: Settings },
-    { id: 'helicopter', label: 'Developer', icon: Compass },
+    { id: 'helicopter', label: 'Developer Workspace', icon: Compass },
   ];
 
   const filteredTraces = traces.filter(t => {
@@ -301,6 +301,10 @@ export default function SuperAdmin() {
             onOpenAiIncidents={() => {
               setTab('kesalahan-ai');
               setSearchParams({ tab: 'kesalahan-ai' });
+            }}
+            onOpenAiUsage={() => {
+              setTab('pemakaian-ai');
+              setSearchParams({ tab: 'pemakaian-ai' });
             }}
           />
         )}

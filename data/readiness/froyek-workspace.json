@@ -1,0 +1,2024 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-20",
+  "preparedBy": "Developer Engineering Workspace (Honest Readiness Command Center)",
+  "layers": [
+    {
+      "id": "L1",
+      "label": "LOKAL / TEST",
+      "short": "Lokal",
+      "description": "Kode ada di repo dan lulus unit test/Vitest lokal, tetapi belum merge ke main atau belum deploy.",
+      "tone": "amber"
+    },
+    {
+      "id": "L2",
+      "label": "MERGED CI",
+      "short": "Merged CI",
+      "description": "Sudah masuk main dan lulus CI gate, tetapi menunggu deploy layanan terkait (Vercel, migrasi SQL, atau Edge Function).",
+      "tone": "sky"
+    },
+    {
+      "id": "L3",
+      "label": "DEPLOYED PROD",
+      "short": "Deployed",
+      "description": "Sudah aktif di produksi: Vercel apps/web, apps/landing, 3d.froyek.com, migrasi SQL Supabase, dan Edge Function versi terbaru.",
+      "tone": "emerald"
+    },
+    {
+      "id": "L4",
+      "label": "VERIFIED LIVE E2E",
+      "short": "Verified E2E",
+      "description": "Sudah teruji end-to-end dengan data atau transaksi nyata di produksi, atau melewati Human Gate pemilik.",
+      "tone": "violet"
+    }
+  ],
+  "integrationArrows": [
+    {
+      "id": "A1",
+      "alur": "A",
+      "dari": "RAB Rumah",
+      "ke": "Auto 3D Rumah",
+      "status": "SEBAGIAN",
+      "prioritas": "P2",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "RAB rumah bisa dibuka sebagai model 3D lewat jembatan data, tetapi aksesnya masih terkunci untuk super admin dan perubahan dari 3D belum tersimpan otomatis.",
+      "bukti": "modul-rab-arena/src/ui/screens/Project.tsx:109-154; apps/web/src/pages/rab/RabPage.tsx:108-228; apps/web/src/services/froyek3dBridge.ts:460-689. Uji: houseScene.test.ts (6/6), houseSceneContract.test.ts (2/2), froyek3dBridge.test.ts (7/7) lulus.",
+      "kekurangan": "Masih terkunci super admin (apps/web/src/lib/rab.ts:14-23); patch live dari 3D hanya tersimpan setelah klik Simpan karena RabPage.tsx:162-227 belum meneruskan onApplyProject.",
+      "langkahPerbaikan": "Buka akses sesuai paket dan teruskan handler onApplyProject di RabPage agar sinkronisasi live tersimpan otomatis.",
+      "statusDeploy": "Kode dan tes lokal; belum diverifikasi live di produksi."
+    },
+    {
+      "id": "A2",
+      "alur": "A",
+      "dari": "RAB Rumah",
+      "ke": "Jadikan Proyek",
+      "status": "SEBAGIAN",
+      "prioritas": "P2",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Item RAB bisa dijadikan proyek, tetapi harus lewat Estimator dulu dan semua item dipaksa menjadi bahan/paket.",
+      "bukti": "modul-rab-arena/src/ui/screens/RabDetail.tsx:116-194; apps/web/src/services/rabService.ts:169-244. Uji: rabService.test.ts (7/7) lulus.",
+      "kekurangan": "Belum ada jalur langsung (wajib lewat Estimator); semua item RAB di-hardcode jenis='bahan' dan category='paket' sehingga seluruhnya jatuh ke type='other' (hpp_other).",
+      "langkahPerbaikan": "Tambahkan konversi langsung RAB menjadi Proyek dan petakan jenis bahan/upah/alat ke tipe RAP HPP yang akurat.",
+      "statusDeploy": "Kode dan tes lokal; belum ada di produksi sebagai alur resmi."
+    },
+    {
+      "id": "A3",
+      "alur": "A",
+      "dari": "Estimator / Penawaran",
+      "ke": "Proyek + Auto RAP",
+      "status": "SEBAGIAN",
+      "prioritas": "P2",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Penawaran Estimator sudah bisa dikonversi menjadi proyek dan RAP lewat wizard, tetapi langkah DP dan work_items belum atomik.",
+      "bukti": "ConvertEstimationWizard.tsx:74-661; estimationConvertService.ts:10-97; RPC convert_estimation_to_project (20261107100000). Uji: estimatorProjectSync.test.ts (1/1) lulus; prod DB: 4 proyek hasil konversi.",
+      "kekurangan": "Migrasi DP dan planner_work_items berjalan di JS secara non-atomik; draft dari RAB menghasilkan 0 work_items; proyek tidak menyimpan model_3d_id; linkEstimationToExistingProject:266 menelan error insert RAP.",
+      "langkahPerbaikan": "Satukan migrasi DP dan work_items ke dalam RPC atomik dan simpan referensi model_3d_id pada planner_projects.",
+      "statusDeploy": "RPC konversi sudah live (4 proyek hasil konversi); perbaikan atomik berikutnya masih lokal."
+    },
+    {
+      "id": "A4",
+      "alur": "A",
+      "dari": "RAP Proyek",
+      "ke": "Realisasi Biaya",
+      "status": "SEBAGIAN",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Realisasi biaya dari RAP dan chat (termasuk realisasi WA) sudah memanggil RPC atomik, tetapi migrasi perbaikan akun dan pengabaian kas pilihan user belum live.",
+      "bukti": "TabV2Rap.tsx; costService.ts:117-199; chatCommandEngine.ts:3356-3425 (commit ab46e601); incomeService.ts:98; migrasi lokal 20261209150000_keuangan_wiring_single_ledger.sql. Uji: rpcDomainParity.test.ts (7/7), managerAccessAndTransfer.test.ts (7/7) lulus. Prod DB: 2 biaya (Rp 15 jt) tanpa jurnal.",
+      "kekurangan": "Migrasi 20261209150000/151000/152000 belum di-deploy; BizFinance repository.ts:256-268 mengabaikan kasId pilihan user; repairImportCosts (costService.ts:472,504) dan projectJsonService.ts:427 masih bypass jurnal.",
+      "langkahPerbaikan": "Deploy migrasi 20261209150000/151000/152000 dan apps/web, perbaiki penerusan kasId, tutup jalur bypass impor/restore, lalu backfill 2 biaya lama setelah persetujuan.",
+      "statusDeploy": "Kode merged main (termasuk ab46e601); migrasi SQL belum diterapkan ke Supabase produksi."
+    },
+    {
+      "id": "A5",
+      "alur": "A",
+      "dari": "Realisasi Biaya",
+      "ke": "Auto Analisa",
+      "status": "SIAP",
+      "prioritas": "P3",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L3",
+      "ringkas": "Setiap realisasi biaya otomatis memicu analisa AI proyek; satu-satunya yang belum adalah trigger pembelajaran RAP saat proyek selesai.",
+      "bukti": "TabV2Analisa.tsx:20-241; analyzeService.ts:177-259; Edge planner-analyze v57 ACTIVE. Uji: analyzeService.test.ts (11/11) lulus.",
+      "kekurangan": "Minor: rapLearningService.ts belum dipicu otomatis saat proyek berstatus completed.",
+      "langkahPerbaikan": "Panggil trigger rapLearningService saat alur tutup proyek dijalankan.",
+      "statusDeploy": "Edge planner-analyze v57 aktif di produksi."
+    },
+    {
+      "id": "A6",
+      "alur": "A",
+      "dari": "Proyek Selesai (completed)",
+      "ke": "Laporan Keuangan Bisnis",
+      "status": "BELUM_RUSAK",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Proyek yang ditandai selesai tidak otomatis menutup buku: DP Rp 148 jt tetap menganggur dan laporan keuangan bisnis tidak menerima laba final.",
+      "bukti": "Projects.tsx:828-841; kasService.ts:65-198 (fix kolisi 49bd37f4); dbAdapter.ts:559; Kas.tsx:377. Prod DB: 14/14 proyek completed punya closed_at=NULL dan final_profit=NULL; rev_rec_schedules=0.",
+      "kekurangan": "Ubah status completed tidak menutup keuangan dan belum ada RPC tutup proyek; revenueRecognitionService 0 pemanggil UI (Rp 148 jt DP macet); Kas.tsx menyembunyikan tombol tutup saat completed; kasus lintas-bulan Laba Ditahan belum ditangani di periode.",
+      "langkahPerbaikan": "Buat RPC tutup proyek atomik, pasang UI pengakuan DP PSAK 72, tampilkan wizard tutup untuk proyek completed, dan selaraskan pengecekan project_close lintas bulan.",
+      "statusDeploy": "Belum ada kode RPC tutup proyek; gap masih terbuka di produksi."
+    },
+    {
+      "id": "B1",
+      "alur": "B",
+      "dari": "Studio 3D Rumah",
+      "ke": "Auto RAB Live",
+      "status": "SEBAGIAN",
+      "prioritas": "P2",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Studio 3D bisa mengirim RAB live saat dibuka dari /app/rab; FroyekFurnitureV1 (M1/M2) sudah dibangun, tetapi mode standalone dan jalur Estimator belum sinkron 2 arah.",
+      "bukti": "apps/studio-3d/src/architecture/bridgeRuntime.ts:486-591; RabLiveHud.tsx:158-218; Intero3DLaunchModal.tsx:167-170; compiler kabinet FroyekFurnitureV1 (commit 3ac7527c, hotfix 7b4d5311). Uji: froyek3dBridge.test.ts (7/7), houseScene.test.ts (6/6) lulus.",
+      "kekurangan": "Sinkronisasi 2-arah hanya aktif bila dibuka dari /app/rab; mode standalone 3d.froyek.com hanya unduh .froyek3d.json; dari Estimator Intero3DLaunchModal.tsx:513 memakai applyBack no-op dan tanpa nonce; redeploy hardening MCP 02-R9 masih menunggu.",
+      "langkahPerbaikan": "Satukan skema FroyekBuildingModelV1/FroyekFurnitureV1 dan aktifkan import/export langsung antara 3D standalone, RAB, dan Estimator.",
+      "statusDeploy": "FroyekFurnitureV1 M1/M2 ter-deploy ke 3d.froyek.com (3ac7527c); hardening skema ketat 02-R9 menunggu redeploy."
+    },
+    {
+      "id": "B2",
+      "alur": "B",
+      "dari": "Auto RAB (dari 3D)",
+      "ke": "Jadikan Proyek lalu Selesai",
+      "status": "SEBAGIAN",
+      "prioritas": "P2",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Alur 3D sampai proyek selesai mewarisi seluruh kekurangan alur A2-A6.",
+      "bukti": "Mewarisi alur RabDetail.tsx ke Estimator ke ConvertEstimationWizard ke costService/kasService (A2-A6).",
+      "kekurangan": "Mewarisi seluruh kekurangan A2-A6 (wajib lewat Estimator, kategori RAP collapse ke other, dan alur tutup proyek terputus).",
+      "langkahPerbaikan": "Selesaikan perbaikan A2, A3, dan A6 secara berurutan.",
+      "statusDeploy": "Tergantung perbaikan A2/A3/A6 yang belum dideploy."
+    },
+    {
+      "id": "C1",
+      "alur": "C",
+      "dari": "Estimator",
+      "ke": "Auto 3D Kitchen Set",
+      "status": "SEBAGIAN",
+      "prioritas": "P3",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Estimator bisa membuka desain 3D kitchen set, tetapi komunikasinya satu arah dan desain tidak tersimpan ke penawaran.",
+      "bukti": "EstimatorForm.tsx:96,1357; intero3dService.ts:65-299; apps/studio-3d/src/lib/estimator-launch.ts:4-98; compiler FroyekFurnitureV1 (M1/M2). Uji: intero3dService.test.ts (7/7) lulus.",
+      "kekurangan": "Terkunci hanya super admin; komunikasi 1-arah saja (belum ada sync balik ProjectData mm ke Estimator dan desain tidak tersimpan di planner_estimations/projects).",
+      "langkahPerbaikan": "Tambahkan bridge postMessage 2-arah untuk ProjectData (kabinet) serta simpan snapshot 3D di planner_estimations.",
+      "statusDeploy": "Kode lokal dan tes; belum ada verifikasi live alur 2 arah."
+    },
+    {
+      "id": "C2",
+      "alur": "C",
+      "dari": "Estimator Kitchen Set",
+      "ke": "Jadikan Proyek + RAP",
+      "status": "SEBAGIAN",
+      "prioritas": "P2",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Order kitchen set bisa dikonversi ke proyek dan RAP, tetapi mewarisi gap non-atomik DP/work_items dan gap hilir A4-A6.",
+      "bukti": "estimationConvertService.ts dan ConvertEstimationWizard.tsx (mewarisi A3-A6; kategori pricelist dan work_items terjaga untuk item produk).",
+      "kekurangan": "Gap non-atomik DP dan work_items serta mewarisi gap hilir A4-A6.",
+      "langkahPerbaikan": "Atomisasi konversi Estimator menjadi Proyek dan sambungkan ke alur tutup proyek.",
+      "statusDeploy": "Konversi dasar sudah live; perbaikan atomik dan hilir belum dideploy."
+    },
+    {
+      "id": "D1",
+      "alur": "D",
+      "dari": "Biaya Proyek",
+      "ke": "Jurnal Keuangan",
+      "status": "SEBAGIAN",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Biaya proyek dan realisasi dari chat sudah masuk lewat RPC atomik, tetapi 2 biaya lama belum berjurnal dan migrasi perbaikan akun belum naik ke produksi.",
+      "bukti": "costService.ts:117-199; planner_create_cost_realization_atomic; chatCommandEngine.ts:3373,3419 (commit ab46e601); migrasi lokal 20261209150000_keuangan_wiring_single_ledger.sql. Uji: rpcDomainParity.test.ts (7/7), managerAccessAndTransfer.test.ts (7/7) lulus. Prod DB: 2 biaya (Rp 15 jt) tanpa jurnal.",
+      "kekurangan": "Migrasi manager-safe COA dan single ledger belum di-deploy; repository.ts:256-268 abaikan kasId; repairImportCosts (costService.ts:472,504) dan projectJsonService.ts:427 bypass jurnal.",
+      "langkahPerbaikan": "Deploy migrasi 20261209150000, tutup jalur bypass impor/restore tanpa jurnal, dan selesaikan backfill 2 biaya lama.",
+      "statusDeploy": "Kode merged main (ab46e601); migrasi 20261209150000 belum di-deploy ke produksi."
+    },
+    {
+      "id": "D2",
+      "alur": "D",
+      "dari": "Pemasukan Proyek",
+      "ke": "Jurnal Keuangan",
+      "status": "SEBAGIAN",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Pemasukan proyek dan pemasukan dari chat sudah memakai RPC atomik, tetapi 7 pemasukan historis belum berjurnal dan DP di BizFinance masih tercatat sebagai pendapatan langsung.",
+      "bukti": "incomeService.ts:90-179; planner_create_project_income_atomic; chatCommandEngine.ts:3356,3408 (commit ab46e601); migrasi lokal 20261209150000_keuangan_wiring_single_ledger.sql. Uji: rpcDomainParity.test.ts (7/7) lulus. Prod DB: 7 pemasukan received (Rp 198,2 jt) tanpa jurnal.",
+      "kekurangan": "Migrasi manager-safe COA belum di-deploy; BizFinance repository.ts:243-255 memaksa category='termin' (DP jadi pendapatan langsung) dan abaikan kasId; belum ada fitur edit pemasukan.",
+      "langkahPerbaikan": "Deploy migrasi 20261209150000, perbaiki kategori DP di BizFinance, tambahkan edit dengan reversal dan entri baru, lalu backfill 7 pemasukan.",
+      "statusDeploy": "Kode merged main (ab46e601); migrasi 20261209150000 belum di-deploy ke produksi."
+    },
+    {
+      "id": "D3",
+      "alur": "D",
+      "dari": "Opex / Biaya Kantor",
+      "ke": "Jurnal Keuangan",
+      "status": "BELUM_RUSAK",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Biaya kantor belum masuk jurnal dengan benar: prosesnya belum atomik dan mendebit akun legacy 'laba' sehingga hilang dari laporan laba rugi.",
+      "bukti": "apps/web/src/services/financeV2/opexService.ts:127-177; apps/web/src/services/financeV1/opexService.ts (withJournal:false); packages/domain/src/ledgerReportEngine.ts:208-214. Prod DB: 3 dari 8 opex (Rp 1,014 jt) tanpa jurnal.",
+      "kekurangan": "Non-atomik, belum punya kolom journal_entry_id, mendebit akun legacy 'laba' (hilang dari L/R ledgerReportEngine), jalur V1 skip jurnal (withJournal:false), tanpa void/edit.",
+      "langkahPerbaikan": "Ubah opexService agar mendebit beban_opex secara atomik via RPC, hapus jalur withJournal:false, dan backfill 3 opex lama.",
+      "statusDeploy": "Belum ada perubahan yang dideploy; gap aktif di produksi."
+    },
+    {
+      "id": "D4",
+      "alur": "D",
+      "dari": "Transfer Kas & Antar Proyek",
+      "ke": "Jurnal Keuangan",
+      "status": "SEBAGIAN",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Transfer kas dan pinjaman antar-proyek sudah punya posting dan reversal jurnal (PR #24), tetapi 29 transfer lama belum berjurnal dan migrasinya belum diterapkan di Supabase produksi.",
+      "bukti": "projectTransferService.ts:340-432,462-507 (posted_journal_id dan reversal, merge PR #24 65c2fb39); interprojectLoanService.ts; migrasi lokal 20261209150000_keuangan_wiring_single_ledger.sql. Uji: managerAccessAndTransfer.test.ts (7/7), partyAndInterprojectLoan.test.ts (9/9) lulus. Prod DB: 29/29 transfer (Rp 20,47 jt) belum berjurnal.",
+      "kekurangan": "Posting dan reversal sudah ada di kode merged main, tetapi migrasi pengembalian interproject_loan dan 20261209150000 belum di-deploy; transferKas biasa belum mengisi project_id bila sumber/tujuan kas proyek.",
+      "langkahPerbaikan": "Deploy migrasi 20261209150000 dan apps/web, lalu jalankan backfill 29 transfer setelah disetujui pada gate 06-R3.",
+      "statusDeploy": "Kode merged main (PR #24); migrasi SQL belum diterapkan ke Supabase produksi."
+    },
+    {
+      "id": "D5",
+      "alur": "D",
+      "dari": "Payroll",
+      "ke": "Jurnal Keuangan",
+      "status": "BELUM_RUSAK",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Penggajian belum meninggalkan jejak jurnal yang benar: prosesnya tiga langkah non-atomik, memakai akun legacy 'laba', dan undo tidak membalik jurnal.",
+      "bukti": "payrollService.ts:254-343; apps/web/src/services/financeV2/payrollJournalBridge.ts:12-82; undoService.ts:190-199. Prod DB: 6/6 payroll tanpa journal_entry_id (0 paid, 1 approved, 5 draft).",
+      "kekurangan": "Proses 3 langkah non-atomik, mendebit akun legacy 'laba' tanpa project_id, gagal tautan tidak membalik jurnal, dan undoService revert status tanpa reversal.",
+      "langkahPerbaikan": "Pindahkan bayar payroll ke 1 RPC atomik memakai akun beban_gaji/hutang_gaji dan project_id serta hubungkan undoService ke reversal.",
+      "statusDeploy": "Belum ada perubahan yang dideploy; gap aktif di produksi."
+    },
+    {
+      "id": "D6",
+      "alur": "D",
+      "dari": "Bon / Kasbon",
+      "ke": "Jurnal Keuangan",
+      "status": "BELUM_RUSAK",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Kasbon karyawan dicatat ke beban 'laba' alih-alih piutang karyawan, dan pencairan lewat AI HRD tidak membuat jurnal.",
+      "bukti": "payrollService.ts:378-457; apps/web/src/services/financeV2/payrollJournalBridge.ts:87-133; aiHrdPayrollService.ts:787-798.",
+      "kekurangan": "HrEmployees.tsx belum memiliki aksi pencairan paid; AI HRD mengubah bon ke paid tanpa jurnal; bridge mencatat kasbon ke beban 'laba' (seharusnya piutang karyawan); undo tidak membalik jurnal.",
+      "langkahPerbaikan": "Ganti akun piutang kasbon karyawan, wajibkan jurnal di jalur pencairan HRD dan AI, dan tambahkan reversal pada undo.",
+      "statusDeploy": "Belum ada perubahan yang dideploy; gap aktif di produksi."
+    },
+    {
+      "id": "D7",
+      "alur": "D",
+      "dari": "Hutang (AP) & Pelunasan",
+      "ke": "Jurnal Keuangan",
+      "status": "SEBAGIAN",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Hutang dan pelunasannya sudah tahan klik ganda, tetapi masih mendebit akun legacy 'laba' dan penghapusan masih menghapus baris tanpa reversal.",
+      "bukti": "payableService.ts (fix referenceType='payable_payment', SHA-256 UUID v5, withInFlightIdempotency pada commit 49bd37f4). Uji: journalIdempotency.test.ts (6/6) lulus.",
+      "kekurangan": "Fix anti-kolisi dan klik ganda sudah di-commit tetapi belum diverifikasi live; masih mendebit akun legacy 'laba', belum menyimpan journal_entry_id, dan deletePayable masih hard-delete tanpa reversal.",
+      "langkahPerbaikan": "Deploy apps/web, pindahkan akun dari 'laba' ke beban/hpp sesuai sumber, dan ganti hard-delete dengan soft-delete plus reversal.",
+      "statusDeploy": "Kode merged main (49bd37f4); verifikasi live dan perbaikan akun belum selesai."
+    },
+    {
+      "id": "D8",
+      "alur": "D",
+      "dari": "Piutang (AR) & Pelunasan",
+      "ke": "Jurnal Keuangan",
+      "status": "SEBAGIAN",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Piutang dan cicilan sudah punya idempotensi klik ganda, tetapi pembuatan piutang masih mengkredit akun legacy 'laba' dan hapus tidak membalik jurnal.",
+      "bukti": "receivableService.ts (fix referenceType='receivable_receipt', SHA-256 UUID v5, withInFlightIdempotency pada commit 49bd37f4). Uji: journalIdempotency.test.ts (6/6) lulus. Prod DB: 56 jurnal project_income merujuk receivable.id.",
+      "kekurangan": "Fix anti-kolisi cicilan dan klik ganda belum diverifikasi live; masih mengkredit akun legacy 'laba' saat createReceivable; deleteReceivable masih hard-delete tanpa reversal.",
+      "langkahPerbaikan": "Deploy apps/web, pindahkan akun dari 'laba' ke pendapatan yang tepat, dan lindungi delete dengan reversal.",
+      "statusDeploy": "Kode merged main (49bd37f4); verifikasi live dan perbaikan akun belum selesai."
+    },
+    {
+      "id": "D9",
+      "alur": "D",
+      "dari": "Pembelian / Stok / Aset / Prabayar",
+      "ke": "Jurnal Keuangan",
+      "status": "SEBAGIAN",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Stok, aset, dan prabayar sudah tahan duplikasi jurnal, tetapi masih memakai akun 'laba' dan PO/GRN belum terhubung sama sekali.",
+      "bukti": "inventoryService.ts, fixedAssetService.ts, prepaidService.ts (fix reference_id unik per mutasi/bulan/hari pada commit 49bd37f4). Uji: journalIdempotency.test.ts (6/6) lulus.",
+      "kekurangan": "Fix anti-kolisi belum diverifikasi live; PO/GRN masih 0 jurnal (E3); ketiga layanan masih mendebit 'laba' (seharusnya hpp/beban_penyusutan/beban_opex) dan hard-delete UI tidak membalik jurnal.",
+      "langkahPerbaikan": "Deploy apps/web, ganti akun debit 'laba' dengan akun beban sesuai COA F1, dan hubungkan delete ke jurnal pembalik.",
+      "statusDeploy": "Kode merged main (49bd37f4); verifikasi live dan perbaikan akun belum selesai."
+    },
+    {
+      "id": "D10",
+      "alur": "D",
+      "dari": "Edit, Hapus & Pembatalan",
+      "ke": "Immutability + Reversal Jurnal",
+      "status": "SEBAGIAN",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Jurnal sudah tidak bisa diubah atau dihapus di database, tetapi pembalikan masih membuang project_id/party_id dan beberapa subledger masih hard-delete.",
+      "bukti": "Trigger planner_reject_journal_mutation (20261124142000:11-36); projectJournalBridge.ts:166-209; deleteProjectTransfer dengan reversal (PR #24 65c2fb39). Prod DB: 51 jurnal aktif kehilangan sumber.",
+      "kekurangan": "Immutability DB aktif (UPDATE/DELETE jurnal ditolak), namun reverseProjectJournal membuang project_id dan party_id serta memakai tanggal UTC; edit biaya non-atomik; hard-delete subledger AP/AR/Stok/Aset/Prabayar dan undo payroll/bon belum membalik jurnal.",
+      "langkahPerbaikan": "Salin project_id dan party_id di reverseProjectJournal memakai orgToday(), buat edit biaya/pemasukan atomik, dan wajibkan reversal di semua delete/undo.",
+      "statusDeploy": "Trigger DB live; perbaikan reversal merged main (PR #24) dan belum diverifikasi E2E di produksi."
+    },
+    {
+      "id": "D11",
+      "alur": "D",
+      "dari": "Buku Besar (planner_journal_lines)",
+      "ke": "Keuangan Proyek (VIEW project_id)",
+      "status": "BELUM_RUSAK",
+      "prioritas": "P1",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Halaman proyek sudah menampilkan daftar mutasi jurnal resmi, tetapi angka ringkasan proyek masih dihitung dari tabel operasional sehingga bisa berbeda dari buku besar.",
+      "bukti": "ProjectDetailV2.tsx:192-204,802 (loadProjectCashBalances dan loadProjectCashMutations); TabV2Keuangan.tsx:66-265,298-320; projectCashLedgerService.ts:57-125; migrasi lokal 20261209150000_keuangan_wiring_single_ledger.sql; repository.ts:66,137-181. Uji: m1M2MinusPalsu.test.ts (4/4), k2MonthlyReportAndClose.test.ts (13/13) lulus.",
+      "kekurangan": "Angka utama biaya, pemasukan, dan saldo di /app/projects masih dibaca dari tabel operasional, bukan planner_journal_*; RPC get_project_cash_* dan VIEW v_project_cash_ledger baru ada di migrasi lokal; divergensi 3 arah dengan BizFinance (current_balance + limit 3.000 baris) dan Laporan Klasik (buang 'laba') masih ada.",
+      "langkahPerbaikan": "Jadikan VIEW/RPC buku besar per project satu-satunya sumber seluruh ringkasan proyek, satukan query BizFinance dan Laporan, lalu deploy migrasi.",
+      "statusDeploy": "Panel daftar mutasi jurnal sudah merged main; RPC/VIEW pendukung (20261209150000) belum di-deploy sehingga loader fallback ke daftar kosong."
+    },
+    {
+      "id": "E1",
+      "alur": "E",
+      "dari": "Agen AI",
+      "ke": "Proyek / Keuangan / SDM / Purchasing",
+      "status": "SEBAGIAN",
+      "prioritas": "P2",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Agen AI bisa membaca data dan menyiapkan rencana, tetapi eksekusi tulis yang tervalidasi masih sangat terbatas.",
+      "bukti": "planner-agent-run/index.ts:102-272; planner-agent-execute-plan/index.ts:45-200; chatCommandEngine.ts:1159-1302; bizFinanceChatBridge.ts:22.",
+      "kekurangan": "5 agen spesialis baru terhubung di unit test; planner-agent-run hanya punya 4 read tool (write -> prepared_only); execute-plan hanya 3 write allowlist; action card chatCommandEngine hanya ubah state lokal.",
+      "langkahPerbaikan": "Lengkapi tool executor tervalidasi di planner-agent-execute-plan melalui RPC atomik dengan persetujuan owner/manager.",
+      "statusDeploy": "Edge agent aktif versi terbatas; tool tulis baru belum dideploy."
+    },
+    {
+      "id": "E2",
+      "alur": "E",
+      "dari": "Absensi",
+      "ke": "Payroll",
+      "status": "SEBAGIAN",
+      "prioritas": "P2",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Data absensi sudah masuk ke rekap penggajian, tetapi potongan kasbon otomatis dan sambungan jurnal pembayaran belum ada; mode absensi baru masih lokal.",
+      "bukti": "HrEmployees.tsx; payrollService.ts:196-252; attendanceService.ts:479-515; useAttendanceAutomation.ts; utils/attendanceSettings.ts. Uji HR dan absensi lokal lulus. Prod DB: 72 absensi, 6 payroll (1 approved, 5 draft, 0 paid).",
+      "kekurangan": "Mode absensi 3 (manual, geofence auto-approve 100 m, WiFi grace 3 probe) dan panel HR belum deploy maupun diuji di perangkat nyata (05-R3); generatePayrollForOrg belum auto-potong kasbon disetujui (deduction_amount:0), alokasi proyek bergantung planner_labor_slots manual, dan belum tersambung ke jurnal pembayaran (D5).",
+      "langkahPerbaikan": "Otomatiskan potongan kasbon disetujui pada generatePayrollForOrg, deploy absensi 3 mode, dan sambungkan disbursement payroll ke jurnal (D5).",
+      "statusDeploy": "Perubahan absensi dan HR lokal (05-R3); gap payroll lama masih ada di produksi."
+    },
+    {
+      "id": "E3",
+      "alur": "E",
+      "dari": "Purchasing (PO / GRN)",
+      "ke": "Stok & Hutang (AP)",
+      "status": "BELUM_RUSAK",
+      "prioritas": "P2",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L1",
+      "ringkas": "Purchasing baru berupa tabel dan view; belum ada layar, layanan tulis, maupun jurnal otomatis ke stok dan hutang.",
+      "bukti": "20261206203000_a7_purchasing_domain.sql:6-327. Prod DB: PO=0, GRN=0, inventory=0.",
+      "kekurangan": "Baru tersedia skema tabel dan view variansi RAP; belum ada UI, write service, trigger DB, maupun posting jurnal ke stok/hutang_dagang.",
+      "langkahPerbaikan": "Bangun service dan UI Purchasing sehingga GRN otomatis menambah stok/biaya RAP dan mencatat hutang_dagang.",
+      "statusDeploy": "Skema tabel ada di migrasi; fitur belum dibangun."
+    },
+    {
+      "id": "E4",
+      "alur": "E",
+      "dari": "WhatsApp / Telegram / FCM",
+      "ke": "Notifikasi & Command Bot",
+      "status": "BELUM_DICEK",
+      "prioritas": "P3",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Kanal Telegram sudah aktif, webhook WhatsApp sengaja dimatikan sambil menunggu signature resmi, dan infrastruktur push FCM belum dibuat.",
+      "bukti": "Telegram: tg-webhook/tg-dispatch v17 ACTIVE (handleUpdate.ts:68). WA: apps/landing/src/app/api/webhook/whatsapp/route.ts (dinonaktifkan default + token guard commit b1f29c76, live 401). FCM: fcmNative.ts:45-108.",
+      "kekurangan": "Telegram live belum teruji E2E (0 akun tertaut di DB); webhook WA dimatikan sambil menunggu implementasi resmi Meta Signature dan penyimpanan server; Edge Function planner-push-notify dan tabel froyek_fcm_tokens belum dibuat.",
+      "langkahPerbaikan": "Uji Telegram linking E2E di akun uji, putuskan arsitektur WhatsApp resmi, dan buat infrastruktur FCM push bila diperlukan.",
+      "statusDeploy": "Telegram v17 aktif namun 0 akun tertaut; webhook WA live tetapi nonaktif (401); FCM belum dibuat."
+    },
+    {
+      "id": "E5",
+      "alur": "E",
+      "dari": "Estimator / Keuangan / RAB",
+      "ke": "PDF Generator",
+      "status": "SEBAGIAN",
+      "prioritas": "P3",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Quotation, invoice, dan laporan V2 sudah memakai pdfmake nyata; tombol PDF di Keuangan Bisnis dan RAB belum tersambung ke generator itu.",
+      "bukti": "pdfMakeSetup.ts:1-37; apps/web/src/lib/financeV2/reports/exportPdf.ts:1-244; apps/web/src/pages/keuangan-bisnis/pages/Laporan.tsx:45-65. Uji: k2MonthlyReportAndClose.test.ts (13/13) lulus.",
+      "kekurangan": "Quotation, Invoice, Kwitansi, Proforma, Kontrak, dan Laporan V2 Klasik memakai pdfmake nyata; namun tombol PDF di keuangan-bisnis/Laporan.tsx masih window.print() dan /app/rab belum punya ekspor PDF langsung.",
+      "langkahPerbaikan": "Hubungkan tombol ekspor PDF Keuangan Bisnis dan /app/rab ke generator pdfMakeSetup yang sudah ada.",
+      "statusDeploy": "Generator PDF V2 merged main; tombol lama masih window.print()."
+    },
+    {
+      "id": "E6",
+      "alur": "E",
+      "dari": "Pembayaran (Mayar / Midtrans)",
+      "ke": "Aktivasi Akun & Entitlement",
+      "status": "BELUM_DICEK",
+      "prioritas": "P0",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L2",
+      "ringkas": "Webhook pembayaran sudah aktif di Edge Function, tetapi belum ada satu pun transaksi settlement live yang terverifikasi dan secret Mayar belum dikonfigurasi.",
+      "bukti": "planner-midtrans-webhook, planner-mayar-webhook v22 ACTIVE; apps/landing/src/app/api/webhook/mayar/route.ts (commit b1f29c76, live 401 tanpa token). Prod DB: 11 checkout pending, 0 paid.",
+      "kekurangan": "Belum ada transaksi settlement live terverifikasi; env MAYAR_WEBHOOK_SECRET perlu dikonfigurasi dan urlHook Mayar perlu diupdate dengan token; webhook Mayar landing masih melewati grant_product_entitlement untuk order Estimator.",
+      "langkahPerbaikan": "Set MAYAR_WEBHOOK_SECRET di Vercel dan Supabase, perbarui urlHook Mayar, perbaiki grant_product_entitlement order Estimator, lalu uji sandbox settlement.",
+      "statusDeploy": "Webhook Edge active; landing route live 401; menunggu env dan transaksi settlement nyata."
+    },
+    {
+      "id": "E7",
+      "alur": "E",
+      "dari": "Form Pendaftar froyek.com",
+      "ke": "Server CRM & Keamanan Admin",
+      "status": "SIAP",
+      "prioritas": "P0",
+      "tanggalCek": "2026-12-20",
+      "lapisan": "L3",
+      "ringkas": "Form pendaftar di landing sudah mengirim lead ke server CRM dengan penjagaan admin yang ketat dan terverifikasi live.",
+      "bukti": "FroyekLandingDev.tsx:100; apps/landing/src/app/api/crm/lead/route.ts; crmAdminGuard.ts; admin.ts exact Set match (commit b1f29c76, deploy froyek.com dan estimator.froyek.com, live curl GET=401, home=200). Uji: crmAuth.test.ts dan securityHardening.test.ts (10/10) lulus.",
+      "kekurangan": "Route admin lain dengan klien admin server memakai requireAdminRequest/requireEngineAuth yang kini juga mewajibkan exact match dan email terverifikasi; disarankan audit berkala untuk log akses historis.",
+      "langkahPerbaikan": "Pantau log akses pasca rilis dan tambahkan alert bila terjadi lonjakan 401/403 pada route CRM.",
+      "statusDeploy": "Deployed di froyek.com dan estimator.froyek.com; live curl terverifikasi."
+    }
+  ],
+  "driftItems": [
+    {
+      "id": "DRIFT-01",
+      "moduleCode": "08",
+      "title": "Edge Function planner-ai-answer: recent_history & ai_lessons (AUD-001/003/018)",
+      "layer": "L1",
+      "severity": "TINGGI",
+      "status": "Kode di repo dan lulus uji lokal; Edge Function versi baru belum di-deploy.",
+      "action": "Deploy ulang planner-ai-answer lalu smoke-test recent_history & ai_lessons.",
+      "evidence": "my-supabase-project/supabase/functions/planner-ai-answer/index.ts; apps/web/src/components/admin/AdminAgentAiPanel.tsx (AUDIT_HOLISTIC_2026_12_19)."
+    },
+    {
+      "id": "DRIFT-02",
+      "moduleCode": "06",
+      "title": "Migrasi lokal single ledger & hardening ai_lessons belum diterapkan ke Supabase produksi",
+      "layer": "L1",
+      "severity": "KRITIS",
+      "status": "20261209150000 (+151000, +152000) dan 20261219090000 ada di repo; RPC/VIEW baru akan fallback sampai migrasi naik.",
+      "action": "Review lalu terapkan migrasi ke Supabase produksi dan verifikasi 0 error advisor.",
+      "evidence": "my-supabase-project/supabase/migrations/20261209150000_keuangan_wiring_single_ledger.sql; 20261209151000; 20261209152000; 20261219090000_l_ai_lessons_hardening.sql."
+    },
+    {
+      "id": "DRIFT-03",
+      "moduleCode": "05",
+      "title": "froyek_fcm_tokens + Edge Function planner-push-notify (05-R2)",
+      "layer": "L1",
+      "severity": "SEDANG",
+      "status": "Masih draft; tabel token dan Edge Function push belum dibuat.",
+      "action": "Buat migrasi tabel froyek_fcm_tokens, deploy planner-push-notify, dan sambungkan client fcmNative.ts.",
+      "evidence": "apps/web/src/services/fcmNative.ts:45-108; froyek-readiness.json 05-R2."
+    },
+    {
+      "id": "DRIFT-04",
+      "moduleCode": "07",
+      "title": "RPC admin_integration_health_check() belum aktif di server",
+      "layer": "L1",
+      "severity": "TINGGI",
+      "status": "Migrasi 20261209121000 tersedia; panel Live DB Health Check menampilkan error sampai RPC dibuat.",
+      "action": "Salin SQL dari panel AdminIntegrationMapPanel lalu jalankan di Supabase SQL Editor, atau deploy migrasi.",
+      "evidence": "my-supabase-project/supabase/migrations/20261209121000_admin_integration_health_check_rpc.sql; apps/web/src/components/admin/AdminIntegrationMapPanel.tsx."
+    },
+    {
+      "id": "DRIFT-05",
+      "moduleCode": "02",
+      "title": "Redeploy 3d.froyek.com untuk hardening MCP & FroyekFurnitureV1 (02-R9/02-R10)",
+      "layer": "L2",
+      "severity": "SEDANG",
+      "status": "FroyekFurnitureV1 M1/M2 sudah ter-deploy (3ac7527c); hardening skema ketat dan peringatan KDB/GSB belum naik.",
+      "action": "Redeploy 3d.froyek.com setelah 02-R9 selesai dan uji ulang alur kabinet.",
+      "evidence": "commit 3ac7527c, 7b4d5311; docs/readiness/modules/02-studio-3d-ai.md."
+    },
+    {
+      "id": "DRIFT-06",
+      "moduleCode": "06",
+      "title": "Verifikasi E2E akrual PSAK 72 & penghapusan plug laba neraca (06-R5)",
+      "layer": "L1",
+      "severity": "TINGGI",
+      "status": "Perbaikan kode lokal/merged; verifikasi E2E dengan data nyata belum dilakukan.",
+      "action": "Jalankan skenario tutup bulan di staging dengan data non-sintetik lalu catat hasil di ledger.",
+      "evidence": "docs/readiness/modules/06-keuangan-cfo.md (06-R5); apps/web/src/services/financeV2/revenueRecognitionService.ts."
+    },
+    {
+      "id": "DRIFT-07",
+      "moduleCode": "01",
+      "title": "MAYAR_WEBHOOK_SECRET, urlHook Mayar & CONTENT_VAULT_SECRET belum terpasang",
+      "layer": "L2",
+      "severity": "P0",
+      "status": "Webhook Mayar landing live 401 tanpa token; belum ada settlement live (E6).",
+      "action": "Set env di Vercel dan Supabase, perbarui urlHook Mayar, lalu uji sandbox settlement.",
+      "evidence": "apps/landing/src/app/api/webhook/mayar/route.ts; integrationMapData E6; froyek-readiness.json 09-R1."
+    },
+    {
+      "id": "DRIFT-08",
+      "moduleCode": "05",
+      "title": "Absensi 3 mode (manual, geofence auto-approve, WiFi grace) + panel HR belum deploy",
+      "layer": "L1",
+      "severity": "SEDANG",
+      "status": "Kode dan tes lokal selesai; belum deploy dan belum diuji di perangkat nyata (05-R3).",
+      "action": "Deploy apps/web, uji GPS/WiFi di perangkat nyata, dan catat bukti di 05-R3.",
+      "evidence": "apps/web/src/services/attendanceService.ts; apps/web/src/hooks/useAttendanceAutomation.ts; apps/web/src/components/hr/AttendanceSettingsPanel.tsx."
+    },
+    {
+      "id": "DRIFT-09",
+      "moduleCode": "09",
+      "title": "Perubahan landing & admin readiness belum di-deploy ke froyek.com (09-R1/01-R5)",
+      "layer": "L1",
+      "severity": "SEDANG",
+      "status": "Build lokal selesai; kontrak sinkronisasi docs/ledger harus lulus sebelum push.",
+      "action": "Jalankan node scripts/sync-readiness.mjs --check lalu deploy apps/landing.",
+      "evidence": "data/readiness/froyek-workspace.json; scripts/sync-readiness.mjs; froyek-readiness.json 09-R1."
+    }
+  ],
+  "readyNowMatrix": [
+    {
+      "id": "estimasi-indikatif",
+      "skenario": "Estimasi Indikatif Klien",
+      "verdict": "SIAP_TERBATAS",
+      "verdictLabel": "BOLEH — INDIKATIF (BUKAN MENGIKAT)",
+      "layer": "L3",
+      "alasan": "Engine RAB AHSP dan rentang P10-P90 berjalan dan sudah dipakai untuk penawaran indikatif; akurasi masih di plafon jujur 85/100 dengan outlier rab-06b +122,41%.",
+      "syarat": [
+        "Cantumkan disclaimer estimasi indikatif pada setiap keluaran",
+        "Jangan pakai sebagai dasar kontrak, tender, atau HPS resmi",
+        "Tampilkan rentang P10-P90, bukan satu angka tunggal"
+      ]
+    },
+    {
+      "id": "penawaran-kontraktor",
+      "skenario": "Penawaran Kontraktor Mengikat (SPH/Kontrak)",
+      "verdict": "SIAP_TERBATAS",
+      "verdictLabel": "HATI-HATI — WAJIB REVIEW MANUAL",
+      "layer": "L2",
+      "alasan": "Estimator dan SPH sudah live, tetapi konversi ke Proyek/RAP belum atomik, kategori RAP collapse ke hpp_other (A2/A3), dan DP berisiko tercatat sebagai pendapatan langsung (D2).",
+      "syarat": [
+        "Review manual RAP setelah konversi proyek",
+        "Periksa item non-produk yang jatuh ke hpp_other",
+        "Pastikan DP tercatat sebagai termin, bukan pendapatan langsung (D2)"
+      ]
+    },
+    {
+      "id": "tender-hps",
+      "skenario": "Tender / HPS Resmi",
+      "verdict": "JANGAN_DULU",
+      "verdictLabel": "JANGAN DULU",
+      "layer": "L1",
+      "alasan": "03-R4 masih KRITIS: butuh minimal 5 proyek realisasi non-sintetik dan 13 RAB rumah tinggal; SSH Pemda lokal baru 2/17 kasus; isRabEnabled() masih false di produksi.",
+      "syarat": [
+        "Tutup 03-R4 dan 03-R1-DB (seed SQL live + SEED-LIVE-VERIFIED.json)",
+        "Aktifkan flag RAB produksi sesuai paket",
+        "Selesaikan tinjauan hukum UU PDP 03-R5-UPLOAD"
+      ]
+    },
+    {
+      "id": "chat-wa-tukang",
+      "skenario": "Catat Belanja Tukang via Chat WA",
+      "verdict": "SIAP_TERBATAS",
+      "verdictLabel": "BOLEH DIUJI — WA BELUM LIVE",
+      "layer": "L1",
+      "alasan": "Chat sudah menulis ke createCostRealization/createProjectIncome (ab46e601), tetapi webhook WhatsApp masih nonaktif (401) dan 2 biaya / 7 pemasukan historis belum berjurnal.",
+      "syarat": [
+        "Aktifkan webhook WA resmi dengan signature Meta sebelum dipakai tukang",
+        "Review akun beban/jurnal yang terbentuk (hindari akun legacy 'laba')",
+        "Untuk sementara gunakan chat di dalam aplikasi untuk uji terbatas"
+      ]
+    },
+    {
+      "id": "pembukuan-kas-csv",
+      "skenario": "Pembukuan Kas & Rekonsiliasi CSV",
+      "verdict": "SIAP_TERBATAS",
+      "verdictLabel": "BOLEH — DENGAN CATATAN",
+      "layer": "L2",
+      "alasan": "Double-entry, neraca, dan rekonsiliasi CSV sudah berjalan; namun Opex (D3), Payroll (D5), Kasbon (D6), serta AP/AR/Stok/Aset masih memakai akun legacy 'laba' atau hard-delete tanpa reversal.",
+      "syarat": [
+        "Hindari edit/hapus data yang sudah berjurnal sampai D10 selesai",
+        "Periksa akun beban opex/payroll sebelum tutup bulan",
+        "Backfill 3 opex dan 29 transfer menunggu persetujuan 06-R3"
+      ]
+    },
+    {
+      "id": "tutup-buku-proyek",
+      "skenario": "Tutup Buku Proyek Otomatis",
+      "verdict": "JANGAN_DULU",
+      "verdictLabel": "JANGAN DULU",
+      "layer": "L1",
+      "alasan": "A6 belum tersambung: 14/14 proyek completed punya closed_at=NULL dan final_profit=NULL, rev_rec_schedules=0, serta Rp 148 jt DP macet tanpa RPC tutup proyek.",
+      "syarat": [
+        "Bangun RPC tutup proyek atomik (A6)",
+        "Pasang UI pengakuan DP PSAK 72 di Kas",
+        "Tutup gap D11 agar laporan proyek sama dengan buku besar"
+      ]
+    },
+    {
+      "id": "auto-upload-sosmed",
+      "skenario": "Auto-Upload Konten Sosmed (MCP)",
+      "verdict": "JANGAN_DULU",
+      "verdictLabel": "JANGAN DULU",
+      "layer": "L1",
+      "alasan": "09-R1 dan 09-R2 masih terbuka: deploy apps/landing, CONTENT_VAULT_SECRET, serta kredensial Google Drive dan OAuth 4 platform belum terpasang dan belum ada verifikasi live.",
+      "syarat": [
+        "Deploy apps/landing dan set CONTENT_VAULT_SECRET",
+        "Isi kredensial Google Drive Service Account dan OAuth 4 platform (09-R2)",
+        "Lakukan review manusia sebelum publikasi otomatis"
+      ]
+    }
+  ],
+  "backlogTracks": [
+    {
+      "id": "A",
+      "name": "Track A — Dev Code & Fix",
+      "description": "Bisa langsung dikerjakan di kode oleh developer.",
+      "tone": "emerald"
+    },
+    {
+      "id": "B",
+      "name": "Track B — Deploy, Migration & Ops",
+      "description": "Kode sudah ada, butuh push, migrasi, deploy, atau env.",
+      "tone": "sky"
+    },
+    {
+      "id": "C",
+      "name": "Track C — Human / Owner / Legal Gates",
+      "description": "Menunggu pemilik, keputusan hukum, atau data nyata.",
+      "tone": "violet"
+    },
+    {
+      "id": "D",
+      "name": "Track D — Git & PR Hygiene",
+      "description": "Rekonsiliasi Draft PR dan pembersihan branch.",
+      "tone": "amber"
+    }
+  ],
+  "backlogItems": [
+    {
+      "id": "PR-A01",
+      "track": "A",
+      "priority": "P1",
+      "title": "A6 — RPC tutup proyek atomik & UI pengakuan DP PSAK 72",
+      "moduleCode": "06",
+      "arrowIds": ["A6"],
+      "layer": "L1",
+      "impact": "Memulihkan Rp 148 jt DP macet dan 14 proyek completed tanpa tutup buku; menaikkan kesehatan alur A.",
+      "problem": "Ubah status completed tidak menutup keuangan, rev_rec_schedules=0, dan revenueRecognitionService belum dipanggil UI.",
+      "files": [
+        "apps/web/src/pages/Projects.tsx",
+        "apps/web/src/services/financeV2/revenueRecognitionService.ts",
+        "apps/web/src/pages/keuangan-bisnis/pages/Kas.tsx",
+        "my-supabase-project/supabase/migrations/ (RPC tutup proyek baru)"
+      ],
+      "definitionOfDone": [
+        "RPC atomik mengisi closed_at, final_profit, dan rev_rec_schedules",
+        "Status completed memicu wizard tutup proyek di UI",
+        "UI pengakuan DP PSAK 72 tersedia di Kas",
+        "Tes regresi dan typecheck lulus"
+      ],
+      "testCommands": [
+        "cd apps/web && npm run typecheck",
+        "cd apps/web && npx vitest run src/components/admin/readinessLedger.test.ts"
+      ]
+    },
+    {
+      "id": "PR-A02",
+      "track": "A",
+      "priority": "P1",
+      "title": "D3 — Opex atomik ke akun beban_opex",
+      "moduleCode": "06",
+      "arrowIds": ["D3"],
+      "layer": "L1",
+      "impact": "Menghapus 3 opex historis tanpa jurnal dan mengembalikan opex ke L/R.",
+      "problem": "opexService non-atomik, tanpa journal_entry_id, mendebit akun legacy 'laba', jalur V1 withJournal:false.",
+      "files": [
+        "apps/web/src/services/financeV2/opexService.ts",
+        "apps/web/src/services/financeV1/opexService.ts",
+        "my-supabase-project/supabase/migrations/ (kolom journal_entry_id + RPC opex)"
+      ],
+      "definitionOfDone": [
+        "Opex membuat jurnal atomik yang mendebit beban_opex",
+        "Kolom journal_entry_id tersimpan di baris opex",
+        "Jalur withJournal:false dihapus dan 3 opex lama di-backfill setelah persetujuan"
+      ],
+      "testCommands": [
+        "cd apps/web && npm run typecheck",
+        "cd apps/web && npx vitest run src/services/__tests__/integrationMap.test.ts"
+      ]
+    },
+    {
+      "id": "PR-A03",
+      "track": "A",
+      "priority": "P1",
+      "title": "D5/D6 — Payroll & Kasbon atomik + reversal",
+      "moduleCode": "06",
+      "arrowIds": ["D5", "D6"],
+      "layer": "L1",
+      "impact": "Menutup 6 payroll tanpa journal_entry_id, memindahkan kasbon ke piutang karyawan, dan membuat undo aman.",
+      "problem": "Payroll 3 langkah non-atomik, akun legacy 'laba', AI HRD mencairkan bon tanpa jurnal, undo tanpa reversal.",
+      "files": [
+        "apps/web/src/services/payrollService.ts",
+        "apps/web/src/services/financeV2/payrollJournalBridge.ts",
+        "apps/web/src/services/aiHrdPayrollService.ts",
+        "apps/web/src/services/undoService.ts",
+        "apps/web/src/pages/HrEmployees.tsx"
+      ],
+      "definitionOfDone": [
+        "Disbursement payroll berjalan dalam 1 RPC atomik dengan project_id",
+        "Kasbon dicatat ke akun piutang karyawan dan wajib jurnal saat cair",
+        "Undo payroll/bon membuat reversal, bukan mengubah status saja"
+      ],
+      "testCommands": [
+        "cd apps/web && npm run typecheck",
+        "cd apps/web && npx vitest run src/services/aiHrdPayrollService.test.ts"
+      ]
+    },
+    {
+      "id": "PR-A04",
+      "track": "A",
+      "priority": "P1",
+      "title": "D11 — Unifikasi view keuangan proyek dari planner_journal_lines",
+      "moduleCode": "06",
+      "arrowIds": ["D11"],
+      "layer": "L2",
+      "impact": "Menghilangkan divergensi 3 arah angka keuangan antara Proyek, BizFinance, dan Laporan Klasik.",
+      "problem": "Ringkasan /app/projects masih dari tabel operasional; RPC get_project_cash_* baru ada di migrasi lokal; BizFinance limit 3.000 baris dan Laporan membuang akun 'laba'.",
+      "files": [
+        "apps/web/src/components/projects/v2/TabV2Keuangan.tsx",
+        "apps/web/src/components/projects/v2/ProjectDetailV2.tsx",
+        "apps/web/src/services/financeV2/projectCashLedgerService.ts",
+        "apps/web/src/pages/keuangan-bisnis/data/repository.ts",
+        "my-supabase-project/supabase/migrations/20261209150000_keuangan_wiring_single_ledger.sql"
+      ],
+      "definitionOfDone": [
+        "Semua angka ringkasan proyek berasal dari VIEW/RPC planner_journal_lines",
+        "Paritas angka Proyek = BizFinance = Laporan Klasik diuji dengan data fixture",
+        "Migrasi sudah diterapkan di Supabase produksi"
+      ],
+      "testCommands": [
+        "cd apps/web && npm run typecheck",
+        "cd apps/web && npx vitest run src/components/admin/readinessLedger.test.ts"
+      ]
+    },
+    {
+      "id": "PR-A05",
+      "track": "A",
+      "priority": "P2",
+      "title": "A2/A3 — Pemetaan kategori RAP & konversi atomik",
+      "moduleCode": "04",
+      "arrowIds": ["A2", "A3"],
+      "layer": "L1",
+      "impact": "Mencegat item RAB jatuh ke hpp_other dan membuat konversi DP + work_items atomik.",
+      "problem": "Item RAB di-hardcode bahan/paket, draft RAB 0 work_items, migrasi DP/work_items di JS, linkEstimationToExistingProject menelan error insert RAP.",
+      "files": [
+        "apps/web/src/services/rabService.ts",
+        "apps/web/src/services/estimationConvertService.ts",
+        "apps/web/src/components/estimator/ConvertEstimationWizard.tsx",
+        "my-supabase-project/supabase/migrations/ (RPC konversi atomik)"
+      ],
+      "definitionOfDone": [
+        "Pemetaan jenis bahan/upah/alat ke tipe RAP HPP teruji",
+        "Konversi membuat DP dan work_items dalam satu RPC atomik",
+        "planner_projects menyimpan model_3d_id dan error insert RAP tidak lagi ditelan"
+      ],
+      "testCommands": [
+        "cd apps/web && npm run typecheck",
+        "cd apps/web && npx vitest run src/services/__tests__/integrationMap.test.ts"
+      ]
+    },
+    {
+      "id": "PR-A06",
+      "track": "A",
+      "priority": "P2",
+      "title": "E3 — UI/service Purchasing PO & GRN",
+      "moduleCode": "06",
+      "arrowIds": ["E3"],
+      "layer": "L1",
+      "impact": "Menutup 0 PO/0 GRN dan menyambungkan pembelian ke stok, biaya RAP, dan hutang dagang.",
+      "problem": "Purchasing baru berupa tabel dan view variansi RAP tanpa UI, write service, atau jurnal.",
+      "files": [
+        "my-supabase-project/supabase/migrations/20261206203000_a7_purchasing_domain.sql",
+        "apps/web/src/services/financeV2/ (purchasingService baru)",
+        "apps/web/src/pages/ (halaman Purchasing PO/GRN)"
+      ],
+      "definitionOfDone": [
+        "PO dan GRN dapat dibuat, diubah, dan diterima lewat UI",
+        "GRN menambah stok, biaya RAP, dan hutang_dagang melalui jurnal",
+        "Tes layanan dan typecheck lulus"
+      ],
+      "testCommands": [
+        "cd apps/web && npm run typecheck",
+        "cd apps/web && npx vitest run src/components/admin/readinessLedger.test.ts"
+      ]
+    },
+    {
+      "id": "PR-A07",
+      "track": "A",
+      "priority": "P2",
+      "title": "01-R1 — Form langkah 2-3 OwnerWizard",
+      "moduleCode": "01",
+      "layer": "L1",
+      "impact": "Onboarding pemilik selesai tanpa placeholder; menaikkan modul 01.",
+      "problem": "OwnerWizard langkah 2 dan 3 masih placeholder tanpa form input langsung.",
+      "files": ["apps/web/src/pages/onboarding/OwnerWizard.tsx"],
+      "definitionOfDone": [
+        "Langkah 2 mengisi proyek pertama dan langkah 3 mengundang tim",
+        "Data tersimpan ke tabel onboarding/tenant yang benar",
+        "Tes dan typecheck lulus"
+      ],
+      "testCommands": [
+        "cd apps/web && npm run typecheck",
+        "cd apps/web && npx vitest run src/components/admin/readinessLedger.test.ts"
+      ]
+    },
+    {
+      "id": "PR-A08",
+      "track": "A",
+      "priority": "P3",
+      "title": "E5 — Ekspor PDF pdfmake di Keuangan Bisnis & RAB",
+      "moduleCode": "06",
+      "arrowIds": ["E5"],
+      "layer": "L2",
+      "impact": "Menghilangkan tombol window.print() dan menutup gap E5.",
+      "problem": "Laporan.tsx masih window.print() dan /app/rab belum punya ekspor PDF langsung ke generator pdfMakeSetup.",
+      "files": [
+        "apps/web/src/pages/keuangan-bisnis/pages/Laporan.tsx",
+        "apps/web/src/pages/rab/RabPage.tsx",
+        "apps/web/src/lib/financeV2/reports/exportPdf.ts"
+      ],
+      "definitionOfDone": [
+        "Tombol PDF Keuangan Bisnis dan RAB memanggil generator pdfMakeSetup",
+        "Konten PDF memuat ringkasan dan tanggal cetak yang sama dengan layar"
+      ],
+      "testCommands": [
+        "cd apps/web && npm run typecheck",
+        "cd apps/web && npx vitest run src/components/admin/readinessLedger.test.ts"
+      ]
+    },
+    {
+      "id": "PR-A09",
+      "track": "A",
+      "priority": "P3",
+      "title": "Jaga regresi g10ChannelsAndProactiveSim.test.ts",
+      "moduleCode": "05",
+      "layer": "L1",
+      "impact": "Mencegah regresi kanal & simulasi proaktif yang sudah lulus 4/4.",
+      "problem": "Tes lulus lokal 4/4 pada 2026-12-20, tetapi belum masuk job CI khusus sehingga regresi mudah lolos.",
+      "files": [
+        "apps/web/src/lib/financeV2/__tests__/g10ChannelsAndProactiveSim.test.ts",
+        ".github/workflows/"
+      ],
+      "definitionOfDone": [
+        "Tes tetap lulus 4/4",
+        "Tes dijalankan di workflow CI atau gate PR"
+      ],
+      "testCommands": [
+        "cd apps/web && npx vitest run src/lib/financeV2/__tests__/g10ChannelsAndProactiveSim.test.ts"
+      ]
+    },
+    {
+      "id": "PR-B01",
+      "track": "B",
+      "priority": "P1",
+      "title": "Redeploy Edge Function planner-ai-answer (AUD-001/003/018)",
+      "moduleCode": "08",
+      "layer": "L1",
+      "impact": "Mengaktifkan recent_history & ai_lessons pada jawaban AI produksi.",
+      "problem": "Kode Edge Function sudah di repo tetapi versi baru belum di-deploy, sehingga temuan AUD-001/003/018 belum live.",
+      "files": ["my-supabase-project/supabase/functions/planner-ai-answer/index.ts"],
+      "definitionOfDone": [
+        "supabase functions deploy planner-ai-answer sukses",
+        "Smoke test membuktikan recent_history dan ai_lessons terbaca",
+        "Catat bukti deploy di ledger"
+      ],
+      "testCommands": [
+        "node scripts/ai-answer-smoke.mjs",
+        "node scripts/sync-readiness.mjs --check"
+      ]
+    },
+    {
+      "id": "PR-B02",
+      "track": "B",
+      "priority": "P1",
+      "title": "Deploy & verifikasi migrasi 20261209150000 (+151000/152000) dan 20261219090000",
+      "moduleCode": "07",
+      "layer": "L1",
+      "impact": "Mengaktifkan VIEW/RPC single ledger, backfill, counterparty, dan hardening ai_lessons di produksi.",
+      "problem": "File migrasi 20261209120000 tidak ada di repo; file aktual adalah 20261209150000, 151000, 152000, dan 20261219090000, semuanya masih lokal.",
+      "files": [
+        "my-supabase-project/supabase/migrations/20261209150000_keuangan_wiring_single_ledger.sql",
+        "my-supabase-project/supabase/migrations/20261209151000_keuangan_wiring_backfill_orphans.sql",
+        "my-supabase-project/supabase/migrations/20261209152000_counterparty_payables_receivables.sql",
+        "my-supabase-project/supabase/migrations/20261219090000_l_ai_lessons_hardening.sql"
+      ],
+      "definitionOfDone": [
+        "Semua migrasi tercatat applied di Supabase produksi",
+        "RPC admin_integration_health_check dan get_project_cash_* merespons",
+        "Supabase advisor 0 ERROR"
+      ],
+      "testCommands": [
+        "node scripts/sync-readiness.mjs --check",
+        "node scripts/docs-gate-check.mjs"
+      ]
+    },
+    {
+      "id": "PR-B03",
+      "track": "B",
+      "priority": "P2",
+      "title": "Deploy froyek_fcm_tokens + planner-push-notify (05-R2)",
+      "moduleCode": "05",
+      "layer": "L1",
+      "impact": "Menutup 05-R2 dan mengaktifkan push notification.",
+      "problem": "Tabel token dan Edge Function push belum dibuat; client fcmNative sudah ada.",
+      "files": [
+        "apps/web/src/services/fcmNative.ts",
+        "my-supabase-project/supabase/functions/planner-push-notify/ (baru)"
+      ],
+      "definitionOfDone": [
+        "Migrasi tabel froyek_fcm_tokens + RLS diterapkan",
+        "Edge Function planner-push-notify aktif dan teruji kirim push"
+      ],
+      "testCommands": ["node scripts/sync-readiness.mjs --check"]
+    },
+    {
+      "id": "PR-B04",
+      "track": "B",
+      "priority": "P1",
+      "title": "Deploy RPC admin_integration_health_check()",
+      "moduleCode": "07",
+      "layer": "L1",
+      "impact": "Menyalakan Live DB Health Check di panel integrasi.",
+      "problem": "RPC belum ada di server sehingga AdminIntegrationMapPanel jatuh ke panduan SQL.",
+      "files": [
+        "my-supabase-project/supabase/migrations/20261209121000_admin_integration_health_check_rpc.sql",
+        "apps/web/src/components/admin/AdminIntegrationMapPanel.tsx"
+      ],
+      "definitionOfDone": [
+        "RPC dapat dipanggil super admin di produksi",
+        "Panel menampilkan angka health check nyata tanpa error"
+      ],
+      "testCommands": [
+        "node scripts/sync-readiness.mjs --check"
+      ]
+    },
+    {
+      "id": "PR-B05",
+      "track": "B",
+      "priority": "P2",
+      "title": "Redeploy 3d.froyek.com untuk 02-R9/02-R10",
+      "moduleCode": "02",
+      "layer": "L2",
+      "impact": "Menutup hardening skema ketat MCP dan peringatan KDB/GSB non-default di produksi.",
+      "problem": "FroyekFurnitureV1 sudah live, tetapi perubahan hardening 02-R9 belum di-deploy ulang.",
+      "files": ["apps/studio-3d/"],
+      "definitionOfDone": [
+        "Build 3d.froyek.com ter-deploy dan HTTP 200",
+        "Uji asap kabinet FroyekFurnitureV1 & peringatan KDB/GSB lulus"
+      ],
+      "testCommands": ["node scripts/sync-readiness.mjs --check"]
+    },
+    {
+      "id": "PR-B06",
+      "track": "B",
+      "priority": "P0",
+      "title": "Set MAYAR_WEBHOOK_SECRET, urlHook Mayar & CONTENT_VAULT_SECRET",
+      "moduleCode": "01",
+      "arrowIds": ["E6"],
+      "layer": "L2",
+      "impact": "Membuka jalan settlement live Mayar dan deploy konten landing.",
+      "problem": "Webhook Mayar landing live 401 tanpa token; 11 checkout pending dan 0 paid; CONTENT_VAULT_SECRET belum terpasang.",
+      "files": [
+        "apps/landing/src/app/api/webhook/mayar/route.ts",
+        "my-supabase-project/supabase/functions/planner-mayar-webhook/",
+        "apps/landing/src/app/api/webhook/"
+      ],
+      "definitionOfDone": [
+        "Env terpasang di Vercel dan Supabase (tidak ditulis ke repo)",
+        "urlHook Mayar diperbarui dan sandbox settlement menghasilkan order paid",
+        "grant_product_entitlement order Estimator terverifikasi"
+      ],
+      "testCommands": ["node scripts/sync-readiness.mjs --check"]
+    },
+    {
+      "id": "PR-B07",
+      "track": "B",
+      "priority": "P2",
+      "title": "Deploy absensi 3 mode & panel HR (05-R3)",
+      "moduleCode": "05",
+      "arrowIds": ["E2"],
+      "layer": "L1",
+      "impact": "Mengaktifkan geofence auto-approve, WiFi grace, dan panel HR baru di produksi.",
+      "problem": "Kode dan tes lokal selesai tetapi belum deploy maupun diuji di perangkat nyata.",
+      "files": [
+        "apps/web/src/services/attendanceService.ts",
+        "apps/web/src/hooks/useAttendanceAutomation.ts",
+        "apps/web/src/components/hr/AttendanceSettingsPanel.tsx",
+        "apps/web/src/pages/HrEmployees.tsx"
+      ],
+      "definitionOfDone": [
+        "apps/web ter-deploy dengan pengaturan absensi baru",
+        "Uji perangkat nyata GPS/WiFi tercatat di 05-R3"
+      ],
+      "testCommands": [
+        "cd apps/web && npm run build",
+        "node scripts/sync-readiness.mjs --check"
+      ]
+    },
+    {
+      "id": "PR-C01",
+      "track": "C",
+      "priority": "P0",
+      "title": "03-R4 — Kumpulkan >=5 proyek realisasi non-sintetik & >=13 RAB rumah tinggal",
+      "moduleCode": "03",
+      "layer": "L1",
+      "impact": "Membuka blocker KRITIS 03-R4 yang menahan modul 03.",
+      "problem": "Data kalibrasi held-out belum memenuhi syarat minimum sehingga skor ditahan di 74/100.",
+      "files": ["docs/audit/rab-92/", "data/benchmark/", "data/readiness/froyek-readiness.json"],
+      "definitionOfDone": [
+        "Berkas realisasi non-sintetik dan RAB terkumpul sesuai syarat",
+        "Audit ulang skor RAB dijalankan dan dicatat di ledger"
+      ],
+      "testCommands": ["npx tsx scripts/score-rab-readiness.ts --check-no-regression"]
+    },
+    {
+      "id": "PR-C02",
+      "track": "C",
+      "priority": "P1",
+      "title": "03-R1-DB — Jalankan seed SQL RAB live & buat SEED-LIVE-VERIFIED.json",
+      "moduleCode": "03",
+      "layer": "L1",
+      "impact": "Memindahkan data RAB terverifikasi ke Supabase produksi.",
+      "problem": "Seed baru diuji lokal; verifikasi pemilik belum tercatat.",
+      "files": ["scripts/supabase-seed-rab-*", "docs/audit/rab-92/"],
+      "definitionOfDone": [
+        "Seed dieksekusi pada Supabase produksi oleh pemilik",
+        "SEED-LIVE-VERIFIED.json memuat bukti verifikasi"
+      ],
+      "testCommands": ["node scripts/sync-readiness.mjs --check"]
+    },
+    {
+      "id": "PR-C03",
+      "track": "C",
+      "priority": "P1",
+      "title": "03-R5-UPLOAD — Review hukum UU PDP No. 27/2022",
+      "moduleCode": "03",
+      "layer": "L1",
+      "impact": "Membuka aktivasi upload RAB dan korpus berpersetujuan.",
+      "problem": "Kode upload selesai tetapi menunggu tinjauan hukum dan data nyata.",
+      "files": ["docs/readiness/modules/03-engine-rab-ahsp.md", "docs/legal/ (bila ada)"],
+      "definitionOfDone": [
+        "Tinjauan hukum UU PDP tercatat dan disetujui pemilik",
+        "Aktivasi produksi upload RAB ditandai di ledger"
+      ],
+      "testCommands": ["node scripts/sync-readiness.mjs --check"]
+    },
+    {
+      "id": "PR-C04",
+      "track": "C",
+      "priority": "P0",
+      "title": "07-R2 — Cabut legacy JWT Supabase keys",
+      "moduleCode": "07",
+      "layer": "L1",
+      "impact": "Menutup blocker KRITIS 07-R2 dan menghapus risiko keamanan.",
+      "problem": "Key JWT legacy masih aktif di Supabase; ditahan menunggu persetujuan pemilik karena berdampak ke semua klien.",
+      "files": [".env (tidak di-commit)", "my-supabase-project/supabase/", "apps/web/src/lib/supabase.ts"],
+      "definitionOfDone": [
+        "Key legacy dicabut setelah semua klien pindah ke publishable key",
+        "Login produksi dan RLS diverifikasi ulang"
+      ],
+      "testCommands": ["node scripts/sync-readiness.mjs --check"]
+    },
+    {
+      "id": "PR-C05",
+      "track": "C",
+      "priority": "P2",
+      "title": "08-R6 — Login sesi pemilik Intero untuk benchmark live OpenRouter",
+      "moduleCode": "08",
+      "layer": "L1",
+      "impact": "Menutup 08-R6 dan mengaktifkan evaluasi model live.",
+      "problem": "Benchmark live butuh sesi login pemilik di Intero yang hanya bisa dilakukan pemilik.",
+      "files": ["agent-core/", "docs/readiness/modules/08-agen-manajer-otonom.md"],
+      "definitionOfDone": [
+        "Sesi pemilik aktif dan benchmark live OpenRouter tercatat",
+        "Hasil dicatat di ledger modul 08"
+      ],
+      "testCommands": ["node scripts/sync-readiness.mjs --check"]
+    },
+    {
+      "id": "PR-C06",
+      "track": "C",
+      "priority": "P1",
+      "title": "06-R3 — Persetujuan pembersihan data historis K0",
+      "moduleCode": "06",
+      "layer": "L1",
+      "impact": "Membuka backfill 2 biaya, 7 pemasukan, dan 29 transfer lama.",
+      "problem": "Data K0 tidak boleh dihapus/diubah tanpa persetujuan eksplisit pemilik.",
+      "files": ["docs/readiness/modules/06-keuangan-cfo.md", "data/readiness/froyek-readiness.json"],
+      "definitionOfDone": [
+        "Pemilik menyetujui rencana backfill/pembersihan",
+        "Backfill dijalankan dan diverifikasi di ledger"
+      ],
+      "testCommands": ["node scripts/sync-readiness.mjs --check"]
+    },
+    {
+      "id": "PR-D01",
+      "track": "D",
+      "priority": "P2",
+      "title": "Rekonsiliasi / tutup Draft PR #21 (feat/rab-design-system-rebased)",
+      "moduleCode": "03",
+      "layer": "L1",
+      "impact": "Mengurangi utang PR menggantung dan konflik branch RAB.",
+      "problem": "Draft PR lama masih terbuka dan berpotensi bentrok dengan perubahan RAB terbaru.",
+      "files": ["modul-rab-arena/", "apps/web/src/pages/rab/"],
+      "definitionOfDone": [
+        "PR #21 direbase, di-merge, atau ditutup dengan alasan tercatat",
+        "Branch terkait dibersihkan setelah keputusan"
+      ],
+      "testCommands": ["gh pr view 21 --json state,mergeable,title"]
+    },
+    {
+      "id": "PR-D02",
+      "track": "D",
+      "priority": "P3",
+      "title": "Rekonsiliasi Draft PR #10 (cursor/fix-save-db-rollback-5310)",
+      "moduleCode": "07",
+      "layer": "L1",
+      "impact": "Menutup PR lama agar daftar PR hanya berisi pekerjaan aktif.",
+      "problem": "Draft PR lama menggantung dan belum diputuskan nasibnya.",
+      "files": ["apps/web/src/", "my-supabase-project/supabase/"],
+      "definitionOfDone": [
+        "PR #10 di-merge, direbase, atau ditutup dengan catatan"
+      ],
+      "testCommands": ["gh pr view 10 --json state,mergeable,title"]
+    },
+    {
+      "id": "PR-D03",
+      "track": "D",
+      "priority": "P3",
+      "title": "Pembersihan branch eksperimen yang sudah ter-merge",
+      "moduleCode": "07",
+      "layer": "L1",
+      "impact": "Mempermudah navigasi branch dan mengurangi noise git.",
+      "problem": "Banyak branch eksperimen (agent-a*, chore/*, dll.) sudah merged sehingga sulit membedakan pekerjaan aktif.",
+      "files": [".git (referensi lokal)", "remote origin"],
+      "definitionOfDone": [
+        "Daftar branch merged terverifikasi dan dihapus setelah disetujui pemilik"
+      ],
+      "testCommands": ["git branch --merged origin/main"]
+    }
+  ],
+  "gapCategories": [
+    {
+      "id": "integrasi",
+      "label": "Gap Integrasi & Kebenaran Akuntansi",
+      "description": "Divergensi angka keuangan proyek, akun legacy, data historis tanpa jurnal, dan health check live DB."
+    },
+    {
+      "id": "engine",
+      "label": "Gap Akurasi Engine & Data Referensi",
+      "description": "Plafon skor RAB, outlier kecil, cakupan SSH Pemda, dan flag produksi."
+    },
+    {
+      "id": "ai",
+      "label": "Gap AI, Otonomi & Konteks Chat",
+      "description": "Temuan audit AUD-001..018, model gratis OpenRouter, batas tool tulis agen, dan Keluhan Sistem."
+    },
+    {
+      "id": "infra",
+      "label": "Gap Pengujian, Keamanan & Infrastruktur",
+      "description": "Legacy JWT keys, E2E sesi pemilik, webhook settlement live, dan cakupan Playwright CI."
+    }
+  ],
+  "gapItems": [
+    {
+      "id": "G-INT-01",
+      "category": "integrasi",
+      "severity": "KRITIS",
+      "moduleCode": "06",
+      "layer": "L2",
+      "title": "Divergensi 3 arah angka keuangan proyek (D11)",
+      "detail": "Ringkasan biaya/pemasukan/saldo di /app/projects masih membaca tabel operasional; panel daftar mutasi jurnal sudah ada tetapi belum menjadi sumber angka utama. BizFinance memakai current_balance dengan limit 3.000 baris dan Laporan Klasik membuang akun 'laba'.",
+      "evidence": "apps/web/src/components/projects/v2/TabV2Keuangan.tsx:66-265,298-320; ProjectDetailV2.tsx:192-204,802; apps/web/src/services/financeV2/projectCashLedgerService.ts:57-125; repository.ts:66,137-181.",
+      "impact": "Angka proyek, BizFinance, dan laporan bisa berbeda untuk transaksi yang sama.",
+      "fix": "Jadikan VIEW/RPC planner_journal_lines per project satu-satunya sumber ringkasan (PR-A04) dan deploy migrasi 20261209150000."
+    },
+    {
+      "id": "G-INT-02",
+      "category": "integrasi",
+      "severity": "KRITIS",
+      "moduleCode": "06",
+      "layer": "L1",
+      "title": "Jurnal masih mendebit akun legacy 'laba' pada D3/D5/D6/D7/D8/D9",
+      "detail": "Opex, payroll, kasbon, hutang, piutang, stok, aset, dan prabayar masih memakai akun sistem 'laba' sehingga beban tidak muncul di L/R ledgerReportEngine; Opex V1 malah memakai withJournal:false.",
+      "evidence": "apps/web/src/services/financeV2/opexService.ts:127-177; apps/web/src/services/financeV1/opexService.ts; apps/web/src/services/financeV2/payrollJournalBridge.ts:12-133; packages/domain/src/ledgerReportEngine.ts:208-214.",
+      "impact": "Laba rugi akrual tidak mencerminkan beban nyata dan neraca tidak seimbang secara semantik.",
+      "fix": "Ganti ke akun beban_opex, beban_gaji/hutang_gaji, piutang_karyawan, hpp, beban_penyusutan via RPC atomik (PR-A02, PR-A03)."
+    },
+    {
+      "id": "G-INT-03",
+      "category": "integrasi",
+      "severity": "KRITIS",
+      "moduleCode": "06",
+      "layer": "L1",
+      "title": "Transaksi historis tanpa journal_entry_id & 14 proyek completed belum tutup buku",
+      "detail": "Tercatat 2 biaya (Rp 15 jt), 7 pemasukan received (Rp 198,2 jt), 29 transfer (Rp 20,47 jt), 3 dari 8 opex, dan 6 payroll tanpa journal_entry_id; 14/14 proyek completed punya closed_at=NULL, final_profit=NULL, dan rev_rec_schedules=0 (DP Rp 148 jt macet).",
+      "evidence": "data/readiness/froyek-readiness.json; apps/web/src/components/admin/AdminIntegrationMapPanel.tsx (health cards); A4/D1/D2/D4/A6 di integrationMapData.",
+      "impact": "Buku besar tidak lengkap dan laporan proyek selesai tidak pernah ditutup.",
+      "fix": "Backfill setelah persetujuan pemilik (06-R3) dan bangun RPC tutup proyek (PR-A01)."
+    },
+    {
+      "id": "G-INT-04",
+      "category": "integrasi",
+      "severity": "TINGGI",
+      "moduleCode": "07",
+      "layer": "L1",
+      "title": "RPC admin_integration_health_check belum aktif di server",
+      "detail": "Panel Live DB Health Check membutuhkan RPC yang dibuat oleh migrasi lokal 20261209121000. Bila belum aktif, panel menampilkan panduan SQL 1-klik salin.",
+      "evidence": "my-supabase-project/supabase/migrations/20261209121000_admin_integration_health_check_rpc.sql; apps/web/src/components/admin/AdminIntegrationMapPanel.tsx.",
+      "impact": "Angka orfani jurnal tidak bisa dipantau langsung dari panel.",
+      "fix": "Salin SQL dari panel AdminIntegrationMapPanel atau deploy migrasi (PR-B04)."
+    },
+    {
+      "id": "G-ENG-01",
+      "category": "engine",
+      "severity": "TINGGI",
+      "moduleCode": "03",
+      "layer": "L1",
+      "title": "Plafon jujur agen RAB 85/100 vs SCORE.json 76,54 dan ledger 64/100",
+      "detail": "Skor otomatis SCORE.json = 76,54/100 (naik dari 71,54 pada Fase F8) dengan plafon maksimum tanpa gerbang manusia 85/100; ledger modul 03 mencatat 64/100 dan dibatasi maksimal 74/100 karena 03-R4 KRITIS.",
+      "evidence": "docs/audit/rab-92/SCORE.json (total 76.54); docs/audit/rab-92/LAPORAN-AKHIR.md:22,34; data/readiness/froyek-readiness.json modul 03.",
+      "impact": "Klaim >85/100 tanpa data nyata adalah inflasi skor.",
+      "fix": "Penuhi 03-R4 dengan data non-sintetik (PR-C01) lalu audit ulang."
+    },
+    {
+      "id": "G-ENG-02",
+      "category": "engine",
+      "severity": "SEDANG",
+      "moduleCode": "03",
+      "layer": "L1",
+      "title": "Outlier rumah kecil rab-06b +122,41%",
+      "detail": "Kasus rab-06b-polmed-tipe30-kopel-medan masih menjadi outlier ekstrem +122,41% pada set uji setelah turun dari +195,16%; hanya tersisa 1 outlier ekstrem.",
+      "evidence": "docs/audit/rab-92/LAPORAN-AKHIR.md:49; docs/audit/rab-92/SCORE.json (extremeOutliers rab-06b 122.41).",
+      "impact": "Estimasi rumah kecil di luar Jawa berisiko jauh di atas harga pasar.",
+      "fix": "Kalibrasi ulang faktor rumah kecil dengan data realisasi Medan/Sumut."
+    },
+    {
+      "id": "G-ENG-03",
+      "category": "engine",
+      "severity": "SEDANG",
+      "moduleCode": "03",
+      "layer": "L1",
+      "title": "Cakupan SSH Pemda lokal 2/17 kasus; sisanya fallback nasional x IKK BPS 2025",
+      "detail": "Hanya 2/17 kasus korpus yang punya SSH Pemda lokal 2026-Q4 (Kota Banjarmasin); 552 entri BPS IKK 2025 dipakai sebagai penyesuaian wilayah.",
+      "evidence": "docs/audit/backtest/2026-12-06-faseH/REPORT.md:7,19; docs/audit/rab-92/CAKUPAN-SSH.md:7-9; docs/readiness/modules/03-engine-rab-ahsp.md:28.",
+      "impact": "Harga upah/material di luar kota yang tercakup bisa meleset.",
+      "fix": "Tambah sumber SSH Pemda kota lain dan catat tingkat keyakinan per wilayah."
+    },
+    {
+      "id": "G-ENG-04",
+      "category": "engine",
+      "severity": "TINGGI",
+      "moduleCode": "03",
+      "layer": "L2",
+      "title": "isRabEnabled() masih false di produksi",
+      "detail": "Feature flag RAB default OFF; hanya super admin terverifikasi yang bisa membuka /app/rab untuk review.",
+      "evidence": "apps/web/src/lib/rab.ts:5-23; docs/readiness/modules/03-engine-rab-ahsp.md.",
+      "impact": "Fitur RAB belum bisa dipakai pengguna umum sampai gate 03-R4/03-R5 selesai.",
+      "fix": "Aktifkan flag hanya setelah 03-R4, 03-R1-DB, dan 03-R5-UPLOAD ditutup."
+    },
+    {
+      "id": "G-AI-01",
+      "category": "ai",
+      "severity": "TINGGI",
+      "moduleCode": "08",
+      "layer": "L1",
+      "title": "18 temuan audit holistik AUD-001..018: 15 lokal, 3 ditandai deploy",
+      "detail": "AUD-001 (realisasi WA menulis ke DB nyata & memisahkan spent_amount/total_received), AUD-003 (pelajaran AI tervalidasi role & migrasi RLS), dan AUD-018 berstatus deploy; 15 temuan lain masih lokal dan menunggu bukti live.",
+      "evidence": "apps/web/src/components/admin/AdminAgentAiPanel.tsx:157-178; my-supabase-project/supabase/functions/planner-ai-answer/index.ts; commit ab46e601.",
+      "impact": "Perbaikan konteks chat belum terbukti di produksi.",
+      "fix": "Deploy planner-ai-answer + migrasi 20261219090000 lalu uji smoke AUD-001/003/018 (PR-B01, PR-B02)."
+    },
+    {
+      "id": "G-AI-02",
+      "category": "ai",
+      "severity": "SEDANG",
+      "moduleCode": "08",
+      "layer": "L2",
+      "title": "6 model gratis OpenRouter aktif; 2 model dicabut",
+      "detail": "Daftar aktif berisi 6 model gratis yang diverifikasi live 15 Des 2026; particle-ai/particle-1:free dan baidu/ernie-5.5-flash-preview:free sudah deprecated dan dikeluarkan otomatis.",
+      "evidence": "agent-core/src/freeModels.ts:16-34; apps/web/src/components/admin/AdminAgentAiPanel.tsx.",
+      "impact": "Pemilihan model harus membaca daftar aktif, bukan catatan lama 4 model.",
+      "fix": "Rutin verifikasi daftar model gratis lewat planner-ai-proxy."
+    },
+    {
+      "id": "G-AI-03",
+      "category": "ai",
+      "severity": "SEDANG",
+      "moduleCode": "08",
+      "layer": "L1",
+      "title": "Tool tulis planner-agent-execute-plan masih terbatas (E1)",
+      "detail": "planner-agent-run hanya punya 4 read tool (write -> prepared_only); execute-plan hanya 3 write allowlist; action card chatCommandEngine hanya mengubah state lokal.",
+      "evidence": "my-supabase-project/supabase/functions/planner-agent-run/index.ts:102-272; planner-agent-execute-plan/index.ts:45-200; apps/web/src/services/chatCommandEngine.ts:1159-1302.",
+      "impact": "Agen belum bisa mengeksekusi perubahan lintas modul secara otonom dan aman.",
+      "fix": "Tambah tool tulis tervalidasi via RPC atomik dengan persetujuan owner/manager."
+    },
+    {
+      "id": "G-AI-04",
+      "category": "ai",
+      "severity": "RENDAH",
+      "moduleCode": "08",
+      "layer": "L2",
+      "title": "Antrean Keluhan Sistem (Kelas D) belum punya data live lengkap",
+      "detail": "Halaman Rencana (?view=rencana), Perbaikan (?view=perbaikan), dan Keluhan Sistem sudah ada di UI; angka snapshot limitationsCount dapat bernilai null sampai telemetri terisi.",
+      "evidence": "apps/web/src/components/admin/AdminAgentAiPanel.tsx:128,704.",
+      "impact": "Developer tidak bisa mengandalkan angka keluhan untuk prioritas tanpa telemetri.",
+      "fix": "Pastikan telemetri snapshot mengisi limitationsCount dan tampilkan status kosong yang jujur."
+    },
+    {
+      "id": "G-INF-01",
+      "category": "infra",
+      "severity": "KRITIS",
+      "moduleCode": "07",
+      "layer": "L1",
+      "title": "Legacy JWT anon & service_role keys masih aktif (07-R2)",
+      "detail": "Key legacy Supabase belum dicabut setelah rollout 21196f0a karena menunggu audit log klien dan persetujuan pemilik.",
+      "evidence": "data/readiness/froyek-readiness.json 07-R2; apps/web/src/lib/supabase.ts; my-supabase-project/supabase/.",
+      "impact": "Menahan modul 07 di 74/100 dan menyisakan risiko keamanan.",
+      "fix": "Audit klien, pindah ke publishable key, lalu cabut key legacy (PR-C04)."
+    },
+    {
+      "id": "G-INF-02",
+      "category": "infra",
+      "severity": "SEDANG",
+      "moduleCode": "08",
+      "layer": "L1",
+      "title": "E2E sesi terautentikasi pemilik belum terverifikasi (08-R5/08-R6)",
+      "detail": "Dashboard Kantor AI dan benchmark live OpenRouter 5 model :free membutuhkan sesi login pemilik di Intero.",
+      "evidence": "data/readiness/froyek-readiness.json 08-R5, 08-R6; docs/readiness/modules/08-agen-manajer-otonom.md.",
+      "impact": "Bukti live untuk agen & model belum lengkap.",
+      "fix": "Pemilik login dan jalankan skenario E2E (PR-C05)."
+    },
+    {
+      "id": "G-INF-03",
+      "category": "infra",
+      "severity": "KRITIS",
+      "moduleCode": "01",
+      "layer": "L2",
+      "title": "Webhook settlement live belum terverifikasi (E6)",
+      "detail": "11 checkout pending dan 0 paid di prod DB; webhook Mayar landing live 401 tanpa token; MAYAR_WEBHOOK_SECRET belum dikonfigurasi.",
+      "evidence": "integrationMapData E6; apps/landing/src/app/api/webhook/mayar/route.ts; planner-mayar-webhook v22.",
+      "impact": "Pembayaran pelanggan belum terbukti mengaktivasi akun secara end-to-end.",
+      "fix": "Set env, perbarui urlHook Mayar, uji sandbox settlement (PR-B06)."
+    },
+    {
+      "id": "G-INF-04",
+      "category": "infra",
+      "severity": "SEDANG",
+      "moduleCode": "07",
+      "layer": "L2",
+      "title": "Cakupan Playwright CI belum mencakup alur utama /app dan sesi terautentikasi",
+      "detail": "Workflow yang ada menjalankan E2E untuk stay & studio-3d; pemeriksaan browser Developer Admin dan Demo Mode masih dijalankan manual sehingga tidak otomatis menjaga regresi.",
+      "evidence": ".github/workflows/stay-e2e.yml; .github/workflows/studio-3d-e2e.yml; docs/readiness/modules/07-fondasi-data-infrastruktur.md.",
+      "impact": "Regresi UI hanya tertangkap bila ada yang menjalankan pemeriksaan manual.",
+      "fix": "Tambahkan job Playwright untuk /app (minimal 390px & 1280px) di CI."
+    }
+  ],
+  "workflowStages": [
+    {
+      "id": "tahap-1",
+      "order": 1,
+      "code": "09 → 01",
+      "title": "Akuisisi & Aktivasi",
+      "subtitle": "Konten Sosmed MCP → Landing froyek.com → Checkout Mayar/Midtrans (E6) → Webhook Provisioning & CRM (E7) → OwnerWizard (01-R1)",
+      "moduleCodes": ["09", "01"]
+    },
+    {
+      "id": "tahap-2",
+      "order": 2,
+      "code": "02 ⇄ 03 ⇄ 04",
+      "title": "Desain 2D/3D & Pra-Konstruksi",
+      "subtitle": "Brief/Wizard Denah 2D → Studio 3D Rumah & Kabinet (HouseSceneV1 / FroyekFurnitureV1) ⇄ Engine RAB AHSP SE 47/2026 (P10–P90) → Estimator Penawaran/SPH",
+      "moduleCodes": ["02", "03", "04"]
+    },
+    {
+      "id": "tahap-3",
+      "order": 3,
+      "code": "04 → 05",
+      "title": "Konversi & Operasi Lapangan",
+      "subtitle": "Closing Penawaran → Konversi ke Proyek + RAP + Jadwal CPM (work_items) → Pelaporan Lapangan (Web / APK / Chat WA Tukang / Telegram) + Absensi Geofence & Kasbon SDM",
+      "moduleCodes": ["04", "05"]
+    },
+    {
+      "id": "tahap-4",
+      "order": 4,
+      "code": "05 → 06 ↺ 03",
+      "title": "Buku Besar Tunggal & Laporan CFO",
+      "subtitle": "Biaya Proyek, Termin/DP, Opex, Transfer Antar-Proyek, Payroll, Hutang/Piutang, Stok/Aset → Jurnal Immutable (planner_journal_entries / planner_journal_lines) → Neraca, L/R Akrual PSAK 72, Pajak, Tutup Proyek & Tutup Bulan → Umpan Balik Realisasi ke Kalibrasi RAB (06 → 03)",
+      "moduleCodes": ["05", "06", "03"]
+    },
+    {
+      "id": "tahap-5",
+      "order": 5,
+      "code": "07 & 08",
+      "title": "Pengawal Lintas-Sistem",
+      "subtitle": "Lapisan bawah Fondasi Supabase RLS/RPC/Time-Machine Backup (07) dan lapisan atas Froyek Agent / Orkestrator 6 Agen + Mesin Jawab Chat AI (08)",
+      "moduleCodes": ["07", "08"]
+    }
+  ],
+  "workflowNodes": [
+    {
+      "id": "n-konten",
+      "stageId": "tahap-1",
+      "title": "Konten Sosmed MCP",
+      "moduleCode": "09",
+      "status": "SEBAGIAN",
+      "lapisan": "L1",
+      "human": "Tim membuat dan menjadwalkan konten sosmed lewat admin/MCP. Auto-upload ke kanal belum aktif karena kredensial dan deploy belum selesai.",
+      "technical": {
+        "route": "/app/admin/konten-sosmed",
+        "files": ["apps/landing/src/app/api/webhook/", "docs/readiness/modules/09-konten-admin-mcp.md"],
+        "mechanism": "Server API + Vault (menunggu deploy)",
+        "tables": ["konten_sosmed / antrean (lokal)"],
+        "tests": ["node scripts/sync-readiness.mjs --check"]
+      },
+      "gap": "09-R1 menunggu deploy landing + CONTENT_VAULT_SECRET; 09-R2 kredensial Google Drive & OAuth 4 platform belum diisi.",
+      "fix": "Deploy landing dan isi kredensial (Track B/C).",
+      "arrowIds": []
+    },
+    {
+      "id": "n-landing",
+      "stageId": "tahap-1",
+      "title": "Landing froyek.com",
+      "moduleCode": "01",
+      "status": "SEBAGIAN",
+      "lapisan": "L3",
+      "human": "Pengunjung melihat paket, mengisi form pendaftar, dan diarahkan ke checkout. Lead masuk ke CRM dengan penjagaan admin ketat.",
+      "technical": {
+        "route": "/",
+        "files": ["FroyekLandingDev.tsx:100", "apps/landing/src/app/api/crm/lead/route.ts", "crmAdminGuard.ts"],
+        "mechanism": "Next.js route handler + CRM lead API",
+        "tables": ["crm_leads"],
+        "tests": ["crmAuth.test.ts", "securityHardening.test.ts (10/10)"]
+      },
+      "gap": "Perubahan landing terbaru belum tentu live di froyek.com (09-R1).",
+      "fix": "Deploy apps/landing setelah gate sync lulus.",
+      "arrowIds": ["E7"]
+    },
+    {
+      "id": "n-checkout",
+      "stageId": "tahap-1",
+      "title": "Checkout Mayar/Midtrans",
+      "moduleCode": "01",
+      "status": "BELUM_DICEK",
+      "lapisan": "L2",
+      "human": "Pembeli membayar paket lewat Mayar atau Midtrans. Status paid seharusnya memicu aktivasi akun dan entitlement.",
+      "technical": {
+        "route": "planner-checkout v22 + halaman checkout",
+        "files": ["my-supabase-project/supabase/functions/planner-checkout/", "apps/landing/src/app/api/webhook/mayar/route.ts"],
+        "mechanism": "Edge Function + webhook",
+        "tables": ["checkout_orders"],
+        "tests": ["node scripts/sync-readiness.mjs --check"]
+      },
+      "gap": "E6: 11 checkout pending, 0 paid; webhook Mayar landing live 401 tanpa MAYAR_WEBHOOK_SECRET.",
+      "fix": "Set MAYAR_WEBHOOK_SECRET, perbarui urlHook Mayar, uji sandbox settlement (PR-B06).",
+      "arrowIds": ["E6"]
+    },
+    {
+      "id": "n-webhook",
+      "stageId": "tahap-1",
+      "title": "Webhook Provisioning & CRM",
+      "moduleCode": "01",
+      "status": "SEBAGIAN",
+      "lapisan": "L3",
+      "human": "Webhook pembayaran mencatat order dan menyiapkan entitlement produk agar akun langsung aktif.",
+      "technical": {
+        "route": "/api/webhook/mayar + planner-mayar-webhook v22",
+        "files": ["apps/landing/src/app/api/webhook/mayar/route.ts", "my-supabase-project/supabase/functions/planner-mayar-webhook/"],
+        "mechanism": "HTTP webhook + Edge Function",
+        "tables": ["orders", "entitlements"],
+        "tests": ["securityHardening.test.ts (10/10)"]
+      },
+      "gap": "grant_product_entitlement untuk order Estimator masih perlu diverifikasi; belum ada settlement live.",
+      "fix": "Uji satu transaksi sandbox end-to-end.",
+      "arrowIds": ["E6", "E7"]
+    },
+    {
+      "id": "n-wizard",
+      "stageId": "tahap-1",
+      "title": "OwnerWizard (01-R1)",
+      "moduleCode": "01",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Pemilik baru mengikuti wizard onboarding untuk menyiapkan proyek pertama dan mengundang tim.",
+      "technical": {
+        "route": "/onboarding",
+        "files": ["apps/web/src/pages/onboarding/OwnerWizard.tsx"],
+        "mechanism": "React form + Supabase",
+        "tables": ["tenants", "onboarding"],
+        "tests": ["readinessLedger.test.ts"]
+      },
+      "gap": "Langkah 2 dan 3 masih placeholder tanpa form input langsung (01-R1).",
+      "fix": "Bangun form langkah 2-3 (PR-A07).",
+      "arrowIds": []
+    },
+    {
+      "id": "n-denah",
+      "stageId": "tahap-2",
+      "title": "Brief / Wizard Denah 2D",
+      "moduleCode": "02",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Arsitek mengisi brief dan menggambar denah 2D yang menjadi dasar model 3D.",
+      "technical": {
+        "route": "/app/studio-3d",
+        "files": ["apps/studio-3d/src/components/architecture/"],
+        "mechanism": "React + editor denah (PlanEditor)",
+        "tables": ["project_models (lokal)"],
+        "tests": ["houseSceneContract.test.ts (2/2)"]
+      },
+      "gap": "Tautan model_3d_id belum disimpan pada planner_projects (A3).",
+      "fix": "Simpan referensi model 3D pada proyek (PR-A05).",
+      "arrowIds": []
+    },
+    {
+      "id": "n-studio3d",
+      "stageId": "tahap-2",
+      "title": "Studio 3D Rumah & Kabinet (HouseSceneV1 / FroyekFurnitureV1)",
+      "moduleCode": "02",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Model rumah dan kabinet dibangun di 3D. FroyekFurnitureV1 (M1/M2) sudah live di 3d.froyek.com; sinkronisasi 2 arah ke RAB hanya aktif saat dibuka dari /app/rab.",
+      "technical": {
+        "route": "3d.froyek.com + /app/rab bridge",
+        "files": ["apps/studio-3d/src/architecture/bridgeRuntime.ts:486-591", "apps/studio-3d/src/lib/estimator-launch.ts:4-98"],
+        "mechanism": "postMessage/BroadcastChannel bridge + import/export .froyek3d.json",
+        "tables": ["FroyekBuildingModelV1", "FroyekFurnitureV1"],
+        "tests": ["froyek3dBridge.test.ts (7/7)", "houseScene.test.ts (6/6)"]
+      },
+      "gap": "B1/C1: mode standalone hanya unduh file; jalur Estimator memakai applyBack no-op; 02-R9 hardening menunggu redeploy.",
+      "fix": "Satukan skema dan aktifkan sinkron 2 arah penuh (B1/C1).",
+      "arrowIds": ["B1", "A1", "C1"]
+    },
+    {
+      "id": "n-rab",
+      "stageId": "tahap-2",
+      "title": "Engine RAB AHSP SE 47/2026 (P10–P90)",
+      "moduleCode": "03",
+      "status": "SEBAGIAN",
+      "lapisan": "L1",
+      "human": "Engine menghitung estimasi biaya dengan rentang ketidakpastian P10–P90. Flag produksi isRabEnabled() masih false sehingga hanya super admin yang bisa membuka.",
+      "technical": {
+        "route": "/app/rab",
+        "files": ["modul-rab-arena/src/", "apps/web/src/lib/rab.ts:5-23"],
+        "mechanism": "Engine deterministik + katalog/SSH + Monte Carlo P10-P90",
+        "tables": ["katalog", "harga", "rab_documents"],
+        "tests": ["npx tsx scripts/score-rab-readiness.ts --check-no-regression"]
+      },
+      "gap": "03-R4 KRITIS; SCORE.json 76,54 vs plafon 85; outlier rab-06b +122,41%; SSH Pemda lokal 2/17.",
+      "fix": "Penuhi 03-R4, seed live, tinjauan hukum (Track C).",
+      "arrowIds": ["B1", "A2", "A3", "A1"]
+    },
+    {
+      "id": "n-estimator",
+      "stageId": "tahap-2",
+      "title": "Estimator Penawaran / SPH",
+      "moduleCode": "04",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Penawaran dan SPH disusun dari hasil RAB atau order kabinet, lalu dikirim ke klien sebagai PDF.",
+      "technical": {
+        "route": "/app/estimator + estimator.froyek.com",
+        "files": ["apps/web/src/components/estimator/EstimatorForm.tsx", "estimationConvertService.ts"],
+        "mechanism": "Form + generator PDF pdfmake",
+        "tables": ["planner_estimations"],
+        "tests": ["intero3dService.test.ts (7/7)"]
+      },
+      "gap": "Penawaran mengikat wajib review manual; konversi ke proyek belum atomik (A3/C2).",
+      "fix": "Atomisasi konversi dan pemetaan kategori (PR-A05).",
+      "arrowIds": ["A3", "C1", "C2"]
+    },
+    {
+      "id": "n-closing",
+      "stageId": "tahap-3",
+      "title": "Closing Penawaran",
+      "moduleCode": "04",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Klien menyetujui penawaran; status menang memicu konversi ke proyek lewat wizard.",
+      "technical": {
+        "route": "/app/estimator",
+        "files": ["apps/web/src/components/estimator/ConvertEstimationWizard.tsx:74-661"],
+        "mechanism": "Wizard konversi + RPC convert_estimation_to_project",
+        "tables": ["planner_estimations", "planner_projects"],
+        "tests": ["estimatorProjectSync.test.ts (1/1)"]
+      },
+      "gap": "Status menang belum otomatis membuat proyek tanpa wizard.",
+      "fix": "Otomatisasi dari status closing dengan RPC atomik.",
+      "arrowIds": ["C2"]
+    },
+    {
+      "id": "n-proyek",
+      "stageId": "tahap-3",
+      "title": "Proyek + RAP + Jadwal CPM (work_items)",
+      "moduleCode": "05",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Proyek aktif punya RAP, jadwal CPM, dan work_items untuk lapangan. Saat proyek selesai, seharusnya buku besar ikut ditutup.",
+      "technical": {
+        "route": "/app/projects",
+        "files": ["apps/web/src/pages/Projects.tsx:828-841", "apps/web/src/components/projects/v2/TabV2Rap.tsx"],
+        "mechanism": "Supabase RPC + planner_work_items",
+        "tables": ["planner_projects", "planner_work_items", "rap_items"],
+        "tests": ["estimatorProjectSync.test.ts (1/1)"]
+      },
+      "gap": "A6 BELUM_RUSAK: 14/14 proyek completed belum tutup buku; DP Rp 148 jt macet; draft RAB 0 work_items.",
+      "fix": "RPC tutup proyek (PR-A01) dan konversi atomik (PR-A05).",
+      "arrowIds": ["A2", "A3", "A6"]
+    },
+    {
+      "id": "n-lapangan",
+      "stageId": "tahap-3",
+      "title": "Pelaporan Lapangan (Web / APK / Chat WA Tukang / Telegram)",
+      "moduleCode": "05",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Tukang dan mandor melaporkan progres, belanja, dan talangan dari web, APK, chat WA, atau Telegram.",
+      "technical": {
+        "route": "/app/projects, /worker, chat",
+        "files": ["apps/web/src/services/chatCommandEngine.ts:3356-3425", "apps/web/src/services/attendanceService.ts"],
+        "mechanism": "Chat command engine + RPC atomik createCostRealization/createProjectIncome",
+        "tables": ["project_cost_realizations", "project_incomes", "daily_logs"],
+        "tests": ["faseGChatCore.test.ts", "g10ChannelsAndProactiveSim.test.ts (4/4)"]
+      },
+      "gap": "Webhook WA nonaktif (401); Telegram 0 akun tertaut; 2 biaya & 7 pemasukan historis belum berjurnal.",
+      "fix": "Deploy webhook WA resmi dan uji kanal (E4).",
+      "arrowIds": ["A4", "E4"]
+    },
+    {
+      "id": "n-absensi",
+      "stageId": "tahap-3",
+      "title": "Absensi Geofence & Kasbon SDM",
+      "moduleCode": "05",
+      "status": "SEBAGIAN",
+      "lapisan": "L1",
+      "human": "Karyawan absen dengan tombol manual, geofence otomatis dalam radius 100 m, atau WiFi kantor; kasbon dicatat untuk potongan gaji.",
+      "technical": {
+        "route": "HrEmployees.tsx / WorkerDashboard.tsx",
+        "files": [
+          "apps/web/src/services/attendanceService.ts",
+          "apps/web/src/hooks/useAttendanceAutomation.ts",
+          "apps/web/src/components/hr/AttendanceSettingsPanel.tsx"
+        ],
+        "mechanism": "GPS geofence (akurasi <=50 m) + probe WiFi 3x grace",
+        "tables": ["attendance", "employee_loans"],
+        "tests": ["hr tests lokal"]
+      },
+      "gap": "05-R3: belum deploy dan belum diuji perangkat nyata; payroll belum auto-potong kasbon (E2).",
+      "fix": "Deploy dan uji perangkat nyata (PR-B07).",
+      "arrowIds": ["E2"]
+    },
+    {
+      "id": "n-realisasi",
+      "stageId": "tahap-4",
+      "title": "Biaya Proyek, Termin/DP, Opex, Transfer, AP/AR, Stok/Aset",
+      "moduleCode": "06",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Semua transaksi keuangan proyek dan bisnis dicatat sebagai sumber jurnal: biaya, pemasukan, opex, transfer antar-proyek, hutang, piutang, stok, dan aset.",
+      "technical": {
+        "route": "Finance V2 & Keuangan Bisnis",
+        "files": ["apps/web/src/services/costService.ts", "apps/web/src/services/incomeService.ts", "apps/web/src/services/financeV2/"],
+        "mechanism": "RPC atomik + service per domain",
+        "tables": ["project_cost_realizations", "project_incomes", "planner_opex", "planner_project_transfers", "payables", "receivables", "inventory"],
+        "tests": ["rpcDomainParity.test.ts (7/7)", "journalIdempotency.test.ts (6/6)"]
+      },
+      "gap": "D3/D5/D6 BELUM_RUSAK (akun legacy 'laba', non-atomik); D1/D2/D4/D7-D9 SEBAGIAN; backfill belum.",
+      "fix": "PR-A02, PR-A03, dan deploy migrasi 20261209150000.",
+      "arrowIds": ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "A4"]
+    },
+    {
+      "id": "n-payroll",
+      "stageId": "tahap-4",
+      "title": "Payroll & Kasbon SDM",
+      "moduleCode": "06",
+      "status": "PUTUS",
+      "lapisan": "L1",
+      "human": "Rekap absensi dan kasbon diproses menjadi gaji lalu dibayar. Saat ini pembayaran belum membuat jurnal yang benar.",
+      "technical": {
+        "route": "/app?tab=hr & /worker",
+        "files": ["apps/web/src/services/payrollService.ts:254-457", "apps/web/src/services/financeV2/payrollJournalBridge.ts"],
+        "mechanism": "generatePayrollForOrg + bridge jurnal (belum atomik)",
+        "tables": ["payroll", "employee_loans"],
+        "tests": ["aiHrdPayrollService.test.ts"]
+      },
+      "gap": "D5/D6: 6/6 payroll tanpa journal_entry_id; akun legacy 'laba'; undo tanpa reversal.",
+      "fix": "PR-A03: RPC atomik payroll & kasbon dengan reversal.",
+      "arrowIds": ["E2", "D5", "D6"]
+    },
+    {
+      "id": "n-jurnal",
+      "stageId": "tahap-4",
+      "title": "Jurnal Immutable (planner_journal_entries / planner_journal_lines)",
+      "moduleCode": "06",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Buku besar tunggal. Jurnal tidak dapat diubah atau dihapus; koreksi harus lewat jurnal pembalik.",
+      "technical": {
+        "route": "Supabase tables",
+        "files": ["apps/web/src/services/financeV2/projectJournalBridge.ts:166-209", "my-supabase-project/supabase/migrations/20261209150000_keuangan_wiring_single_ledger.sql"],
+        "mechanism": "Trigger planner_reject_journal_mutation + RPC",
+        "tables": ["planner_journal_entries", "planner_journal_lines"],
+        "tests": ["k2MonthlyReportAndClose.test.ts (13/13)"]
+      },
+      "gap": "D10: reversal membuang project_id/party_id; hard-delete subledger; 51 jurnal kehilangan sumber.",
+      "fix": "Perbaiki reversal dan wajibkan reversal di semua delete/undo (PR-A03, PR-A04).",
+      "arrowIds": ["D10"]
+    },
+    {
+      "id": "n-laporan",
+      "stageId": "tahap-4",
+      "title": "Neraca, L/R Akrual PSAK 72, Pajak, Tutup Proyek & Bulan",
+      "moduleCode": "06",
+      "status": "SEBAGIAN",
+      "lapisan": "L1",
+      "human": "Laporan CFO dan tutup buku memakai jurnal. Akrual PSAK 72 dan penghapusan plug laba neraca sudah ada di kode, tetapi verifikasi E2E dan tutup proyek otomatis belum.",
+      "technical": {
+        "route": "/app/keuangan-v2 & keuangan-bisnis",
+        "files": ["apps/web/src/services/financeV2/revenueRecognitionService.ts", "packages/domain/src/ledgerReportEngine.ts"],
+        "mechanism": "Domain ledgerReportEngine + RPC close period",
+        "tables": ["planner_journal_lines", "rev_rec_schedules"],
+        "tests": ["k2MonthlyReportAndClose.test.ts (13/13)", "m1M2MinusPalsu.test.ts (4/4)"]
+      },
+      "gap": "06-R5 belum verifikasi E2E; A6 tutup proyek belum ada; 14 proyek completed tanpa closed_at.",
+      "fix": "Verifikasi E2E 06-R5 dan bangun RPC tutup proyek (PR-A01).",
+      "arrowIds": ["A6", "A5"]
+    },
+    {
+      "id": "n-kalibrasi",
+      "stageId": "tahap-4",
+      "title": "Umpan Balik Realisasi → Kalibrasi RAB (06 → 03)",
+      "moduleCode": "03",
+      "status": "SEBAGIAN",
+      "lapisan": "L1",
+      "human": "Realisasi biaya proyek nyata dipakai untuk mengkalibrasi engine RAB agar estimasi makin akurat.",
+      "technical": {
+        "route": "docs/audit + data/benchmark",
+        "files": ["modul-rab-arena/src/", "data/benchmark/"],
+        "mechanism": "Backtest dan kalibrasi P10-P90 (umpan balik manual lewat data)",
+        "tables": ["rab_benchmark"],
+        "tests": ["npx tsx scripts/score-rab-readiness.ts --check-no-regression"]
+      },
+      "gap": "03-R4 menunggu minimal 5 realisasi non-sintetik; umpan balik belum otomatis dari proyek nyata.",
+      "fix": "Hubungkan ekspor realisasi proyek ke korpus kalibrasi (Track C).",
+      "arrowIds": []
+    },
+    {
+      "id": "n-fondasi",
+      "stageId": "tahap-5",
+      "title": "Fondasi Supabase RLS / RPC / Time-Machine Backup",
+      "moduleCode": "07",
+      "status": "SEBAGIAN",
+      "lapisan": "L2",
+      "human": "Lapisan dasar keamanan, RLS, RPC, dan backup yang melindungi semua modul di atasnya.",
+      "technical": {
+        "route": "Supabase Cloud + /app/superadmin?tab=cadangan-uji",
+        "files": ["my-supabase-project/supabase/migrations/", "apps/web/src/components/admin/DeveloperBackupAuditWidget.tsx"],
+        "mechanism": "RLS, RPC SECURITY DEFINER, backup tables",
+        "tables": ["seluruh tabel public"],
+        "tests": ["readinessLedger.test.ts", ".github/workflows/docs-gate.yml"]
+      },
+      "gap": "07-R2 KRITIS (legacy JWT keys); RPC health check dan migrasi baru belum deploy.",
+      "fix": "Cabut legacy keys setelah persetujuan (PR-C04) dan deploy migrasi (PR-B02).",
+      "arrowIds": ["E6"]
+    },
+    {
+      "id": "n-agent",
+      "stageId": "tahap-5",
+      "title": "Froyek Agent / Orkestrator 6 Agen + Mesin Jawab Chat AI",
+      "moduleCode": "08",
+      "status": "SEBAGIAN",
+      "lapisan": "L1",
+      "human": "AI membantu membaca data, menyusun rencana, dan menjawab pertanyaan pemilik lintas modul, dengan batas eksekusi tulis yang masih ketat.",
+      "technical": {
+        "route": "/app/kantor-agen + planner-agent-*",
+        "files": ["apps/web/src/components/admin/AdminAgentAiPanel.tsx", "my-supabase-project/supabase/functions/planner-ai-answer/index.ts"],
+        "mechanism": "Edge Functions planner-ai-proxy, planner-agent-plan, execute-plan, planner-ai-answer",
+        "tables": ["planner_agent_findings", "ai_lessons"],
+        "tests": ["AdminAgentAiPanel.test.ts", "workspaceJsonTwin.test.ts"]
+      },
+      "gap": "AUD-001..018 (15 lokal, 3 deploy belum terverifikasi); E1 tool tulis terbatas; 08-R5/R6 menunggu sesi pemilik.",
+      "fix": "Deploy planner-ai-answer dan selesaikan gate pemilik 08 (Track B/C).",
+      "arrowIds": ["E1"]
+    }
+  ],
+  "workflowEdges": [
+    { "id": "wf-e1", "from": "n-konten", "to": "n-landing", "arrowId": null, "label": "Konten & CTA" },
+    { "id": "wf-e2", "from": "n-landing", "to": "n-checkout", "arrowId": "E7", "label": "Form pendaftar → CRM" },
+    { "id": "wf-e3", "from": "n-checkout", "to": "n-webhook", "arrowId": "E6", "label": "Webhook pembayaran" },
+    { "id": "wf-e4", "from": "n-webhook", "to": "n-wizard", "arrowId": null, "label": "Akun aktif → onboarding" },
+    { "id": "wf-e5", "from": "n-wizard", "to": "n-denah", "arrowId": null, "label": "Mulai proyek pertama" },
+    { "id": "wf-e6", "from": "n-denah", "to": "n-studio3d", "arrowId": null, "label": "Denah → model 3D" },
+    { "id": "wf-e7", "from": "n-studio3d", "to": "n-rab", "arrowId": "B1", "label": "Auto RAB live" },
+    { "id": "wf-e8", "from": "n-rab", "to": "n-estimator", "arrowId": "A1", "label": "Hasil RAB → SPH" },
+    { "id": "wf-e9", "from": "n-estimator", "to": "n-studio3d", "arrowId": "C1", "label": "Cabang kitchen set" },
+    { "id": "wf-e10", "from": "n-estimator", "to": "n-closing", "arrowId": null, "label": "Penawaran disetujui" },
+    { "id": "wf-e11", "from": "n-closing", "to": "n-proyek", "arrowId": "C2", "label": "Konversi ke proyek + RAP" },
+    { "id": "wf-e12", "from": "n-proyek", "to": "n-lapangan", "arrowId": "A4", "label": "RAP → realisasi lapangan" },
+    { "id": "wf-e13", "from": "n-lapangan", "to": "n-absensi", "arrowId": "E2", "label": "SDM & kasbon" },
+    { "id": "wf-e14", "from": "n-lapangan", "to": "n-realisasi", "arrowId": "D1", "label": "Biaya, pemasukan, transfer" },
+    { "id": "wf-e15", "from": "n-realisasi", "to": "n-payroll", "arrowId": null, "label": "Data gaji & kasbon" },
+    { "id": "wf-e16", "from": "n-payroll", "to": "n-jurnal", "arrowId": "D5", "label": "Payroll & kasbon → jurnal" },
+    { "id": "wf-e17", "from": "n-realisasi", "to": "n-jurnal", "arrowId": "D2", "label": "Posting jurnal domain" },
+    { "id": "wf-e18", "from": "n-jurnal", "to": "n-laporan", "arrowId": "D10", "label": "Laporan CFO & tutup buku" },
+    { "id": "wf-e19", "from": "n-proyek", "to": "n-laporan", "arrowId": "A6", "label": "Proyek selesai → tutup buku" },
+    { "id": "wf-e20", "from": "n-laporan", "to": "n-kalibrasi", "arrowId": null, "label": "Realisasi → kalibrasi RAB" },
+    { "id": "wf-e21", "from": "n-fondasi", "to": "n-agent", "arrowId": null, "label": "Fondasi data & RPC untuk agen" },
+    { "id": "wf-e22", "from": "n-agent", "to": "n-lapangan", "arrowId": "E1", "label": "Agen AI → domain" }
+  ],
+  "traceScenarios": [
+    {
+      "id": "sc-1",
+      "title": "Skenario 1 — Dari Desain 3D Rumah sampai Kontrak & RAP Proyek",
+      "route": "02 → 03 → 04 → 05",
+      "description": "Memastikan model 3D rumah mengalir ke Engine RAB, menjadi penawaran, lalu dikonversi ke proyek dan RAP.",
+      "steps": [
+        {
+          "nodeId": "n-studio3d",
+          "arrowId": "B1",
+          "title": "Model 3D rumah (HouseSceneV1)",
+          "narration": "Arsitek membuat model rumah di Studio 3D. Saat dibuka dari /app/rab, geometri dikirim sebagai Auto RAB Live.",
+          "statusNote": "B1 SEBAGIAN: sinkron 2 arah belum penuh; 02-R9 hardening menunggu redeploy."
+        },
+        {
+          "nodeId": "n-rab",
+          "arrowId": "B1",
+          "title": "Engine RAB AHSP menghitung P10–P90",
+          "narration": "Engine RAB memakai katalog AHSP dan SSH untuk menghasilkan rentang biaya. Semua masih di balik flag super admin.",
+          "statusNote": "Kuning: 03-R4 KRITIS, isRabEnabled() false, outlier rab-06b +122,41%."
+        },
+        {
+          "nodeId": "n-estimator",
+          "arrowId": "A1",
+          "title": "Estimator menyusun penawaran/SPH",
+          "narration": "Hasil RAB masuk ke Estimator dan menjadi penawaran dengan PDF resmi.",
+          "statusNote": "Kuning: penawaran mengikat wajib review manual (A2/A3)."
+        },
+        {
+          "nodeId": "n-closing",
+          "arrowId": null,
+          "title": "Klien menyetujui penawaran",
+          "narration": "Penawaran yang disetujui masuk ke wizard konversi proyek.",
+          "statusNote": "Kuning: closing belum otomatis membuat proyek."
+        },
+        {
+          "nodeId": "n-proyek",
+          "arrowId": "C2",
+          "title": "Konversi ke Proyek + RAP + work_items",
+          "narration": "Wizard membuat proyek, DP, RAP, dan work_items. Di sini gap non-atomik dan kategori RAP mulai terasa.",
+          "statusNote": "Kuning: C2/A3 SEBAGIAN; DP & work_items non-atomik; draft RAB 0 work_items."
+        }
+      ]
+    },
+    {
+      "id": "sc-2",
+      "title": "Skenario 2 — Tukang Lapor Belanja & Talangan via Chat WA sampai Masuk Neraca",
+      "route": "08 → 05 → 06",
+      "description": "Menelusuri pesan tukang dari agen AI, ditulis sebagai realisasi biaya/pemasukan, sampai jurnal dan laporan.",
+      "steps": [
+        {
+          "nodeId": "n-agent",
+          "arrowId": "E1",
+          "title": "Chat masuk ke agen AI",
+          "narration": "Tukang mengirim pesan belanja atau talangan. Mesin chat mem-parsing pesan menjadi draf realisasi.",
+          "statusNote": "Merah/Kuning: webhook WA nonaktif (401); AUD-001..018 baru 3 ditandai deploy dan belum terverifikasi."
+        },
+        {
+          "nodeId": "n-lapangan",
+          "arrowId": "A4",
+          "title": "Realisasi ditulis ke DB",
+          "narration": "Chat memanggil createCostRealization atau createProjectIncome sehingga biaya/pemasukan tercatat resmi.",
+          "statusNote": "Kuning: kode merged main (ab46e601), migrasi 20261209150000 belum deploy."
+        },
+        {
+          "nodeId": "n-realisasi",
+          "arrowId": "D1",
+          "title": "Biaya masuk ke buku besar",
+          "narration": "RPC atomik membuat jurnal biaya pada planner_journal_entries dan planner_journal_lines.",
+          "statusNote": "Kuning: D1/D2 SEBAGIAN; 2 biaya & 7 pemasukan historis belum berjurnal."
+        },
+        {
+          "nodeId": "n-jurnal",
+          "arrowId": "D10",
+          "title": "Jurnal immutable & reversal",
+          "narration": "Jurnal terkunci; bila salah catat, koreksi lewat jurnal pembalik.",
+          "statusNote": "Kuning: D10 reversal membuang project_id/party_id."
+        },
+        {
+          "nodeId": "n-laporan",
+          "arrowId": "A6",
+          "title": "Masuk L/R akrual & neraca",
+          "narration": "Laporan keuangan CFO membaca jurnal dan menampilkan beban proyek.",
+          "statusNote": "Kuning/Merah: akrual PSAK 72 baru lokal (06-R5); D3/D5/D6 masih ke akun legacy 'laba'."
+        }
+      ]
+    },
+    {
+      "id": "sc-3",
+      "title": "Skenario 3 — Order Kitchen Set Estimator sampai Proyek Selesai & Tutup Buku",
+      "route": "04 → 02 → 05 → 06",
+      "description": "Order kabinet dari Estimator membuka Studio 3D FroyekFurnitureV1, kembali sebagai penawaran, lalu dikonversi dan ditutup bukunya.",
+      "steps": [
+        {
+          "nodeId": "n-estimator",
+          "arrowId": "C1",
+          "title": "Estimator membuka Studio 3D kabinet",
+          "narration": "Item kitchen set di Estimator membuka model FroyekFurnitureV1 di Studio 3D.",
+          "statusNote": "Kuning: C1 satu arah, terkunci super admin."
+        },
+        {
+          "nodeId": "n-studio3d",
+          "arrowId": null,
+          "title": "Desain kabinet FroyekFurnitureV1",
+          "narration": "Desain kabinet disusun; M1/M2 sudah ter-deploy ke 3d.froyek.com.",
+          "statusNote": "Hijau sebagian: desain belum tersimpan ke planner_estimations (C1)."
+        },
+        {
+          "nodeId": "n-closing",
+          "arrowId": "C2",
+          "title": "Harga kabinet kembali ke penawaran",
+          "narration": "Harga kabinet dan pricelist terbawa ke penawaran untuk disetujui klien.",
+          "statusNote": "Kuning: C2 mewarisi gap A4–A6."
+        },
+        {
+          "nodeId": "n-proyek",
+          "arrowId": "C2",
+          "title": "Konversi ke proyek + RAP",
+          "narration": "Order menjadi proyek dengan RAP dan work_items untuk item produk.",
+          "statusNote": "Kuning: konversi DP & work_items non-atomik."
+        },
+        {
+          "nodeId": "n-lapangan",
+          "arrowId": "A4",
+          "title": "Pelaksanaan & realisasi lapangan",
+          "narration": "Mandor mencatat realisasi biaya dan termin selama proyek berjalan.",
+          "statusNote": "Kuning: 2 biaya & 7 pemasukan historis belum berjurnal."
+        },
+        {
+          "nodeId": "n-laporan",
+          "arrowId": "A6",
+          "title": "Proyek selesai → tutup buku",
+          "narration": "Saat proyek selesai, DP diakui PSAK 72 dan laba final ditutup ke buku besar.",
+          "statusNote": "Merah: A6 BELUM_RUSAK; 14/14 proyek completed belum tutup buku, DP Rp 148 jt macet."
+        }
+      ]
+    },
+    {
+      "id": "sc-4",
+      "title": "Skenario 4 — Absensi & Kasbon Tukang sampai Penggajian & Jurnal",
+      "route": "05 → 06",
+      "description": "Menelusuri absensi 3 mode dan kasbon sampai menjadi penggajian dan jurnal beban gaji.",
+      "steps": [
+        {
+          "nodeId": "n-absensi",
+          "arrowId": "E2",
+          "title": "Absensi manual / geofence / WiFi",
+          "narration": "Karyawan absen dengan tombol manual, otomatis saat dalam radius geofence, atau saat terhubung WiFi kantor.",
+          "statusNote": "Kuning: kode lokal lulus tes, belum deploy & uji perangkat nyata (05-R3)."
+        },
+        {
+          "nodeId": "n-payroll",
+          "arrowId": "E2",
+          "title": "Rekap absensi & kasbon → payroll",
+          "narration": "Absensi direkap menjadi payroll; kasbon seharusnya otomatis memotong gaji.",
+          "statusNote": "Kuning: deduction_amount kasbon masih 0; alokasi proyek manual."
+        },
+        {
+          "nodeId": "n-jurnal",
+          "arrowId": "D5",
+          "title": "Pembayaran gaji & pencairan kasbon dijurnal",
+          "narration": "Disbursement payroll mendebit beban gaji dan mengkredit kas; kasbon dicatat sebagai piutang karyawan.",
+          "statusNote": "Merah: D5/D6 BELUM_RUSAK; 6/6 payroll tanpa journal_entry_id, akun legacy 'laba'."
+        },
+        {
+          "nodeId": "n-laporan",
+          "arrowId": null,
+          "title": "Beban gaji masuk L/R & neraca",
+          "narration": "Laporan CFO menampilkan beban gaji dan sisa piutang karyawan secara akrual.",
+          "statusNote": "Kuning/Merah: bergantung D5/D6 dan D11 (angka proyek belum sepenuhnya dari buku besar)."
+        }
+      ]
+    }
+  ]
+}
