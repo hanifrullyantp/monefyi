@@ -150,7 +150,7 @@ export function ArchStudioControls() {
               type="button"
               className={`btn btn-sm ${s.sectionCut.enabled ? 'pill-active' : 'btn-secondary'}`}
               style={BTN}
-              aria-label="Potongan bangunan"
+              aria-label="Potongan"
               aria-expanded={cutOpen}
               data-testid="arch-section-cut-btn"
               onClick={() => setCutOpen((v) => !v)}
