@@ -17,7 +17,7 @@ Halaman CMS Landing Page di `/admin/konten` (**Landing Froyek**) tetap utuh dan 
 Untuk folder yang sudah berisi video final `.mp4` (mis. folder `froyek - 150 Video Final V6.4 (@vitoraffy)`):
 1. Klik kanan folder di Google Drive -> **Bagikan** ke email Service Account (cukup **Viewer**, karena Froyek tidak memindahkan/mengubah file di folder ini).
 2. Buka `/admin/konten-sosmed` -> tab **2. Studio & Drive** -> blok **Atur Folder ID** -> kolom **Cari folder di Google Drive**, ketik nama folder (mis. `froyek - 150 Video Final`) -> **Cari Folder**.
-3. Klik **Pakai & Sync** pada folder yang benar. Semua file `.mp4` (termasuk di subfolder, hingga 4 level) otomatis masuk database dengan status **`ready` (siap upload)**, judul & caption awal dibuat dari nama file (bisa diedit di Studio), dan sinkron ulang tidak menimpa item yang sudah ada.
+3. Klik **Pakai & Sync** pada folder yang benar. Semua file `.mp4` (termasuk di subfolder, hingga 4 level) otomatis masuk database dengan status **`ready` (siap upload)** dan metadata lengkap: judul, angle Froyek 7 (bergilir), hook, caption 4 platform (TikTok/YouTube/Instagram/Facebook) berisi hook–isi–CTA–hashtag, headline cover, kartu UI, 3 beat teks, nomor gelombang (dari nama subfolder `Gelombang NN` atau urutan 15 video/gelombang), serta **slot jam terbaik** (`preferred_slot_wib`: 07:30 / 11:30 / 15:30 / 18:30 / 20:30 WIB bergilir). Sinkron ulang tidak menimpa item yang sudah ada, dan **Isi Otomatis** di tab Jadwal akan menempatkan tiap video di slot jam terbaiknya sesuai urutan gelombang.
 4. Bila folder memiliki subfolder `01_INBOX_RAW`, Froyek tetap memakai alur hub sidecar `.froyek.json` seperti sebelumnya.
 
 ## 2. Login Akun 4 Platform (OAuth2, Token Manual, atau Playwright Studio)

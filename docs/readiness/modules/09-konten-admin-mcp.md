@@ -25,6 +25,7 @@
 - **`09-D6` Sync Folder Video Final Langsung & Pencarian Folder Google Drive:**
   - Halaman `/admin/konten-sosmed` tab **Studio & Drive** kini punya pencarian folder Drive (`GET /api/admin/content/drive/folders?q=`) dan tombol **Pakai & Sync** (`normalizeDriveFolderId` menerima ID maupun URL folder di settings & sync).
   - `syncDriveInbox` mendeteksi folder tanpa `01_INBOX_RAW`: semua `.mp4` di folder & subfoldernya (hingga 4 level, paginasi 200/halaman) diimpor ke `admin_content_items` dengan status `ready`, `drive_folder_stage = FOLDER_LANGSUNG`, judul/caption awal dari nama file tanpa overclaim, dan idempoten (item yang `drive_file_id`-nya sudah ada dilewati). Tidak membuat/memindahkan file di folder pemilik.
+  - Metadata otomatis lengkap untuk mode folder langsung: 7 angle Froyek bergilir (hook, isi, CTA, headline, judul, kartu UI), caption 4 platform ber-hashtag, 3 beat teks, nomor gelombang dari subfolder `Gelombang NN` (fallback 15 video/gelombang), urutan video dari nama file, dan `preferred_slot_wib` bergilir dari `DAILY_WIB_SLOTS` agar **Isi Otomatis** menempatkan video di jam terbaik.
   - Bukti verifikasi lokal: `npx tsx --test src/lib/content-hub/__tests__/contentHub.test.ts` 9/9 lulus, `npx tsc --noEmit` bersih; belum di-deploy (lihat `09-R1`).
 
 ## Belum Selesai / Blocker Terbuka

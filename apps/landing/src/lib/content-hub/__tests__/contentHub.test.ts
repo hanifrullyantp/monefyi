@@ -4,7 +4,9 @@ import crypto from "node:crypto";
 import {
   autoFixOverclaims,
   computePublishIdempotencyKey,
+  DAILY_WIB_SLOTS,
   DRIVE_DIRECT_FOLDER_STAGE,
+  FROYEK_7_ANGLES,
   normalizeDriveFolderId,
   parseStrictFilename,
   validateSidecarJsonText,
@@ -499,7 +501,7 @@ test("syncDriveInbox mode direct mengimpor video folder Drive langsung sebagai s
           files: [
             { id: "vid-old", name: "froyek_150_video_001.mp4", mimeType: "video/mp4" },
             { id: "vid-1", name: "froyek_150_video_002.mp4", mimeType: "video/mp4" },
-            { id: "sub-a", name: "Batch A", mimeType: "application/vnd.google-apps.folder" },
+            { id: "sub-a", name: "Gelombang 02 (Hari 04-06 · Video 016-030)", mimeType: "application/vnd.google-apps.folder" },
           ],
         }),
         { status: 200 },
@@ -535,8 +537,25 @@ test("syncDriveInbox mode direct mengimpor video folder Drive langsung sebagai s
     assert.equal(item.status, "ready");
     assert.equal(item.drive_folder_stage, DRIVE_DIRECT_FOLDER_STAGE);
     assert.equal(item.validation_errors.length, 0);
+    assert.ok(DAILY_WIB_SLOTS.includes(item.preferred_slot_wib));
+    const captions = item.platform_variants_json.captions;
+    for (const platform of ["tiktok", "youtube", "instagram", "facebook"]) {
+      assert.ok(captions[platform].length > 20, `${platform} caption harus terisi lengkap`);
+    }
+    assert.ok(captions.tiktok.includes("#froyek"));
+    assert.ok(captions.instagram.includes("#froyek"));
+    assert.ok(captions.youtube.length <= 100);
+    assert.ok(item.cover_headline.length <= 48);
+    assert.ok(item.beats_json.length >= 2);
   }
-  assert.ok(upserted.some((i) => i.drive_file_id === "vid-1" && i.title === "froyek 150 video 002"));
+  const vid1 = upserted.find((i) => i.drive_file_id === "vid-1")!;
+  const vid2 = upserted.find((i) => i.drive_file_id === "vid-2")!;
+  assert.equal(vid1.title, "froyek 150 video 002");
+  assert.equal(vid1.preferred_slot_wib, DAILY_WIB_SLOTS[1]);
+  assert.equal(vid1.angle_label, FROYEK_7_ANGLES[1]);
+  assert.equal(vid1.wave_number, 1);
+  assert.equal(vid2.preferred_slot_wib, DAILY_WIB_SLOTS[2]);
+  assert.equal(vid2.wave_number, 2);
   assert.equal(settingsUpdates.length, 1);
   assert.equal(settingsUpdates[0].drive_last_sync_summary.mode, "direct");
   assert.equal(

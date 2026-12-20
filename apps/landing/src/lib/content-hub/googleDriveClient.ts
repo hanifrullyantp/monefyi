@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  DAILY_WIB_SLOTS,
   DRIVE_DIRECT_FOLDER_STAGE,
   DRIVE_SUBFOLDER_NAMES,
   type DriveSubfolderIds,
@@ -418,13 +419,113 @@ export interface DriveSyncSummary {
   syncedAt: string;
 }
 
-function buildDirectVideoTitle(filename: string): string {
+const DIRECT_ANGLE_PLAYBOOK: Array<{
+  hook: string;
+  body: string;
+  cta: string;
+  headline: string;
+  title: string;
+  metric: string;
+  sub: string;
+}> = [
+  {
+    hook: "RAB membengkak diam-diam? Cek dulu sebelum rugi.",
+    body: "Susun RAB, HPP, dan harga satuan AHSP rapi di satu tempat, lalu bandingkan dengan harga lapangan.",
+    cta: "Simpan video ini dan catat RAB proyek Anda di Froyek.",
+    headline: "RAB ANTI BONCOS",
+    title: "RAB & HPP Anti-Boncos",
+    metric: "RAB & HPP Rapi",
+    sub: "Cek sebelum belanja material",
+  },
+  {
+    hook: "Denah rumah bisa dibayangkan 3D dulu sebelum dibangun.",
+    body: "Ubah ide denah jadi tampilan 3D dan gambar kerja yang mudah dibaca tukang di lapangan.",
+    cta: "Kirim ke pasangan atau klien sebelum mulai bangun. Coba di Froyek.",
+    headline: "DENAH JADI 3D",
+    title: "Denah & 3D Rumah AI",
+    metric: "Studio 3D Arsitek",
+    sub: "Denah, 3D, gambar kerja",
+  },
+  {
+    hook: "Lupa catat belanja material? Catat realisasi cukup lewat WhatsApp.",
+    body: "Foto nota, kirim ke Froyek, lalu realisasi biaya langsung rapi ke laporan proyek.",
+    cta: "Simpan video ini untuk tutorial lengkapnya.",
+    headline: "CATAT VIA WA",
+    title: "Catat Realisasi via WA",
+    metric: "Catat 1 Menit via WA",
+    sub: "Nota langsung jadi realisasi",
+  },
+  {
+    hook: "Talangan pribadi untuk proyek jangan sampai tercampur uang rumah.",
+    body: "Catat talangan dan hutang mandor terpisah rapi agar saldo proyek selalu jelas.",
+    cta: "Cek saldo talangan Anda di Froyek.",
+    headline: "TALANGAN TERKONTROL",
+    title: "Talangan & Hutang Mandor",
+    metric: "Talangan & Hutang Mandor",
+    sub: "Pisahkan uang proyek & pribadi",
+  },
+  {
+    hook: "Progres tukang diklaim 80%, padahal lapangan belum tentu.",
+    body: "Lakukan opname dengan kurva-S progres agar pembayaran termin sesuai pekerjaan nyata.",
+    cta: "Hitung opname berikutnya lebih rapi di Froyek.",
+    headline: "OPNAME & KURVA-S",
+    title: "Opname & Kurva Progres",
+    metric: "Opname Berbasis Progres",
+    sub: "Termin sesuai progres nyata",
+  },
+  {
+    hook: "Uang proyek terlihat ada, tapi kasnya ke mana?",
+    body: "Audit kas dan piutang proyek biar setiap rupiah tercatat dan tagihan tidak lupa.",
+    cta: "Rapikan kas proyek Anda mulai hari ini di Froyek.",
+    headline: "AUDIT KAS & PIUTANG",
+    title: "Audit Kas & Piutang",
+    metric: "Kas & Piutang Jelas",
+    sub: "Setiap rupiah tercatat",
+  },
+  {
+    hook: "Tukang bingung tugas hari ini? Koordinasi lapangan bisa lebih rapi.",
+    body: "Bagi tugas, catat progres, dan pantau pekerjaan tukang dari ponsel tanpa grup WA berantakan.",
+    cta: "Coba dashboard pekerja di Froyek.",
+    headline: "KOORDINASI TUKANG",
+    title: "Koordinasi Tukang Lapangan",
+    metric: "Dashboard Tukang",
+    sub: "Tugas & progres real-time",
+  },
+];
+
+const DIRECT_HASHTAGS = {
+  tiktok: "#froyek #manajemenproyek #rab #kontraktor #bangunrumah #tukangbangunan #estimatorbangunan #tipsproyek",
+  instagram:
+    "#froyek #manajemenproyek #rab #estimatorbangunan #kontraktor #arsitek #proyekbangunan #tipsbangunrumah #bisnisproperti #bangunrumah",
+  facebook: "#froyek #manajemenproyek #rab #proyekbangunan #kontraktor #tipsbangunrumah",
+};
+
+function extractDirectSequence(name: string, fallbackIndex: number): number {
+  const noExt = name.replace(/\.mp4$/i, "");
+  const videoMatch = noExt.match(/video[\s_-]*(\d{1,4})/i);
+  const lastNumber = noExt.match(/(\d{1,4})(?!.*\d)/);
+  const n = Number((videoMatch || lastNumber)?.[1] || 0);
+  return n > 0 && n <= 9999 ? n : fallbackIndex;
+}
+
+function resolveDirectWave(relativePath: string, sequence: number): number {
+  const waveMatch = relativePath.match(/gelombang\s*0*(\d{1,2})/i);
+  if (waveMatch) {
+    const w = Number(waveMatch[1]);
+    if (w >= 1 && w <= 10) return w;
+  }
+  return Math.max(1, Math.min(10, Math.ceil(sequence / 15)));
+}
+
+function buildDirectVideoTitle(filename: string, playbookTitle: string, sequence: number): string {
   const base = filename
     .replace(/\.mp4$/i, "")
     .replace(/[_\-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return (base || "Konten Froyek").slice(0, 140);
+  const isGeneric = !base || /^(video|vid|clip|konten|froyek)?\s*[\d\s-]*$/i.test(base);
+  if (isGeneric) return `${playbookTitle} #${String(sequence).padStart(3, "0")}`.slice(0, 140);
+  return base.slice(0, 140);
 }
 
 function buildDirectCodeSlug(filename: string, driveFileId: string, used: Set<string>): string {
@@ -440,37 +541,58 @@ function buildDirectCodeSlug(filename: string, driveFileId: string, used: Set<st
   return slug;
 }
 
-function buildDirectVideoItem(video: DriveVideoFile, codeSlug: string, nowIso: string) {
+function buildDirectVideoItem(
+  video: DriveVideoFile,
+  codeSlug: string,
+  sequence: number,
+  fallbackSequence: number,
+  nowIso: string,
+) {
   const fnInfo = parseStrictFilename(video.name);
-  const title = buildDirectVideoTitle(video.name);
+  const angleIdx = (Math.max(1, sequence) - 1) % DIRECT_ANGLE_PLAYBOOK.length;
+  const playbook = DIRECT_ANGLE_PLAYBOOK[angleIdx];
+  const title = buildDirectVideoTitle(video.name, playbook.title, sequence);
   const shortTitle = title.slice(0, 80);
-  const tiktokCaption = autoFixCaption(`${shortTitle}. #froyek #manajemenproyek`);
+  const hook = autoFixCaption(playbook.hook);
+  const body = autoFixCaption(playbook.body);
+  const cta = autoFixCaption(playbook.cta);
+  const tiktokCaption = autoFixCaption(`${hook} ${body} ${cta} ${DIRECT_HASHTAGS.tiktok}`).slice(0, 2200);
+  const instagramCaption = autoFixCaption(
+    `${hook}\n\n${body}\n\n${cta}\n\n${DIRECT_HASHTAGS.instagram}`,
+  ).slice(0, 2200);
+  const facebookCaption = autoFixCaption(
+    `${hook}\n\n${body}\n\n${cta}\n\n${DIRECT_HASHTAGS.facebook}`,
+  ).slice(0, 2200);
+  const youtubeCaption = `${shortTitle.slice(0, 85)} #Shorts`.slice(0, 100);
+  const preferredSlot = DAILY_WIB_SLOTS[(Math.max(1, sequence) - 1) % DAILY_WIB_SLOTS.length];
   return {
     code_slug: codeSlug,
     drive_file_id: video.id,
     drive_sidecar_file_id: null,
     drive_cover_file_id: null,
     drive_folder_stage: DRIVE_DIRECT_FOLDER_STAGE,
-    wave_number: fnInfo.wave,
-    sequence_number: fnInfo.urutanVideo,
+    wave_number: resolveDirectWave(video.relativePath, sequence),
+    sequence_number: fallbackSequence,
     clip_number: fnInfo.urutanKlip,
-    angle_label: FROYEK_7_ANGLES[0],
+    angle_label: FROYEK_7_ANGLES[angleIdx],
     title,
     duration_sec: 0,
     cover_second: 0,
-    cover_headline: title.toUpperCase().slice(0, 48),
-    ui_card_metric: "Kelola Proyek Rapi",
-    ui_card_sub: "Froyek.com",
+    cover_headline: playbook.headline.toUpperCase().slice(0, 48),
+    ui_card_metric: playbook.metric,
+    ui_card_sub: playbook.sub,
+    preferred_slot_wib: preferredSlot,
     beats_json: [
-      { sec: 0, text: title.slice(0, 60) },
-      { sec: 10, text: "Kelola Rapi di Froyek" },
+      { sec: 0, text: hook.slice(0, 110) },
+      { sec: 8, text: playbook.metric.slice(0, 110) },
+      { sec: 16, text: cta.slice(0, 110) },
     ],
     platform_variants_json: {
       captions: {
         tiktok: tiktokCaption,
-        youtube: `${shortTitle.slice(0, 70)} #Shorts`.slice(0, 100),
-        instagram: autoFixCaption(`${shortTitle}. #froyek`),
-        facebook: autoFixCaption(`${shortTitle}. Kelola RAB, progres, dan keuangan proyek rapi di Froyek.`),
+        youtube: youtubeCaption,
+        instagram: instagramCaption,
+        facebook: facebookCaption,
       },
       allowDuetStitch: true,
       igShareToFeed: true,
@@ -510,16 +632,23 @@ async function syncDriveDirectVideos(params: {
   );
   const usedSlugs = new Set(existing.map((r) => r.code_slug));
 
+  const orderedVideos = [...videos].sort(
+    (a, b) =>
+      a.relativePath.localeCompare(b.relativePath, "id", { numeric: true }) ||
+      a.name.localeCompare(b.name, "id", { numeric: true }),
+  );
   const itemsToUpsert: ReturnType<typeof buildDirectVideoItem>[] = [];
   let skippedExisting = 0;
-  for (const video of videos) {
+  orderedVideos.forEach((video, index) => {
     if (existingDriveIds.has(video.id)) {
       skippedExisting += 1;
-      continue;
+      return;
     }
+    const fallbackSequence = index + 1;
+    const sequence = extractDirectSequence(video.name, fallbackSequence);
     const codeSlug = buildDirectCodeSlug(video.name, video.id, usedSlugs);
-    itemsToUpsert.push(buildDirectVideoItem(video, codeSlug, nowIso));
-  }
+    itemsToUpsert.push(buildDirectVideoItem(video, codeSlug, sequence, fallbackSequence, nowIso));
+  });
 
   for (let i = 0; i < itemsToUpsert.length; i += 50) {
     const chunk = itemsToUpsert.slice(i, i + 50);

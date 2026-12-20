@@ -2376,6 +2376,13 @@
     {
       "date": "2026-12-20",
       "moduleCode": "01",
+      "agent": "ML AI Code Agent — Metadata Lengkap & Slot Jam Terbaik Impor Drive",
+      "summary": "Impor folder video langsung di apps/landing/src/lib/content-hub/googleDriveClient.ts kini mengisi metadata lengkap per video: judul, angle Froyek 7 bergilir, hook/isi/CTA, caption 4 platform ber-hashtag, headline cover, kartu UI, 3 beat teks, nomor urut dari nama file, gelombang dari subfolder 'Gelombang NN' (fallback 15 video/gelombang), dan preferred_slot_wib bergilir dari DAILY_WIB_SLOTS agar Isi Otomatis menempatkan di jam terbaik. Tes contentHub 9/9 lulus.",
+      "scoreAfter": 86
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "01",
       "agent": "ML AI Code Agent — Sync Folder Video Google Drive ke Pusat Konten Admin (route apps/landing)",
       "summary": "Route apps/landing yang dipetakan ke modul 01: GET /api/admin/content/drive/folders?q= (pencarian folder Google Drive untuk pemilih folder), normalisasi Folder ID/URL di /api/admin/content/settings dan /api/admin/content/drive/sync. Implementasi inti & dokumentasi ada di modul 09 (09-D6). Tes contentHub 9/9 lulus, tsc --noEmit bersih.",
       "scoreAfter": 79
