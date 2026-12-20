@@ -802,6 +802,7 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
                 ledgerMutations={ledgerMutations}
                 onRefresh={reload}
                 onEditProject={openEdit}
+                onNavigateTab={trySetTab}
               />
             )}
             {tab === 'deviden' && (
@@ -822,6 +823,7 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
                 userId={user?.id || ''}
                 canManage={canManage}
                 onRefresh={reload}
+                onNavigateTab={trySetTab}
               />
             )}
             {tab === 'rap' && (
@@ -836,10 +838,15 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
               />
             )}
             {tab === 'analisa' && (
-              <TabV2Analisa projectId={project.id} normalized={normalized} />
+              <TabV2Analisa projectId={project.id} normalized={normalized} onNavigateTab={trySetTab} />
             )}
             {tab === 'laporan' && (
-              <TabV2Laporan project={project} normalized={normalized} rapItems={rapItems} />
+              <TabV2Laporan
+                project={project}
+                normalized={normalized}
+                rapItems={rapItems}
+                onNavigateTab={trySetTab}
+              />
             )}
           </div>
         )}

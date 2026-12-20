@@ -15,9 +15,10 @@ import { formatRupiah } from '../../../utils/projectUi';
 type Props = {
   projectId: string;
   normalized: NormalizedProjectView;
+  onNavigateTab?: (tab: 'keuangan' | 'progress' | 'laporan') => void;
 };
 
-export default function TabV2Analisa({ projectId, normalized }: Props) {
+export default function TabV2Analisa({ projectId, normalized, onNavigateTab }: Props) {
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [error, setError] = useState('');
@@ -84,22 +85,42 @@ export default function TabV2Analisa({ projectId, normalized }: Props) {
 
   return (
     <div className="space-y-5">
-      {error && <p className="text-sm text-rose-600">{error}</p>}
-
-      <div className="bg-white rounded-2xl border p-6 text-center shadow-sm">
-        <div className="text-xs font-bold uppercase text-slate-400 mb-4">Health Score Project</div>
-        <div className="relative inline-flex items-center justify-center mb-4">
-          <svg width="120" height="120" viewBox="0 0 120 120" className="rotate-[-90deg]">
-            <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" strokeWidth="10" />
-            <circle cx="60" cy="60" r="50" fill="none" stroke={scoreColor} strokeWidth="10"
-              strokeLinecap="round" strokeDasharray={`${dash} 314`} />
-          </svg>
-          <div className="absolute text-center">
-            <div className="text-3xl font-black text-slate-900">{healthScore}</div>
-            <div className="text-[10px] text-slate-400">/ 100</div>
+      <div
+        className="relative overflow-hidden rounded-[24px] p-6 text-white shadow-[0_18px_40px_-24px_rgba(10,77,56,0.55)]"
+        style={{ background: 'linear-gradient(135deg, #0A4D38 0%, #0F7052 100%)' }}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.16]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.55) 1px, transparent 1px)',
+            backgroundSize: '28px 28px, 28px 28px, 100% 100%',
+          }}
+        />
+        <div className="relative flex flex-wrap items-center justify-between gap-6">
+          <div>
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-100/85 flex items-center gap-1.5 mb-2">
+              <Activity className="w-4 h-4" /> Analisa Proyek
+            </div>
+            <div className="text-2xl font-black tracking-tight">{p.name}</div>
+            <p className="text-sm text-emerald-50/80 mt-1">
+              Realisasi {p.progress.actual}% vs rencana {p.progress.plan}% · Deviasi {dev >= 0 ? '+' : ''}{dev}%
+            </p>
+          </div>
+          <div className="relative inline-flex items-center justify-center">
+            <svg width="112" height="112" viewBox="0 0 120 120" className="rotate-[-90deg]">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="10" />
+              <circle cx="60" cy="60" r="50" fill="none" stroke={scoreColor} strokeWidth="10"
+                strokeLinecap="round" strokeDasharray={`${dash} 314`} />
+            </svg>
+            <div className="absolute text-center">
+              <div className="text-3xl font-black text-white">{healthScore}</div>
+              <div className="text-[10px] text-emerald-100/70">/ 100</div>
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 justify-center">
+        <div className="relative flex flex-wrap gap-2 mt-4">
           <Badge
             icon={
               financeBadge.color === 'rose'
@@ -111,7 +132,6 @@ export default function TabV2Analisa({ projectId, normalized }: Props) {
             color={financeBadge.color}
             label={financeBadge.label}
           />
-
           {p.progress.actual >= 100 ? (
             <Badge icon={CheckCircle2} color="emerald" label="Progress: Selesai 100%" />
           ) : isBehindSchedule ? (
@@ -121,10 +141,50 @@ export default function TabV2Analisa({ projectId, normalized }: Props) {
           ) : (
             <Badge icon={CheckCircle2} color="emerald" label="Progress: Sesuai Jadwal" />
           )}
-
           {rapPct > 100 && <Badge icon={AlertOctagon} color="rose" label="RAP: Over Budget" />}
         </div>
       </div>
+
+      {error && (
+        <div className="rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Analisa AI tidak tersedia: {error}. Skor di atas tetap dihitung dari data proyek.
+        </div>
+      )}
+
+      {result?.evm && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <MetricCard label="CPI" value={result.evm.cpi.toFixed(2)} hint={result.evm.cpi >= 1 ? 'Efisien biaya' : 'Boros biaya'} good={result.evm.cpi >= 1} />
+          <MetricCard label="SPI" value={result.evm.spi.toFixed(2)} hint={result.evm.spi >= 1 ? 'Sesuai jadwal' : 'Terlambat'} good={result.evm.spi >= 1} />
+          <MetricCard label="EAC" value={formatRupiah(result.evm.eac)} hint="Estimasi biaya akhir" />
+          <MetricCard label="ETC" value={formatRupiah(result.evm.etc)} hint="Sisa biaya" />
+        </div>
+      )}
+
+      {onNavigateTab && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigateTab('keuangan')}
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-white border border-[#E5EAE8] text-xs font-bold text-[#0A3A2E] hover:bg-[#F4F7F5]"
+          >
+            <Wallet className="w-3.5 h-3.5" /> Lihat Keuangan
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('progress')}
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-white border border-[#E5EAE8] text-xs font-bold text-[#0A3A2E] hover:bg-[#F4F7F5]"
+          >
+            <Activity className="w-3.5 h-3.5" /> Lihat Progress
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('laporan')}
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-[#0A3A2E] text-xs font-bold text-white hover:bg-[#0A4D38]"
+          >
+            <Calendar className="w-3.5 h-3.5" /> Buat Laporan
+          </button>
+        </div>
+      )}
 
       <Section title="Analisa Keuangan" icon={Wallet}>
         {isCashDeficit ? (
@@ -210,32 +270,47 @@ export default function TabV2Analisa({ projectId, normalized }: Props) {
         return <AlertCard key={i} variant="info" icon={Info} title={rec.title} desc={desc} />;
       })}
 
-      <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
-        <div className="flex items-center gap-2 font-bold text-slate-800 px-5 py-4 border-b">
-          <Calendar className="w-5 h-5 text-slate-500" /> Proyeksi Akhir Project
+      <div className="rounded-[20px] border border-[#E5EAE8] bg-white shadow-sm overflow-hidden">
+        <div className="flex items-center gap-2 px-5 py-4 border-b border-[#E5EAE8]">
+          <Calendar className="w-5 h-5 text-[#0A3A2E]" />
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0A3A2E]">
+            Proyeksi Akhir Proyek
+          </span>
         </div>
         <div className="p-5 grid sm:grid-cols-3 gap-4 text-center text-sm">
-          <div className="p-4 bg-slate-50 rounded-xl">
+          <div className="p-4 bg-[#F4F7F5] rounded-2xl">
             <div className="text-xs text-slate-500">Est. Selesai</div>
-            <div className={`font-black mt-1 ${projectedEnd.isOverdue ? 'text-rose-600' : 'text-slate-900'}`}>
+            <div className={`font-black mt-1 ${projectedEnd.isOverdue ? 'text-rose-600' : 'text-[#0A3A2E]'}`}>
               {projectedEnd.label}
             </div>
             {projectedEnd.isOverdue && projectedEnd.projectedDate && p.endDate && (
               <div className="text-[11px] text-slate-500 mt-0.5">Target awal: {p.endDate}</div>
             )}
           </div>
-          <div className="p-4 bg-slate-50 rounded-xl">
+          <div className="p-4 bg-[#F4F7F5] rounded-2xl">
             <div className="text-xs text-slate-500">Est. Laba</div>
-            <div className={`font-black mt-1 ${p.rap.estLaba < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+            <div className={`font-black mt-1 ${p.rap.estLaba < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
               {formatRupiah(p.rap.estLaba)}
             </div>
           </div>
-          <div className="p-4 bg-slate-50 rounded-xl">
+          <div className="p-4 bg-[#F4F7F5] rounded-2xl">
             <div className="text-xs text-slate-500">Sisa Kontrak</div>
-            <div className="font-black text-slate-900 mt-1">{formatRupiah(normalized.sisaKontrak)}</div>
+            <div className="font-black text-[#0A3A2E] mt-1">{formatRupiah(normalized.sisaKontrak)}</div>
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function MetricCard({ label, value, hint, good }: { label: string; value: string; hint: string; good?: boolean }) {
+  return (
+    <div className="rounded-[20px] border border-[#E5EAE8] bg-white p-4">
+      <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{label}</div>
+      <div className={`mt-1 text-xl font-black ${good === undefined ? 'text-[#0A3A2E]' : good ? 'text-emerald-700' : 'text-rose-600'}`}>
+        {value}
+      </div>
+      <div className="text-[11px] text-slate-500 mt-0.5">{hint}</div>
     </div>
   );
 }

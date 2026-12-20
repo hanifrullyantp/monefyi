@@ -47,7 +47,8 @@ const BusinessPlan: React.FC = () => {
   const prevStep = () => setStep(s => Math.max(1, s - 1));
 
   const targetProfitRp = (Number(plan.target_omzet) * Number(plan.target_profit_pct)) / 100;
-  const bepMonth = Math.ceil(Number(plan.modal_awal) / (targetProfitRp / 12));
+  const modalAwalRp = Number(plan.modal_awal);
+  const bepMonth = targetProfitRp > 0 && modalAwalRp > 0 ? Math.ceil(modalAwalRp / (targetProfitRp / 12)) : null;
 
   return (
     <div className="space-y-4">
@@ -129,7 +130,7 @@ const BusinessPlan: React.FC = () => {
                   </div>
                   <div className="space-y-2 text-right">
                     <p className="text-[10px] font-black text-blue-400 uppercase tracking-[0.25em]">Titik Impas (BEP)</p>
-                    <p className="text-lg font-bold text-white leading-none">Bulan ke-{bepMonth}</p>
+                    <p className="text-lg font-bold text-white leading-none">{bepMonth != null ? `Bulan ke-${bepMonth}` : 'Belum dapat dihitung'}</p>
                   </div>
                 </div>
               </div>

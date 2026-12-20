@@ -39,6 +39,7 @@ export type ChatMessageItem = {
   evidenceRefs: ChatEvidenceRef[];
   modelUsed: string | null;
   degraded: boolean;
+  localFallback?: boolean;
   promptTokens: number;
   completionTokens: number;
   costUsd: number;

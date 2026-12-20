@@ -15,7 +15,7 @@ import {
   SelectionChangedEvent
 } from 'ag-grid-community';
 import { useApp } from '../context/AppContext';
-import { formatRupiah, formatTanggal, formatRupiahShort } from '../utils/format';
+import { formatRupiah, formatTanggal, formatRupiahShort, tanggalHariIni } from '../utils/format';
 import type { Transaction } from '../types';
 import * as XLSX from 'xlsx';
 import { POSTABLE_CATEGORY_IDS, categoryIdFromLabel } from '../data/categories';
@@ -66,7 +66,7 @@ const TransactionForm = ({ isOpen, onClose, trx, onSave, onReverse }: {
 }) => {
   const { categories, kasAkun, project, loadRapItems, busy } = useApp();
   const blank = (): Partial<Transaction> => ({
-    tanggal: new Date().toISOString().split('T')[0],
+    tanggal: tanggalHariIni(),
     keterangan: '',
     kategori_id: 'cat-7',
     akun_kas_id: kasAkun.find(k => k.jenis === 'bisnis' && k.is_active)?.id || kasAkun[0]?.id || '',
@@ -345,7 +345,7 @@ const Transaksi: React.FC = () => {
 
   const newDraft = (partial?: Partial<Transaction>): Transaction => ({
     id: 'draft-' + Date.now() + Math.random().toString(36).slice(2, 6),
-    tanggal: new Date().toISOString().split('T')[0],
+    tanggal: tanggalHariIni(),
     keterangan: '',
     kategori_id: 'cat-7',
     akun_kas_id: defaultKasId,
@@ -411,7 +411,7 @@ const Transaksi: React.FC = () => {
     })));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Transaksi");
-    XLSX.writeFile(wb, `Transaksi_Froyek_${new Date().toISOString().split('T')[0]}.xlsx`);
+    XLSX.writeFile(wb, `Transaksi_Froyek_${tanggalHariIni()}.xlsx`);
     addToast('success', 'Export Excel berhasil');
   };
 
@@ -439,7 +439,7 @@ const Transaksi: React.FC = () => {
         const keluar = Number(item.jumlah_keluar) || 0;
         const jenis = masuk > 0 ? 'masuk' as const : 'keluar' as const;
         return newDraft({
-          tanggal: String(item.tanggal || new Date().toISOString().split('T')[0]).slice(0, 10),
+          tanggal: String(item.tanggal || tanggalHariIni()).slice(0, 10),
           keterangan: String(item.keterangan || 'Imported Transaction'),
           kategori_id: findCat(item.kategori, jenis),
           akun_kas_id: findKas(item.akun_kas),

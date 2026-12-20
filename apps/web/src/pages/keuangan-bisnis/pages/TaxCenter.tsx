@@ -11,7 +11,7 @@ import {
   PieChart, Pie, Cell
 } from 'recharts';
 import { useApp } from '../context/AppContext';
-import { formatRupiah, formatRupiahShort } from '../utils/format';
+import { formatRupiah, formatRupiahShort, bulanSekarang } from '../utils/format';
 import Badge from '../components/ui/Badge';
 
 const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -37,7 +37,7 @@ function useTaxEstimates() {
   const isDb = dataSource === 'database';
   const cur = trend[trend.length - 1];
   const nextMonth15 = (() => {
-    const [y, m] = (cur?.periode ?? new Date().toISOString().slice(0, 7)).split('-').map(Number);
+    const [y, m] = (cur?.periode ?? bulanSekarang()).split('-').map(Number);
     const d = new Date(Date.UTC(y, m, 15));
     return d.toISOString().slice(0, 10);
   })();

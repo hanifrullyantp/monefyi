@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, AlertTriangle, CheckCircle, ChevronRight, Clock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatRupiah, formatTanggal } from '../utils/format';
+import { formatRupiah, formatTanggal, tanggalHariIni } from '../utils/format';
 import Modal from '../components/ui/Modal';
 import Badge from '../components/ui/Badge';
 import CounterpartySelect from '../../../components/finance-v2/CounterpartySelect';
@@ -368,7 +368,7 @@ const PiutangHutang: React.FC = () => {
         nama_peminjam: selectedParty.displayName,
         jenis: selectedParty.kind === 'proyek' ? 'project' : selectedParty.kind === 'karyawan' || selectedParty.kind === 'pemilik' ? 'orang' : 'instansi',
         jumlah: amt,
-        tanggal_pinjam: new Date().toISOString().slice(0, 10),
+        tanggal_pinjam: tanggalHariIni(),
         tanggal_jatuh_tempo: dueDate,
         status: 'belum_lunas',
         catatan: notes,
@@ -383,7 +383,7 @@ const PiutangHutang: React.FC = () => {
         {
           nama_kreditur: selectedParty.displayName,
           jumlah: amt,
-          tanggal_hutang: new Date().toISOString().slice(0, 10),
+          tanggal_hutang: tanggalHariIni(),
           jatuh_tempo: dueDate,
           status: 'belum_lunas',
           catatan: notes,

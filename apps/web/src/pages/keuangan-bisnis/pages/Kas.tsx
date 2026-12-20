@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Eye, CheckCircle, ArrowRightLeft, ExternalLink } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatRupiah, formatRupiahShort, formatTanggal } from '../utils/format';
+import { formatRupiah, formatRupiahShort, formatTanggal, tanggalHariIni } from '../utils/format';
 import Modal from '../components/ui/Modal';
 import Badge from '../components/ui/Badge';
 import type { KasAkun } from '../types';
@@ -59,7 +59,7 @@ const AddKasModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpe
 const TransferModal: React.FC<{ isOpen: boolean; onClose: () => void; fromId?: string }> = ({ isOpen, onClose, fromId }) => {
   const { kasAkun, transferKas, busy } = useApp();
   const active = kasAkun.filter(k => k.is_active);
-  const [form, setForm] = useState({ from: fromId || active[0]?.id || '', to: '', jumlah: '', deskripsi: '', tanggal: new Date().toISOString().slice(0, 10) });
+  const [form, setForm] = useState({ from: fromId || active[0]?.id || '', to: '', jumlah: '', deskripsi: '', tanggal: tanggalHariIni() });
   useEffect(() => { if (fromId) setForm(f => ({ ...f, from: fromId })); }, [fromId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -116,7 +116,7 @@ const TransferModal: React.FC<{ isOpen: boolean; onClose: () => void; fromId?: s
 // ─────────────────────────────────────────────────────────
 const TransaksiModal: React.FC<{ isOpen: boolean; onClose: () => void; kasId: string }> = ({ isOpen, onClose, kasId }) => {
   const { addKasTransaksi, transferKas, kasAkun, categories, busy } = useApp();
-  const [form, setForm] = useState({ jenis: 'masuk' as 'masuk' | 'keluar', jumlah: '', kategori_id: '', deskripsi: '', tanggal: new Date().toISOString().slice(0, 10) });
+  const [form, setForm] = useState({ jenis: 'masuk' as 'masuk' | 'keluar', jumlah: '', kategori_id: '', deskripsi: '', tanggal: tanggalHariIni() });
   const [autoFundFromMain, setAutoFundFromMain] = useState(false);
   const kas = kasAkun.find(k => k.id === kasId);
   const mainBizKas = kasAkun.find(k => k.jenis === 'bisnis' && k.is_active);
@@ -139,7 +139,7 @@ const TransaksiModal: React.FC<{ isOpen: boolean; onClose: () => void; kasId: st
     });
     if (!ok) return;
     setAutoFundFromMain(false);
-    setForm({ jenis: 'masuk', jumlah: '', kategori_id: '', deskripsi: '', tanggal: new Date().toISOString().slice(0, 10) });
+    setForm({ jenis: 'masuk', jumlah: '', kategori_id: '', deskripsi: '', tanggal: tanggalHariIni() });
     onClose();
   };
 
@@ -405,7 +405,7 @@ const KasCard: React.FC<{ kas: KasAkun; highlighted?: boolean }> = ({ kas, highl
 // ─────────────────────────────────────────────────────────
 const AddProjectModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
   const { addProject, investor, busy } = useApp();
-  const [form, setForm] = useState({ nama: '', klien: '', nilai_kontrak: '', hpp_estimasi: '', tanggal_mulai: new Date().toISOString().slice(0, 10), catatan: '', investor_id: '' });
+  const [form, setForm] = useState({ nama: '', klien: '', nilai_kontrak: '', hpp_estimasi: '', tanggal_mulai: tanggalHariIni(), catatan: '', investor_id: '' });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

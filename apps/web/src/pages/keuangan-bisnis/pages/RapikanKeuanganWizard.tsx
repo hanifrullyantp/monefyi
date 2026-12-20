@@ -4,7 +4,7 @@ import {
   Wallet, Layers, ArrowRightLeft, FileCheck2, Loader2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatRupiah } from '../utils/format';
+import { formatRupiah, tanggalHariIni } from '../utils/format';
 import {
   buildProjectFundingDraft,
   buildRealCashAdjustmentDraft,
@@ -61,7 +61,7 @@ const RapikanKeuanganWizard: React.FC = () => {
 
   const selectedKas = kasBisnisList.find(k => k.id === selectedKasId) ?? kasBisnisList[0];
   const [realCashInput, setRealCashInput] = useState<string>('');
-  const [cutOffDate, setCutOffDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [cutOffDate, setCutOffDate] = useState<string>(() => tanggalHariIni());
   const [offsetKind, setOffsetKind] = useState<CashOffsetKind>('modal_disetor');
   const [postingStep1, setPostingStep1] = useState(false);
 

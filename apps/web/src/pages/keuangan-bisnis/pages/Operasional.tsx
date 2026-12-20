@@ -2,18 +2,18 @@ import React, { useState } from 'react';
 import { Plus, ChevronDown, ChevronUp, Save, Trash2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { useApp } from '../context/AppContext';
-import { formatRupiah, formatRupiahShort, formatTanggal, getBulanOptions } from '../utils/format';
+import { formatRupiah, formatRupiahShort, formatTanggal, getBulanOptions, tanggalHariIni, bulanSekarang } from '../utils/format';
 import Modal from '../components/ui/Modal';
 import Badge from '../components/ui/Badge';
 
 const Operasional: React.FC = () => {
   const { posBiaya, addPosBiaya, realisasiPosBiaya, kasAkun, addToast } = useApp();
-  const [bulanFilter, setBulanFilter] = useState(() => new Date().toISOString().slice(0, 7));
+  const [bulanFilter, setBulanFilter] = useState(() => bulanSekarang());
   const [showAddPos, setShowAddPos] = useState(false);
   const [showRealisasi, setShowRealisasi] = useState<string | null>(null);
   const [expandedPos, setExpandedPos] = useState<string | null>(null);
   const [formPos, setFormPos] = useState({ nama: '', icon: '💼', anggaran: '' });
-  const [formRealisasi, setFormRealisasi] = useState({ jumlah: '', kas_id: '', tanggal: new Date().toISOString().slice(0, 10), catatan: '' });
+  const [formRealisasi, setFormRealisasi] = useState({ jumlah: '', kas_id: '', tanggal: tanggalHariIni(), catatan: '' });
 
   // Template State (Local Storage persistent)
   const [templates, setTemplates] = useState<{ id: string; name: string; items: any[] }[]>(() => {
@@ -43,7 +43,7 @@ const Operasional: React.FC = () => {
     if (!showRealisasi || !formRealisasi.kas_id) return;
     const ok = await realisasiPosBiaya(showRealisasi, Number(formRealisasi.jumlah), formRealisasi.kas_id, formRealisasi.tanggal, formRealisasi.catatan);
     if (!ok) return;
-    setFormRealisasi({ jumlah: '', kas_id: '', tanggal: new Date().toISOString().slice(0, 10), catatan: '' });
+    setFormRealisasi({ jumlah: '', kas_id: '', tanggal: tanggalHariIni(), catatan: '' });
     setShowRealisasi(null);
   };
 
@@ -215,7 +215,7 @@ const Operasional: React.FC = () => {
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-center" onClick={e => e.stopPropagation()}>
-                        <button onClick={() => { setShowRealisasi(p.id); setFormRealisasi({ jumlah: '', kas_id: kasBisnis[0]?.id || '', tanggal: new Date().toISOString().slice(0, 10), catatan: '' }); }}
+                        <button onClick={() => { setShowRealisasi(p.id); setFormRealisasi({ jumlah: '', kas_id: kasBisnis[0]?.id || '', tanggal: tanggalHariIni(), catatan: '' }); }}
                           className="px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold hover:bg-blue-200">Catat Bayar</button>
                       </td>
                     </tr>

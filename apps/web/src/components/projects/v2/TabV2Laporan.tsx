@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import {
-  FileDown, Sparkles, Eye, Share2, Copy, X, Check, ExternalLink,
+  FileDown, Sparkles, Eye, Share2, Copy, X, Check, ExternalLink, FileText, BarChart3, Activity,
 } from 'lucide-react';
+import type { Content } from 'pdfmake/interfaces';
+import { initPdfMake, pdfToBlob, downloadBlob } from '../../../lib/pdf/pdfMakeSetup';
 import type { Project } from '../../../store/appStore';
 import type { RapItem } from '../../../services/rapService';
 import type { NormalizedProjectView } from '../../../lib/migration/project-normalize';
@@ -45,6 +47,7 @@ type Props = {
   project: Project;
   normalized: NormalizedProjectView;
   rapItems: RapItem[];
+  onNavigateTab?: (tab: 'analisa' | 'progress' | 'keuangan') => void;
 };
 
 type ReportKind =
@@ -53,8 +56,9 @@ type ReportKind =
   | 'Laporan Progress'
   | 'Laporan Klien (Ringkasan)';
 
-export default function TabV2Laporan({ project, normalized, rapItems }: Props) {
+export default function TabV2Laporan({ project, normalized, rapItems, onNavigateTab }: Props) {
   const [exporting, setExporting] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [reportType, setReportType] = useState<ReportKind>('Laporan Mingguan');
   const [reportDate, setReportDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -74,6 +78,98 @@ export default function TabV2Laporan({ project, normalized, rapItems }: Props) {
       showToast(e instanceof Error ? e.message : 'Gagal export', 'error');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExportPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const pdfMake = initPdfMake();
+      const content: Content[] = [
+        { text: reportType.toUpperCase(), style: 'eyebrow' },
+        { text: p.name, style: 'title' },
+        {
+          columns: [
+            { text: `Klien: ${p.client || '-'}`, style: 'muted' },
+            { text: `Per ${formatDateId(reportDate)}`, style: 'muted', alignment: 'right' },
+          ],
+          margin: [0, 4, 0, 14],
+        },
+      ];
+      if (reportType !== 'Laporan Keuangan') {
+        content.push(
+          { text: 'PROGRESS FISIK', style: 'section' },
+          {
+            table: {
+              widths: ['*', '*', '*'],
+              body: [[
+                { text: 'Rencana', style: 'th' },
+                { text: 'Realisasi', style: 'th' },
+                { text: 'Deviasi', style: 'th' },
+              ], [
+                `${p.progress.plan}%`,
+                `${p.progress.actual}%`,
+                `${p.progress.deviation >= 0 ? '+' : ''}${p.progress.deviation}%`,
+              ]],
+            },
+            layout: 'lightHorizontalLines',
+            margin: [0, 0, 0, 12],
+          },
+        );
+      }
+      if (reportType === 'Laporan Klien (Ringkasan)') {
+        content.push(
+          { text: 'STATUS PEMBAYARAN KONTRAK', style: 'section' },
+          {
+            table: {
+              widths: ['*', '*'],
+              body: [
+                ['Nilai Kontrak', formatRupiah(p.contractValue)],
+                ['Sudah Dibayar', formatRupiah(normalized.totalPemasukan)],
+                ['Sisa Tagihan', formatRupiah(p.budget.piutang)],
+              ],
+            },
+            layout: 'lightHorizontalLines',
+          },
+        );
+      } else if (reportType !== 'Laporan Progress') {
+        content.push(
+          { text: 'KEUANGAN & ANGGARAN', style: 'section' },
+          {
+            table: {
+              widths: ['*', '*'],
+              body: [
+                ['Nilai Kontrak', formatRupiah(p.contractValue)],
+                ['Total RAP', formatRupiah(p.rap.totalRAP)],
+                ['Realisasi Biaya', formatRupiah(p.rap.realisasi)],
+                ['Dana Masuk', formatRupiah(normalized.totalPemasukan)],
+                ['Saldo Kas Proyek', formatRupiah(p.saldo)],
+                ['Est. Laba', formatRupiah(p.rap.estLaba)],
+              ],
+            },
+            layout: 'lightHorizontalLines',
+          },
+        );
+      }
+      const doc = pdfMake.createPdf({
+        content,
+        defaultStyle: { fontSize: 10, color: '#0F172A' },
+        styles: {
+          eyebrow: { fontSize: 9, bold: true, color: '#0F7052', characterSpacing: 1.2, margin: [0, 0, 0, 4] },
+          title: { fontSize: 18, bold: true, color: '#0A3A2E' },
+          muted: { fontSize: 9, color: '#64748B' },
+          section: { fontSize: 10, bold: true, color: '#0A3A2E', margin: [0, 0, 0, 4] },
+          th: { bold: true, color: '#0A3A2E', fillColor: '#F4F7F5' },
+        },
+      });
+      const blob = await pdfToBlob(doc);
+      const slug = (s: string) => s.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
+      downloadBlob(blob, `${slug(reportType)}-${slug(p.name)}-${reportDate}.pdf`);
+      showToast(`${reportType} (PDF) diunduh`, 'success');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Gagal export PDF', 'error');
+    } finally {
+      setExportingPdf(false);
     }
   };
 
@@ -172,9 +268,61 @@ export default function TabV2Laporan({ project, normalized, rapItems }: Props) {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
-        <div className="flex items-center gap-2 font-bold text-slate-800 px-5 py-4 border-b">
-          <Sparkles className="w-5 h-5 text-emerald-600" /> Generate & Bagikan Laporan
+      <div
+        className="relative overflow-hidden rounded-[24px] p-6 text-white shadow-[0_18px_40px_-24px_rgba(10,77,56,0.55)]"
+        style={{ background: 'linear-gradient(135deg, #0A4D38 0%, #0F7052 100%)' }}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.16]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.55) 1px, transparent 1px)',
+            backgroundSize: '28px 28px, 28px 28px, 100% 100%',
+          }}
+        />
+        <div className="relative">
+          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-100/85 flex items-center gap-1.5 mb-2">
+            <FileText className="w-4 h-4" /> Laporan Proyek
+          </div>
+          <div className="text-2xl font-black tracking-tight">{p.name}</div>
+          <p className="text-sm text-emerald-50/80 mt-1">
+            Susun laporan {reportType.toLowerCase()} untuk internal maupun klien, lalu unduh sebagai PDF, Excel, atau bagikan via WhatsApp.
+          </p>
+          {onNavigateTab && (
+            <div className="flex flex-wrap gap-2 mt-4">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('analisa')}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white hover:bg-white/20"
+              >
+                <BarChart3 className="w-3.5 h-3.5" /> Analisa
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('progress')}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white hover:bg-white/20"
+              >
+                <Activity className="w-3.5 h-3.5" /> Progress
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('keuangan')}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white hover:bg-white/20"
+              >
+                <Sparkles className="w-3.5 h-3.5" /> Keuangan
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-[20px] border border-[#E5EAE8] bg-white shadow-sm overflow-hidden">
+        <div className="flex items-center gap-2 px-5 py-4 border-b border-[#E5EAE8]">
+          <Sparkles className="w-5 h-5 text-[#0A3A2E]" />
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0A3A2E]">
+            Generate & Bagikan Laporan
+          </span>
         </div>
         <div className="p-5 space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
@@ -183,7 +331,7 @@ export default function TabV2Laporan({ project, normalized, rapItems }: Props) {
               <select
                 value={reportType}
                 onChange={e => setReportType(e.target.value as ReportKind)}
-                className="mt-1 w-full px-3 py-2 rounded-xl border text-sm bg-white"
+                className="mt-1 w-full px-3 py-2 rounded-xl border border-[#E5EAE8] text-sm bg-white"
               >
                 <option value="Laporan Mingguan">Laporan Mingguan (Internal Lengkap)</option>
                 <option value="Laporan Keuangan">Laporan Keuangan & RAP</option>
@@ -197,46 +345,58 @@ export default function TabV2Laporan({ project, normalized, rapItems }: Props) {
                 type="date"
                 value={reportDate}
                 onChange={e => setReportDate(e.target.value)}
-                className="mt-1 w-full px-3 py-2 rounded-xl border text-sm"
+                className="mt-1 w-full px-3 py-2 rounded-xl border border-[#E5EAE8] text-sm"
               />
             </div>
           </div>
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <button
+              type="button"
+              onClick={handleExportPdf}
+              disabled={exportingPdf}
+              className="w-full py-3 bg-[#0A3A2E] text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#0A4D38]"
+            >
+              <FileText className="w-4 h-4" />
+              {exportingPdf ? 'Mengunduh...' : 'Download PDF'}
+            </button>
             <button
               type="button"
               onClick={handleExport}
               disabled={exporting}
-              className="w-full py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-emerald-700"
+              className="w-full py-3 bg-[#0F7052] text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#0A4D38]"
             >
               <FileDown className="w-4 h-4" />
-              {exporting ? 'Mengunduh...' : 'Download Workbook Excel'}
+              {exporting ? 'Mengunduh...' : 'Download Excel'}
             </button>
             <button
               type="button"
               onClick={handleShare}
-              className="w-full py-3 border border-emerald-200 bg-emerald-50 text-emerald-800 rounded-xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-emerald-100"
+              className="w-full py-3 border border-[#E5EAE8] bg-[#F4F7F5] text-[#0A3A2E] rounded-xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#E5EAE8]"
             >
               <Share2 className="w-4 h-4" />
-              Salin / Bagikan ke WhatsApp
+              Salin / Bagikan WhatsApp
             </button>
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b">
-          <div className="flex items-center gap-2 font-bold text-slate-800">
-            <Eye className="w-5 h-5 text-slate-500" /> Preview {reportType}
+      <div className="rounded-[20px] border border-[#E5EAE8] bg-white shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E5EAE8]">
+          <div className="flex items-center gap-2">
+            <Eye className="w-5 h-5 text-[#0A3A2E]" />
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0A3A2E]">
+              Preview {reportType}
+            </span>
           </div>
           <button
             type="button"
             onClick={handleCopyPreviewText}
-            className="text-xs font-bold text-emerald-700 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100"
+            className="text-xs font-bold text-[#0A3A2E] flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F4F7F5] hover:bg-[#E5EAE8]"
           >
             <Copy className="w-3.5 h-3.5" /> Salin Teks
           </button>
         </div>
-        <div className="p-5 bg-slate-50 m-4 rounded-xl text-sm space-y-4">
+        <div className="p-5 bg-[#F4F7F5] m-4 rounded-2xl border border-[#E5EAE8] text-sm space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="text-[11px] uppercase tracking-wide text-slate-500 font-bold">
               {reportType.toUpperCase()} — {p.name}

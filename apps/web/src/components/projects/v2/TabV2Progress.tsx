@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Activity, AlertTriangle, BarChart3, Calendar, Check, CheckCircle2,
-  Clock, Copy, GanttChart, List, Loader2, Plus, Route, Save, Trash2, TrendingDown, TrendingUp, User,
+  Clock, Copy, FileDown, GanttChart, List, Loader2, Plus, Route, Save, Trash2, TrendingDown, TrendingUp, User, Users,
 } from 'lucide-react';
 import {
   Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -103,6 +104,7 @@ type Props = {
   userId: string;
   canManage?: boolean;
   onRefresh: () => void | Promise<void>;
+  onNavigateTab?: (tab: 'analisa' | 'laporan' | 'keuangan' | 'rap') => void;
 };
 
 function clampPct(n: number): number {
@@ -130,9 +132,10 @@ function StatusBadge({ status }: { status: ReturnType<typeof workItemStatusLabel
 }
 
 export default function TabV2Progress({
-  normalized, project, workItems, userId, canManage = true, onRefresh,
+  normalized, project, workItems, userId, canManage = true, onRefresh, onNavigateTab,
 }: Props) {
   const updateProject = useAppStore(s => s.updateProject);
+  const navigate = useNavigate();
   const isDemoMode = useAppStore(s => s.isDemoMode);
   const tenant = useAppStore(s => s.tenant);
   const isDemoProject = isDemoOrInvalidUuid(
@@ -556,10 +559,24 @@ export default function TabV2Progress({
       )}
 
       {/* Hero */}
-      <div className="rounded-2xl p-6 bg-emerald-800 text-white shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <div
+        className="relative overflow-hidden rounded-[24px] p-6 text-white shadow-[0_18px_40px_-24px_rgba(10,77,56,0.55)]"
+        style={{
+          background: 'linear-gradient(135deg, #0A4D38 0%, #0F7052 100%)',
+        }}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.16]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.55) 1px, transparent 1px)',
+            backgroundSize: '28px 28px, 28px 28px, 100% 100%',
+          }}
+        />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="text-xs font-bold uppercase opacity-80 flex items-center gap-1.5 mb-2">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-100/85 flex items-center gap-1.5 mb-2">
               <Activity className="w-4 h-4" /> Progress Keseluruhan
             </div>
             <div className="text-5xl font-black tracking-tight">{summary.actual}%</div>
@@ -598,6 +615,35 @@ export default function TabV2Progress({
         <KpiCard label="Berjalan" value={String(summary.inProgress)} icon={Activity} tone="blue" />
         <KpiCard label="Terlambat" value={String(summary.overdue)} icon={AlertTriangle} tone={summary.overdue > 0 ? 'rose' : 'slate'} />
         <KpiCard label="Hari Tersisa" value={String(summary.daysLeft)} icon={Clock} tone={summary.daysLeft < 0 ? 'rose' : 'slate'} />
+      </div>
+
+      {/* Quick links */}
+      <div className="flex flex-wrap gap-2">
+        {onNavigateTab && (
+          <>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('analisa')}
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-white border border-[#E5EAE8] text-xs font-bold text-[#0A3A2E] hover:bg-[#F4F7F5]"
+            >
+              <BarChart3 className="w-3.5 h-3.5" /> Buka Analisa
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('laporan')}
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-white border border-[#E5EAE8] text-xs font-bold text-[#0A3A2E] hover:bg-[#F4F7F5]"
+            >
+              <FileDown className="w-3.5 h-3.5" /> Buat Laporan
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => navigate('/app/hr')}
+          className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-white border border-[#E5EAE8] text-xs font-bold text-[#0A3A2E] hover:bg-[#F4F7F5]"
+        >
+          <Users className="w-3.5 h-3.5" /> SDM & Karyawan
+        </button>
       </div>
 
       {/* View toggle */}
@@ -997,18 +1043,18 @@ function KpiCard({
   tone: 'emerald' | 'blue' | 'rose' | 'slate';
 }) {
   const colors = {
-    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-    blue: 'bg-blue-50 text-blue-700 border-blue-100',
-    rose: 'bg-rose-50 text-rose-700 border-rose-100',
-    slate: 'bg-slate-50 text-slate-700 border-slate-100',
+    emerald: 'text-emerald-700',
+    blue: 'text-blue-700',
+    rose: 'text-rose-600',
+    slate: 'text-[#0A3A2E]',
   };
   return (
-    <div className={`rounded-2xl border p-4 ${colors[tone]}`}>
-      <div className="flex items-center gap-2 mb-2 opacity-80">
+    <div className="rounded-[20px] border border-[#E5EAE8] bg-white p-4">
+      <div className="flex items-center gap-2 mb-2 text-slate-500">
         <Icon className="w-4 h-4" />
-        <span className="text-[10px] font-bold uppercase">{label}</span>
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]">{label}</span>
       </div>
-      <div className="text-2xl font-black">{value}</div>
+      <div className={`text-2xl font-black ${colors[tone]}`}>{value}</div>
     </div>
   );
 }

@@ -1,11 +1,11 @@
 import React, { useState, useRef } from 'react';
 import { Download, Printer } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatRupiah, formatRupiahShort } from '../utils/format';
+import { formatRupiah, formatRupiahShort, bulanSekarang } from '../utils/format';
 
 const Laporan: React.FC = () => {
   const {
-    project, posBiaya, investor, dividen,
+    project, posBiaya, investor, dividen, properti, praBayar,
     kasAkun,
     totalKasBisnis, totalKasProject, totalPiutang, totalStok,
     totalProperti, totalPraBayar, totalHutangDagang, totalHutangPajak,
@@ -15,32 +15,72 @@ const Laporan: React.FC = () => {
   const isDb = dataSource === 'database';
 
   const [activeTab, setActiveTab] = useState<'laba_rugi' | 'neraca' | 'arus_kas' | 'per_project' | 'investor_report' | 'budget_eval'>('laba_rugi');
-  const [filterBulan, setFilterBulan] = useState(() => trend[trend.length - 1]?.periode ?? new Date().toISOString().slice(0, 7));
+  const [filterBulan, setFilterBulan] = useState(() => trend[trend.length - 1]?.periode ?? bulanSekarang());
   const point = trend.find(t => t.periode === filterBulan) ?? trend[trend.length - 1];
-  const periodeLabel = new Date(`${filterBulan}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  const periodeLabel = isDb
+    ? new Date(`${filterBulan}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+    : `${new Date(`${trend[0]?.periode ?? filterBulan}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })} – ${new Date(`${filterBulan}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })} (kumulatif)`;
   const printRef = useRef<HTMLDivElement>(null);
 
   const posBulanIni = posBiaya.filter(p => p.bulan === filterBulan);
-  const totalOpsBulanIni = isDb ? (point?.opex ?? 0) : posBulanIni.reduce((s, p) => s + p.realisasi, 0);
+  const totalOpsBulanIni = posBulanIni.reduce((s, p) => s + p.realisasi, 0);
+
+  // Mode demo: laporan kumulatif sejak awal data (Jul 2026) s.d. bulan terpilih, dari data yang
+  // sama dengan neraca (omzet akrual, HPP, opex, penyusutan, amortisasi prabayar, PPh final),
+  // sehingga laba bersih − dividen = labaBerjalan (perubahan ekuitas di neraca).
+  const trendYtd = trend.filter(t => t.periode <= filterBulan);
+  const jumlahBulanYtd = trendYtd.length;
+  const omzetYtd = trendYtd.reduce((s, t) => s + t.omzet, 0);
+  const hppYtd = trendYtd.reduce((s, t) => s + t.hpp, 0);
+  const opexYtd = posBiaya.filter(p => p.bulan <= filterBulan).reduce((s, p) => s + p.realisasi, 0);
+  const penyusutanYtd = properti.reduce((s, p) => s + p.penyusutan_per_bulan, 0) * jumlahBulanYtd;
+  const periodeTerakhir = trend[trend.length - 1]?.periode;
+  const asOf = filterBulan === periodeTerakhir
+    ? new Date()
+    : new Date(new Date(`${filterBulan}-01T00:00:00`).getFullYear(), new Date(`${filterBulan}-01T00:00:00`).getMonth() + 1, 0, 23, 59, 59);
+  const amortisasiYtd = praBayar.reduce((s, p) => {
+    const hari = Math.max(0, Math.min(p.total_hari, Math.floor((asOf.getTime() - new Date(`${p.tanggal_mulai}T00:00:00`).getTime()) / 86400000)));
+    return s + (p.total_bayar * hari) / p.total_hari;
+  }, 0);
 
   // Kalkulasi Laba Rugi
-  // Mode database: laba rugi akrual dari buku besar per periode. Mode demo: perilaku asli paket.
-  const totalOmzet = point ? point.omzet : project.filter(p => p.status !== 'hold').reduce((s, p) => s + p.nilai_kontrak, 0);
-  const totalHPP = point ? point.hpp : project.reduce((s, p) => s + p.hpp_realisasi, 0);
+  // Mode database: laba rugi akrual dari buku besar per periode.
+  const totalOmzet = isDb ? (point?.omzet ?? 0) : omzetYtd;
+  const totalHPP = isDb ? (point?.hpp ?? 0) : hppYtd;
   const profitKotor = totalOmzet - totalHPP;
-  const profitBersih = profitKotor - totalOpsBulanIni;
-  // Estimasi PPh Final UMKM 0,5% dari omzet (bukan tarif 11% atas laba). Mode DB memakai beban pajak di buku besar.
-  const pajakEstimasi = isDb ? 0 : Math.round(totalOmzet * 0.005);
+  const totalOpex = isDb ? totalOpsBulanIni : opexYtd;
+  const penyusutan = isDb ? 0 : penyusutanYtd;
+  const amortisasi = isDb ? 0 : amortisasiYtd;
+  const profitBersih = profitKotor - totalOpex - penyusutan - amortisasi;
+  // PPh Final UMKM 0,5% dari omzet (bukan 11% atas laba). Mode DB memakai beban pajak di buku besar.
+  const pajakEstimasi = isDb ? 0 : Math.round(omzetYtd * 0.005);
   const profitSetelahPajak = profitBersih - pajakEstimasi;
   // Dividen adalah distribusi ekuitas, bukan beban; laba bersih perusahaan tidak dikurangi dividen.
   const labaBersihPerusahaan = profitSetelahPajak;
+  const dividenDibayarYtd = dividen
+    .filter(d => d.status === 'dibayar' && d.tanggal_bayar && d.tanggal_bayar.slice(0, 7) <= filterBulan)
+    .reduce((s, d) => s + d.jumlah_realisasi, 0);
   const marginKotor = totalOmzet > 0 ? (profitKotor / totalOmzet) * 100 : 0;
   const marginBersih = totalOmzet > 0 ? (profitBersih / totalOmzet) * 100 : 0;
+
+  const opexDetail = isDb
+    ? posBulanIni.filter(p => p.realisasi > 0).map(p => ({ id: p.id, icon: p.icon, nama: p.nama, realisasi: p.realisasi }))
+    : Object.values(posBiaya.filter(p => p.bulan <= filterBulan).reduce<Record<string, { id: string; icon: string; nama: string; realisasi: number }>>((acc, p) => {
+        acc[p.nama] = acc[p.nama]
+          ? { ...acc[p.nama], realisasi: acc[p.nama].realisasi + p.realisasi }
+          : { id: p.nama, icon: p.icon, nama: p.nama, realisasi: p.realisasi };
+        return acc;
+      }, {}));
+
+  const pendapatanDiakui = (p: typeof project[number]) => p.hpp_estimasi > 0 ? (p.hpp_realisasi / p.hpp_estimasi) * p.nilai_kontrak : 0;
+  const tampilkanRincianProyek = !isDb && filterBulan === periodeTerakhir;
 
   // Neraca
   const totalAset = ledger ? ledger.totalAktiva : totalKasBisnis + totalKasProject + totalPiutang + totalStok + totalProperti + totalPraBayar;
   const totalKewajiban = totalHutangDagang + totalHutangPajak + totalHutangLainnya;
-  const labaEstimasi = ledger ? labaBerjalan : profitBersih;
+  // labaBerjalan = laba tahun berjalan dari buku besar (DB) / laba kumulatif setelah dividen (demo),
+  // sehingga Total Aset = Kewajiban + Modal + Laba selalu seimbang.
+  const labaEstimasi = labaBerjalan;
   const totalModal = totalModalInvestor + totalLabaDitahan + labaEstimasi;
 
   const handlePrint = () => {
@@ -102,19 +142,20 @@ const Laporan: React.FC = () => {
                 <span className="font-black text-green-700 text-base">{formatRupiah(totalOmzet)}</span>
               </div>
               {isDb && <p className="pl-6 py-1.5 text-xs text-gray-400">Pendapatan diakui di buku besar periode {periodeLabel} (akun kategori pendapatan).</p>}
-              {!isDb && project.filter(p => p.status !== 'hold').map(p => (
+              {tampilkanRincianProyek && project.filter(p => p.status !== 'hold').map(p => (
                 <div key={p.id} className="flex justify-between py-1.5 pl-6 text-sm">
-                  <span className="text-gray-500">├─ {p.nama} ({p.klien})</span>
-                  <span className="text-gray-700 font-medium">{formatRupiah(p.nilai_kontrak)}</span>
+                  <span className="text-gray-500">├─ {p.nama} ({p.klien}) · kontrak {formatRupiahShort(p.nilai_kontrak)}</span>
+                  <span className="text-gray-700 font-medium">{formatRupiah(pendapatanDiakui(p))}</span>
                 </div>
               ))}
+              {tampilkanRincianProyek && <p className="pl-6 pb-1 text-xs text-gray-400">Pendapatan diakui akrual = HPP realisasi ÷ HPP estimasi × nilai kontrak (bukan nilai kontrak penuh).</p>}
 
               {/* HPP */}
               <div className="flex items-center justify-between py-2 border-b border-gray-100 mt-3">
                 <span className="font-bold text-gray-800 text-sm flex items-center gap-2">🏭 TOTAL BIAYA PRODUKSI (HPP)</span>
                 <span className="font-black text-red-600 text-base">({formatRupiah(totalHPP)})</span>
               </div>
-              {!isDb && project.filter(p => p.hpp_realisasi > 0).map(p => (
+              {tampilkanRincianProyek && project.filter(p => p.hpp_realisasi > 0).map(p => (
                 <div key={p.id} className="flex justify-between py-1.5 pl-6 text-sm">
                   <span className="text-gray-500">├─ HPP {p.nama}</span>
                   <span className="text-gray-700 font-medium">{formatRupiah(p.hpp_realisasi)}</span>
@@ -133,14 +174,26 @@ const Laporan: React.FC = () => {
               {/* Biaya Operasional */}
               <div className="flex items-center justify-between py-2 border-b border-gray-100 mt-3">
                 <span className="font-bold text-gray-800 text-sm">🏢 BIAYA OPERASIONAL</span>
-                <span className="font-black text-red-600 text-base">({formatRupiah(totalOpsBulanIni)})</span>
+                <span className="font-black text-red-600 text-base">({formatRupiah(totalOpex)})</span>
               </div>
-              {posBulanIni.filter(p => p.realisasi > 0).map(p => (
+              {opexDetail.map(p => (
                 <div key={p.id} className="flex justify-between py-1.5 pl-6 text-sm">
                   <span className="text-gray-500">├─ {p.icon} {p.nama}</span>
                   <span className="text-gray-700 font-medium">{formatRupiah(p.realisasi)}</span>
                 </div>
               ))}
+              {!isDb && (
+                <>
+                  <div className="flex justify-between py-2 pl-4 text-sm">
+                    <span className="text-gray-500">🏗️ Penyusutan Aset Tetap ({jumlahBulanYtd} bln × {formatRupiahShort(properti.reduce((s, p) => s + p.penyusutan_per_bulan, 0))})</span>
+                    <span className="text-red-500 font-medium">({formatRupiah(penyusutan)})</span>
+                  </div>
+                  <div className="flex justify-between py-2 pl-4 text-sm">
+                    <span className="text-gray-500">🛡️ Amortisasi Prabayar (asuransi)</span>
+                    <span className="text-red-500 font-medium">({formatRupiah(Math.round(amortisasi))})</span>
+                  </div>
+                </>
+              )}
 
               {/* Profit Bersih */}
               <div className="flex items-center justify-between py-3 bg-green-50 rounded-xl px-4 mt-3">
@@ -152,10 +205,12 @@ const Laporan: React.FC = () => {
               </div>
 
               {/* Pajak */}
-              <div className="flex justify-between py-2 pl-4 text-sm">
-                <span className="text-gray-500">📊 Pajak Estimasi (11%)</span>
-                <span className="text-red-500 font-medium">({formatRupiah(pajakEstimasi)})</span>
-              </div>
+              {!isDb && (
+                <div className="flex justify-between py-2 pl-4 text-sm">
+                  <span className="text-gray-500">🧾 PPh Final UMKM 0,5% × omzet</span>
+                  <span className="text-red-500 font-medium">({formatRupiah(pajakEstimasi)})</span>
+                </div>
+              )}
 
               {/* Profit Setelah Pajak */}
               <div className="flex items-center justify-between py-3 bg-emerald-50 rounded-xl px-4">
@@ -171,14 +226,14 @@ const Laporan: React.FC = () => {
 
               {/* Distribusi Laba */}
               <div className="bg-gray-50 rounded-xl p-4 mt-3 space-y-2">
-                <p className="text-xs font-bold text-gray-600">Distribusi Laba:</p>
+                <p className="text-xs font-bold text-gray-600">Distribusi Laba (dividen = distribusi ekuitas, bukan beban):</p>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Laba Ditahan (50%)</span>
-                  <span className="font-semibold">{formatRupiah(labaBersihPerusahaan * 0.5)}</span>
+                  <span className="text-gray-500">Dividen Dibayar (YTD)</span>
+                  <span className="font-semibold">({formatRupiah(dividenDibayarYtd)})</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Kas Masuk Bisnis (50%)</span>
-                  <span className="font-semibold">{formatRupiah(labaBersihPerusahaan * 0.5)}</span>
+                  <span className="text-gray-500">Ditambah ke Laba Ditahan</span>
+                  <span className="font-semibold text-emerald-700">{formatRupiah(labaBersihPerusahaan - dividenDibayarYtd)}</span>
                 </div>
               </div>
             </div>
@@ -222,7 +277,7 @@ const Laporan: React.FC = () => {
                   <div className="flex justify-between font-semibold text-sm text-gray-700 mt-2"><span>Modal:</span></div>
                   <div className="flex justify-between text-sm pl-3"><span className="text-gray-500">Modal Investor</span><span>{formatRupiah(totalModalInvestor)}</span></div>
                   <div className="flex justify-between text-sm pl-3"><span className="text-gray-500">Laba Ditahan</span><span>{formatRupiah(totalLabaDitahan)}</span></div>
-                  <div className="flex justify-between text-sm pl-3"><span className="text-gray-500">Laba Bersih</span><span>{formatRupiah(labaEstimasi)}</span></div>
+                  <div className="flex justify-between text-sm pl-3"><span className="text-gray-500">Laba Berjalan (setelah dividen)</span><span>{formatRupiah(labaEstimasi)}</span></div>
                   <div className="flex justify-between font-black text-base mt-3 pt-3 border-t-2 border-green-500">
                     <span className="text-green-700">TOTAL KEWAJIBAN + MODAL</span>
                     <span className="text-green-700">{formatRupiah(totalKewajiban + totalModal)}</span>
@@ -278,9 +333,10 @@ const Laporan: React.FC = () => {
         {activeTab === 'per_project' && (
           <div className="space-y-4">
             {project.map(p => {
-              const labaBersih = p.nilai_kontrak - p.hpp_realisasi;
-              const margin = p.nilai_kontrak > 0 ? (labaBersih / p.nilai_kontrak) * 100 : 0;
-              const progress = p.nilai_kontrak > 0 ? (p.hpp_realisasi / p.nilai_kontrak) * 100 : 0;
+              const pendapatan = pendapatanDiakui(p);
+              const labaBersih = pendapatan - p.hpp_realisasi;
+              const margin = pendapatan > 0 ? (labaBersih / pendapatan) * 100 : 0;
+              const progress = p.hpp_estimasi > 0 ? (p.hpp_realisasi / p.hpp_estimasi) * 100 : 0;
               const projDividen = dividen.filter(d => d.project_id === p.id);
               const totalDivProjek = projDividen.reduce((s, d) => s + d.jumlah_estimasi, 0);
 
@@ -298,14 +354,15 @@ const Laporan: React.FC = () => {
                     </div>
                   </div>
                   <div className="p-5">
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
                       <div className="text-center"><p className="text-xs text-gray-500">Nilai Kontrak</p><p className="font-black text-gray-900">{formatRupiahShort(p.nilai_kontrak)}</p></div>
+                      <div className="text-center"><p className="text-xs text-gray-500">Pendapatan Diakui</p><p className="font-black text-gray-900">{formatRupiahShort(pendapatan)}</p></div>
                       <div className="text-center"><p className="text-xs text-gray-500">HPP Realisasi</p><p className="font-black text-red-600">{formatRupiahShort(p.hpp_realisasi)}</p></div>
-                      <div className="text-center"><p className="text-xs text-gray-500">Laba Bersih</p><p className={`font-black ${labaBersih >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatRupiahShort(labaBersih)}</p></div>
+                      <div className="text-center"><p className="text-xs text-gray-500">Laba Diakui</p><p className={`font-black ${labaBersih >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatRupiahShort(labaBersih)}</p></div>
                       <div className="text-center"><p className="text-xs text-gray-500">Margin</p><p className={`font-black ${margin >= 20 ? 'text-green-600' : margin >= 10 ? 'text-yellow-600' : 'text-red-600'}`}>{margin.toFixed(1)}%</p></div>
                     </div>
                     <div className="mb-3">
-                      <div className="flex justify-between text-xs mb-1"><span className="text-gray-400">Progres HPP</span><span>{progress.toFixed(0)}%</span></div>
+                      <div className="flex justify-between text-xs mb-1"><span className="text-gray-400">Progres Proyek (HPP realisasi ÷ estimasi)</span><span>{progress.toFixed(0)}%</span></div>
                       <div className="h-2 bg-gray-100 rounded-full overflow-hidden"><div className={`h-full ${progress > 80 ? 'bg-red-500' : 'bg-blue-500'} rounded-full`} style={{ width: `${Math.min(100, progress)}%` }} /></div>
                     </div>
                     {projDividen.length > 0 && (
@@ -407,8 +464,12 @@ const Laporan: React.FC = () => {
                   <div className="flex gap-4 p-4 bg-blue-50 rounded-2xl border border-blue-100">
                     <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 font-black">?</div>
                     <div>
-                      <p className="text-xs font-black text-blue-900 uppercase">Akurasi Perencanaan</p>
-                      <p className="text-xs text-blue-700">Budgeting kamu bulan ini mencapai akurasi {((totalRealisasi / totalAnggaran) * 100).toFixed(1)}%. Konsistensi ini bagus untuk cash flow.</p>
+                      <p className="text-xs font-black text-blue-900 uppercase">Realisasi Anggaran</p>
+                      {totalAnggaran > 0 ? (
+                        <p className="text-xs text-blue-700">Realisasi bulan ini {((totalRealisasi / totalAnggaran) * 100).toFixed(1)}% dari anggaran operasional.</p>
+                      ) : (
+                        <p className="text-xs text-blue-700">Belum ada anggaran bulan ini untuk dibandingkan dengan realisasi.</p>
+                      )}
                     </div>
                   </div>
                 </div>

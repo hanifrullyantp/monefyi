@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import {
   Wallet, CreditCard, TrendingUp, Receipt, FileCheck, Info, Lock, Unlock,
-  Plus, ArrowLeftRight, FileText,
+  Plus, ArrowLeftRight, FileText, Activity, BarChart3,
 } from 'lucide-react';
 import type { ProjectCashMutationRow } from '../../../services/financeV2/projectCashLedgerService';
 import { reopenProjectCashAtomic } from '../../../services/financeV2/projectCashLedgerService';
@@ -36,10 +36,11 @@ type Props = {
   ledgerMutations?: ProjectCashMutationRow[];
   onRefresh: () => void | Promise<void>;
   onEditProject?: () => void;
+  onNavigateTab?: (tab: 'progress' | 'analisa' | 'laporan') => void;
 };
 
 export default function TabV2Keuangan({
-  normalized, balanceCheck, onOpenDiagnosis, project, orgId, userId, canManage, ledgerMutations = [], onRefresh, onEditProject,
+  normalized, balanceCheck, onOpenDiagnosis, project, orgId, userId, canManage, ledgerMutations = [], onRefresh, onEditProject, onNavigateTab,
 }: Props) {
   const tenant = useAppStore(s => s.tenant);
   const [modal, setModal] = useState<ModalKind>(null);
@@ -140,6 +141,31 @@ export default function TabV2Keuangan({
 
   return (
     <div className="space-y-5 pb-4">
+      {onNavigateTab && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigateTab('progress')}
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-white border border-[#E5EAE8] text-xs font-bold text-[#0A3A2E] hover:bg-[#F4F7F5]"
+          >
+            <Activity className="w-3.5 h-3.5" /> Lihat Progress
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('analisa')}
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-white border border-[#E5EAE8] text-xs font-bold text-[#0A3A2E] hover:bg-[#F4F7F5]"
+          >
+            <BarChart3 className="w-3.5 h-3.5" /> Buka Analisa
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('laporan')}
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-[#0A3A2E] text-xs font-bold text-white hover:bg-[#0A4D38]"
+          >
+            <FileText className="w-3.5 h-3.5" /> Buat Laporan
+          </button>
+        </div>
+      )}
       {canManage && project.finance_status !== 'finance_closed'
         && (project.status === 'completed' || normalized.totalPemasukan > 0) && (
         <div className="bg-violet-50 border border-violet-100 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">

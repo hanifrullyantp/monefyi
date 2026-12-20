@@ -1508,6 +1508,14 @@ export function FroyekChatWorkspace({
                             {msg.sourceCitation && (
                               <span className="truncate text-[10px]">{msg.sourceCitation}</span>
                             )}
+                            {msg.localFallback && (
+                              <span
+                                className="rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900"
+                                title="Jawaban tersimpan lokal dan belum tersinkron ke server"
+                              >
+                                local_fallback
+                              </span>
+                            )}
                           </div>
                         )}
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, AlertTriangle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatRupiah, formatRupiahShort, formatTanggal, hitungNilaiSisaPraBayar, hitungPersentasePraBayar } from '../utils/format';
+import { formatRupiah, formatRupiahShort, formatTanggal, hitungNilaiSisaPraBayar, hitungPersentasePraBayar, tanggalHariIni } from '../utils/format';
 import Modal from '../components/ui/Modal';
 import Badge from '../components/ui/Badge';
 
@@ -17,7 +17,7 @@ const StokTab: React.FC = () => {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await addStok({ nama_bahan: form.nama_bahan, satuan: form.satuan, jumlah: Number(form.jumlah), harga_satuan: Number(form.harga_satuan), total_nilai: Number(form.jumlah) * Number(form.harga_satuan), tanggal_update: new Date().toISOString().slice(0, 10), stok_minimum: Number(form.stok_minimum) || 0, catatan: form.catatan });
+    const ok = await addStok({ nama_bahan: form.nama_bahan, satuan: form.satuan, jumlah: Number(form.jumlah), harga_satuan: Number(form.harga_satuan), total_nilai: Number(form.jumlah) * Number(form.harga_satuan), tanggal_update: tanggalHariIni(), stok_minimum: Number(form.stok_minimum) || 0, catatan: form.catatan });
     if (!ok) return;
     setForm({ nama_bahan: '', satuan: '', jumlah: '', harga_satuan: '', stok_minimum: '', catatan: '' });
     setShowAdd(false);
@@ -173,7 +173,7 @@ const StokTab: React.FC = () => {
 const PropertiTab: React.FC = () => {
   const { properti, addProperti, totalProperti } = useApp();
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ nama_aset: '', kategori: 'Peralatan', nilai_beli: '', umur_pakai_bulan: '', tanggal_beli: new Date().toISOString().slice(0, 10), kondisi: 'Baik' as 'Baik' | 'Perlu Servis' | 'Rusak', catatan: '' });
+  const [form, setForm] = useState({ nama_aset: '', kategori: 'Peralatan', nilai_beli: '', umur_pakai_bulan: '', tanggal_beli: tanggalHariIni(), kondisi: 'Baik' as 'Baik' | 'Perlu Servis' | 'Rusak', catatan: '' });
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();

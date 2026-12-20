@@ -438,6 +438,8 @@ export default function AdminAgentAiPanel({
   const [loading, setLoading] = useState(false);
   const [gapBusyId, setGapBusyId] = useState<string | null>(null);
   const [gapStatusNote, setGapStatusNote] = useState<string | null>(null);
+  const agentHistory = module08?.agentHistory ?? [];
+  const latestAgentHistory = agentHistory.length > 0 ? agentHistory[agentHistory.length - 1] : null;
 
   async function handleClusterGaps() {
     setGapBusyId('__cluster__');
@@ -1083,7 +1085,7 @@ export default function AdminAgentAiPanel({
             </p>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold text-[11px]">
-            Preview Lokal · Penguji Awam PUAS
+            Status modul 08: {module08?.status ?? 'perlu_data'} · Skor {module08?.score ?? '—'}/100
           </span>
         </div>
 
@@ -1094,27 +1096,33 @@ export default function AdminAgentAiPanel({
               Versi <span className="font-mono font-bold">{APP_KB_VERSION}</span> · diperbarui <span className="font-mono">{APP_KB_UPDATED_AT}</span>
             </div>
             <div className="text-[11px] text-[#5B6B7A]">
-              {APP_KNOWLEDGE_ENTRIES.length} topik resmi aplikasi · 20 uji pertanyaan (100% jujur pada fitur yang tidak tersedia).
+              {APP_KNOWLEDGE_ENTRIES.length} topik resmi aplikasi · {agentHistory.length} catatan riwayat agent di ledger.
             </div>
           </div>
 
           <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
-            <div className="font-bold text-[#0F172A]">Playwright 7 Skenario &amp; Penguji Awam</div>
+            <div className="font-bold text-[#0F172A]">Verifikasi Terakhir (dari Ledger JSON)</div>
             <div className="text-[#334155]">
-              <strong>7/7 skenario lulus</strong> (0 error konsol/halaman, 0 overflow mobile 380px)
+              {latestAgentHistory ? (
+                <>
+                  <strong>{latestAgentHistory.date}</strong> · {latestAgentHistory.agent} · Skor {latestAgentHistory.scoreAfter}/100
+                </>
+              ) : (
+                'Belum ada catatan verifikasi.'
+              )}
             </div>
             <div className="text-[11px] text-[#5B6B7A]">
-              Putaran 2 Penguji Awam: <strong>PUAS</strong> (desktop terang/gelap &amp; mobile 380×812).
+              {latestAgentHistory?.summary ?? 'Riwayat agent diambil dari froyek-readiness.json modul 08.'}
             </div>
           </div>
 
           <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-3 space-y-1">
             <div className="font-bold text-[#0F172A]">Kecukupan Model &amp; Status Live</div>
             <div className="text-[#334155]">
-              Primer: <span className="font-mono font-bold">{FREE_OPENROUTER_MODELS[0]?.id ?? 'meta/muse-ember-1.1:free'}</span>
+              Primer: <span className="font-mono font-bold">{FREE_OPENROUTER_MODELS[0]?.id ?? '—'}</span>
             </div>
             <div className="text-[11px] text-[#5B6B7A]">
-              Status uji live OpenRouter: <span className="font-mono font-bold">MENUNGGU_SESI_PEMILIK</span> (handler angka berjalan deterministik lokal).
+              Status uji live OpenRouter: <span className="font-mono font-bold">{h7SmokeReportJson.liveOpenRouterStatus}</span> ({h7SmokeReportJson.passedScenarios}/{h7SmokeReportJson.totalScenarios} skenario lulus).
             </div>
           </div>
         </div>

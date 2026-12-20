@@ -227,6 +227,18 @@ function persistSnapshot(state: ChatWorkspaceState): void {
   });
 }
 
+function markLocalFallback(messageId: string): void {
+  useChatWorkspaceStore.setState((s) => ({
+    messagesBySession: Object.fromEntries(
+      Object.entries(s.messagesBySession).map(([sid, list]) => [
+        sid,
+        list.map((m) => (m.id === messageId ? { ...m, localFallback: true } : m)),
+      ]),
+    ),
+  }));
+  persistSnapshot(useChatWorkspaceStore.getState());
+}
+
 export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
   orgId: 'demo',
   userId: 'demo-owner',
@@ -559,7 +571,9 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       ),
     }));
     persistSnapshot(get());
-    void syncUpsertMessageToDb(msg);
+    void syncUpsertMessageToDb(msg).then((ok) => {
+      if (!ok) markLocalFallback(msg.id);
+    });
     void syncPatchSessionToDb(sessionId, state.orgId, {
       ...(shouldAutoTitle ? { title: nextTitle } : {}),
       rollingSummary: nextSummary,
@@ -620,7 +634,9 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       ),
     }));
     persistSnapshot(get());
-    void syncUpsertMessageToDb(msg);
+    void syncUpsertMessageToDb(msg).then((ok) => {
+      if (!ok) markLocalFallback(msg.id);
+    });
     void syncPatchSessionToDb(sessionId, state.orgId, {
       rollingSummary: nextSummary,
       lastMessageAt: now,
@@ -630,15 +646,10 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
   },
 
   updateMessage: (sessionId, messageId, patch) => {
-    let updatedMsg: PersistentChatMessage | null = null;
     const now = new Date().toISOString();
     set((s) => {
       const list = s.messagesBySession[sessionId] ?? [];
-      const nextList = list.map((m) => {
-        if (m.id !== messageId) return m;
-        updatedMsg = { ...m, ...patch };
-        return updatedMsg;
-      });
+      const nextList = list.map((m) => (m.id === messageId ? { ...m, ...patch } : m));
       return {
         messagesBySession: { ...s.messagesBySession, [sessionId]: nextList },
         sessions: s.sessions.map((sess) =>
@@ -647,8 +658,11 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
       };
     });
     persistSnapshot(get());
+    const updatedMsg = (get().messagesBySession[sessionId] ?? []).find((m) => m.id === messageId);
     if (updatedMsg) {
-      void syncUpsertMessageToDb(updatedMsg);
+      void syncUpsertMessageToDb(updatedMsg).then((ok) => {
+        if (!ok) markLocalFallback(updatedMsg.id);
+      });
     }
   },
 

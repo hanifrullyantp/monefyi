@@ -109,6 +109,9 @@ interface AppContextType {
   loading: boolean;
   busy: boolean;
   error: string | null;
+  errorInfo: repo.FinanceLoadErrorInfo | null;
+  hasData: boolean;
+  isEmpty: boolean;
   loadedAt: string | null;
   journalCount: number;
   journalTruncated: boolean;
@@ -201,7 +204,10 @@ export interface AppProviderProps {
   onProjectsChanged?: () => void | Promise<void>;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 const DEMO_DATA: repo.BizFinanceData = {
   accounts: [],
@@ -213,30 +219,28 @@ const DEMO_DATA: repo.BizFinanceData = {
   investor: investorData, labaDitahan: labaDitahanData, posBiaya: posBiayaData,
   project: projectData, dividen: dividenData, reviewQueue: [], counterparties: [], partyDebtSummary: [], payablePayments: [], receivablePayments: [], journalCount: 0, loadedAt: '',
   journalTruncated: false,
-  trend: (() => {
-    const now = new Date();
-    const bulanSingkat = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    return grafikOmzetData.map((g, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - (grafikOmzetData.length - 1 - i), 1);
-      return {
-        periode: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-        bulan: bulanSingkat[d.getMonth()],
-        omzet: g.omzet, hpp: g.hpp,
-        opex: 0, profit: g.profit, kasMasuk: g.omzet, kasKeluar: g.hpp,
-      };
-    });
-  })(),
+  trend: grafikOmzetData.map(g => {
+    const rows = kasTransaksiData.filter(t => t.tanggal.startsWith(g.periode));
+    const sum = (jenis: 'masuk' | 'keluar') => rows.filter(t => t.jenis === jenis).reduce((s, t) => s + t.jumlah, 0);
+    return {
+      periode: g.periode,
+      bulan: g.bulan,
+      omzet: g.omzet, hpp: g.hpp,
+      opex: g.opex, profit: g.profit, kasMasuk: sum('masuk'), kasKeluar: sum('keluar'),
+    };
+  }),
 };
 
 export const AppProvider: React.FC<AppProviderProps> = ({
   children, orgId, userId, businessName = 'Froyek', projects = [], demo = false,
   activePage: controlledPage, onNavigate, onProjectsChanged,
 }) => {
-  const dataSource: BizDataSource = demo || !orgId ? 'demo' : 'database';
-  const [data, setData] = useState<repo.BizFinanceData | null>(dataSource === 'demo' ? DEMO_DATA : null);
-  const [loading, setLoading] = useState(dataSource === 'database');
+  const dataSource: BizDataSource = demo ? 'demo' : 'database';
+  const [data, setData] = useState<repo.BizFinanceData | null>(demo ? DEMO_DATA : null);
+  const [loading, setLoading] = useState(!demo);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorInfo, setErrorInfo] = useState<repo.FinanceLoadErrorInfo | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [localPage, setLocalPage] = useState('dashboard');
   const [pageFocus, setPageFocus] = useState<PageFocus | null>(null);
@@ -276,14 +280,27 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   const removeToast = useCallback((id: string) => setToasts(prev => prev.filter(t => t.id !== id)), []);
 
   const refresh = useCallback(async () => {
-    if (dataSource !== 'database' || !orgId) return;
+    if (dataSource !== 'database') return;
+    if (!orgId) {
+      // Tunggu hidrasi sesi & organisasi aktif; jangan query dengan org_id kosong.
+      setLoading(true);
+      return;
+    }
     setLoading(prev => prev || !data);
     try {
       const next = await repo.loadBizFinanceData(orgId, projectsRef.current);
       setData(next);
       setError(null);
+      setErrorInfo(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (e instanceof repo.FinanceLoadError) {
+        setError(e.message);
+        setErrorInfo({ stage: e.stage, code: e.code, detail: e.message });
+      } else {
+        const detail = e instanceof Error ? e.message : String(e);
+        setError(detail);
+        setErrorInfo({ stage: 'mapping', code: null, detail });
+      }
     } finally {
       setLoading(false);
     }
@@ -291,9 +308,27 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   }, [dataSource, orgId]);
 
   useEffect(() => {
-    if (dataSource === 'demo') { setData(DEMO_DATA); setLoading(false); return; }
+    if (dataSource === 'demo') {
+      setData(DEMO_DATA);
+      setError(null);
+      setErrorInfo(null);
+      setLoading(false);
+      return;
+    }
     setData(null);
-    void refresh();
+    setError(null);
+    setErrorInfo(null);
+    setLoading(true);
+    if (orgId) {
+      void refresh();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setError('Organisasi aktif tidak ditemukan untuk akun ini. Pastikan akun tergabung dalam organisasi, lalu muat ulang halaman.');
+      setErrorInfo({ stage: 'org', code: null, detail: 'orgId kosong setelah 10 detik menunggu hidrasi sesi & tenant.' });
+      setLoading(false);
+    }, 10000);
+    return () => clearTimeout(timer);
   }, [dataSource, orgId, refresh]);
 
   // Proyek dari store berubah → petakan ulang tanpa round-trip penuh.
@@ -309,6 +344,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   const run = useCallback(async (label: string, fn: () => Promise<void>, opts?: { reloadProjects?: boolean }) => {
     if (dataSource === 'demo') {
       addToast('info', 'Mode demo: data contoh tidak disimpan. Masuk ke organisasi untuk mencatat transaksi nyata.');
+      return false;
+    }
+    if (!orgId) {
+      addToast('error', 'Organisasi aktif belum selesai dimuat. Tunggu sebentar lalu coba lagi.');
       return false;
     }
     setBusy(true);
@@ -327,7 +366,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     }
   }, [dataSource, addToast, refresh, onProjectsChanged]);
 
-  const d = data ?? DEMO_DATA;
+  const d = data ?? (dataSource === 'demo' ? DEMO_DATA : repo.emptyBizFinanceData());
 
   // ============ KAS ============
   const addKasAkun = useCallback((nama: string, saldoAwal: number) =>
@@ -622,7 +661,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     payablePayments: d.payablePayments ?? [],
     receivablePayments: d.receivablePayments ?? [],
     createExternalParty,
-    dataSource, loading, busy, error, loadedAt: data?.loadedAt || null, journalCount: data?.journalCount || 0,
+    dataSource, loading, busy, error, errorInfo,
+    hasData: data !== null,
+    isEmpty: dataSource === 'database' && data !== null && repo.isFinanceDataEmpty(data),
+    loadedAt: data?.loadedAt || null, journalCount: data?.journalCount || 0,
     journalTruncated: data?.journalTruncated || false, trend: d.trend,
     ledger, businessName, refresh,
     activePage, setActivePage, pageFocus, navigateTo, clearPageFocus, toasts, addToast, removeToast,

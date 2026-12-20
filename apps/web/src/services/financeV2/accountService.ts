@@ -53,7 +53,7 @@ export async function ensureChartOfAccounts(orgId: string): Promise<void> {
     || /di_luar_wewenang|permission denied|akses_ditolak/i.test(error.message || '');
 
   if (isPermissionError) {
-    if (existingTypes.has('kas') && existingTypes.has('laba')) {
+    if (existingTypes.size > 0) {
       return;
     }
     throw new Error(
@@ -61,7 +61,13 @@ export async function ensureChartOfAccounts(orgId: string): Promise<void> {
     );
   }
 
-  throw new Error(error.message);
+  // RPC seed gagal (mis. timeout/jaringan) tetapi COA sudah punya akun: lanjutkan dengan akun yang ada.
+  if (existingTypes.size > 0 && !selErr) {
+    return;
+  }
+
+  const code = error.code ? ` [${error.code}]` : '';
+  throw new Error(`Gagal menyiapkan Chart of Accounts: ${error.message || 'kesalahan tidak diketahui'}${code}`);
 }
 
 export async function loadAccountsByType(

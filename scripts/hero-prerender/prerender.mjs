@@ -7,6 +7,7 @@
 //   node scripts/hero-prerender/prerender.mjs --page     # hanya bangun halaman (pakai frame yang ada)
 //   node scripts/hero-prerender/prerender.mjs --frames   # hanya render frame
 //   node scripts/hero-prerender/prerender.mjs --frames --only=desktop
+//   HERO_RESUME=1 node scripts/hero-prerender/prerender.mjs --frames --only=mobile  # lanjutkan frame yang belum ada
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -91,10 +92,11 @@ function buildRenderPage(source) {
   return html;
 }
 
-function buildCaptureScript(setName, frameCount) {
+function buildCaptureScript(setName, frameCount, existingFrames = []) {
   return `(async () => {
   const SET = ${JSON.stringify(setName)};
   const N = ${frameCount};
+  const SKIP = new Set(${JSON.stringify(existingFrames)});
   const post = (u, body) => fetch(u, { method: 'POST', body });
   window.addEventListener('error', e => post('/log', 'JS error: ' + e.message + ' @' + e.lineno + ':' + e.colno));
   window.addEventListener('unhandledrejection', e => post('/log', 'Rejection: ' + e.reason));
@@ -108,6 +110,10 @@ function buildCaptureScript(setName, frameCount) {
     await new Promise(r => setTimeout(r, 2500));
     post('/log', 'ready ' + SET + ' in ' + (Date.now() - t0) + 'ms');
     for (let i = 0; i < N; i++) {
+      if (SKIP.has(i)) {
+        if (i % 10 === 0) post('/log', SET + ' frame ' + i + '/' + N + ' (sudah ada)');
+        continue;
+      }
       const p = N === 1 ? 0 : i / (N - 1);
       const url = window.__heroRender(p);
       if (!url || url.indexOf('data:image') !== 0) throw new Error('toDataURL gagal di frame ' + i);
@@ -173,7 +179,14 @@ function startServer(renderHtml, captureJs, framesDir, state) {
 
 async function renderSet(setName, renderHtml, framesDir) {
   const cfg = SETS[setName];
-  const captureJs = buildCaptureScript(setName, cfg.frames);
+  const setDir = path.join(framesDir, setName);
+  let existingFrames = [];
+  if (process.env.HERO_RESUME === '1' && fs.existsSync(setDir)) {
+    existingFrames = fs.readdirSync(setDir)
+      .map((f) => { const m = /^(\d{3})\.webp$/.exec(f); return m ? Number(m[1]) : -1; })
+      .filter((n) => n >= 0 && n < cfg.frames);
+  }
+  const captureJs = buildCaptureScript(setName, cfg.frames, existingFrames);
   const state = { done: false, error: null, logs: [], elapsed: null };
   const server = await startServer(renderHtml, captureJs, framesDir, state);
   const port = server.address().port;

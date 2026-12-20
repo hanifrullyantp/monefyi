@@ -832,6 +832,14 @@ export default function KantorAiChatPanel({
                                   Mode ringkas (hitungan otomatis)
                                 </span>
                               )}
+                              {msg.localFallback && (
+                                <span
+                                  className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900"
+                                  title="Jawaban tersimpan lokal dan belum tersinkron ke server"
+                                >
+                                  local_fallback
+                                </span>
+                              )}
                               {msg.llmStatus === 'kunci_openrouter_belum_diatur' && (
                                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
                                   Asisten AI belum aktif

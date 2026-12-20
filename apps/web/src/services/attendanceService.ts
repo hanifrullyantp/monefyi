@@ -3,12 +3,14 @@ import { supabase } from '../lib/supabase';
 import { assertNoDbError } from '../lib/supabaseErrors';
 import { useAppStore } from '../store/appStore';
 import type { AttendanceSettings } from '../utils/attendanceSettings';
-import { getCurrentPosition, isInsideWorkSite, type GeoPosition } from '../utils/geoUtils';
+import { MAX_GPS_ACCURACY_M } from '../utils/attendanceSettings';
+import { distanceMeters, getCurrentPosition, type GeoPosition } from '../utils/geoUtils';
 
 const PROFILE_BY_USER = 'profiles!user_id';
 
 export type AttendanceType = 'check_in' | 'check_out';
 export type AttendanceSource = 'manual' | 'admin_manual' | 'geofence' | 'wifi_auto';
+export type GeofenceStatus = 'inside' | 'offsite' | 'gps_low_accuracy' | 'offline_no_gps' | 'not_configured';
 
 export interface AttendanceRecord {
   id: string;
@@ -25,6 +27,8 @@ export interface AttendanceRecord {
   location_accuracy?: number | null;
   is_offsite?: boolean;
   source?: AttendanceSource;
+  geofence_status?: GeofenceStatus | null;
+  geofence_distance_m?: number | null;
 }
 
 export interface PartialDayInfo {
@@ -58,6 +62,8 @@ type DbAttendanceRow = {
   location_accuracy?: number | null;
   is_offsite?: boolean | null;
   source?: AttendanceSource | null;
+  geofence_status?: GeofenceStatus | null;
+  geofence_distance_m?: number | null;
   profiles?: { name?: string | null } | null;
 };
 
@@ -77,6 +83,8 @@ function mapRow(row: DbAttendanceRow, fallbackName = 'Karyawan'): AttendanceReco
     location_accuracy: row.location_accuracy ?? null,
     is_offsite: row.is_offsite ?? false,
     source: row.source ?? 'manual',
+    geofence_status: row.geofence_status ?? null,
+    geofence_distance_m: row.geofence_distance_m ?? null,
   };
 }
 
@@ -84,31 +92,130 @@ export interface LocationCheckResult {
   position?: GeoPosition;
   isOffsite: boolean;
   distanceM?: number;
+  status: GeofenceStatus;
+  autoApproved: boolean;
   message?: string;
+}
+
+/**
+ * Work-site geofence rule: inside radius with usable GPS accuracy is auto-approved.
+ * Outside radius needs HR approval; weak/no GPS never auto-approves.
+ */
+export function evaluateWorkSiteGeofence(
+  position: GeoPosition | null,
+  settings: Pick<AttendanceSettings, 'geofence_enabled' | 'work_site'>,
+  unavailableMessage?: string,
+): LocationCheckResult {
+  const site = settings.work_site;
+  if (!settings.geofence_enabled || !site) {
+    return {
+      position: position ?? undefined,
+      isOffsite: false,
+      status: 'not_configured',
+      autoApproved: false,
+    };
+  }
+  if (!position) {
+    return {
+      isOffsite: false,
+      status: 'offline_no_gps',
+      autoApproved: false,
+      message: unavailableMessage || 'Lokasi tidak tersedia. Absensi dicatat manual.',
+    };
+  }
+  const distance = Math.round(
+    distanceMeters(position.latitude, position.longitude, site.lat, site.lng),
+  );
+  const siteLabel = site.name ? ` (${site.name})` : '';
+  const accuracy = position.accuracy;
+  if (typeof accuracy === 'number' && accuracy > MAX_GPS_ACCURACY_M) {
+    return {
+      position,
+      distanceM: distance,
+      isOffsite: distance > site.radius_m,
+      status: 'gps_low_accuracy',
+      autoApproved: false,
+      message: `Akurasi GPS rendah (±${Math.round(accuracy)} m). Absensi tidak disetujui otomatis.`,
+    };
+  }
+  if (distance <= site.radius_m) {
+    return {
+      position,
+      distanceM: distance,
+      isOffsite: false,
+      status: 'inside',
+      autoApproved: true,
+    };
+  }
+  return {
+    position,
+    distanceM: distance,
+    isOffsite: true,
+    status: 'offsite',
+    autoApproved: false,
+    message: `Anda ${distance} m dari lokasi kerja${siteLabel} (radius ${site.radius_m} m). Absensi tercatat dan perlu persetujuan HRD.`,
+  };
 }
 
 export async function resolveAttendanceLocation(
   settings: AttendanceSettings,
 ): Promise<LocationCheckResult> {
   if (!settings.geofence_enabled || !settings.work_site) {
-    return { isOffsite: false };
+    return { isOffsite: false, status: 'not_configured', autoApproved: false };
   }
   try {
     const position = await getCurrentPosition();
-    const inside = isInsideWorkSite(position, settings.work_site);
-    return {
-      position,
-      isOffsite: !inside,
-      message: inside
-        ? undefined
-        : `Anda di luar lokasi kerja${settings.work_site.name ? ` (${settings.work_site.name})` : ''}. Absensi tetap dicatat.`,
-    };
+    return evaluateWorkSiteGeofence(position, settings);
   } catch (e) {
+    return evaluateWorkSiteGeofence(
+      null,
+      settings,
+      e instanceof Error ? e.message : 'Lokasi tidak tersedia.',
+    );
+  }
+}
+
+export interface AttendanceStatusInfo {
+  label: string;
+  tone: 'ok' | 'warn' | 'danger' | 'neutral';
+  autoApproved: boolean;
+}
+
+export function describeAttendanceStatus(
+  record: Pick<
+    AttendanceRecord,
+    'source' | 'is_offsite' | 'geofence_status' | 'location_accuracy' | 'geofence_distance_m'
+  >,
+): AttendanceStatusInfo {
+  if (record.source === 'wifi_auto') {
     return {
-      isOffsite: false,
-      message: e instanceof Error ? e.message : 'Lokasi tidak tersedia.',
+      label: record.is_offsite ? 'WiFi kantor · perlu persetujuan' : 'Sah otomatis · WiFi kantor',
+      tone: record.is_offsite ? 'danger' : 'ok',
+      autoApproved: !record.is_offsite,
     };
   }
+  if (record.source === 'admin_manual') {
+    return { label: 'Manual HRD', tone: 'neutral', autoApproved: false };
+  }
+  if (record.geofence_status === 'gps_low_accuracy') {
+    return { label: 'GPS lemah · perlu verifikasi', tone: 'warn', autoApproved: false };
+  }
+  if (record.geofence_status === 'offline_no_gps') {
+    return { label: 'Tanpa GPS · perlu verifikasi', tone: 'warn', autoApproved: false };
+  }
+  if (record.is_offsite) {
+    return { label: 'Di luar area · perlu persetujuan', tone: 'danger', autoApproved: false };
+  }
+  if (record.source === 'geofence') {
+    const dist = typeof record.geofence_distance_m === 'number'
+      ? ` (${record.geofence_distance_m} m)`
+      : '';
+    return { label: `Sah otomatis · dalam radius${dist}`, tone: 'ok', autoApproved: true };
+  }
+  if (record.geofence_status === 'inside') {
+    return { label: 'Dalam radius proyek', tone: 'ok', autoApproved: true };
+  }
+  return { label: 'Manual', tone: 'neutral', autoApproved: false };
 }
 
 function buildInsertPayload(
@@ -151,6 +258,7 @@ export async function recordAttendance(entry: {
   project_id?: string;
   project_name?: string;
   note?: string;
+  recorded_at?: string;
   latitude?: number | null;
   longitude?: number | null;
   location_accuracy?: number | null;

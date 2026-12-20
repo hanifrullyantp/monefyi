@@ -151,21 +151,94 @@ async function loadInvestorTransactions(investorIds: string[]): Promise<Investor
 }
 
 /** Muat seluruh data modul untuk satu organisasi. */
+export type FinanceLoadStage =
+  | 'org' | 'coa' | 'accounts' | 'journals' | 'receivables' | 'payables' | 'inventory'
+  | 'fixed_assets' | 'prepaid' | 'investors' | 'opex' | 'mapping';
+
+export interface FinanceLoadErrorInfo {
+  stage: FinanceLoadStage;
+  code: string | null;
+  detail: string;
+}
+
+export class FinanceLoadError extends Error {
+  readonly stage: FinanceLoadStage;
+  readonly code: string | null;
+
+  constructor(stage: FinanceLoadStage, cause: unknown) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    super(detail);
+    this.name = 'FinanceLoadError';
+    this.stage = stage;
+    const rawCode = (cause as { code?: unknown } | null)?.code;
+    this.code = typeof rawCode === 'string' ? rawCode : null;
+  }
+}
+
 export async function loadBizFinanceData(orgId: string, projects: DbProject[]): Promise<BizFinanceData> {
-  await ensureChartOfAccounts(orgId);
+  try {
+    return await loadBizFinanceDataInner(orgId, projects);
+  } catch (e) {
+    if (e instanceof FinanceLoadError) throw e;
+    throw new FinanceLoadError('mapping', e);
+  }
+}
+
+/** Organisasi baru dianggap kosong bila belum ada jurnal maupun data operasional apa pun. */
+export function isFinanceDataEmpty(data: BizFinanceData): boolean {
+  return data.journals.length === 0
+    && data.piutang.length === 0
+    && data.hutangDagang.length === 0
+    && data.hutangPajak.length === 0
+    && data.hutangLainnya.length === 0
+    && data.stok.length === 0
+    && data.properti.length === 0
+    && data.praBayar.length === 0
+    && data.investor.length === 0
+    && data.posBiaya.length === 0;
+}
+
+/** Data kosong (bukan mock) untuk state loading/empty pada mode database. */
+export function emptyBizFinanceData(): BizFinanceData {
+  return {
+    accounts: [],
+    journals: [],
+    ledger: {
+      totalKasBisnis: 0, totalKasProject: 0, totalPiutang: 0, totalStok: 0, totalProperti: 0,
+      totalPraBayar: 0, totalHutangDagang: 0, totalHutangPajak: 0, totalHutangLainnya: 0,
+      totalModalInvestor: 0, totalLabaDitahan: 0,
+      labaBerjalan: 0, totalPendapatan: 0, totalBeban: 0, totalAktiva: 0, totalPasiva: 0,
+      selisih: 0, isBalanced: true,
+    },
+    kasAkun: [], kasTransaksi: [], transactions: [], piutang: [], stok: [], properti: [],
+    praBayar: [], hutangDagang: [], hutangPajak: [], hutangLainnya: [], investor: [],
+    labaDitahan: [], posBiaya: [], project: [], dividen: [], trend: [], reviewQueue: [],
+    counterparties: [], partyDebtSummary: [], payablePayments: [], receivablePayments: [],
+    journalCount: 0, journalTruncated: false, loadedAt: '',
+  };
+}
+
+async function loadBizFinanceDataInner(orgId: string, projects: DbProject[]): Promise<BizFinanceData> {
+  try {
+    await ensureChartOfAccounts(orgId);
+  } catch (e) {
+    throw new FinanceLoadError('coa', e);
+  }
   const months = bizMonths();
+  const track = <T>(stage: FinanceLoadStage, p: Promise<T>): Promise<T> =>
+    p.catch(e => { throw new FinanceLoadError(stage, e); });
   const [rawAccounts, journals, receivables, payables, inventory, assets, prepaid, investorsDb, opexCats, opexRange, projectBalances, reviewQueue, counterparties, partyDebtSummary, payablePayments, receivablePayments] =
     await Promise.all([
-      loadAccounts(orgId),
-      loadJournals(orgId),
-      loadReceivables(orgId),
-      loadPayables(orgId),
-      loadInventoryItems(orgId),
-      loadFixedAssets(orgId),
-      loadPrepaidItems(orgId),
-      loadInvestors(orgId),
-      loadOpexCategories(orgId),
-      loadOpexRange(orgId, months),
+      track('accounts', loadAccounts(orgId)),
+      track('journals', loadJournals(orgId)),
+      track('receivables', loadReceivables(orgId)),
+      track('payables', loadPayables(orgId)),
+      track('inventory', loadInventoryItems(orgId)),
+      track('fixed_assets', loadFixedAssets(orgId)),
+      track('prepaid', loadPrepaidItems(orgId)),
+      track('investors', loadInvestors(orgId)),
+      track('opex', loadOpexCategories(orgId)),
+      track('opex', loadOpexRange(orgId, months)),
       loadProjectCashBalances(orgId).catch(() => []),
       loadOwnerReviewQueue(orgId, 'pending').catch(() => []),
       loadCounterparties(orgId).catch(() => []),

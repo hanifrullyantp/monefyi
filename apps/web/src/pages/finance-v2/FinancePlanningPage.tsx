@@ -25,7 +25,8 @@ function monthStart(d = new Date()): string {
 }
 
 function periodEnd(month: number, year: number): string {
-  return new Date(year, month, 0).toISOString().slice(0, 10);
+  const d = new Date(year, month, 0);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function varianceClass(variance: number): string {

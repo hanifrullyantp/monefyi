@@ -228,6 +228,7 @@ export interface PersistentChatMessage {
   toolSteps?: string[];
   modelUsed?: string | null;
   degraded?: boolean;
+  localFallback?: boolean;
   status: ChatMessageStatus;
   errorMessage?: string | null;
   feedback?: 'up' | 'down' | null;

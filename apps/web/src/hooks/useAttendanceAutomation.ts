@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { AttendanceSettings } from '../utils/attendanceSettings';
-import { probeOfficeNetwork, isLikelyOnWifi } from '../utils/geoUtils';
+import { probeOfficeNetwork } from '../utils/geoUtils';
 import { recordAttendance, resolveAttendanceLocation } from '../services/attendanceService';
 
 const POLL_MS = 45000;
+const FAILS_BEFORE_CHECKOUT = 3;
 
 interface Options {
   enabled: boolean;
@@ -31,6 +32,8 @@ export function useAttendanceAutomation({
   onNotify,
 }: Options) {
   const onOfficeRef = useRef<boolean | null>(null);
+  const failCountRef = useRef(0);
+  const lastSeenOfficeAtRef = useRef<number | null>(null);
   const busyRef = useRef(false);
 
   const tryAutoCheckIn = useCallback(async () => {
@@ -38,6 +41,15 @@ export function useAttendanceAutomation({
     busyRef.current = true;
     try {
       const loc = await resolveAttendanceLocation(settings);
+      if (loc.position && !loc.autoApproved && settings.geofence_enabled && settings.work_site) {
+        if (settings.warn_offsite) {
+          onNotify(
+            loc.message || 'Auto check-in dilewati: Anda di luar radius kantor.',
+            'info',
+          );
+        }
+        return;
+      }
       if (loc.message && loc.isOffsite && settings.warn_offsite) {
         onNotify(loc.message, 'info');
       }
@@ -68,6 +80,7 @@ export function useAttendanceAutomation({
     if (busyRef.current || !checkedIn) return;
     busyRef.current = true;
     try {
+      const lastSeen = lastSeenOfficeAtRef.current;
       await recordAttendance({
         user_id: userId,
         user_name: userName,
@@ -75,10 +88,11 @@ export function useAttendanceAutomation({
         type: 'check_out',
         project_id: projectId,
         project_name: projectName,
+        recorded_at: lastSeen ? new Date(lastSeen).toISOString() : undefined,
         source: 'wifi_auto',
         note: 'wifi_disconnect',
       });
-      onNotify('Auto check-out (WiFi kantor terputus)', 'info');
+      onNotify('Auto check-out (WiFi kantor terputus, waktu terakhir terhubung dipakai)', 'info');
       onStatusChange();
     } catch (e) {
       onNotify(e instanceof Error ? e.message : 'Auto check-out gagal', 'error');
@@ -95,27 +109,41 @@ export function useAttendanceAutomation({
     const poll = async () => {
       if (cancelled) return;
       const reachable = await probeOfficeNetwork(settings.wifi_ping_url!);
-      const onOffice = reachable;
 
-      if (onOfficeRef.current === null) {
-        onOfficeRef.current = onOffice;
-        if (onOffice && !checkedIn) await tryAutoCheckIn();
+      if (reachable) {
+        failCountRef.current = 0;
+        lastSeenOfficeAtRef.current = Date.now();
+        const wasOffline = onOfficeRef.current !== true;
+        onOfficeRef.current = true;
+        if (wasOffline && !checkedIn) await tryAutoCheckIn();
         return;
       }
 
-      if (onOffice && !onOfficeRef.current && !checkedIn) {
-        await tryAutoCheckIn();
-      } else if (!onOffice && onOfficeRef.current && checkedIn) {
-        await tryAutoCheckOut();
+      if (onOfficeRef.current !== true) {
+        onOfficeRef.current = false;
+        failCountRef.current = 0;
+        return;
       }
-      onOfficeRef.current = onOffice;
+
+      failCountRef.current += 1;
+      if (failCountRef.current >= FAILS_BEFORE_CHECKOUT) {
+        failCountRef.current = 0;
+        onOfficeRef.current = false;
+        if (checkedIn) await tryAutoCheckOut();
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void poll();
     };
 
     void poll();
     const id = setInterval(poll, POLL_MS);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
       clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [
     checkedIn,

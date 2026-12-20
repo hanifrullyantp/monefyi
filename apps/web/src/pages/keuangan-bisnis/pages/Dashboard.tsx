@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { computeLedgerTotalsForMonth } from '../data/dbAdapter';
-import { formatRupiahFull, formatRupiahCompact, formatTanggal, getBulanOptions } from '../utils/format';
+import { formatRupiahFull, formatRupiahCompact, formatTanggal, getBulanOptions, bulanSekarang } from '../utils/format';
 import { BalanceSheetV2, type NeracaViewMode } from '../components/balance-sheet/BalanceSheetV2';
 
 const pctChange = (cur: number, prev: number): string | undefined => {
@@ -52,7 +52,7 @@ const SummaryCards: React.FC<{
   const cur = trend.find(t => t.periode === selectedMonth) ?? trend[trend.length - 1];
   const curIdx = trend.findIndex(t => t.periode === cur?.periode);
   const prev = curIdx > 0 ? trend[curIdx - 1] : undefined;
-  const bulanIni = viewMode === 'monthly' ? selectedMonth : (cur?.periode ?? new Date().toISOString().slice(0, 7));
+  const bulanIni = viewMode === 'monthly' ? selectedMonth : (cur?.periode ?? bulanSekarang());
   const posBulanIni = posBiaya.filter(p => p.bulan === bulanIni);
   const totalOps = posBulanIni.reduce((s, p) => s + p.realisasi, 0);
   const totalAnggaran = posBulanIni.reduce((s, p) => s + p.anggaran, 0);
@@ -155,7 +155,7 @@ const Dashboard: React.FC = () => {
   const bulanOptions = useMemo(() => getBulanOptions(), []);
   const [viewMode, setViewMode] = useState<NeracaViewMode>('active');
   const [selectedMonth, setSelectedMonth] = useState<string>(
-    () => trend[trend.length - 1]?.periode ?? new Date().toISOString().slice(0, 7),
+    () => trend[trend.length - 1]?.periode ?? bulanSekarang(),
   );
 
   const latestActivities = [...kasTransaksi].sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 5);

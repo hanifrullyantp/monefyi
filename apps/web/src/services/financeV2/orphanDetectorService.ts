@@ -20,8 +20,8 @@ export async function runDailyOrphanDetector(orgId: string): Promise<OrphanDetec
     supabase.from('planner_projects').select('id').eq('org_id', orgId),
     supabase.from('planner_project_incomes').select('id, project_id, date, amount, status, deleted_at, journal_entry_id, description'),
     supabase.from('planner_cost_realizations').select('id, project_id, date, total_amount, status, deleted_at, journal_entry_id, description'),
-    supabase.from('planner_payroll_entries').select('id, project_id, period_end, net_pay, status, journal_entry_id, notes').eq('org_id', orgId),
-    supabase.from('planner_payables').select('id, project_id, created_at, amount, status, journal_entry_id, creditor_name').eq('org_id', orgId),
+    supabase.from('planner_payroll_entries').select('id, period_month, net_amount, status, journal_entry_id, notes').eq('org_id', orgId),
+    supabase.from('planner_payables').select('id, creditor_project_id, created_at, amount, status, journal_entry_id, creditor_name').eq('org_id', orgId),
     supabase.from('planner_receivables').select('id, debtor_project_id, created_at, amount, status, journal_entry_id, debtor_name').eq('org_id', orgId),
   ]);
 
@@ -99,9 +99,9 @@ export async function runDailyOrphanDetector(orgId: string): Promise<OrphanDetec
       id: row.id as string,
       table: 'planner_payroll_entries',
       orgId,
-      projectId: (row.project_id as string) || null,
-      entryDate: String(row.period_end || checkedAt).slice(0, 10),
-      amount: Number(row.net_pay) || 0,
+      projectId: null,
+      entryDate: String(row.period_month || checkedAt).slice(0, 10),
+      amount: Number(row.net_amount) || 0,
       status: (row.status as string) || null,
       journalEntryId: (row.journal_entry_id as string) || null,
       description: (row.notes as string) || null,

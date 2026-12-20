@@ -20,7 +20,13 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - name: Periksa sinkronisasi Helicopter Readiness Ledger
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
         run: node scripts/sync-readiness.mjs --check
+      - name: Zero-Drift Readiness Gate (perubahan kode wajib tercatat di changelog)
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: node scripts/readiness-drift-gate.mjs
       - name: Periksa gerbang dokumentasi keuangan
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}

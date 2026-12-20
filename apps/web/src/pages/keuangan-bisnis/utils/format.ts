@@ -53,6 +53,14 @@ export const hitungPersentasePraBayar = (totalHari: number, tanggalMulai: string
   return Math.min(100, (hariTerpakai / totalHari) * 100);
 };
 
+export const tanggalHariIni = (d = new Date()): string => {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+export const bulanSekarang = (d = new Date()): string => {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+
 export const getBulanOptions = (): { value: string; label: string }[] => {
   const opts = [];
   const now = new Date();

@@ -370,10 +370,8 @@ export default function WorkerDashboard() {
     try {
       const settings = attendanceSettings || parseAttendanceSettings(null);
       const loc = await resolveAttendanceLocation(settings);
-      if (loc.message && loc.isOffsite && settings.warn_offsite) {
-        showToast(loc.message, 'info');
-      } else if (loc.message && !loc.isOffsite) {
-        showToast(loc.message, 'info');
+      if (loc.message) {
+        showToast(loc.message, loc.isOffsite ? 'info' : 'error');
       }
       const created = await recordAttendance({
         user_id: user.id,
@@ -386,7 +384,7 @@ export default function WorkerDashboard() {
         longitude: loc.position?.longitude,
         location_accuracy: loc.position?.accuracy,
         is_offsite: loc.isOffsite,
-        source: loc.isOffsite ? 'manual' : (settings.geofence_enabled ? 'geofence' : 'manual'),
+        source: loc.autoApproved ? 'geofence' : 'manual',
       });
       setStatus({
         checkedIn: true,
@@ -401,7 +399,14 @@ export default function WorkerDashboard() {
       });
       setHistory(prev => [created, ...prev.filter(item => item.id !== created.id)]);
       await refreshStatus();
-      showToast(loc.isOffsite ? 'Check-in tercatat (luar lokasi)' : 'Check-in tercatat', loc.isOffsite ? 'info' : 'success');
+      showToast(
+        loc.autoApproved
+          ? `Check-in sah otomatis${loc.distanceM != null ? ` (${loc.distanceM} m dari titik kantor)` : ''}`
+          : loc.isOffsite
+            ? 'Check-in tercatat (luar radius, perlu persetujuan HRD)'
+            : 'Check-in tercatat',
+        loc.isOffsite ? 'info' : 'success',
+      );
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Gagal check-in', 'error');
     } finally {

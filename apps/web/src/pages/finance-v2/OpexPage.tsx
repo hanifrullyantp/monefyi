@@ -16,6 +16,11 @@ import {
 import { listPayrollEntries, monthStartIso } from '../../services/payrollService';
 import type { OpexComparisonRow } from '../../types/financeV2';
 
+const tanggalHariIni = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 type Tab = 'comparison' | 'budget' | 'realization';
 
 export default function OpexPage() {
@@ -32,7 +37,7 @@ export default function OpexPage() {
   const [budgetAmount, setBudgetAmount] = useState('');
   const [realCatId, setRealCatId] = useState('');
   const [realAmount, setRealAmount] = useState('');
-  const [realDate, setRealDate] = useState(new Date().toISOString().slice(0, 10));
+  const [realDate, setRealDate] = useState(tanggalHariIni());
 
   const load = useCallback(async () => {
     if (!tenant?.id) return;

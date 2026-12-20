@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Loader2, MapPin, Save, Wifi, Plus, Trash2 } from 'lucide-react';
+import { Loader2, MapPin, Save, Wifi, Plus, Trash2, LocateFixed } from 'lucide-react';
 import { loadOrgDetails, mergeOrgSettingsJson } from '../../services/orgService';
 import {
   parseAttendanceSettings,
   attendanceSettingsToJson,
   DEFAULT_ATTENDANCE_SETTINGS,
+  DEFAULT_WORK_SITE_RADIUS_M,
+  MAX_GPS_ACCURACY_M,
   type AttendanceSettings,
   type AllowedWifi,
 } from '../../utils/attendanceSettings';
@@ -22,6 +24,52 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
   const [settings, setSettings] = useState<AttendanceSettings>({ ...DEFAULT_ATTENDANCE_SETTINGS });
   const [newSsid, setNewSsid] = useState('');
   const [newSsidLabel, setNewSsidLabel] = useState('');
+  const [locating, setLocating] = useState(false);
+  const [lastAccuracy, setLastAccuracy] = useState<number | null>(null);
+
+  const useDeviceLocation = () => {
+    if (!canEdit) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      showToast('Browser ini tidak mendukung pembacaan lokasi. Isi latitude dan longitude manual.', 'error');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const acc = Number.isFinite(pos.coords.accuracy) ? Math.round(pos.coords.accuracy) : null;
+        setLastAccuracy(acc);
+        setSettings(s => ({
+          ...s,
+          geofence_enabled: true,
+          work_site: {
+            lat,
+            lng,
+            radius_m: s.work_site?.radius_m ?? DEFAULT_WORK_SITE_RADIUS_M,
+            name: s.work_site?.name || 'Kantor',
+          },
+        }));
+        setLocating(false);
+        if (acc !== null && acc > MAX_GPS_ACCURACY_M) {
+          showToast(`Lokasi terisi, tetapi akurasi GPS ±${acc} m (di atas ${MAX_GPS_ACCURACY_M} m). Coba dari area terbuka atau isi manual.`, 'info');
+        } else {
+          showToast(`Lokasi perangkat terisi${acc !== null ? ` (akurasi ±${acc} m)` : ''}. Tekan Simpan Pengaturan.`, 'success');
+        }
+      },
+      err => {
+        setLocating(false);
+        const msg =
+          err.code === err.PERMISSION_DENIED
+            ? 'Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di pengaturan browser.'
+            : err.code === err.POSITION_UNAVAILABLE
+              ? 'Lokasi tidak tersedia. Pastikan GPS/layanan lokasi perangkat aktif.'
+              : 'Waktu membaca lokasi habis. Coba lagi di area terbuka.';
+        showToast(msg, 'error');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
 
   useEffect(() => {
     loadOrgDetails(orgId)
@@ -144,7 +192,7 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
                 work_site: {
                   lat: s.work_site?.lat ?? -6.2,
                   lng: s.work_site?.lng ?? 106.8,
-                  radius_m: s.work_site?.radius_m ?? 200,
+                  radius_m: s.work_site?.radius_m ?? DEFAULT_WORK_SITE_RADIUS_M,
                   name: e.target.value,
                 },
               }))}
@@ -154,13 +202,13 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
               type="number"
               placeholder="Radius (meter)"
               disabled={!canEdit}
-              value={settings.work_site?.radius_m ?? 200}
+              value={settings.work_site?.radius_m ?? DEFAULT_WORK_SITE_RADIUS_M}
               onChange={e => setSettings(s => ({
                 ...s,
                 work_site: {
                   lat: s.work_site?.lat ?? -6.2,
                   lng: s.work_site?.lng ?? 106.8,
-                  radius_m: Number(e.target.value) || 200,
+                  radius_m: Number(e.target.value) || DEFAULT_WORK_SITE_RADIUS_M,
                   name: s.work_site?.name,
                 },
               }))}
@@ -177,7 +225,7 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
                 work_site: {
                   lat: Number(e.target.value),
                   lng: s.work_site?.lng ?? 106.8,
-                  radius_m: s.work_site?.radius_m ?? 200,
+                  radius_m: s.work_site?.radius_m ?? DEFAULT_WORK_SITE_RADIUS_M,
                   name: s.work_site?.name,
                 },
               }))}
@@ -194,13 +242,30 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
                 work_site: {
                   lat: s.work_site?.lat ?? -6.2,
                   lng: Number(e.target.value),
-                  radius_m: s.work_site?.radius_m ?? 200,
+                  radius_m: s.work_site?.radius_m ?? DEFAULT_WORK_SITE_RADIUS_M,
                   name: s.work_site?.name,
                 },
               }))}
               className="px-3 py-2 rounded-xl border border-slate-200 text-sm"
             />
           </div>
+          {canEdit && (
+            <div className="mt-3">
+              <button
+                type="button"
+                disabled={locating}
+                onClick={useDeviceLocation}
+                className="flex items-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold disabled:opacity-60"
+              >
+                {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <LocateFixed className="w-4 h-4" />}
+                Gunakan lokasi perangkat ini
+              </button>
+              <p className="text-xs text-slate-600 mt-1.5">
+                Mengisi koordinat dari GPS perangkat ini. Absensi sah otomatis bila berada dalam radius (default {DEFAULT_WORK_SITE_RADIUS_M} m) dan akurasi GPS ≤ {MAX_GPS_ACCURACY_M} m.
+                {lastAccuracy !== null ? ` Akurasi terakhir ±${lastAccuracy} m.` : ''}
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="border-t border-slate-100 pt-4">

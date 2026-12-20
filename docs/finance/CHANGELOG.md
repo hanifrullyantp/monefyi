@@ -4,6 +4,21 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [FINANCE-DATA-LAYER-RLS-2026-12-20] 2026-12-20 — Lapisan data tahan-galat, penanganan error tanpa fallback mock, & pengerasan RLS keuangan
+- **Branch:** `feat/froyek-3d-studio-upgrade` → `main`
+- **Perubahan & Alasan:**
+  - `apps/web/src/pages/keuangan-bisnis/data/repository.ts`: error muat dibungkus `FinanceLoadError` bertahap (`stage`), helper data kosong; tidak ada fallback data mock di mode database.
+  - `apps/web/src/pages/keuangan-bisnis/context/AppContext.tsx` & `BizFinanceApp.tsx`: mode database menunggu `orgId`, menampilkan status error nyata dengan tombol coba lagi + detail, serta empty-state bersih dengan CTA (bukan mock) — menutup gejala "Gagal memuat data keuangan dari database." yang disembunyikan data palsu.
+  - `apps/web/src/services/financeV2/accountService.ts`: COA parsial tidak lagi memblokir non-owner.
+  - `apps/web/src/services/financeV2/orphanDetectorService.ts`: perbaikan kolom yang hilang di lokal maupun remote.
+  - `my-supabase-project/supabase/migrations/20261220100000_p_finance_rls_hardening.sql`: hapus policy legacy `*_all`, RLS keuangan berbasis peran (owner/admin/finance/manager), cabut akses anon.
+  - `scripts/patch-supabase-finance-rls.sh` & `.github/workflows/patch-supabase-finance-rls.yml`: terapkan + verifikasi migrasi lewat Supabase Management API.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261220100000_p_finance_rls_hardening.sql` (diterapkan via workflow `Patch Supabase Finance RLS`).
+- **Tes Ditambah:** `apps/web/src/pages/keuangan-bisnis/data/__tests__/financeDataLayer.test.ts` (10 tes).
+- **Dampak ke Tool Agent:** Tidak ada.
+- **Cara Rollback:** `git revert` commit terkait; rollback RLS lewat migrasi pembalik policy bila diperlukan.
+
 ## [CHAT-AI-AUD-2026-12-19] 2026-12-19 — Penutupan temuan audit Chat AI (`AUD-001`–`AUD-018`)
 - **Branch:** lokal (belum di-commit/push)
 - **Perubahan & Alasan:**

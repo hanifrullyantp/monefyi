@@ -46,6 +46,9 @@
       "@froyek-docs-bundle": [
         "../../data/readiness/froyek-docs-bundle.generated.json"
       ],
+      "@froyek-workspace": [
+        "../../data/readiness/froyek-workspace.json"
+      ],
       "react": [
         "./node_modules/@types/react"
       ],

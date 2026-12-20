@@ -22,6 +22,9 @@ export interface AttendanceSettings {
   warn_offsite: boolean;
 }
 
+export const DEFAULT_WORK_SITE_RADIUS_M = 100;
+export const MAX_GPS_ACCURACY_M = 50;
+
 export const DEFAULT_ATTENDANCE_SETTINGS: AttendanceSettings = {
   hours_per_day: 8,
   work_site: null,
@@ -48,7 +51,7 @@ export function parseAttendanceSettings(settings?: Record<string, unknown> | nul
         name: typeof ws.name === 'string' ? ws.name : undefined,
         lat,
         lng,
-        radius_m: Number(ws.radius_m) > 0 ? Number(ws.radius_m) : 200,
+        radius_m: Number(ws.radius_m) > 0 ? Number(ws.radius_m) : DEFAULT_WORK_SITE_RADIUS_M,
       };
     }
   }

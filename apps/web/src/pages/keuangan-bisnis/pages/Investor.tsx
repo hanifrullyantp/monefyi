@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, TrendingUp } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatRupiah, formatRupiahShort, formatTanggal } from '../utils/format';
+import { formatRupiah, formatRupiahShort, formatTanggal, tanggalHariIni } from '../utils/format';
 import Modal from '../components/ui/Modal';
 import Badge from '../components/ui/Badge';
 import type { Investor as InvestorType } from '../types';
@@ -13,7 +13,7 @@ const Investor: React.FC = () => {
   const [form, setForm] = useState({
     nama_investor: '', jenis_investasi: 'bagi_hasil' as InvestorType['jenis_investasi'],
     jumlah_investasi: '', persentase_bagi_hasil: '', return_tetap: '',
-    tanggal_masuk: new Date().toISOString().slice(0, 10), catatan: ''
+    tanggal_masuk: tanggalHariIni(), catatan: ''
   });
 
   const handleAdd = (e: React.FormEvent) => {

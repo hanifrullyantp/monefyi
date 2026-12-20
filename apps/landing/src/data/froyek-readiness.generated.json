@@ -2380,6 +2380,34 @@
       "agent": "ML AI Code Agent — Metodologi Readiness & Developer Admin",
       "summary": "Metodologi skor dan Developer Admin: total bobot modul dikunci 1.00 (guard keras di scripts/sync-readiness.mjs), cap global blocker kritis (≥3 → maks 74, ≥1 → maks 79) dengan rawWeightedScore dan capReason, seluruh agentHistory dipindah ke modul 08, label jumlah modul dinamis, AdminAgentAiPanel mengambil angka dari JSON, badge local_fallback saat sinkronisasi chat gagal; halaman readiness web dan landing mendapat 5 perubahan terakhir, tab Log Perubahan dengan filter modul dan pencarian, tabel rapor dengan skor mentah, sisa blocker, progress bar, dan drawer detail modul, poster default nonaktif; Zero-Drift Readiness Gate (scripts/readiness-drift-gate.mjs, npm script gate:readiness-drift, step CI docs-gate, panggilan dari sync-readiness --check). Verifikasi: sync-readiness --check OK (skor 79/100, raw 81, 9 modul, 19 relasi), readiness-drift-gate OK, typecheck apps/landing exit 0, typecheck apps/web exit 0, vitest readinessLedger 4/4. Halaman admin belum diverifikasi visual di browser karena butuh login admin.",
       "scoreAfter": 79
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "01",
+      "agent": "ML AI Code Agent — Rapor Admin Readiness (Landing)",
+      "summary": "Halaman admin kesiapan apps/landing/src/app/admin/readiness/page.tsx diperbarui: tab Log Perubahan dengan filter modul dan pencarian, tabel rapor seluruh modul (skor mentah, sisa blocker, progress bar), drawer detail modul, toggle poster, dan 5 perubahan terakhir. Belum diverifikasi visual di browser; skor modul 01 tetap 77.",
+      "scoreAfter": 77
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "05",
+      "agent": "ML AI Code Agent — Tab Proyek v2 (Ekspor PDF, EVM) & Absensi HR",
+      "summary": "TabV2Laporan mendapat ekspor PDF via pdfmake (laporan progress/klien/keuangan); TabV2Analisa menampilkan skor kesehatan proyek, metrik EVM (CPI, SPI, EAC, ETC) dari hasil analisa, dan tautan navigasi antar-tab; TabV2Progress dan TabV2Keuangan mendapat tombol navigasi ke progress/analisa/laporan; HrEmployees menambah rekap absensi bulanan per karyawan (filter bulan/status/karyawan, pagination, detail harian, ekspor CSV) dan WorkerDashboard disesuaikan. Belum diverifikasi visual dan belum dideploy; skor modul 05 tetap 80.",
+      "scoreAfter": 80
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "06",
+      "agent": "ML AI Code Agent — Lapisan Data Keuangan & Akurasi Demo Double-Entry",
+      "summary": "repository.ts: loadBizFinanceData memakai FinanceLoadError bertahap (stage/kode/detail), isFinanceDataEmpty dan emptyBizFinanceData untuk state kosong mode database; BizFinanceApp menampilkan state error dan kosong (tombol coba lagi, akses pengaturan); accountService melanjutkan bila seed COA gagal tetapi akun sudah ada dan pesan error lebih jelas; orphanDetectorService memakai kolom planner_payroll_entries.period_month/net_amount dan planner_payables.creditor_project_id; tambah test financeDataLayer.test.ts. Data demo keuangan-bisnis ditulis ulang double-entry per 20 Des 2026 (neraca selisih Rp 0, kas tidak minus, omzet akrual, PPh Final 0,5%, dividen distribusi ekuitas); Laporan mode demo YTD dengan penyusutan/amortisasi/pajak dan rincian proyek berbasis pendapatan diakui. Belum dideploy dan UI belum diverifikasi visual; skor modul 06 tetap 93.",
+      "scoreAfter": 93
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "07",
+      "agent": "ML AI Code Agent — Pengerasan RLS Keuangan (Fase P)",
+      "summary": "Migrasi baru my-supabase-project/supabase/migrations/20261220100000_p_finance_rls_hardening.sql: planner_role_rank (owner/admin/manager/finance/worker), policy baca-tulis tabel keuangan hanya untuk owner/admin/finance/manager, worker tidak lagi menulis/membaca buku besar, cabut akses anon, perluas peran admin/finance, idempoten. Ditambah scripts/patch-supabase-finance-rls.sh dan workflow .github/workflows/patch-supabase-finance-rls.yml. Migrasi belum dideploy ke Supabase produksi sehingga tetap item terbuka; skor modul 07 tetap 74.",
+      "scoreAfter": 74
     }
   ]
 }

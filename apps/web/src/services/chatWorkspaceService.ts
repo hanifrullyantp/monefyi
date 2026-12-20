@@ -184,8 +184,8 @@ export async function syncPatchSessionToDb(
   }
 }
 
-export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise<void> {
-  if (!msg.orgId || msg.orgId === 'demo') return;
+export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise<boolean> {
+  if (!msg.orgId || msg.orgId === 'demo') return true;
   try {
     const lightAttachments = (msg.attachments ?? []).map((att) => ({
       id: att.id,
@@ -212,7 +212,7 @@ export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise
       created_at: msg.createdAt,
     });
     if (error) {
-      await supabase.from('planner_agent_chat_messages').upsert({
+      const { error: fallbackError } = await supabase.from('planner_agent_chat_messages').upsert({
         id: msg.id,
         session_id: msg.sessionId,
         org_id: msg.orgId,
@@ -225,9 +225,12 @@ export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise
         degraded: Boolean(msg.degraded),
         created_at: msg.createdAt,
       });
+      if (fallbackError) return false;
     }
+    return true;
   } catch {
     // Tetap aman tersimpan lokal
+    return false;
   }
 }
 

@@ -299,13 +299,16 @@ export const BalanceSheetV2: React.FC<{
   );
 
   const praBayarItems = mergeLedgerItems(
-    praBayarList.map(p => ({
-      label: p.nama_item,
-      value: p.total_bayar,
-      targetPage: 'aset',
-      targetSubTab: 'prabayar',
-      targetItemId: p.id,
-    })),
+    praBayarList.map(p => {
+      const hari = Math.max(0, Math.min(Math.floor((Date.now() - new Date(p.tanggal_mulai).getTime()) / 86400000), p.total_hari));
+      return {
+        label: p.nama_item,
+        value: Math.max(0, ((p.total_hari - hari) / p.total_hari) * p.total_bayar),
+        targetPage: 'aset' as const,
+        targetSubTab: 'prabayar' as const,
+        targetItemId: p.id,
+      };
+    }),
     accounts,
     ['prabayar'],
     'aset',
