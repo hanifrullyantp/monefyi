@@ -67,214 +67,311 @@
     </div>
   </header>
 <main id="konten">
-<!-- ================= 5-STAGE 3D SCROLLYTELLING HERO (920vh) ================= -->
-  <section id="hero" class="relative h-[920vh] w-full">
-    <div id="heroStickyStage" class="sticky top-0 h-screen w-full overflow-hidden hero-stage-bg" style="height: 100svh;">
+<!-- ================= SCROLLYTELLING HERO (760vh) — gambar pre-render, tanpa Three.js/WebGL ================= -->
+<section id="scrolly" class="scrolly" aria-label="Dari chat ke denah, rumah 3D, dan RAB">
+<style>
+#scrolly{--bg:#061a17;--bg2:#0a2420;--ink:#f2f7f5;--mute:#a9c3bc;--mint:#5ff0c8;--mint2:#2fc9a0;--line:rgba(255,255,255,.09);--card:rgba(20,52,46,.72);position:relative;height:760vh;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);letter-spacing:normal;text-transform:none;font-weight:400;font-size:16px;line-height:1.4;letter-spacing:0}
+#scrolly *,#scrolly *::before,#scrolly *::after{box-sizing:border-box;margin:0;padding:0}
+#scrolly .serif{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;color:var(--mint);letter-spacing:0}
+#scrolly .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(60% 55% at 50% 62%,rgba(36,120,98,.28),transparent 70%),linear-gradient(180deg,#05171a 0%,#071f1b 60%,#0a231d 100%);isolation:isolate}
+#scrolly .bggrid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(70% 70% at 50% 50%,#000 30%,transparent 85%);-webkit-mask-image:radial-gradient(70% 70% at 50% 50%,#000 30%,transparent 85%);opacity:.55}
+#scrolly .hero{position:absolute;left:0;right:0;top:15vh;text-align:center;padding:0 20px;will-change:transform,opacity}
+#scrolly .eyebrow{display:inline-flex;align-items:center;gap:14px;font-size:13px;font-weight:700;letter-spacing:.22em;color:#7fe3e8;text-transform:uppercase}
+#scrolly .eyebrow::before{content:"";width:44px;height:2px;background:#7fe3e8;opacity:.8}
+#scrolly .h1{margin-top:22px;font-size:clamp(40px,7vw,112px);line-height:.95;font-weight:800;letter-spacing:-.045em;color:var(--ink)}
+#scrolly .h1 .serif{font-size:1.12em;letter-spacing:-.01em}
+#scrolly .chat{position:absolute;left:50%;top:60vh;width:min(640px,calc(100% - 32px));transform:translate(-50%,0);border:1px solid rgba(255,255,255,.12);border-radius:28px;background:linear-gradient(160deg,rgba(40,84,74,.66),rgba(16,40,35,.8));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:20px 22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.45);will-change:transform,opacity}
+#scrolly .chat-head{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:16px}
+#scrolly .chat-head .l{display:flex;align-items:center;gap:12px}
+#scrolly .ok{width:32px;height:32px;border-radius:50%;background:#2f8f6c;display:grid;place-items:center}
+#scrolly .chat-head .tag{font-size:13px;font-weight:600;color:var(--mint)}
+#scrolly .msgs{min-height:150px;display:flex;flex-direction:column;gap:12px;margin-top:18px}
+#scrolly .bub{max-width:88%;padding:14px 20px;border-radius:22px;font-size:clamp(15px,1.6vw,19px);line-height:1.4}
+#scrolly .me{align-self:flex-end;background:linear-gradient(135deg,#47b98a,#2f8f6c);color:#fff;border-bottom-right-radius:8px;font-weight:500;min-width:46px;min-height:52px}
+#scrolly .ai{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:#e6f2ee;border-bottom-left-radius:8px;opacity:0;transform:translateY(10px)}
+#scrolly .caret{display:inline-block;width:2px;height:1.1em;background:#fff;vertical-align:-3px;margin-left:2px;animation:scrollyBlink 1s steps(1) infinite}
+@keyframes scrollyBlink{50%{opacity:0}}
+#scrolly .dots span{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--mint);animation:scrollyBob 1.1s infinite}
+#scrolly .dots span:nth-child(2){animation-delay:.15s}
+#scrolly .dots span:nth-child(3){animation-delay:.3s}
+@keyframes scrollyBob{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+#scrolly .input{margin-top:16px;display:flex;align-items:center;justify-content:space-between;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:11px 12px 11px 16px;color:#88a8a0;font-size:14px}
+#scrolly .send{width:34px;height:34px;border-radius:10px;background:var(--mint);display:grid;place-items:center}
+#scrolly .phone{position:absolute;left:50%;top:50%;width:var(--pw);height:calc(var(--pw) * 4 / 3);margin-left:calc(var(--pw) / -2);margin-top:calc(var(--pw) * -2 / 3);will-change:transform,opacity;opacity:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 7%,#000 92%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 7%,#000 92%,transparent);mask-composite:intersect}
+#scrolly .phone img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+#scrolly #img1,#scrolly #img3{opacity:0}
+#scrolly #img2{clip-path:inset(100% 0 0 0)}
+#scrolly .ov{position:absolute;left:0;top:0;width:1000px;height:2000px;transform-origin:0 0;pointer-events:none}
+#scrolly .ov svg{width:100%;height:100%;overflow:visible}
+#scrolly .d{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#scrolly .wall{stroke:#f3fffb;stroke-width:9;filter:drop-shadow(0 0 6px rgba(95,240,200,.9))}
+#scrolly .thin{stroke:#dffaf2;stroke-width:3.2;opacity:.85}
+#scrolly .dim{stroke:#7ff3d6;stroke-width:2.6;opacity:.9}
+#scrolly .dimtx{fill:#bff8e9;font:700 38px "Plus Jakarta Sans",sans-serif;opacity:0}
+#scrolly .green{opacity:0}
+#scrolly .wipe{position:absolute;left:4%;right:4%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--mint),#fff,var(--mint),transparent);box-shadow:0 0 22px 6px rgba(95,240,200,.55);opacity:0;pointer-events:none}
+#scrolly .cap{position:absolute;left:max(28px,calc(50% - 600px));top:50%;width:min(340px,32vw);transform:translateY(-50%);opacity:0;pointer-events:none;will-change:transform,opacity}
+#scrolly .cap .n{font-size:13px;font-weight:700;letter-spacing:.2em;color:#7fe3e8}
+#scrolly .cap h3{margin-top:12px;font-size:clamp(28px,3vw,42px);line-height:1.05;font-weight:800;letter-spacing:-.03em}
+#scrolly .cap p{margin-top:14px;color:var(--mute);font-size:16px;line-height:1.55}
+#scrolly .final{position:absolute;left:max(28px,calc(50% - 600px));top:50%;width:min(600px,48vw);transform:translateY(-50%);opacity:0;pointer-events:none;visibility:hidden;will-change:transform,opacity}
+#scrolly .final.on{pointer-events:auto;visibility:visible}
+#scrolly .final h2{font-size:clamp(40px,5.4vw,84px);line-height:.98;font-weight:800;letter-spacing:-.045em}
+#scrolly .final h2 .serif{font-size:1.08em}
+#scrolly .final p{margin-top:22px;font-size:clamp(15px,1.4vw,19px);line-height:1.6;color:#d0e2dc;max-width:520px}
+#scrolly .btns{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+#scrolly .b1{display:inline-flex;align-items:center;gap:10px;background:var(--mint);color:#04201a;font-weight:800;font-size:17px;padding:17px 28px;border-radius:999px;box-shadow:0 12px 40px rgba(95,240,200,.3);text-decoration:none}
+#scrolly .b2{display:inline-flex;align-items:center;font-weight:700;font-size:17px;padding:16px 26px;border-radius:999px;border:1.5px solid rgba(255,255,255,.28);color:#fff;background:rgba(255,255,255,.04);text-decoration:none}
+#scrolly .b1:hover{background:#86f7d9}
+#scrolly .b2:hover{border-color:#fff}
+#scrolly .b1:focus-visible,#scrolly .b2:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#scrolly .scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,22,20,.92) 0%,rgba(5,22,20,.6) 40%,transparent 70%);opacity:0;pointer-events:none}
+#scrolly .steps{position:absolute;left:max(28px,calc(50% - 600px));right:max(28px,calc(50% - 600px));bottom:30px;display:flex;align-items:center;gap:30px;z-index:5}
+#scrolly .steps .step{background:none;border:0;cursor:pointer;font:inherit;font-size:16px;font-weight:700;color:rgba(220,235,230,.38);white-space:nowrap;transition:color .3s;padding:4px 0}
+#scrolly .steps .step:hover{color:rgba(255,255,255,.8)}
+#scrolly .steps .step.on{color:#fff}
+#scrolly .steps .step:focus-visible{outline:2px solid var(--mint);outline-offset:4px;border-radius:6px}
+#scrolly .bar{flex:1;height:2px;background:rgba(255,255,255,.12);position:relative;border-radius:2px}
+#scrolly .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--mint);border-radius:2px;box-shadow:0 0 10px rgba(95,240,200,.6)}
+#scrolly .hint{font-size:14px;color:var(--mute);white-space:nowrap}
+@media(max-width:860px){
+  #scrolly .cap{left:20px;right:20px;width:auto;top:96px;transform:none}
+  #scrolly .cap h3{font-size:26px}
+  #scrolly .cap p{font-size:14px;margin-top:8px}
+  #scrolly .final{left:20px;right:20px;width:auto;top:92px;transform:none}
+  #scrolly .final h2{font-size:clamp(34px,9.5vw,52px)}
+  #scrolly .final p{margin-top:14px;font-size:15px}
+  #scrolly .btns{margin-top:20px}
+  #scrolly .b1,#scrolly .b2{font-size:15px;padding:13px 20px}
+  #scrolly .scrim{background:linear-gradient(180deg,rgba(5,22,20,.95) 0%,rgba(5,22,20,.75) 45%,transparent 70%)}
+}
+@media(max-width:640px){
+  #scrolly .hero{top:13vh}
+  #scrolly .eyebrow{font-size:10.5px;letter-spacing:.16em;gap:8px}
+  #scrolly .eyebrow::before{width:22px}
+  #scrolly .chat{top:50vh;padding:16px 16px 18px;border-radius:22px}
+  #scrolly .msgs{min-height:130px}
+  #scrolly .steps{gap:12px;bottom:18px;left:16px;right:16px}
+  #scrolly .steps .step{font-size:12px}
+  #scrolly .hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #scrolly *,#scrolly *::before,#scrolly *::after{animation:none!important;transition:none!important}
+}
+</style>
+<div class="stage" id="stage">
+  <div class="bggrid"></div>
 
-      <!-- Unified Three.js WebGL Stage (Isometric Grid + 3D Phone + 2D CAD Plan + 3D BIM + Realistic PBR Render) -->
-      <canvas id="webglStageCanvas" aria-label="Visualisasi 3D interaktif dari perintah, denah 8x15m, model 3D, render realistis, hingga RAB"></canvas>
+  <div class="hero" id="heroIntro">
+    <div class="eyebrow">AI froyek · untuk kontraktor, arsitek &amp; pemilik rumah</div>
+    <h1 class="h1">Ketik ukuran lahan, <span class="serif">rumah jadi.</span></h1>
+  </div>
 
-      <!-- SVG Connector Lines for Stage 05 RAB HUD Pins -->
-      <svg id="hudConnectorSvg" class="absolute inset-0 w-full h-full pointer-events-none z-[6]" style="opacity: 0;" aria-hidden="true">
-        <g stroke="#68C7B2" stroke-width="1.35" stroke-dasharray="3 3" fill="none" opacity="0.82">
-          <path id="hudLineArch" d="" stroke="#F2C438" stroke-dasharray="none" stroke-width="1.5" />
-          <path id="hudLineStruct" d="" />
-          <path id="hudLineMep" d="" />
-        </g>
-        <circle id="hudDotArch" r="3.8" fill="#F2C438" cx="-20" cy="-20" />
-        <circle id="hudDotStruct" r="3.5" fill="#5ff0c8" cx="-20" cy="-20" />
-        <circle id="hudDotMep" r="3.5" fill="#68C7B2" cx="-20" cy="-20" />
-      </svg>
-
-      <!-- Floating 3D-Anchored HUD Cards (Stage 05 · RAB) -->
-      <div id="hudLayer" class="absolute inset-0 pointer-events-none z-[7]" style="opacity: 0;">
-        <!-- Pin 1: Arsitektur & Finishing -->
-        <div id="hudCardArch" class="hud-pin-card is-gold">
-          <div class="flex items-center gap-1.5 text-[9.5px] sm:text-[10px] font-extrabold tracking-[0.14em] uppercase text-[#F2C438]">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#F2C438]"></span>
-            <span>Arsitektur &amp; Finishing</span>
-          </div>
-          <div class="text-[14px] sm:text-[15.5px] font-extrabold text-white tracking-tight mt-0.5">Rp 845 Jt</div>
-          <div class="text-[10px] font-semibold text-[#68C7B2]">Fasad Kayu Jati &middot; Kaca &middot; Batu Alam</div>
-        </div>
-
-        <!-- Pin 2: Struktur -->
-        <div id="hudCardStruct" class="hud-pin-card">
-          <div class="text-[9.5px] sm:text-[10px] font-extrabold tracking-[0.14em] uppercase text-[#5ff0c8]">Struktur 2 Lantai</div>
-          <div class="text-[13.5px] sm:text-[15px] font-extrabold text-white tracking-tight mt-0.5">Rp 685 Jt</div>
-          <div class="text-[10px] font-semibold text-white/75">Fondasi &middot; Beton Bertulang &middot; Atap</div>
-        </div>
-
-        <!-- Pin 3: MEP & Lanskap -->
-        <div id="hudCardMep" class="hud-pin-card hidden sm:block">
-          <div class="text-[9.5px] sm:text-[10px] font-extrabold tracking-[0.14em] uppercase text-[#68C7B2]">MEP &amp; Lanskap</div>
-          <div class="text-[13.5px] sm:text-[15px] font-extrabold text-white tracking-tight mt-0.5">Rp 320 Jt</div>
-          <div class="text-[10px] font-semibold text-white/75">Listrik &middot; Plumbing &middot; Carport &amp; Taman</div>
-        </div>
-      </div>
-
-      <!-- Persistent Top Eyebrow Pill -->
-      <div id="heroEyebrowBar" class="absolute top-[68px] sm:top-[76px] inset-x-0 z-20 flex justify-center px-4 pointer-events-none">
-        <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#061D19]/85 border border-white/10 backdrop-blur-md shadow-lg">
-          <span class="w-5 h-[1.5px] bg-[#68C7B2]"></span>
-          <span class="text-[10px] sm:text-[11.5px] font-extrabold tracking-[0.16em] uppercase text-[#68C7B2] text-center">
-            AGENT AI UNTUK PROYEK KONSTRUKSI, INTERIOR &amp; KITCHEN SET
-          </span>
-        </div>
-      </div>
-
-      <!-- STAGE 01: 01 · PERINTAH -->
-      <div id="heroStage1" class="absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-6 pt-16 pb-16 z-10">
-        <div id="heroHeadMotion" class="flex flex-col items-center will-change-transform">
-          <h1 class="text-center font-extrabold text-[34px] sm:text-[54px] md:text-[68px] leading-[1.05] tracking-[-0.035em] text-white max-w-[980px] drop-shadow-sm">
-            Cukup satu perintah,
-            <br />
-            <span class="font-serif-italic text-[#F2C438] font-normal text-[40px] sm:text-[62px] md:text-[78px]">froyek yang mengerjakan.</span>
-          </h1>
-          <p class="mt-4 text-center text-[14.5px] sm:text-[17px] leading-[1.55] text-white/85 max-w-[620px]">
-            Ketik sekali. Agent AI membuat denah, model 3D, render realistis, dan RAB sekaligus.
-          </p>
-        </div>
-
-        <!-- Chat Panel: Agent froyek -->
-        <div id="heroChatMotion" class="mt-7 sm:mt-8 w-full max-w-[560px] rounded-2xl bg-[#113025]/90 border border-white/15 backdrop-blur-md p-4 sm:p-5 shadow-2xl will-change-transform">
-          <div class="flex items-center justify-between mb-3.5">
-            <div class="flex items-center gap-2.5">
-              <span class="w-6 h-6 rounded-full bg-[#25855A] flex items-center justify-center text-white shadow">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              </span>
-              <span class="text-[13.5px] sm:text-[14.5px] font-extrabold text-white">Agent froyek</span>
-            </div>
-            <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#68C7B2]">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#34D399]"></span>
-              <span>WhatsApp &middot; Online</span>
-            </span>
-          </div>
-
-          <div class="space-y-2.5 min-h-[104px] flex flex-col justify-center">
-            <div class="flex justify-end">
-              <div class="bg-[#237A52] text-white text-[13.5px] sm:text-[14.5px] font-semibold px-4 py-2.5 rounded-2xl shadow-md max-w-[92%]">
-                <span id="heroTypedPrompt">Buat konsep rumah 8x15 m, 2 lantai, 3 kamar, lengkap dengan RAB.</span><span class="typing-caret" aria-hidden="true"></span>
-              </div>
-            </div>
-            <div id="heroAgentReplyWrap" class="flex justify-start transition-opacity duration-200" style="opacity: 0;">
-              <div class="bg-[#0B221A] border border-white/15 text-white/95 text-[13px] sm:text-[14px] px-4 py-2.5 rounded-2xl max-w-[92%]">
-                <span id="heroAgentReply">Siap. Saya kerjakan: denah 2D, model 3D, render realistis, lalu RAB.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- STEP CAPTIONS FOR 02 · DENAH, 03 · 3D, AND 04 · RENDER -->
-      <div id="heroStepCap2" class="absolute left-4 sm:left-10 bottom-16 sm:bottom-auto sm:top-1/2 z-10 max-w-[315px] rounded-2xl bg-[#092119]/92 border border-[#5ff0c8]/40 backdrop-blur-md px-4 py-3.5 shadow-2xl pointer-events-none" style="opacity: 0;">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#5ff0c8]">02 &middot; DENAH</span>
-          <span id="denahPctBadge" class="px-2 py-0.5 rounded-full bg-[#5ff0c8]/15 border border-[#5ff0c8]/40 text-[10.5px] font-extrabold text-[#5ff0c8]">0%</span>
-        </div>
-        <p class="mt-1.5 text-[15px] sm:text-[16px] font-extrabold text-white">Langkah 1: Denah 8&times;15 m digambar otomatis.</p>
-        <p class="mt-1 text-[12px] leading-relaxed text-white/75">Mulai dari kanvas kosong: as lahan, dinding struktural, pintu, perabot, carport &amp; taman terukur presisi.</p>
-      </div>
-
-      <div id="heroStepCap3" class="absolute left-4 sm:left-10 bottom-16 sm:bottom-auto sm:top-1/2 z-10 max-w-[320px] rounded-2xl bg-[#092119]/92 border border-[#68C7B2]/45 backdrop-blur-md px-4 py-3.5 shadow-2xl pointer-events-none" style="opacity: 0;">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#68C7B2]">03 &middot; 3D</span>
-          <span id="bimPctBadge" class="px-2 py-0.5 rounded-full bg-[#68C7B2]/15 border border-[#68C7B2]/40 text-[10.5px] font-extrabold text-[#68C7B2]">BIM Clay</span>
-        </div>
-        <p class="mt-1.5 text-[15px] sm:text-[16px] font-extrabold text-white">Langkah 2: Model 3D dari garis denah yang sama.</p>
-        <p class="mt-1 text-[12px] leading-relaxed text-white/75">Massa 2 lantai, kantilever kamar utama, kisi-kisi fasad, balkon, dan atap terekstrusi 1:1 tepat di atas garis denah.</p>
-      </div>
-
-      <div id="heroStepCap4" class="absolute left-4 sm:left-10 bottom-16 sm:bottom-auto sm:top-1/2 z-10 max-w-[330px] rounded-2xl bg-[#092119]/92 border border-[#F2C438]/55 backdrop-blur-md px-4 py-3.5 shadow-2xl pointer-events-none" style="opacity: 0;">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#F2C438]">04 &middot; RENDER</span>
-          <span id="renderPctBadge" class="px-2 py-0.5 rounded-full bg-[#F2C438]/15 border border-[#F2C438]/45 text-[10.5px] font-extrabold text-[#F2C438]">PBR Live</span>
-        </div>
-        <p class="mt-1.5 text-[15px] sm:text-[16px] font-extrabold text-white">Langkah 3: Render realistis lengkap dengan material &amp; cahaya.</p>
-        <p class="mt-1 text-[12px] leading-relaxed text-white/75">Geometri 3D yang persis sama disapu menjadi fasad stucco gading, batu alam, kayu jati hangat, kaca reflektif &amp; lampu senja.</p>
-      </div>
-
-      <!-- STAGE 05: 05 · RAB FINAL OVERLAY -->
-      <div id="heroStage5" class="absolute inset-0 z-10 pointer-events-none" style="opacity: 0;">
-        <div id="heroPhotoOverlayShade" class="absolute inset-0 hero-final-scrim pointer-events-none" style="opacity: 0;"></div>
-
-        <div id="heroPhotoCopy" class="relative z-10 h-full max-w-[1160px] w-full mx-auto px-5 sm:px-8 flex flex-col justify-start md:justify-center pt-[74px] md:pt-20 pb-14 will-change-transform" style="opacity: 0;">
-          <div id="heroPhotoCopyBox" class="w-full md:max-w-[41%] lg:max-w-[435px] xl:max-w-[455px]">
-            <div class="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#113025]/92 border border-[#68C7B2]/40 text-[11.5px] sm:text-[12px] font-extrabold text-[#68C7B2] mb-4 shadow">
-              <span>Langkah 4: RAB, jadwal, dan tim siap</span>
-              <span class="text-white/40">&middot;</span>
-              <span class="text-[#F2C438]">Total RAB: Rp 1.850.000.000</span>
-            </div>
-
-            <h2 class="font-extrabold text-[25px] sm:text-[32px] md:text-[30px] lg:text-[36px] xl:text-[40px] leading-[1.1] tracking-[-0.03em] text-white drop-shadow-sm">
-              Satu perintah.
-              <br />
-              <span class="font-serif-italic text-[#F2C438] font-normal text-[30px] sm:text-[38px] md:text-[35px] lg:text-[43px] xl:text-[48px] leading-[1.08]">Denah, 3D, Render, dan RAB jadi.</span>
-            </h2>
-
-            <p class="mt-3.5 text-[13.5px] sm:text-[15px] md:text-[14.5px] lg:text-[15px] leading-[1.66] text-white/90 max-w-[470px] drop-shadow">
-              Dari satu chat kebutuhan lahan 8&times;15 m, Agent froyek menggambar denah 2D terukur, membangun model 3D, merender visual realistis siap presentasi, hingga menghitung rincian RAB akurat.
-            </p>
-
-            <!-- Summary Cards: Jadwal & Tim -->
-            <div class="mt-4 grid grid-cols-2 gap-2.5 max-w-[430px]">
-              <div class="rounded-xl bg-[#092119]/85 border border-white/15 backdrop-blur-md px-3.5 py-2.5">
-                <div class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#68C7B2]">Jadwal Proyek</div>
-                <div class="text-[15px] sm:text-[16px] font-extrabold text-white mt-0.5">24 Minggu</div>
-                <div class="text-[11px] text-white/65">Kurva-S &amp; tahapan kerja</div>
-              </div>
-              <div class="rounded-xl bg-[#092119]/85 border border-white/15 backdrop-blur-md px-3.5 py-2.5">
-                <div class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#F2C438]">Tim Lapangan</div>
-                <div class="text-[15px] sm:text-[16px] font-extrabold text-white mt-0.5">12 Tukang &amp; Mandor</div>
-                <div class="text-[11px] text-white/65">Terjadwal via WhatsApp</div>
-              </div>
-            </div>
-
-            <div class="mt-6 flex flex-wrap items-center gap-3">
-              <button id="ctaTrialBtn" type="button" class="gold-glow-btn rounded-full px-5 sm:px-6 py-3 sm:py-3.5 text-[13.5px] sm:text-[14.5px] font-extrabold inline-flex items-center gap-2 cursor-pointer">
-                <span>Coba gratis 14 hari</span>
-                <span aria-hidden="true">&rarr;</span>
-              </button>
-              <button id="replayScrollBtn" type="button" class="rounded-full px-5 sm:px-6 py-3 sm:py-3.5 text-[13.5px] sm:text-[14.5px] font-semibold text-white border border-white/35 bg-black/30 hover:bg-black/50 backdrop-blur-md transition cursor-pointer inline-flex items-center gap-1.5">
-                <span>Putar ulang animasi</span>
-                <span aria-hidden="true">&#8634;</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Subtle Toast Feedback for Standalone CTA -->
-      <div id="ctaToast" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-full bg-[#092119]/95 border border-[#F2C438]/55 text-[12.5px] font-bold text-white shadow-2xl transition-all duration-300 pointer-events-none opacity-0 -translate-y-2">
-        <span class="text-[#F2C438]">&#10003; froyek Agent:</span> Sesi uji coba gratis 14 hari siap dimulai!
-      </div>
-
-      <!-- BOTTOM 5-STAGE STICKY PROGRESS BAR -->
-      <div id="heroBottomBar" class="absolute bottom-0 inset-x-0 z-20 max-w-[1120px] w-full mx-auto px-3 sm:px-8 pb-4 sm:pb-5 pt-2 flex items-center gap-2.5 sm:gap-5 text-[11px] sm:text-[12.5px]">
-        <div class="flex items-center gap-2 sm:gap-4 shrink-0 overflow-x-auto no-scrollbar">
-          <button type="button" data-hero-step="0" class="hero-step-btn font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap">01 &middot; Perintah</button>
-          <button type="button" data-hero-step="1" class="hero-step-btn font-semibold text-white/60 hover:text-white transition-colors cursor-pointer whitespace-nowrap">02 &middot; Denah</button>
-          <button type="button" data-hero-step="2" class="hero-step-btn font-semibold text-white/60 hover:text-white transition-colors cursor-pointer whitespace-nowrap">03 &middot; 3D</button>
-          <button type="button" data-hero-step="3" class="hero-step-btn font-semibold text-white/60 hover:text-white transition-colors cursor-pointer whitespace-nowrap">04 &middot; Render</button>
-          <button type="button" data-hero-step="4" class="hero-step-btn font-semibold text-white/60 hover:text-white transition-colors cursor-pointer whitespace-nowrap">05 &middot; RAB</button>
-        </div>
-
-        <div id="heroScrubTrack" class="flex-1 h-[3px] bg-white/20 rounded-full overflow-hidden cursor-pointer min-w-[48px]" title="Klik untuk melompat ke posisi animasi">
-          <div id="heroProgressFill" class="h-full bg-[#F2C438] rounded-full" style="width: 3%;"></div>
-        </div>
-
-        <button id="heroNextStepBtn" type="button" class="text-white/80 hover:text-white text-[11.5px] sm:text-[12px] font-semibold shrink-0 transition cursor-pointer whitespace-nowrap">
-          Scroll &darr;
-        </button>
-      </div>
-
+  <div class="chat" id="chat">
+    <div class="chat-head">
+      <div class="l"><span class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>Konsep Rumah AI</div>
+      <span class="tag">froyek</span>
     </div>
-  </section>
+    <div class="msgs">
+      <div class="bub me" id="me" style="opacity:0"><span id="typed"></span><span class="caret"></span></div>
+      <div class="bub ai" id="ai"><span class="dots" id="dots"><span></span><span></span><span></span></span><span id="aitext" style="display:none">Siap! Menyusun denah 8×15 m, 2 lantai — ruang tamu, keluarga, dapur, 3 kamar, carport &amp; taman.</span></div>
+    </div>
+    <div class="input"><span>Tulis kebutuhan rumahmu…</span><span class="send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#04201a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+  </div>
+
+  <div class="phone" id="phone">
+    <img id="img0" data-name="ponsel" alt="Ponsel dengan layar kosong" width="1000" height="1333" decoding="async">
+    <div class="ov" id="ov">
+      <svg viewBox="0 0 1000 2000" id="plan" aria-hidden="true">
+        <defs><linearGradient id="scanG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5ff0c8" stop-opacity="0"/><stop offset=".85" stop-color="#5ff0c8" stop-opacity=".22"/><stop offset="1" stop-color="#eafff8" stop-opacity=".9"/></linearGradient></defs>
+        <rect id="scan" x="20" y="0" width="960" height="140" fill="url(#scanG)" opacity="0"/>
+        <!-- dimension lines -->
+        <g class="grp" data-a="0" data-b=".35">
+          <path class="d dim" d="M150 283H883M150 260V306M883 260V306"/>
+          <path class="d dim" d="M150 350H540H883M540 330V370"/>
+          <path class="d dim" d="M33 467V1650M10 467H56M10 1650H56"/>
+          <path class="d dim" d="M90 467V1183V1650M70 1183H110"/>
+          <path class="d dim" d="M150 1733H883M150 1712V1754M883 1712V1754"/>
+          <path class="d dim" d="M150 1800H533H883M533 1780V1820"/>
+        </g>
+        <text class="dimtx" id="t8" x="516" y="262" text-anchor="middle">8,00 m</text>
+        <text class="dimtx" id="t15" x="0" y="0" text-anchor="middle" transform="translate(16 1058) rotate(-90)">15,00 m</text>
+        <!-- walls -->
+        <g class="grp" data-a=".2" data-b=".62">
+          <path class="d wall" d="M150 467H883V1650H150Z"/>
+          <path class="d wall" d="M540 467V1183"/>
+          <path class="d wall" d="M150 717H430M500 717H540"/>
+          <path class="d wall" d="M540 767H883"/>
+          <path class="d wall" d="M650 833H883V967H650Z"/>
+          <path class="d wall" d="M540 967H600M680 967H883"/>
+          <path class="d wall" d="M540 1183H883"/>
+          <path class="d wall" d="M150 1283H333M420 1283H533V1650"/>
+        </g>
+        <!-- details -->
+        <g class="grp" data-a=".5" data-b=".92">
+          <path class="d thin" d="M150 1000H333V1267H150M150 1033H333M150 1066H333M150 1099H333M150 1132H333M150 1165H333M150 1198H333M150 1231H333"/>
+          <path class="d thin" d="M265 820H365V905H265ZM280 805H300M330 805H350M280 920H300M330 920H350"/>
+          <path class="d thin" d="M370 990H440V1090H370Z"/>
+          <path class="d thin" d="M650 540H830V710H650ZM650 560H700V690H650"/>
+          <path class="d thin" d="M650 1000H830V1160H650ZM650 1020H700V1140H650"/>
+          <path class="d thin" d="M560 790H630M560 810H630"/>
+          <path class="d thin" d="M640 1300C640 1270 800 1270 800 1300V1580C800 1610 640 1610 640 1580Z M655 1360H785M655 1520H785"/>
+          <path class="d thin" d="M430 717A70 70 0 0 0 500 787M600 967A80 80 0 0 0 680 1047M333 1283A87 87 0 0 1 420 1370"/>
+        </g>
+        <g class="green" id="green">
+          <rect x="160" y="477" width="370" height="230" rx="6" fill="#3f9d58" opacity=".55"/>
+          <rect x="160" y="1293" width="363" height="347" rx="6" fill="#3f9d58" opacity=".55"/>
+          <circle cx="230" cy="545" r="52" fill="#5cbf66" opacity=".8"/><circle cx="330" cy="520" r="28" fill="#4aa85a"/><circle cx="470" cy="530" r="30" fill="#4aa85a"/>
+          <circle cx="245" cy="1560" r="62" fill="#5cbf66" opacity=".8"/><circle cx="215" cy="1380" r="30" fill="#4aa85a"/><circle cx="300" cy="1360" r="28" fill="#4aa85a"/>
+        </g>
+      </svg>
+    </div>
+    <img id="img1" data-name="denah" alt="Denah rumah 8x15 di layar ponsel" width="1000" height="1333" decoding="async">
+    <img id="img2" data-name="rumah" alt="Rumah 3D muncul dari denah di ponsel" width="1000" height="1333" decoding="async">
+    <img id="img3" data-name="hasil" alt="Rumah lengkap dengan rincian RAB, jadwal, tim dan pembayaran" width="1000" height="1333" decoding="async">
+    <div class="wipe" id="wipe"></div>
+  </div>
+
+  <div class="cap" id="cap1"><div class="n">02 · DENAH</div><h3>Denah tersusun <span class="serif">dalam detik.</span></h3><p>AI froyek membaca ukuran lahan dan kebutuhanmu, lalu menata ruang lengkap dengan dimensi, tangga, carport dan taman.</p></div>
+  <div class="cap" id="cap2"><div class="n">03 · RUMAH</div><h3>Denah tumbuh <span class="serif">jadi rumah.</span></h3><p>Model 3D langsung dibangun dari denah yang sama, jadi klien bisa membayangkan hasil akhirnya sejak awal.</p></div>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="final" id="final">
+    <h2>Dari chat, jadi denah, <span class="serif">jadi rumah lengkap RAB.</span></h2>
+    <p>Tulis kebutuhan rumah seperti ngobrol. froyek menyusun denah, model 3D, rincian RAB, jadwal, tim lapangan sampai pembayaran proyek — semuanya dalam satu aplikasi.</p>
+    <div class="btns"><a class="b1" href="/pilih">Mulai proyek <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#04201a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="b2" href="#cara-kerja">Lihat cara kerjanya</a></div>
+  </div>
+
+  <div class="steps" id="steps" role="group" aria-label="Tahap animasi">
+    <button class="step on" type="button" data-p="0.06" aria-current="step">01 · Chat</button>
+    <button class="step" type="button" data-p="0.49">02 · Denah</button>
+    <button class="step" type="button" data-p="0.69">03 · Rumah</button>
+    <button class="step" type="button" data-p="0.91">04 · RAB</button>
+    <div class="bar" aria-hidden="true"><i id="barfill"></i></div><div class="hint" aria-hidden="true">Scroll &darr;</div>
+  </div>
+</div>
+</section>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const stage=$('stage'),scrolly=$('scrolly'),phone=$('phone'),ov=$('ov');
+const TEXT='Buat konsep rumah ukuran 8x15 2 lantai lengkap';
+const SRC=[[0,0],[1000,0],[1000,2000],[0,2000]];
+const DST=[[156,1200],[670,996],[1570,1570],[1050,1830]]; // screen corners in 1752x2336 image space
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const seg=(p,a,b)=>clamp((p-a)/(b-a));
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i];}}const x=new Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i];}return x;}
+function matrix3d(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);}const h=solve(A,b);return `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`;}
+
+// prepare stroke drawing
+const groups=[...document.querySelectorAll('#plan .grp')].map(g=>{const paths=[...g.querySelectorAll('path')];paths.forEach(p=>{const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p._L=L;});return{a:+g.dataset.a,b:+g.dataset.b,paths};});
+
+let W=0,H=0,PW=0,desktop=true;
+function layout(){
+  W=innerWidth;H=stage.clientHeight;desktop=W>860;
+  PW=desktop?Math.min(H*0.75*1.02,W*0.62):Math.min(W*1.04,H*0.62);
+  stage.style.setProperty('--pw',PW+'px');
+  const k=PW/1752;
+  ov.style.transform=matrix3d(SRC,DST.map(([x,y])=>[x*k,y*k]));
+}
+
+// lazy images: load each stage's frame only when the scroll nears it
+const imgSize=()=>W>860?1000:640;
+function ensureImg(img){const s=String(imgSize());if(img.dataset.v===s)return;img.dataset.v=s;img.src=`/images/hero-stage/${img.dataset.name}-${s}.webp`;}
+function ensureImages(p){
+  if(p>=.10)ensureImg($('img0'));
+  if(p>=.40){ensureImg($('img1'));ensureImg($('img2'));}
+  if(p>=.60)ensureImg($('img3'));
+}
+
+const stepsEls=[...document.querySelectorAll('#steps .step')];
+let target=0,cur=0;
+function measure(){const r=scrolly.getBoundingClientRect();target=clamp(-r.top/(scrolly.offsetHeight-H));}
+
+function render(p){
+  ensureImages(p);
+  // 1 · hero + chat
+  const out=ease(seg(p,.30,.40));
+  $('heroIntro').style.transform=`translateY(${-60*out}px)`;
+  $('heroIntro').style.opacity=1-out;
+  $('heroIntro').style.visibility=out>=1?'hidden':'visible';
+  const tt=seg(p,.05,.21);
+  $('me').style.opacity=seg(p,.03,.06);
+  $('me').style.visibility=p>.03?'visible':'hidden';
+  $('typed').textContent=TEXT.slice(0,Math.round(tt*TEXT.length));
+  const ai=seg(p,.22,.25);
+  $('ai').style.opacity=ai;$('ai').style.visibility=ai>0?'visible':'hidden';$('ai').style.transform=`translateY(${10*(1-ai)}px)`;
+  const done=p>.27;$('dots').style.display=done?'none':'inline';$('aitext').style.display=done?'inline':'none';
+  $('chat').style.transform=`translate(-50%,${out*H*.75}px) scale(${1-.08*out})`;
+  $('chat').style.opacity=1-seg(p,.33,.40);
+  $('chat').style.visibility=p>=.40?'hidden':'visible';
+
+  // phone transforms: rise -> zoom on screen -> final placement
+  const rise=ease(seg(p,.30,.42));
+  const zoomOut=ease(seg(p,.78,.90));
+  const Z=desktop?1.42:1.5;
+  const zoomTy=-(0.62-0.5)*PW*4/3*Z; // bring phone (at ~62% height) to center
+  let s=lerp(Z,1,zoomOut), tx=0, ty=lerp(zoomTy,0,zoomOut);
+  if(desktop){tx=lerp(0,Math.min(W*.2,W/2-PW/2+40),zoomOut);}
+  else{const fy=H*0.5-PW*4/3*0.5+H*0.30;ty=lerp(zoomTy+H*0.06,fy*0.55,zoomOut);s=lerp(Z,0.95,zoomOut);}
+  ty+= (1-rise)*H*.7;
+  phone.style.opacity=rise;
+  phone.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+
+  // 2 · plan drawing inside phone
+  const draw=seg(p,.40,.58);
+  groups.forEach(g=>{const t=ease(seg(draw,g.a,g.b));g.paths.forEach(path=>path.style.strokeDashoffset=path._L*(1-t));});
+  $('t8').style.opacity=$('t15').style.opacity=seg(draw,.3,.45);
+  $('green').style.opacity=seg(draw,.78,1);
+  const sc=$('scan');sc.setAttribute('y',lerp(80,1860,draw)-140);sc.setAttribute('opacity',draw>0&&draw<1?Math.sin(Math.PI*draw):0);
+  const real=seg(p,.57,.62);
+  $('img1').style.opacity=real;ov.style.opacity=1-seg(p,.58,.63);
+
+  // 3 · house grows from plan (wipe bottom -> top)
+  const hw=ease(seg(p,.63,.75));
+  const top=lerp(79,36,hw);
+  $('img2').style.clipPath=`inset(${hw<=0?100:top}% 0 0 0)`;
+  const wp=$('wipe');wp.style.top=top+'%';wp.style.opacity=hw>0&&hw<1?Math.min(1,Math.sin(Math.PI*hw)*2):0;
+
+  // 4 · full scene with RAB
+  $('img3').style.opacity=seg(p,.78,.86);
+
+  // captions
+  const c1=seg(p,.42,.46)*(1-seg(p,.58,.62)), c2=seg(p,.64,.68)*(1-seg(p,.76,.80));
+  [[$('cap1'),c1],[$('cap2'),c2]].forEach(([el,v])=>{el.style.opacity=v;el.style.visibility=v<=0?'hidden':'visible';el.style.transform=desktop?`translateY(calc(-50% + ${(1-v)*24}px))`:`translateY(${(1-v)*16}px)`;});
+
+  // final
+  const f=ease(seg(p,.86,.95));
+  $('final').style.opacity=f;$('final').classList.toggle('on',f>.5);
+  $('final').style.transform=desktop?`translateY(calc(-50% + ${(1-f)*30}px))`:`translateY(${(1-f)*20}px)`;
+  $('scrim').style.opacity=f;
+
+  // steps
+  const idx=p<.38?0:p<.62?1:p<.78?2:3;
+  stepsEls.forEach((e,i)=>{const on=i===idx;e.classList.toggle('on',on);if(on)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current');});
+  $('barfill').style.width=(p*100)+'%';
+}
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let raf=0;
+function tick(){raf=0;const d=target-cur;cur=Math.abs(d)<.0004?target:cur+d*(reduce?1:.12);render(cur);if(cur!==target)raf=requestAnimationFrame(tick);}
+function onScroll(){measure();if(reduce){cur=target;render(cur);return;}if(!raf)raf=requestAnimationFrame(tick);}
+stepsEls.forEach(el=>el.addEventListener('click',()=>{
+  const p=+el.dataset.p;
+  const top=scrolly.getBoundingClientRect().top+scrollY;
+  window.scrollTo({top:top+p*(scrolly.offsetHeight-H),behavior:reduce?'auto':'smooth'});
+}));
+addEventListener('scroll',onScroll,{passive:true});
+addEventListener('resize',()=>{layout();measure();if(reduce){cur=target;render(cur);}});
+layout();measure();cur=target;render(cur);
+})();
+</script>
 <div id="froyekBelowFold" style="min-height:7200px"></div>
 </main>
-  <script>(function(){var u=!1,a=!1,f=!1;function s(t,n){var e=document.createElement("script");e.src=t,e.async=!0,n&&(e.onload=n),document.body.appendChild(e)}function p(){u||(u=!0,s("/vendor/froyek-hero-3d.js"))}function w(){a||(a=!0,s("/vendor/froyek-landing-app.js"))}function v(){f||(f=!0,(function(t,n,e,d,o,r,l){t.fbq||(o=t.fbq=function(){o.callMethod?o.callMethod.apply(o,arguments):o.queue.push(arguments)},t._fbq||(t._fbq=o),o.push=o,o.loaded=!0,o.version="2.0",o.queue=[],r=n.createElement(e),r.async=!0,r.src=d,l=n.getElementsByTagName(e)[0],l.parentNode.insertBefore(r,l))})(window,document,"script","https://connect.facebook.net/en_US/fbevents.js"),window.fbq("init","1530674178146899"),window.fbq("init","1037107426097758"),window.fbq("track","PageView"))}function i(){p(),w(),setTimeout(v,1200)}["scroll","wheel","touchstart","touchmove","pointerdown","pointermove","keydown"].forEach(function(t){window.addEventListener(t,i,{once:!0,passive:!0})}),document.querySelectorAll('a[href^="#"]').forEach(function(t){t.addEventListener("click",function(n){var e=t.getAttribute("href");e&&e.length>1&&!document.querySelector(e)&&(n.preventDefault(),window.__froyekPendingHash=e,history.replaceState(null,"",e)),i()})});var c=document.getElementById("hero");document.querySelectorAll("[data-hero-step]").forEach(function(t){t.addEventListener("click",function(){if(i(),!!c){var n=[.03,.36,.56,.76,.97],e=Math.max(0,Math.min(4,parseInt(t.getAttribute("data-hero-step")||"0",10))),d=Math.max(1,c.offsetHeight-window.innerHeight);window.scrollTo({top:(c.offsetTop||0)+d*n[e],behavior:"smooth"})}})});var h=document.getElementById("mobileMenuBtn"),m=document.getElementById("mobileMenuPanel");h&&m&&h.addEventListener("click",function(){a||(m.classList.toggle("hidden"),i())}),window.addEventListener("load",function(){((window.pageYOffset||0)>10||location.hash)&&(location.hash&&location.hash.length>1&&(window.__froyekPendingHash=location.hash),i())})})();
+  <script>(function(){var u=!1,a=!1,f=!1;function s(t,n){var e=document.createElement("script");e.src=t,e.async=!0,n&&(e.onload=n),document.body.appendChild(e)}function w(){a||(a=!0,s("/vendor/froyek-landing-app.js"))}function v(){f||(f=!0,(function(t,n,e,d,o,r,l){t.fbq||(o=t.fbq=function(){o.callMethod?o.callMethod.apply(o,arguments):o.queue.push(arguments)},t._fbq||(t._fbq=o),o.push=o,o.loaded=!0,o.version="2.0",o.queue=[],r=n.createElement(e),r.async=!0,r.src=d,l=n.getElementsByTagName(e)[0],l.parentNode.insertBefore(r,l))})(window,document,"script","https://connect.facebook.net/en_US/fbevents.js"),window.fbq("init","1530674178146899"),window.fbq("init","1037107426097758"),window.fbq("track","PageView"))}function i(){w(),setTimeout(v,1200)}["scroll","wheel","touchstart","touchmove","pointerdown","pointermove","keydown"].forEach(function(t){window.addEventListener(t,i,{once:!0,passive:!0})}),document.querySelectorAll('a[href^="#"]').forEach(function(t){t.addEventListener("click",function(n){var e=t.getAttribute("href");e&&e.length>1&&!document.querySelector(e)&&(n.preventDefault(),window.__froyekPendingHash=e,history.replaceState(null,"",e)),i()})});var c=document.getElementById("hero");document.querySelectorAll("[data-hero-step]").forEach(function(t){t.addEventListener("click",function(){if(i(),!!c){var n=[.03,.36,.56,.76,.97],e=Math.max(0,Math.min(4,parseInt(t.getAttribute("data-hero-step")||"0",10))),d=Math.max(1,c.offsetHeight-window.innerHeight);window.scrollTo({top:(c.offsetTop||0)+d*n[e],behavior:"smooth"})}})});var h=document.getElementById("mobileMenuBtn"),m=document.getElementById("mobileMenuPanel");h&&m&&h.addEventListener("click",function(){a||(m.classList.toggle("hidden"),i())}),window.addEventListener("load",function(){((window.pageYOffset||0)>10||location.hash)&&(location.hash&&location.hash.length>1&&(window.__froyekPendingHash=location.hash),i())})})();
 </script>
 </body>
 </html>
