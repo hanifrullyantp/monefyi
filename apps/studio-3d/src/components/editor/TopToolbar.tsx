@@ -165,7 +165,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
         </>)}</Menu>
       </div>}
       {!shell && <div className="hidden min-[1360px]:flex items-center gap-1 pl-1 shrink-0" data-testid="arch-contextual-group"><ArchStudioControls /></div>}
-      <div className="flex-1 min-w-2" />
+      <div className="flex-1 min-w-0" />
       <div className={`${isArch ? 'hidden lg:flex' : 'hidden 2xl:flex'} items-center gap-1 min-w-0`}>
         {editingName ? (
           <input autoFocus className="input" style={{ width: 200, height: 32 }} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} onBlur={() => { s.setProjectName(nameDraft.trim() || 'Proyek'); setEditingName(false); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditingName(false); }} />
@@ -173,7 +173,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <button type="button" className="px-2.5 h-8 rounded-lg text-[12.5px] font-semibold truncate max-w-[160px] xl:max-w-[210px] hover:bg-[var(--bg-hover)]" onClick={() => { setNameDraft(s.projectName); setEditingName(true); }} data-tip="Klik untuk ganti nama proyek" data-tip-side="bottom">{s.projectName}{s.dirty ? ' •' : ''}</button>
         )}
       </div>
-      <div className="flex-1 min-w-2" />
+      <div className="flex-1 min-w-0" />
       <div className="flex items-center gap-1 shrink-0">
         <button type="button" className="icon-btn" data-tip="Undo (Ctrl+Z)" onClick={s.undo} disabled={!canUndo(s) && !(isArch && s.archPast.length > 0)}><Undo2 size={17} /></button>
         <button type="button" className="icon-btn" data-tip="Redo (Ctrl+Y)" onClick={s.redo} disabled={!canRedo(s) && !(isArch && s.archFuture.length > 0)}><Redo2 size={17} /></button>
@@ -222,7 +222,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
         <button type="button" className={`btn btn-sm ${s.showAiChat ? 'pill-active' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className={isArch ? 'hidden min-[1700px]:inline' : 'hidden 2xl:inline'}>AI Edit</span></button>
         <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'pill-active' : 'btn-secondary'}`} data-tip={isArch ? 'Pratinjau Render Arsitektur 3D' : 'Render realistis dari geometri dapur'} onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className={isArch ? 'hidden min-[1700px]:inline' : 'hidden 2xl:inline'}>Render AI</span></button>
         {!shell && !isArch && <button type="button" className={`icon-btn max-xl:hidden! ${s.showDimensions ? 'active' : ''}`} data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /></button>}
-        {!shell && <button type="button" className="icon-btn" data-tip="Cari fitur (/)" onClick={() => s.ui({ showSearch: true })}><Search size={17} /></button>}
+        {!shell && <button type="button" className="icon-btn max-2xl:hidden!" data-tip="Cari fitur (/)" onClick={() => s.ui({ showSearch: true })}><Search size={17} /></button>}
         {!shell && <button type="button" className="icon-btn" data-tour="share-btn" data-tip="Bagikan tautan desain 3D" onClick={() => setShareOpen(true)}><Share2 size={17} /></button>}
         {!shell && !isArch && <button type="button" className="icon-btn max-xl:hidden!" data-tip="Kolaborasi tim langsung" onClick={() => setTeamOpen(true)}><UsersRound size={17} /></button>}
         <div className={`seg ${shell ? 'inline-flex' : 'hidden lg:inline-flex'}`} title="Mode UI (Ctrl+Shift+U)">
@@ -232,7 +232,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
         <button type="button" className="icon-btn" data-tip={s.theme === 'light' ? 'Dark theme (Ctrl+Shift+T)' : 'Light theme (Ctrl+Shift+T)'} onClick={() => s.setTheme(s.theme === 'light' ? 'dark' : 'light')}>{s.theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}</button>
         <div className="relative">
           <button type="button" className="flex items-center gap-1 h-9 pl-1 pr-2 rounded-full hover:bg-[var(--bg-hover)]" onClick={() => setUserMenu(!userMenu)}>
-            <span className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold" style={{ background: '#065F46', color: '#fff' }}>{initials}</span><ChevronDown size={14} />
+            <span className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold" style={{ background: '#065F46', color: '#fff' }}>{initials}</span><ChevronDown size={14} className="hidden 2xl:block" />
           </button>
           {userMenu && (<>
             <div className="fixed inset-0 z-[290]" onMouseDown={() => setUserMenu(false)} />
