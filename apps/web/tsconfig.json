@@ -19,11 +19,10 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    /* Path mapping */
-    "baseUrl": ".",
+    /* Path mapping (relatif ke folder tsconfig ini) */
     "paths": {
       "@/*": [
-        "src/*"
+        "./src/*"
       ],
       "@domain/*": [
         "../../packages/domain/src/*"
