@@ -16,6 +16,8 @@ const LANDING_DOCS_BUNDLE_PATH = path.join(ROOT, 'apps/landing/src/data/froyek-d
 const LANDING_SVG_PATH = path.join(ROOT, 'apps/landing/public/brand/alur-kerja-froyek.svg');
 const WEB_DIAGRAM_TS_PATH = path.join(ROOT, 'apps/web/src/components/admin/workflowDiagramUri.ts');
 const SUMMARY_MD_PATH = path.join(ROOT, 'docs/readiness/READINESS-SUMMARY.md');
+const WORKSPACE_PATH = path.join(ROOT, 'data/readiness/froyek-workspace.json');
+const LANDING_WORKSPACE_PATH = path.join(ROOT, 'apps/landing/src/data/froyek-workspace.generated.json');
 
 const RUBRIC_KEYS = [
   'stabilitas',
@@ -501,6 +503,8 @@ function main() {
   const parsed = JSON.parse(rawJson);
   const computed = computeLedgerReadiness(parsed);
   const formattedJson = `${JSON.stringify(computed, null, 2)}\n`;
+  const workspaceJson = fs.readFileSync(WORKSPACE_PATH, 'utf8');
+  JSON.parse(workspaceJson);
 
   const svgContent = generateDynamicSvg(computed);
   const summaryMd = buildSummaryMarkdown(computed);
@@ -533,6 +537,9 @@ function main() {
     if (!fs.existsSync(LANDING_DOCS_BUNDLE_PATH) || fs.readFileSync(LANDING_DOCS_BUNDLE_PATH, 'utf8') !== formattedBundle) {
       mismatches.push('apps/landing/src/data/froyek-docs-bundle.generated.json');
     }
+    if (!fs.existsSync(LANDING_WORKSPACE_PATH) || fs.readFileSync(LANDING_WORKSPACE_PATH, 'utf8') !== workspaceJson) {
+      mismatches.push('apps/landing/src/data/froyek-workspace.generated.json');
+    }
     if (!fs.existsSync(SVG_SOURCE_PATH) || fs.readFileSync(SVG_SOURCE_PATH, 'utf8') !== svgContent) {
       mismatches.push('docs/architecture/alur-kerja-froyek.svg');
     }
@@ -562,6 +569,7 @@ function main() {
   fs.writeFileSync(DOCS_BUNDLE_PATH, formattedBundle, 'utf8');
   fs.writeFileSync(LANDING_JSON_PATH, formattedJson, 'utf8');
   fs.writeFileSync(LANDING_DOCS_BUNDLE_PATH, formattedBundle, 'utf8');
+  fs.writeFileSync(LANDING_WORKSPACE_PATH, workspaceJson, 'utf8');
   fs.writeFileSync(SVG_SOURCE_PATH, svgContent, 'utf8');
   fs.writeFileSync(LANDING_SVG_PATH, svgContent, 'utf8');
   fs.writeFileSync(WEB_DIAGRAM_TS_PATH, webTsContent, 'utf8');

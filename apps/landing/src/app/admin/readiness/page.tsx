@@ -28,13 +28,15 @@ import {
 } from "lucide-react";
 import readinessRaw from "@/data/froyek-readiness.generated.json";
 import docsBundleRaw from "@/data/froyek-docs-bundle.generated.json";
+import workspaceRaw from "@/data/froyek-workspace.generated.json";
 import { ReadinessDocViewerModal, type BundledDocItem } from "@/components/admin/ReadinessDocViewerModal";
+import { computeWorkspaceIntegration, type FroyekWorkspace } from "@/lib/readiness/workspaceSummary";
 import { cn } from "@/lib/utils/cn";
 
 type ModuleStatus = "SIAP_PAKAI" | "SIAP_TERBATAS" | "INDIKATIF_BETA" | "BELUM_LAYAK";
 type Severity = "KRITIS" | "TINGGI" | "SEDANG" | "RENDAH";
 type RelationKind = "flow" | "sync_2way" | "feedback" | "foundation";
-type AdminTab = "overview" | "modules" | "changelog" | "blockers" | "architecture" | "docs";
+type AdminTab = "overview" | "integration" | "modules" | "changelog" | "blockers" | "architecture" | "docs";
 
 interface ReadinessChangelogEntry {
   date: string;
@@ -123,6 +125,8 @@ interface ReadinessLedger {
 
 const DATA = readinessRaw as ReadinessLedger;
 const DOCS_BUNDLE = docsBundleRaw as { docs: BundledDocItem[] };
+const WORKSPACE = workspaceRaw as unknown as FroyekWorkspace;
+const WS = computeWorkspaceIntegration(WORKSPACE);
 
 const AUDIT_COMMERCIAL_DOC_PATH = "docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md";
 
@@ -363,6 +367,7 @@ export default function AdminHelicopterReadinessPage() {
 
   const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
     { id: "overview", label: "Ringkasan & Kesiapan Jual" },
+    { id: "integration", label: "Kesiapan End-to-End", count: WS.total },
     { id: "modules", label: `Audit ${DATA.modules.length} Modul`, count: DATA.modules.length },
     { id: "changelog", label: "Log Perubahan", count: changelog.length },
     { id: "blockers", label: "Blocker & Roadmap >90", count: allBlockers.length },
@@ -401,7 +406,7 @@ export default function AdminHelicopterReadinessPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5">
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Skor Ekosistem Jujur</div>
             <div className="mt-1 flex items-baseline gap-1.5">
@@ -442,6 +447,20 @@ export default function AdminHelicopterReadinessPage() {
             </div>
             <div className="text-[11px] text-slate-300 mt-0.5">
               {DATA.overall.totalDone} terbukti · {DATA.overall.totalRemaining} tersisa
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kesiapan Sambungan End-to-End</div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-3xl font-black text-fuchsia-300 tabular-nums">{WS.siap}/{WS.total}</span>
+              <span className="text-xs font-bold text-slate-400">panah SIAP</span>
+            </div>
+            <div className="text-[11px] text-slate-300 mt-0.5">
+              {WS.persentaseSiap}% · Alur terlemah {WS.bottleneckFlow} ({WS.bottleneckScore}%)
+            </div>
+            <div className="text-[10.5px] text-fuchsia-200/80 mt-1 leading-snug">
+              Bukan skor modul · {WS.driftTotal} drift deploy · {WS.gapTotal} gap
             </div>
           </div>
         </div>
@@ -508,23 +527,29 @@ export default function AdminHelicopterReadinessPage() {
               <div className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/30 p-4 space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-300">
                   <span>03 · Engine RAB &amp; AHSP</span>
-                  <span className="px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900 text-[10px]">CAP BLOCKER</span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900 text-[10px]">
+                    {rabMod?.capReason ? "CAP BLOCKER" : (rabMod?.status?.replace(/_/g, " ") ?? "BELUM ADA")}
+                  </span>
                 </div>
                 <div className="text-2xl font-black text-amber-900 dark:text-amber-300 tabular-nums">
-                  {rabMod?.score ?? 52}/100 <span className="text-xs font-bold text-amber-700 dark:text-amber-400">(Raw {rabMod?.rawScore ?? 80})</span>
+                  {rabMod?.score ?? "–"}/100 <span className="text-xs font-bold text-amber-700 dark:text-amber-400">(Raw {rabMod?.rawScore ?? "–"})</span>
                 </div>
                 <p className="text-[11px] text-amber-950/80 dark:text-amber-200/80 leading-relaxed">
-                  Mesin deterministik, SE 47 v2.1, struktur per elemen, SMKK, profil komersial UI, &amp; DB tabel harga sudah siap. Tertahan 2 blocker KRITIS data nyata (`03-R1`, `03-R4`).
+                  {rabMod
+                    ? `${rabMod.capReason ?? `Status ${rabMod.status}.`} Blocker KRITIS terbuka: ${rabMod.remainingItems.filter((r) => r.severity === "KRITIS").map((r) => r.id).join(", ") || "tidak ada"}.`
+                    : "Modul 03 belum ada di ledger kesiapan."}
                 </p>
               </div>
 
               <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-4 space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-bold text-emerald-900 dark:text-emerald-300">
                   <span>04 · Estimator &amp; Sales</span>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900 text-[10px]">SIAP PAKAI</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900 text-[10px]">
+                    {estMod?.status?.replace(/_/g, " ") ?? "BELUM ADA"}
+                  </span>
                 </div>
                 <div className="text-2xl font-black text-emerald-900 dark:text-emerald-300 tabular-nums">
-                  {estMod?.score ?? 88}/100
+                  {estMod?.score ?? "–"}/100
                 </div>
                 <p className="text-[11px] text-emerald-950/80 dark:text-emerald-200/80 leading-relaxed">
                   Alur penawaran, PDF, TTD digital, &amp; jembatan RAB → Penawaran lengkap; `04-R2` ditutup (peringatan indikatif &amp; profil komersial tersinkron otomatis).
@@ -546,21 +571,23 @@ export default function AdminHelicopterReadinessPage() {
             </div>
 
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 space-y-2.5">
-              <div className="text-xs font-extrabold text-slate-900 dark:text-white">3 Langkah Wajib Untuk Menembus Skor &gt; 90 / 100 &amp; SIAP_PRODUKSI Penuh:</div>
+              <div className="text-xs font-extrabold text-slate-900 dark:text-white">Langkah Wajib Berdasarkan Blocker KRITIS Terbuka (dihitung dari ledger):</div>
               <div className="grid md:grid-cols-3 gap-2.5 text-xs">
-                <div className="rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 p-3 space-y-1">
-                  <div className="font-extrabold text-rose-700 dark:text-rose-400">1. Lepas Cap 52 → 74 (`03-R1`)</div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400">Unduh manual BPS IKK 2025 + IHPB lalu terbitkan draf `186` referensi SSH `2026-Q4` (termasuk Pontianak &amp; Banjarmasin) dari Admin Harga.</p>
-                </div>
-                <div className="rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900 p-3 space-y-1">
-                  <div className="font-extrabold text-amber-700 dark:text-amber-400">2. Capai T1/T2 80–92+ (`03-R4`)</div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400">Tambah ≥5 kasus korpus rumah nyata `&gt; 90 m²` + kalibrasi ≥5 realisasi proyek per daerah di `Actuals` hingga median selisih `≤ 8%`.</p>
-                </div>
-                <div className="rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-900 p-3 space-y-1">
-                  <div className="font-extrabold text-sky-700 dark:text-sky-400">3. Lepas Cap Keamanan (`07-R2`)</div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400">Nonaktifkan legacy JWT `anon` &amp; `service_role` keys di Supabase Dashboard pasca audit log klien untuk menaikkan Ekosistem ke `&gt; 90/100`.</p>
-                </div>
+                {allBlockers
+                  .filter(({ item }) => item.severity === "KRITIS")
+                  .slice(0, 3)
+                  .map(({ mod, item }, idx) => (
+                    <div key={item.id} className="rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 p-3 space-y-1">
+                      <div className="font-extrabold text-rose-700 dark:text-rose-400">
+                        {idx + 1}. Tuntaskan {item.id} — {mod.code} · {mod.shortName} ({mod.score}/100)
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400">{item.nextAction}</p>
+                    </div>
+                  ))}
               </div>
+              <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                Cap otomatis: ≥3 blocker KRITIS maks. 74 · ≥1 blocker KRITIS maks. 79. Daftar ini tidak diketik manual — bersumber dari `remainingItems` severity KRITIS di `data/readiness/froyek-readiness.json`.
+              </p>
             </div>
           </section>
 
@@ -717,6 +744,98 @@ export default function AdminHelicopterReadinessPage() {
                 ))}
               </ul>
             )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB KESIAPAN END-TO-END (dataset kanonik froyek-workspace.json) */}
+      {activeTab === "integration" && (
+        <div className="space-y-4">
+          <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+            <div>
+              <div className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                <ArrowLeftRight className="w-3.5 h-3.5" /> Kesiapan Sambungan End-to-End · {WS.total} Panah Antar-Modul
+              </div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
+                {WS.siap}/{WS.total} Panah SIAP ({WS.persentaseSiap}%) — Jangan Disamakan dengan Skor Modul {DATA.overall.score}/100
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1">
+                Sumber kanonik: <code className="font-mono">data/readiness/froyek-workspace.json</code> (disinkronkan otomatis oleh{" "}
+                <code className="font-mono">scripts/sync-readiness.mjs</code>). Skor {DATA.overall.score}/100 (raw {DATA.overall.rawWeightedScore}) mengukur kesiapan internal tiap modul;
+                kesiapan end-to-end mengukur sambungan antar-modul yang terbukti berjalan dengan bukti. Panah dicek terakhir: {WS.latestArrowCheck}.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">SIAP</div>
+                <div className="text-2xl font-black text-emerald-900 dark:text-emerald-300 tabular-nums">{WS.siap}</div>
+              </div>
+              <div className="rounded-2xl border border-sky-200 dark:border-sky-800 bg-sky-50/60 dark:bg-sky-950/30 p-3.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">SEBAGIAN</div>
+                <div className="text-2xl font-black text-sky-900 dark:text-sky-300 tabular-nums">{WS.sebagian}</div>
+              </div>
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50/60 dark:bg-rose-950/30 p-3.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">BELUM / RUSAK</div>
+                <div className="text-2xl font-black text-rose-900 dark:text-rose-300 tabular-nums">{WS.belumRusak}</div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">BELUM DICEK</div>
+                <div className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{WS.belumDicek}</div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50/60 dark:bg-rose-950/30 p-3.5 text-xs">
+              <div className="font-extrabold text-rose-800 dark:text-rose-300">
+                Alur Terlemah: {WS.bottleneckFlow} · {WS.bottleneckTitle} — {WS.bottleneckScore}% SIAP
+              </div>
+              <div className="text-[11px] text-rose-900/80 dark:text-rose-200/80 mt-1">
+                {WS.driftTotal} drift deploy ({WS.driftCritical} KRITIS) · {WS.gapTotal} gap ({WS.gapCritical} KRITIS) · {WS.backlogTotal} backlog pengembangan
+              </div>
+            </div>
+          </section>
+
+          <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-3">
+            <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Kesiapan per Alur (A–E)</h3>
+            <div className="grid md:grid-cols-2 gap-3">
+              {WS.byFlow.map((flow) => (
+                <div key={flow.flow} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3.5 space-y-2">
+                  <div className="flex items-baseline justify-between gap-2 text-xs font-extrabold text-slate-900 dark:text-white">
+                    <span>{flow.title}</span>
+                    <span className="tabular-nums shrink-0">{flow.persentaseSiap}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${flow.persentaseSiap}%` }} />
+                  </div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                    {flow.siap}/{flow.total} SIAP · {flow.sebagian} sebagian · {flow.belumRusak} belum/rusak · {flow.belumDicek} belum dicek
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-3">
+            <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Matriks Siap Dipakai Sekarang ({WS.readyNowTotal} skenario)</h3>
+            <div className="space-y-2 text-xs">
+              {WS.readyNow.map((row) => (
+                <div key={row.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3">
+                  <div className="flex flex-wrap items-center gap-2 font-bold text-slate-900 dark:text-white">
+                    <span>{row.skenario}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-[10px] font-mono">{row.verdictLabel}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">{row.alasan}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-2 text-[11px] text-slate-600 dark:text-slate-300">
+            <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Catatan Jujur</h3>
+            <p>
+              Angka di tab ini dihitung langsung dari dataset kanonik saat build/sync — tidak ada angka yang diketik manual di halaman. Panah yang belum terbukti SIAP tetap
+              dihitung apa adanya (termasuk BELUM_DICEK).
+            </p>
           </section>
         </div>
       )}

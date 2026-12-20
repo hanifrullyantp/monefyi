@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-20T09:24:50+07:00",
-  "updatedBy": "ML AI Code Agent — Lapisan Data Keuangan & Pengerasan RLS",
+  "updatedAt": "2026-12-20T11:58:00+07:00",
+  "updatedBy": "ML AI Code Agent — Developer Engineering Workspace & Penyelarasan Landing",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -267,7 +267,7 @@
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
-    "honestSummary": "Seluruh 4 aplikasi utama sudah LIVE di produksi (HTTP 200): froyek.com (planner-lp2, 21196f0a), estimator.froyek.com (estimator, 21196f0a), froyek.com/app (monefyi-planner, 21196f0a), dan 3d.froyek.com (froyek-studio-3d, 4036c0bc) + 3d.intero.id. Pada Fase A0 telah ditambahkan Modul 08 Agen Manajer Otonom (baseline jujur 25/100 BELUM_LAYAK: skema 22 tabel agen di produksi masih 0 baris, 775 baris laporan pagi statis, planner-agent-run masih memiliki 4 bug & divergensi runtime.ts). Ekosistem BELUM layak otomatisasi penuh tanpa review manusia hingga Fase A1–A12 selesai, riset harga RAB (03-R1, 03-R4) tuntas, legacy JWT keys (07-R2) dinonaktifkan, dan kredensial Midtrans diisi (01-R4).",
+    "honestSummary": "Seluruh 4 aplikasi utama sudah LIVE di produksi (HTTP 200): froyek.com (planner-lp2, 21196f0a), estimator.froyek.com (estimator, 21196f0a), froyek.com/app (monefyi-planner, 21196f0a), dan 3d.froyek.com (froyek-studio-3d, 4036c0bc) + 3d.intero.id. Pada Fase A0 telah ditambahkan Modul 08 Agen Manajer Otonom (baseline jujur 25/100 BELUM_LAYAK: skema 22 tabel agen di produksi masih 0 baris, 775 baris laporan pagi statis, planner-agent-run masih memiliki 4 bug & divergensi runtime.ts). Ekosistem BELUM layak otomatisasi penuh tanpa review manusia hingga Fase A1–A12 selesai, blocker akurasi RAB 03-R4 tuntas, legacy JWT keys (07-R2) dinonaktifkan, dan kredensial Midtrans diisi (01-R4).",
     "readyToUseNow": [
       "[PRODUKSI LIVE] froyek.com — Landing Page, CRM & Developer Admin (commit 21196f0a, HTTP 200, READY)",
       "[PRODUKSI LIVE] estimator.froyek.com — Estimator Penawaran & PDF (commit 21196f0a, HTTP 200, READY)",
@@ -277,7 +277,7 @@
     ],
     "notReadyYet": [
       "Modul 08 Agen Manajer Otonom (25/100 BELUM_LAYAK — Fase A0 selesai; fondasi keamanan A1, kernel A2, profil A3, 5 spesialis A4–A8, Manajer A9, & Dashboard A10–A12 belum dibangun)",
-      "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih INDIKATIF_BETA — menunggu riset harga BPS IKK/daerah 03-R1 & korpus kalibrasi >=15 RAB >90m2 03-R4)",
+      "RAB Rumah otomatis sebagai dasar kontrak mengikat (masih INDIKATIF_BETA — menunggu korpus kalibrasi >=15 RAB >90m2 dan akurasi held-out 03-R4)",
       "Penonaktifan legacy JWT anon & service_role keys di Supabase Dashboard setelah masa transisi (07-R2)",
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
@@ -296,6 +296,7 @@
       "domainRoute": "froyek.com · /login · /signup · /join",
       "repoPaths": [
         "apps/landing/src/app/",
+        "apps/landing/src/lib/readiness/",
         "apps/landing/src/app/api/crm/",
         "apps/web/src/pages/auth/",
         "apps/web/src/pages/onboarding/",
@@ -992,7 +993,7 @@
         },
         {
           "id": "05-D4",
-          "title": "Upgrade UX tab Progress, Analisa, Laporan & Keuangan di detail proyek (hero editorial hijau, tautan antar-tab, aksi SDM, rincian EVM, export PDF)",
+          "title": "Upgrade UX tab Progress, Analisa, Laporan & Keuangan di detail proyek (hero editorial hijau, tautan antar-tab, tautan cepat kartu proyek via ?tab=, aksi SDM, rincian EVM, export PDF)",
           "evidence": "TabV2Progress/TabV2Analisa/TabV2Laporan + ProjectDetailV2: typecheck apps/web exit 0, vitest projectAnalysisMetrics & analyzeService 25/25 lulus"
         },
         {
@@ -2232,6 +2233,12 @@
           "agent": "ML AI Code Agent — Metodologi Readiness & Developer Admin",
           "summary": "Metodologi skor dan Developer Admin: total bobot modul dikunci 1.00 dengan guard keras di scripts/sync-readiness.mjs, cap global blocker kritis (≥3 → maks 74, ≥1 → maks 79) dengan rawWeightedScore dan capReason, seluruh agentHistory dipindah ke modul 08, label jumlah modul dinamis, AdminAgentAiPanel mengambil angka dari JSON, badge local_fallback saat sinkronisasi chat gagal; halaman readiness web dan landing mendapat 5 perubahan terakhir, tab Log Perubahan dengan filter modul dan pencarian, tabel rapor dengan skor mentah, sisa blocker, progress bar, dan drawer detail modul, poster default nonaktif; Zero-Drift Readiness Gate (scripts/readiness-drift-gate.mjs, npm script gate:readiness-drift, step CI docs-gate, panggilan dari sync-readiness --check) gagal bila perubahan kode tidak tercatat di changelog. Verifikasi: node scripts/sync-readiness.mjs --check OK (skor 79/100, raw 81, 9 modul, 19 relasi), readiness-drift-gate OK, typecheck apps/landing exit 0, typecheck apps/web exit 0, vitest readinessLedger 4/4. Halaman admin belum diverifikasi visual di browser karena butuh login admin. Skor keseluruhan 79/100 (raw 81).",
           "scoreAfter": 79
+        },
+        {
+          "date": "2026-12-20",
+          "agent": "ML AI Code Agent — Developer Engineering Workspace & Penyelarasan Landing",
+          "summary": "Developer Admin dirombak menjadi Engineering Workspace & Honest Readiness Command Center: SuperAdmin memakai 6 tab zona di apps/web/src/components/admin/developer-workspace/ (WorkspaceCockpitTab, InteractiveWorkflowMapTab, GapTruthMatrixTab, ModuleRubricExplorerTab, DeveloperBacklogTab, AgentOpsTab + workspaceUi) dengan data kanonik data/readiness/froyek-workspace.json via apps/web/src/data/developerWorkspaceData.ts; ModuleRubricExplorerTab menjaga ledger.changelog opsional; landing apps/landing/src/app/admin/readiness/page.tsx diselaraskan memakai salinan froyek-workspace.generated.json dari scripts/sync-readiness.mjs, helper workspaceSummary.ts dengan rumus sama dengan computeIntegrationSummary, KPI + tab Kesiapan End-to-End, kartu 03/04 dan langkah wajib dari ledger (03-R4, 07-R2 terbuka), honestSummary/notReadyYet basi blocker 03 yang sudah ditutup dibersihkan. Verifikasi: tsc scoped apps/web exit 0, vitest readinessLedger 4/4, tsx --test workspaceSummary 4/4 + page.ssr 1/1, sync-readiness --check OK. Skor tetap 79/100 (raw 81), blocker KRITIS tidak ditutup.",
+          "scoreAfter": 79
         }
       ]
     },
@@ -2334,6 +2341,20 @@
   "changelog": [
     {
       "date": "2026-12-20",
+      "moduleCode": "05",
+      "agent": "ML AI Code Agent — Upgrade Tab Proyek & Tautan Kartu",
+      "summary": "Menambah tautan cepat di kartu daftar proyek (apps/web/src/pages/Projects.tsx) ke tab Progress/Analisa/Laporan via deep link ?tab=; melengkapi tautan balik tab Keuangan ke Progress/Analisa/Laporan dan tautan antar-tab di tab Progress/Analisa/Laporan. Terverifikasi typecheck apps/web exit 0, build produksi Vite sukses, browser check 390px/1280px lulus, vitest projectAnalysisMetrics & analyzeService 25/25. Skor modul tetap 80.",
+      "scoreAfter": 80
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "01",
+      "agent": "Workspace — Kesiapan End-to-End Admin Readiness",
+      "summary": "Halaman admin readiness (apps/landing/src/app/admin/readiness/page.tsx) mendapat tab Kesiapan End-to-End dengan kartu ringkasan siap/total panah dan status modul dinamis dari ledger; utilitas apps/landing/src/lib/readiness/workspaceSummary.ts beserta tesnya ditambahkan. Skor modul tidak berubah (77).",
+      "scoreAfter": 77
+    },
+    {
+      "date": "2026-12-20",
       "moduleCode": "01",
       "agent": "ML AI Code Agent (Studio Stage Landing Build Lokal)",
       "summary": "Build lokal: 'apps/landing/public/froyek-home.html' diganti dengan landing Studio Stage dan 'apps/landing/public/hero-frames/' diisi 90 frame desktop + 54 frame ponsel (disalin dari 'Landing page Froyek.com/hero-frames/'). 'npm run build' di apps/landing sukses (.next/BUILD_ID terbaru). Verifikasi pada 'next start' lokal: HTTP 200 untuk /, frame desktop/mobile (image/webp), dan /pilih; browser check 1280x800 (040/090 -> 060/090 -> 083/090 -> 000/090) dan 390x844 (024/054 -> 036/054 -> 049/054 -> 000/054) lulus tanpa page error, console error, network failure, horizontal overflow, teks terpotong, overlap, atau kontras rendah. Belum dideploy ke produksi; 01-R5 tetap di remainingItems. Skor tetap 77/100.",
@@ -2414,6 +2435,20 @@
       "moduleCode": "ALL",
       "agent": "ML AI Code Agent — Path Mapping tsconfig Web",
       "summary": "apps/web/tsconfig.json: baseUrl dihapus dan path mapping @/* serta @domain/* dibuat relatif terhadap lokasi tsconfig (./src/*, ../../packages/domain/src/*) agar resolusi path konsisten di IDE dan typecheck. Tidak mengubah kode aplikasi.",
+      "scoreAfter": 79
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "01",
+      "agent": "ML AI Code Agent — Penyelarasan Kesiapan End-to-End Halaman Admin Landing",
+      "summary": "apps/landing/src/app/admin/readiness/page.tsx kini menyelaraskan diri dengan dataset kanonik data/readiness/froyek-workspace.json: scripts/sync-readiness.mjs menyalin workspace ke apps/landing/src/data/froyek-workspace.generated.json dan memeriksa kesinkronannya pada mode --check; helper apps/landing/src/lib/readiness/workspaceSummary.ts menghitung ringkasan 28 panah integrasi (SIAP/SEBAGIAN/BELUM_RUSAK/BELUM_DICEK, persentase per alur A-E, alur terlemah, drift/gap/backlog, matriks siap-dipakai) dengan rumus identik computeIntegrationSummary di apps/web. Halaman menampilkan KPI Kesiapan Sambungan End-to-End di samping Skor Ekosistem Jujur, tab baru Kesiapan End-to-End, kartu modul 03/04 dinamis dari ledger, langkah wajib dari blocker KRITIS aktif (03-R4, 07-R2), dan teks basi blocker 03 yang sudah ditutup dibersihkan dari honestSummary/notReadyYet overall. Verifikasi: tsx --test workspaceSummary 4/4 + SSR page.ssr 1/1 lulus, node scripts/sync-readiness.mjs --check OK. Belum dideploy dan belum diverifikasi visual di browser; skor modul 01 tetap 77.",
+      "scoreAfter": 77
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "ALL",
+      "agent": "ML AI Code Agent — Developer Engineering Workspace & Honest Readiness Command Center",
+      "summary": "SuperAdmin apps/web dirombak menjadi 6 zona Engineering Workspace (Workspace Cockpit, Peta Alur Interaktif, Matriks Gap & Kebenaran, Penjelajah Rubrik Modul, Backlog Developer, Agent Ops) di apps/web/src/components/admin/developer-workspace/; seluruh angka bersumber dari satu dataset kanonik data/readiness/froyek-workspace.json via apps/web/src/data/developerWorkspaceData.ts (integrationMapData.ts menjadi re-export); AdminHelicopterReadinessTab dan AdminIntegrationMapPanel dipangkas menjadi host tab. Perbaikan TS: ledger.changelog yang opsional dijaga di ModuleRubricExplorerTab (useMemo default []) sehingga typecheck scoped workspace exit 0. Verifikasi: tsc apps/web (tsconfig.tmp-workspace.json) exit 0, vitest readinessLedger 4/4, node scripts/sync-readiness.mjs --check OK (79/100, raw 81, 9 modul, 19 relasi). Build penuh dan pemeriksaan visual browser belum dijalankan untuk rombak ini; skor tetap 79/100 (raw 81).",
       "scoreAfter": 79
     }
   ]

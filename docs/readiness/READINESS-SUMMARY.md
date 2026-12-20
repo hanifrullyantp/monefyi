@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-20T09:24:50+07:00 (ML AI Code Agent — Lapisan Data Keuangan & Pengerasan RLS)
+- **Pembaruan Terakhir:** 2026-12-20T11:58:00+07:00 (ML AI Code Agent — Developer Engineering Workspace & Penyelarasan Landing)
 - **Skor Keseluruhan Jujur:** **79 / 100** (skor sebelum cap global: 81/100 — Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI).)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 9 modul · 19 relasi · 76 selesai · 22 belum selesai (**2 blocker KRITIS**)
