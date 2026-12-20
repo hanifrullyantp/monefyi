@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-20T13:29:58+07:00",
-  "updatedBy": "ML AI Code Agent — Developer Workspace, Penyelarasan Landing & Studio 3D Live (merge ke main)",
+  "updatedAt": "2026-12-20T16:18:00+07:00",
+  "updatedBy": "ML AI Code Agent — OwnerWizard 01-R1 (form proyek pertama & undangan tim)",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -2469,6 +2469,13 @@
       "agent": "ML AI Code Agent (Deploy & verifikasi live overhaul UI/UX studio-3d)",
       "summary": "Deploy Froyek Studio 3D & Studio 3D WebGL Canvas E2E sukses pada 99d2eaf3; 02-R11 dipindah ke 02-D15 setelah bundle live 3d.froyek.com memuat UI baru. E2E canvas diadaptasi ke unified dock/popover Potongan/menu File.",
       "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "01",
+      "agent": "ML AI Code Agent — OwnerWizard 01-R1",
+      "summary": "OwnerWizard langkah 2 & 3 diisi form nyata: langkah 2 membuat proyek pertama via createProject (+ addProject ke store) dengan nama, tipe (DEFAULT_PROJECT_TYPES), lokasi, dan tanggal mulai/selesai tervalidasi; langkah 3 mengundang anggota tim via email (maks. 10, peran worker/manager) lewat createInvitation + sendInvitationEmails; langkah 4 merangkum proyek & undangan. tsc --noEmit lingkup OwnerWizard (372 file) exit 0. Belum dideploy ke apps/web; 01-R1 tetap di remainingItems.",
+      "scoreAfter": 77
     }
   ]
 }

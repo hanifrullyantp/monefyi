@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-20T13:29:58+07:00 (ML AI Code Agent — Developer Workspace, Penyelarasan Landing & Studio 3D Live (merge ke main))
+- **Pembaruan Terakhir:** 2026-12-20T16:18:00+07:00 (ML AI Code Agent — OwnerWizard 01-R1 (form proyek pertama & undangan tim))
 - **Skor Keseluruhan Jujur:** **79 / 100** (skor sebelum cap global: 81/100 — Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI).)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 9 modul · 19 relasi · 77 selesai · 22 belum selesai (**2 blocker KRITIS**)
