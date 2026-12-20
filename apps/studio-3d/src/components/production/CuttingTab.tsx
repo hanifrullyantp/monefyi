@@ -76,7 +76,7 @@ function StatusBoard({ items, bundle }: { items: Item[]; bundle: ProductionBundl
           const ip = bundle.items.find((p) => p.itemId === it.id); const st = statusOf(it.config.prodStatus);
           return (
             <div key={it.id} className="rounded-xl p-2.5 flex flex-col gap-2" style={{ background: 'var(--bg-panel)', border: `1px solid var(--border)`, borderLeft: `4px solid ${st.color}` }}>
-              <div className="flex items-center gap-2"><span className="badge badge-ok shrink-0">{ip?.tag}</span><div className="min-w-0 flex-1"><div className="text-[12.5px] font-semibold truncate">{it.name}</div><div className="text-[10.5px] mono" style={{ color: 'var(--text-tertiary)' }}>{TYPE_LABELS[it.type]} · {cm(it.dims.w)}×{cm(it.dims.h)}×{cm(it.dims.d)} cm · {ip?.panels.length ?? 0} panel</div></div>
+              <div className="flex items-center gap-2"><span className="badge badge-ok shrink-0">{ip?.tag}</span><div className="min-w-0 flex-1"><div className="text-[12.5px] font-semibold truncate">{it.name}</div><div className="text-[11px] mono" style={{ color: 'var(--text-tertiary)' }}>{TYPE_LABELS[it.type]} · {cm(it.dims.w)}×{cm(it.dims.h)}×{cm(it.dims.d)} cm · {ip?.panels.length ?? 0} panel</div></div>
                 <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Tahap berikutnya" disabled={st.id === 'terpasang'} onClick={() => set(it.id, nextStatus(it.config.prodStatus))}><StepForward size={15} /></button></div>
               <div className="grid grid-cols-2 gap-1.5">
                 <Select value={st.id} onChange={(v) => set(it.id, v as ProdStatus)} options={STATUSES.map((x) => ({ value: x.id, label: x.label }))} />
@@ -104,11 +104,11 @@ function CabinetTree({ items, bundle }: { items: Item[]; bundle: ProductionBundl
       <div className="px-3 py-2.5 flex items-center gap-2" style={{ borderBottom: '1px solid var(--border)' }}><Layers3 size={15} style={{ color: 'var(--brand-primary)' }} /><span className="text-[13px] font-bold">Kabinet ({items.length})</span></div>
       <div className="flex-1 overflow-y-auto min-h-0 p-2">
         {groups.map(([name, list]) => (
-          <div key={name} className="mb-2"><div className="px-1.5 py-1 text-[10.5px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>{name}</div>
+          <div key={name} className="mb-2"><div className="px-1.5 py-1 text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>{name}</div>
             {list.map((it) => { const active = it.id === sel; const ip = bundle.items.find((p) => p.itemId === it.id); const st = statusOf(it.config.prodStatus);
               return <button key={it.id} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg mb-1 text-left" style={{ background: active ? 'var(--bg-selected)' : undefined, border: `1px solid ${active ? 'var(--brand-primary)' : 'transparent'}` }} onClick={() => s.setSelection(active ? [] : [it.id])}>
                 <span className="w-1.5 h-7 rounded-full shrink-0" style={{ background: st.color }} /><span className="badge badge-ok shrink-0">{ip?.tag}</span>
-                <span className="flex-1 min-w-0"><span className="block text-[12.5px] truncate">{it.name}</span><span className="block text-[10.5px] mono" style={{ color: 'var(--text-tertiary)' }}>{cm(it.dims.w)}×{cm(it.dims.h)}×{cm(it.dims.d)} cm</span></span></button>; })}
+                <span className="flex-1 min-w-0"><span className="block text-[12.5px] truncate">{it.name}</span><span className="block text-[11px] mono" style={{ color: 'var(--text-tertiary)' }}>{cm(it.dims.w)}×{cm(it.dims.h)}×{cm(it.dims.d)} cm</span></span></button>; })}
           </div>))}
       </div>
     </div>

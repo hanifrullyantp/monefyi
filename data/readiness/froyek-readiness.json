@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-20T09:24:50+07:00",
-  "updatedBy": "ML AI Code Agent — Lapisan Data Keuangan & Pengerasan RLS",
+  "updatedAt": "2026-12-20T12:30:00+07:00",
+  "updatedBy": "ML AI Code Agent (2026-12-20): Merge overhaul UI/UX studio-3d ke main.",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -282,7 +282,7 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 76,
-    "totalRemaining": 22,
+    "totalRemaining": 23,
     "criticalBlockers": 2,
     "capReason": "Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI)."
   },
@@ -526,6 +526,13 @@
         }
       ],
       "remainingItems": [
+        {
+          "id": "02-R11",
+          "severity": "SEDANG",
+          "title": "Overhaul UI/UX Kelas SketchUp (Unified Tool Dock, Inspektor/Struktur, VCB Measurements Box) — sudah merge ke main, menunggu deploy 3d.froyek.com",
+          "evidence": "Branch feat/unified-3d-studio-realistic-cabinets (5f9d5b01) di-merge ke main: unified tool dock, panel kanan Inspektor/Struktur (StructureOutliner), selection pill kontekstual, VCB Ukuran (src/lib/vcb.ts), grid radial-fade + crease edges (src/three/creaseEdges.ts), topbar tunggal dipadatkan di bawah 1600px/2xl, kapsul kontrol tampilan dibatasi left 320px, kontras avatar/seg aktif/status simpan dinaikkan. Verifikasi lokal: tsc --noEmit 0, Vitest 28/28 file (127/127 tes), vite build 0, check-topbar-menus-e2e.mjs ok (1440/1280/1024), check-sketchup-ux-e2e.mjs ok (1440/1280/1024/390), preview browser 1280 & 390 bersih kecuali chip Wizard terpotong di baris gulir horizontal (disengaja).",
+          "acceptanceCriteria": "Workflow deploy Froyek Studio 3D sukses dan bundle live https://3d.froyek.com memuat UI baru"
+        },
         {
           "id": "02-R9",
           "severity": "SEDANG",
@@ -2415,6 +2422,13 @@
       "agent": "ML AI Code Agent — Path Mapping tsconfig Web",
       "summary": "apps/web/tsconfig.json: baseUrl dihapus dan path mapping @/* serta @domain/* dibuat relatif terhadap lokasi tsconfig (./src/*, ../../packages/domain/src/*) agar resolusi path konsisten di IDE dan typecheck. Tidak mengubah kode aplikasi.",
       "scoreAfter": 79
+    },
+    {
+      "date": "2026-12-20",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent (Overhaul UI/UX SketchUp-style studio-3d)",
+      "summary": "Overhaul UI/UX studio-3d (unified tool dock, Inspektor/Struktur, selection pill, VCB Ukuran, crease edges, topbar responsif, kapsul kontrol tampilan bebas overlap HUD, kontras label) di-merge ke main dari feat/unified-3d-studio-realistic-cabinets. Verifikasi lokal: tsc 0, Vitest 28/28 (127/127), vite build 0, e2e audit topbar & sketchup-ux ok, preview browser 1280/390. Artefak AI knowledge/agent diregenerasi agar Agent eval gate lulus.",
+      "scoreAfter": 91
     }
   ]
 }

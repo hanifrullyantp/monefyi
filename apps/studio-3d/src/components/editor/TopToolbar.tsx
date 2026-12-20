@@ -5,6 +5,7 @@ import { useStore, wallHeightOf, backsplashHeightOf } from '../../store';
 import { createProjectShare } from '../../lib/share-link';
 import { clearSession, getSession } from '../../lib/account';
 import { SearchPalette } from '../Spotlight';
+import { ArchStudioControls } from '../architecture/ArchStudioBar';
 import { fileActions } from './file-actions';
 import { ProjectsDialog } from './ProjectsDialog';
 import { toast, Modal, Field, DragNumber, Kbd, Select, Toggle, ColorPicker } from '../ui';
@@ -46,26 +47,12 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
   const [teamOpen, setTeamOpen] = useState(false);
   const readOnly = s.shareMode === 'view';
   const archDoorIds = s.designDomain === 'architecture' ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
-  const allArchDoorsOpen = archDoorIds.length > 0 && archDoorIds.every((id) => s.openArchIds.includes(id));
+  const archCabinetIds = s.designDomain === 'architecture' ? (s.houseScene?.furniture ?? []).filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l').map((f) => f.id) : [];
+  const anyDoorOpen = archDoorIds.some((id) => s.openArchIds.includes(id)) || archCabinetIds.some((id) => s.openCabinetIds.includes(id)) || (s.designDomain !== 'architecture' && s.openIds.length > 0);
   const openToggle = () => {
     const st = useStore.getState();
-    if (st.designDomain === 'architecture') {
-      const doors = (st.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu'));
-      if (!doors.length) { toast('Belum ada pintu pada desain ini', 'info'); return; }
-      const allOpen = doors.every((o) => st.openArchIds.includes(o.id));
-      st.toggleAllArchDoors();
-      toast(allOpen ? 'Menutup semua pintu' : `Membuka semua pintu (${doors.length})`, 'info');
-      return;
-    }
-    if (st.selectedIds.length) {
-      const allOpen = st.selectedIds.every((id) => st.openIds.includes(id));
-      st.toggleOpenMode();
-      toast(allOpen ? `Menutup ${st.selectedIds.length} kabinet terpilih` : `Membuka ${st.selectedIds.length} kabinet terpilih`, 'info');
-    } else {
-      const willOpen = !st.openIds.length;
-      st.toggleOpenMode();
-      toast(willOpen ? `Membuka semua (${st.items.length} komponen)` : 'Menutup semua', 'info');
-    }
+    st.toggleAllDoors();
+    toast(anyDoorOpen ? 'Menutup semua pintu' : 'Membuka semua pintu', 'info');
   };
   const froyekMode = isFroyekStudioMode();
   const brandTitle = getStudioAppName();
@@ -113,7 +100,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
     {!headless && <header className="relative z-[60] flex items-center gap-1 px-2 shrink-0 theme-transition overflow-x-clip overflow-y-visible" style={{ height: 'var(--toolbar-h)', background: 'var(--bg-panel)', borderBottom: '1px solid var(--border)' }}>
       <button type="button" className="flex items-center gap-2 px-2 h-9 rounded-lg hover:bg-[var(--bg-hover)] shrink-0 whitespace-nowrap" onClick={() => s.ui({ dialog: { kind: 'confirm', title: 'Kembali ke halaman utama?', message: 'Draft terakhir tetap tersimpan di browser perangkat ini.', onConfirm: onBackToLanding } })} data-tip="Kembali ke halaman utama" data-tip-side="bottom">
         <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={16} /></span>
-        <span className={`font-bold text-[14px] ${isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'} whitespace-nowrap`} style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>
+        <span className="font-bold text-[14px] hidden 2xl:inline whitespace-nowrap" style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>
       </button>
       {!shell && <div className="hidden md:flex items-center shrink-0">
         <Menu label="File">{(close) => (<>
@@ -177,6 +164,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<Info size={15} />} label={`Tentang ${brandTitle}`} onClick={() => { close(); s.ui({ showAbout: true }); }} />
         </>)}</Menu>
       </div>}
+      {!shell && <div className="hidden min-[1360px]:flex items-center gap-1 pl-1 shrink-0" data-testid="arch-contextual-group"><ArchStudioControls /></div>}
       <div className="flex-1 min-w-2" />
       <div className={`${isArch ? 'hidden lg:flex' : 'hidden 2xl:flex'} items-center gap-1 min-w-0`}>
         {editingName ? (
@@ -198,40 +186,53 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
               if (triggerFroyekSave('both')) toast('Perubahan dikirim ke Proyek RAB Froyek', 'success');
             }}
           >
-            <Save size={14} /> Simpan ke Froyek
+            <Save size={14} /> <span className="hidden 2xl:inline">Simpan ke Froyek</span>
           </button>
         )}
         <div className="divider-v" />
+        {!shell && (
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary hidden md:inline-flex gap-2 w-[34px] 2xl:w-[132px] justify-center 2xl:justify-between text-[12px] px-2.5 shrink-0"
+            style={{ height: 28 }}
+            data-testid="topbar-search-btn"
+            data-tip="Cari alat & aksi (Ctrl+K)"
+            onClick={() => s.ui({ showSearch: true })}
+          >
+            <span className="flex items-center gap-1.5 min-w-0"><Search size={13} className="shrink-0" /><span className="truncate hidden 2xl:inline" style={{ color: 'var(--text-tertiary)' }}>Cari alat…</span></span>
+            <kbd className="hidden 2xl:inline-flex items-center rounded px-1 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', color: 'var(--text-tertiary)' }}>Ctrl K</kbd>
+          </button>
+        )}
         <button
           type="button"
-          className={`btn btn-sm ${(isArch ? allArchDoorsOpen : s.openIds.length > 0) ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`}
+          className={`btn btn-sm ${anyDoorOpen ? 'pill-active' : 'btn-secondary'} hidden sm:inline-flex`}
           data-tour="open-btn"
           data-testid="topbar-open-doors-btn"
-          disabled={isArch ? archDoorIds.length === 0 : s.items.length === 0}
+          disabled={isArch ? archDoorIds.length === 0 && archCabinetIds.length === 0 : s.items.length === 0}
           onClick={openToggle}
           data-tip={isArch ? 'Buka / tutup semua pintu rumah' : (s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris')}
         >
           <DoorOpen size={15} />
-          <span className={isArch ? 'hidden lg:inline' : (shell || readOnly ? 'hidden sm:inline' : 'hidden 2xl:inline')}>
-            {(isArch ? allArchDoorsOpen : s.openIds.length > 0) ? 'Tutup Pintu' : 'Buka Pintu'}
+          <span className={isArch ? 'hidden 2xl:inline' : (shell || readOnly ? 'hidden sm:inline' : 'hidden 2xl:inline')}>
+            {anyDoorOpen ? 'Tutup Pintu' : 'Buka Pintu'}
           </span>
         </button>
-        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'btn-primary' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}<span className="hidden 2xl:inline">{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</span></button>}
+        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'pill-active' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}<span className="hidden 2xl:inline">{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</span></button>}
         {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'max-2xl:hidden!'}`} title="Mode kerja (Ctrl+Shift+P)"><button type="button" className={s.appMode === 'design' ? 'active' : ''} onClick={() => s.setAppMode('design')}>Desain</button><button type="button" className={s.appMode === 'production' ? 'active' : ''} onClick={() => s.setAppMode('production')}>Produksi</button></div>}
-        <button type="button" className={`btn btn-sm ${s.showAiChat ? 'btn-primary' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className={isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'}>AI Edit</span></button>
-        <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'btn-primary' : 'btn-secondary'}`} data-tip={isArch ? 'Pratinjau Render Arsitektur 3D' : 'Render realistis dari geometri dapur'} onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className={isArch ? 'hidden lg:inline' : 'hidden 2xl:inline'}>Render AI</span></button>
+        <button type="button" className={`btn btn-sm ${s.showAiChat ? 'pill-active' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className={isArch ? 'hidden min-[1700px]:inline' : 'hidden 2xl:inline'}>AI Edit</span></button>
+        <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'pill-active' : 'btn-secondary'}`} data-tip={isArch ? 'Pratinjau Render Arsitektur 3D' : 'Render realistis dari geometri dapur'} onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className={isArch ? 'hidden min-[1700px]:inline' : 'hidden 2xl:inline'}>Render AI</span></button>
         {!shell && !isArch && <button type="button" className={`icon-btn max-xl:hidden! ${s.showDimensions ? 'active' : ''}`} data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /></button>}
         {!shell && <button type="button" className="icon-btn" data-tip="Cari fitur (/)" onClick={() => s.ui({ showSearch: true })}><Search size={17} /></button>}
         {!shell && <button type="button" className="icon-btn" data-tour="share-btn" data-tip="Bagikan tautan desain 3D" onClick={() => setShareOpen(true)}><Share2 size={17} /></button>}
         {!shell && !isArch && <button type="button" className="icon-btn max-xl:hidden!" data-tip="Kolaborasi tim langsung" onClick={() => setTeamOpen(true)}><UsersRound size={17} /></button>}
-        {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'hidden lg:inline-flex'}`} title="Mode UI (Ctrl+Shift+U)">
-          <button type="button" className={s.uiMode === 'simple' ? 'active' : ''} onClick={() => s.setUiMode('simple')}>Simple</button>
-          <button type="button" className={s.uiMode === 'advanced' ? 'active' : ''} onClick={() => s.setUiMode('advanced')}>Advanced</button>
-        </div>}
+        <div className={`seg ${shell ? 'inline-flex' : 'hidden lg:inline-flex'}`} title="Mode UI (Ctrl+Shift+U)">
+          <button type="button" className={s.uiMode === 'simple' ? 'pill-active' : ''} onClick={() => s.setUiMode('simple')}>{isArch ? 'Mudah' : 'Simple'}</button>
+          <button type="button" className={s.uiMode === 'advanced' ? 'pill-active' : ''} onClick={() => s.setUiMode('advanced')}>{isArch ? 'Arsitek Pro' : 'Advanced'}</button>
+        </div>
         <button type="button" className="icon-btn" data-tip={s.theme === 'light' ? 'Dark theme (Ctrl+Shift+T)' : 'Light theme (Ctrl+Shift+T)'} onClick={() => s.setTheme(s.theme === 'light' ? 'dark' : 'light')}>{s.theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}</button>
         <div className="relative">
           <button type="button" className="flex items-center gap-1 h-9 pl-1 pr-2 rounded-full hover:bg-[var(--bg-hover)]" onClick={() => setUserMenu(!userMenu)}>
-            <span className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold" style={{ background: 'var(--brand-primary-soft)', color: 'var(--brand-primary)' }}>{initials}</span><ChevronDown size={14} />
+            <span className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold" style={{ background: '#065F46', color: '#fff' }}>{initials}</span><ChevronDown size={14} />
           </button>
           {userMenu && (<>
             <div className="fixed inset-0 z-[290]" onMouseDown={() => setUserMenu(false)} />

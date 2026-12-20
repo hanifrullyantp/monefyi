@@ -19,7 +19,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
   const pick = (f: FeatureDef) => {
     f.run();
     onClose();
-    setTimeout(() => useStore.getState().ui({ spotlight: { target: f.target, title: f.label, hint: f.hint } }), 380);
+    if (f.target) setTimeout(() => useStore.getState().ui({ spotlight: { target: f.target, title: f.label, hint: f.hint } }), 380);
   };
   return (
     <>
@@ -27,7 +27,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
       <div className="fixed z-[1010] left-1/2 -translate-x-1/2 panel rounded-2xl overflow-hidden flex flex-col" style={{ top: 76, width: 'min(520px, calc(100vw - 32px))', maxHeight: 'min(60vh, 480px)' }}>
         <div className="flex items-center gap-2 px-3" style={{ borderBottom: '1px solid var(--border)' }}>
           <Search size={16} style={{ color: 'var(--text-tertiary)' }} />
-          <input ref={inputRef} className="flex-1 h-12 bg-transparent outline-none text-[14px]" style={{ color: 'var(--text-primary)' }} placeholder="Cari fitur… mis. topi, rak piring, LED, mirror" value={q} onChange={(e) => setQ(e.target.value)}
+          <input ref={inputRef} className="flex-1 h-12 bg-transparent outline-none text-[14px]" style={{ color: 'var(--text-primary)' }} placeholder="Cari alat, aksi, atau fitur… (mis. impor JSON, atap, potongan, rak piring)" value={q} onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && results[active]) pick(results[active]);
               else if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(results.length - 1, a + 1)); }
@@ -44,7 +44,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        <div className="px-3 py-1.5 text-[10.5px]" style={{ borderTop: '1px solid var(--border)', color: 'var(--text-tertiary)' }}>{FEATURES.length} fitur terindeks · Enter untuk tunjukkan lokasi fitur</div>
+        <div className="px-3 py-1.5 text-[11px]" style={{ borderTop: '1px solid var(--border)', color: 'var(--text-tertiary)' }}>{FEATURES.length} fitur + 12 aksi cepat · ↑↓ navigasi · Enter jalankan · Esc tutup</div>
       </div>
     </>
   );

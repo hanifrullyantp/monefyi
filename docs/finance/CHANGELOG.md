@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [MERGE-STUDIO3D-UX-2026-12-20] 2026-12-20 — Regenerasi artefak generated setelah merge overhaul UI/UX studio-3d
+- **Branch:** `main` (merge `feat/unified-3d-studio-realistic-cabinets`)
+- **Perubahan & Alasan:** regenerasi indeks & basis pengetahuan AI (`agent-core/src/answer/knowledgeIndex.generated.ts`, `agent-core/src/appKnowledgeBase.generated.ts`, ringkasan/cakupan di `apps/web/src/data/`, `docs/agent/H-MATRIKS-CAKUPAN.md`), mirror vendor & `my-supabase-project/supabase/functions/_shared/agent`, serta bundle readiness/dokumen agar seluruh check CI (Agent eval gate, Finance docs-gate, readiness sync) lulus setelah `data/readiness/froyek-readiness.json` diperbarui.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** Tidak ada.
+- **Tes Ditambah:** Tidak ada.
+- **Dampak ke Tool Agent:** Basis pengetahuan aplikasi agent disegarkan ke readiness 2026-12-20.
+- **Cara Rollback:** `git revert` commit merge ini lalu jalankan ulang generator.
+
 ## [FINANCE-DATA-LAYER-RLS-2026-12-20] 2026-12-20 — Lapisan data tahan-galat, penanganan error tanpa fallback mock, & pengerasan RLS keuangan
 - **Branch:** `feat/froyek-3d-studio-upgrade` → `main`
 - **Perubahan & Alasan:**

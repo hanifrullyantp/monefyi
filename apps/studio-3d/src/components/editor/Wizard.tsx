@@ -183,7 +183,7 @@ export function Wizard({ onClose }: { onClose: () => void }) {
         {step === 2 && (
           <div className="grid md:grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
-              <div className="grid text-[10.5px] font-bold uppercase tracking-wide px-2" style={{ gridTemplateColumns: '28px 1fr 1fr 1fr', color: 'var(--text-tertiary)' }}><span /><span>Appliance</span><span>Dinding</span><span>Jarak dari sudut kiri</span></div>
+              <div className="grid text-[11px] font-bold uppercase tracking-wide px-2" style={{ gridTemplateColumns: '28px 1fr 1fr 1fr', color: 'var(--text-tertiary)' }}><span /><span>Appliance</span><span>Dinding</span><span>Jarak dari sudut kiri</span></div>
               {appRow('Sink', 'sink', 800)}{appRow('Kompor + Hood', 'cooktop', 600)}{appRow('Kulkas', 'fridge', 940)}{appRow('Electronic Cabinet', 'electronic', 600)}
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-2">
                 {([['magiccom', 'Magic Com pull-out rel'], ['dispenser', 'Dispenser air'], ['microwave', 'Microwave'], ['bar', 'Meja Bar di island'], ['dishRack', 'Rak piring tarik di sink'], ['spiceRack', 'Rak bumbu dekat kompor'], ['gasRack', 'Rak gas 12kg']] as const).map(([k, l]) => (

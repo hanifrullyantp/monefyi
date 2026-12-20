@@ -850,7 +850,7 @@ export function HouseWizardModal() {
               >
                 <div className="font-bold text-[11.5px] flex items-center justify-between">
                   <span>Riwayat Versi Denah (Bandingkan & Kembalikan)</span>
-                  <span className="text-[10.5px]" style={{ color: 'var(--text-tertiary)' }}>
+                  <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
                     Klik versi untuk memulihkan ke-3 kartu konsep
                   </span>
                 </div>
@@ -914,7 +914,7 @@ export function HouseWizardModal() {
                         </div>
                         <div className="text-right shrink-0">
                           <div className="text-[17px] font-black text-emerald-500">{sc.total}</div>
-                          <div className="text-[9.5px] font-semibold" style={{ color: 'var(--text-tertiary)' }}>
+                          <div className="text-[11px] font-semibold" style={{ color: 'var(--text-tertiary)' }}>
                             SKOR / 100
                           </div>
                         </div>
@@ -933,14 +933,14 @@ export function HouseWizardModal() {
                               key={lv.index}
                               type="button"
                               onClick={() => setActiveCardLevel((p) => ({ ...p, [card.archetype]: lv.index }))}
-                              className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${lvIdx === lv.index ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${lvIdx === lv.index ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
                                 }`}
                             >
                               Lt {lv.index + 1}
                             </button>
                           ))}
                         </div>
-                        <span className="text-[10.5px] font-bold text-slate-700">
+                        <span className="text-[11px] font-bold text-slate-700">
                           Luas Bangunan {mt.buildingAreaM2.toFixed(1)} m² · KDB {Math.round(mt.kdbRatio * 100)}%
                         </span>
                       </div>
@@ -979,7 +979,7 @@ export function HouseWizardModal() {
 
                         {/* Daftar Luas Ruang + Tombol Kunci Ruang */}
                         <div>
-                          <div className="flex items-center justify-between text-[10.5px] font-bold mb-1">
+                          <div className="flex items-center justify-between text-[11px] font-bold mb-1">
                             <span>Rincian Ruang (Klik gembok untuk kunci)</span>
                             {lockedCount > 0 && (
                               <span className="text-amber-600">{lockedCount} dikunci</span>
@@ -994,7 +994,7 @@ export function HouseWizardModal() {
                                   type="button"
                                   title={rm.locked ? 'Buka kunci ruang ini' : 'Kunci posisi & ukuran ruang ini saat Buat Ulang'}
                                   onClick={() => toggleLockRoom(card.archetype, rm.id)}
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] transition-all ${rm.locked
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] transition-all ${rm.locked
                                       ? 'bg-amber-500/20 text-amber-700 font-bold ring-1 ring-amber-500'
                                       : ''
                                     }`}
@@ -1009,7 +1009,7 @@ export function HouseWizardModal() {
                         </div>
 
                         {/* Kelebihan & Kekurangan */}
-                        <div className="grid grid-cols-1 gap-1.5 text-[10.5px]">
+                        <div className="grid grid-cols-1 gap-1.5 text-[11px]">
                           <div className="p-2 rounded-lg" style={{ background: 'rgba(16,185,129,0.08)' }}>
                             <div className="font-bold text-emerald-600 mb-0.5">+ Kelebihan</div>
                             <ul className="list-disc pl-3.5 space-y-0.5">

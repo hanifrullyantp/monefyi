@@ -64,11 +64,28 @@ export const FEATURES: FeatureDef[] = [
   { id: 'split', label: 'Split Stacked (base & wall terpisah)', hint: 'Viewport dibagi dua: wall plan di atas, base plan di bawah.', keywords: 'split stacked pisah base wall atas bawah plan', target: '[data-tour="sub-btn"]', run: () => { st().setViewMode('top'); } },
 ];
 
+// Aksi cepat global — muncul di Spotlight (Ctrl+K / /) tanpa mengarahkan sorotan
+const ACTION_FEATURES: FeatureDef[] = [
+  { id: 'act-import-json', label: 'Impor JSON desain', hint: 'Buka modal impor JSON scene arsitektur / FroyekFurnitureV1.', keywords: 'import impor json buka file scene froyek furniture', target: '', run: () => { st().ui({ showImportJson: true }); } },
+  { id: 'act-wizard-rumah', label: 'Wizard Rumah', hint: 'Buat rumah 3D lengkap dari wizard.', keywords: 'wizard rumah arsitektur baru buat', target: '', run: () => { st().setDesignDomain('architecture'); st().ui({ showHouseWizard: true }); } },
+  { id: 'act-blueprint-2d', label: 'Gambar Kerja 2D', hint: 'Buka gambar kerja denah 2D.', keywords: 'gambar kerja 2d blueprint denah arsitek', target: '', run: () => { st().ui({ showBlueprint2D: true }); } },
+  { id: 'act-magic-kitchen', label: 'Magic Kitchen (layout dapur otomatis)', hint: 'Buat layout kitchen set otomatis.', keywords: 'magic kitchen dapur otomatis layout wizard', target: '', run: () => { st().setDesignDomain('interior'); st().ui({ showWizard: true }); } },
+  { id: 'act-library-kabinet', label: 'Library Kabinet', hint: 'Buka library komponen kabinet.', keywords: 'library kabinet komponen part lemari', target: '', run: () => { st().setDesignDomain('interior'); st().ui({ showLibrary: true }); } },
+  { id: 'act-doors-toggle', label: 'Buka / tutup semua pintu', hint: 'Toggle semua pintu kabinet atau rumah.', keywords: 'pintu buka tutup doors kabinet semua', target: '[data-testid="topbar-open-doors-btn"]', run: () => { (document.querySelector('[data-testid="topbar-open-doors-btn"]') as HTMLButtonElement | null)?.click(); } },
+  { id: 'act-roof-dollhouse', label: 'Atap Dollhouse (potong atap)', hint: 'Siklus atap Penuh → X-Ray → Dollhouse.', keywords: 'atap roof dollhouse xray potong buka', target: '', run: () => { const s = st(); const next = s.roofMode === 'solid' ? 'xray' : s.roofMode === 'xray' ? 'hidden' : 'solid'; s.ui({ roofMode: next }); } },
+  { id: 'act-section-cut', label: 'Potongan bangunan (Section Cut)', hint: 'Aktifkan / nonaktifkan potongan melintang.', keywords: 'potongan section cut irisan denah melintang', target: '[data-testid="arch-section-cut-btn"]', run: () => { st().ui({ sectionCut: { ...st().sectionCut, enabled: !st().sectionCut.enabled } }); } },
+  { id: 'act-lighting-siang', label: 'Pencahayaan: Siang', hint: 'Preset cahaya Siang.', keywords: 'cahaya pencahayaan siang terang lighting preset', target: '', run: () => { st().setLightingPreset('siang'); } },
+  { id: 'act-lighting-sore', label: 'Pencahayaan: Sore', hint: 'Preset cahaya Sore (golden hour).', keywords: 'cahaya pencahayaan sore senja golden lighting preset', target: '', run: () => { st().setLightingPreset('sore'); } },
+  { id: 'act-lighting-malam', label: 'Pencahayaan: Malam', hint: 'Preset cahaya Malam.', keywords: 'cahaya pencahayaan malam gelap lighting preset', target: '', run: () => { st().setLightingPreset('malam'); } },
+  { id: 'act-lighting-maket', label: 'Pencahayaan: Maket Putih', hint: 'Preset cahaya Maket Putih studio.', keywords: 'cahaya pencahayaan maket putih studio lighting preset', target: '', run: () => { st().setLightingPreset('maket_putih'); } },
+];
+
 export function searchFeatures(q: string): FeatureDef[] {
+  const all = [...ACTION_FEATURES, ...FEATURES];
   const query = q.trim().toLowerCase();
-  if (!query) return FEATURES.slice(0, 8);
+  if (!query) return all.slice(0, 10);
   const words = query.split(/\s+/);
-  return FEATURES
+  return all
     .map((f) => {
       const hay = `${f.label} ${f.keywords}`.toLowerCase();
       let score = 0;

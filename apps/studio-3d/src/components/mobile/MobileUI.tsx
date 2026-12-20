@@ -128,7 +128,7 @@ function Drawer({ side, open, onClose, title, header, children }: { side: 'left'
     </aside>
   </>);
 }
-const Sec = ({ children }: { children: ReactNode }) => <div className="px-4 pt-3 pb-1 text-[10.5px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>{children}</div>;
+const Sec = ({ children }: { children: ReactNode }) => <div className="px-4 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>{children}</div>;
 function DItem({ icon, label, onClick, danger, disabled, right }: { icon: ReactNode; label: string; onClick: () => void; danger?: boolean; disabled?: boolean; right?: ReactNode }) {
   return <button className="m-ditem" style={{ color: danger ? 'var(--danger)' : undefined, opacity: disabled ? 0.4 : 1 }} disabled={disabled} onClick={onClick}>{icon}<span className="flex-1 text-left">{label}</span>{right}</button>;
 }
@@ -189,7 +189,7 @@ function Drawers({ legacyActions = true }: { legacyActions?: boolean }) {
     </Drawer>
     )}
     {legacyActions && <Drawer side="right" open={s.mobileDrawer === 'right'} onClose={close} title="Aksi cepat">
-      <div className="px-4 py-2 text-[12px] flex items-center gap-1.5" style={{ color: s.dirty ? 'var(--text-tertiary)' : 'var(--brand-primary)' }}>{!s.dirty && <Check size={13} />}{s.dirty ? 'Menyimpan…' : s.lastSavedAt ? `Tersimpan ${timeAgo(s.lastSavedAt)}` : 'Belum tersimpan'}</div>
+      <div className="px-4 py-2 text-[12px] flex items-center gap-1.5" style={{ color: s.dirty ? 'var(--text-tertiary)' : 'var(--pill-active-fg)' }}>{!s.dirty && <Check size={13} />}{s.dirty ? 'Menyimpan…' : s.lastSavedAt ? `Tersimpan ${timeAgo(s.lastSavedAt)}` : 'Belum tersimpan'}</div>
       <DItem icon={<Save size={17} />} label="Simpan ke akun & perangkat" disabled={readOnly} onClick={go(() => fileActions.save())} />
       <DItem icon={<Download size={17} />} label="Unduh file .intero" onClick={go(() => fileActions.download())} />
       <Sec>Export</Sec>
