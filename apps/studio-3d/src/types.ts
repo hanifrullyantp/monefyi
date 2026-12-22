@@ -1,4 +1,5 @@
 // 3D Intero — Tipe data inti (semua ukuran dalam mm)
+import type { FroyekSceneV2 } from './kernel/scene';
 
 export interface V2 { x: number; z: number }
 export interface V3 { x: number; y: number; z: number }
@@ -266,6 +267,8 @@ export interface ProjectData {
   notices?: FroyekNotice[];
   froyekSourceIdeal?: { notices?: FroyekNotice[] };
   windowZones?: FurnitureWindowZone[];
+  /** Adegan kernel 3D V2 (FroyekSceneV2) yang disimpan bersama proyek. */
+  kernelScene?: FroyekSceneV2 | null;
 }
 
 export interface LibraryEntry {

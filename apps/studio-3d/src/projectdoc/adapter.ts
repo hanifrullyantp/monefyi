@@ -319,6 +319,7 @@ export function fromProjectData(data: ProjectData, opts?: { id?: string; snapGiz
       scopeDefaults: data.settings.scopeDefaults,
       dimensions: data.dimensions,
       customComponents: data.customComponents,
+      ...(data.kernelScene ? { kernelScene: data.kernelScene } : {}),
     },
   });
 }
@@ -390,5 +391,6 @@ export function toProjectData(doc: ProjectDoc): ProjectData {
     cabinets,
     dimensions: doc.preserved.dimensions as ProjectData['dimensions'],
     customComponents: doc.preserved.customComponents as ProjectData['customComponents'],
+    ...(doc.preserved.kernelScene ? { kernelScene: doc.preserved.kernelScene as ProjectData['kernelScene'] } : {}),
   };
 }

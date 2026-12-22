@@ -97,6 +97,7 @@ export class SceneController {
 
   private built = new Map<string, BuiltEntry>();
   private archGroup = new THREE.Group();
+  private kernelGroup: THREE.Group | null = null;
   private builtArch: BuiltArchScene | null = null;
   private archKey = '';
   private archCenterM = { x: 0, z: 0 };
@@ -1144,6 +1145,12 @@ export class SceneController {
     if (this.frameGroup) { this.root.remove(this.frameGroup); }
     this.frameGroup = group;
     if (group) this.root.add(group);
+  }
+  /** Adegan kernel V2 (FroyekSceneV2) di root viewport utama; group berskala 1000 agar satuan meter pas dengan root mm. */
+  setKernelScene(group: THREE.Group | null) {
+    if (this.kernelGroup) this.root.remove(this.kernelGroup);
+    this.kernelGroup = group;
+    if (group) { group.scale.setScalar(1000); this.root.add(group); this.root.updateMatrixWorld(true); }
   }
   /** Kulit kabinet (bounding box mm + warna pintu) untuk overlay ACP transparan. */
   getSkins(): { itemId: string; center: [number, number, number]; size: [number, number, number]; color: string; rotationY: number }[] {

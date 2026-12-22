@@ -31,7 +31,7 @@ Froyek 3D Studio menyediakan **Remote Model Context Protocol (MCP) Server** deng
    - **Remote MCP Server URL:** `https://3d.froyek.com/mcp`
 3. Klik **Add / Connect**. Claude secara otomatis menemukan metadata OAuth 2.1 melalui `/.well-known/oauth-protected-resource` dan `/.well-known/oauth-authorization-server`, melakukan registrasi klien dinamis, lalu membuka jendela login Froyek.
 4. Masuk menggunakan email & kata sandi akun **Froyek** Anda, lalu klik **Izinkan & Hubungkan**.
-5. Pastikan ke-6 tool (`get_design_schema`, `validate_design`, `create_design`, `get_design`, `update_design`, `list_designs`) aktif di daftar tool percakapan.
+5. Pastikan tool inti (`get_design_schema`, `validate_design`, `create_design`, `get_design`, `update_design`, `list_designs`) serta tool furnitur/kernel (`get_furniture_schema`, `validate_froyek_furniture`, `compile_froyek_scene_v2`, `parse_froyek_dsl`, `build_studio_link`, dll.) aktif di daftar tool percakapan.
 
 ### B. Menghubungkan di Gemini (Custom Connected App / MCP Extension)
 1. Buka **Gemini** / **Google AI Studio / Gemini CLI / Workspace Connected Apps** → pilih **Connected Apps / Add Custom MCP Server**.
@@ -59,6 +59,38 @@ Jika Anda menggunakan paket AI gratis yang belum mendukung konektor MCP kustom:
 3. Tempel ke chat Claude / Gemini / ChatGPT beserta kebutuhan lahan dan ruang Anda.
 4. Salin JSON balasan AI → tempel atau unggah di modal **Impor JSON** → klik **Validasi JSON** → klik **Bangun & Buka di Studio 3D**.
 
+### D. Pasang Lokal Tanpa OAuth: Claude Desktop (.mcpb), Gemini CLI Extension & Skill Pratinjau 2D/3D
+Paket siap unduh tersedia di menu **File → Pasang MCP & Skill** (atau `/downloads/manifest.json` di 3d.froyek.com):
+
+| Paket | File | Cara pasang |
+|---|---|---|
+| Claude Desktop (MCP) | `/downloads/froyek-3d-claude-desktop.mcpb` | Klik dua kali file `.mcpb` → Install di Claude Desktop. |
+| Ekstensi Gemini CLI (MCP + panduan + skill) | `/downloads/froyek-3d-gemini-extension.zip` | Ekstrak → `gemini extensions link ./froyek-3d` → jalankan ulang `gemini`. |
+| Skill Froyek 3D (pratinjau 2D/3D) | `/downloads/froyek-3d-skill.zip` | Ekstrak folder `froyek-3d-design/` ke `~/.claude/skills/` (atau folder skill agen Anda). |
+| Server MCP stdio manual (Node 20+) | `/downloads/froyek-mcp-stdio.mjs` | `node froyek-mcp-stdio.mjs` — daftarkan sebagai server MCP stdio di klien mana pun. |
+
+Konfigurasi manual Claude Desktop (jika tidak memakai `.mcpb`):
+
+```json
+{
+  "mcpServers": {
+    "froyek3d": {
+      "command": "node",
+      "args": ["/lokasi/froyek-mcp-stdio.mjs"],
+      "env": { "FROYEK_STUDIO_URL": "https://3d.froyek.com" }
+    }
+  }
+}
+```
+
+Skill `froyek-3d-design` mengajarkan AI menyusun JSON (rumah / kitchen set / scene), memvalidasinya, lalu menjalankan:
+
+```bash
+node froyek-3d-design/assets/preview.mjs froyek-design.json
+```
+
+Halaman pratinjau menampilkan **sketsa 2D** (tampak depan kabinet + denah ruang, atau denah rumah dengan dinding/pintu/jendela) di kiri, **pratinjau 3D interaktif** di kanan, dan tombol **"Buka di 3d.froyek.com ↗"** yang langsung menampilkan hasil generate lewat `https://3d.froyek.com/?import=auto#froyek_lz=...` (satu klik, tanpa salin JSON). Semua tool yang valid (`validate_design`, `validate_froyek_furniture`, `compile_froyek_scene_v2`, `parse_froyek_dsl`, `build_studio_link`) mengembalikan `openUrl` dengan format yang sama.
+
 ---
 
 ## 3. Daftar Tools MCP & Alur Kerja Wajib AI
@@ -71,6 +103,14 @@ AI diarahkan mengikuti alur deterministik 4 langkah:
    - `Untuk mencapai "Kamar Mandi Belakang", penghuni terpaksa melewati kamar tidur — tambahkan akses langsung dari koridor atau ruang keluarga.`
 3. **`create_design`** / **`update_design`** — Menyimpan desain valid ke akun pengguna dan mengembalikan **`viewerUrl`** (`https://3d.froyek.com/?design=dsn_...#arch=...`) yang **langsung membuka model 3D di viewer** beserta perhitungan volume RAB otomatis.
 4. **`get_design`** & **`list_designs`** — Mengambil kembali atau melihat daftar revisi desain milik pengguna yang sedang login.
+
+Tool tambahan (furnitur, kernel 3D, gambar kerja, tautan satu-klik):
+- **`get_furniture_schema`** — Panduan + contoh `FroyekFurnitureV1/V2` (kitchen set, lemari, kabinet, vanity, backdrop TV).
+- **`validate_froyek_furniture`** — Validasi + kompilasi furnitur; jika valid mengembalikan `unitCount` dan `openUrl`.
+- **`parse_froyek_dsl`** & **`compile_froyek_scene_v2`** — Parse `FroyekDSL` (.f3d) dan kompilasi `FroyekSceneV2` + CSG boolean; hasil valid menyertakan `openUrl`.
+- **`inspect_scene_diagnostics`** — Diagnosa spasial terstruktur (`FroyekSceneV2`) untuk perbaikan oleh AI.
+- **`generate_working_drawing`** — Gambar kerja 2D (denah, tampak, potongan, kusen) dalam SVG.
+- **`build_studio_link`** — Membangun `openUrl` satu-klik (`https://3d.froyek.com/?import=auto#froyek_lz=...`) dari `design`, `scene`, `furniture`, atau `dsl`.
 
 ---
 
@@ -251,3 +291,14 @@ Salin salah satu kalimat berikut langsung ke Claude atau Gemini yang sudah terhu
 5. **Rumah Tumbuh 2 Lantai untuk Kontraktor Kecil:**
    > *"Saya kontraktor yang sedang menyiapkan proposal untuk klien dengan tanah 7×15 m dan KDB maksimum 60%. Tolong buatkan desain rumah tumbuh 2 lantai di Froyek 3D dengan 4 kamar tidur, 2 kamar mandi, ruang cuci jemur di belakang, tangga bentuk L yang hemat ruang, dan finishing kelas menengah. Pastikan lolos semua validasi arsitektur Froyek lalu kirimkan link 3D-nya."*
 
+
+---
+
+## 7. Paket Unduhan, Remote MCP & Skill Pratinjau
+
+- **Remote MCP (OAuth 2.1):** `https://3d.froyek.com/mcp` (Streamable HTTP).
+- **Unduhan:** `/downloads/manifest.json` memuat daftar paket (`froyek-3d-claude-desktop.mcpb`, `froyek-3d-gemini-extension.zip`, `froyek-3d-skill.zip`, `froyek-mcp-stdio.mjs`) beserta ukuran dan sha256.
+- **Server stdio lokal:** satu file bundel ESM (`froyek-mcp-stdio.mjs`, Node 20+, tanpa `npm install`), mendaftarkan 14 tool yang sama dengan remote MCP. Basis URL tautan dapat diatur lewat env `FROYEK_STUDIO_URL` (default `https://3d.froyek.com`).
+- **Skill:** `froyek-3d-design/` berisi `SKILL.md`, `assets/preview.mjs`, `assets/preview-template.html` (offline), contoh JSON, dan referensi bahasa 3D. Jalankan `node assets/preview.mjs <file.json> [--out pratinjau.html] [--no-open]`.
+- **Auto-import:** halaman 3d.froyek.com membaca `?import=auto#froyek_lz=<lz-string>` (atau `#froyek_b64=`) lalu membuka `FroyekFurnitureV1/V2`, `HouseSceneV1`, `FroyekSceneV2`, atau `ProjectData` langsung di kanvas.
+- **Build ulang paket:** `cd apps/studio-3d && npm run build:downloads`.

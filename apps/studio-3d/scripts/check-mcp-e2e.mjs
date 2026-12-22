@@ -177,8 +177,26 @@ async function main() {
     await mcpClient.connect(mcpTransport);
 
     const tools = await mcpClient.listTools();
-    if (tools.tools.length !== 6) {
-      throw new Error(`Diharapkan 7 MCP tools (termasuk get_capabilities), ditemukan ${tools.tools.length}`);
+    const requiredTools = [
+      'get_capabilities',
+      'get_design_schema',
+      'validate_design',
+      'create_design',
+      'update_design',
+      'get_design',
+      'list_designs',
+      'parse_froyek_dsl',
+      'compile_froyek_scene_v2',
+      'inspect_scene_diagnostics',
+      'generate_working_drawing',
+      'get_furniture_schema',
+      'validate_froyek_furniture',
+      'build_studio_link',
+    ];
+    const toolNames = tools.tools.map((t) => t.name);
+    const missingTools = requiredTools.filter((name) => !toolNames.includes(name));
+    if (missingTools.length > 0) {
+      throw new Error(`MCP tools belum terdaftar: ${missingTools.join(', ')} (ditemukan ${toolNames.length} tool)`);
     }
 
     await mcpClient.callTool({ name: 'get_design_schema', arguments: { includeAllExamples: true } });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Eye, EyeOff, FileCode2, Layers, Plus, RotateCcw, Scissors, Sparkles, Sun, Wand2 } from 'lucide-react';
+import { Box, ChevronDown, Eye, EyeOff, FileCode2, Layers, Plus, RotateCcw, Scissors, Sparkles, Sun, Wand2 } from 'lucide-react';
 import { useStore } from '../../store';
 import { addUpperLevel, generateArchitecturalHouse } from '../../architecture/geometry';
 import { LIGHTING_PRESETS_LIST, getLightingPreset } from '../../three/lightingPresets';
@@ -308,7 +308,16 @@ export function ArchStudioControls() {
 
           <div className="divider-v" />
 
-          {/* Gambar Kerja 2D + Wizard Rumah */}
+          {/* Pemodelan Bebas + Gambar Kerja 2D + Wizard Rumah */}
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"
+            style={BTN}
+            title="Pemodelan Bebas (Kernel V2)"
+            onClick={() => s.ui({ showKernelModeler: true })}
+          >
+            <Box size={11} /> <span className="hidden 2xl:inline">Pemodelan Bebas</span>
+          </button>
           <button
             type="button"
             className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap"

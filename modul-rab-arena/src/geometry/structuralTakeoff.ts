@@ -5,7 +5,8 @@ import type {
   StructuralTakeoffResult,
 } from "../data/types";
 import type { DerivedGeometry } from "./derived";
-import { round2 } from "./polygon";
+import type { Polygon, Pt } from "./polygon";
+import { polygonArea, polygonPerimeter, rectilinearInteriorRects, round2 } from "./polygon";
 
 /**
  * Penampang struktur tipikal & rasio pembesian per elemen untuk rumah tinggal,
@@ -256,4 +257,143 @@ export function computeStructuralTakeoff(
       sloof.bekistingM2 + kolom.bekistingM2 + balok.bekistingM2 + plat.bekistingM2 + tangga.bekistingM2 + footplat.bekistingM2,
     ),
   };
+}
+
+/* ============================================================================
+ * Takeoff Struktural Poligonal (Fase 1) — atap multi-sayap & kolom sudut
+ * untuk footprint non-kotak (L / U / H / stepping). Tidak mengubah takeoff
+ * kotak legacy; dipakai solver next-gen & Studio 3D.
+ * ========================================================================== */
+
+export type RoofWingKind = "pelana" | "limasan" | "dak";
+
+export interface RoofWingTakeoff {
+  id: string;
+  label: string;
+  kind: RoofWingKind;
+  widthM: number;
+  depthM: number;
+  projectionAreaM2: number;
+  slopeFactor: number;
+  roofAreaM2: number;
+  ridgeLengthM: number;
+  gutterLengthM: number;
+}
+
+export interface PolygonalRoofTakeoff {
+  roofType: string;
+  wingKind: RoofWingKind;
+  pitchDeg: number;
+  overhangM: number;
+  footprintAreaM2: number;
+  footprintPerimeterM: number;
+  roofProjectionAreaM2: number;
+  roofAreaM2: number;
+  ridgeLengthM: number;
+  gutterLengthM: number;
+  downpipeCount: number;
+  wings: RoofWingTakeoff[];
+}
+
+function normalizeWingKind(roofType: string): RoofWingKind {
+  const t = roofType.toLowerCase();
+  if (/dak|datar|flat|beton/.test(t)) return "dak";
+  if (/limasan|perisai|hip/.test(t)) return "limasan";
+  return "pelana";
+}
+
+/**
+ * Takeoff atap poligonal akurat:
+ * - proyeksi = luas poligon + keliling × overhang + 4 × overhang² (koreksi sudut);
+ * - luas atap = proyeksi × faktor kemiringan (1/cos pitch, atau 1 untuk dak);
+ * - nok dihitung per sayap hasil dekomposisi ortogonal (bukan bounding box);
+ * - talang = keliling poligon; downpipe = ceil(talang / 12 m), minimum 2.
+ */
+export function computePolygonalRoofTakeoff(
+  footprint: Polygon,
+  roofType: string = "pelana",
+  pitchDeg = 30,
+  overhangM = 0.5,
+): PolygonalRoofTakeoff {
+  const kind = normalizeWingKind(roofType);
+  const pitch = kind === "dak" ? 0 : Math.max(0, Math.min(60, pitchDeg));
+  const slopeFactor = kind === "dak" ? 1 : round2((1 / Math.cos((pitch * Math.PI) / 180)) * 1000) / 1000 || 1;
+  const area = polygonArea(footprint);
+  const perimeter = polygonPerimeter(footprint);
+  const projection = area + perimeter * overhangM + 4 * overhangM * overhangM;
+  const rects = rectilinearInteriorRects(footprint);
+  const single = rects.length <= 1;
+  const wings: RoofWingTakeoff[] = rects.map((r, idx) => {
+    const long = Math.max(r.w, r.h);
+    const short = Math.min(r.w, r.h);
+    const projectionArea = r.w * r.h + 2 * (r.w + r.h) * overhangM;
+    let ridge = 0;
+    if (kind === "pelana") {
+      ridge = single ? long : Math.max(0, long - 0.5 * short);
+    } else if (kind === "limasan") {
+      ridge = single ? Math.max(0, long - short) : Math.max(0, long - short) * 0.85;
+    }
+    return {
+      id: `roof_wing_${idx + 1}`,
+      label: `Sayap atap ${idx + 1} (${r.w.toFixed(1)}×${r.h.toFixed(1)} m)`,
+      kind,
+      widthM: round2(r.w),
+      depthM: round2(r.h),
+      projectionAreaM2: round2(projectionArea),
+      slopeFactor,
+      roofAreaM2: round2(projectionArea * slopeFactor),
+      ridgeLengthM: round2(ridge),
+      gutterLengthM: round2(2 * (r.w + r.h)),
+    };
+  });
+  const ridgeLengthM = round2(wings.reduce((s, w) => s + w.ridgeLengthM, 0));
+  const gutterLengthM = round2(perimeter);
+  return {
+    roofType,
+    wingKind: kind,
+    pitchDeg: pitch,
+    overhangM,
+    footprintAreaM2: round2(area),
+    footprintPerimeterM: round2(perimeter),
+    roofProjectionAreaM2: round2(projection),
+    roofAreaM2: round2(projection * slopeFactor),
+    ridgeLengthM,
+    gutterLengthM,
+    downpipeCount: Math.max(2, Math.ceil(gutterLengthM / 12)),
+    wings,
+  };
+}
+
+export interface PolygonColumnSites {
+  cornerPoints: Pt[];
+  edgeIntermediatePoints: Pt[];
+  all: Pt[];
+}
+
+/** Titik kolom poligonal: setiap verteks (termasuk sudut cekung) + titik antara tiap ≤ maxSpacing. */
+export function computePolygonColumnSites(footprint: Polygon, maxSpacingM = 3.6): PolygonColumnSites {
+  const corners: Pt[] = [];
+  const key = (p: Pt) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+  const seen = new Set<string>();
+  for (const p of footprint) {
+    const k = key(p);
+    if (!seen.has(k)) {
+      seen.add(k);
+      corners.push({ x: round2(p.x), y: round2(p.y) });
+    }
+  }
+  const mids: Pt[] = [];
+  const n = footprint.length;
+  for (let i = 0; i < n; i++) {
+    const a = footprint[i];
+    const b = footprint[(i + 1) % n];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len <= maxSpacingM) continue;
+    const segs = Math.ceil(len / maxSpacingM);
+    for (let k = 1; k < segs; k++) {
+      const t = k / segs;
+      mids.push({ x: round2(a.x + (b.x - a.x) * t), y: round2(a.y + (b.y - a.y) * t) });
+    }
+  }
+  return { cornerPoints: corners, edgeIntermediatePoints: mids, all: [...corners, ...mids] };
 }

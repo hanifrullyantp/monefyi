@@ -506,3 +506,5 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 .mv2-sheet .input { height: 44px; font-size: 16px; }
 .mv2-sheet .layer-row { min-height: 44px; height: auto; }
 .mv2-sheet .layer-row .ctl { opacity: 1; width: 44px; height: 44px; }
+
+body.kernel-modeler-open #root { visibility: hidden; }

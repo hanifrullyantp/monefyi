@@ -1,5 +1,8 @@
 import type { HouseSceneV1 } from "../integration/houseScene";
 import type { ParsedRabDocument, UploadedRabSession } from "../upload/types";
+import type { MassingCandidate } from "../architecture/massingTypologies";
+import type { BioclimaticReport, GardenZone } from "../architecture/openingsAndBioclimatic";
+import type { MepSynthesisResult, MepTakeoff } from "../mep/types";
 
 export type Provenance = "pengguna" | "usulan_ai" | "aturan_parametrik" | "default_config";
 export type Finishing = "standar" | "menengah" | "premium";
@@ -101,6 +104,16 @@ export interface Opening {
   isEntry?: boolean;
   a?: Pt;
   b?: Pt;
+  /** Klasifikasi pintu cerdas (Fase 1): tipe fungsional pintu. */
+  doorKind?: "double_swing" | "pivot" | "single_swing" | "sliding_glass" | "folding_glass" | "waterproof_swing";
+  /** Ambang turun (cm) untuk pintu kamar mandi (waterproof_swing, -2 s.d. -3 cm). */
+  thresholdDropCm?: number;
+  /** Titik sisi gagang (latch-side) untuk penempatan saklar 15-25 cm dari kusen. */
+  latchSide?: Pt;
+  /** Peneduh termal untuk bukaan kaca menghadap Barat. */
+  shade?: "overhang" | "canopy" | "secondary_skin" | "none";
+  /** Luas kaca (m²) untuk perhitungan rasio terang alami. */
+  glassAreaM2?: number;
 }
 
 export interface StructuralCrossSections {
@@ -243,6 +256,8 @@ export interface BuildingModel {
   outdoorFeatures?: OutdoorFeature[];
   /** Furnitur skala di dalam ruangan (visualisasi gambar kerja, tidak memengaruhi perhitungan RAB). */
   furniture?: FurnitureItem[];
+  /** Takeoff MEP hasil sintesis otomatis (lampu/listrik/plumbing/AC) — mengganti agregat & menambah item mep.*. */
+  mepTakeoff?: MepTakeoff;
 }
 
 export interface OutdoorFeature {
@@ -271,6 +286,15 @@ export interface SoftScoreV2Breakdown {
   wallCostEfficiency: number;
   roomProportion: number;
   shapeFidelity: number;
+  /** Skor bioiklim & kesiapan MEP (aditif, tidak mengubah total skor legacy). */
+  bioclimatic?: {
+    total: number;
+    crossVentilation: number;
+    daylight: number;
+    thermalOrientation: number;
+    privacy: number;
+    wetClustering: number;
+  };
 }
 
 /* ---------- Denah: kebutuhan, alternatif, validasi ---------- */
@@ -375,6 +399,12 @@ export interface LayoutAlternative {
   walls?: WallSegment[];
   openings?: Opening[];
   furniture?: FurnitureItem[];
+  /** Metadata next-gen (opsional): massa non-kotak, taman, bioiklim, sintesis MEP. */
+  massing?: MassingCandidate;
+  gardens?: GardenZone[];
+  bioclimatic?: BioclimaticReport;
+  mep?: MepSynthesisResult;
+  mepTakeoff?: MepTakeoff;
 }
 
 export interface LayoutIssue {

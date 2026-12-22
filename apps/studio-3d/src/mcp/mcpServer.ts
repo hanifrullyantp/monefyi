@@ -10,7 +10,11 @@ import {
   type McpAuthUser,
 } from './designStore';
 import { validateDesignPayload } from './designValidator';
+import { buildWorkingDrawing, compileSceneV2, diagnoseSceneV2, parseFroyekDsl, parseSceneV2, type CompiledSceneV2, type FroyekSceneV2 } from '../kernel';
 import { getStudioCapabilities } from './capabilities';
+import { buildStudioLink } from './studioLink';
+import { getFurnitureSchemaPayload } from './furnitureSchema';
+import { buildAutoImportUrl } from '../lib/autoImport';
 import {
   authenticateBearerRequest,
   buildWwwAuthenticateHeader,
@@ -43,13 +47,10 @@ function requireScope(user: McpAuthUser, scope: 'design:read' | 'design:write'):
 
 /**
  * Membangun instance `McpServer` Froyek 3D Studio yang diikat ke pengguna terautentikasi OAuth 2.1 (`user`).
- * Mendukung 6 tools resmi:
- * 1. `get_design_schema`
- * 2. `validate_design`
- * 3. `create_design`
- * 4. `get_design`
- * 5. `update_design`
- * 6. `list_designs`
+ * Tools resmi: `get_design_schema`, `validate_design`, `create_design`, `get_design`, `update_design`,
+ * `list_designs`, `get_capabilities`, `parse_froyek_dsl`, `compile_froyek_scene_v2`,
+ * `inspect_scene_diagnostics`, `generate_working_drawing`, `get_furniture_schema`,
+ * `validate_froyek_furniture`, `build_studio_link`.
  */
 export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): McpServer {
   const store = opts.store ?? getDefaultDesignStore();
@@ -127,6 +128,12 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         ...(userNotice ? { userNotice } : {}),
         scores: res.scores,
         summary: res.summary,
+        ...(res.valid && res.compiledScene
+          ? {
+              openUrl: buildAutoImportUrl(opts.baseUrl, JSON.stringify(res.compiledScene)),
+              openUrlHint: 'Tautan satu-klik: buka di 3d.froyek.com dan JSON langsung tampil di kanvas.',
+            }
+          : {}),
         hint: res.valid
           ? res.warnings.length > 0
             ? 'Desain lulus validasi dengan peringatan. Sampaikan seluruh warnings[] kepada pengguna saat memberikan hasil.'
@@ -397,6 +404,249 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
       },
     },
     async () => jsonToolResponse({ ok: true, ...getStudioCapabilities() }),
+  );
+
+  server.registerTool(
+    'parse_froyek_dsl',
+    {
+      title: 'Kompilasi FroyekDSL (.f3d) ke FroyekSceneV2',
+      description:
+        'Mengurai bahasa deklaratif FroyekDSL (.f3d) — scene, material, box, cyl, prism, sweep, lathe, array, mirror, bool, light, section, camera — menjadi FroyekSceneV2 kanonik. Dengan compile=true, menjalankan modifier stack + CSG Boolean dan mengembalikan statistik geometri (jumlah node, segitiga, volume m³, bounding box).',
+      inputSchema: {
+        dsl: z.string().min(1).describe('Teks FroyekDSL, satu perintah per baris.'),
+        compile: z.boolean().optional().describe('Jika true, kompilasi mesh & kembalikan statistik.'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ dsl, compile }) => {
+      const { scene, errors } = parseFroyekDsl(dsl);
+      if (!scene) return jsonToolResponse({ ok: false, errors }, true);
+      const openUrl = buildAutoImportUrl(opts.baseUrl, JSON.stringify(scene));
+      if (!compile) return jsonToolResponse({ ok: errors.length === 0, errors, scene, ...(errors.length === 0 ? { openUrl } : {}) });
+      const compiled = compileSceneV2(scene);
+      const allErrors = errors.concat(compiled.errors);
+      return jsonToolResponse({
+        ok: allErrors.length === 0,
+        errors: allErrors,
+        scene,
+        ...(allErrors.length === 0 ? { openUrl } : {}),
+        stats: compiled.stats,
+        nodes: Object.keys(compiled.nodes),
+      });
+    },
+  );
+
+  server.registerTool(
+    'compile_froyek_scene_v2',
+    {
+      title: 'Kompilasi FroyekSceneV2 + CSG Boolean',
+      description:
+        'Memvalidasi dan mengompilasi JSON kanonik FroyekSceneV2 (versi "2.0") menjadi mesh per node: primitif box/cylinder/prism/sweep/lathe, modifier array/mirror, CSG boolean union/subtract/intersect, serta mengembalikan statistik volume, segitiga, dan bounding box. Jika ok=true, sertakan openUrl satu-klik ke 3d.froyek.com.',
+      inputSchema: {
+        scene: z.record(z.string(), z.unknown()).describe('Objek FroyekSceneV2 lengkap.'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ scene }) => {
+      const parsed = parseSceneV2(scene);
+      if (!parsed.scene) return jsonToolResponse({ ok: false, errors: parsed.errors }, true);
+      const compiled = compileSceneV2(parsed.scene);
+      return jsonToolResponse({
+        ok: compiled.errors.length === 0,
+        errors: compiled.errors,
+        stats: compiled.stats,
+        nodes: Object.keys(compiled.nodes),
+        ...(compiled.errors.length === 0
+          ? {
+              openUrl: buildAutoImportUrl(opts.baseUrl, JSON.stringify(parsed.scene)),
+              openUrlHint: 'Tautan satu-klik: buka di 3d.froyek.com dan adegan langsung tampil di kanvas.',
+            }
+          : {}),
+      });
+    },
+  );
+
+  server.registerTool(
+    'get_furniture_schema',
+    {
+      title: 'Ambil Skema FroyekFurniture (Kitchen Set, Lemari, Kabinet)',
+      description:
+        'Mengembalikan panduan FroyekFurnitureV1/V2 (daftar kind unit, koordinat meter, atribut tampilan), contoh kitchen set lengkap, dan alur kerja: validate_froyek_furniture → build_studio_link → pratinjau skill froyek-3d-design. Panggil tool ini sebelum menyusun furnitur.',
+      inputSchema: {
+        includeExample: z.boolean().optional().describe('Default true; kirim false untuk panduan tanpa contoh kitchen set.'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ includeExample }) => {
+      const payload = getFurnitureSchemaPayload();
+      return jsonToolResponse(includeExample === false ? { ...payload, example: null } : payload);
+    },
+  );
+
+  server.registerTool(
+    'validate_froyek_furniture',
+    {
+      title: 'Validasi FroyekFurnitureV1/V2 (Kitchen Set & Kabinet)',
+      description:
+        'Memvalidasi JSON FroyekFurnitureV1/V2 lalu mengompilasinya menjadi proyek 3D. Jika valid: mengembalikan jumlah unit dan openUrl satu-klik ke 3d.froyek.com. Jika tidak: daftar errors[] untuk diperbaiki lalu validasi ulang.',
+      inputSchema: {
+        furniture: z
+          .union([z.record(z.string(), z.unknown()), z.string()])
+          .describe('Objek JSON atau string JSON FroyekFurnitureV1/V2.'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ furniture }) => {
+      const link = buildStudioLink(opts.baseUrl, { furniture });
+      if (!link.ok) {
+        return jsonToolResponse({
+          ok: false,
+          errors: link.errors,
+          hint: 'Perbaiki semua errors[] lalu panggil validate_froyek_furniture kembali.',
+        });
+      }
+      let parsed: Record<string, unknown> = {};
+      try {
+        parsed = JSON.parse(link.jsonText || '{}') as Record<string, unknown>;
+      } catch {
+        parsed = {};
+      }
+      const units = Array.isArray(parsed.units) ? parsed.units : [];
+      return jsonToolResponse({
+        ok: true,
+        errors: [],
+        projectName: typeof parsed.projectName === 'string' ? parsed.projectName : undefined,
+        unitCount: units.length,
+        openUrl: link.openUrl,
+        openUrlHint: 'Tautan satu-klik: buka di 3d.froyek.com dan hasil generate langsung tampil di kanvas.',
+      });
+    },
+  );
+
+  server.registerTool(
+    'build_studio_link',
+    {
+      title: 'Tautan Satu-Klik ke 3d.froyek.com',
+      description:
+        'Membangun openUrl (?import=auto#froyek_lz=...) yang membuka hasil generate langsung di 3d.froyek.com. Sertakan salah satu: design (HouseSceneV1), scene (FroyekSceneV2), furniture (FroyekFurnitureV1/V2), atau dsl (FroyekDSL .f3d).',
+      inputSchema: {
+        design: z.union([z.record(z.string(), z.unknown()), z.string()]).optional().describe('HouseSceneV1 (objek atau string JSON).'),
+        scene: z.union([z.record(z.string(), z.unknown()), z.string()]).optional().describe('FroyekSceneV2 (objek atau string JSON).'),
+        furniture: z.union([z.record(z.string(), z.unknown()), z.string()]).optional().describe('FroyekFurnitureV1/V2 (objek atau string JSON).'),
+        dsl: z.string().min(1).optional().describe('Teks FroyekDSL (.f3d).'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ design, scene, furniture, dsl }) => {
+      const result = buildStudioLink(opts.baseUrl, {
+        ...(design !== undefined ? { design } : {}),
+        ...(scene !== undefined ? { scene } : {}),
+        ...(furniture !== undefined ? { furniture } : {}),
+        ...(dsl !== undefined ? { dsl } : {}),
+      });
+      return jsonToolResponse(
+        {
+          ok: result.ok,
+          kind: result.kind,
+          errors: result.errors,
+          jsonBytes: result.jsonBytes,
+          openUrl: result.openUrl,
+        },
+        !result.ok,
+      );
+    },
+  );
+
+  server.registerTool(
+    'inspect_scene_diagnostics',
+    {
+      title: 'Diagnosa Spasial FroyekSceneV2 / FroyekDSL',
+      description:
+        'Menganalisis adegan (FroyekDSL .f3d atau JSON FroyekSceneV2) dan mengembalikan diagnostik terstruktur: error kompilasi, ID node duplikat, node tersembunyi, material tidak dikenal/tak terpakai, boolean tak terselesaikan, node di bawah tanah, tabrakan bounding box antar node, lampu di luar adegan/bawah tanah, section di luar adegan, kamera di bawah tanah — plus statistik geometri dan footprint tiap node (volume m³ + bbox).',
+      inputSchema: {
+        dsl: z.string().min(1).optional().describe('Teks FroyekDSL (.f3d).'),
+        scene: z.record(z.string(), z.unknown()).optional().describe('Objek FroyekSceneV2.'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ dsl, scene }) => {
+      let parsedScene: FroyekSceneV2 | null = null;
+      const parseErrors: string[] = [];
+      if (dsl) {
+        const parsed = parseFroyekDsl(dsl);
+        parseErrors.push(...parsed.errors);
+        parsedScene = parsed.scene;
+      } else if (scene) {
+        const parsed = parseSceneV2(scene);
+        parseErrors.push(...parsed.errors);
+        parsedScene = parsed.scene;
+      } else {
+        return jsonToolResponse({ ok: false, errors: ['butuh "dsl" atau "scene"'] }, true);
+      }
+      if (!parsedScene) return jsonToolResponse({ ok: false, errors: parseErrors }, true);
+      const report = diagnoseSceneV2(parsedScene);
+      return jsonToolResponse({
+        ok: report.ok && parseErrors.length === 0,
+        errors: parseErrors,
+        counts: report.counts,
+        diagnostics: report.diagnostics,
+        stats: report.stats,
+        nodes: report.nodes,
+      });
+    },
+  );
+
+  server.registerTool(
+    'generate_working_drawing',
+    {
+      title: 'Gambar Kerja 2D (Denah / Tampak / Potongan)',
+      description:
+        'Mengompilasi adegan (FroyekDSL .f3d atau JSON FroyekSceneV2) lalu menghasilkan gambar kerja 2D SVG: denah (potongan horizontal), tampak depan/samping, atau potongan bidang x/y/z. Garis potong digambar tebal, garis tampak tipis.',
+      inputSchema: {
+        view: z.enum(['denah', 'tampak', 'potongan']),
+        dsl: z.string().min(1).optional().describe('Teks FroyekDSL (.f3d).'),
+        scene: z.record(z.string(), z.unknown()).optional().describe('Objek FroyekSceneV2.'),
+        cutHeight: z.number().optional().describe('denah: tinggi bidang potong (m), default 1.2.'),
+        direction: z.enum(['depan', 'samping']).optional().describe('tampak: arah pandang.'),
+        axis: z.enum(['x', 'y', 'z']).optional().describe('potongan: sumbu bidang potong.'),
+        position: z.number().optional().describe('potongan: posisi bidang (m).'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ view, dsl, scene, cutHeight, direction, axis, position }) => {
+      let compiled: CompiledSceneV2;
+      const errors: string[] = [];
+      if (dsl) {
+        const parsed = parseFroyekDsl(dsl);
+        if (!parsed.scene) return jsonToolResponse({ ok: false, errors: parsed.errors }, true);
+        errors.push(...parsed.errors);
+        compiled = compileSceneV2(parsed.scene);
+      } else if (scene) {
+        const parsed = parseSceneV2(scene);
+        if (!parsed.scene) return jsonToolResponse({ ok: false, errors: parsed.errors }, true);
+        compiled = compileSceneV2(parsed.scene);
+      } else {
+        return jsonToolResponse({ ok: false, errors: ['butuh "dsl" atau "scene"'] }, true);
+      }
+      errors.push(...compiled.errors);
+      const drawing = buildWorkingDrawing(compiled, {
+        view,
+        ...(cutHeight !== undefined ? { cutHeight } : {}),
+        ...(direction ? { direction } : {}),
+        ...(axis ? { axis } : {}),
+        ...(position !== undefined ? { position } : {}),
+      });
+      return jsonToolResponse({
+        ok: errors.length === 0,
+        errors,
+        view: drawing.view,
+        title: drawing.title,
+        widthM: drawing.widthM,
+        heightM: drawing.heightM,
+        lineCount: drawing.lines.length,
+        svg: drawing.svg,
+      });
+    },
   );
 
   return server;

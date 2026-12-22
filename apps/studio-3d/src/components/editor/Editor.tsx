@@ -17,6 +17,7 @@ import { DragNumber, Field, Modal, Select, toast, useIsMobile } from '../ui';
 import { listMyComponents, loadDraft, loadHouseSceneDraft, loadPrices, loadProjectDocDraft, saveDraft, saveHouseSceneDraft, saveLocalProject, saveProjectDocDraft } from '../../lib/persistence';
 import { toProjectData } from '../../projectdoc/adapter';
 import { isProjectDocV1Enabled } from '../../projectdoc/flag';
+import { parseSceneV2 } from '../../kernel/scene';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { docForAutosave } from '../../projectdoc/session';
 import { getActiveProject, getSession } from '../../lib/account';
@@ -47,7 +48,9 @@ import { ArchInspectorPanel } from '../architecture/ArchInspectorPanel';
 import { RabLiveHud } from '../architecture/RabLiveHud';
 import { HouseWizardModal } from '../architecture/HouseWizardModal';
 import { Blueprint2DModal } from '../architecture/Blueprint2DModal';
+import { KernelModelerModal } from '../kernel/KernelModelerModal';
 import { ImportJsonModal } from '../architecture/ImportJsonModal';
+import { McpInstallModal } from '../architecture/McpInstallModal';
 import { parseFroyekLaunchParams } from '../../architecture/bridgeRuntime';
 
 export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
@@ -85,9 +88,15 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       const savedHouse = await loadHouseSceneDraft('draft');
       const cur = useStore.getState();
       if (cur.importedSessionLock || cur.houseScene || cur.showImportJson || cur.items.length) return;
+      const restoreKernel = async () => {
+        const d = await loadDraft();
+        const ks = d?.data.kernelScene ? parseSceneV2(d.data.kernelScene).scene : null;
+        if (ks && !useStore.getState().kernelScene) useStore.getState().setKernelScene(ks, { history: false });
+      };
       if (savedHouse) {
         cur.loadHouseScene(savedHouse.scene);
         cur.markSaved();
+        await restoreKernel();
         cur.ui({ resetViewRequest: cur.resetViewRequest + 1 });
         return;
       }
@@ -102,6 +111,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       });
       cur.loadHouseScene(starter);
       cur.markSaved();
+      await restoreKernel();
       cur.ui({ resetViewRequest: cur.resetViewRequest + 1 });
     };
     if (typeof window !== 'undefined') {
@@ -134,13 +144,13 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     }
     const offerLegacy = () => loadDraft().then((d) => {
       if (isArchBridgeLaunch() || useStore.getState().importedSessionLock) return;
-      if (d && d.data.cabinets.length) setDraft({ savedAt: d.savedAt, name: d.data.projectName, count: d.data.cabinets.length });
+      if (d && (d.data.cabinets.length || d.data.kernelScene)) setDraft({ savedAt: d.savedAt, name: d.data.projectName, count: d.data.cabinets.length || 1 });
       else if (!useStore.getState().items.length) setStartChat(true);
     });
     if (isProjectDocV1Enabled()) {
       loadProjectDocDraft().then((bundle) => {
         if (isArchBridgeLaunch() || useStore.getState().importedSessionLock) return;
-        if (bundle && bundle.doc.items.length) setDraft({ savedAt: bundle.savedAt, name: bundle.doc.meta.nama, count: bundle.doc.items.length });
+        if (bundle && (bundle.doc.items.length || toProjectData(bundle.doc).kernelScene)) setDraft({ savedAt: bundle.savedAt, name: bundle.doc.meta.nama, count: bundle.doc.items.length || 1 });
         else void offerLegacy();
       });
     } else offerLegacy();
@@ -158,7 +168,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     });
     const unsubscribeStore = useStore.subscribe((st, prev) => {
       if (remoteApplying || !teamSession.connected) return;
-      const changed = st.items !== prev.items || st.walls !== prev.walls || st.settings !== prev.settings || st.projectName !== prev.projectName || st.dimensions !== prev.dimensions || st.customComponents !== prev.customComponents;
+      const changed = st.items !== prev.items || st.walls !== prev.walls || st.settings !== prev.settings || st.projectName !== prev.projectName || st.dimensions !== prev.dimensions || st.customComponents !== prev.customComponents || st.kernelScene !== prev.kernelScene;
       if (!changed) return;
       if (sendTimer) clearTimeout(sendTimer);
       sendTimer = setTimeout(() => teamSession.sendProject(useStore.getState().toProjectData()), 280);
@@ -184,10 +194,11 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       if (st.designDomain === 'architecture' && st.houseScene) {
         await saveHouseSceneDraft(st.houseScene, 'draft');
         await saveHouseSceneDraft(st.houseScene, st.houseScene.meta.projectId);
+        if (st.kernelScene) await saveDraft(st.toProjectData());
         st.markSaved();
         return;
       }
-      if (!st.items.length && !st.walls.length) return;
+      if (!st.items.length && !st.walls.length && !st.kernelScene) return;
       if (isProjectDocV1Enabled()) {
         const bundle = docForAutosave();
         if (bundle) await saveProjectDocDraft(bundle);
@@ -217,7 +228,8 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
         st.settings !== p.settings ||
         st.projectName !== p.projectName ||
         st.dimensions !== p.dimensions ||
-        st.customComponents !== p.customComponents
+        st.customComponents !== p.customComponents ||
+        st.kernelScene !== p.kernelScene
       ) {
         if (t) clearTimeout(t);
         t = setTimeout(save, 1500);
@@ -464,7 +476,9 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       {s.showWizard && !shell && <Wizard onClose={() => s.ui({ showWizard: false })} />}
       <HouseWizardModal />
       <Blueprint2DModal />
+      <KernelModelerModal />
       <ImportJsonModal />
+      <McpInstallModal />
       <AiAssistant open={s.showAiChat} onClose={() => s.ui({ showAiChat: false })} />
       <RenderAi open={s.showRenderAi} onClose={() => s.ui({ showRenderAi: false })} />
       <ArDialog /><PinPickBanner /><PhotoOverlay /><PriceListDialog />

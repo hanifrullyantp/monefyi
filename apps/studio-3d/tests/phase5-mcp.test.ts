@@ -201,14 +201,32 @@ describe('Phase 5 — Remote MCP Server, OAuth 2.1, Validator & Docs', () => {
     const toolsList = await clientA.listTools();
     const toolNames = toolsList.tools.map((t) => t.name).sort();
     expect(toolNames).toEqual([
+      'build_studio_link',
+      'compile_froyek_scene_v2',
       'create_design',
+      'generate_working_drawing',
       'get_capabilities',
       'get_design',
       'get_design_schema',
+      'get_furniture_schema',
+      'inspect_scene_diagnostics',
       'list_designs',
+      'parse_froyek_dsl',
       'update_design',
       'validate_design',
+      'validate_froyek_furniture',
     ]);
+
+    const diagCall = await clientA.callTool({
+      name: 'inspect_scene_diagnostics',
+      arguments: {
+        dsl: 'scene Uji\nbox a at=0,0.5,0 size=2,1,1\nlight l1 type=point at=0,-1,0 intensity=300\n',
+      },
+    });
+    const diagJson = JSON.parse((diagCall.content as { type: string; text: string }[])[0].text);
+    expect(diagJson.ok).toBe(true);
+    expect(diagJson.diagnostics.some((d: { code: string }) => d.code === 'LIGHT_BELOW_GROUND')).toBe(true);
+    expect(diagJson.nodes[0].id).toBe('a');
 
     // Step AI 1: get_design_schema
     const schemaCall = await clientA.callTool({ name: 'get_design_schema', arguments: {} });

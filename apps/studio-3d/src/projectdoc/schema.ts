@@ -228,6 +228,7 @@ export const projectDocSchema = z.object({
     scopeDefaults: z.unknown().optional(),
     dimensions: z.unknown(),
     customComponents: z.unknown(),
+    kernelScene: z.unknown().optional(),
   }),
 });
 export type ProjectDoc = z.infer<typeof projectDocSchema>;

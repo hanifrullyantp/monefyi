@@ -9,6 +9,7 @@ import {
 } from '../architecture/contract';
 import { validateDesignPayload } from '../mcp/designValidator';
 import { compileFroyekFurnitureToProjectData, isFroyekFurnitureCandidate } from '../mcp/froyekFurnitureCompiler';
+import { parseSceneV2, type FroyekSceneV2 } from '../kernel/scene';
 import { toProjectData } from '../projectdoc/adapter';
 import { commandLogSchema, type HistoryEntry } from '../projectdoc/history';
 import { projectDocSchema, type ProjectDoc } from '../projectdoc/schema';
@@ -312,8 +313,15 @@ export function validateProjectData(raw: unknown): raw is ProjectData {
 
 export type OpenedInteroDocument =
   | { kind: 'house_scene'; scene: HouseSceneV1 }
+  | { kind: 'kernel_scene'; scene: FroyekSceneV2 }
   | { kind: 'project'; project: ProjectData }
   | { kind: 'wizard'; launch: EstimatorWizardLaunch };
+
+function isKernelSceneRecord(raw: unknown): raw is { version: '2.0'; nodes: unknown[] } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const rec = raw as Record<string, unknown>;
+  return rec.version === '2.0' && Array.isArray(rec.nodes);
+}
 
 /**
  * Mem-parse isi berkas `.froyek3d.json` (`HouseSceneV1`) maupun `.intero` (`ProjectData` / `ProjectDoc` / `wizard`)
@@ -328,6 +336,11 @@ export function parseStudioDocument(raw: unknown, filename?: string): OpenedInte
   if (!parsed || typeof parsed !== 'object') return null;
 
   const rec = parsed as Record<string, unknown>;
+  const kernelCandidate = isKernelSceneRecord(rec) ? rec : isKernelSceneRecord(rec.scene) ? rec.scene : null;
+  if (kernelCandidate) {
+    const kernel = parseSceneV2(kernelCandidate);
+    return kernel.scene ? { kind: 'kernel_scene', scene: kernel.scene } : null;
+  }
   if (isFroyekFurnitureCandidate(rec)) {
     try {
       return { kind: 'project', project: compileFroyekFurnitureToProjectData(rec) };
@@ -364,6 +377,7 @@ export async function openInteroFile(): Promise<ProjectData | null> {
   if (!opened) return null;
   if (opened.kind === 'wizard') throw new Error('File ini berisi wizard estimasi. Buka lewat menu File di editor.');
   if (opened.kind === 'house_scene') throw new Error('File ini berisi model rumah .froyek3d.json. Buka lewat menu File di editor.');
+  if (opened.kind === 'kernel_scene') throw new Error('File ini berisi adegan kernel FroyekSceneV2. Buka lewat menu File di editor.');
   return opened.project;
 }
 

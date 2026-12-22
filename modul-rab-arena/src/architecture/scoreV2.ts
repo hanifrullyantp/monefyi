@@ -220,3 +220,25 @@ export function scoreCandidateV2(input: ScoreCandidateV2Input): ScoreCandidateV2
   return { breakdown, architectNotes, corridorRatioPct };
 }
 
+/**
+ * Skor bioiklim gabungan (0–100) dengan bobot:
+ * ventilasi silang 30%, terang alami 20%, orientasi termal 20%,
+ * privasi pandangan 20%, wet-wall clustering 10%.
+ * Tidak mengubah total skor legacy — disimpan di breakdown.bioclimatic.
+ */
+export function weightedBioclimaticScore(parts: {
+  crossVentilation: number;
+  daylight: number;
+  thermalOrientation: number;
+  privacy: number;
+  wetClustering: number;
+}): number {
+  return Math.round(
+    parts.crossVentilation * 0.3 +
+      parts.daylight * 0.2 +
+      parts.thermalOrientation * 0.2 +
+      parts.privacy * 0.2 +
+      parts.wetClustering * 0.1,
+  );
+}
+

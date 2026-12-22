@@ -135,6 +135,17 @@ export const fileActions = {
       toast(`"${opened.scene.meta.projectName}" dibuka`, 'success');
       return;
     }
+    if (opened.kind === 'kernel_scene') {
+      clearActiveProject();
+      forgetShareUrl();
+      const st = useStore.getState();
+      st.setDesignDomain('architecture');
+      st.setKernelScene(opened.scene, { history: opts?.pushHistory ?? false });
+      st.ui({ shareMode: null, showKernelModeler: true, resetViewRequest: st.resetViewRequest + 1 });
+      window.dispatchEvent(new Event('intero:projectLoaded'));
+      toast(`Adegan "${opened.scene.name}" dimuat ke Modeler 3D`, 'success');
+      return;
+    }
     if (opened.kind === 'wizard') applyEstimatorWizard(opened.launch);
     const data = opened.kind === 'wizard' ? useStore.getState().toProjectData() : opened.project;
     const localId = await saveLocalProject(null, data);

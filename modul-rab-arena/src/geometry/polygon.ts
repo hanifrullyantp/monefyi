@@ -355,3 +355,146 @@ export function longestEdgeMidpoint(poly: Polygon, filter?: (e: Edge) => boolean
   if (!e) return null;
   return { point: { x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 }, edge: e, angle: Math.atan2(e.b.y - e.a.y, e.b.x - e.a.x) };
 }
+
+/** True bila seluruh tepi poligon sejajar sumbu X/Y (poligon ortogonal). */
+export function isOrthogonalPolygon(poly: Polygon, tol = 0.01): boolean {
+  if (poly.length < 4) return false;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const dx = Math.abs(b.x - a.x);
+    const dy = Math.abs(b.y - a.y);
+    if (dx > tol && dy > tol) return false;
+    if (dx <= tol && dy <= tol) return false;
+  }
+  return true;
+}
+
+/** Jumlah verteks cekung (reflex) pada poligon CCW. */
+export function countReflexVertices(poly: Polygon): number {
+  let count = 0;
+  const n = poly.length;
+  for (let i = 0; i < n; i++) {
+    const a = poly[(i - 1 + n) % n];
+    const b = poly[i];
+    const c = poly[(i + 1) % n];
+    const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (cross < -1e-6) count++;
+  }
+  return count;
+}
+
+/**
+ * Dekomposisi persegi site dikurangi obstacles (poligon ortogonal) menjadi persegi-persegi bebas
+ * dengan merge rakus (horizontal lalu vertikal). Deterministik; dipakai untuk sisa lahan/taman.
+ */
+export function rectilinearComplementRects(site: Rect, obstacles: readonly Polygon[]): Rect[] {
+  const xsSet = new Set<number>([round2(site.x), round2(site.x + site.w)]);
+  const ysSet = new Set<number>([round2(site.y), round2(site.y + site.h)]);
+  for (const poly of obstacles) {
+    for (const p of poly) {
+      if (p.x > site.x + 0.001 && p.x < site.x + site.w - 0.001) xsSet.add(round2(p.x));
+      if (p.y > site.y + 0.001 && p.y < site.y + site.h - 0.001) ysSet.add(round2(p.y));
+    }
+  }
+  const xs = [...xsSet].sort((a, b) => a - b);
+  const ys = [...ysSet].sort((a, b) => a - b);
+  const cols = xs.length - 1;
+  const rows = ys.length - 1;
+  if (cols <= 0 || rows <= 0) return [];
+  const free: boolean[][] = [];
+  for (let r = 0; r < rows; r++) {
+    const row: boolean[] = [];
+    for (let c = 0; c < cols; c++) {
+      const cx = (xs[c] + xs[c + 1]) / 2;
+      const cy = (ys[r] + ys[r + 1]) / 2;
+      let covered = false;
+      for (const poly of obstacles) {
+        if (pointInPolygon({ x: cx, y: cy }, poly)) {
+          covered = true;
+          break;
+        }
+      }
+      row.push(!covered);
+    }
+    free.push(row);
+  }
+  const used: boolean[][] = free.map((row) => row.map(() => false));
+  const rects: Rect[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (!free[r][c] || used[r][c]) continue;
+      let c1 = c;
+      while (c1 + 1 < cols && free[r][c1 + 1] && !used[r][c1 + 1]) c1++;
+      for (let k = c; k <= c1; k++) used[r][k] = true;
+      let r1 = r;
+      outer: while (r1 + 1 < rows) {
+        for (let k = c; k <= c1; k++) {
+          if (!free[r1 + 1][k] || used[r1 + 1][k]) break outer;
+        }
+        r1++;
+        for (let k = c; k <= c1; k++) used[r1][k] = true;
+      }
+      const w = round2(xs[c1 + 1] - xs[c]);
+      const h = round2(ys[r1 + 1] - ys[r]);
+      if (w > 0.05 && h > 0.05) {
+        rects.push({ x: round2(xs[c]), y: round2(ys[r]), w, h });
+      }
+    }
+  }
+  return rects;
+}
+
+/**
+ * Dekomposisi interior poligon ortogonal menjadi persegi-persegi (merge rakus).
+ * Dipakai untuk sayap atap multi-bentuk (L/U/H) dan penempatan kolom poligonal.
+ */
+export function rectilinearInteriorRects(poly: Polygon): Rect[] {
+  if (poly.length < 4) return [];
+  const box = boundingBox(poly);
+  const site: Rect = { x: box.x, y: box.y, w: box.w, h: box.h };
+  const xsSet = new Set<number>([round2(box.x), round2(box.x + box.w)]);
+  const ysSet = new Set<number>([round2(box.y), round2(box.y + box.h)]);
+  for (const p of poly) {
+    if (p.x > box.x + 0.001 && p.x < box.x + box.w - 0.001) xsSet.add(round2(p.x));
+    if (p.y > box.y + 0.001 && p.y < box.y + box.h - 0.001) ysSet.add(round2(p.y));
+  }
+  const xs = [...xsSet].sort((a, b) => a - b);
+  const ys = [...ysSet].sort((a, b) => a - b);
+  const cols = xs.length - 1;
+  const rows = ys.length - 1;
+  if (cols <= 0 || rows <= 0) return [];
+  const free: boolean[][] = [];
+  for (let r = 0; r < rows; r++) {
+    const row: boolean[] = [];
+    for (let c = 0; c < cols; c++) {
+      const cx = (xs[c] + xs[c + 1]) / 2;
+      const cy = (ys[r] + ys[r + 1]) / 2;
+      row.push(pointInPolygon({ x: cx, y: cy }, poly));
+    }
+    free.push(row);
+  }
+  const used: boolean[][] = free.map((row) => row.map(() => false));
+  const rects: Rect[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (!free[r][c] || used[r][c]) continue;
+      let c1 = c;
+      while (c1 + 1 < cols && free[r][c1 + 1] && !used[r][c1 + 1]) c1++;
+      for (let k = c; k <= c1; k++) used[r][k] = true;
+      let r1 = r;
+      outer: while (r1 + 1 < rows) {
+        for (let k = c; k <= c1; k++) {
+          if (!free[r1 + 1][k] || used[r1 + 1][k]) break outer;
+        }
+        r1++;
+        for (let k = c; k <= c1; k++) used[r1][k] = true;
+      }
+      const w = round2(xs[c1 + 1] - xs[c]);
+      const h = round2(ys[r1 + 1] - ys[r]);
+      if (w > 0.05 && h > 0.05) rects.push({ x: round2(xs[c]), y: round2(ys[r]), w, h });
+    }
+  }
+  void site;
+  return rects;
+}
