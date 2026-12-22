@@ -1,7 +1,11 @@
 import React, { useState, useRef } from 'react';
 import { Download, Printer } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatRupiah, formatRupiahShort, bulanSekarang } from '../utils/format';
+import {
+  formatRupiah, formatRupiahShort, bulanSekarang,
+  tanggalAkhirBulan, tanggalHariIniJakarta,
+} from '../utils/format';
+import { DEMO_AS_OF_DATE } from '../data/mockData';
 
 const Laporan: React.FC = () => {
   const {
@@ -35,11 +39,13 @@ const Laporan: React.FC = () => {
   const opexYtd = posBiaya.filter(p => p.bulan <= filterBulan).reduce((s, p) => s + p.realisasi, 0);
   const penyusutanYtd = properti.reduce((s, p) => s + p.penyusutan_per_bulan, 0) * jumlahBulanYtd;
   const periodeTerakhir = trend[trend.length - 1]?.periode;
-  const asOf = filterBulan === periodeTerakhir
-    ? new Date()
-    : new Date(new Date(`${filterBulan}-01T00:00:00`).getFullYear(), new Date(`${filterBulan}-01T00:00:00`).getMonth() + 1, 0, 23, 59, 59);
+  const asOfDate = dataSource === 'demo'
+    ? (filterBulan === periodeTerakhir ? DEMO_AS_OF_DATE : tanggalAkhirBulan(filterBulan))
+    : (filterBulan === tanggalHariIniJakarta().slice(0, 7)
+      ? tanggalHariIniJakarta()
+      : tanggalAkhirBulan(filterBulan));
   const amortisasiYtd = praBayar.reduce((s, p) => {
-    const hari = Math.max(0, Math.min(p.total_hari, Math.floor((asOf.getTime() - new Date(`${p.tanggal_mulai}T00:00:00`).getTime()) / 86400000)));
+    const hari = Math.max(0, Math.min(p.total_hari, Math.floor((Date.parse(`${asOfDate}T00:00:00Z`) - Date.parse(`${p.tanggal_mulai}T00:00:00Z`)) / 86400000)));
     return s + (p.total_bayar * hari) / p.total_hari;
   }, 0);
 

@@ -10,6 +10,7 @@
 import React from 'react';
 import { AlertTriangle, Database, Loader2, Plus, RefreshCw, Wand2 } from 'lucide-react';
 import { AppProvider, useApp, type AppProviderProps } from './context/AppContext';
+import { FINANCE_LOAD_STAGE_LABELS } from './data/repository';
 import ToastContainer from './components/ui/Toast';
 import Dashboard from './pages/Dashboard';
 import Kas from './pages/Kas';
@@ -89,7 +90,7 @@ const AppContent: React.FC = () => {
                 <p className="mt-1 break-words text-xs">{error}</p>
                 {errorInfo && (
                   <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-red-700/80">
-                    Tahap: {errorInfo.stage}
+                    Tahap: {FINANCE_LOAD_STAGE_LABELS[errorInfo.stage] ?? errorInfo.stage}
                     {errorInfo.code ? ` · kode ${errorInfo.code}` : ''}
                   </p>
                 )}

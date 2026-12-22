@@ -1,4 +1,5 @@
 import { orgToday } from '@domain/dates';
+import { isDemoOrgId } from '../lib/demo/demoMode';
 import { supabase } from '../lib/supabase';
 import { assertNoDbError } from '../lib/supabaseErrors';
 import { useAppStore } from '../store/appStore';
@@ -315,6 +316,48 @@ export async function getOrgAttendance(orgId: string, days = 30): Promise<Attend
     .select(`*, ${PROFILE_BY_USER}(name)`)
     .eq('org_id', orgId)
     .gte('recorded_at', since)
+    .order('recorded_at', { ascending: false });
+
+  assertNoDbError(error);
+  return (data || []).map(row => mapRow(row as DbAttendanceRow));
+}
+
+export function getOrgMonthRangeIso(
+  monthKey: string,
+  timeZone = DEFAULT_ORG_TIMEZONE,
+): { start: string; end: string } {
+  const [year, month] = monthKey.split('-').map(Number);
+  const safeYear = Number.isFinite(year) && year > 0 ? year : new Date().getUTCFullYear();
+  const safeMonth = Number.isFinite(month) && month >= 1 && month <= 12 ? month : 1;
+  const tz = resolveOrgTimeZone(timeZone);
+  const startKey = `${safeYear}-${String(safeMonth).padStart(2, '0')}-01`;
+  const nextYear = safeMonth === 12 ? safeYear + 1 : safeYear;
+  const nextMonth = safeMonth === 12 ? 1 : safeMonth + 1;
+  const nextStartKey = `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`;
+  const start = startOfOrgDateKeyIso(startKey, tz);
+  const nextStartMs = new Date(startOfOrgDateKeyIso(nextStartKey, tz)).getTime();
+  return {
+    start,
+    end: new Date(nextStartMs - 1).toISOString(),
+  };
+}
+
+export async function getOrgAttendanceForMonth(
+  orgId: string,
+  monthKey: string,
+  timeZone = DEFAULT_ORG_TIMEZONE,
+): Promise<AttendanceRecord[]> {
+  const state = useAppStore.getState();
+  const demoActive = Boolean(state?.isDemoMode || state?.tenant?.id === 'demo');
+  if (!orgId || demoActive || orgId === 'demo' || isDemoOrgId(orgId)) return [];
+
+  const { start, end } = getOrgMonthRangeIso(monthKey, timeZone);
+  const { data, error } = await supabase
+    .from('planner_attendance_records')
+    .select(`*, ${PROFILE_BY_USER}(name)`)
+    .eq('org_id', orgId)
+    .gte('recorded_at', start)
+    .lte('recorded_at', end)
     .order('recorded_at', { ascending: false });
 
   assertNoDbError(error);

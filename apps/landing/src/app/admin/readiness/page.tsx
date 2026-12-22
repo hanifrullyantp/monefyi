@@ -31,6 +31,7 @@ import docsBundleRaw from "@/data/froyek-docs-bundle.generated.json";
 import workspaceRaw from "@/data/froyek-workspace.generated.json";
 import { ReadinessDocViewerModal, type BundledDocItem } from "@/components/admin/ReadinessDocViewerModal";
 import { computeWorkspaceIntegration, type FroyekWorkspace } from "@/lib/readiness/workspaceSummary";
+import { getModuleHistory } from "@/lib/readiness/readinessHistory";
 import { cn } from "@/lib/utils/cn";
 
 type ModuleStatus = "SIAP_PAKAI" | "SIAP_TERBATAS" | "INDIKATIF_BETA" | "BELUM_LAYAK";
@@ -364,6 +365,7 @@ export default function AdminHelicopterReadinessPage() {
     .slice()
     .reverse();
   const drawerModule = drawerModuleId ? moduleLookup[drawerModuleId] : undefined;
+  const drawerModuleHistory = drawerModule ? getModuleHistory(changelog, drawerModule) : [];
 
   const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
     { id: "overview", label: "Ringkasan & Kesiapan Jual" },
@@ -1177,7 +1179,7 @@ export default function AdminHelicopterReadinessPage() {
                             <History className="w-3.5 h-3.5 text-emerald-500" /> Riwayat Update Agent
                           </div>
                           <div className="space-y-1.5">
-                            {(mod.agentHistory || []).map((h, i) => (
+                            {getModuleHistory(changelog, mod).map((h, i) => (
                               <div key={i} className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2">
                                 <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
                                   <span>{h.agent}</span>
@@ -1582,13 +1584,13 @@ export default function AdminHelicopterReadinessPage() {
                 </ul>
               </div>
 
-              {(drawerModule.agentHistory?.length ?? 0) > 0 && (
+              {drawerModuleHistory.length > 0 && (
                 <div>
                   <h4 className="font-extrabold text-slate-800 dark:text-slate-100 mb-1.5">
-                    Riwayat Agent ({drawerModule.agentHistory!.length})
+                    Riwayat Agent ({drawerModuleHistory.length})
                   </h4>
                   <ul className="space-y-1.5">
-                    {drawerModule.agentHistory!.slice(-10).reverse().map((h, i) => (
+                    {drawerModuleHistory.slice(0, 10).map((h, i) => (
                       <li key={`${h.date}-${i}`} className="rounded-lg border border-slate-200 dark:border-slate-800 p-2 text-slate-700 dark:text-slate-200 leading-relaxed">
                         <div className="text-[10.5px] font-bold text-slate-500">{h.date} · {h.agent} · Skor {h.scoreAfter}</div>
                         <div className="mt-0.5">{h.summary}</div>

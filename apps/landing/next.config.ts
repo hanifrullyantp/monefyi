@@ -31,8 +31,13 @@ const publicPlannerUrl =
 
 const landingBasePath = (process.env.PLANNER_LANDING_BASE_PATH || "/lp2").replace(/\/$/, "") || "/lp2";
 
+const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["*.vercel.run"],
+  ...(allowedDevOrigins.length > 0 ? { allowedDevOrigins } : {}),
   compress: true,
   poweredByHeader: false,
   experimental: {

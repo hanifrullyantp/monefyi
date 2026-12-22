@@ -5,6 +5,14 @@ import { loadReceivables, loadReceivablesByProject, loadReceivablePayments } fro
 import { loadCounterparties, type CounterpartyKind, normalizeCounterpartyKind } from './counterpartyService';
 import type { DebtPaymentRecord, Payable, Receivable } from '../../types/financeV2';
 
+function isMissingOptionalSchema(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST202' || error.code === 'PGRST205' || error.code === '42883' || error.code === '42P01') {
+    return true;
+  }
+  return /does not exist|schema cache/i.test(error.message || '');
+}
+
 export interface PartyDebtSummaryRow {
   partyId: string;
   partyName: string;
@@ -92,6 +100,12 @@ export async function loadGroupedPartyDebtSummary(orgId: string): Promise<PartyD
         over90: Math.round(Number(r.bucket_over_90) || 0),
       },
     }));
+  }
+
+  if (error && !isMissingOptionalSchema(error)) {
+    const failure = new Error(error.message) as Error & { code?: string };
+    failure.code = error.code;
+    throw failure;
   }
 
   // Fallback JS grouping bila view belum tersedia pada mock test

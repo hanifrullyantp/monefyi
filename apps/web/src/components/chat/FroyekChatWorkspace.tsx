@@ -170,6 +170,8 @@ export function FroyekChatWorkspace({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [quickFormOpen, setQuickFormOpen] = useState(false);
   const [sidebarSearch, setSidebarSearch] = useState('');
+  const [syncBusyMessageId, setSyncBusyMessageId] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const lastRestoredSessionRef = useRef<string | null>(null);
@@ -1022,6 +1024,29 @@ export function FroyekChatWorkspace({
     }
   };
 
+  const handleSyncLocalFallback = useCallback(async (messageId: string, sessionId: string) => {
+    setSyncBusyMessageId(messageId);
+    setSyncError(null);
+    try {
+      const res = await useChatWorkspaceStore.getState().syncLocalFallbackMessages(sessionId);
+      if (!res.ok) {
+        const msg = res.error || 'Gagal menyinkronkan pesan ke server.';
+        setSyncError(msg);
+        showToast(msg, 'error');
+        return;
+      }
+      if (res.syncedMessages > 0) {
+        showToast(`${res.syncedMessages} pesan tersinkron ke server.`, 'success');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal menyinkronkan pesan ke server.';
+      setSyncError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setSyncBusyMessageId(null);
+    }
+  }, []);
+
   const topQuestions = useMemo(
     () => [
       {
@@ -1186,6 +1211,15 @@ export function FroyekChatWorkspace({
             )}
           </div>
         </header>
+
+        {syncError && (
+          <div
+            role="alert"
+            className="mx-3 mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-800 sm:mx-6"
+          >
+            {syncError}
+          </div>
+        )}
 
         <div
           ref={scrollContainerRef}
@@ -1509,11 +1543,21 @@ export function FroyekChatWorkspace({
                               <span className="truncate text-[10px]">{msg.sourceCitation}</span>
                             )}
                             {msg.localFallback && (
-                              <span
-                                className="rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900"
-                                title="Jawaban tersimpan lokal dan belum tersinkron ke server"
-                              >
-                                local_fallback
+                              <span className="inline-flex items-center gap-1">
+                                <span
+                                  className="rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900"
+                                  title="Pesan tersimpan lokal di browser ini karena koneksi ke server sempat terputus"
+                                >
+                                  Tersimpan di perangkat
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={syncBusyMessageId === msg.id}
+                                  onClick={() => void handleSyncLocalFallback(msg.id, msg.sessionId)}
+                                  className="rounded-full border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                                >
+                                  {syncBusyMessageId === msg.id ? 'Menyinkronkan...' : 'Sinkronkan'}
+                                </button>
                               </span>
                             )}
                           </div>

@@ -10,6 +10,8 @@ vi.mock('../lib/supabase', () => ({
 
 import {
   computeDailySummaries,
+  getOrgAttendanceForMonth,
+  getOrgMonthRangeIso,
   getUserTodayStatus,
   groupTodayByUser,
   startOfOrgDayIso,
@@ -156,6 +158,32 @@ describe('attendanceService timezone & day boundary helpers (F-21)', () => {
       'Asia/Jakarta',
     );
     expect(octSummary.has('u1')).toBe(false);
+  });
+
+  it('converts a WIB month key into an inclusive UTC range (01 00:00:00 .. end 23:59:59.999)', () => {
+    expect(getOrgMonthRangeIso('2026-12', 'Asia/Jakarta')).toEqual({
+      start: '2026-11-30T17:00:00.000Z',
+      end: '2026-12-31T16:59:59.999Z',
+    });
+  });
+
+  it('queries a whole WIB month and filters by org_id', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [], error: null });
+    const lte = vi.fn(() => ({ order }));
+    const gte = vi.fn(() => ({ lte }));
+    const eq = vi.fn(() => ({ gte }));
+    const select = vi.fn(() => ({ eq }));
+    mockFrom.mockReturnValue({ select });
+
+    await getOrgAttendanceForMonth(
+      '00000000-0000-4000-8000-000000000001',
+      '2026-12',
+      'Asia/Jakarta',
+    );
+
+    expect(eq).toHaveBeenCalledWith('org_id', '00000000-0000-4000-8000-000000000001');
+    expect(gte).toHaveBeenCalledWith('recorded_at', '2026-11-30T17:00:00.000Z');
+    expect(lte).toHaveBeenCalledWith('recorded_at', '2026-12-31T16:59:59.999Z');
   });
 
   it('queries getUserTodayStatus and groupTodayByUser using org-local midnight UTC ISO', async () => {

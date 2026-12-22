@@ -38,6 +38,8 @@ import type {
 //   → laba bersih 10.967.500 + prabayar tersisa; dividen 4.700.000 dibayar.
 // =====================================================================
 
+export const DEMO_AS_OF_DATE = '2026-12-20';
+
 const BULAN_DEMO = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'] as const;
 const NAMA_BULAN: Record<string, string> = {
   '2026-07': 'Jul', '2026-08': 'Agu', '2026-09': 'Sep', '2026-10': 'Okt', '2026-11': 'Nov', '2026-12': 'Des',

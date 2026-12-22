@@ -120,6 +120,15 @@ export function useAttendanceAutomation({
       }
 
       if (onOfficeRef.current !== true) {
+        if (onOfficeRef.current === null && checkedIn) {
+          failCountRef.current += 1;
+          if (failCountRef.current >= FAILS_BEFORE_CHECKOUT) {
+            failCountRef.current = 0;
+            onOfficeRef.current = false;
+            await tryAutoCheckOut();
+          }
+          return;
+        }
         onOfficeRef.current = false;
         failCountRef.current = 0;
         return;

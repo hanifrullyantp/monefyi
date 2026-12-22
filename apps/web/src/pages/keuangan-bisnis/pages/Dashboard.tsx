@@ -8,7 +8,11 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { computeLedgerTotalsForMonth } from '../data/dbAdapter';
-import { formatRupiahFull, formatRupiahCompact, formatTanggal, getBulanOptions, bulanSekarang } from '../utils/format';
+import {
+  formatRupiahFull, formatRupiahCompact, formatTanggal, getBulanOptions, bulanSekarang,
+  tanggalAkhirBulan, tanggalHariIniJakarta,
+} from '../utils/format';
+import { DEMO_AS_OF_DATE } from '../data/mockData';
 import { BalanceSheetV2, type NeracaViewMode } from '../components/balance-sheet/BalanceSheetV2';
 
 const pctChange = (cur: number, prev: number): string | undefined => {
@@ -157,6 +161,18 @@ const Dashboard: React.FC = () => {
   const [selectedMonth, setSelectedMonth] = useState<string>(
     () => trend[trend.length - 1]?.periode ?? bulanSekarang(),
   );
+  const asOfDate = useMemo(() => {
+    if (viewMode === 'monthly' && selectedMonth) {
+      if (dataSource === 'demo') {
+        const demoLastMonth = trend[trend.length - 1]?.periode ?? '2026-12';
+        return selectedMonth < demoLastMonth ? tanggalAkhirBulan(selectedMonth) : DEMO_AS_OF_DATE;
+      }
+      const todayJakarta = tanggalHariIniJakarta();
+      const currentMonth = todayJakarta.slice(0, 7);
+      return selectedMonth === currentMonth ? todayJakarta : tanggalAkhirBulan(selectedMonth);
+    }
+    return dataSource === 'demo' ? DEMO_AS_OF_DATE : tanggalHariIniJakarta();
+  }, [viewMode, selectedMonth, dataSource, trend]);
 
   const latestActivities = [...kasTransaksi].sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 5);
   const urgentAlerts = notifikasi.filter(n => !n.dibaca).slice(0, 4);
@@ -284,7 +300,7 @@ const Dashboard: React.FC = () => {
         </div>
       )}
 
-      <BalanceSheetV2 viewMode={viewMode} selectedMonth={selectedMonth} />
+      <BalanceSheetV2 viewMode={viewMode} selectedMonth={selectedMonth} asOfDate={asOfDate} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs text-slate-900">
