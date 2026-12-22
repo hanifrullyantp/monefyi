@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-20T17:19:13+07:00",
-  "updatedBy": "ML AI Code Agent — Sync Folder Video Google Drive ke Pusat Konten Admin",
+  "updatedAt": "2026-12-22T09:30:00+07:00",
+  "updatedBy": "Independent Adversarial Reviewer — Remediasi AUD-7D-01..11",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -282,7 +282,7 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 78,
-    "totalRemaining": 23,
+    "totalRemaining": 24,
     "criticalBlockers": 2,
     "capReason": "Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI)."
   },
@@ -555,6 +555,13 @@
           "title": "Akurasi 3D Rumah: Atap Ikut Poligon (L/U/Courtyard), Validasi Bukaan Eksak, Tangga Standar 15–20/25 cm, Jendela Sadar-Ruang",
           "evidence": "Perubahan lokal di apps/studio-3d/src/architecture/{geometry.ts,meshes.ts,floorPlanSolver.ts}: insetPolygon2D + buildRoofBands2D (atap limasan/perisai mengikuti footprint, bukan bbox), bukaan tanpa clamp diam-diam + peringatan OPENING_OVERFLOW/OPENING_OVERLAP, riser 150–200 mm & tread ≥ 25 cm + STAIR_HEADROOM, jendela kamar mandi/kerja bouvenlight (sill 1,4 m) & ruang tamu/keluarga jendela lebar. Vitest 2026-12-17: tests/architecture-geometry-meshes.test.ts + architecture-contract.test.ts 8/8 lulus; tsc --noEmit lulus (0 error, setelah perbaikan div tak tertutup di TopToolbar.tsx) dan vite build sukses 2026-12-17; 2026-12-18 stub konflik sisa merge di geometry.ts (duplikasi pointInPoly2D + marker =======) dibersihkan dan npx tsc --noEmit --skipLibCheck -p tsconfig.json exit 0; E2E belum jalan; belum dideploy ke https://3d.froyek.com.",
           "acceptanceCriteria": "npx tsc --noEmit, vitest apps/studio-3d, vite build, check-3d-canvas-e2e.mjs lulus lalu redeploy ke https://3d.froyek.com; baru pindahkan ke doneItems."
+        },
+        {
+          "id": "02-R11",
+          "severity": "SEDANG",
+          "title": "Redeploy Paket MCP Claude/Gemini, Skill Pratinjau 2D/3D & 3 Tool MCP Baru ke https://3d.froyek.com",
+          "evidence": "Server MCP stdio (src/mcp/stdioServer.ts), studioLink.ts, furnitureSchema.ts, tool get_furniture_schema/validate_froyek_furniture/build_studio_link + openUrl, paket public/downloads/*, skill froyek-3d-design (pratinjau 2D/3D emerald), dan McpInstallModal.tsx sudah lulus lokal: tsc --noEmit exit 0, Vitest 38/38 file (198/198 tes), npm run build sukses, browser modal 1440×900 & 390×844 tanpa overflow. Belum dideploy ke produksi.",
+          "acceptanceCriteria": "Deploy build studio-3d ke https://3d.froyek.com (termasuk public/downloads, public/docs/MCP.md, dan endpoint MCP 14 tool), verifikasi /downloads/* HTTP 200 dan daftar tool MCP live, lalu pindahkan ke doneItems."
         }
       ]
     },
@@ -2373,6 +2380,69 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-22",
+      "moduleCode": "02",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Perubahan studio-3d di working tree (MCP stdio/skill, kernel modeler, import JSON, persistence, download builder) dicatat agar drift gate konsisten; build/typecheck studio-3d bukan bagian gate remediasi ini dan belum diverifikasi di sesi ini, sehingga skor tetap.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "01",
+      "agent": "Independent Adversarial Reviewer — AUD-7D-10",
+      "summary": "Konfirmasi scripts/hero-prerender/prerender.mjs membaca Landing page Froyek.com/froyek_3d_scrollytelling_hero (1).html dan menulis hero-frames/ di folder yang sama; folder tidak dihapus/direlokasi karena berisi aset sumber + 53 MB frame dan skrip tanpa mode dry-run. Relokasi ke apps/landing/hero-source dicatat sebagai tindakan pemilik. .kilocodeignore diperketat untuk apps/landing/public/hero-frames/**. Skor tidak berubah; landing belum dideploy ulang.",
+      "scoreAfter": 77
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "05",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Default tanggal UTC yang memotong hari WIB diganti helper tanggal lokal di Projects.tsx (tanggal proyek + log harian), WorkerDashboard.tsx (item kerja demo), dan TabV2Progress.tsx (log progres demo/nyata). Absensi HR, daily log service, work item, dan bon tidak diubah struktur maupun RLS. Belum dideploy; skor tetap.",
+      "scoreAfter": 80
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "06",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Migrasi 20261220100000 sudah live di produksi (run 50572637278), sehingga perubahan lanjutan dipindah ke 20261222110000_p_finance_rls_hardening_v2.sql; file lama dikembalikan ke HEAD dan patch script menjalankan kedua file. repository.ts memakai trackOptionalSchema (fixed_assets/prepaid) alih-alih .catch(() => []). Uji statis financeDataLayer mencakup kedua file. Migrasi v2 belum diterapkan ke produksi; skor tetap.",
+      "scoreAfter": 93
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "07",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Tiga migrasi lokal baru: 20261222100000_admin_content_publishes_updated_at.sql (trigger set_updated_at dengan SET search_path = public, pg_temp), 20261222110000_p_finance_rls_hardening_v2.sql (additive, idempoten), dan 20261222120000_chat_workspace_scope_guard.sql (trigger menolak perubahan org_id/user_id chat). Semua belum diterapkan ke produksi; skor tetap.",
+      "scoreAfter": 74
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "08",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "chatWorkspaceService.ts memakai onConflict id eksplisit, menyaring pesan fallback per orgId+userId sesi aktif, dan meneruskan error nyata. RLS chat mensyaratkan anggota org + user_id = auth.uid(); migrasi 20261222120000_chat_workspace_scope_guard.sql mencegah upsert memindahkan/menimpa baris org lain. chatWorkspaceService.test.ts lulus. Migrasi belum live; skor tetap.",
+      "scoreAfter": 82
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "09",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "workerQueue.ts memakai admin_content_publishes.updated_at untuk pemulihan job studio stale; migrasi 20261222100000 menambah kolom idempoten, indeks (status, updated_at), dan trigger set_updated_at dengan SET search_path = public, pg_temp. Migrasi belum diterapkan ke produksi; skor tetap.",
+      "scoreAfter": 86
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "03",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Perubahan modul-rab-arena di working tree (scoreV2/solverV2, polygon, structuralTakeoff, massing typologies, MEP) dicatat agar drift gate konsisten; verifikasi engine RAB bukan bagian gate remediasi ini dan belum dijalankan di sesi ini, sehingga skor tetap.",
+      "scoreAfter": 64
+    },
+    {
+      "date": "2026-12-21",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent — Paket MCP Claude/Gemini, Skill Pratinjau 2D/3D Emerald & 14 Tool MCP",
+      "summary": "Menambah server MCP stdio lokal (src/mcp/stdioServer.ts), studioLink.ts (buildStudioLink ke https://3d.froyek.com/?import=auto#froyek_lz=...), furnitureSchema.ts (panduan + contoh kitchen set FroyekFurnitureV1), tool get_furniture_schema/validate_froyek_furniture/build_studio_link + openUrl pada validate_design/parse_froyek_dsl/compile_froyek_scene_v2 (total 14 tool). scripts/build-downloads.mjs membangun public/downloads/ (froyek-3d-claude-desktop.mcpb, froyek-3d-gemini-extension.zip, froyek-3d-skill.zip, froyek-mcp-stdio.mjs, manifest.json) + public/docs/MCP.md. Skill skill/froyek-3d-design dengan preview.mjs + preview-template.html offline (sketsa 2D kabinet/denah + 3D isometrik, aksen emerald, tombol satu klik ke 3d.froyek.com) dan McpInstallModal.tsx (menu File, drawer mobile, Impor JSON). Bukti: npx tsc --noEmit exit 0; Vitest 38/38 file (198/198 tes); npm run build sukses; browser 1440×900 modal bersih (0/0/0) & 390×844 tanpa overflow; pratinjau kitchen/rumah emerald. Belum dideploy ke produksi (02-R11); skor tidak diubah.",
+      "scoreAfter": 91
+    },
     {
       "date": "2026-12-20",
       "moduleCode": "01",

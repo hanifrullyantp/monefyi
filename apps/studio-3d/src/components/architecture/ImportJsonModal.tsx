@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   ClipboardPaste,
   Copy,
+  Download,
   Eraser,
   ExternalLink,
   FileCode2,
@@ -18,6 +19,7 @@ import { toast } from '../ui';
 import { fileActions } from '../editor/file-actions';
 import { buildAiPromptInstructionText, MCP_EXAMPLE_DESIGNS } from '../../mcp/designSchema';
 import { validateDesignPayload } from '../../mcp/designValidator';
+import { parseSceneV2 } from '../../kernel/scene';
 import { parseStudioDocument, type OpenedInteroDocument } from '../../lib/persistence';
 import { detectStudioJsonKind, parseLooseJsonText, type StudioJsonKind } from '../../lib/autoImport';
 
@@ -70,6 +72,7 @@ interface ImportInspection {
 
 const MODE_LABEL: Record<ImportMode, string> = {
   house_scene: 'HouseSceneV1 (Arsitektur)',
+  kernel_scene: 'FroyekSceneV2 (Kernel 3D / DSL)',
   froyek_furniture: 'FroyekFurnitureV1/V2 (Interior/Furnitur)',
   project: 'ProjectData .intero (Interior)',
   unknown: 'Belum terdeteksi',
@@ -77,6 +80,7 @@ const MODE_LABEL: Record<ImportMode, string> = {
 
 const MODE_STYLE: Record<ImportMode, { bg: string; color: string }> = {
   house_scene: { bg: 'rgba(16,185,129,0.14)', color: '#059669' },
+  kernel_scene: { bg: 'rgba(245,158,11,0.16)', color: '#b45309' },
   froyek_furniture: { bg: 'rgba(139,92,246,0.16)', color: '#7c3aed' },
   project: { bg: 'rgba(59,130,246,0.16)', color: '#2563eb' },
   unknown: { bg: 'var(--bg-secondary)', color: 'var(--text-tertiary)' },
@@ -101,6 +105,25 @@ export function inspectImportJson(text: string): ImportInspection | null {
       opened: res.valid && res.compiledScene ? { kind: 'house_scene', scene: res.compiledScene } : undefined,
     };
   }
+  if (kind === 'kernel_scene') {
+    const parsedKernel = parseSceneV2(loose);
+    if (!parsedKernel.scene) {
+      return {
+        kind,
+        valid: false,
+        errors: parsedKernel.errors.map((message) => ({ path: '$', message })),
+        warnings: [],
+      };
+    }
+    return {
+      kind,
+      valid: true,
+      errors: [],
+      warnings: [],
+      summary: `${parsedKernel.scene.nodes.length} node · ${Object.keys(parsedKernel.scene.materials).length} material`,
+      opened: { kind: 'kernel_scene', scene: parsedKernel.scene },
+    };
+  }
   if (kind === 'project' || kind === 'froyek_furniture') {
     const opened = parseStudioDocument(loose, 'import.json');
     if (!opened) {
@@ -116,6 +139,9 @@ export function inspectImportJson(text: string): ImportInspection | null {
     }
     if (opened.kind === 'house_scene') {
       return { kind: 'house_scene', valid: true, errors: [], warnings: [], summary: `${opened.scene.rooms.length} ruang`, opened };
+    }
+    if (opened.kind === 'kernel_scene') {
+      return { kind: 'kernel_scene', valid: true, errors: [], warnings: [], summary: `${opened.scene.nodes.length} node FroyekSceneV2`, opened };
     }
     const data = opened.project;
     const notices = data.notices ?? data.froyekSourceIdeal?.notices ?? [];
@@ -265,6 +291,8 @@ export function ImportJsonModal() {
       st.ui({ resetViewRequest: st.resetViewRequest + 1, ...(revealFurniture ? { roofMode: 'hidden' as const } : {}) });
       if (res.opened.kind === 'house_scene') {
         toast(`Desain "${res.opened.scene.meta.projectName}" dibangun ke Studio 3D & RAB`, 'success');
+      } else if (res.opened.kind === 'kernel_scene') {
+        toast(`Adegan "${res.opened.scene.name}" dimuat ke Modeler 3D (${res.opened.scene.nodes.length} node)`, 'success');
       } else if (res.opened.kind === 'project') {
         toast(`"${res.opened.project.projectName}" dibuka di Studio 3D Interior`, 'success');
       }
@@ -503,6 +531,15 @@ export function ImportJsonModal() {
             Mendukung koneksi langsung Claude &amp; Gemini melalui endpoint MCP <code>https://3d.froyek.com/mcp</code>
           </span>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-secondary flex items-center gap-1.5"
+              data-testid="import-json-open-mcp-install"
+              onClick={() => s.ui({ showMcpInstall: true })}
+            >
+              <Download size={14} />
+              <span>Pasang MCP &amp; Skill</span>
+            </button>
             <button type="button" className="btn btn-secondary" onClick={() => void handleValidate()}>
               Validasi JSON
             </button>

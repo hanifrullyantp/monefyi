@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { parseSceneV2, type FroyekSceneV2 } from './kernel/scene';
 import type {
   CustomComponent, DimensionLine, DoorMaterial, Item, ItemConfig, ItemType, LedConfig, Materials, ProjectData,
   ProjectSettings, Theme, ToolId, TopSubMode, UiMode, V3, ViewMode, Wall, CountertopSettings, ItemScope, ScopeDefault,
@@ -81,6 +82,9 @@ interface UIState {
   houseScene: HouseSceneV1 | null;
   archPast: HouseSceneV1[];
   archFuture: HouseSceneV1[];
+  kernelScene: FroyekSceneV2 | null;
+  kernelPast: (FroyekSceneV2 | null)[];
+  kernelFuture: (FroyekSceneV2 | null)[];
   activeLevel: number;
   roofMode: 'solid' | 'xray' | 'hidden';
   soloLevel: boolean;
@@ -94,8 +98,10 @@ interface UIState {
   walkthroughMode: boolean;
   archInspectorCollapsed: boolean;
   showBlueprint2D: boolean;
+  showKernelModeler: boolean;
   showHouseWizard: boolean;
   showImportJson: boolean;
+  showMcpInstall: boolean;
   embedMode: boolean;
   importedSessionLock: boolean;
   froyekNotices: FroyekNotice[];
@@ -117,6 +123,10 @@ export interface EditorStore extends Snapshot, UIState {
   newProject: (name?: string) => void;
   loadProject: (data: ProjectData) => void;
   toProjectData: () => ProjectData;
+  /** Simpan adegan kernel V2 ke proyek; `history:false` untuk ganti tanpa menumpuk undo. */
+  setKernelScene: (scene: FroyekSceneV2 | null, opts?: { history?: boolean }) => void;
+  undoKernelScene: () => void;
+  redoKernelScene: () => void;
   markSaved: () => void;
 
   addItem: (input: NewItemInput, at?: { x: number; z: number } | null, opts?: { history?: boolean; select?: boolean }) => string;
@@ -245,6 +255,9 @@ const initialUI: UIState = {
   houseScene: null,
   archPast: [],
   archFuture: [],
+  kernelScene: null,
+  kernelPast: [],
+  kernelFuture: [],
   activeLevel: 0,
   roofMode: 'solid',
   soloLevel: false,
@@ -258,8 +271,10 @@ const initialUI: UIState = {
   walkthroughMode: false,
   archInspectorCollapsed: false,
   showBlueprint2D: false,
+  showKernelModeler: false,
   showHouseWizard: false,
   showImportJson: false,
+  showMcpInstall: false,
   embedMode: false,
   importedSessionLock: false,
   froyekNotices: [],
@@ -337,6 +352,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
       projectName: name, createdAt: new Date().toISOString(), settings: DEFAULT_SETTINGS, walls: [], items: [], dimensions: [],
       past: [], future: [], selectedIds: [], dirty: false, openIds: [],
       projectDoc: null, docPast: [], docFuture: [], docPending: false, importedSessionLock: false, froyekNotices: [],
+      kernelScene: null, kernelPast: [], kernelFuture: [],
     });
     if (isProjectDocV1Enabled()) {
       const snapGizmoCm = Math.max(0.1, get().snapSize / 10);
@@ -396,7 +412,9 @@ export const useStore = create<EditorStore>()((set, get) => ({
     const projectName = data.projectName || (data as { name?: string }).name || 'Proyek';
     const createdAt = data.createdAt || new Date().toISOString();
     const notices: FroyekNotice[] = data.notices ?? data.froyekSourceIdeal?.notices ?? get().froyekNotices ?? [];
-    const cleared = { past: [] as Snapshot[], future: [] as Snapshot[], selectedIds: [] as string[], dirty: false, openIds: [] as string[], docPast: [] as HistoryEntry[], docFuture: [] as HistoryEntry[], docPending: false, importedSessionLock: true, froyekNotices: notices };
+    const parsedKernel = data.kernelScene ? parseSceneV2(data.kernelScene) : null;
+    const kernelScene: FroyekSceneV2 | null = parsedKernel?.scene ?? null;
+    const cleared = { past: [] as Snapshot[], future: [] as Snapshot[], selectedIds: [] as string[], dirty: false, openIds: [] as string[], docPast: [] as HistoryEntry[], docFuture: [] as HistoryEntry[], docPending: false, importedSessionLock: true, froyekNotices: notices, kernelScene, kernelPast: [] as (FroyekSceneV2 | null)[], kernelFuture: [] as (FroyekSceneV2 | null)[] };
     if (!isProjectDocV1Enabled()) {
       set({ projectName, createdAt, settings, walls, items, dimensions, customComponents, projectDoc: null, ...cleared });
       return;
@@ -404,7 +422,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
     try {
       const doc = fromProjectData({
         formatVersion: data.formatVersion, appVersion: data.appVersion, projectName, createdAt, modifiedAt: data.modifiedAt || createdAt,
-        settings, walls, cabinets: items, dimensions, customComponents,
+        settings, walls, cabinets: items, dimensions, customComponents, kernelScene: kernelScene ?? undefined,
       }, { snapGizmoCm: Math.max(0.1, get().snapSize / 10) });
       const projected = toProjectData(doc);
       set({
@@ -417,6 +435,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
         customComponents: projected.customComponents?.length ? projected.customComponents : customComponents,
         projectDoc: doc,
         ...cleared,
+        kernelScene: projected.kernelScene ?? null,
       });
     } catch (e) {
       console.warn('ProjectDoc sync fallback during loadProject:', e);
@@ -428,9 +447,24 @@ export const useStore = create<EditorStore>()((set, get) => ({
     return {
       formatVersion: FORMAT_VERSION, appVersion: APP_VERSION, projectName: s.projectName, createdAt: s.createdAt, modifiedAt: new Date().toISOString(),
       settings: s.settings, walls: s.walls, cabinets: s.items, dimensions: s.dimensions, customComponents: s.customComponents,
+      ...(s.kernelScene ? { kernelScene: s.kernelScene } : {}),
     };
   },
   markSaved: () => set({ dirty: false, lastSavedAt: Date.now() }),
+  setKernelScene: (scene, opts) => set((s) => {
+    if (opts?.history === false) return { kernelScene: scene, dirty: true };
+    return { kernelScene: scene, kernelPast: [...s.kernelPast.slice(-49), s.kernelScene], kernelFuture: [], dirty: true };
+  }),
+  undoKernelScene: () => set((s) => {
+    if (!s.kernelPast.length) return {};
+    const prev = s.kernelPast[s.kernelPast.length - 1];
+    return { kernelScene: prev, kernelPast: s.kernelPast.slice(0, -1), kernelFuture: [s.kernelScene, ...s.kernelFuture].slice(0, 50), dirty: true };
+  }),
+  redoKernelScene: () => set((s) => {
+    if (!s.kernelFuture.length) return {};
+    const next = s.kernelFuture[0];
+    return { kernelScene: next, kernelFuture: s.kernelFuture.slice(1), kernelPast: [...s.kernelPast, s.kernelScene].slice(-50), dirty: true };
+  }),
 
   addItem: (input, at = null, opts = {}) => {
     const s = get();

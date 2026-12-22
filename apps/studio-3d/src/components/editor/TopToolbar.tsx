@@ -109,6 +109,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<FolderOpen size={15} />} label="Buka proyek…" kbd="Ctrl+O" disabled={readOnly} onClick={() => { close(); fileActions.browse(); }} />
           <MI icon={<Upload size={15} />} label="Buka file .froyek3d.json…" disabled={readOnly} onClick={() => { close(); archFileRef.current?.click(); }} />
           <MI icon={<FileCode2 size={15} />} label="Impor JSON (AI / MCP Cadangan)…" disabled={readOnly} onClick={() => { close(); s.ui({ showImportJson: true }); }} />
+          <MI icon={<Download size={15} />} label="Pasang MCP & Skill (Claude / Gemini)…" onClick={() => { close(); s.ui({ showMcpInstall: true }); }} />
           <MI icon={<Save size={15} />} label={froyekMode ? 'Simpan di perangkat' : 'Simpan ke akun & perangkat'} kbd="Ctrl+S" disabled={readOnly} onClick={() => { close(); fileActions.save(); }} />
           <MI icon={<Save size={15} />} label="Simpan sebagai…" kbd="Ctrl+Shift+S" disabled={readOnly} onClick={() => { close(); fileActions.save(true); }} />
           {(s.designDomain !== 'architecture' || !froyekMode) && (

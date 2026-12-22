@@ -33,3 +33,6 @@
 - **`09-R3` [SEDANG] Sinkronisasi folder Drive `froyek - 150 Video Final V6.4 (@vitoraffy)` ke antrean siap upload produksi:** Perlu deploy `09-R1` lalu pemilik membagikan folder tersebut ke email Service Account dan menekan **Cari Folder -> Pakai & Sync** di `/admin/konten-sosmed` (tidak bisa dijalankan dari workspace karena membutuhkan akses Drive & login admin produksi).
 - **`09-R2` [SEDANG] Pengisian kredensial produksi Google Drive Service Account JSON & OAuth App (YouTube/TikTok/Meta) oleh Pemilik:** Setelah deploy aktif, pemilik perlu mengunggah JSON Service Account & Client ID/Secret platform di `/admin/konten-sosmed` tab **3. Akun & Otomasi** lalu menjalankan uji upload live pertama.
 
+
+## Riwayat Update Agent
+- **2026-12-22 — AUD-7D `updated_at` Antrean Konten Admin (`86/100`, tetap):** `apps/landing/src/lib/content-hub/workerQueue.ts` memakai `admin_content_publishes.updated_at` untuk pemulihan job studio yang macet; migrasi `20261222100000_admin_content_publishes_updated_at.sql` menambah kolom idempoten, indeks `(status, updated_at)`, dan trigger `set_updated_at` yang sudah memakai `SET search_path = public, pg_temp`. Migrasi belum diterapkan ke produksi (tindakan pemilik); skor tetap.

@@ -138,3 +138,6 @@
 - `08-agen-manajer-otonom` ↻ `05-eksekusi-proyek-sdm` (`rel-08-05`)
 - `08-agen-manajer-otonom` ↻ `06-keuangan-cfo` (`rel-08-06`)
 - `07-fondasi-data-infrastruktur` → `08-agen-manajer-otonom` (`rel-07-08`)
+
+## Riwayat Update Agent
+- **2026-12-22 — AUD-7D Sinkronisasi Chat Lokal Aman Lintas Organisasi (`82/100`, tetap):** `apps/web/src/services/chatWorkspaceService.ts` kini memakai `onConflict: 'id'` eksplisit pada seluruh upsert sesi/pesan, menyaring pesan fallback berdasarkan `orgId`+`userId` sesi aktif, dan mengembalikan error nyata alih-alih menelan kegagalan. RLS `planner_agent_chat_sessions/messages` mensyaratkan `is_org_member(org_id,'worker')` + `user_id = auth.uid()`, dan migrasi `20261222120000_chat_workspace_scope_guard.sql` menolak perubahan `org_id`/`user_id` saat UPDATE. Uji statis `chatWorkspaceService.test.ts` lulus. Migrasi belum diterapkan ke produksi; skor tetap.

@@ -4,6 +4,8 @@ import { sceneSource, captureDoc, commitDockCommand } from '../../projectdoc/ses
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { SceneController } from '../../three/SceneController';
+import { disposeThreeGroup, sceneToRootGroup } from '../../kernel/threeBridge';
+import type { FroyekSceneV2 } from '../../kernel/scene';
 import { useStore } from '../../store';
 import type { V3 } from '../../types';
 import { toast } from '../ui';
@@ -71,6 +73,16 @@ export function Viewport() {
     ctl.setLightingPreset(s0.lightingPreset, s0.exposure);
     const g0 = sceneSource(s0);
     ctl.sync(g0.items, g0.walls, g0.settings);
+    let kernelGroup: ReturnType<typeof sceneToRootGroup> = null;
+    const syncKernel = (scene: FroyekSceneV2 | null | undefined) => {
+      if (kernelGroup) { ctl.setKernelScene(null); disposeThreeGroup(kernelGroup); kernelGroup = null; }
+      if (!scene) return;
+      const g = sceneToRootGroup(scene, { includeLights: false });
+      if (!g) return;
+      kernelGroup = g;
+      ctl.setKernelScene(g);
+    };
+    syncKernel(s0.kernelScene);
     ctl.setTool(s0.tool);
     ctl.setManualGizmo(!isSimpleShellActive(s0.uiMode));
     ctl.syncDimensions(s0.dimensions);
@@ -148,6 +160,7 @@ export function Viewport() {
         ctl.sync(g.items, g.walls, g.settings);
         if (!s.lightsOn) ctl.setLightsOn(false);
       }
+      if (s.kernelScene !== p.kernelScene) syncKernel(s.kernelScene);
       if (s.selectedIds !== p.selectedIds) ctl.setSelection(s.selectedIds);
       if (s.tool !== p.tool || s.uiMode !== p.uiMode) { ctl.setManualGizmo(!isSimpleShellActive(s.uiMode)); ctl.setTool(s.tool); if (s.tool !== 'tape' && s.tool !== 'dimension' && s.tool !== 'protractor') { measurePts.current = []; ctl.clearPreview(); } }
       if (s.viewMode !== p.viewMode) {
@@ -244,7 +257,7 @@ export function Viewport() {
     const ro = new ResizeObserver(() => ctl.resize());
     if (hostRef.current) ro.observe(hostRef.current);
     requestAnimationFrame(() => ctl.resize());
-    return () => { unsub(); ro.disconnect(); if (frameCleanup) frameCleanup(); ctl.dispose(); sceneRef.current = null; };
+    return () => { unsub(); ro.disconnect(); if (frameCleanup) frameCleanup(); if (kernelGroup) { ctl.setKernelScene(null); disposeThreeGroup(kernelGroup); kernelGroup = null; } ctl.dispose(); sceneRef.current = null; };
     } catch {
       setWebglError(true);
       try { ctl.dispose(); } catch { /* abaikan */ }

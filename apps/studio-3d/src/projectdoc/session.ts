@@ -29,6 +29,7 @@ export function sameScene(a: ProjectDoc, b: ProjectDoc): boolean {
     settings: data.settings,
     dimensions: data.dimensions,
     customComponents: data.customComponents,
+    kernelScene: data.kernelScene ?? null,
     bentuk: doc.room.bentuk,
     bukaan: doc.room.bukaan,
     snap: doc.globals.snapGizmoCm,

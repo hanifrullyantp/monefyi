@@ -7,7 +7,7 @@ export interface AutoImportPayload {
   encoding: AutoImportEncoding;
 }
 
-export type StudioJsonKind = 'house_scene' | 'froyek_furniture' | 'project' | 'unknown';
+export type StudioJsonKind = 'house_scene' | 'froyek_furniture' | 'kernel_scene' | 'project' | 'unknown';
 
 const B64_HASH_PREFIX = '#froyek_b64=';
 const LZ_HASH_PREFIX = '#froyek_lz=';
@@ -60,6 +60,19 @@ export function decodeAutoImportHash(hash: string): AutoImportPayload | null {
   return null;
 }
 
+/** URL satu-klik ke 3d.froyek.com yang langsung memuat JSON hasil generate (auto-import). */
+export function buildAutoImportUrl(baseUrl: string, json: string): string {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  return `${cleanBase}/?import=auto${encodeAutoImportLz(json)}`;
+}
+
+export function isKernelScenePayload(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const rec = raw as Record<string, unknown>;
+  if (rec.version === '2.0' && Array.isArray(rec.nodes)) return true;
+  return Boolean(rec.scene && typeof rec.scene === 'object' && isKernelScenePayload(rec.scene));
+}
+
 export function isAutoImportLocation(search: string, hash: string): boolean {
   const params = new URLSearchParams(search);
   if (params.get('import') !== 'auto') return false;
@@ -92,6 +105,7 @@ export function detectStudioJsonKind(raw: unknown): StudioJsonKind {
   const parsed = typeof raw === 'string' ? parseLooseJsonText(raw) : raw;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return 'unknown';
   const rec = parsed as Record<string, unknown>;
+  if (isKernelScenePayload(rec)) return 'kernel_scene';
   const version = typeof rec.schemaVersion === 'string' ? rec.schemaVersion : '';
   if (version === 'HouseSceneV1' || (rec.site && Array.isArray(rec.rooms) && Array.isArray(rec.levels))) return 'house_scene';
   if (version === 'FroyekFurnitureV1' || version === 'FroyekFurnitureV2' || Array.isArray(rec.units)) return 'froyek_furniture';

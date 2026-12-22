@@ -33,6 +33,14 @@ import { scoreCandidateV2 } from "./scoreV2";
 import { validateFloorPlan, type FloorPlanValidationResult } from "./validator";
 import { placeArchitecturalOpenings, findHostWallForOpening } from "./wallsAndOpenings";
 import { computeRoomLabelLayouts, verifyLabelPlacements } from "../viz3d/labelLayout";
+import { analyzeBioclimatic, planGardens } from "./openingsAndBioclimatic";
+import {
+  generateMassingCandidates,
+  summarizeMassingDiversity,
+  type MassingCandidate,
+  type MassingTypologyId,
+} from "./massingTypologies";
+import { synthesizeMep } from "../mep";
 
 export interface FloorPlanSolveResultV2 {
   feasible: boolean;
@@ -1729,5 +1737,208 @@ export function solveFloorPlanV2(
     compromiseOptions: [],
     limitations: program.limitations,
     diagnosticSummary,
+  };
+}
+
+/* ============================================================================
+ * NEXT-GEN SOLVER (Fase 1 + 2)
+ * Membungkus solveFloorPlanV2 dengan:
+ *  - kandidat massa non-kotak (massingTypologies)
+ *  - jaringan taman/KDH (planGardens)
+ *  - analisis pintu cerdas, privasi pandangan, termal, terang alami,
+ *    ventilasi silang & stack-effect (analyzeBioclimatic)
+ *  - sintesis MEP otomatis + takeoff BOQ (synthesizeMep)
+ * Deterministik: seed brief yang sama → keluaran identik.
+ * ========================================================================== */
+
+export interface NextGenFloorPlanResult extends FloorPlanSolveResultV2 {
+  massingCandidates: MassingCandidate[];
+  diversity: ReturnType<typeof summarizeMassingDiversity>;
+}
+
+function preferredMassingFor(typology: LayoutTypology, floors: number, seed: number): MassingTypologyId {
+  if (floors >= 2 && (typology === "L" || typology === "courtyard") && seed % 2 === 0) return "VOID_MEZZANINE_2F";
+  switch (typology) {
+    case "L":
+      return "L_SHAPE_GARDEN";
+    case "courtyard":
+      return "U_COURTYARD";
+    case "U":
+      return "U_COURTYARD";
+    case "split":
+      return "PAVILION_BREEZEWAY";
+    case "linear":
+    default:
+      return "STAGGERED_STEPPING";
+  }
+}
+
+function footprintPolygonOfAlternative(alt: LayoutAlternative): Pt[] {
+  const level1 = alt.levels.find((l) => l.index === 1) ?? alt.levels[0];
+  const pts = level1?.footprint?.points;
+  if (pts && pts.length >= 4) return ensureCCW(pts.map((p) => ({ x: p.x, y: p.y })));
+  const ground = alt.rooms.filter((r) => r.level === 1);
+  if (ground.length) {
+    const all = ground.flatMap((r) => r.polygon);
+    const box = boundingBox(all);
+    return rectToPolygon(box);
+  }
+  return [
+    { x: 0, y: 0 },
+    { x: 8, y: 0 },
+    { x: 8, y: 10 },
+    { x: 0, y: 10 },
+  ];
+}
+
+/** Perkaya satu LayoutAlternative dengan massa, taman, bioiklim & MEP (tanpa memanggil solver berat). */
+export function enrichAlternativeWithNextGen(
+  alt: LayoutAlternative,
+  brief: LayoutBrief,
+  massingCandidatesInput?: MassingCandidate[],
+): LayoutAlternative {
+  const footprint = footprintPolygonOfAlternative(alt);
+  const fpBox = boundingBox(footprint);
+  const W = brief.landWidth ?? Math.max(fpBox.x + fpBox.w + 1, 8);
+  const D = brief.landDepth ?? Math.max(fpBox.y + fpBox.h + 1, 8);
+  const floors = Math.max(1, brief.floors ?? alt.levels.length);
+  const levelArea =
+    alt.area && alt.area > 0 ? alt.area / floors : alt.rooms.filter((r) => r.level === 1).reduce((s, r) => s + polygonArea(r.polygon), 0);
+  const isHook = Boolean(brief.isHook || (brief.roadSides && brief.roadSides.length >= 2));
+  const roadSides: ("front" | "left" | "right" | "back")[] = isHook
+    ? ["front", (brief.seed ?? 1) % 2 === 0 ? "right" : "left"]
+    : ["front"];
+  const preferred = preferredMassingFor(alt.typology, floors, brief.seed ?? 1);
+  const candidates =
+    massingCandidatesInput ??
+    generateMassingCandidates({
+      landWidthM: W,
+      landDepthM: D,
+      floors,
+      levelAreaM2: Math.max(12, levelArea),
+      gsbFrontM: brief.setbacks?.front ?? (D < 10 ? 2 : 3),
+      sideSetbackM: Math.max(brief.setbacks?.left ?? 0, brief.setbacks?.right ?? 0, W < 7 ? 0.5 : 1),
+      rearSetbackM: brief.setbacks?.back ?? (D < 10 ? 1 : 1.5),
+      kdbMaxRatio: 0.6,
+      kdhMinRatio: 0.2,
+      roadSides,
+      lotShape: isHook ? "hook" : W <= 7 ? "sempit" : "persegi",
+      preferredTypology: preferred,
+      seed: brief.seed ?? 1,
+    });
+  const massing =
+    candidates.find((c) => c.typology === preferred) ??
+    candidates.find((c) => c.kdbOk && c.gsbOk) ??
+    candidates[0];
+
+  const siteBox = {
+    x: Math.min(0, fpBox.x),
+    y: Math.min(0, fpBox.y),
+    w: Math.max(W, fpBox.x + fpBox.w) - Math.min(0, fpBox.x),
+    h: Math.max(D, fpBox.y + fpBox.h) - Math.min(0, fpBox.y),
+  };
+  const gardenPlan = planGardens({
+    site: siteBox,
+    footprints: [footprint],
+    kdhMinRatio: 0.2,
+    level: 1,
+  });
+  const gardens = gardenPlan.gardens.length ? gardenPlan.gardens : massing?.gardens ?? [];
+
+  const bio = analyzeBioclimatic({
+    rooms: alt.rooms,
+    walls: alt.walls ?? [],
+    openings: alt.openings ?? [],
+    furniture: alt.furniture ?? [],
+    levels: alt.levels,
+    roadBearingDeg: brief.roadDirection ?? 0,
+  });
+
+  const mep = synthesizeMep({
+    rooms: alt.rooms,
+    levels: alt.levels,
+    walls: alt.walls ?? [],
+    openings: bio.openings,
+    furniture: alt.furniture ?? [],
+    gardens,
+    landWidthM: siteBox.w,
+    landDepthM: siteBox.h,
+    footprint,
+    roofAreaM2: massing?.roof.roofAreaM2,
+    wetClusteringScore: bio.report.score.wetClustering,
+    ventilation: bio.report.ventilation,
+    seed: (brief.seed ?? 1) + (alt.seed ?? 0),
+  });
+
+  const breakdown = alt.softScoreBreakdown
+    ? {
+        ...alt.softScoreBreakdown,
+        bioclimatic: {
+          total: bio.report.score.total,
+          crossVentilation: bio.report.score.crossVentilation,
+          daylight: bio.report.score.daylight,
+          thermalOrientation: bio.report.score.thermalOrientation,
+          privacy: bio.report.score.privacy,
+          wetClustering: bio.report.score.wetClustering,
+        },
+      }
+    : alt.softScoreBreakdown;
+
+  const nextGenNotes = [
+    massing
+      ? `Massa ${massing.typology}: tapak ${massing.footprintAreaM2.toFixed(1)} m², KDB ${(massing.kdbRatio * 100).toFixed(0)}%, KDH ${(massing.kdhRatio * 100).toFixed(0)}%, atap ${massing.roof.wings.length} sayap (${massing.roof.roofAreaM2.toFixed(1)} m²).`
+      : undefined,
+    `Bioiklim ${bio.report.score.total}/100 — ventilasi silang ${bio.report.score.crossVentilation}, terang alami ${bio.report.score.daylight}, termal ${bio.report.score.thermalOrientation}, privasi ${bio.report.score.privacy}.`,
+    `MEP: ${mep.electrical.pointCount} titik listrik (${mep.lighting.length} lampu, ${mep.switches.length} saklar, ${mep.outlets.length} stopkontak), ${mep.plumbing.fixturePointCount} titik air, daya ${mep.electrical.totalVa} VA (saran ${mep.electrical.recommendedVa} VA).`,
+  ].filter((n): n is string => Boolean(n));
+
+  return {
+    ...alt,
+    openings: bio.openings,
+    gardens,
+    massing,
+    bioclimatic: bio.report,
+    mep,
+    mepTakeoff: mep.takeoff,
+    softScoreBreakdown: breakdown,
+    architectNotes: [...(alt.architectNotes ?? []), ...nextGenNotes],
+  };
+}
+
+/** Solver denah next-gen lengkap: non-kotak + taman + bioiklim + MEP + takeoff. */
+export function solveFloorPlanNextGen(brief: LayoutBrief, count = 3): NextGenFloorPlanResult {
+  const base = solveFloorPlanV2(brief, count);
+  const fpForSite = base.candidates[0] ? footprintPolygonOfAlternative(base.candidates[0]) : null;
+  const fpBox = fpForSite ? boundingBox(fpForSite) : null;
+  const W = brief.landWidth ?? (fpBox ? Math.max(fpBox.x + fpBox.w + 1, 8) : 10);
+  const D = brief.landDepth ?? (fpBox ? Math.max(fpBox.y + fpBox.h + 1, 8) : 12);
+  const isHook = Boolean(brief.isHook || (brief.roadSides && brief.roadSides.length >= 2));
+  const floors = Math.max(1, brief.floors ?? 1);
+  const levelArea = Math.max(
+    12,
+    base.candidates[0]?.area ? base.candidates[0].area / floors : 60,
+  );
+  const massingCandidates = generateMassingCandidates({
+    landWidthM: W,
+    landDepthM: D,
+    floors,
+    levelAreaM2: levelArea,
+    gsbFrontM: brief.setbacks?.front ?? (D < 10 ? 2 : 3),
+    sideSetbackM: Math.max(brief.setbacks?.left ?? 0, brief.setbacks?.right ?? 0, W < 7 ? 0.5 : 1),
+    rearSetbackM: brief.setbacks?.back ?? (D < 10 ? 1 : 1.5),
+    kdbMaxRatio: 0.6,
+    kdhMinRatio: 0.2,
+    roadSides: isHook ? ["front", (brief.seed ?? 1) % 2 === 0 ? "right" : "left"] : ["front"],
+    lotShape: isHook ? "hook" : W <= 7 ? "sempit" : "persegi",
+    seed: brief.seed ?? 1,
+  });
+  const candidates = base.candidates.map((alt) =>
+    enrichAlternativeWithNextGen(alt, brief, massingCandidates),
+  );
+  return {
+    ...base,
+    candidates,
+    massingCandidates,
+    diversity: summarizeMassingDiversity(massingCandidates),
   };
 }

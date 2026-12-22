@@ -90,6 +90,7 @@ export function MobileTopbar() {
           }, s.lightingPreset !== 'siang')}
           {pill(<Wand2 size={13} />, 'Wizard', () => s.ui({ showHouseWizard: true }))}
           {pill(<PencilRuler size={13} />, 'Denah 2D', () => s.ui({ showBlueprint2D: true }))}
+          {pill(<Box size={13} />, 'Modeler 3D', () => s.ui({ showKernelModeler: true }))}
           {pill(<Footprints size={13} />, 'Walkthrough', () => s.ui({ walkthroughMode: !s.walkthroughMode }), s.walkthroughMode)}
           {pill(<FileCode2 size={13} />, 'Impor JSON', () => s.ui({ showImportJson: true }))}
           {pill(<Eye size={13} />, `Atap: ${s.roofMode === 'solid' ? 'Penuh' : s.roofMode === 'xray' ? 'X-Ray' : 'Buka'}`, () => {
@@ -154,6 +155,7 @@ function Drawers({ legacyActions = true }: { legacyActions?: boolean }) {
       <Sec>File</Sec>
       <DItem icon={<Wand2 size={17} />} label="Wizard Rumah 3D (3 Konsep)…" disabled={readOnly} onClick={go(() => s.ui({ showHouseWizard: true }))} />
       <DItem icon={<FileCode2 size={17} />} label="Impor JSON (AI / MCP)…" disabled={readOnly} onClick={go(() => s.ui({ showImportJson: true }))} />
+      <DItem icon={<Download size={17} />} label="Pasang MCP & Skill (Claude / Gemini)…" onClick={go(() => s.ui({ showMcpInstall: true }))} />
       <DItem icon={<FilePlus2 size={17} />} label="Baru (Dapur Magic)" disabled={readOnly} onClick={go(() => fileActions.newProject())} />
       <DItem icon={<FolderOpen size={17} />} label="Buka proyek…" disabled={readOnly} onClick={go(() => fileActions.browse())} />
       <DItem icon={<Save size={17} />} label="Simpan di perangkat" disabled={readOnly} onClick={go(() => fileActions.save())} />

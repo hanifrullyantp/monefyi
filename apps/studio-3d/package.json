@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/build-mcp-api.mjs",
+    "build": "node scripts/build-downloads.mjs && vite build && node scripts/build-mcp-api.mjs",
+    "build:downloads": "node scripts/build-downloads.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

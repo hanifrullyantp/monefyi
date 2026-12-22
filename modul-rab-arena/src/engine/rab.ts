@@ -16,6 +16,7 @@ import { evaluateFormula } from "./formula";
 import { lineAmount, roundVolume } from "./money";
 import { mulberry32 } from "./prng";
 import { runChecks } from "./checks";
+import { buildMepBoqExtraItems } from "../mep/mepTakeoff";
 
 /* ============ Harga satuan dari analisis ============ */
 
@@ -171,6 +172,12 @@ function prepare(input: EngineInput) {
   const structuralSummary = computeStructuralTakeoff(model, geometry);
   const smkk = computeSmkk(model, geometry, model.location, settings.commercialProfile);
   const vars = formulaVariables(model, geometry, structuralSummary);
+  if (model.mepTakeoff) {
+    // Takeoff MEP presisi menggantikan agregat lama (titik listrik & titik air) tanpa hitung ganda.
+    for (const [key, value] of Object.entries(model.mepTakeoff.variables)) vars[key] = value;
+    if (model.mepTakeoff.electricalPointCount > 0) vars.jumlah_titik_listrik = model.mepTakeoff.electricalPointCount;
+    if (model.mepTakeoff.waterPointCount > 0) vars.jumlah_titik_air = model.mepTakeoff.waterPointCount;
+  }
   const resolverCtx = {
     location: model.location,
     now,
@@ -547,7 +554,11 @@ export function completenessOf(model: BuildingModel) {
 export function computeRab(input: EngineInput): RabResult {
   const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
   const { model, settings } = input;
-  const { prepared, priceCv, warnings, priceConfidence, staleCount, vars, indikator, smkk, structuralSummary } = prepare(input);
+  const mepExtraItems = model.mepTakeoff ? buildMepBoqExtraItems(model.mepTakeoff) : [];
+  const effectiveInput = mepExtraItems.length
+    ? { ...input, extraItems: [...(input.extraItems ?? []), ...mepExtraItems] }
+    : input;
+  const { prepared, priceCv, warnings, priceConfidence, staleCount, vars, indikator, smkk, structuralSummary } = prepare(effectiveInput);
   const items = prepared.map((p) => p.boq);
   const pkgTotals = new Map<string, number>();
   let subtotal = 0;
