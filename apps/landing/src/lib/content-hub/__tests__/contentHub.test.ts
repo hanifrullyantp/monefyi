@@ -1,16 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import { readFileSync } from "node:fs";
 import {
   autoFixOverclaims,
   computePublishIdempotencyKey,
   DAILY_WIB_SLOTS,
   DRIVE_DIRECT_FOLDER_STAGE,
   FROYEK_7_ANGLES,
+  getJakartaNowParts,
+  getJakartaTodayStr,
   normalizeDriveFolderId,
   parseStrictFilename,
   validateSidecarJsonText,
 } from "../schema";
+import {
+  checkAdminPreviewFileAccess,
+  isDriveFileRegisteredInItems,
+} from "../previewAccess";
+import {
+  claimStudioJobs,
+  completeStudioJob,
+  incrementRetryCount,
+  resolveContentItemStatus,
+} from "../workerQueue";
 import {
   createSignedToken,
   decryptVaultSecret,
@@ -562,4 +575,350 @@ test("syncDriveInbox mode direct mengimpor video folder Drive langsung sebagai s
     requestedUrls.some((u) => u.includes("addParents") || u.includes("/upload/")),
     false,
   );
+});
+
+function createFakeContentDb(initial: {
+  jobs: Array<Record<string, any>>;
+  items?: Array<Record<string, any>>;
+  queuePaused?: boolean;
+}) {
+  const jobs = initial.jobs.map((job) => ({ ...job }));
+  const items = (initial.items || []).map((item) => ({ ...item }));
+  const settings = { queue_paused: Boolean(initial.queuePaused) };
+
+  function makeBuilder(
+    table: string,
+    op: "select" | "update",
+    payload?: Record<string, any>,
+    selectCols?: string,
+  ) {
+    const filters: Array<{ type: "eq" | "lt" | "lte"; col: string; val: any }> = [];
+    let limitN: number | null = null;
+
+    const applyFilters = (rows: Array<Record<string, any>>) =>
+      rows.filter((row) =>
+        filters.every((f) => {
+          if (f.type === "eq") return row[f.col] === f.val;
+          if (f.type === "lt") {
+            return row[f.col] != null && String(row[f.col]) < String(f.val);
+          }
+          if (f.type === "lte") {
+            return row[f.col] != null && String(row[f.col]) <= String(f.val);
+          }
+          return true;
+        }),
+      );
+
+    const resolve = async () => {
+      if (table === "admin_content_settings") {
+        return { data: { ...settings }, error: null };
+      }
+
+      const source =
+        table === "admin_content_publishes"
+          ? jobs
+          : table === "admin_content_items"
+            ? items
+            : [];
+
+      if (op === "select") {
+        let rows = applyFilters(source).map((row) => ({ ...row }));
+        if (table === "admin_content_publishes" && selectCols?.includes("admin_content_items")) {
+          rows = rows.map((row) => ({
+            ...row,
+            admin_content_items: items.find((item) => item.id === row.content_id) || null,
+          }));
+        }
+        if (selectCols === "status") {
+          rows = rows.map((row) => ({ status: row.status }));
+        }
+        if (limitN != null) rows = rows.slice(0, limitN);
+        return { data: rows, error: null };
+      }
+
+      const matching = applyFilters(source);
+      const updatedRows: Array<Record<string, any>> = [];
+      for (const row of matching) {
+        Object.assign(row, payload);
+        const copy = { ...row };
+        if (table === "admin_content_publishes" && selectCols?.includes("admin_content_items")) {
+          copy.admin_content_items =
+            items.find((item) => item.id === row.content_id) || null;
+        }
+        updatedRows.push(copy);
+      }
+      return { data: updatedRows, error: null };
+    };
+
+    const builder: any = {
+      eq(col: string, val: any) {
+        filters.push({ type: "eq", col, val });
+        return builder;
+      },
+      lt(col: string, val: any) {
+        filters.push({ type: "lt", col, val });
+        return builder;
+      },
+      lte(col: string, val: any) {
+        filters.push({ type: "lte", col, val });
+        return builder;
+      },
+      order() {
+        return builder;
+      },
+      limit(n: number) {
+        limitN = n;
+        return builder;
+      },
+      select(cols?: string) {
+        selectCols = cols;
+        return builder;
+      },
+      maybeSingle: async () => {
+        const res = await resolve();
+        const row = Array.isArray(res.data) ? res.data[0] ?? null : res.data;
+        return { data: row, error: null };
+      },
+      then(onFulfilled: any, onRejected: any) {
+        return resolve().then(onFulfilled, onRejected);
+      },
+    };
+    return builder;
+  }
+
+  return {
+    jobs,
+    items,
+    from(table: string) {
+      return {
+        select(cols?: string) {
+          return makeBuilder(table, "select", undefined, cols);
+        },
+        update(patch: Record<string, any>) {
+          return makeBuilder(table, "update", patch);
+        },
+      };
+    },
+  } as any;
+}
+
+test("previewAccess memvalidasi scope fileId terdaftar vs liar (403) dan error DB", async () => {
+  const makeSupabase = (rows: Array<Record<string, any>>, error: any = null) =>
+    ({
+      from(table: string) {
+        assert.equal(table, "admin_content_items");
+        return {
+          select(columns: string) {
+            assert.ok(columns.includes("drive_file_id"));
+            return {
+              eq(column: string, value: string) {
+                assert.equal(column, "drive_file_id");
+                return {
+                  limit(n: number) {
+                    assert.equal(n, 1);
+                    return Promise.resolve({
+                      data: error ? null : rows.filter((r) => r.drive_file_id === value),
+                      error,
+                    });
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    }) as any;
+
+  const registered = await checkAdminPreviewFileAccess(
+    makeSupabase([{ id: "item-1", drive_file_id: "drv-123" }]),
+    "drv-123",
+  );
+  assert.equal(registered.error, null);
+  assert.equal(registered.data?.ok, true);
+
+  const liar = await checkAdminPreviewFileAccess(
+    makeSupabase([{ id: "item-1", drive_file_id: "drv-123" }]),
+    "drv-liar",
+  );
+  assert.equal(liar.error, null);
+  assert.equal(liar.data?.ok, false);
+  if (liar.data && !liar.data.ok) {
+    assert.equal(liar.data.status, 403);
+  }
+
+  const dbError = await checkAdminPreviewFileAccess(
+    makeSupabase([], { message: "database error" }),
+    "drv-123",
+  );
+  assert.equal(dbError.data, null);
+  assert.ok(dbError.error);
+
+  assert.equal(isDriveFileRegisteredInItems([{ drive_file_id: "drv-123" }], "drv-123"), true);
+  assert.equal(isDriveFileRegisteredInItems([{ drive_file_id: "drv-123" }], "drv-liar"), false);
+});
+
+test("claimStudioJobs memulihkan job stale dan mengklaim atomik hanya sekali", async () => {
+  const now = new Date("2026-12-22T01:00:00.000Z");
+  const fake = createFakeContentDb({
+    jobs: [
+      {
+        id: "job-1",
+        content_id: "item-1",
+        publish_mode: "studio_session",
+        status: "queued",
+        scheduled_date: "2026-12-22",
+        slot_wib: "07:30",
+        retry_count: 0,
+        updated_at: "2026-12-22T00:00:00.000Z",
+      },
+    ],
+    items: [{ id: "item-1", status: "scheduled" }],
+  });
+
+  const [claimA, claimB] = await Promise.all([
+    claimStudioJobs(fake, { now }),
+    claimStudioJobs(fake, { now }),
+  ]);
+  const totalClaimed = claimA.jobs.length + claimB.jobs.length;
+  assert.equal(totalClaimed, 1);
+  assert.equal(claimA.jobs.length === 1 ? claimA.jobs[0].id : claimB.jobs[0].id, "job-1");
+  assert.equal(fake.jobs[0].status, "uploading");
+  assert.equal(fake.jobs[0].updated_at, now.toISOString());
+
+  const staleFake = createFakeContentDb({
+    jobs: [
+      {
+        id: "job-stale",
+        content_id: "item-1",
+        publish_mode: "studio_session",
+        status: "uploading",
+        scheduled_date: "2026-12-22",
+        slot_wib: "07:30",
+        retry_count: 0,
+        updated_at: "2026-12-21T23:00:00.000Z",
+      },
+    ],
+    items: [{ id: "item-1", status: "scheduled" }],
+  });
+  const staleClaim = await claimStudioJobs(staleFake, { now });
+  assert.equal(staleClaim.jobs.length, 1);
+  assert.equal(staleClaim.jobs[0].id, "job-stale");
+  assert.equal(staleFake.jobs[0].status, "uploading");
+});
+
+test("completeStudioJob menaikkan retry_count saat gagal dan sinkronisasi status induk", async () => {
+  const now = new Date("2026-12-22T01:00:00.000Z");
+  assert.equal(incrementRetryCount(2), 3);
+  assert.equal(incrementRetryCount(null), 1);
+  assert.equal(resolveContentItemStatus(["published", "published"]), "published");
+  assert.equal(resolveContentItemStatus(["published", "failed"]), "partial_failed");
+  assert.equal(resolveContentItemStatus(["published", "queued"]), null);
+
+  const failedFake = createFakeContentDb({
+    jobs: [
+      {
+        id: "job-1",
+        content_id: "item-1",
+        publish_mode: "studio_session",
+        status: "uploading",
+        scheduled_date: "2026-12-22",
+        slot_wib: "07:30",
+        retry_count: 2,
+        updated_at: "2026-12-22T00:30:00.000Z",
+      },
+    ],
+    items: [{ id: "item-1", status: "scheduled" }],
+  });
+  const failed = await completeStudioJob(failedFake, {
+    publishId: "job-1",
+    success: false,
+    errorMessage: "Upload gagal",
+    now,
+  });
+  assert.equal(failed.status, "failed");
+  assert.equal(failed.retry_count, 3);
+  assert.equal(failed.itemStatus, "partial_failed");
+  assert.equal(failedFake.jobs[0].status, "failed");
+  assert.equal(failedFake.jobs[0].retry_count, 3);
+  assert.equal(failedFake.jobs[0].last_error, "Upload gagal");
+  assert.equal(failedFake.items[0].status, "partial_failed");
+
+  const publishedFake = createFakeContentDb({
+    jobs: [
+      {
+        id: "job-1",
+        content_id: "item-1",
+        publish_mode: "studio_session",
+        status: "uploading",
+        scheduled_date: "2026-12-22",
+        slot_wib: "07:30",
+        retry_count: 0,
+        updated_at: "2026-12-22T00:30:00.000Z",
+      },
+      {
+        id: "job-2",
+        content_id: "item-1",
+        publish_mode: "studio_session",
+        status: "published",
+        scheduled_date: "2026-12-22",
+        slot_wib: "11:30",
+        retry_count: 0,
+        updated_at: "2026-12-22T00:30:00.000Z",
+      },
+    ],
+    items: [{ id: "item-1", status: "scheduled" }],
+  });
+  const published = await completeStudioJob(publishedFake, {
+    publishId: "job-1",
+    success: true,
+    externalPostId: "ext-1",
+    externalPostUrl: "https://example.com/post/1",
+    now,
+  });
+  assert.equal(published.status, "published");
+  assert.equal(published.itemStatus, "published");
+  assert.equal(publishedFake.jobs[0].status, "published");
+  assert.equal(publishedFake.jobs[0].external_post_id, "ext-1");
+  assert.equal(publishedFake.jobs[0].published_at, now.toISOString());
+  assert.equal(publishedFake.items[0].status, "published");
+});
+
+test("getJakartaTodayStr dan getJakartaNowParts memakai tanggal WIB", () => {
+  const utcEvening = new Date("2026-12-21T18:00:00Z");
+  assert.equal(getJakartaTodayStr(utcEvening), "2026-12-22");
+  assert.equal(getJakartaNowParts(utcEvening).dateStr, "2026-12-22");
+  assert.equal(getJakartaNowParts(utcEvening).timeStr, "01:00");
+});
+
+test("migrasi admin_content_publishes.updated_at aditif, idempoten, dan berstruktur benar", () => {
+  const migrationPath = new URL(
+    "../../../../../../my-supabase-project/supabase/migrations/20261222100000_admin_content_publishes_updated_at.sql",
+    import.meta.url,
+  );
+  const sql = readFileSync(migrationPath, "utf8");
+
+  assert.match(
+    sql,
+    /ALTER TABLE public\.admin_content_publishes\s+ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now\(\);/i,
+  );
+  assert.match(sql, /UPDATE public\.admin_content_publishes\s+SET updated_at = created_at/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.set_updated_at\(\)/i);
+  assert.match(sql, /NEW\.updated_at := now\(\);/i);
+  assert.match(
+    sql,
+    /DROP TRIGGER IF EXISTS trg_admin_content_publishes_set_updated_at ON public\.admin_content_publishes;/i,
+  );
+  assert.match(
+    sql,
+    /CREATE TRIGGER trg_admin_content_publishes_set_updated_at\s+BEFORE UPDATE ON public\.admin_content_publishes\s+FOR EACH ROW\s+EXECUTE FUNCTION public\.set_updated_at\(\);/i,
+  );
+  assert.match(
+    sql,
+    /CREATE INDEX IF NOT EXISTS idx_admin_content_publishes_status_updated_at\s+ON public\.admin_content_publishes \(status, updated_at\);/i,
+  );
+
+  const dropTriggerIdx = sql.search(/DROP TRIGGER IF EXISTS/i);
+  const createTriggerIdx = sql.search(/CREATE TRIGGER/i);
+  assert.ok(dropTriggerIdx >= 0 && createTriggerIdx > dropTriggerIdx);
+  assert.doesNotMatch(sql, /ROW LEVEL SECURITY|CREATE POLICY|ALTER POLICY|DROP POLICY/i);
 });

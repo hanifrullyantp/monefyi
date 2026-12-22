@@ -57,6 +57,42 @@ export const tanggalHariIni = (d = new Date()): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+export const tanggalHariIniJakarta = (now = new Date()): string => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const pick = (type: string) => parts.find(p => p.type === type)?.value ?? '';
+  return `${pick('year')}-${pick('month')}-${pick('day')}`;
+};
+
+export const tanggalAkhirBulan = (ym: string): string => {
+  const [year, month] = ym.split('-').map(Number);
+  if (!year || !month) return ym;
+  const d = new Date(Date.UTC(year, month, 0));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+};
+
+export const selisihHariTanggal = (dari: string, sampai: string): number => {
+  const a = Date.parse(`${String(dari).slice(0, 10)}T00:00:00Z`);
+  const b = Date.parse(`${String(sampai).slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  return Math.floor((b - a) / 86400000);
+};
+
+export const hitungNilaiSisaPraBayarPada = (
+  totalBayar: number,
+  totalHari: number,
+  tanggalMulai: string,
+  asOfDate: string,
+): number => {
+  if (!(totalHari > 0)) return 0;
+  const hari = Math.max(0, Math.min(selisihHariTanggal(tanggalMulai, asOfDate), totalHari));
+  return Math.max(0, ((totalHari - hari) / totalHari) * totalBayar);
+};
+
 export const bulanSekarang = (d = new Date()): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 };

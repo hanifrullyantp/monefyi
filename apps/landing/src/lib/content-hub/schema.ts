@@ -1,5 +1,15 @@
-import crypto from "node:crypto";
 import { z } from "zod";
+
+function createSha256Hex(input: string): string {
+  const proc = typeof process !== "undefined" ? process : undefined;
+  const nodeCrypto = proc?.getBuiltinModule?.("node:crypto") as
+    | typeof import("node:crypto")
+    | undefined;
+  if (!nodeCrypto?.createHash) {
+    throw new Error("Modul kriptografi Node tidak tersedia.");
+  }
+  return nodeCrypto.createHash("sha256").update(input).digest("hex");
+}
 
 export type PlatformKey = "tiktok" | "youtube" | "instagram" | "facebook";
 export type AuthMode = "official_api" | "studio_session";
@@ -262,11 +272,7 @@ export function validateSidecarJsonText(rawText: string): SidecarValidationResul
     warnings.push("Disarankan menambahkan #Shorts pada caption YouTube.");
   }
 
-  const idempotencyHash = crypto
-    .createHash("sha256")
-    .update(cleaned)
-    .digest("hex")
-    .slice(0, 16);
+  const idempotencyHash = createSha256Hex(cleaned).slice(0, 16);
 
   return { ok: true, data, warnings, idempotencyHash };
 }
@@ -277,11 +283,9 @@ export function computePublishIdempotencyKey(
   codeSlug: string,
   platform: PlatformKey,
 ): string {
-  return crypto
-    .createHash("sha256")
-    .update(`${scheduledDate.trim()}|${slotWib.trim()}|${codeSlug.trim()}|${platform}`)
-    .digest("hex")
-    .slice(0, 32);
+  return createSha256Hex(
+    `${scheduledDate.trim()}|${slotWib.trim()}|${codeSlug.trim()}|${platform}`,
+  ).slice(0, 32);
 }
 
 export function getJakartaNowParts(date: Date = new Date()): {
@@ -300,6 +304,10 @@ export function getJakartaNowParts(date: Date = new Date()): {
   const formatted = fmt.format(date); // YYYY-MM-DD HH:mm
   const [dateStr, timeStr] = formatted.split(" ");
   return { dateStr, timeStr };
+}
+
+export function getJakartaTodayStr(date: Date = new Date()): string {
+  return getJakartaNowParts(date).dateStr;
 }
 
 export function buildStandardAiPrompt(params: {

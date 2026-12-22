@@ -13,12 +13,8 @@ import type {
   HutangDagang, HutangPajak, HutangLainnya, Investor, LabaDitahan,
   PosBiaya, Project, Notifikasi, Dividen, Transaction, TransactionCategory,
 } from '../types';
-import {
-  kasAkunData, kasTransaksiData, piutangData, stokData, propertiData,
-  praBayarData, hutangDagangData, hutangPajakData, hutangLainnyaData,
-  investorData, labaDitahanData, posBiayaData, projectData,
-  notifikasiData, dividenData, initialTransactions, grafikOmzetData,
-} from '../data/mockData';
+import { notifikasiData } from '../data/mockData';
+import { createDemoFinanceData, computeDemoTotals } from '../data/demoFinance';
 import { BIZ_CATEGORIES, categoryIdFromLabel } from '../data/categories';
 import { buildNotifications, type GroupedFinanceNotif, type LedgerTotals, type MonthlyTrendPoint, type RawJournalEntry } from '../data/dbAdapter';
 import {
@@ -209,27 +205,7 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const DEMO_DATA: repo.BizFinanceData = {
-  accounts: [],
-  journals: [],
-  ledger: null as unknown as LedgerTotals,
-  kasAkun: kasAkunData, kasTransaksi: kasTransaksiData, transactions: initialTransactions,
-  piutang: piutangData, stok: stokData, properti: propertiData, praBayar: praBayarData,
-  hutangDagang: hutangDagangData, hutangPajak: hutangPajakData, hutangLainnya: hutangLainnyaData,
-  investor: investorData, labaDitahan: labaDitahanData, posBiaya: posBiayaData,
-  project: projectData, dividen: dividenData, reviewQueue: [], counterparties: [], partyDebtSummary: [], payablePayments: [], receivablePayments: [], journalCount: 0, loadedAt: '',
-  journalTruncated: false,
-  trend: grafikOmzetData.map(g => {
-    const rows = kasTransaksiData.filter(t => t.tanggal.startsWith(g.periode));
-    const sum = (jenis: 'masuk' | 'keluar') => rows.filter(t => t.jenis === jenis).reduce((s, t) => s + t.jumlah, 0);
-    return {
-      periode: g.periode,
-      bulan: g.bulan,
-      omzet: g.omzet, hpp: g.hpp,
-      opex: g.opex, profit: g.profit, kasMasuk: sum('masuk'), kasKeluar: sum('keluar'),
-    };
-  }),
-};
+const DEMO_DATA: repo.BizFinanceData = createDemoFinanceData();
 
 export const AppProvider: React.FC<AppProviderProps> = ({
   children, orgId, userId, businessName = 'Froyek', projects = [], demo = false,
@@ -252,6 +228,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   const [readIds, setReadIds] = useState<Set<string>>(() => loadReadFinanceNotificationIds());
   const projectsRef = useRef(projects);
   projectsRef.current = projects;
+  const dataRef = useRef(data);
+  dataRef.current = data;
 
   const activePage = controlledPage ?? localPage;
   const setActivePage = useCallback((page: string) => {
@@ -286,7 +264,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
       setLoading(true);
       return;
     }
-    setLoading(prev => prev || !data);
+    setLoading(prev => prev || !dataRef.current);
     try {
       const next = await repo.loadBizFinanceData(orgId, projectsRef.current);
       setData(next);
@@ -364,14 +342,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     } finally {
       setBusy(false);
     }
-  }, [dataSource, addToast, refresh, onProjectsChanged]);
+  }, [dataSource, orgId, addToast, refresh, onProjectsChanged]);
 
   const d = data ?? (dataSource === 'demo' ? DEMO_DATA : repo.emptyBizFinanceData());
 
   // ============ KAS ============
   const addKasAkun = useCallback((nama: string, saldoAwal: number) =>
     run(`Akun kas "${nama}" berhasil dibuat`, async () => { await repo.createKasWithOpening(ctx, { nama, saldoAwal }); }),
-    [run, ctx]);
+    [run, ctx, orgId]);
 
   const addKasTransaksi = useCallback((t: NewCashInput) =>
     run(`${t.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran'} tercatat di buku besar`, () => repo.postCashTransaction(ctx, {
@@ -384,11 +362,11 @@ export const AppProvider: React.FC<AppProviderProps> = ({
       projectId: t.project_id,
       rapItemId: t.rap_item_id,
     })),
-    [run, ctx]);
+    [run, ctx, orgId]);
 
   const transferKas = useCallback((fromId: string, toId: string, jumlah: number, deskripsi: string, tanggal: string) =>
     run('Transfer antar kas tercatat', () => repo.postTransfer(ctx, { fromId, toId, amount: jumlah, description: deskripsi, date: tanggal })),
-    [run, ctx]);
+    [run, ctx, orgId]);
 
   const postTransaction = useCallback((t: Transaction) => {
     const jenis: 'masuk' | 'keluar' = (t.jumlah_masuk || 0) > 0 ? 'masuk' : 'keluar';
@@ -402,7 +380,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
       projectId: t.project_id || undefined,
       rapItemId: t.rap_item_id || undefined,
     }));
-  }, [run, ctx]);
+  }, [run, ctx, orgId]);
 
   const reverseTransaction = useCallback((t: Transaction) => {
     if (!t.journal_id) return Promise.resolve(false);
@@ -426,23 +404,23 @@ export const AppProvider: React.FC<AppProviderProps> = ({
   }, [dataSource, orgId, addToast, refresh]);
 
   const addPiutang = useCallback((p: Omit<Piutang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'pendapatan_proyek' | 'kas'; kas_id?: string }) =>
-    run(`Piutang ${p.nama_peminjam} tercatat`, () => repo.addReceivable(ctx, p)), [run, ctx]);
+    run(`Piutang ${p.nama_peminjam} tercatat`, () => repo.addReceivable(ctx, p)), [run, ctx, orgId]);
 
   const lunaskanPiutang = useCallback((id: string, kasId: string, jumlah?: number) => {
     const p = d.piutang.find(x => x.id === id);
     if (!p) return Promise.resolve(false);
     return run(`Pembayaran piutang dari ${p.nama_peminjam} tercatat`, () => repo.settleReceivable(ctx, p, kasId, jumlah));
-  }, [run, ctx, d.piutang]);
+  }, [run, ctx, orgId, d.piutang]);
 
   const addHutangDagang = useCallback((h: Omit<HutangDagang, 'id'> & { party_id: string; party_kind?: string; contra_account_type?: 'kas' | 'beban_opex' | 'hpp_uncategorized'; kas_id?: string }, kategori: 'dagang' | 'pajak' | 'lain' = 'dagang') =>
-    run(`Hutang ke ${h.nama_kreditur} tercatat`, () => repo.addPayable(ctx, h, kategori)), [run, ctx]);
+    run(`Hutang ke ${h.nama_kreditur} tercatat`, () => repo.addPayable(ctx, h, kategori)), [run, ctx, orgId]);
 
   const bayarHutangDagang = useCallback((id: string, kasId: string, jumlah?: number) => {
     const h = d.hutangDagang.find(x => x.id === id);
     if (!h) return Promise.resolve(false);
     const payAmt = jumlah && jumlah > 0 ? jumlah : h.jumlah;
     return run(`Pembayaran hutang ke ${h.nama_kreditur} tercatat`, () => repo.settlePayable(ctx, id, payAmt, kasId, h.nama_kreditur));
-  }, [run, ctx, d.hutangDagang]);
+  }, [run, ctx, orgId, d.hutangDagang]);
 
   const bayarHutangLain = useCallback((id: string, kasId: string, jumlah?: number) => {
     const pajak = d.hutangPajak.find(x => x.id === id);
@@ -450,34 +428,34 @@ export const AppProvider: React.FC<AppProviderProps> = ({
     const amount = jumlah ?? pajak?.jumlah ?? lain?.sisa_hutang ?? 0;
     const label = pajak?.jenis_pajak ?? lain?.nama_pemberi_pinjaman ?? 'hutang';
     return run(`Pembayaran ${label} tercatat`, () => repo.settlePayable(ctx, id, amount, kasId, label));
-  }, [run, ctx, d.hutangPajak, d.hutangLainnya]);
+  }, [run, ctx, orgId, d.hutangPajak, d.hutangLainnya]);
 
   // ============ ASET ============
   const addStok = useCallback((s: Omit<StokBahan, 'id'>) =>
-    run(`Stok ${s.nama_bahan} berhasil ditambahkan`, () => repo.addStock(ctx, s)), [run, ctx]);
+    run(`Stok ${s.nama_bahan} berhasil ditambahkan`, () => repo.addStock(ctx, s)), [run, ctx, orgId]);
   const pakaiStok = useCallback((id: string, qty: number, keterangan: string) =>
-    run('Pemakaian stok tercatat', () => repo.useStock(ctx, id, qty, keterangan)), [run, ctx]);
+    run('Pemakaian stok tercatat', () => repo.useStock(ctx, id, qty, keterangan)), [run, ctx, orgId]);
   const addProperti = useCallback((p: Omit<Properti, 'id'>) =>
-    run(`Aset ${p.nama_aset} berhasil ditambahkan`, () => repo.addFixedAsset(ctx, p)), [run, ctx]);
+    run(`Aset ${p.nama_aset} berhasil ditambahkan`, () => repo.addFixedAsset(ctx, p)), [run, ctx, orgId]);
   const addPraBayar = useCallback((p: Omit<PraBayar, 'id'>) =>
-    run(`Pra bayar ${p.nama_item} berhasil ditambahkan`, () => repo.addPrepaid(ctx, p)), [run, ctx]);
+    run(`Pra bayar ${p.nama_item} berhasil ditambahkan`, () => repo.addPrepaid(ctx, p)), [run, ctx, orgId]);
 
   // ============ INVESTOR ============
   const addInvestor = useCallback((inv: Omit<Investor, 'id'>) =>
-    run(`Investor ${inv.nama_investor} berhasil ditambahkan`, () => repo.addInvestor(ctx, inv)), [run, ctx]);
+    run(`Investor ${inv.nama_investor} berhasil ditambahkan`, () => repo.addInvestor(ctx, inv)), [run, ctx, orgId]);
   const bayarDividen = useCallback((id: string) => {
     const dv = d.dividen.find(x => x.id === id);
     if (!dv || dv.status === 'dibayar') return Promise.resolve(false);
     return run('Dividen berhasil dibayar', () => repo.payDividend(ctx, dv));
-  }, [run, ctx, d.dividen]);
+  }, [run, ctx, orgId, d.dividen]);
 
   // ============ BUDGET OPERASIONAL ============
   const addPosBiaya = useCallback((p: Omit<PosBiaya, 'id' | 'pembayaran'>) =>
     run(`Pos biaya ${p.nama} berhasil disimpan`, () => repo.addBudgetPos(ctx, { nama: p.nama, anggaran: p.anggaran, bulan: p.bulan })),
-    [run, ctx]);
+    [run, ctx, orgId]);
   const realisasiPosBiaya = useCallback((posId: string, jumlah: number, kasId: string, tanggal: string, catatan: string) =>
     run('Realisasi biaya berhasil dicatat', () => repo.realizeBudgetPos(ctx, posId, jumlah, kasId, tanggal, catatan)),
-    [run, ctx]);
+    [run, ctx, orgId]);
 
   // ============ PROJECT ============
   const addProject = useCallback((p: Omit<Project, 'id'>) =>
@@ -492,12 +470,12 @@ export const AppProvider: React.FC<AppProviderProps> = ({
       if (p.nilai_kontrak > 0) await updateProject(created.id, { contract_value: p.nilai_kontrak });
       await repo.ensureProjectKas(ctx, created.id, created.name);
     }, { reloadProjects: true }),
-    [run, ctx, userId]);
+    [run, ctx, orgId, userId]);
 
   const selesaikanProject = useCallback((id: string, _transferKasId: string) => {
     const proj = d.project.find(p => p.id === id);
     return run(`Keuangan project ${proj?.nama ?? ''} ditutup`, () => repo.closeProject(ctx, id), { reloadProjects: true });
-  }, [run, ctx, d.project]);
+  }, [run, ctx, orgId, d.project]);
 
   const loadRapItems = useCallback((projectId: string) =>
     dataSource === 'database' ? repo.loadRapItemsForProject(projectId) : Promise.resolve([]), [dataSource]);
@@ -507,7 +485,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
       status === 'resolved' ? 'Item ditandai selesai ditinjau' : 'Item diarsipkan dari daftar tinjau',
       async () => { await repo.resolveOwnerReviewItem(ctx.orgId, itemId, status, ctx.userId); },
     ),
-    [run, ctx.orgId, ctx.userId]);
+    [run, ctx, orgId, ctx.orgId, ctx.userId]);
 
   // ============ NOTIFIKASI ============
   useEffect(() => {
@@ -553,27 +531,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({
 
   // ============ COMPUTED ============
   const ledger = dataSource === 'database' ? data?.ledger ?? null : null;
-  const now = new Date();
-  const demoTotals = useMemo(() => {
-    const totalPraBayar = d.praBayar.reduce((s, p) => {
-      const hari = Math.max(0, Math.min(Math.floor((now.getTime() - new Date(p.tanggal_mulai).getTime()) / 86400000), p.total_hari));
-      return s + Math.max(0, ((p.total_hari - hari) / p.total_hari) * p.total_bayar);
-    }, 0);
-    return {
-      totalKasBisnis: d.kasAkun.filter(k => k.jenis === 'bisnis' && k.is_active).reduce((s, k) => s + k.saldo, 0),
-      totalKasProject: d.kasAkun.filter(k => k.jenis === 'project' && k.is_active).reduce((s, k) => s + k.saldo, 0),
-      totalPiutang: d.piutang.filter(p => p.status === 'belum_lunas').reduce((s, p) => s + p.jumlah, 0),
-      totalStok: d.stok.reduce((s, x) => s + x.total_nilai, 0),
-      totalProperti: d.properti.reduce((s, p) => s + p.nilai_sekarang, 0),
-      totalPraBayar,
-      totalHutangDagang: d.hutangDagang.filter(h => h.status === 'belum_lunas').reduce((s, h) => s + h.jumlah, 0),
-      totalHutangPajak: d.hutangPajak.filter(h => h.status === 'belum_bayar').reduce((s, h) => s + h.jumlah, 0),
-      totalHutangLainnya: d.hutangLainnya.filter(h => h.status === 'aktif').reduce((s, h) => s + h.sisa_hutang, 0),
-      totalModalInvestor: d.investor.filter(i => i.status_aktif).reduce((s, i) => s + i.jumlah_investasi, 0),
-      totalLabaDitahan: d.labaDitahan.reduce((s, l) => s + l.jumlah, 0),
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d]);
+  const demoTotals = useMemo(() => computeDemoTotals(d), [d]);
   const totals = ledger ?? demoTotals;
   const labaBerjalan = ledger
     ? ledger.labaBerjalan

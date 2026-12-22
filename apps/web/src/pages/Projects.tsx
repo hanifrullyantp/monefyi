@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
@@ -87,6 +88,12 @@ function readStoredView(estimatorOnlyDefaultList: boolean): ProjectView {
   return 'list';
 }
 
+function localDateIso(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function formatCompact(num: number): string {
   const abs = Math.abs(num);
   if (abs >= 1_000_000_000) return `Rp ${(num / 1_000_000_000).toFixed(1)}M`;
@@ -114,8 +121,8 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
     client_name: '',
     location: '',
     type: 'construction',
-    start_date: new Date().toISOString().slice(0, 10),
-    end_date: new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10),
+    start_date: localDateIso(),
+    end_date: localDateIso(90),
     description: '',
     total_budget: 0,
     contract_value: 0,
@@ -926,7 +933,7 @@ export default function Projects({
       await createDailyLog({
         project_id: logModalProj.id,
         recorded_by: user.id,
-        date: new Date().toISOString().slice(0, 10),
+        date: localDateIso(),
         description: logText.trim(),
       });
       setLogModalProj(null);
@@ -2168,6 +2175,21 @@ export default function Projects({
               <span>{formatRupiah(proj.total_budget_planned)}</span>
             </div>
           </div>
+        </div>
+        <div className="mt-3 flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
+          {([
+            { tab: 'progress', label: 'Progress' },
+            { tab: 'analisa', label: 'Analisa' },
+            { tab: 'laporan', label: 'Laporan' },
+          ] as const).map(item => (
+            <Link
+              key={item.tab}
+              to={`/app/projects/${proj.id}?tab=${item.tab}`}
+              className="inline-flex items-center h-7 px-2.5 rounded-full bg-[#F4F7F5] border border-[#E5EAE8] text-[10px] font-bold text-[#0A3A2E] hover:bg-[#0A4D38] hover:text-white transition-colors"
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
         <div className="mt-4 pt-3 border-t border-[#E5EAE8] flex justify-between items-center">
           <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#F4F7F5] border border-[#E5EAE8] text-[#5B6B7A] font-semibold">

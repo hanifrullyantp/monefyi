@@ -2,16 +2,22 @@ import { useRef, useState } from 'react';
 import {
   FileDown, Sparkles, Eye, Share2, Copy, X, Check, ExternalLink, FileText, BarChart3, Activity,
 } from 'lucide-react';
-import type { Content } from 'pdfmake/interfaces';
 import { initPdfMake, pdfToBlob, downloadBlob } from '../../../lib/pdf/pdfMakeSetup';
-import type { Project } from '../../../store/appStore';
+import { useAppStore, type Project } from '../../../store/appStore';
 import type { RapItem } from '../../../services/rapService';
 import type { NormalizedProjectView } from '../../../lib/migration/project-normalize';
 import { loadCostRealizations, aggregateCostByRapItem } from '../../../services/costService';
 import { exportRapWorkbook } from '../../../services/rapExcelService';
+import { loadPdfSettings } from '../../../services/pdfSettingsService';
 import { showToast } from '../../../store/uiStore';
 import { formatDateId, formatRupiah } from '../../../utils/projectUi';
 import { buildWhatsappShareUrl } from '../../../lib/dashboard/dashboardHelpers';
+import ProjectTabHero from './ProjectTabHero';
+import {
+  buildProjectReportPdfDefinition,
+  localDateKey,
+  type ProjectReportKind,
+} from './projectReportPdf';
 
 async function copyTextWithFallback(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -50,17 +56,12 @@ type Props = {
   onNavigateTab?: (tab: 'analisa' | 'progress' | 'keuangan') => void;
 };
 
-type ReportKind =
-  | 'Laporan Mingguan'
-  | 'Laporan Keuangan'
-  | 'Laporan Progress'
-  | 'Laporan Klien (Ringkasan)';
-
 export default function TabV2Laporan({ project, normalized, rapItems, onNavigateTab }: Props) {
+  const tenant = useAppStore(s => s.tenant);
   const [exporting, setExporting] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
-  const [reportType, setReportType] = useState<ReportKind>('Laporan Mingguan');
-  const [reportDate, setReportDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [reportType, setReportType] = useState<ProjectReportKind>('Laporan Mingguan');
+  const [reportDate, setReportDate] = useState(() => localDateKey());
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareText, setShareText] = useState('');
   const [shareCopied, setShareCopied] = useState(false);
@@ -85,83 +86,23 @@ export default function TabV2Laporan({ project, normalized, rapItems, onNavigate
     setExportingPdf(true);
     try {
       const pdfMake = initPdfMake();
-      const content: Content[] = [
-        { text: reportType.toUpperCase(), style: 'eyebrow' },
-        { text: p.name, style: 'title' },
-        {
-          columns: [
-            { text: `Klien: ${p.client || '-'}`, style: 'muted' },
-            { text: `Per ${formatDateId(reportDate)}`, style: 'muted', alignment: 'right' },
-          ],
-          margin: [0, 4, 0, 14],
-        },
-      ];
-      if (reportType !== 'Laporan Keuangan') {
-        content.push(
-          { text: 'PROGRESS FISIK', style: 'section' },
-          {
-            table: {
-              widths: ['*', '*', '*'],
-              body: [[
-                { text: 'Rencana', style: 'th' },
-                { text: 'Realisasi', style: 'th' },
-                { text: 'Deviasi', style: 'th' },
-              ], [
-                `${p.progress.plan}%`,
-                `${p.progress.actual}%`,
-                `${p.progress.deviation >= 0 ? '+' : ''}${p.progress.deviation}%`,
-              ]],
-            },
-            layout: 'lightHorizontalLines',
-            margin: [0, 0, 0, 12],
-          },
-        );
-      }
-      if (reportType === 'Laporan Klien (Ringkasan)') {
-        content.push(
-          { text: 'STATUS PEMBAYARAN KONTRAK', style: 'section' },
-          {
-            table: {
-              widths: ['*', '*'],
-              body: [
-                ['Nilai Kontrak', formatRupiah(p.contractValue)],
-                ['Sudah Dibayar', formatRupiah(normalized.totalPemasukan)],
-                ['Sisa Tagihan', formatRupiah(p.budget.piutang)],
-              ],
-            },
-            layout: 'lightHorizontalLines',
-          },
-        );
-      } else if (reportType !== 'Laporan Progress') {
-        content.push(
-          { text: 'KEUANGAN & ANGGARAN', style: 'section' },
-          {
-            table: {
-              widths: ['*', '*'],
-              body: [
-                ['Nilai Kontrak', formatRupiah(p.contractValue)],
-                ['Total RAP', formatRupiah(p.rap.totalRAP)],
-                ['Realisasi Biaya', formatRupiah(p.rap.realisasi)],
-                ['Dana Masuk', formatRupiah(normalized.totalPemasukan)],
-                ['Saldo Kas Proyek', formatRupiah(p.saldo)],
-                ['Est. Laba', formatRupiah(p.rap.estLaba)],
-              ],
-            },
-            layout: 'lightHorizontalLines',
-          },
-        );
-      }
-      const doc = pdfMake.createPdf({
-        content,
-        defaultStyle: { fontSize: 10, color: '#0F172A' },
-        styles: {
-          eyebrow: { fontSize: 9, bold: true, color: '#0F7052', characterSpacing: 1.2, margin: [0, 0, 0, 4] },
-          title: { fontSize: 18, bold: true, color: '#0A3A2E' },
-          muted: { fontSize: 9, color: '#64748B' },
-          section: { fontSize: 10, bold: true, color: '#0A3A2E', margin: [0, 0, 0, 4] },
-          th: { bold: true, color: '#0A3A2E', fillColor: '#F4F7F5' },
-        },
+      const [rapActuals, pdfSettings] = await Promise.all([
+        aggregateCostByRapItem(project.id),
+        tenant?.id
+          ? loadPdfSettings(tenant.id, tenant.name).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      const definition = buildProjectReportPdfDefinition({
+        reportType,
+        reportDate,
+        normalized,
+        rapItems,
+        rapActuals,
+        pdfSettings,
+        companyName: tenant?.name,
+        printedAt: new Date(),
       });
+      const doc = pdfMake.createPdf(definition);
       const blob = await pdfToBlob(doc);
       const slug = (s: string) => s.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
       downloadBlob(blob, `${slug(reportType)}-${slug(p.name)}-${reportDate}.pdf`);
@@ -268,54 +209,41 @@ export default function TabV2Laporan({ project, normalized, rapItems, onNavigate
 
   return (
     <div className="space-y-5">
-      <div
-        className="relative overflow-hidden rounded-[24px] p-6 text-white shadow-[0_18px_40px_-24px_rgba(10,77,56,0.55)]"
-        style={{ background: 'linear-gradient(135deg, #0A4D38 0%, #0F7052 100%)' }}
-      >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.16]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(255,255,255,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.55) 1px, transparent 1px)',
-            backgroundSize: '28px 28px, 28px 28px, 100% 100%',
-          }}
-        />
-        <div className="relative">
-          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-100/85 flex items-center gap-1.5 mb-2">
-            <FileText className="w-4 h-4" /> Laporan Proyek
-          </div>
-          <div className="text-2xl font-black tracking-tight">{p.name}</div>
-          <p className="text-sm text-emerald-50/80 mt-1">
+      <ProjectTabHero
+        icon={FileText}
+        eyebrow="Laporan Proyek"
+        title={<div className="text-2xl font-black tracking-tight">{p.name}</div>}
+        subtitle={
+          <>
             Susun laporan {reportType.toLowerCase()} untuk internal maupun klien, lalu unduh sebagai PDF, Excel, atau bagikan via WhatsApp.
-          </p>
-          {onNavigateTab && (
-            <div className="flex flex-wrap gap-2 mt-4">
-              <button
-                type="button"
-                onClick={() => onNavigateTab('analisa')}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white hover:bg-white/20"
-              >
-                <BarChart3 className="w-3.5 h-3.5" /> Analisa
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigateTab('progress')}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white hover:bg-white/20"
-              >
-                <Activity className="w-3.5 h-3.5" /> Progress
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigateTab('keuangan')}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white hover:bg-white/20"
-              >
-                <Sparkles className="w-3.5 h-3.5" /> Keuangan
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+          </>
+        }
+        belowTitle={onNavigateTab ? (
+          <div className="flex flex-wrap gap-2 mt-4">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('analisa')}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white hover:bg-white/20"
+            >
+              <BarChart3 className="w-3.5 h-3.5" /> Analisa
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('progress')}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white hover:bg-white/20"
+            >
+              <Activity className="w-3.5 h-3.5" /> Progress
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('keuangan')}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white hover:bg-white/20"
+            >
+              <Sparkles className="w-3.5 h-3.5" /> Keuangan
+            </button>
+          </div>
+        ) : undefined}
+      />
 
       <div className="rounded-[20px] border border-[#E5EAE8] bg-white shadow-sm overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#E5EAE8]">
@@ -330,7 +258,7 @@ export default function TabV2Laporan({ project, normalized, rapItems, onNavigate
               <label className="text-xs font-bold text-slate-500 uppercase">Jenis Laporan</label>
               <select
                 value={reportType}
-                onChange={e => setReportType(e.target.value as ReportKind)}
+                onChange={e => setReportType(e.target.value as ProjectReportKind)}
                 className="mt-1 w-full px-3 py-2 rounded-xl border border-[#E5EAE8] text-sm bg-white"
               >
                 <option value="Laporan Mingguan">Laporan Mingguan (Internal Lengkap)</option>

@@ -17,6 +17,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { getJakartaTodayStr } from "@/lib/content-hub/schema";
 import {
   PLATFORM_META,
   type AuthMode,
@@ -107,7 +108,7 @@ const MCP_TOOLS_CATALOG = [
   {
     name: "content_schedule_batch",
     desc: "Jadwalkan konten Ready ke 5 slot WIB hari ini",
-    defaultArgs: `{ "date": "${new Date().toISOString().slice(0, 10)}" }`,
+    defaultArgs: `{ "date": "${getJakartaTodayStr()}" }`,
   },
   {
     name: "content_publish_now",

@@ -11,6 +11,8 @@ import {
   getBehindScheduleAdvice,
 } from '../../../lib/projects/projectAnalysisMetrics';
 import { formatRupiah } from '../../../utils/projectUi';
+import ProjectTabHero from './ProjectTabHero';
+import { computeFallbackEvm } from './projectEvmFallback';
 
 type Props = {
   projectId: string;
@@ -30,6 +32,15 @@ export default function TabV2Analisa({ projectId, normalized, onNavigateTab }: P
   const dev = p.progress.deviation;
   const isBehindSchedule = p.progress.actual < 100 && dev < -5;
   const evmTotalBudget = (result?.evm as { total_budget?: number } | undefined)?.total_budget;
+  const fallbackEvm = !result?.evm
+    ? computeFallbackEvm({
+        totalRAP: p.rap.totalRAP,
+        actualProgress: p.progress.actual,
+        planProgress: p.progress.plan,
+        realisasi: p.rap.realisasi,
+      })
+    : null;
+  const evmDisplay = result?.evm ?? fallbackEvm;
 
   const healthScore = computeAnalisaHealthScore({
     totalRAP: p.rap.totalRAP,
@@ -39,12 +50,12 @@ export default function TabV2Analisa({ projectId, normalized, onNavigateTab }: P
     contractValue: p.contractValue,
     actualProgress: p.progress.actual,
     progressDeviation: dev,
-    evm: result?.evm
+    evm: evmDisplay
       ? {
-          cpi: result.evm.cpi,
-          spi: result.evm.spi,
-          ac: result.evm.ac,
-          totalBudget: evmTotalBudget ?? p.rap.totalRAP,
+          cpi: evmDisplay.cpi,
+          spi: evmDisplay.spi,
+          ac: evmDisplay.ac,
+          totalBudget: evmTotalBudget ?? fallbackEvm?.totalBudget ?? p.rap.totalRAP,
         }
       : null,
   });
@@ -85,29 +96,17 @@ export default function TabV2Analisa({ projectId, normalized, onNavigateTab }: P
 
   return (
     <div className="space-y-5">
-      <div
-        className="relative overflow-hidden rounded-[24px] p-6 text-white shadow-[0_18px_40px_-24px_rgba(10,77,56,0.55)]"
-        style={{ background: 'linear-gradient(135deg, #0A4D38 0%, #0F7052 100%)' }}
-      >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.16]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(255,255,255,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.55) 1px, transparent 1px)',
-            backgroundSize: '28px 28px, 28px 28px, 100% 100%',
-          }}
-        />
-        <div className="relative flex flex-wrap items-center justify-between gap-6">
-          <div>
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-100/85 flex items-center gap-1.5 mb-2">
-              <Activity className="w-4 h-4" /> Analisa Proyek
-            </div>
-            <div className="text-2xl font-black tracking-tight">{p.name}</div>
-            <p className="text-sm text-emerald-50/80 mt-1">
-              Realisasi {p.progress.actual}% vs rencana {p.progress.plan}% · Deviasi {dev >= 0 ? '+' : ''}{dev}%
-            </p>
-          </div>
+      <ProjectTabHero
+        icon={Activity}
+        eyebrow="Analisa Proyek"
+        title={<div className="text-2xl font-black tracking-tight">{p.name}</div>}
+        subtitle={
+          <>
+            Realisasi {p.progress.actual}% vs rencana {p.progress.plan}% · Deviasi {dev >= 0 ? '+' : ''}{dev}%
+          </>
+        }
+        gapClassName="gap-6"
+        right={
           <div className="relative inline-flex items-center justify-center">
             <svg width="112" height="112" viewBox="0 0 120 120" className="rotate-[-90deg]">
               <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="10" />
@@ -119,8 +118,9 @@ export default function TabV2Analisa({ projectId, normalized, onNavigateTab }: P
               <div className="text-[10px] text-emerald-100/70">/ 100</div>
             </div>
           </div>
-        </div>
-        <div className="relative flex flex-wrap gap-2 mt-4">
+        }
+      >
+        <div className="flex flex-wrap gap-2">
           <Badge
             icon={
               financeBadge.color === 'rose'
@@ -143,7 +143,7 @@ export default function TabV2Analisa({ projectId, normalized, onNavigateTab }: P
           )}
           {rapPct > 100 && <Badge icon={AlertOctagon} color="rose" label="RAP: Over Budget" />}
         </div>
-      </div>
+      </ProjectTabHero>
 
       {error && (
         <div className="rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -151,12 +151,12 @@ export default function TabV2Analisa({ projectId, normalized, onNavigateTab }: P
         </div>
       )}
 
-      {result?.evm && (
+      {evmDisplay && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <MetricCard label="CPI" value={result.evm.cpi.toFixed(2)} hint={result.evm.cpi >= 1 ? 'Efisien biaya' : 'Boros biaya'} good={result.evm.cpi >= 1} />
-          <MetricCard label="SPI" value={result.evm.spi.toFixed(2)} hint={result.evm.spi >= 1 ? 'Sesuai jadwal' : 'Terlambat'} good={result.evm.spi >= 1} />
-          <MetricCard label="EAC" value={formatRupiah(result.evm.eac)} hint="Estimasi biaya akhir" />
-          <MetricCard label="ETC" value={formatRupiah(result.evm.etc)} hint="Sisa biaya" />
+          <MetricCard label="CPI" value={evmDisplay.cpi.toFixed(2)} hint={evmDisplay.cpi >= 1 ? 'Efisien biaya' : 'Boros biaya'} good={evmDisplay.cpi >= 1} />
+          <MetricCard label="SPI" value={evmDisplay.spi.toFixed(2)} hint={evmDisplay.spi >= 1 ? 'Sesuai jadwal' : 'Terlambat'} good={evmDisplay.spi >= 1} />
+          <MetricCard label="EAC" value={formatRupiah(evmDisplay.eac)} hint="Estimasi biaya akhir" />
+          <MetricCard label="ETC" value={formatRupiah(evmDisplay.etc)} hint="Sisa biaya" />
         </div>
       )}
 

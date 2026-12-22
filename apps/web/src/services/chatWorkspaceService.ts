@@ -97,8 +97,20 @@ export function groupSessionsByRecency(
   ];
 }
 
-export async function syncCreateSessionToDb(session: PersistentChatSession): Promise<void> {
-  if (!session.orgId || session.orgId === 'demo') return;
+export interface SyncDbResult {
+  ok: boolean;
+  error: string | null;
+}
+
+export interface SyncLocalFallbackResult {
+  ok: boolean;
+  syncedMessages: number;
+  syncedMessageIds: string[];
+  error: string | null;
+}
+
+export async function syncCreateSessionToDbDetailed(session: PersistentChatSession): Promise<SyncDbResult> {
+  if (!session.orgId || session.orgId === 'demo') return { ok: true, error: null };
   try {
     const { error } = await supabase.from('planner_agent_chat_sessions').upsert({
       id: session.id,
@@ -116,9 +128,9 @@ export async function syncCreateSessionToDb(session: PersistentChatSession): Pro
       rolling_summary: session.rollingSummary,
       last_message_at: session.lastMessageAt,
       updated_at: session.updatedAt,
-    });
+    }, { onConflict: 'id' });
     if (error) {
-      await supabase.from('planner_agent_chat_sessions').upsert({
+      const { error: fallbackError } = await supabase.from('planner_agent_chat_sessions').upsert({
         id: session.id,
         org_id: session.orgId,
         user_id: session.userId,
@@ -130,11 +142,25 @@ export async function syncCreateSessionToDb(session: PersistentChatSession): Pro
         rolling_summary: session.rollingSummary,
         last_message_at: session.lastMessageAt,
         updated_at: session.updatedAt,
-      });
+      }, { onConflict: 'id' });
+      if (fallbackError) {
+        return {
+          ok: false,
+          error: fallbackError.message || error.message || 'Gagal menyinkronkan sesi ke server.',
+        };
+      }
     }
-  } catch {
-    // Tetap aman: state lokal & cross-tab sudah tersimpan
+    return { ok: true, error: null };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Gagal menyinkronkan sesi ke server.',
+    };
   }
+}
+
+export async function syncCreateSessionToDb(session: PersistentChatSession): Promise<void> {
+  await syncCreateSessionToDbDetailed(session);
 }
 
 export async function syncPatchSessionToDb(
@@ -184,8 +210,8 @@ export async function syncPatchSessionToDb(
   }
 }
 
-export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise<boolean> {
-  if (!msg.orgId || msg.orgId === 'demo') return true;
+export async function syncUpsertMessageToDbDetailed(msg: PersistentChatMessage): Promise<SyncDbResult> {
+  if (!msg.orgId || msg.orgId === 'demo') return { ok: true, error: null };
   try {
     const lightAttachments = (msg.attachments ?? []).map((att) => ({
       id: att.id,
@@ -210,7 +236,7 @@ export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise
       model_used: msg.modelUsed ?? null,
       degraded: Boolean(msg.degraded),
       created_at: msg.createdAt,
-    });
+    }, { onConflict: 'id' });
     if (error) {
       const { error: fallbackError } = await supabase.from('planner_agent_chat_messages').upsert({
         id: msg.id,
@@ -224,13 +250,205 @@ export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise
         model_used: msg.modelUsed ?? null,
         degraded: Boolean(msg.degraded),
         created_at: msg.createdAt,
-      });
-      if (fallbackError) return false;
+      }, { onConflict: 'id' });
+      if (fallbackError) {
+        return {
+          ok: false,
+          error: fallbackError.message || error.message || 'Gagal menyinkronkan pesan ke server.',
+        };
+      }
     }
-    return true;
-  } catch {
-    // Tetap aman tersimpan lokal
-    return false;
+    return { ok: true, error: null };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Gagal menyinkronkan pesan ke server.',
+    };
+  }
+}
+
+export async function syncUpsertMessageToDb(msg: PersistentChatMessage): Promise<boolean> {
+  return (await syncUpsertMessageToDbDetailed(msg)).ok;
+}
+
+export async function syncLocalFallbackWorkspaceToDb(params: {
+  orgId: string;
+  userId: string;
+  sessions: readonly PersistentChatSession[];
+  messagesBySession: Record<string, PersistentChatMessage[]>;
+  sessionId?: string | null;
+}): Promise<SyncLocalFallbackResult> {
+  const { orgId, userId, sessionId } = params;
+  if (!orgId || orgId === 'demo') {
+    return {
+      ok: false,
+      syncedMessages: 0,
+      syncedMessageIds: [],
+      error: 'Sinkronisasi hanya tersedia untuk organisasi produksi.',
+    };
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      ok: false,
+      syncedMessages: 0,
+      syncedMessageIds: [],
+      error: 'Perangkat sedang offline. Sambungkan internet lalu coba lagi.',
+    };
+  }
+  const fallbackMessages = Object.values(params.messagesBySession)
+    .flat()
+    .filter(
+      (msg) =>
+        Boolean(msg.localFallback) &&
+        msg.orgId === orgId &&
+        msg.userId === userId &&
+        (!sessionId || msg.sessionId === sessionId),
+    );
+  if (fallbackMessages.length === 0) {
+    return { ok: true, syncedMessages: 0, syncedMessageIds: [], error: null };
+  }
+
+  const neededSessionIds = new Set(fallbackMessages.map((msg) => msg.sessionId));
+  const sessionsToSync = params.sessions.filter(
+    (session) =>
+      neededSessionIds.has(session.id) &&
+      session.orgId === orgId &&
+      session.userId === userId,
+  );
+  const missingSessionId = Array.from(neededSessionIds).find(
+    (id) => !sessionsToSync.some((session) => session.id === id),
+  );
+  if (missingSessionId) {
+    return {
+      ok: false,
+      syncedMessages: 0,
+      syncedMessageIds: [],
+      error: 'Sesi lokal untuk pesan ini tidak ditemukan sehingga belum dapat disinkronkan.',
+    };
+  }
+
+  const syncedMessageIds: string[] = [];
+  try {
+    for (const session of sessionsToSync) {
+      const result = await syncCreateSessionToDbDetailed(session);
+      if (!result.ok) {
+        return {
+          ok: false,
+          syncedMessages: syncedMessageIds.length,
+          syncedMessageIds,
+          error: result.error || 'Gagal menyinkronkan sesi ke server.',
+        };
+      }
+    }
+    for (const msg of fallbackMessages) {
+      const result = await syncUpsertMessageToDbDetailed(msg);
+      if (!result.ok) {
+        return {
+          ok: false,
+          syncedMessages: syncedMessageIds.length,
+          syncedMessageIds,
+          error: result.error || 'Gagal menyinkronkan pesan ke server.',
+        };
+      }
+      syncedMessageIds.push(msg.id);
+    }
+    return {
+      ok: true,
+      syncedMessages: syncedMessageIds.length,
+      syncedMessageIds,
+      error: null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      syncedMessages: syncedMessageIds.length,
+      syncedMessageIds,
+      error: err instanceof Error ? err.message : 'Gagal menyinkronkan pesan ke server.',
+    };
+  }
+}
+
+export async function syncLocalFallbackChatMessageToDb(params: {
+  orgId: string;
+  userId: string;
+  sessionId: string;
+  message: {
+    id: string;
+    role: 'user' | 'assistant' | 'system';
+    agentId: string;
+    content: string;
+    attachments: Array<{ name: string; url: string; mimeType?: string }>;
+    modelUsed: string | null;
+    degraded: boolean;
+    status?: string;
+    createdAt: string;
+  };
+}): Promise<SyncDbResult> {
+  const { orgId, userId, sessionId, message } = params;
+  if (!orgId || orgId === 'demo') {
+    return {
+      ok: false,
+      error: 'Sinkronisasi hanya tersedia untuk organisasi produksi.',
+    };
+  }
+  if (!sessionId) {
+    return { ok: false, error: 'Sesi chat tidak ditemukan untuk pesan ini.' };
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      ok: false,
+      error: 'Perangkat sedang offline. Sambungkan internet lalu coba lagi.',
+    };
+  }
+  try {
+    const lightAttachments = (message.attachments ?? []).map((att, idx) => ({
+      id: `${message.id}-att-${idx}`,
+      name: att.name,
+      mimeType: att.mimeType ?? 'application/octet-stream',
+    }));
+    const { error } = await supabase.from('planner_agent_chat_messages').upsert({
+      id: message.id,
+      session_id: sessionId,
+      org_id: orgId,
+      user_id: userId,
+      role: message.role,
+      agent_id: message.agentId || 'manager',
+      content: message.content,
+      blocks: [{ v: 1, type: 'teks', content: message.content }],
+      refs: [],
+      attachments: lightAttachments,
+      status: message.status || 'done',
+      model_used: message.modelUsed ?? null,
+      degraded: Boolean(message.degraded),
+      created_at: message.createdAt,
+    }, { onConflict: 'id' });
+    if (error) {
+      const { error: fallbackError } = await supabase.from('planner_agent_chat_messages').upsert({
+        id: message.id,
+        session_id: sessionId,
+        org_id: orgId,
+        user_id: userId,
+        role: message.role,
+        agent_id: message.agentId || 'manager',
+        content: message.content,
+        attachments: lightAttachments,
+        model_used: message.modelUsed ?? null,
+        degraded: Boolean(message.degraded),
+        created_at: message.createdAt,
+      }, { onConflict: 'id' });
+      if (fallbackError) {
+        return {
+          ok: false,
+          error: fallbackError.message || error.message || 'Gagal menyinkronkan pesan ke server.',
+        };
+      }
+    }
+    return { ok: true, error: null };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Gagal menyinkronkan pesan ke server.',
+    };
   }
 }
 

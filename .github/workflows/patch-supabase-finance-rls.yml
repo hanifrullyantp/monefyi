@@ -1,15 +1,34 @@
-name: Patch Supabase Finance RLS
+name: Patch Supabase Finance RLS (3 additive migrations)
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Ketik APPLY untuk menerapkan 3 migrasi additive secara atomik"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: patch-supabase-finance-rls
+  cancel-in-progress: false
 
 jobs:
   patch:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
+      - name: Validasi konfirmasi manual
+        if: ${{ github.event.inputs.confirm != 'APPLY' }}
+        run: |
+          echo "Konfirmasi tidak valid. Jalankan workflow manual ini dengan input confirm=APPLY." >&2
+          exit 1
+
       - uses: actions/checkout@v4
 
-      - name: Apply finance RLS hardening & verify schema
+      - name: Terapkan 3 migrasi baru secara atomik & verifikasi fail-closed
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}

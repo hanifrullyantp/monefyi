@@ -153,7 +153,49 @@ async function loadInvestorTransactions(investorIds: string[]): Promise<Investor
 /** Muat seluruh data modul untuk satu organisasi. */
 export type FinanceLoadStage =
   | 'org' | 'coa' | 'accounts' | 'journals' | 'receivables' | 'payables' | 'inventory'
-  | 'fixed_assets' | 'prepaid' | 'investors' | 'opex' | 'mapping';
+  | 'fixed_assets' | 'prepaid' | 'investors' | 'opex' | 'project_cash' | 'review_queue'
+  | 'counterparties' | 'party_debt' | 'debt_payments' | 'mapping';
+
+export const FINANCE_LOAD_STAGE_LABELS: Record<FinanceLoadStage, string> = {
+  org: 'Organisasi',
+  coa: 'Chart of Accounts',
+  accounts: 'Akun Keuangan',
+  journals: 'Jurnal Buku Besar',
+  receivables: 'Piutang',
+  payables: 'Hutang',
+  inventory: 'Persediaan',
+  fixed_assets: 'Aset Tetap',
+  prepaid: 'Biaya Dibayar Di Muka',
+  investors: 'Investor',
+  opex: 'Biaya Operasional',
+  project_cash: 'Kas Proyek',
+  review_queue: 'Antrean Tinjauan Pemilik',
+  counterparties: 'Pihak Terkait',
+  party_debt: 'Ringkasan Hutang/Piutang Pihak',
+  debt_payments: 'Pembayaran Hutang/Piutang',
+  mapping: 'Pemetaan Data',
+};
+
+const OPTIONAL_SCHEMA_ERROR_CODES = new Set(['PGRST202', 'PGRST205', '42883', '42P01']);
+
+function isMissingOptionalSchemaError(error: unknown): boolean {
+  const candidate = error as { code?: unknown; message?: unknown } | null;
+  const code = typeof candidate?.code === 'string' ? candidate.code : null;
+  if (code && OPTIONAL_SCHEMA_ERROR_CODES.has(code)) return true;
+  const message = typeof candidate?.message === 'string'
+    ? candidate.message
+    : error instanceof Error
+      ? error.message
+      : String(error ?? '');
+  return /does not exist|schema cache/i.test(message);
+}
+
+function trackOptionalSchema<T>(stage: FinanceLoadStage, promise: Promise<T>): Promise<T> {
+  return promise.catch((error: unknown) => {
+    if (isMissingOptionalSchemaError(error)) return [] as unknown as T;
+    throw new FinanceLoadError(stage, error);
+  });
+}
 
 export interface FinanceLoadErrorInfo {
   stage: FinanceLoadStage;
@@ -239,12 +281,12 @@ async function loadBizFinanceDataInner(orgId: string, projects: DbProject[]): Pr
       track('investors', loadInvestors(orgId)),
       track('opex', loadOpexCategories(orgId)),
       track('opex', loadOpexRange(orgId, months)),
-      loadProjectCashBalances(orgId).catch(() => []),
-      loadOwnerReviewQueue(orgId, 'pending').catch(() => []),
-      loadCounterparties(orgId).catch(() => []),
-      loadGroupedPartyDebtSummary(orgId).catch(() => []),
-      loadPayablePayments(orgId).catch(() => []),
-      loadReceivablePayments(orgId).catch(() => []),
+      trackOptionalSchema('project_cash', loadProjectCashBalances(orgId)),
+      trackOptionalSchema('review_queue', loadOwnerReviewQueue(orgId, 'pending')),
+      trackOptionalSchema('counterparties', loadCounterparties(orgId)),
+      trackOptionalSchema('party_debt', loadGroupedPartyDebtSummary(orgId)),
+      trackOptionalSchema('debt_payments', loadPayablePayments(orgId)),
+      trackOptionalSchema('debt_payments', loadReceivablePayments(orgId)),
     ]);
 
   // Satu sumber kebenaran kas proyek: sinkronkan nilai kas proyek langsung dari v_project_cash_ledger
@@ -323,8 +365,12 @@ export async function loadBizStockOnly(
 }> {
   const [inventory, assets, prepaid] = await Promise.all([
     loadInventoryItems(orgId),
-    opts?.includeFixedAssets ? loadFixedAssets(orgId).catch(() => []) : Promise.resolve([]),
-    opts?.includePrepaid ? loadPrepaidItems(orgId).catch(() => []) : Promise.resolve([]),
+    opts?.includeFixedAssets
+      ? trackOptionalSchema('fixed_assets', loadFixedAssets(orgId))
+      : Promise.resolve([]),
+    opts?.includePrepaid
+      ? trackOptionalSchema('prepaid', loadPrepaidItems(orgId))
+      : Promise.resolve([]),
   ]);
   const stok = mapInventory(inventory);
   const properti = mapFixedAssets(assets);

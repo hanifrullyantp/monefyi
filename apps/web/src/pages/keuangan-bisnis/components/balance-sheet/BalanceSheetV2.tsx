@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { computeLedgerTotalsForMonth } from '../../data/dbAdapter';
-import { formatRupiah } from '../../utils/format';
+import { formatRupiah, hitungNilaiSisaPraBayarPada } from '../../utils/format';
 import { cn } from '../../utils/cn';
 import Modal from '../ui/Modal';
 import { NeracaScale } from './NeracaScale';
@@ -144,7 +144,8 @@ export type NeracaViewMode = 'active' | 'archived' | 'monthly';
 export const BalanceSheetV2: React.FC<{
   viewMode?: NeracaViewMode;
   selectedMonth?: string;
-}> = ({ viewMode = 'active', selectedMonth }) => {
+  asOfDate: string;
+}> = ({ viewMode = 'active', selectedMonth, asOfDate }) => {
   const {
     accounts, journals, cashPosition, invariants, kasAkun, piutang: piutangList, stok: stokList, properti: propertiList, praBayar: praBayarList,
     hutangDagang: hutangDagangList, hutangPajak: hutangPajakList, hutangLainnya: hutangLainnyaList,
@@ -299,16 +300,13 @@ export const BalanceSheetV2: React.FC<{
   );
 
   const praBayarItems = mergeLedgerItems(
-    praBayarList.map(p => {
-      const hari = Math.max(0, Math.min(Math.floor((Date.now() - new Date(p.tanggal_mulai).getTime()) / 86400000), p.total_hari));
-      return {
-        label: p.nama_item,
-        value: Math.max(0, ((p.total_hari - hari) / p.total_hari) * p.total_bayar),
-        targetPage: 'aset' as const,
-        targetSubTab: 'prabayar' as const,
-        targetItemId: p.id,
-      };
-    }),
+    praBayarList.map(p => ({
+      label: p.nama_item,
+      value: hitungNilaiSisaPraBayarPada(p.total_bayar, p.total_hari, p.tanggal_mulai, asOfDate),
+      targetPage: 'aset' as const,
+      targetSubTab: 'prabayar' as const,
+      targetItemId: p.id,
+    })),
     accounts,
     ['prabayar'],
     'aset',

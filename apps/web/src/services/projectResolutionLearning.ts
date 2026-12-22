@@ -1,6 +1,12 @@
 import { upsertAlias } from './commandAliasService';
 import { recordCorrection } from './commandMemoryService';
+import { invalidateProjectAliasCache } from './projectAliasCache';
 import type { ProjectResolution } from '../lib/batchProjectDetector';
+
+async function upsertAliasAndInvalidate(entry: Parameters<typeof upsertAlias>[0]): Promise<void> {
+  await upsertAlias(entry);
+  invalidateProjectAliasCache(entry.orgId);
+}
 
 export async function learnFromProjectResolution(
   mentionedName: string,
@@ -13,7 +19,7 @@ export async function learnFromProjectResolution(
   switch (resolution.action) {
     case 'map_existing':
       if (resolution.addAsAlias && resolution.projectId) {
-        await upsertAlias({
+        await upsertAliasAndInvalidate({
           orgId: tenantId,
           userId,
           alias: mentionedName,
@@ -27,7 +33,7 @@ export async function learnFromProjectResolution(
 
     case 'created_new':
       if (resolution.projectId) {
-        await upsertAlias({
+        await upsertAliasAndInvalidate({
           orgId: tenantId,
           userId,
           alias: mentionedName,
@@ -41,7 +47,7 @@ export async function learnFromProjectResolution(
 
     case 'mark_operational':
     case 'org_operational':
-      await upsertAlias({
+      await upsertAliasAndInvalidate({
         orgId: tenantId,
         userId,
         alias: mentionedName,
@@ -64,7 +70,7 @@ export async function learnFromProjectResolution(
           source: 'user',
         }).catch(() => {});
       }
-      await upsertAlias({
+      await upsertAliasAndInvalidate({
         orgId: tenantId,
         userId,
         alias: mentionedName,
@@ -76,7 +82,7 @@ export async function learnFromProjectResolution(
 
     case 'assign_anyway':
       if (resolution.addAsAlias && resolution.projectId) {
-        await upsertAlias({
+        await upsertAliasAndInvalidate({
           orgId: tenantId,
           userId,
           alias: mentionedName,

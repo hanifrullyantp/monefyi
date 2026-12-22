@@ -5,6 +5,7 @@ import { assertCanCreateProjectByEntitlement } from './entitlementService';
 import { assertCanCreateProject } from './pricingPlanService';
 import { computeFinanceReportMonth } from '../lib/financeReportMonth';
 import { logAudit, rememberProjectOrg } from './auditService';
+import { invalidateProjectAliasCache } from './projectAliasCache';
 
 export async function loadProjects(orgId: string, currency = 'IDR'): Promise<Project[]> {
   const { data, error } = await supabase
@@ -71,6 +72,8 @@ export async function archiveProject(projectId: string, userId: string): Promise
     .is('deleted_at', null);
 
   if (error) throw new Error(error.message);
+
+  invalidateProjectAliasCache(row.org_id ? String(row.org_id) : undefined);
 
   if (row.org_id) {
     rememberProjectOrg(projectId, row.org_id as string);
@@ -179,6 +182,8 @@ export async function restoreArchivedProject(projectId: string): Promise<void> {
 
   if (error) throw new Error(error.message);
 
+  invalidateProjectAliasCache(row.org_id ? String(row.org_id) : undefined);
+
   if (row.org_id) {
     rememberProjectOrg(projectId, row.org_id as string);
     void logAudit({
@@ -243,6 +248,7 @@ export async function createProject(
 
   if (error) throw new Error(error.message);
   const created = data as DbProject;
+  invalidateProjectAliasCache(created.org_id || input.org_id);
   rememberProjectOrg(created.id, created.org_id);
   void logAudit({
     orgId: created.org_id || input.org_id,
@@ -290,6 +296,7 @@ export async function updateProject(projectId: string, data: Partial<Project>, c
 
   if (error) throw new Error(error.message);
   const updated = row as DbProject;
+  invalidateProjectAliasCache(updated.org_id);
   rememberProjectOrg(updated.id, updated.org_id);
   void logAudit({
     orgId: updated.org_id,
@@ -324,6 +331,7 @@ export async function deleteProject(projectId: string, userId?: string) {
   }
   const { error } = await supabase.from('planner_projects').delete().eq('id', projectId);
   if (error) throw new Error(error.message);
+  invalidateProjectAliasCache(existing?.org_id ? String(existing.org_id) : undefined);
   if (existing?.org_id) {
     void logAudit({
       orgId: existing.org_id,

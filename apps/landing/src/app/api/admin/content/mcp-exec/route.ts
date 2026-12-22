@@ -9,6 +9,7 @@ import {
   DAILY_WIB_SLOTS,
   detectOverclaims,
   FROYEK_7_ANGLES,
+  getJakartaTodayStr,
   PLATFORM_KEYS,
   type PlatformKey,
 } from "@/lib/content-hub/schema";
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (toolName === "content_schedule_batch") {
-        const date = String(args.date || new Date().toISOString().slice(0, 10));
+        const date = String(args.date || getJakartaTodayStr());
         const slots = Array.isArray(args.slots) ? args.slots.map(String) : [...DAILY_WIB_SLOTS];
         const out = await autoFillWibSchedule({
           supabase: sb,

@@ -12,8 +12,10 @@ import {
   fetchWorkspaceFromDb,
   isSoftDeleteExpired,
   syncCreateSessionToDb,
+  syncLocalFallbackWorkspaceToDb,
   syncPatchSessionToDb,
   syncUpsertMessageToDb,
+  type SyncLocalFallbackResult,
 } from '../services/chatWorkspaceService';
 
 export interface AutoApproveRule {
@@ -210,6 +212,7 @@ export interface ChatWorkspaceState {
   snoozeKey: (key: string, untilIso: string) => void;
   setBackgroundFlags: (flags: { scanRunning?: boolean; fixRunning?: boolean }) => void;
   setPendingPrefill: (prefill: ChatPrefillPending | null) => void;
+  syncLocalFallbackMessages: (sessionId?: string | null) => Promise<SyncLocalFallbackResult>;
   searchWorkspace: (query: string, opts?: { includeArchived?: boolean; includeDeleted?: boolean }) => PersistentChatSession[];
 }
 
@@ -713,6 +716,30 @@ export const useChatWorkspaceStore = create<ChatWorkspaceState>((set, get) => ({
   },
 
   setPendingPrefill: (prefill) => set({ pendingPrefill: prefill }),
+
+  syncLocalFallbackMessages: async (sessionId) => {
+    const state = get();
+    const result = await syncLocalFallbackWorkspaceToDb({
+      orgId: state.orgId,
+      userId: state.userId,
+      sessions: state.sessions,
+      messagesBySession: state.messagesBySession,
+      sessionId: sessionId ?? null,
+    });
+    if (result.syncedMessageIds.length > 0) {
+      const syncedIds = new Set(result.syncedMessageIds);
+      set((s) => ({
+        messagesBySession: Object.fromEntries(
+          Object.entries(s.messagesBySession).map(([sid, list]) => [
+            sid,
+            list.map((msg) => (syncedIds.has(msg.id) ? { ...msg, localFallback: false } : msg)),
+          ]),
+        ),
+      }));
+      persistSnapshot(get());
+    }
+    return result;
+  },
 
   searchWorkspace: (query, opts) => {
     const q = query.trim().toLowerCase();

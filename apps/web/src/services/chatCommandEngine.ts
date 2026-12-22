@@ -68,7 +68,8 @@ import {
   type WaLedgerSummary,
   type NamedProject,
 } from '../lib/waLedgerChat';
-import { loadAliases, upsertAlias } from './commandAliasService';
+import { upsertAlias } from './commandAliasService';
+import { invalidateProjectAliasCache, loadAliasesCached } from './projectAliasCache';
 import { recordCorrection } from './commandMemoryService';
 import { askAnswerEngine } from './answerEngineService';
 import type { AnswerResult } from '@agent-core/answer/types';
@@ -813,43 +814,7 @@ function isUnsupportedTopicRequest(lower: string): boolean {
   );
 }
 
-const PROJECT_ALIAS_CACHE_TTL_MS = 5 * 60 * 1000;
-const PROJECT_ALIAS_EMPTY_TTL_MS = 30 * 1000;
-const PROJECT_ALIAS_TIMEOUT_MS = 1200;
-type AliasEntityList = Awaited<ReturnType<typeof loadAliases>>;
-const projectAliasCache = new Map<string, { aliases: AliasEntityList; expiresAt: number }>();
-const projectAliasInFlight = new Map<string, Promise<AliasEntityList>>();
-
-async function loadAliasesCached(orgId: string): Promise<AliasEntityList> {
-  const cached = projectAliasCache.get(orgId);
-  if (cached && cached.expiresAt > Date.now()) return cached.aliases;
-  const inflight = projectAliasInFlight.get(orgId);
-  if (inflight) return inflight;
-  const pending = (async (): Promise<AliasEntityList> => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const aliases = await Promise.race([
-        loadAliases(orgId),
-        new Promise<AliasEntityList>((resolve) => {
-          timer = setTimeout(() => resolve([]), PROJECT_ALIAS_TIMEOUT_MS);
-        }),
-      ]);
-      projectAliasCache.set(orgId, {
-        aliases,
-        expiresAt: Date.now() + (aliases.length > 0 ? PROJECT_ALIAS_CACHE_TTL_MS : PROJECT_ALIAS_EMPTY_TTL_MS),
-      });
-      return aliases;
-    } catch {
-      projectAliasCache.set(orgId, { aliases: [], expiresAt: Date.now() + PROJECT_ALIAS_EMPTY_TTL_MS });
-      return [];
-    } finally {
-      if (timer) clearTimeout(timer);
-      projectAliasInFlight.delete(orgId);
-    }
-  })();
-  projectAliasInFlight.set(orgId, pending);
-  return pending;
-}
+export { invalidateProjectAliasCache };
 
 export async function loadProjectMatcherList(
   orgId: string,

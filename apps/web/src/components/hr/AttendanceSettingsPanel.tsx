@@ -26,6 +26,34 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
   const [newSsidLabel, setNewSsidLabel] = useState('');
   const [locating, setLocating] = useState(false);
   const [lastAccuracy, setLastAccuracy] = useState<number | null>(null);
+  const [latText, setLatText] = useState('');
+  const [lngText, setLngText] = useState('');
+  const [radiusText, setRadiusText] = useState(String(DEFAULT_WORK_SITE_RADIUS_M));
+
+  const updateWorkSiteNumber = (field: 'lat' | 'lng' | 'radius_m', raw: string) => {
+    if (field === 'lat') setLatText(raw);
+    else if (field === 'lng') setLngText(raw);
+    else setRadiusText(raw);
+    if (!raw.trim()) return;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return;
+    if (field === 'radius_m' && parsed <= 0) return;
+    setSettings(s => {
+      const base = s.work_site ?? {
+        lat: -6.2,
+        lng: 106.8,
+        radius_m: DEFAULT_WORK_SITE_RADIUS_M,
+        name: undefined,
+      };
+      return {
+        ...s,
+        work_site: {
+          ...base,
+          [field]: parsed,
+        },
+      };
+    });
+  };
 
   const useDeviceLocation = () => {
     if (!canEdit) return;
@@ -40,6 +68,8 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
         const lng = Number(pos.coords.longitude.toFixed(6));
         const acc = Number.isFinite(pos.coords.accuracy) ? Math.round(pos.coords.accuracy) : null;
         setLastAccuracy(acc);
+        setLatText(String(lat));
+        setLngText(String(lng));
         setSettings(s => ({
           ...s,
           geofence_enabled: true,
@@ -73,7 +103,13 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
 
   useEffect(() => {
     loadOrgDetails(orgId)
-      .then(org => setSettings(parseAttendanceSettings(org.settings as Record<string, unknown>)))
+      .then(org => {
+        const parsed = parseAttendanceSettings(org.settings as Record<string, unknown>);
+        setSettings(parsed);
+        setLatText(parsed.work_site ? String(parsed.work_site.lat) : '');
+        setLngText(parsed.work_site ? String(parsed.work_site.lng) : '');
+        setRadiusText(String(parsed.work_site?.radius_m ?? DEFAULT_WORK_SITE_RADIUS_M));
+      })
       .catch(e => showToast(e instanceof Error ? e.message : 'Gagal memuat pengaturan', 'error'))
       .finally(() => setLoading(false));
   }, [orgId]);
@@ -202,16 +238,8 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
               type="number"
               placeholder="Radius (meter)"
               disabled={!canEdit}
-              value={settings.work_site?.radius_m ?? DEFAULT_WORK_SITE_RADIUS_M}
-              onChange={e => setSettings(s => ({
-                ...s,
-                work_site: {
-                  lat: s.work_site?.lat ?? -6.2,
-                  lng: s.work_site?.lng ?? 106.8,
-                  radius_m: Number(e.target.value) || DEFAULT_WORK_SITE_RADIUS_M,
-                  name: s.work_site?.name,
-                },
-              }))}
+              value={radiusText}
+              onChange={e => updateWorkSiteNumber('radius_m', e.target.value)}
               className="px-3 py-2 rounded-xl border border-slate-200 text-sm"
             />
             <input
@@ -219,16 +247,8 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
               step="any"
               placeholder="Latitude"
               disabled={!canEdit}
-              value={settings.work_site?.lat ?? ''}
-              onChange={e => setSettings(s => ({
-                ...s,
-                work_site: {
-                  lat: Number(e.target.value),
-                  lng: s.work_site?.lng ?? 106.8,
-                  radius_m: s.work_site?.radius_m ?? DEFAULT_WORK_SITE_RADIUS_M,
-                  name: s.work_site?.name,
-                },
-              }))}
+              value={latText}
+              onChange={e => updateWorkSiteNumber('lat', e.target.value)}
               className="px-3 py-2 rounded-xl border border-slate-200 text-sm"
             />
             <input
@@ -236,16 +256,8 @@ export default function AttendanceSettingsPanel({ orgId, canEdit, actorId }: Pro
               step="any"
               placeholder="Longitude"
               disabled={!canEdit}
-              value={settings.work_site?.lng ?? ''}
-              onChange={e => setSettings(s => ({
-                ...s,
-                work_site: {
-                  lat: s.work_site?.lat ?? -6.2,
-                  lng: Number(e.target.value),
-                  radius_m: s.work_site?.radius_m ?? DEFAULT_WORK_SITE_RADIUS_M,
-                  name: s.work_site?.name,
-                },
-              }))}
+              value={lngText}
+              onChange={e => updateWorkSiteNumber('lng', e.target.value)}
               className="px-3 py-2 rounded-xl border border-slate-200 text-sm"
             />
           </div>

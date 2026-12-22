@@ -26,6 +26,7 @@ import {
 } from '../../../services/workItemService';
 import { updateProject as updateProjectApi } from '../../../services/projectService';
 import { createDailyLog, loadDailyLogs, type DailyLog } from '../../../services/dailyLogService';
+
 import { listMembers } from '../../../services/memberService';
 import type { OrgMember } from '../../../types/onboarding';
 import { PRIORITY_BADGE_COLOR, PRIORITY_LABEL } from '../../../lib/gantt/constants';
@@ -48,7 +49,14 @@ import { formatDateId, daysUntil } from '../../../utils/projectUi';
 import { showToast } from '../../../store/uiStore';
 import BottomActionBar from '../../sandbox-ui/BottomActionBar';
 import ProjectScheduleGantt from './ProjectScheduleGantt';
+import ProjectTabHero from './ProjectTabHero';
 import GanttAddWorkItemModal, { type GanttAddWorkItemPayload } from '../gantt/GanttAddWorkItemModal';
+
+function localDateIso(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 type ViewMode = 'list' | 'gantt';
 
@@ -472,7 +480,7 @@ export default function TabV2Progress({
           {
             id: `demo-log-${Date.now()}`,
             project_id: project.id,
-            date: now.slice(0, 10),
+            date: localDateIso(),
             description: logDesc,
             progress_increment: increment,
             recorded_by: userId,
@@ -483,7 +491,7 @@ export default function TabV2Progress({
       } else {
         await createDailyLog({
           project_id: project.id,
-          date: new Date().toISOString().slice(0, 10),
+          date: localDateIso(),
           description: logDesc,
           progress_increment: increment,
           recorded_by: userId,
@@ -559,47 +567,34 @@ export default function TabV2Progress({
       )}
 
       {/* Hero */}
-      <div
-        className="relative overflow-hidden rounded-[24px] p-6 text-white shadow-[0_18px_40px_-24px_rgba(10,77,56,0.55)]"
-        style={{
-          background: 'linear-gradient(135deg, #0A4D38 0%, #0F7052 100%)',
-        }}
-      >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.16]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(255,255,255,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.55) 1px, transparent 1px)',
-            backgroundSize: '28px 28px, 28px 28px, 100% 100%',
-          }}
-        />
-        <div className="relative flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-100/85 flex items-center gap-1.5 mb-2">
-              <Activity className="w-4 h-4" /> Progress Keseluruhan
-            </div>
-            <div className="text-5xl font-black tracking-tight">{summary.actual}%</div>
-            <div className="flex flex-wrap gap-2 mt-3">
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 text-xs font-bold">
-                Rencana {summary.plan}%
-              </span>
-              <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 text-xs font-bold ${deviationTone}`}>
-                {summary.deviation >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                {summary.deviation >= 0 ? '+' : ''}{summary.deviation}% vs rencana
-              </span>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 text-xs font-bold">
-                SPI {summary.spi.toFixed(2)}
-              </span>
-            </div>
+      <ProjectTabHero
+        icon={Activity}
+        eyebrow="Progress Keseluruhan"
+        align="start"
+        title={<div className="text-5xl font-black tracking-tight">{summary.actual}%</div>}
+        belowTitle={
+          <div className="flex flex-wrap gap-2 mt-3">
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 text-xs font-bold">
+              Rencana {summary.plan}%
+            </span>
+            <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 text-xs font-bold ${deviationTone}`}>
+              {summary.deviation >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+              {summary.deviation >= 0 ? '+' : ''}{summary.deviation}% vs rencana
+            </span>
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 text-xs font-bold">
+              SPI {summary.spi.toFixed(2)}
+            </span>
           </div>
+        }
+        right={
           <div className="text-right text-sm opacity-90">
             <div className="font-bold">{daysUntil(project.end_date)} hari</div>
             <div className="text-xs opacity-75">sisa ke deadline</div>
             <div className="text-xs mt-1 opacity-75">{formatDateId(project.end_date)}</div>
           </div>
-        </div>
-        <div className="relative h-5 bg-white/15 rounded-full overflow-hidden mt-5">
+        }
+      >
+        <div className="relative h-5 bg-white/15 rounded-full overflow-hidden">
           <div className="absolute inset-y-0 left-0 bg-white/30 rounded-full transition-all" style={{ width: `${summary.plan}%` }} />
           <div className="absolute inset-y-0 left-0 bg-white rounded-full transition-all" style={{ width: `${summary.actual}%` }} />
         </div>
@@ -607,7 +602,7 @@ export default function TabV2Progress({
           <span>Rencana jadwal</span>
           <span>Realisasi (bobot)</span>
         </div>
-      </div>
+      </ProjectTabHero>
 
       {/* KPI row — sinkron dengan dashboard cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

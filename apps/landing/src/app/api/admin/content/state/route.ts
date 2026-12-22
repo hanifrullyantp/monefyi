@@ -86,8 +86,15 @@ export async function GET(req: NextRequest) {
   let streamToken = "";
   try {
     streamToken = createSignedToken({ kind: "admin_video_preview", email: auth.email || "admin" }, 1800);
-  } catch {
-    streamToken = "";
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          err instanceof Error ? err.message : "Gagal membuat token preview video.",
+      },
+      { status: 500 },
+    );
   }
 
   // Ambil snapshot analytics terbaru per publish_id

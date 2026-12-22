@@ -50,6 +50,7 @@ import type {
   ChatMessageItem,
   OpenRouterConnectionTestResult,
 } from '../../services/kantorAiService';
+import { syncLocalFallbackChatMessageToDb } from '../../services/chatWorkspaceService';
 import type { Project } from '../../store/appStore';
 import {
   OFFICIAL_AGENTS,
@@ -188,6 +189,7 @@ export interface KantorAiChatPanelProps {
   hideSideWidgets?: boolean;
   screenContextLabel?: string;
   onCreateOwnerCommand?: (agentId: OfficialCoreAgentId, instruction: string) => Promise<void> | void;
+  onSyncLocalFallback?: (message: ChatMessageItem) => Promise<{ ok: boolean; error?: string | null }>;
 }
 
 export default function KantorAiChatPanel({
@@ -230,6 +232,7 @@ export default function KantorAiChatPanel({
   hideSideWidgets = false,
   screenContextLabel,
   onCreateOwnerCommand,
+  onSyncLocalFallback,
 }: KantorAiChatPanelProps) {
   const [innerTab, setInnerTab] = useState<'chat' | 'quick'>('chat');
   const [draftText, setDraftText] = useState(initialDraft ?? '');
@@ -257,6 +260,8 @@ export default function KantorAiChatPanel({
   } | null>(null);
   const [reviseInputOpen, setReviseInputOpen] = useState(false);
   const [reviseDraft, setReviseDraft] = useState('');
+  const [syncingFallbackId, setSyncingFallbackId] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<{ messageId: string; text: string } | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const lastMessageId = messages[messages.length - 1]?.id ?? '';
 
@@ -364,6 +369,47 @@ export default function KantorAiChatPanel({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     await submitDraft();
+  }
+
+  async function handleSyncLocalFallback(msg: ChatMessageItem) {
+    if (syncingFallbackId) return;
+    setSyncingFallbackId(msg.id);
+    setSyncError(null);
+    try {
+      const sessionId = msg.sessionId ?? activeSession?.id ?? null;
+      const session = sessions.find((item) => item.id === sessionId) ?? activeSession;
+      let result: { ok: boolean; error?: string | null };
+      if (onSyncLocalFallback) {
+        result = await onSyncLocalFallback(msg);
+      } else if (!session || !session.orgId || session.orgId === 'demo' || !session.userId) {
+        result = {
+          ok: false,
+          error: 'Sinkronisasi hanya tersedia untuk sesi organisasi produksi.',
+        };
+      } else if (!sessionId) {
+        result = { ok: false, error: 'Sesi chat tidak ditemukan untuk pesan ini.' };
+      } else {
+        result = await syncLocalFallbackChatMessageToDb({
+          orgId: session.orgId,
+          userId: session.userId,
+          sessionId,
+          message: msg,
+        });
+      }
+      if (!result.ok) {
+        setSyncError({
+          messageId: msg.id,
+          text: result.error || 'Gagal menyinkronkan pesan ke server.',
+        });
+      }
+    } catch (err) {
+      setSyncError({
+        messageId: msg.id,
+        text: err instanceof Error ? err.message : 'Gagal menyinkronkan pesan ke server.',
+      });
+    } finally {
+      setSyncingFallbackId(null);
+    }
   }
 
   function handleQuickSelect(template: string) {
@@ -833,11 +879,26 @@ export default function KantorAiChatPanel({
                                 </span>
                               )}
                               {msg.localFallback && (
-                                <span
-                                  className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900"
-                                  title="Jawaban tersimpan lokal dan belum tersinkron ke server"
-                                >
-                                  local_fallback
+                                <span className="inline-flex flex-wrap items-center gap-1">
+                                  <span
+                                    className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900"
+                                    title="Pesan tersimpan lokal di browser ini karena koneksi ke server sempat terputus"
+                                  >
+                                    Tersimpan di perangkat
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={syncingFallbackId === msg.id}
+                                    onClick={() => void handleSyncLocalFallback(msg)}
+                                    className="text-[10px] font-bold px-2 py-0.5 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                                  >
+                                    {syncingFallbackId === msg.id ? 'Menyinkronkan...' : 'Sinkronkan'}
+                                  </button>
+                                  {syncError?.messageId === msg.id && (
+                                    <span role="alert" className="text-[10px] font-semibold text-rose-700">
+                                      {syncError.text}
+                                    </span>
+                                  )}
                                 </span>
                               )}
                               {msg.llmStatus === 'kunci_openrouter_belum_diatur' && (

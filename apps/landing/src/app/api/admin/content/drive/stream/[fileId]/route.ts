@@ -5,6 +5,7 @@ import {
   fetchDriveMediaResponse,
   parseServiceAccountCredentials,
 } from "@/lib/content-hub/googleDriveClient";
+import { checkAdminPreviewFileAccess } from "@/lib/content-hub/previewAccess";
 import { readVaultPlaintext, verifySignedToken } from "@/lib/content-hub/vaultCrypto";
 import { runWithSupabaseFallback } from "@/lib/supabase/server";
 
@@ -21,9 +22,12 @@ export async function GET(
   const verifiedPreview = queryToken
     ? verifySignedToken<{ kind?: string }>(queryToken)
     : null;
+  const usingPreviewToken = Boolean(
+    verifiedPreview && verifiedPreview.kind === "admin_video_preview",
+  );
 
   let accessToken: string | null = null;
-  if (!verifiedPreview || verifiedPreview.kind !== "admin_video_preview") {
+  if (!usingPreviewToken) {
     const auth = await requireContentAdmin(req);
     if (!auth.ok) {
       return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
@@ -31,19 +35,53 @@ export async function GET(
     accessToken = auth.accessToken;
   }
 
+  if (usingPreviewToken) {
+    const accessRes = await runWithSupabaseFallback(accessToken, (sb) =>
+      checkAdminPreviewFileAccess(sb, fileId),
+    );
+    if (accessRes.error) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: accessRes.error?.message || "Gagal memverifikasi akses file video.",
+        },
+        { status: 500 },
+      );
+    }
+    if (!accessRes.data) {
+      return NextResponse.json(
+        { ok: false, error: "Gagal memverifikasi akses file video." },
+        { status: 500 },
+      );
+    }
+    if (!accessRes.data.ok) {
+      return NextResponse.json(
+        { ok: false, error: accessRes.data.error },
+        { status: accessRes.data.status },
+      );
+    }
+  }
+
   const res = await runWithSupabaseFallback(accessToken, async (sb) => {
-    const saJson = await readVaultPlaintext(sb, "gdrive_service_account_json");
-    if (!saJson) {
+    try {
+      const saJson = await readVaultPlaintext(sb, "gdrive_service_account_json");
+      if (!saJson) {
+        return {
+          data: null,
+          error: new Error("Service Account JSON Google Drive belum tersedia."),
+        };
+      }
+      const creds = parseServiceAccountCredentials(saJson);
+      const driveToken = await fetchDriveAccessToken(creds);
+      const rangeHeader = req.headers.get("range");
+      const mediaRes = await fetchDriveMediaResponse(driveToken, fileId, rangeHeader);
+      return { data: mediaRes, error: null };
+    } catch (err) {
       return {
         data: null,
-        error: new Error("Service Account JSON Google Drive belum tersedia."),
+        error: err instanceof Error ? err : new Error("Gagal stream video."),
       };
     }
-    const creds = parseServiceAccountCredentials(saJson);
-    const driveToken = await fetchDriveAccessToken(creds);
-    const rangeHeader = req.headers.get("range");
-    const mediaRes = await fetchDriveMediaResponse(driveToken, fileId, rangeHeader);
-    return { data: mediaRes, error: null };
   });
 
   if (res.error || !res.data) {

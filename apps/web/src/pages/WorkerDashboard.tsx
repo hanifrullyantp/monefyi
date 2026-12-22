@@ -91,13 +91,19 @@ const DEMO_WORKER_MEMBERS: OrgMember[] = [
   },
 ];
 
+function localDateIso(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function buildDemoWorkItems(projects: Array<{ id: string; name: string }>): WorkItem[] {
   const primaryProjectId = projects[0]?.id || 'demo-proj-1';
   const secondaryProjectId = projects[1]?.id || primaryProjectId;
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const today = new Date().toISOString().slice(0, 10);
-  const threeDaysLater = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-  const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const yesterday = localDateIso(-1);
+  const today = localDateIso();
+  const threeDaysLater = localDateIso(3);
+  const nextWeek = localDateIso(7);
   return [
     {
       id: 'demo-wi-1',
@@ -371,7 +377,7 @@ export default function WorkerDashboard() {
       const settings = attendanceSettings || parseAttendanceSettings(null);
       const loc = await resolveAttendanceLocation(settings);
       if (loc.message) {
-        showToast(loc.message, loc.isOffsite ? 'info' : 'error');
+        showToast(loc.message, 'info');
       }
       const created = await recordAttendance({
         user_id: user.id,
