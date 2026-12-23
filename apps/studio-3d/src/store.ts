@@ -337,6 +337,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
       projectName: name, createdAt: new Date().toISOString(), settings: DEFAULT_SETTINGS, walls: [], items: [], dimensions: [],
       past: [], future: [], selectedIds: [], dirty: false, openIds: [],
       projectDoc: null, docPast: [], docFuture: [], docPending: false, importedSessionLock: false, froyekNotices: [],
+      designDomain: 'interior', houseScene: null, archPast: [], archFuture: [], selectedArchIds: [], openArchIds: [], openCabinetIds: [],
     });
     if (isProjectDocV1Enabled()) {
       const snapGizmoCm = Math.max(0.1, get().snapSize / 10);

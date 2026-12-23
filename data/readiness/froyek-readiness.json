@@ -2374,6 +2374,13 @@
   ],
   "changelog": [
     {
+      "date": "2026-12-23",
+      "moduleCode": "02",
+      "agent": "Studio 3D — kitchen/roof/selection remediation",
+      "summary": "Memisahkan aksi 'Buat Kitchen Set Baru' dari 'Tambah Furnitur' pada dock arsitektur, mereset domain ke interior saat membuat proyek kitchen set baru, mempertahankan metadata raycast komponen anak agar ruang/dinding/bukaan/furnitur dapat dipilih, dan menambahkan seal bidang atap mengikuti footprint untuk menutup celah visual. Typecheck lulus, Vitest Studio 3D 44/44 file dan 239/239 tes lulus, build lulus; E2E visual dan deploy belum dilakukan sehingga skor Modul 02 tetap 91.",
+      "scoreAfter": 91
+    },
+    {
       "date": "2026-12-20",
       "moduleCode": "01",
       "agent": "ML AI Code Agent — Metadata Lengkap & Slot Jam Terbaik Impor Drive",

@@ -19,8 +19,9 @@ import {
 } from 'lucide-react';
 import { useStore, type ArchToolId } from '../../store';
 import type { ToolId } from '../../types';
+import { autoFurnishScene } from '../../architecture/geometry';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
-import { useIsMobile } from '../ui';
+import { toast, useIsMobile } from '../ui';
 
 interface DockAction {
   icon: React.ReactNode;
@@ -53,6 +54,26 @@ export function UnifiedToolDock() {
 
   const setArch = (t: ArchToolId) => useStore.getState().ui({ archTool: t });
   const setTool = (t: ToolId) => useStore.getState().setTool(t);
+  const startNewKitchen = () => {
+    const st = useStore.getState();
+    st.setDesignDomain('interior');
+    st.newProject('Kitchen Set Baru');
+    st.ui({ showWizard: true, showHouseWizard: false, resetViewRequest: st.resetViewRequest + 1 });
+  };
+  const addFurniture = () => {
+    const st = useStore.getState();
+    if (!st.houseScene) return;
+    const selectedRoomId = st.selectedArchIds.find((id) => st.houseScene?.rooms.some((r) => r.id === id));
+    const targetRoomId = selectedRoomId && !st.houseScene.furniture.some((f) => f.roomId === selectedRoomId)
+      ? selectedRoomId
+      : st.houseScene.rooms.find((room) => !st.houseScene?.furniture.some((f) => f.roomId === room.id))?.id;
+    if (!targetRoomId) {
+      toast('Semua ruang sudah memiliki furnitur', 'info');
+      return;
+    }
+    st.updateHouseScene((scene) => autoFurnishScene(scene, targetRoomId));
+    toast('Furnitur ditambahkan ke ruang kosong', 'success');
+  };
 
   const slots: DockSlot[] = isArch
     ? [
@@ -79,9 +100,10 @@ export function UnifiedToolDock() {
           ],
         },
         {
-          id: 'cabinet', icon: <Sofa size={17} />, label: 'Kabinet & Perabot', shortcut: 'C', hint: 'Magic Kitchen, Auto-Furnish, Impor JSON AI',
+          id: 'cabinet', icon: <Sofa size={17} />, label: 'Kabinet & Perabot', shortcut: 'C', hint: 'Buat kitchen set baru, tambah furnitur, impor JSON AI',
           actions: [
-            { icon: <Wand2 size={15} />, label: 'Magic Kitchen', shortcut: '', onClick: () => useStore.getState().ui({ showHouseWizard: true }) },
+            { icon: <Wand2 size={15} />, label: 'Buat Kitchen Set Baru', shortcut: '', onClick: startNewKitchen },
+            { icon: <Sofa size={15} />, label: 'Tambah Furnitur', shortcut: '', onClick: addFurniture },
             { icon: <FileCode2 size={15} />, label: 'Impor JSON (AI)', shortcut: '', onClick: () => useStore.getState().ui({ showImportJson: true }) },
           ],
         },

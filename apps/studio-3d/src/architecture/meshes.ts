@@ -388,6 +388,9 @@ function tagArch(obj: THREE.Object3D, archId: string, archKind: string, archLabe
   obj.userData.archKind = archKind;
   obj.userData.archLabel = archLabel;
   obj.traverse((child) => {
+    // Keep a more specific tag already assigned to an opening/furniture child.
+    // The parent wall/house group is tagged after its children are built.
+    if (child !== obj && child.userData.archId) return;
     child.userData.archId = archId;
     child.userData.archKind = archKind;
     child.userData.archLabel = archLabel;
@@ -905,6 +908,16 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
 
   const bands = buildRoofBands2D(topLv.footprint, scene.roof.overhangM, scene.roof.pitchDeg);
   if (bands) {
+    // Seal the footprint so concave roofs do not expose gaps from below.
+    const sealShape = new THREE.Shape();
+    sealShape.moveTo(topLv.footprint[0].x * MM, -topLv.footprint[0].z * MM);
+    for (let i = 1; i < topLv.footprint.length; i++) sealShape.lineTo(topLv.footprint[i].x * MM, -topLv.footprint[i].z * MM);
+    sealShape.closePath();
+    const seal = new THREE.Mesh(pool.trackGeo(new THREE.ShapeGeometry(sealShape)), roofMat);
+    seal.rotation.x = -Math.PI / 2;
+    seal.position.y = baseY + 8;
+    g.add(seal);
+
     // Pasangkan tiap tepi cincin luar dengan tepi se-axis pada cincin dalam berikutnya
     const matchInnerEdge = (
       oa: Pt2D,
